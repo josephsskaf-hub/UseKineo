@@ -1,4 +1,5 @@
-import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — restore newest layer before every historical reader/undo.
+import { virtualTimers } from './test-support/virtual-timers.mjs'
+import { historicalSources } from './test-support/historical-sources-2912.mjs'
 // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — guardião do filme grátis de 15 s que ficava no roteirista.
 //
 // Defeito A (medido 15/10): contas de teste/região com saldo para o Seedance 1.5 de 15 s apertavam Gerar e paravam no
@@ -15,18 +16,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { execFileSync } from 'node:child_process'
-import { desfazStudioFantasma1510 } from './test-support/desfaz-studio-fantasma-1510.mjs' // reancorado KINEO-STUDIO-FANTASMA-1510: os 4 consertos da tela do Studio saem em memória PRIMEIRO, antes do byte a byte
-import { desfazPaywallFilmePrimeiro1510 } from './test-support/desfaz-paywall-filme-primeiro-1510.mjs' // reancorado KINEO-PAYWALL-FILME-PRIMEIRO-1510: a fiação do filme grátis no topo da caixa de planos sai em memória antes do byte a byte
-import { desfazParceiroEyebible2_1410 } from './test-support/desfaz-parceiro-eyebible-2-1410.mjs' // reancorado KINEO-PARCEIRO-EYEBIBLE-2-1410 [TRAVA 8.2 — vai do fundador 14/10]: a 2ª leva do Robert/EyeBible sai em memória antes do byte a byte
-import { semFilmeRapido1710 } from './test-support/desfaz-filme-rapido-1710.mjs' // reancorado KINEO-FILME-RAPIDO-1710 [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"]: a entrega mais nova sai antes da comparação com a base
-import { semRoteiroCurto2210 } from './test-support/desfaz-roteiro-curto-2210.mjs' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — exact new delta leaves only the historical comparison, before every older reversal.
-// reancorado KINEO-LEVA-1410-BASE: a base era 'origin/main' — depois de publicado, origin/main JÁ CONTÉM o conserto e as provas
-// "na base" ficavam vermelhas sem defeito nenhum. Base = pai do 1º commit com a marca (mesma prova, presa ao commit certo).
-const BASE_REF = (() => {
-  const shas = execFileSync('git', ['-C', process.cwd(), 'log', '--format=%H', '--grep=KINEO-MOTOR-15S-1510', 'HEAD'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean)
-  return shas.length ? shas[shas.length - 1] + '^' : 'origin/main'
-})()
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(ROOT)
@@ -34,9 +23,8 @@ const require = createRequire(import.meta.url)
 const ts = require(path.join(ROOT, 'node_modules', 'typescript'))
 const { createOfflineLoader } = await import(pathToFileURL(path.join(ROOT, 'scripts/test-support/offline-ts-loader.mjs')).href)
 const { semMotor15s1510, FORMA_MOTOR_15S_1510 } = await import(pathToFileURL(path.join(ROOT, 'scripts/test-support/desfaz-motor-15s-1510.mjs')).href)
-const { semModeracao1410 } = await import(pathToFileURL(path.join(ROOT, 'scripts/test-support/desfaz-moderacao-1410.mjs')).href) // reancorado KINEO-MODERACAO-1410: a régua completa do texto (acréscimos) sai PRIMEIRO
-const { semRegua35a90_1410 } = await import(pathToFileURL(path.join(ROOT, 'scripts/test-support/desfaz-regua-35-60-90-1410.mjs')).href) // reancorado KINEO-REGUA-35-60-90-1410: o conserto seguinte reescreveu a linha da régua; desfeito ANTES do desfaz do 15 s
-const read = (rel) => semIdiomasFormatos2410(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n'), rel)
+
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 let pass = 0
 let fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m) } else { fail++; console.log('  FAIL ' + m) } }
@@ -46,23 +34,24 @@ const mut = (src, de, para) => { if (!src.includes(de)) throw new Error('mutante
 
 const ROUTE_REL = 'app/api/generate-script/route.ts'
 const HELPER_REL = 'lib/growth/motor15s.ts'
+const BASE_REF = '6d0aee118', ENTREGA = '5980f2189'
+const fontes = historicalSources([ROUTE_REL, 'app/(dashboard)/generate/GenerateClient.tsx'].flatMap(p => [BASE_REF + ':' + p, ENTREGA + ':' + p]))
 const ROUTE = read(ROUTE_REL)
 const HELPER = read(HELPER_REL)
 const GEN = read('app/(dashboard)/generate/GenerateClient.tsx')
-const SALDO = read('lib/growth/duracaoPeloSaldo.ts')
 
-// ── a regra pura, carregada com a regra do Studio (o único import dela) ──────────────────────────────────────────────
+const puro = createOfflineLoader({ immutableSources: true, singleRealm: true })
 function loadPuro(src, extra = {}) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const mod = { exports: {} }
-  const req = (p) => { if (p in extra) return extra[p]; if (p === '@/lib/contentPolicy/sexualContent') return { nonSexualObjects: (t) => t }; throw new Error('import inesperado: ' + p) }
+  const req = p => Object.hasOwn(extra, p) ? extra[p] : puro(p, path.dirname(path.resolve(HELPER_REL)))
   new Function('module', 'exports', 'require', js)(mod, mod.exports, req)
   return mod.exports
 }
-const S = loadPuro(SALDO)
+const S = puro('lib/growth/duracaoPeloSaldo.ts')
 const H = loadPuro(HELPER, { '@/lib/growth/duracaoPeloSaldo': S })
-const COST = loadPuro(read('lib/credits/engineCost.ts'))
-const DUR = loadPuro(read('lib/durationByEngine.ts'))
+const COST = puro('lib/credits/engineCost.ts')
+const DUR = puro('lib/durationByEngine.ts')
 const custoSeedance = (s) => COST.creditCostForDuration('cinematic_ai', true, s)
 const CURTO = DUR.SEEDANCE_SHORT_SECONDS
 const OPCOES = [CURTO, 35, 60, 90]
@@ -87,9 +76,13 @@ async function postar({ routeSrc = ROUTE, helperSrc = HELPER, body, gpt, moderac
   const eventos = []
   const NextResponse = { json: (b, init) => ({ __res: true, body: b, status: init?.status ?? 200 }) }
   const load = createOfflineLoader({
+    singleRealm: true, nativeCompiler: true, immutableSources: true, globals: { ...virtualTimers().globals, AbortController, AbortSignal },
     mocks: {
       'next/server': { NextResponse, NextRequest: class {} },
-      '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u-guardiao' } } }) }, from: () => { throw new Error('banco não deveria ser lido aqui') } }) },
+      '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u-guardiao' } } }) }, from: (table) => {
+        if (table !== 'profiles') throw new Error('tabela inesperada ' + table)
+        return { select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: { plan: 'creator', has_paid: true }, error: null }) }
+      } }) },
       '@/lib/openai': {
         OPENAI_SCRIPT_TIMEOUT_MS: 35000,
         openai: { chat: { completions: { create: async (req) => {
@@ -105,10 +98,11 @@ async function postar({ routeSrc = ROUTE, helperSrc = HELPER, body, gpt, moderac
       '@/lib/safety/contentModeration': { moderateContent: async () => moderacao },
       '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
     },
-    source: (rel, src) => (rel === ROUTE_REL ? routeSrc : rel === HELPER_REL ? helperSrc : semIdiomasFormatos2410(src, rel)),
+    source: (rel, src) => (rel === ROUTE_REL ? routeSrc : rel === HELPER_REL ? helperSrc : src),
   })
   const route = load('@/' + ROUTE_REL)
-  const req = { json: async () => body }
+  // Com a língua escolhida não entra a identificação automática (26/12).
+  const req = { json: async () => ({ language_chosen: true, ...body }) }
   const res = await route.POST(req)
   return { status: res.status, body: res.body, chamadas, eventos }
 }
@@ -134,7 +128,7 @@ const r1b = await postar({ body: ordemColada, gpt: ({ n, system }) => (n === 1 |
 ok(r1b.status === 200, `pedido de 222c5ce6 ("crie um vídeo em alta hoje", sem diretiva) → 200 (status ${r1b.status})`)
 {
   // A BASE (origin/main) recusava exatamente esses dois — a prova de que o conserto é o que muda o desfecho.
-  const base = execFileSync('git', ['-C', ROOT, 'show', BASE_REF + ':' + ROUTE_REL], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+  const base = fontes(BASE_REF + ':' + ROUTE_REL)
   const rb = await postar({ routeSrc: base, body: temaComum, gpt: recusaDepoisRoteiro })
   ok(rb.status === 422 && rb.body?.reason === 'model_refused_topic' && rb.chamadas.length === 1, `na base, o mesmo pedido de 15 s era 422 sem nova tentativa (status ${rb.status}, ${rb.chamadas.length} chamada)`)
 }
@@ -149,7 +143,9 @@ ok(r2.body?.error === 'This request cannot be created on Kineo. Nothing was char
 const r2b = await postar({ body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'unavailable' } })
 ok(r2b.status === 422 && r2b.body?.reason === 'model_refused_topic' && r2b.chamadas.length === 1, 'moderação fora do ar → recusa como antes, sem nova chamada')
 const r2c = await postar({ body: temaComum, gpt: recusaSempre })
-ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 2, 'o modelo recusa de novo (assunto nocivo) → 422, nunca uma 3ª chamada')
+const r2original = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), body: temaComum, gpt: recusaSempre })
+ok(r2original.status === 422 && r2original.body?.reason === 'model_refused_topic' && r2original.chamadas.length === 2, 'na entrega de outubro a recusa dupla encerrava o fluxo')
+ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 3 && r2c.eventos.filter(e => e.name === 'script_condense_retry').length === 1 && /Condense this whole story/i.test(r2c.chamadas[2].user), 'desde 13/11 depois de duas recusas só pode condensar uma vez com moderação aprovada')
 ok(/Use my script as is/.test(r2c.body?.error ?? '') && /Nothing was charged/.test(r2c.body?.error ?? ''), 'a recusa final diz o que fazer (reescrever ou colar o próprio roteiro) e que nada foi cobrado')
 const r2d = await postar({ body: { ...temaComum, topic: 'A pornographic sex scene with naked strangers' }, gpt: recusaDepoisRoteiro })
 ok(r2d.status === 400 && r2d.chamadas.length === 0, `sexo explícito → 400 antes de qualquer OpenAI (status ${r2d.status}, ${r2d.chamadas.length} chamadas)`)
@@ -161,22 +157,28 @@ const pisoEsperado = Math.ceil(CURTO * 0.95 * 2.5 - 1e-9)
 ok(r3.status === 200 && r3.body?.minWords === pisoEsperado && r3.body?.family === 'classic', `"Write the full script" a 15 s sem motor → piso ${pisoEsperado} palavras na régua do 15 s (veio ${r3.body?.minWords}, ${r3.body?.family})`)
 ok(pisoEsperado / 2.5 >= CURTO * 0.95, `${pisoEsperado} palavras na voz do 15 s (2,5 pal/s) = ${(pisoEsperado / 2.5).toFixed(1)} s ≥ 95 % de 15 s — nunca abaixo do alvo`)
 {
-  const base = execFileSync('git', ['-C', ROOT, 'show', BASE_REF + ':' + ROUTE_REL], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+  const base = fontes(BASE_REF + ':' + ROUTE_REL)
   const rb = await postar({ routeSrc: base, body: autoria, gpt: () => ROTEIRO_15S })
   ok(rb.body?.minWords < pisoEsperado, `na base, a autoria a 15 s pedia só ${rb.body?.minWords} palavras (régua histórica 2,3 × 0,95)`)
 }
 // reancorado KINEO-REGUA-35-60-90-1410: a autoria a 60 s sem motor ganhou a régua da voz real (guardião próprio: scripts/test-regua-35-60-90-1410.mjs).
 // O que ESTE conserto prova continua de pé: fora do 15 s ele não muda nada — com a rota sem o conserto seguinte, 60 s sem motor é a régua de antes,
 // e com ele, 60 s sem motor nunca cai na régua do 15 s.
-const r3b = await postar({ routeSrc: semRegua35a90_1410(ROUTE), body: { ...autoria, targetSeconds: 60 }, gpt: () => ROTEIRO_15S }) // reancorado KINEO-REGUA-35-60-90-1410
+const r3b = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), body: { ...autoria, targetSeconds: 60 }, gpt: () => ROTEIRO_15S }) // reancorado KINEO-REGUA-35-60-90-1410
 ok(r3b.body?.minWords === Math.ceil(60 * 0.95 * 2.3) && r3b.body?.family === 'legacy', 'autoria a 60 s sem motor: régua de antes, intacta (fora do 15 s nada muda)')
 const r3bAgora = await postar({ body: { ...autoria, targetSeconds: 60 }, gpt: () => ROTEIRO_15S }) // reancorado KINEO-REGUA-35-60-90-1410
 ok(r3bAgora.body?.minWords > pisoEsperado && r3bAgora.body?.minWords >= Math.ceil(60 * 0.95 * 2.3), `autoria a 60 s sem motor, com o conserto seguinte: nunca a régua do 15 s (${r3bAgora.body?.minWords} palavras)`) // reancorado KINEO-REGUA-35-60-90-1410
 const r3c = await postar({ body: { ...temaComum, engine: 'fast' }, gpt: () => ROTEIRO_15S })
 ok(r3c.status === 200 && r3c.chamadas.length >= 1, 'com motor (Kineo 1) o escritor segue na régua do motor')
 const r3d = await postar({ body: temaComum, gpt: recusaDepoisRoteiro })
-ok(/between 36 and 41 spoken words/.test(r3d.chamadas[1]?.system ?? ''), 'no 15 s, a única nova chamada leva a faixa de palavras (36–41) — não há 3ª chamada para encher')
-ok(palavrasFaladas(r1.body.script) >= 36, `o roteiro devolvido no resgate fica no piso (${palavrasFaladas(r1.body.script)} palavras)`)
+const r3outubro = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), body: temaComum, gpt: recusaDepoisRoteiro })
+ok(/between 36 and 41 spoken words/.test(r3outubro.chamadas[1]?.system ?? '') && r3outubro.chamadas.length === 2, 'na entrega do motor a segunda tentativa leva a faixa de 36–41')
+ok(/between 40 and 44 spoken words/.test(r3d.chamadas[1]?.system ?? '') && r3d.chamadas.length === 2, 'a faixa atual de en é 40–44, sem terceira chamada se o resgate funciona')
+const faixaAtual = r1.eventos.find(e => e.name === 'script_written')?.metadata
+const controle = await postar({ body: temaComum, gpt: ({ n }) => n === 1 ? RECUSA : ROTEIRO_15S.replace('Hydrothermal vents on the seafloor pump in even more chlorine and sodium.', 'Vents add chlorine and sodium, too.') })
+ok(controle.status === 200 && controle.chamadas.length === 2 && controle.eventos.some(e => e.name === 'script_written' && e.metadata.short_film_in_band), 'controle com bloco menor e a mesma recusa chega ao piso e ao teto')
+ok(palavrasFaladas(ROTEIRO_15S) === 47 && palavrasFaladas(r3outubro.body.script) >= 36, 'a resposta do modelo tem 47 palavras e a entrega original respeitava o piso')
+ok(palavrasFaladas(r1.body.script) >= 36 && r1.body.words >= r1.body.minWords && faixaAtual?.short_film_in_band === true, `o roteiro devolvido no resgate fica no piso (${palavrasFaladas(r1.body.script)} palavras, faixa ${JSON.stringify(faixaAtual?.short_film_cinematic_range)}, versões ${JSON.stringify(faixaAtual?.short_film_versions)}, piso solicitado ${r1.body.minWords})`)
 
 console.log('4 — A3: o autofit nunca sobe além do que o saldo paga (conta que não paga)')
 const sub = (over) => H.subidaQueOSaldoPaga({ atual: 15, alvo: 35, opcoes: OPCOES, saldo: 14, paga: false, custo: custoSeedance, ...over })
@@ -206,9 +208,9 @@ ok(H.subidaQueOSaldoPaga({ atual: 15, alvo: 60, opcoes: OPCOES, saldo: custoSeed
 
 console.log('6 — a fiação no GenerateClient')
 ok(GEN.includes("import { subidaQueOSaldoPaga, notaDaSubidaSegura, SUBIDA_SEGURA_PELO_SALDO_EVENT, MOTOR_15S_VERSION } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510"), 'importa a regra pura')
-ok(temLinha(GEN, '    const contaPagaNaSubida = planTier === null ? null : hasPaid || isStarter || isCreator || isStudio // KINEO-MOTOR-15S-1510 — o mesmo predicado da descida do filme grátis (null = ainda não sabemos)'), 'quem paga: o mesmo predicado da descida do filme grátis')
+ok(temLinha(GEN, "    const contaPagaNaSubida = contaPagaNaTela({ hasPaid, isStarter, isCreator, isStudio, planoLido: planTier !== null, provadoQueNaoPaga: activationAccountStatus === 'free' }) // KINEO-DURACAO-COLADA-SALDO-0411 — o mesmo predicado da descida do filme grátis (null = ainda não sabemos); /api/credits já prova a conta grátis, sem esperar /api/me/plan"), 'quem paga: o predicado usa os quatro estados da conta e a confirmação de gratuidade')
 ok(temLinha(GEN, '    const custoDaOpcao = (segundos: number): number => costForDurationOption(segundos as Duration) // KINEO-MOTOR-15S-1510 — a função que cobra, na qualidade da tela'), 'custo: a função que cobra (costForDurationOption → creditCostForDuration)')
-ok(ordem(GEN, 'const subidaColada = leituraColada.suggestedDuration !== null ? subidaQueOSaldoPaga({ atual: duration, alvo: leituraColada.suggestedDuration, opcoes: opcoesDeDuracao.map((o) => o.value), saldo: credits, paga: contaPagaNaSubida, custo: custoDaOpcao })', 'setDuration(duracaoColada as Duration)', "avisarSubidaSegura(subidaColada, 'pasted_directive')", 'applied_seconds: duracaoColada,'), 'diretiva colada: decide pelo saldo ANTES de mexer no seletor; o evento grava o que foi aplicado')
+ok(ordem(GEN, 'const subidaColada = leituraColada.suggestedDuration !== null && !opts?.fixarDuracao /* KINEO-FILME-GRATIS-COMECA-0211b */ ? subidaQueOSaldoPaga({ atual: duration, alvo: leituraColada.suggestedDuration, opcoes: opcoesDeDuracao.map((o) => o.value), saldo: credits, paga: contaPagaNaSubida, custo: custoDaOpcao })', 'setDuration(duracaoColada as Duration)', "avisarSubidaSegura(subidaColada, 'pasted_directive')", 'applied_seconds: duracaoColada,'), 'diretiva colada: decide pelo saldo ANTES de mexer no seletor; o evento grava o que foi aplicado')
 ok(!/setDuration\(leituraColada\.suggestedDuration/.test(GEN), 'nenhum caminho aplica a duração colada crua')
 ok(ordem(GEN, 'const subidaDoAutofit = sobeCabeNoSaldo && sobeParaBruto !== undefined ? subidaQueOSaldoPaga({ atual: duration, alvo: sobeParaBruto, opcoes: opcoesDeDuracao.map((o) => o.value), saldo: credits, paga: contaPagaNaSubida, custo: custoDaOpcao })', 'const sobePara = sobeCabeNoSaldo ? (subidaDoAutofit ?', 'setDuration(sobePara)'), 'autofit: a subida passa pela regra do saldo antes do setDuration')
 ok(GEN.includes("modoDoTextoNoCurto = 'ai'") && GEN.includes('(opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode) === \'ai\''), 'roteiro longo de quem não paga a subida: fica em 15 s e o escritor do 15 s o encaixa')
@@ -220,20 +222,22 @@ console.log('7 — a rota: ordem e selo')
 ok(ordem(ROUTE, 'if (looksLikeModelRefusal(script)) {', 'resgateDaRecusa(decidirNovaTentativaDoRoteiro(topic), topic)', 'await moderateContent({', "conteudoBarrado = moderacao.reason === 'blocked'", 'SYSTEM_PROMPT + instrucaoDoResgate(', 'if (historiaAceita === null) {', "if (conteudoBarrado) return await recusar(422, { error: moderationRefusalMessage('blocked')", 'return await recusar(422, { error: MODEL_REFUSAL_MESSAGE'), 'recusa → resgate → moderação → 1 chamada reenquadrada → recusa (barrada ou não)')
 {
   const bloco = ROUTE.slice(ROUTE.indexOf('if (looksLikeModelRefusal(script)) {'), ROUTE.indexOf('tentativaDaHistoria = true'))
-  ok((bloco.match(/chat\.completions\.create/g) || []).length === 1, 'só 1 nova chamada no bloco da recusa')
+  const resgate = bloco.split('if (historiaAceita === null && tentaCondensar(')
+  ok(resgate.length === 2 && resgate.every(parte => (parte.match(/chat\.completions\.create/g) || []).length === 1), 'uma tentativa de resgate e uma de condensação condicionada à recusa do resgate')
 }
 ok(/\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(ROUTE) && /\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(GEN) && /\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(HELPER), 'selo da trava nos três arquivos')
 ok(!/\b\d+\s*cr\b|\$\s*\d/.test(HELPER.replace(/^\s*\/\/.*$/gm, '')), 'o módulo novo não digita preço nenhum')
 
-console.log('8 — desfeito o conserto, os arquivos são a base (origin/main)')
-for (const [arq, rel, atual] of [['route', ROUTE_REL, ROUTE], ['client', 'app/(dashboard)/generate/GenerateClient.tsx', GEN]]) {
-  let base = ''
-  try { base = execFileSync('git', ['-C', ROOT, 'show', BASE_REF + ':' + rel], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).replace(/\r\n/g, '\n') } catch { base = '' }
+console.log('8 — o desfaz da entrega de 15/10 reproduz o pai')
+for (const [arq, rel] of [['route', ROUTE_REL], ['client', 'app/(dashboard)/generate/GenerateClient.tsx']]) {
+  const atual = fontes(ENTREGA + ':' + rel)
+
+  const base = fontes(BASE_REF + ':' + rel)
   let d = null
-  try { d = semMotor15s1510(arq === 'route' ? semRegua35a90_1410(semModeracao1410(atual, 'script')) : desfazParceiroEyebible2_1410(rel, desfazPaywallFilmePrimeiro1510(rel, desfazStudioFantasma1510(rel, semFilmeRapido1710(semRoteiroCurto2210(atual, rel), rel) /* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 · reancorado KINEO-FILME-RAPIDO-1710 */))), arq) } catch (e) { d = 'ERRO: ' + e.message } // reancorado KINEO-REGUA-35-60-90-1410 · reancorado KINEO-MODERACAO-1410 · reancorado KINEO-PAYWALL-FILME-PRIMEIRO-1510
+  try { d = semMotor15s1510(atual, arq) } catch (e) { d = 'ERRO: ' + e.message }
   ok(base !== '' && d === base, `${rel}: tiradas as linhas KINEO-MOTOR-15S-1510, é byte a byte a base`)
   ok(semMotor15s1510(base, arq) === base, `${rel}: o desfaz é idempotente sobre a base`)
-  const marcadas = (arq === 'route' ? semRegua35a90_1410(atual) : atual).split('\n').filter((l) => l.includes('KINEO-MOTOR-15S-1510')).length // reancorado KINEO-REGUA-35-60-90-1410
+  const marcadas = atual.split('\n').filter((l) => l.includes('KINEO-MOTOR-15S-1510')).length // reancorado KINEO-REGUA-35-60-90-1410
   ok(marcadas === FORMA_MOTOR_15S_1510[arq].trocas + FORMA_MOTOR_15S_1510[arq].acrescimos, `${rel}: ${marcadas} linhas marcadas = a forma do desfaz`)
 }
 {
@@ -246,7 +250,7 @@ console.log('9 — mutantes')
 {
   // M1 — sem o reenquadramento: o pedido sem diretiva volta a ser recusado a 15 s
   const m = mut(HELPER, "  return { tentar: true, story: texto, modo: 'reframe', removedLines: historia.removedLines, strippedMarkers: 0, words: contarPalavras(texto) }", '  return { tentar: false, motivo: historia.motivo, removedLines: historia.removedLines, words: historia.words }')
-  const r = await postar({ helperSrc: m, body: temaComum, gpt: recusaDepoisRoteiro })
+  const r = await postar({ helperSrc: m, body: temaComum, gpt: ({ n, system }) => n === 2 && /SECOND ATTEMPT/.test(system) ? ROTEIRO_15S : RECUSA })
   ok(r.status === 422, `mutante pego: sem o resgate, o tema comum de 15 s volta ao 422 (status ${r.status})`)
 }
 {

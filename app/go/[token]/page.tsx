@@ -7,6 +7,8 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import {
   DEFAULT_DURATION,
   DURATIONS,
+  countScriptWords,
+  pasteWordBudget,
   ENGINE_LABELS,
   HANDOFF_SHORT_DURATION,
   HANDOFF_TTL_DAYS,
@@ -161,7 +163,8 @@ export default async function GoPage({
   const backFromSignup = (Array.isArray(searchParams?.signup) ? searchParams?.signup[0] : searchParams?.signup) === '1'
   // KINEO-GO-BRANCO-2026-10-05 — quem já está logado e veio do app do ChatGPT não passa por esta página: vai direto ao
   // Studio pela mesma rota contadora (o clique segue contado). A página fica só para quem ainda não tem sessão.
-  const autoForward = signedIn && !bot && (backFromSignup || chatgptPlugin)
+  const needsDurationReview = row.duration_sec > MAX_NEW_FILM_SECONDS || countScriptWords(row.script).words > pasteWordBudget(MAX_NEW_FILM_SECONDS).max
+  const autoForward = signedIn && !bot && !needsDurationReview && (backFromSignup || chatgptPlugin)
   if (autoForward) {
     try {
       await writeServerEvent({
@@ -191,17 +194,15 @@ export default async function GoPage({
   // via handoffOutcome), recalculada na leitura a partir do roteiro da linha,
   // nunca do `fit` gravado: o `fit` é a régua por voz (orçamento de palavras),
   // e ela dizia "the story may end early" para roteiros que rendem 60s
-  // redondos. A duração da linha passou por validateHandoffInput (só 35/60/90);
-  // o estreitamento abaixo é para o tipo, com o padrão da lib como rede.
+  // redondos. Links antigos podem indicar uma duração maior que o teto atual.
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o GPT pode mandar 15 s (só Seedance): a página honra em vez de cair no padrão.
   // Junção E2b+E3: DURATIONS passou a conter o 15 (E3); a exclusão explícita mantém o 15 SÓ no Seedance.
   const duration: HandoffDuration = ((DURATIONS as readonly number[]).includes(row.duration_sec) && row.duration_sec !== HANDOFF_SHORT_DURATION) || (row.duration_sec === HANDOFF_SHORT_DURATION && engine === 'seedance')
     ? (row.duration_sec as HandoffDuration)
     : DEFAULT_DURATION
   const standard15 = engine === 'seedance' ? publicStandardShortFilmLabel(row.duration_sec, frame.aspect) : null
-  const needsDurationReview = row.duration_sec > MAX_NEW_FILM_SECONDS
   const fitLine = needsDurationReview
-    ? 'This saved script was prepared for a longer film. Review it in Studio before making a film of up to 60 seconds.'
+    ? 'Your full script is below. Shorten a copy or split it into episodes of up to 60 seconds.'
     : describeOutcome(handoffOutcome(row.script, duration, engine))
   const overStudioLimit = row.script.length > STUDIO_PROMPT_MAX_CHARS
   const pricingHref = `/api/gpt/handoff/pricing?token=${encodeURIComponent(token)}`
@@ -219,7 +220,7 @@ export default async function GoPage({
 
       <p style={{ color: MUTED, fontSize: '0.85rem', margin: '0 0 12px', letterSpacing: '0.01em' }}>
         {/* KINEO-GO-ROTULO-CANAL-2026-09-30 — a origem vem do canal da linha (lib/gptHandoff CHANNEL_SOURCE_LABELS). */}
-        {handoffSourceLabel(row.channel)} · ready for Kineo Studio
+        {handoffSourceLabel(row.channel)} · {needsDurationReview ? 'review length' : 'ready for Kineo Studio'}
       </p>
       <h1 style={{ fontSize: 'clamp(1.6rem, 6vw, 2.3rem)', fontWeight: 800, lineHeight: 1.14, letterSpacing: '-0.02em', margin: '0 0 14px' }}>
         {headline}
@@ -254,7 +255,7 @@ export default async function GoPage({
           </p>
         </> : <>
           <a href={goHref} style={BUTTON}>
-            {chatgptPlugin ? 'Open in Kineo Studio' : 'Make this video'}
+            {needsDurationReview ? 'Review full script in Studio' : chatgptPlugin ? 'Open in Kineo Studio' : 'Make this video'}
           </a>
           <p style={{ color: MUTED, fontSize: '0.88rem', lineHeight: 1.5, margin: '10px 0 0' }}>
             {signedIn
@@ -263,7 +264,7 @@ export default async function GoPage({
                 ? 'Sign in to your existing Kineo account to open this script in Studio.'
               : CARD_ENTRY_ONLY
                 ? 'Create your account to open this script in Studio. The Creator trial requires a payment method.'
-                : `Sign up free (${TRIAL_CREDITS_SHOWN} credits, no card) to open this script in Studio.`}
+                : `Sign up to open your script. Eligible new accounts get ${TRIAL_CREDITS_SHOWN} trial credits without a card. Otherwise, making a film requires payment.`}
           </p>
         </>}
       </div>
@@ -284,7 +285,7 @@ export default async function GoPage({
       <p style={{ color: MUTED, fontSize: '0.8rem', lineHeight: 1.5, marginTop: 28 }}>
         {chatgptPlugin
           ? 'Opening the Studio loads this script. Rendering is a separate action in your account. Anyone with this link can read the script. '
-          : 'Kineo directs, narrates and edits the film from this text. “Make this video” opens the Studio with it loaded; nothing is generated or charged until you press Generate there. '}
+          : 'Kineo directs, narrates and edits the film from this text. The button opens the Studio with it loaded; nothing is generated or charged until you press Generate there. '}
         This link stays open for {HANDOFF_TTL_DAYS} days.
       </p>
     </Shell>

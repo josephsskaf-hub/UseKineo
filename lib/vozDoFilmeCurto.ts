@@ -20,6 +20,7 @@
 //      mesmo padrão do `Object.assign(body, aligned)` das cenas assinadas. O generateTTS de sempre (sem uma linha mudada)
 //      fala então exatamente a voz que o portão mediu, no navegador, na retomada e no resgate do cron. 35/60/90 e os
 //      outros motores não gravam o campo: montagem byte a byte a de antes.
+import { vozComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112'
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping'
 import type { OpenAIVoice } from '@/lib/narration/personas'
 import { stripScriptMarkers } from '@/lib/scriptParser'
@@ -49,15 +50,15 @@ export function verticalComoOCompose(vertical: unknown): string | undefined {
  * com `vertical`, a persona de selectPersonaForScript sobre a narração sem marcadores; sem ele, onyx × 1,0.
  * Espelho puro — o guardião executa os dois e compara.
  */
-export function vozQueOComposeEscolhe(args: { narration: string; vertical?: string | null; tier: 'free' | 'premium' | 'cinematic'; language: NarrationLanguage }): VozDaNarracao {
+export function vozQueOComposeEscolhe(args: { narration: string; genero?: GeneroDoNarrador | null; vertical?: string | null; tier: 'free' | 'premium' | 'cinematic'; language: NarrationLanguage }): VozDaNarracao {
   const vertical = verticalComoOCompose(args.vertical)
   if (vertical) {
     try {
-      const p = selectPersonaForScript(stripScriptMarkers(args.narration ?? ''), vertical, args.tier, args.language)
+      const p = selectPersonaForScript(stripScriptMarkers(args.narration ?? ''), vertical, args.tier, args.language, args.genero)
       return { id: p.id, voice: p.voice, defaultSpeed: p.defaultSpeed }
     } catch { /* o compose cai no legado (resolveTtsVoiceIdentity) */ }
   }
-  return { id: VOZ_LEGADO_ID, voice: 'onyx', defaultSpeed: 1 }
+  return { id: VOZ_LEGADO_ID, voice: vozComGenero('onyx', args.genero), defaultSpeed: 1 }
 }
 
 /**
@@ -66,10 +67,10 @@ export function vozQueOComposeEscolhe(args: { narration: string; vertical?: stri
  * para a voz não passar da régua da casa (2,5 pal/s). Arredonda para BAIXO (0,98, não 0,9804): o passo real nunca fica
  * acima da régua que o escritor e o portão usam.
  */
-export function vozDoFilmeCurto(args: { engine: unknown; seconds: number; narration: string; vertical?: string | null; language: NarrationLanguage }): VozDoFilmeCurto | null {
+export function vozDoFilmeCurto(args: { engine: unknown; seconds: number; narration: string; genero?: GeneroDoNarrador | null; vertical?: string | null; language: NarrationLanguage }): VozDoFilmeCurto | null {
   if (args.seconds !== SEEDANCE_SHORT_SECONDS || !isClassicShortEngine(typeof args.engine === 'string' ? args.engine : null)) return null
   const vertical = verticalComoOCompose(args.vertical) ?? null
-  const base = vozQueOComposeEscolhe({ narration: args.narration, vertical, tier: 'cinematic', language: args.language })
+  const base = vozQueOComposeEscolhe({ narration: args.narration, genero: args.genero, vertical, tier: 'cinematic', language: args.language })
   if (usaVozGemini2212(args.language)) return { ...base, vertical, speedFactor: 1 } // VOZ-GEMINI-2212 — o limite abaixo é da voz da OpenAI; a persona fica só como régua da estimativa
   const passo = CLASSIC_VOICE_WORDS_PER_SECOND[base.voice]
   const teto = passo > 0 ? VERBATIM_EST_WORDS_PER_SECOND / passo : Infinity

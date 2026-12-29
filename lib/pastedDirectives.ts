@@ -18,7 +18,7 @@
 //   "Create a 25-30 second vertical YouTube Short about…"
 //   "Create a 35–45 second YouTube Short titled:"
 //   "Create ALL visuals with AI. DO NOT use stock footage or real people."
-// O produto tem TRÊS durações (35/60/90) e é 9:16. Quem pediu 2–4 minutos em
+// O editor clássico tem opções próprias e é 9:16. Quem pediu 2–4 minutos em
 // 16:9 recebeu 35 segundos em 9:16, pagou por isso, e não voltou.
 //
 // O QUE ESTE MÓDULO FAZ, E O QUE ELE NÃO FAZ:
@@ -43,7 +43,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Botões de duração que a tela de criação realmente oferece. */
-export const DURACOES_SUPORTADAS = [35, 60, 90] as const
+// Generated from the classic editor buttons by scripts/sync-handoff-durations.mjs.
+export const DURACOES_SUPORTADAS = [35, 60] as const
 
 export type DirectiveKind = 'duration' | 'aspect' | 'language' | 'footage'
 export type DirectiveSupport = 'honored' | 'unsupported' | 'unknown'
@@ -54,6 +55,7 @@ export type PastedDirective = {
   raw: string
   support: DirectiveSupport
   /** Segundos pedidos (kind 'duration'); botão escolhido em `appliedSeconds`. */
+  maxSeconds?: number
   askedSeconds?: number
   appliedSeconds?: number
 }
@@ -72,10 +74,10 @@ export type PastedDirectivesReading = {
 // Formas vistas no banco: "40-second", "45-second", "35–45 second",
 // "25-30 second", "2–4 minute", "60 second", "30-second", "35-45 second".
 // O travessão longo (– U+2013) aparece tanto quanto o hífen; "to" também.
-const SEPARADOR_FAIXA = '(?:\\s*(?:-|–|—|to|até)\\s*)'
+const SEPARADOR_FAIXA = '(?:\\s*(?:-|–|—|to|até|a)\\s*)'
 const NUM = '(\\d{1,3})'
 const RE_DURACAO = new RegExp(
-  `\\b${NUM}(?:${SEPARADOR_FAIXA}${NUM})?[\\s-]*(second|sec|seg|segundo|minute|min|minuto)s?\\b`,
+  `\\b${NUM}(?:${SEPARADOR_FAIXA}${NUM})?[\\s-]*(second|sec|seg|segundo|minute|min|minuto|s)s?\\b`,
   'gi',
 )
 
@@ -107,7 +109,7 @@ function primeiraLinha(texto: string): string {
 
 /** O menor botão que COBRE o pedido. Abaixo do pedido nunca — história cortada. */
 // KINEO-SEEDANCE-15S-2026-09-29 — `duracoes` opcional: o /generate passa os botões do motor escolhido (o Seedance tem 15 s
-// quando o interruptor deixa). Sem o argumento, a lista global de sempre (35/60/90).
+// quando o interruptor deixa). Sem o argumento, a lista do modo clássico.
 export function menorBotaoQueCobre(segundos: number, duracoes: readonly number[] = DURACOES_SUPORTADAS): number | null {
   for (const d of [...duracoes].sort((a, b) => a - b)) if (d >= segundos) return d
   return null
@@ -127,7 +129,7 @@ function outputDurationLabel(before: string): boolean {
 
 // KINEO-CI-VERDE-0112 [CEO 01/12]: o conector pode vir grudado no número ("vídeo de1:00", texto colado que perdeu os espaços).
 // 11a4c7c5b (18/11) passou a exigir espaço, e o pedido de 1:00 com 15 s escolhidos deixou de ir à revisão (docs/video-fiel-2610/pedido-test.mjs).
-const FILM_DURATION_PREFIX = /\b(?:v[íi]deo|filme?|movie|short|reel|clip|story|hist[oó]ria|pel[ií]cula)\s*(?:(?:de|of|com|with|lasting|tenha|dure|lasts|is|(?:should|must|will|needs to|has to)\s+(?:be|last)|(?:deve|debe)\s+(?:ter|durar))\s*)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i
+const FILM_DURATION_PREFIX = /\b(?:v[íi]deo|filme?|movie|short|reel|clip|story|hist[oó]ria|pel[ií]cula)\b(?:[ ,]+(?:vertical|horizontal|portrait|landscape|widescreen|9:16|16:9|4:5|1:1)\b){0,3}\s*(?:(?:de|of|com|with|lasting|tenha|dure|lasts|is|(?:should|must|will|needs to|has to)\s+(?:be|last)|(?:deve|debe)\s+(?:ter|durar))\s*)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i
 const MAKE_IT_PREFIX = /(?:^|[.!?;\n])\s*(?:please\s+)?(?:make|keep)\s+it\s+(?:(?:exactly|precisely)\s+)?$/i
 
 /** PEDIDO-FIEL-2610: mm:ss is duration only next to a film/duration request.
@@ -158,7 +160,7 @@ function primeiraDuracaoPedida(texto: string): { raw: string; seconds: number; i
       || /^\s*(?:(?:de|of)\s+)?(?:dura[çc][ãa]o|duraci[oó]n|duration)\b/i.test(after)
     const film = FILM_DURATION_PREFIX.test(before)
       || /^\s*(?:-\s*)?(?:v[íi]deo|filme|film|movie|short|reel|clip)\b/i.test(after)
-    if (!explicit && (!film || m[0] === '9:16')) continue
+    if (!explicit && (!film || /^(?:9:16|16:9|1:1|4:5)$/.test(m[0]))) continue
     const seconds = Number(m[1]) * 60 + Number(m[2])
     if (seconds > 0 && (!first || m.index < first.index)) first = { raw: m[0], seconds, index: m.index }
   }
@@ -196,12 +198,14 @@ export function readPastedDirectives(raw: string | null | undefined, duracoes: r
       // Ranges use their upper bound; clock notation needs explicit film context.
       const pedido = duration.seconds
       if (pedido > 0) {
-        const botao = menorBotaoQueCobre(pedido, duracoes)
+        const opcoes = duracoes.filter(d => d > 0)
+        const botao = menorBotaoQueCobre(pedido, opcoes)
         directives.push({
           kind: 'duration',
           raw: duration.raw,
           support: botao === null ? 'unsupported' : 'honored',
           askedSeconds: pedido,
+          maxSeconds: opcoes.length ? Math.max(...opcoes) : Math.max(...DURACOES_SUPORTADAS),
           ...(botao === null ? {} : { appliedSeconds: botao }),
         })
       }
@@ -238,14 +242,15 @@ export function fraseDoQueNaoDamosConta(leitura: PastedDirectivesReading, langua
   const partes = leitura.unsupported.map((d) => {
     if (d.kind === 'duration') {
       const pedido = d.askedSeconds ?? 0
-      if (locale === 'pt') return `${pedido >= 120 ? `${Math.round(pedido / 60)} minutos` : `${pedido} segundos`} (a maior duração aqui é 90 segundos)`
-      if (locale === 'es') return `${pedido >= 120 ? `${Math.round(pedido / 60)} minutos` : `${pedido} segundos`} (la duración máxima aquí es de 90 segundos)`
+      const max = d.maxSeconds ?? Math.max(...DURACOES_SUPORTADAS)
+      if (locale === 'pt') return `${pedido >= 120 ? `${Math.round(pedido / 60)} minutos` : `${pedido} segundos`} (a maior duração aqui é ${max} segundos. Encurte uma cópia do roteiro ou divida o original em episódios)`
+      if (locale === 'es') return `${pedido >= 120 ? `${Math.round(pedido / 60)} minutos` : `${pedido} segundos`} (la duración máxima aquí es de ${max} segundos. Acorta una copia del guion o divide el original en episodios)`
       const label = pedido >= 120 ? `${Math.round(pedido / 60)} minutes` : `${pedido} seconds`
-      return `${label} (the longest film here is 90 seconds)`
+      return `${label} (the longest film here is ${max} seconds. Shorten a copy or split the script into episodes)`
     }
     if (locale === 'pt') return `${d.raw} (revise o formato selecionado antes de continuar)`
     if (locale === 'es') return `${d.raw} (revisa el formato seleccionado antes de continuar)`
-    return `${d.raw} (every film here is vertical 9:16)`
+    return `${d.raw} (check the selected frame, such as vertical 9:16, before continuing)`
   })
   if (!partes.length) return null
   if (locale === 'pt') return `Seu texto pede ${partes.join(' e ')}.`

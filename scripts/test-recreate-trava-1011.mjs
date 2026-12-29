@@ -7,7 +7,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const require = createRequire(import.meta.url)
-const { loader, read, ROOT } = require('../docs/recreate-0911/test-recreate.cjs')
+import { historicalSources } from './test-support/historical-sources-2912.mjs'
+import { loader } from './test-support/recreate-loader-2912.mjs'
+const { read, ROOT } = require('../docs/recreate-0911/test-recreate.cjs')
 const { NextRequest } = require(require.resolve('next/server', { paths: [ROOT] }))
 
 const U = '11111111-2222-3333-4444-555555555555'
@@ -25,11 +27,13 @@ const release = (page, swap) => ({ 'lib/recreate/release.ts': releaseSrc
   .replace(/RECREATE_RELEASE: InternalRelease = '[a-z]+'/, `RECREATE_RELEASE: InternalRelease = '${page}'`)
   .replace(/RECREATE_SWAP_RELEASE: InternalRelease = '[a-z]+'/, `RECREATE_SWAP_RELEASE: InternalRelease = '${swap}'`) })
 const APPROVED = ['passarela', 'escolha-o-favorito', 'sueter-aconchegante', 'selfie-confete']
+const RETIRED = [...APPROVED, 'effect-bring-to-life', 'effect-restore-old-photo']
 // KINEO-RECREATE-HOME-1311 — os 2 clipes da home aprovados no teste pago de 13/11 (folhas a 6 quadros/s).
 const APPROVED_ON = { passarela: '2026-11-10', 'escolha-o-favorito': '2026-11-10', 'sueter-aconchegante': '2026-11-13', 'selfie-confete': '2026-11-13' }
 const UNAPPROVED = ['outfit-morph', 'elevador', 'duelo-de-danca']
 // Base sem aprovação (para provar o mecanismo de seleção formato a formato, independente do estado atual).
-const unapproveAll = (src) => src.replace(/swapApproved: true, swapInTest: false, approvedOn: '[^']*'/g, 'swapApproved: false, swapInTest: true')
+// Somente a simulação de aprovação abaixo usa o catálogo anterior à retirada.
+const unapproveAll = src => src.replace(/swapApproved: true, swapInTest: false, retirado: '[^']+', approvedOn: '[^']*'/g, 'swapApproved: false, swapInTest: true')
 // Rede de segurança: uma fonte de duração SEM tarifa (9 s, só no teste) nunca é vendida.
 const nineSeconds = (src = formatsSrc) => src.replace("poster: '/api/recreate/assets/duelo-de-danca.jpg', seconds: 10", "poster: '/api/recreate/assets/duelo-de-danca.jpg', seconds: 9")
 const approve = (id) => ({ 'lib/recreate/formats.ts': unapproveAll(formatsSrc).replace(new RegExp(`(\\{ id: '${id}',[^\\n]*?)swapApproved: false, swapInTest: true`), '$1swapApproved: true, swapInTest: false') })
@@ -65,15 +69,19 @@ function catalogChecks(o = {}) {
   ok(formats.recreateSwapPriced(formats.recreateFormat('escolha-o-favorito')) && formats.recreateSwapPriced(formats.recreateFormat('passarela')), '8 s e 10 s têm tarifa')
   ok(m('lib/checkoutPricing').recreateCreditCost(8) === 45 && m('lib/checkoutPricing').recreateCreditCost(10) === 40 && m('lib/checkoutPricing').recreateCreditCost(9) === null, 'tarifa única: 8 → 45 ("Cobra 45"), 10 → 40, sem 9')
   const customerSwaps = access.visibleRecreateFormats(CUSTOMER).filter(f => f.type === 'swap')
-  ok(customerSwaps.map(f => f.id).sort().join() === [...APPROVED].sort().join(), 'cliente vê SÓ as trocas aprovadas (passarela, escolha-o-favorito, sueter-aconchegante, selfie-confete)')
-  ok(access.visibleRecreateFormats(HOUSE).filter(f => f.type === 'swap').length === SWAPS.length, 'a casa vê as 7 trocas (aprovadas + em teste)')
+  ok(customerSwaps.length === 0, 'nenhuma troca aposentada ou interna para o cliente')
+  ok(access.visibleRecreateFormats(HOUSE).filter(f => f.type === 'swap').map(f => f.id).sort().join() === [...UNAPPROVED].sort().join(), 'casa só vê as três em teste')
   ok(UNAPPROVED.every(id => entry.publicRecreatePath(id) === null), 'nenhum link público para troca não aprovada')
-  ok(APPROVED.every(id => entry.publicRecreatePath(id) === '/recreate/' + id), 'troca aprovada ganha link público')
+  for (const id of RETIRED) {
+    ok(entry.retiredRecreateId(id) && entry.publicRecreatePath(id) === null && [false,true].every(signed => entry.recreateEntryHref(id, signed) === null), id + ': sem links de compra')
+    ok(!m('lib/recreate/catalogPublic').publicRecreateCatalog().some(f => f.id === id) && !m('lib/clipesNos2Lugares').CLIPES_NOVOS.some(f => f.id === id), id + ': fora da vitrine')
+  }
+  ok(!m('lib/seo/paginasCitaveis1011').faceSwapNoMapa(), 'sem troca de rosto no sitemap')
   // Página pública + troca interna: o público vê os efeitos e NENHUMA troca; a casa vê tudo.
   const pub = L(release('public', 'internal'))('lib/recreate/access')
   const pubFormats = pub.visibleRecreateFormats(CUSTOMER)
   ok(pubFormats.length > 20 && pubFormats.every(f => f.type === 'effect'), 'página pública com troca interna: só efeitos para o cliente')
-  ok(pub.visibleRecreateFormats(HOUSE).filter(f => f.type === 'swap').length === SWAPS.length, 'página pública: a casa continua vendo as trocas em teste')
+  ok(pub.visibleRecreateFormats(HOUSE).filter(f => f.type === 'swap').length === UNAPPROVED.length, 'a casa vê as trocas em teste')
   ok(L(release('public', 'internal'))('lib/recreate/entry').publicRecreatePath('outfit-morph') === null, 'link público da home nunca aponta troca com troca interna')
   ok(L(release('public', 'internal'))('lib/recreate/entry').publicRecreatePath('effect-kiss') === '/recreate/effect-kiss', 'efeito continua com link público')
   // Troca pública só mostra o aprovado E com preço.
@@ -94,9 +102,8 @@ catalogChecks()
 // Rotas reais: GET/POST/página/arquivos com o interruptor da página público e o da troca interno.
 const noIO = () => { throw new Error('Unexpected paid or database I/O') }
 let user = null
-const sessionStub = { '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) }, 'server-only': {}, '@/lib/clips/clipServer': {}, '@/lib/engineLaunch': { enginePaused: () => null } }
+const sessionStub = { '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) }, 'server-only': {}, '@/lib/clips/clipServer': {}, '@/lib/engineLaunch': loader()('lib/engineLaunch') }
 async function routeChecks(overrides, expectFlowOn = false) {
-  const swapPublic = /RECREATE_SWAP_RELEASE: InternalRelease = 'public'/.test(overrides['lib/recreate/release.ts'] ?? releaseSrc)
   const server = loader(sessionStub, overrides)('lib/recreate/server')
   const api = loader({ '@/lib/recreate/server': { ...server, recreateSubmitDeps: noIO }, '@/lib/clips/clipServer': { clipsAdmin: noIO, loadClipAccount: noIO, engineAccessFor: noIO }, '@/lib/serverEvents': { writeServerEvent: noIO }, '@/app/api/admin/_shared/mrr': { isPayingPlan: noIO } }, overrides)('app/api/recreate/route')
   const post = body => api.POST(new NextRequest('https://www.usekineo.com/api/recreate', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }))
@@ -106,27 +113,31 @@ async function routeChecks(overrides, expectFlowOn = false) {
   ok((await post({ ...real, simulate: true })).status === 404, 'cliente: nem simula troca não aprovada')
   for (const format of ['elevador', 'duelo-de-danca']) ok((await post({ ...real, format, photos: [PHOTO, PHOTO2] })).status === 404, `cliente: ${format} não aprovado = 404 antes de I/O`)
   ok((await post({ format: 'escolha-o-favorito', simulate: true })).status === 404, 'cliente: Simulate só para a allowlist exata (mesmo em formato aprovado)')
-  if (!swapPublic) ok((await post({ ...real, format: 'passarela' })).status === 404, 'troca interna: cliente nem pede o aprovado')
+  for (const format of APPROVED) ok((await post({ ...real, format })).status === 404, format + ': retirada antes de I/O')
   user = { id: U, email: HOUSE }
   const nineApi = loader({ '@/lib/recreate/server': { ...server, recreateSubmitDeps: noIO }, '@/lib/clips/clipServer': { clipsAdmin: noIO, loadClipAccount: noIO, engineAccessFor: noIO }, '@/lib/serverEvents': { writeServerEvent: noIO }, '@/app/api/admin/_shared/mrr': { isPayingPlan: noIO } }, { ...overrides, 'lib/recreate/formats.ts': nineSeconds(overrides['lib/recreate/formats.ts'] ?? formatsSrc) })('app/api/recreate/route')
   const eight = await nineApi.POST(new NextRequest('https://www.usekineo.com/api/recreate', { method: 'POST', body: JSON.stringify({ format: 'duelo-de-danca', seconds: 9, photos: [PHOTO, PHOTO2], consent: true, mode: 'swap' }), headers: { 'content-type': 'application/json' } }))
   const eightBody = await eight.json()
   ok(eight.status === 409 && eightBody.code === 'unpriced' && /price/.test(eightBody.error) && /Nothing was charged/.test(eightBody.error), 'casa: fonte sem tarifa (9 s) recusada com mensagem clara, antes de qualquer I/O')
   const sim8 = await post({ format: 'escolha-o-favorito', simulate: true })
-  ok(sim8.status === 200 && (await sim8.json()).credits === 45, 'casa: simula o 8 s a 45')
+  ok(sim8.status === 404, 'casa também não simula troca retirada de 8 s')
   ok((await post({ format: 'dinheiro', simulate: true })).status === 400, 'Money fan não existe mais no catálogo')
-  const sim = await post({ format: 'passarela', simulate: true })
-  ok(sim.status === 200 && (await sim.json()).credits === 40, 'casa: simula formato em teste (10 s = 40)')
+  const sim = await post({ format: 'outfit-morph', simulate: true })
+  ok(sim.status === 200 && (await sim.json()).credits === 40, 'casa simula troca em teste de 10 s por 40')
   // GET do catálogo: clipsAdmin/loadClipAccount dublados só aqui (leitura).
-  const getApi = loader({ '@/lib/recreate/server': { ...server, recreateEngineAccess: () => ({ ok: true }) }, '@/lib/clips/clipServer': { clipsAdmin: () => ({}), loadClipAccount: async () => ({ balance: 100 }), engineAccessFor: () => () => ({ ok: true }) } }, overrides)('app/api/recreate/route')
+  const getApi = loader({ '@/lib/recreate/server': server, '@/lib/clips/clipServer': { clipsAdmin: () => ({}), loadClipAccount: async () => ({ balance: 100 }), engineAccessFor: () => () => ({ ok: true }) } }, overrides)('app/api/recreate/route')
   user = { id: U, email: CUSTOMER }
   const customerCatalog = (await (await getApi.GET()).json()).catalog
   ok(customerCatalog.length > 20 && !customerCatalog.some(q => UNAPPROVED.includes(q.id)), 'GET público: nenhuma troca não aprovada no catálogo')
-  ok(swapPublic ? APPROVED.every(id => customerCatalog.some(q => q.id === id)) : !customerCatalog.some(q => SWAPS.includes(q.id)), swapPublic ? 'GET público: as trocas aprovadas' : 'GET com troca interna: nenhuma troca')
+  ok(customerCatalog.every(q => !RETIRED.includes(q.id)), 'GET cliente sem as seis opções retiradas')
   user = { id: U, email: HOUSE }
   const houseCatalog = (await (await getApi.GET()).json()).catalog
-  ok(SWAPS.every(id => houseCatalog.some(q => q.id === id)), 'GET da casa: todas as trocas (aprovadas + em teste)')
-  ok(houseCatalog.find(q => q.id === 'escolha-o-favorito').credits === 45 && houseCatalog.find(q => q.id === 'passarela').credits === 40, 'GET da casa: 8 s = 45, 10 s = 40')
+  ok(UNAPPROVED.every(id => houseCatalog.some(q => q.id === id && q.credits === 40)) && houseCatalog.every(q => !RETIRED.includes(q.id)), 'GET interno só oferece as trocas em teste com a tarifa de 10 s')
+  // A tarifa de 8 s também continua verificada no GET e na simulação de um catálogo de teste.
+  const prior = { ...overrides, ...approve('escolha-o-favorito') }
+  const pricing = loader({ '@/lib/recreate/server': loader(sessionStub, prior)('lib/recreate/server'), '@/lib/clips/clipServer': { clipsAdmin: () => ({}), loadClipAccount: async () => ({ balance: 100 }), engineAccessFor: () => () => ({ ok: true }) } }, prior)('app/api/recreate/route')
+  const example = await pricing.POST(new NextRequest('https://fixture/api/recreate', {method:'POST',body:JSON.stringify({format:'escolha-o-favorito',simulate:true})}))
+  ok(example.status === 200 && (await example.json()).credits === 45 && (await (await pricing.GET()).json()).catalog.find(q=>q.id==='escolha-o-favorito')?.credits === 45, '8 s aprovado em simulação continua 45 no GET e POST')
   // Páginas.
   const nav = { 'next/navigation': { redirect: href => { throw Error('redirect:' + href) }, notFound: () => { throw Error('not-found') } } }
   // KINEO-M12-LIGA-1411 — com o fluxo novo ligado, /recreate/<id> monta RecreateFlowPage (que lê a apresentação do servidor, 'server-only'): mesmo dublê de sessionStub.
@@ -140,32 +151,33 @@ async function routeChecks(overrides, expectFlowOn = false) {
   // vão em `recreate`, iguais uma a uma (scripts/test-clip-recreate-juntos-1511.mjs B2). Quem recebe é a MESMA régua da rota.
   const propsDe = el => el.props.recreate ?? el.props // a tela única só existe no fluxo novo (RecreateFlowPage); desligado, a página de antes
   const listProps = propsDe(await pages('app/recreate/page').default())
-  const hidden = swapPublic ? UNAPPROVED : SWAPS
+  const hidden = [...UNAPPROVED, ...RETIRED]
   ok(listProps.formatIds.length > 20 && !listProps.formatIds.some(id => hidden.includes(id)), 'página pública: cartões de troca não liberada fora')
-  ok(!swapPublic || APPROVED.every(id => listProps.formatIds.includes(id)), 'página pública: trocas aprovadas dentro')
   ok(propsDe(await idPage({ params: { id: 'effect-kiss' } })).formatIds.every(id => !hidden.includes(id)), 'página do efeito: sem troca não liberada no catálogo')
-  if (swapPublic) ok(propsDe(await idPage({ params: { id: 'passarela' } })).initialId === 'passarela', 'cliente abre a troca aprovada')
-  else { await assert.rejects(idPage({ params: { id: 'passarela' } }), /not-found/); passed++ }
+  const retiredLinks = async () => {
+    for (const id of RETIRED) { await assert.rejects(idPage({ params: { id } }), e => e.message === 'redirect:/recreate'); passed++ }
+  }
+  await retiredLinks()
   user = null
+  await retiredLinks()
   await assert.rejects(idPage({ params: { id: 'outfit-morph' } }), /not-found/); passed++ // troca não aprovada nunca convida para cadastro
   if (flowOn) {
     // KINEO-M12-LIGA-1411 — ligado: o visitante abre o molde aprovado no editor, sem conta; o cadastro vem só no Generate (nunca convite para troca não aprovada, abaixo).
     const guestKiss = propsDe(await idPage({ params: { id: 'effect-kiss' } }))
     ok(guestKiss.currentFlow === true && guestKiss.signedIn === false && guestKiss.initialId === 'effect-kiss' && guestKiss.formatIds.every(id => !UNAPPROVED.includes(id)), 'visitante abre o efeito no editor antes da conta, sem troca não aprovada')
-    if (swapPublic) { const g = propsDe(await idPage({ params: { id: 'escolha-o-favorito' } })); ok(g.currentFlow === true && g.signedIn === false && g.initialId === 'escolha-o-favorito', 'visitante abre a troca aprovada no editor antes da conta') }
   } else {
     await assert.rejects(idPage({ params: { id: 'effect-kiss' } }), e => new URL(e.message.slice(9), 'https://fixture').searchParams.get('redirect') === '/recreate/effect-kiss'); passed++
-    if (swapPublic) { await assert.rejects(idPage({ params: { id: 'escolha-o-favorito' } }), e => e.message.startsWith('redirect:') && new URL(e.message.slice(9), 'https://fixture').searchParams.get('redirect') === '/recreate/escolha-o-favorito'); passed++ }
   }
   for (const id of UNAPPROVED) { await assert.rejects(idPage({ params: { id } }), /not-found/); passed++ }
   user = { id: U, email: HOUSE }
   // KINEO-CLIP-RECREATE-JUNTOS-1511 — reancorado: a casa no interruptor recebe a tela única; as props do RecreateClient vão em `recreate` (iguais às de sempre).
-  ok(((p => p.recreate ?? p)((await idPage({ params: { id: 'passarela' } })).props)).formatIds.includes('passarela'), 'casa abre o formato em teste')
+  await retiredLinks()
+  ok(propsDe(await idPage({ params: { id: 'outfit-morph' } })).formatIds.includes('outfit-morph'), 'casa abre o formato em teste')
   // Arquivos do vídeo-base.
   const assets = loader({ '@/lib/recreate/server': server, 'server-only': {} }, overrides)('app/api/recreate/assets/[name]/route') // reancorado KINEO-MOVIMENTO-REVISOR-2-1411 — a rota lê o módulo dos demos (server-only), o mesmo dublê das páginas
   const asset = name => assets.GET(new NextRequest('https://www.usekineo.com/api/recreate/assets/' + name), { params: { name } })
   user = { id: U, email: CUSTOMER }
-  ok((await asset('passarela.mp4')).status === (swapPublic ? 200 : 404), swapPublic ? 'cliente baixa a prévia da troca aprovada' : 'troca interna: cliente não baixa a prévia')
+  for (const id of APPROVED) ok((await asset(id + '.mp4')).status === 404, id + ': cliente não baixa a prévia retirada')
   ok((await asset('outfit-morph.mp4')).status === 404 && (await asset('duelo-de-danca.jpg')).status === 404, 'cliente não baixa vídeo-base de troca em teste')
   user = { id: U, email: HOUSE }
   const got = await asset('duelo-de-danca.jpg')
@@ -224,16 +236,102 @@ const assetsDir = join(ROOT, 'lib/recreate/assets')
 function flowFor(overrides = {}) { return loader({}, overrides)('lib/clips/clipFlow') }
 const generation = loader()('lib/recreate/generation')
 const swapCheckMod = (overrides = {}) => loader({}, overrides)('lib/recreate/swapCheck')
+// A new customer must be able to buy every publicly listed swap. Retired
+// model failures remain red. For existing rows, independently test today's
+// settlement, replay and refunds with rows written by the prior submitter.
+const creationErrors = []
+const beforeRetirement = '27ab25c71:lib/clips/clipFlow.ts'
+const previousSubmit = flowFor({ 'lib/clips/clipFlow.ts': historicalSources([beforeRetirement])(beforeRetirement) })
+async function submitForSettlement(flow, deps, args, format) {
+  assert(APPROVED.includes(format))
+  const result = await flow.submitClip({ ...deps, insertPending: noIO, debit: noIO, submit: noIO }, args)
+  assert(!result.ok && result.status === 410 && result.code === 'engine_retired', format + ': motor aposentado não aceita compra direta')
+  assert.equal(await deps.findByKey(args.userId, args.idempotencyKey), null, 'Refusal must precede the reservation')
+  return previousSubmit.submitClip(deps, args)
+}
 async function recreateRow(flow, format = 'passarela', photos = [PHOTO]) {
   const seconds = loader()('lib/recreate/formats').recreateFormat(format).seconds
   const plan = generation.planRecreate({ format, seconds, photos, consent: true, mode: 'swap' }, { userId: U, supabaseUrl: SUPA, paying: false })
   assert(plan.ok, JSON.stringify(plan))
-  let stored = null
-  const deps = { supabaseUrl: SUPA, engineAccess: () => ({ ok: true }), findByKey: async () => stored, countActive: async () => 0, verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => U, insertPending: async row => { stored = row; return { ok: true } }, debit: async () => ({ ok: true, balance: 60 }), refund: async () => 40, submit: async () => ({ ok: true, requestId: 'req-1' }), markSubmitted: async () => true, markFailed: async () => true, event: async () => {}, now: () => Date.parse('2026-11-10T12:00:00Z') }
-  assert((await flow.submitClip(deps, { userId: U, idempotencyKey: 'trava-' + format, body: plan.plan.body, recreatePlan: plan.plan })).ok)
+  let stored = null, debits = 0
+  const deps = { supabaseUrl: SUPA, engineAccess: () => ({ ok: true }), findByKey: async () => stored, countActive: async () => 0, verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => U, insertPending: async row => { stored = row; return { ok: true } }, debit: async () => { debits++; return { ok: true, balance: 60 } }, refund: async () => 40, submit: async () => ({ ok: true, requestId: 'req-1' }), markSubmitted: async () => true, markFailed: async () => true, event: async () => {}, now: () => Date.parse('2026-11-10T12:00:00Z') }
+  const result = await submitForSettlement(flow, deps, { userId: U, idempotencyKey: 'trava-' + format, body: plan.plan.body, recreatePlan: plan.plan }, format)
+  if (!result.ok) assert.equal(debits, 0, 'Rejected ' + format + ' consumed credits')
+  assert(result.ok, 'Recreate ' + format + ' (' + plan.plan.model + '): ' + result.status + ' ' + result.code + ', debit calls ' + debits)
+  assert.equal(debits, 1, 'Exactly one debit for the row that will be settled')
   return { ...stored, status: 'processing', fal_request_id: 'req-1' }
 }
 const NOW = Date.parse('2026-11-10T12:05:00Z')
+// Compare the real GET offer with POST before asserting on the underlying flow.
+// No DB, storage, network, debit or real account. Keep the production access rule.
+async function checkCatalogPost(errors) {
+  user = { id: U, email: CUSTOMER }
+  const route = 'app/api/recreate/route.ts'
+  const source = read(route)
+  const fixture = source.replaceAll("process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''", JSON.stringify(SUPA))
+  assert.notEqual(fixture, source, 'Use only the fixture origin for photo validation')
+  // Exercise the two photo effects in the same public catalog. Keep the
+  // production access rules, isolating unrelated S25 billing for this free account.
+  const clipServer = 'lib/clips/clipServer.ts'
+  const engineFn = read(clipServer).match(/export function engineAccessFor\([\s\S]*?\n\}/)?.[0]
+  assert.ok(engineFn, 'Missing clip engine access rule')
+  const accessSource = [
+    "import { enginePaused } from '@/lib/engineLaunch'",
+    "import { decideEngineGate } from '@/lib/enginePlanGate'",
+    "import { clipEngineAccess } from '@/lib/clips/clipCatalog'",
+    "import { clipS25Visible } from '@/lib/clips/clipLaunchAccess'",
+    'const clipS25Paying = () => false',
+    engineFn,
+  ].join('\n')
+  const { engineAccessFor } = loader({}, { [clipServer]: accessSource })(clipServer)
+  const account = { userId: U, email: CUSTOMER, balance: 100, plan: 'free', partner: false, createdAt: '2026-12-28T00:00:00Z' }
+  let debits = 0
+  const deps = {
+    supabaseUrl: SUPA, engineAccess: engineAccessFor(account), findByKey: async () => null, countActive: async () => 0,
+    verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => U,
+    insertPending: async () => ({ ok: true }), debit: async () => { debits++; return { ok: true, balance: 60 } },
+    refund: async () => 40, submit: async () => ({ ok: true, requestId: 'request' }), markSubmitted: async () => true,
+    markFailed: async () => true, event: async () => {}, now: () => NOW,
+  }
+  const io = {
+    clipsAdmin: () => ({}), loadClipAccount: async () => account,
+    engineAccessFor, submitDepsFor: () => deps,
+  }
+  const server = loader({ ...sessionStub, '@/lib/clips/clipServer': io })('lib/recreate/server')
+  const api = loader({
+    '@/lib/recreate/server': {
+      ...server, recreateSubmitDeps: (...args) => ({ ...server.recreateSubmitDeps(...args), submit: deps.submit }),
+    },
+    '@/lib/clips/clipServer': io, '@/lib/serverEvents': { writeServerEvent: async () => {} },
+    '@/app/api/admin/_shared/mrr': { isPayingPlan: () => false },
+  }, { [route]: fixture })('app/api/recreate/route')
+  const { catalog } = await (await api.GET()).json()
+  for (const format of [...RETIRED, 'effect-product-360']) {
+    const item = catalog.find(q => q.id === format)
+    const retired = RETIRED.includes(format)
+    if (retired) assert.equal(item, undefined, format + ': não oferecido')
+    else assert(item?.available && item.shortfall === 0, 'GET available ' + format)
+    const { seconds, photoSlots, type } = loader()('lib/recreate/formats').recreateFormat(format) ?? { type: 'effect' }
+    const photos = [PHOTO, PHOTO2].slice(0, photoSlots)
+    const before = debits
+    const response = await api.POST(new NextRequest('https://www.usekineo.com/api/recreate', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'proof-' + format },
+      body: JSON.stringify(type === 'effect' ? { format, image_url: PHOTO, consent: true } : { format, seconds, photos, consent: true, mode: 'swap' }),
+    }))
+    const body = await response.json()
+    if (retired) {
+      assert.equal(response.status, APPROVED.includes(format) ? 404 : 400, format + ': rejeição antes da foto')
+      assert.equal(debits, before)
+    } else if (!response.ok) {
+      assert.equal(debits, before, 'Rejected request consumed credits')
+      errors.push(format + ' GET available, POST ' + response.status + ' ' + body.code + ' (debits 0): ' + body.error)
+    } else {
+      assert.equal(response.status, 202)
+      assert.equal(debits - before, 1)
+      assert.ok(body.clip?.id)
+    }
+  }
+}
 function settleHarness(verdict, opts = {}) {
   const calls = []
   let refunded = 0
@@ -261,7 +359,15 @@ function settleHarness(verdict, opts = {}) {
 }
 {
   const flow = flowFor()
-  const row = await recreateRow(flow)
+  // Provar a recusa atual antes de liquidar os pedidos históricos.
+  const deliveries = new Map()
+  await checkCatalogPost(creationErrors)
+  for (const error of creationErrors) console.error('FAIL ' + error)
+  for (const id of APPROVED) {
+    const photos = id === 'escolha-o-favorito' ? [PHOTO, PHOTO2] : [PHOTO]
+    deliveries.set(id, await recreateRow(flow, id, photos))
+  }
+  const row = deliveries.get('passarela')
   // unchanged → failed condicional PRIMEIRO, depois o estorno (só o vencedor), uma vez; status repetido não refaz nada.
   let h = settleHarness('unchanged')
   const failed = await flow.settleClip(h.deps, row)
@@ -405,7 +511,7 @@ function fakeFetch({ fal = 'ok', vision = null, message = null, hang = false } =
   let stored = null
   const deps = { supabaseUrl: SUPA, engineAccess: () => ({ ok: true }), findByKey: async () => stored, countActive: async () => 0, verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => U, insertPending: async row => { stored = row; return { ok: true } }, debit: async (ref, cost) => { debits.push(cost); return { ok: true, balance: 100 - cost } }, refund: async () => { refunds.push(45); return 45 }, submit: async () => ({ ok: true, requestId: 'req-8' }), markSubmitted: async () => true, markFailed: async () => true, event: async () => {}, now: () => NOW }
   const args = { userId: U, idempotencyKey: 'trava-oito-01', body: plan8.plan.body, recreatePlan: plan8.plan }
-  const first = await flow.submitClip(deps, args), replay = await flow.submitClip(deps, args)
+  const first = await submitForSettlement(flow, deps, args, 'escolha-o-favorito'), replay = await flow.submitClip(deps, args)
   ok(first.ok && first.clip.credits === 45 && replay.ok && replay.replay && debits.join() === '45', '8 s: debita 45 uma vez; replay não cobra de novo')
   const h = settleHarness('unchanged')
   h.deps.refund = async () => { h.calls.push('refund'); return 45 }
@@ -464,6 +570,8 @@ function fakeFetch({ fal = 'ok', vision = null, message = null, hang = false } =
 
 // ─── Mutantes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const mutants = [
+  ['lib/recreate/formats.ts', "retirado: '2026-12-29 · Recast retired', ", '', o => catalogChecks(o)],
+  ['lib/recreate/entry.ts', '!!f && !f.retirado &&', '!!f &&', o => catalogChecks(o)],
   ['app/recreate/RecreateFlowPage.tsx', 'flowBasePath: basePath, initialId: id,', "flowBasePath: basePath, initialId: 'wrong-template',", (o) => routeChecks({ ...release('public', 'internal'), ...o })],
   ['lib/recreate/access.ts', "if (f.swapApproved === true && recreateSwapPriced(f) && releaseVisible(email, RECREATE_SWAP_RELEASE)) return true", 'if (releaseVisible(email, RECREATE_SWAP_RELEASE)) return true', (o) => catalogChecks(o)],
   ['lib/recreate/access.ts', "return f.swapInTest === true && RECREATE_SWAP_RELEASE !== 'off' && releaseVisible(email, 'internal')", "return f.swapInTest === true && RECREATE_SWAP_RELEASE !== 'off'", (o) => catalogChecks(o)],
@@ -525,4 +633,6 @@ for (const [before, after] of flowMutants) {
   const sc3 = swapCheckMod({ 'lib/recreate/swapCheck.ts': scSrc.replace(rule, 'said === true ? true') })
   ok(sc3.decideSwap({ persons: [{ person: 1, ...P('yes', ALL('unclear')) }] }, 1).result === 'unchanged', 'mutante "roupa basta": sem a regra dos atributos, roupa/cenário virariam estorno (o dublê o pega)')
 }
+console.log('Verified settlement and refunds, independent of new requests. Checks: ' + passed)
+assert.deepEqual(creationErrors, [], 'Approved formats must start: ' + creationErrors.join(' | '))
 console.log(`PASS test-recreate-trava-1011: ${passed} verificações — catálogo só com troca aprovada (página/troca separadas, casa vê "em teste"), Money fan fora, POST recusa antes de I/O, 8 s = 45 (cobra 1×, replay não, falha estorna 45), duração sem tarifa recusa, trava unchanged/partial: failed condicional à reserva e só o vencedor estorna, swapped/unverified entregam, reserva válida sai antes de copiar, motivo normalizado do unverified, roupa/cenário não contam, clipe comum byte a byte; mutantes mortos.`)

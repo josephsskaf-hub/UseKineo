@@ -14,13 +14,12 @@
 //   item 11              todo evento que o servidor grava nesta área está em SERVER_ONLY_EVENTS.
 // 3ª rodada (KINEO-RECREATE-FILA-REVISAO-3-1411): X1 (quem foi direto conta na reconferência), X3 (a frase sai do estorno gravado), X4 (a vigia do cron sem outro
 // pedido), POST e status não liquidam o dono (só o cron), e a rota de status EXECUTADA para o incerto (M23).
-// Mutantes. Rodar: node scripts/test-recreate-fila-revisao-1411.mjs   (≈ 40 s com os mutantes; um caso espera o teto real de 3 s da cópia)
-import { createRequire } from 'node:module'
+// Mutantes. O upload pendente avança por um callback virtual, sem espera real.
+import { virtualTimers } from './test-support/virtual-timers.mjs'
+import { loader, recreateSource } from './test-support/recreate-loader-2912.mjs'
 import fs from 'node:fs'
 
-const require = createRequire(import.meta.url)
-const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
-const lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const lf = f => recreateSource({}, f)
 const SRV = 'lib/clips/clipServer.ts', FILA = 'lib/recreate/filaKlingEdit.ts', PORTA = 'lib/recreate/portaDoSeuVideo.ts', SV = 'lib/recreate/seuVideoServer.ts'
 const ROTA = 'app/api/recreate/seu-video/route.ts', STATUS = 'app/api/recreate/status/route.ts', EVENTOS = 'app/api/events/route.ts'
 const MIN = 60_000, H = 60 * MIN
@@ -120,10 +119,15 @@ function criarBanco() {
 
 // Os módulos reais são transpilados UMA vez por rodada (carregar); cada caso ganha um banco novo (servidor): o cliente que o código recebe é um
 // procurador que aponta para o banco do caso em andamento.
-function carregar(over) {
+function carregar(over, clock) {
+  if (clock) over = {
+    ...over,
+    [SRV]: "import { setTimeout, clearTimeout } from 'audit-clock'\n" + (over[SRV] ?? lf(SRV)),
+  }
   const ctx = { atual: null }
   const procurador = { from: (t) => ctx.atual.client.from(t), rpc: (n, a) => ctx.atual.client.rpc(n, a), storage: { from: (b) => ctx.atual.client.storage.from(b) }, auth: { getUser: async () => ({ data: { user: null } }) } }
   ctx.load = loader({
+    ...(clock ? { 'audit-clock': clock.globals } : {}),
     '@supabase/supabase-js': { createClient: () => procurador },
     '@fal-ai/client': { fal: { config: () => {}, queue: {
       status: async (_modelo, { requestId }) => { ctx.atual.consultas.push(requestId); return { status: ctx.atual.fal.get(requestId)?.status ?? 'IN_PROGRESS' } },
@@ -296,16 +300,23 @@ async function bateria(over = {}, lento = false) {
     const espera = m.F.esperaNaFila(m.F.posicaoNaFila(e2.naFrente, true))
     if (espera.label !== 'In line · position 3 · about 11 minutes' || espera.minutes !== 11 || /About 2 minutes/.test(espera.label)) throw new Error('espera: ' + JSON.stringify(espera))
   })
-  await check('item 12 · o teto só lê o "seu vídeo": a impressão REAL de um clipe do catálogo fica fora (R5)', async () => {
+  // R5 usa as duas trocas de uma foto em teste que ainda geram uma impressão real.
+  await check('passarela retirada antes da fila', async () => {
+    const m = servidor(ctx)
+    const entry = m.load('lib/recreate/entry')
+    if (!entry.retiredRecreateId('passarela') || entry.publicRecreatePath('passarela') || m.load('lib/recreate/access').visibleRecreateFormats('cliente@example.test').some(f => f.id === 'passarela')) throw Error('passarela voltou à venda')
+  })
+  for (const format of ['elevador', 'outfit-morph']) await check(format + ' · item 12 · o teto só lê o "seu vídeo": a impressão REAL de um clipe do catálogo fica fora (R5)', async () => {
     const m = servidor(ctx)
     const sv = m.load('lib/recreate/seuVideoServer'), T = m.load('lib/recreate/tetoNaoTrocou'), flow = m.load('lib/clips/clipFlow'), generation = m.load('lib/recreate/generation')
     const conta = uid(960), foto = `${SUPA}/storage/v1/object/public/avatars/${conta}/face.jpg`
-    const plano = generation.planRecreate({ format: 'passarela', seconds: m.load('lib/recreate/formats').recreateFormat('passarela').seconds, photos: [foto], consent: true, mode: 'swap' }, { userId: conta, supabaseUrl: SUPA, paying: false })
+    const plano = generation.planRecreate({ format, seconds: m.load('lib/recreate/formats').recreateFormat(format).seconds, photos: [foto], consent: true, mode: 'swap' }, { userId: conta, supabaseUrl: SUPA, paying: false })
     if (!plano.ok) throw new Error('plano do catálogo: ' + JSON.stringify(plano))
     let gravada = null
-    await flow.submitClip({ supabaseUrl: SUPA, engineAccess: () => ({ ok: true }), findByKey: async () => null, countActive: async () => 0, verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => uid(61),
+    const result = await flow.submitClip({ supabaseUrl: SUPA, engineAccess: () => ({ ok: true }), findByKey: async () => null, countActive: async () => 0, verifyImage: async () => {}, moderate: async () => ({ ok: true }), getBalance: async () => 100, newId: () => uid(61),
       insertPending: async (row) => { gravada = row; return { ok: true } }, debit: async () => ({ ok: true, balance: 60 }), refund: async () => 40, submit: async () => ({ ok: true, requestId: 'r' }), markSubmitted: async () => true, markFailed: async () => true, event: async () => {}, now: () => Date.now() },
     { userId: conta, idempotencyKey: 'catalogo-revisao-1411', body: plano.plan.body, recreatePlan: plano.plan })
+    if (!result.ok) throw new Error('Recreate ' + format + ' (' + plano.plan.model + '): ' + result.status + ' ' + result.code)
     if (!gravada || gravada.fingerprint.includes('/recreate-uploads/')) throw new Error('a impressão do catálogo mudou: ' + String(gravada?.fingerprint).slice(0, 120))
     const falhou = (n, horas, motivo, extra = {}) => clipe(n, { user_id: conta, status: 'failed', failure_reason: motivo, credits_refunded: 40, settled_at: new Date(Date.now() - horas * H).toISOString(), created_at: new Date(Date.now() - horas * H - 3 * MIN).toISOString(), ...extra })
     m.por(falhou(71, 2, 'swap_unchanged', { model: SEEDANCE, fingerprint: gravada.fingerprint }), falhou(72, 5, 'swap_unchanged', { model: SEEDANCE, fingerprint: gravada.fingerprint }))
@@ -332,14 +343,23 @@ async function bateria(over = {}, lento = false) {
     if (!ev || ev.clip_id !== A.id || ev.path !== audit.path || ev.bytes !== 1024 || !ev.expires_at) throw new Error('evento da cópia: ' + JSON.stringify(ev))
   })
   if (lento) await check('item 10 · upload pendurado não segura ninguém: a cópia inteira tem teto (R3)', async () => {
-    const m = servidor(ctx)
+    const clock = virtualTimers()
+    const m = servidor(carregar(over, clock))
     const A = clipe(5)
     const de = m.client.storage.from
-    m.client.storage.from = (b) => ({ ...de(b), upload: () => new Promise(() => {}) })
-    let relogio
-    const fim = await Promise.race([m.srv.recreateSwapDepsFor(m.client, A.user_id).keepRejected(A, 'https://v3.fal.media/files/reprovado.mp4', 49_000).then((r) => ({ r })), new Promise((ok) => { relogio = setTimeout(() => ok('pendurada'), 4500) })])
-    clearTimeout(relogio)
-    if (fim === 'pendurada' || fim.r !== null) throw new Error('a cópia ficou pendurada no upload (orçamento era 3 s): ' + JSON.stringify(fim))
+    const passos = []
+    m.client.storage.from = (b) => ({ ...de(b), upload: () => {
+      passos.push('upload pendente')
+      return new Promise(() => {})
+    } })
+    const fim = await clock.run(() => Promise.race([
+      m.srv.recreateSwapDepsFor(m.client, A.user_id)
+        .keepRejected(A, 'https://v3.fal.media/files/reprovado.mp4', 49_000)
+        .then(r => { passos.push('fim'); return r }),
+      new Promise(ok => clock.globals.setTimeout(() => ok('pendurada'), 4500)),
+    ]))
+    if (fim !== null || passos.join(',') !== 'upload pendente,fim' || clock.globals.Date.now() !== 3000)
+      throw new Error('a cópia ficou pendurada no upload ou ignorou o teto: ' + JSON.stringify([fim, passos, clock.globals.Date.now()]))
   })
   await check('3ª rodada · POST e status NÃO liquidam o dono da vaga (a trava pode levar 40 s): ocupado; o cron entrega', async () => {
     const m = servidor(ctx)
@@ -479,7 +499,12 @@ async function bateria(over = {}, lento = false) {
 }
 
 const real = await bateria({}, true)
-if (real.length) { console.error('FALHA\n' + real.join('\n')); process.exit(1) }
+// Preservar o vermelho da aplicação. Nenhuma contraprova pode contar esse
+// mesmo erro como morte de um mutante.
+if (real.length) {
+  console.error('FALHA\n' + real.join('\n'))
+  process.exit(1)
+}
 const srv = lf(SRV), fila = lf(FILA), porta = lf(PORTA), sv = lf(SV), rota = lf(ROTA), status = lf(STATUS), eventos = lf(EVENTOS)
 const mutantes = [
   ['cron sem o Kling em andamento', { [SRV]: srv.replace('  ordered.push(...klingEmAndamento)\n', '') }],
@@ -520,8 +545,15 @@ let mortos = 0
 for (const [n, over, lento] of mutantes) {
   const [k, v] = Object.entries(over)[0]
   if (v === lf(k)) { console.error('MUTANTE SEM EFEITO: ' + n); process.exit(1) }
-  if ((await bateria(over, !!lento)).length) mortos++; else console.error('MUTANTE VIVO: ' + n)
+  const novas = (await bateria(over, !!lento)).filter(f => !real.includes(f))
+  const morreu = lento ? novas.some(f => f.includes('cópia ficou pendurada no upload')) : novas.length > 0
+  if (morreu) mortos++
+  else console.error('MUTANTE VIVO: ' + n)
 }
 if (mortos !== mutantes.length) process.exit(1)
+if (real.length) {
+  console.error(`${mortos}/${mutantes.length} mutantes mortos independentemente do erro de produto`)
+  process.exit(1)
+}
 console.log(`PASS revisão da fila, do teto e da auditoria (servidor real, banco de mentira): Kling em andamento sempre liquidado; entregue nunca vira preso; estorno que falhou volta na varredura; marca conferida no banco; vários POST juntos saem com estorno; posição e espera para a fila; teto só no "seu vídeo"; cópia com teto e evento próprio; porta com replay, um por vez e casa exata; eventos só do servidor; ${mortos}/${mutantes.length} mutantes mortos`)
 process.exit(0)

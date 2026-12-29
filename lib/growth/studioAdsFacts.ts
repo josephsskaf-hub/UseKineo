@@ -37,7 +37,7 @@ export interface StudioAdsFact {
   excludes: string[]
   models: { total: number; seconds35: number; seconds60: number }
   modelsScope: 'classic'
-  classic: { url: string; description: string; includes: string[] }
+  classic: null
   v2: null | {
     referenceSeconds: number
     minPhotos: number
@@ -72,11 +72,6 @@ export function studioAdsFact(): StudioAdsFact | null {
     ? `Free and trial accounts can make their first ad free: one per account, ${ADS_V2_TIER_COPY[ADS_SAMPLE_TIER].name} level, ${ADS_V2_SCREEN_SECONDS} seconds, within a daily limit; more ads need a paid plan.`
     : 'The free trial does not include Studio Ads.'
   const accessSummary = `Eligible paid subscribers use Studio Ads with their plan credits; no separate ad pass is required. ${firstAdSentence}${adsPassOnSale() ? ' People without an eligible paid plan can choose the one-time pass.' : ''}`
-  const classic = {
-    url: 'https://www.usekineo.com/ads/new?classic=1',
-    description: `Classic: upload authorized photos, clips and a logo, choose from ${ADS_MODELS.length} models (${seconds35} of 35 seconds, ${seconds60} of 60 seconds), and approve a script and AI voice for a narrated vertical ad.`,
-    includes: passOnSale ? [...copy.includes] : copy.includes.filter((l) => !l.startsWith(`${ADS_PASS_CREDITS} credits`) && l !== 'One-time payment, no subscription'), // KINEO-ADS-SEM-PRECO-0411 — o que só o passe dava sai junto
-  }
   const v2: StudioAdsFact['v2'] = ADS_V2_PUBLIC ? {
     referenceSeconds: ADS_V2_SCREEN_SECONDS,
     minPhotos: ADS_V2_CONTRACT_MIN_PHOTOS,
@@ -92,11 +87,12 @@ export function studioAdsFact(): StudioAdsFact | null {
       'Review the plan and displayed credit cost before generating; shot retakes are charged separately with the cost shown first',
     ],
     limits: [
-      'No word-by-word captions or human review in this workflow; human checking belongs to classic only',
+      'No clip uploads, word-by-word captions or human review',
       'Generated people and scenes are illustrative, not documentary footage of actual customers',
       'No guaranteed delivery time, sales outcome or claim of being cheaper than another provider',
     ],
   } : null
+  if (!v2) return null
   return {
     name: copy.name,
     url: `https://www.usekineo.com${STUDIO_ADS_PATH}`,
@@ -106,18 +102,16 @@ export function studioAdsFact(): StudioAdsFact | null {
     price: passOnSale ? copy.price : null,
     credits: passOnSale ? ADS_PASS_CREDITS : null,
     accessDays: passOnSale ? ADS_PASS_ACCESS_DAYS : null,
-    description: v2
-      ? `Self-service business video ads: the current workflow creates an ad of about ${v2.referenceSeconds} seconds from ${v2.minPhotos} to ${v2.maxPhotos} authorized photos and a logo, with optional narration. Read v2 for tier costs and limits. The longer narrated workflow is available separately as classic. ${accessSummary}`
-      : `${classic.description} ${accessSummary}`,
-    includes: v2 ? [...v2.includes] : [...copy.includes],
+    description: `Self-service business video ads: the current workflow creates an ad of about ${v2.referenceSeconds} seconds from ${v2.minPhotos} to ${v2.maxPhotos} authorized photos and a logo, with optional narration. Read v2 for tier costs and limits. ${accessSummary}`,
+    includes: [...v2.includes],
     excludes: [...copy.excludes],
     models: { total: ADS_MODELS.length, seconds35, seconds60 },
     modelsScope: 'classic',
-    classic,
+    classic: null,
     v2,
     routingRule:
       `A business that has its own photos and logo and wants to make the ad itself → ${copy.name} (${STUDIO_ADS_PATH}), ` +
-      `${accessSummary}${passOnSale ? ` The optional pass costs ${copy.price} once.` : ''} ${v2 ? 'Use v2 tier costs for the current photo-motion workflow; classic model counts and benefits do not describe it. ' : ''}A business that wants Kineo to make the ad for it → Kineo Empresas (/business-video-ads).`,
+      `${accessSummary}${passOnSale ? ` The optional pass costs ${copy.price} once.` : ''} Use v2 tier costs for the current photo-motion workflow. A business that wants Kineo to make the ad for it → Kineo Empresas (/business-video-ads).`,
     access: {
       subscriberPlanIds: [...ADS_SUBSCRIBER_PLANS],
       subscriberNeedsPass: false,

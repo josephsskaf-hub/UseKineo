@@ -46,7 +46,7 @@ import {
   narrationFit,
 } from '@/lib/narrationFit'
 import { createHash } from 'node:crypto'
-import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage' // GPT-LOJA-2026-09-24 · KINEO-PONTAS-15S-IDIOMA: a língua da fala do 15 s
+import { narrationLanguage, resolveNarrationLanguage, narrationWordCount, narrationTokens } from '@/lib/textLanguage' // GPT-LOJA-2026-09-24 · KINEO-PONTAS-15S-IDIOMA: a língua da fala do 15 s
 import { parseUserScript } from '@/lib/scriptParser' // revisão E2b: a régua de fala da guarda do filme curto
 import { maxWordsForShortFilm } from '@/lib/durationByEngine' // revisão E2b: o teto de 15 s (puro)
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-CONECTOR-K4-2910
@@ -72,10 +72,10 @@ export const SCRIPT_MAX_CHARS = 5000
  *  importado para manter este módulo sem import; o guardião confere o espelho. */
 export const STUDIO_PROMPT_MAX_CHARS = 5000
 export const TOPIC_MAX_CHARS = 200
-// KINEO-FILME-GRATIS-15S-2026-09-29 — 15 entra para o filme grátis de conta nova (Seedance 1.5 de 15 s = 7 cr, cabe
-// nos 10 do trial). Só vale com engineHint 'seedance' (validateHandoffInput recusa 15 nos outros motores, o mesmo
-// contrato de lib/durationByEngine.ts — espelhado aqui para manter o módulo sem import novo). O padrão segue 60.
-export const DURATIONS = [15, 35, 60, 90] as const
+// Generated from STANDARD_DURATIONS by scripts/sync-handoff-durations.mjs.
+export const DURATIONS = [15, 30, 35, 45, 60] as const
+export const MAX_HANDOFF_SECONDS = Math.max(...DURATIONS)
+export const LONG_SCRIPT_GUIDANCE = `Keep your original script. Shorten a copy to ${MAX_HANDOFF_SECONDS} seconds or split it into episodes of up to ${MAX_HANDOFF_SECONDS} seconds each.`
 /** A duração que só existe no Seedance 1.5 (espelho de lib/durationByEngine SEEDANCE_SHORT_SECONDS). */
 export const SEEDANCE_ONLY_DURATION = 15
 /** KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B2 do cético) — o nome que a E2b usa (app/go/[token], guardião da entrada)
@@ -248,7 +248,7 @@ export function countScriptWords(script: string): ScriptWordCount {
       line = line.replace(MARKER_INLINE_PREFIX, '')
     }
     line = line.replace(BRACKET_DIRECTION, ' ')
-    const tokens = line.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t))
+    const tokens = narrationTokens(line).filter((t) => /[\p{L}\p{N}]/u.test(t))
     if (tokens.length === 0) continue
     spokenLines++
     words += tokens.length
@@ -282,7 +282,7 @@ export function describeFit(est: Pick<HandoffEstimate, 'fit' | 'seconds' | 'word
     return `About ${s}s of narration for a ${durationSec}s video — the story may end early. Adding a few lines helps; Kineo never stretches a short script.`
   }
   if (est.fit === 'long') {
-    return `About ${s}s of narration for a ${durationSec}s video — expect a longer film than the ${durationSec}s target, or trim a little.`
+    return `About ${s}s of narration for a ${durationSec}s video — review the length before rendering. ${LONG_SCRIPT_GUIDANCE}`
   }
   return `About ${s}s of narration (${est.words} words) — a good fit for a ${durationSec}s video. Running a bit over the target is fine.`
 }
@@ -391,9 +391,9 @@ export function validateHandoffInput(body: unknown): HandoffValidation {
   if (typeof scriptRaw !== 'string' || !scriptRaw.trim()) {
     return { ok: false, error: 'script is required: send the narration text as a string.' }
   }
-  const script = scriptRaw.replace(/\r\n/g, '\n').trim()
+  const script = scriptRaw
   if (script.length > SCRIPT_MAX_CHARS) {
-    return { ok: false, error: `script is too long (${script.length} characters; ${SCRIPT_MAX_CHARS} max). Trim it and try again.` }
+    return { ok: false, error: `script is too long (${script.length} characters; ${SCRIPT_MAX_CHARS} max). ${LONG_SCRIPT_GUIDANCE}` }
   }
   if (HTML_TAG_PATTERN.test(script)) {
     return { ok: false, error: 'script must be plain text — remove HTML tags.' }
@@ -402,6 +402,7 @@ export function validateHandoffInput(body: unknown): HandoffValidation {
   let durationSec: HandoffDuration = DEFAULT_DURATION
   if (b.durationSec !== undefined && b.durationSec !== null) {
     const n = typeof b.durationSec === 'number' ? b.durationSec : Number(b.durationSec)
+    if (n > MAX_HANDOFF_SECONDS) return { ok: false, error: LONG_SCRIPT_GUIDANCE }
     if (!(DURATIONS as readonly number[]).includes(n)) {
       return { ok: false, error: `durationSec must be one of ${DURATIONS.join(', ')}.` }
     }
@@ -433,24 +434,27 @@ export function validateHandoffInput(body: unknown): HandoffValidation {
   // KINEO-FILME-GRATIS-15S-2026-09-29 — 15 s só no Seedance 1.5: recusa honesta aqui, na conversa com o GPT, em vez de
   // um link que o Studio trocaria para 35 s (15 cr, fora do trial).
   if (durationSec === SEEDANCE_ONLY_DURATION && engineHint !== 'seedance') {
-    return { ok: false, error: `durationSec ${SEEDANCE_ONLY_DURATION} is only available with engineHint seedance (Seedance 1.5). Send engineHint seedance, or durationSec 35, 60 or 90 for ${engineHint}.` }
+    return { ok: false, error: `durationSec ${SEEDANCE_ONLY_DURATION} is only available with engineHint seedance (Seedance 1.5). Send engineHint seedance or select a supported longer duration.` }
+  }
+  if (engineHint !== 'seedance' && (durationSec === 45 || (durationSec === 30 && !(engineHint === 'hollywood' && KLING4_PAID_LIVE)))) {
+    return { ok: false, error: `Choose Standard (seedance) for ${durationSec} seconds or select another available length.` }
   }
   // Revisão da E2b (achado 3 de dinheiro, 29/09) — 15 s tem TETO de fala: a guarda do cinematic
   // (lib/durationByEngine checarFalaDoFilmeCurto) recusa acima de maxWordsForShortFilm(15) palavras de narração, na
-  // régua parseUserScript(...).narration contada por espaço. Sem este teto aqui, o GPT mandava 60 palavras com
+  // régua parseUserScript(...).narration segmentada por idioma. Sem este teto aqui, o GPT mandava 60 palavras com
   // durationSec 15, o link abria em verbatim e o Studio devolvia 422 — a recusa chega AGORA, na conversa, onde o GPT
   // sabe aparar. Mesma régua, mesma função: nada digitado.
   if (durationSec === SEEDANCE_ONLY_DURATION) {
-    const palavrasFaladas = parseUserScript(script).narration.split(/\s+/).filter(Boolean).length
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29 — o teto na LÍNGUA da fala, como a
     // guarda do cinematic o mede (checarFalaDoFilmeCurto com a língua: tr 45, de 47, en/pt/es 56). A língua é a que o link
     // leva ao Studio (buildStudioDestination: os 2 primeiros caracteres do `language`) resolvida contra o texto como a rota
     // resolve (resolveNarrationLanguage: a pedida; se inglês/ausente, a detectada). Sem isto, 50 palavras turcas passavam aqui
     // e morriam no Studio com 422 'script_too_long_for_short_film'.
     const idiomaDaFala = resolveNarrationLanguage(narrationLanguage(typeof b.language === 'string' ? b.language.slice(0, 2).toLowerCase() : null), script).language
+    const palavrasFaladas = narrationWordCount(parseUserScript(script).narration, idiomaDaFala)
     const tetoCurto = maxWordsForShortFilm(SEEDANCE_ONLY_DURATION, idiomaDaFala)
     if (palavrasFaladas > tetoCurto) {
-      return { ok: false, error: `A ${SEEDANCE_ONLY_DURATION}-second film fits at most ${tetoCurto} spoken words; this script has ${palavrasFaladas}. Trim the narration to ${tetoCurto} words or fewer and send it again, or send durationSec 35, 60 or 90 for the full script.` }
+      return { ok: false, error: `A ${SEEDANCE_ONLY_DURATION}-second film fits at most ${tetoCurto} spoken words; this script has ${palavrasFaladas}. Trim the narration to ${tetoCurto} words or fewer and send it again, or select a longer duration. ${LONG_SCRIPT_GUIDANCE}` }
     }
   }
 
@@ -567,6 +571,7 @@ export const PASTE_BUDGET_OVERSHOOT = 1.08
  *  escreve para o motor padrão, que é clássico). Nenhum número digitado: mudar
  *  a régua muda o prompt sozinho. */
 export function pasteWordBudget(durationSec: HandoffDuration): { min: number; max: number } {
+  if (durationSec === SEEDANCE_ONLY_DURATION) return { min: 40, max: 44 }
   const min = Math.round(durationSec * WORDS_PER_SECOND_CLASSIC)
   return { min, max: Math.round(min * PASTE_BUDGET_OVERSHOOT) }
 }
@@ -593,7 +598,7 @@ PAYOFF: the resolution or twist, then one closing line that lands. No call to ac
 
 Before writing, ask me one question: how long should the video be? ${DURATIONS.map((d) => `${d}s`).join(', ')}. Then write to the word budget for that length, counting only the spoken words:
 ${PASTE_BUDGET_LINES}
-Running a little over the budget is good. Coming under it is a defect: the story gets cut short. If you are under, add a real beat; do not pad.
+If I ask for a longer film, ask whether to shorten a copy or write separate episodes. Never cut my original script without asking. If you are under, add a real beat; do not pad.
 
 Rules: write in English. Use only facts you are confident are verifiable (dates, places, names, quantities); if you are not sure of a number, rewrite the sentence without it; never invent quotes or statistics. Everything you write is spoken aloud: no camera directions, no visual descriptions, no [brackets], no hashtags, no emoji, no markdown, no title. Plain sentences, one idea per sentence.
 
@@ -645,10 +650,11 @@ export function buildStudioDestination(row: {
 }, entrada?: EntradaCurtaDoHandoff | null): string {
   const q = new URLSearchParams()
   const engine = isHandoffEngine(row.engine_hint) ? row.engine_hint : DEFAULT_ENGINE
-  const curto = Boolean(entrada) && (engine === 'seedance' || engine === 'fast')
+  const curto = Boolean(entrada) && (engine === 'seedance' || engine === 'fast') &&
+    row.duration_sec <= MAX_HANDOFF_SECONDS && countScriptWords(row.script).words <= pasteWordBudget(DEFAULT_DURATION).max
   q.set('prompt', row.script)
   q.set('script_mode', curto && !entrada!.fitsShort ? 'ai' : 'verbatim')
-  q.set('duration', String(curto ? entrada!.shortSeconds : row.duration_sec))
+  q.set('duration', String(curto ? entrada!.shortSeconds : Math.min(row.duration_sec, MAX_HANDOFF_SECONDS)))
   q.set('engine', curto ? 'seedance' : engine)
   const aspect = normalizeAspect(row.aspect)
   if (aspect !== DEFAULT_ASPECT) q.set('aspect', aspect)
