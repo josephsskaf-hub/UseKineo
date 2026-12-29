@@ -7,4 +7,7 @@ export const velocidade2912 = {
   sujeito: true,
   voz: true,
   musica: true,
+  rota: true,
+  entrega: true,
+  medida: true,
 }

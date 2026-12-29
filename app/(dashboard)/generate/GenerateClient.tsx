@@ -400,6 +400,7 @@ import { reguaDoServidorNaTela, contadorVoz, fraseDoContador, falaNaReguaDaTela,
 // recusa que não vinha.
 import { parseUserScript } from '@/lib/scriptParser'
 import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
+import { espera2912, retomarEspera2912, inicioStudio2912, intervalo2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
@@ -1911,6 +1912,7 @@ export default function GenerateClient({
   // UX-1 instrumentation — log EVERY phase transition (catches regressions like
   // generating -> analyzing). String log so it is fully readable in console capture.
   const prevPhaseRef = useRef<Phase>('idle')
+  const relogio2912 = useRef<ReturnType<typeof espera2912>>(null)
   const generationAttemptRef = useRef<string | null>(null)
   const preserveGenerationAttemptRef = useRef(false)
   const lastFailedAttemptRef = useRef<string | null>(null)
@@ -3414,6 +3416,7 @@ export default function GenerateClient({
           return
         }
 
+        relogio2912.current = retomarEspera2912(restoredAttemptId, renderId)
         setRenderId(renderId)
         setRenderProgress(5)
         trackEvent('generation_render_resumed', {
@@ -5193,6 +5196,7 @@ export default function GenerateClient({
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+        relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
         setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
       } else if (cenas && d.state === 'none' && d.render_id) {
         setRenderId(d.render_id); setPhase('composing')
@@ -5419,6 +5423,7 @@ export default function GenerateClient({
             setFastCaptions((prev) => (prev ? doneIdx.map((i) => prev[i] ?? '') : prev))
           }
 
+          if (relogio2912.current?.id === generationId) relogio2912.current?.filmado()
           setClipUrls(urls)
           setGenerateProgress(100)
           setPhase('clips_ready')
@@ -6953,6 +6958,8 @@ export default function GenerateClient({
         let res: Response | null = null
         let data: Record<string, unknown> | null = null
         let reconnectAttempt = 0
+        const montagem2912 = relogio2912.current?.id === composeGenerationId ? relogio2912.current : null
+        montagem2912?.montando()
         while (!cancelled) {
           try {
             res = await fetch('/api/compose', {
@@ -7071,6 +7078,7 @@ export default function GenerateClient({
           return
         }
 
+        montagem2912?.montado(id, data?.espera2912)
         const persistedQuality =
           typeof data?.quality === 'string'
             ? data.quality
@@ -7122,6 +7130,7 @@ export default function GenerateClient({
   useEffect(() => {
     if (phase !== 'composing' || !renderId || consulta) return
     const reviewDelay = nextReviewRead()
+    let ultimaResposta2912 = Date.now()
     let cancelled = false
     let stopWake: (() => void) | undefined
     const { inicio: pollStartedAt, proxima } = esperaDoFilme.current
@@ -7157,6 +7166,7 @@ export default function GenerateClient({
         // at fire-time, same convention as prompt/duration above.
         const ytDesc = (analysis?.youtubeDescription ?? '').trim()
         if (ytDesc) params.set('ytdesc', ytDesc.slice(0, 600))
+        const inicioGet2912 = Date.now()
         const res = await fetch(
           `/api/compose/status/${encodeURIComponent(renderId as string)}?${params.toString()}`,
           { cache: 'no-store', signal: dispatchTimeoutSignal(60000) }
@@ -7185,6 +7195,8 @@ export default function GenerateClient({
         if (composingPollErrorsRef.current > 0) setError(null)
         composingPollErrorsRef.current = 0
 
+        relogio2912.current?.consulta(renderId as string, data.espera2912, inicioGet2912 - ultimaResposta2912)
+        ultimaResposta2912 = Date.now()
         if (data.phase === 'done') {
           const url = typeof data.final_video_url === 'string' ? data.final_video_url : null
           if (!url) {
@@ -7200,6 +7212,7 @@ export default function GenerateClient({
           setActualEngineLabel(engineLabelFor(data.quality_mode, data.engine_used))
           setCleanDeliveryEngineProven(cleanLibraryFilmQuality(data.engine_used, data.quality_mode) !== null)
           setActualEngineNote(data.engine_note === 'narration_over_15s' ? 'narration_over_15s' : null) // KINEO-K4-NARRACAO-CABE-0111
+          relogio2912.current?.pronto(renderId as string, data.video_id, data.engine_used)
           setFinalVideoUrl(url)
           setLinkParaTrocar(data.asset_pending === true ? (renderId as string) : null) // KINEO-FILME-RAPIDO-1710
           if (typeof data.video_id === 'string' && data.video_id) setPublicVideoId(data.video_id)
@@ -7246,7 +7259,8 @@ export default function GenerateClient({
 
         if (Date.now() < pollStartedAt + COMPOSE_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
         setRenderProgress(typeof data.progress === 'number' ? data.progress : 0)
-        scheduleNextComposePoll(reviewDelay(data, intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
+        const normal2912 = intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS)
+        scheduleNextComposePoll(reviewDelay(data, intervalo2912(normal2912, data.phase, Date.now() - inicioGet2912))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
       } catch (err) {
         if (cancelled) return
         console.error('[generate] composing poll error:', err)
@@ -7971,6 +7985,7 @@ export default function GenerateClient({
     )
     setDuration(probe.duration)
     setError(null)
+    relogio2912.current = retomarEspera2912(generationAttemptRef.current, probe.renderId)
     setRenderId(probe.renderId)
     setRenderProgress(5)
     setPhase('composing')
@@ -8952,6 +8967,7 @@ export default function GenerateClient({
     },
   ) {
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
+    const abriu2912 = Date.now()
     if (isStandaloneHttpUrl(overridePrompt ?? structuredScriptRef.current ?? prompt)) {
       approvedCompletionRef.current = false
       setScriptLinkRejected(true)
@@ -9264,8 +9280,12 @@ export default function GenerateClient({
     // fire only in handleGenerate, when a render is actually dispatched.
     if (!generationAttemptRef.current || phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion') { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a released claim cannot own the approved new script
       generationAttemptRef.current = newGenerationAttemptId()
+      const vindo2912 = velocidade2912.medida && opts?.fromTopic ? inicioStudio2912(rawSource, abriu2912) : null
+      relogio2912.current = espera2912(generationAttemptRef.current, vindo2912 ?? abriu2912, vindo2912 !== null ? 'studio' : 'editor')
+      relogio2912.current?.roteiro(abriu2912, 0)
       preserveGenerationAttemptRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     }
+    const leitura2912 = relogio2912.current
     cancelScenePlanning()
     const revision = editorRevisionRef.current
     setBrollPlan(null)
@@ -9356,6 +9376,7 @@ export default function GenerateClient({
         }), 75_000)
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
+        leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
         if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
         if (sgRes.ok) {
@@ -9567,9 +9588,12 @@ export default function GenerateClient({
           body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
           signal,
         })
+      const revisao2912 = analiseNaRevisaoRef.current
+      const inicioAnalise2912 = Date.now()
       const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
         ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
-      const { res, data } = (antecipada2912 && await antecipada2912) ?? await readEditorJson(async signal => {
+      const previa2912 = antecipada2912 && await antecipada2912
+      const { res, data } = previa2912 ?? await readEditorJson(async signal => {
         let response: Response
         try {
           response = await analyzeOnce(signal)
@@ -9584,6 +9608,8 @@ export default function GenerateClient({
         return response
       }, 50_000)
       if (revision !== editorRevisionRef.current) return
+      const esperou2912 = Date.now() - inicioAnalise2912
+      leitura2912?.analise(previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912, esperou2912)
       if (res.status === 401) {
         // PUSH #96 — an expired session silently bounces the user to /login.
         // It never reached the funnel, so it looked like abandonment.
@@ -10835,6 +10861,8 @@ export default function GenerateClient({
         const cinematicGenerationId = generationAttemptRef.current ?? newGenerationAttemptId()
         generationAttemptRef.current = cinematicGenerationId
         // L2B - thread the smart BrollPlan into the AI engine (same plan Fast uses)
+        if (relogio2912.current?.id !== cinematicGenerationId) relogio2912.current = espera2912(cinematicGenerationId, geracaoInicioRef.current ?? Date.now(), 'gerar')
+        const pedido2912 = relogio2912.current
         let cinePlan: BrollPlan | null = brollPlan
         let leavingPage = false
         const dispatchOwner = currentUserIdRef.current
@@ -11042,6 +11070,7 @@ export default function GenerateClient({
           }
           try {
             if (!leavingPage && !reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
+            if (!reconnectAttempt) pedido2912?.pediu(language, duration)
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
               headers: {
@@ -11331,6 +11360,7 @@ export default function GenerateClient({
           trackGenerationFailure('generating', 'cinematic_generation_id_mismatch', { httpStatus: res.status })
           setPhase('failed'); return
         }
+        pedido2912?.recebido(data.espera2912, data.language)
         setQuality('cinematic_ai')
         falUsedRef.current = true
         esquecerParte2(initialUserId, dispatchedPromptRef.current ?? '') // o servidor aceitou o filme deste texto: só agora ele sai da gaveta
@@ -18076,6 +18106,7 @@ export default function GenerateClient({
                     ref={videoRef}
                     key={finalVideoUrl}
                     src={finalVideoUrl}
+                    onPlaying={() => relogio2912.current?.tela(renderId, publicVideoId, trackClosedEvent)}
                     controls
                     controlsList="nodownload"
                     onContextMenu={(e) => e.preventDefault()}

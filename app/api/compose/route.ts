@@ -71,6 +71,7 @@ import { fetchUserPlan } from '@/lib/plan'
 import { cinematicSceneSeconds, trimNarratedSupport, assertCinematicTimeline, CinematicTimelineError, signedSceneMetadata } from '@/lib/cinematic/timelineContract'
 import { rejectCinematicQuality, readVerifiedQualityRejection, type CinematicQualityReason } from '@/lib/cinematic/qualityRejection'
 import { selectMusicForScript } from '@/lib/musicScore'
+import { montagem2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
@@ -535,6 +536,7 @@ export async function POST(req: NextRequest) {
   // O catch final devolvia "Something went wrong" e não gravava nada. Agora: o contexto (quem, qual motor, qual
   // geração, em que estágio) vive fora do try, e a exceção vira `compose_failed` com a mensagem — para os 8 motores.
   const inicioDaRota2212 = Date.now() // VOZ-CONFERIDA-2212
+  let aceito2912 = 0
   const composeCtx: { userId: string | null; quality: string | null; generationId: string | null; stage: string } = { userId: null, quality: null, generationId: null, stage: 'start' }
   try {
     if (!process.env.OPENAI_API_KEY) {
@@ -2922,6 +2924,7 @@ export async function POST(req: NextRequest) {
         composeProviderAttempted = true
         tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
         hollywoodRenderId = await submitCreatomateOnce(hollywoodSource, submissionKey)
+        aceito2912 = Date.now()
         registrarTela2812()
         tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
         void writeServerEvent({ name: COMPOSE_STAGE_TIMING_EVENT, userId: authenticatedUserId, path: '/api/compose', metadata: tempo.metadados({ generation_id: generationId, render_id: hollywoodRenderId, quality, family: 'hollywood', service: isServiceFinish, audio_do_clique: audioDoClique.relato }) }) // KINEO-FILME-RAPIDO-1710 · tempo
@@ -3011,6 +3014,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         render_id: hollywoodRenderId,
+        ...montagem2912(tempo.metadados(), inicioDaRota2212, aceito2912, audioDoClique.relato),
         quality,
         ...(paidKling4EngineUsed ? { engine_used: paidKling4EngineUsed, engine_label: paidKling4EngineUsed === 'kling4' ? 'Kling 4.0' : 'Seedance 1.5' } : {}),
         duration,
@@ -4070,6 +4074,7 @@ export async function POST(req: NextRequest) {
       composeProviderAttempted = true
       tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
       renderId = await submitCreatomateOnce(source, submissionKey)
+      aceito2912 = Date.now()
       registrarTela2812()
       tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
       void writeServerEvent({ name: COMPOSE_STAGE_TIMING_EVENT, userId: authenticatedUserId, path: '/api/compose', metadata: tempo.metadados({ generation_id: generationId, render_id: renderId, quality, family: 'classic', service: isServiceFinish, audio_do_clique: audioDoClique.relato, caption_alignment: captionSelection.alignment }) }) // KINEO-FILME-RAPIDO-1710 · tempo
@@ -4144,7 +4149,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Best-effort sanity check — confirm the render actually exists.
-    try {
+    if (!velocidade2912.entrega) try {
       await pollCreatomateRender(renderId)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -4241,6 +4246,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       render_id: renderId,
+      ...montagem2912(tempo.metadados(), inicioDaRota2212, aceito2912, audioDoClique.relato),
       quality,
       duration,
       voiceover_url: voiceoverUrl,
