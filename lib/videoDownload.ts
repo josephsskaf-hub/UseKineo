@@ -89,12 +89,13 @@
 import { trackEvent } from '@/lib/analytics'
 import { anunciarVideoEntregue } from '@/lib/postVideoSignal'
 import { caminhoDoArquivo, downloadHref, nomeDoArquivo } from '@/lib/downloadNosso'
+import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 
 export type DownloadSurface = 'done_screen' | 'history' | 'my_videos' | 'ads' | 'clips' | 'spaces' | 'animate' | 'avatar' | 'studio_clip' | 'cartoon' | 'podcast' | 'recreate' | 'library' /* KINEO-DOWNLOAD-CELULAR-1911 — + library (a estante baixava por fora, sem evento) */ // KINEO-DOWNLOAD-CLIPE-3010 — o Clipe baixava por fora e nunca emitia video_downloaded · KINEO-ESTREIA-3110 — as telas que ganharam a estreia baixam pelo mesmo helper
 
 /**
- * Desfecho do download. Só `blob` conta como `video_downloaded` — é o único em
- * que os bytes passaram pela nossa mão.
+ * A folha confirmada também devolve blob. A entrega ao gerenciador do
+ * navegador devolve fallback_opened. Preparar o arquivo não é entrega.
  *   blob            → salvo com nome legível (ideal)
  *   fallback_opened → abriu numa aba nova; o usuário tem o arquivo na tela
  *   popup_blocked   → o navegador barrou; a pessoa ficou SEM NADA
@@ -228,6 +229,210 @@ async function abrirFolha(file: File): Promise<ResultadoDaFolha> {
   }
 }
 
+// KINEO-SALVAR-EM-FOTOS-2812 — o painel imperativo e o menu React usam o mesmo
+// dicionário. O primeiro lê o idioma aplicado pelo InterfaceLanguageProvider.
+type RotulosFotos = readonly [title: string, photos: string, loading: string, hint: string, files: string, close: string]
+const rotulosFotos: Record<MenuLanguage, RotulosFotos> = {
+  en: ['Save video', 'Save to Photos', 'Getting it ready…', 'Tap Save Video, or pick TikTok or Instagram.', 'Save to Files', 'Dismiss'],
+  pt: ['Salvar vídeo', 'Salvar em Fotos', 'Preparando…', 'Toque em Salvar Vídeo ou escolha TikTok ou Instagram.', 'Salvar em Arquivos', 'Fechar'],
+  es: ['Guardar vídeo', 'Guardar en Fotos', 'Preparando…', 'Toca Guardar vídeo o elige TikTok o Instagram.', 'Guardar en Archivos', 'Cerrar'],
+  fr: ['Enregistrer la vidéo', 'Enregistrer dans Photos', 'Préparation…', 'Touchez Enregistrer la vidéo ou choisissez TikTok ou Instagram.', 'Enregistrer dans Fichiers', 'Fermer'],
+  de: ['Video sichern', 'In Fotos sichern', 'Wird vorbereitet…', 'Tippe auf „Video sichern“ oder wähle TikTok oder Instagram.', 'In Dateien sichern', 'Schließen'],
+  it: ['Salva video', 'Salva in Foto', 'Preparazione…', 'Tocca Salva video oppure scegli TikTok o Instagram.', 'Salva su File', 'Chiudi'],
+  ru: ['Сохранить видео', 'Сохранить в «Фото»', 'Подготовка…', 'Нажмите «Сохранить видео» или выберите TikTok или Instagram.', 'Сохранить в «Файлы»', 'Закрыть'],
+  he: ['שמירת הסרטון', 'שמירה בתמונות', 'בהכנה…', 'יש להקיש על ״שמירת הסרטון״ או לבחור ב-TikTok או ב-Instagram.', 'שמירה בקבצים', 'סגירה'],
+  nl: ['Bewaar video', 'Bewaar in Foto’s', 'Voorbereiden…', 'Tik op ‘Bewaar video’ of kies TikTok of Instagram.', 'Bewaar in Bestanden', 'Sluiten'],
+  pl: ['Zachowaj wideo', 'Zachowaj w Zdjęciach', 'Przygotowywanie…', 'Stuknij „Zachowaj wideo” lub wybierz TikTok albo Instagram.', 'Zachowaj w Plikach', 'Zamknij'],
+  uk: ['Зберегти відео', 'Зберегти у «Фото»', 'Підготовка…', 'Торкніть «Зберегти відео» або виберіть TikTok чи Instagram.', 'Зберегти у «Файли»', 'Закрити'],
+  tr: ['Videoyu kaydet', 'Fotoğraflar’a kaydet', 'Hazırlanıyor…', 'Videoyu Kaydet’e dokunun veya TikTok ya da Instagram’ı seçin.', 'Dosyalar’a kaydet', 'Kapat'],
+  ar: ['حفظ الفيديو', 'حفظ في الصور', 'جارٍ التحضير…', 'اضغط على «حفظ الفيديو» أو اختر TikTok أو Instagram.', 'حفظ في الملفات', 'إغلاق'],
+  ur: ['ویڈیو محفوظ کریں', 'تصاویر میں محفوظ کریں', 'تیاری جاری ہے…', 'ویڈیو محفوظ کریں پر ٹیپ کریں یا TikTok یا Instagram منتخب کریں۔', 'فائلز میں محفوظ کریں', 'بند کریں'],
+  hi: ['वीडियो सहेजें', 'फ़ोटो में सहेजें', 'तैयार हो रहा है…', 'वीडियो सहेजें पर टैप करें या TikTok या Instagram चुनें।', 'फ़ाइल्स में सहेजें', 'बंद करें'],
+  id: ['Simpan video', 'Simpan ke Foto', 'Menyiapkan…', 'Ketuk Simpan Video, atau pilih TikTok atau Instagram.', 'Simpan ke File', 'Tutup'],
+  vi: ['Lưu video', 'Lưu vào Ảnh', 'Đang chuẩn bị…', 'Chạm vào Lưu video hoặc chọn TikTok hay Instagram.', 'Lưu vào Tệp', 'Đóng'],
+}
+
+export type PreparoFotos =
+  | { status: 'loading'; percent: number | null }
+  | { status: 'ready'; file: File }
+  | { status: 'files' }
+
+export function textosFotos(lang: string, state: PreparoFotos) {
+  const [title, photos, loading, hint, files, close] = rotulosFotos[lang as MenuLanguage] ?? rotulosFotos.en
+  const percent = state.status === 'loading' ? state.percent : null
+  // Só a região de status fala. Sem Content-Length não inventamos porcentagens.
+  const step = percent === null ? 0 : Math.floor(percent / 25) * 25
+  const label = state.status === 'ready' ? photos : percent === null ? loading : `${loading} ${percent}%`
+  const announcement = state.status === 'ready' ? `100% · ${photos}` : step ? `${loading} ${step}%` : ''
+  return { title, photos, loading, label, announcement, hint, files, close }
+}
+
+const LIMITE_FOTOS = 80 * 1024 * 1024
+const PARADO_MS = 60_000
+
+export function aparelhoIOS(): boolean {
+  return osClass() === 'ios'
+}
+
+export function podeSalvarEmFotos(url: string, filename: string): boolean {
+  if (!aparelhoIOS() || !deveBaixarDireto('mobile', url, filename, true)) return false
+  try {
+    return folhaAceitaArquivo(new File(['0'], filename, { type: 'video/mp4' }))
+  } catch {
+    return false
+  }
+}
+
+// Uma transferência por URL na página. O menu e Download podem observar o mesmo
+// arquivo. Desmontar o último observador cancela só uma transferência incompleta.
+type ObservadorFotos = (state: PreparoFotos) => void
+type BuscaFotos = {
+  state: PreparoFotos
+  path: string
+  listeners: Set<ObservadorFotos>
+  stop: () => void
+}
+const buscasFotos = new Map<string, BuscaFotos>()
+
+export function prepararFotos(url: string, filename: string, notify: ObservadorFotos): () => void {
+  if (!podeSalvarEmFotos(url, filename)) {
+    notify({ status: 'files' })
+    return () => {}
+  }
+
+  // Uma navegação interna não descarrega o módulo. Soltar os filmes de
+  // outras telas sem invalidar os que o menu e o painel ainda estão usando.
+  const path = window.location.pathname
+  for (const [key, cached] of buscasFotos) {
+    if (!cached.listeners.size && cached.path !== path) {
+      cached.stop()
+      buscasFotos.delete(key)
+    }
+  }
+  let busca = buscasFotos.get(url)
+  const iniciar = !busca
+  if (!busca) {
+    busca = { path, state: { status: 'loading', percent: 0 }, listeners: new Set(), stop: () => {} }
+    buscasFotos.set(url, busca)
+  }
+  const atual = busca
+  const atualizar = (state: PreparoFotos) => {
+    if (state.status === 'ready' && state.file.name !== filename) {
+      const file = arquivoParaAFolha(state.file, filename)
+      notify(file && folhaAceitaArquivo(file) ? { status: 'ready', file } : { status: 'files' })
+    } else {
+      notify(state)
+    }
+  }
+  atual.listeners.add(atualizar)
+  atualizar(atual.state)
+  if (iniciar) buscarVideoFotos(url, filename, atual)
+  return () => {
+    atual.listeners.delete(atualizar)
+    // Permite que o segundo efeito do StrictMode assuma a busca no mesmo turno.
+    queueMicrotask(() => {
+      if (!atual.listeners.size && atual.state.status === 'loading') atual.stop()
+    })
+  }
+}
+
+function buscarVideoFotos(url: string, filename: string, busca: BuscaFotos) {
+  let ctrl: AbortController
+  let timer: ReturnType<typeof setTimeout>
+  let ultimoAvanco = Date.now()
+  let ocultou = false
+  let retomou = false
+  let aguardaVolta = false
+
+  function publicar(state: PreparoFotos) {
+    busca.state = state
+    for (const notify of busca.listeners) notify(state)
+  }
+  function parar() {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', visibilidade)
+    ctrl?.abort()
+    if (busca.state.status !== 'ready' && buscasFotos.get(url) === busca) buscasFotos.delete(url)
+  }
+  busca.stop = parar
+
+  function falhou(rede: boolean) {
+    clearTimeout(timer)
+    ctrl.abort()
+    // O WebKit pode rejeitar antes ou logo depois de voltar à aba. Uma
+    // resposta definitiva (HTTP, tipo ou tamanho) nunca pede outra tentativa.
+    if (rede && ocultou && !retomou) {
+      retomou = true
+      aguardaVolta = document.visibilityState === 'hidden'
+      if (!aguardaVolta) void iniciar()
+      return
+    }
+    parar()
+    publicar({ status: 'files' })
+  }
+
+  function visibilidade() {
+    if (document.visibilityState === 'hidden') ocultou = true
+    else if (aguardaVolta) void iniciar()
+    else if (Date.now() - ultimoAvanco >= PARADO_MS) falhou(true)
+  }
+
+  async function iniciar() {
+    aguardaVolta = false
+    ocultou = document.visibilityState === 'hidden'
+    ctrl = new AbortController()
+    const { signal } = ctrl
+    function avancou() {
+      if (document.visibilityState !== 'hidden') ocultou = false
+      ultimoAvanco = Date.now()
+      clearTimeout(timer)
+      timer = setTimeout(() => falhou(true), PARADO_MS)
+    }
+    avancou()
+    if (retomou) publicar({ status: 'loading', percent: 0 })
+    try {
+      const res = await fetch(url, { signal })
+      if (signal.aborted) return
+      const tamanho = Number(res.headers?.get('content-length')) || 0
+      const tipo = res.headers?.get('content-type') || ''
+      if (!res.ok || tamanho > LIMITE_FOTOS || !ehBlobDeVideo(tipo, filename)) return falhou(false)
+
+      let blob: Blob
+      const reader = res.body?.getReader()
+      if (reader) {
+        const partes: BlobPart[] = []
+        let bytes = 0
+        if (!tamanho) publicar({ status: 'loading', percent: null })
+        while (true) {
+          const { done, value } = await reader.read()
+          if (signal.aborted) return
+          if (done) break
+          if (!value.byteLength) continue
+          bytes += value.byteLength
+          if (bytes > LIMITE_FOTOS) return falhou(false)
+          partes.push(value)
+          avancou()
+          const percent = tamanho ? Math.min(99, Math.floor(bytes * 100 / tamanho)) : null
+          if (busca.state.status === 'loading' && busca.state.percent !== percent) publicar({ status: 'loading', percent })
+        }
+        blob = new Blob(partes, { type: tipo })
+      } else {
+        blob = await res.blob()
+        if (signal.aborted) return
+      }
+      if (!blob.size || blob.size > LIMITE_FOTOS || (tamanho && blob.size !== tamanho)) return falhou(false)
+      const file = arquivoParaAFolha(blob, filename)
+      if (!file || !folhaAceitaArquivo(file)) return falhou(false)
+      publicar({ status: 'ready', file })
+      parar()
+    } catch {
+      if (!signal.aborted) falhou(true)
+    }
+  }
+  document.addEventListener('visibilitychange', visibilidade)
+  void iniciar()
+}
+
 function fire(name: string, metadata: Record<string, unknown>): void {
   // fire-and-forget: telemetria NUNCA segura nem quebra o download.
   try {
@@ -322,6 +527,10 @@ function hideManualDownloadLink(token?: number): void {
   try {
     if (typeof document === 'undefined') return
     const node = document.getElementById(MANUAL_LINK_ID)
+    if (painelFotos && (token === undefined || token === painelFotos.token)) {
+      painelFotos.fechar()
+      painelFotos = null
+    }
     if (!node) return
     if (token !== undefined && node.dataset.token !== String(token)) return
     const hideTimer = node.dataset.hideTimer
@@ -371,6 +580,51 @@ function isSupabaseHost(url: string): boolean {
 }
 
 type ManualLinkTrigger = 'slow' | 'blob_failed' | 'popup_blocked' | 'unavailable' | 'retry' | 'ios_check' | 'direct' /* KINEO-DOWNLOAD-DIRETO-2011 — + direct: o celular baixou pelo gerenciador do navegador */ // KINEO-DOWNLOAD-CELULAR-1911 — + ios_check: o iPhone sem folha baixou pelo blob, que não prova que salvou
+
+export function avisoDireto(os: unknown): string {
+  return os === 'ios'
+        ? 'It goes to Files › Downloads. For Photos: open it, tap Share, then Save Video. Nothing happened? Tap the button.'
+        : 'Check your notifications or the Downloads folder. Nothing happened? Tap the button.'
+}
+
+function criarPainel(token: number, trigger: string) {
+  const box = document.createElement('div')
+  box.id = MANUAL_LINK_ID
+  box.dataset.token = String(token)
+  box.dataset.trigger = trigger
+  box.setAttribute('role', 'status')
+  box.style.cssText = [
+    'position:fixed',
+    'left:12px',
+    'right:12px',
+    // Acima da MobileNav e da StickyUpgradeBar, NUNCA por cima delas: o
+    // painel de resgate não pode enterrar o CTA de compra por 3 minutos.
+    // A 1a declaracao e o fallback de quem nao entende env().
+    'bottom:150px',
+    'bottom:calc(150px + env(safe-area-inset-bottom))',
+    'margin:0 auto',
+    'max-width:420px',
+    // MEDIDO no repo, tudo montado em app/(dashboard)/layout.tsx e portanto
+    // presente nas 3 telas de download: MobileNav 50 · StickyUpgradeBar 50 ·
+    // EnablePushBanner 69 · InstallAppBanner 70 · TrialDowngradeModal 999 ·
+    // UpgradeModal 1000. Um valor "logo acima das barras" enterraria o
+    // resgate embaixo do UpgradeModal de marca d'água, que abre NA MESMA
+    // TELA do botão de download — invisível E inclicável (o overlay inset:0
+    // come o toque), com o auto-hide de 180s correndo por baixo. Um download
+    // travado é mais urgente que um upsell. Abaixo do exit-intent (9000) e
+    // do SocialProofToast (9999), que são de saída, não de entrega.
+    'z-index:1200',
+    'background:#111827',
+    'color:#f9fafb',
+    'border:1px solid #374151',
+    'border-radius:14px',
+    'padding:14px',
+    'font-size:14px',
+    'line-height:1.45',
+    'box-shadow:0 10px 30px rgba(0,0,0,.45)',
+  ].join(';')
+  return box
+}
 
 function manualLinkTitle(trigger: ManualLinkTrigger): string {
   // 'retry' = o usuário tocou de novo enquanto o primeiro download ainda corre.
@@ -437,42 +691,7 @@ function showManualDownloadLink(
 
     hideManualDownloadLink()
 
-    const box = document.createElement('div')
-    box.id = MANUAL_LINK_ID
-    box.dataset.token = String(token)
-    box.dataset.trigger = trigger
-    box.setAttribute('role', 'status')
-    box.style.cssText = [
-      'position:fixed',
-      'left:12px',
-      'right:12px',
-      // Acima da MobileNav e da StickyUpgradeBar, NUNCA por cima delas: o
-      // painel de resgate não pode enterrar o CTA de compra por 3 minutos.
-      // A 1a declaracao e o fallback de quem nao entende env().
-      'bottom:150px',
-      'bottom:calc(150px + env(safe-area-inset-bottom))',
-      'margin:0 auto',
-      'max-width:420px',
-      // MEDIDO no repo, tudo montado em app/(dashboard)/layout.tsx e portanto
-      // presente nas 3 telas de download: MobileNav 50 · StickyUpgradeBar 50 ·
-      // EnablePushBanner 69 · InstallAppBanner 70 · TrialDowngradeModal 999 ·
-      // UpgradeModal 1000. Um valor "logo acima das barras" enterraria o
-      // resgate embaixo do UpgradeModal de marca d'água, que abre NA MESMA
-      // TELA do botão de download — invisível E inclicável (o overlay inset:0
-      // come o toque), com o auto-hide de 180s correndo por baixo. Um download
-      // travado é mais urgente que um upsell. Abaixo do exit-intent (9000) e
-      // do SocialProofToast (9999), que são de saída, não de entrega.
-      'z-index:1200',
-      'background:#111827',
-      'color:#f9fafb',
-      'border:1px solid #374151',
-      'border-radius:14px',
-      'padding:14px',
-      'font-size:14px',
-      'line-height:1.45',
-      'box-shadow:0 10px 30px rgba(0,0,0,.45)',
-    ].join(';')
-
+    const box = criarPainel(token, trigger)
     const title = document.createElement('div')
     title.setAttribute('data-role', 'title')
     title.textContent = manualLinkTitle(trigger)
@@ -517,9 +736,7 @@ function showManualDownloadLink(
 
     const hint = document.createElement('div')
     hint.textContent = stayOnPage && trigger !== 'direct' ? 'Use Download MP4 on this page to try again.' : trigger === 'direct' // KINEO-DOWNLOAD-DIRETO-2011 — onde o arquivo aparece; o botão acima é a 2ª tentativa
-      ? base.os === 'ios'
-        ? 'It goes to Files › Downloads. For Photos: open it, tap Share, then Save Video. Nothing happened? Tap the button.'
-        : 'Check your notifications or the Downloads folder. Nothing happened? Tap the button.'
+      ? avisoDireto(base.os)
       : href
       ? base.os === 'ios' // KINEO-DOWNLOAD-CELULAR-1911 — a linha do iPhone diz o gesto exato
         ? 'Opens the video in a new tab. Tap Share, then Save Video.'
@@ -727,6 +944,23 @@ function activeDownload(url: string): InFlightDownload | null {
   return running
 }
 
+function baseDownload(opts: DownloadVideoOptions) {
+  const { filename, exportType, surface, videoId, extra } = opts
+  const os = osClass() // KINEO-DOWNLOAD-CELULAR-1911
+
+  // Base compartilhada por TODOS os eventos desta função. `export_type` e
+  // `video_id` mantêm os nomes históricos.
+  return {
+    surface,
+    device: os === 'ios' ? 'mobile' as const : deviceClass(),
+    os, // KINEO-DOWNLOAD-CELULAR-1911 — ios | android | other (aditivo: separa iPhone de Android no funil)
+    export_type: exportType,
+    filename,
+    ...(videoId ? { video_id: videoId } : {}),
+    ...(extra ?? {}),
+  }
+}
+
 /**
  * Baixa o vídeo e conta a verdade sobre o que aconteceu.
  *
@@ -735,22 +969,9 @@ function activeDownload(url: string): InFlightDownload | null {
 export async function downloadVideoFile(
   opts: DownloadVideoOptions,
 ): Promise<DownloadOutcome | null> {
-  const { url, filename, exportType, surface, videoId, extra } = opts
-  const device = deviceClass()
-  const os = osClass() // KINEO-DOWNLOAD-CELULAR-1911
-
-  // Base compartilhada por TODOS os eventos desta função. `export_type` e
-  // `video_id` mantêm os nomes históricos.
-  const base: Record<string, unknown> = {
-    surface,
-    device,
-    os, // KINEO-DOWNLOAD-CELULAR-1911 — ios | android | other (aditivo: separa iPhone de Android no funil)
-    export_type: exportType,
-    filename,
-    ...(videoId ? { video_id: videoId } : {}),
-    ...(extra ?? {}),
-  }
-
+  const { url, filename } = opts
+  const base = baseDownload(opts)
+  const { device } = base
   // ── Degrau 0: o denominador. Antes de qualquer await, sempre. ────────────
   // Continua saindo no toque COALESCIDO também: clique é clique, e mexer neste
   // denominador quebraria a série histórica de download que o funil já lê.
@@ -801,7 +1022,20 @@ export async function downloadVideoFile(
     return 'coalesced'
   }
 
-  // KINEO-DOWNLOAD-DIRETO-2011 — celular + vídeo do nosso bucket + ainda dentro do toque: o navegador baixa sozinho (ver o bloco acima de baixarDireto).
+  // No iOS elegível a escolha vem antes do caminho direto de 20/11.
+  if (base.os === 'ios' && toqueAtivo() !== false && typeof document !== 'undefined' && document.body && podeSalvarEmFotos(url, filename)) {
+    const token = ++manualLinkToken
+    const startedAt = Date.now()
+    inFlightDownloads.set(url, { token, startedAt })
+    try {
+      return await mostrarFotos(opts, base, token, startedAt)
+    } catch {
+      hideManualDownloadLink(token)
+    } finally {
+      if (inFlightDownloads.get(url)?.token === token) inFlightDownloads.delete(url)
+    }
+  }
+
   const direto = baixarDireto(opts, base, device)
   if (direto) return direto
 
@@ -1006,6 +1240,174 @@ function esperarToqueParaSalvar(file: File, base: Record<string, unknown>, token
   })
 }
 
+// Um único ponto confirma a entrega tanto no painel como no menu. O fluxo
+// legado só se aplica a fornecedores externos, com a telemetria de 19/11.
+let folhaEmUso = false
+async function enviarFotos(
+  file: File, base: Record<string, unknown>, inicio: number,
+  legado?: { token: number; hidden: boolean; concurrent: number },
+): Promise<'blob' | 'share_cancelled' | 'coalesced' | 'failed' | 'unsupported'> {
+  if (folhaEmUso) return 'coalesced'
+  folhaEmUso = true
+  try {
+    if (folhaAceitaArquivo(file)) {
+      // Nenhuma espera entre o gesto e navigator.share.
+      const resultado = await abrirFolha(file)
+      const repetir = legado && resultado === 'needs_tap'
+      const metodo = repetir ? 'share_sheet_tap' : 'share_sheet'
+      const r = repetir ? await esperarToqueParaSalvar(file, base, legado.token) : resultado
+      const comum = {
+        ...base, method: metodo, bytes: file.size, ms: Date.now() - inicio,
+        ...(legado ? { hidden_during: legado.hidden, concurrent_downloads: legado.concurrent } : {}),
+      }
+      switch (r) {
+        case 'shared':
+          fire('video_downloaded', comum)
+          anunciarVideoEntregue({ method: metodo, ms: comum.ms })
+          return 'blob'
+        case 'cancelled':
+        case 'dismissed':
+          if (!legado) {
+            fire('video_download_sheet_closed', comum)
+            return 'share_cancelled'
+          }
+          fire('video_download_share_cancelled', { ...comum, how: r })
+          return 'share_cancelled'
+        default:
+          fire('video_download_share_failed', comum)
+          return 'failed'
+      }
+    }
+    return 'unsupported'
+  } finally {
+    folhaEmUso = false
+  }
+}
+
+/** No menu, o primeiro toque é a própria escolha. Não abrir outro painel de Fotos. */
+export function salvarNoMenuIOS(opts: DownloadVideoOptions, file: File | null) {
+  const base = baseDownload(opts)
+  fire('video_download_clicked', base)
+  if (file) return enviarFotos(file, base, Date.now())
+  return baixarDireto(opts, base, 'mobile')
+}
+
+// O painel fica aberto enquanto a pessoa escolhe. A saída direta continua
+// sendo a do gerenciador do Safari e exige seu próprio toque.
+let painelFotos: { token: number; fechar: () => void } | null = null
+
+function mostrarFotos(opts: DownloadVideoOptions, base: Record<string, unknown>, token: number, inicio: number): Promise<DownloadOutcome> {
+  const { url, filename } = opts
+  hideManualDownloadLink()
+  return new Promise((resolve) => {
+    const box = criarPainel(token, 'photos')
+    box.setAttribute('role', 'group')
+    box.style.maxHeight = 'calc(100dvh - 170px)'
+    box.style.overflowY = 'auto'
+    const lang = document.documentElement?.lang || 'en'
+    const title = document.createElement('div')
+    title.style.cssText = 'font-weight:700;margin-bottom:12px;padding-right:44px'
+    const primary = document.createElement('button')
+    const hint = document.createElement('div')
+    hint.style.cssText = 'margin:8px 0 12px;font-size:13px;color:#d1d5db'
+    const status = document.createElement('div')
+    status.setAttribute('role', 'status')
+    status.setAttribute('aria-live', 'polite')
+    status.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'
+    const files = document.createElement('button')
+    for (const button of [primary, files]) {
+      button.setAttribute('type', 'button')
+      button.style.cssText = 'display:block;width:100%;min-height:44px;padding:12px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer'
+    }
+    primary.style.cssText += ';border:0;color:#111827;background:#f9fafb'
+    files.style.cssText += ';border:1px solid #64748b;color:#f9fafb;background:transparent'
+    const close = document.createElement('button')
+    close.setAttribute('type', 'button')
+    close.textContent = '×'
+    close.style.cssText = 'position:absolute;top:0;right:0;width:44px;height:44px;background:transparent;border:0;color:#d1d5db;font-size:22px;cursor:pointer'
+    for (const child of [title, primary, hint, status, files, close]) box.appendChild(child)
+
+    let file: File | null = null
+    let enviando = false
+    let direto = false
+    let parar = () => {}
+    const aberto = () => painelFotos?.token === token
+    function atualizar(state: PreparoFotos) {
+      if (!aberto()) return
+      const texto = textosFotos(lang, state)
+      title.textContent = texto.title
+      box.setAttribute('aria-label', texto.title)
+      files.textContent = texto.files
+      close.setAttribute('aria-label', texto.close)
+      file = state.status === 'ready' ? state.file : null
+      if (state.status === 'files') {
+        primary.remove()
+        hint.textContent = avisoDireto('ios')
+        status.textContent = ''
+        return
+      }
+      primary.disabled = !file
+      primary.style.opacity = file ? '1' : '0.65'
+      primary.textContent = texto.label
+      primary.setAttribute('aria-label', file ? texto.photos : texto.loading)
+      hint.textContent = texto.hint
+      if (status.textContent !== texto.announcement) status.textContent = texto.announcement
+    }
+    close.addEventListener('click', () => {
+      if (!aberto()) return
+      fire('video_download_manual_link_dismissed', { ...base, trigger: 'photos' })
+      hideManualDownloadLink(token)
+    })
+    files.addEventListener('click', () => {
+      if (!aberto() || enviando || direto) return
+      direto = true
+      const outcome = baixarDireto(opts, base, 'mobile')
+      if (outcome) {
+        resolve(outcome)
+        hideManualDownloadLink(token)
+      } else {
+        direto = false
+      }
+    })
+    primary.addEventListener('click', () => {
+      if (!aberto() || !file || enviando || direto) return
+      enviando = true
+      const video = file
+      void enviarFotos(video, base, inicio).then(resultado => {
+        enviando = false
+        if (!aberto()) return
+        if (resultado === 'coalesced') return
+        if (resultado === 'blob') {
+          try { opts.onBlobReady?.(video) } catch { /* a entrega já aconteceu */ }
+          resolve('blob')
+        } else if (resultado === 'share_cancelled') {
+          resolve('share_cancelled')
+        } else {
+          atualizar({ status: 'files' })
+          return
+        }
+        hideManualDownloadLink(token)
+      })
+    })
+
+    const path = window.location.pathname
+    const rota = setInterval(() => {
+      if (window.location.pathname !== path || document.getElementById(MANUAL_LINK_ID) !== box) hideManualDownloadLink(token)
+    }, 1000)
+    painelFotos = {
+      token,
+      fechar() {
+        clearInterval(rota)
+        parar()
+        if (!direto) resolve('share_cancelled')
+      },
+    }
+    document.body.appendChild(box)
+    fire('video_download_manual_link_shown', { ...base, trigger: 'photos' })
+    parar = prepararFotos(url, filename, atualizar)
+  })
+}
+
 async function runDownload(
   opts: DownloadVideoOptions,
   myToken: number,
@@ -1103,29 +1505,16 @@ async function runDownload(
     // KINEO-DOWNLOAD-CELULAR-1911 — iPhone: a folha de compartilhar com o ARQUIVO ("Salvar vídeo" → Fotos).
     let folhaNoIphone: 'unsupported' | 'failed' | null = null
     if (base.os === 'ios') {
-      const file = arquivoParaAFolha(blob, filename)
-      if (file && folhaAceitaArquivo(file)) {
+      const file = caminhoDoArquivo(url) ? null : arquivoParaAFolha(blob, filename)
+      if (file) {
         clearSlowTimer()
         stopWatchingVisibility()
         hideManualDownloadLink(myToken)
-        let metodo: 'share_sheet' | 'share_sheet_tap' = 'share_sheet'
-        let r: ResultadoDaFolha | 'dismissed' = await abrirFolha(file)
-        if (r === 'needs_tap') {
-          metodo = 'share_sheet_tap'
-          r = await esperarToqueParaSalvar(file, base, myToken)
-        }
-        const comum = { ...base, method: metodo, bytes: blob.size, ms: Date.now() - startedAt, hidden_during: hiddenDuring, concurrent_downloads: concurrentAtStart }
-        if (r === 'shared') {
-          fire('video_downloaded', comum)
-          anunciarVideoEntregue({ method: metodo, ms: comum.ms })
-          return 'blob'
-        }
-        if (r === 'cancelled' || r === 'dismissed') {
-          fire('video_download_share_cancelled', { ...comum, how: r })
-          return 'share_cancelled'
-        }
-        fire('video_download_share_failed', comum)
-        folhaNoIphone = 'failed'
+        const outcome = await enviarFotos(file, base, startedAt, {
+          token: myToken, hidden: hiddenDuring, concurrent: concurrentAtStart,
+        })
+        if (outcome !== 'failed' && outcome !== 'unsupported') return outcome
+        folhaNoIphone = outcome
       } else {
         folhaNoIphone = 'unsupported'
       }

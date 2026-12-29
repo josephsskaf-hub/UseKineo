@@ -7,6 +7,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { aparelhoIOS, avisoDireto, prepararFotos, salvarNoMenuIOS, textosFotos, type PreparoFotos } from '@/lib/videoDownload'
+import { caminhoDoArquivo } from '@/lib/downloadNosso'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { hashtagsDoPost, legendaDaRede, lerTextoDoPost, rotulosDoPost, type TextoDoPost } from '@/lib/library/textosDoPost2712'
 import { buildPublishedVideoSharePath } from '@/lib/videoShare'
@@ -45,7 +47,15 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
   const url = path && typeof window !== 'undefined' ? `${window.location.origin}${path}` : ''
   const linkOk = !!url && isShareableFilmUrl(url)
   const text = shareText(film.title)
-  const labels = rotulosDoPost(useInterfaceLanguage('avisos'))
+  const language = useInterfaceLanguage('avisos')
+  const labels = rotulosDoPost(language)
+  const ios = aparelhoIOS()
+  const filename = `kineo-film-${film.id.slice(0, 6)}.mp4`
+  const [preparation, setPreparation] = useState<{ src: string; id: string; state: PreparoFotos } | null>(null)
+  const photos: PreparoFotos = preparation && preparation.src === videoSrc && preparation.id === film.id
+    ? preparation.state : { status: 'loading', percent: 0 }
+  const labelsIOS = textosFotos(language, photos)
+  const sharing = useRef(false)
   const [summary, title, caption, description, tags, copy, done, pasted, manual, hint] = labels
   const [loaded, setLoaded] = useState<{ id: string; pack: TextoDoPost } | null>(null)
   const [feedback, setFeedback] = useState<{ id: string; field: string; ok: boolean } | null>(null)
@@ -100,6 +110,9 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
   // O arquivo é buscado ao abrir o menu (a folha exige o toque recente; buscar depois do toque perde a permissão).
   useEffect(() => {
     setCanShareLink(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    if (ios && videoSrc) {
+      return prepararFotos(videoSrc, filename, state => setPreparation({ src: videoSrc, id: film.id, state }))
+    }
     if (!videoSrc || typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return
     if (!window.matchMedia?.('(pointer: coarse)').matches) return
     let vivo = true
@@ -119,7 +132,29 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
       vivo = false
       ctrl.abort()
     }
-  }, [videoSrc, film.id])
+  }, [videoSrc, film.id, filename, ios])
+
+  async function sendIOS(toFiles = false) {
+    if (!videoSrc || sharing.current || (!toFiles && photos.status !== 'ready')) return
+    if (!caminhoDoArquivo(videoSrc)) {
+      void onDownload()
+      return
+    }
+    sharing.current = true
+    const token = attempt.current
+    try {
+      const result = await salvarNoMenuIOS({
+        url: videoSrc, filename, surface: 'library', exportType: 'current_asset', videoId: film.id,
+      }, !toFiles && photos.status === 'ready' ? photos.file : null)
+      if (token !== attempt.current) return
+      if (result === 'blob' || result === 'fallback_opened') onClose()
+      if (result === 'failed' || result === 'unsupported') {
+        setPreparation({ src: videoSrc, id: film.id, state: { status: 'files' } })
+      }
+    } finally {
+      sharing.current = false
+    }
+  }
 
   async function sendFile() {
     if (!file) return
@@ -133,6 +168,10 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
 
   function postTo(dest: (typeof POST_DESTINOS)[number]) {
     track(`share_post_${dest.id}`, film.id)
+    if (ios) {
+      void sendIOS()
+      return
+    }
     // Iniciar no gesto, antes de abrir a aba. Não esperar a permissão para baixar.
     if (pack) void copyPost(legendaDaRede(pack, dest.id), 'post')
     // Abre a aba no mesmo toque (senão o navegador bloqueia) e baixa o MP4 em seguida.
@@ -186,6 +225,7 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
     <div className="kshare0912-backdrop" role="presentation" onClick={onClose}>
       <div
         className="kshare0912"
+        data-ios={ios || undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="kshare0912-title"
@@ -205,20 +245,41 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
         {videoSrc ? (
           <section className="kshare0912-sec" data-kineo="share-post-video">
             <h3>Post the video</h3>
-            <p className="kshare0912-hint">{pack ? hint : "Downloads the MP4 and opens the app's upload page. You post it."}</p>
-            {canShareFile ? (
+            {ios ? (
+              <>
+                {photos.status !== 'files' && (
+                  <button
+                    type="button"
+                    className="kshare0912-primary"
+                    disabled={photos.status !== 'ready'}
+                    aria-label={photos.status === 'ready' ? labelsIOS.photos : labelsIOS.loading}
+                    onClick={() => void sendIOS()}
+                  >
+                    {labelsIOS.label}
+                  </button>
+                )}
+                <span className="kshare0912-progress" role="status" aria-live="polite">{labelsIOS.announcement}</span>
+                <p className="kshare0912-hint">{photos.status === 'files' ? avisoDireto('ios') : labelsIOS.hint}</p>
+                <button type="button" className="kshare0912-dest kshare0912-files" onClick={() => void sendIOS(true)}>
+                  {labelsIOS.files}
+                </button>
+              </>
+            ) : (
+              <p className="kshare0912-hint">{pack ? hint : "Downloads the MP4 and opens the app's upload page. You post it."}</p>
+            )}
+            {!ios && canShareFile ? (
               <button type="button" className="kshare0912-primary" onClick={() => void sendFile()}>
                 Send video to TikTok, Instagram, WhatsApp…
               </button>
             ) : null}
-            <div className="kshare0912-grid is-3">
+            {(!ios || photos.status !== 'files') && <div className="kshare0912-grid is-3">
               {POST_DESTINOS.map((d) => (
-                <button key={d.id} type="button" className="kshare0912-dest" onClick={() => postTo(d)}>
+                <button key={d.id} type="button" className="kshare0912-dest" disabled={ios && photos.status !== 'ready'} onClick={() => postTo(d)}>
                   <span className="kshare0912-dot" style={{ background: d.color }} aria-hidden="true" />
                   {d.label}
                 </button>
               ))}
-            </div>
+            </div>}
             {pack && (
               <>
                 <div role="status" className="kshare-post-status">

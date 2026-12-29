@@ -205,6 +205,33 @@ html[data-theme='light'] .klib0912,
 .kshare0912-primary:hover {
   background: var(--kl-action-hover);
 }
+.kshare0912[data-ios] button,
+.kshare0912[data-ios] .kshare0912-dest {
+  min-height: 44px;
+  min-width: 44px;
+}
+.kshare0912[data-ios] .is-3 button {
+  justify-content: center;
+  padding: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kshare0912[data-ios] .kshare0912-dest:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.kshare0912-files {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.kshare0912-progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .kshare0912-primary:disabled,
 .kshare0912-remove:disabled {
   opacity: 0.6;
