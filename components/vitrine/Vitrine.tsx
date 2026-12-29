@@ -10,7 +10,7 @@ import { trackEvent } from '@/lib/analytics'
 import { capaZero, videoZero } from '@/lib/home/homeZeroCenas'
 import { showcaseEditorHref, type ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
 import { capasDaVitrine, DESENHOS, FILEIRAS_DA_VITRINE, FILMES, ORIGINAIS, PAREDE_DA_VITRINE, type FilmeDaVitrine } from '@/lib/home/vitrineKineo'
-import { useTextoDaVitrine } from '@/lib/home/vitrineTexto'
+import { useTextoDaVitrine } from '@/lib/home/useTextoDaVitrine'
 import { GALERIA_CLICK_EVENT } from '@/lib/homeGaleria'
 import './vitrine.css'
 

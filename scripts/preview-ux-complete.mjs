@@ -102,6 +102,11 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       if(id==='@/components/NavEngineItem')return load('components/NavEngineItem.tsx')
       if(id==='@/components/AppearanceSettings')return load('components/AppearanceSettings.tsx')
       if(id==='@/app/examples/ExamplesGallery')return load('app/examples/ExamplesGallery.tsx')
+      // A folha da home é montada com constantes, não com componentes. Leia os
+      // módulos reais antes dos stubs e mantenha fechadas as outras dependências.
+      if(file==='app/KineoLanding.tsx' && id==='./landingStyle')return load('app/landingStyle.ts')
+      if(file==='app/landingStyle.ts' && id==='./landingBase')return load('app/landingBase.ts')
+      if(file==='app/landingStyle.ts' && ['@/components/siteNovo/palette','@/components/siteNovo/homeStyle','@/components/home/homeMobileStyle'].includes(id))return load(id.slice(2)+'.ts')
       if(id==='./kineoLandingTheme')return load('app/kineoLandingTheme.ts')
       if(id==='./AutopilotBreakEvenCalculator')return load('app/pricing/AutopilotBreakEvenCalculator.tsx')
       // Explicit demo balance only, never a customer balance or a DB request.

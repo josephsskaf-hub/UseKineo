@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = rel => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 const HOME = [
-  'app/KineoLanding.tsx', 'components/home/ClipsFirstHome.tsx', 'components/home/HomeClipsStrip.tsx', 'components/home/HomeImageGallery.tsx',
+  'app/KineoLanding.tsx', 'components/Footer.tsx',
+  'app/landingBase.ts', 'components/home/ClipsFirstHome.tsx', 'components/home/HomeClipsStrip.tsx', 'components/home/HomeImageGallery.tsx',
   'components/home/HomeMosaic.tsx', 'components/home/HomeNewEffects.tsx', 'components/home/HomeThreeCards.tsx', 'components/home/HomeTwoDoors.tsx',
-  'components/home/HomePortasCelular.tsx', 'lib/ui/homeKidsCard.ts', 'lib/ui/homePresentation.ts', 'components/Footer.tsx',
+  'components/home/HomePortasCelular.tsx', 'lib/ui/homeKidsCard.ts', 'lib/ui/homePresentation.ts', 'components/FooterLinks.tsx',
 ]
 const CARDS = 'components/home/HomeThreeCards.tsx'
 let passed = 0
@@ -38,7 +39,7 @@ function all(o = {}) {
   }
   ok(total > 100, `o guardião leu os tamanhos de verdade (${total})`)
   // As etiquetas de altura fixa cresceram junto (letra de 12 px não pode estourar a pílula).
-  const land = src('app/KineoLanding.tsx')
+  const land = src('app/landingBase.ts')
   ok(land.includes('.klp .nav-links a .badge{height:18px;font-size:12px;'), 'selo do menu: 18 px de altura para a letra de 12')
   ok(/\.klp \.badge\{[^}]*height:22px;font-size:12px;/.test(land), 'selo da home: 22 px de altura para a letra de 12')
   // A frase do cartão grande sobre foto clara: degradê forte no terço de baixo, texto branco com sombra firme.
@@ -59,12 +60,12 @@ const real = passed
 const s = p => read(p)
 const mutants = [
   ['etiqueta do mosaico volta a 10 px', { 'components/home/HomeMosaic.tsx': s('components/home/HomeMosaic.tsx').replace('color:#fff;font-size:12px;font-weight:700;line-height:1', 'color:#fff;font-size:10px;font-weight:700;line-height:1') }], // KINEO-ETIQUETA-UNICA-1111 — a etiqueta virou uma só (.kmz-chip)
-  ['plano volta a 11 px', { 'app/KineoLanding.tsx': s('app/KineoLanding.tsx').replace('.klp .plan .pt{font-size:12px', '.klp .plan .pt{font-size:11px') }],
-  ['rodapé volta a fontSize: 11', { 'components/Footer.tsx': s('components/Footer.tsx').replace("<span style={{ display: 'block', fontSize: 12 }}>", "<span style={{ display: 'block', fontSize: 11 }}>") }],
-  ['meio-pixel escondido (11.5px)', { 'app/KineoLanding.tsx': s('app/KineoLanding.tsx').replace('.klp .pl-badge{font-weight:600;font-size:12px', '.klp .pl-badge{font-weight:600;font-size:11.5px') }],
+  ['plano volta a 11 px', { 'app/landingBase.ts': s('app/landingBase.ts').replace('.klp .plan .pt{font-size:12px', '.klp .plan .pt{font-size:11px') }],
+  ['rodapé volta a fontSize: 11', { 'components/FooterLinks.tsx': s('components/FooterLinks.tsx').replace("<span style={{ display: 'block', fontSize: 12 }}>", "<span style={{ display: 'block', fontSize: 11 }}>") }],
+  ['meio-pixel escondido (11.5px)', { 'app/landingBase.ts': s('app/landingBase.ts').replace('.klp .pl-badge{font-weight:600;font-size:12px', '.klp .pl-badge{font-weight:600;font-size:11.5px') }],
   ['degradê volta ao fraco', { [CARDS]: s(CARDS).replace('rgba(5,7,11,0) 50%,rgba(5,7,11,.42) 72%,rgba(5,7,11,.7) 100%', 'rgba(5,7,11,0) 62%,rgba(5,7,11,.28) 80%,rgba(5,7,11,.5) 100%') }],
   ['degradê vira sombra no cartão inteiro', { [CARDS]: s(CARDS).replace('rgba(5,7,11,0) 50%,rgba(5,7,11,.42) 72%', 'rgba(5,7,11,.3) 50%,rgba(5,7,11,.42) 72%') }],
-  ['pílula do menu não cresce', { 'app/KineoLanding.tsx': s('app/KineoLanding.tsx').replace('.klp .nav-links a .badge{height:18px', '.klp .nav-links a .badge{height:15px') }],
+  ['pílula do menu não cresce', { 'app/landingBase.ts': s('app/landingBase.ts').replace('.klp .nav-links a .badge{height:18px', '.klp .nav-links a .badge{height:15px') }],
 ]
 let bitten = 0
 for (const [name, o] of mutants) {

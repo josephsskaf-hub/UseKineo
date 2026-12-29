@@ -41,7 +41,18 @@ check(!layout.includes('Space_Grotesk')&&!layout.includes('Inter('),'no redundan
 check(layout.includes("display: 'swap'"),'text remains readable while loading')
 check(!layout.includes("weight: ["),'variable weights rather than several static downloads')
 const css=postcss.parse(read('app/globals.css')), tokens={}
-css.walkDecls(d=>{if(d.prop.startsWith('--font-'))tokens[d.prop]=d.value})
+// Uma declaração local de desktop não substitui o valor herdado no documento.
+const localSans = []
+css.walkDecls(d=>{
+ if (!d.prop.startsWith('--font-')) return
+ const rule = d.parent
+ if (rule.type === 'rule' && rule.selector === ':root' && rule.parent === css) tokens[d.prop] = d.value
+ else if (d.prop === '--font-sans') localSans.push([rule.selector, rule.parent.params, d.value])
+})
+assert.deepEqual(localSans, [
+ ["html[lang='hi']", undefined, 'var(--font-manrope), var(--font-devanagari, "Noto Sans Devanagari"), Arial, sans-serif'],
+ ['.pinta-faceless', '(min-width: 861px)', 'Manrope, "Kineo Fallback", Arial, sans-serif'],
+], 'local stacks keep Manrope first and preserve the desktop breakpoint')
 check(tokens['--font-inter']==='var(--font-manrope)','legacy body consumers resolve to approved family')
 check(tokens['--font-space-grotesk']==='var(--font-manrope)','legacy heading consumers resolve to approved family')
 check(tokens['--font-display']==='var(--font-sans)','titles and body share family')

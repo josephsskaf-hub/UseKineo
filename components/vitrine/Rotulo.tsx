@@ -1,6 +1,6 @@
 'use client'
 
-import { useTextoDaVitrine } from '@/lib/home/vitrineTexto'
+import { useTextoDaVitrine } from '@/lib/home/useTextoDaVitrine'
 
 /** Um texto da página Made with Kineo, no idioma da tela, para quem a monta no servidor. */
 export default function RotuloDaVitrine({ children, formatos }: { children: string; formatos?: boolean }) {

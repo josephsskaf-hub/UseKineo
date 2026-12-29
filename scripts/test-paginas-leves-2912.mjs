@@ -7,16 +7,18 @@ import { checkSchema } from './test-support/schema-paginas-2912.mjs'
 import { checkLinks } from './test-support/links-paginas-2912.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { setPriority } from 'node:os'
-setPriority(0, 10)
 const { parse } = createRequire(import.meta.url)('next/dist/compiled/node-html-parser')
-const local = join(dirname(fileURLToPath(import.meta.url)), '.obra-local')
+const scripts = dirname(fileURLToPath(import.meta.url))
+const local = join(scripts, '.obra-local')
 const beforeDir = join(local, 'html')
-const target = process.argv[2] || join(local, 'depois')
+const github = process.env.GITHUB_ACTIONS === 'true'
+const target = process.argv[2] || (!github && join(local, 'depois'))
+const withOriginals = !github && existsSync(beforeDir)
 const url = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(target)
 const errors = new Set(['ai-shorts-generator', 'ai-story-video-generator'])
 const pages = [
@@ -43,6 +45,25 @@ const reference = {
   'pricing': [237992, '961938fdf3913d707d5d5fe3d12ca529d951ce46ee80bc224f0844f912623c02'],
   'text-to-video-shorts': [595958, '452e71a6564a5f38390f3b0fa8cb3e769b141668b8093776d4b6934ec0462bfe'],
 }
+// Âncoras originais em ordem, inclusive repetições. Os 20 novos pares têm contrato próprio.
+const originalLinks = {
+  "ai-shorts-generator": "e73cd1ab7722e0402cdb3fe0037251c1f7caa3290098b79c6d7c5aec97602d9a",
+  "ai-story-video-generator": "e73cd1ab7722e0402cdb3fe0037251c1f7caa3290098b79c6d7c5aec97602d9a",
+  "ai-video-generator": "7cc2b718cb4fc603047b573e8485cc571b4ea62ca3a20cd069ce4d3521856d54",
+  "chatgpt": "0fc51132d90259cfd9de3c80832aa5dda8a7bc4911e409afb8128afe9a91b7e8",
+  "create_cartoon": "321a08cac0feebd5e31a73f8d8b218e0eafa3f94b95d7c6604af9c1b003b83bc",
+  "create_film": "123d44b0ddb0f7d81b0138b6efba43ab3af5364842bb751d7a5b4d6d2d58675f",
+  "faceless-video-generator": "cbd6927e1ae82f137100a153f1e2a6cda1b472dd31e3a5280fe1bc50384d63c4",
+  "home": "561c912f23e7f74d19591a0a71fbf6589b37b2099a43008e13e6558dc681a6c9",
+  "how-to-make-ai-videos-in-claude": "f31ae2351b919699fd750e465a5ee1f4493935f0511d0fb4c31001dd656cdfa6",
+  "kineo-in-claude": "43e991e51cbdc3f40bcab0e6e4343ad88763d60de458edcaec7b66801963002e",
+  "made-with-kineo": "e0369c1d7de44029ec1bb1decb32f554caa96fccdac974e1356ad80cffa42fd9",
+  "originals": "4f91aa6c4bbb8a2c92157ba97f8a6be5a2ba918264d4661d14c78a1d8c2fb170",
+  "pricing": "d7278010fa92ac59daf0ad8164a052102188a930468651346b9bd89500699c80",
+  "text-to-video-shorts": "21d6da552fa68d3eebbc492035d548315be45751868ee9327e218b93b5b6267d",
+  "claude-connector": "67011f44ae9700b22b186f54335bdb2fed7dfe512e64dadaea35362af38e8db1"
+}
+const connectorSignature = 'd96835cdaa77f91d4d28e2a5b23ec026fb3ac067b2404b547f9b847cb4c126a1'
 const norm = text => text.replace(/\s+/gu, ' ').trim()
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
@@ -62,8 +83,10 @@ function content(html) {
     headings: body.querySelectorAll('h1,h2,h3,th,td').map(el => norm(el.text)),
     fields: body.querySelectorAll('input,textarea').map(el => el.getAttribute('placeholder') || ''),
   }
-  const links = body.querySelectorAll('a[href]').map(el => [el.getAttribute('href'), norm(el.text)])
-  return { fields, links }
+  const anchors = body.querySelectorAll('a[href]')
+  const links = anchors.map(el => [el.getAttribute('href'), norm(el.text)])
+  const oldLinks = links.filter((_, i) => !anchors[i].classNames.split(/\s+/).includes('kn-context-link'))
+  return { fields, links, oldLinks }
 }
 
 function compare(name, previous, bytes) {
@@ -92,9 +115,31 @@ function compare(name, previous, bytes) {
   return current
 }
 
+// No GitHub, sem argumentos, nunca aceite capturas anteriores como prova do código atual.
+// O processo separado não herda flags comerciais, credenciais ou carregadores de tsx.
+function renderOnRunner() {
+  assert.ok(github, 'Montagem exclusiva do GitHub Actions')
+  const support = join(scripts, 'test-support')
+  const dir = mkdtempSync(join(support, '.paginas-2912-'))
+  const names = [...pages, 'claude-connector']
+  const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'SystemRoot', 'TEMP', 'TMP', 'GITHUB_ACTIONS'].flatMap(
+    key => process.env[key] ? [[key, process.env[key]]] : []
+  ))
+  try {
+    execFileSync(process.execPath, [join(support, 'render-paginas-2912.cjs'), dir, ...names], {
+      cwd: dirname(scripts), windowsHide: true, stdio: 'inherit', env,
+    })
+    return new Map(names.map(name => [name, readFileSync(join(dir, name + '.html'))]))
+  } finally {
+    assert.equal(dirname(dir), support)
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 async function readPage(name) {
+  if (rendered) return rendered.get(name)
   if (!url) return readFileSync(join(target, name + '.html'))
-  const res = await fetch(new URL(route(name), target), { redirect: 'error' })
+  const res = await fetch(new URL(route(name), target), { redirect: 'error', headers: { 'x-vercel-ip-country': 'BR' } })
   assert.equal(res.status, errors.has(name) ? 404 : 200, route(name))
   assert.match(res.headers.get('content-type'), /text\/html/i)
   return Buffer.from(await res.arrayBuffer())
@@ -114,12 +159,15 @@ for (const [name, max] of [['home', 300000], ['pricing', 250000]]) {
   assert.throws(() => compare(name, baseline, Buffer.concat([exact, Buffer.from(' ')])), /acima do teto/)
 }
 
+const rendered = target ? null : renderOnRunner()
+if (rendered) console.log('GitHub · respostas Next geradas neste ensaio')
+else if (!url) console.log('HTML salvo em', target)
 let failed = 0
 for (const name of pages) {
   try {
     const [beforeBytes, signature] = reference[name]
     const file = join(beforeDir, name + '.html')
-    const original = existsSync(beforeDir) ? readFileSync(file) : null
+    const original = withOriginals ? readFileSync(file) : null
     const previous = original ? content(original.toString('utf8')) : null
     if (previous) {
       assert.equal(original.length, beforeBytes, name + ' peso da captura original alterado')
@@ -127,6 +175,7 @@ for (const name of pages) {
     }
     const bytes = await readPage(name)
     const current = compare(name, previous, bytes)
+    assert.equal(digest(current.oldLinks), originalLinks[name], name + ' alterou as âncoras originais')
     const html = bytes.toString('utf8')
     checkSchema(name, html)
     checkLinks(name, html)
@@ -140,9 +189,11 @@ for (const name of pages) {
 }
 // A décima origem não faz parte das 14 capturas. Na bancada há um controle local adicional.
 const control = join(local, 'controle', 'claude-connector.html')
-if (url || existsSync(control) || existsSync(join(target, 'claude-connector.html'))) {
+if (rendered || url || (withOriginals && existsSync(control)) || existsSync(join(target, 'claude-connector.html'))) {
   const extra = await readPage('claude-connector')
-  compare('claude-connector', existsSync(control) ? content(readFileSync(control, 'utf8')) : null, extra)
+  const current = compare('claude-connector', withOriginals && existsSync(control) ? content(readFileSync(control, 'utf8')) : null, extra)
+  assert.equal(digest(current.fields), connectorSignature, 'conteúdo da origem adicional')
+  assert.equal(digest(current.oldLinks), originalLinks['claude-connector'], 'âncoras da origem adicional')
   const html = extra.toString('utf8')
   checkSchema('claude-connector', html)
   checkLinks('claude-connector', html)
