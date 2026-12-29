@@ -255,7 +255,7 @@ function provaFios(src) {
   const cin = src.cinematic
   const iR = cin.indexOf('const pedidoSexual = decideSexualContentRefusal(')
   chk(iR > 0 && iR < cin.indexOf("if (body.dry_run === true && !isDryRunAccount(user.email)) {"), 'rota paga: recusa antes do dry-run (que vem antes de toda reserva)')
-  chk(/if \(pedidoSexual\.refuse\) \{[^\n]*\n[^\n]*logCinematicRefusal[^\n]*\n[^\n]*status: 400/.test(cin), 'rota paga: recusa 400 com evento')
+  chk(/if \(pedidoSexual\.refuse && !reconexao2912\) \{[^\n]*\n(?:[^\n]*(?:content_moderation_blocked|metadata: \{ surface)[^\n]*\n){0,2}[^\n]*logCinematicRefusal[^\n]*\n[^\n]*status: 400/.test(cin), 'rota paga: recusa 400 com evento')
   const ad = src.admin
   const iAuth = ad.indexOf('await supabase.auth.getUser()'), iAdm = ad.indexOf("if (!isAdminEmail(user.email)) return NextResponse.json({ error: 'Admin access required.' }, { status: 403 })"), iTrab = ad.indexOf('conferirNudezDoVideo(')
   chk(iAuth > 0 && iAdm > iAuth && iTrab > iAdm && ad.indexOf("from('events').insert(") > iAdm, 'admin: getUser + isAdminEmail antes de qualquer trabalho')
