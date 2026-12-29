@@ -20,3 +20,9 @@ export function studioEntryView(input: {
   if (input.pendingPrompt === null || !input.restoreResolved) return 'loading'
   return input.pendingPrompt ? 'render' : 'redirect'
 }
+
+// Uma visita pode trazer o pedido inteiro. Só o envio do Studio passa à análise.
+export function portaDoFilme(q: EntryParams) {
+  if (q.get('advanced') === '1') return 'avancado'
+  return q.get('studio') === '1' && q.get('prompt')?.trim() && !q.get('create_intent') ? 'pedido' : 'editar'
+}

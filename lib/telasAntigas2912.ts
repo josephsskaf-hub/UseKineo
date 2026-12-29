@@ -7,11 +7,8 @@ export function rotaAntiga(path: string) {
 }
 
 export const telasAntigas = [
-  'form', 'boas', 'planos', 'retomar', 'saldo', 'erro', 'fala', 'completar', 'sessao', 'troca',
-  'limite', 'oferta', 'episodio', 'insistir', 'cota', 'saida', 'inicio', 'previa', 'gratis', 'recentes',
-  'serie', 'proximo', 'ideia', 'link', 'midia', 'texto', 'motor', 'custo', 'entrada', 'espera',
-  'opcoes', 'nota', 'recon', 'andando', 'pronto', 'trava', 'recusa', 'reserva', 'falha', 'postar',
-  'acoes', 'comprar', 'sugestoes', 'pacote', 'lembrete', 'diario',
+  'erro', 'completar', 'sessao', 'troca', 'insistir', 'proximo', 'link',
+  'opcoes', 'nota', 'trava', 'reserva', 'falha', 'acoes', 'sugestoes', 'lembrete',
   'demora', 'renovar', 'starter', 'cancelar', 'conta', 'acervo', 'hist', 'primeiro', 'videos',
   'carregar', 'aviso', 'baixar', 'abrir', 'expirou', 'studio', 'menu', 'beta', 'pagina', 'geral',
 ] as const

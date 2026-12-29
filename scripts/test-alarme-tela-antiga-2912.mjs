@@ -12,7 +12,7 @@ const { detalhesDasTelas } = createOfflineLoader()('lib/admin/painel/telasAntiga
 const contagens = Object.fromEntries(Object.entries(detalhesDasTelas).map(([k, [, , n]]) => [k, n]))
 assert.deepEqual([...telasAntigas].sort(), Object.keys(contagens).sort())
 assert(telasAntigas.every(c => typeof c === 'string' && ehTelaAntiga(c)))
-for (const codigo of ['avaliar', 'publicar', 'constructor', '__proto__']) assert.equal(ehTelaAntiga(codigo), false)
+for (const codigo of ['avaliar', 'publicar', 'form', 'saldo', 'cota', 'pacote', 'postar', 'constructor', '__proto__']) assert.equal(ehTelaAntiga(codigo), false)
 const semHasOwn = Object.assign(Object.create(Object), { hasOwn: undefined })
 const antigo = createOfflineLoader({ globals: { Object: semHasOwn } })('lib/telasAntigas2912.ts')
 assert.equal(antigo.ehTelaAntiga('aviso'), true)
@@ -181,7 +181,7 @@ function mundo() {
   const parar = m.montar()
   assert.equal(m.timers.size, 0)
   assert.equal(m.observados.size, 0)
-  const mais = new Element(), no = new Element('form', mais)
+  const mais = new Element(), no = new Element('falha', mais)
   mais.filhos.push(no); inserir(mais); no.fechado = true; entrar(no); passar(1500)
   no.fechado = false; passar(800); entrar(no, false); passar(1500); entrar(no)
   passar(800); m.esconder(true); passar(1000); m.esconder(false)
@@ -195,28 +195,28 @@ function mundo() {
   passar(999); assert.equal(disparos.length, 0); passar(1)
   assert.equal(disparos.length, 1)
   assert.deepEqual(disparos[0], { url: '/api/events', name: 'legacy_block_seen', event_name: 'legacy_block_seen',
-    metadata: { codigo: 'form', novo: true, aparelho: 'celular' }, path: '/go/…', session_id: '0000', politica: 'no-referrer' })
+    metadata: { codigo: 'falha', novo: true, aparelho: 'celular' }, path: '/go/…', session_id: '0000', politica: 'no-referrer' })
   assert.equal(m.timers.size, 0)
   window.location.pathname = '/studio/create'; window.celular = false; document.novo = false
-  inserir(new Element('form')); assert.equal(m.observados.size, 0)
+  inserir(new Element('falha')); assert.equal(m.observados.size, 0)
   const outro = new Element('conta'); inserir(outro); entrar(outro); passar(1000)
   assert.equal(disparos[1].metadata.aparelho, 'computador')
   assert.equal(disparos[1].path, '/studio/create'); assert.equal(disparos[1].metadata.novo, false)
   window.Capacitor = { isNativePlatform: () => true }
   const app = new Element('beta'); inserir(app); entrar(app); passar(1000)
   assert.equal(disparos[2].metadata.aparelho, 'app')
-  const sumiu = new Element('saldo'); inserir(sumiu); entrar(sumiu); sumiu.isConnected = false; passar(1500)
+  const sumiu = new Element('acervo'); inserir(sumiu); entrar(sumiu); sumiu.isConnected = false; passar(1500)
   assert.equal(disparos.length, 3); assert.equal(m.leituras(), 1)
   parar(); document.body.filhos.push(no); m.montar()
   assert.equal(m.observados.size, 0)
 }
 {
-  const m = mundo(), n = new m.Element('cota')
+  const m = mundo(), n = new m.Element('renovar')
   m.montar(); m.inserir(n); m.entrar(n); m.passar(800)
-  m.trocar(n, 'saldo'); m.entrar(n); m.passar(800)
+  m.trocar(n, 'acervo'); m.entrar(n); m.passar(800)
   assert.equal(m.disparos.length, 0)
   m.passar(200)
-  assert.deepEqual(m.disparos.map(e => e.metadata.codigo), ['saldo'])
+  assert.deepEqual(m.disparos.map(e => e.metadata.codigo), ['acervo'])
   m.trocar(n, undefined)
   assert.equal(m.observados.size, 0)
 }
@@ -236,12 +236,12 @@ function mundo() {
   n.rect.height = n.rect.bottom = 40
   m.passar(1199); assert.equal(m.disparos.length, 0)
   m.passar(1); assert.equal(m.disparos.length, 1)
-  const fora = new m.Element('saldo')
+  const fora = new m.Element('acervo')
   m.inserir(fora); m.entrar(fora, false)
   m.passar(1400); assert.equal(m.disparos.length, 1)
 }
 for (const yLivre of [20, 40, 60, null]) {
-  const m = mundo(), n = new m.Element('form'), tampa = new m.Element()
+  const m = mundo(), n = new m.Element('falha'), tampa = new m.Element()
   n.rect = { left: -50, right: 100, width: 150, top: -40, bottom: 80, height: 120 }
   m.document.elementFromPoint = (x, y) => x === 50 && y === yLivre ? n : tampa
   m.montar(); m.inserir(n); m.entrar(n); m.passar(1000)
@@ -295,13 +295,13 @@ function banco() {
     id: eventos.length, user_id: id === null ? null : String(id), name: 'legacy_block_seen', created_at: iso(h), metadata: { codigo, country, aparelho, is_bot } })
   ver(1, 'conta', 1, 'US', 'celular')
   ver(7, 'conta', 1, 'GB')
-  ver(0, 'form', 3, 'US', 'computador')
-  ver(0, 'form', 10, 'US')
-  ver(2, 'form', 4, 'US')
-  ver(1, 'form', 6, 'IN', 'celular')
-  ver(3, 'form', 0); ver(4, 'form', 0); ver(5, 'form', 0, 'US', 'app', true)
-  ver(null, 'form', 0); ver(7, 'form', 168); ver(7, 'form', -2); ver(0, 'fora', 0)
-  ver(5, 'saldo', 1); ver(6, 'saldo', 4)
+  ver(0, 'falha', 3, 'US', 'computador')
+  ver(0, 'falha', 10, 'US')
+  ver(2, 'falha', 4, 'US')
+  ver(1, 'falha', 6, 'IN', 'celular')
+  ver(3, 'falha', 0); ver(4, 'falha', 0); ver(5, 'falha', 0, 'US', 'app', true)
+  ver(null, 'falha', 0); ver(7, 'falha', 168); ver(7, 'falha', -2); ver(0, 'fora', 0)
+  ver(5, 'acervo', 1); ver(6, 'acervo', 4)
   eventos.push({ user_id: '6', name: 'subscription_access_held_during_dunning', created_at: iso(5) })
   const tabelas = { events: eventos, profiles: perfis, courtesy_grants: [] }
   const valor = (r, k) => k.includes('->>') ? r.metadata?.[k.split('->>')[1]] : r[k]
@@ -330,7 +330,7 @@ function banco() {
   const db = banco()
   const lerPainel = async () => puro(await lerAntigas(db, agora))
   const { telas: dados } = await lerPainel()
-  assert.deepEqual(dados.map(t => [t.codigo, t.pessoas, t.pagam, t.pais, t.semLogin]), [['form', 2, 1, 1, 0], ['conta', 2, 0, 2, 0], ['saldo', 2, 0, 0, 0]])
+  assert.deepEqual(dados.map(t => [t.codigo, t.pessoas, t.pagam, t.pais, t.semLogin]), [['falha', 2, 1, 1, 0], ['conta', 2, 0, 2, 0], ['acervo', 2, 0, 0, 0]])
   assert.equal(dados[0].ultima, Date.parse(iso(3)))
   assert.deepEqual(dados[0].aparelhos, ['1 no celular', '1 no computador'])
   db.tabelas.events = []
@@ -339,8 +339,8 @@ function banco() {
   const visita = (s, codigo, h, uid = null, robo = false) => db.tabelas.events.push({
     id: db.tabelas.events.length, session_id: s, user_id: uid, created_at: iso(h), name: codigo ? 'legacy_block_seen' : 'visit_page_seen',
     metadata: { codigo, country: 'US', aparelho: 'app', is_bot: robo } })
-  visita('s1', 'form', 6); visita('s1', 'form', 5); visita('s2', 'form', 4)
-  visita('s3', 'form', 2, null, true); visita('s4', 'form', 168); visita(null, 'form', 2); visita('', 'form', 2)
+  visita('s1', 'falha', 6); visita('s1', 'falha', 5); visita('s2', 'falha', 4)
+  visita('s3', 'falha', 2, null, true); visita('s4', 'falha', 168); visita(null, 'falha', 2); visita('', 'falha', 2)
   visita('s2', null, 7, '0'); visita('s2', null, 1, '0', true)
   const soVisitas = await lerPainel()
   assert.equal(soVisitas.telas.length, 1)
@@ -351,10 +351,10 @@ function banco() {
   visita('s1', 'aviso', 3)
   visita('s1', null, 2, '0') // Entrou sem o alarme precisar tocar outra vez.
   visita('s1', 'aviso', 1, '0')
-  visita('s5', 'form', 3); visita('s5', null, 2, '4') // Conta interna.
+  visita('s5', 'falha', 3); visita('s5', null, 2, '4') // Conta interna.
   const completo = await lerPainel()
   assert.deepEqual(completo.telas.map(t => [t.codigo, t.pessoas, t.semLogin, t.pagam, t.pais]),
-    [['aviso', 1, 0, 1, 1], ['form', 1, 1, 1, 1]])
+    [['aviso', 1, 0, 1, 1], ['falha', 1, 1, 1, 1]])
   assert.deepEqual(completo.telas[0].aparelhos, ['1 no app'])
   assert.doesNotMatch(JSON.stringify(completo), /email|@|user_id|session_id|s1/)
   for (const falha of ['visitas', 'sessoes']) {

@@ -391,7 +391,7 @@ export default function PricingCards({
   }
 
   return (
-    <section className="mt-8" data-legacy-block="planos">
+    <section className="mt-8">
       <div className="text-center mb-5">
         <div
           className="font-black uppercase tracking-widest mb-1"

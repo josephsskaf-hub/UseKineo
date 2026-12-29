@@ -4,7 +4,6 @@ import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFil
 import { castingIdea } from '@/lib/cinematic/characterContinuity'
 import { originalComTela2812 } from '@/lib/telaDoFim2812'
 
-import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -35,7 +34,6 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
-import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
 import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
@@ -48,7 +46,10 @@ import { filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
-import { hasStudioCreateIntent, studioEntryView } from '@/lib/navigation/studioEntry'
+import { portaDoFilme } from '@/lib/navigation/studioEntry'
+import StudioNaMoldura from '@/components/create/StudioNaMoldura'
+import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples'
+import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
@@ -63,15 +64,9 @@ import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
-import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { createClient } from '@/lib/supabase/client'
-import PricingCards from '@/components/PricingCards'
 import StickyGenerateBar from '@/components/StickyGenerateBar'
 import NextActionCard from '@/components/NextActionCard'
-import UpgradeModalTrialDoor from '@/components/UpgradeModalTrialDoor'
-import ConversionUpgrade from '@/components/offers/ConversionUpgrade'
-import { ideiaDoCartao, type FilmeGratisVariante } from '@/lib/growth/paywallFilmePrimeiro' // KINEO-PAYWALL-FILME-PRIMEIRO-1510
-import { MRR_CONVERSION_ENABLED, conversionCheckoutHref, conversionMetadata, type ConversionBilling } from '@/lib/offers/mrrConversion'
 import RegionalFirstPack from '@/components/RegionalFirstPack'
 import RegionPassOffer from '@/components/RegionPassOffer' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
 import { paisDaListaConfirmado, REGION_PASS_OFFER_LIVE } from '@/lib/freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
@@ -91,7 +86,6 @@ import {
   type ResultVideoValueContext,
 } from '@/lib/growth/resultVideoValueSample'
 import {
-  INSTRUCTION_PASTE_NOTICE,
   classifyInstructionPaste,
   instructionPasteNoticeFor,
   instructionPasteNoticeMetadata,
@@ -175,7 +169,6 @@ import {
 import { useCreditosDosPlanos, useCustoDoFilme, useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostForDuration as custoPorDuracao } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { enginePaused } from '@/lib/engineLaunch' // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15
-import { H3MAX_PUBLIC } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13
 import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
 // sprint-v1v4 #13 — o cardápio de motores passa a saber quanto a pessoa tem
 // no bolso. Módulo puro: só compara custo × saldo, não conhece plano nem preço.
@@ -233,20 +226,11 @@ import { decidePostDownloadAsk, postDownloadEyebrow } from '@/lib/growth/postDow
 import {
   bestCostPerFilm,
   CHECKOUT_CURRENCY_DISCLOSURE,
-  creditsPerReferenceVideo,
   describeSeedanceMix,
-  videosForCredits,
   videosPerMonth,
 } from '@/lib/marketingPrice'
 // KINEO-SALDO-DO-MOTOR-USADO-2026-09-28 — a frase de saldo da tela de pronto conta pelo motor/duração que ACABOU de sair.
 import { readyCreditsLine } from '@/lib/growth/readyCreditsLine'
-// K17 — contrato de MEDICAO da copy de capacidade (pedido do Codex, 04/09
-// 09:58 BRT). Nao muda grant, custo de motor, preco nem destino de checkout:
-// so poe o filme terminado antes da unidade interna de credito.
-import {
-  formatPlanFilmCapacity,
-  planFilmLanguageMetadata,
-} from '@/lib/growth/planFilmLanguage'
 import {
   decidePostVideoOffer,
   POST_VIDEO_PLAN_COMPARE_HREF,
@@ -260,26 +244,11 @@ import {
 import {
   decideTrialRepeatBeforeCheckout,
 } from '@/lib/growth/trialRepeatBeforeCheckout'
-import {
-  activationRenderEngineIsReady,
-  resolveActivationRender,
-  type ActivationRenderEngine,
-} from '@/lib/growth/trialActivationIntent'
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — a régua única da entrada: Kineo 1 na tela, motor da URL, duração que o
 // saldo paga, e o "roteiro cabe no filme curto". Tudo só age com a entrada nova ligada para a conta (flag seedance15).
 import { kineo1NaTela, motorDaUrl, duracaoDeEntrada, roteiroCabeNoFilmeCurto, pedidoDeKineo1, duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 import { textoDoFilmeGratis, type TextoDoFilmeGratis } from '@/lib/growth/filmeGratisComeca' // KINEO-FILME-GRATIS-COMECA-0211 — o clique do filme grátis começa o filme, com o texto certo
-// KINEO-POST-TO-EARN-2026-08-04 — regras/copy da recompensa. Módulo puro e
-// client-safe (o motor que credita é lib/postToEarnGrant, server-only), então
-// a promessa mostrada aqui lê a MESMA constante que o servidor executa.
 import {
-  POST_TO_EARN_PITCH,
-  // KINEO-DISTRIBUTION-LOOP-2026-08-11 — as duas frases que separam o caminho
-  // instantâneo (upload direto) do caminho revisado (link colado), e o título
-  // do handoff pós-download.
-  POST_TO_EARN_DIRECT_PITCH,
-  POST_TO_EARN_PASTE_NOTE,
-  POST_TO_EARN_HANDOFF_TITLE,
   type PostToEarnResult,
 } from '@/lib/postToEarn'
 // KINEO-DISTRIBUTION-LOOP-2026-08-11 — kill-switch do handoff pós-download.
@@ -297,22 +266,14 @@ import { diretorCharLimit, CINEMATIC_DISPATCH_MAX_CHARS } from '@/lib/diretor/su
 import { peekFirstWinHandshake, clearFirstWinHandshake } from '@/lib/firstWinHandshake'
 import {
   readCreationHandoff,
-  resolveActivationCreationContract,
-  type ActivationCreationContract,
 } from '@/lib/creationHandoff'
 import {
   CURRENCY_DISPLAY,
-  TOPUP_CREDITS,
   // KINEO-REGIONAL-PRICING-2026-08-04 — esta tela PROMETE um preço ("X hoje,
   // depois Y/mes") logo antes de mandar o usuario para o Stripe. Se ela ler
   // TIER_PRICES/INTRO_PRICES direto, um comprador de pais de menor renda le
   // $4.90 e a fatura sai $4.99 — nove centavos, mas e uma promessa quebrada.
   // Por isso a regiao entra aqui tambem, e as tabelas cruas saem.
-  // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — INTRO_CREDITS/TIER_CREDITS e
-  // isRegionalTier entram porque o sublabel de cada plano do UpgradeModal
-  // deixou de ser literal: ele agora deriva preco E creditos da MESMA tabela
-  // que a rota da Stripe cobra.
-  INTRO_CREDITS,
   PACK_CREDITS,
   // KINEO-TRIAL-1DOLAR-NA-ENTREGA-2026-09-07 — os três números da porta de $1
   // saem da MESMA tabela que a rota da Stripe usa para cobrar e conceder.
@@ -321,33 +282,19 @@ import {
   CARD_TRIAL_DAYS,
   CARD_TRIAL_ENTRY_FEE_MINOR,
   CARD_TRIAL_GRANT_CREDITS,
-  CARD_TRIAL_LIVE,
   packPriceLabel,
-  // KINEO-TOPUP-CURRENCY-2026-08-12 — os dois botões de top-up desta mesma
-  // caixa continuavam com preço literal em dólar depois que as linhas de plano
-  // acima deles foram corrigidas em 06/08. Uma correção que para no meio da
-  // caixa deixa a caixa inconsistente, não corrigida.
-  TOPUP_PRICES,
   coercePriceRegion,
   formatCheckoutMoney,
   getIntroPrice,
   getTierPrice,
   hasIntroOffer,
-  isRegionalTier,
   type CheckoutCurrency,
   type PriceRegion,
-  type TopupId,
 } from '@/lib/checkoutPricing'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-CONVERSAO-P0-P1-0612
 import {
   calculateLimitPurchaseFit,
-  firstPurchaseCredits,
-  limitPurchaseChoiceFits,
-  limitPurchaseFitTelemetry,
 } from '@/lib/growth/limitPurchaseFit'
-// KINEO-TOPUP-OFERTA-2026-09-06 (#29) — a MESMA funcao que o
-// /api/stripe/checkout usa para aceitar ou recusar a compra de recarga.
-import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
 import TopupUnavailableNote from '@/components/TopupUnavailableNote'
 import SubscriberUpgradeNudge, { SUBSCRIBER_UPGRADE_ENABLED } from '@/components/billing/SubscriberUpgradeNudge' // KINEO-ASSINANTE-SOBE-2026-10-06
 import MrrEpisodeValue from '@/components/growth/MrrEpisodeValue'
@@ -369,24 +316,13 @@ import { BUY_CREATOR_FILM_SECONDS, buyCreatorPrice } from '@/lib/growth/buyCreat
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s' // KINEO-VERSAO-60S-2026-10-13
 import { filmSubmissionNotice, renderWaitStageFootnoteForDuration, renderWaitTimeOnly } from '@/lib/renderWaitCopy'
 import { limparPreviaDoRoteiro, temaDoDespacho } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 — [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
-// KINEO-PAREDE-V1-2026-09-23 — a parede dos 10 créditos com o filme da pessoa na
-// frente (ver lib/growth/wallV1.ts para o dado que motivou). `filmsCoveredByTier`
-// é a MESMA conta que a caixa de recarga já faz — nenhum número novo.
-import { filmsCoveredByTier } from '@/components/TopupUnavailableNote'
 import {
   WALL_V1_PACK_BALANCE_KEY,
   WALL_V1_PACK_POLL_MAX_MS,
   WALL_V1_PACK_POLL_MS,
-  WALL_V1_SAVED_LINE,
   WALL_V1_VERSION,
-  isWallV1Reason,
   readWallV1PackBaseline,
   wallV1PackCredited,
-  wallV1CheckoutHref,
-  wallV1EngineLabel,
-  wallV1FilmsLine,
-  wallV1GapLine,
-  wallV1Title,
   withStudioReturn,
 } from '@/lib/growth/wallV1'
 // KINEO-EMPRESAS-DFY-2026-09-23 — cartão "quer que a gente faça?" para pedido de
@@ -490,15 +426,12 @@ import { getPostVideoCapacity, POST_VIDEO_CAPACITY_VERSION } from '@/lib/growth/
 import VideoQualityFailurePanel from '@/components/VideoQualityFailurePanel'
 import { parseVideoQualityFailure, qualityFailureOwnsSnapshot, shortNarrationExit, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import { parseQualityFailureExit, type QualityFailureExit } from '@/lib/qualityFailureExit'
-import NicheOnboarding from '@/components/NicheOnboarding'
 import {
   ONBOARDING_GOAL_VARIANT,
   isOnboardingGoalId,
-  type OnboardingGoal,
   type OnboardingGoalId,
 } from '@/lib/growth/onboardingGoals'
 import { FreeTierCopy, useFreeTierOffer } from '@/components/FreeTierOfferProvider'
-import { creditosDaContaNova, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-PAYWALL-FILME-PRIMEIRO-1510: + TRIAL_FREE_FILM_SECONDS
 // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — AvatarPaywallModal import removed.
 // That modal only sold the retired avatar_credits packs (?pack=avatar*). Avatar
 // videos now cost 120 universal credits; the avatar 402 already routes to the
@@ -510,12 +443,7 @@ import { creditosDaContaNova, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE, T
 import VideoRatingAsk from '@/components/VideoRatingAsk'
 // KINEO-OFFER290-2026-07-07 — first-purchase $2.90 urgency banner. Self-gated on
 // OFFER_290_ENABLED (renders null while the flag is off — build-only for now).
-import Offer290Banner from './Offer290Banner'
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
-// KINEO-PORTA-V2-2026-09-09 — a folha que substitui o UpgradeModal para a coorte
-// da porta de $1. Ver o cabeçalho do componente: medido em 08/09, a porta de $1
-// estava VISÍVEL dentro do modal e perdeu para a grade de planos da mesma caixa.
-import CardEntryDoor from '@/components/CardEntryDoor'
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { estrelaDisponivelNoMotor } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
@@ -527,7 +455,7 @@ import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-
 import { esquecerIdeiaDaAba, ideiaMaisNova2912 } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
 import { jaParou, pedidoParou, esquecerPedidoDaCaixa, rascunhoDoPedido } from '@/lib/create/saidaDaParede2712'
 import { avisoDaParada, guardarParada, motivosDeEdicao } from '@/lib/create/paradaNoEditor2812'
-import { validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
+import { filmEntry, validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import { NadaAndando } from '@/components/create/CortinaSaida'
 import CortinaSaida from '@/components/create/CortinaSaida' // KINEO-CORTINA-SAIDA-0112 — "Back to Film" depois de 15 s na mesma fase
@@ -1242,7 +1170,6 @@ const MAX_ACTIVE_RENDER_RESTORE_RETRIES = 4
 // PUSH #96 — `viral_onboarding_viewed` fired 389 times across 40 sessions.
 // Both emitters are already latched per mount, so the inflation is remount
 // driven and needs a once-per-tab marker instead of a useRef latch.
-const PUSH96_INLINE_FIRST_VIDEO_VIEW_MARKER = 'kineo_push96_inline_first_video_viewed'
 const ACTIVATION_AUTOSTART_VARIANT = 'activation_autostart_fast_v1'
 const TRIAL_BEST_AUTOSTART_VARIANT = 'activation_autostart_trial_best_v1'
 const ACTIVATION_AUTOSTART_SESSION_PREFIX = 'kineo_activation_autostart_fast_v1'
@@ -1291,6 +1218,7 @@ const CAIXA_INTEIRA_2812 = 20_000
 export default function GenerateClient({
   initialViralPrompt = '',
   initialUserId,
+  paisConfirmado = false,
   telaFinal2812 = false,
   initialChipSeed = 0,
   refusalNotice = null,
@@ -1305,6 +1233,7 @@ export default function GenerateClient({
 }: {
   initialViralPrompt?: string
   initialUserId: string
+  paisConfirmado?: boolean
   telaFinal2812?: boolean
   initialChipSeed?: number
   /**
@@ -1398,8 +1327,10 @@ export default function GenerateClient({
   // net, but standardise every current entry point on `prompt`. The homepage
   // previously submitted `topic` while this screen read only `prompt`, so the
   // visitor's exact idea disappeared at the highest-intent first step.
-  const initialPrompt = searchParams.get('prompt') ?? searchParams.get('topic') ?? initialViralPrompt
-  const editorNovo = fluxoA && searchParams.get('studio') === '1' && Boolean(initialUserId)
+  const porta = portaDoFilme(searchParams)
+  const avancado = porta === 'avancado'
+  const editorNovo = !avancado && Boolean(initialUserId)
+  const initialPrompt = searchParams.get('prompt') || searchParams.get('topic') || searchParams.get('ideia') || initialViralPrompt
   const pedidoOriginal = useRef(initialPrompt)
   const [paradaDireta, setParadaDireta] = useState<string | null>(null)
   const requestedLanguage = searchParams.get('language')
@@ -1407,37 +1338,6 @@ export default function GenerateClient({
   const inglesEscolhido2612 = searchParams.get('language_chosen') === '1' ? { language_chosen: true } : {} // KINEO-LINGUA-DA-IDEIA-2612 — sem isto, o roteiro nasce na língua da ideia
 
   const [prompt, setPrompt] = useState(initialPrompt)
-
-  // #455 — first-run pre-fill (Measure 2: onboarding "first video in 60s").
-  // Brand-new users land on a ready-to-generate viral topic instead of a blank
-  // box, so step one is a single tap toward their "wow" first video — the
-  // activation cliff (only ~21% of signups ever made a video) is the biggest
-  // conversion leak. Only when no ?prompt= is passed AND the user hasn't been
-  // welcomed yet; never clobbers typed text, never touches returning users.
-  const starterSeededRef = useRef(false)
-  useEffect(() => {
-    if (starterSeededRef.current) return
-    starterSeededRef.current = true
-    if (initialPrompt) return
-    try {
-      if (localStorage.getItem('sf_welcomed')) return
-    } catch {
-      return
-    }
-    setPrompt((cur) =>
-      cur && cur.trim()
-        ? cur
-        : VIRAL_STARTER_TOPICS[Math.floor(Math.random() * VIRAL_STARTER_TOPICS.length)],
-    )
-  }, [initialPrompt])
-
-  // #467 — onboarding niche picker (Measure 2). Shows once for brand-new signups
-  // (?welcome=1 / ?signup=1), gated by the sf_onboarded flag so it never nags
-  // returning users. Picking a niche/Surprise Me pre-fills the prompt and forces
-  // the Fast engine (zero-friction first video), then hands off to the normal
-  // generate flow. Lifts first-video activation (the biggest funnel leak).
-  const [showNicheOnboarding, setShowNicheOnboarding] = useState(false)
-  const onboardingAutoGenerateRef = useRef(false)
 
   // ═══ KINEO-SPRINT-V1V4-2026-09-01 (#44) — O BOTÃO QUE APAGAVA A PRATELEIRA ═══
   // Quantos episódios a prateleira ("Your next 3 Shorts") conseguiu carregar
@@ -1482,53 +1382,6 @@ export default function GenerateClient({
   const nextDoorShownRef = useRef<string | null>(null)
   const onboardingGenerationDispatchedRef = useRef(false)
   const onboardingGoalRef = useRef<OnboardingGoalId | null>(null)
-  const inlineFirstVideoViewedRef = useRef(false)
-  const activationAutostartDecisionRef = useRef(false)
-  const activationAutoGenerateRef = useRef(false)
-  const activationAutostartSawProcessingRef = useRef(false)
-  const activationAutostartPromptRef = useRef<string | null>(null)
-  const activationCreationContractRef = useRef<ActivationCreationContract | null>(null)
-  const activationAutostartContextRef = useRef<Record<string, unknown> | null>(null)
-  const activationAutostartEngineRef = useRef<ActivationRenderEngine | null>(null)
-  // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o autostart nasceu para ATIVAÇÃO DE
-  // FREE, e por isso as três guardas abaixo pulam qualquer conta paga. Depois
-  // disso a página /checkout/success passou a mandar o comprador para
-  // `/generate?create_intent=fast&...&utm_source=checkout_success&utm_medium=first_win`
-  // com o selo literal "starts automatically" — para uma conta que, por
-  // definição, acabou de virar paga. Resultado: a promessa era falsa para 100%
-  // dos pagantes e o "primeiro minuto pago" nunca existiu.
-  //
-  // Este ref marca APENAS a chegada vinda do checkout. Ele é lido pelas guardas
-  // 2 e 3, que rodam depois e cujos arrays de dependência não incluem
-  // `searchParams` (ler a URL lá seria valor obsoleto, não segurança).
-  //
-  // O que este ref NÃO relaxa — de propósito:
-  //  · `already_consumed` / `active_render_restored` / `generation_in_progress`
-  //  · `watermark_unlock_active`
-  //  · entitlement ainda desconhecido ('loading' | 'unavailable')
-  //  · o motor continua forçado em Fast (`setMode`/`setQuality` mais abaixo),
-  //    que é exatamente a trava que o Push #447 pediu ao remover o
-  //    auto-generate do Viral Now por queimar 30 créditos de AI Gen.
-  //
-  // Forjar as UTMs na URL não dá privilégio nenhum: a única guarda afrouxada é
-  // a de conta paga, e quem é free já passa por ela. Um pagante que forje
-  // dispara uma geração Fast nos próprios créditos, com o mesmo débito de
-  // ledger de um clique manual.
-  const activationAutostartFirstWinRef = useRef(false)
-  const activationAutostartWaitLoggedRef = useRef(false)
-  const activationAutostartWaitStartedRef = useRef<number | null>(null)
-  // sprint-assinaturas #2 (02/09) — veredito do servidor antes de RE-despachar
-  // um `dispatched:*` de conta gratis. 'pending' = sonda ainda nao respondeu.
-  const activationRecoveryServerVerdictRef = useRef<'pending' | 'idle' | 'busy' | 'unknown'>('pending')
-  const activationRecoveryProbeStartedRef = useRef(false)
-  // sprint-assinaturas #8 (02/09) — quantas vezes a sonda disse 'none' CEDO
-  // DEMAIS (antes do claim do 1o despacho assentar) e foi refeita.
-  const activationRecoverySettleProbesRef = useRef(0)
-  const activationRecoverySettleLoggedRef = useRef(false)
-  // Existe só para forçar a reentrada do effect enquanto ele espera o webhook
-  // (defeito D13). Nenhuma outra parte da tela lê este valor.
-  const [activationAutostartWaitTick, setActivationAutostartWaitTick] = useState(0)
-  const [activationAutostartArmed, setActivationAutostartArmed] = useState(false)
   useEffect(() => {
     try {
       onboardingGenerationDispatchedRef.current =
@@ -1538,26 +1391,11 @@ export default function GenerateClient({
     }
   }, [])
   useEffect(() => {
-    try {
-      if (localStorage.getItem('sf_onboarded')) return
-      const pendingPrompt = sessionStorage.getItem('pendingVideoPrompt') ?? ''
-      if (initialPrompt.trim() || pendingPrompt.trim()) return
-    } catch {
-      return
-    }
-    const isNew = searchParams?.get('welcome') === '1' || searchParams?.get('signup') === '1'
-    if (isNew) setShowNicheOnboarding(true)
-  }, [searchParams])
-  useEffect(() => {
     const goal = searchParams?.get('onboarding_goal')
     if (!isOnboardingGoalId(goal)) return
     onboardingGoalRef.current = goal
     try { sessionStorage.setItem(PUSH27_ONBOARDING_GOAL_SESSION_KEY, goal) } catch {}
   }, [searchParams])
-  function finishOnboarding() {
-    try { localStorage.setItem('sf_onboarded', '1') } catch {}
-    setShowNicheOnboarding(false)
-  }
   function onboardingGoalId(): OnboardingGoalId | null {
     if (onboardingGoalRef.current) return onboardingGoalRef.current
     try {
@@ -1572,83 +1410,6 @@ export default function GenerateClient({
   function clearOnboardingGoal() {
     onboardingGoalRef.current = null
     try { sessionStorage.removeItem(PUSH27_ONBOARDING_GOAL_SESSION_KEY) } catch {}
-  }
-  async function onboardingPick(goal: OnboardingGoal) {
-    onboardingAutoGenerateRef.current = true
-    onboardingGoalRef.current = goal.id
-    try { sessionStorage.setItem(PUSH27_ONBOARDING_GOAL_SESSION_KEY, goal.id) } catch {}
-    setPrompt(goal.topic)
-    // KINEO-PRIMEIRO-VIDEO-2026-09-02 — CORRIDA: o overlay abre no mesmo
-    // instante em que /api/credits ainda esta em voo, e a pessoa clica antes
-    // da resposta. `credits` e null e `trialActive` e false por padrao, entao
-    // a decisao abaixo caia no Kineo 1 para quem TINHA 25 creditos e trial
-    // ativo. Medido em 14d: 17 dos 22 primeiros videos do onboarding sairam
-    // no Kineo 1 (77%) — uma conta nova sempre tem 25cr e trial ativo, o
-    // motor bom deveria ter ganhado quase todos. Com o saldo ainda
-    // desconhecido, pergunta ao servidor antes de escolher o motor.
-    let creditsNow = credits
-    let trialNow = trialActive
-    if (creditsNow === null || !trialNow) {
-      try {
-        const r = await fetch('/api/credits', { cache: 'no-store' })
-        if (r.ok) {
-          const d = await r.json()
-          if (typeof d?.credits === 'number') { creditsNow = d.credits; setCredits(d.credits) }
-          if (typeof d?.trialActive === 'boolean') { trialNow = d.trialActive; setTrialActive(d.trialActive) }
-        }
-      } catch {}
-    }
-    // KINEO-PRIMEIRA-IMPRESSAO-2026-08-21 — era `setMode('fast')` com o
-    // comentário "first video = Fast = zero friction". A intenção era boa e o
-    // resultado, medido, foi o contrário: a fricção que importa não é escolher
-    // um motor, é a pessoa achar o resultado sem graça e não voltar. 69% dos
-    // primeiros vídeos saíam no nosso motor mais fraco, e 164 pessoas em 14
-    // dias fizeram exatamente um filme e sumiram.
-    // Este é o momento de MAIOR intenção que existe — alguém que acabou de se
-    // cadastrar e escolheu um tema. Gastar isso no piso do produto é o pior
-    // negócio possível.
-    // ⚠ A TRAVA É ENTITLEMENT, NÃO SALDO — a auditoria corrigiu isto e a
-    // distinção custa caro. Ter 20 créditos NÃO dá direito ao Seedance: o
-    // gate do servidor é `!isPaidUser && !trialActive` e a UI desenha cadeado
-    // pela MESMA regra. Uma conta free com saldo (trial vencido com crédito
-    // estornado é um caso real deste banco) levaria 402 e ficaria SEM VÍDEO.
-    // Saldo entra junto porque `outOfCredits()` é cost-blind e um trial com
-    // 19 créditos gastaria o analyze e comeria 402 no generate.
-    // E o `mode` daqui é um PAR com o guard do dispatcher (~6640): se um
-    // aceitar cinematic_ai e o outro não, o primeiro vídeo não é despachado.
-    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — com a entrada nova, o onboarding compara o saldo com a MAIOR duração do
-    // Seedance que ele paga (15 s = 7 cr no trial de 10) e fixa essa duração; sem Kineo 1 na tela, nunca cai nele.
-    const duracaoOnboarding = entrada15 ? duracaoDeEntrada(creditsNow, custoSeedance) : null
-    const seedanceNoOnboarding = duracaoOnboarding !== null
-      ? trialNow && typeof creditsNow === 'number' && creditsNow >= custoSeedance(duracaoOnboarding)
-      : trialNow && typeof creditsNow === 'number' && creditsNow >= creditCostFor('cinematic_ai')
-    // A duração que este clique fixa (undefined = a tela não mexeu) viaja para a análise: ver handleAnalyze targetSeconds.
-    const duracaoDoOnboarding: Duration | undefined = seedanceNoOnboarding
-      ? (duracaoOnboarding ?? undefined)
-      : !kineo1Shown ? SEEDANCE_SHORT_SECONDS : undefined
-    if (
-      seedanceNoOnboarding
-    ) {
-      setMode('cinematic_ai')
-      setAiEngine('seedance')
-      if (duracaoOnboarding !== null) setDuration(duracaoOnboarding)
-    } else if (!kineo1Shown) {
-      setMode('cinematic_ai')
-      setAiEngine('seedance')
-      setDuration(SEEDANCE_SHORT_SECONDS)
-    } else {
-      setMode('fast')
-    }
-    void trackEvent('first_video_engine_decided', {
-      surface: 'niche_onboarding',
-      engine: seedanceNoOnboarding || !kineo1Shown ? 'seedance' : 'fast',
-      duration: seedanceNoOnboarding && duracaoOnboarding !== null ? duracaoOnboarding : null,
-      credits: creditsNow,
-      trial_active: trialNow,
-      refetched: credits === null || !trialActive,
-    })
-    finishOnboarding()
-    void handleAnalyze(goal.topic, { fromTopic: true, skipPreview: true, structureFirst: true, targetSeconds: duracaoDoOnboarding })
   }
 
   const [voiceMode, setVoiceMode] = useState<FilmVoiceMode>(initialVoiceMode ?? 'narrator')
@@ -2103,13 +1864,6 @@ export default function GenerateClient({
   const currentUserIdRef = useRef<string | null>(initialUserId)
   const resumedRenderRef = useRef(false)
   const [activeRenderRestoreResolved, setActiveRenderRestoreResolved] = useState(false)
-  // Read before the pending-prompt consumer removes the session key. Keep
-  // server and first client paint identical while recovery is unresolved.
-  const [entryHasPendingPrompt, setEntryHasPendingPrompt] = useState<boolean | null>(null)
-  useEffect(() => {
-    try { setEntryHasPendingPrompt(Boolean(sessionStorage.getItem('pendingVideoPrompt')?.trim())) }
-    catch { setEntryHasPendingPrompt(false) }
-  }, [])
   const [activeRenderRestoreRetry, setActiveRenderRestoreRetry] = useState(0)
   // KINEO-GATE-STALE-SNAPSHOT-2026-08-07 — set when the gate blocks a click on
   // a snapshot we could NOT prove stale. That is the one case the automatic
@@ -2134,6 +1888,7 @@ export default function GenerateClient({
   // Drives the resume card on Step 1 and the cross-session duplicate-render
   // guard in handleGenerate. The tick re-renders the "elapsed" label.
   const [serverActiveRender, setServerActiveRender] = useState<ServerActiveRenderProbe | null>(null)
+  const inicioAcompanhado = useRef<number | null>(null)
   const serverActiveRenderRef = useRef<ServerActiveRenderProbe | null>(null)
   // KINEO-GATE-SERVER-IDLE-2026-08-16 — `refreshServerActiveRender()` devolve
   // `null` para DUAS coisas OPOSTAS: "o servidor respondeu e nao ha render
@@ -2270,6 +2025,7 @@ export default function GenerateClient({
         const raw = localStorage.getItem(key)
         if (raw && qualityFailureOwnsSnapshot(failure, JSON.parse(raw))) localStorage.removeItem(key)
       } catch { /* preserve uncertain or unreadable snapshots */ }
+      inicioAcompanhado.current = null
       serverActiveRenderRef.current = null
       try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* read-only balance refresh is best effort */ }
     }
@@ -2755,7 +2511,6 @@ export default function GenerateClient({
   const verbatimOrderHoldRef = useRef(false)
   const [, setVerbatimOrderHeldTick] = useState(0)
   const verbatimOrderReanalyzeRef = useRef(false)
-  const [showFirstShortNudge, setShowFirstShortNudge] = useState(false) // #379 — new-user onboarding nudge
   const [credits, setCredits] = useState<number | null>(null)
   // ═══ KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — a entrada do cliente novo ═══════════════════════════════════════
   // entrada15 = a flag seedance15 (servidor na montagem, /api/me/credits depois). kineo1Shown = a régua da tela
@@ -2844,24 +2599,9 @@ export default function GenerateClient({
   const episodeActor = useAccountActor()
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
-  const [episodeWall, setEpisodeWall] = useState<EpisodeChoice | null>(null)
   const originalEpisodeText = useRef<string | null>(null)
   const episodeParentId = siteNovoActive && searchParams ? filmeDeOrigemDoLink(searchParams) : null
   const editorParent = useEpisodeHandoff(episodeActor === initialUserId ? episodeActor : null, episodeParentId, searchParams?.get('prompt') ?? null)
-  const visibleEpisodeWall = (EPISODE_CREDIT_ENABLED || siteNovoActive) && episodeWall?.film.owner === episodeActor && episodeActor === initialUserId ? episodeWall : null
-  // KINEO-PORTA-V2-2026-09-09 — a folha da porta de $1. Mutuamente exclusiva com
-  // o UpgradeModal de propósito: duas caixas de dinheiro na mesma tela é o
-  // defeito que esta entrega existe para matar.
-  const [showCardEntryDoor, setShowCardEntryDoor] = useState(false)
-  // KINEO-PLAN-GATE-MODAL-2026-07-05 — why the upsell modal opened: 'credits'
-  // (real shortage) vs 'studio'/'creator' (engine needs a higher plan). Drives an
-  // accurate headline instead of a misleading "out of credits" for users who HAVE
-  // credits but picked a plan-gated engine (e.g. Cinematic/Kling on Starter).
-  // KINEO-TRIAL-PAYWALL-2026-08-06 — 'trial_ended' entra como quarta razao:
-  // quem PERDEU o acesso precisa de uma headline diferente de quem nunca teve.
-  // KINEO-TRIAL-STALL-2026-08-14 — 'trial_stalled' (saldo que não compra o
-  // motor) e 'trial_spent' (trial gasto até o fim) entram na união.
-  const [upgradeReason, setUpgradeReason] = useState<'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage'>('credits')
   // ═══ KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 (sprint-assinaturas #13) ═════
   // Filmes ENTREGUES nesta conta, vindos de /api/credits (`status=completed`).
   // `null` = ainda nao sei (primeira pintura, ou leitura que falhou no
@@ -2869,7 +2609,6 @@ export default function GenerateClient({
   // gratis" mostrada a quem ja fez trinta filmes seria a mesma classe de
   // mentira que esta sprint passou a semana matando.
   const [filmsDelivered, setFilmsDelivered] = useState<number | null>(null)
-  const [upgradeLoading, setUpgradeLoading] = useState(false)
 
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — every checkout CTA on this screen used
   // to be a bare `window.location.href = '/api/stripe/checkout?...'`: no click
@@ -2878,7 +2617,6 @@ export default function GenerateClient({
   // One launcher per surface so `checkout_cta_clicked` /
   // `checkout_cta_suppressed` tell us exactly which button fired.
   const wmCheckout = useCheckoutLaunch('generate_watermark_unlock')
-  const upgradeModalCheckout = useCheckoutLaunch('generate_upgrade_modal')
   // KINEO-PORTA-TERCEIRO-FILME-2026-09-17 — a porta do 3º filme abre a Stripe direto; superfície própria.
   const thirdFilmCheckout = useCheckoutLaunch('generate_third_film_door')
   const thirdFilmDoorRef = useRef<HTMLDivElement | null>(null)
@@ -2890,37 +2628,15 @@ export default function GenerateClient({
   const [downloadUpsellClick, setDownloadUpsellClick] = useState<{ key: string; anchor: 'top' | 'main' } | null>(null)
   const [downloadUpsellDismissedKey, setDownloadUpsellDismissedKey] = useState<string | null>(null)
   const thirdFilmDoorSeenRef = useRef<string | null>(null)
-  const urgencyCheckout = useCheckoutLaunch('generate_urgency_modal')
-  const exitIntentCheckout = useCheckoutLaunch('generate_exit_intent_upgrade')
-  const postVideoCheckout = useCheckoutLaunch('generate_post_video_upsell')
   // KINEO-TRIAL-POSTVIDEO-OFFER-2026-08-07 — SUPERFÍCIE PRÓPRIA, de propósito.
   // Reaproveitar 'generate_post_video_upsell' misturaria uma coorte nova (trial)
   // numa série histórica que só continha comprador de pacote legado, e o
   // denominador de `checkout_cta_suppressed`/`checkout_launched` daquela
   // superfície deixaria de significar o que significava.
   const trialPostVideoCheckout = useCheckoutLaunch('generate_trial_post_video')
-  const upsellSectionCheckout = useCheckoutLaunch('generate_upsell_section')
   // A2 Plan Fit owns a separate checkout surface so its first-delivery cohort,
   // suppressed double-clicks and stalled-checkout rescue remain measurable.
   const planFitCheckout = useCheckoutLaunch('generate_plan_fit')
-
-  // Push #109 — stronger urgency variant for free users who just used
-  // their last credit. Countdown is persisted in localStorage so reloading
-  // or closing/reopening the modal doesn't reset the timer.
-  const [showUrgencyModal, setShowUrgencyModal] = useState(false)
-  const [urgencyRemaining, setUrgencyRemaining] = useState<number>(600)
-  const urgencyAutoShownRef = useRef(false)
-
-  // Push #125 — exit-intent upgrade prompt. Fires once per session (ref
-  // flag, no localStorage) when the cursor leaves the top of the viewport
-  // and the user is NOT pro and has fewer than 10 credits left.
-  const [showExitIntentUpgrade, setShowExitIntentUpgrade] = useState(false)
-  const exitIntentShownRef = useRef(false)
-
-  // Push #098 — welcome banner shown to brand-new users (credits >= 2 and
-  // the `sf_welcomed` localStorage flag not yet set). Dismissed via the X
-  // button, which writes the flag so we never show it again.
-  const [showWelcome, setShowWelcome] = useState(false)
 
 
   // Push #048 — Visual History. List of the user's recent videos fetched
@@ -3020,45 +2736,7 @@ export default function GenerateClient({
   >(null)
   const [ytError, setYtError] = useState<string | null>(null)
 
-  // KINEO-POSTED-SHORTS-2026-07-31 — ponte pós-download. SPRINT-2026-07-30 §5:
-  // "Fazer o vídeo não é o produto. Postar é." O download é medido; o POST não
-  // era. Este bloco pede o link do Short publicado e grava em posted_shorts
-  // (via /api/posted-shorts) — primeira visibilidade real de vídeos NO YouTube
-  // + estoque do wall of proof. Escondido quando o upload direto já rodou
-  // (ytResult), porque aquele caminho grava sozinho no servidor.
-  //
-  // KINEO-POST-TO-EARN-2026-08-04 — o mesmo campo agora PAGA 3 créditos por
-  // Short publicado e inédito. A marca d'água deixa de ser um imposto e vira
-  // moeda. O saldo na tela se atualiza sozinho: já existe uma subscription
-  // realtime em profiles.video_credits (mais abaixo neste arquivo), então o
-  // número muda sem nenhum refetch manual aqui.
-  const [postedLink, setPostedLink] = useState('')
-  const [postedLinkState, setPostedLinkState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle')
-  const [postedLinkError, setPostedLinkError] = useState<string | null>(null)
-  const [postedReward, setPostedReward] = useState<PostToEarnResult | null>(null)
-
-  // ── KINEO-DISTRIBUTION-LOOP-2026-08-11 — o handoff pós-download ───────────
-  //
-  // O convite para postar existia, mas no lugar errado da página e no momento
-  // errado do dia. Estes três pedaços de estado são tudo que a correção usa:
-  //
-  //  · postLoopRef        — âncora na seção "postar" (bloco do YouTube + campo
-  //                         de colar link, que são vizinhos no DOM).
-  //  · postHandoffArmed   — vira `true` quando um download foi ENTREGUE de
-  //                         verdade (blob salvo ou aba aberta), nunca quando o
-  //                         popup foi bloqueado. É o sinal "o arquivo está com
-  //                         a pessoa AGORA".
-  //  · postHandoffScrolledRef / postInviteSeenRef / postPasteFocusedRef —
-  //                         guardas de "uma vez por render". Sem elas o scroll
-  //                         brigaria com a rolagem do usuário a cada
-  //                         re-render, e os eventos de impressão contariam
-  //                         re-renderizações em vez de pessoas (o mesmo erro
-  //                         que inflou `generate_arrived_server` 2,7x).
-  const postLoopRef = useRef<HTMLDivElement | null>(null)
   const [postHandoffArmed, setPostHandoffArmed] = useState(false)
-  const postHandoffScrolledRef = useRef(false)
-  const postInviteSeenRef = useRef(false)
-  const postPasteFocusedRef = useRef(false)
 
   /**
    * Zera o handoff quando uma NOVA geração começa.
@@ -3074,66 +2752,12 @@ export default function GenerateClient({
    */
   function resetPostLoopHandoff() {
     setPostHandoffArmed(false)
-    postHandoffScrolledRef.current = false
-    postInviteSeenRef.current = false
-    postPasteFocusedRef.current = false
     downloadedVideoBlobRef.current = null
     privateFileShareTrackedKeyRef.current = null
     setShareableDownloadedFile(false)
     setPrivateFileShareState('idle')
   }
 
-  async function submitPostedLink() {
-    const url = postedLink.trim()
-    if (!url || postedLinkState === 'saving' || postedLinkState === 'done') return
-    setPostedLinkState('saving')
-    setPostedLinkError(null)
-    try {
-      const res = await fetch('/api/posted-shorts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
-      })
-      const data = (await res.json().catch(() => null)) as
-        | { ok?: boolean; error?: string; reward?: PostToEarnResult }
-        | null
-      if (res.ok && data?.ok) {
-        const reward = data.reward ?? null
-        setPostedReward(reward)
-        setPostedLinkState('done')
-        trackEvent('posted_short_submitted', { source: 'pasted', surface: 'done_screen' })
-        // Instrumentação do loop de recompensa: o motivo é a métrica que
-        // separa "trava pegou fraude" de "trava frustrou usuário honesto".
-        //
-        // KINEO-DISTRIBUTION-LOOP-2026-08-11 — o nome do evento MUDOU, e não
-        // por estética. `lib/postToEarnGrant.ts` já grava `post_to_earn_claimed`
-        // / `post_to_earn_pending` / `post_to_earn_rejected` no servidor, com
-        // await, para cada avaliação. Emitir os MESMOS nomes daqui faria cada
-        // claim virar duas linhas — a taxa de concessão passaria a depender de
-        // quantos clientes conseguiram completar o POST de analytics, que é
-        // exatamente o tipo de contagem dupla que faz uma métrica mentir sem
-        // avisar. O que o cliente sabe e o servidor não é outra coisa: que a
-        // pessoa VIU o desfecho na tela. É isso que este evento mede, e o
-        // `pending` deixa de ser reportado como recusa (ele não é).
-        if (reward) {
-          trackEvent('post_to_earn_outcome_viewed', {
-            reason: reward.reason,
-            outcome: reward.granted ? 'granted' : reward.pending ? 'pending' : 'rejected',
-            credits: reward.credits,
-            surface: 'done_screen',
-          })
-        }
-      } else {
-        setPostedLinkState('error')
-        setPostedLinkError(
-          typeof data?.error === 'string' ? data.error : 'Could not save your link. Please try again.',
-        )
-      }
-    } catch {
-      setPostedLinkState('error')
-      setPostedLinkError('Could not save your link. Please try again.')
-    }
-  }
 
   // Idempotency flag for /api/compose/status — once we see `done` we tell the
   // server not to deduct credits again on subsequent polls.
@@ -3362,6 +2986,7 @@ export default function GenerateClient({
     // KINEO-RESUME-RENDER-2026-08-04 — this render just settled in THIS tab;
     // a stale 'rendering' probe must not block the next generation or show a
     // resume card for a job whose result is already on screen.
+    inicioAcompanhado.current = null
     serverActiveRenderRef.current = null
     setServerActiveRender(null)
   }, [phase])
@@ -3370,8 +2995,9 @@ export default function GenerateClient({
   // user's latest render on arrival. Fire-and-forget: the localStorage restore
   // effect below stays the fast-path; this probe only feeds the resume card
   // (and the duplicate guard) when that path has nothing to restore.
+  const [consultouFilme, setConsultouFilme] = useState(false)
   useEffect(() => {
-    void refreshServerActiveRender()
+    void refreshServerActiveRender().finally(() => setConsultouFilme(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -3393,14 +3019,12 @@ export default function GenerateClient({
   // KINEO-STUDIO-FANTASMA-1510 (3) — enquanto o aviso "Still rendering" está na tela: pergunta ao servidor a cada 15 s até o filme
   // KINEO-STUDIO-FANTASMA-1510 (3) — DESTE pedido aparecer (aí o cartão "Your video is ready" de sempre assume) ou 25 min passarem
   // KINEO-STUDIO-FANTASMA-1510 (3) — (aí o aviso manda para a Biblioteca). Qualquer outra fase (novo pedido) apaga o aviso.
-  const [aindaNoFornoTick, setAindaNoFornoTick] = useState(0) // KINEO-STUDIO-FANTASMA-1510
   useEffect(() => {
     if (!aindaNoForno) return
     if (phase !== 'idle') { setAindaNoForno(null); return }
     if (Date.now() - aindaNoForno.desde > STILL_RENDERING_POLL_MAX_MS) return
     let parado = false
     const id = setInterval(() => {
-      setAindaNoFornoTick(Date.now())
       if (Date.now() - aindaNoForno.desde > STILL_RENDERING_POLL_MAX_MS) { clearInterval(id); return }
       void refreshServerActiveRender().then((probe) => {
         if (parado || !probe) return
@@ -3977,7 +3601,7 @@ export default function GenerateClient({
   useEffect(() => {
     try {
       const clean = prompt.trim()
-      if (!clean || voltaDoPagamento) return
+      if (!clean || voltaDoPagamento || porta === 'editar') return
       if (resumeConsumidoRef.current !== null && resumeConsumidoRef.current === clean) return // KINEO-SEM-INICIO-AUTOMATICO-0211
       sessionStorage.setItem(
         CARD_ENTRY_DRAFT_KEY,
@@ -4108,7 +3732,7 @@ export default function GenerateClient({
     } catch { return false }
   }
   useEffect(() => {
-    if (!CHECKOUT_EDITOR_RETURN_1112) return
+    if (!CHECKOUT_EDITOR_RETURN_1112 || porta === 'editar') return
     function saveBeforePricing(event: MouseEvent) {
       if (editorPricingLink(event)) saveStudioDraftNow()
     }
@@ -4242,7 +3866,7 @@ export default function GenerateClient({
   // flow still wins when both are present) and we clear the key after
   // reading so a hard refresh doesn't keep re-applying it.
   useEffect(() => {
-    if (searchParams?.get('prompt')) return
+    if (voltaDoPagamento || ['prompt', 'topic', 'ideia', 'viral_topic'].some(k => searchParams.get(k)?.trim())) return
     try {
       const pending = sessionStorage.getItem('pendingVideoPrompt')
       if (pending && pending.trim() && !escolhaRestauradaRef.current) {
@@ -4257,22 +3881,6 @@ export default function GenerateClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // #379 — Activation-first onboarding. Brand-new users arrive here right after
-  // signup (email → ?welcome=1, Google OAuth → ?signup=1). Show a welcome nudge
-  // and pre-fill an example idea so the box is never empty — maximizing who
-  // generates their first Short immediately. Never overwrites a forwarded/typed
-  // prompt (functional setState keeps an existing value).
-  useEffect(() => {
-    const isNewUser = searchParams?.get('signup') === '1' || searchParams?.get('welcome') === '1'
-    if (!isNewUser) return
-    setShowFirstShortNudge(true)
-    // ONDA3 #19 (14/08) — este effect NAO semeia mais o prompt: havia dois
-    // seeders independentes (este com randomTopic e o de VIRAL_STARTER_TOPICS
-    // com guard sf_welcomed) disputando o mesmo estado no mount, com pools
-    // diferentes — o topico que o novato via era resultado de uma corrida.
-    // Fonte unica: VIRAL_STARTER_TOPICS.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   // Push #047 — fetch the user's current credit balance directly on this
   // page so we can render a clear "X credits left" chip + low-credits
@@ -4652,540 +4260,6 @@ export default function GenerateClient({
     }
   }, [])
 
-  // A prompt in the URL is normally just a prefill. Auto-start is reserved for
-  // the public forms that explicitly submit create_intent=fast. Wait for both
-  // entitlement checks and active-render restoration before consuming it.
-  useEffect(() => {
-    if (activationAutostartDecisionRef.current || voltaDoPagamento) return
-    const contratoPedido = resolveActivationCreationContract(searchParams)
-    if (!contratoPedido.createIntent) return
-    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B1/B5/M8) — motor E duração decididos juntos pela régua
-    // (lib/growth/trialActivationIntent.ts resolveActivationRender). Com a entrada nova: trial OU conta paga cai no
-    // Seedance na duração que o saldo paga (15 s no trial de 10), o roteiro colado longo demais vira teaser em modo IA,
-    // e 'none' (nada cabe, sem Kineo 1) sai por consumeAndSkip. Sem ela, o resolvedor antigo.
-    const pagouAgora =
-      activationAccountStatus === 'paid' || hasPaid || (planTier !== null && planTier !== 'free') || isStarter || isCreator || isStudio
-    const activationDecision = resolveActivationRender({
-      createIntent: contratoPedido.createIntent,
-      trialActive,
-      hasPaid: pagouAgora,
-      credits,
-      requestedDuration: contratoPedido.duration,
-      scriptMode: contratoPedido.scriptMode,
-      seedanceCostAt: custoSeedance,
-      entrada15,
-      shortSeconds: SEEDANCE_SHORT_SECONDS,
-      promptFitsShort: roteiroCabeNoFilmeCurto(contratoPedido.prompt, SEEDANCE_SHORT_SECONDS, language), // KINEO-PONTAS-15S-IDIOMA-2026-09-29: o teto na língua da fala
-      kineo1: kineo1Visible,
-    })
-    const activationContract = activationDecision.engine === 'none'
-      ? contratoPedido
-      : {
-          ...contratoPedido,
-          duration: activationDecision.duration as typeof contratoPedido.duration,
-          scriptMode: activationDecision.scriptMode,
-          structureFirst: activationDecision.scriptMode !== 'verbatim',
-        }
-
-    const explicitPrompt = activationContract.prompt
-    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o par exato que /checkout/success
-    // escreve no href dos 3 cards (app/checkout/success/page.tsx). Exigir os
-    // DOIS campos evita que um utm_source=checkout_success solto numa campanha
-    // qualquer vire chave de autostart.
-    const looksLikeFirstWinArrival =
-      searchParams.get('utm_source') === 'checkout_success' &&
-      searchParams.get('utm_medium') === 'first_win'
-    // Defeito D8 da 2ª revisão adversarial: este effect pode ESPERAR o webhook
-    // da Stripe (ver o bloco de entitlement mais abaixo) e o TTL do handshake
-    // pode vencer no meio da espera. Reavaliar a autorização a cada run faria o
-    // comprador atravessar sozinho a fronteira pago→grátis e ser gerado como
-    // conta free — exatamente o que a espera existe para impedir. Por isso a
-    // observação é STICKY: vale a primeira vez que a autorização foi vista
-    // válida nesta montagem do componente.
-    if (
-      !activationAutostartFirstWinRef.current &&
-      looksLikeFirstWinArrival &&
-      peekFirstWinHandshake()
-    ) {
-      activationAutostartFirstWinRef.current = true
-    }
-    const isFirstWinFromCheckout = activationAutostartFirstWinRef.current
-    const activationEngine: ActivationRenderEngine | null = activationDecision.engine === 'none' ? null : activationDecision.engine
-    const metadata: Record<string, unknown> = {
-      // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — por que este motor/duração (legacy | seedance_requested | seedance_short |
-      // kineo1_legacy | no_affordable_engine | balance_unknown | not_entitled) e se o roteiro virou teaser.
-      entry_reason: activationDecision.reason,
-      entry_teaser: activationDecision.teaser,
-      requested_duration: contratoPedido.duration,
-      // Entra no payload de TODO evento deste rail (eligible/skipped/dispatched),
-      // que é como o "% de payment_success com vídeo" passa a ser medível sem
-      // criar evento novo.
-      first_win: isFirstWinFromCheckout,
-      variant:
-        activationContract.createIntent === 'trial_best'
-          ? TRIAL_BEST_AUTOSTART_VARIANT
-          : ACTIVATION_AUTOSTART_VARIANT,
-      engine: activationDecision.engine,
-      requested_intent: activationContract.createIntent,
-      trial_best_eligible: activationEngine === 'seedance',
-      prompt_length: explicitPrompt.length,
-      activation_entry:
-        searchParams.get('signup') === '1'
-          ? 'oauth_signup'
-          : searchParams.get('welcome') === '1'
-            ? 'email_signup'
-            : 'direct',
-      source: (searchParams.get('utm_source') ?? 'unknown').slice(0, 64),
-      campaign: (
-        searchParams.get('intent_campaign') ??
-        searchParams.get('utm_campaign') ??
-        'unknown'
-      ).slice(0, 64),
-      script_mode: activationContract.scriptMode,
-      target_duration: activationContract.duration,
-    }
-
-    const consumeAndSkip = (reason: string) => {
-      activationAutostartDecisionRef.current = true
-      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — decisão tomada é decisão tomada:
-      // o handshake e o ref morrem em TODO caminho de saída, nunca só no de
-      // sucesso. Um `true` órfão aqui furaria a guarda de conta paga em
-      // silêncio no próximo rail que armasse este effect.
-      clearFirstWinHandshake()
-      activationAutostartFirstWinRef.current = false
-      activationAutostartEngineRef.current = null
-      try {
-        sessionStorage.setItem(activationAutostartSessionKey(explicitPrompt), `skipped:${reason}`)
-      } catch {}
-      removeCreateIntentFromCurrentUrl()
-      void trackEvent('activation_autostart_skipped', { ...metadata, reason })
-    }
-
-    if (!explicitPrompt) {
-      consumeAndSkip('empty_prompt')
-      return
-    }
-
-    // Resolve restoration first. If this arrival resumed (or raced) a render,
-    // consume the intent immediately instead of letting it fire after that job
-    // happens to finish while entitlement requests are still loading.
-    if (!activeRenderRestoreResolved) return
-    if (resumedRenderRef.current) {
-      consumeAndSkip('active_render_restored')
-      return
-    }
-    if (generationInFlightRef.current || isProcessingPhase(phase)) {
-      consumeAndSkip('generation_in_progress')
-      return
-    }
-
-    // Safety wins over speculative generation while ownership/entitlements are
-    // unresolved.
-    if (creditsLoading || planTier === null) return
-    if (activationAccountStatus === 'loading') return
-
-    // Defeito D8 (2ª revisão) — chegada com a cara do checkout mas SEM
-    // autorização válida: handshake vencido, aba nova aberta pelo menu de
-    // contexto (que não dispara onClick), storage bloqueado, ou link colado por
-    // terceiro. Nunca cair no rail de conta GRÁTIS por omissão — é o caminho
-    // que trataria um comprador como free. Sair aqui deixa rastro no evento.
-    if (looksLikeFirstWinArrival && !isFirstWinFromCheckout) {
-      consumeAndSkip('first_win_handshake_missing')
-      return
-    }
-
-    const paidAccount =
-      activationAccountStatus === 'paid' ||
-      hasPaid ||
-      planTier !== 'free' ||
-      isStarter ||
-      isCreator ||
-      isStudio
-
-    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — corrida com o webhook da Stripe
-    // (defeito D3 da revisão adversarial). A /checkout/success só habilita os
-    // cards depois que o saldo confirma o pagamento, mas o entitlement desta
-    // página é buscado de novo e pode chegar 'free' por alguns instantes.
-    //
-    // ESPERAR, e não pular: um comprador tratado como free cairia no ramo
-    // `isFirstVideo && isFreeTier` de /api/generate-video-fast, que dispara um
-    // hook extra de infraestrutura desenhado para conta grátis. A dependência
-    // do effect inclui activationAccountStatus/hasPaid/planTier, então a
-    // decisão se refaz sozinha quando o entitlement chega. Se nunca chegar,
-    // ninguém gera nada e sobra o fluxo manual — a falha segura.
-    if (isFirstWinFromCheckout && !paidAccount) {
-      // Defeito D13 da 3ª revisão — a espera precisa de TETO. `/checkout/success`
-      // não valida o `session_id`, então uma conta grátis que abra aquela URL
-      // (link, histórico, curiosidade) arma o handshake e chegaria aqui para
-      // esperar um pagamento que não existe: sem `eligible`, sem `skipped`, sem
-      // geração. O rail free, que funciona, morria em silêncio para ela. Mesmo
-      // destino do comprador cujo webhook falhou de vez.
-      //
-      // 15 segundos é folga larga para um webhook que normalmente já rodou
-      // antes do redirect. Passou disso, desiste com rastro e devolve a pessoa
-      // ao botão Generate manual.
-      if (activationAutostartWaitStartedRef.current === null) {
-        activationAutostartWaitStartedRef.current = Date.now()
-      }
-      if (Date.now() - activationAutostartWaitStartedRef.current > 15_000) {
-        consumeAndSkip('entitlement_not_paid_timeout')
-        return
-      }
-      // Sem este evento o comprador travado num webhook lento fica INVISÍVEL:
-      // não emite `eligible` nem `skipped`, e o denominador do "primeiro minuto
-      // pago" perde justamente os casos que interessam. Uma vez por montagem.
-      if (!activationAutostartWaitLoggedRef.current) {
-        activationAutostartWaitLoggedRef.current = true
-        void trackEvent('activation_autostart_waiting', {
-          ...metadata,
-          reason: 'entitlement_not_paid_yet',
-        })
-      }
-      // O effect só reavalia quando uma dependência muda. Se o entitlement
-      // nunca chegar, nada mudaria e o teto acima jamais seria lido — por isso
-      // este tick agenda a própria reentrada.
-      const waitTick = setTimeout(() => {
-        setActivationAutostartWaitTick((v) => v + 1)
-      }, 3_000)
-      return () => clearTimeout(waitTick)
-    }
-
-    const storageKey = activationAutostartSessionKey(explicitPrompt)
-    let consumedState: string | null = null
-    try { consumedState = sessionStorage.getItem(storageKey) } catch {}
-
-    // PUSH #64 — the Fast endpoint does real work before the durable Compose
-    // checkpoint exists. If somebody refreshes, closes the tab or navigates
-    // away during that window, the old flow permanently consumed create_intent
-    // and their next visit showed only a prefilled prompt. Recover that exact
-    // first-video intent once, but only after confirming the account still has
-    // zero videos. A second interrupted recovery falls back to the manual flow.
-    if (consumedState !== null && recentVideos === null) return
-    //
-    // KINEO-FIRST-PAID-MINUTE-2026-08-11 (defeito D1 da revisão adversarial) —
-    // `!paidAccount` no ramo `dispatched:*`. A linha em `videos` só nasce no
-    // checkpoint do Compose, ou seja ~1 minuto DEPOIS do dispatch; nessa janela
-    // `recentVideos` ainda é `[]`. Um F5 aí — o momento de maior ansiedade de
-    // quem acabou de pagar — reentrava com `dispatched:*` + zero vídeos e,
-    // agora que conta paga não é mais pulada, re-armaria: dois generate-fast,
-    // dois compose, dois créditos do cliente. Antes desta sprint a guarda
-    // `paid_account` matava esse caminho por acidente; aqui ele é fechado de
-    // propósito. Recuperar uma geração já despachada de conta paga é decisão do
-    // botão manual, nunca do código — o custo do falso positivo é dinheiro
-    // alheio. O estado 'eligible' (armou e o browser saiu ANTES do dispatch)
-    // continua recuperável: lá nada foi gasto.
-    const recoveryEligible =
-      recentVideos?.length === 0 &&
-      (consumedState === 'eligible' ||
-        (consumedState?.startsWith('dispatched:') === true && !paidAccount))
-
-    if (consumedState !== null && !recoveryEligible) {
-      consumeAndSkip('already_consumed')
-      return
-    }
-
-    // sprint-assinaturas #2 (02/09) — o ramo `dispatched:*` de conta GRATIS
-    // re-despachava SEM perguntar ao servidor se o 1o despacho ainda vivia.
-    // Medido (externos, 14d): 12 recovery_dispatched, 9 deles entre 15s e 50s
-    // depois do 1o dispatch — e um cinematic (Seedance) ja esta DEBITADO e
-    // aceito na fal nesse instante (claim settled). Caso 489a2c31 (01/09
-    // 16:10): F5 aos 4s, recovery aos 22s, servidor recusou com held=19 (o
-    // trial inteiro preso no 1o render), tela 'failed' + UpgradeModal
-    // 'trial_spent' aos 4 min de vida — e o 1o filme, com todas as cenas
-    // prontas, nunca foi composto (ver #1). A guarda de conta paga (D1) ja
-    // fechava isto para quem pagou; para o trial o "custo do falso positivo"
-    // era o proprio trial, ou seja, a moeda de ativacao.
-    // Regra: recovery de `dispatched:*` so com a sonda /api/compose/active
-    // dizendo 'none'. 'rendering' (resumavel ou nao — o cinematic em
-    // fal_polling e o caso real e NAO tem render id) e 'completed' pulam; o
-    // card azul existente ja mostra "Running at the engine" / "Your video is
-    // ready" sozinho. Sonda sem resposta (401/500/rede) = fail-closed: pular
-    // custa um clique manual, re-despachar custa o trial. `eligible` (nada
-    // gasto) continua recuperando sem sonda, como antes.
-    const dispatchedRecovery = recoveryEligible && consumedState !== 'eligible'
-    if (dispatchedRecovery) {
-      const verdict = activationRecoveryServerVerdictRef.current
-      if (verdict === 'pending') {
-        if (!activationRecoveryProbeStartedRef.current) {
-          activationRecoveryProbeStartedRef.current = true
-          void refreshServerActiveRender().then((probe) => {
-            // A sonda devolve null tanto para 'none' quanto para 401/500/rede:
-            // quem distingue e `serverProbeProvesIdleRef` (true so num 200 lido
-            // ate o fim com state != 'rendering') e `serverProbeDegradedRef`
-            // (200 com degraded:true = o servidor NAO conseguiu olhar).
-            activationRecoveryServerVerdictRef.current =
-              probe !== null
-                ? 'busy'
-                : serverProbeProvesIdleRef.current && !serverProbeDegradedRef.current
-                  ? 'idle'
-                  : 'unknown'
-            setActivationAutostartWaitTick((v) => v + 1)
-          })
-        }
-        return
-      }
-      if (verdict !== 'idle') {
-        metadata.recovery = true
-        metadata.recovery_reason = 'abandoned_before_checkpoint'
-        metadata.server_state = serverActiveRenderRef.current?.state ?? null
-        metadata.settle_probes = activationRecoverySettleProbesRef.current
-        consumeAndSkip(verdict === 'busy' ? 'server_render_in_flight' : 'server_probe_unavailable')
-        return
-      }
-      // sprint-assinaturas #8 (02/09) — 'none' CEDO DEMAIS nao e prova de nada.
-      // A sonda le o claim cinematic e a linha em `videos`; o claim do 1o POST
-      // so assenta ~12s DEPOIS do despacho (e7f9f000: F5 as 02:53:21, claim as
-      // 02:53:29 — o servidor ainda estava no meio do generate-video-cinematic).
-      // Nessa janela a sonda responde 'none' com toda a honestidade e o #2
-      // deixava passar: re-despacho, servidor recusa com held=19, trial 'failed'
-      // + paywall aos 4 min de vida (489a2c31 de 01/09 e e7f9f000 de 02/09 —
-      // os dois COM o #2 no ar). Regra: 'none' com menos de 60s desde o
-      // `dispatched:<ts>` = esperar e re-sondar a cada 5s; so um 'none' com
-      // 60s+ de despacho libera o recovery. 'rendering'/'completed' em qualquer
-      // sondagem pulam na hora (ramo acima). Teto de re-sondagens garante que
-      // relogio torto (ts no futuro) termina em skip, nunca em laco.
-      const dispatchedAtMs = Number(consumedState?.slice('dispatched:'.length))
-      const sinceDispatchMs = Number.isFinite(dispatchedAtMs)
-        ? Math.max(0, Date.now() - dispatchedAtMs)
-        : ACTIVATION_RECOVERY_CLAIM_SETTLE_MS
-      if (sinceDispatchMs < ACTIVATION_RECOVERY_CLAIM_SETTLE_MS) {
-        if (activationRecoverySettleProbesRef.current >= ACTIVATION_RECOVERY_SETTLE_MAX_PROBES) {
-          metadata.recovery = true
-          metadata.recovery_reason = 'abandoned_before_checkpoint'
-          metadata.server_state = null
-          metadata.settle_probes = activationRecoverySettleProbesRef.current
-          consumeAndSkip('server_probe_unavailable')
-          return
-        }
-        if (!activationRecoverySettleLoggedRef.current) {
-          activationRecoverySettleLoggedRef.current = true
-          void trackEvent('activation_autostart_waiting', {
-            ...metadata,
-            recovery: true,
-            reason: 'server_claim_settling',
-            secs_after_first: Math.round(sinceDispatchMs / 1000),
-          })
-        }
-        activationRecoverySettleProbesRef.current += 1
-        activationRecoveryServerVerdictRef.current = 'pending'
-        activationRecoveryProbeStartedRef.current = false
-        const settleTick = setTimeout(() => {
-          setActivationAutostartWaitTick((v) => v + 1)
-        }, ACTIVATION_RECOVERY_SETTLE_REPROBE_MS)
-        return () => clearTimeout(settleTick)
-      }
-      metadata.settle_probes = activationRecoverySettleProbesRef.current
-      metadata.secs_after_first = Math.round(sinceDispatchMs / 1000)
-    }
-
-    activationAutostartDecisionRef.current = true
-    if (recoveryEligible) {
-      metadata.recovery = true
-      metadata.recovery_reason = 'abandoned_before_checkpoint'
-      void trackEvent('activation_autostart_recovery_eligible', metadata)
-    }
-    // Keep create_intent in the URL until the durable Fast→Compose checkpoint
-    // exists. That URL is the recovery handle if the browser leaves early.
-    try {
-      sessionStorage.setItem(storageKey, recoveryEligible ? 'recovery_eligible' : 'eligible')
-    } catch {}
-
-    if (searchParams.get('wm_unlock') === '1') {
-      consumeAndSkip('watermark_unlock_active')
-      return
-    }
-    if (activationAccountStatus === 'unavailable') {
-      // Entitlement lookup can fail transiently. Keep the URL recovery handle
-      // and eligible storage state so a refresh can retry once the API recovers.
-      void trackEvent('activation_autostart_skipped', {
-        ...metadata,
-        reason: 'account_status_unavailable',
-        retryable: true,
-      })
-      return
-    }
-    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — a única exceção: quem chega do
-    // checkout com o handshake válido. Fora dela, conta paga continua sendo
-    // pulada exatamente como sempre.
-    if (paidAccount && !isFirstWinFromCheckout) {
-      consumeAndSkip('paid_account')
-      return
-    }
-    // KINEO-PRIMEIRO-VIDEO-2026-09-02 — texto que e INSTRUCAO a um chatbot
-    // ("Absolutely. Below is a **complete content package", "Create a
-    // 40-second Shorts video titled...") nao vira render automatico: o
-    // primeiro video e a prova do produto, e 2 dos ultimos 20 auto-starts
-    // renderizaram esse lixo ao pe da letra. O texto fica na caixa (initialPrompt)
-    // e a pessoa aperta o botao depois de ler o que colou.
-    if (looksLikeInstruction(explicitPrompt)) {
-      if (shouldShowInstructionPasteNotice('prompt_looks_like_instruction')) {
-        setShowInstructionPasteNotice(true)
-        void trackEvent('activation_instruction_notice_viewed', {
-          ...instructionPasteNoticeMetadata(classifyInstructionPaste(explicitPrompt)),
-          source: (metadata.source as string | undefined) ?? 'unknown',
-          prompt_length_band: instructionPromptLengthBand(explicitPrompt.length),
-        })
-      }
-      consumeAndSkip('prompt_looks_like_instruction')
-      return
-    }
-    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (M8) — 'none' nunca fica armado: nenhum motor que a conta tem cabe no saldo.
-    if (activationEngine === null) {
-      consumeAndSkip(activationDecision.reason === 'balance_unknown' ? 'balance_unknown' : 'no_affordable_engine')
-      return
-    }
-    if (paidAccount) {
-      metadata.paid_autostart = true
-    }
-    // Defeito D7 da 2ª revisão: o handshake NÃO é consumido aqui, de propósito.
-    // Consumi-lo ao armar matava a recuperação do estado 'eligible' — quem dá
-    // F5 entre "armou" e "despachou" não gastou crédito nenhum, mas o refresh
-    // zera os refs do componente e a pessoa voltaria sem autorização, caindo em
-    // `paid_account`. Quem o encerra é a DECISÃO FINAL (consumeAndSkip /
-    // clearActivation) ou o TTL de 10 minutos. Quem já despachou não volta por
-    // aqui: o `already_consumed` acima não recupera dispatch de conta paga.
-    void trackEvent('activation_autostart_eligible', metadata)
-    activationAutostartContextRef.current = metadata
-    activationAutostartPromptRef.current = explicitPrompt
-    activationCreationContractRef.current = activationContract
-    activationAutostartEngineRef.current = activationEngine
-    activationAutoGenerateRef.current = true
-    activationAutostartSawProcessingRef.current = false
-    onboardingAutoGenerateRef.current = false
-    structuredScriptRef.current = null
-    setPrompt(explicitPrompt)
-    if (activationEngine === 'seedance') {
-      setMode('cinematic_ai')
-      setAiEngine('seedance')
-    } else {
-      setMode('fast')
-      setQuality('fast')
-    }
-    setScriptMode(activationContract.scriptMode)
-    setDuration(activationContract.duration)
-    setShowNicheOnboarding(false)
-    setActivationAutostartArmed(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    searchParams,
-    activeRenderRestoreResolved,
-    creditsLoading,
-    credits,
-    trialActive,
-    activationAccountStatus,
-    planTier,
-    hasPaid,
-    isStarter,
-    isCreator,
-    isStudio,
-    phase,
-    recentVideos,
-    // Só serve para reentrar no teto da espera do "primeiro minuto pago" (D13).
-    activationAutostartWaitTick,
-  ])
-
-  // Commit the resolved activation engine before analysis so a prior dashboard
-  // selection can never leak into this public creation path.
-  useEffect(() => {
-    const activationContract = activationCreationContractRef.current
-    const activationEngine = activationAutostartEngineRef.current
-    const activationEngineReady = activationRenderEngineIsReady({
-      engine: activationEngine,
-      mode,
-      aiEngine,
-    })
-    if (
-      !activationAutostartArmed ||
-      !activationEngineReady ||
-      !activationContract ||
-      scriptMode !== activationContract.scriptMode ||
-      duration !== activationContract.duration
-    ) return
-    setActivationAutostartArmed(false)
-
-    const metadata = activationAutostartContextRef.current ?? {
-      variant: ACTIVATION_AUTOSTART_VARIANT,
-      engine: 'fast',
-    }
-    const topic = activationAutostartPromptRef.current?.trim() ?? ''
-    const skipBeforeAnalysis = (reason: string) => {
-      activationAutoGenerateRef.current = false
-      activationAutostartSawProcessingRef.current = false
-      activationAutostartPromptRef.current = null
-      activationCreationContractRef.current = null
-      activationAutostartContextRef.current = null
-      activationAutostartEngineRef.current = null
-      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — ver o comentário em consumeAndSkip.
-      activationAutostartFirstWinRef.current = false
-      void trackEvent('activation_autostart_skipped', { ...metadata, reason })
-    }
-
-    if (!topic) {
-      skipBeforeAnalysis('prompt_missing_before_analysis')
-      return
-    }
-    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — na chegada do checkout, 'paid' é um
-    // entitlement RESOLVIDO e legítimo. O que continua barrando nos dois casos
-    // é o entitlement DESCONHECIDO ('loading' | 'unavailable') e o plano ainda
-    // não carregado — a guarda existe contra geração especulativa, não contra
-    // quem pagou.
-    const firstWinDispatch = activationAutostartFirstWinRef.current
-    // O ref só fica `true` para conta paga com handshake válido (guarda 1). O
-    // invariante que precisa continuar valendo aqui é "ainda é conta paga e o
-    // entitlement continua resolvido" — se ele regredir para 'free' no meio do
-    // caminho, o dispatch é abortado em vez de virar geração de conta grátis.
-    const stillPaidAndResolved =
-      planTier !== null &&
-      (activationAccountStatus === 'paid' ||
-        hasPaid ||
-        planTier !== 'free' ||
-        isStarter ||
-        isCreator ||
-        isStudio)
-    const blockedBeforeAnalysis = firstWinDispatch
-      ? !stillPaidAndResolved
-      : activationAccountStatus !== 'free' ||
-        hasPaid ||
-        planTier !== 'free' ||
-        isStarter ||
-        isCreator ||
-        isStudio
-    if (blockedBeforeAnalysis) {
-      skipBeforeAnalysis('paid_or_unknown_before_analysis')
-      return
-    }
-    if (
-      !activeRenderRestoreResolvedRef.current ||
-      resumedRenderRef.current ||
-      generationInFlightRef.current ||
-      isProcessingPhase(phase)
-    ) {
-      skipBeforeAnalysis('render_state_changed_before_analysis')
-      return
-    }
-
-    activationCreationContractRef.current = null
-    void handleAnalyze(topic, {
-      fromTopic: true,
-      skipPreview: true,
-      structureFirst: activationContract.structureFirst,
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    activationAutostartArmed,
-    mode,
-    aiEngine,
-    scriptMode,
-    duration,
-    activationAccountStatus,
-    hasPaid,
-    planTier,
-    isStarter,
-    isCreator,
-    isStudio,
-    phase,
-  ])
-
   // Push #087 — Force Fast Mode for non-Pro users. If the user had already
   // selected Cinematic before the plan loaded (or downgraded mid-session),
   // snap them back to Fast.
@@ -5221,27 +4295,6 @@ export default function GenerateClient({
     return () => clearInterval(interval)
   }, [mode, phase])
 
-  // KINEO-HIGGSFIELD-20D higiene (13/08) — o antigo indicador de 4 passos do
-  // Push #098 (progressStep + GenerationProgressSteps) era codigo morto: o
-  // componente nunca era renderizado, mas o setInterval de 1s rodava a cada
-  // geracao a toa. Removidos os dois; o timer tambem.
-
-  // Push #098 — welcome banner gating. Only shown on first visit when the
-  // user still has >=1 credit and hasn't dismissed it. localStorage write
-  // happens in the dismiss handler so a refresh between mount and dismiss
-  // re-shows the banner (intentional — they didn't acknowledge yet).
-  useEffect(() => {
-    if (credits === null || credits < 1) {
-      setShowWelcome(false)
-      return
-    }
-    try {
-      const dismissed = localStorage.getItem('sf_welcomed')
-      if (!dismissed) setShowWelcome(true)
-    } catch {
-      // localStorage can be denied (Safari private, etc.) — silent no-op.
-    }
-  }, [credits])
 
   // Push #048 — pull the user's recent videos for Visual History and Plan Fit.
   // `publicVideoId` is the durable post-persistence handle. `focus` and
@@ -5360,24 +4413,6 @@ export default function GenerateClient({
   // kills activation (only ~25% of signups ever generate). Pre-fill a proven
   // example so they can hit Generate immediately, and log a first-run event so
   // we can measure the signup -> first-generate drop-off.
-  const firstRunPrefilledRef = useRef(false)
-  useEffect(() => {
-    if (firstRunPrefilledRef.current) return
-    if (recentVideos === null) return          // still loading
-    // KINEO-PEDIDO-CERTO-2710 — decide UMA vez, na primeira leitura do histórico. Antes a trava só fechava quando o exemplo era
-    // KINEO-PEDIDO-CERTO-2710 — escrito: cada foco/volta à aba recarrega o histórico (array novo) e reabria a decisão — com a caixa
-    // KINEO-PEDIDO-CERTO-2710 — vazia no meio de um render, "5 morning habits Jeff Bezos…" entrava e virava o título do filme.
-    firstRunPrefilledRef.current = true // KINEO-PEDIDO-CERTO-2710
-    if (recentVideos.length > 0) return         // returning user
-    if (fromHome) return                        // arrived with a topic already
-    if (prompt.trim().length > 0) return        // user already typing
-    if (initialPrompt.trim() || structuredScriptRef.current || dispatchedPromptRef.current !== null) return // KINEO-PEDIDO-CERTO-2710 — chegou com pedido (URL) ou já há roteiro/despacho nesta tela
-    if (phase !== 'idle') return // KINEO-PEDIDO-CERTO-2710 — exemplo só na caixa ociosa, nunca no meio de análise/render
-    const ex = (NICHE_EXAMPLES[pickedNiche] ?? NICHE_EXAMPLES.billionaire)[0]
-    if (ex) setPrompt(ex)
-    trackEvent('activation_generate_firstrun', {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentVideos, fromHome])
 
   // ────────────────────────────────────────────────────────────────────────
   // PHASE: generating  →  poll /api/generate-video/status
@@ -8228,6 +7263,8 @@ export default function GenerateClient({
           video_id: probe.state === 'completed' ? probe.videoId : null,
         })
       }
+      if (probe?.state === 'rendering') inicioAcompanhado.current = probe.startedAtMs
+      else if (!probe) inicioAcompanhado.current = null
       serverActiveRenderRef.current = probe
       setServerActiveRender(probe)
       setServerActiveRenderTick(Date.now())
@@ -8649,8 +7686,6 @@ export default function GenerateClient({
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     completionClickRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — one approval per review
-    activationAutoGenerateRef.current = false
-    onboardingAutoGenerateRef.current = false
     setError(null)
     setExpandState(null)
     setExpandedScript(null)
@@ -9006,8 +8041,6 @@ export default function GenerateClient({
     duracaoConfirmadaRef.current = null
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
-    activationAutoGenerateRef.current = false
-    onboardingAutoGenerateRef.current = false
     studioAutoFirePendingRef.current = false
     structuredScriptRef.current = null
     setPrompt(texto)
@@ -9204,14 +8237,6 @@ export default function GenerateClient({
     const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams?.entries() ?? [])) // o episódio aberto direto aqui continua ligado ao filme de onde veio
     return pedidoParou(initialUserId, texto, { ...rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters'), ...(origem ? { origem } : {}) }, credits) ?? rotaDeMudarIdeia(searchParams, texto)
   }
-  /** SAIDA-DA-PAREDE-2712 — fechar os planos sem pagar. Quem parou antes do roteiro volta à caixa, com o pedido inteiro. Nos outros casos o texto já está nesta tela, e fechar basta. */
-  function fecharParede() {
-    if (upgradeModalCheckout.pending !== null) return // o pagamento está abrindo: sair daqui o cancelaria
-    const caixa = phase === 'idle' ? caixaDoPedidoRef.current : null
-    void trackEvent('wall_closed', { reason: upgradeReason, before_script: caixa !== null, required_credits: selectedCost, credits, engine: aiEngine, mode, duration })
-    setShowUpgradeModal(false)
-    if (caixa) irParaACaixa(caixa)
-  }
   function irParaACaixa(endereco: string) {
     if (deSaidaRef.current) return
     deSaidaRef.current = true
@@ -9238,7 +8263,7 @@ export default function GenerateClient({
     const aviso = avisoDaParada(dialogueEditHint || error || '', capacityLocale)
     const destino = rotaDeMudarIdeia(searchParams, '')
     studioAutoFirePendingRef.current = false
-    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false
+    approvedCompletionRef.current = false
     confirmouNaRevisaoRef.current = 0
     if (!tecnica && guardarParada({ dono: initialUserId, aviso, motivo, idioma: capacityLocale, assinante: isStarter || isCreator || isStudio, rascunho }, destino)) {
       irParaACaixa(destino)
@@ -9539,7 +8564,7 @@ export default function GenerateClient({
             server_speech_seconds: Math.round(degrau.speechSeconds),
             // Ninguém "insistiu" quando quem vai apertar Generate é o
             // auto-start da ativação.
-            autostart_pending: activationAutostartEngineRef.current !== null,
+            autostart_pending: false,
             from_topic: opts?.fromTopic === true,
           })
         }
@@ -10210,8 +9235,6 @@ export default function GenerateClient({
     setBrollPlanLoading(false)
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
-    activationAutoGenerateRef.current = false
-    onboardingAutoGenerateRef.current = false
     studioAutoFirePendingRef.current = false
     filmeGratisDespachoRef.current = null
     recusaDespachoRef.current = null
@@ -10362,7 +9385,8 @@ export default function GenerateClient({
     // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
     // roteiro. A análise não cobra (contrato C1) e o filme só começa no "Looks right" da revisão; a marca da aba segura a repetição.
     const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent') && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor] — só com nada andando: o endereço studio=1 fica na barra durante o render e no pronto */ // retomada e criação automática têm o fluxo delas
-    if (voltaDoPagamento || !auto || !sp.trim()) return
+    if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return
+    if (serverActiveRenderRef.current?.state === 'rendering' && credits !== null && !outOfCredits()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
     // KINEO-PAREDE-NO-CLIQUE-2026-09-27 — medido 14 d: 48 de 48 paredes do trial passaram por analyze_idea_clicked
@@ -10455,8 +9479,9 @@ export default function GenerateClient({
         void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, stayed: pergunta.agiu })
         if (pergunta.agiu && searchParams?.get('studio') !== '1') { paredePerguntaRef.current = null; consumirAutoanalyze(pergunta.chave); return } // SAIDA-DA-PAREDE-2712 — com a cortina não há onde escrever: tocar nela não segura ninguém
         pergunta.saiu = true
-        try { window.history.replaceState(null, '', rotaDeMudarIdeia(searchParams, key)) } catch { /* history bloqueado: a Library abre do mesmo jeito */ }
-        window.location.assign('/library')
+        consumirAutoanalyze(key)
+        setAutoanalyzeSaldo(null)
+        if (serverActiveRenderRef.current?.state !== 'rendering') setAindaNoForno({ desde: Date.now(), motivo: 'rendering' })
         return
       }
       consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
@@ -10528,7 +9553,7 @@ export default function GenerateClient({
   // e devolve o painel classico — nunca mais spinner eterno.
   const studioAutoFirePendingRef = useRef(true)
   useEffect(() => {
-    if (phase !== 'options') return
+    if (phase !== 'options' || serverActiveRenderRef.current?.state === 'rendering' || activeRenderGateBlockedRef.current) return
     // KINEO-LOOKS-RIGHT-CRIA-0112 — o "Looks right" da revisão cria o filme em TODO caminho (link direto, sem token, sem studio=1,
     // revisão longa): a tela velha de opções não aparece no quadro único. Uma vez por clique; o modal de sem-créditos segue como guarda.
     const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000
@@ -10537,7 +9562,7 @@ export default function GenerateClient({
       return
     }
     if (studioOneClickFiredRef.current && !confirmouNaRevisao) return
-    if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return
+    if (porta !== 'pedido' && !confirmouNaRevisao) return
     // KINEO-ORDEM-NARRADA-2026-09-07 — a analise acendeu o aviso da ordem
     // colada em verbatim: o one-click nao gasta credito por cima de um aviso
     // que a pessoa ainda nao viu. A cortina levanta, o painel classico abre
@@ -10585,28 +9610,7 @@ export default function GenerateClient({
   // TROCA-BONITA-2712 — a cortina lê a ref ao desenhar, e mudar a ref não redesenha: quem chega às opções sem um filme para começar sozinho ficava com ela por cima do botão de criar. Com o filme já começando, ela segue.
   useEffect(() => { if (phase === 'options' && !studioAutoFirePendingRef.current && !studioOneClickFiredRef.current) setVerbatimOrderHeldTick((v) => v + 1) }, [phase, mode, aiEngine, duration])
 
-  // KINEO-GENERATE-VIRA-MAQUINA-2026-08-17 (fundador: 'nao faz sentido a
-  // pessoa olhar para as 2 telas'): /generate deixa de ser sala de comando —
-  // quem chega DE MAO VAZIA (sem prompt/intent/render em andamento) e levado
-  // pro /studio. Com parametros de trabalho ou render restaurado, tudo segue
-  // igual (esta pagina vira so a sala de maquinas do Studio).
-  const studioRedirectFiredRef = useRef(false)
   const abrirCaixa = voltaDoPagamento && phase === 'idle' && !resumedRenderRef.current
-  const entryView = abrirCaixa ? 'restoring' : studioEntryView({
-    hasIntent: hasStudioCreateIntent(searchParams),
-    pendingPrompt: entryHasPendingPrompt,
-    restoreResolved: activeRenderRestoreResolved,
-    resumed: resumedRenderRef.current,
-    phase,
-    hasBlockingUi: Boolean(error || showUpgradeModal || activeRenderGateBlocked || aindaNoForno), // KINEO-STUDIO-FANTASMA-1510: + aindaNoForno (o aviso "Still rendering" segura a tela)
-  })
-  useEffect(() => {
-    if (studioRedirectFiredRef.current) return
-    if (entryView !== 'redirect') return
-    studioRedirectFiredRef.current = true
-    const query = searchParams.toString()
-    router.replace(query ? `/studio?${query}` : '/studio')
-  }, [entryView, router, searchParams])
 
   // Push #301 — Viral Now cards used to AUTO-GENERATE: the moment analysis
   // finished they fired handleGenerate() on the default engine.
@@ -11513,8 +10517,6 @@ export default function GenerateClient({
         }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
           generationInFlightRef.current = false
-          activationAutoGenerateRef.current = false
-          onboardingAutoGenerateRef.current = false
           setPrompt(trimmed)
           setScriptMode('verbatim')
           const count = data.missingWords
@@ -12112,163 +11114,6 @@ export default function GenerateClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, analysis])
 
-  // Explicit public create intent and the onboarding CTA both promise a
-  // generated Short, so complete their resolved path after analysis is ready.
-  // Every unmarked prompt still stops at options for an explicit Generate click.
-  useEffect(() => {
-    const activationPending = activationAutoGenerateRef.current
-    const onboardingPending = onboardingAutoGenerateRef.current
-    if (!activationPending && !onboardingPending) return
-
-    if (activationPending && (phase === 'scripting' || phase === 'analyzing')) {
-      activationAutostartSawProcessingRef.current = true
-    }
-
-    const clearActivation = (reason?: string) => {
-      const metadata = activationAutostartContextRef.current ?? {
-        variant: ACTIVATION_AUTOSTART_VARIANT,
-        engine: 'fast',
-      }
-      activationAutoGenerateRef.current = false
-      activationAutostartSawProcessingRef.current = false
-      activationAutostartPromptRef.current = null
-      activationAutostartContextRef.current = null
-      activationAutostartEngineRef.current = null
-      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o ref E a chave morrem junto com o
-      // resto do estado do rail, inclusive no caminho de SUCESSO (este
-      // clearActivation() sem `reason` roda logo antes do dispatch, depois de a
-      // guarda já ter lido o ref). Assim nenhum autostart posterior herda a
-      // autorização. Defeito D14 da 3ª revisão: sem o clear da chave aqui, o
-      // comentário do ponto de armar afirmava um encerramento que só acontecia
-      // por acidente, quando o run seguinte calhava de cair em consumeAndSkip.
-      activationAutostartFirstWinRef.current = false
-      clearFirstWinHandshake()
-      if (reason) {
-        void trackEvent('activation_autostart_skipped', { ...metadata, reason })
-      }
-      return metadata
-    }
-
-    if (
-      activationPending &&
-      (phase === 'failed' || (phase === 'idle' && activationAutostartSawProcessingRef.current))
-    ) {
-      clearActivation('analysis_failed_before_dispatch')
-    }
-    if (phase === 'failed') {
-      onboardingAutoGenerateRef.current = false
-      clearOnboardingGoal()
-      return
-    }
-    if (phase !== 'options' || !analysis) return
-
-    if (activationPending) {
-      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — mesma exceção da guarda anterior,
-      // e só ela. `mode !== 'fast'`, render retomado e geração em voo seguem
-      // abortando o dispatch inclusive para quem veio do checkout: o pagante
-      // ganha o primeiro vídeo automático, nunca um segundo por cima.
-      const firstWinReady = activationAutostartFirstWinRef.current
-      // Mesmo invariante da guarda anterior: continua paga e resolvida.
-      const stillPaidForDispatch =
-        planTier !== null &&
-        (activationAccountStatus === 'paid' ||
-          hasPaid ||
-          planTier !== 'free' ||
-          isStarter ||
-          isCreator ||
-          isStudio)
-      const planBlocksDispatch = firstWinReady
-        ? !stillPaidForDispatch
-        : activationAccountStatus !== 'free' ||
-          hasPaid ||
-          planTier !== 'free' ||
-          isStarter ||
-          isCreator ||
-          isStudio
-      const activationEngine = activationAutostartEngineRef.current
-      const activationEngineReady = activationRenderEngineIsReady({
-        engine: activationEngine,
-        mode,
-        aiEngine,
-      })
-      if (
-        !activationEngineReady ||
-        planBlocksDispatch ||
-        resumedRenderRef.current ||
-        generationInFlightRef.current
-      ) {
-        clearActivation('render_state_changed_before_dispatch')
-        return
-      }
-      const activationTopic = activationAutostartPromptRef.current?.trim() || prompt.trim()
-      const metadata = clearActivation()
-      const recoveryDispatch = metadata.recovery === true
-      try {
-        sessionStorage.setItem(
-          activationAutostartSessionKey(activationTopic),
-          `${recoveryDispatch ? 'recovery_dispatched' : 'dispatched'}:${Date.now()}`,
-        )
-      } catch {}
-      void trackEvent('activation_autostart_dispatched', {
-        ...metadata,
-        attempt_id: generationAttemptRef.current,
-      })
-      if (recoveryDispatch) {
-        void trackEvent('activation_autostart_recovery_dispatched', {
-          ...metadata,
-          attempt_id: generationAttemptRef.current,
-        })
-      }
-      autostartFitOverrideRef.current = activationEngine === 'fast' // KINEO-APERTOU-E-NAO-SAIU-2026-09-24
-      void handleGenerate()
-      return
-    }
-
-    // ⚠ KINEO-PRIMEIRA-IMPRESSAO-2026-08-21 — ESTA LINHA ERA `mode !== 'fast'`
-    // e por isso o motor do onboarding e ESTE guard sao um PAR: trocar um sem o
-    // outro faz o primeiro video NAO SER DESPACHADO. A auditoria pegou: com o
-    // onboarding escolhendo Seedance, o return acontecia aqui, o
-    // `onboardingAutoGenerateRef` NUNCA era limpo (o reset mora na linha de
-    // baixo, depois do return) e o botao de escape `handleInlineFirstVideo`
-    // tambem morria, porque ele checa esse mesmo ref. Resultado: a pessoa
-    // ficava parada na tela de opcoes, para sempre. Zero video — o oposto
-    // exato do que a mudanca queria.
-    if (!onboardingPending || (mode !== 'fast' && mode !== 'cinematic_ai')) {
-      // Sai do modo onboarding mesmo quando nao despacha, senao o ref preso
-      // desliga o CTA inline e a pessoa fica sem nenhum caminho.
-      if (!onboardingPending) return
-      onboardingAutoGenerateRef.current = false
-      clearOnboardingGoal()
-      return
-    }
-    onboardingAutoGenerateRef.current = false
-    onboardingGenerationDispatchedRef.current = true
-    try { sessionStorage.setItem(PUSH27_ONBOARDING_RENDER_SESSION_KEY, '1') } catch {}
-    trackEvent('first_video_generation_dispatched_from_viral_onboarding', {
-      source: 'viral_onboarding',
-      // era literal 'fast'. Com o onboarding podendo escolher Seedance, o
-      // literal viraria mentira no funil — e funil que mente custa a proxima
-      // decisao, nao esta.
-      engine: mode === 'cinematic_ai' ? aiEngine : 'fast',
-      version: 'push27_single_choice',
-      variant: ONBOARDING_GOAL_VARIANT,
-      selected_goal: onboardingGoalId(),
-    })
-    void handleGenerate()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    phase,
-    analysis,
-    mode,
-    aiEngine,
-    activationAccountStatus,
-    hasPaid,
-    planTier,
-    isStarter,
-    isCreator,
-    isStudio,
-  ])
-
   useEffect(() => {
     if (phase !== 'failed' || !onboardingGenerationDispatchedRef.current) return
     const selectedGoal = onboardingGoalId()
@@ -12811,7 +11656,6 @@ export default function GenerateClient({
     cancelScenePlanning()
     selectedInThisEditor.current = (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712 || siteNovoActive) ? '' : null
     originalEpisodeText.current = null
-    setEpisodeWall(null)
     // #44 — vida nova, prateleira nova. Sem isto o rodapé da PRÓXIMA tela de
     // sucesso nasceria achando que já roteou alguém.
     setNextIdeasCount(0)
@@ -12979,43 +11823,6 @@ export default function GenerateClient({
     // PAREDE-2212 — os planos abriram: a pergunta em curso acaba aqui e a resposta tardia não tira ninguém da compra.
     if (paredePerguntaRef.current) { const { chave } = paredePerguntaRef.current; paredePerguntaRef.current = null; setAutoanalyzeSaldo(null); consumirAutoanalyze(chave) }
     if (firstFilmRenderHoldsCreditsWall(phase)) return
-    // #380 — unified: every out-of-credits moment now opens the 3-plan upgrade
-    // modal (Spark/Basic/Pro) so the user picks a plan at peak intent.
-    // KINEO-PLAN-GATE-MODAL — carry the reason so the headline is accurate.
-    //
-    // ═══ KINEO-TRIAL-STALL-2026-08-14 — O BURACO QUE A 2ª PASSADA ACHOU ═════
-    // A correção de servidor desta sprint (402 com reason='trial_credits_spent')
-    // NUNCA ALCANÇARIA quem tem saldo ZERO, e é justamente a coorte que ela
-    // existe para servir. Motivo: `outOfCredits()` é `credits > 0 ? false :
-    // true`, então em 0 o clique é barrado AQUI, no cliente, e a request nem
-    // sai. Só quem tem saldo PARCIAL (o encalhe, 1–19) chega ao servidor.
-    // Ou seja: metade da correção morreria num `if` do cliente escrito muito
-    // antes, e o `tsc` verde não diria nada. Corrigido no MESMO commit —
-    // servidor e cliente têm de concordar sobre o que é fim de trial.
-    //
-    // ⚠️ E A 2ª PASSADA DERRUBOU A PRIMEIRA VERSÃO DESTE BLOCO, por DOIS
-    // defeitos que o `tsc` verde não mostra:
-    //
-    //  (a) EU TINHA ESCRITO `phase === 'active'` PARA O CASO DE SALDO ZERO, E
-    //      ESSE PAR NÃO EXISTE. `isTrialActive()` já devolve false quando
-    //      `trialCapReached` (usado >= 40) na MESMA request — quem gastou os
-    //      40 sai de 'active' na hora, para 'ending' (status ainda 'active')
-    //      ou 'downgraded'. As 12 pessoas da coorte fechada que queimaram o
-    //      trial inteiro estão TODAS em 'ending'/'downgraded'. A condição que
-    //      eu tinha escrito era dead code apontando para a coorte que a
-    //      correção existe para servir.
-    //
-    //  (b) `cap > 0` NÃO É a guarda de "só fala de PERDA quem RECEBEU": `cap`
-    //      é a constante TRIAL_CREDIT_CAP e vale 40 para todo mundo, inclusive
-    //      para quem nunca teve trial. A guarda certa é `creditsGranted > 0`,
-    //      exatamente como as outras 6 leituras de trial desta tela já fazem.
-    //
-    // E O ACHADO MAIOR, que veio junto: para essas 12 pessoas o servidor NUNCA
-    // é chamado. `outOfCredits()` barra o clique no cliente em saldo 0, então
-    // a copy contextual de `trial_ended` — escrita, revisada e paga em
-    // 06/08 — estava INALCANÇÁVEL pela porta principal, e elas viam
-    // "You're out of credits 🎉". Não é copy nova que faltava: é a copy que já
-    // existia nunca ter chegado à tela.
     const trialGranted =
       typeof trialUi?.creditsGranted === 'number' && trialUi.creditsGranted > 0
     // Paid accounts can retain an old trial phase after buying.
@@ -13040,60 +11847,9 @@ export default function GenerateClient({
         ? (aiEngine === 'seedance' ? 'creator' : 'studio')
         : null
     const resolvedReason = trialReasonHere ?? trialEngineShortfall ?? reason
-    setUpgradeReason(resolvedReason)
     // SAIDA-DA-PAREDE-2712 — nada foi escrito ainda: o pedido fica guardado já aqui, e fechar, voltar ou recarregar dão na mesma caixa.
     caixaDoPedidoRef.current = phase === 'idle' && pedidoParadoRef.current && pedidoParadoRef.current === prompt.trim() ? guardarParaACaixa(pedidoParadoRef.current) : null
     pedidoParadoRef.current = null
-
-    // ═══ KINEO-PORTA-V2-2026-09-09 — A COORTE DA PORTA VÊ UMA PORTA, NÃO UMA
-    // GRADE DE PLANOS ══════════════════════════════════════════════════════
-    // Medido em 08/09 (contas externas): a porta de $1 apareceu 5 vezes para 3
-    // pessoas DENTRO deste modal, com `door_reason:'ok'`. A única que clicou
-    // escolheu `tier:'starter'` — o plano de $9, ao lado — foi ao Stripe e não
-    // pagou. A porta não perdeu por copy: perdeu por competição interna.
-    //
-    // Quem entra aqui: pessoa para quem NÃO EXISTE filme grátis, que NUNCA
-    // pagou, com saldo lido e igual a zero, e que não é assinante.
-    //
-    // ⚠️ A primeira versão desta linha escrevia `CARD_ENTRY_ONLY &&` — e o
-    // guardião de outra pista (`test-telas-sem-filme-gratis-2026-09-08`)
-    // reprovou, com razão: "a condição não se redigita". `freeFilmAvailable`
-    // é `OFFER.limit > 0`, o número do PRÓPRIO COBRADOR. Derivar da política
-    // é uma segunda régua que diverge no dia em que a casa reabrir o grátis:
-    // a folha continuaria aparecendo para quem TEM filme incluído. Perguntar
-    // ao cobrador faz a porta se recolher sozinha nesse dia.
-    //
-    // `credits !== null` é obrigatório — saldo desconhecido não abre oferta
-    // nenhuma (falha fechada). `footage` fica de fora: aquele bloqueio se
-    // resolve com pacote, e o pacote mora no UpgradeModal.
-    const cardEntryCohort =
-      CARD_TRIAL_LIVE && // KINEO-RESTAURACAO-2026-09-09 — trial de $1 desligado: a porta não abre
-      !freeFilmAvailable &&
-      !hasPaid &&
-      !(isStarter || isCreator || isStudio) &&
-      credits !== null &&
-      credits <= 0 &&
-      (resolvedReason === 'credits' || resolvedReason.startsWith('trial_'))
-
-    if (cardEntryCohort) {
-      setShowCardEntryDoor(true)
-      void trackEvent('upgrade_modal_opened', {
-        variant: 'card_entry_door',
-        reason: resolvedReason,
-        requested_reason: reason,
-        surface: 'generate',
-        // O placar tem que conseguir separar quem viu a FOLHA de quem viu o
-        // modal antigo sem cruzar duas tabelas.
-        replaced_by: 'card_entry_door',
-        door_version: 'door_v2',
-        trial_active: trialActive === true,
-        trial_phase: trialUi?.phase ?? 'none',
-        credits: credits ?? null,
-        ...planFilmLanguageMetadata(),
-      })
-      return
-    }
-
     const episodeOffer = (EPISODE_CREDIT_ENABLED || siteNovoActive) ? selectedEpisodeOffer({
       actor: episodeActor === initialUserId ? episodeActor : null,
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
@@ -13112,39 +11868,23 @@ export default function GenerateClient({
       return
     }
 
-    if (EPISODE_CREDIT_ENABLED || siteNovoActive) setEpisodeWall(episodeOffer)
-    setShowUpgradeModal(true)
-    // A CAIXA QUE PEDE DINHEIRO PRECISA APARECER NO PLACAR. Sem isto, o
-    // bloqueio de saldo zero segue sendo o caso que NÃO passa pelo servidor
-    // (ver o comentário acima) e continuaria invisível exatamente como as
-    // recusas do motor de IA estavam até hoje. `void`: é telemetria de UI, a
-    // aba não vai a lugar nenhum na linha seguinte — o modal abre.
-    void trackEvent('upgrade_modal_opened', {
-      ...(MRR_CONVERSION_ENABLED && notPaidProven && !paidAccount ? conversionMetadata('upgrade') : {}),
-      variant: episodeOffer ? episodeModalVariant(resolvedReason) : 'control',
-      reason: resolvedReason,
-      requested_reason: reason,
-      surface: 'generate',
-      trial_active: trialActive === true,
-      trial_phase: trialUi?.phase ?? 'none',
-      credits: credits ?? null,
-      // K17 — sem esta versao no evento nao da para separar quem viu a caixa
-      // em linguagem de FILME de quem viu a antiga, em linguagem de credito.
-      ...planFilmLanguageMetadata(),
-    })
-    // KINEO-LIMIT-PURCHASE-FIT-V1-2026-08-31 — o modal já recebia a pessoa no
-    // pico de intenção, mas não dizia quais compras pagavam ESTE pedido. O
-    // evento novo só existe quando saldo e custo provam uma falta real; seus
-    // valores são buckets, nunca o saldo exato.
-    const reasonHasCreditFit = resolvedReason === 'credits' || resolvedReason.startsWith('trial_')
-    if (limitPurchaseFit && reasonHasCreditFit && !(MRR_CONVERSION_ENABLED && notPaidProven && !paidAccount)) {
-      void trackEvent('limit_purchase_fit_viewed', {
-        surface: 'generate_upgrade_modal',
-        reason: resolvedReason,
-        ...limitPurchaseFitTelemetry(limitPurchaseFit),
-        ...planFilmLanguageMetadata(),
-      })
+    // /pricing decide a moeda e o plano. O recibo é desta conta e deste pedido.
+    if (serverActiveRenderRef.current?.state === 'rendering' || deSaidaRef.current) return
+    const salvo = saveStudioDraftNow(episodeOffer)
+    const destino = withIntentCampaign('/pricing')
+    const rascunho = pedidoParaEditar(prompt)
+    const id = crypto.randomUUID()
+    const vinculado = salvo && validEditorFilmDraft(rascunho) && leaveFilmForLibrary(initialUserId, rascunho, id)
+    if (!vinculado && prompt.trim()) {
+      setCaixaDoRoteiro(true)
+      setShowUpgradeModal(true)
+      return
     }
+    if (caixaDoPedidoRef.current) {
+      try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current) } catch {}
+    }
+    deSaidaRef.current = true
+    window.location.assign(vinculado ? editorPlansHref(destino, initialUserId, 'film', id) : destino)
   }
 
   function handleAnalyzeGuarded() {
@@ -13171,22 +11911,6 @@ export default function GenerateClient({
     handleGenerate()
   }
 
-  /**
-   * TROCA-BONITA-2712 — subiu de plano na parede de crédito: o saldo novo já conta, a parede fecha, e o texto e as escolhas continuam na tela.
-   * Quem vem da caixa do Film para na parede antes do roteiro, com o gatilho dele já gasto. Sem rearmar, a tela diria "writing" sem nada andando. O roteiro começa agora, com o mesmo pedido, e não cobra.
-   * O filme só sai no botão de criar: o clique de antes, na caixa do Film, não vale mais.
-   */
-  function continuarComSaldoNovo(saldo: number | null) {
-    if (saldo !== null) setCredits(saldo)
-    setShowUpgradeModal(false)
-    const pedido = searchParams?.get('studio') === '1' ? searchParams.get('prompt')?.trim() : ''
-    if (phase !== 'idle' || !pedido || prompt.trim() !== pedido) return // o texto e o botão já estão à vista
-    try { sessionStorage.removeItem('kineo:studio:go:v1') } catch { /* sem armazenamento, não há clique guardado */ }
-    caixaDoPedidoRef.current = null
-    autoAnalyzeKeyRef.current = null
-    limparMarcasAutoanalyze()
-    setAutoWaitTick((t) => t + 1)
-  }
 
   // ═══ KINEO-RECUSA-BOTAO-3110 — o botão de 1 clique da recusa (lib/recusaBotao resolve o que cabe; aqui só se aplica) ═══
   // Duração/modo/texto mudam AGORA e a análise roda de novo com os valores decididos (targetSeconds/scriptModeOverride: o estado
@@ -13280,22 +12004,6 @@ export default function GenerateClient({
   // below uploads, examples, engines and duration. Give a free account with
   // zero videos the same one-click Fast handoff as the onboarding dialog,
   // immediately below the already-filled idea.
-  function handleInlineFirstVideo() {
-    const topic = prompt.trim()
-    if (!topic || mode !== 'fast' || isProcessingPhase(phase) || onboardingAutoGenerateRef.current) return
-    const metadata = {
-      source: 'inline_first_video',
-      surface: 'under_prompt',
-      version: 'push27_single_choice',
-      engine: 'fast',
-      is_first_video: true,
-    }
-    void trackEvent('viral_onboarding_primary_clicked', metadata)
-    void trackEvent('first_video_started_from_viral_onboarding', metadata)
-    onboardingAutoGenerateRef.current = true
-    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch {}
-    void handleAnalyze(topic, { fromTopic: true, skipPreview: true, structureFirst: true })
-  }
 
   // Push #113 — explicit currency selection. Auto-detection (browser
   // locale in #111, then Vercel-IP-country in #112) wasn't reliable
@@ -13514,150 +12222,6 @@ export default function GenerateClient({
     }
   }
 
-  // ── KINEO-DISTRIBUTION-LOOP-2026-08-11 — o scroll do handoff ──────────────
-  //
-  // Uma vez por render, e só quando a flag está ligada. Com a flag em 'off'
-  // este efeito faz exatamente nada e a página se comporta como antes.
-  //
-  // `block: 'center'` em vez de 'start': a seção "postar" tem o bloco do
-  // YouTube e o campo de colar link um embaixo do outro, e centralizar traz os
-  // dois para dentro da tela em qualquer altura de viewport. `behavior:
-  // 'smooth'` porque um salto seco depois de um download parece bug.
-  useEffect(() => {
-    if (!POST_HANDOFF_ENABLED) return
-    if (!postHandoffArmed) return
-    if (postHandoffScrolledRef.current) return
-    const node = postLoopRef.current
-    if (!node) return
-    postHandoffScrolledRef.current = true
-    // O download acabou de mexer no DOM (o <a>, o upsell da marca d'água); um
-    // frame de folga evita medir a posição antiga do elemento.
-    const timer = window.setTimeout(() => {
-      try {
-        node.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      } catch {
-        // Navegador sem suporte a scrollIntoView com opções: sem scroll, o
-        // resto do handoff (título e destaque) continua valendo.
-      }
-    }, 120)
-    return () => window.clearTimeout(timer)
-  }, [postHandoffArmed])
-
-  // ── KINEO-DISTRIBUTION-LOOP-2026-08-11 — a impressão do convite ───────────
-  //
-  // O degrau mais importante do funil era o único sem NENHUM evento: não dava
-  // para saber se as 365 downloads viraram 1 colagem porque o convite não
-  // convence ou porque ninguém nunca chegou a vê-lo. Este observer responde
-  // essa pergunta e nada mais — não muda pixel algum, e por isso NÃO é gateado
-  // pela flag (ver lib/flags.ts).
-  //
-  // Dispara uma vez por render, com 50% do bloco visível, para não contar um
-  // pixel raspado no fim de uma rolagem rápida.
-  useEffect(() => {
-    if (phase !== 'done') return
-    if (postInviteSeenRef.current) return
-    const node = postLoopRef.current
-    if (!node) return
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          if (postInviteSeenRef.current) return
-          postInviteSeenRef.current = true
-          trackEvent('post_invite_viewed', {
-            surface: 'done_screen',
-            after_download: postHandoffArmed,
-            yt_connected: ytConnected === true,
-            handoff_enabled: POST_HANDOFF_ENABLED,
-          })
-          observer.disconnect()
-          return
-        }
-      },
-      { threshold: 0.5 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [phase, postHandoffArmed, ytConnected])
-
-  // Push #109 — auto-open the urgency modal exactly once when a free user
-  // finishes a generation that drained their last credit. The ref keeps it
-  // from re-firing on every re-render; the localStorage key (read in the
-  // tick effect below) makes the countdown survive page reloads.
-  useEffect(() => {
-    if (urgencyAutoShownRef.current) return
-    if (phase !== 'done') return
-    if (planTier !== 'free') return
-    // Zero credits is the normal never-paid state: free users still have their
-    // rolling Fast previews and should see the contextual clean-export offer,
-    // not a blocking "out of credits" modal over the finished video.
-    if (!hasPaid) return
-    if (credits === null || credits > 0) return
-    urgencyAutoShownRef.current = true
-    setEpisodeWall(null)
-    // #380 — at the exact moment a free user drains their last credit, open the
-    // 3-plan upgrade modal (Spark/Basic/Pro) — peak purchase intent.
-    setShowUpgradeModal(true)
-  }, [phase, planTier, credits, hasPaid])
-
-  // Push #109 — countdown tick while the urgency modal is open. The start
-  // timestamp is persisted to localStorage so dismissing + reopening (or
-  // hitting the retry guards below) doesn't reset the scarcity clock.
-  useEffect(() => {
-    if (!showUrgencyModal) return
-    const URGENCY_START_KEY = 'sf_urgency_start'
-    const DURATION = 600
-    let start = Date.now()
-    try {
-      const stored = parseInt(localStorage.getItem(URGENCY_START_KEY) ?? '', 10)
-      if (Number.isFinite(stored) && stored > 0) {
-        start = stored
-      } else {
-        localStorage.setItem(URGENCY_START_KEY, String(start))
-      }
-    } catch {
-      // private mode or quota — fall back to in-memory start
-    }
-    const tick = () => {
-      const elapsed = Math.floor((Date.now() - start) / 1000)
-      setUrgencyRemaining(Math.max(0, DURATION - elapsed))
-    }
-    tick()
-    const id = window.setInterval(tick, 1000)
-    return () => window.clearInterval(id)
-  }, [showUrgencyModal])
-
-  // Push #125 — exit-intent upgrade prompt. Listens for the cursor leaving
-  // the top of the viewport (the "about to close the tab" signal). Fires
-  // only once per session (exitIntentShownRef), only for non-pro users with
-  // fewer than 10 credits. Uses a ref — not localStorage — so the flag
-  // resets on every fresh page load / new session.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (planTier === 'pro') return
-    if (credits !== null && credits >= 10) return
-
-    function handleMouseLeave(e: MouseEvent) {
-      if (e.clientY > 0) return
-      if (exitIntentShownRef.current) return
-      exitIntentShownRef.current = true
-      setShowExitIntentUpgrade(true)
-      document.removeEventListener('mouseleave', handleMouseLeave)
-    }
-
-    document.addEventListener('mouseleave', handleMouseLeave)
-    return () => document.removeEventListener('mouseleave', handleMouseLeave)
-  }, [planTier, credits])
-
-  function dismissWelcome() {
-    setShowWelcome(false)
-    try {
-      localStorage.setItem('sf_welcomed', '1')
-    } catch {
-      // ignore
-    }
-  }
 
   // Push #095 — reset the failure flag whenever a new finalVideoUrl arrives
   // (or it's cleared by Back / Start over). Without this, a previous run
@@ -13885,31 +12449,6 @@ export default function GenerateClient({
   // can still make…", que afirma ESTADO. Sem contagem conhecida a copy antiga
   // fica byte a byte: afirmar esgotamento sem prova erra para o outro lado.
   const freeFastQuotaSpent = freeFastUsedInWindow !== null && freeFastUsedInWindow >= OFFER.limit
-  const showInlineFirstVideo = mode === 'fast' && !isPaidAccount && (
-    showFirstShortNudge || (recentVideos !== null && recentVideos.length === 0)
-  )
-  useEffect(() => {
-    if (!showInlineFirstVideo || !prompt.trim() || inlineFirstVideoViewedRef.current) return
-    inlineFirstVideoViewedRef.current = true
-    // PUSH #96 — the useRef latch only survives one mount, and this page
-    // re-mounts several times per session, so the same impression was counted
-    // repeatedly (389 events / 40 sessions). Promote it to a once-per-tab
-    // sessionStorage marker, matching HOME_PROMPT_VIEW_MARKER. Analytics must
-    // never throw into render, so the storage access is wrapped.
-    try {
-      if (sessionStorage.getItem(PUSH96_INLINE_FIRST_VIDEO_VIEW_MARKER)) return
-      sessionStorage.setItem(PUSH96_INLINE_FIRST_VIDEO_VIEW_MARKER, '1')
-    } catch {
-      // Storage failures must never affect the composer.
-    }
-    void trackEvent('viral_onboarding_viewed', {
-      source: 'inline_first_video',
-      surface: 'under_prompt',
-      version: 'push27_single_choice',
-      engine: 'fast',
-      is_first_video: true,
-    })
-  }, [showInlineFirstVideo, prompt])
   const selectedCost = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive
     ? (kling4PromoZeroCredits(kling4DispatchAvailability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60))
     : mode === 'creator' || mode === 'fast'
@@ -13952,19 +12491,6 @@ export default function GenerateClient({
         duration,
       ) + sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, duration), duration, hd1080NoFilme(duration, prompt)) // KINEO-HD1080-2412
     : (QUALITY_OPTIONS.find((q) => q.key === quality)?.credits ?? 8)
-  // KINEO-SEM-INICIO-AUTOMATICO-0211 — o cartão do pedido restaurado na volta do checkout (card_entry / wall_v1).
-  const pedidoRestauradoEstado = estadoDoPedidoRestaurado({
-    restaurado: resumeAguardandoClique,
-    confirmado: false,
-    temTexto: prompt.trim().length > 0,
-    processando: isProcessingPhase(phase),
-    credits,
-    outOfCredits: credits !== null && outOfCredits(),
-  })
-  const pedidoParaConfirmar = phase === 'idle' && pedidoRestauradoEstado !== 'nenhum'
-  // Selo honesto: o nome do motor sai da mesma régua do despacho (hollywood = Kling 4.0 quando o Kling 4 pago está no ar,
-  // a mesma condição de selectedCost e de kling4_expected_engine) e do mapa único lib/engineLabel.ts.
-  const pedidoResumo = resumoDoPedido({ mode, engine: aiEngine, duration, cost: selectedCost, kling4PaidLive: kling4DispatchAvailability?.paidLive === true })
   // KINEO-TOPUP-OFERTA-2026-09-06 (#29) — o plano no vocabulario do SERVIDOR
   // ('free' | 'starter' | 'basic' | 'pro'), que e o que canPurchaseCreditTopup
   // (a regra do /api/stripe/checkout) sabe ler. Derivado dos mesmos booleanos
@@ -14277,52 +12803,6 @@ export default function GenerateClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
-  // ═══ KINEO-CREDITO-POR-POSTAR-2026-08-21 ═══════════════════════════════
-  // Ver o bloco longo em app/api/post-reward/route.ts. Em uma linha: o filme
-  // grátis já sai com `usekineo.com/free` queimado, ou seja, já é um outdoor
-  // que a gente entrega de graça e nunca cobra. Aqui ele passa a comprar
-  // distribuição — e o prêmio é crédito, então o dinheiro só sai do caixa se
-  // a pessoa gerar mais um filme, que é exatamente o que a gente quer.
-  const [postUrl, setPostUrl] = useState('')
-  const [postRewardMsg, setPostRewardMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [postRewardSending, setPostRewardSending] = useState(false)
-
-  async function claimPostReward() {
-    if (!PREMIO_POR_POST_ANTIGO_0712) return
-    const link = postUrl.trim()
-    if (!link || postRewardSending) return
-    setPostRewardSending(true)
-    setPostRewardMsg(null)
-    try {
-      const r = await fetch('/api/post-reward', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // ⚠ `publicVideoId`, NÃO `renderId`. São colunas diferentes: renderId é o id
-        // do render na Creatomate e `videos.id` é a linha do banco (o compose/status
-        // faz `.eq('render_id', renderId)` justamente para traduzir um no outro).
-        // Mandar renderId aqui fazia o servidor procurar `videos.id = <render_id>`,
-        // não achar nada e devolver 403 em 100% das reivindicações.
-        body: JSON.stringify({ url: link, videoId: publicVideoId ?? undefined }),
-      })
-      const d = (await r.json().catch(() => ({}))) as {
-        creditsAdded?: number
-        balance?: number
-        error?: string
-      }
-      if (r.ok && typeof d.creditsAdded === 'number') {
-        setPostRewardMsg({ ok: true, text: `+${d.creditsAdded} credits added. Thank you.` })
-        setPostUrl('')
-        if (typeof d.balance === 'number') setCredits(d.balance)
-        trackEvent('post_reward_claimed_ui', { credits: d.creditsAdded })
-      } else {
-        setPostRewardMsg({ ok: false, text: d.error ?? 'Could not verify that link.' })
-      }
-    } catch {
-      setPostRewardMsg({ ok: false, text: 'Network error. Try again.' })
-    } finally {
-      setPostRewardSending(false)
-    }
-  }
 
   const editionNextStory = siteNovoActive && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
     nextEpisode?.script.trim() && episode2Seed ? nextEpisode : null
@@ -15200,82 +13680,7 @@ export default function GenerateClient({
   const engineSummary = aiEngine === 'seedance' && standard15Offer
     ? hasPaid && !firstFilmFreeAvailable && referenceState === 'none' ? standard15Offer : 'Standard'
     : aiEngine === 'hollywood' ? 'Kling 4.0' : 'Standard'
-  const showStep1 = phase === 'idle' || phase === 'analyzing' || phase === 'scripting'
-
-  // ═══ sprint-retencao #3 (2026-09-04) — A CAIXA VAZIA DE QUEM JA FEZ UM FILME ═══
-  //
-  // O numero: 319 pessoas externas fizeram EXATAMENTE 1 filme em 30 dias.
-  // 103 delas VOLTARAM a esta tela e so 21 apertaram gerar de novo — as
-  // outras 82 encontraram um campo em branco pedindo uma ideia NOVA, como
-  // se nunca tivessem feito nada aqui.
-  //
-  // A saida ja existia e estava escondida: a porta da serie e a peca mais
-  // eficiente da casa. Dos 58 primeiros cliques de 30 dias, 48 vieram de
-  // gente com exatamente 1 filme, e 29 desses 48 (60%) entregaram outro
-  // filme em 24h — contra 6,6% da base de 1 filme. Nao e vies de selecao:
-  // a faixa foi medida NO MOMENTO do clique, nao depois.
-  //
-  // Ela morava DEPOIS do compositor inteiro, dentro de Recent Videos, e sem
-  // nenhum evento de exposicao — 24 cliques em 30d e zero denominador.
-  // Aqui ela nasce ANTES da primeira pergunta da tela, e so quando a caixa
-  // esta vazia: quem chegou com tema na mao (home, ChatGPT, continuacao)
-  // nao ve nada novo e nao perde um pixel do caminho que ja funciona.
-  const composerEpisodeVideo = useMemo(() => {
-    if (!showStep1) return null
-    if (prompt.trim()) return null
-    if (!Array.isArray(recentVideos)) return null
-    const done = recentVideos.find((v) => v.status === 'completed' && !!v.title && !!v.title.trim())
-    return done ?? null
-  }, [showStep1, prompt, recentVideos])
-
-  // Exposicao honesta: o evento so sai quando o bloco ENTRA no viewport.
-  // Sem IntersectionObserver (ambiente antigo/teste) sai uma vez com
-  // `observed:false`, para nao inflar o denominador com o que ninguem viu.
-  const composerEpisodeRef = useRef<HTMLDivElement | null>(null)
-  const composerEpisodeSeenRef = useRef<string | null>(null)
-  useEffect(() => {
-    const alvo = composerEpisodeVideo
-    if (!alvo) return
-    if (composerEpisodeSeenRef.current === alvo.id) return
-    const marcar = (observed: boolean) => {
-      if (composerEpisodeSeenRef.current === alvo.id) return
-      composerEpisodeSeenRef.current = alvo.id
-      try {
-        void trackEvent('series_continue_seen', {
-          source: 'composer_empty',
-          video_id: alvo.id,
-          observed,
-        })
-      } catch { /* ignore */ }
-    }
-    if (typeof IntersectionObserver === 'undefined') { marcar(false); return }
-    let observer: IntersectionObserver | null = null
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let tentativas = 0
-    const ligar = () => {
-      const el = composerEpisodeRef.current
-      if (!el) {
-        tentativas += 1
-        if (tentativas > 25) return
-        timer = setTimeout(ligar, 400)
-        return
-      }
-      try {
-        observer = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) { marcar(true); observer?.disconnect(); break }
-          }
-        }, { threshold: 0.5 })
-        observer.observe(el)
-      } catch { marcar(false) }
-    }
-    ligar()
-    return () => {
-      try { observer?.disconnect() } catch { /* ignore */ }
-      if (timer) clearTimeout(timer)
-    }
-  }, [composerEpisodeVideo])
-
+  const showStep1 = avancado && (phase === 'idle' || phase === 'analyzing' || phase === 'scripting')
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
@@ -15300,7 +13705,7 @@ export default function GenerateClient({
   const planCopy = planoCopy(capacityLocale)
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
-    naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
+    naRevisao: serverActiveRender?.state !== 'rendering' && !activeRenderGateBlocked && showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
     motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
     segundos: duration,
     filmesEntregues: filmsDelivered,
@@ -15408,10 +13813,8 @@ export default function GenerateClient({
   // mesma variável. Medir por uma cópia da regra foi o erro que a memória
   // `superficie-medida-por-copia-da-regra` registra — a tela mostrava uma
   // caixa e o evento nomeava outra.
-  const [avisoRecusaFechado, setAvisoRecusaFechado] = useState(false)
-  const [avisoRecusaDuracaoAplicada, setAvisoRecusaDuracaoAplicada] = useState<number | null>(null)
   const avisoRecusaMostradoRef = useRef(false)
-  const mostrarAvisoDeRecusa = Boolean(refusalNotice) && phase === 'idle' && !avisoRecusaFechado
+  const mostrarAvisoDeRecusa = Boolean(refusalNotice) && phase === 'idle' && porta === 'editar' && consultouFilme && serverActiveRender?.state !== 'rendering' && !abrirCaixa
   useEffect(() => {
     if (!mostrarAvisoDeRecusa || !refusalNotice) return
     if (avisoRecusaMostradoRef.current) return
@@ -15563,7 +13966,7 @@ export default function GenerateClient({
   const consertoAutoRef = useRef<{ feitos: number; chaves: Set<string> }>({ feitos: 0, chaves: new Set() }) // KINEO-MURO-PRIMEIRO-FILME-0311 — o conserto automático do 1º filme: no máximo 2 por carga, 1 por frase
   const consertoAuto = filmsDelivered === 0 && recusaBotoes ? consertoAutomaticoDoPrimeiroFilme(recusaBotoes, costForDurationOption(duration)) : null
   useEffect(() => { // KINEO-MURO-PRIMEIRO-FILME-0311
-    if (!consertoAuto || !error || isProcessingPhase(phase)) return
+    if (serverActiveRender?.state === 'rendering' || !consertoAuto || !error || isProcessingPhase(phase)) return
     const chave = error.trim().slice(0, 160)
     if (consertoAutoRef.current.feitos >= 2 || consertoAutoRef.current.chaves.has(chave)) return
     consertoAutoRef.current.feitos += 1
@@ -15925,7 +14328,7 @@ export default function GenerateClient({
 
   // Aguarde a recuperação do filme em curso e o saldo do pacote. A caixa recebe só um recibo desta conta.
   useEffect(() => {
-    if (!abrirCaixa || !activeRenderRestoreResolved || wallV1PackSyncing || deSaidaRef.current) return
+    if (!abrirCaixa || !activeRenderRestoreResolved || !consultouFilme || serverActiveRender?.state === 'rendering' || wallV1PackSyncing || deSaidaRef.current) return
     const d = pedidoPago.current, vazio = '/create/film?intent_campaign=checkout_empty'
     if (!d || !initialUserId) return irParaACaixa(vazio)
     const parent = episodePaymentParent(searchParams.get('episode_return'))
@@ -15953,29 +14356,56 @@ export default function GenerateClient({
       if (d.raw && sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY) === d.raw) sessionStorage.removeItem(CARD_ENTRY_DRAFT_KEY)
     } catch { /* O recibo já está na aba. */ }
     irParaACaixa('/create/film?checkout_return=' + id)
-  }, [abrirCaixa, activeRenderRestoreResolved, wallV1PackSyncing, initialUserId, searchParams])
+  }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
-  // Bare/attribution-only legacy entries must not paint the retired form
-  // while the existing recovery check and client navigation settle.
-  if (entryView !== 'render') {
-    return (
-      <div role="status" aria-live="polite" className="stu" style={{ minHeight: '72vh', display: 'grid', placeContent: 'center', textAlign: 'center' }} data-legacy-block="entrada">
-        <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
-        <h1><UiLabel>Studio</UiLabel></h1>
-        <p className="sub"><UiLabel>Loading…</UiLabel></p>
+  const avisosDaCriacao = <>
+      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
+      {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
+      {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
+        aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
+      {showUpgradeModal && <div role="alert" className="fixed bottom-5 inset-x-4 mx-auto max-w-lg rounded-2xl p-5 bg-zinc-900 text-white shadow-xl" style={{ zIndex: 1000 }}>
+        This tab could not save your film. Keep it open while you review plans.
+        <div className="flex gap-6 mt-3"><a className="underline" href={withIntentCampaign('/pricing')} target="_blank" rel="noopener noreferrer">See plans</a>
+          <button onClick={() => setShowUpgradeModal(false)}>Keep editing</button></div>
+      </div>}
+  </>
+  const espera = (texto: string, repetir?: () => void) => naLingua(
+    <main className="fluxo-filme" data-fluxo-a-filme="script"><TopoDoFilme passo="Script" />
+      <div role="status" className="ff-cortina" data-testid={repetir ? 'autoanalyze-credits-hold' : undefined}>
+        <p className="ff-linha">{!repetir && <span className="ff-giro" aria-hidden="true" />}{texto}</p>
+        {repetir && <button type="button" className="mt-4 rounded-full bg-white text-black font-bold px-5 py-3" onClick={repetir}>Try again</button>}
       </div>
-    )
+    </main>)
+  const inicio = aindaNoForno?.desde ?? inicioAcompanhado.current
+  if (phase === 'idle' && inicio != null && serverActiveRender?.state === 'completed' && filmeDoAvisoChegou(serverActiveRender, inicio)) {
+    return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="ready"><TopoDoFilme passo="Ready" />
+      <div className="ff-cortina"><h1 className="ff-titulo">{serverActiveRender.title || 'Your film is ready'}</h1>
+        {serverActiveRender.videoUrl && <video controls playsInline className="w-full max-h-[60vh] my-4" src={serverActiveRender.videoUrl} />}
+        <a className="underline" href="/library">Open Library</a>
+        <button className="ms-6" onClick={() => { inicioAcompanhado.current = null; setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
+      </div></main>)
   }
+  if ((phase === 'idle' && (aindaNoForno || activeRenderGateBlocked)) ||
+      ((phase === 'idle' || phase === 'options' || phase === 'script_preview') && serverActiveRender?.state === 'rendering')) {
+    const filme = serverActiveRender?.state === 'rendering' ? serverActiveRender : null
+    return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="filming"><TopoDoFilme passo="Filming" />
+      <SalaDoFilme><div className="ff-cortina relative z-10 col-span-full self-center" role="status">
+        <h1 className="ff-titulo">{filme ? 'Your film is being made' : 'Checking your film'}</h1>
+        <p className="ff-linha">{error || (filme ? formatElapsedShort(serverActiveRenderTick - filme.startedAtMs) : STILL_RENDERING_COPY)}</p>
+        {filme?.resumable && filme.renderId && <button className="mt-4 rounded-full bg-white text-black font-bold px-5 py-3" onClick={resumeServerActiveRender}>Check progress</button>}
+        {activeRenderGateBlocked && !filme && <button onClick={() => void discardActiveRenderSnapshot()}>Check again</button>}
+        <a className="block mt-4 underline" href="/library">Open Library</a>
+      </div></SalaDoFilme></main>)
+  }
+  const entryView = phase === 'idle' && (abrirCaixa || (!activeRenderRestoreResolved || !consultouFilme) && porta !== 'pedido') ? 'loading' : 'render'
+  if (entryView !== 'render') {
+    return espera('Opening Studio…')
+  }
+  if (phase === 'idle' && (hdPendente || autoanalyzeSaldo === 'saldo_falhou')) return creditsLoading ? espera(CHECKING_CREDITS_COPY)
+    : espera(CREDITS_READ_FAILED_COPY, () => { setCreditsLoading(true); tentarLerSaldoDeNovo() })
 
-  if (phase === 'idle' && hdPendente) return naLingua(
-    <div role="status" className="gv-card rounded-xl px-4 py-3" data-legacy-block="entrada">
-      {creditsLoading ? CHECKING_CREDITS_COPY : <>{CREDITS_READ_FAILED_COPY}{' '}
-        <button type="button" onClick={() => { setCreditsLoading(true); window.dispatchEvent(new Event('creditsChanged')) }}>Try again</button>
-      </>}
-    </div>
-  )
 
-  if (editorNovo && voltandoACaixa && phase === 'idle' && (error || dialogueEditHint || paradaDireta) && !aindaNoForno && serverActiveRender?.state !== 'rendering') {
+  if (editorNovo && voltandoACaixa && phase === 'idle') {
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="script"><TopoDoFilme passo="Script" /><p className="ff-linha" role="status">Taking you back to it…</p></main>)
   }
   // KINEO-STUDIO-CORTINA-2026-08-17 (fundador: 'ainda esta passando pela
@@ -15984,8 +14414,7 @@ export default function GenerateClient({
   // one-click disparar), uma tela minima do kit segura a cena. Com erro, o
   // painel classico volta (mensagens/retry moram la).
   if (
-    searchParams?.get('studio') === '1' &&
-    !(phase === 'idle' && editorParent && autoanalyzeSaldo === null) &&
+    porta === 'pedido' &&
     (autoanalyzeSaldo === null || (editorNovo && autoanalyzeSaldo === 'checando_saldo')) && // enquanto o saldo não chega, a espera nova; se a leitura falhar, o aviso aparece
     (phase === 'idle' || phase === 'analyzing' || phase === 'scripting' ||
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
@@ -16016,6 +14445,30 @@ export default function GenerateClient({
         {fluxoA && <LugarDoAviso />}
       </main>
     )
+  }
+
+  // A aba já conferiu o filme local e o servidor. Mesmo sem armazenamento o editor
+  // recebe o pedido aqui, sem transportar texto ou mensagens em outra URL.
+  if (editorNovo && phase === 'idle') {
+    const q = Object.fromEntries(searchParams.entries())
+    const entrada = filmEntry(q, false, paisConfirmado)
+    const original = pedidoOriginal.current.trim() ? pedidoOriginal.current : prompt
+    const salvo = porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
+    const texto = salvo?.text ?? (caixaDoRoteiro ? prompt : roteiroLongo?.texto ?? falaGratis?.texto ?? semDialogo?.texto ?? prompt)
+    const { origem } = chegadaNaTelaNova({ ...q, studio_continuation: q.studio_continuation ?? 'topic-v1' })
+    const motor = motorDaCaixa(salvo?.engine ?? q.engine)
+    const aviso = dialogueEditHint || error || (scriptLinkRejected || isStandaloneHttpUrl(texto) ? CHATGPT_LINK_MESSAGE
+      : mostrarAvisoDeRecusa && refusalNotice ? `Your last film needed about ${refusalNotice.missingWords} more words for ${refusalNotice.targetSeconds} s.`
+      : q.engine && q.engine !== motor ? 'This engine is unavailable here. Review Standard and its credit cost before generating.' : '')
+    const entry = { ...entrada, ...(salvo ?? {}), text: texto, origem: salvo?.origem ?? origem ?? undefined,
+      look: salvo?.look ?? filmLook ?? entrada.look, cartoonTalk, resumed: !!salvo || entrada.resumed,
+      naCriacao: { aviso, camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
+    return <>
+      <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+        motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
+      {recusaBotaoNaTela}
+      {avisosDaCriacao}
+    </>
   }
 
 
@@ -16191,43 +14644,6 @@ export default function GenerateClient({
         }
       `}</style>
 
-      {/* KINEO-OFFER290-2026-07-07 — first-purchase $2.90 urgency banner (24h
-          countdown, 1 per account). Renders nothing until OFFER_290_ENABLED is
-          flipped to true in lib/flags.ts. */}
-      <Offer290Banner />
-
-      {/* KINEO-LOWCREDITS-UPSELL banner REMOVED (Joseph 09/07: "remove o
-          almost"). With free Fast + 0-credit signups, "almost out of videos"
-          is wrong copy for the normal free state — the page now has ZERO
-          credit-warning banners. Monetization surfaces: the blue 🔒 unlock
-          card on the finished video + the daily-limit modal. */}
-
-      {/* KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — <AvatarPaywallModal/> removed.
-          It sold the retired avatar_credits packs. Avatar videos now cost 120
-          universal credits, and a 402 from /api/generate-avatar routes to the
-          universal upgrade modal (handled in the avatar submit path below). */}
-
-      {/* Activation truth: a brand-new account can use free Fast previews and
-          must not see a red out-of-credits warning before evaluating them. */}
-      {/* Push #430 — welcome credits: every new signup now starts with 30
-          credits (30 Fast videos or 1 premium AI video). Banner shows the
-          gift while the user is on free plan and still has credits. */}
-      {/* KINEO-DL-PAYWALL-2026-07-09 — verbose green credits banner REMOVED
-          (Joseph: "limpa a tela"). The compact credits chip in the top bar is
-          the single source of balance; monetization now happens when the user
-          asks for a clean watermark-free export, not via banner copy. */}
-
-      {/* Push #103 sticky low-credits banner REMOVED (KINEO-ZERO-SIGNUP
-          follow-up, Joseph 09/07: "tira esse sem créditos em vermelho, deixa
-          só o de cima"). At 0 credits two banners stacked — the softer
-          "almost out of videos / Go monthly $9.90" banner stays as the single
-          upgrade surface; the red scare copy ("your channel stops here")
-          contradicted the free-Fast model where 0 credits is the normal state. */}
-
-      {/* Header — push #047 conversion polish.
-          Step 1 uses the "Build Your Viral Short" headline + a credits chip
-          on the right. Later phases keep a tighter header so the screen
-          stays focused on the active generation. */}
       <div className="mb-6">
         <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
           <div>
@@ -16253,14 +14669,6 @@ export default function GenerateClient({
             )}
             {notaSubidaSegura !== null && duration === notaSubidaSegura.para && freeFilmFrom === null && phase !== 'done' && phase !== 'failed' && (<p data-kineo="subida-segura-saldo" className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>{notaSubidaSegura.texto}</p>)}{/* KINEO-MOTOR-15S-1510 — "Your free film is 15 s — longer films need a plan." */}
           </div>
-          {!umQuadro && (/* KINEO-UM-QUADRO-3011 — no cartão do filme o saldo já está na barra de cima */
-          <CreditsChip
-            credits={credits}
-            loading={creditsLoading}
-            freeFastPreview={mode === 'fast' && !isPaidAccount}
-            pricingHref={withIntentCampaign('/pricing')}
-            freeUsedToday={freeFastUsedInWindow}
-          />)}
         </div>
       </div>
 
@@ -16305,10 +14713,7 @@ export default function GenerateClient({
           </div>
         </div>
       )}
-      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
-      {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
-      {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
-        aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
+      {avisosDaCriacao}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (
         <section role="status" className="gv-card rounded-2xl p-5 mb-6" data-legacy-block="link">
@@ -16402,559 +14807,6 @@ export default function GenerateClient({
         </div>
       )}
 
-      {/* ═══ KINEO-RECUSA-QUE-NINGUEM-LEU-2026-09-09 ═══════════════════════
-          A recusa determinística que a pessoa NUNCA leu, porque a aba já não
-          existia quando o 422 chegou. Só diz o que o código fez de fato: os
-          segundos de fala que ela escreveu, o alvo que pediu, e a duração do
-          seletor que aquela fala enche. A frase de crédito só aparece quando o
-          evento AFIRMA que nada foi cobrado — desconhecido não vira promessa. */}
-      {mostrarAvisoDeRecusa && refusalNotice && (
-        <div
-          className="gv-card rounded-xl px-4 py-4 mb-6"
-          style={{
-            background: 'rgba(245,158,11,.07)',
-            border: '1px solid rgba(245,158,11,.35)',
-          }} data-legacy-block="recusa"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
-                Your last video never started — here&apos;s why
-              </div>
-              <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-                Your script was about {refusalNotice.speechSeconds}s of speech, and you asked for a{' '}
-                {refusalNotice.targetSeconds}s film. We stopped it instead of shipping a film that
-                goes silent halfway.
-                {refusalNotice.nothingCharged ? ' No credits were charged.' : ''}
-              </div>
-              <div className="text-xs mt-2" style={{ color: 'var(--muted2)' }}>
-                {refusalNotice.suggestedDuration > 0
-                  ? `Two ways out: keep the script and make it a ${refusalNotice.suggestedDuration}s film, or add about ${refusalNotice.missingWords} more words.`
-                  : `To fill ${refusalNotice.targetSeconds}s you need about ${refusalNotice.missingWords} more words — or paste a longer script and we'll pick the length that fits.`}
-              </div>
-              {avisoRecusaDuracaoAplicada !== null && (
-                <div className="text-xs mt-2 font-bold" style={{ color: '#22c55e' }}>
-                  ✓ Length set to {avisoRecusaDuracaoAplicada}s for your next film.
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss"
-              onClick={() => {
-                setAvisoRecusaFechado(true)
-                try {
-                  void trackEvent('refusal_notice_dismissed', {
-                    reason: 'narration_too_short',
-                    aplicou_duracao: avisoRecusaDuracaoAplicada !== null,
-                  })
-                } catch { /* telemetria nunca derruba a tela */ }
-              }}
-              className="text-xs px-2 py-1 rounded-lg shrink-0"
-              style={{ color: 'var(--muted2)' }}
-            >
-              ✕
-            </button>
-          </div>
-          {refusalNotice.suggestedDuration > 0 && avisoRecusaDuracaoAplicada === null && (
-            <button
-              type="button"
-              onClick={() => {
-                const alvo = refusalNotice.suggestedDuration as Duration
-                setDuration(alvo)
-                setAvisoRecusaDuracaoAplicada(refusalNotice.suggestedDuration)
-                try {
-                  void trackEvent('refusal_notice_action_clicked', {
-                    reason: 'narration_too_short',
-                    applied_duration: refusalNotice.suggestedDuration,
-                    speech_seconds: refusalNotice.speechSeconds,
-                    previous_target: refusalNotice.targetSeconds,
-                  })
-                } catch { /* telemetria nunca derruba a tela */ }
-              }}
-              className="font-bold text-sm px-4 py-2 rounded-lg mt-3"
-              style={{ background: '#f59e0b', color: '#111' }}
-            >
-              Make it {refusalNotice.suggestedDuration}s
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* KINEO-STUDIO-FANTASMA-1510 (3) — o navegador perdeu a resposta mas o servidor ainda tem o filme: aviso honesto, não "failed". */}
-      {phase === 'idle' && aindaNoForno && !(serverActiveRender && serverActiveRender.state === 'completed' && serverActiveRender.completedAtMs >= aindaNoForno.desde) && (
-        <div
-          role="status"
-          data-testid="still-rendering-notice"
-          className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }} data-legacy-block="recon"
-        >
-          <div>
-            <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
-              {STILL_RENDERING_COPY}
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-              {Math.max(aindaNoFornoTick, serverActiveRenderTick) - aindaNoForno.desde > STILL_RENDERING_POLL_MAX_MS
-                ? 'It is taking longer than usual. It will appear in your Library when it finishes — and any credits taken for a video you never receive are returned automatically.'
-                : 'Your connection dropped, not your video. No need to start it again — this page checks on its own and we also email you when it is ready.'}
-            </div>
-          </div>
-          <a
-            href="/library"
-            className="font-bold text-sm px-4 py-2 rounded-lg"
-            style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.14)', color: 'var(--text)' }}
-          >
-            Open Library
-          </a>
-        </div>
-      )}
-
-      {/* KINEO-SEM-INICIO-AUTOMATICO-0211 — na volta do checkout nada começa sozinho: a tela mostra o pedido restaurado
-          (motor · duração · custo) e o render só sai no clique em "Start my film". Saldo ainda não lido NÃO trava o botão:
-          o clique passa pela guarda de sempre e pelo servidor, que decidem. */}
-      {pedidoParaConfirmar && (
-        <div
-          role="region"
-          aria-label="Your film is ready to start"
-          data-kineo="sem-inicio-automatico-0211"
-          data-testid="start-my-film-card"
-          className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }} data-legacy-block="retomar"
-        >
-          <div>
-            <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
-              Your film is saved and ready to start
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }} data-testid="start-my-film-summary">
-              {pedidoResumo}
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-              {wallV1PackSyncing
-                ? 'Adding your credits…'
-                : pedidoRestauradoEstado === 'sem_saldo'
-                  ? 'Your balance does not cover this film yet. Press the button to see your options.'
-                  : 'Nothing starts until you press the button.'}
-            </div>
-          </div>
-          <button
-            type="button"
-            data-testid="start-my-film-button"
-            onClick={() => confirmarPedidoRestaurado()}
-            className="font-bold text-sm px-4 py-2 rounded-lg"
-            style={{ background: '#2997ff', color: '#fff' }}
-          >
-            {wallV1PackSyncing ? 'Adding your credits…' : START_MY_FILM_CTA}
-          </button>
-        </div>
-      )}
-
-      {/* KINEO-STUDIO-FANTASMA-1510 (2) — o auto-start espera o saldo: nunca escreve roteiro de filme pago às cegas. */}
-      {phase === 'idle' && autoanalyzeSaldo && (
-        <div
-          role="status"
-          data-testid="autoanalyze-credits-hold"
-          className="gv-card rounded-xl px-4 py-3 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(255,255,255,.04)', border: '1px solid var(--border)' }} data-legacy-block="saldo"
-        >
-          <div className="text-sm" style={{ color: 'var(--text)' }}>
-            {autoanalyzeSaldo === 'saldo_falhou' ? CREDITS_READ_FAILED_COPY : CHECKING_CREDITS_COPY}
-          </div>
-          {autoanalyzeSaldo === 'saldo_falhou' && (
-            <button
-              type="button"
-              onClick={() => tentarLerSaldoDeNovo()}
-              className="font-bold text-sm px-4 py-2 rounded-lg"
-              style={{ background: '#2997ff', color: '#fff' }}
-            >
-              Try again
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* KINEO-RESUME-RENDER-2026-08-04 — server-truth resume card. Replaces
-          the blind "Still checking…" dead end: if the server says a render is
-          in flight, show elapsed time + a button that reconnects to the
-          EXISTING progress screen (standard composing poll — no new flow). */}
-      {(phase === 'idle' || phase === 'script_preview' || phase === 'options') &&
-        serverActiveRender?.state === 'rendering' && (
-        <div
-          className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{
-            background: 'rgba(41,151,255,.07)',
-            border: '1px solid rgba(41,151,255,.35)',
-          }} data-legacy-block="andando"
-        >
-          <div>
-            <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
-              🎬 Your video is rendering — {formatElapsedShort(serverActiveRenderTick - serverActiveRender.startedAtMs)} elapsed
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-              {serverActiveRender.resumable
-                ? 'We kept it running while you were away.'
-                : 'Your AI scenes are being generated by the engine. If this render never delivers, the credits it charged are refunded to your balance automatically.'}
-            </div>
-          </div>
-          {serverActiveRender.renderId && serverActiveRender.resumable ? (
-            <button
-              type="button"
-              onClick={() => resumeServerActiveRender()}
-              className="font-bold text-sm px-4 py-2 rounded-lg"
-              style={{ background: '#2997ff', color: '#fff' }}
-            >
-              Check progress
-            </button>
-          ) : (
-            <span className="text-xs" style={{ color: 'var(--muted2)' }}>
-              {serverActiveRender.resumable ? 'Reconnecting…' : 'Running at the engine'}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Render finished while the user was away (the 04:54 incident): never
-          leave them blind with a ready video — link straight to it. */}
-      {phase === 'idle' && serverActiveRender?.state === 'completed' && (
-        <div
-          className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{
-            background: 'rgba(34,197,94,.07)',
-            border: '1px solid rgba(34,197,94,.35)',
-          }} data-legacy-block="pronto"
-        >
-          <div>
-            <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
-              Your video is ready{serverActiveRender.title ? ` — ${serverActiveRender.title}` : ''}
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted2)' }}>
-              It finished rendering while you were away and is saved in Library.
-              {serverActiveRender.title ? ' The composer below is ready for episode 2.' : ''}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* ═══ KINEO-SPRINT-V1V4-2026-08-31 (#4) ═══════════════════════
-                ESTE cartaz e o unico que pega a pessoa na VOLTA depois do
-                video 1, e ele ficava com as duas acoes que a mandavam EMBORA
-                da tela de criar ("Watch now" abre o MP4 em outra aba, "Open
-                Library" troca de pagina). Medido em 30 dias: 160 pessoas
-                distintas receberam este banner (evento
-                `server_active_render_detected` com state='completed') —
-                publico 7x maior que o do marco do /history (23) e 80x o da
-                /library (2).
-                E o numero que escolheu ESTA superficie: das 58 pessoas
-                externas com exatamente 1 video em 7 dias, 20 voltaram, 10
-                clicaram "analyze idea" para o video 2 e SO 3 apertaram gerar.
-                A pessoa nao some — ela volta, comeca e para. Aqui ela chega
-                com o filme pronto na mao e o compositor logo abaixo, e nao
-                havia um unico botao que dissesse "faca o proximo".
-                O tema sai do proprio `title` do probe, pelo MESMO helper de
-                serie usado pelo /history, /studio, /library e pela tela de
-                video pronto. Zero logica nova de tema. Sem preco, sem plano,
-                sem checkout — pista do Codex intocada. */}
-            {serverActiveRender.title && (
-              <button
-                type="button"
-                onClick={() =>
-                  handleContinueSeries(
-                    serverActiveRender.title,
-                    'returning_ready_banner',
-                    serverActiveRender.videoId,
-                  )
-                }
-                className="font-bold text-sm px-4 py-2 rounded-lg"
-                style={{ background: '#22c55e', color: '#04130d', border: 'none', cursor: 'pointer' }}
-              >
-                <KineoBolt style={{ color: 'currentColor' }} /> Build episode 2 →
-              </button>
-            )}
-            {serverActiveRender.videoUrl && (
-              <a
-                href={serverActiveRender.videoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-sm px-4 py-2 rounded-lg"
-                style={{ background: '#2997ff', color: '#fff' }}
-              >
-                Watch now
-              </a>
-            )}
-            <a
-              href="/library"
-              className="font-bold text-sm px-4 py-2 rounded-lg"
-              style={{
-                background: 'rgba(255,255,255,.06)',
-                border: '1px solid rgba(255,255,255,.14)',
-                color: 'var(--text)',
-              }}
-            >
-              Open Library
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* Push #098 — first-visit welcome banner. Only shown on Step 1 and
-          only when credits >= 2 AND the sf_welcomed localStorage flag is
-          unset. Dismissing writes the flag so it never shows again. */}
-      {/* #467 — onboarding niche picker overlay for brand-new signups */}
-      {!editorNovo && showNicheOnboarding && (
-        <NicheOnboarding
-          onPick={(goal) => onboardingPick(goal)}
-          onClose={finishOnboarding}
-        />
-      )}
-
-      {/* ONDA3 #20 (14/08) — gate unico de boas-vindas: o WelcomeBanner nao
-          concorre mais com o overlay NicheOnboarding na mesma tela; um novato
-          ve UMA superficie de welcome por vez. */}
-      {!editorNovo && showStep1 && showWelcome && !showNicheOnboarding && (
-        <WelcomeBanner onDismiss={dismissWelcome} trialLive={trialActive || trialPhase === 'active'} grantedCredits={trialUi?.creditsGranted ?? null} />
-      )}
-
-      {/* KINEO-PORTA-V2-2026-09-09 — a porta de $1 no momento do bloqueio. Abre
-          NO LUGAR do UpgradeModal para quem nunca pagou e está em zero (ver
-          `cardEntryCohort` em openOutOfCreditsModal). Um botão só. */}
-      {showCardEntryDoor && (
-        <CardEntryDoor
-          prompt={prompt}
-          /* KINEO-PORTA-FILME-JA-FEITO-2026-09-09 — quando a recusa chega DEPOIS
-             de clips_ready, estes são os clipes que a casa já rodou para este
-             filme. A porta deixa de prometer "vamos fazer" e passa a dizer o
-             que é verdade: está feito, falta o render. Vazio nos outros casos,
-             e aí a folha é a de sempre. */
-          readyClips={clipUrls}
-          currency={postVideoCurrency}
-          region={postVideoRegion}
-          reason={upgradeReason}
-          onDismiss={() => setShowCardEntryDoor(false)}
-        />
-      )}
-
-      {/* Push #098 — out-of-credits upgrade modal. Opened by any Generate /
-          Analyze / Generate-Similar click when credits <= 0. */}
-      {showUpgradeModal && !firstFilmRenderHoldsCreditsWall(phase) && (
-        <UpgradeModal
-          semEnfeite={fluxoA}
-          reason={upgradeReason}
-          episodeOffer={visibleEpisodeWall}
-          refundOnFailure={mode === 'cinematic_ai'}
-          onSeePlans={() => saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)}
-          isSubscriber={isStarter || isCreator || isStudio}
-          plan={serverPlanName}
-          balance={credits}
-          requiredCredits={selectedCost}
-          requiredNaCompra={custoNaCompra} // KINEO-CREDITO-POR-SEGUNDO-2612
-          // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — o MESMO estado de moeda
-          // da tela (resolvido pelo /api/geo assim que este modal abre). Uma
-          // resolução por tela, não uma por modal.
-          currency={postVideoCurrency}
-          region={postVideoRegion}
-          notPaidProven={notPaidProven}
-          // KINEO-PORTA-MODAL-FILME-RODADO-2026-09-09 — os mesmos clipes que a
-          // porta cheia recebe 20 linhas acima. As duas caixas disputam o
-          // mesmo instante e agora contam a mesma coisa.
-          readyClips={clipUrls}
-          // Driven by the launcher, not `upgradeLoading`: the old flag was set
-          // once and never cleared, so a failed redirect left the modal stuck
-          // on "…" forever. The launcher's watchdog releases it after 15 s.
-          loading={upgradeModalCheckout.pending !== null}
-          onUpgrade={(tier, billing = 'monthly') => {
-            // #380 — straight to Stripe via the working GET checkout route.
-            // KINEO-SPRINT-OFFER-2026-07-14 — SINGLE OFFER: the intro month
-            // ($4.90 Starter / $9.90 Creator first month) replaced the old
-            // ?promo=FOUNDING50 here. Two different discounts on the same
-            // modal contradicted each other; intro is deeper anyway and the
-            // server validates eligibility (1 per customer, monthly only).
-            // KINEO-CHECKOUT-TRIAGE-2026-07-25 — this exact handler produced the
-            // 7-sessions-in-2.8s incident (source: "upgrade_modal"): the only
-            // guard was `upgradeLoading`, set AFTER trackCheckoutClick and never
-            // painted before the next tap. The launcher latch is synchronous.
-            const introParam = billing === 'monthly' && (tier === 'starter' || tier === 'basic') ? '&intro=1' : ''
-            const originalHref = withIntentCampaign(`/api/stripe/checkout?tier=${tier}&billing=${billing}${introParam}`)
-            const conversionHref = notPaidProven && !(isStarter || isCreator || isStudio) ? conversionCheckoutHref(originalHref, 'upgrade', `${tier}_${billing}`) : originalHref
-            if (visibleEpisodeWall) {
-              const saved = saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)
-              if (studioEpisodeWall(upgradeReason) && !saved) return false
-            }
-            const started = upgradeModalCheckout.launch(
-              tier,
-              visibleEpisodeWall ? continuationCheckoutHref(withStudioReturn(conversionHref), upgradeReason, visibleEpisodeWall.film.id) : conversionHref,
-              { tier, billing, intro: introParam !== '', reason: upgradeReason, ...(MRR_CONVERSION_ENABLED && notPaidProven && !(isStarter || isCreator || isStudio) ? conversionMetadata('upgrade', `${tier}_${billing}`) : {}), ...(visibleEpisodeWall ? { variant: episodeModalVariant(upgradeReason) } : {}), previous_intent_campaign: intentCampaign || null },
-            )
-            if (!started) return
-            trackCheckoutClick(tier)
-            // #457 — TikTok Pixel: InitiateCheckout = purchase intent (retargeting)
-            try {
-              const ttq = (window as unknown as { ttq?: { track: Function } }).ttq
-              if (ttq && typeof ttq.track === 'function') ttq.track('InitiateCheckout', { content_name: tier })
-            } catch { /* non-blocking */ }
-            setUpgradeLoading(true)
-          }}
-          checkoutError={upgradeModalCheckout.error}
-          // KINEO-PAREDE-V1-2026-09-23 — o que a parede precisa saber do filme
-          // pedido e da conta. O modal decide se pinta (razão de crédito, sem
-          // plano pago, custo > saldo); o pai só empresta o estado da tela.
-          wallV1={{
-            prompt,
-            engineLabel: wallV1EngineLabel(mode, aiEngine),
-            engine: aiEngine,
-            mode,
-            duration,
-            country: resolvedCountryRef.current,
-            isStarter,
-            isCreator,
-            isStudio,
-            onCheckout: (tier) => {
-              // Rascunho gravado ANTES de navegar (relógio zerado) e a
-              // campanha wall_v1 na URL — vence a da tela, que vai no evento.
-              saveStudioDraftNow()
-              const started = upgradeModalCheckout.launch(
-                `wall_v1_${tier}`,
-                wallV1CheckoutHref(tier),
-                { tier, intro: tier === 'starter' || tier === 'basic', reason: upgradeReason, wall: WALL_V1_VERSION },
-              )
-              if (!started) return
-              void trackEvent('wall_v1_clicked', {
-                tier,
-                required_credits: selectedCost,
-                balance: credits,
-                engine: aiEngine,
-                mode,
-                reason: upgradeReason,
-                version: WALL_V1_VERSION,
-                previous_intent_campaign: intentCampaign || null,
-              })
-              trackCheckoutClick(tier)
-              try {
-                const ttq = (window as unknown as { ttq?: { track: Function } }).ttq
-                if (ttq && typeof ttq.track === 'function') ttq.track('InitiateCheckout', { content_name: tier })
-              } catch { /* non-blocking */ }
-              setUpgradeLoading(true)
-            },
-          }}
-          // KINEO-PASSE-AVULSO-2026-10-05 — o passe de UM filme na parede de crédito, só para quem não assina. Mesmo
-          // caminho do pacote que já existia (?pack=starter devolvido ao Studio, régua do saldo para liberar o Generate
-          // na volta), mesmo launcher das linhas de plano (trava de duplo clique) e os eventos de checkout de sempre.
-          onFilmPass={isStarter || isCreator || isStudio ? null : () => {
-            saveStudioDraftNow()
-            try { if (typeof credits === 'number') sessionStorage.setItem(WALL_V1_PACK_BALANCE_KEY, String(credits)) } catch { /* ignore */ }
-            const started = upgradeModalCheckout.launch(
-              'film_pass',
-              notPaidProven ? conversionCheckoutHref(withStudioReturn(withIntentCampaign('/api/stripe/checkout?pack=starter')), 'upgrade', 'pass') : withStudioReturn(withIntentCampaign('/api/stripe/checkout?pack=starter')),
-              { pack: 'starter', from: 'out_of_credits_wall', return_to: 'studio', reason: upgradeReason, ...(MRR_CONVERSION_ENABLED && notPaidProven ? conversionMetadata('upgrade', 'pass') : {}), previous_intent_campaign: intentCampaign || null },
-            )
-            if (!started) return
-            trackCheckoutClick('starter')
-            try {
-              const ttq = (window as unknown as { ttq?: { track: Function } }).ttq
-              if (ttq && typeof ttq.track === 'function') ttq.track('InitiateCheckout', { content_name: 'film_pass' })
-            } catch { /* non-blocking */ }
-            setUpgradeLoading(true)
-          }}
-          // KINEO-SAIDA-REGIAO-2026-10-07 (b) — o passe da região na parede: o rascunho vai gravado antes do checkout,
-          // como no passe de sempre (o cartão grava a régua do saldo para a volta liberar o Generate).
-          onRegionPassBeforeBuy={REGION_PASS_OFFER_LIVE ? () => saveStudioDraftNow() : null}
-          // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — a saida honesta, quando ela
-          // existe de verdade. Ver `firstFilmFreeAvailable`.
-          firstFilmFree={!CARD_ENTRY_ONLY && firstFilmFreeAvailable}
-          // KINEO-PAREDE-TRIAL-KINEO1-2026-09-27 — medido 24→26/09 (depois do conserto do rótulo): 6 de 8 pessoas que
-          // abriram esta caixa tinham 10 créditos do trial e 0 filmes — escolheram Seedance (15+), viram só botões de
-          // plano e sumiram; 1 fez um Kineo 1 e foi ao checkout. Para trial ATIVO o "first film free" não existe (a
-          // conta é treatAsPaid: o Kineo 1 custa crédito), então a saída é a honesta: "seu saldo paga um Kineo 1 agora".
-          // Não gera nada, não muda preço nem trial: seleciona o motor que cabe e devolve a tela.
-          trialKineo1={
-            !CARD_ENTRY_ONLY && trialActive === true && filmsDelivered === 0 && !hasPaid && credits !== null &&
-            credits >= creditCostForDuration('fast', isPaidAccount, duration) && kineo1Shown
-              ? { credits, cost: creditCostForDuration('fast', isPaidAccount, duration), seconds: duration }
-              : null
-          }
-          // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — a mesma saída honesta com a entrada nova: o saldo do trial paga o
-          // Seedance de 15 s (custo da função que cobra). Só quando o Kineo 1 não está na tela (senão a caixa acima já existe).
-          trialSeedance15={
-            !CARD_ENTRY_ONLY && entrada15 && !kineo1Shown && trialActive === true && filmsDelivered === 0 && !hasPaid && credits !== null &&
-            credits >= custoSeedance(SEEDANCE_SHORT_SECONDS)
-              ? { credits, cost: custoSeedance(SEEDANCE_SHORT_SECONDS), seconds: SEEDANCE_SHORT_SECONDS }
-              : null
-          }
-          // KINEO-PAYWALL-FILME-PRIMEIRO-1510 — a caixa abre com o filme grátis no topo para quem tem 0 filmes. Os filmes do teste
-          // usam o clique de baixo (onFirstFilmFree); o filme grátis de REGIÃO (lido na caixa) desce para o Seedance de 15 s aqui.
-          // Não gera nada: só deixa o Studio no motor e na duração do filme grátis.
-          filmFirst={{
-            filmsDelivered,
-            idea: ideiaDoCartao(prompt),
-            onRegionFreeFilm: () => {
-              void trackEvent('first_film_free_offer_clicked', { reason: upgradeReason, surface: 'generate_upgrade_modal', variant: 'region_free_film', credits: credits ?? null })
-              setShowUpgradeModal(false)
-              setMode('cinematic_ai'); setAiEngine('seedance'); setDuration(SEEDANCE_SHORT_SECONDS)
-              if (scriptMode === 'verbatim' && !roteiroCabeNoFilmeCurto(prompt, SEEDANCE_SHORT_SECONDS, language)) setScriptMode('ai')
-            },
-          }}
-          onFirstFilmFree={() => {
-            // KINEO-FILME-GRATIS-COMECA-0211 — o clique COMEÇA o filme grátis (antes só fechava a caixa e trocava o motor:
-            // noroutine2026 clicou e nada aconteceu). Trava de duplo clique: um pedido pendente ou um render em curso seguram o 2º.
-            if (filmeGratisDespachoRef.current || generationInFlightRef.current || isProcessingPhase(phase)) return
-            void trackEvent('first_film_free_offer_clicked', {
-              reason: upgradeReason, surface: 'generate_upgrade_modal',
-              // KINEO-PAREDE-TRIAL-KINEO1-2026-09-27 — a mesma saída, dois motivos: grátis (free) ou saldo do trial (trial_kineo1).
-              variant: trialActive === true ? (kineo1Shown ? 'trial_kineo1' : 'trial_seedance15') : 'free', credits: credits ?? null,
-            })
-            setShowUpgradeModal(false)
-            // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — sem Kineo 1 na tela, a saída é o Seedance de 15 s.
-            const curto = trialActive === true && !kineo1Shown // KINEO-FILME-GRATIS-COMECA-0211
-            if (curto) {
-              setMode('cinematic_ai'); setAiEngine('seedance'); setDuration(SEEDANCE_SHORT_SECONDS)
-            } else {
-              setMode('fast')
-            }
-            // KINEO-FILME-GRATIS-COMECA-0211 — o texto do filme grátis (lib/growth/filmeGratisComeca): o roteiro que a IA escreveu
-            // para outra duração sai e a ideia original volta (madsandreasen: 197 palavras de 60 s recusadas no 15 s); o roteiro
-            // DELA longo demais para 15 s vira a ideia em modo IA (Revisão da E2b, achado 3 — a mesma régua roteiroCabeNoFilmeCurto,
-            // na língua da fala, KINEO-PONTAS-15S-IDIOMA-2026-09-29); o que ela escreveu nunca é apagado.
-            const segundosDoFilme: Duration = curto ? SEEDANCE_SHORT_SECONDS : duration
-            const pedido = textoDoFilmeGratis({ prompt, estruturado: structuredScriptRef.current, ideiaDoRoteiro: ideiaDoRoteiroRef.current, scriptMode, segundos: segundosDoFilme, curto, language })
-            if (pedido.modo !== scriptMode) setScriptMode(pedido.modo)
-            if (!pedido.texto) return // caixa vazia: a tela fica no motor do filme grátis para ela escrever a ideia
-            if (pedido.descartouRoteiro) {
-              structuredScriptRef.current = null
-              ideiaDoRoteiroRef.current = null
-              setPrompt(pedido.texto)
-            }
-            // O one-click do Studio não dispara por cima (nem devolve o motor/duração da URL): este clique já é o consentimento.
-            studioOneClickFiredRef.current = true
-            studioAutoFirePendingRef.current = false
-            filmeGratisDespachoRef.current = { at: Date.now(), started: false, analisou: false, segundos: segundosDoFilme, pedido }
-            setFilmeGratisTick((t) => t + 1)
-          }}
-          onClose={fecharParede}
-          onSaldoNovo={continuarComSaldoNovo}
-        />
-      )}
-
-      {/* Push #109 — urgency variant with countdown for free users at 0. */}
-      {/* KINEO-SPRINT-OFFER-2026-07-14 — CTA now goes through the GET checkout
-          with the intro month (tier=basic&intro=1). The obsolete POST upgrade
-          path was removed; every live upgrade surface uses the GET checkout.
-          The BRL button was dropped with it
-          (stale "R$ 59,90" price; the server picks BRL by IP automatically). */}
-      {showUrgencyModal && (
-        <UrgencyModal
-          remaining={urgencyRemaining}
-          loading={urgencyCheckout.pending !== null}
-          onUpgrade={() => {
-            const started = urgencyCheckout.launch(
-              'basic',
-              withIntentCampaign('/api/stripe/checkout?tier=basic&intro=1'),
-              { tier: 'basic', intro: true },
-            )
-            if (!started) return
-            trackCheckoutClick('basic')
-            setUpgradeLoading(true)
-          }}
-          checkoutError={urgencyCheckout.error}
-          onClose={() => setShowUrgencyModal(false)}
-        />
-      )}
-
       {/* ═══ #47 — A PORTA DO 2º VÍDEO, NO CAMPO DE VISÃO ═══
           Barra fixa no rodapé da janela, só na tela de sucesso e só com
           prateleira carregada. Não fala de dinheiro em nenhuma forma — a
@@ -17028,260 +14880,17 @@ export default function GenerateClient({
         </div>
       )}
 
-      {/* Push #125 — exit-intent upgrade prompt. Shown once per session
-          when the cursor leaves the top of the viewport for non-pro users
-          with fewer than 10 credits. Dismiss with X or clicking backdrop. */}
-      {showExitIntentUpgrade && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Upgrade offer"
-          onClick={() => setShowExitIntentUpgrade(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9000,
-            background: 'rgba(0,0,0,0.72)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            display: 'flex',
-            // KINEO-PRELAUNCH-PATH-2026-08-08 — mesmo defeito do UrgencyModal:
-            // center sem overflow corta os dois extremos do card no celular e
-            // nao ha como rolar ate o botao. flex-start + overflowY:auto.
-            alignItems: 'flex-start',
-            justifyContent: 'center',
-            padding: 16,
-            overflowY: 'auto',
-          }}
-        >
-          {/* ═══ KINEO-MODAL-VITRINE-2026-08-22 — o exit-intent LOGADO no
-              padrão aprovado (880px, quadrado, prova + decisão). A oferta
-              continua a MESMA de sempre (Creator, um só CTA — lição do
-              KINEO-SPRINT-OFFER); só a casca e a hierarquia mudaram. */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="grid md:grid-cols-[1fr_1.15fr]"
-            style={{
-              position: 'relative',
-              maxWidth: 880,
-              width: '100%',
-              borderRadius: 10,
-              overflow: 'hidden',
-              background: 'var(--rc-card, #131316)',
-              border: '1px solid #2a2a2d',
-              boxShadow: '0 24px 80px rgba(0,0,0,.55)',
-              textAlign: 'left',
-            }} data-legacy-block="saida"
-          >
-            <button
-              type="button"
-              onClick={() => setShowExitIntentUpgrade(false)}
-              aria-label="Close"
-              style={{ position: 'absolute', top: 12, right: 14, zIndex: 2, background: 'none', border: 'none', color: '#86868b', fontSize: 22, lineHeight: 1, cursor: 'pointer', padding: 4 }}
-            >
-              ×
-            </button>
-            <div className="hidden md:flex flex-col gap-3" style={{ background: '#0d0d10', borderRight: '1px solid #2a2a2d', padding: 22 }}>
-              <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', aspectRatio: '16 / 10', background: '#111', border: '1px solid #2a2a2d' }}>
-                <video src="/previews/9bbd5d98-33e5-423f-b9cb-82f7af6c67ba.mp4" autoPlay muted loop playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                <span style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,.72)', padding: '3px 8px', borderRadius: 4, fontSize: 9, fontWeight: 900, letterSpacing: '0.1em', color: '#fff' }}>VEO 3.1</span>
-                <span style={{ position: 'absolute', bottom: 8, left: 8, right: 8, fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.9)' }}>Made with Kineo on Creator</span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {['Standard', 'Kling 4.0'].map((e) => (
-                  <span key={e} style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', padding: '4px 9px', borderRadius: 4, background: '#1d1d1f', border: '1px solid #2a2a2d', color: '#a8a8ad' }}>{e}</span>
-                ))}
-              </div>
-              <div style={{ fontSize: 12, color: '#86868b', lineHeight: 1.6 }}>
-                Every film above was made with Kineo, labeled with the real engine that rendered it.
-              </div>
-            </div>
-            <div style={{ padding: '26px 26px 22px' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#5cb3ff', marginBottom: 10 }}>Before you go</div>
-            <h2 style={{ fontSize: 26, fontWeight: 900, letterSpacing: '-0.02em', color: '#F1F5F9', marginBottom: 10, lineHeight: 1.12 }}>
-              Don&apos;t run out<br />mid-idea again
-            </h2>
-            <p style={{ fontSize: '0.85rem', color: '#86868b', marginBottom: 16, lineHeight: 1.6 }}>
-              {/* Fix 2 (12/06) + KINEO-SPRINT-OFFER-2026-07-14 + KINEO-PRICING-V6:
-                  copy sempre do tier REAL do botão (Creator), números derivados. */}
-              {/* KINEO-AVATAR-FORA-2026-09-28 — 'AI Presenter' saiu da promessa do Creator: o Avatar deixou o catálogo em 27/09. */}
-              Creator keeps the credits coming every month — full AI scenes, clean downloads.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-              {[
-                [`${TIER_CREDITS.basic} cr/mo`, `≈ ${CREATOR_AI_FILMS} AI films every month`],
-                [BEST_COST_PER_FILM, 'per finished film (editors: $30+)'],
-              ].map(([n, d]) => (
-                <div key={n} style={{ background: '#1d1d1f', border: '1px solid #2a2a2d', borderRadius: 8, padding: '12px 13px' }}>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: '#f5f5f7' }}>{n}</div>
-                  <div style={{ fontSize: 10.5, color: '#86868b', marginTop: 3, lineHeight: 1.45 }}>{d}</div>
-                </div>
-              ))}
-            </div>
-            {/* KINEO-CHECKOUT-TRIAGE-2026-07-25 — was an <a href> straight at
-                the payment API: prefetchable, and every repeat tap minted a
-                Stripe Session. Now a button behind the shared launcher. */}
-            <button
-              type="button"
-              onClick={() => {
-                const started = exitIntentCheckout.launch(
-                  'basic',
-                  withIntentCampaign('/api/stripe/checkout?tier=basic&intro=1'),
-                  { tier: 'basic', intro: true },
-                )
-                if (!started) return
-                trackCheckoutClick('basic')
-              }}
-              disabled={exitIntentCheckout.pending !== null}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '14px 20px',
-                borderRadius: 12,
-                border: 'none',
-                background: 'linear-gradient(90deg, #2997ff, #1d6fe0)',
-                color: '#fff',
-                fontWeight: 900,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                boxShadow: '0 8px 24px rgba(41,151,255,.4)',
-                marginBottom: 10,
-                cursor: exitIntentCheckout.pending ? 'wait' : 'pointer',
-                opacity: exitIntentCheckout.pending ? 0.7 : 1,
-              }}
-            >
-              {exitIntentCheckout.pending
-                ? 'Opening secure checkout…'
-                /* KINEO-PRICING-V6-2026-08-19 — não existe 1º mês. */
-                : `Go Creator — ${CREATOR_USD_LABEL}/mo →`}
-            </button>
-            {exitIntentCheckout.error && (
-              <p
-                role="alert"
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: 'rgba(255,107,107,.08)',
-                  border: '1px solid rgba(255,107,107,.35)',
-                  color: '#f5f5f7',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  lineHeight: 1.45,
-                  textAlign: 'left',
-                  margin: '0 0 10px',
-                }}
-              >
-                {exitIntentCheckout.error}
-              </p>
-            )}
-            <p style={{ fontSize: '0.72rem', color: '#86868b', fontWeight: 600, margin: '0 0 10px' }}>
-              {CREATOR_USD_LABEL}/mo · same price every month · cancel anytime
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowExitIntentUpgrade(false)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--muted)',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
-            >
-              No thanks, I&apos;ll stay on the free plan
-            </button>
-            </div>{/* fim da coluna de decisão (KINEO-MODAL-VITRINE) */}
-          </div>
-        </div>
-      )}
-
-      {/* feat/ui-polish — removed the first-user OnboardingPanel (it was a second,
-          duplicate niche selector above). All niches now live in the single
-          "1 · Pick a niche" row inside Step 1 below. */}
-
       {/* ── STEP 1: Idea ── */}
       {showStep1 && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="form"
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
-          {/* KINEO-TENTATIVA-PERDIDA-2026-09-06 (#7) — a TERCEIRA montagem do
-              mesmo cartão, e a única que a coorte de `attempt_lost` alcança:
-              quem apertou gerar e não recebeu filme não passa nem pela tela de
-              filme pronto nem pelo modal de saldo. Ela volta AQUI, e até hoje a
-              casa a recebia com um composer vazio.
-              Preso a `phase === 'idle'` de propósito: durante analyzing/
-              scripting a pessoa já está gerando, e a caixa não tem o que dizer.
-              O componente devolve null fora de `dry`/`attempt_lost`, então
-              esta linha é inerte para quem está com o fluxo normal. */}
-          {!editorNovo && <>
-          {phase === 'idle' && <NextActionCard surface="generate_step_1" />}
-          {/* Push #047 — only show the "already loaded" helper line when the
-              prompt arrived from the homepage's sessionStorage bridge. The
-              line clears once the user edits the prompt themselves (the
-              textarea's onChange below also flips fromHome off). */}
-          {fromHome && prompt.trim() && (
-            <div
-              className="rounded-lg px-3 py-2 mb-3 flex items-center gap-2 text-xs font-bold"
-              style={{
-                background: 'rgba(41,151,255,.08)',
-                border: '1px solid rgba(41,151,255,.28)',
-                color: '#5cb3ff',
-              }} data-legacy-block="ideia"
-            >
-              <span aria-hidden="true">✓</span>
-              <span>Your idea is already loaded. Click generate to create your short.</span>
-            </div>
-          )}
-          {/* sprint-retencao #3 — A PORTA DO EPISODIO 2, ANTES DA PRIMEIRA
-              PERGUNTA. 82 das 103 pessoas de 1 filme que voltaram a esta tela
-              foram embora sem apertar gerar; o que elas viam primeiro era
-              "escolha uma categoria" e um campo em branco. Quem ja fez um
-              filme nao precisa de um assunto novo — precisa do proximo
-              capitulo do que ela mesma fez, que converte a 60% em 24h.
-              Aditivo: o cartao antigo do Recent Videos continua onde estava,
-              e a caixa com tema ja preenchido nao mostra nada disto. */}
-          {composerEpisodeVideo && (
-            <div
-              ref={composerEpisodeRef}
-              className="rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-              style={{
-                background: 'linear-gradient(135deg, rgba(41,151,255,.14), rgba(41,151,255,.04))',
-                border: '1px solid rgba(41,151,255,.38)',
-              }} data-legacy-block="serie"
-            >
-              <div style={{ minWidth: 0 }}>
-                <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: '#5cb3ff' }}>
-                  Pick up where you left off
-                </div>
-                <p className="text-xs font-bold" style={{ color: 'var(--text)', margin: 0, lineHeight: 1.45 }}>
-                  Make episode 2 of &ldquo;{composerEpisodeVideo.title}&rdquo; — we keep the story going.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={phase === 'analyzing'}
-                onClick={() => handleContinueSeries(composerEpisodeVideo.title, 'composer_empty', composerEpisodeVideo.id)}
-                className="rounded-xl px-4 py-2.5 text-xs font-black text-center flex-shrink-0"
-                style={{
-                  background: '#2997ff',
-                  color: '#fff',
-                  border: 'none',
-                  cursor: phase === 'analyzing' ? 'not-allowed' : 'pointer',
-                  opacity: phase === 'analyzing' ? 0.6 : 1,
-                  boxShadow: '0 5px 18px rgba(41,151,255,.28)',
-                }}
-              >
-                Build next episode →
-              </button>
-            </div>
-          )}
           {/* Push #300 — Niche template buttons. One click pre-fills a proven
               prompt for the selected vertical and auto-triggers analysis. */}
           <div className="mb-3">
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
-              1 · Choose a category
+              Category
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
@@ -17327,43 +14936,11 @@ export default function GenerateClient({
             </div>
           </div>
 
-          {/* #379 — first-Short onboarding nudge for brand-new signups */}
-          {showFirstShortNudge && (
-            <div
-              className="mb-4 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
-              style={{
-                background: 'rgba(41,151,255,0.10)',
-                border: '1px solid rgba(41,151,255,0.40)',
-                color: '#8ec8ff',
-              }} data-legacy-block="previa"
-            >
-              <span className="text-base">🎉</span>
-              {/* Marker: KINEO-FREE-TIER-FAST-2026-07-05 — free tier = Fast only, no free AI */}
-              {/* KINEO-SPRINT-OFFER-2026-07-14 — dropped the stale "Get 25 more
-                  for $4.90" (the pack is 10 credits since V3C and has no public
-                  CTA anymore). Welcome moment sells nothing — just start. */}
-              {/* KINEO-TRIAL-SURFACES-2026-08-07 — a IRMA exata da etiqueta
-                  corrigida em f9a4a9b, e uma tela ANTES dela: durante o trial o
-                  Fast custa 1 credito e sai LIMPO, entao "free … with a
-                  watermark" era falso nas duas metades, na primeira frase que a
-                  conta nova le. `trialActive` e sempre false com a flag OFF —
-                  o ramo de baixo continua identico ao de hoje. */}
-              <span>
-                {trialActive ? (
-                  <>You&apos;re in. <strong>Your trial credits are {TRIAL_FIRST_FILM_PHRASE} &mdash; films come out watermarked until you upgrade</strong> — we&apos;ve loaded an idea below.</>
-                ) : (
-                  <>You&apos;re in. <strong>Your Fast previews are free to create, watch, share and download with a watermark</strong> — we&apos;ve loaded an idea below.</>
-                )}
-              </span>
-            </div>
-          )}
-
-          </>}
           <label
             className="block text-xs font-black uppercase tracking-widest mb-2"
             style={{ color: 'var(--muted)' }}
           >
-            {editorNovo ? 'Your idea' : '2 · Your idea'}
+            Your idea
           </label>
           {mode === 'cinematic_ai' && pedeVideoMudo(prompt) && ( /* KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe · KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, o aviso fica sem a frase e o link do Clip */
             <div role="status" aria-live="polite" className="rounded-xl px-4 py-3 mb-3" data-film-silent-request=""
@@ -17417,7 +14994,7 @@ export default function GenerateClient({
               )}
             </div>
           )}
-          {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold" data-legacy-block="fala">{dialogueEditHint}</p>}
+          {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold">{dialogueEditHint}</p>}
           <textarea
             aria-describedby={dialogueEditHint ? 'dialogue-edit-hint' : undefined}
             value={prompt}
@@ -17449,7 +15026,7 @@ export default function GenerateClient({
             // PUSH #38 keeps the first-video box compact so its free CTA stays
             // in the first viewport. Returning creators keep the larger script
             // workspace used for long prompts and verbatim copy.
-            className={`w-full rounded-xl px-4 py-4 text-sm leading-relaxed ${showInlineFirstVideo ? 'min-h-[180px] sm:min-h-[220px]' : 'min-h-[220px] sm:min-h-[400px]'}`}
+            className="w-full rounded-xl px-4 py-4 text-sm leading-relaxed min-h-[220px] sm:min-h-[400px]"
             style={{
               width: '100%',
               maxWidth: '830px',
@@ -17525,47 +15102,10 @@ export default function GenerateClient({
             )
           })()}
 
-          {showInlineFirstVideo && (
-            <div className="mt-4" style={{ maxWidth: 830 }} data-legacy-block="gratis">
-              <button
-                type="button"
-                onClick={handleInlineFirstVideo}
-                disabled={!prompt.trim() || isProcessingPhase(phase)}
-                className="w-full rounded-xl px-6 py-3.5 text-base font-black flex items-center justify-center gap-2"
-                style={{
-                  minHeight: 54,
-                  border: 'none',
-                  background: prompt.trim() && !isProcessingPhase(phase) ? '#2997ff' : 'rgba(255,255,255,.04)',
-                  color: prompt.trim() && !isProcessingPhase(phase) ? '#fff' : 'var(--muted)',
-                  cursor: prompt.trim() && !isProcessingPhase(phase) ? 'pointer' : 'not-allowed',
-                  boxShadow: prompt.trim() && !isProcessingPhase(phase) ? '0 10px 34px rgba(41,151,255,.38)' : 'none',
-                }}
-              >
-                {freeFilmAvailable ? 'Create my free Short →' : 'Create my Short →'}
-              </button>
-              <p className="text-center text-xs mt-2" style={{ color: 'var(--muted2)' }}>
-                {/* KINEO-PROMESSA-GRATIS-2026-09-08 (M7) — esta caixa é a
-                    superfície de ativação mais vista da casa: 175 pessoas em 7
-                    dias (`viral_onboarding_viewed` com source=inline_first_video).
-                    Ela anunciava "free" e "no card" e sobreviveu intacta à
-                    Versão B. A caixa FICA — o degrau é bom e é o primeiro gesto
-                    de quem chega; o que sai é a palavra que o cobrador não
-                    honra mais. */}
-                {freeFilmAvailable
-                  ? 'Fast preview · no card · watermark · advanced settings are optional below'
-                  : 'Fast preview · watermark · advanced settings are optional below'}
-              </p>
-            </div>
-          )}
-
-          {/* AI Avatar removed from the Short flow (16/06) — Avatar and Short are
-              separate flows. The Avatar Studio lives on its own page (/avatar),
-              reachable from the top menu. */}
-
           {/* KINEO-USER-FOOTAGE-2026-07-10 (Prioridade 2) — "My footage": the
               user's own clips/photos become per-scene B-roll (stock fills the
               gaps). Paid feature — the server 402s free accounts on upload. */}
-          <div className="mt-4" style={{ maxWidth: 830 }} data-legacy-block="midia">
+          <div className="mt-4" style={{ maxWidth: 830 }}>
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               🎬 My footage <span style={{ textTransform: 'none', fontWeight: 600 }}>— use your own clips &amp; photos</span>
               {footageLocked && (
@@ -17652,7 +15192,7 @@ export default function GenerateClient({
           {/* KINEO-OWN-VOICE-2026-07-10 (Prioridade 3) — narração própria:
               upload de voiceover (pula TTS, captions por Whisper) ou voz
               clonada do perfil (clonagem feita na página do AI Presenter). */}
-          <div className="mt-3" style={{ maxWidth: 830 }} data-legacy-block="midia">
+          <div className="mt-3" style={{ maxWidth: 830 }}>
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               🎙️ My voice <span style={{ textTransform: 'none', fontWeight: 600 }}>— replace the AI narrator</span>
             </div>
@@ -17707,7 +15247,7 @@ export default function GenerateClient({
           {/* #383c — explicit script handling. Default = let the AI structure the
               text; advanced = use the pasted script verbatim. Replaces the old
               silent marker auto-detection. */}
-          <div className="mt-4" data-legacy-block="texto">
+          <div className="mt-4">
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               Script
             </div>
@@ -17753,7 +15293,7 @@ export default function GenerateClient({
 
           {/* feat/ui-polish — clickable example prompts (per niche) to kill the
               blank-page freeze. Tapping one fills the textarea above. */}
-          {!editorNovo && <div className="mt-3" data-legacy-block="texto">
+          {!editorNovo && <div className="mt-3">
             <div className="text-xs font-semibold mb-2" style={{ color: 'var(--muted2)' }}>
               Need a spark? Tap one
             </div>
@@ -17803,14 +15343,7 @@ export default function GenerateClient({
               see a non-interactive locked card with an upgrade CTA. The
               server enforces the same gate (/api/generate-video returns 403
               for non-Pro callers). */}
-          {mode !== 'creator' && primeiroFilmeAtivo && (
-            <section className="gv-card rounded-2xl px-5 py-4 mb-4" style={{ background: 'var(--rc-card, #131316)', border: '1px solid rgba(41,151,255,0.45)' }} data-primeiro-filme="trava">
-              <div className="text-xs" style={{ color: '#2997ff', letterSpacing: '0.08em', fontWeight: 700 }}>YOUR FIRST FILM · FREE</div>
-              <div className="mt-1" style={{ color: 'var(--text)', fontWeight: 600 }}>Standard film · 60 s · one character in every scene</div>
-              <p className="text-xs mt-1" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>Type your idea below. Kineo writes the story, keeps the same character from the first scene to the last, narrates it and adds captions. Your trial credits cover it.</p>
-            </section>
-          )}
-          {mode !== 'creator' && !primeiroFilmeAtivo && (
+          {mode !== 'creator' && (
           <ModeSelector
             hdNoStandard={s => hd1080NoFilme(s, prompt, true)}
             mode={mode}
@@ -17845,7 +15378,7 @@ export default function GenerateClient({
               Only rendered when the hollywood engine is selected AND the user
               has saved characters (Avatar Studio → "Save as character"). */}
           {mode === 'cinematic_ai' && aiEngine === 'hollywood' && characters.length > 0 && (
-            <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }} data-legacy-block="motor">
+            <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
               <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
                 🎭 Lock a character <span style={{ textTransform: 'none', fontWeight: 600 }}>— same face in every video</span>
               </div>
@@ -17879,7 +15412,7 @@ export default function GenerateClient({
               post-analyze step so users can pick everything in one screen
               before they hit Analyze. The selected values persist into the
               Generate step and drive credit cost + clip count. */}
-          <div className="mt-5" data-legacy-block="custo">
+          <div className="mt-5">
             <div
               className="text-xs font-black uppercase tracking-widest mb-2"
               style={{ color: 'var(--muted)' }}
@@ -17979,7 +15512,7 @@ export default function GenerateClient({
           {/* Push #266 — Media & Quality selector removed from Cinematic mode.
               Quality is fixed at 'basic_ai' (the default) — no user choice needed. */}
 
-          <div className="flex items-center justify-between mt-5 gap-3 flex-wrap" data-legacy-block="custo">
+          <div className="flex items-center justify-between mt-5 gap-3 flex-wrap">
             <div>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
                 <KineoBoltText>{mode === 'creator'
@@ -17990,28 +15523,7 @@ export default function GenerateClient({
                   ? `🤖 ${selectedCost} credits • AI Generated • ${engineSummary}.`
                   : `🎬 1 Cinematic token • Runway AI • 5-10 min render (Pro plan).`}</KineoBoltText>
               </p>
-              {mode === 'fast' && !isPaidAccount ? (
-                <p className="text-xs mt-1" style={{ color: '#5cb3ff', fontWeight: 700 }}>
-                  Free preview · watermark
-                </p>
-              ) : credits !== null && (
-                <p className="text-xs mt-1" style={{ color: 'var(--muted2)', fontWeight: 700 }}>
-                  {credits} credit{credits === 1 ? '' : 's'} left
-                </p>
-              )}
-              {/* Push #087 — credit-balance awareness right under the CTA.
-                  Three states: low (<5), empty (=0), and silent (healthy). */}
-              {/* KINEO-ZERO-SIGNUP-2026-07-09 — never shown on Fast (it's free). */}
-              {credits !== null && (credits === 0 && mode !== 'fast' && !(mode === 'cinematic' && cinematicTokens > 0) && mode !== 'cinematic_ai') && (
-                <p className="text-xs mt-1" style={{ color: '#f87171', fontWeight: 700 }}>
-                  Out of credits. <a href={withIntentCampaign('/pricing')} style={{ color: '#f87171', textDecoration: 'underline' }}>Get more →</a>
-                </p>
-              )}
-              {credits !== null && credits > 0 && credits < 5 && (
-                <p className="text-xs mt-1" style={{ color: '#f0b429', fontWeight: 700 }}>
-                  Only {credits} left. <a href={withIntentCampaign('/pricing')} style={{ color: '#f0b429', textDecoration: 'underline' }}>Top up →</a>
-                </p>
-              )}
+              <CreditsChip credits={credits} loading={creditsLoading} />
             </div>
             {/* Push #117 — primary CTA goes full-width on mobile and
                 bumps to a 52 px tap height. Desktop keeps the compact
@@ -18062,26 +15574,13 @@ export default function GenerateClient({
         </section>
       )}
 
-{/* Push #048 — Visual History. Six most recent videos for this user,
-          read-only. Empty state when the list has 0 rows (which is the
-          default on a fresh account or before the first successful
-          generation persists to the videos table). */}
-      {!editorNovo && <>
-      {showStep1 && <RecentVideosSection videos={recentVideos} />}
-
-      {/* Push #036: 3 pricing cards below Step 1 so the upgrade path lives
-          right next to where the user is about to spend credits. Hidden once
-          they leave Step 1 (analyzing / options / render phases) to keep the
-          subsequent screens focused on the active generation. */}
-      {showStep1 && <PricingCards intentCampaign={intentCampaign} />}
-      </>}
 
       {/* Dias 6 (13/08) — analyzing/scripting mostram a FORMA do que vem
           (mini 9:16 + linhas de script em shimmer), nunca um spinner solto. */}
-      {phase === 'scripting' && (
+      {avancado && phase === 'scripting' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="espera"
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -18100,10 +15599,10 @@ export default function GenerateClient({
         </section>
       )}
 
-      {phase === 'analyzing' && (
+      {avancado && phase === 'analyzing' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="espera"
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -18342,6 +15841,8 @@ export default function GenerateClient({
           />
         </section>
       )}
+
+      {showStep1 && <RecentVideosSection videos={recentVideos} />}
 
       {/* ── STEP 2: Options ── */}
       {showStep2 && analysis && (
@@ -20491,72 +17992,6 @@ export default function GenerateClient({
               </>
               ))}
 
-              {/* KINEO-CREDITO-POR-POSTAR-2026-08-21 — só para o free tier, que
-                  é quem carrega a marca d'água. Oferecer isto a um assinante
-                  seria pagar por um outdoor que não existe: o filme dele sai
-                  limpo, sem o nosso domínio em lugar nenhum. */}
-              {PREMIO_POR_POST_ANTIGO_0712 && phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (
-                <div
-                  className="mt-7 w-full rounded-2xl p-4"
-                  style={{
-                    maxWidth: 460,
-                    marginLeft: 'auto',
-                    marginRight: 'auto',
-                    background: 'var(--card)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <div
-                    className="text-[10px] font-black uppercase tracking-widest mb-1.5"
-                    style={{ color: 'var(--muted2)' }}
-                  >
-                    Post it, get 20 credits
-                  </div>
-                  <p className="text-xs mb-2.5" style={{ color: 'var(--muted2)', lineHeight: 1.5 }}>
-                    Publish this video on YouTube, TikTok or Instagram, paste the link, and we add
-                    20 credits toward your next film. One reward per video.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      value={postUrl}
-                      onChange={(e) => setPostUrl(e.target.value)}
-                      placeholder="https://youtube.com/shorts/…"
-                      className="flex-1 rounded-xl px-3 py-2 text-xs"
-                      style={{
-                        background: 'var(--card2)',
-                        border: '1px solid var(--border)',
-                        color: 'var(--text)',
-                        outline: 'none',
-                        fontFamily: 'inherit',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void claimPostReward()}
-                      disabled={postRewardSending || !postUrl.trim()}
-                      className="rounded-xl px-4 py-2 text-xs font-black text-white"
-                      style={{
-                        background: 'var(--accent)', color: 'var(--on-accent)',
-                        border: 'none',
-                        whiteSpace: 'nowrap',
-                        cursor: postRewardSending || !postUrl.trim() ? 'not-allowed' : 'pointer',
-                        opacity: postRewardSending || !postUrl.trim() ? 0.55 : 1,
-                      }}
-                    >
-                      {postRewardSending ? 'Checking…' : 'Claim 20 credits'}
-                    </button>
-                  </div>
-                  {postRewardMsg && (
-                    <p
-                      role="status"
-                      className="text-xs mt-2 font-semibold"
-                      style={{ color: postRewardMsg.ok ? 'var(--accent)' : 'var(--danger)', lineHeight: 1.45 }}
-                    >
-                      {postRewardMsg.text}
-                    </p>
-                  )}
-                </div>
-              )}
 
               {/* KINEO-PROXIMO-EPISODIO-2026-08-21 — o filme termina entregando
                   o próximo, em vez de pedir a próxima ideia. Aparece DEPOIS do
@@ -21421,11 +18856,6 @@ export default function GenerateClient({
                         +{ytResult.reward.credits} credits added for publishing it 🎉
                       </p>
                     )}
-                    {ytResult.reward?.pending && (
-                      <p className="text-xs mt-2 text-center" style={{ color: 'var(--muted)', lineHeight: 1.55 }}>
-                        {ytResult.reward.message}
-                      </p>
-                    )}
                   </>
                 ) : ytConnected === 'error' ? (
                   // KINEO-YT-CONNECT-2026-07-26 — a checagem falhou. NÃO
@@ -21507,24 +18937,6 @@ export default function GenerateClient({
                 {ytError && (
                   <p className="text-xs text-center mt-1" style={{ color: 'var(--danger)' }}>{ytError}</p>
                 )}
-                {/* KINEO-DISTRIBUTION-LOOP-2026-08-11 — por que este botão e não
-                    o campo de colar link. Os dois caminhos pagam os mesmos 3
-                    créditos, mas só um deles paga NA HORA: no upload direto a
-                    autoria é provada por construção (nós renderizamos e nós
-                    publicamos), então `verifyKineoAttribution` devolve
-                    `verified: true` sem nenhuma chamada de rede. A tela nunca
-                    tinha dito isso, e a pessoa escolhia no escuro entre um
-                    clique e um formulário. Não aparece no ramo `ytResult` (já
-                    postou) nem no ramo de erro de conexão (lá a única frase
-                    honesta é a que já está lá). */}
-                {!ytResult && ytConnected !== 'error' && (
-                  <p
-                    className="text-xs text-center mt-1.5 font-bold"
-                    style={{ color: 'var(--accent)', lineHeight: 1.5 }}
-                  >
-                    {POST_TO_EARN_DIRECT_PITCH}
-                  </p>
-                )}
               </div>
 
               </details>
@@ -21532,182 +18944,6 @@ export default function GenerateClient({
               </div>
               <div className="done-result-support">
                 <div className="done-result-support-body">
-              {/* KINEO-POSTED-SHORTS-2026-07-31 — a ponte "postou? cola o link".
-                  Logo depois das ações de download/share: o pedido só faz
-                  sentido depois que a pessoa levou o vídeo. Upload direto
-                  (ytResult) já grava sozinho no servidor — aí este bloco some. */}
-              {/* KINEO-DISTRIBUTION-LOOP-2026-08-11 — este bloco é a ÂNCORA do
-                  handoff. O bloco do YouTube fica imediatamente acima dele no
-                  DOM, então centralizar este traz os dois caminhos (1 clique e
-                  colar link) para dentro da tela de uma vez. A borda só muda de
-                  cor quando o handoff foi armado E a flag está ligada — com a
-                  flag em 'off' o estilo é literalmente o de antes da sprint. */}
-              {!ytResult && (
-                <div
-                  ref={postLoopRef}
-                  className="rounded-2xl px-5 py-4 mt-6 w-full"
-                  style={{
-                    maxWidth: 480,
-                    background: 'var(--card)',
-                    border:
-                      POST_HANDOFF_ENABLED && postHandoffArmed && postedLinkState !== 'done'
-                        ? '1px solid var(--border)'
-                        : '1px solid var(--border)',
-                  }}
-                >
-                  {/* KINEO-WALL-2026-08-03 — o mesmo campo, agora com um destino
-                      VISÍVEL: /wall. "Featured queue" era uma promessa vaga (fila
-                      de quê? decidida por quem?); o Wall of Proof é uma página
-                      pública, ranqueada por views reais, que a pessoa pode abrir
-                      no mesmo segundo. É esse o gancho de retenção — o usuário
-                      volta pra ver onde o Short dele ficou. Nada de layout, de
-                      paywall ou de créditos foi tocado aqui. */}
-                  {/* KINEO-POST-TO-EARN-2026-08-04 — o desfecho é ESPECÍFICO.
-                      "Deu certo" quando não veio crédito faria a pessoa achar
-                      que ganhou 3 créditos que nunca chegaram; é assim que um
-                      programa de recompensa vira ticket de suporte. */}
-                  {postedLinkState === 'done' ? (
-                    <div>
-                      <div
-                        className="text-sm font-black"
-                        style={{ color: postedReward?.granted ? 'var(--accent)' : 'var(--text)' }}
-                      >
-                        {postedReward?.granted
-                          ? `🎉 +${postedReward.credits} credits — you're on the wall.`
-                          : "🎉 You're on the wall."}{' '}
-                        <a
-                          href="/wall"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: 'var(--accent)', textDecoration: 'underline' }}
-                        >
-                          See your Short on the Wall of Proof →
-                        </a>
-                      </div>
-                      {postedReward && !postedReward.granted && (
-                        <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', lineHeight: 1.55 }}>
-                          {postedReward.message}
-                        </p>
-                      )}
-                      {postedReward?.granted && postedReward.remainingThisWeek > 0 && (
-                        <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', lineHeight: 1.55 }}>
-                          {postedReward.remainingThisWeek} more rewarded{' '}
-                          {postedReward.remainingThisWeek === 1 ? 'link' : 'links'} left this week.
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      {/* KINEO-DISTRIBUTION-LOOP-2026-08-11 — o título fala do
-                          momento, não de uma hipótese. "Published it?" é uma
-                          pergunta para quem talvez já tenha postado; no segundo
-                          seguinte ao download a resposta é obviamente "não
-                          ainda", e a frase certa é a que diz o que fazer com o
-                          arquivo que acabou de chegar. Fora do handoff (ou com
-                          a flag em 'off') o texto original permanece. */}
-                      <div className="text-sm font-black" style={{ color: 'var(--text)' }} data-legacy-block={POST_HANDOFF_ENABLED && postHandoffArmed ? undefined : "postar"}>
-                        {POST_HANDOFF_ENABLED && postHandoffArmed
-                          ? POST_TO_EARN_HANDOFF_TITLE
-                          : 'Published it? Paste the link and get paid 🔗'}
-                      </div>
-                      {/* A regra ANTES de colar, não depois da recusa. */}
-                      <p className="text-xs mt-1.5 font-bold" style={{ color: 'var(--accent)', lineHeight: 1.55 }}>
-                        {POST_TO_EARN_PITCH}
-                      </p>
-                      {/* KINEO-DISTRIBUTION-LOOP-2026-08-11 — a verdade sobre
-                          ESTE caminho. Sem YOUTUBE_API_KEY no ambiente,
-                          `verifyKineoAttribution` devolve `no_youtube_api_key` e
-                          TODO link colado vira claim `pending`: nenhum é
-                          instantâneo hoje. A frase acima já admite as duas
-                          possibilidades; esta diz qual delas é a provável e por
-                          quê, para ninguém ficar esperando um crédito que só
-                          chega depois da revisão. */}
-                      <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', lineHeight: 1.55 }}>
-                        {POST_TO_EARN_PASTE_NOTE}
-                      </p>
-                      <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', lineHeight: 1.55 }}>
-                        Each video counts once and has to be public. Your Short also joins the{' '}
-                        <a
-                          href="/wall"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 700 }}
-                        >
-                          Wall of Proof
-                        </a>{' '}
-                        — the public board of Shorts made with Kineo, ranked by real views.
-                      </p>
-                      <div className="flex gap-2 mt-3">
-                        <input
-                          type="url"
-                          value={postedLink}
-                          onChange={(e) => {
-                            setPostedLink(e.target.value)
-                            if (postedLinkState === 'error') {
-                              setPostedLinkState('idle')
-                              setPostedLinkError(null)
-                            }
-                          }}
-                          // KINEO-DISTRIBUTION-LOOP-2026-08-11 — entre "viu o
-                          // convite" e "enviou o link" havia um degrau invisível:
-                          // a pessoa que clica no campo e desiste no meio era
-                          // contada junto com quem nunca olhou. Uma vez por
-                          // render, e nada muda na tela.
-                          onFocus={() => {
-                            if (postPasteFocusedRef.current) return
-                            postPasteFocusedRef.current = true
-                            trackEvent('post_invite_paste_focused', {
-                              surface: 'done_screen',
-                              after_download: postHandoffArmed,
-                              yt_connected: ytConnected === true,
-                            })
-                          }}
-                          placeholder="https://youtube.com/shorts/…"
-                          className="flex-1 rounded-xl px-3 py-2 text-xs"
-                          style={{
-                            background: 'var(--card)',
-                            border: '1px solid var(--border)',
-                            color: 'var(--text)',
-                            outline: 'none',
-                            minWidth: 0,
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => { void submitPostedLink() }}
-                          disabled={postedLinkState === 'saving' || !postedLink.trim()}
-                          className="rounded-xl px-4 py-2 text-xs font-bold"
-                          style={{
-                            background: 'var(--accent-soft)',
-                            border: '1px solid var(--border)',
-                            color: 'var(--accent)',
-                            cursor: postedLinkState === 'saving' || !postedLink.trim() ? 'not-allowed' : 'pointer',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {postedLinkState === 'saving' ? 'Saving…' : 'Add my Short'}
-                        </button>
-                      </div>
-                      {postedLinkError && (
-                        <p className="text-xs mt-2" style={{ color: 'var(--danger)' }}>{postedLinkError}</p>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* KINEO-RATING-BEFORE-REVIEW-2026-08-04 — <TaaftReviewAsk/> saiu
-                  daqui. Medido em 04/08: 124 exibições desde 15/07 e ZERO
-                  `taaft_review_ask_clicked` na tabela de eventos — duas
-                  revivências, nenhum clique, e a nota do TAAFT segue 3,0/2.
-                  Pela regra de morte, morreu. A causa não era copy: 56 dos 84
-                  que viram o pedido NUNCA baixaram um vídeo (67%).
-                  <VideoRatingAsk/> aplica o KINEO-DELIVER-FIRST ao pedido —
-                  só aparece com o arquivo já na mão (`downloaded`), pede UMA
-                  nota de um toque, e só quem dá 4–5 vê o TAAFT. Quem dá 1–3
-                  responde "o que faltou?" e nada é pedido a terceiro. Todo o
-                  gating (cota por browser, flag terminal) vive no componente;
-                  qualquer falha → renderiza null. */}
               <VideoRatingAsk
                 downloaded={watermarkedDownloadConfirmed}
                 renderCount={renderCount}
@@ -21808,133 +19044,6 @@ export default function GenerateClient({
                   </div>
                 </div>
               </details>
-
-              {/* Push #099 — Post-generation upgrade upsell (free users with
-                  credits < 20 — KINEO-REBASE-2026-07-10).
-                  KINEO-SPRINT-OFFER-2026-07-14 — SINGLE OFFER rebuild: one
-                  primary path (Creator — the plan that
-                  unlocks AI scenes + AI Presenter) + Starter as
-                  the quieter secondary. This block now appears only to legacy
-                  pack buyers; unpaid users see the single contextual Starter
-                  offer beside their finished video. Both buttons use GET (the old primary POSTed to
-                  /api/stripe/checkout, which has NO POST handler — every click
-                  silently fell back to /pricing). Green gradient → brand blue. */}
-              {/* Legacy pack buyers have paid but remain on the free plan; this
-                  is their recurring upgrade path. Unpaid users already saw one
-                  contextual offer above, so do not show a second ladder here. */}
-              {planTier === 'free' && hasPaid && credits !== null && credits < 20 && (
-                <div
-                  className="rounded-2xl px-5 py-5 mt-6 w-full"
-                  style={{
-                    maxWidth: 480,
-                    background:
-                      'var(--accent-soft)',
-                    border: '1px solid var(--border)',
-                    boxShadow:
-                      'var(--sh-card)',
-                  }} data-legacy-block="comprar"
-                >
-                  <div className="text-center">
-                    <div
-                      className="text-[11px] font-black uppercase tracking-[.16em] mb-1.5"
-                      style={{ color: 'var(--accent)' }}
-                    >
-                      🚀 Loved your Short? Make more.
-                    </div>
-                    <p
-                      className="text-xs font-semibold"
-                      style={{ color: 'var(--muted2)', lineHeight: 1.5 }}
-                    >
-                      {/* KINEO-PRICING-V6-2026-08-19 — 150 → TIER_CREDITS.basic. */}
-                      {/* KINEO-AVATAR-FORA-2026-09-28 — sem 'AI Presenter' (Avatar fora do catálogo desde 27/09). */}
-                      Full AI scenes and {TIER_CREDITS.basic} credits every month.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const started = postVideoCheckout.launch(
-                        'basic',
-                        withIntentCampaign('/api/stripe/checkout?tier=basic&intro=1'),
-                        { tier: 'basic', intro: true },
-                      )
-                      if (!started) return
-                      trackCheckoutClick('basic')
-                    }}
-                    disabled={postVideoCheckout.pending !== null}
-                    className="flex flex-col items-center justify-center w-full rounded-xl mt-4 py-3 text-sm font-black text-center text-white"
-                    style={{
-                      background: 'var(--accent)', color: 'var(--on-accent)',
-                      border: 'none',
-                      cursor: postVideoCheckout.pending ? 'wait' : 'pointer',
-                      opacity: postVideoCheckout.pending ? 0.7 : 1,
-                      boxShadow: 'var(--sh-card)',
-                    }}
-                  >
-                    {postVideoCheckout.pending === 'basic' ? (
-                      <span>Opening secure checkout…</span>
-                    ) : (
-                      <>
-                        {/* KINEO-PRICING-V6-2026-08-19 — "$9.90 first month /
-                            $19.90/mo" era a V5 inteira dentro de dois literais.
-                            Não há 1º mês: um preço só, todo mês. */}
-                        <span>Go Creator — {CREATOR_USD_LABEL}/mo →</span>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, opacity: 0.92, marginTop: 2 }}>
-                          {TIER_CREDITS.basic} credits every month · cancel anytime
-                        </span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const started = postVideoCheckout.launch(
-                        'starter',
-                        withIntentCampaign('/api/stripe/checkout?tier=starter&intro=1'),
-                        { tier: 'starter', intro: true },
-                      )
-                      if (!started) return
-                      trackCheckoutClick('starter')
-                    }}
-                    disabled={postVideoCheckout.pending !== null}
-                    className="block w-full rounded-xl mt-2.5 px-4 py-3 text-center"
-                    style={{
-                      background: 'var(--accent-soft)',
-                      border: '1px dashed var(--border)',
-                      color: 'var(--text)',
-                      fontSize: '0.82rem',
-                      fontWeight: 800,
-                      lineHeight: 1.35,
-                      cursor: postVideoCheckout.pending ? 'wait' : 'pointer',
-                      opacity: postVideoCheckout.pending ? 0.7 : 1,
-                    }}
-                  >
-                    {postVideoCheckout.pending === 'starter' ? (
-                      'Opening secure checkout…'
-                    ) : (
-                      <>
-                        Just want Fast videos?{' '}
-                        {/* KINEO-PRICING-V6-2026-08-19 — "renews at $9.90/mo in
-                            30 days" insinuava que os 30 primeiros dias custavam
-                            outra coisa. Custam o mesmo. */}
-                        <span style={{ color: 'var(--accent)' }}>Starter — {STARTER_USD_LABEL}/mo →</span>
-                        <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: 'var(--muted)', marginTop: 2 }}>
-                          {TIER_CREDITS.starter} credits/month · same price every month · cancel anytime
-                        </span>
-                      </>
-                    )}
-                  </button>
-                  {postVideoCheckout.error && (
-                    <p role="alert" className="text-xs mt-2.5 font-semibold" style={{ color: 'var(--danger)', lineHeight: 1.45 }}>
-                      {postVideoCheckout.error}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* KINEO-SPRINT-OFFER-2026-07-14 — <TaaftReviewAsk/> used to sit
-                  here, directly under the upgrade block (same viewport as the
-                  upsell). Moved up, right after the download/share actions. */}
 
               {/* Push #087 — secondary actions: re-generate the same idea
                   (one click) or jump back to edit the script. Keeps the
@@ -22101,17 +19210,6 @@ export default function GenerateClient({
             </div>
           )}
 
-          {/* Push #047 — ready-to-post text package. Renders after a
-              successful generation, alongside the video player above, so
-              the user can copy hook + script + scenes + caption + hashtags
-              + CTA into YouTube Shorts in one go. */}
-          {phase === 'done' && analysis && (maisAberto || !umQuadro) && (/* KINEO-UM-QUADRO-3011 [revisor] — no cartão, o pacote mora no "More": só monta (e conta review_peak_cta_seen) aberto */
-            <ShortPackageSection
-              analysis={analysis}
-              copiedSection={copiedSection}
-              onCopy={copySection}
-            />
-          )}
 
           {/* Push #311 — Performance tracking nudge. After the video is done,
               prompt the user to come back and track how it performed on YouTube.
@@ -22157,43 +19255,7 @@ export default function GenerateClient({
             </div>
           )}
 
-          {/* Push #047 — Next Action block. Replaces the simple "Start over"
-              button on success with a conversion-oriented pair: re-engage
-              (Generate Another Short → handleReset) or convert (Upgrade for
-              More Credits → existing /pricing flow, which already routes to
-              the Stripe-hosted launch-offer links). For non-done phases
-              (generating, clips_ready, composing, failed) we keep the
-              original tiny "Start over" footer so users can bail out of a
-              stuck render. */}
           {phase === 'done' ? (
-            // Push #116 — free users see the smarter UpsellSection that
-            // pitches Pro by name and shows a credit-urgency line when
-            // they're at ≤1. Paid users keep the lighter
-            // NextActionSection (their main action is "make another one").
-            !useUnifiedDeliveryOffer && !planFitOwnsRecurringSlot && planTier === 'free' && (hasPaid || !lastFastRenderRef.current) ? (
-              // KINEO-SPRINT-OFFER-2026-07-14 — BUG FIX: the button said
-              // "Upgrade to Creator — $24.90/mo" but passed tier 'pro'
-              // (Studio $37.90) to the obsolete POST checkout path, dumping
-              // every click on /pricing. Now: GET checkout, Creator, intro month — the same
-              // single offer as every other surface on this screen.
-              <UpsellSection
-                onAnother={handleAnotherShort}
-                onUpgrade={() => {
-                  const started = upsellSectionCheckout.launch(
-                    'basic',
-                    withIntentCampaign('/api/stripe/checkout?tier=basic&intro=1'),
-                    { tier: 'basic', intro: true },
-                  )
-                  if (!started) return
-                  trackCheckoutClick('basic')
-                }}
-                upgradeLoading={upsellSectionCheckout.pending !== null}
-                checkoutError={upsellSectionCheckout.error}
-                creditsLeft={credits ?? 0}
-              />
-            ) : !useUnifiedDeliveryOffer && planTier !== 'free' ? (
-              <NextActionSection onAnother={handleAnotherShort} onUpgrade={() => router.push(withIntentCampaign('/pricing'))} />
-            ) : (
               // ═══ KINEO-SPRINT-V1V4-2026-08-31 (#3) — O RODAPÉ QUE NÃO EXISTIA ═══
               // Este ramo era `null`. Ele pega quem é gratuito E não pagou E
               // acabou de fazer um render Fast — ou seja, EXATAMENTE o maior
@@ -22294,7 +19356,6 @@ export default function GenerateClient({
                   </button>
                 </div>
               </div>
-            )
           ) : textoDaPessoa && !sinalDaFalha?.freeFilmRefused ? null /* SAIDA-DA-FALHA-2312 — "Start over" apagava o texto ao lado de "Edit my text" */ : (
             <>
               {!fluxoA && <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
@@ -22387,7 +19448,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -22411,7 +19472,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6 text-center"
-        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -22457,7 +19518,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
+      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
     >
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div>
@@ -22635,153 +19696,6 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
   )
 }
 
-// ─── Push #048 — Generate Video Beta Layer ─────────────────────────────────
-// Five visible stages mapped from the existing phase machine. We never
-// surface raw provider errors here — all status comes from the friendly
-// phase enum.
-type StageStatus = 'queued' | 'active' | 'done'
-function PipelineStages({
-  phase,
-  renderProgress,
-  finalReady,
-}: {
-  phase: Phase
-  renderProgress: number
-  finalReady: boolean
-}) {
-  // Map the existing 4-phase state machine to 5 user-facing stages:
-  //  1. Creating visuals      — Runway clips (`generating`)
-  //  2. Generating voiceover  — TTS step (`clips_ready` + early `composing`)
-  //  3. Adding captions       — caption track build (early `composing`)
-  //  4. Rendering final video — Creatomate render bulk (`composing`)
-  //  5. Preparing download    — terminal `done` + final URL fetch
-  const visualsDone = phase === 'clips_ready' || phase === 'composing' || phase === 'done'
-  const visualsActive = phase === 'generating' || phase === 'fal_polling'
-
-  const voiceoverActive = phase === 'clips_ready' || (phase === 'composing' && renderProgress < 25)
-  const voiceoverDone = phase === 'composing' && renderProgress >= 25
-  const voiceoverDoneOrPast = voiceoverDone || phase === 'done'
-
-  const captionsActive = phase === 'composing' && renderProgress >= 25 && renderProgress < 60
-  const captionsDone = phase === 'composing' && renderProgress >= 60
-  const captionsDoneOrPast = captionsDone || phase === 'done'
-
-  const renderActive = phase === 'composing' && renderProgress >= 60 && renderProgress < 100
-  const renderDone = phase === 'done'
-
-  const downloadActive = phase === 'done' && !finalReady
-  const downloadDone = phase === 'done' && finalReady
-
-  const stages: { label: string; sub: string; status: StageStatus }[] = [
-    {
-      label: 'Creating visuals',
-      sub: 'AI scene model',
-      status: visualsDone ? 'done' : visualsActive ? 'active' : 'queued',
-    },
-    {
-      label: 'Generating voiceover',
-      sub: 'Neural narration',
-      status: voiceoverDoneOrPast ? 'done' : voiceoverActive ? 'active' : 'queued',
-    },
-    {
-      label: 'Adding captions',
-      sub: 'Word-by-word overlay',
-      status: captionsDoneOrPast ? 'done' : captionsActive ? 'active' : 'queued',
-    },
-    {
-      label: 'Rendering final video',
-      sub: 'Kineo engine',
-      status: renderDone ? 'done' : renderActive ? 'active' : 'queued',
-    },
-    {
-      label: 'Preparing download',
-      sub: 'Your Short is ready',
-      status: downloadDone ? 'done' : downloadActive ? 'active' : 'queued',
-    },
-  ]
-
-  return (
-    <ol
-      className="mt-5"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        listStyle: 'none',
-        padding: 0,
-        margin: 0,
-      }}
-    >
-      {stages.map((s, i) => {
-        const isDone = s.status === 'done'
-        const isActive = s.status === 'active'
-        const color = isDone ? 'var(--accent)' : isActive ? 'var(--accent)' : 'var(--muted)'
-        const ring = isDone
-          ? '1px solid var(--border2)'
-          : isActive
-          ? '1px solid var(--border2)'
-          : '1px solid var(--border)'
-        const bg = isDone
-          ? 'var(--accent-soft)'
-          : isActive
-          ? 'var(--accent-soft)'
-          : 'var(--card2)'
-        return (
-          <li
-            key={i}
-            className="gv-stage rounded-lg px-3 py-2 flex items-center gap-3"
-            style={{ background: bg, border: ring }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: '50%',
-                background: isDone
-                  ? 'var(--accent-soft)'
-                  : isActive
-                  ? 'transparent'
-                  : 'var(--card2)',
-                border: isDone
-                  ? '1px solid var(--border2)'
-                  : isActive
-                  ? '2px solid var(--border2)'
-                  : '1px solid var(--border)',
-                borderTopColor: isActive ? 'var(--accent)' : undefined,
-                animation: isActive ? 'spin 0.9s linear infinite' : undefined,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                color,
-                fontSize: '0.7rem',
-                fontWeight: 900,
-              }}
-            >
-              {isDone ? '✓' : isActive ? '' : i + 1}
-            </span>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div className="text-sm font-bold" style={{ color, lineHeight: 1.2 }}>
-                {s.label}
-              </div>
-              <div className="text-[11px]" style={{ color: 'var(--muted)' }}>
-                {s.sub}
-              </div>
-            </div>
-            <span
-              className="text-[10px] font-black uppercase tracking-widest"
-              style={{ color }}
-            >
-              {isDone ? 'Done' : isActive ? 'Active' : 'Queued'}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 // ─── Push #048 — Viral Intelligence Panel ──────────────────────────────────
 // Shown in Step 2 right under the creative brief. Color scheme follows the
 // spec: green for high score (≥75), amber for medium (50-74), red for weak
@@ -22914,29 +19828,13 @@ function ViralIntelligencePanel({
 
 // ─── Push #047 components ──────────────────────────────────────────────────
 
-// Inline credit chip — fed by the /api/credits effect at the top of
-// GenerateClient. Renders three states: loading skeleton, low-credits
-// warning (under LOW_CREDITS_THRESHOLD), and healthy balance. We don't
-// render anything for guests (credits === null after a 401) since the
-// page already redirects them to /login when they try to generate.
 function CreditsChip({
   credits,
   loading,
-  freeFastPreview,
-  pricingHref,
-  freeUsedToday = null,
 }: {
   credits: number | null
   loading: boolean
-  freeFastPreview: boolean
-  pricingHref: string
-  // KINEO-FREE-COUNTER-2026-07-31 — quantos dos 3 Fast grátis das últimas 24h
-  // já foram usados. Derivado de recentVideos no cliente (nenhum endpoint
-  // novo); null = desconhecido → texto genérico antigo.
-  freeUsedToday?: number | null
 }) {
-  // [KINEO-TRIAL-SWAP-2026-08-07] — limite e rótulos vêm da oferta (flag OFF: 3/today).
-  const OFFER = useFreeTierOffer()
   if (loading) {
     return (
       <div
@@ -22950,55 +19848,6 @@ function CreditsChip({
         }}
       >
         Loading credits…
-      </div>
-    )
-  }
-  if (freeFastPreview) {
-    return (
-      <div style={{ textAlign: 'right' }} data-legacy-block="cota">
-        <div
-          className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold"
-          style={{
-            background: 'rgba(41,151,255,.10)',
-            border: '1px solid rgba(41,151,255,.35)',
-            color: '#5cb3ff',
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: '#5cb3ff',
-              boxShadow: '0 0 8px rgba(41,151,255,.5)',
-              display: 'inline-block',
-            }}
-          />
-          {/* KINEO-FREE-COUNTER-2026-07-31 — POR QUE mostrar o uso, com o caso
-              que motivou: em 31/07 um usuário cadastrou, fez os 3 vídeos do dia
-              e abriu o checkout do Starter HORAS depois de chegar — o teto de
-              3/dia é o momento de conversão mais quente que o produto tem, e
-              era invisível: o chip dizia só "Up to 3/24h", sem progresso.
-              Escassez que o usuário não vê não prima o 3º vídeo nem prepara o
-              upgrade. `2 of 3` também corrige a leitura errada de "ilimitado"
-              que o texto genérico permitia. */}
-          {/* KINEO-TRIAL-SURFACES-2026-08-07 — sem contagem conhecida, "Fast
-              previews are free" le como uma afirmacao sobre O SALDO DESTA CONTA
-              agora, e com o free tier de 1/mes ela e falsa para quem ja gastou.
-              A variante da flag ON descreve a REGRA (OFFER.copy.residual) e nao
-              promete nada. Flag OFF: `ft` devolve o literal de hoje. */}
-          {freeUsedToday !== null && freeUsedToday > 0
-            ? `${Math.min(freeUsedToday, OFFER.limit)} of ${OFFER.limit} free ${OFFER.copy.counterNoun}`
-            : ft(OFFER, 'Fast previews are free', OFFER.copy.residual)}
-        </div>
-        <p className="text-[11px] mt-1.5" style={{ color: 'var(--muted2)', fontWeight: 600 }}>
-          {freeUsedToday !== null && freeUsedToday >= OFFER.limit ? (
-            <>{ft(OFFER, 'Daily limit reached', 'Monthly limit reached')} · <a href={pricingHref} style={{ color: '#5cb3ff', textDecoration: 'underline' }}>Starter = clean exports, no wait</a></>
-          ) : (
-            ft(OFFER, 'Up to 3 / 24h · watermark · no card', '1 free Fast/month · watermark · no card')
-          )}
-        </p>
       </div>
     )
   }
@@ -23027,425 +19876,7 @@ function CreditsChip({
         />
         {credits} credit{credits === 1 ? '' : 's'} left
       </div>
-      {low && (
-        <p className="text-[11px] mt-1.5" style={{ color: '#2997ff', fontWeight: 600 }} data-legacy-block="cota">
-          Running low. <a href={pricingHref} style={{ color: '#2997ff', textDecoration: 'underline' }}>Upgrade to keep creating.</a>
-        </p>
-      )}
     </div>
-  )
-}
-
-// Output text package. Each card has its own copy button; the top button
-// copies a clean plaintext bundle of everything at once. We feed the
-// shared `copySection` helper so the "✓ Copied" flash works the same way
-// on every button.
-function ShortPackageSection({
-  analysis,
-  copiedSection,
-  onCopy,
-}: {
-  analysis: Analysis
-  copiedSection: string | null
-  onCopy: (key: string, text: string) => void
-}) {
-  // KINEO-MEDIR-REVIEW-2026-09-01 — acao 4: o pedido de review no pico existe
-  // desde 24/08 e teve ZERO cliques em 7 dias. Sem saber se foi VISTO, nao da
-  // para separar 'ninguem chega aqui' de 'ninguem quer'. Uma vez por montagem.
-  useEffect(() => { void trackEvent('review_peak_cta_seen', { placement: 'short_package' }) }, [])
-  const hashtagsText = analysis.hashtags.join(' ')
-  const scenesText = analysis.scenePlan
-    .map((s, i) => `${i + 1}. ${s}`)
-    .join('\n')
-  const fullPackage = [
-    analysis.title ? `TITLE\n${analysis.title}` : '',
-    analysis.hook ? `HOOK\n${analysis.hook}` : '',
-    analysis.voiceoverScript ? `SCRIPT\n${analysis.voiceoverScript}` : '',
-    scenesText ? `VISUAL SCENES\n${scenesText}` : '',
-    analysis.youtubeDescription ? `CAPTION\n${analysis.youtubeDescription}` : '',
-    analysis.cta ? `CTA\n${analysis.cta}` : '',
-    hashtagsText ? `HASHTAGS\n${hashtagsText}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n')
-
-  const cards: { key: string; label: string; body: string; mono?: boolean }[] = [
-    { key: 'hook', label: 'Hook', body: analysis.hook },
-    { key: 'script', label: 'Full Script', body: analysis.voiceoverScript },
-    { key: 'scenes', label: 'Visual Scenes', body: scenesText },
-    {
-      key: 'caption',
-      label: 'Caption',
-      body: analysis.youtubeDescription || analysis.summary || '',
-    },
-    { key: 'hashtags', label: 'Hashtags', body: hashtagsText, mono: true },
-    { key: 'cta', label: 'CTA', body: analysis.cta },
-  ].filter((c) => c.body && c.body.trim().length > 0)
-
-  return (
-    <section
-      className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="pacote"
-    >
-      {/* ═══ KINEO-REVIEW-NO-PICO-2026-08-24 (pacote noturno, AQ#1) ═══════════
-          A lição do Rick, industrializada. Hoje o pedido de review é e-mail
-          dias depois — o momento certo são ESTES 10 segundos: a pessoa acabou
-          de ver o filme dela nascer. O TAAFT é o canal que mais converte da
-          casa e reviews lá sobem o ranking (efeito composto). A promessa dos
-          25 créditos é CUMPRÍVEL: o botão #297 existe e o fundador varre as
-          respostas (SLA agendado). Track no clique para medir o funil. */}
-      <a
-        href="https://theresanaiforthat.com/ai/kineo/"
-        target="_blank"
-        rel="noreferrer"
-        onClick={() => { void trackEvent('review_peak_cta_clicked', { placement: 'short_package' }) }}
-        className="mb-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3"
-        style={{ background: 'rgba(52,211,153,.08)', border: '1px solid rgba(52,211,153,.35)', textDecoration: 'none' }}
-      >
-        <span style={{ color: '#c7c7cc', fontSize: 13, lineHeight: 1.45 }}>
-          <b style={{ color: '#34d399' }}>Loved the result?</b> A 30-second honest review on
-          There&apos;s An AI For That gets you <b style={{ color: '#f5f5f7' }}>+25 credits</b> —
-          reply to any of our emails after posting it and they land the same day.
-        </span>
-        <span style={{ color: '#34d399', fontWeight: 900, fontSize: 13, whiteSpace: 'nowrap' }}>Review →</span>
-      </a>
-      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <div>
-          <div
-            className="text-xs font-black uppercase tracking-widest mb-1"
-            style={{ color: 'var(--muted)' }}
-          >
-            Ready to post
-          </div>
-          <h3 className="font-black text-lg sm:text-xl" style={{ color: 'var(--text)' }}>
-            Your Short Package
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => onCopy('package', fullPackage)}
-          className="rounded-xl px-5 py-2.5 text-sm font-black text-white"
-          style={{
-            background:
-              copiedSection === 'package'
-                ? '#2997ff'
-                : '#2997ff',
-            border: 'none',
-            cursor: 'pointer',
-            boxShadow: '0 6px 22px rgba(41,151,255,.32)',
-          }}
-        >
-          {copiedSection === 'package' ? '✓ Copied' : '📋 Copy Full Short Package'}
-        </button>
-      </div>
-
-      <div className="sf-package-grid">
-        {cards.map((c) => {
-          const isCopied = copiedSection === c.key
-          return (
-            <div
-              key={c.key}
-              className="rounded-xl p-4"
-              style={{
-                background: 'rgba(255,255,255,.03)',
-                border: '1px solid var(--border)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                minWidth: 0,
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div
-                  className="text-xs font-black uppercase tracking-widest"
-                  style={{ color: '#5cb3ff' }}
-                >
-                  {c.label}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onCopy(c.key, c.body)}
-                  className="rounded-lg px-2.5 py-1 text-xs font-bold"
-                  style={{
-                    background: isCopied ? 'rgba(41,151,255,.12)' : 'rgba(255,255,255,.04)',
-                    border: isCopied ? '1px solid rgba(41,151,255,.45)' : '1px solid var(--border)',
-                    color: isCopied ? '#5cb3ff' : 'var(--muted2)',
-                    cursor: 'pointer',
-                    transition: 'all 150ms cubic-bezier(.2,0,0,1)',
-                  }}
-                >
-                  {isCopied ? '✓ Copied' : 'Copy'}
-                </button>
-              </div>
-              <p
-                className="text-sm whitespace-pre-wrap"
-                style={{
-                  color: 'var(--text2)',
-                  lineHeight: 1.55,
-                  fontFamily: c.mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : 'inherit',
-                  fontSize: c.mono ? '0.85rem' : '0.875rem',
-                  margin: 0,
-                  wordBreak: 'break-word',
-                }}
-              >
-                {c.body}
-              </p>
-            </div>
-          )
-        })}
-      </div>
-
-      <style jsx>{`
-        .sf-package-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-        }
-        @media (max-width: 640px) {
-          .sf-package-grid { grid-template-columns: 1fr; }
-        }
-      `}</style>
-    </section>
-  )
-}
-
-// Push #116 — smarter post-generation upsell for free-tier users. Replaces
-// the bland "Ready to create more shorts?" section with a celebration +
-// credit-urgency line + a Creator pitch + the Generate-Another fallback.
-// KINEO-SPRINT-OFFER-2026-07-14 — onUpgrade now points at the GET checkout
-// with tier=basic&intro=1 (see the call site): copy and charge finally match
-// (the old wiring said "Creator $24.90" but passed tier 'pro' to a POST
-// endpoint that doesn't exist).
-function UpsellSection({
-  onAnother,
-  onUpgrade,
-  upgradeLoading,
-  creditsLeft,
-  checkoutError = null,
-}: {
-  onAnother: () => void
-  onUpgrade: () => void
-  upgradeLoading: boolean
-  creditsLeft: number
-  /** Inline English error from the parent's launcher. */
-  checkoutError?: string | null
-}) {
-  const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra)
-  return (
-    <section
-      className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{
-        background: 'var(--rc-card, #131316)',
-        border: '1px solid var(--border)',
-      }} data-legacy-block="diario"
-    >
-      {/* Celebration line */}
-      <div
-        style={{
-          fontSize: '0.95rem',
-          fontWeight: 800,
-          color: '#5cb3ff',
-          marginBottom: 10,
-          letterSpacing: '-0.01em',
-        }}
-      >
-        ✅ Your Short is ready! Nice work.
-      </div>
-
-      {/* Credit urgency — only when the user is at the edge */}
-      {creditsLeft <= 1 && (
-        <div
-          style={{
-            fontSize: '0.85rem',
-            fontWeight: 700,
-            color: '#2997ff',
-            marginBottom: 14,
-          }}
-        >
-          <KineoBolt /> You have {creditsLeft} credit{creditsLeft === 1 ? '' : 's'} left. Don&apos;t lose your momentum.
-        </div>
-      )}
-
-      {/* Pro pitch card */}
-      <div
-        style={{
-          border: '1px solid rgba(41,151,255,.3)',
-          background: 'rgba(41,151,255,.05)',
-          borderRadius: 18,
-          padding: '16px 20px',
-          marginBottom: 14,
-        }}
-      >
-        <div
-          style={{
-            fontSize: '0.72rem',
-            color: '#2997ff',
-            fontWeight: 800,
-            letterSpacing: '.12em',
-            marginBottom: 8,
-            textTransform: 'uppercase',
-          }}
-        >
-          Pro creators post daily
-        </div>
-        <div
-          style={{
-            fontSize: '1rem',
-            fontWeight: 800,
-            color: 'var(--text)',
-            marginBottom: 10,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {/* Fix 2 (12/06) — copy matches the real tier this modal opens
-              (tier=basic = Creator — KINEO-PRICING-V3B-2026-07-10). */}
-          {/* ⚠️ KINEO-PRICING-V6-2026-08-19 — a frase inteira era falsa em três
-              eixos: 150 créditos (são 90), "1 Hollywood film included" (custa
-              150, não cabe em 90) e "$9.90 your first month" (não há 1º mês).
-              Esta é a caixa que aparece quando a pessoa ZERA os créditos —
-              intenção máxima de compra, e portanto o pior lugar do produto
-              para uma promessa que a fatura desmente. */}
-          Get {TIER_CREDITS.basic} credits/month — about {CREATOR_AI_FILMS} AI films — for {CREATOR_USD_LABEL}/mo
-        </div>
-        <ul
-          style={{
-            fontSize: '0.85rem',
-            color: '#86868b',
-            marginBottom: 16,
-            paddingLeft: 18,
-            lineHeight: 1.65,
-          }}
-        >
-          {/* ⚠️ KINEO-PRICING-V6-2026-08-19 — mesma promessa quebrada da linha
-              acima. Quem quiser o filme Hollywood precisa do Studio (160 cr);
-              o "20 credits each" agora vem de creditCostFor(). */}
-          <li>~{CREATOR_AI_FILMS} 60-second AI Generated videos every month ({creditsPerReferenceVideo('cinematic_ai', regraDaCompra)} credits each)</li>
-          <li>Every scene generated by AI — cinematic feel</li>
-          <li>Download MP4 · Captions included · No watermark</li>
-        </ul>
-        <button
-          type="button"
-          onClick={onUpgrade}
-          disabled={upgradeLoading}
-          style={{
-            width: '100%',
-            padding: '12px',
-            borderRadius: 13,
-            background: upgradeLoading ? 'rgba(41,151,255,.5)' : '#2997ff',
-            color: '#ffffff',
-            fontWeight: 800,
-            fontSize: '0.95rem',
-            border: 'none',
-            cursor: upgradeLoading ? 'wait' : 'pointer',
-            boxShadow: '0 6px 22px rgba(41,151,255,.28)',
-          }}
-        >
-          {upgradeLoading ? 'Opening checkout…' : `Go Creator — ${CREATOR_USD_LABEL}/mo →`}
-        </button>
-        {checkoutError && (
-          <p
-            role="alert"
-            style={{
-              marginTop: 10,
-              padding: '10px 12px',
-              borderRadius: 13,
-              background: 'rgba(255,107,107,.08)',
-              border: '1px solid rgba(255,107,107,.35)',
-              color: '#f5f5f7',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              lineHeight: 1.45,
-            }}
-          >
-            {checkoutError}
-          </p>
-        )}
-        <div
-          style={{
-            fontSize: '0.74rem',
-            color: '#86868b',
-            textAlign: 'center',
-            marginTop: 8,
-            fontWeight: 600,
-          }}
-        >
-          {CREATOR_USD_LABEL}/mo · same price every month · cancel anytime
-        </div>
-      </div>
-
-      {/* Secondary action — keep iterating */}
-      <button
-        type="button"
-        onClick={onAnother}
-        style={{
-          width: '100%',
-          padding: '12px',
-          borderRadius: 13,
-          background: 'rgba(255,255,255,.04)',
-          border: '1px solid var(--border)',
-          color: 'var(--text)',
-          fontWeight: 700,
-          fontSize: '0.9rem',
-          cursor: 'pointer',
-        }}
-      >
-        Generate another Short →
-      </button>
-    </section>
-  )
-}
-
-function NextActionSection({
-  onAnother,
-  onUpgrade,
-}: {
-  onAnother: () => void
-  onUpgrade: () => void
-}) {
-  return (
-    <section
-      className="gv-card rounded-2xl p-5 sm:p-6 mb-6 text-center"
-      style={{
-        background: 'linear-gradient(135deg, rgba(41,151,255,.10), rgba(41,151,255,.06))',
-        border: '1px solid rgba(41,151,255,.28)',
-      }} data-legacy-block="diario"
-    >
-      <h3 className="font-black text-lg sm:text-xl mb-2" style={{ color: 'var(--text)' }}>
-        Ready to create more shorts?
-      </h3>
-      <p className="text-sm mb-4" style={{ color: 'var(--muted2)' }}>
-        Reset this idea and start fresh, or top up your credits to keep generating.
-      </p>
-      <div className="flex items-center justify-center gap-3 flex-wrap">
-        <button
-          type="button"
-          onClick={onAnother}
-          className="rounded-xl px-5 py-3 text-sm font-black text-white"
-          style={{
-            background: 'linear-gradient(135deg, #2997ff 0%, #2997ff 55%, #2997ff 100%)',
-            border: 'none',
-            cursor: 'pointer',
-            boxShadow: '0 6px 22px rgba(41,151,255,.4)',
-          }}
-        >
-          <KineoBolt style={{ color: 'currentColor' }} /> Generate Another Short
-        </button>
-        <button
-          type="button"
-          onClick={onUpgrade}
-          className="rounded-xl px-5 py-3 text-sm font-bold"
-          style={{
-            background: 'rgba(255,255,255,.04)',
-            border: '1px solid var(--border2)',
-            color: 'var(--text)',
-            cursor: 'pointer',
-          }}
-        >
-          Upgrade for More Credits →
-        </button>
-      </div>
-    </section>
   )
 }
 
@@ -23499,93 +19930,6 @@ function Spinner() {
         animation: 'spin 0.9s linear infinite',
       }}
     />
-  )
-}
-
-function ProgressBar({ progress }: { progress: number }) {
-  return (
-    <div
-      className="w-full h-2 rounded-full overflow-hidden"
-      style={{ background: 'var(--card2)', border: '1px solid var(--border)' }}
-    >
-      <div
-        className="h-full"
-        style={{
-          width: `${Math.min(100, Math.max(0, progress))}%`,
-          background: 'var(--indigo)',
-          transition: 'width 400ms cubic-bezier(.2,0,0,1)',
-        }}
-      />
-    </div>
-  )
-}
-
-// ─── Render Header — ring progress + rotating message + elapsed timer ──────
-function RenderHeader({ progress, message }: { progress: number; message: string }) {
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    const start = Date.now()
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
-    return () => clearInterval(id)
-  }, [])
-  const mins = Math.floor(elapsed / 60)
-  const secs = elapsed % 60
-  const timeStr = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
-
-  const r = 30
-  const circ = 2 * Math.PI * r
-  const pct = Math.min(100, Math.max(0, progress))
-  const dash = (pct / 100) * circ
-  const gap = circ - dash
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 20 }}>
-      {/* Ring */}
-      <div style={{ position: 'relative', flexShrink: 0, width: 72, height: 72 }}>
-        <svg width="72" height="72" viewBox="0 0 72 72" style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx="36" cy="36" r={r} fill="none" stroke='var(--card2)' strokeWidth="5" />
-          <circle
-            cx="36" cy="36" r={r} fill="none"
-            stroke='var(--indigo)'
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${dash} ${gap}`}
-            style={{ transition: 'stroke-dasharray 500ms cubic-bezier(.2,0,0,1)' }}
-          />
-        </svg>
-        <div style={{
-          position: 'absolute', inset: 0, display: 'flex',
-          alignItems: 'center', justifyContent: 'center',
-          fontSize: 13, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-display), var(--font-inter), sans-serif',
-        }}>
-          {pct}%
-        </div>
-      </div>
-      {/* Text */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {/* Dia 6 (13/08): key={message} remonta o div quando o texto muda —
-            cada etapa entra em fadeUp em vez de trocar num corte seco. */}
-        <div key={message} className="gv-status" style={{ fontSize: '0.95rem', fontWeight: 650, color: 'var(--text)', marginBottom: 4, lineHeight: 1.3, letterSpacing: '-.01em' }}>
-          {message}
-        </div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{
-            display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
-            background: 'var(--indigo)', animation: 'pulse 1.5s ease-in-out infinite',
-          }} />
-          {/* ⚠️ KINEO-ESPERA-2026-08-20 — o cronômetro sozinho parece defeito.
-              "Rendering · 23s" subindo ao lado de 8%, sem dizer quanto é
-              NORMAL, lê como travado — e a pessoa fecha a aba. Fechar a aba é
-              exatamente o que produz o render órfão que passei a manhã
-              resgatando (32 renders de 26 pessoas em 7 dias). Dizer a
-              expectativa é mais barato que resgatar depois. */}
-          <span>Rendering · {timeStr} <span style={{ opacity: 0.7 }}>· usually 3–20 min depending on the engine</span></span>
-        </div>
-        <div style={{ marginTop: 10 }}>
-          <ProgressBar progress={pct} />
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -23925,7 +20269,7 @@ function ModeSelector({
       : ({ tipo: 'cabe' } as const)
 
   return (
-    <div className="mt-5" data-legacy-block="motor">
+    <div className="mt-5">
       {!primeiroFilme && <Kling4PaidNotice surface="generate" availability={kling4Availability} />}{/* KINEO-MURO-PRIMEIRO-FILME-0311 */}
       {aiEngine === 'hollywood' && kling4Availability?.paidLive ? <p data-kling4-film-limits style={{ fontSize: 12, color: 'var(--muted)' }}><UiLabel>{KLING4_PAID_COPY.limits}</UiLabel></p> : null}
       <div
@@ -24619,1273 +20963,5 @@ function FastPipelineStages({ step, phase, startedAt }: { step: number; phase: P
         </li>
       )}
     </ol>
-  )
-}
-
-// ─── Push #098 — out-of-credits upgrade modal ───────────────────────────────
-// Dark overlay + centered card. Green CTA hits POST /api/stripe/checkout
-// with the basic tier, then redirects to the returned Stripe URL. Secondary
-// "Maybe later" closes the modal without leaving the page.
-// #380 — 3-plan out-of-credits modal. Shown at the exact moment the user runs
-// out of credits. Presents Spark / Basic / Pro so the user picks at peak intent.
-// Each card routes to the matching Stripe checkout via onUpgrade(tier);
-// currency is auto-detected server-side.
-// KINEO-SPRINT-OFFER-2026-07-14 — Creator carries the "MOST POPULAR" badge
-// now (lib/pricing recommended flag moved pro → basic) and the starter/basic
-// rows show the intro-month price inline; onUpgrade appends ?intro=1.
-// KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — `PlanConfig.tier` é `PlanTier`
-// ('free' | 'starter' | 'basic' | 'pro' | 'autopilot'), mas as tabelas de preço
-// de lib/checkoutPricing só conhecem os três planos self-serve. Esta função é a
-// única conversão permitida entre os dois vocabulários, e ela devolve null em
-// vez de mentir — indexar TIER_PRICES com um tier ausente é TypeError, não
-// preço errado.
-function asCheckoutTier(tier: string): 'starter' | 'basic' | 'pro' | null {
-  return tier === 'starter' || tier === 'basic' || tier === 'pro' ? tier : null
-}
-
-function UpgradeModal({
-  semEnfeite = false,
-  episodeOffer = null,
-  refundOnFailure = false,
-  onSeePlans,
-  loading,
-  onUpgrade,
-  onClose,
-  onSaldoNovo,
-  reason = 'credits',
-  isSubscriber = false,
-  plan = null,
-  balance = null,
-  requiredCredits = 0,
-  requiredNaCompra,
-  checkoutError = null,
-  currency = null,
-  region = 'standard',
-  firstFilmFree = false,
-  onFirstFilmFree,
-  trialKineo1 = null, // KINEO-PAREDE-TRIAL-KINEO1-2026-09-27
-  trialSeedance15 = null, // KINEO-ENTRADA-SEEDANCE15-2026-09-29
-  // KINEO-UPGRADE-MODAL-TRIAL-DOOR-2026-09-07 — o predicado ESTRITO. `false`
-  // por padrão fecha a porta: nunca se anuncia $1 sem o servidor ter dito
-  // `has_paid === false` com todas as letras.
-  notPaidProven = false,
-  // KINEO-PORTA-MODAL-FILME-RODADO-2026-09-09 — os clipes já rodados para o
-  // filme que acabou de ser recusado. Só atravessa até a caixa de $1; o modal
-  // não decide nada com isto.
-  readyClips = null,
-  // KINEO-PAREDE-V1-2026-09-23 — ausente = parede desligada neste modal.
-  wallV1 = null,
-  // KINEO-PASSE-AVULSO-2026-10-05 — ausente = sem passe de um filme (assinante ou tela que não oferece).
-  onFilmPass = null,
-  // KINEO-SAIDA-REGIAO-2026-10-07 (b) — do pai: guarda o rascunho antes do checkout do passe da região.
-  onRegionPassBeforeBuy = null,
-  // KINEO-PAYWALL-FILME-PRIMEIRO-1510 — ausente = a caixa de hoje.
-  filmFirst = null,
-}: {
-  /** Título sem figurinha, no fluxo em tela cheia. */
-  semEnfeite?: boolean
-  episodeOffer?: EpisodeChoice | null
-  refundOnFailure?: boolean
-  onSeePlans?: () => void
-  loading: boolean
-  onUpgrade: (tier: 'starter' | 'basic' | 'pro', billing?: ConversionBilling) => void | false
-  onClose: () => void
-  /** TROCA-BONITA-2712 — quem já assina ganhou saldo aqui mesmo: fecha e continua o que estava fazendo. */
-  onSaldoNovo: (saldo: number | null) => void
-  reason?: 'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage'
-  isSubscriber?: boolean
-  /**
-   * KINEO-TOPUP-OFERTA-2026-09-06 (#29) — o plano da conta no vocabulario do
-   * servidor ('free' | 'starter' | 'basic' | 'pro'). Nulo = trata como conta
-   * SEM direito a recarga: o padrao seguro e nao pintar um botao que o
-   * checkout responde com 403.
-   */
-  plan?: string | null
-  balance?: number | null
-  requiredCredits?: number
-  /** KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do mesmo pedido depois de assinar: é com ele que o plano tem de fechar. */
-  requiredNaCompra?: number
-  /** Inline English error from the parent's plan-row launcher. */
-  checkoutError?: string | null
-  /**
-   * KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — moeda/região resolvidas pelo
-   * /api/geo no componente pai. `null` = ainda resolvendo: as linhas de plano
-   * seguram o preço em vez de escrever dólar. Mostrar USD para um visitante do
-   * Brasil e trocar o número um instante depois é pior do que segurar (mesma
-   * regra do PricingCards e do TrialDowngradeModal).
-   */
-  currency?: CheckoutCurrency | null
-  region?: PriceRegion
-  /**
-   * KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — true so quando o servidor
-   * entregaria um Kineo 1 sem cobrar nada desta conta E ela nunca recebeu um
-   * filme. Ver `firstFilmFreeAvailable` no componente pai.
-   */
-  firstFilmFree?: boolean
-  /** KINEO-PAREDE-TRIAL-KINEO1-2026-09-27 — trial ativo com saldo que paga um Kineo 1 e nenhum filme entregue. */
-  trialKineo1?: { credits: number; cost: number; seconds: number } | null
-  /** KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o saldo do trial paga o Seedance de 15 s (entrada nova, sem Kineo 1). */
-  trialSeedance15?: { credits: number; cost: number; seconds: number } | null
-  onFirstFilmFree?: () => void
-  /** Prova positiva de `has_paid === false` vinda do servidor. Ver acima. */
-  notPaidProven?: boolean
-  /** Clipes já rodados para o filme recusado. Ver acima. */
-  readyClips?: readonly string[] | null
-  /**
-   * KINEO-PAREDE-V1-2026-09-23 — o filme pedido e a conta, para a parede v1.
-   * `onCheckout(tier)` é do pai: grava o rascunho, lança o checkout com
-   * `intent_campaign=wall_v1` e mede o clique. O modal não monta URL nenhuma.
-   */
-  wallV1?: {
-    prompt: string
-    engineLabel: string
-    engine: string
-    mode: string
-    duration: number
-    country: string | null
-    isStarter: boolean
-    isCreator: boolean
-    isStudio: boolean
-    onCheckout: (tier: 'starter' | 'basic' | 'pro') => void
-  } | null
-  /**
-   * KINEO-PASSE-AVULSO-2026-10-05 — o passe de UM filme (?pack=starter) para conta sem assinatura. É do pai:
-   * grava o rascunho, lança o checkout devolvendo ao Studio e mede o clique. O modal só pinta, e só se !isSubscriber.
-   */
-  onFilmPass?: (() => void) | null
-  /** KINEO-SAIDA-REGIAO-2026-10-07 (b) — guardar o rascunho antes do passe da região (o cartão grava a régua do saldo). */
-  onRegionPassBeforeBuy?: (() => void) | null
-  /**
-   * KINEO-PAYWALL-FILME-PRIMEIRO-1510 — filmes entregues, a última ideia e o clique do filme grátis de REGIÃO (lido na caixa).
-   * A caixa de conversão abre com o filme grátis no topo para quem tem 0 filmes (planos logo abaixo); ≥ 1 filme = a de hoje.
-   * Os filmes do teste usam o MESMO clique da saída de baixo (onFirstFilmFree).
-   */
-  filmFirst?: { filmsDelivered: number | null; idea: string | null; onRegionFreeFilm: () => void } | null
-}) {
-  const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos(), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra) // KINEO-CREDITO-POR-SEGUNDO-2612
-  // KINEO-CHECKOUT-TRIAGE-2026-07-25 — the top-up buttons below were raw
-  // window.location.href with only `loading` (a prop that is never true for
-  // them) as a guard. Their own launcher, separate from the plan rows above.
-  const siteNovoActive = useSiteNovoActive()
-  const topupCheckout = useCheckoutLaunch('generate_upgrade_modal_topup')
-  const fechar = () => { if (topupCheckout.pending === null) onClose() } // SAIDA-DA-PAREDE-2712 — a recarga está abrindo: fechar agora tiraria a pessoa do pagamento
-  // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — impressao REAL da oferta: dispara
-  // na montagem do modal e so quando ela vai mesmo ser pintada. Fica aqui, e
-  // nao no pai, porque o modal tem mais de um caminho de abertura e o placar
-  // precisa contar a caixa que a pessoa viu, nao a intencao de abrir.
-  useEffect(() => {
-    if (!firstFilmFree || !onFirstFilmFree) return
-    try { void trackEvent('first_film_free_offer_shown', { reason, surface: 'generate_upgrade_modal' }) } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const reasonHasCreditFit = reason === 'credits' || reason.startsWith('trial_')
-  // KINEO-TOPUP-OFERTA-2026-09-06 (#29) — quem NAO pode comprar recarga nao ve
-  // a escadinha de pacotes. Ver components/TopupUnavailableNote.tsx para o
-  // caso medido que motivou isto (403 na cara de quem sacou a carteira).
-  const naLingua = useNaLingua()
-  const topupPurchasable = canPurchaseCreditTopup(plan)
-  const purchaseFit = reasonHasCreditFit
-    ? calculateLimitPurchaseFit({ balance, requiredCredits, isSubscriber, plan, regra: regraDaCompra, requiredNaCompra })
-    : null
-  // ═══ KINEO-PAREDE-V1-2026-09-23 — QUEM VÊ A PAREDE COM O FILME NA FRENTE ═══
-  // Razão de FALTA DE CRÉDITO (trial_spent/credits/trial_ended/trial_stalled),
-  // conta SEM plano pago (os três booleanos da tela, não uma cópia) e um pedido
-  // que o saldo não cobre (`purchaseFit` só existe quando custo > saldo; a
-  // comparação fica explícita para o guardião amarrar). Gate de plano
-  // (studio/creator/footage) e assinante caem nas linhas de plano de sempre.
-  const wallV1Eligible =
-    !(MRR_CONVERSION_ENABLED && notPaidProven) &&
-    wallV1 !== null &&
-    isWallV1Reason(reason) &&
-    !wallV1.isStarter && !wallV1.isCreator && !wallV1.isStudio &&
-    purchaseFit !== null &&
-    purchaseFit.requiredCredits > purchaseFit.balance
-  // A falta de hoje usa a conta atual. A capacidade e o saldo depois de assinar usam o preço do mesmo filme no plano.
-  const custoNoPlano = purchaseFit?.naCompra?.requiredCredits ?? purchaseFit?.requiredCredits ?? 0
-  const wallV1StarterFilms = purchaseFit?.fittingPlanIds.includes('starter') ? filmsCoveredByTier('starter', custoNoPlano, regraDaCompra) : 0
-  // Impressão UMA vez por abertura do modal (ref), nunca a cada render.
-  const wallV1ShownRef = useRef(false)
-  useEffect(() => {
-    if (!wallV1Eligible || !wallV1 || !purchaseFit || wallV1ShownRef.current) return
-    wallV1ShownRef.current = true
-    try {
-      void trackEvent('wall_v1_shown', {
-        required_credits: purchaseFit.requiredCredits,
-        balance: purchaseFit.balance,
-        engine: wallV1.engine,
-        mode: wallV1.mode,
-        duration: wallV1.duration,
-        reason,
-        version: WALL_V1_VERSION,
-        starter_films: wallV1StarterFilms,
-        ...(wallV1.country ? { country: wallV1.country } : {}),
-      })
-    } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wallV1Eligible])
-  // #466 fake 15-min "founding offer" countdown REMOVED
-  // (KINEO-SPRINT-OFFER-2026-07-14): the timer reset per browser and nothing
-  // actually expired — a fabricated counter sitting next to a real offer
-  // erodes trust in both. The intro month is the single, honest discount.
-  // KINEO-REBASE-2026-07-10 — post-rebase credit numbers (2:1).
-  // KINEO-SPRINT-OFFER-2026-07-14 — intro-month sublabels so the modal shows
-  // ONE offer consistently (first month price + what it renews at is on the
-  // plan rows themselves; the checkout applies it via ?intro=1).
-  // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — este mapa era LITERAL e em DÓLAR
-  // ('first month $4.90, then $9.90/mo'), e o modal é a superfície de venda
-  // mais batida do app. Agora cada linha é derivada de lib/checkoutPricing —
-  // a MESMA tabela de onde a rota da Stripe cobra — pela moeda e pela região
-  // do comprador.
-  //
-  // ⚠️ TRÊS AFIRMAÇÕES DA COPY ANTIGA FORAM DERRUBADAS AQUI, e as três eram
-  // verificáveis e falsas:
-  //   1. "first month $4.90, then $9.90/mo" para QUALQUER comprador. Falso em
-  //      BR/IN (R$/₹) e falso também em USD na região `value`, onde o Starter
-  //      NÃO tem 1º mês mais barato (VALUE_REGION_INTRO_PRICES). Prometer um
-  //      desconto que não existe é a diferença entre uma página de preço e uma
-  //      cobrança-surpresa — por isso `hasIntroOffer` decide se a frase existe.
-  //   2. "1 Hollywood film / month" no Creator. Falso NO MÊS QUE O BOTÃO
-  //      VENDE: o CTA deste modal manda `&intro=1` para starter/basic, e o 1º
-  //      mês concede INTRO_CREDITS.basic = 50 créditos, não os 150 que um
-  //      render Hollywood custa. A frase era verdadeira só a partir da 1ª
-  //      renovação — a linha agora nomeia os créditos do 1º mês e os da
-  //      renovação separadamente, cada um da sua constante.
-  //   3. "up to 10 AI-generated videos" no Studio. 200 créditos ÷ 20 (Seedance,
-  //      o motor de IA mais barato) = 10 — o número estava certo, mas
-  //      redigitado; agora é derivado, então sobrevive ao próximo reprice.
-  //
-  // Enquanto `currency` for null nada de dinheiro é escrito.
-  function planUnlockLine(tier: 'starter' | 'basic' | 'pro'): string {
-    const credits = TIER_CREDITS[tier]
-    const aiVideos = videosPerMonth(tier, 'cinematic_ai', regraDaCompra)
-    // K17 — O RESULTADO ANTES DA UNIDADE INTERNA. A linha dizia
-    // "150 credits / month · up to 7 AI-generated videos": pedia que o
-    // comprador fizesse a divisao de cabeca para saber o que estava
-    // comprando. Agora ela entrega a conta feita — "7 AI films / month ·
-    // 150 credits" — e o credito vira detalhe, nao manchete.
-    // NENHUM NUMERO NOVO: `videosPerMonth(t, q)` e, por definicao,
-    // `videosForCredits(TIER_CREDITS[t], q)` (lib/marketingPrice.ts:100) — a
-    // mesma derivacao que esta linha ja mostrava. So a ordem mudou.
-    const capacity = aiVideos > 0
-      ? formatPlanFilmCapacity(aiVideos, 'AI film', credits)
-      : `${credits} credits / month`
-    if (!currency) return capacity
-    if (isRegionalTier(tier) && hasIntroOffer(tier, currency, region)) {
-      const intro = formatCheckoutMoney(currency, getIntroPrice(tier, currency, region))
-      const full = formatCheckoutMoney(currency, getTierPrice(tier, currency, region))
-      // O 1o MES TEM A CAPACIDADE DELE, NAO A DA RENOVACAO. O botao deste
-      // modal manda `&intro=1`, e o 1o mes concede INTRO_CREDITS — escrever
-      // aqui os filmes de TIER_CREDITS seria a mesma cobranca-surpresa que o
-      // comentario acima ja barrou uma vez. Cada mes nomeia o proprio grant.
-      const introVideos = videosForCredits(INTRO_CREDITS[tier], 'cinematic_ai')
-      const introPart = introVideos > 0
-        ? `${introVideos} AI film${introVideos === 1 ? '' : 's'} (${INTRO_CREDITS[tier]} credits)`
-        : `${INTRO_CREDITS[tier]} credits`
-      return `First month ${intro} — ${introPart}, then ${full}/mo — ${capacity}`
-    }
-    return capacity
-  }
-  const unlocks: Record<string, string> = {
-    starter: planUnlockLine('starter'),
-    basic: planUnlockLine('basic'),
-    pro: planUnlockLine('pro'),
-  }
-  // KINEO-PLAN-GATE-MODAL — accurate headline per reason: a real credit shortage
-  // vs an engine that needs a higher plan. Users who HAVE credits but picked a
-  // plan-gated engine no longer see a misleading "you're out of credits".
-  const HEAD: Record<string, { title: string; sub: string }> = {
-    credits: {
-      title: "You're out of credits 🎉",
-      sub: 'Keep the momentum going — unlock daily posting and never get stuck mid-idea again. Cancel anytime · 7-day money-back guarantee.',
-    },
-    // KINEO-REBASE-2026-07-10 — universal gates: every engine is available on
-    // EVERY paid plan (balance permitting), so both gate messages now sell
-    // "any paid plan" instead of a specific tier.
-    creator: {
-      title: 'Unlock AI-generated videos 🤖',
-      sub: 'AI-generated videos are included with every paid plan. Pick any plan below to go from stock footage to full AI scenes. Cancel anytime · 7-day money-back.',
-    },
-    studio: {
-      title: 'Unlock premium AI engines 🎬',
-      sub: 'Every engine is available on every paid plan — you just need the credits. Pick a plan below. Cancel anytime · 7-day money-back.',
-    },
-    // KINEO-BUGHUNT-FILA-2026-08-08 (item #4) — razão PRÓPRIA para o cadeado de
-    // "My footage" / "My voice". Reusar `creator` era a saída barata e teria
-    // aberto um modal dizendo "Unlock AI-generated videos" para quem clicou em
-    // "subir meu clipe" — trocar um affordance mentiroso por um título
-    // mentiroso não conserta nada.
-    //
-    // "every paid plan" é conferido, não retórico: o gate do servidor é
-    // `PAID_PLANS` em app/api/footage/route.ts, que contém starter, basic e pro
-    // (mais os três _trial). Os três planos vendidos aqui estão dentro.
-    footage: {
-      title: 'Use your own clips and voice 🎬',
-      sub: 'Uploading your own footage, photos and voiceover is included with every paid plan — your clips fill the first scenes, stock fills the rest. Cancel anytime · 7-day money-back.',
-    },
-    // KINEO-TRIAL-PAYWALL-2026-08-06 (fase 2, item 3) — PAYWALL CONTEXTUAL.
-    // Quem sai do trial nao esta descobrindo um recurso novo: ele esta perdendo
-    // um que ja usou. A copy nomeia a PERDA em vez de repetir o argumento de
-    // venda que ele ja aceitou uma vez.
-    //
-    // ⚠️ DUAS FRASES DERRUBADAS PELA REVISAO ADVERSARIAL antes de existirem:
-    //   · "pick up exactly where you stopped" — PROMESSA FALSA. O unico retorno
-    //     de estado do repo e `resume_same_generation`, e ele so viaja no ramo
-    //     de FALHA DE DEBITO, nunca neste 402 de plano. Depois do Stripe o
-    //     usuario volta com o formulario zerado.
-    //   · o comentario original dizia "nenhum preco no texto, os precos vivem
-    //     nas linhas de plano abaixo, em UMA fonte por moeda".
-    //
-    // ⚠️ KINEO-TOPUP-CURRENCY-2026-08-12 — O PARAGRAFO QUE ESTAVA AQUI FICOU
-    // FALSO E CONTINUOU SENDO LIDO COMO GATE ABERTO. Ele afirmava que as linhas
-    // de plano deste modal usam `PLAN_LIST` de lib/pricing.ts com priceLabel
-    // literal em dolar, e registrava isso como "GATE bloqueador do QA da flag".
-    // Isso deixou de ser verdade no MESMO DIA em que foi escrito: o
-    // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 trocou a linha de preco por
-    // `formatCheckoutMoney(currency, getTierPrice(tier, currency, region))`
-    // (procure por esse trecho ~130 linhas abaixo). `PLAN_LIST` ainda e a fonte
-    // de NOME, ordem e `recommended` — nao de preco.
-    //
-    // Um comentario que declara aberto um gate ja pago custa duas vezes: a
-    // sprint seguinte refaz o trabalho, ou o relatorio segura a flag por um
-    // motivo que nao existe mais. O que sobrou de literal em dolar nesta caixa
-    // eram os dois botoes de top-up, corrigidos neste commit.
-    trial_ended: {
-      title: 'That was part of your trial ⏳',
-      sub: 'Your trial gave you the AI engine. Reactivate it with any paid plan below. Cancel anytime · 7-day money-back.',
-    },
-    // ═══ KINEO-TRIAL-STALL-2026-08-14 (fase 2, item 3) ══════════════════════
-    // Os DOIS finais de saldo DENTRO do trial. Antes os dois liam
-    // "You're out of credits 🎉", e o 🎉 numa recusa de compra já era
-    // estranho; para quem tem 18 créditos a frase é literalmente FALSA.
-    //
-    // `trial_stalled` é o ENCALHE e é o estado mais mal resolvido do produto:
-    // a pessoa TEM crédito e não pode gastar. O título não pode fingir que ela
-    // está sem nada — tem de nomear o descompasso, que é a coisa verdadeira e
-    // também a mais persuasiva. Nada de "you're stuck"/"you're blocked": a
-    // culpa é do desenho do trial, não dela (mesma lição da copy de erro de
-    // fornecedor, 14/08 — copy que culpa o usuário se retroalimenta).
-    trial_stalled: {
-      title: 'Not enough left for one more AI video',
-      sub: 'Your trial credits are running out mid-idea. Any plan below tops you back up and keeps the AI engine on. Cancel anytime · 7-day money-back.',
-    },
-    // `trial_spent` fala com quem foi ATÉ O FIM dos 40 — 12 das 45 pessoas da
-    // coorte fechada, o sinal de intenção mais forte que este funil produz, e
-    // ZERO delas comprou. A copy trata isso como o que é: prova de que o
-    // produto serviu, não como uma parede. Nenhum número de crédito é
-    // redigitado aqui — a concessão real vai na frase do servidor, que lê
-    // trial_credits_granted do perfil.
-    trial_spent: {
-      title: 'You used your whole trial 🎬',
-      sub: 'You went through every trial credit — that is exactly what it was for. Pick a plan below to keep the AI engine and the same pipeline running. Cancel anytime · 7-day money-back.',
-    },
-  }
-  const head = HEAD[reason] ?? HEAD.credits
-  if ((EPISODE_CREDIT_ENABLED || siteNovoActive) && episodeOffer && notPaidProven && !isSubscriber && !firstFilmFree && !trialKineo1 && !trialSeedance15) {
-    return <ContinuationCreditModal choice={episodeOffer} reason={reason} refundOnFailure={refundOnFailure}
-      loading={loading} error={checkoutError} onClose={onClose} onSeePlans={onSeePlans} onPay={() => onUpgrade('starter', 'monthly')} />
-  }
-  // The existing free/trial action is preserved; only the purchase dialog changes.
-  if (MRR_CONVERSION_ENABLED && notPaidProven && !isSubscriber) {
-    const freeLabel = firstFilmFree ? 'Make my first film free' : trialSeedance15
-      ? `Make my included ${trialSeedance15.seconds}-second film` // KINEO-PAREDE-BOTAO-SEM-MOTOR-1211 — sem nome de motor (regra do fundador 11/11)
-      : trialKineo1 ? `Make my included ${trialKineo1.seconds}-second film` : null
-    return <ConversionUpgrade currency={currency} region={region} onClose={onClose} onUpgrade={onUpgrade}
-      onFilmPass={isSubscriber ? null : onFilmPass} loading={loading} error={checkoutError}
-      freeAction={freeLabel && onFirstFilmFree ? { label: freeLabel, onClick: onFirstFilmFree } : null}
-      regionPass={REGION_PASS_OFFER_LIVE && !isSubscriber ? { beforeBuy: onRegionPassBeforeBuy ?? undefined } : null} /* KINEO-SAIDA-REGIAO-2026-10-07 */
-      filmFirst={filmFirst ? {
-        // KINEO-PAYWALL-FILME-PRIMEIRO-1510 — o MESMO filme grátis da saída de baixo (mesma ordem do freeLabel), só que no topo.
-        filmsDelivered: filmFirst.filmsDelivered,
-        idea: filmFirst.idea,
-        freeFilm: firstFilmFree && onFirstFilmFree ? { variant: 'free', seconds: TRIAL_FREE_FILM_SECONDS }
-          : trialSeedance15 && onFirstFilmFree ? { variant: 'trial_seedance15', seconds: trialSeedance15.seconds }
-          : trialKineo1 && onFirstFilmFree ? { variant: 'trial_kineo1', seconds: trialKineo1.seconds } : null,
-        onStart: (variant: FilmeGratisVariante) => { if (variant === 'region_free_film') filmFirst.onRegionFreeFilm(); else onFirstFilmFree?.() },
-      } : null} />
-  }
-  return naLingua(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upgrade-modal-title"
-      onClick={fechar}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(0,0,0,0.78)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px',
-        overflowY: 'auto',
-      }}
-    >
-      {/* ═══ KINEO-MODAL-VITRINE-2026-08-22 — a casca nova, aprovada pelo
-          fundador em preview HTML antes de virar código ("gostei bastante...
-          aprovado"). O que mudou e por quê:
-            · 460px → 880px, cantos 20 → 10 ("maiores, quadrados")
-            · DUAS COLUNAS: prova à esquerda (filmes reais com o selo do motor
-              que os produziu), decisão à direita. O modal deixa de ser um
-              aviso pedindo dinheiro e vira uma vitrine — a pessoa vê o que
-              está comprando no mesmo quadro em que decide.
-            · A coluna de prova é `hidden md:flex`: no celular ela sai inteira
-              (não dá para pagar 2 vídeos de banda numa tela de 380px).
-            · Os clipes vêm de public/previews (curadoria do fundador, os
-              MESMOS da home): leves (104-244KB), muted, preload=metadata.
-            · A âncora $/filme deriva de BEST_COST_PER_FILM — nunca digitada.
-          TODA a máquina (moeda por região, razões de gate, top-ups,
-          telemetria) ficou intacta: só a casca trocou. */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: 880,
-          background: 'var(--rc-card, #131316)',
-          border: '1px solid #2a2a2d',
-          borderRadius: 10,
-          overflow: 'hidden',
-          textAlign: 'start',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
-        }} data-legacy-block="limite"
-      >
-       <div className="grid md:grid-cols-[1fr_1.15fr]">
-        <div className="hidden md:flex flex-col gap-3" style={{ background: '#0d0d10', borderRight: '1px solid #2a2a2d', padding: 22 }}>
-          {[
-            { id: '9bbd5d98-33e5-423f-b9cb-82f7af6c67ba', badge: 'VEO 3.1', cap: 'Runit Dome' },
-            { id: '26d25419-6719-47ab-b24b-df214e007fbd', badge: 'KLING 2.5', cap: 'The golden mountain' },
-          ].map((f) => (
-            <div key={f.id} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', aspectRatio: '16 / 10', background: '#111', border: '1px solid #2a2a2d' }}>
-              <video src={`/previews/${f.id}.mp4`} autoPlay muted loop playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              <span style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,.72)', padding: '3px 8px', borderRadius: 4, fontSize: 9, fontWeight: 900, letterSpacing: '0.1em', color: '#fff' }}>{f.badge}</span>
-              <span style={{ position: 'absolute', bottom: 8, left: 8, right: 8, fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.9)' }}>{f.cap}</span>
-            </div>
-          ))}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {['Standard', 'Kling 4.0'].map((e) => (
-              <span key={e} style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', padding: '4px 9px', borderRadius: 4, background: '#1d1d1f', border: '1px solid #2a2a2d', color: '#a8a8ad' }}>{e}</span>
-            ))}
-          </div>
-          <div style={{ fontSize: 12, color: '#86868b', lineHeight: 1.6 }}>
-            Every film above was made with Kineo, labeled with the real engine that rendered it.
-          </div>
-        </div>
-        <div style={{ padding: '26px 26px 22px' }}>
-        <h2
-          id="upgrade-modal-title"
-          style={{ fontSize: '1.55rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#fff', lineHeight: 1.15, margin: 0, marginBottom: 8 }}
-        >
-          {semEnfeite ? head.title.replace(/\s*\p{Extended_Pictographic}\uFE0F?$/u, '') : head.title}
-        </h2>
-        <p style={{ fontSize: '0.9rem', color: '#a1a1a8', lineHeight: 1.55, margin: 0, marginBottom: 12 }}>
-          {head.sub}
-        </p>
-        {/* ═══ KINEO-PAREDE-V1-2026-09-23 — A PAREDE COM O FILME NA FRENTE ═══
-            Título = as 6 primeiras palavras do roteiro da pessoa; a frase do
-            gap nomeia o motor que ELA escolheu (nunca trocado aqui); Starter
-            PRIMEIRO e grande, com o preço da moeda que o modal já resolve;
-            Creator e Studio como links menores, SEM selo. O roteiro fica
-            guardado 45 min e, depois de pagar, é 1 clique — nada dispara
-            sozinho. As linhas de plano de sempre continuam logo abaixo,
-            inteiras (regra do fundador 07/09: "primeira opção", não única). */}
-        {wallV1Eligible && wallV1 && purchaseFit && (
-          <div
-            data-kineo="parede-v1"
-            data-version={WALL_V1_VERSION}
-            style={{ background: 'rgba(41,151,255,.08)', border: '1.5px solid rgba(41,151,255,.55)', borderRadius: 10, padding: '14px 15px', marginBottom: 14 }}
-          >
-            <span style={{ display: 'block', color: '#5cb3ff', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
-              YOUR FILM
-            </span>
-            <strong dir="auto" style={{ display: 'block', color: '#fff', fontSize: '1rem', lineHeight: 1.3, marginBottom: 4 }}>
-              {wallV1Title(wallV1.prompt)}
-            </strong>
-            <span style={{ display: 'block', color: '#cfe6ff', fontSize: '0.82rem', lineHeight: 1.45, marginBottom: 10 }}>
-              {wallV1GapLine({ engineLabel: wallV1.engineLabel, requiredCredits: purchaseFit.requiredCredits, balance: purchaseFit.balance, reason })}
-            </span>
-            <button
-              type="button"
-              data-kineo="parede-v1-starter"
-              disabled={loading}
-              onClick={() => wallV1.onCheckout('starter')}
-              style={{ width: '100%', padding: '13px 14px', borderRadius: 10, border: 'none', background: loading ? 'rgba(41,151,255,0.5)' : '#2997ff', color: '#fff', fontWeight: 900, fontSize: '0.95rem', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: '0 10px 30px rgba(41,151,255,0.35)', textAlign: 'start', display: 'flex', flexDirection: 'column', gap: 2 }}
-            >
-              <span>
-                {loading ? 'Opening checkout…' : `Starter — ${currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : '—'}/mo →`}
-              </span>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, opacity: 0.92 }}>
-                {wallV1StarterFilms > 0 && wallV1FilmsLine(wallV1StarterFilms)}
-              </span>
-            </button>
-            <div style={{ display: 'flex', gap: 14, justifyContent: 'center', marginTop: 9 }}>
-              <button
-                type="button"
-                data-kineo="parede-v1-creator"
-                disabled={loading}
-                onClick={() => wallV1.onCheckout('basic')}
-                style={{ background: 'transparent', border: 'none', color: '#a1a1a8', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'underline', cursor: loading ? 'not-allowed' : 'pointer', padding: '2px 4px' }}
-              >
-                {`Creator ${currency ? formatCheckoutMoney(currency, getTierPrice('basic', currency, region)) : '—'}/mo · ${filmsCoveredByTier('basic', custoNoPlano, regraDaCompra)} films`}
-              </button>
-              <button
-                type="button"
-                data-kineo="parede-v1-studio"
-                disabled={loading}
-                onClick={() => wallV1.onCheckout('pro')}
-                style={{ background: 'transparent', border: 'none', color: '#a1a1a8', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'underline', cursor: loading ? 'not-allowed' : 'pointer', padding: '2px 4px' }}
-              >
-                {`Studio ${currency ? formatCheckoutMoney(currency, getTierPrice('pro', currency, region)) : '—'}/mo · ${filmsCoveredByTier('pro', custoNoPlano, regraDaCompra)} films`}
-              </button>
-            </div>
-            <span style={{ display: 'block', color: '#86868b', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center', marginTop: 9, lineHeight: 1.4 }}>
-              {WALL_V1_SAVED_LINE}
-            </span>
-          </div>
-        )}
-        {/* KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — A SAIDA, ACIMA DO PEDIDO.
-            27 das 88 pessoas que viram esta familia de caixas em 21 dias nunca
-            tinham recebido um filme, e para todas as 27 o Kineo 1 sai de graca
-            agora. Fica ACIMA das linhas de plano de proposito: quem nunca viu o
-            produto funcionar nao tem como avaliar um plano. Nao remove plano
-            nenhum, nao muda preco e nao gera nada — leva a pessoa de volta a
-            tela com o motor gratuito escolhido. */}
-        {firstFilmFree && onFirstFilmFree && (
-          <div
-            style={{ background: 'rgba(52,211,153,.10)', border: '1px solid rgba(52,211,153,.45)', borderRadius: 10, padding: '13px 14px', marginBottom: 14 }}
-          >
-            <span style={{ display: 'block', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
-              BEFORE YOU DECIDE
-            </span>
-            <strong style={{ display: 'block', color: '#fff', fontSize: '0.95rem', lineHeight: 1.35, marginBottom: 3 }}>
-              You haven&apos;t made a film yet — and your first one is free.
-            </strong>
-            <span style={{ display: 'block', color: '#a7f3d0', fontSize: '0.78rem', lineHeight: 1.45, marginBottom: 10 }}>
-              Kineo 1 costs 0 credits on your account. Same script, same voiceover, same
-              captions and soundtrack, watermarked. See it work first, then pick a plan.
-            </span>
-            <button
-              type="button"
-              onClick={onFirstFilmFree}
-              style={{ width: '100%', padding: '11px 14px', borderRadius: 8, border: '1px solid rgba(52,211,153,.7)', background: 'rgba(52,211,153,.16)', color: '#d1fae5', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer' }}
-            >
-              Make my first film free →
-            </button>
-          </div>
-        )}
-        {/* KINEO-PAREDE-TRIAL-KINEO1-2026-09-27 — a saída para o trial: o motor que o saldo paga, ACIMA dos planos. */}
-        {trialKineo1 && onFirstFilmFree && (
-          <div
-            data-testid="trial-kineo1-offer"
-            style={{ background: 'rgba(52,211,153,.10)', border: '1px solid rgba(52,211,153,.45)', borderRadius: 10, padding: '13px 14px', marginBottom: 14 }}
-          >
-            <span style={{ display: 'block', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
-              BEFORE YOU DECIDE
-            </span>
-            <strong style={{ display: 'block', color: '#fff', fontSize: '0.95rem', lineHeight: 1.35, marginBottom: 3 }}>
-              Your {trialKineo1.credits} trial credits already make a film — with Kineo 1.
-            </strong>
-            <span style={{ display: 'block', color: '#a7f3d0', fontSize: '0.78rem', lineHeight: 1.45, marginBottom: 10 }}>
-              A {trialKineo1.seconds}-second Kineo 1 film costs {trialKineo1.cost} of your {trialKineo1.credits} credits: same script, same voice,
-              captions and soundtrack, real footage instead of AI scenes. Make it now, then decide.
-            </span>
-            <button
-              type="button"
-              onClick={onFirstFilmFree}
-              style={{ width: '100%', padding: '11px 14px', borderRadius: 8, border: '1px solid rgba(52,211,153,.7)', background: 'rgba(52,211,153,.16)', color: '#d1fae5', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}
-            >
-              Make it now with Kineo 1 · {trialKineo1.cost} credits →
-            </button>
-          </div>
-        )}
-        {/* KINEO-ENTRADA-SEEDANCE15-2026-09-29 — a mesma caixa, com o filme de 15 s do Seedance (entrada nova). */}
-        {trialSeedance15 && onFirstFilmFree && (
-          <div
-            data-testid="trial-seedance15-offer"
-            style={{ background: 'rgba(52,211,153,.10)', border: '1px solid rgba(52,211,153,.45)', borderRadius: 10, padding: '13px 14px', marginBottom: 14 }}
-          >
-            <span style={{ display: 'block', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
-              BEFORE YOU DECIDE
-            </span>
-            <strong style={{ display: 'block', color: '#fff', fontSize: '0.95rem', lineHeight: 1.35, marginBottom: 3 }}>
-              {/* KINEO-LLMS-K4-2910 — convite também pode aparecer em nova tentativa; não fixa motor. */}
-              Your {trialSeedance15.credits} trial credits already make a film — a {trialSeedance15.seconds}-second AI film.
-            </strong>
-            <span style={{ display: 'block', color: '#a7f3d0', fontSize: '0.78rem', lineHeight: 1.45, marginBottom: 10 }}>
-              It costs {trialSeedance15.cost} of your {trialSeedance15.credits} credits: AI-generated scenes, voice, captions and soundtrack, watermarked. Make it now, then decide.
-            </span>
-            <button
-              type="button"
-              onClick={onFirstFilmFree}
-              style={{ width: '100%', padding: '11px 14px', borderRadius: 8, border: '1px solid rgba(52,211,153,.7)', background: 'rgba(52,211,153,.16)', color: '#d1fae5', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}
-            >
-              Make my free {trialSeedance15.seconds}-second film · {trialSeedance15.cost} credits →
-            </button>
-          </div>
-        )}
-        {/* KINEO-PROXIMA-ACAO-CARTAO-2026-09-06 — A PORTA, no instante do "não".
-            UMA linha: todo o comportamento (quem vê, que preço, que motor) é
-            decidido pelo servidor em /api/next-action, nunca aqui. Fora do
-            estado `dry` o componente não pinta nada, então esta linha é inerte
-            para quem tem saldo. Só é montada nas razões de FALTA DE CRÉDITO —
-            quem caiu aqui por gate de plano (studio/creator/footage) tem saldo
-            e não é desta conversa. Não substitui nem esconde as linhas de
-            plano abaixo (regra K1). */}
-        {reasonHasCreditFit && <NextActionCard surface="generate_upgrade_modal" />}
-        {/* KINEO-PAREDE-V1-2026-09-23 — com a parede pintada acima, esta caixa
-            repetiria o mesmo gap duas vezes na mesma tela; fora dela, intacta. */}
-        {purchaseFit && !wallV1Eligible && (
-          <div
-            style={{
-              background: 'rgba(52,211,153,.09)',
-              border: '1px solid rgba(52,211,153,.42)',
-              borderRadius: 10,
-              padding: '11px 13px',
-              marginBottom: 12,
-            }}
-          >
-            <span style={{ display: 'block', color: '#6ee7b7', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 3 }}>
-              FINISH THIS EXACT VIDEO
-            </span>
-            <strong style={{ display: 'block', color: '#fff', fontSize: '0.9rem', lineHeight: 1.35 }}>
-              This video needs {purchaseFit.requiredCredits} credits. You have {purchaseFit.balance}.
-            </strong>
-            <span style={{ display: 'block', color: '#a7f3d0', fontSize: '0.76rem', lineHeight: 1.4, marginTop: 2 }}>
-              {isSubscriber || !purchaseFit.recommended
-                ? <>You need {purchaseFit.shortfall} more {purchaseFit.shortfall === 1 ? 'credit' : 'credits'} to finish this video.</>
-                : <>Add {purchaseFit.shortfall} more — the first highlighted option below covers the full request.</>}
-            </span>
-          </div>
-        )}
-        {/* A âncora que ataca o vazamento fechado pelo fundador (percepção de
-            valor): o preço na unidade em que a pessoa pensa — FILME. */}
-        <div style={{ background: 'linear-gradient(90deg,rgba(41,151,255,.14),rgba(41,151,255,.04))', border: '1px solid rgba(41,151,255,.4)', borderRadius: 8, padding: '11px 13px', fontSize: '0.82rem', lineHeight: 1.55, color: '#cfe6ff', marginBottom: 14 }}>
-          From <b style={{ color: '#fff' }}>{BEST_COST_PER_FILM} per finished film</b> — script, voiceover, karaoke captions, soundtrack and edit included. A freelance editor charges <b style={{ color: '#fff' }}>$30–75</b> for one Short.
-        </div>
-
-        {/* #466 social-proof row REMOVED (KINEO-SPRINT-OFFER-2026-07-14):
-            "Join 300+ creators" was unverifiable and the "50% off · mm:ss"
-            pill was a fake countdown competing with the intro-month offer
-            shown on the plan rows below. One modal, one offer. */}
-
-        {/* A porta de $1 entra ACIMA das linhas de plano e ABAIXO da caixa
-            verde do primeiro filme grátis. Não remove plano nenhum, não muda
-            preço e não esconde nada — a ordem do fundador de 07/09 16:40 é
-            "primeira opção", não "única opção". Peça própria: ver o cabeçalho
-            de components/UpgradeModalTrialDoor.tsx para a medição. */}
-        <UpgradeModalTrialDoor currency={currency} region={region} notPaidProven={notPaidProven} reason={reason} readyClips={readyClips} />
-
-        {/* KINEO-ASSINANTE-SOBE-2026-10-06 — assinante sem crédito: o próximo degrau pela TROCA (POST /api/stripe/change-plan),
-            nunca pelo checkout, que recusa a segunda assinatura. As linhas de plano abaixo somem para ele; a recarga segue. */}
-        {isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {PLAN_LIST.map((plan) => {
-            // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — o `as 'starter'|'basic'|'pro'`
-            // que estava aqui era um cast SEM verificação sobre `PlanConfig.tier`,
-            // cujo tipo real inclui 'free' e 'autopilot'. Enquanto a linha só
-            // imprimia `plan.priceLabel` isso era inofensivo; agora ela indexa
-            // TIER_PRICES, e um tier fora da tabela derrubaria o modal INTEIRO
-            // com TypeError no meio de uma tela que pede dinheiro. Plano que não
-            // sabemos precificar simplesmente não é vendido aqui (fail-closed).
-            const tier = asCheckoutTier(plan.tier)
-            if (!tier || (isSubscriber && SUBSCRIBER_UPGRADE_ENABLED)) return null // KINEO-ASSINANTE-SOBE-2026-10-06 — assinante troca de plano no empurrão acima; esta linha o mandaria ao checkout, que recusa a 2ª assinatura
-            const purchaseChoice = { type: 'plan', id: tier } as const
-            const fitsRequest = purchaseFit
-              ? limitPurchaseChoiceFits(purchaseFit, purchaseChoice)
-              : false
-            const recommendedForRequest = purchaseFit?.recommended?.type === 'plan'
-              && purchaseFit.recommended.id === tier
-            const recommended = recommendedForRequest || (!purchaseFit && !!plan.recommended)
-            const availableAfterPurchase = purchaseFit
-              ? purchaseFit.balance + firstPurchaseCredits(tier, regraDaCompra)
-              : null
-            return (
-              <button
-                key={plan.tier}
-                type="button"
-                disabled={loading}
-                onClick={() => {
-                  if (purchaseFit) {
-                    void trackEvent('limit_purchase_fit_clicked', {
-                      surface: 'generate_upgrade_modal',
-                      ...limitPurchaseFitTelemetry(purchaseFit),
-                      choice_type: 'plan',
-                      choice_id: tier,
-                      fits_request: fitsRequest,
-                      ...planFilmLanguageMetadata(),
-                    })
-                  }
-                  onUpgrade(tier)
-                }}
-                data-fa-linha={recommendedForRequest || recommended ? 'recomendado' : ''}
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  textAlign: 'start',
-                  padding: '14px 16px',
-                  borderRadius: 18,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                    background: recommendedForRequest
-                      ? 'rgba(52,211,153,0.11)'
-                      : recommended
-                        ? 'rgba(41,151,255,0.10)'
-                        : 'rgba(255,255,255,0.04)',
-                    border: recommendedForRequest
-                      ? '1.5px solid rgba(52,211,153,0.72)'
-                      : recommended
-                        ? '1.5px solid rgba(41,151,255,0.6)'
-                        : '1px solid rgba(255,255,255,0.12)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  opacity: loading ? 0.7 : 1,
-                  transition: 'border-color .15s ease',
-                }}
-              >
-                {recommended && (
-                  <span data-fa-selo=""
-                    style={{
-                      position: 'absolute',
-                      top: -9,
-                      left: 14,
-                      background: recommendedForRequest ? '#10b981' : '#2997ff',
-                      // KINEO-SPRINT-OFFER-2026-07-14 — was '#04210f' (legacy
-                      // dark-green token); white on brand blue.
-                      color: '#ffffff',
-                      fontSize: '0.6rem',
-                      fontWeight: 900,
-                      letterSpacing: '0.08em',
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                    }}
-                  >
-                    {recommendedForRequest ? 'FINISHES THIS VIDEO' : 'MOST POPULAR'}
-                  </span>
-                )}
-                <span data-fa-texto="" style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 900, color: '#F1F5F9', fontSize: '0.98rem' }}>
-                    {plan.name}{' '}
-                    <span style={{ color: recommendedForRequest ? '#6ee7b7' : recommended ? '#5cb3ff' : '#86868b', fontWeight: 800 }}>
-                      {/* KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — era
-                          `plan.priceLabel`, um literal em DÓLAR de
-                          lib/pricing.ts ('$9.90'/'$24.90'/'$37.90'), mostrado a
-                          compradores de BR e IN que a rota da Stripe cobra em
-                          R$ e ₹. Agora vem de lib/checkoutPricing, a mesma
-                          tabela que a rota bilha, pela moeda E pela região.
-                          Enquanto o /api/geo não responde, um traço — não um
-                          preço errado que troca de número na cara do usuário. */}
-                      {currency ? formatCheckoutMoney(currency, getTierPrice(tier, currency, region)) : '—'}
-                      <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>{plan.periodLabel}</span>
-                    </span>
-                  </span>
-                  <span style={{ display: 'block', fontSize: '0.78rem', color: '#86868b', marginTop: 2 }}>
-                    {unlocks[tier]}
-                  </span>
-                  {purchaseFit && availableAfterPurchase !== null && (
-                    <span style={{ display: 'block', fontSize: '0.7rem', color: fitsRequest ? '#6ee7b7' : '#fbbf24', marginTop: 3, fontWeight: 800 }}>
-                      {fitsRequest
-                        ? `Covers this video · ${availableAfterPurchase} credits available`
-                        : `Still ${custoNoPlano - availableAfterPurchase} credits short`}
-                    </span>
-                  )}
-                </span>
-                <span data-fa-acao=""
-                  style={{
-                    flexShrink: 0,
-                    padding: '8px 14px',
-                    borderRadius: 13,
-                    fontSize: '0.8rem',
-                    fontWeight: 900,
-                    color: '#fff',
-                    background: recommendedForRequest
-                      ? '#10b981'
-                      : recommended
-                        ? '#2997ff'
-                        : 'rgba(255,255,255,0.10)',
-                  }}
-                >
-                  {loading ? '…' : recommendedForRequest ? 'Finish video' : 'Choose'}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-
-        {checkoutError && (
-          <p
-            role="alert"
-            style={{
-              marginTop: 12,
-              padding: '10px 12px',
-              borderRadius: 12,
-              background: 'rgba(255,107,107,.08)',
-              border: '1px solid rgba(255,107,107,.35)',
-              color: '#f5f5f7',
-              fontSize: '0.76rem',
-              fontWeight: 600,
-              lineHeight: 1.45,
-              textAlign: 'start',
-            }}
-          >
-            {checkoutError}
-          </p>
-        )}
-
-        {/* KINEO-TOPUP-2026-07-06 — subscribers who ran out of AI credits mid-cycle
-            get one-click top-ups (buy more AI videos) instead of a dead-end.
-            KINEO-SPRINT-OFFER-2026-07-14 — non-subscribers take the intro month
-            on the plan rows above (the old pack escape button is gone). */}
-        {/* KINEO-TOPUP100-2026-08-17 — o pop-up de creditos zerados agora
-            mostra a escadinha pra TODOS (era so assinante): o momento em que
-            a fome bate e o momento de vender. 100cr e o destaque; 120 vira
-            decoy (+\$2 compra +35cr). */}
-        {topupPurchasable ? (
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#86868b', textAlign: 'center' }}>
-              {/* KINEO-POPUP-AUDIT-2026-08-25 — "expires at renewal" era MENTIRA:
-                  o webhook só SOMA video_credits; nada expira na renovação. O
-                  CreditsTopupModal sempre disse a verdade ("added instantly, no
-                  subscription change") e esta linha dizia o oposto — assustando
-                  exatamente o assinante no momento de comprar. */}
-              {isSubscriber ? 'Out of credits mid-month? Top up instantly — yours until you use them:' : 'Need more videos right now? One-time credit packs:'}
-            </span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {[
-                // KINEO-AUTOPILOT-299-2026-07-26 — os números agora VÊM de
-                // TOPUP_CREDITS. Este bloco estava mentindo em produção desde o
-                // KINEO-REBASE: anunciava +20/+60 enquanto o webhook creditava
-                // 40/120. Copiar número de preço à mão é exatamente a causa-raiz
-                // dos três defeitos de precificação que acabamos de consertar.
-                // AI video = 20 créditos (o motor de IA mais barato).
-                // KINEO-TOPUP-CURRENCY-2026-08-12 — `price` era '$5.90' /
-                // '$12.90' DIGITADO À MÃO, doze pixels abaixo de linhas de
-                // plano que já imprimiam R$/₹ pela moeda do comprador. A mesma
-                // caixa mostrava DUAS MOEDAS, e a de baixo era falsa: a rota
-                // cobra R$ 29,90 / R$ 64,90 no Brasil e ₹ 499 / ₹ 1.099 na
-                // Índia. Agora vem de TOPUP_PRICES, a tabela que a rota lê.
-                //
-                // `currency` nulo (o /api/geo ainda não respondeu) segura o
-                // preço num traço em vez de escrever dólar e trocar o número na
-                // cara do comprador — a MESMA regra já aplicada às linhas de
-                // plano acima, ao PricingCards e ao TrialDowngradeModal.
-                // KINEO-POPUP-AUDIT-2026-08-25 — o /20 chumbado voltou a mentir
-                // no MESMO DIA em que o Seedance subiu pra 25 (V6.1): topup120
-                // anunciava "3 AI videos" quando 65cr compram DOIS filmes de 25.
-                // É a terceira vez que dígito à mão neste bloco mente em
-                // produção (ver os dois comentários acima) — agora o divisor
-                // vem de creditCostFor, a régua única.
-                {
-                  id: 'topup40',
-                  label: `+${TOPUP_CREDITS.topup40} credits`,
-                  sub: `${videosForCredits(TOPUP_CREDITS.topup40, 'cinematic_ai')} AI video`,
-                  price: currency ? formatCheckoutMoney(currency, TOPUP_PRICES.topup40[currency]) : '—',
-                },
-                {
-                  id: 'topup120',
-                  label: `+${TOPUP_CREDITS.topup120} credits`,
-                  sub: `${videosForCredits(TOPUP_CREDITS.topup120, 'cinematic_ai')} AI videos`,
-                  price: currency ? formatCheckoutMoney(currency, TOPUP_PRICES.topup120[currency]) : '—',
-                },
-                {
-                  id: 'topup100',
-                  label: `+${TOPUP_CREDITS.topup100} credits`,
-                  sub: `${videosForCredits(TOPUP_CREDITS.topup100, 'cinematic_ai')} AI videos`,
-                  price: currency ? formatCheckoutMoney(currency, TOPUP_PRICES.topup100[currency]) : '—',
-                },
-                // KINEO-TOPUP300-2026-08-20 — o único pacote que compra o motor
-                // da vitrine. O selo "best value" migra do topup100 (que não
-                // compra Kling nenhum) para cá, onde ele é literalmente verdade:
-                // menor preço por crédito dos quatro.
-                {
-                  id: 'topup300',
-                  label: `+${TOPUP_CREDITS.topup300} credits`,
-                  sub: `${videosForCredits(TOPUP_CREDITS.topup300, 'cinematic_hollywood')} Kling 4.0 films ⭐ best value`,
-                  price: currency ? formatCheckoutMoney(currency, TOPUP_PRICES.topup300[currency]) : '—',
-                },
-              ].map((t) => {
-                const topupId = t.id as TopupId
-                const purchaseChoice = { type: 'topup', id: topupId } as const
-                const fitsRequest = purchaseFit
-                  ? limitPurchaseChoiceFits(purchaseFit, purchaseChoice)
-                  : false
-                const recommendedForRequest = purchaseFit?.recommended?.type === 'topup'
-                  && purchaseFit.recommended.id === topupId
-                const availableAfterPurchase = purchaseFit
-                  ? purchaseFit.balance + TOPUP_CREDITS[topupId]
-                  : null
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    disabled={loading || topupCheckout.pending !== null}
-                    onClick={() => {
-                      if (purchaseFit) {
-                        void trackEvent('limit_purchase_fit_clicked', {
-                          surface: 'generate_upgrade_modal',
-                          ...limitPurchaseFitTelemetry(purchaseFit),
-                          choice_type: 'topup',
-                          choice_id: topupId,
-                          fits_request: fitsRequest,
-                        })
-                      }
-                      topupCheckout.launch(t.id, `/api/stripe/checkout?pack=${t.id}`, {
-                        pack: t.id,
-                        pricing_surface: 'generate_upgrade_modal_topup',
-                      })
-                    }}
-                    style={{
-                      position: 'relative',
-                      flex: 1,
-                      padding: '11px 10px',
-                      borderRadius: 12,
-                      cursor: loading || topupCheckout.pending ? 'not-allowed' : 'pointer',
-                      opacity: topupCheckout.pending ? 0.7 : 1,
-                      background: recommendedForRequest ? 'rgba(52,211,153,0.11)' : 'rgba(41,151,255,0.08)',
-                      border: recommendedForRequest ? '1.5px solid rgba(52,211,153,0.72)' : '1px solid rgba(41,151,255,0.4)',
-                      color: '#E2E8F0',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {recommendedForRequest && (
-                      <span style={{ display: 'block', color: '#6ee7b7', fontSize: '0.58rem', fontWeight: 900, letterSpacing: '0.07em', marginBottom: 3 }}>
-                        FINISHES THIS VIDEO
-                      </span>
-                    )}
-                    {topupCheckout.pending === t.id ? (
-                      <span style={{ display: 'block', fontSize: '0.8rem', fontWeight: 800 }}>Loading…</span>
-                    ) : (
-                      <>
-                        <span style={{ display: 'block', fontSize: '0.86rem', fontWeight: 900, color: recommendedForRequest ? '#6ee7b7' : '#5cb3ff' }}>{t.price}</span>
-                        <span style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700 }}>{t.label}</span>
-                        <span style={{ display: 'block', fontSize: '0.68rem', color: '#86868b' }}>{t.sub}</span>
-                        {purchaseFit && availableAfterPurchase !== null && (
-                          <span style={{ display: 'block', fontSize: '0.62rem', color: fitsRequest ? '#6ee7b7' : '#fbbf24', fontWeight: 800, marginTop: 3 }}>
-                            {fitsRequest
-                              ? 'Covers this video'
-                              : `${purchaseFit.requiredCredits - availableAfterPurchase} short`}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            {topupCheckout.error && (
-              <p role="alert" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#ff6b6b', textAlign: 'center', margin: 0 }}>
-                {topupCheckout.error}
-              </p>
-            )}
-          </div>
-        ) : isSubscriber && SUBSCRIBER_UPGRADE_ENABLED ? (
-          null // SO-A-RECARGA-2612 — quem assina já tem a recarga e a troca de plano acima; a nota dizia que a recarga só abre com um plano
-        ) : (
-          <TopupUnavailableNote
-            fit={purchaseFit}
-            filmPass={onFilmPass && !isSubscriber ? (FILM_PASS_LIVE ? { onBuy: onFilmPass, disabled: loading, reason } : null) : null}
-          />
-        )}
-
-        {/* KINEO-INTRO-MONTH-2026-07-13 escape button removed
-            (KINEO-SPRINT-OFFER-2026-07-14): it duplicated the Starter plan
-            row above, which now carries the same intro-month offer inline
-            ("first month $4.90, then $9.90/mo"). One modal, one list of
-            plans, one offer — Creator recommended, Starter as the cheap
-            secondary, Studio unhighlighted. */}
-
-        <button
-          type="button"
-          onClick={fechar}
-          style={{
-            display: 'block',
-            margin: '16px auto 0',
-            background: 'transparent',
-            border: 'none',
-            color: '#86868b',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            textDecoration: 'underline',
-            cursor: 'pointer',
-            padding: '4px 8px',
-          }}
-        >
-          Maybe later
-        </button>
-        {/* KINEO-SPRINT-OFFER-2026-07-14 — "Founding Creator · only 50 spots"
-            footer removed: third competing discount claim in this modal, and
-            the seat count was not enforced anywhere. */}
-        </div>{/* fim da coluna de decisão (KINEO-MODAL-VITRINE) */}
-       </div>{/* fim do grid de duas colunas */}
-      </div>
-    </div>
-  )
-}
-
-// ─── Push #109 — urgency modal with countdown ──────────────────────────────
-// Shown automatically when a free user finishes a generation that drained
-// their last credit, and reopened by any retry guard while planTier is
-// free and credits <= 0. The 10-minute timer is sourced from
-// localStorage (sf_urgency_start) by the parent's tick effect, so the
-// clock survives dismiss + reopen and page reloads.
-// KINEO-SPRINT-OFFER-2026-07-14 — onUpgradeBrl prop + BRL button removed (the
-// checkout server already resolves BRL from the visitor's IP; the button also
-// showed a stale "R$ 59,90" price). Copy synced to the single intro offer —
-// the old body still sold "50 Fast Mode videos/month", two pricing
-// generations stale.
-function UrgencyModal({
-  remaining,
-  loading,
-  onUpgrade,
-  onClose,
-  checkoutError = null,
-}: {
-  remaining: number
-  loading: boolean
-  onUpgrade: () => void
-  onClose: () => void
-  /** Inline English error from the parent's launcher. */
-  checkoutError?: string | null
-}) {
-  const TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const expired = remaining <= 0
-  const mm = String(Math.floor(remaining / 60)).padStart(2, '0')
-  const ss = String(remaining % 60).padStart(2, '0')
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="urgency-modal-title"
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        background: 'rgba(0,0,0,0.82)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex',
-        // KINEO-PRELAUNCH-PATH-2026-08-08 — era alignItems:'center' SEM overflow.
-        // Um flex item mais alto que o container centralizado tem o topo E o
-        // rodape cortados, e sem overflow nao ha scroll: no Safari do iPhone
-        // (com a barra de URL a area util fica ~660px de 844) o CTA deste modal
-        // ficava inalcancavel. NicheOnboarding e TrialDowngradeModal ja usam
-        // flex-start + overflowY:auto exatamente por isso — este e o mesmo
-        // padrao. No desktop o modal continua no topo com o mesmo padding.
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: '20px',
-        overflowY: 'auto',
-      }}
-    >
-      <style jsx>{`
-        @keyframes sf-urgency-pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.78; transform: scale(1.02); }
-        }
-      `}</style>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          position: 'relative',
-          width: '100%',
-          maxWidth: 460,
-          background: '#161618',
-          border: '1px solid rgba(41,151,255,0.45)',
-          borderRadius: 20,
-          padding: '32px 28px',
-          textAlign: 'center',
-          boxShadow: '0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(41,151,255,0.20)',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          style={{
-            position: 'absolute',
-            top: 12,
-            right: 12,
-            width: 32,
-            height: 32,
-            borderRadius: 999,
-            border: 'none',
-            background: 'rgba(255,255,255,0.05)',
-            color: '#86868b',
-            fontSize: '1.1rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            lineHeight: 1,
-          }}
-        >
-          ×
-        </button>
-        <h2
-          id="urgency-modal-title"
-          style={{
-            fontSize: '1.3rem',
-            fontWeight: 900,
-            color: '#fff',
-            lineHeight: 1.3,
-            margin: 0,
-            marginBottom: 16,
-          }}
-        >
-          <KineoBoltText>{'⚡ Upgrade and keep creating'}</KineoBoltText>
-        </h2>
-        {!expired && (
-          <div
-            aria-live="polite"
-            style={{
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              fontVariantNumeric: 'tabular-nums',
-              fontSize: '2.6rem',
-              fontWeight: 900,
-              color: '#5cb3ff',
-              letterSpacing: '0.04em',
-              marginBottom: 20,
-              animation: 'sf-urgency-pulse 1.4s ease-in-out infinite',
-            }}
-          >
-            {mm}:{ss}
-          </div>
-        )}
-        <p
-          style={{
-            fontSize: '0.92rem',
-            color: '#a1a1a8',
-            lineHeight: 1.55,
-            margin: 0,
-            marginBottom: 22,
-          }}
-        >
-          {/* KINEO-PRICING-V6-2026-08-19 — "$19.90/mo … 140 credits" era a V5
-              literal dentro do modal de urgência (contagem regressiva). */}
-          {/* KINEO-AVATAR-FORA-2026-09-28 — sem 'the AI Presenter' (Avatar fora do catálogo desde 27/09). */}
-          Go Creator for <strong style={{ color: '#5cb3ff' }}>{CREATOR_USD_LABEL}/mo</strong> — full AI scenes and {TIER_CREDITS.basic} credits every month.
-        </p>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={onUpgrade}
-          style={{
-            width: '100%',
-            padding: '14px 20px',
-            borderRadius: 12,
-            border: 'none',
-            background: loading
-              ? 'rgba(41,151,255,0.5)'
-              : '#2997ff',
-            color: '#fff',
-            fontSize: '1rem',
-            fontWeight: 900,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            boxShadow: '0 10px 30px rgba(41,151,255,0.4)',
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {loading ? 'Opening checkout…' : `Go Creator — ${CREATOR_USD_LABEL}/mo →`}
-        </button>
-        {checkoutError && (
-          <p
-            role="alert"
-            style={{
-              marginTop: 12,
-              padding: '10px 12px',
-              borderRadius: 12,
-              background: 'rgba(255,107,107,.08)',
-              border: '1px solid rgba(255,107,107,.35)',
-              color: '#f5f5f7',
-              fontSize: '0.76rem',
-              fontWeight: 600,
-              lineHeight: 1.45,
-              textAlign: 'left',
-            }}
-          >
-            {checkoutError}
-          </p>
-        )}
-        <p
-          style={{
-            marginTop: 14,
-            fontSize: '0.74rem',
-            color: '#86868b',
-            fontWeight: 600,
-          }}
-        >
-          Cancel anytime · 7-day money-back guarantee
-        </p>
-      </div>
-    </div>
-  )
-}
-
-// ─── Push #098 — first-visit welcome banner ─────────────────────────────────
-// Dismissible green banner shown above Step 1. The dismiss handler writes
-// the sf_welcomed flag to localStorage so the banner never returns.
-// KINEO-GRANT-DITO-E-O-DA-CONTA-2026-08-17 — `grantedCredits` e a concessao
-// REAL desta conta (`profiles.trial_credits_granted`, via trialUi). Superficie
-// PUBLICA fala da OFERTA (constante); superficie LOGADA fala do FATO. A troca
-// de 40->50 de hoje as ~14h BRT deixou 139 contas em trial ATIVO com concessao
-// de 40 — sem isto, todas elas liam "50 free credits" na PRIMEIRA frase da tela
-// de gerar, e a promessa nao bate com o saldo. Fallback para a constante quando
-// nao sabemos (trialUi ainda nao chegou): recem-cadastrado de hoje recebe 50.
-function WelcomeBanner({ onDismiss, trialLive, grantedCredits }: { onDismiss: () => void; trialLive: boolean; grantedCredits?: number | null }) {
-  const OFFER = useFreeTierOffer(), daContaNova = creditosDaContaNova(useRegraDaConta()) // KINEO-CREDITO-VITRINE-2612
-  const grant =
-    typeof grantedCredits === 'number' && grantedCredits > 0
-      ? grantedCredits
-      : daContaNova
-  return (
-    <div
-      role="status"
-      className="rounded-[18px] px-4 py-3 mb-6 flex items-center gap-3"
-      style={{
-        background: 'rgba(41,151,255,0.10)',
-        border: '1px solid rgba(41,151,255,0.35)',
-        color: 'var(--text)',
-      }} data-legacy-block="boas"
-    >
-      <span style={{ flex: 1, fontSize: '0.9rem', fontWeight: 700, lineHeight: 1.4 }}>
-        {/* KINEO-TRIAL-SURFACES-2026-08-07 — a versao ON AFIRMA "Your Creator
-            trial is live" e a unica guarda deste banner e `credits >= 1`: quem
-            assinou, quem comprou pacote, e quem teve o trial NEGADO mas tem
-            saldo liam a promessa de um trial que nao existe — e "every engine
-            except Studio" e justamente o que o servidor recusaria com 402.
-            Regra de ouro: nunca prometer o que o servidor recusa. Com a flag
-            OFF `OFFER.reverseTrial` e false e o ramo abaixo e o de hoje. */}
-        🎉 {OFFER.reverseTrial && !trialLive ? (
-          'Welcome to Kineo — we dropped a viral idea below. Hit Generate, or type your own. No card needed.'
-        ) : (
-          // KINEO-GRANT-COPY-UNICA-2026-08-17 — era a PRIMEIRA frase que quem
-          // acabou de se cadastrar lê, e prometia 40 quando a conta recebeu 50.
-          <FreeTierCopy legacy="Create up to 3 watermarked Fast videos every 24 hours — we dropped a viral idea below. Hit Generate, or type your own. No card needed." on={`Your Creator trial is live — ${grant} free credits, ${TRIAL_FIRST_FILM_PHRASE}. We dropped a viral idea below. Hit Generate, or type your own. No card needed.`} />
-        )}
-      </span>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Dismiss welcome message"
-        style={{
-          background: 'transparent',
-          border: '1px solid rgba(41,151,255,0.35)',
-          borderRadius: 8,
-          color: '#5cb3ff',
-          width: 28,
-          height: 28,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          fontSize: '0.9rem',
-          fontWeight: 900,
-          flexShrink: 0,
-        }}
-      >
-        ✕
-      </button>
-    </div>
   )
 }
