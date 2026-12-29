@@ -1,0 +1,24 @@
+execucao 52443068008 · tipos success · montagem success
+
+## RESUMO
+total 15 · verdes 9 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-meta95-personagem-ajuste-2010.mjs
+test-juiz-ficha-2710.mjs
+test-filme15-elenco-2610.mjs
+test-meta95-personagem-2010.mjs
+test-protagonista-seedance-0111.mts
+test-folha-pagante-0311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
