@@ -1,0 +1,32 @@
+[
+ [
+  "test-roteiro-longo-2312.mjs",
+  "test-idiomas-2312.mjs",
+  "test-alarme-tela-antiga-2912.mjs",
+  "test-saida-barata-2026-09-06.mjs"
+ ],
+ [
+  "test-banner-volta-2026-08-31.mjs",
+  "test-formulario-antigo-fora-2912.mjs",
+  "test-ficha-inteira-2912.mjs",
+  "test-historico-render-vivo.mjs"
+ ],
+ [
+  "test-filme-em-andamento-na-criacao-2812.mjs",
+  "test-narracao-41b-2912.mjs",
+  "test-quem-aparece-leitor-2812.mjs",
+  "test-pilula-proximo-episodio-2026-08-31.mjs"
+ ],
+ [
+  "test-indicacao-conta-nova-2912.mjs",
+  "test-narracao-pronta-2812.mjs",
+  "test-scene-planning-1812.mjs",
+  "test-parada-volta-ao-editor-2812.mjs"
+ ],
+ [
+  "test-history-referral-mission.mjs",
+  "test-depois-de-pagar-2912.mjs",
+  "test-carta-temporada.mjs",
+  "test-volta-dos-planos-2512.mjs"
+ ]
+]
