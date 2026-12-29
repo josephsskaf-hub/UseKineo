@@ -64,6 +64,14 @@ const registra = (nome) => new Proxy(function () {}, {
   construct: () => registra(nome + '()'),
 })
 
+// PORTA-DO-FILME-2912 — o moderador do texto é gratuito, roda antes da reserva e aqui responde "limpo". Todo o resto da OpenAI continua proibido.
+const LIMPO_2912 = { flagged: false, category_scores: Object.fromEntries(['sexual', 'sexual/minors', 'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'self-harm', 'self-harm/intent', 'self-harm/instructions', 'violence', 'violence/graphic'].map((k) => [k, 0])) }
+const openaiComModerador = (nome) => new Proxy(function () {}, {
+  get: (_t, k) => (k === 'then' ? undefined : registra(nome + '.' + String(k))),
+  apply: () => registra(nome)(),
+  construct: () => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'moderations' ? { create: async () => ({ results: [LIMPO_2912] }) } : registra(nome + '().' + String(k))) }),
+})
+
 // ── Banco de mentira (PostgREST): filtros, ordem, range, max-rows, insert/update/delete, single/maybeSingle, count ──
 let banco = null
 function criarBanco({ falha = () => null, saldoServico = null } = {}) {
@@ -180,7 +188,7 @@ function carregar(over = {}) {
     '@/lib/supabase/server': { createClient: () => banco.cliente('cookie') },
     '@/lib/serverEvents': { writeServerEvent: async () => true },
     '@fal-ai/client': { fal: registra('fal'), createFalClient: registra('createFalClient') },
-    'openai': { __esModule: true, default: registra('OpenAI'), OpenAI: registra('OpenAI'), toFile: registra('toFile') },
+    'openai': { __esModule: true, default: openaiComModerador('OpenAI'), OpenAI: openaiComModerador('OpenAI'), toFile: registra('toFile') },
   }
   const m = loader(stubs, over)
   return { filme: m(ROTA_FILME).POST, montagem: m(ROTA_MONTAGEM).POST, cc: m('lib/composeClaim'), cin: m('lib/cinematic/claim') }

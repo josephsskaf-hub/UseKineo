@@ -166,6 +166,8 @@ export async function callAsUser<T = Record<string, unknown>>(args: {
   method?: 'GET' | 'POST'
   body?: unknown
   timeoutMs?: number
+  /** PORTA-DO-FILME-2912 — a assinatura do pedido da casa (lib/safety/pedidoDaCasa2912). */
+  headers?: Record<string, string>
 }): Promise<ApiCallResult<T>> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), args.timeoutMs ?? 120_000)
@@ -173,6 +175,7 @@ export async function callAsUser<T = Record<string, unknown>>(args: {
     const res = await fetch(`${args.baseUrl}${args.path}`, {
       method: args.method ?? 'POST',
       headers: {
+        ...args.headers,
         'Content-Type': 'application/json',
         Cookie: args.session.cookieHeader,
         // O middleware consolida hosts legados com 308; o cron sempre chama a

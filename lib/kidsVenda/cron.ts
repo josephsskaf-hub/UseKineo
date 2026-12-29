@@ -27,6 +27,7 @@ import {
   kidsIdeaForRun, kidsNextSeq, kidsPriceLabel, kidsReadyEmailCopy, kidsStartsAllowedThisPass, KIDS_PRICES, type KidsOrderKind,
 } from '@/lib/kidsVenda/kidsVenda'
 import { kidsSampleIdea, kidsSampleOrdinalFallback } from '@/lib/kidsVenda/kidsVenda' // KINEO-DESENHO-LEO-0111 — a amostra grátis varia a história
+import { cabecalhoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { KIDS_VENDA_LIVE } from '@/lib/kidsVenda/ofertaKids' // KINEO-KIDS-SEM-OFERTA-0411
 import { KIDS_ORDERS_TABLE, KIDS_ORDER_COLUMNS, KIDS_RUNS_TABLE, KIDS_RUN_COLUMNS, isMissingKidsTable, type KidsOrderRow, type KidsRunRow } from '@/lib/kidsVenda/server'
 
@@ -298,7 +299,7 @@ async function dispatchPass(db: Db, baseUrl: string, deadline: number, sessions:
       await patchOrder(db, order.id, { cycle_credits_funded: funded })
       await writeServerEvent({ name: KIDS_EVENTS.creditsFunded, userId: order.user_id, path: KIDS_CRON_PATH, sessionId: generationId, metadata: { run_id: runId, order_id: order.id, credits: cost, balance_after: fundedNow.balance, seq } }).catch(() => false)
       const budget = Math.max(15_000, Math.min(170_000, deadline - Date.now() - 5_000))
-      const res = await callAsUser<DispatchResponse>({ baseUrl, session, path: '/api/generate-video-cinematic', method: 'POST', timeoutMs: budget, body: {
+      const res = await callAsUser<DispatchResponse>({ baseUrl, session, path: '/api/generate-video-cinematic', method: 'POST', headers: cabecalhoDaCasa2912(order.user_id, generationId), timeoutMs: budget, body: {
         generationId, prompt: script, duration: order.duration, language: lang, script_mode: 'verbatim', engine: KIDS_VENDA_ENGINE,
         kids_cartoon: character, kids_order: order.id, intent_campaign: order.kind === 'sample' ? 'kids_sample' : `kids_${order.kind}`,
       } })

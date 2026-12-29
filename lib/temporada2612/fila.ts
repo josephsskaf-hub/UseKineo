@@ -9,6 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { callAsUser as callReal, mintUserSession as mintReal, type ApiCallResult, type UserSession } from '@/lib/autopilot/session'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
+import { cabecalhoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { PARKED_CLOSED_EVENT, PARKED_EVENT, PARKED_LEASE_EVENT, PARKED_TTL_MS } from '@/lib/filaQuedaFal'
 import { idDaRetomada } from '@/lib/filaQuedaFalIds'
@@ -25,7 +26,7 @@ export type TemporadaPassResumo = { ligada: boolean; pronta: boolean; pausada: b
 type Debito = 'unknown' | 'none' | 'refunded' | 'live'
 type RespostaDoFilme = { error?: string; charged?: boolean; refunded?: boolean; reason?: string; queued?: boolean; parked?: boolean }
 export type Deps = {
-  callAsUser: <T>(a: { baseUrl: string; path: string; session: UserSession; method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number }) => Promise<ApiCallResult<T>>
+  callAsUser: <T>(a: { baseUrl: string; path: string; session: UserSession; method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number; headers?: Record<string, string> }) => Promise<ApiCallResult<T>>
   mintUserSession: (u: string) => Promise<UserSession | null>
   evento: (name: string, userId: string | undefined, sessionId: string | null | undefined, metadata: Record<string, unknown>) => Promise<unknown>
   agora: () => number; modo: ModoTemporada2612
@@ -175,7 +176,7 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
         // A rota só aceita o roteiro que está gravado aqui: sem gravar, não manda.
         x.script = roteiro
         if (!await muda(RUNS, id, { script: roteiro })) { await falhou(x, 'script_not_saved'); break }
-        const f = await d.callAsUser<RespostaDoFilme>({ baseUrl: a.baseUrl, session, path: '/api/generate-video-cinematic', method: 'POST', timeoutMs: Math.max(15_000, Math.min(170_000, a.deadline - d.agora() - 5_000)), body: corpoDoFilme({ pedido: p.id, geracao: gera, roteiro, lingua: p.language, escolhas: lido.escolhas, ideia }) })
+        const f = await d.callAsUser<RespostaDoFilme>({ baseUrl: a.baseUrl, session, path: '/api/generate-video-cinematic', method: 'POST', headers: cabecalhoDaCasa2912(p.user_id, gera), timeoutMs: Math.max(15_000, Math.min(170_000, a.deadline - d.agora() - 5_000)), body: corpoDoFilme({ pedido: p.id, geracao: gera, roteiro, lingua: p.language, escolhas: lido.escolhas, ideia }) })
         const conta = { order_id: p.id, run_id: id, episode: passo.episodio, attempt: x.attempt, http: f.status, with_face: Boolean(p.face_video_id) }
         if (f.ok || (f.body?.charged === true && f.body.refunded !== true)) { r.gravando++; await mudaDe(x, { status: 'dispatched', dispatched_at: iso(), error: f.ok ? null : `http_${f.status}_charged` }); await ev('season_run_dispatched', p.user_id, gera, conta) }
         else if (f.status === 0) { r.gravando++; await ev('season_run_dispatched', p.user_id, gera, { ...conta, unconfirmed: true }) } // sem resposta: pode estar vivo; a próxima passada lê o débito
