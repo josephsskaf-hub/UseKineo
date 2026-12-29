@@ -33,6 +33,7 @@ const SEM_A_FICHA = [
   ['a ficha cortada pelo teto', `A. ${LISTA}the nora quill is a woman in her twenties, wearing a hat. She has a thin, no readable text`, TODAS, 'A. no readable text'],
   // o que NÃO é da ficha fica
   ['a ação que começa como a ficha', `Film. Identity: Bolt, a dog. He has a bone in his mouth and runs. no readable text`, TODAS, 'Film. He has a bone in his mouth and runs. no readable text'],
+  ['a ação que continua a segunda frase da ficha', `Film. Identity: ${TOMAS.split('. A distinctive')[0]} along the muddy road to the church. no readable text`, TODAS, 'Film. He walks with a cane along the muddy road to the church. no readable text'],
   ['a ação que tem outra ficha dentro', 'Film. Identity: Rita Valen, a woman in her thirties, wearing a coat. Rita and Bruno, a man with a beard; a real person filmed in photorealistic live action, lean over the pot. no readable text', TODAS, 'Film. Rita and Bruno, a man with a beard; a real person filmed in photorealistic live action, lean over the pot. no readable text'],
   ['rótulo curto sem a ficha à mão: nada além do primeiro ponto', `Film. Identity: Rita Valen, a woman in a coat. The door opens; the light: cold. no readable text`, [], 'Film. The door opens; the light: cold. no readable text'],
   ['a época depois da ficha', `A. ${TRAVADA}Owen Pike, a man in jeans. Period setting: 1987 (1980s). Every wall; origin: brick. no readable text`, [], 'A. Period setting: 1987 (1980s). Every wall; origin: brick. no readable text'],
@@ -58,6 +59,9 @@ const FRASES = [
   ['a letra que fecha a frase fecha', `Photoreal film. The train stops at Gate B. The light flickers.${NADA}`, {}, 'The train stops at Gate B.'],
   ['a frase longa para numa pausa', `Photoreal film. ${LONGA}.${NADA}`, {}, LONGA.slice(0, LONGA.indexOf(', cradling'))],
   ['"Same street" é da história', `Photoreal film. Same street, an hour later, the lamps are lit.${NADA}`, {}, 'Same street, an hour later, the lamps are lit.'],
+  ['língua sem espaço entre as palavras', `Photoreal film. 霧に包まれた静かな漁村の通り。${NADA}`, {}, '霧に包まれた静かな漁村の通り。'],
+  ['a ordem do autor não é ação', `Photoreal film. Do not show his face. Camera slowly pushes in. The baker lights the oven.${NADA}`, {}, 'The baker lights the oven.'],
+  ['só ordens do autor', `Photoreal film. No text on screen. The camera pans left.${NADA}`, {}, null],
   ['um plano da câmera que mostra algo fica', `Photoreal film. Close-up of Marcus removing his helmet.${NADA}`, {}, 'Close-up of Marcus removing his helmet.'],
 ]
 const acao = (load) => { const { ultimaAcao2912 } = load(CABECALHO); return FRASES.flatMap(([nome, plano, o, quer]) => igual(ultimaAcao2912(plano, { estilo: ESTILO, ...o }), quer, nome)) }
@@ -99,8 +103,12 @@ function curto(load) {
   const h = { ...CASO, ideia: 'A documentary about an old garden.', look: 'photoreal', juntas: [[0], [1], [2]], partes: [['Dr. Rose Hale opened the door at noon.', 'Dr. Rose Hale opens a rusty door in a quiet laboratory'], ['The tree is still there.', 'a lone tree on a hill'], ['Dr. Rose Hale walked home.', 'Dr. Rose Hale walks along a pier']],
     elenco: [{ ...CASO.elenco[0], nome: 'Dr. Rose Hale', nucleo: 'botanist', canonica: `Dr. Rose Hale, a botanist with short grey hair, wearing a green coat${origem('woman')}` }] }
   const c = cenasDoFilme(load, h), p = load('lib/cinematic/cenaKling4.ts').promptDaCenaKling4(c.planos[0], c.style, 0), { acaoAntesDaIdentidade0912 } = load(ORDEM)
+  const { acaoDaCena, promptDaSecao } = load('lib/kling4QuatroPlanos.ts'), rose = 'Identity: Dr. Rose Hale, a botanist in a green coat; origin: an American woman, with the natural features of American people.', cena = `Photoreal film. ${rose} She kneels by a broken pot and gathers the seeds. no readable text, letters. Mouth closed, no speaking.`
+  const metade = promptDaSecao(cena, { voiceover: 'She found the last seed.', pexelsQuery: 'she lifts one seed to the light', descricao: 'She lifts one seed to the light of a small window' })
   const partida = 'Photoreal film. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. the baker opens a rusty door. Mouth closed, no speaking.'
   return [...igual(/Identity: (.*?) Dr\. Rose Hale opens/.exec(p)?.[1]?.slice(0, 74), 'Dr. Rose Hale, a botanist with short grey hair, wearing a green coat; orig', 'a ficha da Dr. Rose no texto curto'),
+    ...igual(acaoDaCena(cena), 'She kneels by a broken pot and gathers the seeds', 'a ação da cena, depois da ficha com "Dr."'),
+    ...(metade.includes('Identity: Dr. Rose Hale, a botanist in a green coat') && metade.includes('She lifts one seed to the light') ? [] : [`a metade do plano com "Dr.": ${metade}`]),
     ...igual(acaoAntesDaIdentidade0912(partida), 'Photoreal film. the baker opens a rusty door. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. Mouth closed, no speaking.', 'a ficha com origem vai inteira para depois da ação')]
 }
 const tudo = (load) => [...regra(load), ...acao(load), ...historia(load), ...abertura(load), ...curto(load)]
@@ -145,6 +153,7 @@ const HISTORIAS = [
   ['o caso inteiro, sem a leitura: na dúvida, fica', CASO, null, ['', '', 'Owen Pike', 'Owen Pike', 'Owen Pike', '', '', '', '']],
   ['sem a leitura, com outra gente dita pelo papel', { ...CASO, partes: CASO.partes.map((p, i) => (i === 4 ? [p[0], 'two scientists in long gray coats examine the bed of a rusty pickup truck'] : p)) }, null, ['', '', 'Owen Pike', 'Owen Pike', '', '', '', '', '']],
   ['a leitura erra e a imagem diz o nome', { ...CASO, partes: CASO.partes.map((p, i) => (i === 3 ? [p[0], 'Owen Pike stares at an old tape recorder on the table'] : p)) }, (x) => (/Owen Pike sits/.test(x) ? ['a man', 'Owen Pike'] : ['nobody']), ['', '', 'Owen Pike', 'Owen Pike', '', '', '', '', '']],
+  ['a leitura cega não vê nem quem a imagem nomeia: vale como sem leitura', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['The road was long that winter.', 'a figure in a dark coat walks away on a snowy road, seen from behind'], ...vazio], [[0, 1], [2], [3]]), () => ['nobody'], ['Owen Pike', 'Owen Pike', '', '']],
   ['a leitura erra e a imagem diz "he"', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['The night was long and cold.', 'he looks out of a small window at the rain'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen/.test(x) ? ['a man at work', 'Owen Pike'] : ['nobody']), ['Owen Pike', 'Owen Pike', '', '']],
   ['uma pessoa só, em todos os planos', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['He never sold it to anyone.', 'a man paints the name of a boat by hand'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen|a man/.test(x) ? ['a man at work', 'Owen Pike'] : ['nobody']), ['Owen Pike', 'Owen Pike', '', '']],
   ['a leitura erra, e a voz diz que é ele que age', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['Owen Pike ate alone that night.', 'a man eats soup at a kitchen table'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen/.test(x) ? ['a man at work', 'Owen Pike'] : ['a stranger']), ['Owen Pike', 'Owen Pike', '', '']],
@@ -170,7 +179,9 @@ function curtos(load) {
 function emVolta(load) {
   const c = cenasDoFilme(load, CASO), ler = leitor(HISTORIAS[0][2]), sem = blocosDoFilme(load, CASO, c, { fotos: true }), observa = decidirQuemAparece(load, CASO, c, ler, 'observa'), vale = decidirQuemAparece(load, CASO, c, ler), com = blocosDoFilme(load, CASO, vale, { fotos: true }), dela = com.flatMap((b) => b.linhas)[4], daCaixa = vale.evento
   const [, h7, diz7] = DIVISA, c7 = cenasDoFilme(load, h7), [b7] = blocosDoFilme(load, h7, decidirQuemAparece(load, h7, c7, leitor(diz7)), { fotos: true })
+  const outroJeito = decidirQuemAparece(load, CASO, c, leitor((x) => { const d = HISTORIAS[0][2](x); return d[0] === 'nobody' ? ['an empty place in winter'] : d }))
   return [...igual(JSON.stringify(blocosDoFilme(load, CASO, observa, { fotos: true })), JSON.stringify(sem), 'observa muda o filme'),
+    ...igual(JSON.stringify(blocosDoFilme(load, CASO, outroJeito, { fotos: true })), JSON.stringify(com), 'o lugar vazio dito de outro jeito ("an empty place in winter") ganhou gente'),
     ...igual(donosDoPlano(sem.flatMap((b) => b.linhas)[4], c.elenco), 'Owen Pike', 'o caso tem de mostrar o defeito: sem a decisão, a investigadora leva a ficha do suspeito'),
     ...igual(JSON.stringify(daCaixa.tiraria), '[[2,2],[5,2]]', 'a cena que ainda não tem a ficha dele, e que a fala poria depois, também conta'),
     ...(!/clearly visible/.test(b7.linhas[0]) && /Owen Pike \([^)]*\) clearly visible/.test(b7.linhas[1]) && b7.fotos.length === 1 ? [] : [`a cena dividida: a foto dele é só da segunda parte\n     ${b7.linhas.join('\n     ')}`]),
@@ -210,7 +221,13 @@ const CONTRAPROVAS = [
   ['a ficha acaba no primeiro ponto (a história)', historia, SEM_A_REGRA],
   ['sem a ficha do elenco', regra, [FICHA, 'o.fichas?.length ? faltam(', 'false ? faltam(']],
   ['sem a peça da casa', regra, [FICHA, 'return fins.find(fechada) ?? ate', 'return ate']],
-  ['qualquer frase é da ficha', regra, [FICHA, 'if (noPlano === naFicha || noPlano.startsWith(naFicha)) return true', 'return true']],
+  ['qualquer frase é da ficha', regra, [FICHA, 'if (noPlano === naFicha || noPlano.startsWith(`${naFicha};`)) return true', 'return true']],
+  ['a ação que continua a ficha some', regra, [FICHA, 'noPlano.startsWith(`${naFicha};`)', 'noPlano.startsWith(naFicha)']],
+  ['"Dr." fecha a ficha na metade do plano', curto, ['lib/kling4QuatroPlanos.ts', '(?:Dr|Mr|', '(?:Mr|']],
+  ['sem espaço não é ação', acao, [CABECALHO, '.length >= 8', '.length >= 800']],
+  ['a ordem do autor vira ação', acao, [CABECALHO, ' || ORDEM_DO_AUTOR.test(f)', '']],
+  ['a leitura cega manda', curtos, [PASSE, 'veio && (!comNome.length || comNome.some((x) => veio[x.i].nomes.includes(x.nome))) ? veio : null', 'veio']],
+  ['o lugar descrito vira gente', emVolta, [PASSE, '(?:(?:an?|the)\\s+)?(?:nobody|', '(?:nobody|']],
   ['o rótulo curto vai até a peça', regra, [FICHA, 'if (!SEM_ACAO_DEPOIS.test(trecho)) return ate\n', '']],
   ['passa da época', regra, [FICHA, 'Period setting:|period piece set|', '']],
   ['passa do rótulo seguinte', regra, [FICHA, '(?<![\\p{L}])(?:Identity|Visible(?:, seen from behind)?):|Period setting:', 'Period setting:']],

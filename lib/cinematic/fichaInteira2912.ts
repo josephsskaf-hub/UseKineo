@@ -45,7 +45,7 @@ function faltam(dito: string, fichas: readonly string[]): string[] {
 }
 /** A frase do plano é esta frase da ficha? Igual, cortada pelo teto, seguida de outra pessoa da lista, ou sem uma das peças: cada pedaço dela está na ficha, na mesma ordem. */
 function eAMesma(noPlano: string, naFicha: string): boolean {
-  if (noPlano === naFicha || noPlano.startsWith(naFicha)) return true
+  if (noPlano === naFicha || noPlano.startsWith(`${naFicha};`)) return true
   if (naFicha.startsWith(noPlano)) return noPlano.split(' ').length > 2
   const la = pecasDe(noPlano), ca = pecasDe(naFicha)
   if (la[0] !== ca[0] || la[0].split(' ').length < 3) return false

@@ -96,6 +96,8 @@ export function falaDividida(fala: string, secoes: readonly SecaoDoRoteiro[]): s
 // descritor da cena + a fala; nunca o molde da pista. Interruptor e chamada ao descritor: lib/kling4PlanoDaFala1911.ts. Aqui só o texto, puro.
 /** Teto do plano da metade (code points) antes da referência "Scene N: …" (até 63), da escala e da superfície: o envio fica ≤ 512 sem cortar a proteção. */
 export const PLANO_DA_FALA_TETO = 430
+/** O ponto que fecha a ficha: o de "Dr. Rose" e o de "J. R. Stone" não fecham. Sem isto a metade saía só "Identity: Dr." e a conferência do fim levava a ação junto. */
+const FECHA_A_FICHA = String.raw`(?<!(?<![\p{L}])(?:Dr|Mr|Mrs|Ms|Mx|St|Jr|Sr|Prof|Mt|Sgt|Capt|Gen|Lt|Col|Rev|Fr|Sra|Dra|\p{Lu}))\.`
 /** A ação que o DESCRITOR escreveu para a cena (do pedido e da fala da cena inteira), lida da estrutura do NOSSO prompt: sem o meio, a moldura de
  *  câmera, luz, época, origem, ficha, lugar e a cauda de estilo/proteção. Nunca lê o texto do cliente como regra; só tira as nossas peças.
  *  Ex.: o grifo (b1ffe3ad) — "The Griffin soars upward towards the towering Mount Meru…" — que o molde da pista trocava por "starry night sky". */
@@ -103,7 +105,7 @@ export function acaoDaCena(promptDaCena: string): string {
   let t = norm(promptDaCena)
   // 1º o meio ("Photoreal film." / "Film visual medium: …."), depois as nossas peças, por último a cauda de estilo e proteção
   const pecas = [/Light: [^.]+\.\s*/gu, /Period setting: [^.]+\.\s*/gu, /Everyone shown has the natural features of [^.]+ people\.\s*|People: [^.]+\.\s*/gu,
-    /(?:Visible(?:, seen from behind)?|Identity): .+?\.(?=\s)\s*/gu, /Setting: [^.]*?(?:\([^)]*\))?\.\s*/gu, /People in the shot wear [^.]+\.\s*/gu, /Never a different or generic place\.\s*/gu,
+    new RegExp(String.raw`(?:Visible(?:, seen from behind)?|Identity): .+?${FECHA_A_FICHA}(?=\s)\s*`, 'gu'), /Setting: [^.]*?(?:\([^)]*\))?\.\s*/gu, /People in the shot wear [^.]+\.\s*/gu, /Never a different or generic place\.\s*/gu,
     /(?:Wide|Medium|Close|Extreme|Clear|Opening)[^.]{0,200}?(?:shot|framing|readable|fade-in|pull-back|push-in|focus|depth of field)[^.]*\.\s*/gu, /photorealistic, ultra-detailed\.\s*/gu]
   const cortes = [/,?\s*faceless cinematic b-roll[\s\S]*$/u, /\s+photorealistic, ultra-detailed,[\s\S]*$/u, /,?\s*no readable text[\s\S]*$/u, /\s*Mouth closed, no speaking\.?$/u]
   t = t.replace(/^(?:Film visual medium: [^.]+\.|[^.]{2,60}\.)\s*/u, '')
@@ -177,7 +179,7 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
   const periodo = /Period setting: [^.]+\./.exec(p)?.[0] ?? ''
   const origem = /Everyone shown has the natural features of [^.]+ people\.|People: [^.]+\./.exec(p)?.[0] ?? ''
   // a ficha acaba no ponto dela ou onde o corte da cena a encostou na proteção ("…origin: an Italian man, no readable text")
-  const quem = (/(?:Visible(?:, seen from behind)?|Identity): .+?(?:\.(?=\s)|(?=,?\s*no readable text))/.exec(p)?.[0] ?? '').replace(/[\s,;]+$/u, '').replace(/([^.])$/u, '$1.')
+  const quem = (new RegExp(String.raw`(?:Visible(?:, seen from behind)?|Identity): .+?(?:${FECHA_A_FICHA}(?=\s)|(?=,?\s*no readable text))`, 'u').exec(p)?.[0] ?? '').replace(/[\s,;]+$/u, '').replace(/([^.])$/u, '$1.')
   const i = p.search(/,?\s*no readable text/)
   const cauda = i >= 0 ? p.slice(i).replace(/^,\s*/, ' ') : (p.endsWith('Mouth closed, no speaking.') ? ' Mouth closed, no speaking.' : '')
   const fala = norm(secao.voiceover).replace(/[\s.!?…]+$/u, '')

@@ -608,8 +608,8 @@ const pronomeDele2912 = (texto: string, p: PersonagemDaFicha): boolean => {
 /** A frase fala dele: o nome (e não só uma coisa dele: "Pike's truck"), o papel, ou um pronome que pode ser ele. */
 const fraseFalaDele2912 = (fala: string, p: PersonagemDaFicha, papel: string): boolean =>
   (falaDizONome2912(fala, p) && !nomeSoDeAssunto2812(fala, p)) || [...formasDoNucleo0312(p), ...papeisDele2912(p, papel)].some((c) => palavra(c).test(fala)) || pronomeDele2912(fala, p) || primeiraPessoa(fala) || SEGUNDA_RE.test(fala) || ELES_2812_RE.test(fala)
-/** O que a leitura disse que a câmera vê: alguém, ou "nobody". */
-export const temGenteNaCamera2912 = (camera: string): boolean => !/^\W*(?:nobody|no[ -]?one|none|empty|no people)(?![\p{L}])/iu.test(camera)
+/** O que a leitura disse que a câmera vê: alguém, ou "nobody". "An empty place in winter" também é ninguém. */
+export const temGenteNaCamera2912 = (camera: string): boolean => !/^\W*(?:(?:an?|the)\s+)?(?:nobody|no[ -]?one|none|nothing|no (?:people|person|humans?)|empty|deserted|uninhabited)(?![\p{L}])/iu.test(camera)
 /** Outra gente, dita pelo papel e sem dúvida de que é outra: no plural, ou com "a", "an", "another", um número. "The detective" pode ser ele. */
 const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>): boolean => {
   const papeis = papeisDeOutros1012(imagem, proprias)
@@ -617,8 +617,11 @@ const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>):
 }
 /** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
 export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
-  const lida = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
   const imagens = curtos.map((c) => norm(`${acaoDoPlano0312(c.plano, elenco)} ${c.marcador ?? ''}`).trim()), falas = curtos.map((c) => norm(c.fala))
+  const veio = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
+  // a imagem diz o nome de alguém, e a leitura não viu ninguém do elenco onde o nome está: ela não leu o filme, e vale a regra de quando não há leitura
+  const comNome = elenco.filter(temNomeProprio).flatMap((p) => imagens.flatMap((im, i) => (falaDizONome2912(im, p) ? [{ i, nome: p.nome }] : [])))
+  const lida = veio && (!comNome.length || comNome.some((x) => veio[x.i].nomes.includes(x.nome))) ? veio : null
   const proprias = new Set(elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
   const saem = curtos.map((): ForaDoCurto2912['quem'] => []), donos = curtos.map((c) => trechosDaFichaDoPlano(c.plano, fichasDe2912(elenco)).flatMap((t) => donosDoTrecho(t, elenco)))
   elenco.forEach((p, k) => {
