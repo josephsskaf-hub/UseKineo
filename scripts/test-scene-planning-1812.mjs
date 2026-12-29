@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const { originalComTela2812 } = createOfflineLoader()('lib/telaDoFim2812.ts')
 const file = 'app/(dashboard)/generate/GenerateClient.tsx'
 const src = fs.readFileSync(file, 'utf8').replaceAll('\r\n','\n')
 function span(from,to) {
@@ -114,6 +115,8 @@ function world(duration=15) {
     // The life of a plan at 15 s keeps being exercised on another engine: begin() switches it, unless the case says otherwise.
     semPlano:false,planSkippedRef:ref(false),trimmed:'reviewed draft',
     scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),duracoesDaNarracao2812:(s)=>[s],revisarNarracao2812:()=>false,
+    scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),
+    telaFinal2812:false,originalComTela2812,ideiaDoPlanoRef:ref(null),
     ideiaDoRoteiroRef:ref(null),expandBaseRef:ref(null),setPrompt:v=>{state.prompt=v},cleanScriptPreview:v=>v,
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
     setExpandState:v=>{state.expand=v},applyingSuggestion:null,setApplyingSuggestion:v=>{state.applyingSuggestion=v},

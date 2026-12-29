@@ -196,7 +196,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { PARKED_EVENT, PARKED_MESSAGE, PARKED_VERSION, decidirEstacionamento, pedidoEstacionavel } from '@/lib/filaQuedaFal' // KINEO-FILA-QUEDA-FAL-2810 — fal sem saldo/capacidade: o filme é estacionado, não perdido
 import { anexarFixDaRecusa } from '@/lib/recusaBotao' // KINEO-RECUSA-BOTAO-3110 — a recusa vira botão (lib pura, a mesma que o cliente lê)
-import { falaLongaTrancada2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212 (trava)
+import { falaLongaTrancada2212, impressaoDoRoteiro2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212 (trava)
 import { estornoPorSaldo } from '@/lib/cinematic/resfriamentoSaldo' // KINEO-RESFRIAMENTO-SALDO-1111
 import { alertarFundadorFalSemSaldo } from '@/lib/filaQuedaFalServer' // KINEO-FILA-QUEDA-FAL-2810 — alarme horário do fundador (fora do finalizador: ele tem guardião próprio)
 // KINEO-SALVAGE-2026-08-17 — fingerprint da retomada + status-check das cenas
@@ -449,7 +449,7 @@ import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { moderateTopic } from '@/lib/safety/topicModeration'
-import { prepararTela2812 } from '@/lib/telaDoFim2812'
+import { prepararTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { cobrirFalaComImagem, SEEDANCE_COBRE_VARIACAO } from '@/lib/cinematic/seedanceCobreAFala' // KINEO-MONUMENTO-2026-10-13 (duração)
@@ -1889,12 +1889,16 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // ideia CHEGOU: o fonte_do_pedido 'ideia_solta' do sujeito também sai quando a ideia chegou e é longa (Milo). A origem fica no evento
     // film_idea_status de todo filme (tela / recuperada / ausente), com o sinal de defeito da tela "a ideia é o próprio roteiro".
     const ideiaDaTela1311 = typeof body.original_idea === 'string' && body.original_idea.trim() ? body.original_idea : null // KINEO-IDEIA-VIAJA-1311
+    let gravada2812: unknown
     if (aparencia1311 && !(typeof body.original_idea === 'string' && body.original_idea.trim())) { // KINEO-APARENCIA-DO-PEDIDO-1311
-      const ideiaDoEscritor = await recuperarIdeiaDoEscritor(user.id, body.prompt) // KINEO-APARENCIA-DO-PEDIDO-1311 — nunca lança; sem par exato = null
+      const ideiaDoEscritor = telaLigada2812(contaDaCasaExata2511(user.email)) && !('pedido_com_tela_2812' in body)
+        ? await recuperarIdeiaDoEscritor(user.id, body.prompt, { aoCasar(meta) {
+          if (meta.roteiro_tela_2812 && meta.roteiro_tela_2812 === impressaoDoRoteiro2212(body.prompt)) gravada2812 = meta.tela_do_fim_2812
+        } }) : await recuperarIdeiaDoEscritor(user.id, body.prompt) // KINEO-APARENCIA-DO-PEDIDO-1311 — nunca lança; sem par exato = null
       if (ideiaDoEscritor) { body.original_idea = ideiaDoEscritor; void writeServerEvent({ name: 'original_idea_recovered', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: APARENCIA_1311_VERSAO, chars: ideiaDoEscritor.length, generation_id: typeof body.generationId === 'string' ? body.generationId : null } }) } // KINEO-APARENCIA-DO-PEDIDO-1311
     } // KINEO-APARENCIA-DO-PEDIDO-1311
     const inteiro2812 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
-    const tela2812 = prepararTela2812(body, inteiro2812, contaDaCasaExata2511(user.email))
+    const tela2812 = prepararTela2812(body, inteiro2812, contaDaCasaExata2511(user.email), gravada2812)
     const pedidoTodo2512 = tela2812 ? tela2812.inteiro : inteiro2812
     if (tela2812) body = tela2812.limpo
     void writeServerEvent({ name: FILM_IDEA_STATUS_EVENT, userId: user.id, path: '/api/generate-video-cinematic', metadata: statusDaIdeiaDoFilme({ daTela: ideiaDaTela1311, final: body.original_idea, roteiro: body.prompt, generationId: body.generationId, dryRun: body.dry_run === true, servico: isServiceJob }) }) // KINEO-IDEIA-VIAJA-1311
@@ -1931,7 +1935,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) || (isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)) : false
     const explicitFilmLook = selectedFilmLook(body.look, user.email, body)
     const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook }) // KINEO-FILA-QUEDA-FAL-2810 — a cópia fechada do pedido, ANTES de a rota mexer no body (script_mode do monumento etc.); null = não estaciona
-    if (pedidoEstacionado && tela2812?.linhas) pedidoEstacionado.pedido_com_tela_2812 = 'End card:\n' + tela2812.linhas.join('\n')
+    if (pedidoEstacionado && tela2812?.linhas) pedidoEstacionado.pedido_com_tela_2812 = 'End card:\n「' + tela2812.linhas.join('\n') + '」'
 
     // KINEO-FACELESS-2026-08-25 — tag [faceless] no script = filme SEM avatar:
     // desliga a conversão HOOK/PAYOFF-on-camera no planner. A tag é REMOVIDA

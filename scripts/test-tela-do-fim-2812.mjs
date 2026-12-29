@@ -37,7 +37,7 @@ const positivos = [
   ['अंतिम स्क्रीन\nनदी की यात्रा', 'नदी की यात्रा'],
   ['エンドカード「灯台の町」', '灯台の町'],
   ['片尾卡：明日再見', '明日再見'],
-  ['마지막 화면: 새벽의 문', '새벽의 문'],
+  ['마지막 화면: "새벽의 문"', '새벽의 문'],
   ['Layar akhir: Jalan pulang', 'Jalan pulang'],
   ['Màn hình cuối: Bến xa', 'Bến xa'],
   ['Add an end card with the text "Aurora 28"', 'Aurora 28'],
@@ -46,7 +46,7 @@ const positivos = [
 ]
 const negativos = [
   'A boy stares at the black screen: his own reflection moves.', 'The detective finds a black screen with "SOS" on her phone.',
-  'Black screen. Then footsteps in a dark hallway.', 'No text on screen.', 'No on-screen text. End card: Les îles',
+  'Black screen. Then footsteps in a dark hallway.', 'No text on screen.',
   'Finish with a black screen.', 'End with a black screen with no text', 'Fade to black: distant trains',
   'Fade to black. "Tomorrow."', 'Put "The End" on a sign by the gate.', 'The last page of the book reads "Goodbye".',
   'Caption the last shot: Open late', 'Closing subtitles: Night walks', 'No end card: Never', 'Do not show an end screen: Now',
@@ -59,6 +59,79 @@ const negativos = [
   'End card: "North" while the narrator says "Subscribe"', 'End card: \n\nMusic: strings', 'End card: Fade to black',
   'Narrator says "Follow us". End card: Follow us', 'Opening:\nTitle screen: The Car', 'End card: X\nEnd card: Y',
 ]
+// Mesmas construções da revisão, com personagens e textos de teste.
+const mar = 'A diver unrolls an old chart.'
+const pedidos = [
+  'End with the title: TIDAL ATLAS', 'End with a title card that says "TIDAL ATLAS".',
+  'End with the title card "TIDAL ATLAS" in white letters.', 'End with a black screen and the words "TIDAL ATLAS".',
+  'End with a black screen with the words "TIDAL ATLAS".', 'End on black with the title "TIDAL ATLAS".',
+  'Fade to black, then the title "TIDAL ATLAS" appears.', 'The film ends with a title card: "TIDAL ATLAS".',
+  'The video should end with a black screen that reads "TIDAL ATLAS".', 'At the end, show the title "TIDAL ATLAS" on a black screen.',
+  'Final title card reads: TIDAL ATLAS', 'End title: TIDAL ATLAS', 'Ending: black screen with text "TIDAL ATLAS"',
+  '\n- End card: TIDAL ATLAS', '\n**End card:** TIDAL ATLAS', '\nEND CARD - TIDAL ATLAS', '\n[END CARD: TIDAL ATLAS]',
+  '\nScene 7: End card: TIDAL ATLAS', '\nEnd card text: TIDAL ATLAS',
+  'End with the words TIDAL ATLAS', 'End with the words "TIDAL ATLAS"', '"TIDAL ATLAS" in white letters at the end',
+]
+positivos.push(...pedidos.map(p => [mar + ' ' + p, 'TIDAL ATLAS']),
+  ['Termine com tela preta escrito MARÉ ALTA', 'MARÉ ALTA'], ['Termine com tela preta escrito "MARÉ ALTA"', 'MARÉ ALTA'],
+  ['Termine com o título "MARÉ ALTA".', 'MARÉ ALTA'], ['No final, uma tela preta com o texto "MARÉ ALTA".', 'MARÉ ALTA'],
+  ['No fim, tela preta com a frase "MARÉ ALTA".', 'MARÉ ALTA'], ['Encerre com uma tela preta escrita "MARÉ ALTA".', 'MARÉ ALTA'],
+  ['O vídeo termina com uma tela preta com "MARÉ ALTA".', 'MARÉ ALTA'],
+  ['Termina con el título "MAREA ALTA".', 'MAREA ALTA'], ['Al final, una pantalla negra con el texto "MAREA ALTA".', 'MAREA ALTA'],
+  ['Termina con una pantalla negra con la frase "MAREA ALTA".', 'MAREA ALTA'],
+  ['Ende mit dem Titel „DIE FLUT“.', 'DIE FLUT'], ['Am Ende ein schwarzer Bildschirm mit dem Text „DIE FLUT“.', 'DIE FLUT'],
+  ['Beende den Film mit einem schwarzen Bildschirm: „DIE FLUT“.', 'DIE FLUT'],
+  ['Termine avec le titre « LA MARÉE ».', 'LA MARÉE'], ['À la fin, un écran noir avec le texte « LA MARÉE ».', 'LA MARÉE'],
+  ['Terminez par un écran noir : « LA MARÉE ».', 'LA MARÉE'],
+  ['No on-screen text. End card: Les îles', 'Les îles'], ['No text in the scenes.\nEnd card:\n\nPearl', 'Pearl'],
+  ['结尾画面：「潮汐」', '潮汐'], ['最後の画面：「渦」', '渦'], ['End card: "keep the spaces  here"', 'keep the spaces  here'])
+negativos.push(
+  'A retired editor studies the end credits of her life.', 'She signs with the title of duchess and closes the envelope.',
+  'No title card at the end.', 'O filme termina com o título de campeão do clube.',
+  'Title card: WHITE CORAL\nA diver crosses a reef at dawn.\nHe finds a lost camera.',
+  'Title card: "WHITE CORAL"\r\nA diver follows the reef.\r\nShe waves.',
+  'Title screen: White Coral\nA diver opens the box.', 'Title card: White Coral. An eel passes the boat.',
+  'She dives. Cut to black screen: "Two months earlier".', 'He dives.\n\nCut to title card: A year later\n\nShe sails.',
+  'Scene 1: He rows.\nBlack screen: "Years later"\n\nScene 2: The ship returns.',
+  'Black screen: "Two days later". Then a fly lands.', 'A storm. Then cut to black screen: "1894"\n\nA sailor sings.',
+  'Tela preta: "Meses depois"\n\nUm remo cai.', 'O sol cai. Tela preta: "Ano seguinte". Ela volta.',
+  'Pantalla negra: "Dos semanas antes". Cae la noche.', 'Black screen: a gull.', 'Black screen: we hear a bell.',
+  'Black screen: the sound of boats.', 'Tela preta: ouvimos remos.', 'Pantalla negra: se oyen los barcos.',
+  'Écran noir : on entend des mouettes.', 'Black screen\nWater drops\nThe boat rolls',
+  'Two sailors play poker. Final card: the king of hearts.', 'He shows the final card: a red joker.',
+  'Final screen: the ship turns into a bird.', 'Final card: the card he kept.', 'Carta final: o rei de copas.',
+  'Schlussbild: Die Frau blickt ans Ufer.', '结尾画面：船驶入雾中', '最後の画面：船が出る', '마지막 화면: 배가 떠난다',
+  'Do not include an end card.', "Don't end with a black screen: SHORE", 'Never finish with a title card: ATLAS',
+  'Avoid:\nEnd screen\nSubtitles\nWatermark', 'Avoid:\n- Blur\n- End card: "SEA"', 'Do not include:\nEnd card\nMap',
+  'Negative prompt: blurry, end screen, letters', 'Without an ending title: SUN', 'Não quero:\nTela final\nMapa',
+  'Não termine com tela preta: MAR', 'No quiero:\nPantalla final\nAzul', 'Sem tela final: MAPA',
+  ...['None', 'NO', 'Not needed', 'Skip it', 'YES', 'Optional', 'N/A', '5 seconds', 'No text', 'Watermark',
+    'our logo and website', 'Our logo and website', 'Brand name and phone', 'call to action to subscribe',
+    'a ship on the water', 'TIDAL ATLAS. Moody lighting.', 'TIDAL ATLAS, white on black', 'TIDAL ATLAS (fade in)',
+    'the words TIDAL ATLAS in gold', 'logo and tagline "Buy now"', 'product shot with text "Fresh"'].map(s => 'End card: ' + s),
+  'End card: "No"', 'Tela final: “Nenhuma”', 'End card: "none"', 'End card: ---', 'End card: ...', 'End card: No thanks', 'End card: Not required',
+  'End card (3 seconds): "Blue"', 'Tela final: NÃO', 'Tela final: Nenhuma', 'Pantalla final: Ninguna',
+  'Tela final: Logo da loja e telefone', 'End card:\nA\nB\nC\nD', 'End card:\nA\n' + 'B'.repeat(61),
+  'End card:\n' + 'P'.repeat(60) + '\n' + 'Q'.repeat(60) + '\nR', 'End card:\n“one”\n“two”\n“three”\n“four”')
+const trinca = ['SILVER REEF', 'A dive after sunset by BZ', 'How deep can we go?']
+const final = 'Finish with a black title screen displaying:\n\n' + trinca.slice(0, 2).join('\n') + '\n\n' + trinca[2]
+for (const [fim, esperado, sobra] of [
+  [final, trinca, ''], [final + '\n\nMusic: a waltz', trinca, 'Music: a waltz'],
+  ['End card:\nGOLD\n@port\nDuration: 45 seconds\nLanguage: English', ['GOLD', '@port'], 'Duration: 45 seconds\nLanguage: English'],
+  ['End card:\nGOLD\nNo text in the scenes.', ['GOLD'], 'No text in the scenes.'],
+  ['End card: "GOLD"\nNarrator: Close the window.', ['GOLD'], 'Narrator: Close the window.'],
+  ['End card: "GOLD" Use slow motion.', ['GOLD'], 'Use slow motion.'],
+  ['End screen:\n“GOLD”\n“a film by Ava”\nShe runs home.', ['GOLD','a film by Ava'], 'She runs home.'],
+  ['End card: GOLD\nA diver opens a hatch.\nHe dives.', ['GOLD'], 'A diver opens a hatch.\nHe dives.'],
+  ...['Duration: 45 seconds\nLanguage: English', 'No captions, no text in shots.', 'Aspect ratio: 16:9', 'Tone: warm',
+    'Soft strings.', 'Make it dark.', 'Cool, misty, 9:16\nNo speech'].map(s => ['End card: GOLD\n' + s, ['GOLD'], s]),
+  ['Cartão final: MAR\nDuração: 15 segundos', ['MAR'], 'Duração: 15 segundos'],
+  ['Tela final: MAR\nEstilo noir', ['MAR'], 'Estilo noir'], ['Pantalla final: SAL\nDuración: 45 segundos', ['SAL'], 'Duración: 45 segundos'],
+  ['Écran final : SEL\nDurée : 45 secondes', ['SEL'], 'Durée : 45 secondes'],
+]) {
+  const p = mar + '\n' + fim
+  assert.deepEqual(puro(leitor.separarTela2812(p, true)), { linhas: esperado, pedido: [mar, sobra].filter(Boolean).join('\n\n') }, p)
+}
 for (const [original, certo] of positivos) {
   assert.deepEqual(puro(leitor.telaDoFim2812(original)), certo.split('|'), original)
   assert.deepEqual(puro(leitor.separarTela2812(original, false)), { pedido: original, linhas: null })
@@ -70,7 +143,7 @@ for (const pedido of negativos) {
   assert.equal(leitor.separarTela2812(pedido, true).pedido, pedido)
 }
 const limite = ['🌙'.repeat(60), 'É'.repeat(60)]
-assert.deepEqual(puro(leitor.telaDoFim2812('End card:\n' + limite.join('\n'))), limite)
+assert.deepEqual(puro(leitor.telaDoFim2812('End card:\n「' + limite.join('\n') + '」')), limite)
 assert.equal(leitor.letras2812(limite), 120)
 assert.equal(leitor.separarTela2812(positivos[6][0], true).pedido, 'Music: cello only.')
 assert.equal(leitor.separarTela2812(positivos[0][0], true).pedido, 'The reel stops.')
@@ -97,6 +170,7 @@ assert.equal(leitor.linhasDaTela2812(['<img>']), null)
 const cortado = 'x'.repeat(578) + '.\nEnd card: The morning of the long voyage'
 assert.equal(leitor.prepararTela2812({ prompt: roteiro, original_idea: cortado.slice(0, 600) }, cortado, true).limpo.original_idea, 'x'.repeat(578) + '.')
 
+assert.equal(leitor.prepararTela2812({ prompt: roteiro, original_idea: cortado.slice(0, 600) }, cortado + 'X'.repeat(60), true), null)
 const base = '2b6d6f554e73f7b19732523f842ddd5f5d01a68a'
 const path = 'lib/compose.ts', antes = git(base, path)
 const anterior = createOfflineLoader({ source: (p, s) => p === path ? antes : s, globals: { AbortSignal } })(path)
@@ -162,6 +236,25 @@ for (const formato of ['9:16', '1:1', '16:9']) {
   assert.deepEqual(puro(vozes(com)), puro(vozes(original)))
 }
 const amostra = pares[0].original
+for (const [width, height] of [[1080, 1920], [1080, 1080], [1920, 1080]]) {
+  for (const palavras of [['W'.repeat(35)], ['FOG AND WIND OVER THE SOUTHERN ATOLL', 'A'.repeat(52), '@porto'],
+    ['E\u0301'.repeat(30), '🌊'.repeat(60)], ['N'.repeat(60), 'R'.repeat(60)]]) {
+    const base = { width, height, elements: [], duration: 30 }
+    const e = montar.anexarTelaDoFim2812(base, palavras, 'en').elements
+    assert.deepEqual(puro(e.map(x => x.text.replaceAll('\n', ''))), palavras)
+    assert.equal(e.length, palavras.length)
+    let anterior = 0
+    for (const [i, linha] of e.entries()) {
+      assert.ok(linha.font_size >= 40 && (!i || linha.font_size < e[0].font_size))
+      const centro = parseFloat(linha.y) / 100 * height
+      const metade = linha.text.split('\n').length * linha.font_size * 0.6
+      assert.ok(centro - metade > anterior && centro + metade < height)
+      assert.doesNotMatch(linha.text, /\n\p{M}/u)
+      anterior = centro + metade
+    }
+    if (width === 1080 && palavras[0].length === 35) assert.match(e[0].text, /\n/)
+  }
+}
 const estourou = { ...amostra, elements: [...amostra.elements, { type: 'text', track: 5, time: amostra.duration - 0.5, duration: 3, text: 'late' }] }
 const arabe = montar.anexarTelaDoFim2812(estourou, ['بداية البحر'], 'ar')
 assert.equal(arabe.elements.find(e => e.text === 'late').duration, 0.5)
@@ -198,7 +291,7 @@ function ordem(fonte, ...marcos) {
     assert.ok(i >= 0, 'ordem: ' + marco)
   }
 }
-ordem(escritor, 'const topic = separarTela2812(topicOriginal', 'decideSexualContentRefusal(topicOriginal)', 'text: topicOriginal, language', 'detectPastedScript(topic)', 'escreverDialogo2511({ ideia: topic')
+ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal', 'decideSexualContentRefusal(topicOriginal)', 'text: topicOriginal, language', 'detectPastedScript(topic)', 'escreverDialogo2511({ ideia: topic')
 ordem(arquivo('app/api/analyze-idea/route.ts'), 'await moderateTopic(', 'prompt = separarTela2812(', 'const pedirUltimoPlano')
 ordem(arquivo('app/api/generate-broll-plan/route.ts'), 'const script = separarTela2812(', 'await brollEngine(input')
 ordem(nascer, 'prepararTela2812(body', 'body = tela2812.limpo', 'const promptRaw', 'decideSexualContentRefusal([prompt', 'tela2812?.linhas ?? []', 'await moderateTopic(', 'escreverIdeiaNoServidor(', 'cinematicRequestFingerprint({', 'tela_do_fim_2812: tela2812.linhas', 'response.tela_do_fim_2812 = tela2812.linhas', 'await completeCinematicClaim(')
@@ -207,7 +300,63 @@ assert.doesNotMatch(montarRota, /body\.(?:pedido_com_tela_2812|tela_do_fim_2812)
 assert.match(montarRota, /name: 'tela_do_fim_2812'[^}]+metadata: \{ linhas: linhas2812\.length, letras: letras2812\(linhas2812\) \}/)
 console.log('Assinatura, adulteração, moderação e ordem das rotas OK')
 
-// Obra 34 ainda em outro ramo. Ler a revisão local sem integrar ou trocar de ramo.
+// Exercitar os trechos de produção em memória, com uma edição e com uma nova ideia.
+const caminhoEditor = 'app/(dashboard)/generate/GenerateClient.tsx'
+const editor = arquivo(caminhoEditor)
+function avaliar(tsCode, ctx) {
+  const js = ts.transpileModule(tsCode, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+  return vm.runInNewContext(js, ctx)
+}
+const alterado = '[Pexels: white sail] ' + roteiro
+const edicao = { ideiaDoRoteiroRef: { current: ref }, telaEditadaRef: { current: null }, telaFinal2812: true, revised: alterado, filmPlanSource: roteiro }
+const salvar = editor.slice(editor.indexOf('const origemTela = '), editor.indexOf('setFilmPlanEdit(null)', editor.indexOf('const origemTela = ')))
+avaliar(salvar, edicao)
+const enviar = (r, t) => leitor.originalComTela2812(r, t, null, edicao.telaEditadaRef.current).pedido_com_tela_2812
+assert.equal(enviar(ref, alterado), bruto)
+assert.equal(enviar({ ...ref }, alterado), undefined)
+assert.equal(enviar(ref, alterado + '!'), undefined)
+assert.match(editor, /originalComTela2812\(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current\)/)
+const { ideiaDoRoteiroEscrito } = carregar('lib/cinematic/ideiaDoEscritor1311.ts')
+const { impressaoDoRoteiro2212 } = carregar('lib/cinematic/falaLongaGratis2212.ts')
+const longo = roteiro.repeat(4)
+const metadata = avaliar(escritor.match(/const cartao2812 = .*/)[0] + '\ncartao2812(longo)', { longo, linhas: texto, impressaoDoRoteiro2212 })
+assert.match(escritor, /\.\.\.cartao2812\(dialogo2511.script\)/)
+assert.match(escritor, /\.\.\.cartao2812\(script\)/)
+const registro = { created_at: new Date(1000).toISOString(), metadata: { ...metadata, script_head: longo.slice(0,200), original_idea: mar } }
+const aoCasar = nascer.match(/aoCasar\(meta\) \{[\s\S]+?\n +\}/)[0]
+for (const [prompt, eventos, esperado] of [[longo, [registro], texto], [longo + '!', [registro], null],
+  [longo, [registro, { created_at: new Date(2000).toISOString(), metadata: { original_idea: mar, script_head: longo.slice(0,200) } }], null]]) {
+  const body = { prompt }
+  const gravada = avaliar('let gravada2812; ideiaDoRoteiroEscrito(body.prompt, eventos, 3000, 600, ({' + aoCasar + '}).aoCasar); gravada2812',
+    { ideiaDoRoteiroEscrito, body, eventos, impressaoDoRoteiro2212 })
+  assert.deepEqual(puro(leitor.prepararTela2812(body, null, true, gravada)?.linhas ?? null), esperado)
+  assert.equal(leitor.prepararTela2812(body, null, false, gravada), null)
+}
+assert.equal(leitor.prepararTela2812({ prompt: longo }, null, true, ['<x>']), null)
+const integrado = git('b6b5b4f0ab21ee61bf2b758464ffe8611e45343e', caminhoEditor)
+const revisar = integrado.slice(integrado.indexOf('function revisarNarracao2812('), integrado.indexOf('\n  }', integrado.indexOf('function revisarNarracao2812(')) + 4)
+for (const [campo, pedido] of [['data', 'ideia'], ['sgData', 'rawSource']]) {
+  const guarda = editor.split('\n').find(l => l.includes('if (' + campo + '?.narracaoPronta && telaFinal2812'))
+  assert.ok(guarda)
+  const chamada = 'revisarNarracao2812(' + campo + ', ' + pedido + ')'
+  assert.ok(integrado.includes(chamada))
+  for (const ideia of [mar, mar + '\nEnd card: SALT']) {
+    const ctx = { telaFinal2812: true, ideiaDoPlanoRef: { current: bruto }, ideiaDoRoteiroRef: { current: null }, [pedido]: ideia,
+      [campo]: { script: longo, targetSeconds: 90, narracaoPronta: { falaSegundos: 150, direcao: 'blue' } },
+      revision: 1, editorRevisionRef: { current: 1 }, staleIdea: () => false, opcoesDeDuracao: [{ value: 90 }],
+      narrationLanguage: () => 'en', setLanguage() {}, setVoiceMode() {}, abrirRoteiroLongo() {},
+      medirRoteiro: () => ({ tipo: 'divide', parte1: roteiro, segundos: 90 }) }
+    assert.equal(avaliar(revisar + '\n' + guarda + '\n' + chamada, ctx), true)
+    assert.equal(ctx.ideiaDoPlanoRef.current, ideia)
+    const saida = leitor.originalComTela2812(ctx.ideiaDoRoteiroRef.current, roteiro, ctx.ideiaDoPlanoRef.current)
+    assert.equal(saida.pedido_com_tela_2812, ideia === mar ? undefined : ideia)
+    avaliar(guarda, { ...ctx, [pedido]: bruto, revision: 0, staleIdea: () => true })
+    assert.equal(ctx.ideiaDoPlanoRef.current, ideia)
+  }
+}
+console.log('Edição, recuperação pelo roteiro inteiro e narração dividida OK')
+
+// Conferir também o leitor da primeira versão da Obra 34.
 const rev34 = '8aca881e65af2a2a09b11b52adde54357937772d'
 const plano = 'lib/create/planoNarracao2812.ts'
 const ler34 = p => git(rev34, p)

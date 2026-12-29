@@ -4218,21 +4218,35 @@ export function anexarTelaDoFim2812(source: Record<string, unknown>, linhas: str
   })
   const largura = Number(source.width), altura = Number(source.height)
   const base = Math.min(largura, altura)
-  const cabe = (linha: string) => {
-    const em = Array.from(linha).reduce((n, c) => n + (/[a-z0-9 .,:]/.test(c) ? 0.71 : 1.12), 0)
-    return Math.floor(largura * 0.86 / em)
-  }
-  const titulo = Math.min(Math.round(base * 0.078), cabe(linhas[0]))
-  const passo = Math.min(0.122 * base, titulo * 1.9)
-  linhas.forEach((text, i) => elements.push({
-    type: 'text', track: 14 + i, time: fim, duration: segundos, text,
-    x: '50%', y: (50 + (i - (linhas.length - 1) / 2) * passo * 100 / altura) + '%',
-    width: '90%', x_alignment: '50%', y_alignment: '50%',
-    font_family: captionFontFor(lingua), font_weight: i ? '500' : '700',
-    font_size: i ? Math.min(cabe(text), Math.floor(titulo * 0.69)) : titulo,
-    ...(textDirectionOf(text) ? { text_direction: 'rtl' } : {}),
-    fill_color: '#ffffff', enter_transition: { type: 'fade', duration: 0.35 },
-  }))
+  const em = (c: string) => /^[ ilI.,:]$/.test(c) ? 0.4 : /^[a-hj-kn-vxyz0-9]$/.test(c) ? 0.74 : /^[A-LN-VXYZ]$/.test(c) ? 0.86 : 1.12
+  const cabe = (grupo: string[]) => Math.floor(largura * 0.86 / grupo.reduce((s, c) => s + em(c), 0))
+  const letras = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  const grupos = linhas.map(l => Array.from(letras.segment(l), g => g.segment))
+  const titulo = Math.max(48, Math.min(Math.round(base * 0.078), cabe(grupos[0])))
+  const blocos = grupos.map((grupo, i) => {
+    const font_size = i ? Math.max(40, Math.min(Math.floor(titulo * 0.69), cabe(grupo))) : titulo
+    const partes: string[] = []
+    while (grupo.length > 1 && cabe(grupo) < font_size) {
+      let max = grupo.length - 1
+      while (max > 1 && cabe(grupo.slice(0, max)) < font_size) max--
+      const espaco = grupo.lastIndexOf(' ', max - 1) + 1
+      partes.push(grupo.splice(0, espaco || max).join(''))
+    }
+    const h = titulo * 1.55 + partes.length * font_size * 1.3
+    return { text: [...partes, grupo.join('')].join('\n'), font_size, h }
+  })
+  let topo = (altura - blocos.reduce((s, b) => s + b.h, 0)) / 2
+  blocos.forEach(({ text, font_size, h }, i) => {
+    const y = (topo + h / 2) * 100 / altura + '%'
+    topo += h
+    elements.push({
+      type: 'text', track: 14 + i, time: fim, duration: segundos, text, font_size, line_height: '120%',
+      x: '50%', y, width: '90%', x_alignment: '50%', y_alignment: '50%', y_anchor: '50%',
+      font_family: captionFontFor(lingua), font_weight: i ? '500' : '700',
+      ...(textDirectionOf(text) ? { text_direction: 'rtl' } : {}),
+      fill_color: '#ffffff', enter_transition: { type: 'fade', duration: 0.35 },
+    })
+  })
   return { ...source, duration, elements }
 }
 

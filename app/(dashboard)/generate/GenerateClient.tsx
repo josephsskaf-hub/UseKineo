@@ -2226,6 +2226,7 @@ export default function GenerateClient({
   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
   const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
   const filmPlanSaveLock = useRef(false)
+  const telaEditadaRef = useRef<{ origem: object; roteiro: string } | null>(null)
   const filmPlanEditOrigin = useRef<{ language: string; visuals: string[] } | null>(null)
   const planoVistoRef = useRef(false) // KINEO-PLANO-ANTES-DE-GASTAR-3010
   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
@@ -8697,6 +8698,7 @@ export default function GenerateClient({
           engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
         }),
       }), 75_000)
+      if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
       if (staleIdea()) return
       if (revisarNarracao2812(data, ideia)) return
       if (res.status === 401) {
@@ -9570,6 +9572,7 @@ export default function GenerateClient({
             ...(mode === 'cinematic_ai' && voiceForFilm(duracaoPedida, rawSource) === 'characters' ? { dialogue_or_ask: true } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           }),
         }), 75_000)
+        if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
@@ -10020,6 +10023,10 @@ export default function GenerateClient({
       if (structuredScriptRef.current !== filmPlanSource) return
       const revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
       if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
+      const origemTela = ideiaDoRoteiroRef.current
+      if (telaFinal2812 && origemTela && origemTela.roteiro.trim() === filmPlanSource.trim()) {
+        telaEditadaRef.current = { origem: origemTela, roteiro: revised.trim() }
+      }
       setFilmPlanEdit(null)
       if (planoConfirmadoRef.current) planoConfirmadoRef.current = { ...planoConfirmadoRef.current, roteiro: revised.trim() }
       await handleAnalyze(revised, { skipPreview: true })
@@ -11061,7 +11068,7 @@ export default function GenerateClient({
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
-          ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current) : {}),
+          ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
           ...(voiceForFilm(duration, trimmed) === 'characters' ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           prompt: trimmed,

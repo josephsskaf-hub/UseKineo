@@ -5,14 +5,15 @@ export const IDEIA_DO_ROTEIRO_JANELA_MS = 6 * 3600_000
 export const IDEIA_DO_ROTEIRO_MAX_CHARS = 600 // o mesmo corte da tela (GenerateClient: ideia.slice(0, 600))
 export const CABECA_GRAVADA_CHARS = 200 // o /api/generate-script grava script_head = script.slice(0, 200)
 export const CABECA_MIN_CHARS = 40 // começo curto demais não prova nada
-export interface ScriptWrittenEvento { created_at: string; metadata: { original_idea?: unknown; script_head?: unknown } | null }
+export interface ScriptWrittenEvento { created_at: string; metadata: { original_idea?: unknown; script_head?: unknown; tela_do_fim_2812?: unknown; roteiro_tela_2812?: unknown } | null }
+type AoCasar = (meta: NonNullable<ScriptWrittenEvento['metadata']>) => void
 const norma = (t: unknown) => String(t ?? '').replace(/\r\n?/g, '\n').trim()
 /**
  * A ideia de onde o roteiro despachado nasceu, ou null. O `script_written` mais recente da janela cujo começo gravado é, inteiro, o começo
  * do roteiro despachado: roteiro de até 200 caracteres = o MESMO texto; maior = os 200 primeiros iguais. Roteiro reescrito desde o começo,
  * colado ou de outro lugar não casa — e fica como estava.
  */
-export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: ReadonlyArray<ScriptWrittenEvento>, agoraMs: number, maxChars: number = IDEIA_DO_ROTEIRO_MAX_CHARS): string | null {
+export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: ReadonlyArray<ScriptWrittenEvento>, agoraMs: number, maxChars: number = IDEIA_DO_ROTEIRO_MAX_CHARS, aoCasar?: AoCasar): string | null {
   const texto = norma(roteiroDespachado)
   if (texto.length < CABECA_MIN_CHARS) return null
   const casado = [...(eventos ?? [])]
@@ -28,6 +29,7 @@ export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: Reado
       return String(e.metadata?.script_head ?? '').length < CABECA_GRAVADA_CHARS ? texto === cabeca : texto.startsWith(cabeca)
     })
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
+  if (casado?.metadata) aoCasar?.(casado.metadata)
   return casado ? String(casado.metadata!.original_idea).slice(0, maxChars) : null
 }
 
@@ -67,7 +69,7 @@ export function statusDaIdeiaDoFilme(a: { daTela: unknown; final: unknown; rotei
 
 // ── a leitura no banco (rota do filme): os script_written da pessoa na janela; nunca lança, falha = null (nada muda) ───────────────────
 type LeitorDeEventos = { from: (t: string) => any }
-export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado: unknown, opts: { admin?: LeitorDeEventos | null; agoraMs?: number; maxChars?: number } = {}): Promise<string | null> {
+export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado: unknown, opts: { admin?: LeitorDeEventos | null; agoraMs?: number; maxChars?: number; aoCasar?: AoCasar } = {}): Promise<string | null> {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
     const db: LeitorDeEventos | null = opts.admin ?? (url && key ? (createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as LeitorDeEventos) : null)
@@ -76,7 +78,7 @@ export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado
     const { data, error } = await db.from('events').select('created_at, metadata').eq('user_id', userId).eq('name', 'script_written')
       .gte('created_at', new Date(agora - IDEIA_DO_ROTEIRO_JANELA_MS).toISOString()).order('created_at', { ascending: false }).limit(20)
     if (error || !Array.isArray(data)) return null
-    return ideiaDoRoteiroEscrito(roteiroDespachado, data as ScriptWrittenEvento[], agora, opts.maxChars)
+    return ideiaDoRoteiroEscrito(roteiroDespachado, data as ScriptWrittenEvento[], agora, opts.maxChars, opts.aoCasar)
   } catch {
     return null
   }

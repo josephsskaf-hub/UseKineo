@@ -93,6 +93,7 @@ function interceptPost(filmLook, source = read(DISPATCH), publicLookEntry = fals
     filmLook, publicLookEntry, resumedStyle: () => undefined, voiceMode: 'narrator', voiceForFilm: () => 'narrator', hd1080NoFilme: () => false, voiceModeFields: load('@/lib/cinematic/filmVoice2511').voiceModeFields,
     cinematicGenerationId: 'synthetic-attempt', trimmed: ordinary, duration: 60, language: 'en', aspectRequested: '9:16',
     scriptMode: 'ai', analysis: null, aiEngine: mode, cineBrollScenes: undefined, cineUsable: false,
+    telaFinal2812: false, originalComTela2812: load('lib/telaDoFim2812.ts').originalComTela2812, ideiaDoPlanoRef: { current: null },
     ideiaDoRoteiroRef: { current: null }, estrelaRef: { current: null }, kidsCartoonId: null,
     dispatchTimeoutSignal: () => undefined, CINEMATIC_DISPATCH_TIMEOUT_MS: 10000,
     fetch: (path, request) => { call = { path, ...request } },

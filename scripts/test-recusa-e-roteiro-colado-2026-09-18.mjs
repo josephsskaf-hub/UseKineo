@@ -65,7 +65,7 @@ checa('mutante é pego', pasted(mutP).detectPastedScript(prosa).pasted === false
 
 console.log('5) as três portas')
 const gs = rd('app/api/generate-script/route.ts')
-checa('generate-script recusa ANTES do OpenAI (a decisão vem antes de openai.chat.completions.create)', gs.includes('const sexual = decideSexualContentRefusal(topic)') && gs.indexOf('const sexual = decideSexualContentRefusal(topic)') < gs.indexOf('openai.chat.completions.create('))
+checa('generate-script recusa o pedido inteiro antes do OpenAI', gs.includes('const sexual = decideSexualContentRefusal(topicOriginal)') && gs.indexOf('const sexual = decideSexualContentRefusal(topicOriginal)') < gs.indexOf('openai.chat.completions.create('))
 checa('generate-script: roteiro colado troca o piso pela contagem da pessoa', gs.includes('const colado = detectPastedScript(topic)') && gs.includes('? pastedScriptMinWords(colado.words)'))
 checa('generate-script: regra anti-engorda entra no system prompt só para roteiro colado', gs.includes("(colado.pasted ? `\\n\\n${PASTED_SCRIPT_RULE}` : '')"))
 checa('generate-script: o retry de roteiro colado cobra o que foi CORTADO, nunca "encher os 60 s"', gs.includes("you dropped part of the user's own script"))
