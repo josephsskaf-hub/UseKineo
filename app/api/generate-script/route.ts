@@ -435,8 +435,9 @@ export async function POST(req: NextRequest) {
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
     if (plano2812) {
-      await writeServerEvent({ name: 'script_written', userId: user.id, path: '/api/generate-script',
-        metadata: { target_seconds: plano2812.resposta.targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
+      const { script } = plano2812.resposta
+      await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
+        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: plano2812.resposta.targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
       return NextResponse.json(plano2812.resposta)
     }
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.

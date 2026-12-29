@@ -8665,8 +8665,8 @@ export default function GenerateClient({
           topic: ideia,
           language, ...inglesEscolhido2612,
           targetSeconds: alvo.targetSeconds,
-          duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           forceAuthoring: true,
+          duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
           engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
         }),
@@ -8898,9 +8898,10 @@ export default function GenerateClient({
       setCaixaDoRoteiro(true)
       return true
     }
+    const visual = filmLook ? { look: filmLook } : {}
     if (pronta.inteira && !guardarTextoInteiro(initialUserId, data.script, {
       text: pronta.inteira, engine: aiEngine, duration: segundos, aspect: aspectRequested,
-      language: lingua, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}),
+      language: lingua, verbatim: true, dialogue: null, ...visual,
     })) {
       pararNaCaixa(pronta.inteira)
       setCaixaDoRoteiro(true)

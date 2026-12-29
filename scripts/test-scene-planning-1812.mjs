@@ -113,7 +113,7 @@ function world(duration=15) {
     // KINEO-FILME-15S-SEM-PLANO-2512 — the automatic 15 s film on the standard engine no longer asks for a plan (checked right below).
     // The life of a plan at 15 s keeps being exercised on another engine: begin() switches it, unless the case says otherwise.
     semPlano:false,planSkippedRef:ref(false),trimmed:'reviewed draft',
-    scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),
+    scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),duracoesDaNarracao2812:(s)=>[s],revisarNarracao2812:()=>false,
     ideiaDoRoteiroRef:ref(null),expandBaseRef:ref(null),setPrompt:v=>{state.prompt=v},cleanScriptPreview:v=>v,
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
     setExpandState:v=>{state.expand=v},applyingSuggestion:null,setApplyingSuggestion:v=>{state.applyingSuggestion=v},
