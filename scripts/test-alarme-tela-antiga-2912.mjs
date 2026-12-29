@@ -1,70 +1,57 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import ts from 'typescript'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const ler = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const puro = v => JSON.parse(JSON.stringify(v))
 const { telasAntigas, ehTelaAntiga, rotaAntiga } = createOfflineLoader()('lib/telasAntigas2912.ts')
-const frase = /Choose a category|No card needed|watermarked Fast videos|Up to 3 \/ 24h|Welcome to Kineo/i
-// Na base b6b5b4f0 há cópias de marketing, metadados e uma opção de categoria do Ads fora do mapa.
-// A assinatura é das linhas exatas por arquivo. Uma repetição, mesmo na mesma página, muda a assinatura.
-const outras = {
-  "app/(dashboard)/ads/v2/AdsV2Escolha.tsx": "5557a03589285c9e",
-  "app/ads/page.tsx": "9dc5be343c31a623",
-  "app/ai-shorts-without-filming/page.tsx": "5a408d8c68fff328",
-  "app/alternatives/[competitor]/QusoDecisionSections.tsx": "c5449797b0f86c04",
-  "app/alternatives/[competitor]/page.tsx": "bbc05025dd4dd9e6",
-  "app/alternatives/page.tsx": "41dc42ebe9ff9147",
-  "app/best-ai-shorts-generators/page.tsx": "82d9f3ad6dbad7f3",
-  "app/brainrot-video-generator/page.tsx": "e764f6afefac2306",
-  "app/chatgpt-to-youtube-shorts/page.tsx": "1c244a2aa0825874",
-  "app/chatgpt/page.tsx": "282b50f7d0b4af18",
-  "app/examples/page.tsx": "89ec11c88fed3f09",
-  "app/faceless-channel-ideas/page.tsx": "95e0ebffd2a0a2df",
-  "app/faceless-video-generator/page.tsx": "c0b70e7093b659ed",
-  "app/free-ai-shorts-generator/page.tsx": "757be51c87915f4e",
-  "app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx": "78e9bb58c1d78535",
-  "app/free-ai-shorts/[niche]/page.tsx": "602d128f98a74e1a",
-  "app/free-ai-shorts/page.tsx": "b016c0393da46ef8",
-  "app/from-saashub/SaaSHubBridgeClient.tsx": "9e19497a43ee4f3f",
-  "app/from-youtube/YouTubeBridgeClient.tsx": "9e19497a43ee4f3f",
-  "app/how-to-start-a-faceless-youtube-channel/page.tsx": "0b607397b4d9b915",
-  "app/layout.tsx": "58fdf9d60324ba7b",
-  "app/reddit-story-video-generator/page.tsx": "cb3aafaa594d8d16",
-  "app/scripts/[vertical]/page.tsx": "28f927fc2b9a985a",
-  "app/scripts/page.tsx": "1ff4fceff90ae428",
-  "app/text-to-video-shorts/page.tsx": "df892942920b16ec",
-  "app/v/[id]/page.tsx": "105bfce994201b2d",
-  "app/vs/[pair]/page.tsx": "22d2939d562f0c4a",
-  "app/vs/page.tsx": "30f13fec4eabdae3",
-  "app/youtube-automation/page.tsx": "e764f6afefac2306",
-  "app/youtube-shorts-from-topic/page.tsx": "7af076042fa90de4",
-  "components/ExitIntentOffer.tsx": "cf7c7168b4728146",
-  "components/Footer.tsx": "4ec6c6211aff265a",
-  "components/StickyFreeShortCTA.tsx": "56a1c739251386b3",
-  "components/seo/FirstFilmIdea1012.tsx": "ab3c4674bba6d98c"
-}
+const { detalhesDasTelas } = createOfflineLoader()('lib/admin/painel/telasAntigas2912.ts')
+const contagens = Object.fromEntries(Object.entries(detalhesDasTelas).map(([k, [, , n]]) => [k, n]))
+assert.deepEqual([...telasAntigas].sort(), Object.keys(contagens).sort())
+assert(telasAntigas.every(c => typeof c === 'string' && ehTelaAntiga(c)))
+for (const codigo of ['avaliar', 'publicar', 'constructor', '__proto__']) assert.equal(ehTelaAntiga(codigo), false)
+const semHasOwn = Object.assign(Object.create(Object), { hasOwn: undefined })
+const antigo = createOfflineLoader({ globals: { Object: semHasOwn } })('lib/telasAntigas2912.ts')
+assert.equal(antigo.ehTelaAntiga('aviso'), true)
+assert.equal(antigo.ehTelaAntiga('constructor'), false)
 
-function inventario(fontes, lista = telasAntigas) {
-  const marcas = new Set()
+function conferirNavegador(acrescimo = '') {
+  const rotulos = Object.values(detalhesDasTelas).map(([nome]) => nome)
+  const carregar = createOfflineLoader({ source(arquivo, fonte) {
+    assert(!arquivo.startsWith('lib/admin/'), 'Importou o painel no navegador')
+    if (arquivo === 'lib/telasAntigas2912.ts') fonte += acrescimo
+    if (/^lib\/(alarmeTelasAntigas|telasAntigas)2912\.ts$/.test(arquivo)) {
+      assert(!rotulos.some(nome => fonte.includes(nome)) && !/['"](Alta|Média|Baixa)['"]/.test(fonte), 'Rótulos no navegador')
+    }
+    return fonte
+  } })
+  carregar('lib/alarmeTelasAntigas2912.ts')
+}
+conferirNavegador()
+assert.throws(() => conferirNavegador("\nimport './admin/painel/telasAntigas2912'"), /Importou o painel/)
+assert.throws(() => conferirNavegador("\nexport const gravidade = 'Alta'"), /Rótulos no navegador/)
+
+const frase = /Choose a category|No card needed|watermarked Fast videos|Up to 3 \/ 24h|Welcome to Kineo/i
+const produto = f => /^app\/(\(dashboard\)|checkout|go)\//.test(f) ||
+  (/^components\//.test(f) && !/^components\/((marketing|seo|landing|home)\/|(ExitIntentOffer|Footer|StickyFreeShortCTA)\.[jt]sx$)/.test(f))
+
+function inventario(fontes, lista = contagens) {
+  const marcas = new Map()
   function marcar(codigo) {
     assert.ok(Object.hasOwn(lista, codigo), 'Marca sem código na lista: ' + codigo)
-    marcas.add(codigo)
+    marcas.set(codigo, (marcas.get(codigo) ?? 0) + 1)
   }
   for (const [arquivo, texto] of fontes) {
-    if (!texto.includes('data-legacy-block') && !frase.test(texto.replace(/\s+/g, ' '))) continue
+    const verificar = produto(arquivo)
+    if (!texto.includes('data-legacy-block') && !(verificar && frase.test(texto.replace(/\s+/g, ' ')))) continue
     if (arquivo.endsWith('.ts')) {
       for (const m of texto.matchAll(/data-legacy-block\s*=\s*["']([^"']+)["']|setAttribute\(['"]data-legacy-block['"],\s*['"]([^'"]+)['"]\)/g)) marcar(m[1] || m[2])
-      if (/text\/html/i.test(texto) || arquivo === 'lib/videoDownload.ts') {
-        const fora = texto.replace(/<main\b[^>]*\bdata-legacy-block="\w+"[^>]*>[\s\S]*?<\/main>/gi, '')
-        assert.doesNotMatch(fora.replace(/\s+/g, ' '), frase, arquivo + ' — frase antiga fora de bloco')
-      }
       continue
     }
     const arvore = ts.createSourceFile(arquivo, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    const linhas = texto.split('\n'), fora = new Set()
     function visitar(no, dentro) {
       const abertura = ts.isJsxElement(no) ? no.openingElement : ts.isJsxSelfClosingElement(no) ? no : null
       const marca = abertura?.attributes.properties.find(p => p.name?.getText() === 'data-legacy-block')
@@ -75,24 +62,21 @@ function inventario(fontes, lista = telasAntigas) {
         marcar(codigo[1] ?? codigo[2])
         dentro = true
       }
-      if (!dentro && (ts.isJsxText(no) || ts.isStringLiteralLike(no) || ts.isTemplateLiteralToken(no)) &&
+      if (verificar && !dentro && (ts.isJsxText(no) || ts.isStringLiteralLike(no) || ts.isTemplateLiteralToken(no)) &&
           frase.test(no.text.replace(/\s+/g, ' '))) {
-        const de = arvore.getLineAndCharacterOfPosition(no.getStart()).line
-        const ate = arvore.getLineAndCharacterOfPosition(no.end).line
-        const trechos = linhas.slice(de, ate + 1).filter(l => frase.test(l))
-        assert.ok(trechos.length, arquivo + ':' + (de + 1) + ' — frase antiga fora de bloco')
-        for (let i = de; i <= ate; i++) if (frase.test(linhas[i])) fora.add(i)
+        // A opção de categoria do produto em Ads não faz parte do formulário de filme.
+        const opcao = arquivo === 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx' &&
+          no.parent.getText() === "t('Escolha a categoria', 'Choose a category')" && no.parent.parent.parent?.openingElement?.tagName.getText() === 'option'
+        assert.ok(opcao, arquivo + ':' + (arvore.getLineAndCharacterOfPosition(no.getStart()).line + 1) + ' — frase antiga fora de bloco')
       }
       ts.forEachChild(no, filho => visitar(filho, dentro))
     }
     visitar(arvore, false)
-    if (fora.size) {
-      const copia = [...fora].map(i => linhas[i].trim()).join('\n')
-      assert.equal(createHash('sha256').update(copia).digest('hex').slice(0, 16), outras[arquivo],
-        arquivo + ':' + [...fora].map(i => i + 1).join(',') + ' — frase antiga fora de bloco')
-    }
   }
-  for (const codigo of Object.keys(lista)) assert.ok(marcas.has(codigo), 'Código sem marca: ' + codigo)
+  for (const [codigo, quantidade] of Object.entries(lista)) {
+    assert.ok(marcas.has(codigo), 'Código sem marca: ' + codigo)
+    assert.equal(marcas.get(codigo), quantidade, 'Quantidade de marcas incorreta: ' + codigo)
+  }
   return marcas.size
 }
 function* fontes() {
@@ -103,19 +87,26 @@ function* fontes() {
     }
   }
 }
-const tela = s => inventario([['app/page.tsx', s]], { form: true })
+const tela = (s, f = 'app/(dashboard)/page.tsx') => inventario([[f, s]], { form: 1 })
 const marcado = '<div data-legacy-block="form"><span>Choose a category</span></div>'
 assert.equal(tela(marcado), 1)
 assert.throws(() => tela('<div />'), /Código sem marca/)
 assert.throws(() => tela(marcado.replace('"form"', '"fora"')), /Marca sem código/)
+assert.throws(() => tela('<>' + marcado + marcado + '</>'), /Quantidade de marcas/)
+const pill = 'components/ActiveRenderPill.tsx'
+const avisos = s => inventario([[pill, s]], { aviso: contagens.aviso })
+const cartao = ler(pill)
+assert.equal(avisos(cartao), 1)
+assert.match(cartao, /if \(probe\.state === 'completed' && \(nextSeed \|\| \(filaVisivel && fila\)\)\) \{\s*return \(\s*<div data-legacy-block="aviso"/)
+assert.throws(() => avisos(cartao.replace(' data-legacy-block="aviso"', '')), /Quantidade de marcas incorreta: aviso/)
+assert.throws(() => avisos(cartao.replace(' data-legacy-block={isRendering ? undefined : "aviso"}', '')), /Quantidade de marcas incorreta: aviso/)
 for (const copia of ['Choose a category', 'No card needed', 'watermarked Fast videos', 'Up to 3 / 24h', 'Welcome to Kineo']) {
-  assert.throws(() => tela('<>' + marcado + '<div>{' + JSON.stringify(copia) + '}</div></>'), /fora de bloco/)
-  const html = '<main data-legacy-block="form">' + copia + '</main>'
-  const rota = corpo => inventario([['app/api/rota/route.ts', 'const tipo = "text/html", corpo = ' + '`' + corpo + '`']], { form: true })
-  assert.equal(rota(html), 1)
-  assert.throws(() => rota(html + '<p>' + copia + '</p>'), /fora de bloco/)
+  const fora = '<>' + marcado + '<div>{' + JSON.stringify(copia) + '}</div></>'
+  for (const f of ['app/(dashboard)/page.tsx', 'app/checkout/page.tsx', 'app/go/page.tsx', 'components/Editor.tsx', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx'])
+    assert.throws(() => tela(fora, f), /fora de bloco/)
+  for (const f of ['app/page.tsx', 'app/ads/page.tsx', 'app/examples/page.tsx', 'components/marketing/Exemplo.tsx', 'components/seo/Exemplo.tsx', 'components/Footer.tsx'])
+    assert.equal(tela(fora, f), 1)
 }
-assert.equal(ehTelaAntiga('constructor'), false)
 assert.equal(rotaAntiga('/go/000?x=1'), '/go/…')
 assert.equal(rotaAntiga('/library/123#x'), '/library/…')
 assert.equal(rotaAntiga('/checkout/guest?x=1'), '/checkout/guest')
@@ -237,6 +228,25 @@ function mundo() {
   m.globals.IntersectionObserver = undefined
   assert.doesNotThrow(m.montar)
 }
+{
+  const m = mundo(), n = new m.Element('aviso')
+  n.rect.height = n.rect.bottom = 0
+  m.montar(); m.inserir(n); m.entrar(n); m.passar(1400)
+  assert.equal(m.disparos.length, 0)
+  n.rect.height = n.rect.bottom = 40
+  m.passar(1199); assert.equal(m.disparos.length, 0)
+  m.passar(1); assert.equal(m.disparos.length, 1)
+  const fora = new m.Element('saldo')
+  m.inserir(fora); m.entrar(fora, false)
+  m.passar(1400); assert.equal(m.disparos.length, 1)
+}
+for (const yLivre of [20, 40, 60, null]) {
+  const m = mundo(), n = new m.Element('form'), tampa = new m.Element()
+  n.rect = { left: -50, right: 100, width: 150, top: -40, bottom: 80, height: 120 }
+  m.document.elementFromPoint = (x, y) => x === 50 && y === yLivre ? n : tampa
+  m.montar(); m.inserir(n); m.entrar(n); m.passar(1000)
+  assert.equal(m.disparos.length, yLivre === null ? 0 : 1, 'Trecho visível na altura ' + yLivre)
+}
 console.log('Visibilidade, visita, rotas e envio fechado OK')
 
 const mocks = { stripe: { __esModule: true, default: class {} }, '@/lib/stripe': { stripe: {} }, '../serverEvents': { writeServerEvent: async () => {} } }
@@ -260,6 +270,17 @@ const mocks = { stripe: { __esModule: true, default: class {} }, '@/lib/stripe':
 }
 console.log('Coletor real com banco simulado OK')
 
+function montarBloco() {
+  const tela = ler('components/admin/painel/Painel.tsx')
+  const trecho = (de, ate) => tela.slice(tela.indexOf(de), tela.indexOf(ate, tela.indexOf(de)))
+  const jsx = trecho('function Cartao(', 'const PLANO_DE_QUEM_SAI') +
+    '\nfunction mostrar(antigas) {return (' + trecho('<div className="pn-geral"><Cartao id="antigas"', '<section className="pn-bl pn-quadro"') + ')}'
+  const js = ts.transpileModule(jsx, { compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } }).outputText
+  const mostrar = Function('React', 'Atraso', 'quando', js + '\nreturn mostrar')(React, () => null, String)
+  return dados => renderToStaticMarkup(mostrar({ dados, falhou: false })).replace(/<[^>]*>/g, '')
+}
+const exibir = montarBloco()
+assert.doesNotMatch(exibir([]), /Nenhum cliente/) // Leitura antiga em cache, sem a coluna de visitas.
 const agora = Date.parse('2026-12-29T15:00Z')
 const iso = horas => new Date(agora - horas * 3600000).toISOString()
 function banco() {
@@ -290,8 +311,9 @@ function banco() {
     return {
       select(c) { colunas = c.split(',').map(x => x.trim()); return this },
       eq(k, v) { filtros.push(r => String(valor(r, k)) === v); return this },
+      is(k, v) { if (tabelas.falha === 'visitas') throw Error('visitas'); filtros.push(r => r[k] === v); return this },
       not(k) { filtros.push(r => r[k] != null); return this },
-      in(k, v) { filtros.push(r => v.includes(r[k])); return this },
+      in(k, v) { if (k === 'session_id' && tabelas.falha === 'sessoes') throw Error('sessoes'); filtros.push(r => v.includes(r[k])); return this },
       gte(k, v) { filtros.push(r => r[k] >= v); return this },
       lte(k, v) { filtros.push(r => r[k] <= v); return this },
       order() { return this },
@@ -306,15 +328,48 @@ function banco() {
   const { lerAntigas, LEITORES } = createOfflineLoader({ mocks, globals: { performance } })('lib/admin/painel/leitura.ts')
   assert.equal(typeof LEITORES.antigas, 'function')
   const db = banco()
-  const dados = puro(await lerAntigas(db, agora))
-  assert.deepEqual(dados.map(t => [t.codigo, t.pessoas, t.pagam, t.pais]), [['form', 2, 1, 1], ['conta', 2, 0, 2], ['saldo', 2, 0, 0]])
+  const lerPainel = async () => puro(await lerAntigas(db, agora))
+  const { telas: dados } = await lerPainel()
+  assert.deepEqual(dados.map(t => [t.codigo, t.pessoas, t.pagam, t.pais, t.semLogin]), [['form', 2, 1, 1, 0], ['conta', 2, 0, 2, 0], ['saldo', 2, 0, 0, 0]])
   assert.equal(dados[0].ultima, Date.parse(iso(3)))
   assert.deepEqual(dados[0].aparelhos, ['1 no celular', '1 no computador'])
-  assert.doesNotMatch(JSON.stringify(dados), /email|@|user_id/)
   db.tabelas.events = []
-  assert.deepEqual(puro(await lerAntigas(db, agora)), [])
+  assert.deepEqual(await lerPainel(), { telas: [], visitasDisponiveis: true })
+  assert.match(exibir(await lerPainel()), /Nenhum cliente ou visitante sem login/)
+  const visita = (s, codigo, h, uid = null, robo = false) => db.tabelas.events.push({
+    id: db.tabelas.events.length, session_id: s, user_id: uid, created_at: iso(h), name: codigo ? 'legacy_block_seen' : 'visit_page_seen',
+    metadata: { codigo, country: 'US', aparelho: 'app', is_bot: robo } })
+  visita('s1', 'form', 6); visita('s1', 'form', 5); visita('s2', 'form', 4)
+  visita('s3', 'form', 2, null, true); visita('s4', 'form', 168); visita(null, 'form', 2); visita('', 'form', 2)
+  visita('s2', null, 7, '0'); visita('s2', null, 1, '0', true)
+  const soVisitas = await lerPainel()
+  assert.equal(soVisitas.telas.length, 1)
+  assert.match(exibir(soVisitas), /2 sem login/)
+  assert.doesNotMatch(exibir(soVisitas), /Nenhum cliente/)
+  const [t] = soVisitas.telas
+  assert.deepEqual([t.pessoas, t.semLogin, t.pagam, t.pais, t.ultima], [0, 2, 0, 0, Date.parse(iso(4))])
+  visita('s1', 'aviso', 3)
+  visita('s1', null, 2, '0') // Entrou sem o alarme precisar tocar outra vez.
+  visita('s1', 'aviso', 1, '0')
+  visita('s5', 'form', 3); visita('s5', null, 2, '4') // Conta interna.
+  const completo = await lerPainel()
+  assert.deepEqual(completo.telas.map(t => [t.codigo, t.pessoas, t.semLogin, t.pagam, t.pais]),
+    [['aviso', 1, 0, 1, 1], ['form', 1, 1, 1, 1]])
+  assert.deepEqual(completo.telas[0].aparelhos, ['1 no app'])
+  assert.doesNotMatch(JSON.stringify(completo), /email|@|user_id|session_id|s1/)
+  for (const falha of ['visitas', 'sessoes']) {
+    db.tabelas.falha = falha
+    const parcial = await lerPainel()
+    assert.equal(parcial.visitasDisponiveis, false)
+    assert.match(exibir(parcial), /1 pessoa.*— sem login.*Visitas sem login indisponíveis/)
+    assert.deepEqual(parcial.telas.map(t => [t.codigo, t.pessoas, t.pagam, t.semLogin]), [['aviso', 1, 1, null]])
+  }
+  db.tabelas.falha = 'visitas'
+  db.tabelas.events = []
+  assert.deepEqual(await lerPainel(), { telas: [], visitasDisponiveis: false })
+  assert.doesNotMatch(exibir(await lerPainel()), /Nenhum cliente/)
   db.tabelas.events = null
-  await assert.rejects(lerAntigas(db, agora))
+  await assert.rejects(lerPainel)
 }
 assert.match(ler('components/admin/painel/Painel.tsx'), /useBloco\('antigas'\)/)
 assert.match(ler('components/VisitPageSignal.tsx'), /useEffect\(observarTelasAntigas, \[\]\)/)

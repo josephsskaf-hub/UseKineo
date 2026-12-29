@@ -14,8 +14,10 @@ function visivel(no: Element) {
   const r = no.getBoundingClientRect()
   const x = Math.max(0, r.left), y = Math.max(0, r.top), fim = Math.min(innerWidth, r.right), base = Math.min(innerHeight, r.bottom)
   if (fim <= x || base <= y || !r.width || !r.height) return false
-  const frente = document.elementFromPoint((x + fim) / 2, (y + base) / 2)
-  return frente && no.contains(frente) && !frente.closest('.ff-cortina')
+  return [0.5, 0.25, 0.75].some(fracao => {
+    const frente = document.elementFromPoint((x + fim) / 2, y + (base - y) * fracao)
+    return frente && no.contains(frente) && !frente.closest('.ff-cortina')
+  })
 }
 
 export function observarTelasAntigas() {
@@ -43,7 +45,7 @@ export function observarTelasAntigas() {
     }
     const io = new IntersectionObserver(entradas => {
       for (const e of entradas) {
-        if (!e.isIntersecting || !e.intersectionRect.width || !e.intersectionRect.height) naTela.delete(e.target)
+        if (!e.isIntersecting) naTela.delete(e.target)
         else if (!naTela.has(e.target)) naTela.set(e.target, null)
       }
       conferir()

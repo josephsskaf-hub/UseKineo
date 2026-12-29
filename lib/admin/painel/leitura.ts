@@ -1,6 +1,7 @@
 // KINEO-ADMIN-NOVO-2312 — as leituras da tela /admin, uma por bloco. Só leitura; contas da casa fora de tudo.
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
-import { ehTelaAntiga, telasAntigas, type TelaAntiga } from '@/lib/telasAntigas2912'
+import { ehTelaAntiga, type TelaAntiga } from '@/lib/telasAntigas2912'
+import { detalhesDasTelas } from './telasAntigas2912'
 import { paisQueCompra } from './paisQueCompra'
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -406,22 +407,39 @@ export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos
   return { dias: lidos.reverse() }
 }
 
-type Vista = { user_id: string; codigo: string; created_at: string; aparelho: string; country: string | null }
+type Vista = { user_id: string | null; session_id: string | null; codigo: string; created_at: string; aparelho: string; country: string | null }
 type PerfilDaTela = { id: string; email: string | null; plan: string | null; plan_expires_at: string | null; signup_country: string | null }
 export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
-  const { data } = await readAll<Vista>(() => db.from('events')
-    .select('id,user_id,created_at,codigo:metadata->>codigo,aparelho:metadata->>aparelho,country:metadata->>country')
-    .eq('name', 'legacy_block_seen').eq('metadata->>is_bot', 'false').not('user_id', 'is', null)
-    .gte('created_at', iso(inicioDaJanela(agora, 7))).lte('created_at', iso(agora)), { route, table: 'events' })
-  const vistas = (data ?? []).filter((v): v is Vista & { codigo: TelaAntiga } => ehTelaAntiga(v.codigo))
-  if (!vistas.length) return []
-  const ids = [...new Set(vistas.map(v => v.user_id))]
+  const de = iso(inicioDaJanela(agora, 7)), ate = iso(agora)
+  const ler = (anonima: boolean) => readAll<Vista>(() => {
+    const q = db.from('events').select('id,user_id,session_id,created_at,codigo:metadata->>codigo,aparelho:metadata->>aparelho,country:metadata->>country')
+      .eq('name', 'legacy_block_seen').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate)
+    return anonima ? q.is('user_id', null).not('session_id', 'is', null) : q.not('user_id', 'is', null)
+  }, { route, table: 'events' })
+  async function semLogin() {
+    const visitas = ((await ler(true)).data ?? []).filter(v => v.session_id?.trim() && ehTelaAntiga(v.codigo))
+    const sessoes = [...new Set(visitas.map(v => v.session_id!))]
+    // O alarme toca só uma vez. Um evento autenticado posterior na mesma aba identifica a visita.
+    type Entrada = { session_id: string; user_id: string; created_at: string }
+    const lotes = await emLotes(emCem(sessoes), 2, lote => readAll<Entrada>(() => db.from('events').select('id,session_id,user_id,created_at')
+      .in('session_id', lote).not('user_id', 'is', null).eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
+    const entradas = new Map<string, Entrada[]>()
+    for (const e of lotes.flatMap(l => l.data ?? []).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+      if (!entradas.has(e.session_id)) entradas.set(e.session_id, [])
+      entradas.get(e.session_id)!.push(e)
+    }
+    return visitas.map(v => ({ ...v, user_id: entradas.get(v.session_id!)?.find(e => Date.parse(e.created_at) >= Date.parse(v.created_at))?.user_id ?? null }))
+  }
+  const [{ data }, visitas] = await Promise.all([ler(false), semLogin().catch(() => null)])
+  const visitasDisponiveis = visitas !== null
+  const vistas = [...(data ?? []), ...(visitas ?? [])].filter((v): v is Vista & { codigo: TelaAntiga } => ehTelaAntiga(v.codigo))
+  const ids = [...new Set(vistas.flatMap(v => v.user_id ? [v.user_id] : []))]
   const [lotes, cortesias, pagos, recusas] = await Promise.all([
     emLotes(emCem(ids), 2, lote => readAll<PerfilDaTela>(() => db.from('profiles')
       .select('id,email,plan,plan_expires_at,signup_country').in('id', lote), { route, table: 'profiles' })),
-    loadActiveCourtesyGrants(db, route), lerPagos(db),
-    readAll<{ user_id: string; created_at: string }>(() => db.from('events').select('id,user_id,created_at')
-      .eq('name', 'subscription_access_held_during_dunning').gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }),
+    ids.length ? loadActiveCourtesyGrants(db, route) : [], ids.length ? lerPagos(db) : [],
+    ids.length ? readAll<{ user_id: string; created_at: string }>(() => db.from('events').select('id,user_id,created_at')
+      .eq('name', 'subscription_access_held_during_dunning').gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }) : { data: [] },
   ])
   const perfis = maskCourtesyPlans(lotes.flatMap(l => l.data ?? []), cortesias)
   const pagamentos = paidMonthlyUsdByUser(pagos)
@@ -429,24 +447,26 @@ export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
   const testes = await emLotes(conferir, 2, p => contaDeTeste(db, p.id, { redeDaApple: false, ocupa: false }))
   const sandbox = new Set(conferir.filter((_, i) => testes[i]?.listed).map(p => p.id))
   const porId = new Map(perfis.map(p => [p.id, p])), recusados = comCartaoRecusado(recusas.data ?? [], pagos)
-  type Pessoa = { paga: boolean; compra: boolean; em: number; aparelho: string }
+  type Pessoa = { anonima: boolean; paga: boolean; compra: boolean; em: number; aparelho: string }
   const grupos = new Map<TelaAntiga, Map<string, Pessoa>>()
   for (const v of vistas) {
-    const p = porId.get(v.user_id), email = p?.email?.trim().toLowerCase()
-    if (!p || sandbox.has(p.id) || !email || isInternalEmail(email) || email.endsWith('@usekineo.com')) continue
-    const grupo = grupos.get(v.codigo) ?? new Map<string, Pessoa>()
+    const p = v.user_id ? porId.get(v.user_id) : undefined, email = p?.email?.trim().toLowerCase()
+    if (v.user_id && (!p || sandbox.has(p.id) || !email || isInternalEmail(email) || email.endsWith('@usekineo.com'))) continue
+    const grupo = grupos.get(v.codigo) ?? new Map<string, Pessoa>(), chave = email ? 'u:' + email : 's:' + v.session_id
     grupos.set(v.codigo, grupo)
-    const pessoa = grupo.get(email), em = Date.parse(v.created_at)
-    const paga = isPayingPlan(p.plan) && !normalizePlan(p.plan).endsWith('_pilot') && !recusados.has(p.id) &&
+    const pessoa = grupo.get(chave), em = Date.parse(v.created_at)
+    const paga = p && isPayingPlan(p.plan) && !normalizePlan(p.plan).endsWith('_pilot') && !recusados.has(p.id) &&
       (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora)
-    grupo.set(email, { paga: paga || !!pessoa?.paga, compra: paisQueCompra(v.country || p.signup_country) || !!pessoa?.compra,
+    grupo.set(chave, { anonima: !p, paga: paga || !!pessoa?.paga, compra: !!p && (paisQueCompra(v.country || p.signup_country) || !!pessoa?.compra),
       em: Math.max(em, pessoa?.em ?? 0), aparelho: pessoa && pessoa.em > em ? pessoa.aparelho : v.aparelho })
   }
-  return [...grupos].map(([codigo, grupo]) => {
-    const lista = [...grupo.values()], [nome, gravidade] = telasAntigas[codigo]
-    return { codigo, nome, gravidade, pessoas: lista.length, pagam: lista.filter(p => p.paga).length, pais: lista.filter(p => p.compra).length,
+  const telas = [...grupos].map(([codigo, grupo]) => {
+    const lista = [...grupo.values()], [nome, gravidade] = detalhesDasTelas[codigo], semLogin = lista.filter(p => p.anonima).length
+    return { codigo, nome, gravidade, pessoas: lista.length - semLogin, semLogin: visitasDisponiveis ? semLogin : null,
+      pagam: lista.filter(p => p.paga).length, pais: lista.filter(p => p.compra).length,
       ultima: lista.reduce((a, b) => a.em > b.em ? a : b).em, aparelhos: [...new Set(lista.map(p => p.aparelho))].sort().map(a => lista.filter(p => p.aparelho === a).length + ' no ' + a) }
   }).sort((a, b) => b.pagam - a.pagam || b.pais - a.pais || b.ultima - a.ultima)
+  return { telas, visitasDisponiveis }
 }
 
 export type Blocos = {

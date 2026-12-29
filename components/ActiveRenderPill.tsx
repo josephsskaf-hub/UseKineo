@@ -461,7 +461,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // mas HA ideia guardada: a fila e um motivo de cartao por si so.
   if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila))) {
     return (
-      <div
+      <div data-legacy-block="aviso"
         role="status"
         aria-live="polite"
         className="kineo-render-notice fixed z-40 right-3 md:right-6 bottom-20 md:bottom-6 flex flex-col gap-2"

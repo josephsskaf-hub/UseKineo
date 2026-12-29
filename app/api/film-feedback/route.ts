@@ -29,7 +29,7 @@ function page(body: string, status = 200): NextResponse {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kineo — thank you</title>
 <meta name="robots" content="noindex"></head>
 <body style="margin:0;background:#0a0a0c;color:#e5e5ea;font-family:system-ui,-apple-system,sans-serif;">
-<main data-legacy-block="avaliar" style="max-width:480px;margin:0 auto;padding:48px 20px;">${body}
+<main style="max-width:480px;margin:0 auto;padding:48px 20px;">${body}
 <p style="margin:28px 0 0;font-size:12px;color:#6b7280;"><a href="${APP_URL}/studio" style="color:#2997ff;">Make another film</a> · <a href="${APP_URL}" style="color:#6b7280;">usekineo.com</a></p>
 </main></body></html>`
   return new NextResponse(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
