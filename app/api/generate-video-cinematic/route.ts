@@ -501,6 +501,8 @@ import { aparenciaLigada, KINEO_APARENCIA_DO_PEDIDO_1311, APARENCIA_1311_VERSAO 
 import { recuperarIdeiaDoEscritor, pedidoInteiro2512, statusDaIdeiaDoFilme, FILM_IDEA_STATUS_EVENT } from '@/lib/cinematic/ideiaDoEscritor1311' // KINEO-APARENCIA-DO-PEDIDO-1311 · KINEO-IDEIA-VIAJA-1311
 import { protagonistaLigado, temProtagonista, lerSinaisDoProtagonista, textoParaOSujeito, fichaDoSujeitoVivo, PROTAGONISTA_1311_EVENTO, PROTAGONISTA_1311_VERSAO } from '@/lib/cinematic/protagonista1311' // KINEO-PROTAGONISTA-1311
 import { lerSujeitoDoPedido } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { velocidade2912 } from '@/lib/velocidade2912'
+import { primeiraFraseDaFala, frasesSeguintesDaFala } from '@/lib/cinematic/sujeitoTodosMotores'
 import { EVENTO_FICHA_SEM_CONTRADICAO_2412, FICHA_SEM_CONTRADICAO_2412_VERSAO, generoPeloNome } from '@/lib/cinematic/fichaSemContradicao2412' // KINEO-FICHA-SEM-CONTRADICAO-2412 — a ficha sorteada não contradiz o pedido (idade, gênero, roupa, traço)
 import { elencoComFichaDoPedido } from '@/lib/cinematic/fichaDoPedido' // KINEO-FICHA-DO-PEDIDO-0911 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — o que o cliente escreveu sobre o personagem no PEDIDO ORIGINAL chega à ficha quando o roteiro automático resumiu o texto
 import { elencoComListaDoPedido2512, LISTA_DE_PERSONAGENS_2512_VERSAO } from '@/lib/cinematic/listaDePersonagens2512' // KINEO-LISTA-DE-PERSONAGENS-2512
@@ -4812,6 +4814,11 @@ ${prompt}`) } catch { return null } })()
     // (protagonista do elenco semântico; sujeito do pedido criatura/pessoa); com um deles vira character_story (ficha e folha). Só acrescenta:
     // história, apresentador, [faceless], desenho infantil e qualidade herdada ficam como estão. As leituras são reaproveitadas abaixo (elenco
     // semântico e sujeito obrigatório). lib/cinematic/protagonista1311.ts · 'off' = como antes.
+    // A origem independe do elenco. estrelaFicha só existe com estrelaAtiva.
+    const lerOrigem2912 = () => origemLigadaNoFilme({ herdada: !!qualidadeHerdada, estrela: estrelaAtiva, tagFaceless: tagFacelessPresente, desenhoInfantil: desenhoInfantil.ativo })
+      ? pedirOrigemDoElenco(prompt, body.original_idea).catch(() => null) : null
+    const origemCedo2912 = typeof velocidade2912 !== 'undefined' && velocidade2912.origem
+    const origemAntes2912 = origemCedo2912 ? lerOrigem2912() : null
     const textoSujeito1311 = textoParaOSujeito(pedidoDoCliente, prompt) // KINEO-PROTAGONISTA-1311
     const sinais1311 = protagonistaLigado() && !qualidadeHerdada && !tagFacelessPresente && !desenhoInfantil.ativo && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story' && !isStylizedLook(styleAnchor) && classifyEngineFit(prompt).verdict !== 'stock_cannot_tell' // KINEO-PROTAGONISTA-1311
       ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
@@ -4848,7 +4855,7 @@ ${prompt}`) } catch { return null } })()
     // KINEO-PROTAGONISTA-SEEDANCE-0111 — semântica do elenco (gpt-4o-mini, ~4 s + 1 tentativa, lib/cinematic/elencoSemantico). Com protagonista NOMEADO conferido contra o texto, ele e o
     // KINEO-PROTAGONISTA-SEEDANCE-0111 — coadjuvante viram o elenco do pedido (BRO é pombo; Mila é gente; Max não é o filhote). Erro/prazo/JSON inválido/sem nome = o elenco determinístico de sempre.
     // KINEO-ORIGEM-DO-ELENCO-0311 — UMA chamada por filme (pedido + narração), em paralelo com o casting: nunca lança; erro/prazo = nada muda. Herdado, Estrela, [faceless] e desenho infantil não chamam.
-    const origemPedida = origemLigadaNoFilme({ herdada: !!qualidadeHerdada, estrela: estrelaAtiva || !!estrelaFicha, tagFaceless: tagFacelessPresente, desenhoInfantil: desenhoInfantil.ativo }) ? pedirOrigemDoElenco(prompt, body.original_idea) : null // KINEO-ORIGEM-DO-ELENCO-0311
+    const origemPedida = origemCedo2912 ? origemAntes2912 : lerOrigem2912() // KINEO-ORIGEM-DO-ELENCO-0311
     const elencoBaseDoPedido: FichaDePersonagem[] = !qualidadeHerdada && personagem.ativo ? elencoDoRoteiro(prompt, provaDeGente ? { generoDoNome: generoDoNomeDaFolha } : false) : [] // KINEO-PROTAGONISTA-SEEDANCE-0111 · KINEO-ELENCO-PROVA-DE-GENTE-1211
     const usarElencoSemantico = !qualidadeHerdada && personagem.ativo && !hollywoodPath && !estrelaFicha && !desenhoInfantil.ativo && classicVisualMode === 'character_story' // KINEO-PROTAGONISTA-SEEDANCE-0111
     // KINEO-SO-GENTE-NA-FICHA-0411 [TRAVA 8.2 — fundador 04/11: "Concerta tudo, melhora todos os proximos videos"] — a mesma leitura (1 chamada) também confere o elenco nas duas estradas e nos modos sem ficha semântica: nome que ela não leu como personagem sai. "Building" e "Bay" (Lituya, 04/11) viraram gente de suéter.
@@ -8425,6 +8432,25 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // volta KEEP ou REWRITE. Só o plano visual muda; a narração nunca é tocada. Falha aberta.
     // O relato vai ao evento (medição) e ao dry-run (validação a $0). Ver lib/cinematic/speechImageAlign.ts.
     let alinhamentoFalaImagem: AlignReport | null = null
+    // A fala já está fechada. Só a leitura corre junto com o alinhamento.
+    // A aplicação ainda espera as marcas, a abertura e os planos corrigidos.
+    const pedidoClassico2912 = (falas: string[]) => pedidoOriginalDoSujeito({ prompt: intake.text, ideiaSolta: ehIdeiaSolta({ prompt: intake.text, scriptMode: body.script_mode }) && !isSeriesContinuationPrompt(intake.text), scriptMode: body.script_mode, originalIdea: body.original_idea, falas })
+    const anteciparSujeito2912 = () => {
+      if (typeof velocidade2912 === 'undefined' || !velocidade2912.sujeito || desenhoInfantil.ativo || !scenes.length) return null
+      const opcoes = leituraPronta1311()
+      if (opcoes.leituraPronta) return null
+      const falas = scenes.map(s => s.voiceover ?? '')
+      const pedido = pedidoClassico2912(falas)?.pedido
+      const primeira = primeiraFraseDaFala(falas[0])
+      const texto = pedido || primeira
+      if (!texto) return null
+      // A leitura em cache vale para todas as frases iguais. Se a cadeia
+      // pode perguntar de novo pelo mesmo texto, manter as tentativas originais.
+      const chave = (x: string) => x.replace(/\s+/g, ' ').trim().slice(0, 600)
+      if (primeira && [...(pedido ? [primeira] : []), ...frasesSeguintesDaFala(falas, primeira)].some(x => chave(x) === chave(texto))) return null
+      return { texto, resultado: lerSujeitoDoPedido(texto, opcoes).catch(() => null) }
+    }
+    const cedo2912 = anteciparSujeito2912()
     const aberturaVagaClassica0412 = typeof detectarAberturaVaga0412 === 'function' ? detectarAberturaVaga0412(scenes) : null // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
     try {
       const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({
@@ -8493,8 +8519,13 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     let sujeitoDoPedido1311: { sujeito: string; tipo: string | null } | null = null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o sujeito lido do pedido, para o plano que perde a ordem do protagonista
     if (!desenhoInfantil.ativo) {
       const falasSujeitoClassico = scenes.map((sc) => sc.voiceover ?? '')
-      const pedidoSujeitoClassico = pedidoOriginalDoSujeito({ prompt: intake.text, ideiaSolta: ehIdeiaSolta({ prompt: intake.text, scriptMode: body.script_mode }) && !isSeriesContinuationPrompt(intake.text), scriptMode: body.script_mode, originalIdea: body.original_idea, falas: falasSujeitoClassico }) // KINEO-SUJEITO-TODOS-0311
-      const sujeitoClassico = await sujeitoEmTodosOsMotores({ pedido: pedidoSujeitoClassico, falas: falasSujeitoClassico, planos: scenes.map((sc) => sc.aiPrompt || sc.stockSearchQuery || sc.description || ''), pessoaPermitida: !romanceAdulto.ativo, estrada: 'classica' }, leituraPronta1311()) // KINEO-SUJEITO-TODOS-0311 — nunca lança · KINEO-PROTAGONISTA-1311 (item 4): a leitura do sujeito feita antes do modo é reaproveitada (mesmo texto)
+      const pedidoSujeitoClassico = pedidoClassico2912(falasSujeitoClassico)
+      const aplicarSujeito2912: typeof sujeitoEmTodosOsMotores = async (args, opts) => {
+        const texto = args.pedido?.pedido || (cedo2912 && primeiraFraseDaFala(args.falas[0]))
+        const resultado = cedo2912 && texto === cedo2912.texto ? await cedo2912.resultado : null
+        return await sujeitoEmTodosOsMotores(args, resultado && texto ? { ...opts, leituraPronta: { texto, resultado } } : opts)
+      }
+      const sujeitoClassico = await aplicarSujeito2912({ pedido: pedidoSujeitoClassico, falas: falasSujeitoClassico, planos: scenes.map((sc) => sc.aiPrompt || sc.stockSearchQuery || sc.description || ''), pessoaPermitida: !romanceAdulto.ativo, estrada: 'classica' }, leituraPronta1311()) // KINEO-SUJEITO-TODOS-0311 — nunca lança · KINEO-PROTAGONISTA-1311 (item 4): a leitura do sujeito feita antes do modo é reaproveitada (mesmo texto)
       if (sujeitoClassico) {
         if (sujeitoClassico.relato.sujeito) sujeitoDoPedido1311 = { sujeito: sujeitoClassico.relato.sujeito, tipo: sujeitoClassico.relato.tipo ?? null } // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3)
         sujeitoDoPedido1311 = sujeitoDoPedido1311 && sujeitoQueAlimentaAFicha(sujeitoClassico.relato) // KINEO-SUJEITO-DA-FALA-SEGUINTE-1711 (volta 2) [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — o sujeito lido de uma frase SEGUINTE da narração é local: não alimenta a camada da ficha (refazerPlanoDaFicha)
@@ -9574,6 +9605,23 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} ao lado`,
       scriptSpeed: velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed }) ? 1 : (seedanceShortFilm && verbatim && verbatimDoCliente2011 ? approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511) }) : null) ?? parsedScript.speed,
     }).catch(() => null) : null
+    // No roteiro escrito pela Kineo, a narração já está fechada. A primeira
+    // medida pode acompanhar a fotografia. Não aquecer uma segunda voz. O
+    // encaixe, as novas tentativas e a decisão continuam depois dos juízes.
+    const medida2912 = typeof velocidade2912 !== 'undefined' && velocidade2912.voz &&
+      !falaAntes2612 && !falaAoLado2712 && !body.dry_run && !bancoProvaStills && // KINEO-BANCO-PROVA-2710
+      !faladoPedido2511 && !falaExigida2412 && !dupla2812 && !desenhoInfantil.ativo &&
+      seedanceShortFilm && kling4TrialCandidate && k4GratisMaxSeconds === 15 &&
+      verbatim && !verbatimDoCliente2011 && parsedScript.narration &&
+      scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6))
+      ? medirFalaK4Crua({
+          voiceoverScript: parsedScript.narration, verbatim, voz: vozCurta, language: narrationLanguage.language,
+          quality: String(claimQuality), genero: generoPedido0112, log: `gen=${generationId.slice(0, 8)}`,
+          scriptSpeed: velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed }) ? 1 : parsedScript.speed,
+          ...(falaDoGratis2212({ candidato: kling4TrialCandidate, porta: porta0212, personagens: false, cartoon: false, literal: false }) &&
+            falaQueCabeLigada2712() ? { caberEm: CABE_S_2712 } : {}),
+        }).catch(() => null)
+      : null
     const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
     const folhasAdiantadas3011 = novoCadernoDeFolhas<Awaited<ReturnType<typeof generateCinematicSceneStill>>>() // KINEO-VELOCIDADE-3011
     const pedidoDaFolha3011 = (f: (typeof elencoDoAjuste)[number], i: number, semNome: boolean) => ({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, semNome), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011 — o MESMO objeto do bloco da folha, campo a campo e na mesma ordem
@@ -10517,7 +10565,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const falaGratis2212 = { aberta: falaDoGratis2212({ candidato: kling4TrialCandidate, porta: porta0212, personagens: Boolean(faladoPedido2511), cartoon: desenhoInfantil.ativo, literal: verbatimDoCliente2011 }), nosso: null as boolean | null, misto: false } // KINEO-FALA-LONGA-GRATIS-2212 · FALA-QUE-CABE-2712: misto = traz a fala da pessoa com frases nossas em volta
     const medirFalaDoKling4Trial = async (a: Parameters<typeof medirFalaK4Crua>[0]): Promise<FalaK4> => {
       if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 } // KINEO-RESERVA-GRATIS-1911 (a) — a mesma velocidade da medida, do encurtamento e da montagem
-      let fala = await medirFalaK4Crua(a)
+      const adiantada = typeof medida2912 !== 'undefined' && medida2912 ? await medida2912 : null
+      let fala = adiantada ?? await medirFalaK4Crua(a)
       if (fala.seconds === null) fala = await medirFalaK4Crua({ ...a, prazoMs: 15_000 })
       fala = falaCurtaSemEscala(fala, velocidadeFixada1911) // KINEO-RESERVA-GRATIS-1911 (a) — sem reescrita, abaixo de 10 s o filme ficaria mudo no fim: o caminho de antes
       if (fala.reason !== 'narration_over_kling4_15s') return fala

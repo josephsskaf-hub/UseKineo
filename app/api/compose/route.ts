@@ -71,6 +71,7 @@ import { fetchUserPlan } from '@/lib/plan'
 import { cinematicSceneSeconds, trimNarratedSupport, assertCinematicTimeline, CinematicTimelineError, signedSceneMetadata } from '@/lib/cinematic/timelineContract'
 import { rejectCinematicQuality, readVerifiedQualityRejection, type CinematicQualityReason } from '@/lib/cinematic/qualityRejection'
 import { selectMusicForScript } from '@/lib/musicScore'
+import { velocidade2912 } from '@/lib/velocidade2912'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
 import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
@@ -3295,6 +3296,29 @@ export async function POST(req: NextRequest) {
     // actual audio, not the requested duration (which assumed 2.5 wps).
     // Kineo-AudioCache-2026 — on a cache hit the duration was measured + stored
     // at synthesis time, so reuse it (no buffer to re-measure).
+    // Uma única seleção por montagem, com o texto e o tema originais.
+    const escolherMusica2912 = async () => {
+      let musicUrl: string | null = null
+      tempo.inicio('musica') // KINEO-FILME-RAPIDO-1710 · tempo
+      try {
+        musicUrl = await selectMusicForScript({
+          script: voiceoverScript,
+          rawScript: `${rawVoiceover}\n${String(body.topic ?? '')}`,
+          vertical,
+          seed: voiceoverScript,
+          // KINEO-ADS-ESTILO-2026-09-26 — clima escolhido no Studio Ads; musicDirection só aceita o vocabulário controlado.
+          ...(typeof body.music_mood === 'string' ? { musicMood: body.music_mood.slice(0, 40) } : {}),
+          lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
+        })
+      } catch {
+        console.warn('[compose] music unavailable; preserving narration')
+      }
+      tempo.fim('musica') // KINEO-FILME-RAPIDO-1710 · tempo
+      return musicUrl
+    }
+    const junto2912 = typeof velocidade2912 !== 'undefined' && velocidade2912.musica && !voicePilot && ownPilotTts && !!cinematicBirthClaim
+    let musicaEmCurso2912 = junto2912 && cachedVoiceover ? escolherMusica2912() : null
+
     let velocidadeDoAudio0912 = explicitSpeed ?? 1.0 // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a velocidade com que o áudio atual foi sintetizado
     let realAudioDuration = cachedVoiceover
       ? cachedVoiceover.audioDuration
@@ -3543,6 +3567,11 @@ export async function POST(req: NextRequest) {
             })
             .catch((err: unknown) => ({ uploadError: err }))
 
+      // O upload ainda pode encerrar o pedido. Só depois do sucesso a trilha
+      // pode acompanhar o resto da transcrição, o cache e as conferências.
+      if (junto2912 && !musicaEmCurso2912) {
+        musicaEmCurso2912 = uploadPromise.then(r => 'uploadError' in r ? null : escolherMusica2912())
+      }
       const [words, uploadResult] = await Promise.all([whisperPromise, uploadPromise])
       tempo.fim('transcricao') // KINEO-FILME-RAPIDO-1710 · tempo
 
@@ -3757,22 +3786,7 @@ export async function POST(req: NextRequest) {
     // direction/catalog choice, but cannot promise the original generated track.
     // Resolve from the original narration, never a TTS-scaled rewrite: clean
     // export receives the same input and must not silently choose another mood.
-    let musicUrl: string | null = null
-    tempo.inicio('musica') // KINEO-FILME-RAPIDO-1710 · tempo
-    try {
-      musicUrl = await selectMusicForScript({
-        script: voiceoverScript,
-        rawScript: `${rawVoiceover}\n${String(body.topic ?? '')}`,
-        vertical,
-        seed: voiceoverScript,
-        // KINEO-ADS-ESTILO-2026-09-26 — clima escolhido no Studio Ads; musicDirection só aceita o vocabulário controlado.
-        ...(typeof body.music_mood === 'string' ? { musicMood: body.music_mood.slice(0, 40) } : {}),
-        lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
-      })
-    } catch {
-      console.warn('[compose] music unavailable; preserving narration')
-    }
-    tempo.fim('musica') // KINEO-FILME-RAPIDO-1710 · tempo
+    const musicUrl = await (musicaEmCurso2912 ?? escolherMusica2912())
     // MUSICA-NO-PONTO-2712 — a trilha gerada começa com 20 a 50 s quase mudos: mede onde ela já está inteira enquanto o resto da montagem anda
     const pontoDaMusica2712 = musicUrl && musicaNoPontoLigada2712(contaDaCasaExata(user.email)) ? medirPonto2712(musicUrl, Math.max(duration, realAudioDuration ?? 0) + 3) : null
 
