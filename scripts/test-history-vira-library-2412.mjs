@@ -24,7 +24,7 @@ async function confere(a) {
   const funcoes = a.library.match(/function updateFilmLink[\s\S]*?function fecharSala\(\)[\s\S]*?\n  \}/)[0]
   const sala = new Function('window', 'nada', ts.transpile(`
     const aberta = true, flushSync = f => f(), volta = { current: {} }, topoDaSala = {}, HTMLElement = class {}
-    const setAberta = nada, setTocando = nada, setSelectedId = nada, setMenuId = nada, setUnavailable = nada
+    const setAberta = nada, setTocando = nada, setSelectedId = nada, setMenuId = nada, setUnavailable = nada, rememberReadyView = nada, playedInRoom = { current: null }, actor = null, ownerId = null
     ${funcoes}
     return { openFilm, fecharSala }
   `, { target: ts.ScriptTarget.ES2022 }))

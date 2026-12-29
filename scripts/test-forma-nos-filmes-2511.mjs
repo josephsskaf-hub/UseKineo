@@ -218,8 +218,8 @@ const mutants = [
   [J, "modo === 'on' || (modo === 'internal'", "(modo === 'internal'"], // 'on' desliga
   [J, "const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off'", "const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'on'"],
   [J, "const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off'", "const modoForma: ModoFormaDaFolha2511 = 'off'"], // o laço ignora o modo
-  [J, 'v1 = decidirDaFolha(r1.leitura, args.filmeFotorreal, descricao, modoForma, tipo)', 'v1 = decidirDaFolha(r1.leitura, args.filmeFotorreal, descricao, FORMA_DA_FOLHA_2511, tipo)'],
-  [J, 'const v2 = decidirDaFolha(r2.leitura, args.filmeFotorreal, descricao, modoForma, tipo)', 'const v2 = decidirDaFolha(r2.leitura, args.filmeFotorreal, descricao, FORMA_DA_FOLHA_2511, tipo)'], // a 2ª não confere a forma
+  [J, 'v1 = decidirDaFolha(r1.leitura, real, descricao, modoForma, tipo)', 'v1 = decidirDaFolha(r1.leitura, real, descricao, FORMA_DA_FOLHA_2511, tipo)'],
+  [J, 'const v2 = decidirDaFolha(r2.leitura, real, descricao, modoForma, tipo)', 'const v2 = decidirDaFolha(r2.leitura, real, descricao, FORMA_DA_FOLHA_2511, tipo)'], // a 2ª não confere a forma
   [J, "...(modoForma === 'on' ? {", '...(false ? {'], // o relato sem a forma
   [J, "(modo === 'off' ? 'off' : 'on')", "(modo === 'sonda' ? 'on' : 'off')"], // a sonda com 'internal' deixa de perguntar
   [J, '  return exigeForma ? { meio, personagens, tracos, forma }', '  if (exigeForma && !forma) return null\n  return exigeForma ? { meio, personagens, tracos, forma }'], // a volta 2 desfeita: a folha cai
