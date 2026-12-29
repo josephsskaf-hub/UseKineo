@@ -63,7 +63,7 @@ checa('pilula mostra a frase honesta de render morto', pill.includes("Render did
 // continua cobrada — so que agora na fonte unica que a pilula obedece.
 const alvos = fs.readFileSync(path.join(raiz, 'lib/renderPillTarget.ts'), 'utf8')
 const alvoDoMorto = "{ href: '/studio/create', badge: 'Try again', acao: 'retry', religavel: false }"
-const alvoDoPronto = "{ href: '/history', badge: 'Watch', acao: 'watch', religavel: false }"
+const alvoDoPronto = "{ href: film ? '/history?v=' + encodeURIComponent(film) : '/history', badge: 'Watch', acao: 'watch', religavel: false }"
 checa('botao vira "Try again"', alvos.includes(alvoDoMorto) && pillCode.includes('{alvo.badge}'))
 checa('render morto volta para o compositor',
   alvos.includes(alvoDoMorto) && pillCode.includes('router.push(alvo.href)'))
@@ -76,7 +76,7 @@ checa('video pronto continua saindo pelo /history na mesma fonte', alvos.include
 checa('o motivo real aparece no title',
   pillCode.includes("probe.state === 'failed' && probe.message") &&
   pillCode.includes('? probe.message'))
-checa('cor ambar so no estado failed', pill.includes("isFailed ? 'var(--warning)' : 'var(--indigo)'"))
+checa('ícone de falha distinto do pronto', pill.includes("stroke={failed ? '#ffad99' : '#f2b98a'}"))
 checa('estado failed e dispensavel com o X', pill.includes("probe.state !== 'rendering' && dismissedId != null"))
 checa('poll de 15s so roda com render de verdade', pill.includes("const hasActiveRender = probe?.state === 'rendering'"))
 checa('a pilula continua sem poller proprio de status', !pillCode.includes('/api/compose/status'))
@@ -86,10 +86,10 @@ checa('a pilula continua suprimida no compositor', pill.includes("startsWith('/s
 checa('o tipo completed manteve seriesSeed (entrega #3 desta sprint, em producao)',
   pill.includes('seriesSeed: string | null }'))
 checa('o icone condicional ficou SO na pilula horizontal',
-  conta(pill, "{isFailed ? '⚠️' : '🎉'}") === 1)
+  conta(pill, "<FilmStatus failed={isFailed} />") === 1)
 checa('o cartao vertical da #15 continua intacto (Make it now + Next episode)',
   pill.includes('Make it now →') && pill.includes('Next episode →'))
-checa('render MORTO nunca cai no cartao verde "Your video is ready"',
+checa('render MORTO nunca cai no cartao "Your film is ready"',
   pill.includes("if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila)))"))
 checa('o evento de exibicao continua saindo', conta(pill, "trackEvent('active_render_pill_shown'") === 1)
 checa('os dois eventos de clique continuam saindo', conta(pill, "trackEvent('active_render_pill_clicked'") === 2)

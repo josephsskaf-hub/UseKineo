@@ -15,7 +15,7 @@ export const telasAntigas = [
   'erro', 'completar', 'sessao', 'troca', 'insistir', 'proximo', 'link',
   'opcoes', 'nota', 'trava', 'reserva', 'falha', 'acoes', 'sugestoes', 'lembrete',
   'demora', 'renovar', 'starter', 'cancelar', 'conta', 'acervo', 'hist', 'primeiro', 'videos',
-  'carregar', 'aviso', 'baixar', 'abrir', 'expirou', 'studio', 'menu', 'beta', 'pagina', 'geral',
+  'carregar', 'baixar', 'abrir', 'expirou', 'studio', 'menu', 'beta',
 ] as const
 export type TelaAntiga = typeof telasAntigas[number]
 const porCodigo = Object.fromEntries(telasAntigas.map(codigo => [codigo, true]))
