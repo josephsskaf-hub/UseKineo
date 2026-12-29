@@ -474,8 +474,14 @@ export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps)
     if (state.status === 'FAILED' || (state.status === 'COMPLETED' && state.error)) return { status: 'failed', url: null }
     if (state.status === 'IN_QUEUE') return { status: 'pending', url: null }
     if (state.status !== 'COMPLETED') return processing
-    const result = await get(base)
-    if (!result.ok) return result.status === 422 || result.status === 400 || motorCaiu2812(result.status, await result.json().catch(() => null)) /* MOTOR-CAIU-2812 */ ? { status: 'failed', url: null } : processing
+    let result = await get(base)
+    if (result.status >= 500) { // MOTOR-CAIU-2812 — o motor encerrou o trabalho com erro: lido igual outra vez, é falha; sem o erro dele no corpo, é a rede
+      const caiu = motorCaiu2812(result.status, await result.json().catch(() => null))
+      if (!caiu) return processing
+      result = await get(base)
+      if (motorCaiu2812(result.status, result.ok ? null : await result.json().catch(() => null)) === caiu) return { status: 'failed', url: null }
+    }
+    if (!result.ok) return result.status === 422 || result.status === 400 ? { status: 'failed', url: null } : processing
     const data = await result.json() as { video?: { url?: unknown }; error?: unknown }
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
     return url && !data.error ? { status: 'done', url } : { status: 'failed', url: null }

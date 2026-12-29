@@ -195,7 +195,7 @@ export async function pollGeminiTrialVideo(requestId: string, deps: { apiKey: st
   if (primeira.apiFora !== true) return primeira
   if (primeira.caiu) { // MOTOR-CAIU-2812 — o erro é do próprio motor, com o trabalho terminado: lido igual outra vez, acabou, e a troca de motor não espera o prazo
     const segunda = await umaConsultaDoGemini(requestId, deps)
-    return segunda.caiu ? { status: 'failed', url: null, erro: segunda.caiu, apiFora: true } : segunda
+    return segunda.caiu === primeira.caiu ? { status: 'failed', url: null, erro: segunda.caiu, apiFora: true } : segunda
   }
   return umaConsultaDoGemini(requestId, deps) // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — repete UMA vez; apiFora só se as duas falharem
 }

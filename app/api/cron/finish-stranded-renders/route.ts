@@ -66,7 +66,7 @@ import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4T
 import { AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
 import { encerrarFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
-import { motorCaiu2812 } from '@/lib/cinematic/motorCaiu2812'
+import { quedaDoMotor2812 } from '@/lib/cinematic/motorCaiu2812'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
 export const dynamic = 'force-dynamic'
@@ -254,12 +254,13 @@ async function collectFinishedClips(
         if (!url && erroDaFila) rastro.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila.message, errorType: erroDaFila.type }) // KINEO-RETENTAR-CENA-1410
       } catch (e) {
         const httpStatus = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null
-        const caiu = motorCaiu2812(httpStatus, (e as { body?: unknown } | null)?.body) // MOTOR-CAIU-2812
+        const queda = await quedaDoMotor2812(e, () => fal.queue.result(model, { requestId: id })) // MOTOR-CAIU-2812
+        if (queda && 'url' in queda) { rastro.prontas.push({ requestId: id, model, url: queda.url }); return }
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
           rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
           dead++
-        } else if (caiu) { rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, errorType: caiu, message: '' }); dead++ } // MOTOR-CAIU-2812 — o motor encerrou o trabalho com erro: cena morta, entra na retomada
+        } else if (queda) { rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, errorType: queda.caiu, message: '' }); dead++ } // MOTOR-CAIU-2812 — o motor encerrou o trabalho com erro: cena morta, entra na retomada
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
       }

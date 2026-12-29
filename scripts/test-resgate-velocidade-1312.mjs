@@ -13,7 +13,7 @@ function collector(src) {
   const body = compile(src.match(/^const STALE_SCENE_MINUTES = .+$/m)[0] + '\n' + code)
   const chave = {}; new Function('exports', compile(read('lib/cinematic/chaveCasa2612.ts')))(chave)
   const bloco = { exports: {} }; new Function('exports', 'require', compile(read('lib/cinematic/blocoPerdido2612.ts')))(bloco.exports, () => chave) // KINEO-BLOCO-PERDIDO-2612: o módulo real, puro
-  return (...a) => new Function('fal','process','console','saldoNoErro2612','motorCaiu2812', body+';return collectFinishedClips')(...a.slice(0, 3), bloco.exports.saldoNoErro2612, () => null)
+  return (...a) => new Function('fal','process','console','saldoNoErro2612','quedaDoMotor2812', body+';return collectFinishedClips')(...a.slice(0, 3), bloco.exports.saldoNoErro2612, async () => null)
 }
 const old = collector(base(path)), current = collector(read(path))
 const sleep = ms => new Promise(ok=>setTimeout(ok,ms))

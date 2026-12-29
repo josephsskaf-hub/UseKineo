@@ -14,3 +14,16 @@ export function motorCaiu2812(http: unknown, corpo: unknown): string | null {
   const tipo = primeiro && typeof primeiro === 'object' ? (primeiro as { type?: unknown }).type : null
   return typeof tipo === 'string' && /^[a-z][a-z_]{2,79}$/.test(tipo) ? tipo : null
 }
+
+const doErro = (e: unknown): string | null => motorCaiu2812((e as { status?: unknown } | null)?.status, (e as { body?: unknown } | null)?.body)
+/** O bloco do filme longo: antes de dar por perdido, o resultado é lido outra vez. O filme que aparecer vale; o mesmo erro de novo confirma a queda; qualquer outra coisa segue esperando.
+ *  `erro` = o que a leitura lançou. `ler` = a mesma leitura. */
+export async function quedaDoMotor2812(erro: unknown, ler: () => Promise<unknown>): Promise<{ caiu: string } | { url: string } | null> {
+  const caiu = doErro(erro)
+  if (!caiu) return null
+  try {
+    const res = await ler(), dados = ((res as { data?: unknown } | null)?.data ?? res) as { video?: { url?: unknown }; output?: { video?: { url?: unknown } } } | null
+    const url = dados?.video?.url ?? dados?.output?.video?.url
+    return typeof url === 'string' && url ? { url } : null
+  } catch (e) { return doErro(e) === caiu ? { caiu } : null }
+}
