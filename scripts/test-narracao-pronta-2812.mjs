@@ -182,7 +182,9 @@ for (const p of sim) {
   const meta = escritos[0].metadata
   const total = contar(p.fala, p.language), mantidas = contar(script, p.language)
   assert.deepEqual({ ...meta.narracao_pronta }, { como: extrair(p.topic).como, palavras_dela: total, palavras_no_roteiro: mantidas, mantidas_pct: Math.round(10000 * mantidas / total) / 100 })
-  assert.ok(!Object.values(meta).some(v => typeof v === 'string'))
+  // o mesmo rastro de todo roteiro, e nenhum outro texto da pessoa
+  assert.deepEqual(Object.keys(meta).filter(k => typeof meta[k] === 'string').sort(), ['engine', 'original_idea', 'script_head'].filter(k => typeof meta[k] === 'string'))
+  assert.equal(meta.original_idea, p.topic.slice(0, 4000)); assert.equal(meta.script_head, script.slice(0, 200))
 }
 console.log('20 POSTs com fala, fidelidade, corte, pistas, duração e telemetria OK.')
 for (const p of nao) {
