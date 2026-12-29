@@ -15,6 +15,7 @@ export const COMECA_SOZINHO_2512 = 'on' as ComecaSozinhoModo
 export const COMECA_SOZINHO_ESPERA_MS = 25_000
 /** O roteiro chegou com a pessoa já fora da aba, e ela ainda não o viu nesta página. Só vale enquanto ela segue fora: na volta, a conta é a de cima. */
 export const COMECA_SOZINHO_JA_FORA_MS = 8_000
+export const COMECA_SOZINHO_FOLGA_MS = 1_000
 /** Um por começo. Só números: quantos segundos fora, e se a pessoa já tinha voltado. Nunca o texto. */
 export const COMECA_SOZINHO_EVENTO = 'film_plan_autostarted' as const
 
@@ -75,10 +76,8 @@ export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esper
   }
   const bateu = () => {
     if (acabou || saiuEm === null) return
-    const fora = r.agora() - saiuEm
-    // Bateu muito depois da hora: o celular estava congelado e a pessoa pode estar voltando neste instante. Aí vale a espera inteira.
-    if (fora > espera + 3_000 && fora < esperaMs) { cancelar = r.depois(bateu, esperaMs - fora); return }
-    conferir(espera)
+    // O celular que acorda bate o relógio atrasado antes de avisar que a pessoa voltou. Mais um instante: se ela está voltando, o aviso chega e vale a conta da volta.
+    cancelar = r.depois(() => conferir(espera), COMECA_SOZINHO_FOLGA_MS)
   }
   const mudou = () => {
     if (acabou) return
