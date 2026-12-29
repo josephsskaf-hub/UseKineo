@@ -23,7 +23,12 @@ export default function SalaDoFilme({ rotulo, fechar, aoFechar, preso, topo, chi
     if (!entrou.current) { entrou.current = true; window.history.pushState(window.history.state, '') }
     const voltou = () => sai.current()
     // No documento e na descida: vale mesmo se o foco se perdeu, e antes de a folha de partilha ouvir a mesma tecla.
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && livre.current) { e.stopPropagation(); fechaJa.current() } }
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && livre.current && !sala.current?.querySelector('dialog[open]')) {
+        e.stopPropagation()
+        fechaJa.current()
+      }
+    }
     window.addEventListener('popstate', voltou)
     document.addEventListener('keydown', tecla, true)
     if (!sala.current?.contains(document.activeElement)) botao.current?.focus({ preventScroll: true })
@@ -44,7 +49,7 @@ export default function SalaDoFilme({ rotulo, fechar, aoFechar, preso, topo, chi
   return <div ref={sala} className="la-sala" role="dialog" aria-modal="true" aria-label={rotulo} data-la-sala=""
     onKeyDown={e => {
       if (preso) return
-      if (e.key !== 'Tab' || !sala.current) return
+      if (e.key !== 'Tab' || !sala.current || sala.current.querySelector('dialog[open]')) return
       const alvos = Array.from(sala.current.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),video[controls],summary,input')).filter(a => a.offsetParent !== null || a === botao.current)
       const [primeiro, ultimo] = [alvos[0], alvos[alvos.length - 1]]
       if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo?.focus() }

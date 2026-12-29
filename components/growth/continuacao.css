@@ -1,3 +1,4 @@
+@import './portaDoFilme2912.css';
 /* The next scenes of the story, on the offer of a finished film. Used by the ready screen and by the page opened from the e-mail. */
 [data-kineo=film15-continuation] { width:100%; max-width:640px; margin:8px 0 6px; --fc-tinta:var(--ink,var(--text)); --fc-suave:var(--soft,var(--muted2)); --fc-cor:var(--luz,var(--accent)); }
 .fc-tempo { height:6px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }

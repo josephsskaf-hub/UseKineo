@@ -55,7 +55,8 @@ function submitForm(url: URL): void {
 
 /** Prepare the HttpOnly cookie on purchase. Concurrent clicks share the same
  * preparation and tabs supporting Web Locks serialize the initial handshake. */
-export function submitCheckout1012(raw: string): boolean {
+export function submitCheckout1012(raw: string, dismissed?: AbortSignal): boolean {
+  if (dismissed?.aborted) return true
   if (!CHECKOUT_POST_IGUAL_1012) return false
   const destination = checkoutDestination(comAContaDaPagina(raw))
   if (!destination) return false
@@ -71,6 +72,7 @@ export function submitCheckout1012(raw: string): boolean {
     preparing = undefined
     window.clearTimeout(timeout)
     window.removeEventListener('pagehide', cancel)
+    dismissed?.removeEventListener('abort', cancel)
     controller.abort()
   }
   const attempt = { href: url.href, cancel }
@@ -91,6 +93,7 @@ export function submitCheckout1012(raw: string): boolean {
   // delivers the abort rejection. Only the active attempt can navigate.
   const timeout = window.setTimeout(() => finish(false), PREPARE_MS)
   window.addEventListener('pagehide', cancel)
+  dismissed?.addEventListener('abort', cancel, { once: true })
   const prepare = async () => {
     if (signal.aborted) return false
     const response = await fetch(url.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal })

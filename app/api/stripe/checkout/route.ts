@@ -17,11 +17,14 @@ import { clientIp, hashIp } from '@/lib/requestIdentity' // KINEO-CHECKOUT-HONES
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { previousMonthlyOffer } from '@/lib/billing/previousMonthlyOffer'
 import { stripe } from '@/lib/stripe'
-import { ensureAffiliateBaseCoupon } from '@/lib/affiliateCoupon'
+import { AFFILIATE_COUPON_PERCENT, ensureAffiliateBaseCoupon } from '@/lib/affiliateCoupon'
 import { AFFILIATE_LINK_PROMO_SOURCE, affiliateDiscountEligible, partnerOfferBeatsWelcome, subscriptionAcceptsManualPromotions } from '@/lib/affiliateDiscount'
 import { resolveAffiliateLinkOffer, resolveAffiliateDisplayOffer, readAffiliateOfferById, type AffiliateLinkOffer } from '@/lib/affiliateLinkOffer'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
 import { filmCompleteAdmin, loadFilmCompleteIntent, filmCompleteCheckoutMetadata, type FilmCompleteIntent } from '@/lib/filmComplete/server'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
+import { portaStripeCopy, portaStripeFilm } from '@/lib/filmComplete/portaStripe2912'
 import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
 import { FILM_READY_CREATOR_VERSION, filmCompletePaidTier } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
 import { STUDIO50_CODE, STUDIO50_COUPON_ID, STUDIO50_DURATION, STUDIO50_PERCENT, STUDIO50_REPEATING_MONTHS, STUDIO50_TIER } from '@/lib/offers/studio50'
@@ -2050,7 +2053,12 @@ async function buildAndRedirect(
   // 30 abriram o Stripe em 14 dias, 2 pagaram, os 2 com filme pronto; a página só mostrava o raio genérico. Quem tem filme concluído vê
   // a miniatura DESSE filme e 'Keep making films like "<título>"'. Lê as 5 linhas concluídas mais novas da própria conta (RLS, cliente
   // da sessão), no máximo 1,5 s; falha, demora ou miniatura fora do nosso Storage público = item igual ao de hoje. Preço não muda.
-  const checkoutFilmProof: CheckoutFilmProof0912 | null = await Promise.race([
+  // When completing a particular film, use only its title and cover, even when
+  // a later film in this account has a better thumbnail. Never trust a URL title.
+  const doorFilm = filmCompleteIntent && req.nextUrl.searchParams.get('door') === '2912' && portaDoFilmeAtiva(contaDaCasaExata(user.email))
+    ? await portaStripeFilm(supabase, user.id, filmCompleteIntent.sourceVideoId, req.nextUrl.searchParams.get('ui_lang'), process.env.NEXT_PUBLIC_SUPABASE_URL)
+    : null
+  const checkoutFilmProof: CheckoutFilmProof0912 | null = doorFilm ? doorFilm.proof : await Promise.race([
     Promise.resolve(
       supabase
         .from('videos')
@@ -3094,6 +3102,26 @@ async function buildAndRedirect(
 
   // Apply last: promotion/intro branches cannot discard the person's saved story or return path.
   if (filmCompleteIntent) {
+    // The coupon decision is final here. Change only displayed text before
+    // the idempotency signature includes line_items and custom_text.
+    if (doorFilm && lineItem.price_data?.product_data) {
+      const partner = affiliateDiscountApplied || checkoutMetadata.affiliate_discount_applied === true
+      const copy = portaStripeCopy(doorFilm, {
+        currency: chargeCurrency, amount: chargeAmount, monthlyFirstMonth: monthlyFirstMonthApplied,
+        discounted: discountApplied, promoFirst: partner
+          ? Math.round(chargeAmount * (100 - AFFILIATE_COUPON_PERCENT) / 100)
+          : checkoutMetadata.public_promo_first_charge_minor,
+      })
+      sessionParams.locale = doorFilm.locale
+      lineItem.price_data.product_data.description = copy.description
+      const text = sessionParams.custom_text?.submit
+      if (text && copy.submit) {
+        // Retain any partner disclosure or expired-offer notice. A valid first-month
+        // discount is already included in the localized price and renewal line.
+        const notice = monthlyFirstMonthApplied ? '' : text.message.replace(checkoutValueContext.submitMessage, '')
+        text.message = notice + copy.submit
+      }
+    }
     const filmMetadata = filmCompleteCheckoutMetadata(filmCompleteIntent)
     Object.assign(sessionParams.metadata!, filmMetadata)
     Object.assign(sessionParams.subscription_data!.metadata!, filmMetadata)
@@ -3191,6 +3219,7 @@ async function buildAndRedirect(
         ? { mrr_campaign: sessionParams.metadata.mrr_campaign } : {}),
       line_items: sessionParams.line_items,
       custom_text: sessionParams.custom_text,
+      ...(doorFilm ? { locale: sessionParams.locale } : {}),
       expires_at: sessionParams.expires_at,
       checkout_session_window_hours:
         sessionParams.metadata?.checkout_session_window_hours ?? null,
@@ -3292,6 +3321,7 @@ async function buildAndRedirect(
     {
       ...checkoutMetadata,
       ...pricingTaps,
+      ...(doorFilm ? { film_door_2912: true } : {}),
       intro_applied: discountApplied && intro,
       private_offer_applied: privatePackPromo && discountApplied,
       affiliate_discount_applied: affiliateDiscountApplied || checkoutMetadata.affiliate_discount_applied === true,

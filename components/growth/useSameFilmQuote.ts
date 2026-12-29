@@ -6,13 +6,14 @@ import type { SettlementCurrency } from '@/lib/settlementCurrency'
 import { ANNUAL_WELCOME_API } from '@/lib/billing/annualWelcomeOffer'
 import { barra3hJanela } from '@/lib/billing/barra3hMensal1111'
 
-type Quote = { currency: SettlementCurrency | null; region: PriceRegion; deadline: number | null }
-const regular: Quote = { currency: null, region: 'standard', deadline: null }
+type Quote = { currency: SettlementCurrency | null; region: PriceRegion; deadline: number | null; confirmed: boolean }
+const regular: Quote = { currency: null, region: 'standard', deadline: null, confirmed: false }
 
 export function useSameFilmQuote(actor: string) {
   const [lastRead, setQuote] = useState<(Quote & { actor: string }) | null>(null)
   const quote = lastRead?.actor === actor ? lastRead : null
   const [, tick] = useState(0)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let current: AbortController | undefined
     let disposed = false
@@ -33,13 +34,14 @@ export function useSameFilmQuote(actor: string) {
       if (disposed || current !== controller) return
       const currency = tariff?.settlement_currency
       const serverWindow = barra3hJanela('monthly', welcome)
+      const confirmed = welcome?.starterQuote?.actor === actor && typeof welcome.starterQuote.eligible === 'boolean'
       let deadline: number | null = null
-      if ((currency === 'usd' || currency === 'brl') && welcome?.starterQuote?.actor === actor &&
+      if ((currency === 'usd' || currency === 'brl') && confirmed &&
           welcome.starterQuote.eligible === true && serverWindow && Number.isFinite(serverWindow.endsAtMs) && Number.isFinite(serverWindow.nowMs)) {
         earliestDeadline = Math.min(earliestDeadline, started + serverWindow.endsAtMs - serverWindow.nowMs)
         if (earliestDeadline > performance.now()) deadline = earliestDeadline
       }
-      setQuote({ actor, region: coercePriceRegion(tariff?.region), currency: currency === 'usd' || currency === 'brl' ? currency : null, deadline })
+      setQuote({ actor, region: coercePriceRegion(tariff?.region), currency: currency === 'usd' || currency === 'brl' ? currency : null, deadline, confirmed })
     }
     const onVisible = () => { if (document.visibilityState === 'visible') void read() }
     void read()
@@ -53,7 +55,7 @@ export function useSameFilmQuote(actor: string) {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('pageshow', onVisible)
     }
-  }, [actor])
+  }, [actor, attempt])
 
   const deadline = quote?.deadline
   useEffect(() => {
@@ -69,5 +71,7 @@ export function useSameFilmQuote(actor: string) {
   }, [deadline])
 
   const remaining = () => deadline == null ? 0 : Math.max(0, deadline - performance.now())
-  return { ready: quote !== null, ...(quote ?? regular), remaining }
+  return { ready: quote !== null, ...(quote ?? regular), remaining,
+    retry() { setQuote(null); setAttempt(n => n + 1) },
+  }
 }
