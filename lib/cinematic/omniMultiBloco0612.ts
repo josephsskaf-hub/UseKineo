@@ -340,7 +340,9 @@ export function fotosDoBloco2812<T extends ReferenciaOmni0612>(refs: readonly T[
   if (dirigido || !refs.length || !planos.length || refs.some((r) => r.identityOnly || !nomePrincipalDaRef0612(r))) return refs
   // aqui o nome só aparece como assunto ("Crane's jacket"): sai da frase para se ler quem age
   const semNome = (texto: string) => refs.reduce((t, r) => t.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + nomePrincipalDaRef0612(r)!.tokens.map((k) => escapaRe(semAcento2812(k))).join('|') + ')(?:[\'’]s)?(?![\\p{L}\\p{N}])', 'giu'), ' '), semAcento2812(texto))
-  const deOutros = (texto: string) => refs.every((r) => outroAgeSemOPersonagem0312(semNome(texto), { nome: nomePrincipalDaRef0612(r)!.completo }))
+  // "The detective examines the painting" pode ser o próprio personagem, dito pelo papel: um só, com "the", fica na dúvida
+  const umSo = /(?<![\p{L}])(?:the|this|that)\s+(?:[\p{L}-]+\s+){0,2}(?:scientist|arch(?:a)?eologist|researcher|doctor|surgeon|nurse|king|queen|prince|princess|advis[eo]r|counsell?or|minister|guard|soldier|warrior|knight|policem[ae]n|policewom[ae]n|officer|detective|priest|monk|worker|villager|tourist|explorer|student|teacher|pharaoh|emperor|servant|merchant|sailor|pirate|hunter|farmer|engineer|astronaut|pilot|reporter|journalist|captain|professor|watchmaker)(?![\p{L}])/iu
+  const deOutros = (texto: string) => !umSo.test(texto) && refs.every((r) => outroAgeSemOPersonagem0312(semNome(texto), { nome: nomePrincipalDaRef0612(r)!.completo }))
   const foraDaqui = planos.every(({ texto, cena }) => !temAlguemDoElenco2812(texto, refs) && !temAlguemDoElenco2812(cena, refs)
     && (SEM_ELENCO_2812_RE.test(texto) || SEM_ELENCO_2812_RE.test(cena) || deOutros(texto) || deOutros(cena)))
   return foraDaqui ? [] : refs
@@ -1174,7 +1176,7 @@ export function montarBlocosOmni0612(args: {
     }
     const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
     // Sem a foto, o resumo da parte anterior também não pode trazer a pessoa pelo nome.
-    const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && temAlguemDoElenco2812(p, refs))
+    const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && refs.some((r) => nomePrincipalDaRef0612(r)?.tokens.some((k) => semAcento2812(p).toLowerCase().includes(semAcento2812(k).toLowerCase()))))
     if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)
     const cast = cartoon ? {
       identity: cartoonIdentity(cartoon, planosCurtos),
