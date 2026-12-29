@@ -85,6 +85,8 @@ export default function CheckoutSuccessPage() {
   const resumeOfferedEventSent = useRef(false)
   // KINEO-SUCESSO-TEMPO-ADS-2026-09-27 — guarda: a soma ao relógio acontece uma única vez por montagem.
   const adsBlockTimeAdded = useRef(false)
+  // Resume only when confirmation outlasted the original wait.
+  const retomaRelogio = () => setCountdown(c => c <= 0 ? 15 : c)
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
@@ -139,8 +141,7 @@ export default function CheckoutSuccessPage() {
           setEditorReceipt(href ? { actor, href } : null)
         }
         setReceipt(data)
-        // Resume only when confirmation outlasted the original wait.
-        setCountdown(c => c <= 0 ? 15 : c)
+        retomaRelogio()
       },
       fetch: window.fetch.bind(window),
       targets: () => window as unknown as CheckoutPixelTargets,
@@ -157,7 +158,7 @@ export default function CheckoutSuccessPage() {
     fetch: window.fetch.bind(window),
     onReceipt(data) {
       setReceipt(data)
-      setCountdown(c => c <= 0 ? 15 : c)
+      retomaRelogio()
     },
   }) : undefined, [actor])
 
