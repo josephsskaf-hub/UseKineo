@@ -86,11 +86,22 @@ async function bateria(muts = {}) {
   // T — KINEO-VOZ-PISO-PERSONA-1112 [VOLTA do kineo 3d 18:07]: o PEDIDO REAL. generateTTS executado até o payload da OpenAI (simulada, capturada).
   // O caso dele: o roteiro com termos de tecnologia cai em futuristic-ai (1,04); o texto escalado, sem eles, em dark-mystery (0,92).
   const capt = []
-  const captMm = [] // KINEO-VOZ-PISO-MINIMAX-1112 — o pedido que vai à voz MiniMax
-  const C = createOfflineLoader({ evaluationTimeoutMs: 120000, mocks: { '@/lib/openai': { OPENAI_TTS_TIMEOUT_MS: 1, OPENAI_WHISPER_TIMEOUT_MS: 1, buildCaptionSegments: () => [], pickHighlightWord: () => '',
+  const captGemini = [] // KINEO-VOZ-PISO-MINIMAX-1112 — o pedido que vai à voz Gemini
+  let reservar = false
+  const montagem = (inglesGemini) => createOfflineLoader({ singleRealm: true, immutableSources: true, evaluationTimeoutMs: 120000, mocks: { '@/lib/openai': { OPENAI_TTS_TIMEOUT_MS: 1, OPENAI_WHISPER_TIMEOUT_MS: 1, buildCaptionSegments: () => [], pickHighlightWord: () => '',
     openai: { audio: { speech: { create: async (b) => { capt.push(b); return { arrayBuffer: async () => new ArrayBuffer(8) } } } } } },
-    '@/lib/ttsFallback': { synthesizeTtsFallback: async (_t, o) => { captMm.push(o); return Buffer.alloc(8) } } }, // KINEO-VOZ-PISO-MINIMAX-1112
-    source: (rel, text) => { const t = text.replace(/\r\n/g, '\n'); return muts[rel] ? muts[rel](t) : t } })(COMPOSE)
+    '@/lib/vozGeminiServidor2212': { narrarComGemini2212: async o => { captGemini.push(o); return reservar ? null : Buffer.alloc(8) } } }, // KINEO-VOZ-PISO-MINIMAX-1112
+    source: (rel, text) => {
+      const t = text.replace(/\r\n/g, '\n')
+      if (!inglesGemini && rel === 'lib/vozGemini2212.ts') {
+        const live = 'export const VOZ_GEMINI_INGLES_2612 = true'
+        if (t.split(live).length !== 2) throw Error('Rever a chave de inglês')
+        return t.replace(live, live.replace('true', 'false'))
+      }
+      return muts[rel] ? muts[rel](t) : t
+    } })(COMPOSE)
+  // A volta para a voz anterior e a opção publicada têm réguas diferentes.
+  const C = montagem(false), atual = montagem(true)
   const pedido = async (texto, speed, vertical) => { capt.length = 0; await C.generateTTS(texto, speed, vertical, 'cinematic', 'en', null); return capt.length === 1 ? capt[0].speed : NaN }
   const TEC = 'An artificial intelligence algorithm and a neural network robot predicted the vanished ship. The AI model scanned the dark sea at night.'
   const ESC = 'The vanished ship drifted into the dark sea at night. Nobody knows what happened to the crew, and the mystery remains unsolved.'
@@ -111,21 +122,38 @@ async function bateria(muts = {}) {
   const corr = (persona) => Math.max(0.85 / (persona || 1), 0.8)
   r.T4_corretivo_no_pedido_real = rota.includes('const correctiveSpeed = Math.max(CORRETIVO_PISO_EFETIVO / (personaDaTts1112 || 1), correctiveRaw)') &&
     (await pedido(ESC, corr(pTts), 'mystery')) >= 0.85 && (await pedido(ESC, corr(pRegua), 'mystery')) < 0.85
-  // T5 — KINEO-VOZ-PISO-MINIMAX-1112 [VOLTA do revisor 19:24]: em pt/es a voz é MiniMax e recebe o speed SEM a persona; o piso não divide por ela
-  const pedidoMm = async (texto, speed, vertical, lang) => { capt.length = 0; captMm.length = 0; await C.generateTTS(texto, speed, vertical, 'cinematic', lang, null); return captMm.length === 1 && capt.length === 0 ? captMm[0].speed : NaN }
+  // T5 — KINEO-VOZ-PISO-MINIMAX-1112 [VOLTA do revisor 19:24]: em pt/es a voz é Gemini e recebe o speed SEM a persona; o piso não divide por ela
+  const pedidoGemini = async (texto, speed, vertical, lang) => { capt.length = 0; captGemini.length = 0; await atual.generateTTS(texto, speed, vertical, 'cinematic', lang, null); return captGemini.length === 1 && capt.length === 0 ? captGemini[0].velocidade : NaN }
   let t5 = true
-  for (const lang of ['pt', 'es']) for (const v of ['mystery', 'technology']) for (const t of [TEC, ESC]) {
-    const p = C.velocidadeDaPersonaNaTts1112(t, v, 'cinematic', lang, null)
+  for (const lang of ['en', 'pt', 'es']) for (const v of ['mystery', 'technology']) for (const t of [TEC, ESC]) {
+    const p = atual.velocidadeDaPersonaNaTts1112(t, v, 'cinematic', lang, null)
     const lenta = V.desaceleracaoDaVoz1112({ vozSegundos: 30, alvoSegundos: 35, imagemUtilSegundos: 35, velocidadeAtual: 1, personaSpeed: p })
-    if (p !== 1 || !((await pedidoMm(t, lenta.fator, v, lang)) >= 0.85) || !((await pedidoMm(t, corr(p), v, lang)) >= 0.85)) t5 = false
+    if (p !== 1 || !((await pedidoGemini(t, lenta.fator, v, lang)) >= 0.85) || !((await pedidoGemini(t, corr(p), v, lang)) >= 0.85)) t5 = false
   }
-  r.T5_minimax_sem_persona_no_piso = t5 && C.velocidadeDaPersonaNaTts1112(TEC, 'mystery', 'cinematic', 'en', null) === 1.04
+  r.T5_gemini_sem_persona_no_piso = t5 && C.velocidadeDaPersonaNaTts1112(TEC, 'mystery', 'cinematic', 'en', null) === 1.04
   const iDef = rota.indexOf('    const personaDaTts1112 = velocidadeDaPersonaNaTts1112(scaledScript, vertical, narrationTier, language, generoDoNarrador)\n')
   const ultimoEscalado = rota.lastIndexOf('scaledScript = ', rota.indexOf('// Step 2 — Generate TTS.'))
   r.R5_persona_da_tts_na_rota = iDef > ultimoEscalado && ultimoEscalado > 0 && iDef < rota.indexOf('await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)') &&
     !/PISO_EFETIVO \/ \(composeRate\.personaSpeed/.test(rota) && (rota.match(/persona: personaDaTts1112, persona_da_regua: composeRate\.personaSpeed/g) ?? []).length === 2 &&
     fonte(MOD).includes("VOZ_LENTA_VERSAO_1112 = 'voz_lenta_multibloco_1112_v4'") // reancorado KINEO-VOZ-PISO-MINIMAX-1112
-  r.R4_sem_voz_clonada = rota.slice(iSe, iTts).includes("const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && rota.slice(iSe, iTts).includes('if (!semResintese1112) {')
+  r.R4_sem_regravar_voz_externa = rota.slice(iSe, iTts).includes("const semResintese1112 = hasUserVoice || avatarMode ? 'voz_externa' : null") && rota.slice(iSe, iTts).includes('if (!semResintese1112) {')
+  if (Object.keys(muts).length === 0) {
+    // Se o Gemini falhar, o pedido corretivo também precisa respeitar o piso.
+    const inicio = rota.indexOf('    if (\n      !cachedVoiceover &&', rota.indexOf('const scriptWellSized ='))
+    const fim = rota.indexOf('const correctiveSpeed = ', inicio)
+    const corte = rota.slice(inicio, rota.indexOf('\n', fim))
+    if (inicio < 0 || fim < inicio || !rota.includes('generateTTS(scaledScript, correctiveSpeed,')) throw Error('Passe corretivo ausente')
+    const piso = carrega('lib/vozPisoEfetivo.ts').VOZ_PISO_EFETIVO
+    const cena = { realAudioDuration: 10, duration: 15, scriptWellSized: false, explicitSpeed: null, claimVerbatim: false, avatarMode: false, hasUserVoice: false, emBlocos2612: false, cachedVoiceover: null, discardedVoiceCache: false, portuguesePilot: false,
+      DURATION_TOLERANCE_SECONDS: 3, VOZ_PISO_EFETIVO: piso, personaDaTts1112: atual.velocidadeDaPersonaNaTts1112(ESC, 'mystery', 'cinematic', 'en', null) }
+    const fator = new Function(...Object.keys(cena), corte + '\nreturn correctiveSpeed }')(...Object.values(cena))
+    reservar = true
+    capt.length = 0
+    captGemini.length = 0
+    await atual.generateTTS(ESC, fator, 'mystery', 'cinematic', 'en', null)
+    console.log({ piso, fator, gemini: captGemini[0]?.velocidade, reserva: capt[0]?.speed })
+    r.T6_reserva_do_ingles_respeita_o_piso = captGemini.length === 1 && capt.length === 1 && capt[0].speed >= piso
+  }
   return r
 }
 
@@ -148,23 +176,22 @@ const MUTANTES = {
   M21_corretivo_volta_a_regua: troca(ROTA, 'CORRETIVO_PISO_EFETIVO / (personaDaTts1112 || 1)', 'CORRETIVO_PISO_EFETIVO / (composeRate.personaSpeed || 1)'),
   M22_persona_do_roteiro_antes_do_escalador: troca(ROTA, 'velocidadeDaPersonaNaTts1112(scaledScript, vertical, narrationTier, language, generoDoNarrador)', 'velocidadeDaPersonaNaTts1112(voiceoverScript, vertical, narrationTier, language, generoDoNarrador)'),
   M23_ajudante_le_o_texto_sujo: troca(COMPOSE, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script)\n  try {', '  const cleaned = script\n  try {'),
-  M24_ajudante_ignora_o_vertical: troca(COMPOSE, '  if (!vertical || usesMiniMaxNarration(language)) return 1\n', '  if (usesMiniMaxNarration(language)) return 1\n'), // reancorado KINEO-VOZ-PISO-MINIMAX-1112
-  M26_piso_divide_pela_persona_no_minimax: troca(COMPOSE, '  if (!vertical || usesMiniMaxNarration(language)) return 1\n', '  if (!vertical) return 1\n'), // KINEO-VOZ-PISO-MINIMAX-1112
+  M24_ajudante_ignora_o_vertical: troca(COMPOSE, '  if (!vertical || usaVozGemini2212(language)) return 1', '  if (usaVozGemini2212(language)) return 1'), // reancorado KINEO-VOZ-PISO-MINIMAX-1112
+  M26_piso_divide_pela_persona_no_gemini: troca(COMPOSE, '  if (!vertical || usaVozGemini2212(language)) return 1', '  if (!vertical) return 1\n'), // KINEO-VOZ-PISO-MINIMAX-1112
   M25_evento_com_a_persona_da_regua: troca(ROTA, "persona: personaDaTts1112, persona_da_regua: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112", "persona: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112"),
   M16_rota_ignora_o_corretivo: troca(ROTA, 'velocidadeAtual: velocidadeDoAudio0912, personaSpeed:', 'velocidadeAtual: 1, personaSpeed:'),
   M17_piso_errado_no_comum: troca('lib/vozPisoEfetivo.ts', 'export const VOZ_PISO_EFETIVO = 0.85', 'export const VOZ_PISO_EFETIVO = 0.8'),
   M18_piso_efetivo_vira_ganho_pequeno: troca(MOD, "return fica(fatorPisoEfetivo > fatorPedido ? 'piso_efetivo' : 'ganho_pequeno')", "return fica('ganho_pequeno')"),
   M19_rota_sem_evento_do_piso: troca(ROTA, "metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, motivo: 'piso_efetivo',", "metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null,"),
   M11_rota_sem_evento: troca(ROTA, "void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo:", "void Promise.resolve({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo:"), // reancorado KINEO-VOZ-PISO-EFETIVO-1112
-  M12_rota_clona_voz: troca(ROTA, "const semResintese1112 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", 'const semResintese1112 = null'),
+  M12_rota_regrava_voz_externa: troca(ROTA, "const semResintese1112 = hasUserVoice || avatarMode ? 'voz_externa' : null", 'const semResintese1112 = null'),
 }
 
 console.log('KINEO-VOZ-LENTA-1112 — base')
 for (const [k, v] of Object.entries(await bateria())) checa(k, v === true)
 let mortos = 0
 for (const [nome, muts] of Object.entries(MUTANTES)) {
-  let morreu
-  try { morreu = Object.values(await bateria(muts)).some((v) => v !== true) } catch (err) { morreu = !/âncora do mutante ausente/.test(String(err?.message)); if (!morreu) console.log('  ' + err.message) }
+  const morreu = Object.values(await bateria(muts)).some((v) => v !== true)
   if (morreu) mortos++
   checa(`${nome} morre`, morreu)
 }

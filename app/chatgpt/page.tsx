@@ -33,7 +33,7 @@ import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VI
 import {
   ASSISTANT_PASTE_PROMPT,
   DEFAULT_DURATION,
-  DURATIONS,
+  DURATIONS, LONG_SCRIPT_GUIDANCE, pasteWordBudget,
   HANDOFF_TTL_DAYS,
   PASTE_ASSISTANTS,
   SCRIPT_MAX_CHARS,
@@ -184,6 +184,8 @@ export default function ChatgptPastePage() {
         <ChatgptPastePanel
           prompt={ASSISTANT_PASTE_PROMPT}
           durations={DURATIONS}
+          maxWords={pasteWordBudget(DEFAULT_DURATION).max}
+          longScriptGuidance={LONG_SCRIPT_GUIDANCE}
           defaultDuration={DEFAULT_DURATION}
           trialDuration={activeFreeFirstFilmOfferSentence(OFFER) ? TRIAL_FREE_FILM_SECONDS : undefined}
           scriptMaxChars={SCRIPT_MAX_CHARS}
