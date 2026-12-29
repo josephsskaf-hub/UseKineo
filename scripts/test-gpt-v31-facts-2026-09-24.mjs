@@ -12,7 +12,7 @@ const expectedEngine = !KLING4_TRIAL_LIVE ? 'Standard'
   : GEMINI_NA_ESTEIRA_2511 === 'public' ? `${GEMINI_OMNI_NOME_PUBLICO_2511} / Kling 4.0` : 'Kling 4.0'
 const expectedFreeFilm = `free 15-second film (${expectedEngine})`
 const { buildRecurringFreeAccessFact } = await moduleAt('lib/growth/trialAccessFacts.ts')
-const { estimateHandoff, HANDOFF_ENGINES, engineFamily } = await moduleAt('lib/gptHandoff.ts')
+const { handoffOutcome, pasteWordBudget, estimateHandoff, HANDOFF_ENGINES, engineFamily } = await moduleAt('lib/gptHandoff.ts')
 const schema = JSON.parse(source('public/gpt/openapi.json'))
 const props = schema.components.schemas.HandoffRequest.properties
 let allowance = FREE_TIER.allowance
@@ -68,7 +68,15 @@ check('GPT distinguishes retiring an option from the engine powering Standard',
   && props.engineHint.description.includes('getKineoFacts.engines')
   && !costCopy.includes('or `omni`, say')
   && !costCopy.includes('or `h3`, say'))
-for(const [family,budget] of [['classic',[[35,105,115],[60,180,195],[90,270,290]]],['hollywood',[[35,80,90],[60,150,165],[90,205,230]]]]) {
+const current = p => p.durationSec.enum.join() === '15,30,35,45,60' && !/\b90s\b/.test(p.script.description)
+check('no unsupported duration or budget', current(props) && !current({...props, script:{description:props.script.description+' 270-290 for 90s'}}))
+const scoped = text => text.includes('30s (`seedance` only in this family)') && text.includes('45s (`seedance` only)') &&
+  text.includes('30s (`hollywood` only when available for 30s)')
+check('budgets distinguish supported durations by engine', scoped(props.script.description) && !scoped(props.script.description.replace('45s (`seedance` only)', '45s')))
+const short = pasteWordBudget(15)
+check('15s budget accepted at both ends', short.min === 40 && short.max === 44 && props.script.description.includes('40-44 words for 15s') &&
+  [short.min,short.max].every(n=>handoffOutcome('word '.repeat(n),15,'seedance').kind==='at_target'))
+for(const [family,budget] of [['classic',[[30,93,105],[35,105,115],[45,140,155],[60,180,195]]],['hollywood',[[30,70,80],[35,80,90],[60,150,165]]]]) {
  for(const [seconds,lo,hi] of budget) {
   check(`${family} ${seconds}s schema budget present`, new RegExp(`${lo}-${hi}(?: words)? for ${seconds}s`).test(props.script.description))
   for(const engine of HANDOFF_ENGINES.filter(e=>engineFamily(e)===family)) {

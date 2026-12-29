@@ -122,16 +122,18 @@ if (L) {
   const okFull = q('script=Five+things+about+money&duration=90&engine=kling3&aspect=16:9&language=pt-BR&topic=Money')
   check('(A4) querystring completa valida', okFull.ok === true, okFull.ok ? '' : okFull.error)
   if (okFull.ok) {
-    check('(A4) duration=90 → durationSec 90 (número)', okFull.value.durationSec === 90)
+    check('(A4) 90 antigo → revisão de 90 com teto de 60', okFull.value.legacyDurationSec === 90 && okFull.value.durationSec === 60)
     check('(A4) engine=kling3 → apelido resolvido para hollywood (normalizeEngineHint da lib)', okFull.value.engineHint === 'hollywood')
     check('(A4) aspect/language/topic passam', okFull.value.aspect === '16:9' && okFull.value.language === 'pt-BR' && okFull.value.topic === 'Money')
-    check('(A4) o objeto validado tem SÓ as 6 chaves de HandoffInput', Object.keys(okFull.value).sort().join(',') === 'aspect,durationSec,engineHint,language,script,topic')
+    check('(A4) link antigo preserva só as 6 chaves e a duração para revisão', Object.keys(okFull.value).sort().join(',') === 'aspect,durationSec,engineHint,language,legacyDurationSec,script,topic')
   }
   const viaPrompt = q('prompt=Hello+there&durationSec=35&engineHint=veo')
   check('(A4) sinônimos: prompt=script, durationSec=duration, engineHint=engine', viaPrompt.ok === true && viaPrompt.value.script === 'Hello there' && viaPrompt.value.durationSec === 35 && viaPrompt.value.engineHint === 'veo')
   check('(A4) o nome canônico vence o sinônimo', q('script=A&prompt=B').ok && q('script=A&prompt=B').value.script === 'A')
   check('(A4) sem script → recusa (a mesma frase da Action)', q('duration=60').ok === false && /script is required/.test(q('duration=60').error))
-  check('(A4) duration fora da régua → recusa', q('script=x&duration=45').ok === false && /durationSec must be one of/.test(q('script=x&duration=45').error))
+  check('(A4) entrada atual tem só seis chaves', Object.keys(q('script=x&duration=60&legacyDurationSec=90').value).sort().join(',') === 'aspect,durationSec,engineHint,language,script,topic')
+  check('(A4) 45 s Standard disponível', q('script=x&duration=45&engine=seedance').value?.durationSec === 45)
+  check('(A4) duration fora da régua → recusa', q('script=x&duration=44').ok === false && /durationSec must be one of/.test(q('script=x&duration=44').error))
   check('(A4) engine desconhecido → recusa', q('script=x&engine=sora').ok === false)
   check('(A4) HTML no script → recusa', q('script=%3Cb%3Ehi%3C%2Fb%3E').ok === false)
   const perigoso = q('script=Hi&create_intent=1&autoanalyze=1&studio=1&redirect=%2F%2Fevil')
@@ -213,7 +215,7 @@ check('(C6) corrida no índice único → relê a linha (inserted.duplicate) em 
 check('(C7) token novo = randomBytes(18).base64url (o MESMO do POST)', /return randomBytes\(18\)\.toString\('base64url'\)/.test(makeCode) && /\btoken = newToken\(\)/.test(makeCode) && !/Math\.random/.test(makeCode))
 check('(C7) TTL = HANDOFF_TTL_MS (o MESMO do POST)', /new Date\(Date\.now\(\) \+ HANDOFF_TTL_MS\)\.toISOString\(\)/.test(makeCode) && /expires_at: expiresAt/.test(makeCode))
 check('(C8) evento gpt_handoff_created (o MESMO nome do POST) com channel: CHANNEL e reused', /name: 'gpt_handoff_created'/.test(makeCode) && /channel: CHANNEL,/.test(makeCode) && /\n\s*reused,\s*\n/.test(makeCode))
-check('(C8) o evento carrega o mesmo metadata do POST (words/seconds/fit/family/…/bot: false)', ['words: est.words', 'seconds: est.seconds', 'fit: est.fit', 'family: est.family', 'duration_sec: input.durationSec', 'engine_hint: input.engineHint', 'aspect: input.aspect', 'language: input.language', 'has_topic: Boolean(input.topic)', 'script_chars: input.script.length', 'markers_found: est.markersFound', 'bot: false'].every((s) => makeCode.includes(s)))
+check('(C8) o evento carrega o mesmo metadata do POST (words/seconds/fit/family/…/bot: false)', ['words: est.words', 'seconds: est.seconds', 'fit: est.fit', 'family: est.family', 'duration_sec: input.legacyDurationSec ?? input.durationSec', 'engine_hint: input.engineHint', 'aspect: input.aspect', 'language: input.language', 'has_topic: Boolean(input.topic)', 'script_chars: input.script.length', 'markers_found: est.markersFound', 'bot: false'].every((s) => makeCode.includes(s)))
 check('(C8) o ROTEIRO nunca vai para o evento (metadata sem chave `script:`)', (() => {
   // GPT-LOJA: refusal adds a second, inline metadata object. The old newline
   // regex crossed into insertHandoff and mistook its stored script for an event.

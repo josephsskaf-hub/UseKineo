@@ -22,6 +22,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const load = createOfflineLoader({ singleRealm: true })
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
@@ -51,7 +53,7 @@ checa('LIGADO: Express com a URL e o plink reais (Cowork 24/09)', dfy.DFY_TIERS.
 checa('LIGADO: Pro com a URL e o plink reais (Cowork 24/09)', dfy.DFY_TIERS.pro.url === PRO_URL && dfy.DFY_TIERS.pro.linkId === PRO_PLINK)
 checa('LIGADO: isDfyOfferLive() true nos dois degraus; liveDfyTiers() = [express, pro] nesta ordem', dfy.isDfyOfferLive() === true && dfy.isDfyOfferLive('express') === true && dfy.isDfyOfferLive('pro') === true && dfy.liveDfyTiers().map((t) => t.tier).join(',') === 'express,pro')
 checa('LIGADO: dfyPaymentLinkIds() = [express, pro, legado] e dfyTierForLink resolve os dois plinks reais', JSON.stringify(dfy.dfyPaymentLinkIds()) === JSON.stringify([EXPRESS_PLINK, PRO_PLINK, 'plink_1UJ23XIah5dxzSBfyfKlmOGV']) && dfy.dfyTierForLink(EXPRESS_PLINK) === 'express' && dfy.dfyTierForLink(PRO_PLINK) === 'pro')
-checa('LIGADO: dfyCardCopy() sem argumento pinta os DOIS botões, Express primeiro, com preço e prazo', (() => { const c = dfy.dfyCardCopy(); return c.options.length === 2 && c.options[0].cta === 'Express — US$35, 48 h →' && c.options[1].cta === 'Pro — US$75, 72 h →' && c.options[1].detail.startsWith('Seedance or Kling 3.') })())
+checa('LIGADO: dfyCardCopy() sem argumento pinta os DOIS botões, Express primeiro, com preço e prazo', (() => { const c = dfy.dfyCardCopy(); return c.options.length === 2 && c.options[0].cta === 'Express — US$35, 48 h →' && c.options[1].cta === 'Pro — US$75, 72 h →' && c.options[1].detail.startsWith('Seedance or Kling 4.0.') })())
 checa('LIGADO: dfyPaymentLink sem url explícita lê o degrau e leva a identidade da conta', (() => { const u = dfy.dfyPaymentLink({ tier: 'pro', userId: '16aa454a-2ef3-4e6d-bc53-0bece84290d7' }); return typeof u === 'string' && u.startsWith(PRO_URL + '?') && u.includes('client_reference_id=16aa454a-2ef3-4e6d-bc53-0bece84290d7') && u.includes('utm_source=studio_dfy_card') })())
 checa('LIGADO: URL e plink reais NÃO aparecem no webhook nem no cartão (fonte única é o módulo puro)', !rd('app/api/stripe/webhook/route.ts').includes(EXPRESS_PLINK) && !rd('app/api/stripe/webhook/route.ts').includes(PRO_PLINK) && !rd('components/DfyOfferCard.tsx').includes(EXPRESS_URL) && !rd('components/DfyOfferCard.tsx').includes(PRO_URL))
 checa('isDfyLinkUrl aceita buy.stripe.com e recusa http/outro host', dfy.isDfyLinkUrl('https://buy.stripe.com/abc_123') === true && dfy.isDfyLinkUrl('http://buy.stripe.com/abc') === false && dfy.isDfyLinkUrl('https://evil.com/buy.stripe.com') === false)
@@ -262,7 +264,15 @@ if (typeof W.recordDfyOrderPaid === 'function') {
 const semComentWh = (s) => s.replace(/^\s*\/\/.*$/gm, '')
 const caseIni = wh.indexOf("case 'checkout.session.completed':")
 const antesDoRamo = caseIni < 0 ? '' : wh.slice(caseIni, wh.indexOf('if (isDfyOrderSession(session)) {', caseIni))
-checa('P0 resposta 200: do case até o ramo Empresas não há laço nem throw (o `break` do ramo sai do switch) e o payment_success anterior roda em try/catch', antesDoRamo.length > 200 && !/\b(?:for|while)\s*\(|\bthrow\b/.test(semComentWh(antesDoRamo)) && /try \{\s*await recordPaymentSuccess\(supabase, event\.id, session, event\.created\)\s*\} catch \(trackingError\)/.test(semComentWh(antesDoRamo).replaceAll(' // KINEO-AMOSTRA-ANUNCIO-2410', '')))
+// A única exceção explícita antes de Empresas deve pertencer ao bloco de temporada, disjunto do plink.
+const { ehCompraDaTemporada, PACOTE_DA_TEMPORADA } = load('lib/temporada2612/compra.ts')
+const season = semComentWh(antesDoRamo).match(/^        if \(ehCompraDaTemporada\(session\)\) \{[\s\S]*?^        \}/m)?.[0] ?? ''
+checa('a temporada rejeita os links Empresas, aceita somente o pacote próprio e pede nova tentativa em falha', Boolean(PACOTE_DA_TEMPORADA)
+  && ehCompraDaTemporada({ mode: 'payment', metadata: { pack: PACOTE_DA_TEMPORADA } })
+  && dfy.dfyPaymentLinkIds().every(payment_link => [null, { kind: 'dfy' }].every(metadata => !ehCompraDaTemporada({ mode: 'payment', payment_link, metadata })))
+  && season.includes('throw new RetryableEntitlementError(temporada.erro)'))
+const caminhoDfy = semComentWh(antesDoRamo).replace(season, '')
+checa('P0 resposta 200: no caminho Empresas não há laço nem throw (o `break` do ramo sai do switch) e o payment_success anterior roda em try/catch', antesDoRamo.length > 200 && !/\b(?:for|while)\s*\(|\bthrow\b/.test(caminhoDfy) && /try \{\s*await recordPaymentSuccess\(supabase, event\.id, session, event\.created\)\s*\} catch \(trackingError\)/.test(caminhoDfy.replaceAll(' // KINEO-AMOSTRA-ANUNCIO-2410', '')))
 const posSwitch = wh.slice(wh.indexOf("console.log('Unhandled webhook event type:', event.type)"))
 checa('P0 resposta 200: depois do switch a saída é `NextResponse.json({ received: true })` sem status; o 500 só existe no catch (que exige throw)', /^[^\n]*\n\s*\}\n\n\s*return NextResponse\.json\(\{ received: true \}\)\n\s*\} catch \(error\) \{/.test(posSwitch))
 const grantTs = rd('lib/payments/grant.ts')
@@ -288,9 +298,9 @@ const kf = rd('lib/kineoFacts.ts')
 // semanal deixou de ser anunciada); a data velha de 17/09 e a de 07/08 continuam proibidas.
 checa("OFFER_EFFECTIVE_ISO = '2026-09-29' e HUMAN = 'September 29, 2026' (filme grátis = Seedance 1.5 de 15 s)", kf.includes("const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29')") && kf.includes('const OFFER_EFFECTIVE_HUMAN = dataPorExtenso(OFFER_EFFECTIVE_ISO)') && !kf.includes("OFFER_EFFECTIVE_ISO = '2026-08-07'") && !/OFFER_EFFECTIVE_ISO = (dataDoPreco\()?'2026-09-17'/.test(kf)) // KINEO-CREDITO-VITRINE-2612 — a data muda com o crédito do teste em 01/01/2027
 checa('a fonte da data nova está no comentário (KINEO-TRIAL-10 e KINEO-COTA-SEMANAL)', /KINEO-TRIAL-10-\s*2026-09-16/.test(kf) && /KINEO-COTA-SEMANAL-2026-09-17/.test(kf))
-const k3Ini = kf.indexOf("name: 'Kling 3',")
+const k3Ini = kf.indexOf('name: PREMIUM_FILM_NAME,')
 const k3 = kf.slice(k3Ini, kf.indexOf('},', k3Ini))
-checa("Kling 3 'what' NÃO tem mais 'One fits each month on the Studio plan.' digitado; usa studioFitsPerMonthSentence('cinematic_hollywood')", !k3.includes("One fits each month on the Studio plan.'") && k3.includes("${studioFitsPerMonthSentence('cinematic_hollywood')}"))
+checa("Kling 3 'what' NÃO tem mais 'One fits each month on the Studio plan.' digitado; usa studioFitsPerMonthSentence('cinematic_hollywood')", k3Ini > 0 && k3.includes("what: kling4PaidCitation()?.what ??") && !k3.includes("One fits each month on the Studio plan.'") && k3.includes("${studioFitsPerMonthSentence('cinematic_hollywood')}"))
 checa('studioFitsPerMonthSentence divide TIER_CREDITS.pro por creditsPerReferenceVideo e faz plural', /function studioFitsPerMonthSentence\([\s\S]*?Math\.floor\(TIER_CREDITS\.pro \/ creditsPerReferenceVideo\(quality\)\)[\s\S]*?if \(fits === 1\) return 'One fits each month on the Studio plan\.'[\s\S]*?fit each month on the Studio plan\./.test(kf))
 // Conta real: TIER_CREDITS.pro e o custo do Kling 3 lidos do código, para o guardião saber o plural esperado.
 const tcIni = cp.indexOf('export const TIER_CREDITS')
@@ -308,10 +318,12 @@ checa('a janela ON de freeTierOffer é FREE_FAST_WEEKLY_WINDOW_MS = 7 dias (o qu
 const llms = rd('app/llms.txt/route.ts')
 checa("llms: preço do Starter formatado (formatCheckoutMoney), nunca `TIER_PRICES.starter.usd / 100`", llms.includes("${formatCheckoutMoney('usd', TIER_PRICES.starter.usd)}/month") && !llms.includes('.usd / 100'))
 // GPT-5H: Empresas now has an explicit one-time human-operated path; self-service restrictions remain.
-checa("llms: one-off operado separado de planos e top-ups", llms.includes('"A business video made for me without a subscription"') && llms.includes('For self-service generation, Kineo') && llms.includes('one-time top-up credit packs are') && !llms.includes('video unlock for $4.90, no plan required'))
-checa('llms: o preço do unlock regional sai de packPriceLabel, não digitado', llms.includes("${packPriceLabel('usd')} single-video unlock") && !/\(The \$4\.90/.test(llms))
+checa('llms: serviço operado separado de planos e recarga do assinante', llms.includes('"A business video made for me without a subscription"')
+  && llms.includes('For self-service generation, Kineo') && llms.includes("RECARGA_ASSINANTE_1111_RELEASE === 'public' ? ' Eligible paid subscribers can purchase additional credits through the subscriber refill flow.'")
+  && !llms.includes('video unlock for $4.90, no plan required'))
+checa('llms: retirada do passe avulso em 04/11, inclusive o regional', llms.includes('stopped selling one-time passes and credit top-ups') && !/single-video unlock|\(The \$4\.90/.test(llms))
 checa('llms: Sora sem contagem regressiva (rota force-static congelava) — texto estático com as duas datas', !llms.includes('Date.now()') && !llms.includes('days away') && llms.includes('the app closed on') && llms.includes('2026-04-26') && llms.includes('2026-09-24'))
-checa('llms: a página nova Seedance vs Veo vs Kling está listada nas comparações', llms.includes('[Seedance vs Veo vs Kling for Shorts — measured on real renders](${BASE}/seedance-vs-veo-vs-kling): what each engine delivers, median length and cost per film, read from the production database.'))
+checa('llms: a página nova Seedance vs Veo vs Kling está listada nas comparações', llms.includes('[Engine comparison for Shorts — measured on real renders](${BASE}/seedance-vs-veo-vs-kling): Veo 3.1 and Kling 2.5 left Kineo on 5 November 2026; what each engine delivers, median length and cost per film, read from the production database.'))
 checa("llms: o único 'per month' restante do free tier não existe (planos mensais continuam 'per billing month')", !/free tier[^\n]*per month/i.test(llms))
 
 const oaRaw = rd('public/gpt/openapi.json')
@@ -331,16 +343,34 @@ const trialMentions = oaStrings.flatMap((s) => [...s.matchAll(/(\d+)-credit tria
 checa(`openapi: nenhum "25-credit"; todo "N-credit trial" (${[...new Set(trialMentions)]}) === TRIAL_CREDIT_CAP (${trialCap})`, !oaRaw.includes('25-credit') && trialMentions.length >= 3 && trialMentions.every((n) => n === trialCap))
 // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: desde 29/09 o filme grátis EXISTE (Seedance 1.5 de 15 s): toda description que fala em
 // filme grátis tem de amarrar a condição (15 s + seedance) na MESMA string; "fits the free trial" segue proibido.
-checa('openapi: toda promessa de filme grátis vem com a condição (15 s + seedance); nada de "fits the free trial"', !oaStrings.some((s) => /fits? the free trial/i.test(s)) && oaStrings.filter((s) => /first film (is )?free|\bfree film\b|free 15-second film/i.test(s)).every((s) => /15/.test(s) && /seedance/i.test(s)) && oaStrings.some((s) => /free 15-second film \(Seedance 1\.5\)/.test(s)))
+checa('openapi: toda promessa de filme grátis vem com a condição (15 s + seedance); nada de "fits the free trial"', !oaStrings.some((s) => /fits? the free trial/i.test(s)) && oaStrings.filter((s) => /first film (is )?free|\bfree film\b|free 15-second film/i.test(s)).every((s) => /15/.test(s) && /seedance/i.test(s)) && oaStrings.some((s) => /free 15-second film \(read getKineoFacts\.trialAccess\.freeFilm\.engine for the current engine\)/.test(s)))
 const d200 = oa?.paths?.['/api/gpt/handoff']?.post?.responses?.['200']?.description ?? ''
+const regional = load('lib/freeFilmPolicy.ts')
+const trialExcluded = !regional.filmeGratisPermitido('IN') && !regional.REGION_FREE_FILM_LIVE
+const prometeNaRegiaoCerta = (texto, exclui) => !exclui || (!/every new account gets/i.test(texto) && /supported countries|eligible (countries|regions)/i.test(texto))
+const comLimite = 'New accounts in supported countries get a 10-credit trial, no card.'
+const semLimite = 'Every new account gets a 10-credit trial, no card.'
+checa('openapi 200: controle com a cláusula aceita e sem a cláusula recusa quando há exclusão', prometeNaRegiaoCerta(comLimite, true) && !prometeNaRegiaoCerta(semLimite, true) && prometeNaRegiaoCerta(semLimite, false))
+checa('openapi 200: com exclusão regional ativa, não promete 10 créditos para toda conta nova', prometeNaRegiaoCerta(d200, trialExcluded))
 // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: o trial cobre o Seedance de 15 s; o `fast` só aparece para dizer que não é oferecido a conta nova.
 checa('openapi 200: trial cobre o Seedance de 15 s; fast não é oferecido; outros exigem plano e saldo suficiente, sem prometer Starter universal', /Never offer `fast` \(Kineo 1\) to a new account/.test(d200) && /seedance/.test(d200) && /paid plan/.test(d200) && /enough credits/.test(d200) && /getKineoFacts/.test(d200) && !/Starter, US\$/.test(d200))
 // O requestBody é um $ref para components.schemas.HandoffRequest.
 const engineHint = oa?.components?.schemas?.HandoffRequest?.properties?.engineHint?.description ?? ''
-// KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: o engineHint diz que o seedance a 15 s é o filme grátis e a 35/60/90 pede plano; o fast nunca
-// é padrão nem para conta nova.
-checa('openapi engineHint: seedance a 15 s = filme grátis, 35/60/90 = plano pago; fast nunca para conta nova', /with durationSec 15 it is the free film of a new account/.test(engineHint) && /at 35, 60 or 90 s it needs a paid plan/.test(engineHint) && /never the default and never for a new account/.test(engineHint))
-checa('openapi engineHint: o custo do Kling 3 continua citado (150 credits at 60s — trava J8 do gpt-handoff)', /150 credits at 60s/.test(engineHint))
+// A oferta segue as durações pagas atuais e não estende o teste a quem não tem acesso.
+const ofertaAtual = s => s.includes('with durationSec 15 it routes to the current free first-film engine of a new account if eligible') &&
+  s.includes('otherwise payment is required') && s.includes('Standard at 30, 35, 45 or 60 s needs a paid plan') &&
+  !/\b90\s*s|(?:every|all) new accounts?\b/i.test(s) && s.includes('never the default and never for a new account')
+checa('openapi engineHint: elegibilidade, durações pagas e exclusão do fast', ofertaAtual(engineHint))
+checa('openapi: não volta a oferecer 90 s ou grátis universal', !ofertaAtual(engineHint.replace('60 s needs','60 or 90 s needs')) &&
+  !ofertaAtual(engineHint.replace(' if eligible','')) && !ofertaAtual('Every new account gets a 10-credit trial. ' + engineHint))
+const trialCopy = text => /eligible (?:new accounts|regions)|if eligible/i.test(text) &&
+  /(?:otherwise|without trial access)[^.]*payment/i.test(text) && !/\b(?:every|all) new accounts?\b/i.test(text)
+const handoff = oa.components.schemas
+checa('duas situações de pagamento em todos os pontos do GPT', regional.filmeGratisPermitido('US') && trialExcluded &&
+  [d200, engineHint, handoff.HandoffRequest.properties.durationSec.description, handoff.HandoffResponse.properties.durationSec.description].every(trialCopy) &&
+  !trialCopy(semLimite + ' ' + d200))
+checa('openapi engineHint: o custo do Kling 4.0 continua citado e acompanha a cobrança a 60 s', /`hollywood` = Kling 4\.0.*60 s = 150 credits/.test(engineHint)
+  && load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_hollywood', true, 60) === 150)
 // KINEO-PRECO-NO-OPENAPI-2026-09-23 — as descriptions novas dizem "Starter,
 // US$9.90/month" (200 e durationSec). Description de OpenAPI é INSTRUÇÃO para o
 // GPT da loja, não doc (memória: a regra vive em vários arquivos); um literal
@@ -357,7 +387,7 @@ checa('openapi: nenhum outro cifrão-com-dígito fora da forma amarrada US$N/mon
 
 const mp = rd('app/models-pricing/page.tsx')
 // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: a frase do FAQ ganhou o filme grátis ("— a ${FREE_FILM_LABEL}"); o número segue interpolado.
-checa("models-pricing: 'The free trial gives 25 credits' morreu; interpola TRIAL_CREDITS_SHOWN (mesma constante do parágrafo acima)", !mp.includes('gives 25 credits') && mp.includes('The free trial gives ${TRIAL_CREDITS_SHOWN} credits — a ${FREE_FILM_LABEL}.'))
+checa("models-pricing: 'The free trial gives 25 credits' morreu; interpola TRIAL_CREDITS_SHOWN (mesma constante do parágrafo acima)", !mp.includes('gives 25 credits') && mp.includes('Where available, the trial gives ${TRIAL_CREDITS_SHOWN} credits for a ${FREE_FILM_LABEL}.'))
 const pr = rd('lib/pricing.ts')
 const freeIni = pr.indexOf('free: {')
 const freeBloco = pr.slice(freeIni, pr.indexOf('},', freeIni))
@@ -373,7 +403,9 @@ checa('studioHref: cadastro SEM utm_source e SEM utm_medium cravados', sh.length
 checa('studioHref: mantém utm_campaign, intent_campaign e redirect para o Studio', sh.includes('utm_campaign: campaign, intent_campaign: campaign, redirect: `/studio?${studio.toString()}`'))
 checa('studioHref: o comentário confirma o caminho do first-touch (captureSourceOnce → referrer externo; acquisitionSource → host do referrer)', /captureSourceOnce/.test(sh) && /sanitizeAcquisitionReferrer\(document\.referrer\)/.test(sh) && /acquisitionSource/.test(sh))
 const an = rd('lib/analytics.ts')
-checa('lib/analytics.ts: sem utm, captureSourceOnce grava o referrer externo e não grava nada quando não há fonte (pouso posterior ainda vence)', an.includes('const ref = sanitizeAcquisitionReferrer(document.referrer, window.location.hostname)') && an.includes('if (Object.keys(src).length === 0) return'))
+checa('lib/analytics.ts: sem utm, captureSourceOnce grava o referrer externo e não grava nada quando não há fonte (pouso posterior ainda vence)', an.includes('const ref = sanitizeAcquisitionReferrer(document.referrer, window.location.hostname)') && an.includes('if (ref) src.referrer = ref')
+  && /if \(!src\.utm_source && !src\.referrer\) \{\s*if \(src\.utm_campaign\) rememberSignupCampaign\(src\.utm_campaign\)\s*captureSourceGuessOnce\(\)\s*return\s*\}/.test(an)
+  && an.indexOf('localStorage.setItem(SRC_KEY, json)') > an.indexOf('if (!src.utm_source && !src.referrer)'))
 const as = rd('lib/acquisitionSource.ts')
 checa('lib/acquisitionSource.ts: utm explícito vence; sem utm a origem sai do host do referrer', /const explicit = sanitizeAcquisitionUtmSource\(input\.utmSource\)/.test(as) && /return parsed \? \(sourceFromHost\(parsed\.hostname\) \?\? 'direct'\) : 'direct'/.test(as))
 checa('o guardião do Projeto 1 exige que NÃO exista utm_source cravado (reancorado 23/09)', /!\/utm_source\\s\*:\/\.test\(pg\)/.test(rd('scripts/test-projeto-1-google-2026-09-17.mjs')))

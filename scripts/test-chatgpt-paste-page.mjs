@@ -106,14 +106,14 @@ if (L) {
   // Math.round(d * WORDS_PER_SECOND_CLASSIC) — calculado AQUI, não lido da lib.
   const WPS = L.WORDS_PER_SECOND_CLASSIC
   ok(WPS === 3.1, `(A3) régua clássica = 3,1 pal/s (achado: ${WPS})`)
-  // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: o handoff aceita 15 s (só Seedance, o filme grátis de conta
-  // nova); a faixa do 15 s sai da MESMA régua (Math.round(15×3,1)=47), testada no laço abaixo.
-  ok(Array.isArray(L.DURATIONS) && L.DURATIONS.length === 4 && L.DURATIONS[0] === 15, `(A3) DURATIONS = ${L.DURATIONS?.join('/')}`)
+  // O filme curto tem faixa própria.
+  // As demais opções usam palavras por segundo.
+  ok(L.DURATIONS.join() === '15,30,35,45,60', '(A3) durações disponíveis')
   for (const d of L.DURATIONS) {
-    const min = Math.round(d * WPS)
+    const min = d === 15 ? 40 : Math.round(d * WPS)
     const budget = L.pasteWordBudget(d)
-    ok(budget.min === min, `(A3) pasteWordBudget(${d}).min = ${budget.min} = Math.round(${d}×${WPS})`)
-    ok(budget.max === Math.round(min * L.PASTE_BUDGET_OVERSHOOT) && budget.max > budget.min, `(A3) pasteWordBudget(${d}).max = ${budget.max} (piso × ${L.PASTE_BUDGET_OVERSHOOT}, acima do piso)`)
+    ok(budget.min === min, `(A3) pasteWordBudget(${d}).min = ${min}`)
+    ok(budget.max === (d === 15 ? 44 : Math.round(min * L.PASTE_BUDGET_OVERSHOOT)) && budget.max > budget.min, `(A3) pasteWordBudget(${d}).max = ${budget.max}`)
     ok(P.includes(`- ${d}s: ${min}-${budget.max} words`), `(A3) o prompt diz "- ${d}s: ${min}-${budget.max} words"`)
     ok(P.includes(`${d}s`), `(A3) o prompt oferece a duração ${d}s`)
   }
@@ -123,7 +123,7 @@ if (L) {
   ok(ranges.length === L.DURATIONS.length && ranges.every((r) => derived.includes(r)), `(A3) TODA faixa "N-M words" do prompt é derivada da régua (achadas: ${ranges.join(', ')})`)
   const secs = [...P.matchAll(/(\d+)s\b/g)].map((m) => Number(m[1]))
   ok(secs.length > 0 && secs.every((s) => L.DURATIONS.includes(s)), `(A3) todo "Ns" do prompt é uma duração de DURATIONS (achados: ${[...new Set(secs)].join(', ')})`)
-  ok(/Running a little over the budget is good/.test(P) && /Coming under it is a defect/.test(P), '(A3) "passar é bom, ficar abaixo é defeito" (CLAUDE.md 02/09)')
+  ok(P.includes('If you are under, add a real beat; do not pad.') && P.includes('shorten a copy or write separate episodes') && P.includes('Never cut my original script without asking'), '(A3) corrigir falta de fala e preservar original')
 
   // (A4) o canal novo e o destino do clique
   ok(Array.isArray(L.HANDOFF_CHANNELS) && L.HANDOFF_CHANNELS.includes('paste_page'), `(A4) 'paste_page' ∈ HANDOFF_CHANNELS (${L.HANDOFF_CHANNELS?.join(', ')})`)
@@ -226,7 +226,9 @@ console.log('\n(E) app/chatgpt/page.tsx + ChatgptPastePanel.tsx')
   ok(/setError\(\s*\n?\s*typeof data\?\.error === 'string'/.test(panel) && /\{error\}/.test(panel), '(E2) erro do servidor vira TEXTO na tela (a frase da rota), nunca alerta mudo')
   ok(!/\balert\(/.test(panel), '(E2) sem alert()')
   ok(/<button type="submit" disabled=\{sending\}/.test(panel), '(E2) botão desabilitado enquanto envia')
-  ok(/maxLength=\{scriptMaxChars\}/.test(panel) && /scriptMaxChars=\{SCRIPT_MAX_CHARS\}/.test(page), '(E3) textarea maxLength = SCRIPT_MAX_CHARS (por props, da lib)')
+  const protectsText = source => !/maxLength=/.test(source) && /if \(script\.length > scriptMaxChars\) \{[\s\S]*?setError[\s\S]*?return\s*\}/.test(source.split('await fetch(')[0])
+  ok(protectsText(panel) && /scriptMaxChars=\{SCRIPT_MAX_CHARS\}/.test(page), '(E3) preserva texto e bloqueia envio acima de SCRIPT_MAX_CHARS')
+  ok(!protectsText(panel.replace('script.length > scriptMaxChars', 'false')) && !protectsText(panel+' maxLength={scriptMaxChars}'), '(E3) envio e corte indevidos reprovam')
   ok(/durations=\{DURATIONS\}/.test(page) && /defaultDuration=\{DEFAULT_DURATION\}/.test(page), '(E3) durações e padrão vêm da lib por props')
   ok(/prompt=\{ASSISTANT_PASTE_PROMPT\}/.test(page) && /\{prompt\}\s*\n\s*<\/pre>/.test(panel), '(E3) o <pre> mostra ASSISTANT_PASTE_PROMPT, passado por props')
   ok(/assistants=\{PASTE_ASSISTANTS\.map\(/.test(page), '(E3) o select de assistente nasce de PASTE_ASSISTANTS')
@@ -235,7 +237,7 @@ console.log('\n(E) app/chatgpt/page.tsx + ChatgptPastePanel.tsx')
   const inputImports = [...stripComments(read('lib/create/useTextoPublico.ts')).matchAll(/from '([^']+)'/g)].map(m => m[1])
   ok(inputImports.every(i => ['react','@/components/AccountActorContext','./ideiaDaAba2512'].includes(i)), '(E4) o campo público não carrega o editor')
   const panelImports = [...panel.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-  ok(panelImports.every((i) => i === 'react' || i === '@/lib/analytics' || i === '@/lib/create/useTextoPublico'), `(E4) o painel importa só react, @/lib/analytics e @/lib/create/useTextoPublico (achados: ${panelImports.join(', ')})`)
+  ok(panelImports.every(i => ['react','@/lib/analytics','@/lib/create/useTextoPublico','@/lib/pastedDirectives','@/lib/textLanguage'].includes(i)), '(E4) o painel importa só dependências públicas autorizadas')
   ok(!/^'use client'/.test(read(PAGE)) && /from '@\/lib\/gptHandoff'/.test(page), '(E4) a página é server component e importa a lib')
   ok(/import \{ trackEvent \} from '@\/lib\/analytics'/.test(panel), '(E5) evento pelo MESMO trackEvent das páginas públicas')
   ok(/export const PAGE_VIEWED_EVENT = 'chatgpt_page_viewed'/.test(panel) && /void trackEvent\(PAGE_VIEWED_EVENT/.test(panel), "(E5) chatgpt_page_viewed emitido")

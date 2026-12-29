@@ -1,3 +1,4 @@
+import { loader as loadRoutes } from './test-support/recreate-loader-2912.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -18,9 +19,13 @@ function load(mutation=null,off=false,paused=false){
 }
 function check(data) {
   const effects=data.publicEffectPages(),entries=data.effectSitemapEntries()
-  assert.equal(effects.length,28) // KINEO-ABRACO-BEIJO-3110: +hug, kiss (26 → 28) · KINEO-LOBISOMEM-3110: +werewolf (25 → 26) · KINEO-DIA-DE-MUERTOS-3110: +catrina, catrina_pet (23 → 25) · KINEO-EFEITOS-NATAL-PETS-2910: +7 (16 → 23) · KINEO-EFEITOS-HYPE-2910: +dust_away, figurine_3d (14 → 16) · KINEO-EFEITOS-NOVOS-2026-10-13: +wings, dollar_rain, muscle_surge (9 → 12) · KINEO-HALLOWEEN-FX-2910: +witch, zombie (12 → 14)
-  assert.equal(entries.length,448) // 28 efeitos × 16 línguas
-  assert.equal(new Set(entries.map(e=>e.url)).size,448)
+  for(const slug of ['restore-old-photo','bring-to-life']){
+    assert.equal(data.effectPage(slug),null)
+    assert.ok(!entries.some(e=>e.url.includes('/effects/'+slug)))
+  }
+  assert.equal(effects.length,26)
+  assert.equal(entries.length,416) // 26 efeitos × 16 línguas
+  assert.equal(new Set(entries.map(e=>e.url)).size,416)
   assert.equal(data.effectPage('product_360'),null)
   assert.equal(data.effectPage('cartoon-3d'),null)
   assert.equal(data.effectLanguage('invalid'),null)
@@ -83,7 +88,47 @@ const media=read('app/effects/EffectPreview.tsx')
 assert.ok(media.includes('src={visible ? video : undefined}'))
 assert.ok(media.includes("document.visibilityState === 'visible'"))
 assert.ok(media.includes('prefers-reduced-motion: reduce'))
+// Build the feeds in memory. The only video rows available to this test are public static examples.
+const routes=loadRoutes({
+  '@/lib/publicVideos':{ PUBLIC_BASE_URL:'https://www.usekineo.com',SITEMAP_MAX_VIDEOS:0,listIndexablePublicVideos:async()=>[] },
+  '@/lib/madeWithKineoServer':{listShowcaseSitemapFilms:async()=>[]},
+  '@supabase/supabase-js':{createClient(){throw Error('unexpected database access')}},
+})
+const gone=/\/(?:effects\/|recreate\/effect-)(?:restore-old-photo|bring-to-life)(?:[^a-z-]|$)/
+const clean=value=>assert.doesNotMatch(JSON.stringify(value),gone)
+const live='https://www.usekineo.com/ai-photo-to-video'
+const sitemap=routes('app/sitemap').default()
+const urls=sitemap.map(row=>row.url)
+assert.ok(urls.includes(live))
+clean(sitemap)
+const documents={}
+for(const path of ['llms.txt','shorts-ideas.xml','video-sitemap.xml','made-with-kineo/sitemap.xml']){
+  const response=await routes('app/'+path+'/route').GET()
+  assert.equal(response.status,200)
+  const text=await response.text()
+  assert.ok(text.length>100)
+  clean(text)
+  documents[path]=text
+}
+assert.ok(documents['llms.txt'].includes(live))
+const index=routes('lib/indexnow')
+const xml='<urlset>'+sitemap.map(({url,lastModified})=>'<url><loc>'+url+'</loc><lastmod>'+String(lastModified ?? '')+'</lastmod></url>').join('')+'</urlset>'
+const entries=[...index.parseSitemapXml(xml),...index.parseSitemapXml(documents['made-with-kineo/sitemap.xml'])]
+const previous={'https://www.usekineo.com/effects/restore-old-photo':'2026-12-10','https://www.usekineo.com/effects/bring-to-life':'2026-12-10'}
+const list=index.normalizeIndexNowUrls(index.changedSinceSnapshot(entries,previous,Date.now())).urlList
+clean(list)
+assert.ok(list.includes(live))
+for(const signed of [false,true]){
+  const cards=routes('lib/trending/trendingNow').clipEffectCards(new Date(),signed,['bring_to_life','restore_old_photo'])
+  assert.ok(cards.length>0)
+  clean(cards)
+  clean(routes('lib/homeGaleriaItems').galeriaItems(signed))
+}
+for(const slug of ['restore-old-photo','bring-to-life']) assert.throws(()=>clean([...list,'https://www.usekineo.com/effects/'+slug+'/pt']),assert.AssertionError)
+console.log('PASS sitemap, llms, feeds, gallery, trends and local IndexNow candidates',list.length)
+
 const variants=[
+ ['retired effect in catalogue', 'CLIP_EFFECTS.filter(effect =>', "[...CLIP_EFFECTS, clipEffectByKey('restore_old_photo')!].filter(effect =>"],
  ['wrong handoff', "'/clips?'", "'/studio?'"],
  ['wrong effect key', 'effect: effect.key,', "effect: 'melt',"],
  ['same metadata for every page', 'effectText(language, effect.title) +', "'All clips' +"],
@@ -97,5 +142,5 @@ for(const [name,from,to] of variants){
 }
 assert.ok(read(FILE).includes('CLIP_EFFECT_PAGES_PUBLIC && CLIPS_PUBLIC && CLIP_EFFECTS_PUBLIC'))
 assert.notEqual(load(['CLIP_EFFECT_PAGES_PUBLIC && CLIPS_PUBLIC && CLIP_EFFECTS_PUBLIC','true'],true).effectSitemapEntries().length,0,'Off-switch mutant detected')
-console.log('PASS: 28 effect pages × 16 languages, six exact HTML alternates, real previews, SEO, signup handoff, price-free cards, 7 mutants.')
+console.log('PASS: 26 effect pages × 16 languages, six exact HTML alternates, real previews, SEO, signup handoff, price-free cards, 8 mutants.')
 

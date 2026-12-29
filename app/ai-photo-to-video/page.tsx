@@ -14,7 +14,6 @@ import {
   PHOTO_TO_VIDEO_REVIEWED_ISO,
   PHOTO_TO_VIDEO_STEPS,
   photoToVideoComparisonRows,
-  photoToVideoEntryHref,
   photoToVideoExamples,
   photoToVideoFaq,
   photoToVideoPlanSummary,
@@ -117,7 +116,7 @@ export default function AiPhotoToVideoPage() {
 
   return (
     <main className={PAGINA_CLARA_CLASSE} data-kineo="ai-photo-to-video-page">
-      <PaginaClaraTopo primaryAction={{ href: photoToVideoEntryHref(false, 'bring_to_life'), label: 'Animate a photo' }} />
+      <PaginaClaraTopo primaryAction={{ href: '#photo-to-video-start', label: 'Animate a photo' }} />
       <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
       <script
         type="application/ld+json"

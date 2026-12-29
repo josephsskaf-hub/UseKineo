@@ -1,4 +1,3 @@
-import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — restore this newer layer before historical contracts; current code has raw guardians.
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — guardião da E2b: a ENTRADA do cliente novo vira o Seedance 1.5 de 15 s.
 // Decisão do fundador (29/09): o filme grátis de quem chega é o Seedance de 15 s (7 cr, trial de 10 intocado); o Kineo 1
 // some para conta nova e fica só para quem tem a flag kineo1 (paga e usa, ou comprou pacote/passe).
@@ -21,18 +20,16 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-// KINEO-H3MAX-2026-10-13 — reancorado com motivo: a entrada do MiniMax H3 Max ([TRAVA 8.2 — vai do fundador 13/10 'vai H3 Max'])
-// acrescentou SÓ linhas marcadas às rotas travadas e trocou de propósito linhas da base (o H3 Max ao lado do H3 em listas, ternários e
-// frases). desfazH3max devolve, em memória, o arquivo sem essa entrada (pares exatos em scripts/test-support/h3max-2026-10-13-trocas.json;
-// par que não casa = texto intocado = vermelho); linhasTrocadasH3max lista as linhas da base trocadas. Fora disso, o byte a byte de sempre.
-import { desfazH3max, linhasTrocadasH3max } from './test-support/desfaz-h3max-2026-10-13.mjs'
+import { historicalSources } from './test-support/historical-sources-2912.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => semIdiomasFormatos2410(readFileSync(join(RAIZ, p), 'utf8'), p).replace(/\r\n/g, '\n')
+const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0
 const falhas = []
 const checa = (nome, cond) => { if (cond) { ok += 1; console.log('  ✓ ' + nome); return } falhas.push(nome); console.error('  ✗ ' + nome) }
 const carregar = createOfflineLoader()
+const caminhoStudio = 'app/(dashboard)/studio/StudioClient.tsx'
+const lancamento = historicalSources([caminhoStudio, 'lib/navigation/reviewVideoRetry.ts', 'lib/growth/entradaSeedance15.ts', 'lib/freeTierOffer.ts', 'components/ExitIntentOffer.tsx'].map(f => 'b4764ea73:' + f), { cwd: RAIZ })
 /** Executa uma fonte (real ou mutante) com as dependências dadas. */
 function roda(src, req = {}) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText
@@ -43,7 +40,10 @@ function roda(src, req = {}) {
 const linhas = (src) => src.split('\n').map((l) => l.trimEnd())
 const temLinha = (src, linha) => linhas(src).includes(linha)
 const trocaLinha = (src, linha, nova) => { const L = linhas(src); const i = L.indexOf(linha); if (i < 0) return null; L[i] = nova; return L.join('\n') }
-const troca = (src, a, b) => (src.includes(a) ? src.split(a).join(b) : null)
+const troca = (src, a, b) => {
+  if (src.split(a).length !== 2) throw new Error('Mutante sem alvo único: ' + a)
+  return src.replace(a, () => b)
+}
 
 const D = carregar('lib/durationByEngine.ts')
 const E = carregar('lib/credits/engineCost.ts')
@@ -95,7 +95,7 @@ const semCab = Array.from({ length: 9 }, (_, i) => `Sentence number ${i} has exa
 const semCabFit = SF.fitShortFilmScript(semCab, { maxWords: TETO, minWords: PISO, countWords: cont })
 checa(`texto sem cabeçalhos com frases: ${cont(semCab)} → ${semCabFit.words} ≤ ${TETO}, só frases inteiras`, semCabFit.words <= TETO && semCabFit.script.split(/(?<=[.])\s+/).every((f) => /^Sentence number \d has exactly seven words here\.$/.test(f)))
 {
-  const mut = roda(troca(SF_SRC, "  return body.split(SENTENCE_SPLIT).map((s) => s.trim()).filter(Boolean)", "  return body.split(/\\s+/).map((s) => s.trim()).filter(Boolean)"))
+  const mut = roda(troca(SF_SRC, "body.split(SENTENCE_SPLIT).map((s) => s.trim()).filter(Boolean)", "body.split(/\\s+/).map((s) => s.trim()).filter(Boolean)"))
   checa('mutante (de volta ao corte por palavra: cada palavra vira "frase") → vermelho: o texto sem pontuação sai picado', mut.fitShortFilmScript(semPontos, { maxWords: TETO, minWords: PISO, countWords: cont }).script !== semPontos)
 }
 checa('alvos: 15 é filme curto; 35/60/90 NÃO (intocados)', SF.isShortFilmTarget(15) && !SF.isShortFilmTarget(35) && !SF.isShortFilmTarget(60) && !SF.isShortFilmTarget(90))
@@ -105,20 +105,20 @@ checa('alvos: 15 é filme curto; 35/60/90 NÃO (intocados)', SF.isShortFilmTarge
 }
 const reforco = SF.shortFilmRetryInstruction(TETO, PISO, CURTO)
 checa('o reforço da nova tentativa diz "at most N spoken words" e SÓ as 4 seções', reforco.includes(`at most ${TETO} spoken words`) && reforco.includes('HOOK, MICRO REWARD 1, MICRO REWARD 2, PAYOFF') && reforco.includes('Do NOT write MICRO REWARD 3, ESCALATION or RHYTHM'))
-const GS = rd('app/api/generate-script/route.ts')
+const GS = rd('app/api/generate-script/route.ts').split('\n').map(s => s.split(' // ')[0].trimEnd()).join('\n')
 // Reancorado 29/09 (KINEO-RITMO-POR-IDIOMA-15S-2026-09-29, [TRAVA 8.2 — "vai conserta" do fundador]): a linha ganhou a língua do filme curto do Seedance (idiomaDoRitmo / ritmo); o que ela protege não muda.
-const L_TETO = '    const tetoFilmeCurto = Math.min(maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo), maxWordsForShortFilm(alvoSegundos))'
-const L_REGUA = '    const falaNaReguaDaGuarda = (t: string) => parseUserScript(t).narration.split(/\\s+/).filter(Boolean).length'
+const L_TETO = "    let tetoFilmeCurto = Math.min(maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo), maxWordsForShortFilm(alvoSegundos))"
+const L_REGUA = "    const falaNaReguaDaGuarda = (t: string) => narrationWordCount(parseUserScript(t).narration, language)"
 const L_ANCORAS = [
   L_TETO,
   L_REGUA,
   '    const filmeCurto = isShortFilmTarget(alvoSegundos)',
   '      const so4 = keepShortFilmSections(script)',
-  '    if (missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script)) {',
-  '                ? `Your script had problems: ${problems.join(\'; \')}. ${shortFilmRetryInstruction(tetoFilmeCurto, pisoFilmeCurto, alvoSegundos)}`',
-  '    if (filmeCurto && palavrasDoFilmeCurto(script) > tetoFilmeCurto) {',
+  "    if (missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script) || leuADescricao(script) || finalFraco) {",
+  "                ? `Your script had problems: ${problems.join('; ')}. ${comTresPartes2512(shortFilmRetryInstruction(tetoFilmeCurto, pisoFilmeCurto, alvoSegundos), tresPartes2512, false)}`",
+  "    if (filmeCurto && palavrasDoFilmeCurto(script) > tetoFilmeCurto && !coladoNaFaixaDoK4 && !aparaDoK4?.adopted) {",
   // reancorado 29/09 (KINEO-ROTEIRO-15S-FRASE-INTEIRA): o corte ganhou o teto duro da guarda (hardMaxWords) — frases inteiras
-  '      const ajuste = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })',
+  "      const ajuste = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) })",
   // KINEO-ROTEIRO-15S-FRASE-INTEIRA: o fecho (4 seções → sem CTA → frases inteiras) corre logo depois da 1ª geração
   '      fimDoFilmeCurto = fecharFilmeCurto(so4.script)',
 ]
@@ -155,7 +155,14 @@ const RV = roda(RV_SRC)
 const q = (h) => new URL('https://x.invalid' + h).searchParams
 checa('Seedance de 15 s que falhou (18 s medidos) → engine=seedance&duration=15', q(RV.reviewVideoRetryHref('Lake Nyos', { quality: 'cinematic_ai', durationSeconds: 18 })).get('engine') === 'seedance' && q(RV.reviewVideoRetryHref('Lake Nyos', { quality: 'cinematic_ai', durationSeconds: 18 })).get('duration') === '15')
 checa('falhou sem MP4 → sem ?duration (o Studio escolhe a que o saldo paga)', q(RV.reviewVideoRetryHref('x', { quality: 'cinematic_ai', durationSeconds: null })).get('duration') === null)
-checa('Kling de 40 s → kling/35; chamador antigo sem o filme → o padrão de antes (fast/35)', q(RV.reviewVideoRetryHref('x', { quality: 'cinematic_kling', durationSeconds: 40 })).get('engine') === 'kling' && q(RV.reviewVideoRetryHref('x', { quality: 'cinematic_kling', durationSeconds: 40 })).get('duration') === '35' && q(RV.reviewVideoRetryHref('x')).get('engine') === 'fast')
+const retrySetembro = roda(lancamento('b4764ea73:lib/navigation/reviewVideoRetry.ts'))
+checa('29/09: Kling de 40 s → kling/35; chamador antigo sem o filme → o padrão de antes (fast/35)', q(retrySetembro.reviewVideoRetryHref('x', { quality: 'cinematic_kling', durationSeconds: 40 })).get('engine') === 'kling' && q(retrySetembro.reviewVideoRetryHref('x', { quality: 'cinematic_kling', durationSeconds: 40 })).get('duration') === '35' && q(retrySetembro.reviewVideoRetryHref('x')).get('engine') === 'fast')
+for (const quality of ['cinematic_kling', 'cinematic_veo']) {
+  const retomada = q(RV.reviewVideoRetryHref('x', { quality, durationSeconds: 40 }))
+  checa('05/11: refazer ' + quality + ' de 40 s abre o Standard de 35 s', retomada.get('engine') === 'seedance' && retomada.get('duration') === '35')
+}
+checa('sem original, o link antigo continua fast/35', q(RV.reviewVideoRetryHref('x')).get('engine') === 'fast' && q(RV.reviewVideoRetryHref('x')).get('duration') === '35')
+checa('o Kling 4.0 continua ativo e preserva 30 s', q(RV.reviewVideoRetryHref('x', { quality: 'cinematic_hollywood', durationSeconds: 30 })).get('engine') === 'hollywood' && q(RV.reviewVideoRetryHref('x', { quality: 'cinematic_hollywood', durationSeconds: 30 })).get('duration') === '30')
 {
   const mut = roda(troca(RV_SRC, "  const engine = (original.quality && STUDIO_ENGINE_FOR_QUALITY[original.quality]) || 'fast'", "  const engine = 'fast'"))
   checa('mutante (retry crava Kineo 1) → vermelho', q(mut.reviewVideoRetryHref('x', { quality: 'cinematic_ai', durationSeconds: 18 })).get('engine') === 'fast')
@@ -169,7 +176,10 @@ const EN_SRC = rd('lib/growth/entradaSeedance15.ts')
 const EN = roda(EN_SRC)
 checa('entrada desligada: Kineo 1 sempre na tela (o de antes)', EN.kineo1NaTela({ entrada15: false, kineo1: false }) === true)
 checa('entrada ligada: flag false esconde; true mostra; "não sei" só mostra a quem paga', EN.kineo1NaTela({ entrada15: true, kineo1: false, hasPaid: true }) === false && EN.kineo1NaTela({ entrada15: true, kineo1: true }) === true && EN.kineo1NaTela({ entrada15: true, kineo1: null, hasPaid: true }) === true && EN.kineo1NaTela({ entrada15: true, kineo1: null, hasPaid: false }) === false && EN.kineo1NaTela({ entrada15: true, kineo1: undefined, hasPaid: null }) === false)
-checa('?engine=fast (e kineo1/kineo-1) sem Kineo 1 → seedance; com Kineo 1 → fast; outro motor passa', EN.motorDaUrl('fast', false) === 'seedance' && EN.motorDaUrl('kineo-1', false) === 'seedance' && EN.motorDaUrl('fast', true) === 'fast' && EN.motorDaUrl('kling', false) === 'kling' && EN.motorDaUrl('', false) === null)
+const motorSetembro = roda(lancamento('b4764ea73:lib/growth/entradaSeedance15.ts'))
+checa('29/09: o Kling era uma opção direta', motorSetembro.motorDaUrl('kling', false) === 'kling')
+checa('?engine=fast (e kineo1/kineo-1) sem Kineo 1 → seedance; com Kineo 1 → fast; outro motor passa', EN.motorDaUrl('fast', false) === 'seedance' && EN.motorDaUrl('kineo-1', false) === 'seedance' && EN.motorDaUrl('fast', true) === 'fast' && EN.motorDaUrl('hollywood', false) === 'hollywood' && EN.motorDaUrl('', false) === null)
+checa('05/11: Kling antigo e Veo abrem no Standard', ['kling','veo'].every(m => [false,true].every(legado => EN.motorDaUrl(m, legado) === 'seedance')))
 {
   const mut = roda(troca(EN_SRC, "  if (f.kineo1 === false) return false", "  if (f.kineo1 === false) return true"))
   checa('mutante (flag false não esconde) → vermelho', mut.kineo1NaTela({ entrada15: true, kineo1: false }) === true)
@@ -181,10 +191,32 @@ checa(`rótulo "${EN.FREE_SHORT_FILM_LABEL}" só no trial, no Seedance a 15 s e 
   EN.rotuloDoFilmeGratis({ entrada15: true, trialActive: false, balance: CAP, engine: 'seedance', duration: CURTO, custoSeedance: custo }) === null &&
   EN.rotuloDoFilmeGratis({ entrada15: true, trialActive: true, balance: custo(CURTO) - 1, engine: 'seedance', duration: CURTO, custoSeedance: custo }) === null &&
   EN.rotuloDoFilmeGratis({ entrada15: false, trialActive: true, balance: CAP, engine: 'seedance', duration: CURTO, custoSeedance: custo }) === null)
-const STUDIO = desfazH3max('app/(dashboard)/studio/StudioClient.tsx', rd('app/(dashboard)/studio/StudioClient.tsx')) // KINEO-H3MAX-2026-10-13 — reancorado (ver o import): o filtro do seletor ganhou o H3 Max numa linha marcada
-checa('Studio: card do Kineo 1 e degraus só com kineo1Shown; ?engine=fast sem Kineo 1 vira Seedance; rótulo do filme grátis', STUDIO.includes("{ENGINES.filter((e) => (e.key !== 's25' || internal) && (e.key !== 'fast' || kineo1Shown)).map((e) => { const pausa") && temLinha(STUDIO, "    if (flagsProntas && entrada15 && engine === 'fast' && !kineo1Shown) setEngine('seedance')") && STUDIO.includes('rotuloDoFilmeGratis({ entrada15, trialActive: trialOn, balance, engine, duration, custoSeedance })') && temLinha(STUDIO, '  const kineo1Shown = kineo1NaTela({ entrada15, kineo1: flagsProntas ? kineo1Flag ?? null : kineo1Flag, hasPaid: contaPaga })'))
+const studioAntes = lancamento('b4764ea73:' + caminhoStudio)
+checa('Studio em 29/09: card do Kineo 1 e degraus só com kineo1Shown; ?engine=fast sem Kineo 1 vira Seedance; rótulo do filme grátis', studioAntes.includes("{ENGINES.filter((e) => (e.key !== 's25' || internal) && (e.key !== 'fast' || kineo1Shown)).map((e) => { const pausa") && studioAntes.includes("ENGINES.filter((e) => !e.paused && (e.key !== 'fast' || kineo1Shown))"))
+const STUDIO = rd(caminhoStudio)
+const painel = carregar('lib/create/publicFilmControls1112.ts')
+const filtrosAtuais = s => s.includes("{ENGINES.filter((e) => isPublicFilmEngine(e.key) && (!episodeHandoff || e.key === 'hollywood' || shortStandard !== null)).map((e) => { const pausa") &&
+  s.includes('const steps = ENGINES.filter((e) => isPublicFilmEngine(e.key) && !e.paused)') &&
+  s.includes('if (limit.over || duration > MAX_NEW_FILM_SECONDS || !isPublicFilmEngine(engine)) return')
+checa('a oferta pública atual preserva as duas chaves ativas e fecha as retiradas', ['seedance', 'hollywood'].every(painel.isPublicFilmEngine) && ['fast', 'kineo1', 'kling', 's25', 'h3', 'h3max'].every(k => !painel.isPublicFilmEngine(k)))
+checa('mutantes mostram o card ou o degrau sem a porta pública', !filtrosAtuais(troca(STUDIO, '{ENGINES.filter((e) => isPublicFilmEngine(e.key)', '{ENGINES.filter((e) => true')) &&
+  !filtrosAtuais(troca(STUDIO, 'const steps = ENGINES.filter((e) => isPublicFilmEngine(e.key)', 'const steps = ENGINES.filter((e) => true')))
+checa('Studio: oferta pública nos cartões, degraus e envio, sem legado para conta nova', filtrosAtuais(STUDIO) && temLinha(STUDIO, "    if (flagsProntas && entrada15 && engine === 'fast' && !kineo1Shown) setEngine('seedance')") && STUDIO.includes('rotuloDoFilmeGratis({ entrada15, trialActive: trialOn, balance, engine, duration, custoSeedance })') && temLinha(STUDIO, '  const kineo1Shown = kineo1NaTela({ entrada15, kineo1: flagsProntas ? kineo1Flag ?? null : kineo1Flag, hasPaid: contaPaga })'))
 checa('/generate: card "Fast Mode" só com kineo1Shown; ?engine= pela régua no deep link e no cinto do one-click', GEN.includes('        {kineo1Shown && <EngineCard') && temLinha(GEN, "    const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem) ?? ''") && temLinha(GEN, "    const uEng = motorDaUrl(searchParams?.get('engine'), kineo1Shown) ?? '' // KINEO-ENTRADA-SEEDANCE15: ?engine=fast sem Kineo 1 = Seedance") && temLinha(GEN, '  const kineo1Shown = kineo1NaTela({ entrada15, kineo1: kineo1Visible, hasPaid })'))
-checa('/generate: parede de crédito oferece o Seedance de 15 s (custo derivado) e a caixa do Kineo 1 exige kineo1Shown', GEN.includes('            credits >= custoSeedance(SEEDANCE_SHORT_SECONDS)') && GEN.includes("credits >= creditCostForDuration('fast', isPaidAccount, duration) && kineo1Shown") && GEN.includes('data-testid="trial-seedance15-offer"'))
+const ofertaSaldo = s => [
+  'creditCostForDuration(q, isPaidAccount, d) + sobretaxaHd1080_2412(',
+  'opcoesDeDuracao.map((o) => o.value).filter((d) => costForDurationOption(d) <= credits)',
+  'return cabiveis.length ? (Math.max(...cabiveis) as Duration) : null',
+  'credits !== null && costForDurationOption(duration) > credits && costForDurationOption(duration) > 0',
+  '{selectedUnaffordable && (', '{maxAffordableDuration && (', 'setDuration(maxAffordableDuration)',
+  "void trackEvent('duration_downshift_clicked', {", 'from: duration, to: maxAffordableDuration, credits,',
+  'Make it {maxAffordableDuration}s ({costForDurationOption(maxAffordableDuration)} cr)',
+  "const episode2FreeCost = creditCostForDuration('fast', isPaidAccount, duration)",
+  'selectedUnaffordable && episode2FreeCost === 0 && episode2QuotaKnown && !freeFastQuotaSpent && kineo1Shown',
+  'shortFilm: entrada15 && !kineo1Shown ? { seconds: SEEDANCE_SHORT_SECONDS } : null'
+].every(line => s.includes(line))
+checa('/generate: a maior opção que cabe usa a cobrança real, preserva a atribuição e respeita o acesso legado', ofertaSaldo(GEN))
+checa('saldo: mutantes sem custo, atribuição ou acesso falham', ['costForDurationOption(d) <= credits', 'duration_downshift_clicked', '!freeFastQuotaSpent && kineo1Shown'].every(part => !ofertaSaldo(troca(GEN, part, 'true'))))
 checa('/generate: "última configuração" não devolve o Kineo 1 a quem não o tem (M2)', temLinha(GEN, "    if (lastSetup.quality === 'fast' && !kineo1Shown) return null"))
 const ME = rd('app/api/me/credits/route.ts')
 checa("/api/me/credits: leitura de legado que falhou vira null ('não sei', pendência 5 da E1) e a resposta leva hasPaid", ME.includes("if (l.ok === false) throw new Error('kineo1_legacy_unreadable')") && ME.includes('.catch(() => null)') && ME.includes('internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan })')) // reancorado KINEO-S25-ABRE-2026-10-06: + s25Liberado
@@ -199,10 +231,16 @@ checa('a versão antiga (link já enviado) continua aceita pelo Studio, a nova t
 const volta7 = TB.decideTrialReturnLadder({ trialPhase: 'active', credits: custo(CURTO), shortFilm: true, kineo1Allowed: false })
 const volta3 = TB.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO), shortFilm: true, kineo1Allowed: false })
 checa(`degrau de volta: ${custo(CURTO)} cr → Seedance 15 s; os ${CAP - custo(CURTO)} cr que sobram → nenhum degrau (nunca Kineo 1)`, volta7.eligible && volta7.engine === 'cinematic_ai' && volta7.duration === CURTO && !volta3.eligible && volta3.engine !== 'fast')
-checa('sem a entrada nova, a sobra ainda compra o Kineo 1 (legado intacto)', TB.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO) }).engine === 'fast')
+const saldoDoLegado = TB.TRIAL_RETURN_FAST_SHORT_COST
+const legado = TB.decideTrialReturnLadder({ trialPhase: 'active', credits: saldoDoLegado })
+checa('o valor atual que sobra é insuficiente mesmo no legado', TB.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO) }).engine === 'fast' && !TB.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO) }).eligible)
+checa('com o preço do Kineo 1, só o legado autoriza a entrega', legado.engine === 'fast' && legado.eligible &&
+  !TB.decideTrialReturnLadder({ trialPhase: 'active', credits: saldoDoLegado, shortFilm: true, kineo1Allowed: false }).eligible)
 {
   const mut = roda(troca(TB_SRC, '  if (input.kineo1Allowed === false) {', '  if (false) {'), { '@/lib/credits/engineCost': E })
-  checa('mutante (sem a guarda do M3) → vermelho: a sobra do trial volta a comprar Kineo 1', mut.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO), shortFilm: true, kineo1Allowed: false }).engine === 'fast')
+  checa('mutante (sem a guarda do M3) → vermelho: o valor insuficiente volta ao ramo Kineo 1', mut.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO), shortFilm: true, kineo1Allowed: false }).engine === 'fast')
+  const libera = mut.decideTrialReturnLadder({ trialPhase: 'active', credits: saldoDoLegado, shortFilm: true, kineo1Allowed: false })
+  checa('o mutante com saldo suficiente de fato libera Fast para a conta nova', libera.eligible && libera.engine === 'fast')
 }
 const BANNER = rd('components/TrialActiveBanner.tsx')
 checa('a linha do filme grátis lê a duração da constante e abre o editor (25/12: a caixa com roteiro pronto e degrau de volta saiu)', BANNER.includes('${TRIAL_FREE_FILM_SECONDS} s') && BANNER.includes("const DESTINO = '/create/film'") && !/decideTrialReturnLadder|'fast'/.test(BANNER))
@@ -212,7 +250,7 @@ checa('"repita antes de pagar" com a entrada nova é o Seedance de 15 s (custo d
 
 console.log('F) GPT: 15 s só no Seedance; trial abre em 15 s; roteiro longo vira teaser (B2)')
 const G = carregar('lib/gptHandoff.ts')
-checa('durationSec 15 aceito com engineHint seedance e recusado com outro motor', G.validateHandoffInput({ script: 'x y z', durationSec: 15, engineHint: 'seedance' }).ok === true && G.validateHandoffInput({ script: 'x y z', durationSec: 15, engineHint: 'kling' }).ok === false && G.validateHandoffInput({ script: 'x y z', durationSec: 45 }).ok === false && G.HANDOFF_SHORT_DURATION === CURTO)
+checa('15 só em Standard, 45 disponível em Standard, 90 recusado', G.validateHandoffInput({ script: 'x y z', durationSec: 15, engineHint: 'seedance' }).ok === true && G.validateHandoffInput({ script: 'x y z', durationSec: 15, engineHint: 'kling' }).ok === false && G.validateHandoffInput({ script: 'x y z', durationSec: 45 }).value?.durationSec === 45 && !G.validateHandoffInput({ script: 'x y z', durationSec: 45, engineHint: 'hollywood' }).ok && !G.validateHandoffInput({ script: 'x y z', durationSec: 90 }).ok && G.HANDOFF_SHORT_DURATION === CURTO)
 const linha = { script: 'word '.repeat(150).trim(), duration_sec: 60, engine_hint: 'seedance', aspect: '9:16' }
 const dLong = q(G.buildStudioDestination(linha, { shortSeconds: CURTO, fitsShort: false }).replace(/^\/studio(\/create)?/, ''))
 const dCurto = q(G.buildStudioDestination(linha, { shortSeconds: CURTO, fitsShort: true }).replace(/^\/studio(\/create)?/, ''))
@@ -220,7 +258,31 @@ const dSem = q(G.buildStudioDestination(linha).replace(/^\/studio(\/create)?/, '
 checa('entrada curta: Seedance a 15 s; roteiro longo abre em modo IA (teaser), curto em verbatim; sem a entrada, o destino de sempre', dLong.get('duration') === '15' && dLong.get('engine') === 'seedance' && dLong.get('script_mode') === 'ai' && dCurto.get('script_mode') === 'verbatim' && dSem.get('duration') === '60' && dSem.get('script_mode') === 'verbatim')
 checa('roteiroCabeNoFilmeCurto usa o teto da guarda', EN.roteiroCabeNoFilmeCurto('word '.repeat(D.maxWordsForShortFilm(CURTO)).trim()) === true && EN.roteiroCabeNoFilmeCurto('word '.repeat(D.maxWordsForShortFilm(CURTO) + 1).trim()) === false)
 const GO = rd('app/api/gpt/handoff/go/route.ts')
-checa('a rota do clique decide a entrada curta com a conta logada (flag, trial/paga, saldo paga o 15 e não o pedido)', GO.includes('if (user && seedance15sVisible(user.email)) {') && GO.includes('      if (saldo !== null && podeSeedance && saldo < pedido && saldo >= curto) {') && GO.includes('buildStudioDestination(row, entradaCurta)'))
+checa('a rota do clique decide a entrada curta com a conta logada (flag, trial/paga, saldo paga o 15 e não o pedido)', GO.includes("if (user && row.channel !== 'chatgpt_plugin' && seedance15sVisible(user.email)) {") && GO.includes('      if (saldo !== null && podeSeedance && saldo < pedido && saldo >= curto) {') && GO.includes('buildStudioDestination(row, entradaCurta)'))
+
+// Para a mesma fala, o GPT e a decisão de teaser devem antecipar a recusa
+// do cinematic. Sem espaços, uma frase não é necessariamente uma só palavra.
+const idiomas = carregar('lib/textLanguage.ts')
+for (const [language, frase] of [['zh', '小猫跑过公园，找到一只红色的皮球。'], ['ja', '小さな猫が公園で赤いボールを見つけました。'], ['th', 'แมวสีขาวเดินไปที่สวนแล้วพบลูกบอลสีแดง。']]) {
+  const controle = EN.roteiroCabeNoFilmeCurto(frase, CURTO, language)
+  checa(language + ' controle curto: aceita fala curta sem reescrever',
+    controle && G.validateHandoffInput({ script: frase, durationSec: CURTO, engineHint: 'seedance', language }).ok &&
+    D.checarFalaDoFilmeCurto({ engine: 'cinematic_ai', seconds: CURTO, verbatim: true, narration: P.parseUserScript(frase).narration }).ok)
+  const script = frase.repeat(15)
+  const narration = P.parseUserScript(script).narration
+  const palavras = idiomas.narrationWordCount(narration, language)
+  const guardaReal = D.checarFalaDoFilmeCurto({ engine: 'cinematic_ai', seconds: CURTO, verbatim: true, narration })
+  const validado = G.validateHandoffInput({ script, durationSec: CURTO, engineHint: 'seedance', language })
+  const destino = q(G.buildStudioDestination({ script, engine_hint: 'seedance', duration_sec: CURTO, language, aspect: '9:16' }))
+  const resultado = G.handoffOutcome(script, CURTO, 'seedance')
+  const veredito = resultado.kind
+  const bloqueouMotor = carregar('lib/gptHandoffEngineGuard.ts').handoffEngineRefusal({ script, engineHint: 'seedance', language }) !== null
+  const cabe = EN.roteiroCabeNoFilmeCurto(script, CURTO, language)
+  const ativa = r({ scriptMode: 'verbatim', promptFitsShort: cabe })
+  checa(language + ' controle: ' + palavras + ' palavras narradas não cabem em 15 s, recusa antes da cobrança', palavras > D.maxWordsForShortFilm(CURTO, language) && guardaReal.recusa === 'script_too_long_for_short_film')
+  checa(language + ' GPT: a entrada deve recusar a fala longa (validado=' + validado.ok + ', bloqueouMotor=' + bloqueouMotor + ', veredito=' + G.describeOutcome(resultado) + ', modo=' + destino.get('script_mode') + ')', !validado.ok || bloqueouMotor || veredito !== 'at_target' || destino.get('script_mode') !== 'verbatim')
+  checa(language + ' ativação: a fala longa deve virar teaser (cabe=' + cabe + ', modo=' + ativa.scriptMode + ')', !cabe && ativa.scriptMode === 'ai' && ativa.teaser)
+}
 
 console.log('G) a frase de saldo da tela de pronto')
 const RC = carregar('lib/growth/readyCreditsLine.ts')
@@ -241,7 +303,26 @@ const EXIT = rd('components/ExitIntentOffer.tsx')
 // Reancorado na junção E2b+E3 (29/09): a E3 é dona do texto e o ExitIntentOffer passou a usar a frase única
 // FREE_FILM_LABEL (lib/freeTierOffer) em vez de montar "free ${TRIAL_SEEDANCE15_SECONDS}-second … (Seedance 1.5)" à mão.
 // Mesma força: a contagem segue vindo de TRIAL_SEEDANCE15_FILMS, e a frase da constante é conferida EXECUTANDO o módulo.
-checa('ExitIntentOffer: com a entrada pública, "free 15-second film (Seedance 1.5)" pela constante derivada; nenhum "free Kineo 1 video"', EXIT.includes('TRIAL_SEEDANCE15_FILMS') && EXIT.includes('${FREE_FILM_LABEL}') && FT.FREE_FILM_LABEL === `free ${CURTO}-second film (Seedance 1.5)` && !/free Kineo 1 video|two Kineo 1 films/i.test(EXIT))
+const primeiraOferta = lancamento('b4764ea73:lib/freeTierOffer.ts')
+const primeiroExit = lancamento('b4764ea73:components/ExitIntentOffer.tsx')
+checa('29/09: o texto original do 15 s vinha de uma só constante', primeiraOferta.includes('FREE_FILM_LABEL = `free ${TRIAL_FREE_FILM_SECONDS}-second film (Seedance 1.5)`') &&
+  primeiroExit.includes('TRIAL_SEEDANCE15_FILMS') && primeiroExit.includes('${FREE_FILM_LABEL}') && !/free Kineo 1 video|two Kineo 1 films/i.test(primeiroExit))
+const motorGratis = carregar('lib/freeFilmEngine.ts')
+checa('motor público do trial e reserva refletem o Gemini e o Kling 4.0', motorGratis.FREE_FILM_ALL_GEMINI === true && motorGratis.FREE_FILM_ENGINE_NAME === 'Gemini Omni Flash 1.2 / Kling 4.0')
+checa('ExitIntentOffer segue desligado (04/11), preserva a frase única e não volta a oferecer Kineo 1', carregar('lib/growth/promoCards.ts').PROMO_CARDS_LIVE === false &&
+  EXIT.includes('if (!PROMO_CARDS_LIVE) return') && EXIT.includes('TRIAL_SEEDANCE15_FILMS') && EXIT.includes('${FREE_FILM_LABEL}') &&
+  FT.FREE_FILM_LABEL === `free ${CURTO}-second film (${motorGratis.FREE_FILM_ENGINE_NAME})` && !/free Kineo 1 video|two Kineo 1 films/i.test(EXIT))
+// Crédito por segundo: a regra 2027 dá os 15 créditos necessários ao mesmo filme.
+for (const regra of ['filme', 'segundo']) {
+  const creditos = FT.creditosDaContaNova(regra)
+  const preco = s => E.creditCostForDuration('cinematic_ai', true, s, regra)
+  const recebe = TA.resolveActivationRender({ ...base, credits: creditos, seedanceCostAt: preco })
+  const entrega = TB.decideTrialFirstDelivery({ trialPhase: 'active', credits: creditos, creditsUsed: 0, shortFilm: true, regra })
+  checa('entrada e primeira entrega concordam com a cobrança por ' + regra, creditos === (regra === 'filme' ? CAP : 15) &&
+    recebe.engine === 'seedance' && recebe.duration === CURTO && entrega.eligible && entrega.duration === CURTO && entrega.cost === preco(CURTO) && entrega.cost <= creditos)
+  checa('um crédito a menos que o preço não arma uma entrega por ' + regra,
+    TA.resolveActivationRender({ ...base, credits: preco(CURTO) - 1, seedanceCostAt: preco }).engine === 'none')
+}
 
 console.log(`\n${ok}/${ok + falhas.length} verificações`)
 if (falhas.length) { for (const f of falhas) console.log('FALHOU:', f); process.exit(1) }
