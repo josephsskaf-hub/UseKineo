@@ -19,6 +19,7 @@ import { kling4PaidFalExtrasMilliUsd } from '@/lib/kling4PaidPricing' // KINEO-V
 import { filmQualityFromBirth, filmQualityWriterDirection, readFilmQualitySnapshot, type FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-RESERVA-FILME-COMPLETO-1111
 import { carimboDaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cabecalhoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 type Meta = Record<string, unknown>
@@ -396,7 +397,7 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       await update({ state: 'starting' })
     }
     const response = await io.fetch(`${origin}/api/generate-video-cinematic`, {
-      method: 'POST', headers: { 'content-type': 'application/json', cookie: minted.session.cookie }, cache: 'no-store',
+      method: 'POST', headers: { ...cabecalhoDaCasa2912(intent.userId, intent.generationId), 'content-type': 'application/json', cookie: minted.session.cookie }, cache: 'no-store',
       body: JSON.stringify({ generationId: intent.generationId, prompt: dispatchPrompt, language: intent.language, engine, duration: seconds, ...(useKling4 ? { kling4_expect_promo: true } : {}), script_mode: text(next.dispatch_script_mode) || 'verbatim', allow_shorter_duration: false, aspect: text(intent.metadata.source_aspect) || '9:16', film_complete_id: intent.id }), // KINEO-QUALIDADE-TODOS-MOTORES-2910 — renderer loads private source_quality by paid, owner-bound intent
       signal: AbortSignal.timeout(240_000),
     })
