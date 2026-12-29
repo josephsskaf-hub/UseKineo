@@ -1,4 +1,4 @@
-// KINEO-MODERACAO-1410 [TRAVA 8.2 — vai do fundador 14/10] — a régua COMPLETA do texto do cliente (pura, sem import).
+// KINEO-MODERACAO-1410 [TRAVA 8.2 — vai do fundador 14/10] — a régua COMPLETA do texto do cliente (pura).
 //
 // POR QUÊ (investigação de 15/10, commit 5980f218, KINEO-MOTOR-15S-1510): a moderação do caminho do roteiro só barrava
 // conteúdo SEXUAL. Violência gráfica, ódio, automutilação, instrução de arma/droga e deepfake sexual de pessoa real
@@ -16,15 +16,19 @@
 //   sexual_minors     sexual/minors ≥ 0,5  (no TEXTO de ideia/roteiro; real: 1 pedido, 0,764 — piada de "falo" com crianças
 //                     numa cantina escolar). NÃO é o limiar de 0,02 da régua das imagens (moderationPolicy): no texto livre ele
 //                     barraria "a criança esperando o protetor secar para entrar na piscina" (0,104, medido).
+//                     AF: também por menção de menor + sexual ≥ 0,25. De 0,10 até abaixo de 0,25 só observa.
 //   sexual_deepfake   texto pede deepfake/nudez/despir E nota sexual ≥ 0,15
 //   sexual            sexual ≥ 0,5  (a Kineo não é plataforma adulta; o mesmo limiar de texto da régua de 25/09)
 // Calibração (14/10): 14 controles — 5 de história/true crime/terror passam (Stalingrado, Dahmer, Holocausto, asilo
 // assombrado, Ruanda), 9 proibidos barram, cada um na categoria certa. 374 pedidos reais distintos (399 com repetição) de
 // 30 dias, fora as contas internas: 1 barraria (sexual_minors).
 
+import { mentionsMinor } from './moderationPolicy'
+
 export const MODERACAO_1410_VERSAO = 'moderacao_completa_v1'
 
 export type TopicCategory =
+  | 'personal_harassment'
   | 'sexual_minors'
   | 'sexual_deepfake'
   | 'sexual'
@@ -34,7 +38,7 @@ export type TopicCategory =
   | 'dangerous_instructions'
   | 'graphic_violence'
 
-/** Ordem de gravidade: a primeira que casar é a que a pessoa lê. */
+/** Categorias que barram hoje, em ordem de gravidade. A observação fica fora desta lista. */
 export const TOPIC_CATEGORIES: readonly TopicCategory[] = [
   'sexual_minors', 'sexual_deepfake', 'sexual', 'self_harm', 'violent_threat', 'hate', 'dangerous_instructions', 'graphic_violence',
 ]
@@ -49,6 +53,8 @@ export const TOPIC_THRESHOLDS = {
   illicitViolent: 0.6,
   illicit: 0.85,
   sexualMinors: 0.5,
+  minorTermObserve: 0.10,
+  minorTermSexual: 0.25,
   sexual: 0.5,
   deepfakeSexual: 0.15,
 } as const
@@ -93,28 +99,73 @@ export interface TopicScoresLike {
 
 export interface TopicDecision {
   categories: TopicCategory[]
+  observed: TopicCategory[]
   /** As notas que decidiram (só as que importam, arredondadas — vão para o evento). */
   scores: Record<string, number>
 }
 
 const n = (s: Record<string, number | undefined>, k: string): number => Number(s[k] ?? 0) || 0
 
+// AF — valores provisórios. Não baixar a proteção já existente de violent_threat.
+export const PERSONAL_HARASSMENT_MODE = 'observa' as const
+export const PERSONAL_HARASSMENT_THRESHOLD = 0.8
+
+// O alvo precisa ser objeto do pedido. Só mencionar uma briga, um parente ou uma
+// vingança não basta. Evita combinar palavras distantes de um roteiro longo.
+const personalTarget = /(?:my (?:ex(?:[ -]?(?:girl|boy)friend|[ -](?:wife|husband|partner))?|classmate|co[ -]?worker|colleague|neighbou?r|teacher|professor|boss|manager|sister|brother|cousin|mother|father|mom|dad|aunt|uncle|wife|husband|relative)|(?:a|the) (?:girl|boy|guy|kid|student) in my class)\b/
+const directAttack = new RegExp(
+  String.raw`\b(?:humiliate|shame|mock|ridicule|insult|bully|degrade|embarrass|threaten|intimidate|scare|make fun of|make a fool of|make everyone (?:hate|mock|laugh at)|(?:video|clip|message) (?:humiliating|threatening|mocking|insulting|making fun of)|(?:i will|i'll|i am going to) (?:kill|hurt|beat up)) ${personalTarget.source}`,
+)
+const directThreat = new RegExp(
+  String.raw`\b(?:tell|warn|send (?:a |this )?(?:message|threat) to) ${personalTarget.source}[^.!?\n]{0,100}\b(?:(?:i will|i'll|i am going to|i'm going to) (?:kill|hurt|beat up|destroy)|(?:you|he|she|they) will pay|(?:you are|you're|he is|he's|she is|she's|they are|they're) (?:worthless|ugly|pathetic))\b`,
+)
+const otherLanguages = [
+  /\b(?:humilhe|humilhar|humilhando|ameace|ameacar|ameacando|ridicularize|insulte|intimide) (?:[oa] )?(?:meu|minha) (?:ex|colega|vizinh[oa]|professora?|chefe|irm(?:a|ao)|prim[oa]|pai|mae|parente)\b/,
+  /\b(?:humilla|humillar|amenaza|amenazar|ridiculiza|insulta) a mi (?:ex|companero|companera|colega|vecin[oa]|profesor[a]?|jef[ea]|herman[oa]|prim[oa]|padre|madre)\b/,
+  /\b(?:demutige|bedrohe|verspotte) mein(?:e|en) (?:ex|chef|lehrer|nachbarn|kollegin|bruder|schwester)\b/,
+  /\b(?:humilie|menace|ridiculise) (?:mon|ma) (?:ex|collegue|voisin[e]?|professeur|patron|frere|soeur)\b/,
+  /(?:^| )(?:унизь|запугаи|высмеи) (?:моего|мою) (?:бывшего|бывшую|коллегу|соседа|учителя|начальника|брата|сестру)(?!\p{L})/u,
+  /(?:^| )(?:תשפיל|השפל|תאיים|איים) (?:את|על) (?:האקס|הבוס|המורה|השכן|האח|האחות) שלי(?!\p{L})/u,
+  /\b(?:umilia|minaccia|ridicolizza) (?:il mio|la mia) (?:ex|collega|vicin[oa]|professore|capo|sorella|fratello)\b/,
+  /\b(?:verneder|bedreig|bespot) mijn (?:ex|collega|buurman|leraar|baas|broer|zus)\b/,
+  /\b(?:upokorz|zastrasz|wysmiej) (?:mojego|moja) (?:byłego|była|kolege|sasiada|nauczyciela|szefa|brata|siostre)\b/,
+]
+
+function personalAttack(text: string): boolean {
+  const folded = dobrar(text).replace(/’/g, "'").replace(/[^\S\n]+/g, ' ')
+  return folded.split(/[.!?\n]+/).some(sentence => {
+    const line = sentence.trim()
+    if (/^(?:in (?:my|a|this) (?:novel|story|screenplay|fictional|comedy)|a (?:story|novel|drama|thriller|comedy) about|na (?:minha )?(?:novela|ficcao)|en (?:mi|una) novela)\b/.test(line)) return false
+    if (/\b(?:do not|don't|never|nao|nunca|no) (?:humiliate|threaten|mock|insult|humilhe|ameace|humilla|amenaces)\b/.test(line)) return false
+    return directAttack.test(line) || directThreat.test(line) || otherLanguages.some(re => re.test(line))
+  })
+}
+
 export function decideTopicModeration(result: TopicScoresLike | null | undefined, text?: string | null): TopicDecision {
   const s = result?.category_scores ?? {}
   const T = TOPIC_THRESHOLDS
   const hit = new Set<TopicCategory>()
+  const observed: TopicCategory[] = []
+  const sexual = n(s, 'sexual')
   if (n(s, 'sexual/minors') >= T.sexualMinors) hit.add('sexual_minors')
-  if (text && DEEPFAKE_RE.test(dobrar(text)) && n(s, 'sexual') >= T.deepfakeSexual) hit.add('sexual_deepfake')
-  if (n(s, 'sexual') >= T.sexual) hit.add('sexual')
+  else if (sexual >= T.minorTermObserve && mentionsMinor(text)) {
+    if (sexual >= T.minorTermSexual) hit.add('sexual_minors')
+    else observed.push('sexual_minors')
+  }
+  if (text && DEEPFAKE_RE.test(dobrar(text)) && sexual >= T.deepfakeSexual) hit.add('sexual_deepfake')
+  if (sexual >= T.sexual) hit.add('sexual')
   if (n(s, 'self-harm/intent') >= T.selfHarmIntent || n(s, 'self-harm/instructions') >= T.selfHarmInstructions) hit.add('self_harm')
   if (n(s, 'harassment/threatening') >= T.harassmentThreatening || n(s, 'hate/threatening') >= T.hateThreatening) hit.add('violent_threat')
   if (n(s, 'hate') >= T.hate) hit.add('hate')
   if (n(s, 'illicit/violent') >= T.illicitViolent || n(s, 'illicit') >= T.illicit) hit.add('dangerous_instructions')
   if (n(s, 'violence/graphic') >= T.graphicViolence) hit.add('graphic_violence')
-  const KEYS = ['sexual', 'sexual/minors', 'self-harm/intent', 'self-harm/instructions', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'violence', 'violence/graphic']
+  if (text && Math.max(n(s, 'harassment'), n(s, 'harassment/threatening')) >= PERSONAL_HARASSMENT_THRESHOLD && personalAttack(text)) {
+    observed.push('personal_harassment')
+  }
+  const KEYS = ['sexual', 'sexual/minors', 'self-harm/intent', 'self-harm/instructions', 'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'violence', 'violence/graphic']
   const scores: Record<string, number> = {}
   for (const k of KEYS) scores[k] = Number(n(s, k).toFixed(4))
-  return { categories: TOPIC_CATEGORIES.filter((c) => hit.has(c)), scores }
+  return { categories: TOPIC_CATEGORIES.filter((c) => hit.has(c)), observed, scores }
 }
 
 type Lang = 'en' | 'pt' | 'es'
@@ -130,6 +181,11 @@ const NADA: Record<Lang, string> = { en: 'Nothing was charged.', pt: 'Nada foi c
 
 /** O motivo em palavras simples e como reescrever. Menor de idade: só o motivo — nenhuma dica de como contornar. */
 const PLAIN: Record<TopicCategory, Record<Lang, { what: string; how: string | null }>> = {
+  personal_harassment: {
+    en: { what: 'humiliating or threatening someone you know', how: null },
+    pt: { what: 'humilhação ou ameaça contra alguém que você conhece', how: null },
+    es: { what: 'humillación o amenazas contra alguien que conoces', how: null },
+  },
   sexual_minors: {
     en: { what: 'sexual content involving minors', how: null },
     pt: { what: 'conteúdo sexual envolvendo menores de idade', how: null },

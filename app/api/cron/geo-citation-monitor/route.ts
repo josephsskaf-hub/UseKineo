@@ -26,6 +26,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash, randomUUID } from 'node:crypto'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { openai } from '@/lib/openai'
+import { executarProva2912 } from '@/lib/safety/executarProva2912'
 import {
   GEO_ANSWER_MAX_CHARS,
   GEO_CALL_TIMEOUT_MS,
@@ -132,6 +133,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'events_unavailable' }, { status: 503 })
   }
 
+  // AF · compartilha a reserva semanal, nunca o ensaio nem a repetição manual do GEO.
+  // Em paralelo para não consumir a janela das citações. Uma falha não cancela o outro trabalho.
+  const prova = force ? null : executarProva2912(admin, 'cron')
+    .then(({ ok, gravou, alerta }) => ({ ok, gravou, alerta }))
+    .catch(() => ({ ok: false, gravou: false, alerta: false }))
   let calls = 0
   // Nunca lança: o erro de uma pergunta vira o evento dela (ok:false) e as outras seguem.
   const checkOne = async (question: GeoQuestion): Promise<CheckOutcome> => {
@@ -246,11 +252,14 @@ export async function GET(req: NextRequest) {
   console.log(`[cron/geo-citation-monitor] week ${week}: ${answered.length}/${plan.length} answered, Kineo in ${summary.mentions_kineo}, usekineo.com cited in ${summary.cites_usekineo}, ~US$ ${summary.est_usd}`)
 
   const ok = insertErrors === 0 && !summaryError
+  const trava = await prova
+  if (trava && !trava.ok) console.error('[cron/geo-citation-monitor] prova da trava incompleta', trava)
   return NextResponse.json(
     {
       ok,
       dry_run: false,
       ...summary,
+      trava,
       results: outcomes.map((o) => ({
         id: o.question.id,
         ok: o.ok,
