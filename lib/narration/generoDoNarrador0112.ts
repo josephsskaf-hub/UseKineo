@@ -43,11 +43,11 @@ function padroes(g: GeneroDoNarrador): RegExp[] {
     ...(g === 'female' ? [new RegExp(`${B}(?:${VERBO_PT}|por)\\s+(?:(?:uma|una|une)\\s+)?(?:narradora|locutora|narratrice)${E}`, 'iu')] : []),
     // (2) narrado por
     new RegExp(`${B}(?:narrated|voiced|told|read)\\s+by\\s+(?:a\\s+|an\\s+)?(?:${p.en})(?:\\s+(?:voice|narrator))?${E}`, 'iu'),
+    new RegExp(`${B}(?:narrated|voiced)\\s+by\\s+(?:a|an)\\s+${ADJ_DE_VOZ}(?:${p.en})${E}`, 'iu'), // "narrated by a young woman"
     new RegExp(`${B}(?:narrad[oa]|contad[oa]|locutad[oa])\\s+(?:por|par)\\s+(?:um|uma|un|una|une)\\s+(?:${p.pt})${E}`, 'iu'),
     // (3) termo de produção
     new RegExp(`${B}(?:${p.en})\\s+(?:voice-?over|voiceover|narrator\\s+voice|voice\\s+narration)${E}`, 'iu'),
-    // (4) rótulo
-    new RegExp(`${B}(?:narrator|voice|narration|voice-?over|${TERMO_PT})\\s*[:=]\\s*(?:${p.en}|${p.pt})${E}`, 'iu'),
+    // (4) O rótulo é lido à parte, antes de juntar as linhas.
     // (5) entre parênteses ou colchetes
     new RegExp(`[(\\[]\\s*${ADJ_DE_VOZ}(?:(?:${p.en})\\s+(?:${TERMO_EN}|voice)|(?:${TERMO_PT})\\s+(?:${p.pt})|${p.so})\\s*[)\\]]`, 'iu'),
   ]
@@ -60,15 +60,144 @@ function marcadorDaPonta(frase: string, g: GeneroDoNarrador): boolean {
   return new RegExp(`^${ADJ_DE_VOZ}(?:(?:${p.en})\\s+(?:${TERMO_EN}|voice)|(?:${TERMO_PT})\\s+(?:${p.pt})|${p.so})(?:\\s+(?:please|por favor))?${resto}[.!]?$`, 'iu').test(frase.trim())
 }
 
-/** O gênero do narrador que o pedido escreve como instrução de produção; null = não pediu (ou pediu os dois, ou só a história tem narradora). */
+// A descrição pode ter vários adjetivos e idiomas dos dois lados do gênero. A janela fixa evita
+// reler a linha inteira a cada "voice". Depois do termo, só aceitamos atributos, para não ler a fala.
+const TERMOS = TERMO_EN + '|' + TERMO_PT + '|voice|stimme|sprecher|sprecherin|erzähler|erzählerin|voce|narratore|narratrice|голос|диктор|рассказчик|קול|קריינות|stem|verteller|vertelster|głos|lektor|lektorka|narracja'
+const NARRACAO = new RegExp('^(?:' + TERMOS + ')$', 'u')
+const ROTULO = new RegExp('(?<!\\p{L})((?:' + TERMOS + '|voice[ ‐‑]over)[*_~#\x60 \\t]*[:=])([^.!?;:\\n\\r)\\]=]*)', 'giu')
+const VOZ_SIMPLES = /^(?:voice|voz|stimme|voix|voce|голос|קול|stem|głos)$/u
+const MASCULINO = /^(?:male|masculin[eoa]?|männlich(?:e[nrm]?)?|maschile|мужск(?:ой|им|ого)|זכרי|גברי|mannelijke?|męskim?)$/u
+const FEMININO = /^(?:female|feminin[eoa]?|femenin[oa]|féminine?|weiblich(?:e[nrm]?)?|femminile|женск(?:ий|им|ого)|נשי|vrouwelijke?|żeńskim?|kobiecy)$/u
+const GRAVE = /^(?:deep|grave|profund[oa]|tief(?:e[nrm]?)?|profond[aeo]?|глубокий|низкий|עמוק|diepe?|głęboki|niski)$/u
+const PEDIDO = /^(?:use|using|want|need|prefer|choose|pick|add|include|make|give|select|usar|usa|usando|quero|queria|quiero|prefiro|prefiero|escolha|elige|pon|ponha|coloque|adicione|añade|nutze|verwende|utilise|utiliser|utilizza|используй|добавь|הוסף|gebruik|voeg|użyj|dodaj)$/u
+const ARTIGO = /^(?:a|an|the|um|uma|un|una|une|o|la|el|le|ein|eine|einen|een|il)$/u
+const LIGACAO = /^(?:,|\/|and|or|e|ou|y|und|et|en|i|и)$/u
+const COM = /^(?:with|in|com|con|avec|mit|met)$/u
+const NARRADORA = /^(?:narradora|locutora|narratrice)$/u
+const JANELA = 20
+const CENA = /^(?:of|who|whose|that|which|is|was|were|are|has|had|his|her|its|my|their|our|from|by|on|at|as|to|for|about|through|without|no|not|avoid|de|da|do|del|na|que|di|du|von|van|с|из|z|host|singer|character|music)$/u
+const FALA = /^(?:says?|said|whispers?|whispering|coming|calling|speaking|sussurr\p{L}*|susurr\p{L}*|eco[aó]\p{L}*|diz|dice|responde|grita|fala|surge|chama)$/u
+const OUVIU = /^(?:heard|hears?|ouviu|escutou|oyó|escuchó|hörte|entendu|sentì|hoorde|(?:у?слышал|узнал)[аои]?|שמע[הו]?|זיהה|זיהו|(?:u?słyszał|rozpoznał)[ao]?)$/u
+const ATRIBUTO = /^(?:ai|ia|calm|steady|natural|clear|warm|soft|slow|mature|rich|low|powerful|confident|cinematic|dramatic|documentary|professional|engaging|friendly|british|american|english|calm[ao]|seren[ao]|suave|profesional|profissional|potente|cálida|tranquil[ao]|douce|calme|posée|calda|ruhige|warme|спокойный|רגוע|rustige|spokojny)$/u
+
+function sinal(s: string): boolean {
+  return GRAVE.test(s) || MASCULINO.test(s) || FEMININO.test(s)
+}
+
+// "Male lions" e "deep, dark water" começam como atributos. Só a descrição inteira decide.
+const QUALIDADES = new Set((
+  'accent tone pace pitch tempo speed delivery style sound rhythm tom tono ritmo sotaque acento ton timbre ' +
+  'young old older middle aged age years early mid late adult senior strong gentle quiet crisp authoritative articulate ' +
+  'energetic neutral tender wistful velvety hushed expressive voiced soothing consistent relaxed measured ' +
+  'pausada clara madura jovem joven cálido quente posée naturelle chiara serena naturale sanfte klare tiefe ' +
+  'ровный мягкий ясный ברור חם טבעי zachte kalme ciepły wyraźny naturalny ' +
+  'indian hinglish russian polish scottish brazilian welsh canadian australian japanese belgian irish south african ' +
+  'spanish portuguese french german italian dutch hebrew hindi arabic chinese latin us uk ' +
+  'brasileira portuguesa mexicana española deutsche englische française canadienne italiana inglese ' +
+  'русский английский ישראלי אנגלי nederlandse vlaamse polski angielski'
+).split(' '))
+function atributoDoRotulo(s: string): boolean {
+  return sinal(s) || ATRIBUTO.test(s) || NARRACAO.test(s) || QUALIDADES.has(s) || ARTIGO.test(s)
+    || LIGACAO.test(s) || COM.test(s) || /^(?:\d{1,3}s?|man|woman|homem|mulher|hombre|mujer|de|please)$/u.test(s)
+}
+
+/** "Voz masculina profunda, grave y dramática": o gênero colado no termo da voz vale, mesmo com uma palavra desconhecida mais adiante. "Female voiceover artists" é gente da história. */
+function generoColado(s: string[], g: RegExp): boolean {
+  const seguePedido = (k: number) => s[k] === undefined || atributoDoRotulo(s[k])
+  return s.some((x, i) => {
+    if (!g.test(x)) return false
+    if (NARRACAO.test(s[i - 1] ?? '')) return seguePedido(i + 1)
+    for (let k = i + 1; k < s.length && k <= i + 4; k++) { if (NARRACAO.test(s[k])) return seguePedido(k + 1); if (!atributoDoRotulo(s[k])) return false }
+    return false
+  })
+}
+
+function inicioDaDescricao(p: string[], termo: number): number {
+  let item = -1
+  for (let i = termo - 1; i >= 0 && termo - i <= JANELA; i--) {
+    const palavra = p[i]
+    if (PEDIDO.test(palavra) || /^[\n.!?;•|([–—]$/u.test(palavra)) return Math.max(item, i + 1)
+    if (/^[:=]$/u.test(palavra)) return NARRACAO.test(p[i - 1]) || !VOZ_SIMPLES.test(p[termo]) /* "Style: calm female narrator" */ ? Math.max(item, i + 1) : item
+    if (COM.test(palavra)) return VOZ_SIMPLES.test(p[termo]) ? -1 : Math.max(item, i + 1)
+    if (LIGACAO.test(palavra)) {
+      // A vírgula pode separar itens ou adjetivos. Antes de aceitar o item, descarte "with a ... voice".
+      if (item >= 0) return item
+      if (!sinal(p[i - 1]) && !LIGACAO.test(p[i - 1]) && !LIGACAO.test(p[i - 2])) item = i + 1
+      continue
+    }
+    if (ARTIGO.test(palavra)) {
+      if (i === 0 || LIGACAO.test(p[i - 1]) || /^[\n•(–—-]$/u.test(p[i - 1])) return Math.max(item, i + 1)
+      if (PEDIDO.test(p[i - 1]) || COM.test(p[i - 1]) || /^[:=]$/u.test(p[i - 1])) continue
+      return p[item - 1] === ',' ? item : -1
+    }
+    if (CENA.test(palavra) || FALA.test(palavra) || OUVIU.test(palavra) || NARRACAO.test(palavra) || !/^[\p{L}\p{M}-]+$/u.test(palavra)) return item
+  }
+  return termo <= JANELA ? Math.max(item, 0) : item
+}
+
+function fimDaDescricao(p: string[], termo: number, temPrefixo: boolean): number {
+  let i = termo + 1
+  if ((temPrefixo || NARRADORA.test(p[termo])) && /^[:=]$/u.test(p[i])) return i
+  if (/^[:=(\[]$/u.test(p[i])) i++
+  const posposto = /^(?:voz|voix|voce|קול|narrador|narração|narración|locutor)$/u.test(p[termo])
+  for (; i < p.length && i - termo <= JANELA; i++) {
+    const palavra = p[i]
+    if (sinal(palavra) || ATRIBUTO.test(palavra)) continue
+    if (temPrefixo && /^(?:voice|with)$/u.test(palavra)) return i
+    if (p[i + 1] === ',' && sinal(p[i + 2]) && /^\p{L}+$/u.test(palavra) && !CENA.test(palavra)) continue
+    if (LIGACAO.test(palavra)) {
+      if (FALA.test(p[i + 1]) || /^(?:from|who)$/u.test(p[i + 1])) return -1
+      if (temPrefixo) {
+        // "deep voice, female" completa a voz. "male narrator and female narrator" abre outra.
+        if (sinal(p[i + 1]) && (i + 2 === p.length || /^[\n.,;:!?)\]]$/u.test(p[i + 2]))) return i + 2
+        return i
+      }
+      if (sinal(p[i + 1]) || ATRIBUTO.test(p[i + 1]) || (p[i + 2] === ',' && sinal(p[i + 3]))) continue
+      return i
+    }
+    if (/^[\n.;:!?|)\]–—-]$/u.test(palavra) || /^(?:please|speaking|reading|for|to|over)$/u.test(palavra)) return i
+    if (!posposto || CENA.test(palavra) || FALA.test(palavra) || ARTIGO.test(palavra) || NARRACAO.test(palavra) || !/^\p{L}+$/u.test(palavra)) return -1
+  }
+  return i === p.length ? i : -1
+}
+
+/** O gênero explícito vale mais que o timbre. Só sem ele "grave" aponta para a voz masculina da casa. */
 export function generoDoNarradorPedido(texto: unknown): GeneroDoNarrador | null {
-  const t = typeof texto === 'string' ? texto.replace(/[ \t]+/g, ' ').trim() : ''
-  if (!t) return null
+  const pedido = typeof texto === 'string' ? texto.replace(/[ \t]+/g, ' ').trim() : ''
+  if (!pedido) return null
+  let m = false, f = false, grave = false
+  // Retire também a fala rejeitada para que outra regra não releia um termo dentro dela.
+  const t = pedido.replace(ROTULO, (_, titulo: string, corpo: string) => {
+    const palavras = corpo.toLowerCase().replace(/voice[ ‐‑-]over/gu, 'voiceover').match(/[\p{L}\p{M}]+|\d+s?/gu) || []
+    if (palavras.every(atributoDoRotulo)) {
+      m ||= palavras.some((s) => MASCULINO.test(s) || /^(?:man|homem|hombre)$/u.test(s))
+      f ||= palavras.some((s) => FEMININO.test(s) || NARRADORA.test(s) || /^(?:woman|mulher|mujer)$/u.test(s))
+      grave ||= palavras.some((s) => GRAVE.test(s))
+    } else { m ||= generoColado(palavras, MASCULINO); f ||= generoColado(palavras, FEMININO) }
+    return titulo
+  })
   const frases = t.split(/(?<=[.!?])\s+|\n+/u).map((s) => s.trim()).filter(Boolean)
   const pontas = frases.length > 0 ? [frases[0], frases[frases.length - 1]] : []
-  const pede = (g: GeneroDoNarrador) => PADROES[g].some((re) => re.test(t.replace(/\s+/g, ' '))) || pontas.some((f) => marcadorDaPonta(f, g))
-  const m = pede('male'), f = pede('female')
-  return m === f ? null : m ? 'male' : 'female'
+  const linha = t.replace(/\s+/g, ' ')
+  const pede = (g: GeneroDoNarrador) => PADROES[g].some((re) => re.test(linha)) || pontas.some((f) => marcadorDaPonta(f, g))
+  m ||= pede('male')
+  f ||= pede('female')
+  const p = t.toLowerCase().replace(/[*_~\x60#]/g, ' ').replace(/voice[ -‐‑]over/gu, 'voiceover')
+    .match(/[\p{L}\p{M}]+|\n|[^\s]/gu) || []
+  for (let i = 0; i < p.length; i++) {
+    if (!NARRACAO.test(p[i])) continue
+    const inicio = inicioDaDescricao(p, i)
+    if (inicio < 0) continue
+    const fim = fimDaDescricao(p, i, p.slice(inicio, i).some(sinal))
+    if (fim < 0) continue
+    const descricao = p.slice(inicio, fim)
+    m ||= descricao.some((s) => MASCULINO.test(s))
+    f ||= descricao.some((s) => FEMININO.test(s)) || /^(?:sprecherin|erzählerin|vertelster|lektorka)$/u.test(p[i])
+      || (NARRADORA.test(p[i]) && (descricao.length > 1 || /^[:,=]$/u.test(p[i + 1])))
+    grave ||= descricao.some((s) => GRAVE.test(s))
+  }
+  if (m || f) return m === f ? null : m ? 'male' : 'female'
+  return grave ? 'male' : null
 }
 
 /** O gênero de cada voz da OpenAI que a casa usa (alloy é neutra: nenhum pedido a aceita como a do gênero). */
