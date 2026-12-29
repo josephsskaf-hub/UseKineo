@@ -4,6 +4,7 @@ import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { trackClosedEvent } from '@/lib/analytics'
 import { readyFilmId, rememberReadyView, FIRST_FILM_READY_VIEWED, firstFilmReadyKey } from '@/lib/growth/firstFilmReadyGate1012'
@@ -65,6 +66,7 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
   const shown = useRef(false), watched = useRef(false)
   const eligible = pages.has(path)
   const coordenada = useTelaCoordenada()
+  const t = useUiCopy()
   const [consultou, concluir] = useState(false)
   const [assistir, abrir] = useState(false)
   const vez = useMensagem('retorno', eligible && !consultou ? 'aguarde' : eligible && open && !!offer)
@@ -151,7 +153,9 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
     return stop
   }, [offer, eligible, path, actor])
 
-  if (!vez || !open || !offer || !eligible) return null
+  if (!vez || !open || !offer || !eligible) return coordenada
+    ? <div role="status" aria-live="polite" aria-atomic="true" style={{ display: 'contents' }} />
+    : null
   const { Notice, film } = offer
   function measure(event: 'film_return_shown' | 'film_return_watched' | 'film_return_closed' | 'video_ready_viewed') {
     try {
@@ -169,11 +173,11 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
     if (watched.current) rememberReadyView(actor, film.id)
   }
   if (coordenada && !assistir) return (
-    <div role="status" className="kineo-render-notice render-film" style={{ position: 'static', margin: '8px auto' }}>
+    <div role="status" aria-live="polite" aria-atomic="true" className="kineo-render-notice render-film" style={{ position: 'static', margin: '8px auto' }}>
       <button type="button" className="render-open" onClick={() => abrir(true)}>
-        <span className="render-heading">Your film is ready</span><span className="render-primary">Watch</span>
+        <span className="render-heading"><UiLabel>Your film is ready</UiLabel></span><span className="render-primary"><UiLabel>Watch</UiLabel></span>
       </button>
-      <button type="button" className="render-close" aria-label="Dismiss video ready notification" onClick={() => {
+      <button type="button" className="render-close" aria-label={t('Close')} onClick={() => {
         try { localStorage.setItem(key, film.id) } catch { /* só nesta aba */ }
         setOpen(false)
         setOffer(null)

@@ -1,7 +1,5 @@
 'use client'
 
-import { useMensagem } from '@/components/Maestro2912'
-
 // TEMPORADA-2612 — a oferta da temporada nas três portas. O preço vai escrito nela, e quem o vê é contado (lib/temporada2612/viu). O toque leva a história da pessoa para a página da
 // temporada; nada é escrito, filmado nem cobrado aqui.
 import { useRouter } from 'next/navigation'
@@ -19,8 +17,6 @@ export default function OfertaDaTemporada({ conta, lugar, oferta, senao = null }
   useEffect(() => { setVez(minhaVez(conta, lugar)) }, [conta, lugar])
   const [escrito, setEscrito] = useState<HTMLElement | null>(null), naTela = useNaTela(escrito, PRECO_INTEIRO), { episodios, historia } = oferta, filme = Boolean(historia)
   useEffect(() => { if (!vez || !naTela) return; const x = setTimeout(() => contarPreco(conta, { onde: lugar, episodios, historia: null, piloto: 'none', filme }), VER_MS); return () => clearTimeout(x) }, [vez, naTela, conta, lugar, episodios, filme])
-  const mostrar = useMensagem('convite', lugar === 'plans' && !!vez)
-  if (lugar === 'plans' && !mostrar) return null
   if (!vez) return vez === null ? null : <>{senao}</>
   const n = String(episodios), com = (en: string) => t(en).replace('{n}', n)
   /** A frase com o preço dentro: o que se mede é o preço na tela, não a frase. */

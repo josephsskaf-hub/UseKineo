@@ -78,7 +78,9 @@ export default function Month2AnnualOffer({ variant, surface }: { variant: 'card
     return () => { alive = false }
   }, [variant])
 
-  const offerVisible = useMensagem(phase === 'idle' ? 'anual' : 'dinheiro', month2OfferVisible({ live: month2AnnualOfferOpen(), status, variant, dismissed }) || phase === 'done')
+  const eligible = month2OfferVisible({ live: month2AnnualOfferOpen(), status, variant, dismissed }) || phase === 'done'
+  const notice = useMensagem(phase === 'idle' ? 'anual' : 'dinheiro', eligible && (variant !== 'card' || phase !== 'idle'))
+  const offerVisible = variant === 'card' ? eligible : notice
   const visible = offerVisible || phase === 'done'
   const meta = { version: MONTH2_ANNUAL_VERSION, surface, variant, tier: status?.tier ?? null, monthly_minor: status?.monthlyMinor ?? null, annual_minor: status?.annualMinor ?? null }
 

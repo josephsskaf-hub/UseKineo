@@ -12,7 +12,7 @@ const filme = { id, title: 'A cinema of paper', readyAt: t0-600000, src: 'https:
 const rotas = ['/create/film','/create/cartoon','/studio/create','/pricing','/library','/account']
 const relogio = Date.now, agenda = globalThis.setTimeout, cancela = globalThis.clearTimeout
 
-async function visita({ rota = rotas[0], quem = conta, owner = conta, film = filme, local = new Map(), falha, bloqueio, digita, pausa, fontes = {}, busca = '', idioma = 'en', recusa = false } = {}) {
+async function visita({ rota = rotas[0], quem = conta, owner = conta, film = filme, local = new Map(), falha, bloqueio, digita, pausa, fontes = {}, busca = '', idioma = 'en', recusa = false, coordenada = false } = {}) {
   let tempo = t0, ator = quem, caminho = rota, acordar, liberar, tocou = 0, foco = '', aberto = false, espera = pausa && new Promise(r => liberar = r)
   const fila = new Map(), consultas = [], eventos = [], ouvintes = new Map()
   const elemento = tipo => ({
@@ -21,6 +21,7 @@ async function visita({ rota = rotas[0], quem = conta, owner = conta, film = fil
     play: async () => { tocou++ }, controls: false, tipo,
   })
   const a = abrir({ caminho, conta: () => ator, comoNoNavegador: true, elemento, local, fontes })
+  if (coordenada) a.m('components/Maestro2912').useTelaCoordenada = () => true
   const nav = a.m('next/navigation')
   nav.usePathname = () => caminho
   globalThis.HTMLElement = class { isConnected = true; focus() { foco = 'texto' } matches() { return true } }
@@ -152,6 +153,14 @@ try {
     assert.equal(termos.length,5)
     if(idioma!=='en') assert.ok(termos.every(s=>s&&!['Your film is ready','Watch','Close','Saved in your Library','Download'].includes(s)),idioma+': '+termos)
     await t.fim()
+    const linha = await visita({idioma, coordenada:true})
+    const mensagem = linha.a.um(p => p.className === 'kineo-render-notice render-film', 'aviso')
+    assert.equal(mensagem.props['aria-live'], 'polite')
+    assert.equal(linha.foco(), '')
+    assert.equal(linha.aberto(), false)
+    assert.equal(linha.a.texto(linha.a.um(p => p.className === 'render-heading', 'título')), termos[1])
+    assert.equal(linha.a.texto(linha.a.um(p => p.className === 'render-primary', 'ação')), termos[2])
+    await linha.fim()
   }
   for(const [de,para] of [['owner !== actor','false'],['iframe[src*="stripe" i]','iframe[src*="x" i]'],['lastEdit.current = Date.now()','lastEdit.current = 0']]){
     const real=readFileSync(arquivo,'utf8')

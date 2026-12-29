@@ -15,6 +15,8 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 [data-dashboard-moldura]:has(.la) > [data-create-moldura=topo] .ct-nav > :last-child > a { display:inline-flex; align-items:center; min-height:44px; font-size:15px!important; }
 [data-dashboard-moldura]:has(.la) > [data-create-moldura=topo] .site-settings-trigger.site-settings-trigger.site-settings-trigger { display:grid; place-items:center; min-width:44px; min-height:44px; border:0!important; background:none!important; opacity:.8; }
 [data-dashboard-moldura]:has(.la) > main { padding-bottom:0; }
+/* O fundo do palco sobe até o menu. Se há cobrança, começa só depois do aviso. */
+[data-dashboard-moldura]:has([data-renewal-declined]) .la .la-ambiente { inset-block-start:0; }
 .fa.fa-so-topo.la-topo { position:absolute; inset:0 0 auto; z-index:20; height:var(--barra); }
 .fa.fa-so-topo.la-topo .fa-topo { padding-inline-end:0; }
 

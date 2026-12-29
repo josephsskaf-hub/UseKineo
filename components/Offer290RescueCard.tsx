@@ -1,7 +1,5 @@
 'use client'
 
-import { useMensagem } from '@/components/Maestro2912'
-
 // KINEO-AVULSO-290-2CHECKOUT-0111 — o card compacto "Just want one film? $2.90" para quem já abandonou um checkout. Mora onde a
 // pessoa VOLTA do checkout (/checkout/cancelled, o cancel_url da assinatura) e onde aperta o checkout pela 2ª vez (/pricing).
 // Quem decide se aparece é o SERVIDOR (/api/offers/offer290-rescue → lib/offers/offer290Rescue); este componente só desenha e
@@ -39,14 +37,13 @@ export default function Offer290RescueCard({ surface, onEligibility }: { surface
     return () => { alive = false }
   }, [])
 
-  const visible = useMensagem('convite', !!elig?.eligible)
   useEffect(() => {
-    if (!visible || !elig?.eligible || shown.current) return
+    if (!elig?.eligible || shown.current) return
     shown.current = true
     void trackEvent(OFFER290_RESCUE_SHOWN_EVENT, { surface, version: OFFER290_RESCUE_VERSION, checkout_starts: elig.checkoutStarts, sku: OFFER290_RESCUE_SKU })
-  }, [elig, surface, visible])
+  }, [elig, surface])
 
-  if (!visible || !elig?.eligible) return null
+  if (!elig?.eligible) return null
   const copy = offer290RescueCopy(elig.priceLabel)
   const pending = checkout.pending !== null
   return (

@@ -1,7 +1,5 @@
 'use client'
 
-import { useMensagem } from '@/components/Maestro2912'
-
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
@@ -56,8 +54,7 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
   const search = useSearchParams()?.toString() ?? ''
-  const [checked, check] = useState(false)
-  const visible = useMensagem('retomada', checked ? !!offer && matchesPricingSelection(search, offer) : 'aguarde')
+  const visible = !!offer && matchesPricingSelection(search, offer)
   const [returns, setReturns] = useState(0)
 
   useEffect(() => {
@@ -70,8 +67,7 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
 
   useEffect(() => {
     setOffer(null)
-    if (new URLSearchParams(search).has('checkout_resume')) { check(true); return }
-    check(false)
+    if (new URLSearchParams(search).has('checkout_resume')) return
     const controller = new AbortController()
     const requestedAt = performance.now()
 
@@ -96,7 +92,6 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
         // Recovery is optional. Pricing and normal checkout remain usable.
       })
 
-      .finally(() => { if (!controller.signal.aborted) check(true) })
     return () => controller.abort()
   }, [search, returns])
 
