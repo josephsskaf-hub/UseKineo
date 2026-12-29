@@ -156,14 +156,16 @@ export interface CartoonCast {
   editor?: { catalogUrl?: string | null; matches: (lines: readonly string[]) => boolean }
 }
 
-function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): string {
+/** 3D-ADULTO-2812 — no 3D de gente grande o elenco não se chama desenho. */
+export const ELENCO_DO_BLOCO_2812 = (look: string | null | undefined): string => (/realistic adult proportions/.test(look ?? '') ? 'CAST' : 'CARTOON CAST')
+function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[], look?: string | null): string {
   const names = new Set(shots.flatMap(shot => shot.prompt.match(/[\p{L}\p{M}]+/gu) ?? []))
   const cards = cast.lead ? [cast.lead.sheet] : []
   for (const [name, kind] of cast.lead?.companions ?? []) {
     if (kind && names.has(name)) cards.push(name + ' = ' + kind)
     if (cards.length === 3) break
   }
-  return 'CARTOON CAST (design only, when seen). ' + (cards.length ? cards.join('. ') + '. ' : '') +
+  return ELENCO_DO_BLOCO_2812(look) + ' (design only, when seen). ' + (cards.length ? cards.join('. ') + '. ' : '') +
     'Match each character’s species, age, face, markings, silhouette, palette, outfit and relative size across cuts. ' +
     'Keep props with their owner until the story changes them. Never merge roles or show a missing friend before the reveal.'
 }
@@ -1150,7 +1152,7 @@ export function montarBlocosOmni0612(args: {
         : `${duracao}-second ${orientacao} film (Part ${b + 1} of ${duracoes.length} of one continuous film, continuing seamlessly from Part ${b}), ${planosCurtos.length} shot${planosCurtos.length > 1 ? 's' : ''} with hard cuts. Camera upright, level horizontal horizon. Maintain identical visual style, lighting, color grade and character appearance from Part 1.`,
     ]
     if (falado0912 && planosCurtos.length > 1) cabecalhoPartes.push(OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912) // KINEO-FALA-X-IMAGEM-BLOCOS-0912
-    if (estilo) cabecalhoPartes.push(`STYLE: ${cortaNoTeto(estilo, 220)}.`)
+    if (estilo) cabecalhoPartes.push(`STYLE: ${cortaNoTeto(estilo, 420)}.`) // 3D-ADULTO-2812 — com 220 letras a trava chegava cortada ("never mix with."), e a abertura de um filme em 3D saiu em foto
     let etiquetas2712: string[] | null = null
     if (duracoes.length > 1) { // KINEO-HORA-DO-DIA-2712 — o motor não vê o bloco anterior: sem isto a luz é sorteada em cada um
       let descrita2712 = false
@@ -1183,7 +1185,7 @@ export function montarBlocosOmni0612(args: {
     const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && refs.some((r) => nomePrincipalDaRef0612(r)?.tokens.some((k) => semAcento2812(p).toLowerCase().includes(semAcento2812(k).toLowerCase()))))
     if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)
     const cast = cartoon ? {
-      identity: cartoonIdentity(cartoon, planosCurtos),
+      identity: cartoonIdentity(cartoon, planosCurtos, estilo),
       references: '',
       names: refsDoBloco.map(r => nomePrincipalDaRef0612(r)?.completo ?? ''),
     } : undefined

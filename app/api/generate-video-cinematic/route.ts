@@ -4730,6 +4730,7 @@ ${prompt}`) } catch { return null } })()
       textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), // KINEO-ELENCO-TRAVA-0311 — + a ideia de onde o roteiro nasceu ("Estilo animación cinematográfica 3D familiar" vivia só nela: o filme nascia fotorreal); era: prompt // KINEO-ROMANCE-ADULTO-2026-10-13 — o look vem SÓ do texto do cliente; o plano do GPT ("illustrated by their body language") não decide mais
       styleSuffix,
       explicitFilmLook,
+      typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea, // 3D-ADULTO-2812 — só para o tom do 3D
     )
     if (lineArt15 && seedanceShortFilm) Object.assign(styleAnchor, lineArt15.style)
     if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix)) // KINEO-ROMANCE-ADULTO-2026-10-13 — romance é sempre fotorreal

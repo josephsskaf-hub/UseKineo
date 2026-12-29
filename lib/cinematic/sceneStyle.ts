@@ -27,6 +27,7 @@ const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
 import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { GENTE_ADULTA_2812, LOOK_3D_ADULTO_2812, TRES_D_ADULTO_2812, pede3dAdulto2812, tomDoFilmeEscuro2812 } from '@/lib/cinematic/tresDAdulto2812' // 3D-ADULTO-2812
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -209,8 +210,10 @@ export function lineArtBrief15(text: string, original: unknown, verbatim: boolea
   }
 }
 
+/** 3D-ADULTO-2812 — o tom escuro dito só no pedido ("the atmosphere should be serious, mysterious and suspenseful"). */
+const tomEscuro2812 = (pedido: unknown): boolean => TRES_D_ADULTO_2812 === 'public' && tomDoFilmeEscuro2812(pedido)
 /** Decide UMA vez por filme, a partir do roteiro inteiro (nunca por cena). */
-export function deriveStyleAnchor(scriptAndVisuals: string, explicitStyleSuffix?: string, selected?: 'photoreal' | 'animated3d' | 'anime'): StyleAnchor {
+export function deriveStyleAnchor(scriptAndVisuals: string, explicitStyleSuffix?: string, selected?: 'photoreal' | 'animated3d' | 'anime', pedido?: unknown /* 3D-ADULTO-2812 — o pedido original da pessoa: o tom que o roteiro não repete */): StyleAnchor {
   const t = semEstiloNegado((scriptAndVisuals || '').slice(0, 8000)) // KINEO-ROMANCE-ADULTO-2026-10-13 — "no logo animation" não pede animação
   const explicit = semEstiloNegado(explicitStyleSuffix || '') // KINEO-ROMANCE-ADULTO-2026-10-13
   let look: StyleLook = 'photoreal'
@@ -224,12 +227,14 @@ export function deriveStyleAnchor(scriptAndVisuals: string, explicitStyleSuffix?
   // Estilo explícito do cliente (globalStyle) manda: entra depois da trava.
   const requestedExtra = explicitStyleSuffix && explicitStyleSuffix.trim() ? explicitStyleSuffix.trim().replace(/^,\s*/, '') : ''
   const extra = selected ? visualTextForFilmLook(requestedExtra, selected) : requestedExtra
-  if (look === 'animated3d' && pedeTomEscuro(`${t}\n${explicit}`)) { // KINEO-3D-ESCURO-0911
+  const adulto2812 = look === 'animated3d' && TRES_D_ADULTO_2812 === 'public' && pede3dAdulto2812(pedido) // 3D-ADULTO-2812
+  if (look === 'animated3d' && (pedeTomEscuro(`${t}\n${explicit}`) || tomEscuro2812(pedido))) { // KINEO-3D-ESCURO-0911
     const extraEscuro = extra.replace(MOOD_ALEGRE_3D_G, ' ').split(',').map((s) => s.trim()).filter(Boolean) // KINEO-3D-ESCURO-0911
-    return { look, lookPhrase: pedeBlocos2412(`${t}\n${explicit}`) ? LOOK_BLOCOS_ESCURO_2412 : LOOK_3D_ESCURO, // KINEO-ESTILO-BLOCOS-2412
+    return { look, lookPhrase: pedeBlocos2412(`${t}\n${explicit}`) ? LOOK_BLOCOS_ESCURO_2412 : LOOK_3D_ESCURO + (adulto2812 ? ', ' + GENTE_ADULTA_2812 : ''), // KINEO-ESTILO-BLOCOS-2412
       suffix: `, ${base.lock}, suspenseful, moody${extraEscuro.length ? `, ${extraEscuro.join(', ')}` : ''}` } // KINEO-3D-ESCURO-0911
   }
   const blocos2412 = look === 'animated3d' && pedeBlocos2412(`${t}\n${explicit}`) // KINEO-ESTILO-BLOCOS-2412 — o 3D arredondado da casa desmancha o personagem de blocos
+  if (adulto2812 && !blocos2412) return { look, lookPhrase: LOOK_3D_ADULTO_2812, suffix: `, ${base.lock}${extra ? `, ${extra}` : ''}` } // 3D-ADULTO-2812
   return { look, lookPhrase: blocos2412 ? LOOK_BLOCOS_2412 : base.phrase, suffix: `, ${base.lock}${extra ? `, ${extra}` : ''}` }
 }
 
