@@ -1,3 +1,4 @@
+import { importsPricingExtra } from './test-support/dynamic-offline.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -22,7 +23,9 @@ function release(source, landing, plans) {
   assert.match(landing, /const editionHome = siteNovoActive && !watchPreview/)
   assert.match(landing, /editionHome && !useFilmCartoonShowcase && <HomeIdeaBox/)
   assert.match(plans, /siteNovoActive \? 'edition-palette edition-pricing ' : ''/)
-  assert.match(plans, /siteNovoActive && <style/)
+  assert.match(plans, /siteNovoActive && <FolhaDaEdicao \/>/)
+  assert.ok(importsPricingExtra(plans, 'FolhaDaEdicao', './FolhasDaPrevia', 'FolhaDaEdicao'))
+  assert.match(read('components/pricing/FolhasDaPrevia.tsx'), /function FolhaDaEdicao\(\) \{ return <style dangerouslySetInnerHTML=\{\{ __html: STUDIO_PALETTE \+ EDITION_PRICING_CSS \}\} \/>/)
 }
 function requireFailure(label, check) {
   assert.throws(check, assert.AssertionError, label + ' has to fail')
@@ -32,6 +35,8 @@ release(flag, home, pricing)
 requireFailure('chave publicada', () => release(flag.replace('= false', '= true'), home, pricing))
 requireFailure('Home fora da chave', () => release(flag, home.replace('editionHome && !useFilmCartoonShowcase && <HomeIdeaBox', 'true && <HomeIdeaBox'), pricing))
 requireFailure('Pricing fora da chave', () => release(flag, home, pricing.replace("siteNovoActive ? 'edition-palette", "true ? 'edition-palette")))
+
+requireFailure('Folha de Pricing fora da chave', () => release(flag, home, pricing.replace('siteNovoActive && <FolhaDaEdicao', 'true && <FolhaDaEdicao')))
 
 const limits = evaluate(limitSource)
 const helper = read('lib/create/homeFilmIdea.ts')

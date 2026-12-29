@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { resolveDynamic } from './test-support/dynamic-offline.mjs'
 // ════════════════════════════════════════════════════════════════════════════
 // GUARDIÃO — CREATE-ENTRY-REDIRECTED-LEGACY-1012 (10/12/2026)
 //
@@ -100,7 +101,7 @@ function loadPage(files, { headersMap = {}, writeServerEventImpl } = {}) {
   const load = (rel) => {
     if (cache.has(rel)) return cache.get(rel).exports
     const raw = files[rel] ?? read(rel)
-    const js = ts.transpileModule(raw, {
+    const js = ts.transpileModule(resolveDynamic(raw), {
       fileName: rel,
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
@@ -112,6 +113,7 @@ function loadPage(files, { headersMap = {}, writeServerEventImpl } = {}) {
     const mod = { exports: {} }
     cache.set(rel, mod)
     const reqFn = (spec) => {
+      if (spec.endsWith('.css')) return {}
       if (spec in mocks) return mocks[spec]
       let target = null
       if (spec.startsWith('@/')) target = resolveLocal(spec.slice(2))

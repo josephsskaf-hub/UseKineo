@@ -1,7 +1,8 @@
 // SAIDA-DA-PAREDE-2712 — quem pede um filme sem saldo vê os planos. Fechar sem pagar, apertar voltar ou recarregar dão no mesmo lugar: a caixa de onde o pedido saiu, com o texto, a duração, o estilo
 // e os outros ajustes como estavam, e uma linha que diz o que falta. Só nesta aba, só para a mesma conta, por duas horas. Nada vai ao servidor.
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from './libraryFilmDraft'
-import { validEditorFilmDraft, type GuestFilmDraft } from './publicEditor'
+import { validEditorFilmDraft } from './validEditorFilmDraft'
+import type { GuestFilmDraft } from './publicEditor'
 
 const CHAVE = 'kineo:pedido-da-caixa:v1', PRAZO = 2 * 3600_000, CAIXA = '/create/film'
 type Guardado = { dono: string; em: number; pedido: string; busca: string; rascunho: GuestFilmDraft; /** Parou por falta de crédito, com este saldo. */ parou?: { saldo: number | null } }

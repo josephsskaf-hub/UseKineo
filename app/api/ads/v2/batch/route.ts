@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-LOTE-1310 — /api/ads/v2/batch, o modo LOTE do Studio Ads (regras e porquê: lib/ads/v2BatchRules.ts; servidor:
 // lib/ads/v2Batch.ts). Fundador 13/10: "manda fazer … lote agora".
 //
@@ -51,6 +53,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const access = await loadAdsAccess(user.id, user.email, { workspace: true })
     const parsed = sanitizeBatchBody(await req.json().catch(() => null))

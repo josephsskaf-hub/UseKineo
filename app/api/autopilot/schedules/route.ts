@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-AUTOPILOT-UI-2026-07-26 — a porta de entrada do cliente no Autopilot.
 //
 // O backend do Autopilot (migration 021 + lib/autopilot/* + o cron horário)
@@ -164,6 +165,7 @@ async function resolveCaller(): Promise<CallerResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return { ok: false, response: NextResponse.json(suspendedError, { status: 403 }) }
   if (!user) {
     return {
       ok: false,

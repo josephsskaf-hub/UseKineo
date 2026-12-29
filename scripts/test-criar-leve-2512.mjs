@@ -27,18 +27,31 @@ function suite(troca = {}) {
   const f = (x) => troca[x] ?? lf(x), p = pacote(PAGINA, troca)
   // 1. o editor de anúncios e os textos dele não vêm com a página de criar; o filme, o desenho e a casa dos anúncios continuam nela
   assert.ok(!p.has(EDITOR), 'o editor de anúncios voltou ao pacote de criar'); assert.ok(!p.has(TEXTOS), 'os textos de anúncio voltaram ao pacote de criar')
-  for (const x of ['components/create/StudioNaMoldura.tsx', 'components/create/KidsCartoonNaCaixa.tsx', CASA, TARDE]) assert.ok(p.has(x), 'sumiu da página de criar: ' + x)
+  const editores = 'app/create/[tab]/Editores.tsx'
+  assert.match(f(editores), /^'use client'/)
+  assert.doesNotMatch(f(editores), /ssr:\s*false/)
+  for (const nome of ['StudioNaMoldura', 'KidsCartoonNaCaixa']) {
+    const modulo = 'components/create/' + nome
+    assert.ok(f(editores).includes("export const " + nome + " = dynamic(() => import('@/" + modulo + "'), '" + nome + "', typeof window === 'undefined' ? () => require('@/" + modulo + "').default : undefined)"))
+    assert.ok(!p.has(modulo + '.tsx'))
+    const aba = pacote(modulo + '.tsx', troca)
+    assert.ok(!aba.has(EDITOR) && !aba.has(TEXTOS), nome)
+  }
+  for (const x of [editores, CASA, TARDE]) assert.ok(p.has(x), 'sumiu da página de criar: ' + x)
   // 2. a casa dos anúncios monta a peça tardia, e a peça tardia é o editor de verdade, desenhado também no servidor
   assert.match(f(CASA), /import AdsV2Client from '\.\/AdsV2SobDemanda'/); assert.equal((f(CASA).match(/<AdsV2Client\b/g) ?? []).length, (lf(CASA).match(/<AdsV2Client\b/g) ?? []).length); assert.ok((f(CASA).match(/<AdsV2Client\b/g) ?? []).length >= 1)
-  assert.match(f(TARDE), /^'use client'\n/); assert.match(f(TARDE), /dynamic<ComponentProps<typeof AdsV2Client>>\(\(\) => import\('\.\/AdsV2Client'\)\)\n/); assert.doesNotMatch(f(TARDE).replace(/^\s*\/\/.*$/gm, ''), /ssr:\s*false/)
-  assert.match(f(TARDE), /import type AdsV2Client from '\.\/AdsV2Client'/)
+  assert.match(f(TARDE), /^'use client'\n/); assert.doesNotMatch(f(TARDE).replace(/^\s*\/\/.*$/gm, ''), /ssr:\s*false/)
+  assert.ok(f(TARDE).includes("import dynamic from '@/components/CargaLocal'"))
+  assert.ok(f(TARDE).includes("export default dynamic(() => import('./AdsV2Client'), 'AdsV2Client', typeof window === 'undefined' ? () => require('./AdsV2Client').default : undefined)"))
 }
 suite()
 const troca = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 const MUTANTES = [
   troca(CASA, "import AdsV2Client from './AdsV2SobDemanda'", "import AdsV2Client from './AdsV2Client'"),
-  troca(TARDE, "import type AdsV2Client from './AdsV2Client'", "import AdsV2Client from './AdsV2Client'"),
-  troca(TARDE, "() => import('./AdsV2Client'))", "() => import('./AdsV2Client'), { ssr: false })"),
+  troca(TARDE, "'use client'\n", "'use client'\nimport AdsV2Client from './AdsV2Client'\n"),
+  troca(TARDE, "import('./AdsV2Client')", "import('./AdsV2Client'), { ssr: false }"),
+  troca(TARDE, "typeof window === 'undefined'", "true"),
+  troca(TARDE, "require('./AdsV2Client')", "require('./AdsV2Simple')"),
   troca(TARDE, "() => import('./AdsV2Client')", "() => import('./AdsV2Simple')"),
   troca('components/create/StudioNaMoldura.tsx', "'use client'\n", "'use client'\nimport '@/lib/ads/v2Scene'\nimport { DICT_ADS } from '@/lib/ads/v2Scene'\n"),
 ]

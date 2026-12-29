@@ -8,6 +8,8 @@ import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { MAX_EPISODE_MEMORY_CHARS } from '@/lib/episodeMemory'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { pollCreatomateRender } from '@/lib/compose'
+import { velocidade2912 } from '@/lib/velocidade2912'
+
 import { velocidadeLigada, NUDEZ_AO_LADO_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — o portão de nudez ao lado do juiz do grátis
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
@@ -405,6 +407,10 @@ export async function GET(
     if (!intent) {
       return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
     }
+    const hidden = await supabase.from('videos').select('id').eq('render_id', renderId).eq('user_id', user.id)
+      .eq('published_via', 'quarantine').limit(1)
+    if (hidden.error) return NextResponse.json({ error: 'Render unavailable.' }, { status: 503 })
+    if (hidden.data?.length) return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
     // KINEO-FILME-RAPIDO-1710 — a TROCA DO LINK. O "pronto" agora sai com o link do Creatomate e a cópia para o bucket
     // corre depois da resposta; a tela pergunta aqui, de leve, se a linha do vídeo já aponta para casa. Só LÊ a linha do
     // dono (posse já conferida pelo intent acima): nada de débito, e-mail, fornecedor ou escrita.
@@ -437,6 +443,15 @@ export async function GET(
     // tabela vira `never` (um `.insert({...})` não compila). `SupabaseClient` é o
     // MESMO valor em runtime, com o default `any` do schema — é o tipo que
     // lib/credits/refund.ts e lib/cinematic/claim.ts já usam.
+    let consulta2912: ReturnType<typeof pollCreatomateRender> | undefined
+    const medidas2912: Record<string, number | boolean> = {}
+    const consultar2912 = async () => {
+      const inicio = Date.now()
+      const resultado = await pollCreatomateRender(renderId)
+      medidas2912.consulta_ms = Date.now() - inicio
+      if (resultado.status === 'succeeded' && resultado.url) medidas2912.pronto = Date.now()
+      return resultado
+    }
     let cinematicAdmin: SupabaseClient | null = null
     let cinematicSecret = ''
     if (hasServerIntent && isCinematicQuality) {
@@ -451,6 +466,11 @@ export async function GET(
       cinematicAdmin = createAdminClient(adminUrl, cinematicSecret, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
+      // O dono já foi confirmado pelo intent. A consulta é só leitura.
+      if (velocidade2912.entrega && process.env.CREATOMATE_API_KEY) {
+        consulta2912 = consultar2912()
+        void consulta2912.catch(() => {}) // a leitura do crédito pode encerrar a rota
+      }
       const prepaid = await loadSettledCinematicClaimForRender({
         db: cinematicAdmin,
         secret: cinematicSecret,
@@ -621,7 +641,7 @@ export async function GET(
 
     let state: Awaited<ReturnType<typeof pollCreatomateRender>>
     try {
-      state = await pollCreatomateRender(renderId)
+      state = await (consulta2912 ?? consultar2912())
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[compose/status] poll failed:', msg)
@@ -650,6 +670,10 @@ export async function GET(
       }
       // KINEO-FILME15-PERFEITO-2610: authoritative birth, never ?duration or ?quality.
       // This runs BEFORE any settlement, history insert, ready email or URL response.
+      const inicioRevisao2912 = Date.now()
+      const etapa2912 = () => velocidade2912.medida ? { espera2912: {
+        ...medidas2912, conferencia_ms: Date.now() - inicioRevisao2912,
+      } } : {}
       let priorVisualGate: 'passed' | 'failed' | null = null
       let free15GateFailure: { reason: string; creditsRefunded: number; identityUnresolved?: boolean } | null = null // KINEO-ELENCO-TRAVA-0311 — + a troca de personagem não resolvida
       if (quality === 'cinematic_ai' && prepaidCinematicClaim?.response?.duration === 15) {
@@ -664,8 +688,11 @@ export async function GET(
           const nudezUrlAoLado = state.url // KINEO-VELOCIDADE-3011
           const nudezAoLado3011 = velocidadeLigada(NUDEZ_AO_LADO_3011, user.email) ? import('@/lib/safety/videoNudity').then(async ({ portaoDeNudez, nudezJaTentada }) => (await nudezJaTentada(cinematicAdmin, 'film', renderId, nudezUrlAoLado)) ? null /* [revisor 30/11] a mesma url já foi conferida (ou tentou): o portão de baixo lê ou refaz, como sempre */ : portaoDeNudez({ db: cinematicAdmin, userId: user.id, superficie: 'film', ref: renderId, videoUrl: nudezUrlAoLado, segundos: state.exactDurationSeconds ?? state.durationSeconds ?? null, path: '/api/compose/status', meta: { quality, engine: deliveredEngine, generation_id: prepaidCinematicClaim?.generationId ?? null } })).catch(() => null) : null // KINEO-VELOCIDADE-3011
           const gate = await runFree15Gate({ ...ctx, media: { url: state.url, snapshotUrl: state.snapshotUrl, durationSeconds: state.exactDurationSeconds ?? null } })
-          if (nudezAoLado3011) await nudezAoLado3011 // KINEO-VELOCIDADE-3011
-          if (gate.status === 'pending') return NextResponse.json({ phase: 'processing', progress: 97, quality_review: true })
+          if (nudezAoLado3011) {
+            const lida = await nudezAoLado3011
+            if (lida?.conferencia) medidas2912.nudez_ms = lida.conferencia.ms
+          } // KINEO-VELOCIDADE-3011
+          if (gate.status === 'pending') return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 97, quality_review: true })
           // KINEO-PORTAO-FREE15-2910 — fundador 29/10 ("A"): crédito só volta com defeito ENCONTRADO. "Não consegui confirmar" a
           // evidência (pixel_evidence_unverified: 22 vezes desde 27/10, 6 de 10 filmes grátis em 24 h, com o juiz respondendo) entrega e
           // cobra normal — antes estornava os 9 cr e o trial virava 2-3 filmes grátis. A causa do "unverified" segue com o GPT.
@@ -673,7 +700,7 @@ export async function GET(
             await writeServerEvent({ name: 'free15_gate_unverified_charged', userId: user.id, path: '/api/compose/status', metadata: { render_id: renderId, reason: gate.reason } }).catch(() => false)
           } else if (gate.status === 'failed') {
             const creditsRefunded = await refundFailedFree15Gate({ ...ctx, reason: gate.reason })
-            if (creditsRefunded === null) return NextResponse.json({ phase: 'processing', progress: 98, reconcile: true, quality_review: true })
+            if (creditsRefunded === null) return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 98, reconcile: true, quality_review: true })
             free15GateFailure = { reason: gate.reason, creditsRefunded }
             if (gate.identityUnresolved) free15GateFailure.identityUnresolved = true // KINEO-ELENCO-TRAVA-0311 — refeita e o personagem ainda troca (o estado assinado do portão também guarda identityUnresolved)
           }
@@ -681,20 +708,21 @@ export async function GET(
           state = { ...state, url: gate.media.url, snapshotUrl: gate.media.snapshotUrl, durationSeconds: gate.media.durationSeconds }
         }
       }
-      if (!state.url) return NextResponse.json({ phase: 'processing', progress: 98 })
+      if (!state.url) return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 98 })
       // ═══ KINEO-FILTRO-NUDEZ-3011 — o arquivo FINAL (depois do portão do filme grátis, que pode refazer cena) passa pelo portão de nudez ═══
       // ANTES de qualquer liquidação, linha em `videos`, e-mail ou URL na resposta. Barrou = o mesmo ramo de falha do Creatomate (estorno // KINEO-FILTRO-NUDEZ-3011
       // oficial: refundRenderCredits + release do claim), com failure_reason próprio. Fora do ar = espera (lib/safety/videoNudity). // KINEO-FILTRO-NUDEZ-3011
       // Rota longa (o portão do grátis pode ter gasto ~30 s): passou de 20 s, a conferência fica para a próxima consulta (20 + 20 de quadros + 8 + 6 de leitura = 54 s < 60 s). // KINEO-FILTRO-NUDEZ-3011
-      if (Date.now() - inicioDaConsulta > 20_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
+      if (Date.now() - inicioDaConsulta > 20_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true, ...etapa2912() }) // KINEO-FILTRO-NUDEZ-3011
       { // KINEO-FILTRO-NUDEZ-3011
         const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
         const { NUDEZ_MENSAGEM } = await import('@/lib/safety/nudityPolicy') // KINEO-FILTRO-NUDEZ-3011
         const nudezUrl = process.env.NEXT_PUBLIC_SUPABASE_URL, nudezKey = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILTRO-NUDEZ-3011
         const dbNudez: SupabaseClient | null = cinematicAdmin ?? (nudezUrl && nudezKey ? createAdminClient(nudezUrl, nudezKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null) // KINEO-FILTRO-NUDEZ-3011
-        if (!dbNudez) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011 — sem banco não há veredito: não entrega às cegas
+        if (!dbNudez) return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011 — sem banco não há veredito: não entrega às cegas
         const nudez = await portaoDeNudez({ db: dbNudez, userId: user.id, superficie: 'film', ref: renderId, videoUrl: state.url, segundos: state.exactDurationSeconds ?? state.durationSeconds ?? null, path: '/api/compose/status', meta: { quality, engine: deliveredEngine, generation_id: prepaidCinematicClaim?.generationId ?? null } }) // KINEO-FILTRO-NUDEZ-3011
-        if (nudez.acao === 'espera') return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true }) // KINEO-FILTRO-NUDEZ-3011
+        if (nudez.conferencia) medidas2912.nudez_ms = Number(medidas2912.nudez_ms ?? 0) + nudez.conferencia.ms
+        if (nudez.acao === 'espera') return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true, ...etapa2912() }) // KINEO-FILTRO-NUDEZ-3011
         if (nudez.acao === 'barra') { barradoPorNudez = true; state = { ...state, status: 'failed', url: null, error: NUDEZ_MENSAGEM }; break entregaDoArquivo } // KINEO-FILTRO-NUDEZ-3011
         if (nudez.veredito === 'limpo' && quality === 'cinematic_ai' && prepaidCinematicClaim?.userId === user.id) {
           const birth = prepaidCinematicClaim.response
@@ -703,7 +731,7 @@ export async function GET(
             ordered: birth?.duration, actual: state.durationSeconds ?? null, story: birth?.prompt,
             urls: nudez.conferencia?.quadrosUrls ?? [], cached: nudez.deCache, prior: priorVisualGate, started: inicioDaConsulta,
           })
-          if (review === 'wait') return NextResponse.json({ phase: 'processing', progress: 98, quality_review: true })
+          if (review === 'wait') return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 98, quality_review: true })
         }
       } // KINEO-FILTRO-NUDEZ-3011
       // KINEO-DURACAO-REAL-2026-08-20 — a partir daqui, `duration` é a duração
@@ -727,6 +755,8 @@ export async function GET(
       if (typeof state.durationSeconds === 'number' && state.durationSeconds > 0) {
         duration = Math.round(state.durationSeconds)
       }
+      const fimRevisao2912 = Date.now()
+      medidas2912.conferencia_ms = fimRevisao2912 - inicioRevisao2912
       let creditsDeducted = prepaidCinematicClaim !== null || prepaidAvatarClaim !== null
       let creditsRemaining: number | null = null
 
@@ -1067,6 +1097,7 @@ export async function GET(
         // stores a Creatomate CDN URL that later expires. Best-effort and
         // bounded: on any failure persistRenderAssets returns the original
         // Creatomate URLs, so this can never block the user's video.
+        medidas2912.credito_ms = Date.now() - fimRevisao2912
         let finalVideoUrl = state.url
         let finalThumbUrl = state.snapshotUrl
         let measuredDelivery: { measuredSeconds: number | null; measureMethod: 'mvhd' | 'unknown' } = { measuredSeconds: null, measureMethod: 'unknown' }
@@ -1101,7 +1132,10 @@ export async function GET(
           }
           copiaMs = Date.now() - t0
         }
+        medidas2912.copia_adiada = adiarEntrega
+        const narracao2912 = velocidade2912.entrega ? lerNarracaoDoEpisodio() : null
         if (!adiarEntrega) await copiarParaOBucket()
+        if (!adiarEntrega && copiaMs !== null) medidas2912.copia_ms = copiaMs
         if (!isServiceFinish) agendarGuardaDaCopiaLimpa0712({ userId: user.id, email: user.email, renderMarcado: renderId }) // KINEO-COPIA-LIMPA-0712 — filme pronto: o MP4 limpo (se houver vínculo assinado) vai ao bucket PRIVADO depois da resposta; chave 'off' = volta na hora
         let registrarMedidaDepois: (() => Promise<void>) | null = null // KINEO-FILME-RAPIDO-1710
         let renderMs: number | null = null // KINEO-FILME-RAPIDO-1710 · tempo — do envio ao Creatomate até o "pronto" (broll_metrics.submitted_at)
@@ -1109,25 +1143,31 @@ export async function GET(
 
         // Push #355 — record render_time_ms in broll_metrics.
         // Best-effort: never blocks the video response.
-        try {
-          const { data: metricsRow } = await supabase
-            .from('broll_metrics')
-            .select('submitted_at')
-            .eq('render_id', renderId)
-            .maybeSingle()
-          if (metricsRow?.submitted_at) {
-            const renderTimeMs = Date.now() - new Date(metricsRow.submitted_at).getTime()
-            renderMs = renderTimeMs // KINEO-FILME-RAPIDO-1710 · tempo
-            await supabase
+        const instante2912 = Date.now()
+        const anotarRender2912 = async () => {
+          try {
+            const { data: metricsRow } = await supabase
               .from('broll_metrics')
-              .update({ render_time_ms: renderTimeMs })
+              .select('submitted_at')
               .eq('render_id', renderId)
-            console.log(`[broll_metrics] render_time_ms=${renderTimeMs} for render_id=${renderId}`)
+              .maybeSingle()
+            if (metricsRow?.submitted_at) {
+              const renderTimeMs = instante2912 - new Date(metricsRow.submitted_at).getTime()
+              renderMs = renderTimeMs // KINEO-FILME-RAPIDO-1710 · tempo
+              await supabase
+                .from('broll_metrics')
+                .update({ render_time_ms: renderTimeMs })
+                .eq('render_id', renderId)
+              console.log(`[broll_metrics] render_time_ms=${renderTimeMs} for render_id=${renderId}`)
+            }
+          } catch (metricsEx) {
+            console.warn('[broll_metrics] render_time_ms update failed:', metricsEx instanceof Error ? metricsEx.message : String(metricsEx))
           }
-        } catch (metricsEx) {
-          console.warn('[broll_metrics] render_time_ms update failed:', metricsEx instanceof Error ? metricsEx.message : String(metricsEx))
-        }
 
+        }
+        if (!velocidade2912.entrega || !adiarEntrega || !depoisDaResposta('tempo-render', anotarRender2912)) {
+          await anotarRender2912()
+        }
         console.log('[history] attempting persist…', JSON.stringify({
           render_id: renderId,
           user_id_prefix: user.id.slice(0, 8),
@@ -1214,6 +1254,7 @@ export async function GET(
         }
 
         try {
+          const inicioGravacao2912 = Date.now()
           const result = await persistCompletedVideo({
             userId: user.id,
             renderId,
@@ -1233,7 +1274,7 @@ export async function GET(
             youtubeDescription: historyDescription,
             // sprint-retencao #4 — a fala do filme, do claim. Uma leitura, aqui,
             // no único momento em que a linha de `videos` é criada.
-            narration: await lerNarracaoDoEpisodio(),
+            narration: await (narracao2912 ?? lerNarracaoDoEpisodio()),
             // KINEO-PEDIDO-CERTO-2710 — autoridade: o tema do claim do compose (gravado no envio) → o pedido que a rota cinematográfica
             // KINEO-PEDIDO-CERTO-2710 — RECEBEU (claim assinado, limpo de marcadores) → o ?topic= da aba. Conferidos contra a fala.
             temasCandidatos: () => [ // KINEO-PEDIDO-CERTO-2710
@@ -1243,6 +1284,7 @@ export async function GET(
             ], // KINEO-PEDIDO-CERTO-2710
             nomear: (titulo, tema) => nomeDoFilmeFalado(titulo, { tema, plano: filmTitleFromClaim, falado: falaEnviadaNoClaim2611(prepaidCinematicClaim?.response), fala: claimNarration }),
           })
+          medidas2912.gravacao_ms = Date.now() - inicioGravacao2912
           if (result.id) persistedVideoId = result.id
           // PLUGIN_FILMA_2912 · A finished film counts even if the person never polls again.
           const pluginJob = prepaidCinematicClaim?.generationId
@@ -1643,6 +1685,8 @@ export async function GET(
             // O contexto sumiu entre a decisão e o agendamento: faz tudo aqui, como antes.
             await copiarParaOBucket()
             if (finalVideoUrl !== urlDoCreatomate) await trocarLinkDoVideo(user.id, renderId, urlDoCreatomate, finalVideoUrl, finalThumbUrl && finalThumbUrl !== state.snapshotUrl ? finalThumbUrl : null)
+            medidas2912.copia_adiada = false
+            if (copiaMs !== null) medidas2912.copia_ms = copiaMs
             responseVideoUrl = finalVideoUrl
             if (registrarMedidaDepois) await registrarMedidaDepois()
             await avisarPronto()
@@ -1715,6 +1759,7 @@ export async function GET(
       }
 
       return NextResponse.json({
+        ...(velocidade2912.medida ? { espera2912: { ...medidas2912, resposta_ms: Date.now() - inicioDaConsulta } } : {}),
         phase: 'done',
         engine_used: deliveredEngine,
         quality_mode: quality,

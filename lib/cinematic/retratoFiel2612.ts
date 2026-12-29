@@ -252,7 +252,11 @@ export function fraseDaEpoca2612(epoca: Epoca, tem: { roupa: boolean; cabelo: bo
   return MARCA_EPOCA + ' a person of ' + quando + ' with period-accurate ' + epoca.rotulo + ' clothing' + (pecas.length ? ' (' + lista.slice(0, i) + ': ' + pecas.join(', ') + ')' : '')
 }
 
-type Ficha = Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero' | 'origem'>
+// O aposto inteiro já tem dono. Sobrevive às cópias da ficha, nunca ao JSON
+// do cliente ou da herança. Repartir "hair in a bun" inventava "wearing a bun".
+export const SEM_RETRATO_2912 = Symbol('semRetrato2912')
+export const APOSTO_DO_AUTOR_2912 = Symbol('apostoDoAutor2912')
+type Ficha = Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero' | 'origem'> & { [APOSTO_DO_AUTOR_2912]?: string; [SEM_RETRATO_2912]?: boolean }
 /** A ficha com o que o cliente escreveu no lugar do que nós inventamos. O que ele não escreveu fica como estava. */
 export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoca: Epoca | null, sozinho = true): F {
   if (f.tipo !== 'humano' || (f.origem as string) === 'mitica' || !r) return f
@@ -262,7 +266,9 @@ export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoc
   // sem corpo escrito, o nosso fica, menos a idade que o cliente corrigiu
   const corpo = r.corpo ?? (corpoNosso && !/^a person$/iu.test(corpoNosso) ? (r.idade ? limpa(corpoNosso.replace(/\s+in\s+(?:their|her|his)\s+(?:early\s+|mid-?\s*|late\s+)?\p{L}+(?=\s|,|$)/giu, '').replace(IDADE, ' ')).replace(/\s+,/gu, ',').replace(/\b(an?)\s+(?=,|$)/giu, '') : corpoNosso) : null)
   const roupa = r.roupa && !soAcessorio2612(r.roupa) ? r.roupa : r.corpo && temRoupa(r.corpo) ? r.roupa : [roupaNossa && r.roupa && roupaNossa.toLowerCase().includes(r.roupa.toLowerCase()) ? null : roupaNossa, r.roupa].filter(Boolean).join(' and ') || null
-  const frase = fraseDoRetrato2612({ nome: f.nome, idade: r.idade, corpo, roupa })
+  const literal = f[APOSTO_DO_AUTOR_2912]
+  const frase = literal ? [literal, r.idade, r.roupa ? 'wearing ' + r.roupa : null].filter(Boolean).join(', ')
+    : fraseDoRetrato2612({ nome: f.nome, idade: r.idade, corpo, roupa })
   const tem = { roupa: (!!r.roupa && !soAcessorio2612(r.roupa)) || temRoupa(r.corpo ?? ''), cabelo: temCabelo(r.corpo ?? '') }, diz = { roupa: tem.roupa || (!!roupa && !soAcessorio2612(roupa)), cabelo: temCabelo(corpo ?? '') } // a ficha já diz a roupa, dele ou nossa: a lista da década seria uma segunda roupa
   const semRepetir = nossas.flatMap((p) => {
     if (p.startsWith(MARCA_EPOCA)) return []
@@ -275,7 +281,7 @@ export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoc
   const linhaDaEpoca = epoca && nossas.some((p) => p.startsWith(MARCA_EPOCA)) ? [fraseDaEpoca2612(epoca, diz, { nome: f.nome, ficha: f.nome + ', ' + frase, genero: f.genero ?? generoEscrito(r.corpo ?? ''), comOrigem: f.canonica.includes('natural features of ') })] : []
   // sem palavra de gente ("with blue eyes"), quem ela é vem do gênero que já se sabe e da idade
   const g = f.genero ?? generoEscrito(r.corpo ?? ''), anos = Number(/\d{1,3}/.exec(IDADE.exec(frase)?.[0] ?? '')?.[0] ?? NaN), gente = ehPalavraDeGente2612(frase.split(/,|\swearing\s/u)[0]) ? '' : (anos <= 12 ? (g === 'woman' ? 'girl' : g === 'man' ? 'boy' : 'child') : g ?? '')
-  const canonica = [f.nome + ', ' + MARCA_PEDIDO + ' ' + [gente, frase].filter(Boolean).join(/^with\s/iu.test(frase) ? ' ' : ', '), ...semRepetir, ...linhaDaEpoca].join('; ')
+  const canonica = [f.nome + ', ' + (literal ? frase : MARCA_PEDIDO + ' ' + [gente, frase].filter(Boolean).join(/^with\s/iu.test(frase) ? ' ' : ', ')), ...semRepetir, ...linhaDaEpoca].join('; ')
   return canonica === f.canonica ? f : { ...f, canonica, genero: f.genero ?? generoEscrito(r.corpo ?? '') }
 }
 /** O roteiro repete o acessório do pedido ("round glasses"): entra uma vez só. */
@@ -284,7 +290,18 @@ export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedid
   if ((a.modo ?? FICHA_FIEL_2612) !== 'public') return { elenco: [...elenco], mudou: [] }
   const nomes = elenco.map((f) => f.nome), doPedido = retratosEscritos2612(a.pedido, nomes), doRoteiro = retratosEscritos2612(a.roteiro, nomes), de = (l: readonly Retrato2612[], n: string) => l.find((x) => x.nome === n) ?? null
   const novo = elenco.map((f0) => {
-    const p = de(doPedido, f0.nome), s = de(doRoteiro, f0.nome), f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
+    // A ficha neutra aceita o retrato do pedido. A leitura livre do roteiro
+    // poderia atribuir a ela o aposto de outro sujeito.
+    const p = de(doPedido, f0.nome)
+    const s = f0[SEM_RETRATO_2912] ? null : de(doRoteiro, f0.nome)
+    const literal = f0[APOSTO_DO_AUTOR_2912]
+    const f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
+    if (literal) {
+      // Só completar com o que o próprio pedido diz fora do aposto.
+      const idade = IDADE.test(literal) ? null : p?.idade ?? null
+      const roupa = p?.roupa && !temRoupa(literal) && !literal.includes(p.roupa) ? p.roupa : null
+      return fichaFiel2612(f, { nome: f.nome, corpo: literal, idade, roupa }, a.epoca, false)
+    }
     // o pedido manda; o roteiro só completa o que o pedido não disse
     return fichaFiel2612(f, p || s ? { nome: f.nome, idade: p?.idade ?? (IDADE.test(p?.corpo ?? '') ? null : s?.idade ?? null), corpo: p?.corpo ?? s?.corpo ?? null, roupa: p?.roupa && !soAcessorio2612(p.roupa) ? p.roupa : temRoupa(p?.corpo ?? '') ? p?.roupa ?? null : semDobrar2612(s?.roupa ?? null, p?.roupa ?? null) } : null, a.epoca, elenco.filter((x) => x.tipo === 'humano').length < 2)
   })

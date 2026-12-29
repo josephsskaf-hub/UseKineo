@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-TRES-MODOS-2026-09-11 — MODO CLIPE: "só cria as imagens do que eu descrevi".
 //
 // Ordem do fundador (11/09): três modos no Studio — a IA escreve a história;
@@ -47,6 +48,7 @@ function coerceAspect(v: unknown): Aspect {
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
   let body: { prompt?: unknown; seconds?: unknown; aspect?: unknown; generationId?: unknown }

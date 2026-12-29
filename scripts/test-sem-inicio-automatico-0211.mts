@@ -329,7 +329,16 @@ console.log('== D. os outros caminhos ==')
   checa('D1 decisão de ativação idêntica a 176f205b6', hash(trecho(GC, ini, fim)) === 'a1f28796a2497aeeae5264f8f9dc0d37636c83c2e6d940b8119723ed7fa78778')
   const disparo = '  // Explicit public create intent and the onboarding CTA both promise a'
   checa('D2 despacho pós-análise idêntico a 176f205b6', hash(trecho(GC, disparo, '\n  }, [\n')) === '0a477bf1b1db3dc770bb1fbdafca8747d5cb0aa9adb0b68a23b9ecc6066a2c7a')
-  checa('D2b primeiro filme e temporizador idênticos a 176f205b6', hash(trecho(GC, '  const estadoDoComeco = {', '  const localization = filmPlanTranslation')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7')
+  // T inseriu apenas a pré-análise. Fixar esse efeito à parte preserva a prova original do disparo.
+  const primeiro = trecho(GC, '  const estadoDoComeco = {', '  const localization = filmPlanTranslation')
+  const intacto = (codigo: string) => {
+    const leitura = trecho(codigo, '  useEffect(() => {', '  const vaiPoderComecar = ')
+    return hash(leitura) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
+      hash(codigo.replace(leitura, '')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7'
+  }
+  checa('D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão', intacto(primeiro))
+  checa('D2c disparo no efeito e remoção da guarda são detectados', !intacto(primeiro.replace('const tarefa =', 'void handleConfirmScript(); const tarefa =')) &&
+    !intacto(primeiro.replace('if (!comecaSozinho) return', '')))
   checa('D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)', !/activation_autostart_held_for_click|confirmarPrimeiroFilme|activationAguardandoClique/.test(GC))
 
   // D4 /create?autostart=true não gera mais.

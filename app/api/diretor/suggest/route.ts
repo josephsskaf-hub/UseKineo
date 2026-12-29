@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // DIRETOR-KINEO-20260923 — sugestão SÓ DE TEXTO para o Diretor Kineo no Studio.
 // Garantias desta rota (provadas em scripts/test-diretor-kineo-2026-09-23.mjs):
 //  · nunca gera, nunca cobra, nunca arma o token de consentimento do Generate, nunca chama analyze/generate;
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
     if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
 

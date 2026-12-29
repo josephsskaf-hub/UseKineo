@@ -49,7 +49,7 @@ export function filmCompleteId(userId: string, videoId: string): string {
 function text(value: unknown): string { return typeof value === 'string' ? value.trim() : '' }
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — private, owner-bound birth data is the only source of inherited identity and image URLs.
-async function qualityFromStoredBirth(db: SupabaseClient, userId: string, sourceGenerationId: string, response: Meta): Promise<FilmQualitySnapshot> {
+export async function qualityFromStoredBirth(db: SupabaseClient, userId: string, sourceGenerationId: string, response: Meta): Promise<FilmQualitySnapshot> {
   const saved = readFilmQualitySnapshot(response.quality_snapshot)
   if (saved && saved.sourceGenerationId === sourceGenerationId) return saved
   const { data, error } = await db.from('events').select('name, metadata').eq('user_id', userId).eq('session_id', sourceGenerationId)
@@ -114,6 +114,11 @@ export async function regraDoFilmeNovo(conta: Pick<SupabaseClient, 'from'>, user
   return regraDaConta(conta, userId)
 }
 
+export function filmCompletePrompt(birthPrompt: string, topic: string, script: string) {
+  const originalRequest = birthPrompt || topic
+  return originalRequest && script && originalRequest !== script ? `${originalRequest}\n\n${script}` : script || originalRequest
+}
+
 /** Only stored text from the delivered, owned film becomes a purchase intent. No title/client prompt fallback. */
 export async function createFilmCompleteIntent(db: SupabaseClient, userId: string, videoId: string, surface: string): Promise<FilmCompleteIntent | null> {
   if (!FILM_COMPLETE_UUID.test(videoId)) return null
@@ -158,8 +163,7 @@ export async function createFilmCompleteIntent(db: SupabaseClient, userId: strin
   language = resolveNarrationLanguage(narrationLanguage(language) ?? 'en', script).language
   const topic = text(video.topic)
   // The original request retains visual direction; the actual narration anchors its story.
-  const originalRequest = birthPrompt || topic
-  const prompt = originalRequest && script && originalRequest !== script ? `${originalRequest}\n\n${script}` : script || originalRequest
+  const prompt = filmCompletePrompt(birthPrompt, topic, script)
   if (!prompt || prompt.length > 12000) return null
   const metadata = {
     version: FILM_COMPLETE_VERSION, source_video_id: videoId, source_script: script, source_topic: topic,

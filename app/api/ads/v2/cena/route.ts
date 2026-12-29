@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-ESCOLHA-2310 — authenticated Studio Ads entry; the same staged planner as the house admin test.
 // KINEO-ADS-ESCOLHA-PUBLICO-2410 — the public switch never bypasses the existing workspace/paywall gate.
 import { NextRequest } from 'next/server'
@@ -20,6 +22,7 @@ export const maxDuration = 300
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return v2Fail('unauthenticated', 401)
   const body = await req.json().catch(() => null)
   let access = await loadAdsAccess(user.id, user.email, { workspace: true })

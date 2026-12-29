@@ -1,3 +1,4 @@
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -35,6 +36,7 @@ function sandbox(overrides={}){
     const src=overrides[file]??source(file)
     function req(name){
       if(name==='@/lib/growth/landingUtmAllowlist')return load('lib/growth/landingUtmAllowlist.ts')
+      if(file===filmPath && name==='./validEditorFilmDraft')return createOfflineLoader()('lib/create/validEditorFilmDraft.ts')
       if(name==='./homeFilmSignupReceipt')return load('lib/create/homeFilmSignupReceipt.ts')
       if(name==='@/lib/acquisitionSource')return load(policyPath)
       if(name==='@/lib/analytics')return load(analyticsPath)

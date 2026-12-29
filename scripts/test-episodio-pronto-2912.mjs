@@ -100,6 +100,16 @@ async function montar({ fontes = {}, casa = true, via = 'link', valor = texto, v
   let foco, subiu = 0
   const campo = { style: {}, value: '', focus: () => { foco = 'texto' } }
   const t = abrir({ fontes, conta: () => visitante ? null : dono, sessao, local, banco, campo, comoNoNavegador: true })
+  // A bancada só liga refs de objeto. Monte também o ref de função do aviso:
+  // o id antes vinha no HTML e hoje só é atribuído depois da hidratação.
+  const palco = t.m('components/fluxoA/Palco'), aviso = palco.LugarDoAviso
+  window.dispatchEvent = () => true
+  palco.LugarDoAviso = () => {
+    const div = aviso(), el = { id: div.props.id }
+    div.ref(el)
+    assert.equal(el.id, 'film-cookie-slot')
+    return React.cloneElement(div, { id: el.id })
+  }
   // O Link simplificado da bancada omite o onClick. Encaminhar os atributos como no navegador.
   t.m('next/link').default = props => React.createElement('a', props)
   t.m('@/lib/analytics').editorSignupAttribution = () => new URLSearchParams()

@@ -14,8 +14,9 @@ import {
   OFFER290_RESCUE_SKU,
   OFFER290_RESCUE_VERSION,
   offer290RescueCopy,
-  type Offer290RescueEligibility,
-} from '@/lib/offers/offer290Rescue'
+} from '@/lib/offers/offer290RescueView'
+
+import type { Offer290RescueEligibility } from '@/lib/offers/offer290Rescue'
 
 export type Offer290RescueSurface = 'cancelled' | 'pricing'
 

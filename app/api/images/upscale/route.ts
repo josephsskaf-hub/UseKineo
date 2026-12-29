@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-IMAGES-2026-08-17 — [STAGE] Upscale (ESRGAN via fal, schema conferido
 // hoje no llms.txt): 1 credito, 2x de resolucao. So aceita URLs do fal ou do
 // nosso storage (nunca upscale de imagem arbitraria da internet — custo e
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
   const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY

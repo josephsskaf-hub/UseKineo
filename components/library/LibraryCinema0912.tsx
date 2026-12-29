@@ -1,5 +1,6 @@
 'use client'
 
+import ReportFilm from '@/components/ReportFilm'
 import { OfertaBuscada } from '@/components/temporada/Oferta'
 import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
@@ -853,6 +854,7 @@ export default function LibraryCinema0912({
               <QualityRefundNotice2712 ownerId={ownerId} videoId={activeFilm.id} />
             )}
 
+            {concluido && <ReportFilm key={activeFilm.id} filmId={activeFilm.id} />}
             <details className="la-ficha">
               <summary>{t('Details')}</summary>
               <p>{detalhesDe(activeFilm, sourceLanguage)}</p>

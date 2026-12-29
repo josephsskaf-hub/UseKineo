@@ -133,7 +133,14 @@ console.log('\n(5) app/go/[token]/page.tsx')
   ok(/if \(found\.expired\) return <Expired reason="expired" \/>/.test(page), '(5f) link vencido → 200 com o botão do Studio (link real de pessoa real)')
   const unavailableLine = (page.match(/^.*found\.status === 'unavailable'.*$/m) || [''])[0]
   ok(unavailableLine.length > 0 && !/notFound/.test(unavailableLine), '(5g) o ramo unavailable NÃO chama notFound')
-  ok(/const fitLine = describeOutcome\(handoffOutcome\(row\.script, duration, engine\)\)/.test(page) && /\{fitLine\}/.test(page), '(5h) a frase da página = describeOutcome(handoffOutcome(row.script, duration, engine)), recalculada do roteiro')
+  const fit = s => s.includes('const needsDurationReview = row.duration_sec > MAX_NEW_FILM_SECONDS') &&
+    /const fitLine = needsDurationReview\s+\? '[^']+up to 60 seconds\.'\s+: describeOutcome\(handoffOutcome\(row\.script, duration, engine\)\)/.test(s) && s.includes('{fitLine}')
+  ok(fit(page) && !fit(page.replace('handoffOutcome(row.script, duration', 'handoffOutcome(row.script, 15')), '(5h) o texto salvo e a duração real decidem se é necessário revisar')
+  const maxSeconds = Number(read('lib/create/publicFilmControls1112.ts').match(/export const MAX_NEW_FILM_SECONDS = (\d+)/)?.[1])
+  const advertised = JSON.parse(read('public/gpt/openapi.json')).components.schemas.HandoffRequest.properties.durationSec.enum
+  const supported = durations => durations.every(n => n <= maxSeconds)
+  ok(!supported([maxSeconds + 1]), '(5h-neg) detecta duração acima do teto do Studio')
+  ok(supported(advertised), '(5h-limite) nova encomenda GPT oferece apenas o que o Studio pode entregar. Oferecido ' + advertised.join('/') + ', máximo ' + maxSeconds)
   ok(!/describeFit/.test(page) && !/row\.fit,? *seconds/.test(page), '(5i) a página não usa mais describeFit nem o fit gravado para a frase')
   ok(/import \{ BUTTON, Expired, MUTED, SOFT, Shell, Wordmark \} from '\.\/HandoffNotice'/.test(page), '(5j) Shell/Wordmark/BUTTON/Expired vêm de ./HandoffNotice (sem duplicar estilo)')
   ok(!/^function Shell\(|^function Expired\(|^const BUTTON/m.test(page), '(5k) page.tsx não redefine Shell/Expired/BUTTON')

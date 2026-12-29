@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-ENHANCE-2026-08-17 — [STAGE] "Enhance": pos-producao Topaz no video
 // pronto (aprovacao do fundador: "pode fazer as tres coisas"). E o mesmo
 // acabamento que o Higgsfield vende como Video Upscale: remocao de artefato
@@ -134,6 +135,7 @@ export async function POST(req: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!configFal()) return NextResponse.json({ error: 'Provider not configured.' }, { status: 500 })
 

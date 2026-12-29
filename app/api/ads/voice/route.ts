@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-STUDIO-ADS-SELF-SERVE-2026-09-24 — ouvir a voz antes de gastar crédito (passo "Voz" do /ads/new).
 // Frase curta (até ADS_VOICE_PREVIEW_MAX_CHARS) na voz escolhida, a MESMA família (OpenAI tts-1-hd) que narra o
 // anúncio no /api/ads/render — a pessoa ouve exatamente a voz que vai sair. Grátis para ela; custo nosso ~US$0,003,
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return fail('unauthenticated', 401)
     const { admin, reason } = await loadAdsAccess(user.id, user.email)
     const gate = adsGate(reason)

@@ -50,6 +50,11 @@ export function cadastroPorEmail(destino: string): string {
   return '/signup?' + query
 }
 
+// O aviso só pode ocupar o espaço depois da hidratação, como em Palco.
+function lugarDoAviso(slot: HTMLElement | null) {
+  if (slot) slot.id = 'film-cookie-slot'
+}
+
 export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
   const language = useInterfaceLanguage('avisos')
   const copy = messages[language as keyof typeof messages] ?? messages.en
@@ -109,5 +114,5 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     </button>
     <p className="cx-google-nota">{c.firstFilmFree ? 'Sign in to save your idea and get your free film.' : 'Sign in to save your idea.'}</p>
     {erro ? <p className="cx-google-erro" role="alert">{erro}</p> : null}
-  </section><div id="film-cookie-slot" /></>)
+  </section><div ref={lugarDoAviso} /></>)
 }

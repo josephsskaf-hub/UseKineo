@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // TEMPORADA-2612 (T1) — abre a escrita da temporada e devolve o número dela (POST); mostra o que já nasceu (GET). A escrita corre depois da resposta, por até dois minutos
 // (lib/temporada2612/nascer). Não filma, não cobra.
 import { NextRequest, NextResponse } from 'next/server'
@@ -25,6 +26,7 @@ const crivo = async (userId: string, text: string, language: string) => (await m
 export async function POST(req: NextRequest) {
   const inicio = Date.now()
   const { data: { user } } = await createClient().auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!temporadaVisivel2612(user?.email)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!user) return NextResponse.json({ error: 'Sign in first.', reason: 'signed_out' }, { status: 401 })
   const body = await req.json().catch(() => null) as { ideia?: unknown; escolhas?: unknown; medir_escritor?: unknown } | null

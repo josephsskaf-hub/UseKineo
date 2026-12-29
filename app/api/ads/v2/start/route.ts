@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-V2-2026-09-28 — início do anúncio v2 (especificação, seção 5, passos 3 e 4).
 //
 // ORDEM DAS TRAVAS (guardião scripts/test-ads-v2-servidor-2026-09-28.mjs confere a ordem no arquivo):
@@ -35,6 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     let access = await loadAdsAccess(user.id, user.email, { workspace: true })
     const body = await req.json().catch(() => null)

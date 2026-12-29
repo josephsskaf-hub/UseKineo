@@ -148,7 +148,7 @@ export async function GET(request?: Request) {
       const reply = (data: { completedCount: number | null; historyReliable: boolean; readyFilmId: string | null }) =>
         NextResponse.json({ ...data, owner: user.id }, { headers })
       const count = await supabase.from('videos').select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id).eq('status', 'completed')
+        .eq('user_id', user.id).or('published_via.is.null,published_via.neq.quarantine').eq('status', 'completed')
       if (count.error || typeof count.count !== 'number') {
         return reply({ completedCount: null, historyReliable: false, readyFilmId: null })
       }
@@ -194,7 +194,7 @@ export async function GET(request?: Request) {
       const r = await supabase
         .from('videos')
         .select(columns)
-        .eq('user_id', userId)
+        .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine')
         .order('created_at', { ascending: false })
         .limit(listLimit)
       // KINEO-JWT-SKEW-2026-08-28 — em 28/08 o Supabase recusou todo token
@@ -212,7 +212,7 @@ export async function GET(request?: Request) {
           return admin
             .from('videos')
             .select(columns)
-            .eq('user_id', userId)
+            .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine')
             .order('created_at', { ascending: false })
             .limit(listLimit)
         }
@@ -237,7 +237,7 @@ export async function GET(request?: Request) {
     const completedCountPromise = supabase
       .from('videos')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
+      .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine')
       .eq('status', 'completed')
 
     // Production uses midColumns. Starting with wideColumns deliberately sent

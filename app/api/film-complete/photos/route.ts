@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -17,6 +18,7 @@ export async function POST(req: NextRequest) {
     const origin = req.headers.get('origin')
     if ((origin && origin !== req.nextUrl.origin) || req.headers.get('sec-fetch-site') === 'cross-site') return reply(SEM_FOTOS, 403)
     const { data: { user }, error } = await createClient().auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (error || !user) return reply(SEM_FOTOS, 401)
     const casa = contaDaCasaExata(user.email)
     if (!portaDoFilmeAtiva(casa) || !continuacaoVisivel(CONTINUACAO_RELEASE_2412, casa)) return reply()

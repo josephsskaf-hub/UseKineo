@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // Automation-friendly Animate API.
 // POST imports a public image on the server, submits the same 5-credit Kling
 // job used by /animate, and returns 202 + a status URL. GET returns clip_url
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest) {
   let importedImageUrl = ''
   try {
     const auth = await authenticateAnimateRequest(req)
+    if (accountSuspended(auth?.user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!auth) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
     let body: {

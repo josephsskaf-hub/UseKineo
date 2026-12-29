@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-RECREATE-SEU-VIDEO-1311 [dono 13/11 ~19:55: "recreate pra hoje funcionando em qualquer video que eu quiser"] — 3º passo: gera.
 // Seedance 2.5 por vídeo de referência, 480p, sem som gerado. Débito, envio, estorno e idempotência: submitClip (o mesmo do Recreate de
 // catálogo). O servidor relê o vídeo (nunca confia na conferência da tela), confere as fotos (só da própria conta) e o prompt (cita @Video1
@@ -34,6 +35,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 export async function POST(req: NextRequest) {
   const { supabase, user } = await seuVideoSession()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return json({ error: 'Not found.' }, 404)
   if (req.headers.get('origin') && req.headers.get('origin') !== req.nextUrl.origin) return json({ error: 'Invalid origin.' }, 403)
   let raw: Record<string, unknown>

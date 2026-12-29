@@ -1,3 +1,4 @@
+import { checkReportDeadlines } from '@/lib/safety/reportAlerts'
 import { readAll } from '@/lib/supabase/readAll'
 // KINEO-RADAR-DE-QUALIDADE-2026-09-20 — ver lib/qualityRadar.ts. A cada 15 min: julga filmes novos sem nota e alerta o
 // fundador quando um pagante recebe filme ruim. Com ?digest=1 (cron diário 08:05 BRT): resumo das 24 h.
@@ -36,6 +37,10 @@ export async function GET(req: NextRequest) {
   if (!url || !key) return NextResponse.json({ error: 'service unavailable' }, { status: 503 })
   const admin = createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: freshFetch } })
   const digest = req.nextUrl.searchParams.get('digest') === '1'
+
+  const deadlines = !digest && checkReportDeadlines(admin).catch(() => {
+    console.error('[quality-radar] report deadline check failed')
+  })
 
   // Julga o que ainda não tem nota (janela curta no tique de 15 min; 24 h no resumo).
   const rows = await listFastCoherence(admin, { route: '/api/cron/quality-radar', hours: digest ? 24 : RADAR_JUDGE_WINDOW_HOURS, limit: digest ? 200 : 300, maxCompute: RADAR_MAX_JUDGE_PER_RUN, excludeEmails: INTERNAL }, readAll)
@@ -85,5 +90,6 @@ export async function GET(req: NextRequest) {
     new Promise<'tempo'>((resolve) => setTimeout(() => resolve('tempo'), 60_000)),
   ])
   console.log('[cron/quality-radar] regua95', resumoRegua95(regua95, Date.now() - t95))
+  await deadlines
   return NextResponse.json({ ok: true, judged_window_films: films.length, alerts: sentCount, results, regua95: regua95 === 'tempo' ? 'tempo' : regua95 ? { candidatas: regua95.candidatas, pendentes: regua95.pendentes, julgadas: regua95.julgadas.length } : null })
 }

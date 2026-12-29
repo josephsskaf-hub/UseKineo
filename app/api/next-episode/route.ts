@@ -1,3 +1,7 @@
+import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal'
+import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent'
+import { moderationRefusalMessage } from '@/lib/safety/moderationPolicy'
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
@@ -286,6 +290,7 @@ export async function POST(req: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
     let body: Corpo
@@ -298,6 +303,8 @@ export async function POST(req: NextRequest) {
     // (a) `fromVideoId` é o handle durável do filme. Ele já era lido mais
     // abaixo para montar a memória da série; subiu para cá porque a MEMÓRIA DO
     // EPISÓDIO precisa dele antes de qualquer decisão cara.
+    const policy = decideSexualContentRefusal([body.previousTopic, ...(Array.isArray(body.alreadyDone) ? body.alreadyDone : [])].filter(s => typeof s === 'string').join('\n'))
+    if (policy.refuse) return NextResponse.json({ content_refused: true, error: sexualContentRefusalMessage(policy.namedPerson, policy.match) }, { status: 400 })
     const fromVideoId = typeof body.fromVideoId === 'string' ? body.fromVideoId.trim() : undefined
 
     // ═══ KINEO-EPISODIO2-MEMORIA-2026-09-06 — A LEMBRANÇA VEM ANTES DE TUDO.
@@ -465,8 +472,12 @@ Write EPISODE ${episodeNumber}.`
       return NextResponse.json({ error: 'could not write the next episode' }, { status: 502 })
     }
 
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] }
+    const json = (await res.json()) as { choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[] }
+    if (json.choices?.[0]?.message?.refusal || json.choices?.[0]?.finish_reason === 'content_filter') {
+      return NextResponse.json({ content_refused: true, error: moderationRefusalMessage('blocked') }, { status: 422 })
+    }
     const bruto = (json.choices?.[0]?.message?.content ?? '').trim()
+    if (looksLikeModelRefusal(bruto)) return NextResponse.json({ content_refused: true, error: MODEL_REFUSAL_MESSAGE }, { status: 422 })
     if (!bruto) return NextResponse.json({ error: 'empty' }, { status: 502 })
 
     // Separa o título da narração. O título é só para a UI ("Episode 2:

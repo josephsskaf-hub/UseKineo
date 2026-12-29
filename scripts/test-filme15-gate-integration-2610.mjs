@@ -113,6 +113,7 @@ async function statusGate(outcome, refund, extra = {}, source = gateSlice) {
     quality: 'cinematic_ai', prepaidCinematicClaim: { response: { duration: 15, fal_model: 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video', free15_gate_version: 'free15-gate-v1' } },
     cinematicAdmin: {}, cinematicSecret: 'offline', user: { id: 'owner-a' }, renderId: 'render-a',
     NextResponse: { json: body => ({ body }) },
+    velocidade2912: createOfflineLoader()('lib/velocidade2912.ts').velocidade2912, medidas2912: {},
     velocidadeLigada: velocidadeReal.velocidadeLigada, NUDEZ_AO_LADO_3011: velocidadeReal.NUDEZ_AO_LADO_3011, // KINEO-VELOCIDADE-3011
     require: id => {
       if (id === '@/lib/free15Gate') return { FREE15_GATE_VERSION: 'free15-gate-v1' }

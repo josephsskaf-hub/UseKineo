@@ -66,7 +66,7 @@ function carregar(codigo, imports, extras = {}) {
   const exports = {}
   const ctx = vm.createContext({ exports, module: { exports }, console: { log() {}, warn() {}, error() {} }, Buffer, URL, URLSearchParams, Date, Error, Promise, Math, JSON, Symbol, Map, Set, Number, String, Array, Object, setTimeout, clearTimeout,
     process: { env: { SUPABASE_SERVICE_ROLE_KEY: SEGREDO, NEXT_PUBLIC_SUPABASE_URL: SUPA, NEXT_PUBLIC_APP_URL: APP } }, ...extras,
-    require: (n) => { if (n === 'node:crypto') return crypto; if (!(n in imports)) throw new Error('import inesperado: ' + n); return imports[n] } })
+    require: (n) => { if (n === '@/lib/safety/accountSuspension') return carregar(rd('lib/safety/accountSuspension.ts'), {}); if (n === 'node:crypto') return crypto; if (!(n in imports)) throw new Error('import inesperado: ' + n); return imports[n] } })
   vm.runInContext(js, ctx, { timeout: 10_000 })
   return exports
 }

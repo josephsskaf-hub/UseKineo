@@ -136,7 +136,7 @@ function mundo(mods, { creditos = 500, plano = 'pro', user = USER, tabelas = nul
     mint: async () => ({ ok: true, session: { cookie: 'sb=x', accessToken: 'a', dispose: async () => {} } }),
     fetch: async (_url, init) => { const b = JSON.parse(init.body); posts.push(b); await espera(); return (respostas.shift() ?? rota)(b) },
   }
-  const ctx = { db: { from }, userId: user, email: perfil.email, origin: 'http://site.test', publicOrigin: 'https://www.usekineo.com' }
+  const ctx = { db: { from, auth: { admin: { getUserById: async id => ({ data: { user: { id } }, error: null }) } } }, userId: user, email: perfil.email, origin: 'http://site.test', publicOrigin: 'https://www.usekineo.com' }
   const { T, M, R } = mods
   const deps = {
     user: { id: user, email: ctx.email }, pausedEngines: UNAVAILABLE_ENGINE_KEYS, plansUrl: `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`,

@@ -14,7 +14,19 @@ const link = p => h('a', { href: p.href }, p.children)
 const film = { __esModule: true, default: () => null }
 const stubs = { 'next/navigation': { usePathname: () => '/support' }, 'next/link': { __esModule: true, default: link }, '@/components/seo/FilmeDaCena': film }
 const words = html => html.replace(/<[^>]+>/g, '\n').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').split('\n').map(s => s.trim()).filter(Boolean)
-const NAMES = new Set(['support@usekineo.com', 'Made with Kineo'])
+const NAMES = new Set(['Kineo', '—', 'support@usekineo.com', 'Made with Kineo'])
+const REPORT = 'components/ReportFilm.tsx'
+const reportWords = {
+  en: ['Report a film', 'Report this film', 'film link or title'],
+  es: ['Denunciar una película', 'Denunciar esta película', 'enlace o el título'],
+  de: ['Einen Film melden', 'Diesen Film melden', 'Link oder den Titel'],
+  fr: ['Signaler un film', 'Signaler ce film', 'lien ou le titre'],
+  it: ['Segnala un film', 'Segnala questo film', 'link o il titolo'],
+  ru: ['Пожаловаться на фильм', 'Пожаловаться на фильм', 'ссылку на фильм или его название'],
+  he: ['דיווח על סרט', 'דיווח על הסרט הזה', 'קישור לסרט או את שמו'],
+  nl: ['Een film melden', 'Deze film melden', 'link of de titel'],
+  pl: ['Zgłoś film', 'Zgłoś ten film', 'link do filmu lub jego tytuł'],
+}
 
 async function check(overrides = {}) {
   const load = loader(stubs, overrides), src = f => overrides[f] ?? read(f)
@@ -48,10 +60,35 @@ async function check(overrides = {}) {
   assert.equal((help.match(/<details/g) || []).length, 7)
   for (const about of [/refunded automatically/, /cancel from your account settings/, /saved script by email/, /Do not send passwords/]) assert.match(help, about)
   assert.deepEqual(missing.match(/href="[^"]+"/g), ['href="/create/film"', 'href="/"', 'href="/made-with-kineo"', 'href="/pricing"', 'href="/support"'])
+  const filmId = '11111111-2222-4333-8444-555555555555'
+  for (const [code,[generic,specific,hint]] of Object.entries(reportWords)) {
+    const support = await page(HELP, { email:'mailto:support@usekineo.com' }, code)
+    const film = await page(REPORT, { filmId }, code)
+    for (const [html,label] of [[support,generic],[film,specific]]) {
+      assert.ok(html.includes('</svg>' + label + '</button>'), code + ' trigger')
+      assert.ok(html.includes('>' + label + '</h2>'), code + ' heading')
+    }
+    assert.ok(support.match(/<label>([^<]+)<textarea name="details"/)?.[1].includes(hint), code + ' details')
+    assert.ok(!support.includes('name="film"') && !film.includes(hint))
+  }
+  const { filmInDetails } = loader(stubs, { ...overrides, [REPORT]:src(REPORT) + '\nexport { filmInDetails }' })(REPORT)
+  assert.equal(filmInDetails('The Last Train'), '')
+  assert.equal(filmInDetails('https://other.invalid/v/' + filmId), '')
+  assert.equal(filmInDetails('See https://www.usekineo.com/v/' + filmId + '?lang=en'), filmId)
+  assert.equal(filmInDetails('/v/' + filmId), filmId)
   for (const { code } of menuLanguages()) {
     if (code === 'en') continue
     for (const [file, props, en] of [[HELP, { email: 'mailto:support@usekineo.com' }, help], [MISSING, {}, missing]]) {
-      const same = words(await page(file, props, code)).filter(w => words(en).includes(w) && !NAMES.has(w))
+      const translated = await page(file, props, code)
+      if (file === HELP) {
+        assert.ok(translated.includes('class="kr-trigger"'))
+        assert.doesNotMatch(translated, /Report this film|Send report|Report received/)
+      }
+      // These specific form labels are spelled identically in both languages.
+      let localized = translated
+      if (file === HELP && code === 'de') localized = localized.replace('<label>Details (optional)<textarea', '<label><textarea')
+      if (file === HELP && code === 'fr') localized = localized.replace('>Violence</option>', '></option>')
+      const same = words(localized).filter(w => words(en).includes(w) && !NAMES.has(w))
       assert.deepEqual(same, [], `still in English in ${code}`)
     }
   }
@@ -72,6 +109,9 @@ async function check(overrides = {}) {
 await check()
 
 const mutants = [
+  ['generic help report missing', HELP, '<ReportFilm support />', '<ReportFilm />'],
+  ['no title request', REPORT, 'film link or title', 'details'],
+  ['English report in Spanish help', 'components/ReportFilm.tsx', 'Denunciar esta película', 'Report this film'],
   ['shelf promised everywhere', NICHE, "|| slug === 'space'\n", '|| true\n'],
   ['shelf without destination', CONFIG, 'luxury|', ''],
   ['guide that does not exist', UGC, '/guides/ai-product-video-accuracy', '/guides/product-photos-to-video'],

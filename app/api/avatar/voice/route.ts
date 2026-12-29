@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // AI Avatar — voice cloning route.
 // POST multipart/form-data: `file` (audio sample, >=10s recommended, <= 12MB).
 // Uploads the sample to storage, clones the voice via MiniMax, and returns the
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
     }
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

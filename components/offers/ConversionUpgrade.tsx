@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConversionDialog, { button, panel, ConversionPayButton } from './ConversionDialog'
 import { trackEvent } from '@/lib/analytics'
-import { createClient } from '@/lib/supabase/client'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
@@ -257,21 +256,9 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
   </ConversionDialog>
 }
 
-export function ConversionPricingEntry() {
-  const [eligible, setEligible] = useState(false)
-  const checkout = useCheckoutLaunch('mrr_conversion_pricing_pass')
-  useEffect(() => {
-    if (!MRR_CONVERSION_ENABLED) return
-    let alive = true
-    const client = createClient()
-    void client.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return
-      const { data: profile, error } = await client.from('profiles').select('trial_status,has_paid,plan').eq('id', data.user.id).single()
-      if (alive && !error) setEligible(paidOnlyEntry(profile))
-    }).catch(() => {})
-    return () => { alive = false }
-  }, [])
-  if (!MRR_CONVERSION_ENABLED || !eligible) return null
+export { ConversionPricingEntry } from './ConversionPricingEntry'
+
+export function PricingPass({ checkout }: { checkout: ReturnType<typeof useCheckoutLaunch> }) {
   return <div style={{ maxWidth: 700, margin: '0 auto 24px' }}>
     {REGION_PASS_OFFER_LIVE /* KINEO-SAIDA-REGIAO-2026-10-07: o passe na moeda local; fora da régua, o cartão de sempre */
       ? <RegionPassOffer surface="pricing" fallback={<ConversionPassCard surface="pricing" disabled={checkout.pending !== null} onBuy={() => {

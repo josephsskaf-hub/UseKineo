@@ -38,7 +38,7 @@
  *   3. trocar `if (episodeNarration)` por escrita sempre  -> cai 4.2
  *   4. baixar MIN_EPISODE_MEMORY_CHARS para 0             -> cai 1.4
  *   5. por `script` em PUBLIC_VIDEO_COLUMNS               -> cai 5.1
- *   6. tirar o `await lerNarracaoDoEpisodio()` do persist -> cai 3.4
+ *   6. tirar a narração do persist -> cai 3.4
  *   7. mover a leitura para fora do bloco de persistencia -> cai 3.2
  */
 import { readFileSync } from 'node:fs'
@@ -143,12 +143,16 @@ ok(statusSrc.includes('async function lerNarracaoDoEpisodio'),
   '3.1 existe um leitor dedicado da narracao')
 const iLeitor = statusSrc.indexOf('async function lerNarracaoDoEpisodio')
 const iPersist = statusSrc.indexOf('await persistCompletedVideo({')
-const iChamada = statusSrc.indexOf('await lerNarracaoDoEpisodio()')
-ok(iPersist > 0 && iChamada > iPersist,
-  '3.2 a UNICA chamada acontece DENTRO do bloco que persiste o video — nao a cada polling')
-ok((statusSrc.match(/await lerNarracaoDoEpisodio\(\)/g) || []).length === 1,
-  '3.3 uma chamada, uma leitura: o filme entregue custa no maximo uma ida a mais ao banco')
-ok(statusSrc.includes('narration: await lerNarracaoDoEpisodio(),'),
+const entrega = statusSrc.indexOf("entregaDoArquivo: if (state.status === 'succeeded' && state.url)")
+const antecipada = 'const narracao2912 = velocidade2912.entrega ? lerNarracaoDoEpisodio() : null'
+const destino = 'narration: await (narracao2912 ?? lerNarracaoDoEpisodio()),'
+const inicio = statusSrc.indexOf(antecipada)
+ok(entrega > iLeitor && inicio > entrega && iPersist > inicio,
+  '3.2 a leitura só começa na entrega bem-sucedida, nunca no polling')
+ok(statusSrc.split('lerNarracaoDoEpisodio()').length === 4 &&
+   statusSrc.includes(antecipada) && statusSrc.includes(destino),
+  '3.3 uma leitura: reusa a promessa quando antecipada, senão lê na gravação')
+ok(statusSrc.slice(iPersist, iPersist + 2400).includes(destino),
   '3.4 a narracao chega mesmo ao persistidor')
 const leitor = statusSrc.slice(iLeitor, iLeitor + 1600)
 ok(leitor.includes('if (claimNarration) return claimNarration'),
@@ -195,7 +199,14 @@ ok(!videosApiSrc.includes('script: strOrNull(row.script)'),
 // ---------------------------------------------------------------------------
 let tocados = ''
 try {
-  tocados = execSync('git diff --name-only HEAD', { cwd: root, encoding: 'utf8' })
+  const git = command => execSync(command, { cwd: root, encoding: 'utf8' })
+  tocados = git('git diff --name-only HEAD')
+  // O limite se refere à mudança da memória. Em outras frentes, confira a
+  // entrega que introduziu a memória em vez de atribuir a ela o diff alheio.
+  if (!tocados.split('\n').some(f => f === 'lib/episodeMemory.ts' || f.startsWith('app/api/compose/'))) {
+    const [sha, parent] = git('git log -1 --format="%H %P" -- lib/episodeMemory.ts').trim().split(' ')
+    if (parent && /^[a-f0-9]{40}$/.test(sha)) tocados = git('git show --format= --name-only ' + sha)
+  }
 } catch { tocados = '' }
 const proibidos = [
   'lib/compose.ts', 'lib/hollywood/', 'lib/cinematic/', 'lib/broll/',

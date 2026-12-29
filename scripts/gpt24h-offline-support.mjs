@@ -1,3 +1,4 @@
+import { resolveDynamic } from './test-support/dynamic-offline.mjs'
 // Offline TS/TSX harness: real local modules, no Next server, credentials or network.
 import { readFileSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -24,7 +25,7 @@ export function offlineModules({ replacements = {}, mocks = {}, globals = {} } =
     const module = { exports: {} }
     cache.set(file, module)
     const input = replacements[key] ?? readFileSync(file, 'utf8')
-    const code = ts.transpileModule(input, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText
+    const code = ts.transpileModule(resolveDynamic(input), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText
     function localRequire(name) {
       if (name.endsWith('.module.css')) return new Proxy({}, { get: (_, prop) => prop === '__esModule' ? false : String(prop) })
       if (name.endsWith('.css')) return {}

@@ -93,8 +93,6 @@ export const CLIPES_NOVOS: readonly ClipeNovo[] = [
   // 7 CLIPES de uma cena: foto do Nano Banana Pro + Kling 4.0 image-to-video (kling/v4/image-to-video na fal), 09/11/2026. Kling 4.0 não é motor
   // do /clips: como o outfit-morph, nenhum motor no cartão, selo 'Trending format', destino /clips puro (sem motor, sem texto). Nada leva às Ads
   // nem ao Cartoon: não foram esses produtos que fizeram estes vídeos. clipId = fal:<saída>.
-  { id: 'passarela', title: 'Fashion catwalk', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab1d89b/HbvScocR9LQY-FT8vl-CA', focus: '50% 30%', pessoa: true, prompt: null }, // KINEO-VITRINE-10-1011
-  { id: 'escolha-o-favorito', title: 'Pick your favorite', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab1d9f9/EnyKpFmu87NtPpo-kfujT', focus: '50% 22%', pessoa: true, prompt: null }, // KINEO-VITRINE-10-1011
   { id: 'dinheiro', title: 'Counting cash', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab1d9f0/7vfzrcsW7He9IOli4H5Lk', focus: '50% 25%', pessoa: true, prompt: null }, // KINEO-VITRINE-10-1011
   { id: 'kit-skincare', title: 'Holiday skincare gift set', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab1da00/tKyNDXU7RAxwcmy_kF-BU', focus: '50% 48%', pessoa: false, prompt: null }, // KINEO-VITRINE-10-1011
   { id: 'dragaozinho', title: 'The little dragon afraid of fire', engine: null, produto: 'cartoon', selo: 'Trending format', clipId: 'fal:0ab1da07/LBX9mJqp4LXh5eUkA37kb', focus: '50% 56%', pessoa: false, prompt: null }, // KINEO-VITRINE-10-1011
@@ -128,8 +126,6 @@ export const CLIPES_NOVOS: readonly ClipeNovo[] = [
   // Ads os fez). ENTRAM NO LUGAR de 10 antigos, para a vitrine seguir com 32 clipes, o teto de 14 MB e a grade de hoje (ver 11/11 acima): saem
   // virada-natal, ugc-idosa-creme, produto-tenis-rua, produto-burger-mesa e flying-burger (o mesmo assunto dos novos), duelo-de-danca, glow-up,
   // bebe-danca, ugc-homem-cafe e spinning-headphones. Curadoria da CEO: o dono pode trocar. Nenhum arquivo foi apagado.
-  { id: 'selfie-confete', title: 'Selfie with the crowd', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab243cd/JALaJedKJJ9qv3LUnIT9q', focus: '50% 33%', pessoa: true, prompt: null }, // KINEO-HOME-10-CLIPES-1311
-  { id: 'sueter-aconchegante', title: 'Cozy sweater flip', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab243d6/KYKynkoZ7STmsmJk22KmJ', focus: '50% 22%', pessoa: true, prompt: null }, // KINEO-HOME-10-CLIPES-1311
   { id: 'balao-confete', title: 'Balloon pop surprise', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab243db/cTaoyq8jeE7w-8FhDIrkg', focus: '50% 28%', pessoa: true, prompt: null }, // KINEO-HOME-10-CLIPES-1311
   { id: 'danca-corredor', title: 'Dance in the hallway', engine: null, produto: 'clip', selo: 'Trending format', clipId: 'fal:0ab243de/ZJvxYoyYoIlJ4YYtZ9iF_', focus: '50% 28%', pessoa: true, prompt: null }, // KINEO-HOME-10-CLIPES-1311
   { id: 'raposa-lanterna', title: 'Fox and the lantern', engine: null, produto: 'cartoon', selo: 'Trending format', clipId: 'fal:0ab243e9/K6Di-jR20cAFJ9kNryP_I', focus: '50% 36%', pessoa: false, prompt: null }, // KINEO-HOME-10-CLIPES-1311
@@ -182,7 +178,7 @@ export const CLIPES_FORA_DA_VITRINE_1311: readonly ClipeNovo[] = [
 // selo 'Recreate template', com `desde` = o dia em que o molde abriu; só molde aberto a todo cliente logado tem cartão: o guardião scripts/test-home-pitch-1611.mjs
 // confere com lib/recreate/entry.ts RECREATE_MOLDES_SO_LOGADO) abrem o topo, do mais novo para o mais antigo; depois, os 6 escolhidos da casa (TOPO_DA_CASA), sempre 6 no total. Hoje: o Pitch invader e os 5 primeiros da casa (o suéter fica na grade).
 // Molde aberto SEM cartão (o "Dog goal": o teste pago 48e7e5bf mostra a bola dupla e a placa com letras) só entra quando o cartão dele entrar em CLIPES_NOVOS.
-export const TOPO_DA_CASA: readonly string[] = ['carta-do-front', 'raposa-lanterna', 'selfie-confete', 'anuncio-burger-camera-lenta', 'anuncio-creme-selfie', 'sueter-aconchegante']
+export const TOPO_DA_CASA: readonly string[] = ['carta-do-front', 'raposa-lanterna', 'filme-mary-celeste', 'anuncio-burger-camera-lenta', 'anuncio-creme-selfie', 'filme-anticitera']
 export function topoComNovidades(base: readonly string[], cartoes: readonly ClipeNovo[] = CLIPES_NOVOS): string[] { // módulo puro, sem import (o guardião dos 2 lugares confere)
   const moldes = (cartoes ?? []).filter((c) => c.selo === 'Recreate template' && typeof c.desde === 'string') // lista ausente (os guardiões refazem a lista de datas antigas depois deste ponto) = só a base
     .map((c, i) => ({ id: c.id, desde: c.desde as string, i })).sort((a, b) => (a.desde < b.desde ? 1 : a.desde > b.desde ? -1 : a.i - b.i)).map((c) => c.id)

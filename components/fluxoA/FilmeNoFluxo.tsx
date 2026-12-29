@@ -1,7 +1,6 @@
 'use client'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
-import OfertaDaTemporada from '@/components/temporada/Oferta'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
@@ -29,7 +28,7 @@ import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, f
 import { PERGUNTAS, cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
-import Ideias from './Ideias'
+import { Ideias, OfertaDaTemporada } from './DepoisDoToque'
 import PedidoParado from './PedidoParado'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
@@ -56,6 +55,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const [etapa, setEtapa] = useState<'idea' | 'script'>(c.texto.trim() ? 'script' : 'idea')
   const [cenaId, setCenaId] = useState((cenaDoTexto(c.texto) ?? cenaPorId(reference?.id) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
+  useEffect(() => Ideias?.preparar?.(() => setIdeias(true)), [])
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
   const [falta, setFalta] = useState(false)

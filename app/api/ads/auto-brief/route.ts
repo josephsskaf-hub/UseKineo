@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-ADS-IA-FAZ-2026-09-26 — modo "a IA faz o anúncio": UMA frase livre da empresa + a mídia já subida no pedido →
 // brief estruturado + modelo escolhido. Não grava o pedido (quem grava é o PATCH de /api/ads/orders, depois que a pessoa
 // confirma contato e oferta na tela), nunca gera vídeo, nunca cobra crédito.
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
     if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
 

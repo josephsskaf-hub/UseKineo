@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-META95-REFAZER-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — "Refazer uma cena (grátis, 1×)".
 // A regra inteira mora em lib/freeRedo/filmServer.ts (e o porquê em lib/freeRedo/core.ts); aqui só o login e as peças
 // reais. Ninguém aqui toca em crédito: não há débito, nem render_jobs, nem claim do /api/compose.
@@ -55,6 +56,7 @@ async function pollScene(model: string, requestId: string): Promise<{ status: 'p
 
 async function deps(): Promise<{ ok: true; userId: string; d: FreeRedoFilmDeps } | { ok: false; res: NextResponse }> {
   const { data: { user } } = await createClient().auth.getUser()
+  if (accountSuspended(user)) return { ok: false, res: NextResponse.json(suspendedError, { status: 403 }) }
   if (!user) return { ok: false, res: NextResponse.json({ marca: MARCA_REFAZER_1910, ok: false, motivo: 'sem_login' }, { status: 401 }) }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !secret || !process.env.FAL_KEY) {

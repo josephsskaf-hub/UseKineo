@@ -1,16 +1,22 @@
 'use client'
 
+import { retomarEscolhas } from '@/lib/ui/cargaLocal'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em tela cheia nos planos: só desenho
 import '@/components/fluxoA/planos.css'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
-import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
-import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
-import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
-import { OfertaBuscada } from '@/components/temporada/Oferta'
+import {
+  PricingJourneyProof, OneTimeItemOffer, Bf2026PricingBadge, AnnualEarlyOfferBadge,
+  FilmsLikeThisNote, PlanFilmExample, ConversionPlanCapacity, FolhasDaPrevia,
+  FolhaDaEdicao, FolhaDosCartoes, FolhaDosMotores, CreateMolduraTopo,
+  ExitIntentOffer, WelcomeOfferModal, AutopilotBreakEvenCalculator, PricingAdsBlock,
+  PricingCreditsBlock, Offer290RescueCard, RegionalFirstPack, OfertaBuscada,
+  PlanValueCard, StudioFilmCounts,
+} from '@/components/pricing/ExtrasDosPlanos'
+import { REGRA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612'
 import ProximoFilmeNosPlanos from '@/components/pricing/ProximoFilmeNosPlanos' // SEGUNDO-FILME-2512
 import SeletorDeTamanho from '@/components/homeZero/TamanhoDoFilme'
 import EmTodoPlano from '@/components/pricing/EmTodoPlano'
@@ -19,13 +25,13 @@ import AtalhoDosPlanos from '@/components/pricing/AtalhoDosPlanos'
 import '@/components/pricing/planosEmCartas.css'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { BUSINESS_PRICE_LABEL } from '@/lib/businessPlan'
-import { WATCH_PRICING_PUBLIC, WATCH_PRICING_CSS } from '@/lib/pricingWatch'
+import { WATCH_PRICING_PUBLIC } from '@/lib/pricingWatch'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
 import { KLING4_PAID_COPY, kling4PaidName, kling4PromoZeroCredits } from '@/lib/kling4PaidPresentation'
 
 import Kling4TrialNotice from '@/components/Kling4TrialNotice'
-import { CitationDetails, CitationDirectAnswer } from '@/components/seo/TrafficCitation2310'
+import { CreditosPorMotor, ReferenciaDosPlanos } from '@/components/pricing/TabelasDosPlanos'
 import PricingIncludes0511 from '@/components/pricing/PricingIncludes0511' // KINEO-PRICING-INCLUI-0511
 import { alternativasDoPlano, incluidoEmTodoPlano } from '@/lib/planoDetalhado' // KINEO-PRICING-DETALHE-0611
 import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -50,23 +56,20 @@ import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaD
 import { S25_PUBLIC, AVATAR_PUBLIC, VIDEO_ENGINE_LIST_COPY } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 import Link from 'next/link'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
-import React, { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { trackCheckoutClick } from '@/lib/trackClick'
 import { dodoVendeOPlano0812 } from '@/lib/dodoCatalog' // KINEO-STUDIO39-OMNI16-0812 — o Studio da Dodo ainda cobra US$ 59: sem UPI no Studio até repreçar
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
-import RegionalFirstPack from '@/components/RegionalFirstPack'
-import { ConversionPricingEntry, ConversionPlanCapacity } from '@/components/offers/ConversionUpgrade'
+import { ConversionPricingEntry } from '@/components/offers/ConversionPricingEntry'
+import { ONE_TIME_ITEMS_LIVE } from '@/lib/oneTimeItem'
 import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
-import { MRR_CONVERSION_ENABLED, conversionCheckoutHref as standardCheckoutHref, conversionMetadata } from '@/lib/offers/mrrConversion'
+import { MRR_CONVERSION_ENABLED, conversionCheckoutHref as standardCheckoutHref, conversionMetadata } from '@/lib/offers/mrrAttribution'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { createClient } from '@/lib/supabase/client'
 import PricingPlanEntry from '@/components/pricing/PricingPlanEntry'
 import PricingFilmeGratisTopo from '@/components/pricing/PricingFilmeGratisTopo' // KINEO-PRICING-CONFIANCA-3011 — une o convite do KINEO-ATAQUE-CHECKOUT-3011 à faixa do topo
 import { NOTA_TARIFA_DO_BANCO, PROVA_FAZIER, linhaDeCobranca, renderTimeAnswer } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 import { CARD_SOCIAL_STATS, compactCount } from '@/lib/home/cardSocialStats' // KINEO-PRICING-CONFIANCA-3011
-import CreditosPorMotor, { CREDITOS_POR_MOTOR_CSS } from '@/components/pricing/CreditosPorMotor' // KINEO-PRICING-CONFIANCA-3011 — a tabela única por motor
-import ExitIntentOffer from '@/components/ExitIntentOffer'
-import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 // KINEO-CLIPES-2026-08-19 — anunciar filme PRONTO e a cena que o compõe. O
 // porquê (e o que NÃO copiar do Higgsfield) está no bloco em lib/marketingPrice.
 import {
@@ -77,19 +80,14 @@ import {
   videosPerMonth,
 } from '@/lib/marketingPrice'
 import CostCalculatorLink from '@/components/CostCalculatorLink'
-import PricingAdsBlock from '@/components/pricing/PricingAdsBlock' // KINEO-FLUXO-NOVO-2026-09-25 — blocos de compra única abaixo dos planos (peça D)
-import PricingCreditsBlock from '@/components/pricing/PricingCreditsBlock' // KINEO-FLUXO-NOVO-2026-09-25
 import PricingAccountCredits from '@/components/pricing/PricingAccountCredits'
 import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
-import TwoProductsPricing from '@/components/pricing/TwoProductsPricing' // KINEO-PRECOS-DOIS-PRODUTOS-2026-10-05
 import PricingBusinessBlock from '@/components/pricing/PricingBusinessBlock' // KINEO-BUSINESS-84-2026-10-09
 import { FIRST_FILM_GUARANTEE } from '@/lib/growth/firstFilmGuarantee' // KINEO-PRICING-LIMPO-0411
 import { PricingAudienceTabs, PricingTeamsBlock } from '@/components/pricing/PricingAudience' // KINEO-PLANOS-ABAS-0411
 import { audienciaDoEndereco, type PricingAudience } from '@/lib/pricingAudience' // KINEO-PLANOS-ABAS-0411
-import { Bf2026PricingBadge } from '@/components/BlackFridayBanner' // KINEO-BLACK-FRIDAY-2026
 import { AnnualOfferCountdown, useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown' // KINEO-OFERTA-3H-0411 · KINEO-MENSAL-3H-0911 (uma leitura para as duas ofertas das 3 h)
 import { holiday2026Open, MONTHLY_FIRST_MONTH_ENDED_NOTICE, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
-import { AnnualEarlyOfferBadge } from '@/components/ads/KitBfBuyCard' // KINEO-KIT-BF-VENDA-2010 — o Kit Black Friday (US$ 49) e o selo do anual (só quando baixa o preço)
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -100,13 +98,10 @@ import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA
 // KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — o cartão que mostra o que o plano compra (imagens, clipes por motor, filmes).
 // KINEO-PRECOS-REFINO-2026-10-09 — o cartão calcula os próprios números (os harnesses de render trocam todo import de @/components por
 // stub e a conta não pode morar aqui); a página só escolhe a paleta.
-import { PLAN_VALUE_STAGE_CSS, PlanValueCard, StudioFilmCounts, isPlanValuePalette, type PlanValuePalette, type PlanValueTier } from '@/components/pricing/PlanValueStage'
-import PlanFilmExample, { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
+import { isPlanValuePalette, type PlanValuePalette, type PlanValueTier } from '@/components/pricing/rotulosDoCartao'
+import { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import { studioIncludedPerks } from '@/lib/pricingStudioBenefits'
-import { PRECOS_DOIS_PRODUTOS_PUBLIC } from '@/lib/pricingTwoProducts' // KINEO-PRECOS-DOIS-PRODUTOS-2026-10-05 (desligado)
 import PricingSavedCheckout from '@/components/PricingSavedCheckout'
-import PricingJourneyProof from '@/components/growth/PricingJourneyProof'
-import AutopilotBreakEvenCalculator from './AutopilotBreakEvenCalculator'
 // KINEO-CLARITY-WELCOME20-2026-10-12 — antes das constantes: PRICING_WELCOME20_ON_CARD lê o interruptor daqui.
 import { WELCOME20_PERCENT_OFF, WELCOME20_PROMOTION_CODE, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth' // KINEO-WELCOME20-NO-CARTAO-2026-10-09 · KINEO-CLARITY-WELCOME20-2026-10-12
 
@@ -215,13 +210,10 @@ import {
 } from '@/lib/growth/checkoutErrorSignal'
 import { CARD_TRIAL_LIVE, CARD_TRIAL_SECONDARY_LABEL } from '@/lib/checkoutPricing'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
-import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
 import { useNaLingua } from '@/components/NaLingua'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
-import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
 import LiveStatsBadge from '@/components/LiveStatsBadge'
-import { FilmsLikeThisNote } from '@/components/checkout/ValorNoCheckout' // KINEO-VALOR-NO-CHECKOUT-3110 — "Which plan fits me?", prova social real e "≈ N more films like this"
 
 // PAYPAL-DISABLED-2026-07-06 — PayPal checkout is hidden on pricing until it's
 // verified working end-to-end (business account still needs verification). All
@@ -441,7 +433,9 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+export default function PricingClient({ donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+  donoInicial?: string
+  envio?: { campanha: string | null; promo: string | null; tentativa: string }
   purchaseEntry?: 'starter' | 'basic'
   pedidoDoFilme?: string
   initialBilling?: PricingPlanChoiceBilling
@@ -649,13 +643,27 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // KINEO-PLANO-SELECIONADO-2026-10-09 — o plano escolhido no cartão (começa no Creator; quem chega com ?tier= começa nele).
   const [selectedTier, setSelectedTier] = useState<'starter' | 'basic' | 'pro'>(purchaseEntry ?? 'basic')
   const [changedSelection, setChangedSelection] = useState(false)
-  const episodeOwner = useAccountActor()
+  const pessoaNaAba = useAccountActor()
+  const episodeOwner = pessoaNaAba === undefined ? donoInicial : pessoaNaAba
   const planChoiceTaps = useRef(0)
   const conversionCheckoutHref: typeof standardCheckoutHref = purchaseEntry
     ? (href, surface, offer) => standardCheckoutHref(
         href + '&tap_origin=pricing&taps_to_checkout=' + (planChoiceTaps.current + 1), surface, offer,
       )
     : standardCheckoutHref
+  // Antes da hidratação o botão envia o POST. Nenhum preço ou texto do editor viaja no formulário.
+  function acaoNativa(tier: PaidTier) {
+    const filme = pedidoDoFilme && portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage)
+    const promo = envio?.promo ? '&promo=' + encodeURIComponent(envio.promo) : ''
+    const intro = billing === 'monthly' && tier !== 'pro' ? '&intro=1' : ''
+    const campanha = envio?.campanha ? '&intent_campaign=' + encodeURIComponent(envio.campanha) : ''
+    const tentativa = envio?.tentativa ? '&editor_attempt=' + envio.tentativa : ''
+    const destino = filme ? filme + promo : conversionCheckoutHref(
+      '/api/stripe/checkout?tier=' + tier + '&billing=' + billing + promo + intro + campanha,
+      'pricing', tier + '_' + billing,
+    ) + tentativa
+    return destino + '&cr=' + REGRA_DA_VITRINE
+  }
   function choosePlan(tier: 'starter' | 'basic' | 'pro') {
     setChangedSelection(true)
     if (purchaseEntry && selectedTier !== tier) planChoiceTaps.current++
@@ -684,6 +692,10 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // displayed, the toggle belongs to the buyer; effects never reset that choice.
   const [billing, setBilling] = useState<PricingPlanChoiceBilling>(initialBilling)
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA) // PLANOS-TAMANHO-2512 — só a conta de filmes da tela; plano, preço e compra não mudam
+  useEffect(() => {
+    retomarEscolhas(setBilling, setTamanho)
+    return AnnualEarlyOfferBadge?.preparar?.(() => {})
+  }, [])
   // KINEO-PLANOS-ABAS-0411 [fundador 04/11: "planos pessoa física e pessoa jurídica... teams plans e business plans"] — duas portas, com os preços de hoje. /pricing#business e ?for=business abrem a de empresas.
   const [audience, setAudience] = useState<PricingAudience>('individual')
   useEffect(() => {
@@ -1283,7 +1295,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
         {/* KINEO-BUSINESS-84-2026-10-09 — o plano Business, EMBAIXO dos 3 cartões (que ficam intactos), antes dos créditos avulsos.
             KINEO-TROCA-BUSINESS-2026-10-10 — quem já assina vê "Switch to Business" / "Current plan" e troca sem checkout. */}
-        <OneTimeItemOffer surface="pricing" checkout={checkout} />{/* KINEO-COMPRA-AVULSA-2410 — one-off results next to the plan choices; plan prices stay untouched. */}
+        {ONE_TIME_ITEMS_LIVE && <OneTimeItemOffer surface="pricing" checkout={checkout} />}{/* KINEO-COMPRA-AVULSA-2410 — one-off results next to the plan choices; plan prices stay untouched. */}
 
   </>
   const pricingOffers = <>
@@ -1569,7 +1581,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           // no pé, o que vem incluso. Nenhum número digitado: economia = 12 × getTierPrice − getAnnualPrice, na moeda da tela.
           const valuePlans = buildPricing(resolvedCurrency, resolvedRegion, regra).filter((p) => p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro')
           if (watchPricing) valuePlans.sort((a, b) => Number(b.tier === 'basic') - Number(a.tier === 'basic'))
-          const Cartao: (props: ComponentProps<typeof PlanoEmCartas>) => ReactNode = watchPricing ? PlanValueCard : PlanoEmCartas
+          const Cartao = watchPricing ? PlanValueCard : PlanoEmCartas
           // A luz âmbar fica em um botão só: o plano pedido no link, o Creator, ou o degrau acima de quem já assina.
           const destaque = planSwitch.subscribed ? (planSwitch.tier === 'starter' ? 'basic' : planSwitch.tier === 'basic' ? 'pro' : null) : requestedTier ?? 'basic'
           const cartoes = valuePlans.map((p) => {
@@ -1624,8 +1636,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                             billing === 'annual' ? 'yr' : 'mo',
                           )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
                           : indiaPlanNote0912(tier)}
+                        envioNativo={watchPricing || planSwitch.subscribed ? undefined : acaoNativa(tier)}
                         ctaLabel={buyLabel}
-                        ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && (purchasing !== null || !displayCurrency))))}
+                        ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && purchasing !== null)))}
                         ocupado={purchasing === p.tier || switching === p.tier}
                         atual={planSwitch.subscribed && planSwitch.tier === p.tier}
                         destaque={destaque === p.tier}
@@ -1669,7 +1682,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           )
           return (
             <>
-              <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
+              <FolhaDosCartoes />
               <PlanDetails collapsed={Boolean(purchaseEntry)}>
               <section className="pv-stage" data-direct-buy={purchaseEntry ? true : undefined} data-palette={valuePalette} aria-label="Plans">
                 <div id="plans" className="pv-grid scroll-mt-24">
@@ -1677,8 +1690,8 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                 </div>
               </section>
               </PlanDetails>
-              <style dangerouslySetInnerHTML={{ __html: CREDITOS_POR_MOTOR_CSS }} />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
-              <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}</details>
+              <FolhaDosMotores />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
+              <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor /></details>
             </>
           )
         })() : (
@@ -2186,8 +2199,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           }}
         >
           <summary>See all formats, credits and cost per film</summary>
-          <CitationDirectAnswer page="home" />
-          <CitationDetails page="home" regra={regra} />
+          <ReferenciaDosPlanos />
           {referencePeople}
         </details>
   </>
@@ -2247,14 +2259,14 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{portaPlanNotice(menuLanguage)}</p>
     : !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
     ? <PricingSavedCheckout film={deliveredFilm} /> : null
-  const provaDaJornada = watchPricing || audience === 'individual'
+  const provaDaJornada = signedIn === true && (watchPricing || audience === 'individual')
     ? <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} /> : null
   const seletor = (
           <div className={watchPricing ? 'inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card2)] p-1' : 'pc-ciclo'}
             role="group" aria-label={textoZero('Billing')} onClickCapture={() => setChangedSelection(true)}>
             <button
               type="button"
-              aria-pressed={billing === 'monthly'}
+              data-ciclo="monthly" aria-pressed={billing === 'monthly'}
               onClick={() => setBilling('monthly')}
               className={!watchPricing ? undefined : `rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
                 billing === 'monthly' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -2264,7 +2276,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
             </button>
             <button
               type="button"
-              aria-pressed={billing === 'annual'}
+              data-ciclo="annual" aria-pressed={billing === 'annual'}
               onClick={() => setBilling('annual')}
               className={!watchPricing ? undefined : `flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
                 billing === 'annual' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -2287,18 +2299,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{paisComGratis === true ? OFFER.copy.ctaPrimary : 'Get started'}</Link></p>
   const pageBody = naLingua(watchPricing ? (
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}pricing-watch min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
-      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
+      {siteNovoActive && <FolhaDaEdicao />}
       {ofertaDoTopo}
-      <style dangerouslySetInnerHTML={{__html: `
-.pricing-after-plans{margin:24px auto 0;max-width:672px}.pricing-guarantee{text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}.pricing-after-plans [data-kineo=pricing-inclui]{margin-top:16px;padding:20px}.pricing-short-faq{margin-top:28px}.pricing-short-faq h2{font-size:22px}.pricing-reference{max-width:672px;margin:24px auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 4px}.pricing-reference>summary{padding:18px 0;cursor:pointer;font-size:14px;font-weight:650;color:var(--text)}.pricing-reference-faq details{margin:12px 0}.pricing-reference-faq summary{cursor:pointer}.pricing-reference-faq p{font-size:14px;line-height:1.6;color:var(--muted)}.pricing-reference .kc2310{color:var(--text)}.pricing-reference .kc2310 :is(table,td,th,.kc2310-faq div){background:var(--card);border-color:var(--border);color:var(--text)}.pricing-reference .kc2310 :is(p,caption){color:var(--muted)!important}.pricing-final{text-align:center;margin:24px 0 0}.pricing-final>a{display:inline-flex;align-items:center;min-height:44px;padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;text-decoration:none}
-.pricing-proof3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:48px auto 8px}.pricing-proof{margin:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:left}.pricing-proof blockquote{margin:0;font-size:15px;font-style:italic;line-height:1.5;color:var(--text2)}.pricing-proof-n{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.pricing-proof figcaption{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}.pricing-proof a{color:var(--accent);font-weight:650}
-@media(max-width:767px){.pricing-proof3{grid-template-columns:1fr;margin-top:36px}}
-.pricing-blue{--pricing-error:#b52b3b;--pricing-error-soft:#fff0f2;--pricing-warning:#965209;--pricing-success:#18724e;--pricing-success-soft:#edf8f2;background:var(--bg)!important;color:var(--text)}
-html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft:#381d29;--pricing-warning:#ffc17b;--pricing-success:#73d9aa;--pricing-success-soft:#163629}
-.pricing-blue>section{padding-top:32px!important}.pricing-blue h1{font-size:clamp(28px,4vw,42px);font-weight:650}.pricing-blue #plans{gap:20px}.pricing-blue #plans>div{min-width:0;border-radius:20px!important;box-shadow:none!important}.pricing-blue #plans>div:hover{transform:none!important}.pricing-blue #plans button{min-height:44px}.pricing-blue .plan-credit-summary{font-size:14px;color:var(--accent);margin:14px 0 0;font-weight:650}.pricing-blue .plan-detail-breakdown{margin:6px 0 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-blue .plan-detail-breakdown>summary{min-height:44px;align-content:center;cursor:pointer;font-size:12px;color:var(--muted)}.pricing-blue .plan-detail-breakdown[open]>summary{margin-bottom:10px}.pricing-blue :is(a,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}.pricing-blue #plans p,.pricing-blue #plans span{overflow-wrap:anywhere}.pricing-blue .pricing-secondary{margin-top:28px}.pricing-blue .pricing-intro{margin-bottom:24px!important}.pricing-blue .pricing-intro>p{display:none}
-@media(max-width:767px){.pricing-blue>section{padding-top:24px!important}.pricing-blue #plans{gap:28px}.pricing-blue #plans>div{padding:24px!important}.pricing-blue .pricing-intro h1{font-size:29px}}
-`}} />
-      <style dangerouslySetInnerHTML={{ __html: WATCH_PRICING_CSS }} />
+      <FolhasDaPrevia />
       {/* Subtle cyber-blue glow */}
       <div
         aria-hidden
@@ -2521,7 +2524,6 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <details className="pc-gaveta" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}>
             <summary>See credits by engine</summary>
             <CreditosPorMotor />
-            {PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}
           </details>
           <details className="pc-gaveta">
             <summary>What people say and see</summary>

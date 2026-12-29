@@ -17,17 +17,18 @@ export function useContinuacao(videoId: string | null, freeSeconds: number | nul
   const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null; actor?: string }>({ ...NADA, videoId: null })
   useEffect(() => {
     if (!videoId || !curto) return
+    const inicio = Date.now()
     let vivo = true, pedidos = 0, espera: ReturnType<typeof setTimeout> | undefined
     setLido({ state: 'writing', scenes: [], videoId, actor })
     const pedir = async () => {
       pedidos++
-      const r = await fetch('/api/film-complete/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }) })
-        .then(x => x.ok ? x.json() : null).catch(() => null) as { state?: string; scenes?: unknown } | null
+      const r = await fetch('/api/film-complete/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId, ...(pedidos > 1 ? { waitMs: Date.now() - inicio } : {}) }) })
+        .then(x => x.ok ? x.json() : null).catch(() => null) as { state?: string; scenes?: unknown; retryUntilLeaseEnds?: boolean } | null
       if (!vivo) return
       const scenes = Array.isArray(r?.scenes) ? r.scenes.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []
       if (r?.state === 'ready' && scenes.length === 3) return setLido({ state: 'ready', scenes, videoId, actor })
       // Another tab is writing this same film: ask again instead of writing twice.
-      if (r?.state === 'writing' && pedidos < 11) { espera = setTimeout(() => { void pedir() }, 5_000); return }
+      if (r?.state === 'writing' && pedidos < (r.retryUntilLeaseEnds ? 16 : 11)) { espera = setTimeout(() => { void pedir() }, 5_000); return }
       setLido({ ...NADA, videoId, actor })
     }
     void pedir()

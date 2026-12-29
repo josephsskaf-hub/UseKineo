@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { clipsAdmin } from '@/lib/clips/clipServer'
 import { recreateFormat } from '@/lib/recreate/formats'
@@ -25,6 +26,7 @@ export async function GET() {
 }
 export async function POST(req: NextRequest) {
   const { user } = await recreateSession()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return json({ error: 'Not found.' }, 404)
   if (req.headers.get('origin') && req.headers.get('origin') !== req.nextUrl.origin) return json({ error: 'Invalid origin.' }, 403)
   let raw: Record<string, unknown>

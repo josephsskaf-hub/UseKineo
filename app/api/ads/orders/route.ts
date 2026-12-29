@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-STUDIO-ADS-2026-09-25 — pedidos do Studio Ads (GET lista · POST cria rascunho · PATCH edita rascunho).
 // Estado do fluxo vive AQUI (tabela ads_orders, migration 2026-09-25_studio_ads.sql). O navegador nunca escreve no
 // banco: a rota confere o dono (getUser), o acesso e o interruptor (lib/ads/serverAccess.ts: passe > assinante >
@@ -69,6 +70,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
     const { admin, reason } = await loadAdsAccess(user.id, user.email)
     const denied = await gateOrDeny(user.id, reason, '/api/ads/orders')

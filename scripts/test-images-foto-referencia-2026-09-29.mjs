@@ -85,6 +85,7 @@ function mundo(opts = {}) {
       const v = opts.mod?.[a.stage]
       return v ? { ok: false, reason: v, ...(v === 'blocked' ? { decision: {} } : { error: 'x' }) } : { ok: true }
     } },
+    '@/lib/safety/accountSuspension': roda(rd('lib/safety/accountSuspension.ts')),
     '@/lib/safety/moderationPolicy': roda(src.policy),
     '@/lib/safety/quarantine': { quarantinePath: (label, b, p) => `${label}/${b}/${p}` },
   })

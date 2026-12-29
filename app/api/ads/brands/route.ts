@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-MARCAS-1510 — as MARCAS (clientes) do Studio Ads: GET lista, POST cria, PATCH edita, DELETE arquiva.
 //
 // Portas: as mesmas do /api/ads/brand-kit — login (getUser); adsGate 'ok' OU a amostra grátis aberta; adsV2Visible. O dono é
@@ -25,6 +27,7 @@ export const fetchCache = 'force-no-store'
 async function gateFor() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return { fail: NextResponse.json(suspendedError, { status: 403 }) } as const
   if (!user) return { fail: v2Fail('unauthenticated', 401) } as const
   const { admin, reason, ...ws } = await loadAdsAccess(user.id, user.email, { workspace: true })
   const ownerId: string = ws.ownerId ?? user.id

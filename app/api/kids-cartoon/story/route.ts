@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { looksLikeModelRefusal, registrarRecusaDoModelo } from '@/lib/modelRefusal' // KINEO-RECUSA-IA-2011 — a recusa do modelo nunca vira roteiro nem prompt de vídeo
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // KINEO-BEBE-QUE-FALA-2010 — POST /api/kids-cartoon/story: escreve a HISTÓRIA do "AI Kids Cartoon Stories" (template de 1 clique).
@@ -63,6 +64,7 @@ function kidsStoryWordBand(duration: number, language: string, idea: string): { 
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!kidsCartoonOn(KIDS_CARTOON_LIVE, isInternalEmail(user.email))) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
   const semPlano = kidsRecusaDeAcesso(await kidsAcessoAoDesenho({ userId: user.id, email: user.email, paraHistoria: true }), null) // KINEO-CARTOON-SO-PLANO-0411 — antes do escritor: sem plano, nada de custo; o cron com pedido na fila passa
@@ -74,9 +76,11 @@ export async function POST(req: NextRequest) {
   if (!v.ok) return NextResponse.json({ error: v.error, field: v.field }, { status: 400 })
   const request = v.value
   const lang = request.language === 'pt' ? 'pt' : 'en'
+  let writerRefused = false
   const recusa = async (status: number, error: string, reason: string, extra: Record<string, unknown> = {}) => {
     await writeServerEvent({ name: 'kids_cartoon_story_refused', userId: user.id, path: PATH, metadata: { reason, character: request.character, language: request.language, duration: request.duration, idea_id: request.ideaId, charged: false, ...extra } }).catch(() => false)
-    return NextResponse.json({ error, reason, charged: false }, { status })
+    const refused = writerRefused || ['kids_rule', 'topic_moderation', 'moderation_blocked', 'output_moderation_blocked', 'writer_not_innocent'].includes(reason)
+    return NextResponse.json({ error, reason, charged: false, ...(refused && { content_refused: true }) }, { status })
   }
 
   // 1. a regra extra para criança e a moderação da casa, ANTES do escritor
@@ -114,7 +118,7 @@ export async function POST(req: NextRequest) {
         { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
       )
       texto = completion.choices[0]?.message?.content?.trim() ?? ''
-      if (looksLikeModelRefusal(texto)) { registrarRecusaDoModelo(writeServerEvent, { guarda: 'desenho', rota: '/api/kids-cartoon/story', texto: texto, refunded: null, userId: user.id }); texto = '' } // KINEO-RECUSA-IA-2011 — a recusa do escritor = história vazia (o 502 de sempre, nada cobrado), nunca o desenho narrando a recusa
+      if (looksLikeModelRefusal(texto)) { writerRefused = true; registrarRecusaDoModelo(writeServerEvent, { guarda: 'desenho', rota: '/api/kids-cartoon/story', texto: texto, refunded: null, userId: user.id }); texto = '' } // KINEO-RECUSA-IA-2011 — a recusa do escritor = história vazia (o 502 de sempre, nada cobrado), nunca o desenho narrando a recusa
     } catch (err) {
       console.warn('[kids-cartoon/story] escritor falhou:', err instanceof Error ? err.message : String(err))
       return recusa(503, lang === 'pt' ? 'O escritor está ocupado agora. Nada foi cobrado — tente de novo em um minuto.' : 'The story writer is busy right now. Nothing was charged — try again in a minute.', 'writer_unavailable')

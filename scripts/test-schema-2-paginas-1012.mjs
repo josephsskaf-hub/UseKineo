@@ -1,12 +1,5 @@
-// Guardião offline KINEO-SCHEMA-2-PAGINAS-1012 (VOLTA restrita a restore-old-photo):
-// Prova:
-//   R1. /effects/restore-old-photo emite BreadcrumbList + VideoObject (uploadDate=2026-10-05
-//       provado em KINEO-PREVIAS-EFEITOS-2026-10-05), sem FAQPage inventado.
-//   R2. NENHUM outro efeito público (incl. hug de 30/10 e pet_xmas_tree de 29/10) recebe
-//       JSON-LD ou carimbo 2026-10-05 (effectPageJsonLd retorna null; EffectPage emite 0 scripts).
-//   R3. /do-shorts-count-toward-4000-watch-hours emite FAQPage (verbatim no HTML visível sem <script>),
-//       Article (datePublished=2026-11-17, dateModified=2026-12-10) e BreadcrumbList.
-//   R4. 6 mutantes reais (incluindo expansão para outros efeitos) são mortos.
+// As duas fotos antigas chegam à página ativa, sem indexar endereços retirados.
+// A página de horas conserva os três blocos e a resposta visível.
 import assert from 'node:assert/strict'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 
@@ -17,6 +10,10 @@ const MOCKS = {
     __esModule: true,
     createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
   },
+  'components/Footer.tsx': { __esModule: true, default: Stub },
+  'components/seo/PaginaClara.tsx': { PaginaClaraTopo: Stub },
+  'components/AccountActorContext.tsx': { useAccountActor: () => null },
+  'lib/analytics.ts': { trackEvent() {} },
   'app/effects/EffectPageClient.tsx': { __esModule: true, default: Stub },
   'lib/recreate/access.ts': { __esModule: true, recreateVisible: () => false },
   'components/OrganicCtaLink.tsx': {
@@ -45,23 +42,33 @@ async function verify(replacements = {}) {
   const EffectPage = load('app/effects/EffectPage.tsx').default
   const WatchHoursPage = load('app/do-shorts-count-toward-4000-watch-hours/page.tsx').default
 
-  // R1: /effects/restore-old-photo emits BreadcrumbList + VideoObject (uploadDate 2026-10-05), no FAQPage
-  const restoreEl = await EffectPage({ slug: 'restore-old-photo', lang: 'en' })
-  const restoreHtml = renderToStaticMarkup(restoreEl)
-  const restoreBlocks = extractJsonLd(restoreHtml)
-  const restoreTypes = restoreBlocks.map((b) => b['@type']).sort()
-  assert.deepEqual(restoreTypes, ['BreadcrumbList', 'VideoObject'], 'R1 restore-old-photo emits BreadcrumbList + VideoObject only')
-
-  const video = restoreBlocks.find((b) => b['@type'] === 'VideoObject')
-  assert.equal(video.uploadDate, '2026-10-05', 'R1 restore-old-photo VideoObject uploadDate is 2026-10-05')
-  assert.equal(video.contentUrl, 'https://www.usekineo.com/previews/efeito-restore_old_photo.mp4', 'R1 restore-old-photo contentUrl')
-  assert.deepEqual(video.thumbnailUrl, ['https://www.usekineo.com/posters/efeito-restore_old_photo.webp'], 'R1 restore-old-photo thumbnailUrl')
-  assert.equal(video.duration, 'PT5S', 'R1 restore-old-photo duration PT5S')
-  assert.equal(video.publisher?.url, 'https://www.usekineo.com', 'R1 restore-old-photo publisher')
-
-  const restoreBc = restoreBlocks.find((b) => b['@type'] === 'BreadcrumbList')
-  assert.equal(restoreBc.itemListElement.length, 3, 'R1 restore-old-photo 3-step breadcrumb')
-  assert.equal(restoreBc.itemListElement[2].item, 'https://www.usekineo.com/effects/restore-old-photo', 'R1 restore-old-photo breadcrumb canonical')
+  const effects = load('lib/clips/clipEffects.ts')
+  const target = 'NEXT_REDIRECT:/ai-photo-to-video'
+  for (const slug of ['restore-old-photo', 'bring-to-life']) {
+    assert.equal(pagesMod.effectPage(slug), null)
+    for (const lang of [undefined, ...pagesMod.EFFECT_PAGE_LANGUAGES]) {
+      const route = load(lang ? 'app/effects/[slug]/[lang]/page.tsx' : 'app/effects/[slug]/page.tsx')
+      const req = { params: { slug, lang } }
+      assert.throws(() => route.generateMetadata(req), e => e.message === target, 'R1 metadata ' + slug)
+      await assert.rejects(async () => {
+        const el = route.default(req)
+        return el.type(el.props)
+      }, e => e.message === target, 'R1 destino ' + slug)
+    }
+    const old = effects.clipEffectByKey(slug.replaceAll('-', '_'))
+    assert.equal(pagesMod.effectPageJsonLd(old, 'en'), null, 'R1 sem JSON-LD antigo')
+  }
+  const page = load('app/ai-photo-to-video/page.tsx')
+  const html = renderToStaticMarkup(React.createElement(page.default))
+  const blocks = extractJsonLd(html)
+  assert.deepEqual(blocks.map(b => b['@type']).sort(), ['FAQPage', 'SoftwareApplication'], 'R1 schema da página ativa')
+  const app = blocks.find(b => b['@type'] === 'SoftwareApplication')
+  assert.equal(app.url, 'https://www.usekineo.com/ai-photo-to-video')
+  assert.equal(app.url, page.metadata.alternates.canonical)
+  assert.doesNotMatch(JSON.stringify(blocks), /\/effects\/(restore-old-photo|bring-to-life)/)
+  const visible = stripScripts(html).replaceAll('&#x27;', "'").replaceAll('&amp;', '&').replaceAll('&quot;', '"')
+  const questions = blocks.find(b => b['@type'] === 'FAQPage').mainEntity
+  assert.ok(questions.length >= 4 && questions.every(q => visible.includes(q.name) && visible.includes(q.acceptedAnswer.text)), 'R1 FAQ da página ativa')
 
   // R2: ZERO expansion to any other effect (explicit check on hug, pet-xmas-tree, and every other public effect)
   const allPublic = pagesMod.publicEffectPages()
@@ -101,7 +108,7 @@ async function verify(replacements = {}) {
 }
 
 await verify()
-console.log('PASS verify: restore-old-photo VideoObject+BreadcrumbList only + 0 JSON-LD on other effects + 4000-watch-hours FAQ+Article+Breadcrumb')
+console.log('PASS verify: photo redirects + active FAQ and SoftwareApplication + 0 JSON-LD on other effects + 4000-watch-hours FAQ+Article+Breadcrumb')
 
 const sub = (file, from, to) => {
   const s = source(file).replace(/\r\n/g, '\n')
@@ -111,9 +118,19 @@ const sub = (file, from, to) => {
 
 const mutants = [
   [
-    'M1 EffectPage remove VideoObject',
-    () => sub('app/effects/EffectPage.tsx', 'JSON.stringify(jsonLd.video)', 'JSON.stringify(jsonLd.breadcrumb)'),
-    'R1 restore-old-photo emits BreadcrumbList + VideoObject only',
+    'M7 perde a ferramenta ativa',
+    () => sub('lib/clips/clipEffects.ts', "? '/ai-photo-to-video' : '/recreate'", "? '/recreate' : '/recreate'"),
+    'R1 metadata',
+  ],
+  [
+    'M1 perde o schema da ferramenta',
+    () => sub('app/ai-photo-to-video/page.tsx', "'@type': 'SoftwareApplication'", "'@type': 'VideoObject'"),
+    'R1 schema da página ativa',
+  ],
+  [
+    'M8 publica JSON-LD de um efeito retirado',
+    () => sub('lib/clips/clipEffectPages.ts', 'if (!CLIP_EFFECTS.includes(effect)) return null', ''),
+    'R1 sem JSON-LD antigo',
   ],
   [
     'M2 effectPageJsonLd remove guarda de allowlist e expande para todos os efeitos',
@@ -166,4 +183,4 @@ for (const [name, mutate, expectedPrefix] of mutants) {
   console.log(`PASS mutant ${name} -> ${expectedPrefix}`)
 }
 
-console.log('PASS test-schema-2-paginas-1012: 2 pages + anti-expansion verified + 6/6 mutants killed')
+console.log('PASS test-schema-2-paginas-1012: 2 pages + anti-expansion verified + 8/8 mutants killed')

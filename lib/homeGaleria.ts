@@ -125,7 +125,7 @@ export const GALERIA_TEXT_CLIPS: readonly { id: string; title: string; engine: '
 export const GALERIA_TREND_KEYS: readonly string[] = ['pet_dance', 'toy_to_real_car', 'golden_dribble', 'fruit_babies', 'zoo_cctv']
 
 /** Efeitos de foto do /clips com prévia real (lib/clips/clipEffects.ts), por chave — "Make one like this" = /clips?effect=. */
-export const GALERIA_EFFECT_KEYS: readonly string[] = ['color_burst', 'secret_cake', 'melt', 'zoom_out_earth', 'product_360', 'storm_behind', 'wings', 'cinematic_slowmo', 'bring_to_life']
+export const GALERIA_EFFECT_KEYS: readonly string[] = ['color_burst', 'secret_cake', 'melt', 'zoom_out_earth', 'product_360', 'storm_behind', 'wings', 'cinematic_slowmo']
 
 /** Fotos da galeria da home (components/home/HomeImageGallery.tsx), por arquivo, com título curto; só retrato (cartão 9:16).
  *  O "Make one like this" abre o /images no Nano Banana Pro (motor das fotos). */

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // TEMPORADA-2612 (T2) — o pedido de ensaio da casa, sem pagamento. Pedido criado é filme gravado pela fila, e filme custa: por isso só a conta da casa, só com
 // `ensaio: true`, com dois episódios abertos e uma `chave` que não muda se o pedido for repetido. A compra do cliente é outra porta (T3).
 import { NextRequest, NextResponse } from 'next/server'
@@ -12,6 +13,7 @@ const ABERTOS_NO_ENSAIO = 2
 
 export async function POST(req: NextRequest) {
   const { data: { user } } = await createClient().auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user || !contaDaCasaExata(user.email) || !temporadaVisivel2612(user.email)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const b = await req.json().catch(() => null) as Record<string, unknown> | null
   if (b?.ensaio !== true) return NextResponse.json({ error: 'Rehearsal only.', reason: 'not_a_rehearsal' }, { status: 400 })

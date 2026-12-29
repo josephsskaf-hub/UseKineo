@@ -1,3 +1,4 @@
+import ReportFilm from '@/components/ReportFilm'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -375,6 +376,7 @@ export default async function PublicVideoPage({ params }: { params: { id: string
           >
             Create your own version →
           </PublicVideoCtaLink>
+          {ready && <div><ReportFilm filmId={params.id} /></div>}
           <MrrShareFooter />
           <ShareVideoButton title={v?.title ?? 'A Short made with Kineo'} />
           <div style={{ marginTop: 10 }}>

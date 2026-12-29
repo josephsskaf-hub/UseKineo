@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-AUDIO-2026-08-17 — [STAGE] Kineo Audio: texto→voz multi-motor.
 // Pedido do fundador (print do menu Audio do Higgsfield): "quero esses
 // motores de audio". Schemas conferidos HOJE no llms.txt de cada endpoint:
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
   const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY

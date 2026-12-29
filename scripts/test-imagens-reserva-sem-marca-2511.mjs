@@ -28,8 +28,8 @@ function borders(src) {
   const begin = src.indexOf('const criticarStillClassico =')
   const stop = src.indexOf("...(rastro1911 ? { plano_da_fala:",begin)
   assert.ok(begin>0 && stop>begin)
-  function emit(key,n) {
-    const expression = n.getText(tree)
+  function emit(key,n,preparo='') {
+    const expression = preparo ? '(() => { '+preparo+'; return '+n.getText(tree)+' })()' : n.getText(tree)
     const code = ts.transpileModule('('+expression+')',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
     const run = scope => runInNewContext(code,scope,{timeout:1000})
     return {key,expression,run}
@@ -43,7 +43,13 @@ function borders(src) {
         if(prop) {
           const arg=n.arguments[0].properties.find(p=>p.name?.getText(tree)===prop)
           assert.ok(arg,call)
-          outputs.push(emit(call,arg.initializer||arg.name))
+          // Na nova foto com folha, o pedido e as fichas são locais do callback. Execute os dois no mesmo contexto.
+          if (call==='gerarStillComFolha' && ts.isShorthandPropertyAssignment(arg)) {
+            let bloco=n.parent
+            while (bloco && !ts.isBlock(bloco)) bloco=bloco.parent
+            const preparo=bloco.statements.filter(ts.isVariableStatement).map(s=>s.getText(tree)).join('\n')
+            outputs.push(emit(call,arg.name,preparo))
+          } else outputs.push(emit(call,arg.initializer||arg.name))
         } else if(call==='buildFalInput') outputs.push(emit('reserva-imediata',n.arguments[1]))
       }
       if(ts.isPropertyAssignment(n) && n.name.getText(tree)==='prompt_still') outputs.push(emit('retry-still',n.initializer))
@@ -53,8 +59,8 @@ function borders(src) {
     ts.forEachChild(n,visit)
   }
   visit(tree)
-  assert.equal(outputs.filter(x=>x.key==='generateCinematicSceneStill').length,8) // 7ª = a foto nova da cena reescrita (CENA-REESCRITA-2712), pela mesma limpeza de marca; 8ª = a segunda foto da abertura (DUAS-FOTOS-2812), idem
-  assert.equal(outputs.filter(x=>x.key==='gerarStillComFolha').length,3)
+  assert.equal(outputs.filter(x=>x.key==='generateCinematicSceneStill').length,9) // 9ª = refoto sem folha. 7ª = a foto nova da cena reescrita (CENA-REESCRITA-2712), pela mesma limpeza de marca; 8ª = a segunda foto da abertura (DUAS-FOTOS-2812), idem
+  assert.equal(outputs.filter(x=>x.key==='gerarStillComFolha').length,4) // 4ª = refoto com folha
   for(const k of ['gerarStillsDaEstrela','reserva-imediata','fallback_scenes','fallback_scenes-final','retry-still']) assert.equal(outputs.filter(x=>x.key===k).length,1,k)
   assert.equal(outputs.filter(x=>x.key==='scene_prompts').length,2)
   return {vars,outputs}
@@ -129,6 +135,8 @@ leak('retry-still','prompt_still: folhasC.length > 0 ? visualParaImagemOuReserva
 leak('fallback_scenes-final',').fallback_scenes = promptsDaReserva.map(',').fallback_scenes = classicScenePrompts.map(')
 leak('generateCinematicSceneStill','scenePrompt: visualParaImagemOuReserva(scenePrompt, idx),\n              styleSuffix','scenePrompt,\n              styleSuffix')
 leak('gerarStillComFolha','prompt: visualParaImagemOuReserva(promptNovo, c.indice), imageUrls','prompt: promptNovo, imageUrls')
+leak('generateCinematicSceneStill',"scenePrompt: visualParaImagemOuReserva(classicScenePrompts[idx], idx), styleSuffix: '',\n", "scenePrompt: classicScenePrompts[idx], styleSuffix: '',\n")
+leak('gerarStillComFolha','const prompt = visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), c.indice)', 'const prompt = classicScenePrompts[c.indice]')
 leak('reserva-imediata','buildFalInput(m, visualParaImagemOuReserva(promptForAttempt),','buildFalInput(m, promptForAttempt,')
-console.log('PASS: '+tested.outputs.length+' final image/fallback expressions; '+samples.length+' input sets; OFF/external, role assignment, M5/M9 and five leaking-sink mutants.')
+console.log('PASS: '+tested.outputs.length+' final image/fallback expressions; '+samples.length+' input sets; OFF/external, role assignment, M5/M9 and seven leaking-sink mutants.')
 

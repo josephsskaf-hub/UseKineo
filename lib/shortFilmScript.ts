@@ -375,10 +375,28 @@ function melhorMascara(units: Unit[], frasesPorBloco: number[], base: number, li
 }
 
 /** O pós-processamento inteiro do filme curto, na ordem da rota: 4 seções → sem CTA de rede social → corte por frases. */
-export function finishShortFilmScript(script: string, args: FitShortFilmArgs): FitShortFilmResult & { droppedSections: string[]; ctaRemoved: string[] } {
+export function finishShortFilmScript(script: string, args: FitShortFilmArgs & { compactGeneratedEnglish?: boolean }): FitShortFilmResult & { droppedSections: string[]; ctaRemoved: string[] } {
   const so4 = keepShortFilmSections(script)
   const semCta = stripSocialCta(so4.script)
-  const ajuste = fitShortFilmScript(semCta.script, args)
+  let ajuste = fitShortFilmScript(semCta.script, args)
+  // Only the writer's own English narration. Try shorter equivalents before
+  // sacrificing a whole beat. Keep labels, cues, quotes, hook and ending intact.
+  if (args.compactGeneratedEnglish && ajuste.belowFloor && ajuste.droppedBlocks.length) {
+    const { blocks } = parseBlocks(semCta.script)
+    for (const block of blocks) {
+      if (block.kind !== 'MR' || /["“”‘’\[\]]/.test(block.body)) continue
+      block.body = block.body
+        .replace(/\bevery single day(?=[.,!?;])/g, 'daily')
+        .replace(/\bevery single (week|month|year)\b/g, 'every $1')
+        .replace(/\bin order to\b/g, 'to')
+        .replace(/\bdue to the fact that\b/g, 'because')
+        .replace(/\bat the same time\b/g, 'simultaneously')
+        .replace(/\beven more\b/g, 'more')
+    }
+    const compact = render(blocks)
+    const words = args.countWords(compact)
+    if (words >= args.minWords && words <= args.maxWords) ajuste = fitShortFilmScript(compact, args)
+  }
   return { ...ajuste, droppedSections: so4.dropped, ctaRemoved: semCta.removed }
 }
 

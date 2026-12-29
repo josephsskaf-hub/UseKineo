@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // AI Avatar — "Scene" generation route.
 // POST { imageUrl (our storage face URL), prompt (scene description) }.
 // Flow: FLUX.1 Kontext edits the face photo into the described scene (same
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

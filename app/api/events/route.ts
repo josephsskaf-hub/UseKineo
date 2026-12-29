@@ -13,6 +13,8 @@ import { BUYER_RELATED_CLICK_EVENT, isBuyerClickSessionId, mayCollectBuyerRelate
 import { buyerRelatedDestination } from '@/lib/seo/buyerRelatedLinks'
 import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
 import { DELIVERY_OFFER_VIEWED } from '@/lib/growth/deliveryOfferEvents'
+import { eventoEspera2912, limparEspera2912 } from '@/lib/esperaDoFilme2912'
+import { velocidade2912 } from '@/lib/velocidade2912'
 import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -32,6 +34,8 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'content_report_alert', 'content_report', 'content_report_resolved', 'content_action_requested', 'content_film_quarantined',
+  'content_account_suspended', 'content_account_reactivated',
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'duas_fotos_2812', // DUAS-FOTOS-2812: as duas fotos de abertura e a escolha
   'marca_fora_da_cena_2812', // MARCA-FORA-DA-CENA-2812: quantas cenas foram conferidas e quais voltaram
@@ -82,6 +86,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
   'film15_continuation_written', // the next scenes of a free film, written by the server
+    'film15_continuation_draft', 'film15_continuation_slot', // private, reserved together by the server
   'film15_door_photo_set', 'film15_door_photo_slot', // only the photo route reserves a film or a daily place
   'cinematic_sheet_contradiction', // which character sheets the server corrected
   'multiblock_image_slowed', // written when the montage slows the picture
@@ -501,6 +506,8 @@ const SERVER_ONLY_EVENTS = new Set([
   'content_moderation_download_retry', // a 2ª chamada da moderação quando o moderador não baixa a imagem
   'content_moderation_unavailable', // moderação fora do ar ou imagem que não pôde ser conferida
   'content_moderation_blocked', // o rastro do bloqueio da moderação
+  'content_moderation_would_block',
+  'prova_da_trava',
   'script_condense_retry', // a 3ª tentativa do escritor
   'media_download_served', // /api/download entregou o arquivo
   'recreate_seu_video_mudo', // KINEO-RECREATE-SOM-VERDADE-1411 — o "seu vídeo" saiu sem o som original (sem montagem ou sem trilha no original): o status lê isto
@@ -565,6 +572,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'piece_load_failed') {
+      const { piece, reloaded } = body.metadata ?? {}
+      if (typeof reloaded !== 'boolean' || ![
+        'Idioma', 'Complemento', 'Reserva', 'Criacao',
+        'Inicio', 'Frases', 'Series', 'Recarga', 'Ideias',
+        'OfertaDaTemporada', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
+        'AutopilotBreakEvenCalculator', 'PricingAdsBlock', 'PricingCreditsBlock', 'Offer290RescueCard',
+        'RegionalFirstPack', 'PreviewPricingStrip', 'CartoonPricingReturn', 'OfertaBuscada',
+        'PlanValueCard', 'StudioFilmCounts', 'PricingJourneyProof', 'OneTimeItemOffer',
+        'Bf2026PricingBadge', 'AnnualEarlyOfferBadge', 'FilmsLikeThisNote', 'PlanFilmExample',
+        'ConversionPlanCapacity', 'FolhasDaPrevia', 'FolhaDaEdicao', 'FolhaDosCartoes',
+        'FolhaDosMotores', 'PricingPass', 'StudioNaMoldura', 'KidsCartoonNaCaixa',
+        'KidsVendaPanel', 'PessoaFalandoPainel', 'ClipNaMoldura', 'CreateShell', 'AdsV2Client',
+        'RecreateClient', 'SeuVideoRecreateClient', 'ClipRecreateJuntos', 'ClipTemplateWorkspace',
+      ].includes(piece)) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { piece, reloaded }
+      body.path = '/'
+    }
+    if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
+      const { seconds, duration, has_photo } = body.metadata ?? {}
+      if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0 || typeof has_photo !== 'boolean')
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { seconds, duration, has_photo }
+      body.path = '/create/film'
+    }
     if (name === 'legacy_block_seen') {
       const { ehTelaAntiga, rotaAntiga } = await import('@/lib/telasAntigas2912')
       const { codigo, aparelho, novo } = body.metadata ?? {}
@@ -701,8 +733,31 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    // Falha técnica anônima. Não incluir conta, sessão, rota de origem ou
+    // carimbos de atribuição, nem repetir a escrita sem os dois códigos.
+    if (name === 'piece_load_failed') {
+      const saved = await admin.from('events').insert({ name, metadata })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
     // PORTA-2912. Preserve the legacy click when the door is off. Only the panel
     // may add the door stamp, never the server's second click at checkout.
+    if (name === eventoEspera2912) {
+      const ignorar = () => NextResponse.json({ ok: true, stored: false })
+      const id = metadata.video_id
+      if (!velocidade2912.medida || offerMeasurementBlocked() || !userId || typeof id !== 'string' || !FILM_ID_PATTERN.test(id)) return ignorar()
+      const video = id.toLowerCase()
+      const dados = limparEspera2912(metadata)
+      if (!('na_tela_ms' in dados)) return ignorar()
+      const dono = await admin.from('videos').select('id').eq('id', video).eq('user_id', userId).maybeSingle()
+      if (dono.error || dono.data?.id !== video) return ignorar()
+      const saved = await admin.from('events').upsert({
+        id: deliveryImpressionId(name, userId, video), name, user_id: userId, path: '/generate',
+        metadata: { ...dados, video_id: video },
+      }, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
     if ((fullOfferClick && metadata.door === true) || doorEvent) {
       const ignore = () => NextResponse.json({ ok: true, stored: false })
       const { source_video_id: id, video_id, photo_count, seconds } = metadata

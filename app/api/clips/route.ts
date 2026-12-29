@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-CLIPES-2026-09-29 — /api/clips
 //   GET  → catálogo que ESTA conta pode apertar (motores, durações reais, formatos, créditos) + "Meus clipes" + saldo
 //          (+ KINEO-CLIP-EFEITOS-2026-10-05: `effects`, a galeria de efeitos de 1 clique, vazia fora do interruptor).
@@ -86,6 +87,7 @@ export async function GET(request?: Request) {
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401, headers: NO_STORE })
   if (!clipsVisible(user.email)) return NextResponse.json({ error: 'Not found.' }, { status: 404, headers: NO_STORE })
 

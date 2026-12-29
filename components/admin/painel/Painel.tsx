@@ -32,6 +32,17 @@ function quando(q: string | number, sempreDia = false) {
   return `${dia === diaDe(agora - DIA_MS) ? 'ontem' : data(q)}, ${hora(q)}`
 }
 
+function DenunciasAbertas() {
+  const [total, setTotal] = useState<number | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/admin/denuncias', { cache: 'no-store', signal: controller.signal })
+      .then(r => r.ok ? r.json() : null).then(v => setTotal(v?.open ?? null)).catch(() => {})
+    return () => controller.abort()
+  }, [])
+  return <Link href="/admin/denuncias" prefetch={false} style={{ color: 'var(--luz)' }}>{total ?? '—'} denúncias abertas</Link>
+}
+
 const Esqueleto = ({ alto, largo = '100%' }: { alto: number; largo?: string }) => <span className="pn-esq" style={{ height: alto, width: largo }} aria-hidden="true" />
 
 /** Leitura atrasada: diz de quando é o número. Sem nenhuma leitura: diz que está tentando. */
@@ -214,6 +225,7 @@ export default function Painel() {
     <main className="pn"><div className="pn-w" id="hoje">
       <h1 className="pn-oculto">Painel da Kineo</h1>
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
+      <DenunciasAbertas />
 
       <section className="pn-bl pn-frente" id="frente" aria-busy={!caminho.dados && !caminho.falhou}>
         <h2>O que vem pela frente</h2>

@@ -4,6 +4,7 @@
 //   2. events.season_written (lib/temporadaServer.ts)
 //   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
 
+import { readVisibleFilms } from '@/lib/library/readVisibleFilms'
 import { videoIdValido } from '@/lib/growth/emailFilmePronto'
 import { attachCartoonSeries } from './cartoonSeriesServer'
 import { attachShelfStyles } from './libraryShelfServer'
@@ -53,22 +54,17 @@ export async function loadLibraryCinemaData(
 ): Promise<LibraryCinemaData> {
   // 1. Ler filmes do usuário (mesma query autenticada de VideoCollection.tsx, com fallback sem engine_used)
   let rawRows: Array<Record<string, unknown>> = []
-  const legacyFields = 'id, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at'
-  const fields = 'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used, render_id'
-  const collection = await supabase
-    .from('videos')
-    .select(fields)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(1000)
+  const legacyFields = 'id, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_via, published_at'
+  const fields = 'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_via, published_at, engine_used, render_id'
+  const collectionFor = (columns: string) => readVisibleFilms<Record<string, unknown>>((filter, signal) => {
+    const query = supabase.from('videos').select<string, Record<string, unknown>>(columns).eq('user_id', userId)
+    query.abortSignal?.(signal)
+    return (filter ? query.or('published_via.is.null,published_via.neq.quarantine') : query).order('created_at', { ascending: false }).limit(1000)
+  })
+  const collection = await collectionFor(fields)
 
   if (collection.error && /column .* does not exist|42703/.test(collection.error.message ?? '')) {
-    const legacy = await supabase
-      .from('videos')
-      .select(legacyFields)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(1000)
+    const legacy = await collectionFor(legacyFields)
     if (legacy.error) {
       return { films: [], episode2: null, balance: null, loadError: true }
     }
@@ -84,7 +80,7 @@ export async function loadLibraryCinemaData(
     try {
       const { data, error } = await supabase.from('videos').select<string, Record<string, unknown>>(collection.error ? legacyFields : fields)
         .eq('user_id', userId).eq('id', requestedId).maybeSingle()
-      if (!error && data) rawRows = [...rawRows, data]
+      if (!error && data && 'published_via' in data && data.published_via !== 'quarantine') rawRows = [...rawRows, data]
     } catch { /* A coleção continua disponível e o endereço permite repetir. */ }
   }
 

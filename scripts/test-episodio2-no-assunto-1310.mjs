@@ -42,6 +42,7 @@ function transpilar(caminho, fonte, mocks) {
   }).outputText
   const mod = { exports: {} }
   const req = (id) => {
+    if (['@/lib/modelRefusal', '@/lib/contentPolicy/sexualContent', '@/lib/safety/moderationPolicy', '@/lib/safety/accountSuspension'].includes(id)) return transpilar(id, ler(id.slice(2) + '.ts'), {})
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
     throw new Error(`${caminho}: import inesperado ${id}`)
   }
@@ -167,7 +168,7 @@ async function bateria(fonteRota, fonteLib, { silencioso = false } = {}) {
     '@/lib/seriesContinuation': transpilar('lib/seriesContinuation.ts', ler('lib/seriesContinuation.ts'), {}),
     '@/lib/nextEpisodeMarkers': transpilar('lib/nextEpisodeMarkers.ts', ler('lib/nextEpisodeMarkers.ts'), {}),
     '@/lib/nextEpisodeMemoria': transpilar('lib/nextEpisodeMemoria.ts', ler('lib/nextEpisodeMemoria.ts'), {}),
-    '@/lib/textLanguage': transpilar('lib/textLanguage.ts', ler('lib/textLanguage.ts'), { './linguaDoTexto2612': transpilar('lib/linguaDoTexto2612.ts', ler('lib/linguaDoTexto2612.ts'), {}) }), // KINEO-LINGUA-DA-IDEIA-2612
+    '@/lib/textLanguage': transpilar('lib/textLanguage.ts', ler('lib/textLanguage.ts'), { './narrationCatalog': transpilar('lib/narrationCatalog.ts', ler('lib/narrationCatalog.ts'), {}), './linguaDoTexto2612': transpilar('lib/linguaDoTexto2612.ts', ler('lib/linguaDoTexto2612.ts'), {}) }), // KINEO-LINGUA-DA-IDEIA-2612
     '@/lib/episodeContinuity': transpilar(LIB, fonteLib, {}),
   }
   // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — a rota passou a importar a leitura semântica da ficha. O módulo REAL entra aqui; a

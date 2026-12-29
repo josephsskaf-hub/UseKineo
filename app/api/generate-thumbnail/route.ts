@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI, { toFile } from 'openai'
 import { createClient } from '@/lib/supabase/server'
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest) {
     // KINEO-TRANCA-MINIATURA-2212 — sem conta, nenhuma imagem: a rota aceitava qualquer um da internet e gastava o saldo da OpenAI.
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'Sign in to create thumbnails.' }, { status: 401 })
     }

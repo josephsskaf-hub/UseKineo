@@ -158,7 +158,8 @@ check('39. a porta da tela existe com GET e POST', /export async function GET/.t
 check('40. o GET so LE (escrever:false) — custo zero garantido', porta.includes('garantirPacote(admin, userId, alvo, { escrever: false, isFreePlan: gratuito })'))
 check('41. o GET nao chama modelo nem grava por conta propria', !/api\.openai\.com/.test(porta) && !/\.insert\(/.test(porta))
 check('42. ausencia de pacote e 200 com pack:null, nunca 404', !/status: 404/.test(porta) && /if \(!alvo\) return resposta\(null, null\)/.test(porta))
-check('43. so o 401 de nao-autenticado sai como erro', (porta.match(/status: \d+/g) ?? []).filter((x) => x !== 'status: 200').join() === 'status: 401')
+import { confereSuspensao } from './test-support/suspensao-publicacao-2912.mjs'
+check('43. 401 sem conta, 403 apenas para suspensão vigente, demais respostas iguais', ((await confereSuspensao(porta)).match(/status: \d+/g) ?? []).filter((x) => x !== 'status: 200').join() === 'status: 401')
 check('44. toda leitura de videos e filtrada pelo dono', (porta.match(/from\('videos'\)/g) ?? []).length === (porta.match(/\.eq\('user_id', user\.id\)/g) ?? []).length)
 check('45. o credito segue a MESMA regra: gratuito sim, pago nao', /gratuito: !ent\.treatAsPaid/.test(porta) && /isFreePlan: gratuito/.test(porta))
 check('46. a resposta diz a tela se o credito viajou (a tela nao deduz do plano)', /hasCredit: pack \?/.test(porta))

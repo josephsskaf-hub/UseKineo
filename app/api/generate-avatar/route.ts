@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // AI Avatar (feature/ai-avatar) — orchestrator for the premium talking-avatar
 // pipeline. Flow:
 //   1. Narration: parse the user's script (verbatim [Pexels:] markers honored,
@@ -157,6 +158,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

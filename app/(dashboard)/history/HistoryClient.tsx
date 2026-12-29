@@ -1,5 +1,6 @@
 'use client'
 
+import ReportFilm from '@/components/ReportFilm'
 import { KineoBoltText } from '@/components/KineoBolt'
 import FilmShelf, { FirstFilmShelf } from '@/components/library/FilmShelf'
 import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
@@ -2390,6 +2391,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
               if (actor && played === v.id) rememberReadyView(actor, played)
             }}
           >
+              {v.status === 'completed' && <ReportFilm key={v.id} filmId={v.id} />}
               {v.status === 'completed' && Boolean(v.video_url) && (
                 <PostFilmCreatorOffer key={v.id} surface="history_film" eligible={creatorTrialEligible} videoId={v.id} pending={checkout.pending !== null} onLaunch={checkout.launch} error={checkout.error} />
               )}

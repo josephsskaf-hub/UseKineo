@@ -4,7 +4,7 @@
 // Quem desenha é components/fluxoA/FilmeEmAndamento.tsx, que não fala com o servidor. Só leitura, com a sessão da pessoa; sem resposta, a linha segue com o que já sabe.
 import { useEffect, useRef, useState } from 'react'
 import { lerEmAndamento, type FilmeEmAndamento } from '@/components/library/FilmesEmAndamento'
-import { SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, listaDeFotos2712, type FotoDaEspera, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712'
+import { type Historia2912, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, listaDeFotos2712, type FotoDaEspera, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712'
 
 const le = (url: string, init?: RequestInit) => fetch(url, { cache: 'no-store', ...init }).then(r => r.ok ? r.json() : null).catch(() => null)
 
@@ -42,9 +42,10 @@ export function useGeracao2812(andando: boolean, montando: boolean, inicio?: num
 
 /** As fotos do filme em andamento, só as que passaram nas duas conferências (a do filme e a de segurança), como na tela do gerador.
     `leitura` troca a cada resposta da sonda: é ela que marca a hora de perguntar, sem relógio próprio. */
-export function useFotosDaHistoria2812(geracao: string | undefined, leitura: unknown): FotoDaEspera[] {
+export function useFotosDaHistoria2812(geracao: string | undefined, leitura: unknown, historia?: (h: Historia2912) => void): FotoDaEspera[] {
   const [fotos, setFotos] = useState<FotosDoPedido>(SEM_FOTOS_2712), [conferidas, setConferidas] = useState<Record<string, boolean>>({})
   const pedidas = useRef(new Set<string>())
+  const recebida = useRef<string>()
   useEffect(() => {
     pedidas.current = new Set()
     setFotos(SEM_FOTOS_2712)
@@ -53,9 +54,17 @@ export function useFotosDaHistoria2812(geracao: string | undefined, leitura: unk
   useEffect(() => {
     if (!geracao) return
     let vivo = true
-    void le('/api/film-preview/first?g=' + encodeURIComponent(geracao)).then(j => { if (vivo && j) setFotos(a => juntaFotos2712(a, geracao, listaDeFotos2712(j.fotos), Array.isArray(j.fora) ? j.fora : [])) })
+    const ouvir = historia && recebida.current !== geracao
+    void le('/api/film-preview/first?g=' + encodeURIComponent(geracao), ouvir ? { headers: { 'X-Story-Preview': '1' } } : undefined).then(j => {
+      if (!vivo || !j) return
+      setFotos(a => juntaFotos2712(a, geracao, listaDeFotos2712(j.fotos), Array.isArray(j.fora) ? j.fora : []))
+      if (ouvir && j.historia?.geracao === geracao) {
+        recebida.current = geracao
+        historia(j.historia)
+      }
+    })
     return () => { vivo = false }
-  }, [geracao, leitura])
+  }, [geracao, leitura, historia])
   useEffect(() => {
     if (!geracao || fotos.pedido !== geracao) return
     const lote = pedidas.current

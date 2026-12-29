@@ -205,8 +205,12 @@ for (const arquivo of [CORE, ROTA_CENA, ROTA_START]) {
   let base = null
   try { base = execFileSync('git', ['show', `${BASE}:${arquivo}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }) } catch { base = null }
   if (base === null) { console.log('  (sem git: pulo a comparação com a base em ' + arquivo + ')'); continue }
-  checa(`desfazer o conserto em ${arquivo} devolve a base ${BASE.slice(0, 7)} byte a byte`, sha(semAmostraStartPais0711(ler(arquivo), arquivo)) === sha(base))
-  const linhasBase = lf(base).split('\n'), linhasHoje = ler(arquivo).split('\n')
+  const hoje = arquivo === CORE ? ler(arquivo) : ler(arquivo)
+    .replace("import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'\n", '')
+    .replace("import { NextResponse } from 'next/server'\n", '')
+    .replace((arquivo === ROTA_START ? "    " : "  ") + "if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })\n", '')
+  checa(`desfazer o conserto em ${arquivo} devolve a base ${BASE.slice(0, 7)} byte a byte`, sha(semAmostraStartPais0711(hoje, arquivo)) === sha(base))
+  const linhasBase = lf(base).split('\n'), linhasHoje = hoje.split('\n')
   const novas = linhasHoje.filter((l) => !linhasBase.includes(l)).length, sumidas = linhasBase.filter((l) => !linhasHoje.includes(l)).length
   const esperado = HUNKS[arquivo].reduce((n, h) => n + h.after.split('\n').filter(Boolean).length, 0)
   checa(`${arquivo}: só ${esperado} linha(s) nova(s)/trocada(s), nenhuma outra`, novas <= esperado && sumidas <= esperado)

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
   if (typeof film !== 'string' || !valid.test(film)) return fail(400)
   const db = createClient()
   const {data:{user}} = await db.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return fail(401)
   if (action === 'status') return toJson({room:rooms.status(user.id,film)})
   if (action === 'remove') return rooms.revoke(user.id,film,body.id) ? toJson({room:null}) : fail()

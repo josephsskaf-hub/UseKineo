@@ -143,7 +143,17 @@ const filme = (falas, { source, lingua = 'en', modo = 'verbatim', cru = null } =
 const vozes = (r) => r.mundo.registro.filter((x) => x.tipo === 'voz').map((x) => [x.corpo.input, x.corpo.voice, x.corpo.speed]), tudo = (r) => [r.status, vozes(r), r.envios, r.json.voiceover_script ?? null, r.json.speed ?? null, r.json.scenes ?? null, r.json.scene_captions ?? null, r.credito]
 /** A montagem limpa o voiceover_script e dele tira a voz e a legenda: tem de ser, palavra por palavra, o texto que a voz medida já falou. */
 const legendaIgualAVoz = (r) => { assert.equal(parser().stripScriptMarkers(r.json.voiceover_script), r.json.voiceover_script, 'a montagem tiraria mais do que a rota'); assert.equal(vozes(r)[0][0], r.json.voiceover_script, 'a legenda não é o que a voz diz') }
-const retrato = (r) => createHash('sha256').update(JSON.stringify(tudo(r))).digest('hex').slice(0, 16)
+// A voz pode começar antes das três fotos. Preserve o pedido inteiro, a ordem
+// das fotos e a posição do vídeo. A comparação ligada/desligada continua crua.
+const retrato = (r) => {
+  const dados = tudo(r)
+  const [voz, ...resto] = r.envios
+  if (r.body.script_mode === 'ai' && voz?.startsWith('https://fal.run/google/gemini-3.8-flash-tts ') &&
+      resto.length === 4 && resto.slice(0, 3).every(x => x.startsWith('https://queue.fal.run/fal-ai/flux/dev '))) {
+    dados[2] = [...resto.slice(0, 3), voz, resto[3]]
+  }
+  return createHash('sha256').update(JSON.stringify(dados)).digest('hex').slice(0, 16)
+}
 const CONTOS = [ // sem recado nenhum: com a regra ligada ou desligada, o filme é o da base, letra por letra
   [['A paper boat sleeps in a puddle while the whole town waits for the storm.', 'Then the rain starts and carries it past the bakery and the old bridge.', 'At dawn it reaches the river, and the first gull salutes it.']],
   [['Every sound in the house has a favorite hour, and the stairs like midnight.', 'The clock prefers noon, when nobody listens and the soup is ready.', 'But the last scene belongs to the door, which only whispers when it snows.']],

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdsInternalEmail } from '@/lib/ads/access'
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
   let user: { id: string; email?: string | null } | null = null
   try {
     const { data } = await createClient().auth.getUser()
+    if (accountSuspended(data.user)) return NextResponse.json(suspendedError, { status: 403 })
     user = data.user ?? null
   } catch {
     user = null

@@ -1,0 +1,18 @@
+button.kr-trigger {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 10px;background:transparent;color:inherit;opacity:.82;border:0;font:500 14px/1.3 inherit;font-family:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+button.kr-trigger:hover {opacity:1}
+dialog.kr-dialog {width:min(440px,calc(100vw - 28px));max-height:92dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;margin:auto;padding:clamp(20px,5vw,32px);border-radius:22px;background:#16191d;color:#f5f4f1;border:1px solid #383b40;box-shadow:0 28px 100px #0007;text-align:start;font:500 15px/1.5 Manrope,system-ui,sans-serif;color-scheme:dark}
+dialog.kr-dialog::backdrop {background:#050608aa;backdrop-filter:blur(6px)}
+.kr-dialog .kr-brand {display:flex;align-items:center;gap:6px;font-size:17px;font-weight:750}
+.kr-brand svg {color:#ffbd67}
+dialog.kr-dialog h2 {font:700 26px/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.035em;color:inherit;margin:22px 0}
+dialog.kr-dialog label {display:block;font-size:14px;color:#d4d6da;margin-bottom:16px}
+dialog.kr-dialog :is(select,input,textarea) {background:#0d0f12;display:block;width:100%;color:#fff;box-sizing:border-box;font:400 16px/1.3 system-ui;border-radius:10px;border:1px solid #474b50;padding:11px;margin-top:6px;resize:vertical}
+dialog.kr-dialog :focus-visible {outline:2px solid #ffbd67;outline-offset:2px}
+dialog.kr-dialog p {margin:0 0 18px;font:inherit;color:#c3c7cf}
+dialog.kr-dialog [role=alert] {color:#ffb4a6}
+dialog.kr-dialog strong {display:block;padding:14px;margin-bottom:24px;text-align:center;font:600 24px monospace;letter-spacing:.08em;border-radius:12px;background:#222926;color:#9ae6bf}
+.kr-foot {display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:24px}
+dialog.kr-dialog button {border:0;border-radius:30px;background:#ffbd67;color:#171310;min-height:46px;padding:10px 20px;cursor:pointer;font:650 15px/1.2 system-ui}
+dialog.kr-dialog .kr-foot button:first-child {background:transparent;color:#e0e1e4}
+dialog.kr-dialog [role=status] button {width:100%}
+dialog.kr-dialog button:disabled {opacity:.65}

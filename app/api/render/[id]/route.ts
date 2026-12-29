@@ -154,6 +154,11 @@ export async function GET(
       return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
     }
 
+    const hidden = await supabase.from('videos').select('id').in('render_id', [id, 'legacy-' + id])
+      .eq('user_id', user.id).eq('published_via', 'quarantine').limit(1)
+    if (hidden.error) return NextResponse.json({ error: 'Render unavailable.' }, { status: 503 })
+    if (hidden.data?.length) return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
+
     const creatomateKey = process.env.CREATOMATE_API_KEY
     if (!creatomateKey) {
       return NextResponse.json(

@@ -94,7 +94,7 @@ function checa(novasTrocas = {}, fontes = {}) {
   const { lib, mosaico, entry, stats, cat, access, formats } = m
   const clip = lib.CLIPES_NOVOS.find((x) => x.id === ID)
   // T · o topo
-  c('T1 é o 1º de CLIPES_NO_TOPO; o topo segue com 6 (o suéter desceu para a grade)', lib.CLIPES_NO_TOPO[0] === ID && lib.CLIPES_NO_TOPO.length === 6 && !lib.CLIPES_NO_TOPO.includes('sueter-aconchegante') && lib.CLIPES_NOVOS.some((x) => x.id === 'sueter-aconchegante'))
+  c('T1 é o 1º de CLIPES_NO_TOPO; o topo segue com 6 (sem trocas aposentadas)', lib.CLIPES_NO_TOPO[0] === ID && lib.CLIPES_NO_TOPO.length === 6 && !lib.CLIPES_NO_TOPO.includes('sueter-aconchegante') && ['passarela','escolha-o-favorito','sueter-aconchegante','selfie-confete'].every(id => !lib.CLIPES_NO_TOPO.includes(id) && !lib.CLIPES_NOVOS.some(x => x.id === id)))
   const home = lf(renderToStaticMarkup(React.createElement(mosaico.default, { signedIn: false })))
   const homeLogado = lf(renderToStaticMarkup(React.createElement(mosaico.default, { signedIn: true })))
   const topo = home.slice(home.indexOf('data-home-topo-grid="1"'), home.indexOf('<div class="kmz-grid">'))
@@ -206,7 +206,7 @@ for (const [nome, t, alvo] of MUT) {
 {
   const real = fs.readFileSync(path.join(ROOT, 'public/previews/galeria', ID + '.mp4'))
   const comSom = Buffer.from(real); const i = comSom.indexOf('vide', comSom.indexOf('hdlr')); if (i > 0) comSom.write('soun', i, 'latin1')
-  const tmp = path.join(ROOT, 'node_modules', '.cache-home-pitch-1611.mp4')
+  const tmp = path.join(ROOT, 'scripts', '.cache-home-pitch-' + process.pid + '.mp4')
   let pegoSom = false, pegoPeso = false
   try { fs.writeFileSync(tmp, comSom); pegoSom = !checa({}, { video: tmp }).find(([n]) => n.startsWith('M1'))[1] } catch { pegoSom = false } finally { try { fs.unlinkSync(tmp) } catch {} }
   pegoPeso = !checa({}, { tamanho: 601 * 1024 }).find(([n]) => n.startsWith('M1'))[1]

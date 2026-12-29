@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-ADS-LINK-2026-09-26 — "cole o link do seu site ou produto" (item 1 da pesquisa de concorrentes, fundador 26/09:
 // "vamos fazer do 1 ao 6"). O servidor baixa a página, lê título, descrição, preço, imagens e o ícone (lib/ads/linkReader,
 // puro), salva as imagens na pasta da PRÓPRIA conta (user-footage/<uid>/…, a mesma porta do upload) com moderação, e
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
     const { admin, reason } = await loadAdsAccess(user.id, user.email)
     if (!adsAutoVisible(reason)) return NextResponse.json({ error: 'not_found' }, { status: 404 })

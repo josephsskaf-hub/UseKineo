@@ -32,7 +32,7 @@ import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
-import Ideias from './Ideias'
+import { Ideias } from './DepoisDoToque'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { HISTORIAS_PRONTAS, capaDaIdeia, retratoGrande, rostoPequeno, trechoDaIdeia } from './ideiasProntas'
 import { useCelular } from './useCelular'
@@ -57,6 +57,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   const [etapa, setEtapa] = useState<'idea' | 'cast'>(!UMA_TELA && ideia.trim() && !k.sequel ? 'cast' : 'idea')
   const [cenaId, setCenaId] = useState((CENAS.find(c => c.personagem === k.character) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
+  useEffect(() => Ideias?.preparar?.(() => setIdeias(true)), [])
   const [falta, setFalta] = useState(false)
   // Na tela única a cena é a de quem estrela; quem não tem cena própria aparece num cartão ao lado das quatro.
   const cenaDele = CENAS.find(c => c.personagem === k.character)

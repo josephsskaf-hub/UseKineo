@@ -122,7 +122,7 @@ function provaDaRotaDoFilme(texto = ler(FILME)) {
   const bloco = texto.indexOf('const kidsSemPlano = await kidsRecusaSemPlano(')
   const retorno = texto.indexOf('return NextResponse.json(kidsSemPlano.corpo, { status: kidsSemPlano.status })')
   exige(bloco > 0 && retorno > bloco, 'o bloco existe na rota do filme')
-  for (const [nome, marca] of [['tradução', 'assuntoTraduzidoPromessa = traduzirAssunto('], ['escritor', 'await escreverIdeiaNoServidor('], ['reserva da promo', 'await reserveKling4Promo('], ['débito', 'await debitVideoCredits('], ['claim', 'await prepareCinematicClaim('], ['fornecedor', 'await submitToFal(']]) {
+  for (const [nome, marca] of [['primeira tradução', 'traduzirAssunto('], ['tradução do contexto', 'traduzirAssunto(contexto)'], ['tradução antecipada', 'traduzirAssunto(texto)'], ['escritor', 'await escreverIdeiaNoServidor('], ['reserva da promo', 'await reserveKling4Promo('], ['débito', 'await debitVideoCredits('], ['claim', 'await prepareCinematicClaim('], ['fornecedor', 'await submitToFal(']]) {
     const p = texto.indexOf(marca)
     if (nome === 'claim' && p < 0) continue
     exige(p < 0 || retorno < p, `o bloco vem antes de: ${nome}`)

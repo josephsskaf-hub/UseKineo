@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-ESPACOS-2026-09-30 — pesquisa de curadoria do "Espaços" (lib/spaces/spaces.ts tem o porquê).
 // POST { description, kind } → { brief: string[], prompt, searches } — como o espaço real daquela marca/estilo é por
 // dentro (cores, materiais, móveis, sinalização, luz), via OpenAI Responses + web_search_preview, e o prompt de
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return fail('unauthenticated', 401)
     if (!spacesVisibleFor(SPACES_PUBLIC, isAdsInternalEmail(user.email))) return fail('not_found', 404)
 

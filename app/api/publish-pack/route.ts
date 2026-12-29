@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // ═══ KINEO-PACOTE-DE-PUBLICACAO-2026-09-06 (sprint-assinaturas #22) ════════
 //
 // A PORTA DE SERVIDOR DO PACOTE — para a tela, que e lote do Codex.
@@ -60,6 +61,7 @@ async function contexto(req: NextRequest): Promise<Ctx> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return { erro: NextResponse.json(suspendedError, { status: 403 }) }
   if (!user) return { erro: NextResponse.json({ error: 'You must be signed in.' }, { status: 401 }) }
 
   const admin = adminOuNulo()

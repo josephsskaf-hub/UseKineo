@@ -6,7 +6,7 @@
 import { PROMO_CARDS_LIVE } from '@/lib/growth/promoCards' // KINEO-SEM-CARD-DE-PROMO-0411
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
-import { STUDIO50_CLICKED_EVENT, STUDIO50_SHOWN_EVENT, offerCheckoutHref, studio50Copy, studio50OfferFor } from '@/lib/offers/studio50'
+import { STUDIO50_CLICKED_EVENT, STUDIO50_SHOWN_EVENT, offerCheckoutHref, studio50Copy, studio50OfferFor } from '@/lib/offers/studio50View'
 
 type Elig = { eligible: boolean; reason: string; attempts: number; lastAttemptAt: string | null; lastTier: string | null }
 

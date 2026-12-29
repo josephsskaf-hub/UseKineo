@@ -212,6 +212,10 @@ function rota({ db, oa, lib }) {
     '@supabase/supabase-js': { createClient: db.createClient },
     '@/lib/lifecycle/freshFetch': { freshFetch: FRESH },
     '@/lib/openai': { openai: oa.openai },
+    '@/lib/safety/executarProva2912': { executarProva2912: async (_db, origem) => {
+      db.provas = [...(db.provas ?? []), origem]
+      return { ok: true, gravou: true, alerta: null }
+    } },
   }
   if (lib) stubs['@/lib/geo/citationMonitor'] = lib
   return makeLoader(stubs)(F.rota)
@@ -285,7 +289,7 @@ await check('B9 1 rodada por semana: a 2ª chamada na mesma semana não chama a 
   const r2 = await chamar({ path: REAL, db, oa: oa2 })
   const oa3 = fakeOpenai()
   const r3 = await chamar({ path: `${REAL}&force=1`, db, oa: oa3 })
-  return n === L.GEO_QUESTIONS.length + 1 && r2.res.status === 200 && r2.res.body.skipped === 'already_ran_this_week' && oa2.calls.length === 0 &&
+  return igual(db.provas, ['cron']) && n === L.GEO_QUESTIONS.length + 1 && r2.res.status === 200 && r2.res.body.skipped === 'already_ran_this_week' && oa2.calls.length === 0 &&
     r3.res.status === 200 && oa3.calls.length === L.GEO_QUESTIONS.length && resumos(db).length === 2
 })
 await check('B10 banco fora do ar na trava: 503 e NENHUMA chamada paga', async () => {

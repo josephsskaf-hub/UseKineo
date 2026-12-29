@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-MODO-SIMPLES-2026-09-29 — pesquisa na web do modo simples do /ads/v2 ("eu quero que o resto todo você
 // descubra" — fundador, 29/09). NÃO COBRA crédito do cliente e o /start não depende dela.
 //
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     if (!process.env.OPENAI_API_KEY) return v2Fail('unavailable', 503)
     const { admin, reason, ...ws } = await loadAdsAccess(user.id, user.email, { workspace: true })

@@ -47,7 +47,7 @@ async function rodarTrecho(route, mods, { email, filme, conteudo = null, status 
   const elenco = filme.elenco.map((e, i) => ficha(e, i === 0))
   const scenes = filme.planos.map((pl) => ({ aiPrompt: pl.visual, stockSearchQuery: pl.marcador, description: pl.marcador, voiceover: pl.fala }))
   const classicScenePrompts = filme.planos.map((pl) => `Film visual medium: stylized 3D animated film look. ${pl.visual}`)
-  const escopo = { elencoFilme15: { elenco, origem: 'pedido' }, personagemElenco: { elenco }, visuaisDoPlano15: scenes.map((s) => s.aiPrompt), protagonistaEmTodaCena: f15.protagonistaEmTodaCena, elencoSemantico: null,
+  const escopo = { tempos2912: { fim() {} }, elencoFilme15: { elenco, origem: 'pedido' }, personagemElenco: { elenco }, visuaisDoPlano15: scenes.map((s) => s.aiPrompt), protagonistaEmTodaCena: f15.protagonistaEmTodaCena, elencoSemantico: null,
     visualMostraAlguem: pa.visualMostraAlguem, visualMostraPessoa: pa.visualMostraPessoa, personagem: { ativo: true }, estrelaFicha: null, classicVisualMode: 'character_story', ajustarPromptsDoElenco: pa.ajustarPromptsDoElenco,
     classicScenePrompts, scenes, console: { log() {}, warn() {} }, generationId: 'g', ORDEM_DO_PROTAGONISTA: f15.ORDEM_DO_PROTAGONISTA, cenasDoElenco: pa.cenasDoElenco,
     quemApareceLigado: q?.quemApareceLigado, QUEM_APARECE_2511: q?.QUEM_APARECE_2511, user: { email }, qualidadeHerdada: null, verbatim: true, parsedScript: { hasMarkers: true },
@@ -339,7 +339,7 @@ async function suite(change) {
   const iA2 = route.indexOf('    const semImagemChave2511: number[] = []'), fA2 = route.indexOf('    let kling4Trial: Kling4TrialResult | null = null', iA2)
   assert.ok(iA2 > 0 && fA2 > iA2, 'o trecho do A2')
   const linhasA2 = route.slice(iA2, fA2)
-  const a2 = (escopo) => { const recuos = []; const r = Function(...Object.keys(escopo), 'voltaAoHoje1911', ts.transpile(linhasA2 + '\nreturn { semImagemChave2511, kling4ApprovedStills }', { target: ts.ScriptTarget.ES2022 }))(...Object.values(escopo), (m) => recuos.push(m)); return { ...r, recuos } }
+  const a2 = (caso) => { const escopo = { tempos2912: { fim() {} }, ...caso }; const recuos = []; const r = Function(...Object.keys(escopo), 'voltaAoHoje1911', ts.transpile(linhasA2 + '\nreturn { semImagemChave2511, kling4ApprovedStills }', { target: ts.ScriptTarget.ES2022 }))(...Object.values(escopo), (m) => recuos.push(m)); return { ...r, recuos } }
   const segs = (n) => Array.from({ length: n }, (_, i) => ({ descricao: 'd' + i })), fotos = (n) => Array.from({ length: n }, (_, i) => `https://s/${i + 1}`)
   const A2 = (n, mudou, extra = {}) => a2({ presenca2511: {}, rastro1911: { caminho: 'a2' }, parsedScript: { segments: segs(n) }, mudou2511: mudou, kling4ApprovedStills: fotos(n), kling4Prompts: fotos(n), ...extra })
   igual(A2(3, alc.mudou), { semImagemChave2511: [3], kling4ApprovedStills: ['https://s/1', 'https://s/2', null], recuos: [] }, 'Alcatraz no A2: só o plano 3 sem imagem-chave (o 1 nunca)')

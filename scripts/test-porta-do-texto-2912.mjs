@@ -108,4 +108,9 @@ ok('a palavra apontada é a que a pessoa escreveu', () => {
   assert.equal(S.decideSexualContentRefusal('Look: a w0man with n0 cl0thes.').match.text, 'w0man with n0 cl0thes')
 })
 ok('o pedido ao motor não muda por causa do disfarce', () => { for (const t of ['A 3D cartoon, 4K, H3.', 'The w0rld map.', 'A b4nner']) assert.equal(S.nonSexualObjects(t, true), t) })
+ok('a recusa do motor sai com o motivo em todo caminho', () => { // o crédito voltou: o site e o app do iPhone leem os mesmos campos
+  const respostas = [rota, rd('app/api/cinematic-clip-status/route.ts'), rd('lib/cinematic/falaPerdida2412.ts')].flatMap(t => [...t.matchAll(/\{[^{}]*motivo: 'conteudo', refunded: true[^}]*\}/g)].map(m => m[0]))
+  assert.ok(respostas.length >= 3, String(respostas.length))
+  for (const r of respostas) assert.ok(r.includes('...MOTOR_RECUSOU_2912'), r)
+})
 console.log(n + ' provas')

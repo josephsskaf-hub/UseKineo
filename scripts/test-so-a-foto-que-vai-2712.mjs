@@ -3,6 +3,7 @@
 //   A · o pedido da reserva com as fotos que saíram.   B · fazer e conferir na hora.   C · o que o registro guarda, e a conta do filme.   D · a folha vai ao motor?   E · quem faz e quem confere de verdade.
 //   H · o filme inteiro pela rota, contra o mesmo filme com a chave fechada.   M · contraprovas.
 // Rodar: node scripts/test-so-a-foto-que-vai-2712.mjs · em duas vezes, num PC ocupado: SEM_ROTA=1 e SO_ROTA=1 [SO_CENA=a,b] [SO_MUT=0-4]
+import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -141,6 +142,29 @@ const H = {
   async blocos(aRota) { const x = await filmar(NADIA, { source: aRota ? (r, t) => (r === ROTA ? aRota : ABERTA(r, t)) : ABERTA }); assert.deepEqual(x.de('cena'), []); assert.deepEqual(puro(x.r.evento('cinematic_dispatch_result').at(-1).fotos_com_ficha), { feitas: 0, no_motor: 0, usd: 0, folhas_cedo: { pedidas: 1, usadas: 1, nulas: 0 } }); assert.equal(x.r.evento('cinematic_still_critic').filter((e) => e.cena === 0 && e.estado_final === 'PASS').length, 1) },
 }
 
+const DA_ROTA = [
+  ['folha', '(vaiAFolha2712 || c.indice > 0)', '(c.indice > 0)'], ['folha', 'cenasSemFoto2712.has(i) && kling4Timing.referenciaUnica ? null', 'false ? null'], ['folha', 'kling4ApprovedStills[i] = marcaDaFoto2712(i + 1) //', 'void i //'], ['abertura', 'kling4ApprovedStills[i] = semMarca2712(u) })', 'void u })'], ['abertura', 'if (k && falta) gemini2511.kling4 =', 'if (false) gemini2511.kling4 ='], ['folha', "if (c?.serve) contaRetrato2712('PASS', c.url)", 'void c'], ['abertura', '(vaiAFolha2712 || c.indice > 0)', 'vaiAFolha2712'], ['abertura', 'if (c.indice > 0) sceneStills[c.indice] = null', ''], ['abertura', 'if (curto2712 && !vaiAFolha2712) for (const c of filaP)', 'if (false) for (const c of filaP)'],
+  ['abertura', "curto2712 && !vaiAFolha2712 ? 'so_abertura' : 'so_folha'", "'so_folha'"], ['recusa', "if (typeof fazFotosDaReserva2712 === 'function') await fazFotosDaReserva2712() /*", '/*'], ['recusa', 'kling4ApprovedStills[i] = url; if (url) comFicha2712.push(url)', 'kling4ApprovedStills[i] = url'], ['semRosto', "contaRetrato2712('DESCARTADA', retrato2712.url, 'fora_do_filme')", ''], ['semRosto', 'fotosNaQueda2712.length = 0; ', ''], ['semRosto', "semFotoPorque2712 = 'texto_ficha'", ''],
+  ['trocada', "contaRetrato2712('DESCARTADA', retrato2712.url, 'folha_trocada')", 'void 0'], ['trocada', '.filter(([nome]) => !folhasReprovadas2411.has(nome)).map(([nome, url]) => ({ nome, url })), email', '.map(([nome, url]) => ({ nome, url })), email'], ['semRosto', '!passou2712(stillsP[0]) && passou2712(fluxAntesP[0])', 'false'], ['semRosto', "stillsP[0] = null; textoPuro2612.add(0)", 'stillsP[0] = null'], ['semFolha', ' && lerFolhas2612 && fotoComFichaLigada2612(\'curto\', casa2612)', " && fotoComFichaLigada2612('curto', casa2612)", 'viva'], ['blocos', "lerFolhas2612 && fotoComFichaLigada2612('curto', casa2612) ? (elenco2612.find(", 'false ? (elenco2612.find('], ['falado', '(!!falaExigida2412 /* sem a folha de quem fala, este filme não sai */ || ', '('],
+]
+// Cada filme carrega a rota inteira em uma VM. Liberar as VMs entre lotes evita
+// esgotar o heap do CI. As opções de execução parcial continuam disponíveis.
+if (!process.env.SO_ROTA && !process.env.SEM_ROTA && !process.env.SO_CENA && !process.env.SO_MUT) {
+  const executar = flags => {
+    const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, ...flags }, stdio: 'inherit', windowsHide: true,
+    })
+    if (child.error) throw child.error
+    if (child.status !== 0) process.exit(child.status ?? 1)
+  }
+  executar({ SEM_ROTA: '1' })
+  const cenas = Object.keys(H)
+  for (let i = 0; i < cenas.length; i += 4) executar({ SO_ROTA: '1', SO_CENA: cenas.slice(i, i + 4).join(',') })
+  for (let i = 0; i < DA_ROTA.length; i += 5) executar({ SO_ROTA: '1', SO_MUT: i + '-' + (i + 4) })
+  console.log('ok: ' + cenas.length + ' cenas e ' + DA_ROTA.length + ' contraprovas da rota')
+  process.exit(0)
+}
+
 const PARTES = { A, B: B1, C, D, E }
 if (!process.env.SO_ROTA) for (const [n, p] of Object.entries(PARTES)) { try { await p() } catch (e) { e.message = `[${n}] ${e.message}`; throw e } }
 if (!process.env.SO_ROTA) console.log('ok: as partes')
@@ -158,11 +182,6 @@ const MUTANTES = [
 const vivos = []
 if (!process.env.SO_ROTA) for (const [parte, arq, t, de] of MUTANTES) { let caiu = false; try { await PARTES[parte]({ [arq]: t }) } catch { caiu = true } if (!caiu) vivos.push(`${parte}: ${de.slice(0, 90)}`) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
-const DA_ROTA = [
-  ['folha', '(vaiAFolha2712 || c.indice > 0)', '(c.indice > 0)'], ['folha', 'cenasSemFoto2712.has(i) && kling4Timing.referenciaUnica ? null', 'false ? null'], ['folha', 'kling4ApprovedStills[i] = marcaDaFoto2712(i + 1) //', 'void i //'], ['abertura', 'kling4ApprovedStills[i] = semMarca2712(u) })', 'void u })'], ['abertura', 'if (k && falta) gemini2511.kling4 =', 'if (false) gemini2511.kling4 ='], ['folha', "if (c?.serve) contaRetrato2712('PASS', c.url)", 'void c'], ['abertura', '(vaiAFolha2712 || c.indice > 0)', 'vaiAFolha2712'], ['abertura', 'if (c.indice > 0) sceneStills[c.indice] = null', ''], ['abertura', 'if (curto2712 && !vaiAFolha2712) for (const c of filaP)', 'if (false) for (const c of filaP)'],
-  ['abertura', "curto2712 && !vaiAFolha2712 ? 'so_abertura' : 'so_folha'", "'so_folha'"], ['recusa', "if (typeof fazFotosDaReserva2712 === 'function') await fazFotosDaReserva2712() /*", '/*'], ['recusa', 'kling4ApprovedStills[i] = url; if (url) comFicha2712.push(url)', 'kling4ApprovedStills[i] = url'], ['semRosto', "contaRetrato2712('DESCARTADA', retrato2712.url, 'fora_do_filme')", ''], ['semRosto', 'fotosNaQueda2712.length = 0; ', ''], ['semRosto', "semFotoPorque2712 = 'texto_ficha'", ''],
-  ['trocada', "contaRetrato2712('DESCARTADA', retrato2712.url, 'folha_trocada')", 'void 0'], ['trocada', '.filter(([nome]) => !folhasReprovadas2411.has(nome)).map(([nome, url]) => ({ nome, url })), email', '.map(([nome, url]) => ({ nome, url })), email'], ['semRosto', '!passou2712(stillsP[0]) && passou2712(fluxAntesP[0])', 'false'], ['semRosto', "stillsP[0] = null; textoPuro2612.add(0)", 'stillsP[0] = null'], ['semFolha', ' && lerFolhas2612 && fotoComFichaLigada2612(\'curto\', casa2612)', " && fotoComFichaLigada2612('curto', casa2612)", 'viva'], ['blocos', "lerFolhas2612 && fotoComFichaLigada2612('curto', casa2612) ? (elenco2612.find(", 'false ? (elenco2612.find('], ['falado', '(!!falaExigida2412 /* sem a folha de quem fala, este filme não sai */ || ', '('],
-]
 const [de0, ate0] = (process.env.SO_MUT ?? '0-99').split('-').map(Number), daRota = process.env.SEM_ROTA || process.env.SO_CENA ? [] : DA_ROTA.slice(de0, ate0 + 1), deles = []
 for (const [parte, de, para, viva] of daRota) { const t = lf(ROTA); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 90)); let caiu = false; try { await H[parte](t.replace(de, () => para)) } catch { caiu = true } if (caiu === !!viva) deles.push(`${parte}: ${de.slice(0, 90)}`) }
 assert.deepEqual(deles, [], 'contraprova da rota sobreviveu')

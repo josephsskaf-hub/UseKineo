@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -366,6 +367,7 @@ export async function POST(req: NextRequest) {
     // Auth check — same pattern as other routes
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return await recusar(401, { error: 'Unauthorized' }, null)
     }
@@ -791,7 +793,7 @@ export async function POST(req: NextRequest) {
     let fimDoFilmeCurto: ReturnType<typeof finishShortFilmScript> | null = null
     const inteiroDoK4 = new Map<string, string>() // KINEO-K4-FAIXA-TETO-0511B — versão fechada → o texto antes do corte por frases: a apara trabalha sobre o roteiro inteiro
     const fecharFilmeCurto = (t: string): ReturnType<typeof finishShortFilmScript> => {
-      let fim = finishShortFilmScript(t, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512
+      let fim = finishShortFilmScript(t, { compactGeneratedEnglish: !colado.pasted && language === 'en', maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512
       // KINEO-K4-FAIXA-TETO-0511B — colado: o corte só vale se cair na faixa sem apagar seção. Senão, a régua normal; se ela também apagar seção, o texto inteiro até o teto duro da guarda (passar do alvo vence perder parte da história). A medição da voz decide (reserva).
       if (coladoNaFaixaDoK4 && fim.cut !== 'none' && (fim.droppedBlocks.length > 0 || fim.overCeiling)) {
         fim = finishShortFilmScript(t, { ...reguaNormalDoColado, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })

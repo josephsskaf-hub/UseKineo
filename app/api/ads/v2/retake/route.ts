@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-V2-2026-09-28 — "Refazer este plano" (especificação, seção 5, passo 6): cobrado À PARTE, com o valor que
 // a tela MOSTROU antes do clique (expected_credits; preço diferente = 409 'price_changed', nada cobrado).
 //
@@ -36,6 +38,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const { admin, reason, ...ws } = await loadAdsAccess(user.id, user.email, { workspace: true })
     const uid: string = ws.ownerId ?? user.id // KINEO-EQUIPE-BUSINESS-2026-10-10 — workspace: membro do Business age na conta do DONO (stub/chamador antigo = pessoal)

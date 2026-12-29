@@ -1,6 +1,8 @@
 // KINEO-PHOTO-TO-VIDEO-1012 — guardião offline da página pública /ai-photo-to-video + fluxo /animate + sitemap + llms.txt.
 // Roda sem rede, sem banco, sem chave e sem gasto. Inclui 8 mutantes reais (todos precisam morrer).
 
+import { loader } from './test-support/recreate-loader-2912.mjs'
+import React from 'react'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -199,6 +201,94 @@ function verifyAll(overrides = {}) {
 }
 
 // --- Execução principal (código real tem que passar) ---
+// Run the real CTA, signup destination and Animate mount. Never authenticate or submit a job.
+const origin = 'https://offline.invalid'
+const stub = () => null
+const nodes = (x, predicate) => Array.isArray(x) ? x.flatMap(v => nodes(v, predicate)) :
+  !x?.props ? [] : [...(predicate(x) ? [x] : []), ...nodes(x.props.children, predicate)]
+const signup = read('app/(auth)/signup/page.tsx')
+const fn = ts.createSourceFile('signup.tsx', signup, ts.ScriptTarget.Latest, true).statements
+  .find(s => ts.isFunctionDeclaration(s) && s.name?.text === 'activationRedirectFromSearch')
+const destination = vm.runInNewContext('(' + ts.transpile(fn.getText(), { target: ts.ScriptTarget.ES2022 }).trim() + ')', {
+  URLSearchParams, normalizeInternalRedirect: loadTsModule('lib/authRedirect.ts').normalizeInternalRedirect,
+})
+assert.match(signup, /const nextDestination = activationRedirectFromSearch\(window.location.search\)[\s\S]*window.location.assign\(destinoDaIdeia\(nextDestination\)\)/)
+const { destinoDaIdeia } = loadTsModule('lib/growth/ideiaPousaNoStudio.ts')
+const clientFile = 'app/(dashboard)/animate/AnimateClient.tsx'
+async function journey(effect, signed, changes = {}) {
+  let cursor = 0
+  const state = [], mount = [], events = []
+  const L = loader({
+    'next/link': 'a', 'next/navigation': { notFound() { throw Error('not found') } },
+    '@/lib/supabase/server': { createClient: () => ({auth:{ getUser: async () => ({data:{user:{id:'fixture'}}}) }}) },
+    '@/components/AccountActorContext': {useAccountActor: () => signed ? 'fixture' : null},
+    '@/lib/analytics': {trackEvent: (name, data) => events.push({name, data})},
+    '@/components/Footer': stub, '@/components/seo/PaginaClara': {PaginaClaraTopo:stub},
+    '@/components/InterfaceLanguage': {UiLabel:stub, useUiCopy:()=>s=>s},
+    '@/components/billing/BuyCreditsEntry':stub, '@/components/premiere/Premiere':{usePremiereBeacon:stub},
+    '@/components/KineoBolt':{KineoBoltText:stub}, '@/lib/videoDownload':{},
+    '@/lib/create/useCreditReturn': {useCreditReturn:()=>({})},
+    '@/lib/credits/regraNaTela2701':{useRegraDaCompra:stub},
+    react:{...React, useState(value){const i=cursor++; if(!(i in state)) state[i]=value; return [state[i],v=>{state[i]=v}]},
+      useEffect(cb){mount.push(cb)},useRef:current=>({current})},
+  }, changes)
+  const page = L('app/ai-photo-to-video/page').default()
+  const hero = nodes(page,x=>x.type === L('app/ai-photo-to-video/PhotoToVideoHeroCta').default)[0]
+  const label = effect === 'restore_old_photo' ? 'Restore & animate an old photo' : 'Bring my photo to life'
+  const actions = hero.type(hero.props)
+  const top = nodes(page,x=>x.props.primaryAction)[0]
+  assert.equal(top.props.primaryAction.href,'#'+actions.props.id,'static header leads to both choices')
+  const button = nodes(actions, x=>x.type==='a' && String(x.props.children).includes(label))[0]
+  const examples = nodes(page,x=>x.props.effect===effect)
+  assert.ok(examples.length>0)
+  for(const link of examples) assert.equal(link.type(link.props).props.href,button.props.href)
+  button.props.onClick()
+  assert.equal(events[0].data.signed_in,signed)
+  const click = new URL(button.props.href, origin)
+  assert.equal(click.pathname, signed ? '/animate' : '/signup')
+  const target = signed ? click : new URL(destinoDaIdeia(destination(click.search)), origin)
+  assert.equal(target.origin,origin)
+  assert.equal(target.pathname,'/animate')
+  assert.equal(target.searchParams.get('effect'),effect)
+  assert.equal(target.searchParams.get('intent_campaign'),'ai_photo_to_video_1012')
+  const el = await L('app/(dashboard)/animate/page').default()
+  assert.equal(el.props.isLoggedIn,true)
+  const draw = () => {cursor=0;return el.type(el.props)}
+  globalThis.window = {location:{href:target.href}}
+  try {
+    draw()
+    // Only run the preset effect. Balance, storage and upload I/O are outside this test.
+    mount.find(cb=>cb.toString().includes('resolveEffectPresetFromHref'))()
+    const view = draw()
+    const expected = L('lib/clips/clipEffects').clipEffectByKey(effect).prompt
+    assert.equal(nodes(view,x=>x.type==='textarea')[0].props.value,expected,'preset on arrival')
+    const selected = nodes(view,x=>x.type==='button' && x.props.className==='pill on' && /Restore old photo|Bring photo to life/.test(x.props.children?.props?.children))
+    assert.equal(selected.length,1)
+    assert.match(selected[0].props.children.props.children,effect === 'restore_old_photo' ? /Restore old photo/ : /Bring photo to life/)
+    assert.equal(nodes(view,x=>x.type==='select' || x.props.name==='engine').length,0)
+  } finally { delete globalThis.window }
+}
+for (const effect of ['bring_to_life','restore_old_photo']) {
+  for (const signed of [false,true]) {
+    await journey(effect,signed)
+    console.log('PASS',effect,signed?'direct':'signup return','→ selected preset and prompt')
+  }
+}
+await assert.rejects(journey('restore_old_photo',false,{[clientFile]:read(clientFile).replace('setPrompt(preset.prompt)',"setPrompt('wrong')")}),/preset on arrival/)
+
+// The preset supplies only text. Inspect the actual model passed to a local queue spy.
+const veed = read('lib/avatar/veed.ts')
+const animate = ts.createSourceFile('veed.ts',veed,ts.ScriptTarget.Latest,true).statements
+  .filter(s=>s.name?.text==='submitAnimateJob' || s.declarationList?.declarations[0].name.getText()==='ANIMATE_MODEL')
+  .map(s=>s.getText().replace(/^export /,'')).join('\n')
+const send = vm.runInNewContext(ts.transpile(animate,{target:ts.ScriptTarget.ES2022})+'\nsubmitAnimateJob', {
+  process:{env:{FAL_KEY:'fixture'}},submitQueueOnce:async model=>model,
+})
+const engine = await send({imageUrl:'local',prompt:'sample'})
+assert.equal(engine,'fal-ai/kling-video/v2.5-turbo/pro/image-to-video')
+assert.equal(loadTsModule('lib/cinematic/newFilmPolicy.ts').retiredVideoModel(engine),false)
+assert.match(read('lib/animate/service.ts'),/await submitAnimateJob\(\{/)
+console.log('PASS active Kling model, no vendor call')
 verifyAll()
 console.log('PASS: base checks on /ai-photo-to-video, /animate, sitemap.ts and llms.txt')
 
