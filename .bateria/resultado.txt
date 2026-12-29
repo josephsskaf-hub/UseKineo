@@ -1,0 +1,33 @@
+execucao 52451288996 · tipos success · montagem success
+
+## RESUMO
+total 56 · verdes 43 · novos 1 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-ponte-links-c-emails-1012.mjs
+
+## NOS_DOIS
+test-protagonista-seedance-0111.mts
+test-velocidade-3011.mjs
+test-precedencia-carta-recusa.mjs
+test-desenho-leo-0111.mts
+test-despacho-vazio-2026-09-04.mjs
+test-juiz-ficha-2710.mjs
+test-quem-esta-na-cena-1411.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-fala-no-ensaio-2611.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-filme15-elenco-2610.mjs
+test-revisor-d-1411.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-ponte-links-c-emails-1012.mjs
+✗ LETRA (c) FALHOU: [ 'send-failure-recovery alterou algo além dos 5 hrefs composerUrl' ]
