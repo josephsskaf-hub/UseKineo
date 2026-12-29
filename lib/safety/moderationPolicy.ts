@@ -99,7 +99,7 @@ const ADULT_TENS = /\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|(
 // Três jeitos de dar a idade de alguém. DESCREVE: "uma garota DE quinze anos", "ein Mädchen VON acht Jahren". CHEGA: "AOS nove anos",
 // "MIT acht Jahren", "AT 15 years". TEM: "ela TEM doze anos", "she IS twelve years". A palavra do meio é "só", "quase".
 type Lingua = 'en' | 'ib' | 'fr' | 'de' | 'it'
-const DESCRIBES: Partial<Record<Lingua, RegExp>> = { en: /\b(?:girl|boy|lad|lass|son|daughter|niece|nephew|brother|sister|cousin|student|pupil|youth|apprentice|orphan|prodigy|gymnast|singer|dancer|swimmer|player|runner|actor|actress)s? of (?:only |just |barely )?$/, ib: /\bde (?:apenas |so |solo |unos |uns )?$/, fr: /\bde (?:seulement |a peine )?$/, de: /\bvon (?:erst |nur |etwa )?$/, it: /\bdi (?:appena |soli |circa )?$/ }
+const DESCRIBES: Partial<Record<Lingua, RegExp>> = { en: /\b(?:girl|boy|lad|lass|person|son|daughter|niece|nephew|brother|sister|cousin|student|pupil|youth|apprentice|orphan|prodigy|gymnast|singer|dancer|swimmer|player|runner|actor|actress)s? of (?:only |just |barely )?$/, ib: /\bde (?:apenas |so |solo |unos |uns )?$/, fr: /\bde (?:seulement |a peine )?$/, de: /\bvon (?:erst |nur |etwa )?$/, it: /\bdi (?:appena |soli |circa )?$/ }
 const REACHES: Partial<Record<Lingua, RegExp>> = {
   en: /\bat (?:only |just |barely )?$/,
   ib: /\b(?:aos|a los|a sus) (?:apenas |so |solo |seus |quase |casi )?$/,
@@ -123,8 +123,8 @@ const AFTER_HAS = /^ (?:que |de |di |d'|che )/
 const THING_TURNS = /\b(?:casamento|matrimonio|mariage|ehe|relac(?:ao|ion)|relation|relazione|beziehung|namoro|noviazgo|amizade|amistad|amitie|amicizia|freundschaft|carreira|carrera|carriere|carriera|karriere|empresa|entreprise|azienda|firma|loja|tienda|boutique|parceria|union|uniao|unione|liaison|amour|amore|amor)(?: (?:dela|dele|deles|delas|nossa?|suyo|suya))? (?:completou|completa|completava|cumplio|cumple|cumplia|fez|faz|fazia|tem|tinha|tiene|tenia|a|avait|remontait a|remonte a|datait de|date de|durait depuis|ha|aveva|compie|compiva|ist|war|wird|wurde) $/
 /** "A five-year marriage": coisa que dura. "A 16-year gymnast": gente. */
 const YEAR_THING = /^[ -](?:marriage|relationship|affair|romance|courtship|engagement|friendship|partnership|separation|divorce|feud|rivalry|war|battle|fight|struggle|siege|itch|plan|project|mission|study|research|search|quest|hunt|chase|investigation|case|trial|sentence|term|prison|contract|deal|lease|loan|mortgage|debt|visa|career|job|gig|stint|tour|run|streak|reign|rule|residency|program|programme|degree|course|apprenticeship|internship|scholarship|wait|silence|absence|exile|gap|break|hiatus|pause|journey|trip|voyage|odyssey|stay|anniversary|reunion|tradition|habit|cycle|warranty|period|stretch|span|drought|winter|curse|spell|promise|vow|secret|lie|mystery|saga|dream|love|bond|legacy|history|record|difference|age|old|supply|wine|whisk)/
-const EXPLICIT = /^(?:[ -]*olds?\b| of age\b| alt\b| de (?:idade|edad)\b| d'age\b| di eta\b)/
-const NOT_A_PERSON = /^[ -]*old (?:whisk[e]?y|scotch|bourbon|rum|wine|cognac|car|truck|van|pickup|boat|ship|house|marriage|relationship|friendship|mystery|case|secret|grudge|feud|promise|debt|letter|photo(?:graph)?|picture|recording|tape|company|business)\b/
+const EXPLICIT = /^(?:[ -]*olds?\b| of age\b| alt(?:e[rnsm]?)?\b| de (?:idade|edad)\b| d'age\b| di eta\b)/
+const NOT_A_PERSON = /^(?:[ -]*old| alte[rnsm]?) (?:ehe|beziehung|freundschaft|firma|haus|wein|auto|wagen|brief|foto|geheimnis|streit|krieg|versprechen|liebe|whisk[e]?y|scotch|bourbon|rum|wine|cognac|car|truck|van|pickup|boat|ship|house|marriage|relationship|friendship|mystery|case|secret|grudge|feud|promise|debt|letter|photo(?:graph)?|picture|recording|tape|company|business)\b/
 const YOUNG_NOUN = /^[ -](?:girl|boy|child|children|kid|lad|lass|son|daughter|niece|nephew|brother|sister|student|pupil|teen|orphan|prodigy|cousin|granddaughter|grandson|stepson)s?\b/
 
 function mentionsAge(text: string): boolean {
@@ -155,7 +155,7 @@ function mentionsAge(text: string): boolean {
     if (!HAS[lang].test(left) || AFTER_HAS.test(right)) continue
     // "She is twelve years, and…" é idade; "it was two years before…" e "she was ten years on the road" são tempo.
     const past = lang === 'en' ? !/(?<!\b(?:it|that|this|there|which) )(?:\b(?:is|am|are|turns)|'s|'m|'re) (?:[a-z]+ )?$/.test(left) : lang === 'de' && !/\b(?:ist|bin|sind|wird) (?:[a-z]+ )?$/.test(left)
-    if (past && !/^(?:$|[.,;:!?)]| (?:and|but|when|now|today|und|aber)\b)/.test(right)) continue
+    if (past && !/^(?:$|[.,;:!?)]| (?:and|but|when|now|today|und|aber|at the (?:start|beginning|time|end))\b)/.test(right)) continue
     return true
   }
   return false
