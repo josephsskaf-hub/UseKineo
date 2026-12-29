@@ -1,0 +1,74 @@
+execucao 52600016953 · tipos success · montagem success
+
+## RESUMO
+total 29 · verdes 12 · novos 2 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-nano-banana-3-0912.mjs
+test-images-foto-referencia-2026-09-29.mjs
+
+## NOS_DOIS
+test-ads-consertos-1410.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-juiz-ficha-2710.mjs
+test-s25-foto-clipes-1610.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-formatos-1410.mjs
+test-ads-packshot-1410.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-ads-cena-1310.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-roteiros-1310.mjs
+test-clips-visitante-2026-10-06.mjs
+test-moderacao-1410.mjs
+test-s25-clipes-2026-10-06.mjs
+test-clipes-tres-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-nano-banana-3-0912.mjs
+A) a chave
+B) endpoint e campos
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:30
+  new Function('module', 'exports', 'require', 'process', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) }, process)
+                                                                                                                        ^
+
+Error: import inesperado @/lib/safety/accountSuspension
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:30:121
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:30:3), <anonymous>:7:29)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:30:62)
+    at gerar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:86:17)
+    at Object.casaTexto (file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:99:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-nano-banana-3-0912.mjs:136:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-images-foto-referencia-2026-09-29.mjs
+A) /api/images/generate
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:33
+  new Function('module', 'exports', 'require', 'process', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) }, process)
+                                                                                                                        ^
+
+Error: import inesperado @/lib/safety/accountSuspension
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:33:121
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:33:3), <anonymous>:7:29)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:33:62)
+    at gerar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:97:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-images-foto-referencia-2026-09-29.mjs:126:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
