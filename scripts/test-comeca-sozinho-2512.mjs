@@ -106,7 +106,7 @@ caso('começar = medir e confirmar uma vez', () => {
 const confirmar = tela.match(/  async function handleConfirmScript\(\) \{\n[\s\S]*?\n  \}\n/)?.[0]
 await (async () => {
   let analises = 0, solta; const espera = new Promise((r) => { solta = r }), trava = { current: false }
-  const escopo = { filmPlanEditInvalid: false, filmPlanSaveLock: trava, confirmouNaRevisaoRef: { current: 0 }, filmPlanEdit: null, handleAnalyze: async () => { analises++; await espera } }
+  const escopo = { filmPlanEditInvalid: false, filmPlanSaveLock: trava, confirmouNaRevisaoRef: { current: 0 }, ideiaDoPlanoRef: { current: null }, planoConfirmadoRef: { current: null }, filmPlanEdit: null, handleAnalyze: async () => { analises++; await espera } }
   const nomes = Object.keys(escopo), f = new Function(...nomes, js(confirmar) + '\nreturn handleConfirmScript')(...Object.values(escopo))
   const um = f(), dois = f(), tres = f()
   assert.equal(analises, 1, 'clique e começo automático juntos: um filme só'); solta(); await Promise.all([um, dois, tres]); assert.equal(trava.current, false)
