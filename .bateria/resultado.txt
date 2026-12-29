@@ -1,0 +1,106 @@
+execucao 52502340618 · tipos success · montagem failure
+
+## RESUMO
+total 2 · verdes 0 · novos 2 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-paginas-leves-2912.mjs
+test-home-blue-layout.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-paginas-leves-2912.mjs
+/create/film ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/create_film.html'
+/how-to-make-ai-videos-in-claude ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/how-to-make-ai-videos-in-claude.html'
+/kineo-in-claude ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/kineo-in-claude.html'
+/made-with-kineo ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/made-with-kineo.html'
+/originals ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/originals.html'
+/ai-shorts-generator ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/ai-shorts-generator.html'
+/ai-story-video-generator ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/scripts/.obra-local/depois/ai-story-video-generator.html'
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 14 página(s) com falha
+
+14 !== 0
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-paginas-leves-2912.mjs:152:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 14,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-home-blue-layout.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/preview-ux-complete.mjs:116
+      if(!base || !base.startsWith('lib/'))throw Error('Unexpected dependency '+id+' in '+file)
+                                           ^
+
+Error: Unexpected dependency ./landingStyle in app/KineoLanding.tsx
+    at shim (file:///home/runner/work/UseKineo/UseKineo/scripts/preview-ux-complete.mjs:116:50)
+    at app/KineoLanding.tsx:41:24
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/preview-ux-complete.mjs:124:8)
+    at renderPage (file:///home/runner/work/UseKineo/UseKineo/scripts/preview-ux-complete.mjs:127:69)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-blue-layout.mjs:10:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## MONTAGEM
+> usekineo@0.1.0 build
+> next build && node scripts/set-prerendered-html-language.mjs
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+  ▲ Next.js 14.2.5
+  - Experiments (use with caution):
+    · instrumentationHook
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Failed to compile.
+./lib/home/homeZeroTexto.ts
+Error: 
+  [31mx[0m You're importing a component that needs useEffect. It only works in a Client Component but none of its parents are marked with "use client", so they're Server Components by default.
+  [31m|[0m Learn more: https://nextjs.org/docs/getting-started/react-essentials
+  [31m|[0m 
+  [31m|[0m 
+   ,-[[36;1;4m/home/runner/work/UseKineo/UseKineo/lib/home/homeZeroTexto.ts[0m:1:1]
+ [2m1[0m | import { useEffect, useState } from 'react'
+   : [31;1m         ^^^^^^^^^[0m
+ [2m2[0m | import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+ [2m3[0m | import type { InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
+   `----
+  [31mx[0m You're importing a component that needs useState. It only works in a Client Component but none of its parents are marked with "use client", so they're Server Components by default.
+  [31m|[0m Learn more: https://nextjs.org/docs/getting-started/react-essentials
+  [31m|[0m 
+  [31m|[0m 
+   ,-[[36;1;4m/home/runner/work/UseKineo/UseKineo/lib/home/homeZeroTexto.ts[0m:1:1]
+ [2m1[0m | import { useEffect, useState } from 'react'
+   : [31;1m                    ^^^^^^^^[0m
+ [2m2[0m | import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+ [2m3[0m | import type { InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
+   `----
+Import trace for requested module:
+./lib/home/homeZeroTexto.ts
+./lib/home/vitrineTexto.ts
+./app/es/made-with-kineo/page.tsx
+> Build failed because of webpack errors
