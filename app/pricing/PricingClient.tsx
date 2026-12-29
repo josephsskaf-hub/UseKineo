@@ -1,5 +1,6 @@
 'use client'
 
+import { retomarEscolhas } from '@/lib/ui/cargaLocal'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em tela cheia nos planos: só desenho
@@ -691,6 +692,10 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   // displayed, the toggle belongs to the buyer; effects never reset that choice.
   const [billing, setBilling] = useState<PricingPlanChoiceBilling>(initialBilling)
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA) // PLANOS-TAMANHO-2512 — só a conta de filmes da tela; plano, preço e compra não mudam
+  useEffect(() => {
+    retomarEscolhas(setBilling, setTamanho)
+    return AnnualEarlyOfferBadge?.preparar?.(() => {})
+  }, [])
   // KINEO-PLANOS-ABAS-0411 [fundador 04/11: "planos pessoa física e pessoa jurídica... teams plans e business plans"] — duas portas, com os preços de hoje. /pricing#business e ?for=business abrem a de empresas.
   const [audience, setAudience] = useState<PricingAudience>('individual')
   useEffect(() => {
@@ -2261,7 +2266,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
             role="group" aria-label={textoZero('Billing')} onClickCapture={() => setChangedSelection(true)}>
             <button
               type="button"
-              aria-pressed={billing === 'monthly'}
+              data-ciclo="monthly" aria-pressed={billing === 'monthly'}
               onClick={() => setBilling('monthly')}
               className={!watchPricing ? undefined : `rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
                 billing === 'monthly' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -2271,7 +2276,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
             </button>
             <button
               type="button"
-              aria-pressed={billing === 'annual'}
+              data-ciclo="annual" aria-pressed={billing === 'annual'}
               onClick={() => setBilling('annual')}
               className={!watchPricing ? undefined : `flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
                 billing === 'annual' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'

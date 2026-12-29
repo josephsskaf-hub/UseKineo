@@ -32,7 +32,7 @@ function suite(troca = {}) {
   assert.doesNotMatch(f(editores), /ssr:\s*false/)
   for (const nome of ['StudioNaMoldura', 'KidsCartoonNaCaixa']) {
     const modulo = 'components/create/' + nome
-    assert.ok(f(editores).includes("export const " + nome + " = dynamic(() => import('@/" + modulo + "'))"))
+    assert.ok(f(editores).includes("export const " + nome + " = dynamic(() => import('@/" + modulo + "'), '" + nome + "')"))
     assert.ok(!p.has(modulo + '.tsx'))
     const aba = pacote(modulo + '.tsx', troca)
     assert.ok(!aba.has(EDITOR) && !aba.has(TEXTOS), nome)

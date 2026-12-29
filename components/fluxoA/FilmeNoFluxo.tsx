@@ -55,6 +55,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const [etapa, setEtapa] = useState<'idea' | 'script'>(c.texto.trim() ? 'script' : 'idea')
   const [cenaId, setCenaId] = useState((cenaDoTexto(c.texto) ?? cenaPorId(reference?.id) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
+  useEffect(() => Ideias?.preparar?.(() => setIdeias(true)), [])
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
   const [falta, setFalta] = useState(false)

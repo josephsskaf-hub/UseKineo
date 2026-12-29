@@ -84,6 +84,9 @@ export function TopupOuRecargaModal({ surface, onClose, idea = null, shortfall }
 export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline', fallback }: { fallback?: React.ReactNode; surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
   const offer = useOfertaDaEntrada(surface, fallback != null)
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (offer) return CreditsTopupModal?.preparar?.(() => setOpen(true), 'buy_credits_' + surface)
+  }, [offer, surface])
   if (!offer) return offer === null ? fallback ?? null : null
   return (
     <>

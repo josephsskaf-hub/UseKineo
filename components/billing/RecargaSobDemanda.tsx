@@ -1,6 +1,6 @@
 'use client'
 
-import dynamic from 'next/dynamic'
+import dynamic from '@/components/CargaLocal'
 
 // A decisão e o clique ficam no botão. Só a janela espera a abertura.
-export default dynamic(() => import('@/components/CreditsTopupModal'))
+export default dynamic(() => import('@/components/CreditsTopupModal'), 'Recarga')

@@ -112,6 +112,9 @@ export function PricingCreditsBlockView({
 export default function PricingCreditsBlock() {
   const [state, setState] = useState<PricingCreditsState>('loading')
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (state === 'eligible') return CreditsTopupModal?.preparar?.(() => setOpen(true), PRICING_TOPUP_SURFACE)
+  }, [state])
   const sectionRef = useRef<HTMLElement>(null)
   const shownMarker = pricingBlockMarker(PRICING_BLOCK_SHOWN_EVENT, 'credits')
 

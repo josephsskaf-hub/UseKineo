@@ -15,7 +15,7 @@ const compiledSources = new Map()
 // This wall-clock limit also covers recursively transpiling dependency trees.
 // Leave the CI budget unchanged while supporting low-priority Windows runs.
 const moduleTimeout = process.platform === 'win32' ? 20_000 : 5_000
-export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source: transformSource = null, evaluationTimeoutMs = moduleTimeout } = {}) {
+export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source: transformSource = /** @type {null | ((file: string, text: string) => string)} */ (null), evaluationTimeoutMs = moduleTimeout } = {}) {
   const root = process.cwd(), cache = new Map()
   const unavailable = name => { throw new Error(`Offline test forbids ${name}`) }
   const external = {

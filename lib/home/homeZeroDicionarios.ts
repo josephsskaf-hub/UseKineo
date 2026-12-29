@@ -1,3 +1,4 @@
+import { tabelaLocal } from '@/lib/ui/cargaLocal'
 import type { InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 
 // Só as telas que usam estas frases pedem o complemento. Inglês usa o próprio
@@ -20,7 +21,7 @@ export function carregaTextoZero(idioma: InterfaceLanguage) {
   if (!fonte) return null
   let pedido = pedidos.get(idioma)
   if (!pedido) {
-    pedido = fonte().then(({ DICT }) => {
+    pedido = tabelaLocal('Inicio', idioma, fonte).then(({ DICT }) => {
       prontas.set(idioma, DICT)
       return DICT
     }).catch(erro => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { tabelaLocal } from '@/lib/ui/cargaLocal'
 import { useEffect, useState } from 'react'
 import type { MenuLanguage } from './interfaceLanguage'
 import type ingles from './criacao/en.json'
@@ -30,7 +31,7 @@ export function useTextosCriacao(idioma: MenuLanguage) {
     let ativo = true
     let pedido = pedidos.get(idioma)
     if (!pedido) {
-      pedido = fonte().then(({ default: textos }) => {
+      pedido = tabelaLocal('Criacao', idioma, fonte).then(({ default: textos }) => {
         prontas.set(idioma, textos)
         return textos
       }).finally(() => pedidos.delete(idioma))

@@ -1,6 +1,6 @@
 'use client'
 
-import dynamic from 'next/dynamic'
+import dynamic from '@/components/CargaLocal'
 
-export const Ideias = dynamic(() => import('./Ideias'))
-export const OfertaDaTemporada = dynamic(() => import('@/components/temporada/Oferta'))
+export const Ideias = dynamic(() => import('./Ideias'), 'Ideias')
+export const OfertaDaTemporada = dynamic(() => import('@/components/temporada/Oferta'), 'OfertaDaTemporada')

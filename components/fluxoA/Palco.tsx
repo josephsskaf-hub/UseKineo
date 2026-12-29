@@ -24,8 +24,14 @@ export type PassoDoFluxo = typeof PASSOS_DO_FLUXO[number]
 const PLANOS = '/pricing'
 
 /** O aviso de cookies mora aqui, dentro da coluna: ele nunca cobre o texto nem o botão. */
-export const LugarDoAviso = () => <div id="film-cookie-slot" ref={avisarLugar} />
-const avisarLugar = (lugar: HTMLElement | null) => { if (lugar) queueMicrotask(() => window.dispatchEvent(new Event('film-cookie-slot-ready'))) }
+// O portal só pode escrever depois da hidratação do editor. Antes disso o
+// React ainda espera encontrar a div vazia que veio do servidor.
+export const LugarDoAviso = () => <div ref={avisarLugar} />
+function avisarLugar(lugar: HTMLElement | null) {
+  if (!lugar) return
+  lugar.id = 'film-cookie-slot'
+  queueMicrotask(() => window.dispatchEvent(new Event('film-cookie-slot-ready')))
+}
 
 /** Onde a pessoa está, em uma linha. Só aparece depois da ideia; a única volta é para a ideia. */
 export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {

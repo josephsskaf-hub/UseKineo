@@ -113,6 +113,17 @@ process.env.KINEO_MONTADA_EM_MS ??= String(Date.now())
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  webpack(config, { isServer, dev }) {
+    // O layout, as telas de erro e as páginas compartilham a mesma fila e trava.
+    // Sem este grupo o Next inclui uma cópia em cada entrada pequena.
+    if (!dev && !isServer) {
+      config.optimization.splitChunks.cacheGroups.cargaLocal = {
+        test: /[\\/](?:lib[\\/]ui[\\/]cargaLocal\.ts|components[\\/]CargaLocal\.tsx)$/,
+        name: 'carga-local', chunks: 'all', enforce: true, priority: 40,
+      }
+    }
+    return config
+  },
   env: { KINEO_MONTADA_EM_MS: process.env.KINEO_MONTADA_EM_MS },
   experimental: {
     // REDE-DE-JANEIRO-2512 — no Next 14 o instrumentation.ts só roda com esta chave. Ele existe desde 03/09 e, sem ela, nunca tinha rodado.

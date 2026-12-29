@@ -1,12 +1,12 @@
 'use client'
 
-import dynamic from 'next/dynamic'
+import dynamic from '@/components/CargaLocal'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { MRR_CONVERSION_ENABLED, paidOnlyEntry } from '@/lib/offers/mrrAttribution'
 
-const PricingPass = dynamic(() => import('./ConversionUpgrade').then(m => m.PricingPass))
+const PricingPass = dynamic(() => import('./ConversionUpgrade').then(m => m.PricingPass), 'PricingPass')
 
 export function ConversionPricingEntry() {
   const [eligible, setEligible] = useState(false)

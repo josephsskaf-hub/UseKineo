@@ -142,6 +142,9 @@ export default function SubscriberUpgradeNudge({
   const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)
   const mostrar = visible || recarga !== null || recargaPaid !== null // KINEO-RECARGA-ASSINANTE-1111 — o Studio (topo da escada) passa a ver a recarga
   const topupHere = recarga === null && topup && (offer.kind === 'topup_only' || ((offer.kind === 'switch' || offer.kind === 'already_given') && offer.topup)) // KINEO-RECARGA-ASSINANTE-1111 — com a recarga nova, o botão da antiga some
+  useEffect(() => {
+    if (topupHere || recarga) return CreditsTopupModal?.preparar?.(() => setTopupOpen(true), 'subscriber_upgrade_' + surface)
+  }, [topupHere, recarga, surface])
   const shownKind: 'switch' | 'topup_only' | 'recarga' | 'already_given' = recarga !== null ? 'recarga' : offer.kind === 'switch' || offer.kind === 'already_given' ? offer.kind : 'topup_only' // KINEO-RECARGA-ASSINANTE-1111
   const fromTier = offer.kind === 'none' ? null : offer.from
   const toTier = offer.kind === 'switch' || offer.kind === 'already_given' ? offer.to : null

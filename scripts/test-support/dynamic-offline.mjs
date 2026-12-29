@@ -4,8 +4,9 @@
 import { readFileSync } from 'node:fs'
 
 export function resolveDynamic(src, includeLocal = false) {
-  if (!src.includes("import dynamic from 'next/dynamic'")) return src
-  const calls = /^export (?:const (\w+) = |default )dynamic\(\(\) => import\('([^']+)'\)(?:\.then\(m => m\.(\w+)\))?\)$/gm
+  const declaration = /^import dynamic from '(?:next\/dynamic|@\/components\/CargaLocal)'/m
+  if (!declaration.test(src)) return src
+  const calls = /^export (?:const (\w+) = |default )dynamic\(\(\) => import\('([^']+)'\)(?:\.then\(m => m\.(\w+)\))?(?:, '\w+')?\)$/gm
   const local = /^const (\w+) = dynamic\(\(\) => import\('([^']+)'\)\)$/gm
   const source = includeLocal ? src.replace(local, "import $1 from '$2'") : src
   const result = source.replace(calls, (_, name, path, member) => {
@@ -13,7 +14,7 @@ export function resolveDynamic(src, includeLocal = false) {
     return "Object.defineProperty(exports, '" + (name ?? 'default') + "', { enumerable: true, get() { const m = require('" + path + "'); return " + value + " } })"
   })
   if (result === src || /\bdynamic\(/.test(result)) return src
-  return result.replace("import dynamic from 'next/dynamic'", 'export {}')
+  return result.replace(declaration, 'export {}')
 }
 
 // Adaptador dos carregadores que aceitam uma tabela de fontes substitutas.
@@ -31,5 +32,5 @@ export function importsPricingExtra(client, name, path, member) {
   if (!imports?.[1].split(',').some(s => s.trim() === name)) return false
   const bridge = readFileSync(new URL('../../components/pricing/ExtrasDosPlanos.tsx', import.meta.url), 'utf8')
   const select = member ? '.then(m => m.' + member + ')' : ''
-  return bridge.split(/\r?\n/).includes("export const " + name + " = dynamic(() => import('" + path + "')" + select + ")")
+  return bridge.split(/\r?\n/).includes("export const " + name + " = dynamic(() => import('" + path + "')" + select + ", '" + name + "')")
 }
