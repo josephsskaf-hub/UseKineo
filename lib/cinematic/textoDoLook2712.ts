@@ -17,8 +17,8 @@ const PEDIDO_DE_DESENHO_RE: RegExp[] = [
   /\b(?:anime|manga|claymation|stop[- ]motion|dreamworks|2d animat(?:ed|ion)|comic book style)\b|\b(?:animated|animation)\s+(?:style|look|film|movie|series|short|cartoon)\b|\bin (?:an? )?(?:animated|animation) style\b/i,
   /(?<![\p{L}])(?:estilo animado|estilo de animación|estilo de animação|desenho 3d|dibujo 3d)(?![\p{L}])/iu,
 ]
-export function pedidoDeDesenhoDaIdeia(ideiaOriginal: unknown): string {
-  const ideia = typeof ideiaOriginal === 'string' ? semEstiloNegado(limpa(ideiaOriginal).slice(0, 600)) : ''
+export function pedidoDeDesenhoDaIdeia(ideiaOriginal: unknown, limite = 600): string {
+  const ideia = typeof ideiaOriginal === 'string' ? semEstiloNegado(limpa(ideiaOriginal).slice(0, limite)) : ''
   if (!ideia) return ''
   return [...new Set(PEDIDO_DE_DESENHO_RE.map((re) => ideia.match(re)?.[0] ?? '').filter(Boolean))].join(', ')
 }
