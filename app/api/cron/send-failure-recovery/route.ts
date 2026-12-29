@@ -9,6 +9,7 @@ import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDIT
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { RECOVERY_PROVIDER_WINDOW_MS, recusaDeFornecedor, ultimaFalhaFoiFornecedor } from '@/lib/filaQuedaFal' // KINEO-FILA-QUEDA-FAL-2810 — fal fora não é "bug consertado"
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
+import { defeitoNosso2912 } from '@/lib/lifecycle/defeitoNosso2912'
 
 // ═══ KINEO-RESGATE-FALHA-2026-08-21 — QUEM TENTOU E NÃO CONSEGUIU ════════
 //
@@ -659,6 +660,7 @@ export async function GET(req: NextRequest) {
   const ultimaRecusaPorPessoa = new Map<string, number>() // KINEO-FILA-QUEDA-FAL-2810
   for (const r of recusasFornecedor) { const t = Date.parse(String(r.created_at)); if (r.user_id && Number.isFinite(t)) ultimaRecusaPorPessoa.set(r.user_id, Math.max(ultimaRecusaPorPessoa.get(r.user_id) ?? 0, t)) } // KINEO-FILA-QUEDA-FAL-2810
   let caladosPeloFornecedor = 0 // KINEO-FILA-QUEDA-FAL-2810
+  let semDefeito = 0 // CARTA-NAO-MENTE-2912
   const [{ data: profs }, { data: stamps }, { data: comVideo }] = await Promise.all([
     readAll(() => admin.from('profiles').select('id, email, email_opted_out, video_credits').in('id', ids), { route: '/api/cron/send-failure-recovery', table: 'profiles' }),
     readAll(() => admin.from('events').select('user_id').eq('name', STAMP).in('user_id', ids), { route: '/api/cron/send-failure-recovery', table: 'events' }),
@@ -680,6 +682,8 @@ export async function GET(req: NextRequest) {
     if (!email || p.email_opted_out || isInternalOrJunk(email)) continue
     const info = porPessoa.get(id)!
     const cls = classifyFailure(info.erro, info.meta)
+    // CARTA-NAO-MENTE-2912 — "a bug on our side, and it is fixed now" só com um defeito nosso reconhecido. Recusa, regra e ajuste param no mesmo lugar de novo, em qualquer língua.
+    if (cls.kind === 'bug' && info.erro !== SERVER_REFUND_MARK && !defeitoNosso2912(info.erro)) { semDefeito += 1; continue }
     const ms = Date.parse(info.ultima)
     // KINEO-FILA-QUEDA-FAL-2810 — última falha = recusa da fal (saldo/capacidade) → fora; fal fora nas últimas 2 h → nenhum 'bug'.
     if (ultimaFalhaFoiFornecedor({ lastFailureMs: ms, lastProviderRefusalMs: ultimaRecusaPorPessoa.get(id) ?? null }) || (fornecedorCaiu && cls.kind === 'bug')) { caladosPeloFornecedor += 1; continue } // KINEO-FILA-QUEDA-FAL-2810
@@ -722,6 +726,7 @@ export async function GET(req: NextRequest) {
       stale_over_7d: alvos.filter((a) => a.staleDays > 7).length,
       provider_down_2h: fornecedorCaiu, // KINEO-FILA-QUEDA-FAL-2810
       silenced_by_provider: caladosPeloFornecedor, // KINEO-FILA-QUEDA-FAL-2810
+      not_our_defect: semDefeito, // CARTA-NAO-MENTE-2912
       sample: alvos.slice(0, 15).map((a) => `${a.email} (${a.kind}/${a.fonte} · ${a.falhas}x · ${a.credits}cr · ${a.staleDays}d · ${a.erro})`),
       hint: 'Append &confirm=SEND to send. &hours=N (max 720) alarga a janela.',
     })
