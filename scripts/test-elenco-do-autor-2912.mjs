@@ -30,7 +30,18 @@ const leitura = (protagonist = null, ...supporting) => ({ protagonist, supportin
 const respostas = { vazio: leitura(), semPapel: leitura(pessoa('Rosa'), pessoa('Tomas')), soRosa: leitura(pessoa('Rosa','baker')), invertido: leitura(pessoa('Tomas'), pessoa('Rosa')), erro: null, prazo: null }
 const igual = (p,t) => t
 const retrato = 'lib/cinematic/retratoFiel2612.ts'
-const arquivos = new Map([rota,sem,retrato].map(f=>[f,execFileSync('git',['show','df6a75bfb:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r\n','\n')]))
+// Contrafactual sem U. Só as duas bibliotecas exclusivas de U voltam ao pai
+// de 2d70a6a8f. A rota mantém T, V e W, exceto a chamada e o import de U.
+const original = f => execFileSync('git',['show','df6a75bfb:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r\n','\n')
+const arquivos = new Map([sem,retrato].map(f=>[f,original(f)]))
+const semU = original(rota).split('\n').filter(l=>l.startsWith('    const elencoSemantico = '))
+assert.equal(semU.length,1)
+const junto = readFileSync(rota,'utf8').replaceAll('\r\n','\n')
+const comU = junto.split('\n').filter(l=>l.startsWith('    const elencoSemantico = ') && l.includes('lerElencoDoAutor2912('))
+assert.equal(comU.length,1)
+const controle = junto.replace(comU[0],semU[0]).replace("import { lerElencoDoAutor2912 } from '@/lib/cinematic/elencoDoAutor2912'\n",'')
+assert.ok(!controle.includes('lerElencoDoAutor2912'))
+arquivos.set(rota,controle)
 const base = (f,t) => arquivos.get(f) ?? t
 const muda = (alvo, de, para) => (f,t) => {
   if (f !== alvo) return t

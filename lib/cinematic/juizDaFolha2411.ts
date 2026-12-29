@@ -21,6 +21,7 @@ import { STILL_CRITIC_MODELO, custoDoCriticoUsd, meioNormalizado } from '@/lib/c
 import { PEDIDO_DA_FOLHA_2612, PERGUNTA_DE_QUEM_2612, difere2612, lerQuem2612, meioNaoJulga2612, type EixoDaFigura2612, type Esperado2612, type Figura2612 } from '@/lib/cinematic/figurasDaFoto2612'
 import { modeloDaLeitura2612, pedidoDaLeitura2612, PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
+import { APOSTO_DO_AUTOR_2912 } from '@/lib/cinematic/retratoFiel2612'
 import { descricaoDoAutor } from '@/lib/cinematic/referenciaUnica2411'
 import { ESPECIES_DA_FOLHA, PERSONAGEM_FOLHA_USD, PESSOAS_DA_FOLHA, lookDaFolha2912 } from '@/lib/cinematic/folhaDePersonagem'
 // KINEO-FOTOS-QUE-COMBINAM-2612 — nos filmes em blocos o juiz também MEDE o cabelo e a idade (o traço "short natural curls" passava com o cabelo nos ombros), e devolve a folha que ficou quando as duas
@@ -109,7 +110,13 @@ const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 
 /** O que o AUTOR escreveu do personagem (o mesmo leitor da referência única, descricaoDoAutor: o trecho entre aspas de "exactly as the author wrote:" e o de
  *  "as the request describes:"). Nada disso = '' = o eixo traços não julga (a canônica sem aspas é biografia/ação, não aparência: Slocum, Elias). */
-export function descricaoParaOJuiz(ficha: { nome: string; canonica: string }): string {
+export function descricaoParaOJuiz(ficha: { nome: string; canonica: string; [APOSTO_DO_AUTOR_2912]?: string }): string {
+  // O aposto literal não tem prefixo. Inclui os complementos do pedido (idade,
+  // roupa), sem levar ao juiz as âncoras de estilo depois do ponto e vírgula.
+  const inicio = ficha.nome + ', '
+  if (ficha[APOSTO_DO_AUTOR_2912] && ficha.canonica.startsWith(inicio)) {
+    return limpa(ficha.canonica.slice(inicio.length).split(';')[0])
+  }
   return limpa(descricaoDoAutor(ficha.canonica) ?? '')
 }
 // [CEO 25/11 01:42, docs/semana-2/DECISAO-CONFERENTE-NEGACAO-2511.md] volta 5, regra ÚNICA: se a descrição do autor tem QUALQUER negação, nenhum traço

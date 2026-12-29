@@ -1,6 +1,7 @@
 // FALA-GRATIS-ANTES-2312 — no filme grátis de 15 s, o texto próprio que não cabe avisa ANTES do plano de cenas; o servidor mede antes das imagens;
 // e o número de palavras sugerido sai do ritmo medido, sempre menor do que o texto enviado. Sem rede e sem voz real.
 import React from 'react'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -55,8 +56,58 @@ const G = ler('app/(dashboard)/generate/GenerateClient.tsx'), R = ler('app/api/g
 checa('D a rota do escritor modera antes e responde antes do escritor', W.indexOf('await moderateTopic({ entry:') < W.indexOf('const caber2312 =') && W.indexOf('const caber2312 =') < W.indexOf('const colado = detectPastedScript(topic)') && uma(W, 'const caber2312 ='))
 
 // E — servidor: mede antes das imagens, devolve os créditos e usa o número certo
-const bloco = R.slice(R.indexOf('const pedido2312 = body.prompt'), R.indexOf('const gerarStillDaCasa3011 = '))
-checa('E a medida vem antes da primeira imagem', uma(R, 'const pedido2312 = body.prompt') && bloco.length > 500 && bloco.length < 6000 && R.indexOf('const pedido2312 = body.prompt') < R.indexOf('const STILL_POOL = 3'))
+const bloco = R.slice(R.indexOf('const pedido2312 = body.prompt'), R.indexOf('const falaAoLado2712 ='))
+// Prova na rota inteira. Duração do áudio e resposta do encurtador simuladas,
+// sem substituir a decisão de recusar, encaixar, estornar ou pedir imagens.
+const inteiras = ['The old lighthouse keeper heard the same strange bell every winter night.', 'One cold evening he climbed down the wet rocks to look for it.', 'Behind a broken door hung a small brass bell, still ringing.']
+const finais = ['The keeper heard the strange bell every winter night.', 'One evening he climbed down the rocks to look for it.', 'Behind a door hung a brass bell, still ringing.']
+const script = inteiras.map((x,i) => ['HOOK: [Pexels: lighthouse at night] ', 'MICRO REWARD 1: [Pexels: wet rocks] ', 'PAYOFF: [Pexels: brass bell] '][i]+x).join('\n\n')
+async function filmar(modo, rota = R, descrever = true) {
+  const r = await pedirFilme({ email: 'a@example.org', script, idea: 'A lighthouse and a brass bell',
+    corpo: { script_mode: modo, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined },
+    source: (f,t) => {
+      if (f === 'app/api/generate-video-cinematic/route.ts') return rota
+      if (f !== 'lib/kling4TrialScript.ts') return t
+      const inicio = 'export async function medirFalaDoKling4Trial(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<FalaK4> {'
+      return t.replace(inicio, inicio + '\nconsole.log("medida:", a.voiceoverScript); return kling4TrialFalaCabe(a.voiceoverScript === ' + JSON.stringify(finais.join(' ')) + ' ? 14 : 20)')
+    },
+    // A cor só nasce no alinhamento. O pedido da foto revela qual fala ele leu.
+    iaAntes: t => /continuity supervisor/.test(t) ? JSON.stringify({ scenes: [
+      { i: 1, action: 'rewrite', shot: t.includes(finais[0]) ?
+        'Wide shot. A lighthouse keeper in a turquoise raincoat listens by the sea.' :
+        'Wide shot. A lighthouse keeper in a scarlet raincoat listens by the sea.' },
+    ] }) : /You shorten film narration/.test(t) ? JSON.stringify({ scenes: finais }) :
+      descrever && t.includes("descriptions") ? JSON.stringify({ descriptions: [
+        "Wide shot. An old stone lighthouse stands on the harbor at night.",
+        "Medium shot. A lighthouse keeper climbs down the wet rocks.",
+        "Close-up. A small brass bell hangs behind a broken door.",
+      ] }) : /casting/i.test(t) && /characters/.test(t) ? JSON.stringify({ characters: [] }) : null,
+  })
+  const registros = r.mundo.registro
+  const ehFoto = x => x.tipo === 'rede' && x.metodo === 'POST' && /flux|nano|imagen/.test(x.url)
+  const foto = registros.findIndex(ehFoto)
+  const pedidos = registros.filter(ehFoto).map(x => JSON.stringify(x.corpo)).join(' ')
+  const medida = registros.findIndex(x => x.tipo === 'log' && x.texto === 'medida: ' + finais.join(' '))
+  const alinhamento = registros.findIndex(x => x.tipo === 'ia' && JSON.stringify(x.corpo).includes('continuity supervisor'))
+  const falas = [...(registros[alinhamento]?.corpo.messages[1].content ?? '').matchAll(/spoken: "([^"]+)"/g)].map(m=>m[1])
+  return { r, foto, medida, alinhamento, falas, pedidos }
+}
+const recusada = await filmar('ai', R, false)
+checa('E descrição recusada não inicia a voz', recusada.r.json.reason === 'scene_description_requires_review' &&
+  !recusada.r.mundo.registro.some(x => x.tipo === 'log' && x.texto.startsWith('medida:')))
+const propria = await filmar('verbatim')
+checa('E texto próprio recusado e estornado sem foto nem clipe', uma(R, 'const pedido2312 = body.prompt') && propria.r.status === 422 &&
+  propria.r.json.reason === 'narration_over_short_clip' && propria.r.json.refunded && propria.r.json.narrationSeconds === 20 &&
+  propria.r.credito.join() === '-10,10' && propria.foto < 0 && !propria.r.envios.some(x => /omni|kling|seedance/.test(x)))
+const confere = ({r, medida, alinhamento, foto, falas, pedidos}) => r.status === 200 && r.json.voiceover_script === finais.join(' ') &&
+  medida >= 0 && medida < alinhamento && alinhamento < foto && falas.join(' ') === finais.join(' ') &&
+  /turquoise raincoat/i.test(pedidos) && !/scarlet raincoat/i.test(pedidos)
+const gerada = await filmar('ai')
+checa('E a voz encurtada é confirmada antes de alinhar e fotografar', confere(gerada))
+const antiga = await filmar('ai', R.replace('s.voiceover = encaixe.falas[i];', ''))
+checa('E detecta cena com fala antiga mesmo com narração assinada correta', antiga.r.status === 200 && antiga.foto >= 0 &&
+  antiga.r.json.voiceover_script === finais.join(' ') && antiga.falas.join(' ') === inteiras.join(' ') &&
+  /scarlet raincoat/i.test(antiga.pedidos) && !confere(antiga))
 checa('E só o texto da própria pessoa, com estorno e sem encurtar', /verbatimDoCliente2011/.test(bloco) && /roteiroEscritoPorNos2212/.test(bloco) && /releaseBirthClaim\('narration_over_short_clip'\)/.test(bloco) && !/encurtar|encaixar/i.test(bloco.replace(/^\s*\/\/.*$/gm, '')))
 checa('E as duas recusas usam o ritmo medido', R.split('palavrasNoRitmo(').length === 3 && !R.includes('shortNarrationGuide('))
 checa('E o portão de fala curta aceita as palavras compridas', /if \(!fit\.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15\(typeof body\.engine === 'string' \? body\.engine : null\) && letrasEnchem\(/.test(R) && !/\bseedanceShortFilm\b/.test(R.slice(0, R.indexOf('const seedanceShortFilm ='))) && /MIN_COVERAGE, minCoverageFor \} from '@\/lib\/narrationFit'/.test(R))

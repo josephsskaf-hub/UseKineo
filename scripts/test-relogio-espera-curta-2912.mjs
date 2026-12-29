@@ -82,24 +82,24 @@ for(const status of [200,401,422,500,'falha','travou']){
   t.cancelar()
   assert.equal(abortou,true)
 }
-// Primeira medida de voz e as tentativas que já existiam, junto com foto e crítica.
-const inicioVoz=trecho(rota,'const medida2912 =','const gerarStillDaCasa3011')
+// Primeira medida de voz e as tentativas que já existiam, junto com a tradução, antes do alinhamento e das fotos.
+const inicioVoz=trecho(rota,'const medida2912 =','// #370 — Submit strategy')
 const usoVoz=trecho(rota,'const adiantada = typeof medida2912','fala = falaCurtaSemEscala')
 for(const ligada of [false,true])for(const falha of ['nenhuma','rede','prazo','lenta']){
   const c=relogio(),medidas=[]
   const a={voiceoverScript:'A train.',verbatim:true,voz:null,language:'en',quality:'Q',genero:null,log:'gen=12345678',scriptSpeed:1,caberEm:15}
-  const env={a,velocidade2912:{voz:ligada},falaAntes2612:null,falaAoLado2712:null,body:{},bancoProvaStills:false,
+  const env={a,velocidade2912:{voz:ligada},hollywoodPath:false,vozComFicha2912:false,body:{},bancoProvaStills:false,
     faladoPedido2511:false,falaExigida2412:false,dupla2812:false,desenhoInfantil:{ativo:false},seedanceShortFilm:true,
     kling4TrialCandidate:true,k4GratisMaxSeconds:15,verbatim:true,verbatimDoCliente2011:false,parsedScript:{narration:a.voiceoverScript},
     scenes:[{},{},{}],vozCurta:null,narrationLanguage:{language:'en'},claimQuality:'Q',generoPedido0112:null,generationId:'12345678',
     velocidadeFixadaParaMedir:()=>true,falaDoGratis2212:()=>true,porta0212:{},falaQueCabeLigada2712:()=>true,CABE_S_2712:15,
-    foto:()=>c.esperar(9),medirFalaK4Crua:async p=>{
+    traduzir:()=>c.esperar(9),medirFalaK4Crua:async p=>{
       medidas.push(JSON.parse(JSON.stringify(p)))
       await c.esperar(falha==='lenta'?35:3)
       if(medidas.length===1&&falha==='rede'&&ligada)throw Error('rede')
       return {seconds:falha==='prazo'&&medidas.length===1?null:13}
     }}
-  const resultado=await c.rodar(executar(inicioVoz+'\nawait foto();'+usoVoz+'\nreturn fala.seconds',env))
+  const resultado=await c.rodar(executar(inicioVoz+'\nawait traduzir();'+usoVoz+'\nreturn fala.seconds',env))
   assert.equal(resultado,13)
   assert.deepEqual(medidas[0],a)
   assert.equal(medidas.length,falha==='prazo'||(falha==='rede'&&ligada)?2:1)

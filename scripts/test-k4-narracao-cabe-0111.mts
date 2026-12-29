@@ -143,7 +143,7 @@ console.log('== 4. o escritor do Kling 4 grátis: piso = portão + 1 e a voz rea
 const gs = semK4PagoCabe0211(semK4FaixaTeto0511(rd('app/api/generate-script/route.ts'), 'app/api/generate-script/route.ts'), 'app/api/generate-script/route.ts'), rt0 = rd('app/api/generate-video-cinematic/route.ts'), ide = rd('lib/meta95/ideiaNoEscritor.ts')
 const gsBase = (() => { try { return execFileSync('git', ['show', 'origin/main:app/api/generate-script/route.ts'], { encoding: 'utf8', maxBuffer: 64 << 20 }).replace(/\r\n/g, '\n') } catch { return '' } })()
 const LINHA_TETO_DURO = "    const tetoDuroFilmeCurto = isClassicShortEngine(typeof body.engine === 'string' ? body.engine : null) ? Math.max(tetoFilmeCurto, maxWordsCurtoDoMotor("
-ok(gs.includes(LINHA_TETO_DURO) && gs.split('\n').find((l) => l.startsWith(LINHA_TETO_DURO)) === gsBase.split('\n').find((l) => l.startsWith(LINHA_TETO_DURO)), '4 teto DURO do corte por frases = a linha da base, byte a byte (a rodada reprovada o baixava)')
+ok(gs.includes(LINHA_TETO_DURO) && gs.split('\n').find((l: string) => l.startsWith(LINHA_TETO_DURO)) === gsBase.split('\n').find((l: string) => l.startsWith(LINHA_TETO_DURO)), '4 teto DURO do corte por frases = a linha da base, byte a byte (a rodada reprovada o baixava)')
 const iTetoDuro = gs.indexOf(LINHA_TETO_DURO), iFaixaK4 = gs.indexOf('const faixaK4 = filmeCurto && !colado.pasted ? await faixaDoKling4ParaOPedido({'), iTextoPronto = gs.indexOf('return NextResponse.json({ script: topic, alreadyStructured: true })')
 ok(iTetoDuro > 0 && iFaixaK4 > iTetoDuro && iFaixaK4 > iTextoPronto, '4 a faixa do Kling 4 entra DEPOIS do teto duro (que não a lê) e do texto pronto (que fica na faixa normal); roteiro colado fora')
 ok(/if \(faixaK4\) \{[^\n]*\n\s*tetoFilmeCurto = faixaK4\.max; pisoFilmeCurto = faixaK4\.min/.test(gs) && !/tetoDuroFilmeCurto\s*=\s*faixaK4/.test(gs), '4 só a faixa do escritor (teto/piso) muda; tetoDuroFilmeCurto nunca é reatribuído')
@@ -244,7 +244,7 @@ ok(!/loop:\s*true/.test(ramo) && ramo.includes('trim_start: round3(K4_SEGUNDOS -
 
 console.log('== 6. fiação na rota ==')
 const rt = rd('app/api/generate-video-cinematic/route.ts')
-const iFala = rt.indexOf('const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial('), iReserva = rt.indexOf('reserve: () => reserveKling4Trial(')
+const iFala = rt.indexOf('const kling4Fala: FalaK4 | null = kling4TrialCandidate && !ensaioDaFala2912 && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial('), iReserva = rt.indexOf('reserve: () => reserveKling4Trial(')
 ok(iFala > 0 && iFala < iReserva, '6 a rota mede a fala ANTES da reserva e do POST pago do Kling 4 (só no candidato, com o plano de 3 clipes)')
 ok(rt.includes("voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' ')") && rt.includes("const voiceoverScript = verbatim && parsedScript.narration\n      ? parsedScript.narration\n      : scenes.map((s) => s.voiceover).filter(Boolean).join(' ')"), '6 o texto medido é o MESMO voiceover_script que vai no claim')
 ok(rt.includes('voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality)') && rt.includes('if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)'), '6 voz = a assinada no claim (vozCurta), língua e qualidade do claim')
