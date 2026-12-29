@@ -5,7 +5,23 @@ import { quarantineObject, QUARANTINE_BUCKET } from '@/lib/safety/quarantine'
 import type { ReportKind } from '@/lib/safety/report'
 
 type Row = { id: string; created_at: string; user_id: string | null; name: string; metadata: Record<string, unknown> }
-type Film = { id: string; user_id: string; video_url?: string; enhanced_url?: string; final_video_url?: string; published_via?: string }
+const assets = {
+  video_url: 'vídeo original', final_video_url: 'vídeo final', enhanced_url: 'vídeo HD', thumbnail_url: 'capa',
+}
+type Asset = keyof typeof assets
+const fields = Object.keys(assets) as Asset[]
+type Film = { id: string; user_id: string; published_via?: string } & Partial<Record<Asset, string | null>>
+
+function storageObject(src: string) {
+  try {
+    const url = new URL(src)
+    const match = /^\/storage\/v1\/object\/public\/(renders|user-footage|avatars)\/(.+)$/.exec(url.pathname)
+    if (url.origin !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin || !match) return null
+    const path = decodeURIComponent(match[2])
+    if (path.includes('..') || path.includes('\\') || path.startsWith('/')) return null
+    return { bucket: match[1], path }
+  } catch { return null }
+}
 const context = { table: 'events', route: '/admin/denuncias' }
 const serious = new Set(['minor', 'minors', 'sexual/minors', 'minor_term', 'sexual_minors', 'sexual_deepfake',
   'sexual', 'real_person', 'real_person_blocked', 'hate', 'hate/threatening', 'violent_threat', 'threat', 'harassment/threatening'])
@@ -77,9 +93,13 @@ export async function reviewQueue(db: SupabaseClient) {
   return {
     reports: list.map(r => {
       const v = r.filmId ? videos.get(r.filmId) : null
-      return { ...r, owner: v ? people.get(v.user_id) ?? null : null,
+      const pending = v?.published_via === 'quarantine' ? fields.flatMap(key => {
+        const src = v[key]
+        return src ? [{ label: assets[key], external: !storageObject(src) }] : []
+      }) : []
+      return { ...r, pending, owner: v ? people.get(v.user_id) ?? null : null,
         url: v && v.published_via !== 'quarantine' ? v.final_video_url || v.enhanced_url || v.video_url || null : null,
-        removed: v?.published_via === 'quarantine' && !v.video_url && !v.final_video_url && !v.enhanced_url }
+        removed: v?.published_via === 'quarantine' && pending.length === 0 }
     }),
     accounts: [...people.values()].filter(a => counts.has(a.id) || a.suspended)
       .map(a => ({ ...a, count: counts.get(a.id) ?? 0 })),
@@ -88,21 +108,20 @@ export async function reviewQueue(db: SupabaseClient) {
 export type Queue = Awaited<ReturnType<typeof reviewQueue>>
 
 async function takeDown(db: SupabaseClient, film: Film) {
-  const urls = [film.video_url, film.final_video_url, film.enhanced_url].filter((u): u is string => !!u)
   const patch: Record<string, unknown> = { published_at: null, published_via: 'quarantine', status: 'failed' }
   const hide = await db.from('videos').update(patch).eq('id', film.id).eq('user_id', film.user_id).select('id').single()
   if (hide.error || !hide.data) throw new Error('Could not hide film')
   const moved = new Set<string>()
+  const clear: Record<string, null> = {}
   let complete = true
-  for (const src of new Set(urls)) {
+  for (const field of fields) {
+    const src = film[field]
+    if (!src) continue
+    const object = storageObject(src)
+    if (!object) { complete = false; continue }
+    const { bucket, path } = object
+    if (moved.has(bucket + '/' + path)) { clear[field] = null; continue }
     try {
-      const url = new URL(src)
-      const match = /^\/storage\/v1\/object\/public\/(renders|user-footage|avatars)\/(.+)$/.exec(url.pathname)
-      if (url.origin !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin || !match) throw new Error('External asset')
-      const [, bucket, key] = match
-      const path = decodeURIComponent(key)
-      if (path.includes('..') || path.includes('\\') || path.startsWith('/')) throw new Error('Bad path')
-      if (moved.has(bucket + '/' + path)) continue
       const result = await quarantineObject(db, { bucket, path, label: film.id })
       if (!result.ok) {
         const split = result.to.lastIndexOf('/')
@@ -111,18 +130,23 @@ async function takeDown(db: SupabaseClient, film: Film) {
         if (check.error || !check.data.some(o => o.name === name) || !/not.?found|does not exist/i.test(result.error ?? '')) throw new Error('Move failed')
       }
       moved.add(bucket + '/' + path)
+      clear[field] = null
     } catch { complete = false }
   }
-  if (!complete) throw new Error('Storage not confirmed')
-  const clear: Record<string, null> = {}
-  const update = db.from('videos')
-  for (const key of ['video_url','enhanced_url','final_video_url'] as const) if (key in film) clear[key] = null
-  let query = update.update(clear).eq('id', film.id).eq('published_via', 'quarantine')
-  for (const key of ['video_url','enhanced_url','final_video_url'] as const) {
-    if (key in film) query = film[key] ? query.eq(key, film[key]) : query.is(key, null)
+  // Never put evidence back online on partial failure. Preserve only unresolved
+  // links for retry and compare every original value before clearing any field.
+  if (!Object.keys(clear).length) {
+    if (!complete) throw new Error('Storage not confirmed')
+    return
+  }
+  let query = db.from('videos').update(clear).eq('id', film.id).eq('published_via', 'quarantine')
+  for (const key of fields) {
+    const value = film[key]
+    if (key in film) query = value == null ? query.is(key, null) : query.eq(key, value)
   }
   const done = await query.select('id').single()
   if (done.error || !done.data) throw new Error('File changed')
+  if (!complete) throw new Error('Storage not confirmed')
 }
 
 const actions = { remove: 'content_film_quarantined', suspend: 'content_account_suspended',

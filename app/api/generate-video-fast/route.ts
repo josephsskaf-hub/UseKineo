@@ -1,4 +1,4 @@
-import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
@@ -372,9 +372,7 @@ export async function POST(req: NextRequest) {
       if (!svcUrl || !svcKey) return NextResponse.json({ error: 'Service mode unavailable.' }, { status: 503 })
       const svc = createAdminClientForService(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } })
       supabase = svc // leituras abaixo já filtram por user.id; em modo serviço a chave de serviço faz o papel do cookie
-      const owner = await supabase.auth.admin.getUserById(serviceUserHeader)
-      if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
-      if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+      if (await confirmedSuspension(supabase.auth.admin, serviceUserHeader)) return NextResponse.json(suspendedError, { status: 403 })
       const { data: svcProfile } = await svc.from('profiles').select('email').eq('id', serviceUserHeader).maybeSingle()
       user = { id: serviceUserHeader, email: svcProfile?.email ?? null }
       console.log(`[fast] service-job mode for user=${serviceUserHeader.slice(0, 8)}`)

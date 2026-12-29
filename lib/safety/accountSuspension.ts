@@ -11,3 +11,23 @@ export const suspendedError = {
   reason: 'account_suspended',
   error: 'Your account is suspended. Contact support@usekineo.com for help.',
 }
+
+/** Only for a secondary check AFTER the caller has authenticated. An Auth
+ * outage must not consume a paid job's remaining attempts. */
+export async function confirmedSuspension(
+  admin: { getUserById(id: string): Promise<{ data: { user: unknown } | null; error: unknown }> },
+  id: string,
+): Promise<boolean> {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    const result = await Promise.race([
+      admin.getUserById(id),
+      new Promise<null>(resolve => { timeout = setTimeout(() => resolve(null), 2000) }),
+    ])
+    return !!result && !result.error && accountSuspended(result.data?.user)
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timeout)
+  }
+}

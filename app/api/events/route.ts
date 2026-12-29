@@ -32,7 +32,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
-  'content_report', 'content_report_resolved', 'content_action_requested', 'content_film_quarantined',
+  'content_report_alert', 'content_report', 'content_report_resolved', 'content_action_requested', 'content_film_quarantined',
   'content_account_suspended', 'content_account_reactivated',
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'duas_fotos_2812', // DUAS-FOTOS-2812: as duas fotos de abertura e a escolha

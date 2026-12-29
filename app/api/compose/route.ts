@@ -1,4 +1,4 @@
-import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 import { isRiverFilm, companionVoice } from '@/lib/cinematic/continuityPilot1412'
 import { FREE15_GATE_VERSION } from '@/lib/free15Gate' // KINEO-FILME15-PERFEITO-2610
 import { NextRequest, NextResponse } from 'next/server'
@@ -596,9 +596,7 @@ export async function POST(req: NextRequest) {
       supabase = createAdminClient(svcUrl, svcKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
-      const owner = await supabase.auth.admin.getUserById(serviceUserHeader)
-      if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
-      if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+      if (await confirmedSuspension(supabase.auth.admin, serviceUserHeader)) return NextResponse.json(suspendedError, { status: 403 })
       const { data: svcProfile } = await supabase
         .from('profiles')
         .select('email')

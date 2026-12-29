@@ -1,4 +1,4 @@
-import { accountSuspended } from '@/lib/safety/accountSuspension'
+import { confirmedSuspension } from '@/lib/safety/accountSuspension'
 import { createHash } from 'node:crypto'
 import { handleMcpMessage, jsonRpcError, type McpDeps, type McpTrace, type JsonRpcResponse } from '@/lib/mcp/kineoMcp'
 import {
@@ -224,9 +224,7 @@ export async function pluginMessage(body: unknown, deps: McpDeps, headers: Heade
     }
     ctx = auth.ctx
     if (ctx && name === TOOL_CREATE) {
-      const owner = await ctx.db.auth.admin.getUserById(ctx.userId)
-      if (owner.error || !owner.data.user) throw new Error('Account unavailable')
-      if (accountSuspended(owner.data.user)) return { response: null, trace, suspended: true }
+      if (await confirmedSuspension(ctx.db.auth.admin, ctx.userId)) return { response: null, trace, suspended: true }
     }
     if (!ctx) outcome = fail(auth.restricted ? 'This account does not have access yet.' : 'Account unavailable. Try again later.')
     else if (params.arguments !== undefined && !object(params.arguments)) outcome = fail('Expected an object of tool arguments.')

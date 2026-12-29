@@ -1,3 +1,4 @@
+import { alertReport } from '@/lib/safety/reportAlerts'
 import { createHmac, randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { NextResponse } from 'next/server'
@@ -14,7 +15,7 @@ const ok = (code: string) => NextResponse.json({ ok: true, code })
 async function notify(admin: Db, id: string, code: string) {
   const key = process.env.RESEND_API_KEY
   const notice = { admin, kind: 'content_report', priority: 'product' as const }
-  if (!key || !(await claimEmailSlot(notice)).allowed) return
+  if (!key || !(await claimEmailSlot(notice)).allowed) return false
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(5000),
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'Idempotency-Key': 'report-' + id },
@@ -24,7 +25,8 @@ async function notify(admin: Db, id: string, code: string) {
       text: 'Review ' + code + ' within 24 hours. https://www.usekineo.com/admin/denuncias',
     }),
   })
-  await recordResendResponse({ ...notice, res })
+  await recordResendResponse({ ...notice, res }).catch(() => undefined)
+  return res.ok
 }
 
 export async function POST(req: Request) {
@@ -79,7 +81,11 @@ export async function POST(req: Request) {
       }).select('id').single()
       if (saved.error?.code === '23505') continue
       if (saved.error || saved.data?.id !== id) return unavailable()
-      await notify(admin, id, code).catch(() => undefined)
+      if (!await notify(admin, id, code).catch(() => false)) {
+        await alertReport(admin, { id, code }, 'mail_failed').catch(() => {
+          console.error('[report] support notification and alert failed', code)
+        })
+      }
       return ok(code)
     }
   } catch { /* Never acknowledge an unconfirmed write. */ }

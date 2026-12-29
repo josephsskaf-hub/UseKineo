@@ -1,4 +1,4 @@
-import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 // One failed scene, under the SAME unique compose mutex as the final render.
 // Provider ambiguity retains ownership: no blind re-POST or automatic refund.
 // KINEO-CENA-CLASSICA-2026-09-28 — EXCEÇÃO na família clássica (Seedance 1.5, Kling 2.5, Veo 3.1): a cena perdida é
@@ -225,9 +225,7 @@ export async function POST(req: NextRequest) {
   const args = { db: createAdminClient(adminUrl, secret, { auth: { autoRefreshToken: false, persistSession: false } }),
     secret, userId: user.id, generationId: body.generationId }
   if (servico) {
-    const owner = await args.db.auth.admin.getUserById(servico)
-    if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
-    if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+    if (await confirmedSuspension(args.db.auth.admin, servico)) return NextResponse.json(suspendedError, { status: 403 })
   }
   const slot: Slot = { index: body.sceneIndex as number, oldRequestId: body.oldRequestId as string | null, model: body.model }
   if (retiredVideoModel(slot.model)) return NextResponse.json({ error: 'Scene engine retired.', retryable: false }, { status: 410 })

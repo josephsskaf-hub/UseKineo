@@ -8,11 +8,16 @@ const env = { NEXT_PUBLIC_SUPABASE_URL: api, SUPABASE_SERVICE_ROLE_KEY:'offline-
 const actor = { id:randomUUID(), email:'actor@example.invalid' }
 const admin = { id:randomUUID(), email:'admin@example.invalid' }
 const owner = { id:randomUUID() }
+const notifications=[]
+let channelUp=true, mailStatus=200
 let user = actor, fault = '', mail = [], moves = 0
 const film = { id:randomUUID(), user_id:owner.id, status:'completed', published_at:new Date().toISOString(),
   video_url:api+'/storage/v1/object/public/renders/film.mp4', enhanced_url:api+'/storage/v1/object/public/renders/hd.mp4',
+  thumbnail_url:api+'/storage/v1/object/public/renders/poster.jpg',
   final_video_url:api+'/storage/v1/object/public/renders/final.mp4' }
-const publicObjects = new Set([film.video_url,film.enhanced_url,film.final_video_url])
+const privateObjects = new Set()
+const poster = film.thumbnail_url
+const publicObjects = new Set([poster,film.video_url,film.enhanced_url,film.final_video_url])
 const tables = { events:[], videos:[film], profiles:[{id:owner.id,signup_country:'BR'}] }
 const db = {
   auth:{ admin:{
@@ -24,9 +29,13 @@ const db = {
     },
   }},
   storage:{from: bucket=>({
+    list:async (dir,{search})=>({data:privateObjects.has(dir+'/'+search)?[{name:search}]:[]}),
     move:async (path,to,opts)=>{
       assert.equal(opts.destinationBucket,'quarantine')
-      assert.ok(to.startsWith(film.id+'/'))
+      assert.ok(tables.videos.some(v=>to.startsWith(v.id+'/'+bucket+'/')))
+      if(fault==='move' && path.endsWith('.jpg'))return {error:{message:'storage busy'}}
+      if(privateObjects.has(to))return {error:{message:'not found'}}
+      privateObjects.add(to)
       assert.ok(publicObjects.delete(api+'/storage/v1/object/public/'+bucket+'/'+path))
       moves++
       return {error:null}
@@ -34,7 +43,7 @@ const db = {
   })},
   from(name){
     const filters = []
-    let insert, patch, single=false, lo=0, hi=Infinity
+    let columns, insert, patch, single=false, lo=0, hi=Infinity
     const query = {
       or(expr){
         assert.equal(expr,'published_via.is.null,published_via.neq.quarantine')
@@ -45,7 +54,7 @@ const db = {
       is(k,v){return query.eq(k,v)},
       in(k,v){filters.push(r=>v.includes(r[k]));return query},
       gte(k,v){filters.push(r=>r[k]>=v);return query},
-      select(){return query},order(){return query},range(a,b){lo=a;hi=b+1;return query},limit(n){hi=n;return query},
+      select(fields){columns=fields;return query},order(){return query},range(a,b){lo=a;hi=b+1;return query},limit(n){hi=n;return query},
       insert(v){insert=v;return query},update(v){patch=v;return query},
       single(){single=true;return query},maybeSingle(){single=true;return query},
       then(done,fail){
@@ -58,6 +67,8 @@ const db = {
             tables[name].push(row)
             rows=[row]
           }
+          if(columns?.includes('code:metadata->>code'))rows=rows.map(r=>({...r,code:r.metadata.code}))
+          if(fault==='clear' && patch && 'thumbnail_url' in patch)return {error:{code:'offline'}}
           if(patch)for(const row of rows)Object.assign(row,patch)
           return {data:structuredClone(single?rows[0]??null:rows),error:null}
         }).then(done,fail)
@@ -71,14 +82,19 @@ const fakeFetch = async (url,init)=>{
   const message=JSON.parse(init.body)
   assert.ok(tables.events.some(e=>message.subject.endsWith(e.metadata.code)))
   mail.push(message)
-  throw Error('mail offline')
+  if(!mailStatus)throw Error('mail offline')
+  return new Response(null,{status:mailStatus})
 }
 const mocks = {
   '@/lib/growth/emailFilmePronto':{videoIdValido:id=>typeof id==='string'},
   'next/server':{NextResponse:Response},
   '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user},error:user?null:{name:'AuthSessionMissingError'}})}})},
   '@supabase/supabase-js':{createClient:()=>db},
-  '@/lib/email/quota':{claimEmailSlot:async()=>({allowed:true})},
+  '@/lib/supplier/notify':{notifyFounder:async (subject,text,opts)=>{
+    notifications.push({subject,text,key:opts.idempotencyKey})
+    return {delivered:channelUp}
+  }},
+  '@/lib/email/quota':{claimEmailSlot:async()=>({allowed:true}),recordResendResponse:async()=>{}},
   '@/lib/nextEpisodeMemoria':{EPISODIO_ESCRITO_EVENT:'next_episode_written',memoriaAindaVale:()=>true,lerGravado:m=>m},
   '@/lib/serverEvents':{writeServerEvent:async()=>true},
   '@/lib/internalAccounts':{isConfirmedFounder:()=>false,isInternalEmail:()=>false},
@@ -96,7 +112,7 @@ function load(p,src=read(p)){
   new Function('exports','require','process','fetch',js)(exports,use,{env},fakeFetch)
   return exports
 }
-for(const n of ['safety/report','safety/accountSuspension','safety/quarantine','safety/moderationPolicy','contentPolicy/sexualContent','supabase/readAll','admin/contentReports']){
+for(const n of ['safety/report','safety/accountSuspension','safety/quarantine','safety/moderationPolicy','contentPolicy/sexualContent','supabase/readAll','safety/reportAlerts','admin/contentReports']){
   mocks['@/lib/'+n]=load('lib/'+n+'.ts')
 }
 const {accountSuspended,suspendedError}=mocks['@/lib/safety/accountSuspension']
@@ -108,6 +124,111 @@ const check=async (response,status,body)=>{
   const r=await response
   assert.equal(r.status,status)
   if(body)assert.deepEqual(await r.json(),body)
+}
+
+// Use the actual cron request and compose authentication branch. Only the
+// downstream renderer and storage write are simulated.
+async function serviceFinish(){
+  const {confirmedSuspension}=mocks['@/lib/safety/accountSuspension']
+  const job=read(route('cron/finish-stranded-renders'))
+  const compose=read(route('compose'))
+  const headers=job.slice(job.indexOf('function serviceHeaders('),job.indexOf('function rescueText('))
+  const call=job.slice(job.indexOf('const composeReq = new NextRequest('),job.indexOf('const res = await composePost(composeReq)'))
+  const service=compose.slice(compose.indexOf('const serviceSecret = process.env.CRON_SECRET'),compose.indexOf('let body: ComposeBody'))
+  assert.ok(service.includes('confirmedSuspension') && call.includes('serviceHeaders(userId)'))
+  const fixture=load('fixture.ts',headers+'\nexport async function run(userId, admin, confirmedSuspension, accountSuspended, suspendedError, deliver){'+
+    'const NextRequest=Request, NextResponse=Response, APP_URL="https://example.invalid",payload={paid:true},createAdminClient=()=>admin;'+
+    call+'const req=composeReq;'+service+'return deliver(authenticatedUserId)}')
+  env.CRON_SECRET='test-only'
+  const original=db.auth.admin.getUserById
+  const paidFilm={user_id:owner.id,render_id:'offline-paid',status:'completed',video_url:api+'/paid.mp4'}
+  const run=async readOwner=>{
+    const delivered=[]
+    db.auth.admin.getUserById=readOwner
+    const result=await fixture.run(owner.id,db,confirmedSuspension,accountSuspended,suspendedError,id=>{
+      assert.equal(id,owner.id)
+      delivered.push({...paidFilm,user_id:id})
+      return Response.json({renderId:paidFilm.render_id})
+    })
+    return [result.status,await result.text(),delivered]
+  }
+  const baseline=await run(original)
+  assert.deepEqual(baseline,[200,JSON.stringify({renderId:paidFilm.render_id}),[paidFilm]])
+  const blocked={id:owner.id,banned_until:'2126-01-01T00:00:00Z'}
+  for(const failure of [
+    async()=>{throw Error('Auth offline')},async()=>null,async()=>({data:null,error:null}),
+    async()=>({data:{user:null}}),async()=>({data:{user:blocked},error:{status:503}}),
+    async()=>({data:{user:{banned_until:'bad date'}}}),async()=>({data:{user:{banned_until:'2001-01-01T00:00:00Z'}}}),
+    ()=>new Promise(()=>{}),
+  ]) assert.deepEqual(await run(failure),baseline)
+  assert.deepEqual(await run(async()=>({data:{user:blocked},error:null})),[403,JSON.stringify(suspendedError),[]])
+  db.auth.admin.getUserById=original
+  for(const p of ['compose','generate-video-fast','retry-hollywood-scene','shopify/ads','mcp/studio'].map(route).concat('lib/mcp/pluginMcp.ts')){
+    assert.match(read(p),/if \(await confirmedSuspension\(.+?\.auth\.admin, .+?\)\) return /,p)
+  }
+  console.log('AD · paid service path unchanged through missing, failed and stalled Auth, positive suspension denied')
+}
+
+async function alarmTests(){
+  assert.equal(notifications.length,0,'no alert for successful support email')
+  tables.events=[]
+  user=actor
+  const clock=Date.now(), hours=18*3600000
+  const add=(age,code)=>{
+    const row={id:randomUUID(),created_at:new Date(clock-age).toISOString(),name:'content_report',metadata:{code,details:'do not forward'}}
+    tables.events.push(row)
+    return row
+  }
+  add(hours+1,'K-AABBCC')
+  add(hours,'K-DDDDEE')
+  add(hours-1,'K-EEEEEE')
+  const resolved=add(hours+2000,'K-FF0000')
+  tables.events.push({id:randomUUID(),name:'content_report_resolved',metadata:{report_id:resolved.id}})
+  const {checkReportDeadlines:tick}=mocks['@/lib/safety/reportAlerts']
+  await Promise.all([tick(db,clock),tick(db,clock)])
+  await tick(db,clock)
+  assert.equal(notifications.length,1)
+  assert.match(notifications[0].subject,/18 horas.*K-AABBCC/)
+  assert.doesNotMatch(JSON.stringify(notifications),/do not forward/)
+  // The cron itself must reject missing authorization. Avoid leaving its
+  // original one-minute timeout running in the test process.
+  mocks['@/lib/admin/fastCoherence']={listFastCoherence:async()=>[]}
+  mocks['@/lib/regua95/coletar']={julgarPendentesRegua:async()=>null,resumoRegua95:()=>''}
+  const path='/api/cron/quality-radar'
+  const source=read(route('cron/quality-radar'))
+  const radar=load('radar',source.replace('60_000))','5))'))
+  assert.ok(JSON.parse(read('vercel.json')).crons.some(r=>r.path===path && r.schedule==='4,19,34,49 * * * *'))
+  tables.events=[]
+  add(hours+60000,'K-112233')
+  const req={headers:new Headers(),nextUrl:new URL(api+path)}
+  await check(radar.GET(req),401)
+  assert.equal(notifications.length,1)
+  req.headers.set('authorization','Bearer '+env.CRON_SECRET)
+  await check(radar.GET(req),200)
+  await check(radar.GET(req),200)
+  assert.equal(notifications.length,2)
+  assert.match(notifications[1].text,/K-112233/)
+  // A failed initial notification never changes the recorded report or its code.
+  for(const status of [500,0]){
+    mailStatus=status
+    const before=notifications.length
+    const body={film_id:null,details:'mail '+status}
+    const result=await (await report(body)).json()
+    assert.equal(result.ok,true)
+    await check(report(body),200,result)
+    assert.equal(notifications.length,before+1)
+    assert.ok(notifications.at(-1).subject.endsWith(result.code))
+    assert.match(notifications.at(-1).subject,/Falha/)
+  }
+  channelUp=false
+  await check(report({film_id:null,details:'both channels down'}),200)
+  const key=notifications.at(-1).key
+  channelUp=true
+  await Promise.all([tick(db,clock),tick(db,clock)])
+  await tick(db,clock)
+  assert.equal(notifications.filter(n=>n.key===key).length,2,'one failed attempt then one delivery')
+  assert.equal(new Set(notifications.map(n=>n.key)).size,5)
+  console.log('AD · 18h boundary, resolved, simultaneous ticks, authorized cron, mail failure and channel recovery OK')
 }
 
 async function test(){
@@ -177,7 +298,7 @@ async function test(){
     user={...actor,banned_until:'2126-01-01T00:00:00Z'}
     await check(r.POST(request({})),403,suspendedError)
   }
-  for(const n of ['generate-video','generate-video-fast','generate-video-cinematic','generate-script','kids-cartoon/story','images/edit','images/generate','clips','generate-clip','generate-avatar','avatar/scene','ads/render','ads/v2/start','mcp/studio','shopify/ads','compose'])
+  for(const n of ['generate-video','generate-video-fast','generate-video-cinematic','generate-script','kids-cartoon/story','images/edit','images/generate','clips','generate-clip','generate-avatar','avatar/scene','ads/render','ads/v2/start','compose'])
     assert.match(read(route(n)),/if \(accountSuspended\(.*?\)\) return NextResponse.json\(suspendedError, \{ status: 403 \}\)/,n)
   const baseline=p=>require('node:child_process').execFileSync('git',['show','12e03e668:'+p],{encoding:'utf8',windowsHide:true})
   const oldCartoon=load(route('kids-cartoon/story'),baseline(route('kids-cartoon/story')))
@@ -234,9 +355,25 @@ async function test(){
   assert.ok(accountSuspended(owner))
   await check(act('reactivate'),200)
   assert.ok(!accountSuspended(owner))
+  // A temporarily failed cover move must not undo the three protected videos.
+  fault='move'
+  await check(act('remove'),503)
+  assert.deepEqual([...publicObjects],[poster])
+  assert.equal(film.thumbnail_url,poster)
+  assert.equal(film.video_url,null)
+  assert.deepEqual((await queue()).reports.find(r=>r.id===row.id).pending,[{label:'capa',external:false}])
+  // If the row update failed after a move, confirm the private copy on retry.
+  fault='clear'
+  await check(act('remove'),503)
+  assert.equal(publicObjects.has(poster),false)
+  assert.equal(film.thumbnail_url,poster)
+  fault=''
   await check(act('remove'),200)
+  assert.equal(film.thumbnail_url,null)
+  assert.ok(privateObjects.has(film.id+'/renders/poster.jpg'))
+  assert.equal((await queue()).reports.find(r=>r.id===row.id).removed,true)
   assert.equal(publicObjects.size,0)
-  assert.equal(moves,3)
+  assert.equal(moves,4)
   assert.equal(film.video_url,null)
   assert.equal(film.final_video_url,null)
   assert.equal(film.enhanced_url,null)
@@ -265,6 +402,8 @@ async function test(){
   for(const code of ['account_suspended','account_reactivated','film_quarantined','report_resolved'])
     assert.ok(tables.events.some(e=>e.name==='content_'+code && e.user_id===admin.id && e.metadata.reason==='Reviewed'))
   const foreign={id:randomUUID(),user_id:owner.id,status:'completed',published_at:new Date().toISOString(),video_url:'https://external.invalid/film.mp4'}
+  foreign.thumbnail_url=api+'/storage/v1/object/public/renders/other.jpg'
+  publicObjects.add(foreign.thumbnail_url)
   tables.videos.push(foreign)
   user=actor
   await check(report({film_id:foreign.id,details:'external'}),429)
@@ -276,8 +415,12 @@ async function test(){
   assert.equal(foreign.published_at,null)
   assert.equal(foreign.published_via,'quarantine')
   assert.equal((await queue()).reports.find(r=>r.id===external.id).removed,false)
-  assert.equal(moves,3)
+  assert.equal(moves,5)
+  assert.equal(foreign.thumbnail_url,null)
+  assert.deepEqual((await queue()).reports.find(r=>r.id===external.id).pending,[{label:'vídeo original',external:true}])
   assert.equal(tables.events.some(e=>e.name==='content_film_quarantined' && e.metadata.film_id===foreign.id),false)
+  await serviceFinish()
+  await alarmTests()
   console.log('4 OK · admin-only, reason, audit, severity, owner, suspension, private moves, public page, open count')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

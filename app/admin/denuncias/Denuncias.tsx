@@ -39,8 +39,16 @@ export default function Denuncias({ reports, accounts }: Queue) {
           {r.details && <p dir="auto">{r.details}</p>}
           {r.owner && <div className="kd-line">Autor · {r.owner.id.slice(0,8)} · {r.owner.country}{r.owner.missing ? ' · Conta indisponível' : r.owner.suspended && ' · Suspensa'}</div>}
           {!r.url && <p>{r.removed ? 'Filme em quarentena' : r.filmId ? 'Filme indisponível' : 'Sem filme vinculado'}</p>}
+          {r.pending.length > 0 && <div role="alert" style={{ color: 'var(--alerta)', marginBottom: 14 }}>
+            Filme oculto na Kineo. Retirada incompleta.
+            {r.pending.map(file => <div key={file.label}>
+              <strong>{file.label}</strong> · {file.external
+                ? 'O arquivo externo continua acessível a quem já tem o link. Solicite a retirada na origem e confirme o bloqueio.'
+                : 'A transferência para o armazenamento privado não foi confirmada. Tente retirar novamente.'}
+            </div>)}
+          </div>}
           <div className="kd-actions">
-            {r.filmId && !r.removed && r.owner && button('remove', r.id, r.code)}
+            {r.filmId && !r.removed && (!r.pending.length || r.pending.some(file => !file.external)) && r.owner && button('remove', r.id, r.code)}
             {accountButton(r.owner, r.id)}
             {!r.closed && button('resolve', r.id, r.code)}
           </div>
@@ -66,7 +74,7 @@ export default function Denuncias({ reports, accounts }: Queue) {
             body: JSON.stringify({ action: choice.action, target: choice.target, reason, confirm: true }) })
           if (!result.ok || !(await result.json()).ok) throw new Error()
           setNotice(choice.title + ' · Ação registrada.')
-        } catch { setNotice('Ação não confirmada. Verifique a conta e os arquivos antes de tentar novamente.') }
+        } catch { setNotice(choice.action === 'remove' ? 'Retirada não confirmada. Confira as pendências na denúncia ' + choice.title + '.' : 'Ação não confirmada. Confira a conta antes de tentar novamente.') }
         finally { dialog.current?.close(); setBusy(false); router.refresh() }
       }}>
         <h2 id="kd-title">{labels[choice.action]}?</h2><p>{choice.title}</p>
