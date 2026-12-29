@@ -5,8 +5,8 @@ import { createClient } from '@/lib/supabase/server'
 import { serviceClient } from '../_shared/db'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712, EVENTO_RENDER_LIMPO_0712 } from '@/lib/copiaLimpa0712'
-import { existeNoBucket, guardarCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server'
+import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712, COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712, metadadosDoRenderLimpo } from '@/lib/copiaLimpa0712'
+import { existeNoBucket, guardarCopiaLimpa0712, vinculoDoFilme } from '@/lib/copiaLimpa0712Server'
 import { isPayingPlan } from '../_shared/mrr'
 import { EVENTO_FILME_PRESENTEADO_2612, presentearFilme2612, type FilmeDaCasa2612, type PedidoDoPresente2612 } from '@/lib/admin/presentearFilme2612'
 
@@ -24,14 +24,15 @@ export async function POST(req: Request) {
   const db = serviceClient()
   if (!db) return diz({ erro: 'servidor' }, 503)
   const pedido = (await req.json().catch(() => ({}))) as PedidoDoPresente2612
+  let elo: { renderLimpo: string } | null = null
   try {
     const r = await presentearFilme2612(user.id, pedido ?? {}, {
       filme: async (id, dono) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform,video_url,final_video_url').eq('id', id).eq('user_id', dono).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },
       conta: async (id) => { const { data, error } = await db.from('profiles').select('id,has_paid,plan').eq('id', id).maybeSingle(); if (error) throw error; const c = data as { has_paid: boolean | null; plan: string | null } | null; if (!c) return 'nao_existe'
         return c.has_paid === true && isPayingPlan(c.plan) ? 'paga' : 'gratis' },
       original: async (id, dela) => { const { data, error } = await db.from('videos').select('created_at').eq('id', id).eq('user_id', dela).eq('status', 'completed').maybeSingle(); if (error) throw error; return (data as { created_at: string } | null)?.created_at ?? null },
-      // a montagem que ganha a plaqueta grava este recibo; a que nasce limpa (refazer-pedaco) não
-      temMarca: async (render) => { const { data, error } = await db.from('events').select('id').eq('name', EVENTO_RENDER_LIMPO_0712).eq('user_id', user.id).eq('session_id', render).limit(1).maybeSingle(); if (error) throw error; return !!data },
+      // a montagem que ganha a plaqueta deixa um vínculo assinado com a sua versão limpa; a que nasce limpa (refazer-pedaco) não
+      temMarca: async (render) => { elo = await vinculoDoFilme(db, user.id, render); return !!elo },
       entregue: async (presente) => { const { data, error } = await db.from('videos').select('id').eq('render_id', presente).maybeSingle(); if (error) throw error; return (data as { id: string } | null)?.id ?? null },
       limpa: async (render, soOlhar) => {
         const caminho = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, render)
@@ -44,13 +45,18 @@ export async function POST(req: Request) {
         const abrir = async () => {
           if (!marcado) { const { data, error } = await db.storage.from(BUCKET_COPIA_LIMPA_0712).download(caminho); if (error || !data) throw error ?? new Error('copia_limpa_nao_abriu'); return data.arrayBuffer() }
           const r = await fetch(marcado, { cache: 'no-store', signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error('filme_com_marca_nao_abriu')
-          // a limpa vai para o cofre da pessoa, no lugar em que o site a procura quando ela assina; sem ela, o filme com a marca vai do mesmo jeito
-          const cofre = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, para, novo); if (cofre) await db.storage.from(BUCKET_COPIA_LIMPA_0712).copy(caminho, cofre).then(() => null, () => null)
+          // a limpa vai para o cofre da pessoa, com o vínculo assinado em nome dela: é onde o site a procura quando ela assina. Sem isso, o filme com a marca vai do mesmo jeito
+          const chave = process.env.SUPABASE_SERVICE_ROLE_KEY, cofre = caminhoPrivado0712(chave, para, novo)
+          if (cofre && elo) {
+            await db.storage.from(BUCKET_COPIA_LIMPA_0712).copy(caminho, cofre).then(() => null, () => null)
+            const metadata = metadadosDoRenderLimpo({ secret: chave, userId: para, renderMarcado: novo, renderLimpo: elo.renderLimpo, modo: COPIA_LIMPA_NO_RENDER_0712 })
+            if (metadata) await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: para, sessionId: novo, path: '/api/admin/presentear-filme', metadata })
+          }
           return r.arrayBuffer()
         }
         const filme = await abrir()
         const por = async (nome: string, dados: ArrayBuffer, tipo: string) => { const up = await db.storage.from(PUBLICO).upload(nome, Buffer.from(dados), { contentType: tipo, upsert: false }); if (up.error && !/already exists|duplicate/i.test(up.error.message) /* a tentativa anterior parou no meio: o arquivo é o mesmo */) throw up.error; return db.storage.from(PUBLICO).getPublicUrl(nome).data.publicUrl }
-        const video = await por(`${para}/${novo}.mp4`, filme, 'video/mp4')
+        const video = await por(`${para}/${novo}${marcado ? '-m' : ''}.mp4`, filme, 'video/mp4') // nome próprio: uma tentativa antiga, quando a pessoa pagava, pode ter deixado aqui o arquivo limpo
         // sem a capa o filme vai do mesmo jeito: a Library desenha a do próprio vídeo
         const img = capa ? await fetch(capa, { cache: 'no-store', signal: AbortSignal.timeout(8_000) }).then(async (r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null
         return { video, capa: img ? await por(`${para}/${novo}.jpg`, img, 'image/jpeg').catch(() => null) : null }
