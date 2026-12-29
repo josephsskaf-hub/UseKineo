@@ -53,7 +53,7 @@ export default function ReferralCard() {
   const n = referral.rewardCredits
   return <div className="account-convite">
     <p className="account-grande" data-frase="true">{c('You both get {n} free credits', { n })}</p>
-    <p className="account-texto">{c('Your friend creates the first video and each of you receives {n} credits. You can earn on up to 20 friends.', { n })}</p>
+    <p className="account-texto">{c('When your friend buys a plan or credits, each of you receives {n} credits. You can earn on up to 20 friends.', { n })}</p>
     <div className="account-copiar">
       <input readOnly dir="ltr" value={referral.url} aria-label={c('Your invite link')} onFocus={(e) => e.currentTarget.select()} />
       <button type="button" className="account-botao" data-forte="true" onClick={() => void copyReferral()}>{c(refCopied ? 'Copied' : 'Copy link')}</button>

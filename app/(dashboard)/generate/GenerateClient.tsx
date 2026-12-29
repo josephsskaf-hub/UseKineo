@@ -19576,7 +19576,7 @@ export default function GenerateClient({
                       style={{ color: 'var(--muted2)', lineHeight: 1.5 }}
                     >
                       {shareReferralCode
-                        ? `They make their first video, you each get 30 credits — that's ${shareRewardMixLabel}, free.`
+                        ? `When they buy a plan or credits, you each get 30 credits — that's ${shareRewardMixLabel}, free.`
                         : 'Send your public watch page and ask what they think.'}
                     </p>
                   </div>
