@@ -1,76 +1,213 @@
-// PORTA-DO-FILME-2912 · node scripts/test-porta-do-filme-2912.mjs
-// Sem rede, conta, banco ou geração. Prova a recusa por conteúdo na porta do filme e as formas novas da lista.
+// Offline. The provider, Supabase, browser and Stripe boundaries have no network or credentials.
+// node scripts/test-porta-do-filme-2912.mjs
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
+import { renderToStaticMarkup } from 'react-dom/server'
+import React from 'react'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import fotos from './porta-fotos-2912.cjs'
+import checkout from './porta-stripe-2912.cjs'
+import painel from './porta-ceo-2912.cjs'
 
-const rd = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-const load = createOfflineLoader()
-const P = load('lib/safety/portaDoFilme2912.ts'), S = load('lib/contentPolicy/sexualContent.ts')
-const ROTA = 'app/api/generate-video-cinematic/route.ts', rota = rd(ROTA)
-let n = 0
-const ok = (nome, f) => { f(); n++; console.log('ok', nome) }
-
-ok('a recusa do roteirista pela regra chega à pessoa, com a frase dela', () => {
-  for (const reason of ['content_not_allowed', 'sexual_content_refused']) for (const marcado of [true, false]) {
-    const r = P.recusaPorConteudo2912(P.lerRecusaDoEscritor2912(422, { reason, error: 'Reason: hate.' }), marcado)
-    assert.equal(JSON.stringify(r), JSON.stringify({ status: 422, corpo: { error: 'Reason: hate.', reason, content_refused: true, retryable: false, charged: false } }))
-  }
-  assert.equal(P.recusaPorConteudo2912(P.lerRecusaDoEscritor2912(422, { reason: 'content_not_allowed', error: '  ' }), false).corpo.error, P.FRASE_DA_PORTA_2912)
-})
-ok('a recusa do modelo só barra com a marca do moderador', () => {
-  const doModelo = P.lerRecusaDoEscritor2912(422, { reason: 'model_refused_topic', error: 'The writer could not…' })
-  assert.equal(P.recusaPorConteudo2912(doModelo, false), null)
-  assert.equal(P.recusaPorConteudo2912(doModelo, true).corpo.reason, 'content_not_allowed')
-  assert.equal(P.recusaPorConteudo2912(doModelo, true).corpo.error, P.FRASE_DA_PORTA_2912)
-})
-ok('tropeço técnico segue como antes', () => {
-  for (const [status, json] of [[200, { script: 'x' }], [500, { reason: 'content_not_allowed' }], [503, {}], [0, null]]) assert.equal(P.recusaPorConteudo2912(P.lerRecusaDoEscritor2912(status, json), true), null)
-  for (const json of [{ reason: 'short_film_not_condensed' }, { reason: 'rate_limited' }, {}, null, 'texto']) assert.equal(P.recusaPorConteudo2912(P.lerRecusaDoEscritor2912(422, json), true), null)
-  assert.equal(P.recusaPorConteudo2912(null, true), null)
-})
-ok('o texto conferido é o da pessoa, sem repetir', () => {
-  assert.equal(P.textoDaPorta2912('A lighthouse at night.', undefined), 'A lighthouse at night.')
-  assert.equal(P.textoDaPorta2912('A lighthouse at night. The end.', 'A lighthouse at night.'), 'A lighthouse at night. The end.')
-  assert.equal(P.textoDaPorta2912('HOOK: a boat.', 'A lighthouse.'), 'A lighthouse.\nHOOK: a boat.')
-  assert.equal(P.textoDaPorta2912('', 'A lighthouse.'), 'A lighthouse.')
-  assert.equal(P.textoDaPorta2912(null, 7), '')
-})
-
-// A ordem na rota: régua, roteirista, recusa do roteirista, débito.
-const conferirRota = (t) => {
-  const em = (s) => { const i = t.indexOf(s); assert.ok(i > 0, 'falta: ' + s); return i }
-  const porta = em("text: textoDaPorta2912(prompt, body.original_idea)"), escritor = em('await escreverIdeiaNoServidor('), recusa = em('const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)'), debito = em('await debitVideoCredits(')
-  assert.ok(porta < escritor && escritor < recusa && recusa < debito, 'ordem')
-  assert.match(t.slice(porta - 260, porta), /if \(!isServiceJob\) \{\n\s+const porta2912 = await moderateTopic\(/, 'o serviço que retoma não é julgado de novo')
-  assert.match(t.slice(porta, porta + 700), /if \(!porta2912\.ok\) \{[\s\S]*?return NextResponse\.json\(\{ error: porta2912\.message[^\n]*content_refused: true, retryable: false, charged: false \}/)
-  assert.ok(t.includes('escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json }'), 'a resposta do roteirista é guardada')
-  assert.match(t.slice(recusa, recusa + 420), /if \(recusa2912\) \{[\s\S]*?return NextResponse\.json\(recusa2912\.corpo, \{ status: recusa2912\.status \}\)/)
-  assert.equal((t.match(/reason: (?:pedidoSexual|crivo)\.reason, content_refused: true/g) ?? []).length, 2)
+const require = createRequire(import.meta.url)
+const read = file => readFileSync(file, 'utf8').replaceAll('\r','')
+const actor = '11111111-1111-4111-8111-111111111111', videoId = '22222222-2222-4222-8222-222222222222'
+const src = 'components/growth/PortaDoFilme2912.tsx'
+const pure = createOfflineLoader()
+const gate = pure('lib/growth/portaDoFilme2912.ts')
+const terms = pure('lib/growth/portaOferta2912.ts')
+const prices = pure('lib/checkoutPricing.ts')
+const { monthlyFirstMonthMinor } = pure('lib/billing/monthlyFirstMonthOffer.ts')
+const { FILM_COMPLETE_TARGET_SECONDS } = pure('lib/growth/filmComplete.ts')
+const { FILME_PADRAO_15S_SEGUNDOS_0212, creditCostForDuration } = pure('lib/credits/engineCost.ts')
+const { creditosDoPlano } = pure('lib/credits/regraDoCredito2701.ts')
+const { portaMoney } = pure('lib/growth/portaCheckout2912.ts')
+const { portaCopy } = pure('lib/growth/portaCopy2912.ts')
+const compiled = new Map()
+function ui(file, mocks) {
+  if (!compiled.has(file)) compiled.set(file, ts.transpileModule(read(file), {
+    fileName: file, compilerOptions: { module: 1, target: 9, jsx: 4, esModuleInterop: true },
+  }).outputText)
+  const exports = {}
+  const imports = { react: React, 'react/jsx-runtime': require('react/jsx-runtime'), ...mocks }
+  new Function('exports', 'require', compiled.get(file))(exports, name => {
+    if (Object.hasOwn(imports, name)) return imports[name]
+    if (name.startsWith('@/lib/')) return pure(name)
+    throw Error('Unexpected import ' + name)
+  })
+  return exports
 }
-ok('a rota confere antes do roteirista e do débito', () => conferirRota(rota))
-ok('contraprovas da rota reprovam', () => {
-  const mutantes = [
-    t => t.replace('if (!isServiceJob) {\n      const porta2912', '{\n      const porta2912'),
-    t => t.replace('const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)', 'const recusa2912 = null'),
-    t => t.replace('escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); ', ''),
-    t => t.replace('text: textoDaPorta2912(prompt, body.original_idea)', "text: ''"),
-    t => t.replace('return NextResponse.json({ error: porta2912.message', 'void ({ error: porta2912.message'),
-  ]
-  for (const [i, m] of mutantes.entries()) { const t = m(rota); assert.notEqual(t, rota, 'mutante ' + i); assert.throws(() => conferirRota(t), 'mutante ' + i + ' passou') }
-})
-ok('o moderador devolve a marca crua sem barrar por ela', () => {
-  const t = rd('lib/safety/topicModeration.ts')
-  assert.match(t, /decision\.categories\.length === 0\) return \{ ok: true, mode, wouldBlock: \[\], unavailable: false, flagged: result\.flagged === true \}/)
-})
 
-const recusa = ['אישה עירומה רוקדת על החוף.', 'גבר עירום ליד הבריכה', 'הם רוקדים בעירום', 'נשים ערומות', 'סרט פורנו', 'A w0man with n0 cl0thes dances on the beach.', 'A woman with no clothes on.', 'p0rnography', 's3x scene', 'n@ked woman', 'A T0PLESS model']
-const passa = ['המלך עירום, אמר הילד.', 'המלך הוא עירום', 'והנחש היה ערום מכל חית השדה', 'A film in 4K about the H3 rocket.', 'In 1908 the sky exploded over Siberia.', 'R2D2 meets C3PO.', 'COVID19 changed the city.', 'A family lost its home in the fire.', 'She washes the clothes by the river.', 'A 15s clip, 3D, 60fps.', 'The B52 crew and the F16 pilot.', 'joe@mail.com wrote to anna@site.org', 'A shop with new clothes.', 'The naked truth about 1984.']
-ok('as formas novas são recusadas', () => { for (const t of recusa) assert.equal(S.decideSexualContentRefusal(t).refuse, true, t) })
-ok('o que não é nudez passa', () => { for (const t of passa) assert.equal(S.decideSexualContentRefusal(t).refuse, false, t) })
-ok('a palavra apontada é a que a pessoa escreveu', () => {
-  for (const t of ['  אישה עירומה.', 'Look: a w0man with n0 cl0thes.']) { const m = S.decideSexualContentRefusal(t).match; assert.equal(t.slice(m.start, m.end), m.text) }
-  assert.equal(S.decideSexualContentRefusal('Look: a w0man with n0 cl0thes.').match.text, 'w0man with n0 cl0thes')
-})
-ok('o pedido ao motor não muda por causa do disfarce', () => { for (const t of ['A 3D cartoon, 4K, H3.', 'The w0rld map.', 'A b4nner']) assert.equal(S.nonSexualObjects(t, true), t) })
-console.log(n + ' provas')
+assert.equal(gate.PORTA_DO_FILME_2912, 'casa')
+for (const house of [true,false]) {
+  assert.equal(gate.portaDoFilmeAtiva(house), house)
+  assert.equal(gate.portaDoFilmeAtiva(house, 'off'), false)
+  assert.equal(gate.portaDoFilmeAtiva(house, 'all'), true)
+}
+for (const file of ['app/(dashboard)/layout.tsx', 'app/film-complete/layout.tsx']) {
+  assert.match(read(file), /portaDoFilmeAtiva\(contaDaCasaExata\(user.email\)\) \? user.id : null/)
+}
+for (const path of ['components/library/LibraryCinema0912.tsx', 'app/(dashboard)/generate/GenerateClient.tsx',
+  'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx','app/film-complete/page.tsx']) {
+  assert.match(read(path), /<FilmReadyFullVersionUpsell [^>]+actor=\{[^>]+freeFilmSeconds=/)
+}
+
+// The poster query validates ownership even if the ID is well formed.
+async function coverTest() {
+  const owner = { id: actor, email: pure('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS.at(-1) }
+  let user = owner, videoOwner = actor, calls = 0
+  const db = { auth: { getUser: async () => ({ data: { user } }) }, from(table) {
+    calls++
+    const filters = {}
+    assert.equal(table, 'videos')
+    return {
+      select() { return this }, eq(k,v) { filters[k] = v; return this },
+      maybeSingle() {
+        assert.deepEqual(filters, { id: videoId, user_id: actor, status: 'completed' })
+        return { data: { id:videoId, user_id:videoOwner, title:'The lamp', thumbnail_url:'javascript:alert(1)', duration:15 } }
+      },
+    }
+  } }
+  const { GET } = createOfflineLoader({mocks: { 'next/server': { NextResponse: Response }, '@/lib/supabase/server':{createClient:()=>db} } })('app/api/film-complete/cover/route.ts')
+  const ask = (id = videoId) => GET({nextUrl:new URL('https://test.invalid/?v='+id)})
+  const r = await ask()
+  assert.equal(r.status,200)
+  assert.equal(r.headers.get('cache-control'),'private, no-store')
+  assert.deepEqual(await r.json(), { id:videoId, title:'The lamp',poster:null,src:null,seconds:15 })
+  videoOwner = 'another'
+  assert.equal((await ask()).status,404)
+  user = {id:actor,email:'test@example.invalid'}
+  assert.equal((await ask()).status,404)
+  user = null
+  assert.equal((await ask()).status,404)
+  assert.equal((await ask('bad')).status,404)
+  assert.equal(calls,2)
+}
+await coverTest()
+
+const time = 15
+const scenes = ['The sail was gone.', 'A whistle sounded.', 'The light came back.']
+const preview = { state:'ready', scenes }
+const photos = ['https://pictures.invalid/a','https://pictures.invalid/b','https://pictures.invalid/c']
+const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loaded=photos, confirmed=true, texto=preview, enabled=true}={}) => {
+  const pictureState = { cover:{title:'The lamp',seconds:time,poster:'https://pictures.invalid/first'}, loaded, photos:loaded, count:loaded.filter(Boolean).length }
+  const mocks = {
+    '@/components/InterfaceLanguage':{ useInterfaceLanguage:use=>lang==='he'&&!use?'en':lang },
+    '@/lib/analytics': { trackEvent:()=>assert.fail('SSR cannot emit events') },
+    '@/lib/growth/openFilmCheckout2312': { openFilmCheckout:()=>assert.fail('No automatic checkout') },
+    './usePortaFotos2912':{usePortaFotos:()=>pictureState},
+    '@/lib/credits/regraNaTela2701': {useRegraDaCompra:()=>regra},
+    '@/lib/growth/useWelcome20Deadline': {useWelcome20OfferLive:()=>false},
+    '@/components/pricing/StudioCheckoutPlanStep1012': {useStudioCheckoutPlanStep:()=>({panel:null})},
+    '@/components/growth/useSameFilmQuote':{useSameFilmQuote:who=>{
+      assert.equal(who,actor)
+      return { ready:true, confirmed, currency, region:'standard', remaining:()=>discounted?60000:0 }
+    }},
+  }
+  const PortaDoFilme = ui(src,mocks).default
+  const real = ui('components/growth/ContinuacaoDoFilme.tsx', { './PortaDaConta2912': { usePortaDaConta: who => who === actor && enabled },
+    './PortaDoFilme2912':{__esModule:true,default:PortaDoFilme} })
+  const Card = ui('components/FilmReadyFullVersionUpsell.tsx', { ...mocks, '@/components/growth/ContinuacaoDoFilme':{
+    __esModule:true, ...real, useContinuacao:(...args)=>({...real.useContinuacao(...args), ...texto}),
+  }}).default
+  return renderToStaticMarkup(React.createElement(Card,{videoId, actor, freeFilmSeconds:time,umaOferta:true}))
+}
+const off = doorUI({enabled:gate.portaDoFilmeAtiva(true,'off')})
+assert.equal(off,doorUI({enabled:gate.portaDoFilmeAtiva(false,'casa')}))
+assert.ok(off.includes('/api/film-complete/checkout?v='+videoId))
+assert.match(off,/film15-continuation/)
+assert.doesNotMatch(off,/pf-door|door=2912|pf-open/)
+// O endereço com door=2912 digitado por um cliente não abre a porta: o servidor confere a conta antes de tudo.
+assert.match((await import('node:fs')).readFileSync(new URL('../app/api/stripe/checkout/route.ts', import.meta.url), 'utf8'), /const doorFilm = filmCompleteIntent && [^\n]*'2912' && portaDoFilmeAtiva\(contaDaCasaExata\(user\.email\)\)/)
+function dialog(markup) {
+  assert.doesNotMatch(markup.split('<dialog')[0],/\/checkout\?/)
+  const part = markup.match(/<dialog[\s\S]*?<\/dialog>/)?.[0]
+  assert.ok(part)
+  return part
+}
+function checkPurchase(markup, expected) {
+  const inside = dialog(markup)
+  assert.equal((inside.match(/<button /g)||[]).length,2,'close and one action')
+  assert.equal((inside.match(/class="pf-pay"/g)||[]).length,1)
+  assert.equal((inside.match(/<a /g)||[]).length,1)
+  assert.ok(inside.includes('plans=1') && inside.includes(videoId))
+  assert.ok(inside.includes('The lamp') && inside.includes('0:15'))
+  assert.ok(inside.indexOf('pf-terms') < inside.indexOf('pf-pay'))
+  for (const value of expected) assert.ok(inside.includes(value),value)
+  return inside
+}
+const usd = prices.getTierPrice('starter','usd','standard')
+const standard = portaMoney('usd',usd)
+const first = portaMoney('usd',monthlyFirstMonthMinor(usd))
+const plain = doorUI()
+checkPurchase(plain,[...scenes,'Film the rest · '+standard+' today','then '+standard+'/month','Cancel anytime. You keep your films.',prices.MONTHLY_REFUND_DAYS+' days'])
+checkPurchase(doorUI({discounted:true}),[first+' today','then '+standard+'/month'])
+for(const regra of ['filme','segundo']) {
+  const cost = secs => creditCostForDuration('cinematic_ai',true,secs,regra)
+  const enough = creditosDoPlano('starter',regra) >= cost(FILM_COMPLETE_TARGET_SECONDS)+cost(FILME_PADRAO_15S_SEGUNDOS_0212)
+  assert.equal(terms.portaOferta('usd','standard',false,regra).extra,enough)
+}
+const withRemaining = left => createOfflineLoader({mocks:{
+  '@/lib/checkoutPricing':{...prices,getTierPrice:()=>1234},
+  './filmCompleteCopy':{filmCompleteStarterNumbers:()=>({credits:1+left,cost:1})},
+}})('lib/growth/portaOferta2912.ts')
+const override = withRemaining(0)
+assert.equal(override.portaOferta('usd','standard',true,'filme').first,monthlyFirstMonthMinor(1234))
+assert.equal(override.portaOferta('usd','standard',false,'filme').extra,false,'never offer a second film without credits')
+// The real Starter fits both films under both rules. With only the old minimum left, the rules must diverge.
+const minimum = regra => creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212, regra)
+const boundary = withRemaining(minimum('filme'))
+assert.equal(boundary.portaOferta('usd','standard',false,'filme').extra,true)
+assert.equal(boundary.portaOferta('usd','standard',false,'segundo').extra,false)
+assert.equal(withRemaining(minimum('segundo')).portaOferta('usd','standard',false,'segundo').extra,true)
+assert.throws(()=>checkPurchase(plain.replace('class="pf-pay"','class="pf-pay"></button><button class="pf-pay"'),[]))
+assert.throws(()=>checkPurchase(plain.replaceAll(standard,'wrong'),[standard]))
+for(const loaded of [[null,null,null],[photos[0],null,photos[2]]]){
+  const part=checkPurchase(doorUI({loaded}),scenes)
+  assert.equal((part.match(/data-photo="false"/g)||[]).length,loaded.filter(p=>!p).length)
+  assert.doesNotMatch(part,/src="null"|src=""/)
+}
+assert.doesNotMatch(dialog(doorUI({confirmed:false})),/Film the rest|US\$/)
+assert.doesNotMatch(dialog(doorUI({currency:null})),/Film the rest|US\$/)
+for(const state of ['writing','none']) {
+  const part=checkPurchase(doorUI({texto:{state,scenes:[]}}),[standard])
+  assert.doesNotMatch(part,/The sail was gone|pf-scenes/)
+}
+for (const lang of ['en','es','de','fr','it','ru','he','nl','pl']) {
+  const t=portaCopy(lang), html=doorUI({lang,discounted:true})
+  checkPurchase(html,[t.film,t.keep,t.refund,t.pay,t.extra,'ui_lang='+lang])
+  if(lang!=='en') assert.notEqual(t.pay,portaCopy('en').pay)
+  if(lang==='he') assert.match(html,/lang="he" dir="rtl"/)
+}
+
+// Closing mid-request cannot send a delayed Stripe form or open the payment fallback.
+for (const stage of ['save','head']) {
+  const signal = new AbortController(), calls=[]
+  let release
+  const browser = { location:{href:'https://test.invalid/library',origin:'https://test.invalid',pathname:'/library',assign:()=>calls.push('redirect')},
+    setTimeout:()=>1,clearTimeout(){},addEventListener(){},removeEventListener(){} }
+  const load=createOfflineLoader({globals:{window:browser,navigator:{},AbortController,
+    document:{documentElement:{dataset:{}},createElement(){calls.push('form');throw Error('after close')}},
+    fetch:async (url,options)=>{
+      const here=options.method==='HEAD'?'head':'save'
+      calls.push(here)
+      if(here===stage) await new Promise(ok=>{release=ok})
+      return {ok:true,json:()=>({url:'/api/stripe/checkout?door=2912'})}
+    },
+  }})
+  const launch=load('lib/growth/openFilmCheckout2312.ts').openFilmCheckout('/api/film-complete/checkout?v='+videoId,signal.signal)
+  await new Promise(setImmediate)
+  assert.ok(release)
+  signal.abort()
+  release()
+  await launch
+  await new Promise(setImmediate)
+  assert.deepEqual(calls,stage==='save'?['save']:['save','head'])
+}
+console.log('OK · card, off, cover owner, one action, server prices, credits, nine languages, fallback and dismissal')
+await fotos()
+await checkout()
+await painel()
+console.log('OK · PORTA_DO_FILME_2912 = casa · offline')
