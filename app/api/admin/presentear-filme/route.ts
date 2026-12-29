@@ -50,7 +50,8 @@ export async function POST(req: Request) {
           if (cofre && elo) {
             await db.storage.from(BUCKET_COPIA_LIMPA_0712).copy(caminho, cofre).then(() => null, () => null)
             const metadata = metadadosDoRenderLimpo({ secret: chave, userId: para, renderMarcado: novo, renderLimpo: elo.renderLimpo, modo: COPIA_LIMPA_NO_RENDER_0712 })
-            if (metadata) await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: para, sessionId: novo, path: '/api/admin/presentear-filme', metadata })
+            // sem o vínculo gravado, ao assinar ela pediria uma cópia que o site não acha: nada é entregue, e dá para repetir
+            if (!metadata || !(await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: para, sessionId: novo, path: '/api/admin/presentear-filme', metadata }))) throw new Error('vinculo_nao_gravou')
           }
           return r.arrayBuffer()
         }
