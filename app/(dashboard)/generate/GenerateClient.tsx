@@ -320,6 +320,7 @@ import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer, NextFilmBenefit, ShortPlanLink } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { filmeEmCursoSeguraParede, firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
+import { CONTINUACAO_CEDO_2912 } from '@/lib/growth/continuacaoRelease2412'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
@@ -10911,6 +10912,9 @@ export default function GenerateClient({
         const cineFootage = footageItems.filter((f) => selectedFootageIds.includes(f.id) && f.kind !== 'audio')
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
+          // Same topic as compose. Only a hint, verified against the delivered film before use.
+          ...(CONTINUACAO_CEDO_2912 !== 'off' && !hasPaid && duration <= 20
+            ? { continuation_topic: (dispatchedPromptRef.current ?? prompt).slice(0, 1000) } : {}),
           ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
           ...(myVoiceUrl ? { own_voiceover: true } : {}), // CORTE-NA-FALA-LONGO-2612 — the uploaded recording narrates this film, so its cuts are never timed to our narrator
           ...(filmLook ? { look: filmLook } : {}),

@@ -4,3 +4,9 @@ export const CONTINUACAO_RELEASE_2412 = 'public' as Liberacao
 export const continuacaoVisivel = (r: Liberacao, casa: boolean): boolean => r === 'public' || (r === 'founder' && casa)
 /** The card only asks for the scenes once every customer can have them. */
 export const CONTINUACAO_NA_TELA_2412 = (CONTINUACAO_RELEASE_2412 as Liberacao) === 'public'
+
+export type LiberacaoCedo = 'off' | 'casa' | 'public'
+export const CONTINUACAO_CEDO_2912 = 'casa' as LiberacaoCedo
+export function continuacaoCedoAtiva(casa: boolean, chave = CONTINUACAO_CEDO_2912) {
+  return continuacaoVisivel(CONTINUACAO_RELEASE_2412, casa) && (chave === 'public' || (chave === 'casa' && casa))
+}
