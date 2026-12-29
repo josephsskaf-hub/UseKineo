@@ -265,6 +265,13 @@ async function check(overrides = {}) {
   await german.load(F.text).carregaTextoZero('de')
   assert.match(german.draw(), /Video erstellen<svg/)
   assert.match(render(overrides, 'ar').html, /Generate video<svg/)
+  // A press before the scripts arrive takes the idea to the editor. It used to reload the home with an empty box.
+  const early = html.split('<form').find(part => part.includes('id="edition-idea"')) ?? ''
+  assert.match(early, /^[^>]* action="\/create\/film"[^>]*>/, 'an early press reaches the editor')
+  assert.match(early, /^(?=[^>]* method="post")(?=[^>]* enctype="multipart\/form-data")[^>]*>/i, 'an early press uses the form the editor reads')
+  assert.match(early, /<textarea(?=[^>]* name="prompt")(?=[^>]* required="")[^>]*>/, 'an early press carries the idea')
+  assert.match(early, /name="intent_campaign" value="home_card"/, 'an early press keeps its origin')
+  assert.doesNotMatch(early.split('>')[0], /novalidate/i, 'an empty early press stays on the page')
   // The free film line speaks to visitors only.
   assert.match(html, /data-home-idea-free/)
   const { SHOWCASE_FREE_FILM_LINE } = load('lib/home/twoDoorsShowcase')
@@ -306,6 +313,12 @@ const broken = [
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],
   [F.landing, '&billing=annual`, isSignedIn)', '`, isSignedIn)', /annual checkout/],
   [arquivoDaHome('es'), "'Generate video': 'Generar video'", "'Generate video': ''", /translation of Generate video/],
+  [F.opening, "daPagina ? daPagina.acao : '/create/film'", 'daPagina?.acao', /an early press reaches the editor/],
+  [F.opening, "encType={daPagina && !daPagina.acao ? undefined : 'multipart/form-data'}", 'encType={undefined}', /uses the form the editor reads/],
+  [F.opening, "name={daPagina ? daPagina.nome : 'prompt'}", 'name={daPagina?.nome}', /an early press carries the idea/],
+  [F.opening, 'required={daPagina ? daPagina.exige : true}', 'required={daPagina?.exige}', /an early press carries the idea/],
+  [F.opening, 'name="intent_campaign" value="home_card"', 'name="intent_campaign" value=""', /an early press keeps its origin/],
+  [F.opening, 'noValidate={!daPagina && carregou}', 'noValidate', /an empty early press stays on the page/],
   [F.films, "P + 'galeria/lion.mp4'", "'/home-zero/parede/leao.mp4'", /Watch opens the film/],
   [F.films, "['lamen', 'lobinho',", "['lamen', 'aviao',", /free mark in a paid plan: aviao/],
   [F.films, "['aguia', 'farol',", "['neve', 'farol',", /free mark in a paid plan: neve/],
