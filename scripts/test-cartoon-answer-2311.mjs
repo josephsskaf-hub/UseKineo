@@ -73,7 +73,9 @@ function verify(rep={}){
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
- const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-21T12:00:00.000Z' } : entry)
+ // HISTORIAS-2912: a página de histórias ganhou uma pergunta e um exemplo em 29/12; é a única outra data que anda
+ const historias='https://www.usekineo.com/ai-video-generator/for/story-videos'
+ const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-21T12:00:00.000Z' } : entry.url===historias ? { ...entry, lastModified: '2026-12-29T00:00:00.000Z' } : entry)
  assert.deepEqual(map, expected, 'only the reviewed Cartoon page may advance over 771cdac09')
 }
 verify()
