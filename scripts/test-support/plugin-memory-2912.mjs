@@ -81,5 +81,5 @@ export function pluginMemory() {
     profile(debit.user_id).video_credits += debit.amount
     return { data: debit.amount, error: null }
   }
-  return { db: { from, rpc }, tables, rpcCalls, profile, now, events: [], posts: [], user: null }
+  return { db: { from, rpc, auth: { admin: { getUserById: async id => ({ data: { user: { id } }, error: null }) } } }, tables, rpcCalls, profile, now, events: [], posts: [], user: null }
 }

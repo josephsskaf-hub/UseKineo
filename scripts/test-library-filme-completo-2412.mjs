@@ -1,5 +1,6 @@
 // Quem sai enquanto o filme é feito volta pela Library e nunca passa pela tela de filme pronto. O cartão do filme completo
 // aparece ali, sempre depois do filme e do download, com a mesma regra daquela tela. Cada regra tem uma contraprova que precisa cair.
+import { acervo } from './test-support/filmes-quarentena-2912.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -14,8 +15,8 @@ require.cache[require.resolve('typescript')].exports = { ...ts, transpileModule(
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
-const TELA = 'components/library/LibraryCinema0912.tsx', DADOS = 'lib/library/libraryEpisode2Server.ts', CSS = 'components/library/libraryA.css', PAGINA = 'app/(dashboard)/library/page.tsx', OFERTA = 'components/FilmReadyFullVersionUpsell.tsx'
-const base = Object.fromEntries([TELA, DADOS, CSS, PAGINA, OFERTA].map(p => [p, readFileSync(p, 'utf8').replace(/\r\n/g, '\n')]))
+const TELA = 'components/library/LibraryCinema0912.tsx', DADOS = 'lib/library/libraryEpisode2Server.ts', CSS = 'components/library/libraryA.css', PAGINA = 'app/(dashboard)/library/page.tsx', OFERTA = 'components/FilmReadyFullVersionUpsell.tsx', LEITURA = 'lib/library/readVisibleFilms.ts'
+const base = Object.fromEntries([TELA, DADOS, CSS, PAGINA, OFERTA, LEITURA].map(p => [p, readFileSync(p, 'utf8').replace(/\r\n/g, '\n')]))
 const id = n => '00000000-0000-4000-8000-0000000000' + String(n).padStart(2, '0')
 const CARTAO = 'data-cartao-completo'
 const filme = (n, mais = {}) => ({ id: id(n), title: 'Film number ' + n, topic: 'An idea about ' + n, video_url: `https://f.invalid/${n}.mp4`, thumbnail_url: null, status: 'completed',
@@ -31,11 +32,12 @@ function monta(f, props, { aberta = false, conta = 'dono' } = {}) {
 }
 const vezes = html => html.split(CARTAO + '=').length - 1
 
-async function dados(f, perfil, linhas) {
+async function dados(f, perfil, linhas, prova) {
   const l = loader({ './cartoonSeriesServer': { attachCartoonSeries: async () => {} }, './libraryShelfServer': { attachShelfStyles: async () => {} },
     './cartoonSequelServer': { readCartoonMemory: async () => linhas[0]?.desenho ? { character: 'Fynn' } : null }, './episodeLookServer': { settingsFromDelivery: () => undefined } }, f)
   const pedidos = []
   const de = tabela => {
+    if (prova && tabela === 'videos') return prova.videos()
     let videos = linhas
     const q = { select(c) { pedidos.push([tabela, c]); return q }, eq: () => q, order: () => q, limit: () => q, in: () => q, gte: () => q,
       or(filtro) {
@@ -66,6 +68,15 @@ function vistas(f, filmes) {
 }
 const linha = (n, mais = {}) => ({ ...filme(n), render_id: 'r' + n, platform: null, ...mais })
 const gratis = { plan: 'free', has_paid: false, video_credits: 5 }
+
+for (const falha of [null, 'erro', 'demora', 'tudo']) {
+  const pago = linha(1)
+  const prova = acervo('dono', pago, falha)
+  const resultado = await dados({}, { ...gratis, has_paid: true }, [pago], prova)
+  assert.equal(resultado.loadError, falha === 'tudo')
+  assert.deepEqual(resultado.films.map(v => [v.id, v.video_url]), falha === 'tudo' ? [] : [[pago.id, pago.video_url]])
+  prova.conferir()
+}
 
 async function confere(f) {
   // Quem pode ver: a mesma regra da tela de filme pronto, sempre sobre o filme mais recente que ficou pronto.
@@ -117,7 +128,8 @@ await confere(base)
 
 const troca = (p, a, b) => { assert.ok(base[p].includes(a), 'contraprova sem alvo: ' + a.slice(0, 60)); return { ...base, [p]: base[p].replace(a, () => b) } }
 const quebras = {
-  'oferece filme em quarentena': troca(DADOS, ".or('published_via.is.null,published_via.neq.quarantine')", ''),
+  // As duas barreiras: o filtro da consulta e o da linha. Só sem as duas o filme em quarentena aparece.
+  'oferece filme em quarentena': { ...troca(DADOS, ".or('published_via.is.null,published_via.neq.quarantine')", ''), [LEITURA]: troca(LEITURA, "row.published_via !== 'quarantine'", 'true')[LEITURA] },
   'conta a mesma vista de novo': troca(OFERTA, '      ofertaVista.add(videoId)\n', ''),
   'dois cartões com o filme aberto': troca(TELA, '{!aberta && filmeCompleto}', '{filmeCompleto}'),
   'mostra a assinante': troca(DADOS, 'hasPaid: account?.has_paid', 'hasPaid: false'),

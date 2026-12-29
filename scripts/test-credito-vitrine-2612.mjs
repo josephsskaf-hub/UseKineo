@@ -172,7 +172,7 @@ const NAO_E_NOSSO = [
 const PROIBIDO_DEPOIS = [/60[- ]second[^.;]{0,60}\b35 credits/i, /\b35 credits (?:for|per) (?:a )?60/i, /15[- ]second[^.;]{0,60}\b10 credits/i, /Starter[^.;]{0,40}\b40 credits/i, /\b10[- ](?:free |trial )?credits? (?:trial|on signup|with no card|, no card)/i, /(?<!\$)\b(?:4|9|four|nine) (?:\w+ ){0,3}films? of 60/i]
 const TENDENCIAS = 'app/(dashboard)/viral-now/page.tsx' // a única tela da área logada que está no mapa do site
 const paginasDoSite = doSite.filter((f) => f === TENDENCIAS || (/(^|\/)page\.tsx$/.test(f) && !/\(dashboard\)|\/internal\//.test(f))).sort()
-const PEDIDOS = { 'app/create/[tab]/page.tsx': [{ tab: 'film' }, { tab: 'cartoon' }], 'app/go/[token]/page.tsx': [{ token: 'a'.repeat(24) }], 'app/v/[id]/page.tsx': [{ id: '11111111-2222-4333-8444-555555555555' }], 'app/revive/[handle]/page.tsx': [{ handle: 'x' }] }
+const PEDIDOS = { 'app/recreate/[id]/page.tsx': [{ id: 'effect-product-360' }, { id: 'passarela' }], 'app/create/[tab]/page.tsx': [{ tab: 'film' }, { tab: 'cartoon' }], 'app/go/[token]/page.tsx': [{ token: 'a'.repeat(24) }], 'app/v/[id]/page.tsx': [{ id: '11111111-2222-4333-8444-555555555555' }], 'app/revive/[handle]/page.tsx': [{ handle: 'x' }] }
 /** Os efeitos não têm lista na própria página: ela está no mapa do site. */
 const efeitos = (m) => m.noRelogio(() => m.carrega('lib/clips/clipEffectPages').effectSitemapEntries()).map((e) => new URL(e.url).pathname.split('/').slice(2))
 const pedidosDe = (m, f) => (f === 'app/effects/[slug]/page.tsx' ? efeitos(m).filter((x) => x.length === 1).map(([slug]) => ({ slug })) : f === 'app/effects/[slug]/[lang]/page.tsx' ? efeitos(m).filter((x) => x.length === 2).map(([slug, lang]) => ({ slug, lang })) : PEDIDOS[f])
@@ -334,7 +334,7 @@ const FRASES = [
   ['app/seedance-kling-veo-in-one-place/page.tsx', {}, [/costs from 60 credits on Gemini Omni Flash 1\.2/, /Prices as of 1 January 2027/], [/from 45 credits/, /costs from \d+ credits on MiniMax H3/]],
   ['app/vs/invideo-alternatives-faceless-shorts/page.tsx', {}, [/Starter \$9\/month \(60 credits\)/, /Prices as of 1 January 2027/], [/\(40 credits\)/]],
   ['app/seedance-vs-veo-vs-kling/page.tsx', {}, [/\. Choose by strength: /], [/for the lowest price of the three/]],
-  ['app/go/[token]/page.tsx', { token: 'a'.repeat(24) }, [/Sign up free \(15 credits, no card\)/], [/\(10 credits/]],
+  ['app/go/[token]/page.tsx', { token: 'a'.repeat(24) }, [/Eligible new accounts get 15 trial credits without a card\. Otherwise, making a film requires payment\./], [/10 (?:trial )?credits/, /Sign up free \(/]],
   ['app/v/[id]/page.tsx', { id: '11111111-2222-4333-8444-555555555555' }, [/\(15 free credits/], [/10 free credits/]],
   ['app/watch-preview/page.tsx', {}, [/Starter at \$9\.00 for 60 credits/], [/for 40 credits/]],
   ['app/black-friday/page.tsx', {}, [/60 credits every month · annual/], [/40 credits/]],
@@ -354,6 +354,7 @@ parte('frases', async (troca) => {
   assert.match(await quadro('filme'), /35 per film; 40\/month on Starter/); assert.match(await quadro('filme'), /with 40 monthly credits/); assert.match(await quadro('filme'), /15 × 15 s, or 7 × 35 s, or 4 × 60 s/); assert.match(await quadro('filme'), /Updated: November 5, 2026/)
   assert.match(await quadro('segundo'), /60 per film; 60\/month on Starter/); assert.equal(await quadro(undefined), await quadro('segundo'))
 }, [
+  ['promessa universal no roteiro', 'app/go/[token]/page.tsx', 'Eligible new accounts get', 'All new accounts get', ['app/go/[token]/page.tsx']],
   ['os fatos voltam à tabela', 'lib/kineoFacts.ts', 'creditsPerMonth: TIER_CREDITS[id],', 'creditsPerMonth: plan.credits,', ['app/facts/page.tsx']],
   ['um número volta a ser escrito à mão', 'app/arena/page.tsx', 'starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}', 'starts free with 10 credits, no card.`}', ['app/arena/page.tsx']],
   ['a calculadora esquece a regra', 'app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx', 'monthlyFilms: videos, currency, regra })', 'monthlyFilms: videos, currency })', ['app/cheapest-ai-shorts-maker/page.tsx']],

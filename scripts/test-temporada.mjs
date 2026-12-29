@@ -189,7 +189,8 @@ check(
 )
 // Ausencia de temporada nao pode virar erro (senao a tela quebra por falta).
 check('34. sem filme e sem temporada a rota responde 200 com season:null e a cota restante', /return resposta\(null, null, balance, null, cotaRestante\)/.test(corpoGet) && !/status: 404/.test(rota))
-check('35. so o 401 de nao-autenticado sai como erro', (rota.match(/status: \d+/g) ?? []).join() === 'status: 401')
+import { confereSuspensao } from './test-support/suspensao-publicacao-2912.mjs'
+check('35. 401 sem conta, 403 apenas para suspensão vigente, demais respostas iguais', ((await confereSuspensao(rota)).match(/status: \d+/g) ?? []).join() === 'status: 401')
 // A rota so pode enxergar filme da propria pessoa.
 // As duas leituras de `videos` filtram por dono — uma usa a variavel
 // `userId`, a outra `user.id`. O teste aceita as duas formas e continua

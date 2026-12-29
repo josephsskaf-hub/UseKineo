@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { recreateSession } from '@/lib/recreate/server'
 import { formatosParaOCliente, recreateFormatServidor as recreateFormat } from '@/lib/recreate/catalogoServidor' // KINEO-RECEITA-FORA-DO-JS-1411 — era: recreateFormat de '@/lib/recreate/formats'
-import { publicRecreatePath, recreateEntryHref, retiredRecreateId } from '@/lib/recreate/entry'
+import { publicRecreatePath, recreateEntryHref, retiredRecreateDestination } from '@/lib/recreate/entry'
 import RecreateClient from '../RecreateClient'
 import { createShellVisible } from '@/lib/create/access' // KINEO-TELA-NOVA-1011 — as abas Film · Cartoon · Ads só para quem vê o /create
 import { recreateFormatVisible, releaseVisible } from '@/lib/recreate/access'
@@ -11,7 +11,8 @@ import { RECREATE_FLOW_ENABLED } from '@/lib/recreate/flowRelease'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: { absolute: 'Recreate | Kineo' }, robots: { index: false, follow: false } }
 export default async function Page({ params, searchParams = {} }: { params: { id: string }; searchParams?: Record<string, string | string[] | undefined> }) {
-  if (retiredRecreateId(params.id)) redirect('/recreate')
+  const destination = retiredRecreateDestination(params.id)
+  if (destination) redirect(destination)
   if (RECREATE_FLOW_ENABLED) {
     const { default: RecreateFlowPage } = await import('../RecreateFlowPage')
     return RecreateFlowPage({ id: params.id, searchParams, basePath: '/recreate', showcase: true })

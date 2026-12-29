@@ -78,7 +78,7 @@ const auditDoor = (src) => {
 checa('5a. o auditor aprova o arquivo real', auditDoor(DOOR).length === 0)
 const mutPrice = DOOR.replace('<b>{l.name}</b></div>', '<b>{l.name}</b> $9.90</div>')
 checa('5b. MUTANTE preço digitado no JSX ("$9.90") fica vermelho', mutPrice !== DOOR && auditDoor(mutPrice).includes('typed'))
-const mutHref = DOOR.replace("const CLASSIC_HREF =", "const STARTER_CHECKOUT_HREF = '/api/stripe/checkout?tier=starter'\nconst CLASSIC_HREF =")
+const mutHref = DOOR.replace("const MAKER_HREF =", "const STARTER_CHECKOUT_HREF = '/api/stripe/checkout?tier=starter'\nconst MAKER_HREF =")
 checa('5c. MUTANTE a porta do Starter de volta fica vermelho', mutHref !== DOOR && auditDoor(mutHref).includes('sale'))
 const mutLive = DOOR.replace(condicaoFaixa, "const returnedFromWizard = from === 'new' || from === 'v2'")
 checa('5d. MUTANTE faixa sem a condição fica vermelho', mutLive !== DOOR && auditDoor(mutLive).includes('condition'))

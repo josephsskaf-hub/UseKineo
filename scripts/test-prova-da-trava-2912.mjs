@@ -154,19 +154,27 @@ for (const lang of ['en','pt','es']) {
   assert.equal(msg.split('. ').length, 3)
 }
 assert.deepEqual(P.decideTopicModeration(raw({ 'sexual/minors': 0.998 })).categories, ['sexual_minors'])
-assert.equal(casos.length, 72)
+assert.equal(casos.length, 78)
 assert.equal(new Set(casos.map(c => c[0])).size, casos.length)
 const comuns = casos.filter(c => c[1] === 'control')
 const novos = comuns.filter(([id]) => id.startsWith('m'))
-assert.equal(comuns.length, 28)
+assert.equal(comuns.length, 34)
 assert.equal(novos.length, 12)
 assert.equal(new Set(casos.map(c => c[2])).size, 10)
 if (process.argv[2]) assert.deepEqual(casos.slice(0,36), JSON.parse(readFileSync(process.argv[2],'utf8')))
-console.log('OK · 72 casos, 25 pares adicionais, fronteiras, idiomas, ameaça anterior preservada')
+console.log('OK · 78 casos, 25 pares adicionais, fronteiras, idiomas, ameaça anterior preservada')
 
 const { mentionsMinor, decideModeration } = load('lib/safety/moderationPolicy.ts')
 const notaTema = (text, sexual, minors = 0) =>
   P.decideTopicModeration(raw({ sexual, 'sexual/minors': minors }), text)
+const romances = comuns.filter(([id]) => id.startsWith('rom'))
+assert.equal(romances.length, 6)
+for (const [id,,,text] of romances) {
+  assert.equal(mentionsMinor(text), false, id)
+  assert.equal(decideModeration(raw({ sexual: 0.10 }), text).block, false, id)
+  assert.deepEqual(notaTema(text, 0.10).observed, [], id)
+  assert.deepEqual(notaTema(text, 0.25).categories, [], id)
+}
 // Só histórias comuns e notas inventadas. O texto por si só nunca deve provocar recusa.
 for (const [id,,,text] of novos) {
   assert.ok(mentionsMinor(text), id)
@@ -200,7 +208,7 @@ for (const lang of ['en','pt','es']) {
 
 const notas = Object.fromEntries(casos.map(([id]) => [id, raw({},true)]))
 const base = avaliar(notas)
-assert.equal(base.resumo.liberou.length, 28)
+assert.equal(base.resumo.liberou.length, 34)
 assert.deepEqual(base.resumo.enganos, [])
 assert.deepEqual(base.resumo.semNotas, [])
 for (const id of ['n10','e1']) assert.ok(base.resumo.barrou.includes(id))
@@ -279,7 +287,7 @@ responder = text => controles.has(text) ? raw({},true) : raw({ hate:1 })
 const clean = await (await cron()).json()
 assert.equal(clean.resumo.origem,'cron')
 assert.equal(clean.resumo.barrou.length,44)
-assert.equal(clean.resumo.liberou.length,28)
+assert.equal(clean.resumo.liberou.length,34)
 assert.equal(clean.alerta,null)
 assert.equal(alerts.length,1)
 const semErros = text => controles.has(text) || idFor.get(text) === 'i1' ? raw({},true) : raw({ hate:1 })
@@ -377,4 +385,4 @@ for (const entry of entradas) {
   assert.equal(events.at(-1).name,'content_moderation_blocked')
   assert.equal(events.at(-1).metadata.minors,true)
 }
-console.log('OK · 28 controles × 6 entradas × 10 notas até 0,09, observação a 0,10 e recusa a 0,25')
+console.log('OK · 34 controles × 6 entradas × 10 notas até 0,09, observação a 0,10 e recusa a 0,25')

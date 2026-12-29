@@ -155,7 +155,11 @@ async function routeChecks(overrides, expectFlowOn = false) {
   ok(listProps.formatIds.length > 20 && !listProps.formatIds.some(id => hidden.includes(id)), 'página pública: cartões de troca não liberada fora')
   ok(propsDe(await idPage({ params: { id: 'effect-kiss' } })).formatIds.every(id => !hidden.includes(id)), 'página do efeito: sem troca não liberada no catálogo')
   const retiredLinks = async () => {
-    for (const id of RETIRED) { await assert.rejects(idPage({ params: { id } }), e => e.message === 'redirect:/recreate'); passed++ }
+    for (const id of RETIRED) {
+      const target = ['effect-bring-to-life', 'effect-restore-old-photo'].includes(id) ? '/ai-photo-to-video' : '/recreate'
+      await assert.rejects(idPage({ params: { id } }), e => e.message === 'redirect:' + target)
+      passed++
+    }
   }
   await retiredLinks()
   user = null

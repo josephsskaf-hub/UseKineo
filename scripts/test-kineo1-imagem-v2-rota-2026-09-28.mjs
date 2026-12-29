@@ -31,11 +31,25 @@ import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => semIdiomasFormatos2410(readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n'), p)
+const rd = (p) => {
+  const source = readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
+  // Reconstitui apenas a base anterior à suspensão para conferir os hashes históricos.
+  const base = p !== 'app/api/generate-video-fast/route.ts' ? source : source
+    .replace("import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'\n", '')
+    .replace("      if (await confirmedSuspension(supabase.auth.admin, serviceUserHeader)) return NextResponse.json(suspendedError, { status: 403 })\n", '')
+    .replace("      if (accountSuspended(cookieUser)) return NextResponse.json(suspendedError, { status: 403 })\n", '')
+  if (p === 'app/api/generate-video-fast/route.ts') {
+    const mutante = base.replace('const FAST_CLIPS_PER_SCENE = 2', 'const FAST_CLIPS_PER_SCENE = 3')
+    assert.notEqual(mutante, base)
+    assert.throws(() => semIdiomasFormatos2410(mutante, p), /fonte divergente/)
+  }
+  return semIdiomasFormatos2410(base, p)
+}
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }

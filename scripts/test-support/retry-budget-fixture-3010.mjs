@@ -22,7 +22,7 @@ export function fixture(options = {}) {
   let clockNow = Date.now()
   let birth, claims, compose, route, updateBirth, birthReads = 0, hookInsert = options.afterInsert
   const field = (row, key) => key.split(/->>?/).reduce((value, part) => value?.[part], row)
-  const db = { from(table) {
+  const db = { auth: { admin: { getUserById: async id => ({ data: { user: { id } }, error: null }) } }, from(table) {
     if (!['events', 'videos', 'credit_debits'].includes(table)) throw Error('Unexpected table ' + table)
     let action = 'select', value, single = false, limit, order
     const filters = [], predicates = []

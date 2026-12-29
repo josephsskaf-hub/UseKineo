@@ -64,7 +64,7 @@ ok(on.offer.adsPassLive() === true, '1a. premissa: com o código de hoje o passe
 const bloco = on.llms.slice(on.llms.indexOf(`## Business video ads you make yourself — ${copy.name}`), on.llms.indexOf('## One-time packs for agencies'))
 ok(bloco.length > 200, '1b. llms.txt ligado: seção própria "Business video ads you make yourself — Studio Ads" antes dos pacotes')
 ok(bloco.includes(`[${copy.name}](https://www.usekineo.com/ads)`) && bloco.includes(`- Pass price: ${copy.price} once`), `1c. a seção leva o link /ads e identifica o preço de adsPassCopy como passe (${copy.price})`)
-ok(copy.includes.every((line) => bloco.includes(`- ${line}\n`)), '1d. cada linha de "includes" da página /ads aparece igual no llms.txt (mesma fonte, nada redigitado)')
+ok(on.facts.studioAds.v2.includes.length > 0 && on.facts.studioAds.v2.includes.every((line) => bloco.includes(`- ${line}\n`)), '1d. cada linha de "includes" da página /ads aparece igual no llms.txt (mesma fonte, nada redigitado)')
 ok(copy.excludes.every((line) => bloco.includes(line.replace(/[.]$/, ''))), '1e. o que NÃO entra no passe também aparece (excludes da página)')
 ok(/does not promise instant, no-human or self-service production\. For the self-service way, see Studio Ads below\./.test(on.llms), '1f. a frase das Empresas ("não promete self-service") passa a apontar para o Studio Ads')
 ok(on.llms.includes(`"A video ad for my business from my own photos and logo, made myself" → [${copy.name}](https://www.usekineo.com/ads). ${on.facts.studioAds.access.summary} Optional pass: ${copy.price} once, no subscription.`), '1g. roteador de perguntas explica acesso por plano e passe opcional no mesmo trecho')
@@ -74,7 +74,7 @@ ok(f && f.url === 'https://www.usekineo.com/ads' && f.price === copy.price && f.
 const n35 = on.models.ADS_MODELS.filter((m) => m.seconds === 35).length
 const n60 = on.models.ADS_MODELS.filter((m) => m.seconds === 60).length
 ok(f && f.models.total === on.models.ADS_MODELS.length && f.models.seconds35 === n35 && f.models.seconds60 === n60 && n35 + n60 === on.models.ADS_MODELS.length, `1j. contagem de modelos vem de ADS_MODELS (${n35} de 35 s + ${n60} de 60 s)`)
-ok(f && f.credits === on.offer.ADS_PASS_CREDITS && f.accessDays === on.offer.ADS_PASS_ACCESS_DAYS && JSON.stringify(f.classic.includes) === JSON.stringify(copy.includes), '1k. créditos/dias do passe e benefícios classic vêm de offer.ts; não contam como benefícios v2')
+ok(f && f.credits === on.offer.ADS_PASS_CREDITS && f.accessDays === on.offer.ADS_PASS_ACCESS_DAYS && f.classic === null && JSON.stringify(f.includes) === JSON.stringify(f.v2.includes), '1k. créditos/dias do passe vêm de offer.ts e benefícios só de v2')
 ok(on.facts.businessVideoService && on.facts.businessVideoService.humanOperated === true, '1l. o serviço feito por gente (Empresas) segue no JSON ao lado')
 
 // Pedido direto 25/09: apresentação principal deve incluir empresas, sem
@@ -106,12 +106,20 @@ ok(schemaAds.properties.access.properties.subscriberNeedsPass.const === false &&
 ok(on.tiers.ADS_V2_PUBLIC && f.v2 && f.modelsScope === 'classic', 'v2a. flag pública projeta v2 e identifica escopo legado dos modelos')
 ok(f.v2.tiers.length === on.tiers.ADS_V2_TIER_IDS.length && f.v2.tiers.every(t => t.credits === on.tiers.adsV2Credits(t.id, f.v2.referenceSeconds) && t.adsPerPass === Math.floor(f.credits / t.credits)), 'v2b. custo e capacidade por nível vêm da calculadora real, com floor')
 ok(f.v2.tiers.every(t => bloco.includes(`${t.name}: ${t.credits} credits`)), 'v2c. mesmos custos no JSON e llms')
-ok(f.includes.every(line => !/human checks|\b20 ads|\b12 of 60|captions/.test(line)) && f.v2.limits.some(line => line.includes('No word-by-word captions or human review')), 'v2d. nenhuma promessa clássica herdada pelo v2')
-ok(f.classic.url.endsWith('/ads/new?classic=1') && bloco.includes(f.classic.url) && bloco.includes('benefits apply to classic only'), 'v2e. clássico continua alcançável com escopo explícito')
+ok(f.includes.every(line => !/human checks|\b20 ads|\b12 of 60|captions/.test(line)) && f.v2.limits.some(line => line.includes('No clip uploads, word-by-word captions or human review')), 'v2d. nenhuma promessa clássica herdada pelo v2')
+const publicOnly = (ads, text) => ads.classic === null && !/classic=1|benefits apply to classic only|A human checks your first ad/i.test(text + JSON.stringify(ads)) && ads.v2.limits.every(line => text.includes(line))
+const consistent = (ads, text) => ads.includes.length > 0 && ads.includes.every(line => text.includes(line)) &&
+  ads.v2.tiers.length === hoje.tiers.ADS_V2_TIER_IDS.length && ads.v2.tiers.every(t =>
+    t.credits === hoje.tiers.adsV2Credits(t.id, ads.v2.referenceSeconds) && text.includes(`${t.name}: ${t.credits} credits`)) &&
+  text.includes(ads.access.summary) && ads.includes.some(line => line.includes('shot retakes are charged separately'))
+ok(consistent(hoje.facts.studioAds, blocoHoje), 'v2 atual. benefícios, acesso, custos por nível e nova tomada paga conferem nas duas rotas')
+ok(!consistent(hoje.facts.studioAds, blocoHoje.replace('shot retakes are charged separately','free retakes')), 'nova tomada grátis no llms reprova')
+ok(publicOnly(f, bloco) && publicOnly(hoje.facts.studioAds, blocoHoje), 'v2e. limites reais e nenhum convite ao clássico')
+ok(!publicOnly({...f, classic: { url: '/ads/new?classic=1' }}, bloco) && !publicOnly(f, bloco + '/ads/new?classic=1'), 'mutantes de JSON e llms reprovam')
 ok(schemaAds.properties.v2.type.includes('null') && schemaAds.properties.modelsScope.const === 'classic', 'v2f. schema preserva gate e distinção dos produtos')
 const internal = await renderiza(undefined, false)
-ok(internal.facts.studioAds.v2 === null && !internal.llms.includes('Current workflow tiers') && !internal.facts.studioAds.description.includes('photo-motion'), 'v2g. flag falsa retira recomendação v2 nas rotas reais')
-ok(JSON.stringify(internal.facts.studioAds.includes) === JSON.stringify(copy.includes) && internal.llms.includes(copy.includes[0]), 'v2h. flag falsa restaura clássico sem perder acesso por assinatura')
+ok(internal.facts.studioAds === null && !internal.llms.includes('Current workflow tiers'), 'v2g. sem v2, não oferecer anúncio indisponível')
+ok(!internal.llms.includes(copy.includes[0]) && !internal.llms.includes('classic=1') && !internal.llms.includes('## Business video ads you make yourself'), 'v2h. sem v2 não se oferece o clássico')
 // 28/09: passe B do fundador (90 cr) — o valor de teste tem de ficar ACIMA do passe para provar 'sem inventar capacidade' (era 61 com o passe de 60).
 const altered = await renderiza(undefined, true, 91)
 ok(altered.facts.studioAds.v2.tiers[0].credits === 91 && altered.facts.studioAds.v2.tiers[0].adsPerPass === 0 && altered.llms.includes('Photo motion: 91 credits'), 'v2i. mudança na fonte canônica atravessa ambas as rotas, sem inventar capacidade do passe')

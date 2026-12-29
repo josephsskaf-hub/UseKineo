@@ -95,7 +95,7 @@ const idxUndo = postRoute.indexOf("const undo = action === 'unpublish'")
 checar('o ramo de despublicar existe', idxUndo > 0)
 checar('despublicar nao depende de filme entregue', idxUndo > 0 && idxEntregue > idxUndo && /if \(!undo && \(row\.status !== 'completed'/.test(postRoute))
 checar('despublicar limpa o carimbo', /update\(undo \? \{published_at:null,published_via:null\}/.test(postRoute))
-checar('escrita compara o carimbo anterior para impedir corrida', postRoute.includes("query.eq('published_at',row.published_at)") && postRoute.includes("query.is('published_at',null)"))
+checar('escrita compara o carimbo anterior para impedir corrida', postRoute.includes("query.eq('published_at',row.published_at)") && postRoute.includes("query.eq('status', 'completed').is('published_at',null)"))
 
 // Execute the current route with real signing helpers and a conditional in-memory
 // write. These synthetic credentials never reach a provider; each world is fresh.
@@ -119,6 +119,7 @@ function consentWorld(options = {}, routeSource = rota) {
           is(key, value) { filters.push([key, value]); return query },
           select() { return query },
           async maybeSingle() {
+            Object.assign(row, options.concurrentChange)
             if (options.updateError) return { data: null, error: { code: 'OFFLINE_ERROR' } }
             if (options.zeroRows || !filters.every(([key, value]) => row[key] === value)) return { data: null, error: null }
             Object.assign(row, patch); state.writes++
@@ -157,6 +158,18 @@ for (const [action, token] of [['publish', 'invalid'], ['unpublish', shares.mint
 for (const options of [{ row: { status: 'processing' } }, { row: { video_url: null } }, { updateError: true }, { zeroRows: true }]) {
   const failed = consentWorld(options), result = await failed.route.POST(confirmationRequest())
   checar('filme nao entregue ou escrita nao confirmada nunca publica nem mede sucesso', failed.state.writes === 0 && failed.state.events.length === 0 && (result.status === 503 || result.headers.get('location')?.includes('share=not_ready')))
+}
+for (const [action, change, guard, replacement] of [
+  ['publish', {published_at:'later'}, ".is('published_at',null)", ''],
+  ['unpublish', {published_at:'later'}, "query.eq('published_at',row.published_at)", 'query'],
+  ['publish', {status:'failed'}, ".eq('status', 'completed')", ''],
+]) {
+  const run = async source => {
+    const w = consentWorld({row:{published_at: action==='unpublish'?'previous':null}, concurrentChange: change}, source)
+    const response = await w.route.POST(confirmationRequest(action))
+    return [response.status,w.state.writes,w.state.events.length].join()
+  }
+  checar('corrida '+guard, await run(rota)==='503,0,0' && await run(rota.replace(guard,replacement))==='303,1,1')
 }
 const removedGate = rota.replace('!verifyShareConfirmation(videoId, action, confirmation)', 'false')
 const mutant = consentWorld({}, removedGate)

@@ -376,6 +376,8 @@ export const LANGUAGE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/
 export type HandoffInput = {
   script: string
   durationSec: HandoffDuration
+  /** Only an old /make URL can request this. Preserve its identity for /go review. */
+  legacyDurationSec?: 90
   aspect: HandoffAspect
   engineHint: HandoffEngine
   language: string
@@ -383,6 +385,12 @@ export type HandoffInput = {
 }
 
 export type HandoffValidation = { ok: true; value: HandoffInput } | { ok: false; error: string }
+
+export function supportsHandoffDuration(engine: HandoffEngine, seconds: HandoffDuration): boolean {
+  if (engine === 'seedance') return true
+  if (seconds === SEEDANCE_ONLY_DURATION || seconds === 45) return false
+  return seconds !== 30 || (engine === 'hollywood' && KLING4_PAID_LIVE)
+}
 
 export function validateHandoffInput(body: unknown): HandoffValidation {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
@@ -436,7 +444,7 @@ export function validateHandoffInput(body: unknown): HandoffValidation {
   if (durationSec === SEEDANCE_ONLY_DURATION && engineHint !== 'seedance') {
     return { ok: false, error: `durationSec ${SEEDANCE_ONLY_DURATION} is only available with engineHint seedance (Seedance 1.5). Send engineHint seedance or select a supported longer duration.` }
   }
-  if (engineHint !== 'seedance' && (durationSec === 45 || (durationSec === 30 && !(engineHint === 'hollywood' && KLING4_PAID_LIVE)))) {
+  if (!supportsHandoffDuration(engineHint, durationSec)) {
     return { ok: false, error: `Choose Standard (seedance) for ${durationSec} seconds or select another available length.` }
   }
   // Revisão da E2b (achado 3 de dinheiro, 29/09) — 15 s tem TETO de fala: a guarda do cinematic
@@ -689,6 +697,13 @@ export function parseAssistantLinkQuery(sp: URLSearchParams): HandoffValidation 
     language: pick('language'),
     topic: pick('topic'),
   }
+  // Keep the full script from legacy links. Validate against today's maximum,
+  // but keep the requested length for deduplication and mandatory review in /go.
+  if (Number(body.durationSec) === 90) {
+    const current = validateHandoffInput({ ...body, durationSec: MAX_HANDOFF_SECONDS })
+    if (current.ok) current.value.legacyDurationSec = 90
+    return current
+  }
   return validateHandoffInput(body)
 }
 
@@ -701,7 +716,7 @@ export function handoffPayloadHash(input: HandoffInput, channel: HandoffChannel)
   const canonical = JSON.stringify([
     ['channel', channel],
     ['script', input.script],
-    ['durationSec', input.durationSec],
+    ['durationSec', input.legacyDurationSec ?? input.durationSec],
     ['aspect', input.aspect],
     ['engineHint', input.engineHint],
     ['language', input.language],

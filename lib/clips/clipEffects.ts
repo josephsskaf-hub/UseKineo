@@ -588,8 +588,11 @@ const EFFECT_HISTORY: readonly ClipEffect[] = [
 // The old Seedance clip key dispatches to retired H3 Turbo. Keep its rows
 // readable for settlement and its prompts available to the separate Animate tool.
 export const CLIP_EFFECTS: readonly ClipEffect[] = EFFECT_HISTORY.filter(effect => effect.engine !== 'seedance')
-export function retiredClipEffectSlug(slug: string): boolean {
-  return EFFECT_HISTORY.some(e => e.engine === 'seedance' && e.key.replaceAll('_', '-') === slug)
+/** Old public addresses only. Historic prompts remain readable by Animate. */
+export function retiredClipEffectDestination(slug: string): '/ai-photo-to-video' | '/recreate' | null {
+  const effect = EFFECT_HISTORY.find(e => e.key.replaceAll('_', '-') === slug)
+  if (!effect || CLIP_EFFECTS.includes(effect)) return null
+  return effect.key === 'restore_old_photo' || effect.key === 'bring_to_life' ? '/ai-photo-to-video' : '/recreate'
 }
 
 export function clipEffectByKey(key: unknown): ClipEffect | null {

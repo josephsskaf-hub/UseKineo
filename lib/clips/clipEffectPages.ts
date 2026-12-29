@@ -70,6 +70,7 @@ export const EFFECT_JSONLD_UPLOAD_DATES: Readonly<Record<string, string>> = {
 }
 
 export function effectPageJsonLd(effect: ClipEffect, language: InterfaceLanguage) {
+  if (!CLIP_EFFECTS.includes(effect)) return null
   if (!Object.hasOwn(EFFECT_JSONLD_UPLOAD_DATES, effect.key)) return null
   const uploadDate = EFFECT_JSONLD_UPLOAD_DATES[effect.key]
   if (!effect.preview?.poster || !effect.preview?.video) return null

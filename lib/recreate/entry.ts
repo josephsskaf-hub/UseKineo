@@ -1,11 +1,16 @@
 import { RECREATE_RELEASE, RECREATE_SWAP_RELEASE, RECREATE_MOVIMENTO_RELEASE } from './release'
 import { recreateFormat, recreateSwapPriced } from './formats'
-import { retiredClipEffectSlug } from '@/lib/clips/clipEffects'
+import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
 import { RECREATE_FLOW_ENABLED } from './flowRelease'
 
 /** Old bookmarks open the live catalog, never a replacement purchase. */
+export function retiredRecreateDestination(id: string) {
+  if (id.startsWith('effect-')) return retiredClipEffectDestination(id.slice(7))
+  return recreateFormat(id)?.retirado ? '/recreate' : null
+}
+
 export function retiredRecreateId(id: string): boolean {
-  return !!recreateFormat(id)?.retirado || (id.startsWith('effect-') && retiredClipEffectSlug(id.slice(7)))
+  return retiredRecreateDestination(id) !== null
 }
 
 /** Only catalog items can become Recreate links; the switch restores all legacy destinations when closed. */

@@ -42,6 +42,7 @@ function transpilar(caminho, fonte, mocks) {
   }).outputText
   const mod = { exports: {} }
   const req = (id) => {
+    if (['@/lib/modelRefusal', '@/lib/contentPolicy/sexualContent', '@/lib/safety/moderationPolicy', '@/lib/safety/accountSuspension'].includes(id)) return transpilar(id, ler(id.slice(2) + '.ts'), {})
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
     throw new Error(`${caminho}: import inesperado ${id}`)
   }

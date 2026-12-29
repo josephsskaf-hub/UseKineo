@@ -10,6 +10,7 @@ import { razaoDaParada2412 } from '@/lib/cinematic/paradaDaFala2412'
 import { DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412'
 import { writeServerEvent } from '@/lib/serverEvents'
 import type { FilmeSemFala2412 } from '@/lib/library/filmeSemFala2412'
+import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
 type Registro = Pick<FilmeSemFala2412, 'ideia' | 'modo' | 'motor' | 'look'>
 const IDEIA_MAX = 12_000
@@ -39,7 +40,7 @@ export const filmeParadoSemFala2412 = (claim: CinematicClaim): boolean =>
 
 export function respostaDoFilmeSemFala2412(claim: CinematicClaim, voltou: boolean): { status: 422 | 503; corpo: Record<string, unknown> } {
   const r = falaExigidaNoFilme2412(claim)
-  if (voltou && recusouFala(claim)) return { status: 422, corpo: { motivo: 'conteudo', refunded: true, generationId: claim.generationId, idea: r?.ideia } }
+  if (voltou && recusouFala(claim)) return { status: 422, corpo: { motivo: 'conteudo', refunded: true, generationId: claim.generationId, idea: r?.ideia, ...MOTOR_RECUSOU_2912 } }
   return { status: voltou ? 422 : 503, corpo: {
     error: voltou ? 'The characters could not talk in this film, so we stopped it. Your credits were returned.'
       : 'The characters could not talk in this film, so we stopped it. Your automatic credit refund is still being confirmed.',

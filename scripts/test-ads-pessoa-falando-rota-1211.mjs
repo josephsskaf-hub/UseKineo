@@ -35,7 +35,7 @@ function mundo(over = {}) {
       const alvo = id.startsWith('@/') ? id.slice(2) : id.startsWith('.') ? path.posix.join(path.posix.dirname(rel), id) : null
       if (!alvo) throw new Error('import inesperado: ' + id + ' em ' + rel)
       const file = [alvo + '.ts', alvo + '.tsx', alvo].find((p) => fs.existsSync(p))
-      if (!file || !file.startsWith(PF)) throw new Error('import inesperado (fora de lib/ads/pessoaFalando): ' + id)
+      if (!file || (!file.startsWith(PF) && file !== 'lib/safety/accountSuspension.ts')) throw new Error('import inesperado (fora de lib/ads/pessoaFalando): ' + id)
       return load(file)
     }
     const fetchProibido = () => { ctx.redes++; throw new Error('rede proibida no teste') }
