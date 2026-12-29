@@ -9,7 +9,7 @@
 //       para session.metadata e subscription_data.metadata (e omite mrr_campaign quando ausente).
 //   R5. app/api/stripe/checkout/route.ts e app/api/stripe/webhook/route.ts propagam mrr_campaign + intent_campaign
 //       até Stripe metadata e payment_success (logado, convidado e pack).
-//   R6. 11 mutantes em memória, incluindo a perda de atribuição da retomada.
+//   R6. Mutantes em memória, incluindo a perda de atribuição da retomada e do idioma da porta.
 // Rodar: node scripts/test-botao-rastreio-0812.mjs
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -212,8 +212,10 @@ function runSuite(overrides = {}) {
       discountApplied: false, planFitContext: null, checkoutWindow: 1,
       regraDoCredito: 'filme', carimboDaRegra: () => ({}), // KINEO-CREDITO-POR-SEGUNDO-2612
     }
-    const inputs = new Function(...Object.keys(params), 'sessionParams', 'return (' + match[1] + ')')
-    const read = metadata => inputs(...Object.values(params), { metadata })
+    // buildAndRedirect resolves the film before the signature fragment. Ordinary checkouts get null.
+    const inputs = new Function(...Object.keys(params), 'sessionParams', 'doorFilm', 'return (' + match[1] + ')')
+    const read = (metadata, doorFilm = null, tier = params.tier) =>
+      inputs(...Object.values({ ...params, tier }), { metadata, locale: doorFilm?.locale }, doorFilm)
     const source = {intent_campaign: 'cartoon_series'}
     const viaPlans = {...source, mrr_campaign: mrr.MRR_CONVERSION_VERSION + '_pricing_pro_monthly'}
     const direct = read(source), compared = read(viaPlans)
@@ -222,6 +224,11 @@ function runSuite(overrides = {}) {
     delete compared.mrr_campaign
     check(JSON.stringify(direct) === JSON.stringify(compared), 'Preço, plano e elegibilidade sem diferença')
     check(!('mrr_campaign' in read({...viaPlans, intent_campaign:'buy_creator_demo'})), 'Demais origens sem mudança')
+    const order = { intent_campaign: loadModule('lib/growth/filmComplete.ts', overrides).FILM_COMPLETE_CAMPAIGN }
+    check(!('locale' in direct) && !('locale' in read(order, null, 'starter')), 'Assinaturas sem a porta conservam os campos anteriores')
+    for (const locale of ['fr', 'de']) {
+      check(read(order, { locale }, 'starter').locale === locale, 'A assinatura da porta identifica o idioma enviado ao Stripe')
+    }
   }
   const webhookSrc = overrides[WEBHOOK_REL] ?? readSrc(WEBHOOK_REL)
   check(/function mrrCampaignFrom\(req: NextRequest\)/.test(checkoutSrc), 'R5: checkout/route.ts define mrrCampaignFrom')
@@ -289,6 +296,11 @@ const MUTANTS = [
     id: 'M1d',
     desc: 'perde a diferença entre compra direta e comparação de Cartoon',
     overrides: () => mutateOnce(CHECKOUT_REL, "metadata?.intent_campaign === 'cartoon_series' && sessionParams.metadata.mrr_campaign", "metadata?.intent_campaign === 'cartoon_offline' && sessionParams.metadata.mrr_campaign", 'M1d'),
+  },
+  {
+    id: 'M1e',
+    desc: 'perde o idioma da porta na assinatura do checkout',
+    overrides: () => mutateOnce(CHECKOUT_REL, '...(doorFilm ? { locale: sessionParams.locale } : {}),', '', 'M1e'),
   },
   {
     id: 'M2',

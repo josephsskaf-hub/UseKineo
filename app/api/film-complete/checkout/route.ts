@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createHash } from 'node:crypto'
+import { parseConsentCookie } from '@/lib/consent'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { portaPlansHref } from '@/lib/growth/portaCheckout2912'
@@ -43,12 +44,15 @@ export async function GET(req: NextRequest) {
     const fromReadyExperiment = req.nextUrl.searchParams.get('surface') === 'film_ready'
       && req.nextUrl.searchParams.get('offer') === FILM_READY_CREATOR_VERSION
     const offerVersion = fromReadyExperiment ? FILM_READY_CREATOR_VERSION : FILM_COMPLETE_OFFER_VERSION
-    const hex = createHash('sha256').update(`film15-full-click:${intent.id}`).digest('hex').slice(0, 32)
-    await db.from('events').insert({
-      id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`,
-      name: 'film15_full_offer_clicked', user_id: user.id, path: '/api/film-complete/checkout',
-      metadata: { version: FILM_COMPLETE_VERSION, intent_campaign: FILM_COMPLETE_CAMPAIGN, source_video_id: intent.sourceVideoId, video_id: intent.sourceVideoId, film_complete_id: intent.id, surface: fromReadyExperiment ? 'film_ready' : intent.metadata.surface, target_seconds: FILM_COMPLETE_TARGET_SECONDS, source: 'server_checkout', offer_tier: tier, offer_version: offerVersion },
-    })
+    // This second record of the click is optional. Saving the order and opening checkout are not.
+    if (req.headers.get('sec-gpc') !== '1' && parseConsentCookie(req.headers.get('cookie')) !== 'denied') {
+      const hex = createHash('sha256').update(`film15-full-click:${intent.id}`).digest('hex').slice(0, 32)
+      await db.from('events').insert({
+        id: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`,
+        name: 'film15_full_offer_clicked', user_id: user.id, path: '/api/film-complete/checkout',
+        metadata: { version: FILM_COMPLETE_VERSION, intent_campaign: FILM_COMPLETE_CAMPAIGN, source_video_id: intent.sourceVideoId, video_id: intent.sourceVideoId, film_complete_id: intent.id, surface: fromReadyExperiment ? 'film_ready' : intent.metadata.surface, target_seconds: FILM_COMPLETE_TARGET_SECONDS, source: 'server_checkout', offer_tier: tier, offer_version: offerVersion },
+      })
+    }
     const q = new URLSearchParams({ tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: intent.id })
     if (door) {
       q.set('door', '2912')

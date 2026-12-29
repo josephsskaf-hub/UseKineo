@@ -147,13 +147,19 @@ for(const regra of ['filme','segundo']) {
   const enough = creditosDoPlano('starter',regra) >= cost(FILM_COMPLETE_TARGET_SECONDS)+cost(FILME_PADRAO_15S_SEGUNDOS_0212)
   assert.equal(terms.portaOferta('usd','standard',false,regra).extra,enough)
 }
-const override = createOfflineLoader({mocks:{
-  '@/lib/checkoutPricing.ts':prices,
+const withRemaining = left => createOfflineLoader({mocks:{
   '@/lib/checkoutPricing':{...prices,getTierPrice:()=>1234},
-  './filmCompleteCopy':{filmCompleteStarterNumbers:()=>({credits:1,cost:1})},
+  './filmCompleteCopy':{filmCompleteStarterNumbers:()=>({credits:1+left,cost:1})},
 }})('lib/growth/portaOferta2912.ts')
+const override = withRemaining(0)
 assert.equal(override.portaOferta('usd','standard',true,'filme').first,monthlyFirstMonthMinor(1234))
 assert.equal(override.portaOferta('usd','standard',false,'filme').extra,false,'never offer a second film without credits')
+// The real Starter fits both films under both rules. With only the old minimum left, the rules must diverge.
+const minimum = regra => creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212, regra)
+const boundary = withRemaining(minimum('filme'))
+assert.equal(boundary.portaOferta('usd','standard',false,'filme').extra,true)
+assert.equal(boundary.portaOferta('usd','standard',false,'segundo').extra,false)
+assert.equal(withRemaining(minimum('segundo')).portaOferta('usd','standard',false,'segundo').extra,true)
 assert.throws(()=>checkPurchase(plain.replace('class="pf-pay"','class="pf-pay"></button><button class="pf-pay"'),[]))
 assert.throws(()=>checkPurchase(plain.replaceAll(standard,'wrong'),[standard]))
 for(const loaded of [[null,null,null],[photos[0],null,photos[2]]]){

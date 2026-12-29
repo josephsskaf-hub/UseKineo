@@ -583,6 +583,18 @@ export async function POST(req: NextRequest) {
         ? body.session_id.slice(0, 64)
         : null
 
+    // The same privacy choice covers delivery impressions and the full film offer.
+    // A click without the door tag must not fall through to the generic writer.
+    const offerMeasurementBlocked = () => {
+      const consentCookie = req.headers?.get('cookie')
+      return req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied'
+    }
+    const fullOfferClick = name === 'film15_full_offer_clicked'
+    const doorEvent = name === 'film15_door_viewed' || name === 'film15_door_pay_clicked' || name === 'film15_door_closed'
+    if ((fullOfferClick || doorEvent) && offerMeasurementBlocked()) {
+      return NextResponse.json({ ok: true, stored: false })
+    }
+
     const buyerClick = name === BUYER_RELATED_CLICK_EVENT
     const buyerDestination = buyerClick ? buyerRelatedDestination(path, metadata.destination) : null
     if (buyerClick && (!buyerDestination || !isBuyerClickSessionId(sessionId) ||
@@ -691,14 +703,13 @@ export async function POST(req: NextRequest) {
 
     // PORTA-2912. Preserve the legacy click when the door is off. Only the panel
     // may add the door stamp, never the server's second click at checkout.
-    if ((name === 'film15_full_offer_clicked' && metadata.door === true) ||
-        name === 'film15_door_viewed' || name === 'film15_door_pay_clicked' || name === 'film15_door_closed') {
+    if ((fullOfferClick && metadata.door === true) || doorEvent) {
       const ignore = () => NextResponse.json({ ok: true, stored: false })
       const { source_video_id: id, video_id, photo_count, seconds } = metadata
       if (!userId || typeof id !== 'string' || !FILM_ID_PATTERN.test(id) || id !== video_id ||
           !Number.isInteger(photo_count) || photo_count < 0 || photo_count > 3 ||
           (name === 'film15_door_closed' && (!Number.isFinite(seconds) || seconds < 0)) ||
-          stampedMetadata.is_bot || req.headers?.get('sec-gpc') === '1' || parseConsentCookie(req.headers?.get('cookie')) === 'denied') return ignore()
+          stampedMetadata.is_bot) return ignore()
       const { portaDoFilmeAtiva } = await import('@/lib/growth/portaDoFilme2912')
       if (!portaDoFilmeAtiva(contaDaCasaExata(userEmail))) return ignore()
       const film = id.toLowerCase()
@@ -747,9 +758,8 @@ export async function POST(req: NextRequest) {
         : passiveOffer
         ? passiveTrigger && (card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))
         : trigger === 'download_click'
-      const consentCookie = req.headers?.get('cookie')
       if (!userId || typeof videoId !== 'string' || !FILM_ID_PATTERN.test(videoId) || !validContext ||
-          req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied') {
+          offerMeasurementBlocked()) {
         return NextResponse.json({ ok: true, stored: false })
       }
       const normalizedVideoId = videoId.toLowerCase()

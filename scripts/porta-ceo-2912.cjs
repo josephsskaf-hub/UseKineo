@@ -34,7 +34,8 @@ module.exports = async function provaDoPainel() {
     }
   } }
   const chave = createOfflineLoader()('lib/growth/portaDoFilme2912.ts')
-  const { POST } = createOfflineLoader({
+  const coletor = source => createOfflineLoader({
+    source,
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'fake' },
     globals: { Headers },
     mocks: {
@@ -43,7 +44,8 @@ module.exports = async function provaDoPainel() {
       '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: usuario } }) } }) },
       '@supabase/supabase-js': { createClient: () => banco },
     },
-  })('app/api/events/route.ts')
+  })('app/api/events/route.ts').POST
+  let POST = coletor()
   const { trackEvent } = createOfflineLoader({ globals: { fetch: async (url, init) => {
     assert.equal(url, '/api/events')
     assert.equal(init.keepalive, true)
@@ -66,14 +68,41 @@ module.exports = async function provaDoPainel() {
   assert.equal(await enviar(abriu, { video_id: outro, source_video_id: outro }), false, 'outro filme')
   assert.equal(await enviar(abriu, { photo_count: 4 }), false)
   assert.equal(await enviar(fechou, { seconds: -1 }), false)
+  const clique = 'film15_full_offer_clicked'
+  const eventosDaPorta = [clique, abriu, 'film15_door_pay_clicked', fechou]
+  const aceitou = 'kineo_consent=v1.granted'
+  for (const [gpc, cookie] of [['1', null], ['1', aceitou], [null, 'kineo_consent=v1.denied']]) {
+    if (gpc) headers.set('sec-gpc', gpc)
+    if (cookie) headers.set('cookie', cookie)
+    for (const nome of eventosDaPorta) {
+      assert.equal(await enviar(nome, { seconds: 7 }), false, nome + ' bloqueado')
+      assert.equal(salvos.length, 0, nome + ' sem gravação')
+    }
+    assert.equal(await enviar(clique, { door: undefined }), false, 'omitir a marca não contorna a recusa')
+    assert.equal(salvos.length, 0)
+    headers.delete('sec-gpc')
+    headers.delete('cookie')
+  }
+  // Mesmo titular, filme e cabeçalhos. Sem GPC no servidor, cada evento passa a ser gravado.
+  const original = POST
+  const alvo = "req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied'"
+  POST = coletor((file, code) => {
+    if (file !== 'app/api/events/route.ts') return code
+    assert.equal(code.split(alvo).length, 2, 'guarda GPC única')
+    return code.replace(alvo, "parseConsentCookie(consentCookie) === 'denied'")
+  })
   headers.set('sec-gpc', '1')
-  assert.equal(await enviar(abriu), false)
+  for (const nome of eventosDaPorta) assert.equal(await enviar(nome, { seconds: 7 }), true, nome)
+  assert.deepEqual(salvos.map(r => r.name), eventosDaPorta)
+  salvos.length = 0
+  POST = original
   headers.delete('sec-gpc')
+  console.log('Porta · GPC, GPC com aceite anterior e recusa bloqueiam os quatro eventos. Sem a guarda GPC, quatro gravações indevidas.')
   for (const nome of ['checkout_started', 'payment_success', 'film15_door_photo_set', 'film15_door_photo_slot']) {
     assert.equal(await enviar(nome), false)
   }
   assert.equal(salvos.length, 0)
-  for (const nome of ['film15_full_offer_clicked', abriu, 'film15_door_pay_clicked', fechou]) {
+  for (const nome of eventosDaPorta) {
     assert.equal(await enviar(nome, { seconds: 7 }), true, nome)
   }
   assert.equal(salvos.length, 4)

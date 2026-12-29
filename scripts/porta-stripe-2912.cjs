@@ -31,8 +31,20 @@ module.exports = async function portaStripe() {
   assert.equal(orderId, ctx.service.filmCompleteId(USER, VIDEO))
   assert.ok(!ctx.tables.events.some(e => e.name === 'film15_full_offer_clicked'), 'comparar planos não inicia a compra')
   const order = await ctx.service.loadFilmCompleteIntent(ctx.db, USER, orderId)
+  // Checkout records its own click. Check it before the first allowed click can occupy the unique ID.
+  const clicks = () => ctx.tables.events.filter(e => e.name === 'film15_full_offer_clicked')
+  for (const headers of [{ 'sec-gpc': '1' }, { 'sec-gpc': '1', cookie: 'kineo_consent=v1.granted' }, { cookie: 'kineo_consent=v1.denied' }]) {
+    for (const suffix of ['', '&respond=json']) {
+      const result = await checkout.GET(ctx.request(site + pay + suffix, undefined, headers))
+      const dest = new URL(suffix ? (await result.json()).url : result.headers.get('location'), site)
+      assert.equal(dest.pathname, '/api/stripe/checkout')
+      assert.equal(dest.searchParams.get('film_complete'), orderId)
+      assert.equal(clicks().length, 0, 'a compra segue sem gravar o clique pelo servidor')
+    }
+  }
   const direct = await checkout.GET(req(pay + '&respond=json&title=forged&amount=1'))
   const next = new URL((await direct.json()).url, site)
+  assert.equal(clicks().length, 1, 'controle sem recusa registra o clique do servidor')
   assert.equal(next.search, new URL((await checkout.GET(req(pay))).headers.get('location')).search)
   assert.equal(next.searchParams.get('door'), '2912')
   assert.equal(next.searchParams.get('film_complete'), orderId)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import vm from 'node:vm'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const ts = createRequire(import.meta.url)('typescript'), read = f => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
 const js = s => ts.transpileModule(s, { compilerOptions: { module: 1, target: 9, esModuleInterop: true } }).outputText
 const LIB = 'lib/growth/openFilmCheckout2312.ts', ROUTE = 'app/api/film-complete/checkout/route.ts', href = '/api/film-complete/checkout?v=film&surface=film_ready'
@@ -47,18 +48,25 @@ for (const [from, to] of [['if (opening === href) return\n', '\n'], ['if (respon
   assert.ok(read(LIB).includes(from), from); assert.ok((await checks(s => s.replace(from, to))).includes(false), 'mutant: ' + from); caught++
 }
 
-async function server(query, { paid = null, user = { id: 'u' }, intent = true, edit = s => s } = {}) {
+const consent = createOfflineLoader()('lib/consent.ts')
+async function server(query, { paid = null, user = { id: 'u' }, intent = true, edit = s => s, headers = {} } = {}) {
   const exports = {}, rows = [], json = (b, o = {}) => ({ kind: 'json', body: b, status: o.status ?? 200, headers: new Map() })
   const mocks = { 'next/server': { NextResponse: { json, redirect: u => ({ kind: 'redirect', to: u.pathname + u.search, headers: new Map() }) } }, 'node:crypto': createRequire(import.meta.url)('node:crypto'),
+    '@/lib/consent': consent,
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) } }) },
     '@/lib/filmComplete/server': { filmCompleteAdmin: () => ({ from: () => ({ insert: async r => { rows.push(r); return {} } }) }), createFilmCompleteIntent: async () => intent && { id: 'i1', sourceVideoId: 'v', metadata: { paid_session_id: paid } } },
     '@/lib/growth/filmComplete': { filmCompleteRequestedTier: () => 'starter', FILM_COMPLETE_CAMPAIGN: 'c' } }
   vm.runInNewContext(js(edit(read(ROUTE))), { exports, URL, URLSearchParams, require: id => mocks[id] ?? {} })
   const nextUrl = new URL('https://www.usekineo.com' + href + query)
-  return { ...await exports.GET({ nextUrl, url: nextUrl.href, headers: new Headers() }), rows }
+  return { ...await exports.GET({ nextUrl, url: nextUrl.href, headers: new Headers(headers) }), rows }
 }
 const direct = await server('&respond=json'), plain = await server('')
 assert.equal(direct.kind, 'json'); assert.equal(plain.kind, 'redirect'); assert.equal(direct.body.url, plain.to); assert.match(direct.body.url, /^\/api\/stripe\/checkout\?tier=starter&billing=monthly/); assert.equal(direct.rows.length, 1)
+for (const headers of [{ 'sec-gpc': '1' }, { cookie: 'kineo_consent=v1.denied' }]) {
+  const privateTap = await server('&respond=json', { headers })
+  assert.equal(privateTap.body.url, plain.to)
+  assert.equal(privateTap.rows.length, 0)
+}
 assert.equal((await server('&respond=json', { paid: 's' })).body.url, '/film-complete?intent=i1'); assert.equal((await server('', { paid: 's' })).to, '/film-complete?intent=i1')
 assert.equal((await server('&respond=json', { user: null })).kind, 'redirect'); assert.equal((await server('&respond=json', { intent: null })).status, 404)
 const card = read('components/FilmReadyFullVersionUpsell.tsx')
