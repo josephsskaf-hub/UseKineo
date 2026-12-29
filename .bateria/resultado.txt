@@ -1,0 +1,1480 @@
+execucao 52463339337 · tipos failure · montagem success
+
+## RESUMO
+total 419 · verdes 203 · novos 65 · vermelhos nos dois 151 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-pacote-no-email-de-entrega.mjs
+test-parede-no-clique-2026-09-27.mjs
+test-porta-serie-impressao-2026-09-05.mjs
+test-preco-filme-2812.mjs
+test-instruction-paste-notice.mjs
+test-money-truth-contract.mjs
+test-next-door-bar.mjs
+test-parede-nascendo-2512.mjs
+test-quality-failure-ui-2026-09-11.mjs
+test-sem-inicio-automatico-0211.mts
+test-do-filme-pronto-ao-proximo-2812.mjs
+test-film-delivery-offer-2511.mjs
+test-next-action-card-2026-09-06.mjs
+test-parede-filme-em-curso-2212.mjs
+test-plan-fit.mjs
+test-porta-filme-ja-feito-2026-09-09.mjs
+test-primeiro-filme-2026-09-16.mjs
+test-roteiro-limpo-0312.mjs
+test-tentativa-perdida-2026-09-06.mjs
+test-chatgpt-porta.mjs
+test-email-filme-2412.mjs
+test-saida-da-parede-2712.mjs
+test-assinante-sobe-2026-10-06.mjs
+test-parede-botao-sem-motor-1211.mjs
+test-roteiro-curto-sem-falha-2210.mjs
+test-segundo-filme-2512.mjs
+test-fechar-premio-por-post-0712.mjs
+test-filme-gratis-comeca-0211.mts
+test-limit-purchase-fit.mjs
+test-modal-antes-do-filme-1012.mjs
+test-onboarding-goal-router.mjs
+test-telas-sem-filme-gratis-2026-09-08.mjs
+test-apertou-nao-saiu-2026-09-24.mjs
+test-capacidade-em-filmes.mjs
+test-conversao-p0-p1-0612.mjs
+test-porta-email-2026-09-06.mjs
+test-preflight-que-nao-acusa-2026-09-08.mjs
+test-topup-offer-gate.mjs
+test-activation-recovery-claim-settle.mjs
+test-banner-volta-2026-08-31.mjs
+test-cortina-saida-0112.mjs
+test-cta-composer-2026-09-06.mjs
+test-done-footer-2026-08-31.mjs
+test-oferta-assinante-2712.mjs
+test-retorno-oferta-mesmo-filme-0712.mjs
+test-studio-entry-transition.mjs
+test-activation-recovery-server-truth.mjs
+test-caixa-vazia-episodio2-2026-09-04.mjs
+test-motor-opcional-1011.mjs
+test-mrr-conversao-0610.mjs
+test-popups-saldo-2026-08-30.mjs
+test-returning-seed-2026-09-01.mjs
+test-scene-planning-1812.mjs
+test-studio-fantasma-1510.mjs
+test-tela-antiga-sai-2412.mjs
+test-active-quality-rejection-2026-09-11.mjs
+test-another-short-shelf.mjs
+test-caminho-compra-e2e-0612.mjs
+test-chatgpt-script-handoff.mjs
+test-entrega-noite-r5-2026-09-09.mjs
+test-fluxo-a-2312.mjs
+test-marcador-da-casa.mjs
+test-pedido-certo-2710.mjs
+test-rotulo-credito-1510.mjs
+test-verbatim-order-warning.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trial-watermark.mjs
+test-contador-voz-2026-09-28.mjs
+test-data-cache-no-store.mjs
+test-entradas-tela-nova-1011.mjs
+test-frente-0411.mjs
+test-last-setup-memory.mjs
+test-motores-saem-0511.mjs
+test-roteiro-longo-2312.mjs
+test-saida-regiao-2026-10-07.mjs
+test-trial-repeat-before-checkout.mjs
+test-velocidade-3011.mjs
+test-vitrine-filmes-2610.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-laco-viral-2026-09-17.mjs
+test-local-business-ad-brief.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-oferta-3h-0411.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-refazer-cena-2710.mjs
+test-restauracao-2026-09-09.mjs
+test-studio-series-review.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-estilo-filme-ui-2511.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3max-motor-2026-10-13.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parede-episodio-0712.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeiro-filme-1310.mjs
+test-quadro-real-2026-09-02.mjs
+test-roteiro-curto-undo-2210.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-prompt-limit.mjs
+test-trial-best-activation.mjs
+test-varredura-limites-2026-09-23.mjs
+test-h3-turbo-abre-0511.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-citacoes-filme-2411.mjs
+test-comeca-sozinho-2512.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-editores-visitante-2611.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo-leva2-3010.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-dia-2026-09-22.mjs
+test-recusa-diz-a-palavra-2812.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-novo-3011.mts
+test-temas-iguais-1811.mjs
+test-trial-balance-bridge.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-botao-35s-0411.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-archive-studio-review.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-fluxo-leva1-3010.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-recusa-botao-3110.mjs
+test-reserva-h3-0611.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-video-ready-footer.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-avulso-unico-3110.mjs
+test-duracao-colada-saldo-0411.mjs
+test-estreia-3110.mjs
+test-film-style-notice-1712.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-welcome-goal-router.mjs
+test-kids-venda-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-s25-abre-2026-10-06.mjs
+test-tela-pronta-2212.mjs
+test-versao-60s-1310.mjs
+test-home-limpa-1410.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-moldura-1311.cjs
+test-avatar-fora-2026-09-28.mjs
+test-caixa-unica-0411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-filme-recibo-motor-1811.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-motor-15s-1510.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-v1-2026-09-23.mjs
+test-ready-notice-studio-review.mjs
+test-texto-longo-2512.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-estorno-narracao-1310.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-clean-copy-delivery-1512.mjs
+test-done-workspace.mjs
+test-espera-retorno-1312.mjs
+test-film-ready-reveal-notif-0912.mts
+test-home-resume-studio.mjs
+test-library-aba-b-0612.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-serie-memoria-2026-09-04.mjs
+test-verbatim-intocavel-2010.mjs
+test-caixa-nova-1511.mjs
+test-avatar-preso-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-cartoon-tela-0411.mjs
+test-download-oferta-2810.mjs
+test-gpt-handoff.mjs
+test-k4-sujeito-final-0111.mts
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paid-upgrade-reason.mjs
+test-precos-clipes-kling25-1610.mjs
+test-proximo-episodio-0111.mts
+test-recarga-pagante-0111.mts
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-script-preflight.mjs
+test-tela-do-fim-2812.mjs
+test-topo-3-piores-0712.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-roteiro-longo-2312.mjs
+   SyntaxError: Invalid or unexpected token
+test-saida-regiao-2026-10-07.mjs
+   ✗ (#/#) interruptores declarados só em lib/freeFilmPolicy.ts; toda tela nova atrás do interruptor, com o cartão de sempre de fallback → parede do Studio: o modal não pede o passe da região atrás do interruptor (só para q
+test-restauracao-2026-09-09.mjs
+   ✗ porta do bloqueio (CardEntryDoor) só abre com CARD_TRIAL_LIVE
+test-coerencia-historia-2026-09-02.mjs
+   FAIL onboarding: consulta /api/credits antes de escolher motor
+   FAIL onboarding: evento first_video_engine_decided
+   FAIL auto-start pula texto que e instrucao
+test-parede-episodio-0712.mjs
+   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test-site-novo-episodio-0712.mjs
+   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test-comeca-sozinho-2512.mjs
+   ReferenceError: a conta de teste sem filme entra: serverActiveRender is not defined
+test-modal-credito-continuacao-0612.mjs
+   TypeError: Cannot read properties of undefined (reading 'attributes')
+test-botao-35s-0411.mjs
+   Error: trecho não achado: handleGenerateGuarded
+test-next-shorts-placement-2026-09-01.mjs
+   FALHOU: ShortPackageSection existe
+   FALHOU: prateleira do proximo episodio vem ANTES do pacote de texto
+   FALHOU: ShortPackageSection ainda recebe analysis
+   FALHOU: ShortPackageSection ainda recebe onCopy
+test-tela-pronta-2212.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-caixa-unica-0411.mjs
+   FALHA o texto recusado não navega
+test-clean-copy-delivery-1512.mjs
+   SyntaxError: Illegal return statement
+test-recarga-pagante-0111.mts
+   FALHA parede do /studio/create (troca + pacotes) intacta
+
+## AUSENTES
+nenhum
+
+## test-pacote-no-email-de-entrega.mjs
+43/44 verificacoes passaram
+
+FALHOU:
+  ✗ 14. a oferta de review do TAAFT continua, depois do pacote
+
+## test-parede-no-clique-2026-09-27.mjs
+test-parede-no-clique-2026-09-27: 8 ok, 5 falha(s)
+
+  ✗ auto-analyze: a chave só é marcada quando decide (parede ou análise), não na espera
+  ✗ modal: prop trialKineo1 só com trial ativo, 0 filmes, não pagou e saldo ≥ custo do Kineo 1 (custo nunca digitado)
+  ✗ modal: a caixa existe e chama a mesma saída (seleciona Kineo 1, não gera)
+  ✗ modal: o clique registra a variante (trial_kineo1 vs free)
+  ✗ nada foi tocado em CARD_ENTRY_ONLY (porta de $1 morta segue morta)
+
+## test-porta-serie-impressao-2026-09-05.mjs
+  ok  2.b app/(dashboard)/generate/GenerateClient.tsx: 'generate_recent_video' tem clique E impressao
+  ok  2.a components/ActiveRenderPill.tsx chama o hook uma vez
+  ok  2.b components/ActiveRenderPill.tsx: 'render_pill' tem clique E impressao
+  ok  2.c as seis fontes que estavam cegas foram cobertas
+
+3) `done_screen` e `composer_empty` nao foram perdidos no caminho
+  ok  3.1 `done_screen` continua disparando series_continue_seen
+  FALHA  3.2 `composer_empty` continua disparando series_continue_seen
+
+4) As portas continuam levando ao mesmo lugar
+  ok  4.0 o adaptador deriva do escritor canonico (a porta nao foi reescrita, foi embrulhada)
+  ok  4.0 o adaptador carrega a MESMA source para o destino
+  ok  4.a app/(dashboard)/history/HistoryClient.tsx: href intacto (buildStudioSeriesReviewHref(title, 'history_…)
+  ok  4.a app/(dashboard)/library/LibraryClient.tsx: href intacto (buildStudioSeriesReviewHref(v.title, 'librar…)
+  ok  4.a app/(dashboard)/studio/StudioClient.tsx: href intacto (buildStudioSeriesReviewHref(myVids[0]?.title…)
+  ok  4.a app/(dashboard)/studio/StudioClient.tsx: href intacto (buildStudioSeriesReviewHref(v.title, 'studio…)
+  ok  4.b a pilula continua chamando handleNextEpisode no clique
+  ok  4.c o ref foi pendurado no elemento que JA existia (sem wrapper novo)
+
+══════════════════════════════════════════════════════════════════
+  35 verdes · 1 vermelhas
+
+FALHAS:
+  · 3.2 `composer_empty` continua disparando series_continue_seen
+══════════════════════════════════════════════════════════════════
+
+## test-preco-filme-2812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: trecho ausente const selectedCost = mode
+    at entre (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:11:10)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:41:72)
+    at seletor (file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:54:13)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-filme-2812.mjs:70:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-instruction-paste-notice.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: live guard exposes guidance before consuming autostart
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-instruction-paste-notice.mjs:13:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-instruction-paste-notice.mjs:107:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-money-truth-contract.mjs
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /Creator Mode[^\n]*then 1 credit/i
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /AI Generated (?:uses |)20(?: credits)?/i
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /Seedance[^\n]{0,24}20 credits/i
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /Veo[^\n]{0,24}90 credits/i
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /Avatar[^\n]{0,24}120 credits/i
+✓ app/ai-video-upscaler/page.tsx: sem literal comercial antigo /roughly seven cinematic/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /140 credits(?:\s*\/\s*month)?/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /320 credits(?:\s*\/\s*month)?/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /1 Hollywood film included \(or ~7/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /Creator Mode[^\n]*then 1 credit/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /AI Generated (?:uses |)20(?: credits)?/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /Seedance[^\n]{0,24}20 credits/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /Veo[^\n]{0,24}90 credits/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /Avatar[^\n]{0,24}120 credits/i
+✓ lib/kineoFacts.ts: sem literal comercial antigo /roughly seven cinematic/i
+✓ comparações: literais Kineo antigos morreram sem varrer dados dos concorrentes
+✓ comparações: preço derivado não pode sair como placeholder literal
+✓ comparações: Kineo vs Submagic usa o preço e o nome atuais do Standard
+✓ calculadora não mantém tabela numérica paralela de custo
+✓ topup100 preserva ID legado sem prometer 100 créditos
+
+336 verificações passaram; 1 falharam.
+
+✗ app/(dashboard)/generate/GenerateClient.tsx: ancora videosForCredits(TOPUP_CREDITS.topup300
+  referência ausente: videosForCredits(TOPUP_CREDITS.topup300
+
+## test-next-door-bar.mjs
+✗ NextShortsSection continua acima do pacote de texto
+
+#47 — 27 verificações passaram, 1 falharam.
+
+## test-parede-nascendo-2512.mjs
+evalmachine.<anonymous>:136
+            setAindaNoForno({ desde: Date.now(), motivo: 'rendering' });
+            ^
+
+ReferenceError: setAindaNoForno is not defined
+    at Object.passo (evalmachine.<anonymous>:136:13)
+    at volta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:58:71)
+    at async suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:61:20)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:79:1
+
+Node.js v24.24.0
+
+## test-quality-failure-ui-2026-09-11.mjs
+evalmachine.<anonymous>:27
+        inicioAcompanhado.current = null;
+        ^
+
+ReferenceError: inicioAcompanhado is not defined
+    at run (evalmachine.<anonymous>:27:9)
+    at callbackHarness (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-failure-ui-2026-09-11.mjs:99:6)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-failure-ui-2026-09-11.mjs:104:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-sem-inicio-automatico-0211.mts
+  ok  C11 5xx em failed: conta como aceito (o servidor pode ter debitado) — não reabre
+  ok  C12 F5 depois do filme: sem ?resume= e sem rascunho, o cartão não reabre (nenhum segundo filme pago)
+  ok  C13 controle: com ?resume= e rascunho a restauração reabriria (por isso os dois saem)
+  ok  C14 recusa explícita (HTTP 402) antes de aceitar: o cartão volta e o rascunho é refeito da memória (mesmo texto, 35 s)
+  ok  C15 falha 4xx DEPOIS de aceito (fal_polling): não reabre
+  ok  C16 guarda que leva a 'options' sem despachar (free limit): nada consumido, o pedido continua
+  ok  C17 despacho pelo botão Generate de sempre: consome (rascunho/URL) mas NÃO grava confirmed
+  ok  C27a fim da 1ª tentativa (throw → idle): a janela de reabrir fecha
+  ok  C27 throw → "Still rendering" → Generate normal → 4xx: o cartão NÃO reabre e o rascunho NÃO é regravado (1º filme no forno)
+  ok  C28 4xx de OUTRO attempt em failed: não reabre e a janela fecha
+  ok  C29 attempt preso no 1º generating: a recusa 4xx dessa mesma tentativa ainda reabre
+  ok  C18 recusaExplicitaAntesDeAceitar: só 4xx em failed, depois do clique, antes de aceitar, sem throw
+
+/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:53
+  if (a < 0) throw Error('marcador ausente: ' + inicio.slice(0, 80))
+                   ^
+
+Error: marcador ausente:   useEffect(() => {
+    try {
+      const clean = prompt.trim()
+      if (!clean
+    at trecho (/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:53:20)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-sem-inicio-automatico-0211.mts:282:17)
+
+Node.js v24.24.0
+
+## test-do-filme-pronto-ao-proximo-2812.mjs
+      className: 'ff-cortina',
+      'data-testid': 'autoanalyze-credits-hold',
+      children: [
+        {
+          type: 'p',
+          props: { className: 'ff-linha', children: [Array] }
+        },
+        {
+          type: 'button',
+          props: {
+            type: 'button',
+            className: 'mt-4 rounded-full bg-white text-black font-bold px-5 py-3',
+            onClick: [Function (anonymous)],
+            children: 'Try again'
+          }
+        }
+      ]
+    }
+  },
+  expected: undefined,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-film-delivery-offer-2511.mjs
+Mutant killed: switching the shipped delivery offer off.
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: legacy footer does not stack another offer
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-delivery-offer-2511.mjs:121:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-next-action-card-2026-09-06.mjs
+next-action-card: 44/50 verificacoes
+
+FALHAS:
+  ✗ montado nas TRES superficies, e so nelas
+  ✗ montado atras da razao de falta de credito (modal)
+  ✗ montagem do modal vem ANTES do bloco purchaseFit
+  ✗ nao mexeu no bloco purchaseFit
+  ✗ nao mexeu na oferta de primeiro filme gratis
+  ✗ as linhas de plano seguem intactas
+
+## test-parede-filme-em-curso-2212.mjs
+evalmachine.<anonymous>:56
+            setAindaNoForno({ desde: Date.now(), motivo: 'rendering' });
+            ^
+
+ReferenceError: setAindaNoForno is not defined
+    at Object.passo (evalmachine.<anonymous>:56:13)
+    at volta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-filme-em-curso-2212.mjs:43:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-filme-em-curso-2212.mjs:48:13
+
+Node.js v24.24.0
+
+## test-plan-fit.mjs
+KINEO A2 — Plan Fit
+
+
+3 failed of 417.
+
+
+FAIL Plan Fit precedes the referral reward
+FAIL Plan Fit precedes the generic recurring upsell
+FAIL generic recurring upsell is replaced by Plan Fit
+
+## test-porta-filme-ja-feito-2026-09-09.mjs
+OK a folha declara a prop readyClips
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: a porta nao e montada em app/(dashboard)/generate/GenerateClient.tsx
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-porta-filme-ja-feito-2026-09-09.mjs:110:10
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-porta-filme-ja-feito-2026-09-09.mjs:41:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-porta-filme-ja-feito-2026-09-09.mjs:108:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-primeiro-filme-2026-09-16.mjs
+== (a) elegibilidade pura ==
+== (b) interruptor e janela ==
+== (c) teto diário ==
+== (d) rota: só lê, mesma função, falha fechada ==
+== (e) Studio: trava sem tocar no cobrador ==
+
+31 ok · 1 falhas
+  ✗ o seletor de motor some só quando a trava está ativa (ModeSelector segue para todo o resto)
+
+## test-roteiro-limpo-0312.mjs
+  ok   F6 o título do vídeo (compose/status persistCompletedVideo) nasce do tituloDoTema
+  FAIL F7 (achado 1) scripts/test-pedido-certo-2710.mjs, que executa persistCompletedVideo, sai verde
+  ok   MA1 test-pedido-certo-2710 sem o tituloDoTema no harness — morto
+  ok   M1 sem a limpeza na cabeça da linha — morto
+  ok   M2 sem a limpeza do texto juntado — morto
+  ok   M3 rótulo com separador só em maiúsculas — morto
+  ok   M4 rótulo no meio sem exigir fim de frase — morto
+  ok   M5 CJK sem o separador colado ("："/"—" sem espaço) nas duas regras — morto
+  ok   M6 sem o padrão zh/ja/ko do desenho — morto
+  ok   M8 sem o aviso em chinês — morto
+  ok   M9 sem o aviso "no dialogue"/"sem diálogo" — morto
+  ok   M10 isDroppableLine volta a derrubar escrita sem caixa (sem \p{Lo}) — morto
+  ok   M11 isDroppableLine sem a regra de maiúsculas (rótulo vira fala) — morto
+  ok   MA2a separador misto só com dois-pontos (achado 2) — morto
+  ok   MA2b sem o descarte do rótulo sozinho na linha (achado 2) — morto
+  ok   MA3 a regra da 2ª volta (só ASCII + \p{Lo}) volta: cirílico/grego com sigla somem (achado 3) — morto
+  ok   MA4a título só da 1ª linha (achado 4) — morto
+  ok   MA4b título sem pular a linha que é só rótulo (achado 4) — morto
+  ok   MA5a sem a janela negada CJK antes (achado 5) — morto
+  ok   MA5b sem a janela negada ja/ko depois (achado 5) — morto
+  ok   MA5c "非常" volta a negar (achado 5) — morto
+  ok   MA5d a janela não para em 而 (achado 5) — morto
+  ok   MA5e aviso zh volta a casar "说话"/"静音"/"默片" (achado 5) — morto
+
+1 FALHA(S)
+
+## test-tentativa-perdida-2026-09-06.mjs
+tentativa-perdida: 40/43 verificacoes
+
+FALHAS:
+  x a tela monta o cartao tres vezes
+  x a terceira montagem e o composer
+  x a montagem do composer e presa a fase ociosa
+
+## test-chatgpt-porta.mjs
+  ok  …com utm_campaign=video_ready_chatgpt
+  ok  CHATGPT_DOOR_CAMPAIGN = 'video_ready_chatgpt'
+  ok  o link de historico (o antigo) tambem passa pelo helper — nenhum segundo padrao de UTM digitado
+  ok  chatgptUrl = lifecycleUrl('/chatgpt', CHATGPT_DOOR_CAMPAIGN)
+  ok  nenhum /chatgpt digitado fora do helper (sem link cru em template nenhum)
+  ok  o bloco HTML existe e carrega href="${chatgptUrl}"
+  ok  o bloco de texto existe e carrega ${chatgptUrl}
+  ok  a copy nomeia ChatGPT, Claude e Gemini e pede o roteiro DE VOLTA (paste)
+  ok  o template html injeta ${chatgptHtml} (o bloco chega ao e-mail)
+  ok  o template text injeta ${chatgptText}
+  ok  o bloco e INCONDICIONAL: chatgptHtml/chatgptText nao dependem de ctx.sawIt, pack ou shareHref
+  ok  nenhum preco digitado no bloco (fatos publicos so de lib/kineoFacts/checkoutPricing)
+  ok  o assunto NAO mudou (os tres ramos de subject de antes continuam)
+  ok  nenhum envio, insert ou fetch novo nasceu com a porta (2 fetch: resend + freshFetch import; inserts como antes)
+  ok  quem recebe e a cadencia nao mudaram (READY_EMAIL_GAP_MS, MIN/MAX_AGE, gate de lifecycle intactos)
+4 · a faixa de temporada NAO ganhou porta (2 pessoas/7d — superficie morta)
+  ok  SeasonStrip.tsx nao aponta para /chatgpt
+5 · o carimbo cta_present sai do proprio NOTICES e viaja nos DOIS eventos
+  ok  instructionPasteNoticeMetadata declara cta_present
+  ok  cta_present e DERIVADO do ramo (instructionPasteNoticeFor(...).ctaHref), nunca literal
+  ok  o ramo classificado e resolvido UMA vez e usado nos dois campos (paste_shape e cta_present)
+  FAIL a IMPRESSAO carrega o carimbo (o evento de view espalha a mesma metadata)
+  ok  o CLIQUE carrega o carimbo pela mesma funcao (nao por um objeto paralelo)
+
+52 ok / 2 falhas
+
+## test-email-filme-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'f98ece92077bf8a3fed93899caf6fd17e659f12d11dab48342144ceeb38d460f'
+- '8540fc410d16e0444868715faba1479eb062cd81ec308e1664a35e8e3d9dd795'
+
+    at confere (file:///home/runner/work/UseKineo/UseKineo/scripts/test-email-filme-2412.mjs:95:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-email-filme-2412.mjs:111:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'f98ece92077bf8a3fed93899caf6fd17e659f12d11dab48342144ceeb38d460f',
+  expected: '8540fc410d16e0444868715faba1479eb062cd81ec308e1664a35e8e3d9dd795',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-saida-da-parede-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: só a ideia
+    at Object.fecha (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:72:106)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:211:35 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-assinante-sobe-2026-10-06.mjs
+TESTE assinante sem crédito sobe de plano na hora — 06/10
+  FAIL (1–6) próximo degrau com números da fonte, não-assinante sem nada, Studio/teste só recarga, troca por POST com confirmação, paredes ligadas só no ramo do assinante, 16 línguas → não achei a função UpgradeModal inteira (reancore)
+  ok  (M1 Starter pula direto para o Studio) → vermelho
+  ok  (M2 a troca é oferecida sem o número do servidor) → vermelho
+  ok  (M3 não-assinante passa a ver) → vermelho
+  ok  (M4 o topo ganha um degrau inexistente) → vermelho
+  ok  (M5 Studio perde a recarga) → vermelho
+  ok  (M6 teste de 7 dias ganha a troca (que não credita nada hoje)) → vermelho
+  ok  (M7 interruptor desligado) → vermelho
+  ok  (M8 preço digitado na peça) → vermelho
+  ok  (M9 créditos digitados na peça) → vermelho
+  ok  (M10 a peça manda o assinante ao checkout) → vermelho
+  ok  (M11 recarga por outra régua que a do cobrador) → vermelho
+  ok  (M12 pinta sem assinatura confirmada) → vermelho
+  ok  (M13 troca sem confirmação) → vermelho
+  FAIL (M14 modal: linhas de plano voltam para o assinante (checkout)) âncora do mutante não encontrada — reancore
+  FAIL (M15 modal: empurrão para todo mundo) âncora do mutante não encontrada — reancore
+  ok  (M16 clipe: empurrão sem o 402) → vermelho
+  ok  (M17 tradução some em pt) → vermelho
+  ok  (M18 tradução perde o marcador {plan}) → vermelho
+
+  RESULTADO: 16 ok · 3 falha(s)
+
+## test-parede-botao-sem-motor-1211.mjs
+FAIL
+  o rótulo do filme grátis da parede sumiu
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:44
+  if (!SRC[rel].includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from.slice(0, 80)}`)
+                                      ^
+
+Error: mutante sem âncora em app/(dashboard)/generate/GenerateClient.tsx: ? `Make my included ${trialSeedance15.seconds}-second film`
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:44:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:48:31
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-roteiro-curto-sem-falha-2210.mjs
+FAIL Fala literal permanece editável sem reescrever ou cobrar
+FAIL Oferta 2s: nenhuma autorização automática fica armada
+FAIL Oferta 20s: nenhuma autorização automática fica armada
+KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22: 89 passed, 3 failed.
+
+## test-segundo-filme-2512.mjs
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'motivo',
+    'rascunho',
+    'evento',
+    'endereço',
+    'foi'
+  ]
+
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:41:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:68:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'rascunho', 'evento', 'endereço', 'foi' ],
+  expected: [ 'motivo', 'rascunho', 'evento', 'endereço', 'foi' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fechar-premio-por-post-0712.mjs
+    '  try {\n' +
+    "    const res = await fetch('/api/film-plan/visual-cues', { method: 'POST', signal,\n" +
+    "      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues, language }) })\n" +
+    '    return res.ok ? visualCueValues((await res.json()).cues, cues.length) : null\n' +
+    '  } catch { return null }\n' +
+    '}\n' +
+    '\n' +
+    'async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promise<Response> {\n' +
+    '  const esperas = [0, 900, 2200]\n' +
+    '  let ultimoErro: unknown = null\n' +
+    '  for (let i = 0; i < esperas.length; i += 1) {\n' +
+    '    if (esperas[i] > 0) await new Promise((r) => setTimeout(r, esperas[i]))\n' +
+    '    if (init.signal?.aborted) throw new EditorTimeout()\n' +
+    '    try {\n' +
+    '      return await fetch(url, init)\n' +
+    '    } catch (e) {\n' +
+    '      ultimoErro = e\n' +
+    '      // AbortError = timeout/navegação deliberada do chamador — respeitar, não insistir.\n' +
+    "      if (e instanceof DOMException && e.name === 'AbortError') throw"... 1199355 more characters,
+  expected: /import\s*\{\s*PREMIO_POR_POST_ANTIGO_0712\s*\}\s*from\s*'@\/lib\/premioPorPostAntigo0712'/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-filme-gratis-comeca-0211.mts
+  XX  B5 o clique começa o filme: handleAnalyze(ideia) com 15 s, modo IA, escritor primeiro, sem prévia, duração fixa
+  XX  B6 o texto analisado NÃO é o roteiro de 60 s (nem a prévia dele)
+  XX  B7 a análise roda já com Seedance 15 s no estado
+  XX  B8 re-render não analisa de novo
+  ok  B9 nada despacha antes de a análise começar
+  XX  B10 análise chegou em options: o MESMO despacho do Generate (handleGenerateGuarded), uma vez
+  XX  B11 nunca despacha duas vezes
+  XX  B12 o one-click do Studio não dispara por cima
+  XX  C1 duplo clique: um evento, uma análise
+  XX  C1b e um despacho só
+  XX  C2 de Kling 3 em pt: Seedance 15 s, o texto DELA vira a ideia em modo IA (sem recusa), nada apagado
+  XX  C3 Kineo 1: evento variant free, mode fast, análise de 35 s e despacho
+  XX  C4 caixa vazia: Seedance 15 s na tela, nenhuma análise, nenhum despacho
+  ok  C5 análise falhou: nenhum despacho, pedido liberado
+  ok  C5b análise parou antes de começar (portão/link): pedido liberado para o próximo clique
+== D. a duração do botão vence (0211b) ==
+  XX  D1 Kineo 1 na mesma duração: analisa o roteiro aprovado (não a ideia crua), sem escritor, caixa intacta
+  ok  D2 o trecho da diretiva colada foi achado
+  ok  D3 controle: sem a trava, "35-second" com saldo 25 sobe o filme (o defeito existe)
+  ok  D4 com fixarDuracao: continua 15 s (nenhum setDuration, alvo 15) — custo 10 cr, o do botão
+  ok  D5 a subida do autofit do verbatim também respeita a trava
+  ok  D6 o roteiro da IA guarda a duração que o escritor recebeu (segundos: duracaoPedida)
+  XX  D7 "35-second" na ideia, saldo 25: o clique pede 15 s fixos ao handleAnalyze
+
+❌ 24 verdes, 18 vermelhas
+
+## test-limit-purchase-fit.mjs
+KINEO — limit_purchase_fit_v1
+
+
+36/43 checks passed
+
+FAIL modal receives verified plan for checkout eligibility
+FAIL modal receives current balance
+FAIL modal receives selected request cost
+FAIL view event is versioned
+FAIL click event is versioned
+FAIL plans and top-ups both report fits_request
+FAIL existing checkout launchers remain connected
+
+## test-modal-antes-do-filme-1012.mjs
+    '  try {\n' +
+    "    const res = await fetch('/api/film-plan/visual-cues', { method: 'POST', signal,\n" +
+    "      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues, language }) })\n" +
+    '    return res.ok ? visualCueValues((await res.json()).cues, cues.length) : null\n' +
+    '  } catch { return null }\n' +
+    '}\n' +
+    '\n' +
+    'async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promise<Response> {\n' +
+    '  const esperas = [0, 900, 2200]\n' +
+    '  let ultimoErro: unknown = null\n' +
+    '  for (let i = 0; i < esperas.length; i += 1) {\n' +
+    '    if (esperas[i] > 0) await new Promise((r) => setTimeout(r, esperas[i]))\n' +
+    '    if (init.signal?.aborted) throw new EditorTimeout()\n' +
+    '    try {\n' +
+    '      return await fetch(url, init)\n' +
+    '    } catch (e) {\n' +
+    '      ultimoErro = e\n' +
+    '      // AbortError = timeout/navegação deliberada do chamador — respeitar, não insistir.\n' +
+    "      if (e instanceof DOMException && e.name === 'AbortError') throw"... 1199355 more characters,
+  expected: /showUpgradeModal && !firstFilmRenderHoldsCreditsWall\(phase\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-onboarding-goal-router.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: caller accepts the executed goal contract
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-onboarding-goal-router.mjs:26:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-onboarding-goal-router.mjs:84:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-telas-sem-filme-gratis-2026-09-08.mjs
+14 verificacoes ok, 5 falhas
+
+FALHAS:
+  ✗ niche: "No card needed" so aparece sob a condicao
+  ✗ niche: "No card needed" aparece exatamente 1x (dentro do ternario)
+  ✗ generate: o botao da caixa inline e condicional
+  ✗ generate: a linha "no card" da caixa inline e condicional
+  ✗ generate: "Fast preview · no card" aparece exatamente 1x
+
+## test-apertou-nao-saiu-2026-09-24.mjs
+test-apertou-nao-saiu-2026-09-24: 14 ok · 2 falhas
+  FAIL 2b. o auto-start marca a ref SÓ quando o motor que ele escolheu é o Kineo 1, logo antes de disparar
+  FAIL 2e. só o botão "Keep Kineo 1 anyway" e o auto-start ligam o override (nenhum terceiro caminho)
+
+## test-capacidade-em-filmes.mjs
+K17 — capacidade em filmes antes de creditos
+30 verificacoes OK, 15 falhas
+
+FALHAS:
+  x gen.1 planUnlockLine existe
+  x gen.2 usa videosPerMonth
+  x gen.3 monta a linha pelo helper compartilhado
+  x gen.6 sobra uma saida honesta quando o plano nao paga 1 filme — com 0 filmes a linha nao pode dizer "0 AI films"
+  x gen.7 ramo intro deriva do proprio grant do 1o mes — usar TIER_CREDITS aqui promete no 1o mes filmes que o 1o mes nao paga
+  x gen.8 ramo intro ainda nomeia os creditos do 1o mes
+  x gen.9 a capacidade da renovacao e calculada antes do ramo intro
+  x gen.10 importa o contrato de medicao
+  x gen.11.upgrade_modal_opened existe
+  x gen.12.upgrade_modal_opened carrega planFilmLanguageMetadata() — sem a versao no evento, "viu em linguagem de filme" e indistinguivel de "viu a antiga"
+  x gen.11.limit_purchase_fit_viewed existe
+  x gen.12.limit_purchase_fit_viewed carrega planFilmLanguageMetadata() — sem a versao no evento, "viu em linguagem de filme" e indistinguivel de "viu a antiga"
+  x gen.11.limit_purchase_fit_clicked existe
+  x gen.12.limit_purchase_fit_clicked carrega planFilmLanguageMetadata() — sem a versao no evento, "viu em linguagem de filme" e indistinguivel de "viu a antiga"
+  x trava.3 planUnlockLine nao escreve preco novo — o preco continua vindo da mesma tabela que a Stripe bilha
+
+## test-conversao-p0-p1-0612.mjs
+    '  try {\n' +
+    "    const res = await fetch('/api/film-plan/visual-cues', { method: 'POST', signal,\n" +
+    "      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues, language }) })\n" +
+    '    return res.ok ? visualCueValues((await res.json()).cues, cues.length) : null\n' +
+    '  } catch { return null }\n' +
+    '}\n' +
+    '\n' +
+    'async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promise<Response> {\n' +
+    '  const esperas = [0, 900, 2200]\n' +
+    '  let ultimoErro: unknown = null\n' +
+    '  for (let i = 0; i < esperas.length; i += 1) {\n' +
+    '    if (esperas[i] > 0) await new Promise((r) => setTimeout(r, esperas[i]))\n' +
+    '    if (init.signal?.aborted) throw new EditorTimeout()\n' +
+    '    try {\n' +
+    '      return await fetch(url, init)\n' +
+    '    } catch (e) {\n' +
+    '      ultimoErro = e\n' +
+    '      // AbortError = timeout/navegação deliberada do chamador — respeitar, não insistir.\n' +
+    "      if (e instanceof DOMException && e.name === 'AbortError') throw"... 1199355 more characters,
+  expected: /<TopupUnavailableNote\s+fit=\{purchaseFit\}\s+filmPass=\{onFilmPass && !isSubscriber \? \(FILM_PASS_LIVE \? \{ onBuy: onFilmPass, disabled: loading, reason \} : null\) : null\}\s*\/>/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-porta-email-2026-09-06.mjs
+  ok  send-avatar-launch · avatar_launch: a URL crua morreu (/utm_source=launch_email/)
+  ok  send-avatar-launch · avatar_launch: a URL crua morreu (/\/generate\?avatar=1/)
+  ok  attempt_lost: a chamada com prefill é o ramo verdadeiro de `startUrl = hintComplete && topic`
+  ok  attempt_lost: o ramo SEM prefill segue apontando para /studio (fora deste conserto, guardado por test-clique-perdido)
+  ok  send-blackout-winback: nenhum utm_source=stranded_rescue|attempt_lost|launch_email sobrou (só o /studio do ramo sem prefill)
+  ok  finish-stranded-renders: nenhum utm_source=stranded_rescue|attempt_lost|launch_email sobrou (só o /studio do ramo sem prefill)
+  ok  send-avatar-launch: nenhum utm_source=stranded_rescue|attempt_lost|launch_email sobrou (só o /studio do ramo sem prefill)
+7 · prova VIVA: o link que o helper devolve entra pela porta certa (TS real, sem alias)
+  ok  a prova viva rodou (exit 0)
+  ok  blackout_winback: o helper leva a /studio/create (composer), nunca à vitrine
+  ok  blackout_winback: a URL carrega os TRÊS sinais (medium=email, source=lifecycle, campaign=blackout_winback)
+  ok  blackout_winback: arrivouDeEmailNosso=true → porta=/login SEM cookie (o defeito consertado)
+  ok  stranded_rescue: o helper leva a /studio/create (composer), nunca à vitrine
+  ok  stranded_rescue: a URL carrega os TRÊS sinais (medium=email, source=lifecycle, campaign=stranded_rescue)
+  ok  stranded_rescue: arrivouDeEmailNosso=true → porta=/login SEM cookie (o defeito consertado)
+  ok  attempt_lost: o helper leva a /studio/create (composer), nunca à vitrine
+  ok  attempt_lost: a URL carrega os TRÊS sinais (medium=email, source=lifecycle, campaign=attempt_lost)
+  ok  attempt_lost: arrivouDeEmailNosso=true → porta=/login SEM cookie (o defeito consertado)
+  ok  avatar_launch: o helper leva a /studio/create (composer), nunca à vitrine
+  ok  avatar_launch: a URL carrega os TRÊS sinais (medium=email, source=lifecycle, campaign=avatar_launch)
+  ok  avatar_launch: arrivouDeEmailNosso=true → porta=/login SEM cookie (o defeito consertado)
+  ok  attempt_lost: o prefill atravessa a URL e volta decodificado (& inclusive)
+  ok  avatar_launch: `avatar=1` sobrevive ao lado dos três sinais
+
+112 ok, 1 fail
+
+## test-preflight-que-nao-acusa-2026-09-08.mjs
+preflight-que-nao-acusa: 26/28 verificações passaram
+
+FALHAS:
+  ✗ C9 autostart_pending consulta o ref do auto-start
+  ✗ C10 o ref do auto-start continua existindo no arquivo
+
+## test-topup-offer-gate.mjs
+18 verificacoes OK, 8 falharam
+
+FALHAS:
+ - GenerateClient importa a regra do cobrador
+ - o modal decide por canPurchaseCreditTopup(plan)
+ - a escadinha e GOVERNADA por topupPurchasable (nao mais `{(`)
+ - SO-A-RECARGA-2612: quem assina não vê a nota que manda ter um plano
+ - SO-A-RECARGA-2612: e a recarga e a troca de plano ficam acima
+ - o ramo negativo pinta a caixa substituta
+ - o modal recebe o plano no call site
+ - o modal repassa o plano ao calculo
+
+## test-activation-recovery-claim-settle.mjs
+FAIL 15 tick agendado com o intervalo de re-sonda
+FAIL 16 cleanup do effect cancela o tick
+FAIL 17 evento de espera (uma vez) com motivo e segundos desde o 1o despacho
+FAIL 18 evento de espera so uma vez
+FAIL 19 teto atingido = skip fail-closed (nunca despacha)
+FAIL 20 teto e testado ANTES de contar (laco termina)
+FAIL 21 recovery_eligible carrega settle_probes e secs_after_first (para medir a corrida)
+FAIL 22 contador nasce em 0
+FAIL 23 flag do evento nasce false
+ok   24 bloco novo nao contem 'handleGenerate'
+ok   25 bloco novo nao contem 'fetch('
+ok   26 bloco novo nao contem 'router.push'
+ok   27 bloco novo nao contem 'setError('
+ok   28 bloco novo nao contem 'trackGenerationFailure'
+ok   29 bloco novo nao contem 'openOutOfCredits'
+ok   30 bloco novo nao contem 'price'
+ok   31 bloco novo nao contem 'checkout'
+ok   32 bloco novo nao contem 'coupon'
+ok   33 bloco novo nao contem 'stripe'
+ok   34 bloco novo nao contem 'upgrade'
+ok   35 bloco novo nao contem 'plan'
+FAIL 36 guarda D1 (conta paga nunca recupera dispatched) intacta
+FAIL 37 'eligible' (nada gasto) continua recuperando sem sonda nem espera
+
+17/37 verificacoes — FALHOU
+
+## test-banner-volta-2026-08-31.mjs
+32 verificacoes ok, 9 falhas
+
+  ✗ botao de episodio 2 no cartaz
+  ✗ botao usa handleContinueSeries
+  ✗ botao usa a fonte nova
+  ✗ botao leva o video_id junto
+  ✗ botao so aparece com tema
+  ✗ e um <button>, nao um link que sai da tela
+  ✗ Watch now preservado
+  ✗ target=_blank do Watch preservado
+  ✗ copy avisa que o compositor esta pronto
+
+## test-cortina-saida-0112.mjs
+ok  mutante pego: tempo 5 s
+ok  mutante pego: sem limpar o relógio
+ok  mutante pego: destino errado
+ok  mutante pego: aparece já
+ok  mutante pego: sem texto
+ok  mutante pego: sem key
+ok  mutante pego: fora da cortina
+ok  mutante pego: sem import
+
+FALHOU no código real: a cortina não mostra a saída reiniciada por fase (key={phase})
+1 falha(s)
+
+## test-cta-composer-2026-09-06.mjs
+3. lib/lifecycle/composerUrl.ts
+  ✓ COMPOSER_PATH e '/studio/create'
+  ✓ a funcao sempre anexa query (senao o porteiro degrada)
+  ✓ utm_campaign e obrigatorio na assinatura
+  ✓ base com barra final nao gera // no caminho
+
+4. Campanhas de resgate: nenhuma cai na vitrine
+  ✓ send-failure-recovery: usa o helper
+  ✓ send-failure-recovery: nenhum CTA cru para /studio
+  ✓ send-failure-recovery: nenhum /generate sem query
+  ✓ send-winback-25: usa o helper
+  ✓ send-winback-25: nenhum CTA cru para /studio
+  ✓ send-winback-25: nenhum /generate sem query
+  ✓ send-video-rescue: usa o helper
+  ✓ send-video-rescue: nenhum CTA cru para /studio
+  ✓ send-video-rescue: nenhum /generate sem query
+  ✓ send-next-episode-wall: usa o helper
+  ✓ send-next-episode-wall: nenhum CTA cru para /studio
+  ✓ send-next-episode-wall: nenhum /generate sem query
+
+5. Nao-regressao das campanhas que ja caiam no composer
+  ✓ send-stalled-rescue: CTA continua com query
+  ✓ send-activation-nudge: CTA continua com query
+
+❌ 24 verificacoes ok, 1 falhas
+
+## test-done-footer-2026-08-31.mjs
+  X   usa o handler que ja existe, sem duplicar mecanica
+  X   segunda saida: comecar algo novo
+  X   a segunda saida usa handleReset
+  X   promete o que entrega
+
+3) Nao invade a pista do Codex: e bloco de CRIACAO, nao de oferta
+  ok  sem preco no bloco
+  ok  sem plano/tier no bloco
+  ok  sem upgrade no bloco
+  ok  sem checkout no bloco
+
+4) Da para medir
+  ok  emite series_continue_clicked via handleContinueSeries
+  X   a segunda saida tambem e medida
+  X   o evento carrega o video
+
+5) O comentario guarda o porque (o numero que mandou fazer)
+  X   registra 177/129
+  X   registra a RETRATACAO da medicao contaminada
+  X   usa a regua honesta de 38%, nao 100%
+  X   deixa a regra escrita para a proxima sessao
+  X   registra a mediana de 19 minutos
+  X   registra quem caia no null
+
+9 ok · 15 falhas
+
+## test-oferta-assinante-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-assinante-2712.mjs:56:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-retorno-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected import in app/(dashboard)/studio/create/page.tsx: @/lib/navigation/studioEntry
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:33:25)
+    at app/(dashboard)/studio/create/page.tsx:61:23
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at module (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:32:6)
+    at studio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:58:14)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:112:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:156:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-studio-entry-transition.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at eq (file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-entry-transition.mjs:8:36)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-entry-transition.mjs:33:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-activation-recovery-server-truth.mjs
+FAIL 6 idle so com 200 lido ate o fim, state!='rendering' e nao degraded
+FAIL 7 401/500/rede/degraded = unknown
+FAIL 8 busy e unknown pulam com motivo proprio (fail-closed)
+FAIL 9 evento skipped carrega o estado do servidor
+FAIL 10 reentra no effect quando a sonda responde
+FAIL 11 o tick esta nas dependencias do effect
+FAIL 12 veredito nasce 'pending'
+FAIL 13 sonda dispara uma vez
+ok   14 degraded lido da resposta real
+ok   15 bloco novo nao contem 'handleGenerate'
+ok   16 bloco novo nao contem 'fetch('
+ok   17 bloco novo nao contem 'router.push'
+ok   18 bloco novo nao contem 'setError('
+ok   19 bloco novo nao contem 'trackGenerationFailure'
+ok   20 bloco novo nao contem 'openOutOfCredits'
+ok   21 bloco novo nao contem 'price'
+ok   22 bloco novo nao contem 'checkout'
+ok   23 bloco novo nao contem 'coupon'
+ok   24 bloco novo nao contem 'stripe'
+ok   25 bloco novo nao contem 'upgrade'
+ok   26 bloco novo nao contem 'plan'
+FAIL 27 guarda D1 (conta paga nunca recupera dispatched) intacta
+ok   28 sonda ve o claim cinematic settled (rendering, resumable:false)
+
+14/28 verificacoes — FALHOU
+
+## test-caixa-vazia-episodio2-2026-09-04.mjs
+verificacoes: 21 · falhas: 18
+
+  x 1.1 a porta da caixa vazia existe na tela
+  x 1.2 a porta vem ANTES de "1 Choose a category" — era esse o campo em branco que 82 pessoas viram
+  x 1.4 o memo que decide a porta e declarado antes do uso
+  x 2.1 fora da tela de criar (analisando/renderizando) a porta nao existe
+  x 2.2 caixa COM tema (home, ChatGPT, continuacao) nao ve nada novo — o caminho que funciona fica intacto
+  x 2.3 a decisao le a lista real de videos da pessoa
+  x 2.4 o memo recalcula quando a caixa e digitada — a porta some ao primeiro caractere
+  x 3.1 lista NULA (ainda carregando) nao vira porta — null e "nao sei", nao "nao tem"
+  x 3.3 so filme ENTREGUE abre porta — processing/failed nao prometem episodio 2
+  x 3.4 video sem titulo nao vira porta: o titulo E a semente do episodio 2
+  x 3.5 sem candidato, a porta nao existe (lista vazia cai aqui)
+  x 4.4a a porta nova EMITE exposicao — o cartao antigo tinha 24 cliques e zero denominador
+  x 4.4 a exposicao carrega a fonte propria, e nao se mistura com a do fim do filme
+  x 4.5 a exposicao so conta quando o bloco ENTRA no viewport
+  x 4.6 sem IntersectionObserver o evento sai marcado observed:false — nao infla o denominador
+  x 4.7 uma exposicao por video, nao uma por render do React
+  x 4.8 o clique usa o MESMO caminho ja medido (handleContinueSeries), com a fonte nova
+  x 4.9 o observer tem um alvo real na arvore
+
+## test-motor-opcional-1011.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199
+  if (Object.entries(o).some(([p, v]) => v === s(p))) throw new Error(`mutante não aplicou: ${name}`)
+                                                            ^
+
+Error: mutante não aplicou: pedido com motor de fora
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199:61
+
+Node.js v24.24.0
+
+## test-mrr-conversao-0610.mjs
+mutant rejected: annual hides upfront charge
+mutant rejected: unknown payer accepted
+mutant rejected: subscribers accepted
+mutant rejected: trial accepted
+mutant rejected: loses offer attribution
+mutant rejected: no offer version
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-mrr-conversao-0610.mjs:109:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-popups-saldo-2026-08-30.mjs
+
+A) A guarda passou a enxergar o preço
+  ✓ compara saldo com o custo do que está selecionado
+  ✓ o cego `credits > 0 → libera` morreu
+  ✓ saldo zero continua bloqueando (comportamento antigo intacto)
+  ✓ Fast segue livre (contrato do cadastro novo)
+  ✓ saldo desconhecido (null) não bloqueia ninguém
+  ✓ token cinematográfico do Pro continua valendo com saldo 0
+
+B) O custo usado é o mesmo que o servidor cobra
+  ✓ selectedCost vem de creditCostForDuration (nunca tabela local)
+  ✓ o botão mostra o MESMO selectedCost que a guarda usa
+
+C) A caixa que abre já vende crédito para assinante
+  ✓ o bloqueio abre o modal de crédito
+  ✗ o modal sabe se a pessoa é assinante
+  ✗ e nesse caso oferece pacote, não troca de plano
+
+D) As outras superfícies de crédito seguem de pé
+  ✓ CreditsTopupModal montado no /images (402)
+  ✓ CreditsTopupModal montado no /audio (402)
+  ✓ chip "+" da sidebar abre o topup
+  ✓ banner de saldo baixo segue só para NÃO-assinante (por desenho)
+
+═══ 13 passaram, 2 falharam ═══
+
+## test-returning-seed-2026-09-01.mjs
+BLOCO A — as quatro travas
+BLOCO B — determinismo e variedade
+BLOCO C — nao repetir o que ela ja filmou
+BLOCO D — o caller na pagina servidor
+  FALHOU: D5 o GenerateClient recebe a semente pela prop que ja existia
+BLOCO E — pista do Codex e zona compartilhada intactas
+
+36 ok / 1 falhas
+
+## test-scene-planning-1812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+true !== false
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:223:14 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-studio-fantasma-1510.mjs
+  ok  o desfaz não toca outro arquivo nem arquivo sem a marca
+  ok  o desfaz recusa conserto pela metade
+  ok  todo bloco novo no GenerateClient traz a marca KINEO-STUDIO-FANTASMA-1510
+— mutantes (cada um precisa ficar vermelho)
+  ok  mutante puro reprovado: marca da aba ignorada
+  ok  mutante puro reprovado: saldo nulo segue (o defeito de 1,5 s)
+  ok  mutante puro reprovado: falha de leitura vira espera eterna
+  ok  mutante puro reprovado: URL perde o prompt junto
+  ok  mutante puro reprovado: clique novo do /studio bloqueado
+  ok  mutante puro reprovado: filme antigo conta como entregue
+  ok  mutante puro reprovado: Kineo 1 aberto ignorado
+  ok  mutante da fiação reprovado: volta o "espera 1,5 s"
+  ok  mutante da fiação reprovado: análise só marca a chave (gatilho fica na URL)
+  ok  mutante da fiação reprovado: replaceState com o estado do Next
+  ok  mutante da fiação reprovado: marca da aba não lida
+  ok  mutante da fiação reprovado: falha de saldo segue
+  ok  mutante da fiação reprovado: fast_threw falha sem perguntar
+  ok  mutante da fiação reprovado: compose_threw falha sem perguntar
+  ok  mutante da fiação reprovado: aviso grava generation_stage_error
+  ok  mutante da fiação reprovado: pedido do Kineo 1 conta sem 200
+  ok  mutante da fiação reprovado: download volta só para baixo do player
+  ok  mutante da fiação reprovado: download sem texto
+  ok  mutante da fiação reprovado: sem trava de clique
+  ok  mutante da fiação reprovado: recarga perde a ideia
+test-studio-fantasma-1510: 25 ok, 6 falha(s)
+
+## test-tela-antiga-sai-2412.mjs
+test-tela-antiga-sai-2412: FALHOU · 23/24 defeitos pegos
+  ✗ mutante sem alvo único: origem não segue no pedido
+
+## test-active-quality-rejection-2026-09-11.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Terminal tombstone cannot offer resume
++ actual - expected
+
++ {
++   renderId: 'stale',
++   state: 'rendering'
++ }
+- null
+
+    at eq (file:///home/runner/work/UseKineo/UseKineo/scripts/test-active-quality-rejection-2026-09-11.mjs:11:40)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-active-quality-rejection-2026-09-11.mjs:161:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: { state: 'rendering', renderId: 'stale' },
+  expected: null,
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-another-short-shelf.mjs
+FALHOU: UpsellSection usa o interceptador
+FALHOU: NextActionSection usa o interceptador
+
+39 verificacoes OK, 2 falhas
+
+## test-caminho-compra-e2e-0612.mjs
+
+AssertionError [ERR_ASSERTION]: FAIL caminho-compra-e2e:
+  GenerateClient expõe botões topup40..300 sem checar topupPurchasable
++ actual - expected
+
++ [
++   'GenerateClient expõe botões topup40..300 sem checar topupPurchasable'
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-caminho-compra-e2e-0612.mjs:97:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'GenerateClient expõe botões topup40..300 sem checar topupPurchasable'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-chatgpt-script-handoff.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: GenerateClient uses the executable resolver
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-script-handoff.mjs:41:10)
+    at includes (file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-script-handoff.mjs:49:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-script-handoff.mjs:221:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-entrega-noite-r5-2026-09-09.mjs
+[guardião r5 — a recusa que ninguém leu] 22/27 verdes
+
+FALHAS:
+  ✗ 21. existe UMA condição que decide o aviso
+  ✗ 22. a impressão é gated pela MESMA variável que desenha
+  ✗ 24. a frase de crédito só sai sob o `nothingCharged` provado
+  ✗ 25. o botão só existe quando existe duração honesta
+  ✗ 26. o clique MUDA a duração de verdade e é medido
+
+## test-fluxo-a-2312.mjs
+ok      o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library
+ok      o passo só aparece depois da ideia e não parece menu
+ok      cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria
+ok      toda ideia tem 720 de largura ou mais, em trecho leve e sem som
+ok      em Films só tem filme: nenhum personagem de desenho
+ok      os quatro personagens da abertura levam a etiqueta Kineo Originals
+ok      a carta da frente do roteiro é a cena da ideia escolhida
+ok      são quatro cartas em Films e quatro em Cartoons
+ok      More ideas tem um botão de voltar sempre à vista
+ok      a lista de convidados abre em janela, sem corte no meio da tela
+ok      o Cartoon usa a letra do site e traduz o botão de restaurar
+FALHOU  sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-a-2312.mjs:251
+const troca = (n, de, para) => a => { if (!(de instanceof RegExp ? de.test(a[n]) : a[n].includes(de))) throw new Error(`contraprova sem alvo: ${n} ${de}`); return { ...a, [n]: a[n].replace(de, para) } }
+                                                                                                             ^
+
+Error: contraprova sem alvo: app/(dashboard)/generate/GenerateClient.tsx semEnfeite={fluxoA}
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-a-2312.mjs:251:110
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-a-2312.mjs:295:24
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-marcador-da-casa.mjs
+VERMELHO — 2 de 40 falharam:
+  x generate: pula o auto-start quando looksLikeInstruction e true
+  x generate: o motivo do pulo continua prompt_looks_like_instruction
+
+## test-pedido-certo-2710.mjs
+== A. régua pura com os textos reais ==
+== B. a tela ==
+== C. os servidores ==
+== D. mutantes: cada conserto desfeito fica vermelho ==
+69 ok · 3 falhas
+  ✗ atual · B4 o pré-preenchimento decide UMA vez (trava antes de qualquer saída que não seja "carregando")
+  ✗ atual · B5 nunca no meio de análise/render nem com pedido na URL/roteiro/despacho
+  ✗ M6 aplicado (trava só quando escreve — o defeito do foco)
+
+## test-rotulo-credito-1510.mjs
+FAIL R9: upgrade_modal_opened é gravado pelo UpgradeModal do /generate
+PASS mutante "rota volta à regra velha (qualquer topup = modal)" deixa vermelho (R8: a rota chama rotuloCredito(names) e empurra o resultado na coluna)
+PASS mutante "rota esquece de chamar a regra" deixa vermelho (R8: a rota chama rotuloCredito(names) e empurra o resultado na coluna)
+PASS mutante "chip visto entra na lista de modal aberto" deixa vermelho (R1: chip de créditos só visto = "viu oferta", nunca modal)
+PASS mutante "qualquer recarga vira modal" deixa vermelho (R1: chip de créditos só visto = "viu oferta", nunca modal)
+PASS mutante "modal aberto some da regra" deixa vermelho (R3: upgrade_modal_opened = modal de crédito)
+PASS mutante "chip tocado vira modal" deixa vermelho (R4: chip tocado = "tocou em créditos")
+PASS mutante "linha fraca chamada de modal" deixa vermelho (R0: a linha fraca não fala em modal)
+PASS mutante "impressão some (chip visto vira nada)" deixa vermelho (R1: chip de créditos só visto = "viu oferta", nunca modal)
+PASS mutante "rótulo do modal escrito à mão na rota" deixa vermelho (R8: a rota chama rotuloCredito(names) e empurra o resultado na coluna)
+9/9 mutantes mortos
+
+## test-verbatim-order-warning.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: o aviso do auto-start (19 pessoas) segue no lugar
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-verbatim-order-warning.mjs:30:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-verbatim-order-warning.mjs:240:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## TIPOS
+app/(dashboard)/generate/GenerateClient.tsx(11344,69): error TS2304: Cannot find name 'ft'.
+app/(dashboard)/studio/create/page.tsx(344,9): error TS2322: Type 'string | null' is not assignable to type 'boolean | undefined'.
