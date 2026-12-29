@@ -66,7 +66,7 @@ const BARRA = [
 ]
 
 // ── 1. a régua pura ────────────────────────────────────────────────────────────────────────────────────
-const P = roda('lib/safety/topicPolicy.ts')
+const P = roda('lib/safety/topicPolicy.ts', { './moderationPolicy': roda('lib/safety/moderationPolicy.ts') })
 for (const [nome, scores] of Object.entries(PASSA)) {
   const d = P.decideTopicModeration({ flagged: true, category_scores: scores }, nome)
   ok(d.categories.length === 0, `1a. PASSA (mesmo com flagged:true do fornecedor): ${nome} — barrou ${d.categories.join(',')}`)
