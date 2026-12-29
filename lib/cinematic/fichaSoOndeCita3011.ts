@@ -151,17 +151,19 @@ export const NOME_NAO_E_PRESENCA_2812: boolean = true // false = letra por letra
 const COISA_2812 = 'trucks?|pickups?|cars?|vans?|motorcycles?|bikes?|boats?|ships?|planes?|vehicles?|garages?|houses?|homes?|apartments?|cabins?|farms?|barns?|yards?|gardens?|graves?|tombs?|offices?|shops?|stores?|compan(?:y|ies)|factor(?:y|ies)|labs?|laborator(?:y|ies)|desks?|phones?|computers?|laptops?|letters?|diar(?:y|ies)|journals?|notebooks?|notes?|books?|maps?|accounts?|records?|files?|stor(?:y|ies)|cases?|trials?|alibis?|lawyers?|evidence|theor(?:y|ies)|ideas?|inventions?|discover(?:y|ies)|deaths?|murders?|disappearance|money|weapons?|guns?|kniv(?:es)|knife'
 const POSSE_2812_RE = new RegExp("^(?:['’]s|['’])\\s+(?:(?!(?:in|on|at|of|and|with|near|by|from|to|the|a|an)\\s)[\\p{L}-]+\\s+){0,2}(?:" + COISA_2812 + ')(?![\\p{L}])', 'iu')
 const ASSUNTO_2812_RE = /(?<![\p{L}])(?:(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
-/** "Alma Reyes had been missing for three days": a fala diz que ela não está ali. Num plano de detetives, a desaparecida não aparece ao lado deles. */
-const AUSENTE_2812_RE = /^\s+(?:(?:had|has|was|is|were|had just|has just)\s+(?:already\s+|long\s+)?(?:been\s+)?(?:missing|gone|dead|murdered|killed|strangled|buried|last seen|never seen again|never found|found (?:dead|murdered|strangled|bound|lifeless|days later|at dawn))|(?:had\s+)?(?:vanished|disappeared|died|went missing|gone missing)|never (?:came|made it) (?:home|back))(?![\p{L}])/iu
+/** "Alma Reyes had been missing for three days": a fala diz que ela já não está ali. Só o estado conta; o acontecimento ("vanished into the fog", "was last seen boarding a train") a câmera pode mostrar. */
+const AUSENTE_2812_RE = /^\s+(?:(?:had|has)\s+(?:already\s+|long\s+|now\s+)?been\s+(?:missing|gone|dead|found (?:dead|murdered|strangled|bound|lifeless))|(?:was|is)\s+(?:still\s+|already\s+|now\s+)?(?:missing|gone|dead|never seen again|never found|found (?:dead|murdered|strangled|bound|lifeless))|had\s+(?:already\s+|just\s+|simply\s+)?(?:vanished|disappeared|died|gone missing)|never (?:came|made it) (?:home|back))(?![\p{L}])/iu
+/** Uma pessoa só, sem nome, no plano: pode ser justamente quem sumiu, lembrada na imagem ("a passenger in a red scarf boards a train"). Na dúvida, a ficha fica. */
+const UM_SEM_NOME_2812_RE = /(?<![\p{L}])(?:an?|one|the|another)\s+(?:[\p{L}'’-]+\s+){0,3}(?:passenger|student|travell?er|commuter|victim|hiker|jogger|runner|swimmer|climber|camper|driver|rider|cyclist|sailor|dancer|singer|waitress|waiter|clerk|teacher|farmer|baker|tourist|guest|customer|figure|silhouette|shadow|person|stranger|someone|teen(?:ager)?|youth|lady|gentleman|bride|groom|mother|father|wife|husband|daughter|son|sister|brother|ghost)(?![\p{L}])/iu
 /** Os pedaços do nome próprio, como a pessoa escreveu. Sem nome próprio a regra não vale. */
 const nomeProprio2812 = (p: PersonagemDaFicha): string[] => norm(p.nome).trim().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 2)
-export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolean {
+export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha, acao = ''): boolean {
   const nome = nomeProprio2812(p).map(escapa)
   if (!nome.length) return false
   const mencoes = [...norm(texto).matchAll(new RegExp('(?<![\\p{L}\\p{N}])(?:' + nome.join('|') + ')(?:\\s+(?:' + nome.join('|') + '))*(?![\\p{L}\\p{N}])', 'gu'))]
   return mencoes.length > 0 && mencoes.every((m) => {
     const antes = norm(texto).slice(Math.max(0, m.index! - 70), m.index!), depois = norm(texto).slice(m.index! + m[0].length)
-    return POSSE_2812_RE.test(depois) || AUSENTE_2812_RE.test(depois) || ASSUNTO_2812_RE.test(antes)
+    return POSSE_2812_RE.test(depois) || (AUSENTE_2812_RE.test(depois) && !UM_SEM_NOME_2812_RE.test(acao)) || ASSUNTO_2812_RE.test(antes)
   })
 }
 /** O plano fala de alguém já na cena ("he waits", "the guard follows her"). A posse ("his truck") não conta. */
@@ -450,7 +452,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue
     const c = citados.get(p.nome)!
     const soCitado = planos.map((plano, k) => c[k] && peloNome.get(p.nome)![k] && !SUJEITO_3_0312_RE.test(textos[k]) && !primeiraPessoa(textos[k]) && !SEGUNDA_RE.test(textos[k]) && !OBJETO_3_0312_RE.test(textos[k])
-      && nomeSoDeAssunto2812(textos[k], p) && outroAgeSemOPersonagem0312(semCorpoDeOutro2812(plano, p), p))
+      && nomeSoDeAssunto2812(textos[k], p, acaoDoPlano0312(plano)) && outroAgeSemOPersonagem0312(semCorpoDeOutro2812(plano, p), p))
     if (soCitado.some(Boolean) && c.some((x, k) => x && !soCitado[k])) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k].add(p.nome) } })
   }
   // KINEO-UM-ROSTO-POR-PAPEL-1012 (a) — o marcador nomeia OUTRA pessoa e a fala não tem o personagem como sujeito: ele não está no plano. Se com isso ele não
