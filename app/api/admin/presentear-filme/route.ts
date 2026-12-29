@@ -1,4 +1,4 @@
-// PRESENTEAR-FILME-2612 — POST { video_id, para, titulo?, confirmar? }: põe na Library de uma pessoa o filme que a casa refez para ela, sem a marca d'água.
+// PRESENTEAR-FILME-2612 — POST { video_id, para, titulo?, confirmar? }: põe na Library de uma pessoa o filme que a casa refez para ela: sem a marca d'água para quem paga, com ela na conta grátis.
 // Sem `confirmar: true` é ensaio: diz o que faria e não grava nada. A regra está em lib/admin/presentearFilme2612.ts; aqui só o login do dono, o banco e os arquivos.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -26,8 +26,11 @@ export async function POST(req: Request) {
   const pedido = (await req.json().catch(() => ({}))) as PedidoDoPresente2612
   try {
     const r = await presentearFilme2612(user.id, pedido ?? {}, {
-      filme: async (id, dono) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform').eq('id', id).eq('user_id', dono).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },
-      conta: async (id) => { const { data, error } = await db.from('profiles').select('id,has_paid,plan').eq('id', id).maybeSingle(); if (error) throw error; const c = data as { has_paid: boolean | null; plan: string | null } | null; return !c ? 'nao_existe' : c.has_paid === true && isPayingPlan(c.plan) ? 'paga' : 'gratis' },
+      filme: async (id, dono) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform,video_url,final_video_url').eq('id', id).eq('user_id', dono).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },
+      conta: async (id) => { const { data, error } = await db.from('profiles').select('id,has_paid,plan').eq('id', id).maybeSingle(); if (error) throw error; const c = data as { has_paid: boolean | null; plan: string | null } | null; if (!c) return 'nao_existe'
+        if (c.has_paid === true && isPayingPlan(c.plan)) return 'paga'
+        const feitos = await db.from('videos').select('id').eq('user_id', id).eq('status', 'completed').limit(1).maybeSingle(); if (feitos.error) throw feitos.error
+        return feitos.data ? 'gratis' : 'gratis_sem_filme' },
       entregue: async (presente) => { const { data, error } = await db.from('videos').select('id').eq('render_id', presente).maybeSingle(); if (error) throw error; return (data as { id: string } | null)?.id ?? null },
       limpa: async (render, soOlhar) => {
         const caminho = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, render)
@@ -36,11 +39,17 @@ export async function POST(req: Request) {
         const g = await guardarCopiaLimpa0712(db, user.id, render, 20_000)
         return g.status === 'guardada' ? g.caminho : null
       },
-      levar: async (caminho, capa, para, novo) => {
-        const { data, error } = await db.storage.from(BUCKET_COPIA_LIMPA_0712).download(caminho)
-        if (error || !data) throw error ?? new Error('copia_limpa_nao_abriu')
+      levar: async (caminho, capa, para, novo, marcado) => {
+        const abrir = async () => {
+          if (!marcado) { const { data, error } = await db.storage.from(BUCKET_COPIA_LIMPA_0712).download(caminho); if (error || !data) throw error ?? new Error('copia_limpa_nao_abriu'); return data.arrayBuffer() }
+          const r = await fetch(marcado, { cache: 'no-store', signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error('filme_com_marca_nao_abriu')
+          // a limpa vai para o cofre da pessoa, no lugar em que o site a procura quando ela assina; sem ela, o filme com a marca vai do mesmo jeito
+          const cofre = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, para, novo); if (cofre) await db.storage.from(BUCKET_COPIA_LIMPA_0712).copy(caminho, cofre).then(() => null, () => null)
+          return r.arrayBuffer()
+        }
+        const filme = await abrir()
         const por = async (nome: string, dados: ArrayBuffer, tipo: string) => { const up = await db.storage.from(PUBLICO).upload(nome, Buffer.from(dados), { contentType: tipo, upsert: false }); if (up.error && !/already exists|duplicate/i.test(up.error.message) /* a tentativa anterior parou no meio: o arquivo é o mesmo */) throw up.error; return db.storage.from(PUBLICO).getPublicUrl(nome).data.publicUrl }
-        const video = await por(`${para}/${novo}.mp4`, await data.arrayBuffer(), 'video/mp4')
+        const video = await por(`${para}/${novo}.mp4`, filme, 'video/mp4')
         // sem a capa o filme vai do mesmo jeito: a Library desenha a do próprio vídeo
         const img = capa ? await fetch(capa, { cache: 'no-store', signal: AbortSignal.timeout(8_000) }).then(async (r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null
         return { video, capa: img ? await por(`${para}/${novo}.jpg`, img, 'image/jpeg').catch(() => null) : null }
