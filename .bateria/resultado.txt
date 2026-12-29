@@ -1,0 +1,46 @@
+execucao 52580543356 · tipos success · montagem success
+
+## RESUMO
+total 10 · verdes 8 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-filtro-nudez-3011.mjs
+
+## NOS_DOIS
+test-moderacao-1410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-filtro-nudez-3011.mjs
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[nudez] BARRADO superficie=film ref=r7 user=u1 max=0.710 quadros=0
+[server-events] Supabase service role is not configured
+[nudez] veredito divergente ref=r6 este=limpo gravado=barrado — vale o gravado
+[nudez] BARRADO superficie=film ref=r2 user=u1 max=0.620 quadros=0,1
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[nudez] BARRADO superficie=film ref=r7 user=u1 max=0.710 quadros=0
+[server-events] Supabase service role is not configured
+[nudez] veredito divergente ref=r6 este=limpo gravado=barrado — vale o gravado
+[nudez] OPENAI_API_KEY ausente: film r9 entregue sem conferir
+[nudez] BARRADO superficie=film ref=r2 user=u1 max=0.620 quadros=0,1
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[nudez] veredito divergente ref=r6 este=limpo gravado=barrado — vale o gravado
+[nudez] OPENAI_API_KEY ausente: film r9 entregue sem conferir
+[nudez] BARRADO superficie=film ref=r2 user=u1 max=0.620 quadros=0,1
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[nudez] BARRADO superficie=film ref=r7 user=u1 max=0.710 quadros=0
+[server-events] Supabase service role is not configured
+[nudez] veredito divergente ref=r6 este=limpo gravado=barrado — vale o gravado
+FALHOU (1):
+ - rota paga: recusa 400 com evento
