@@ -84,4 +84,3 @@ export async function checkout(page, query, replies, saved = [], offer = {}, opt
   await tab.assentar()
   return { tab, main, text, links, advance, stop, requests, launches, replaces }
 }
-
