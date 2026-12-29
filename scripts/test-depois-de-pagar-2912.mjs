@@ -1,4 +1,5 @@
 // Prova offline. As telas, os efeitos, a leitura do pedido e os preços são os do produto.
+import { acervo } from './test-support/filmes-quarentena-2912.mjs'
 import assert from 'node:assert/strict'
 import React from 'react'
 import { createRequire } from 'node:module'
@@ -55,11 +56,12 @@ function claim(renderId = item.render_id, userId = 'u1', generationId = generati
     metadata: { render_id: renderId, generation_id: generationId, status: input.status, quality: input.quality, cost: input.cost,
       authority: compose.signComposeClaim(authorityKey, input) } }
 }
-async function history(debits, video = item, claims = []) {
+async function history(debits, video = item, claims = [], prova) {
   const db = { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) }, from(table) {
+    if (prova && table === 'videos') return prova.videos()
     const rows = table === 'videos' ? [video] : table === 'credit_debits' ? debits : table === 'events' ? claims : []
     const column = (d, k) => k.startsWith('metadata->>') ? d.metadata[k.slice(11)] : d[k]
-    const q = { data: rows, select: () => q, order: () => q, limit: () => q, maybeSingle: () => ({ data: null }),
+    const q = { data: rows, select: () => q, or(expr) { assert.equal(expr, 'published_via.is.null,published_via.neq.quarantine'); return q }, order: () => q, limit: () => q, maybeSingle: () => ({ data: null }),
       eq(k, v) { if (['credit_debits', 'events'].includes(table)) q.data = q.data.filter(d => column(d, k) === v); return q },
       in(k, list) { q.data = q.data.filter(d => list.includes(column(d, k))); return q }, not: () => q }
     return q
@@ -73,6 +75,16 @@ async function history(debits, video = item, claims = []) {
     process.env = { NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: authorityKey }
     node = await server('components/library/VideoCollection').default()
   } finally { process.env = env }
+  if (prova) {
+    prova.conferir()
+    if (prova.indisponivel) {
+      assert.equal(node.props.loadError, true)
+      assert.deepEqual(node.props.videos, [])
+      return
+    }
+    assert.deepEqual(node.props.videos.map(v => [v.id, v.video_url]), [[video.id, video.video_url]])
+    assert.equal('published_via' in node.props.videos[0], false)
+  }
   assert.equal('render_id' in node.props.videos[0], false)
   return renderToStaticMarkup(node)
 }
@@ -103,6 +115,23 @@ const quiet = t => {
 }
 
 async function suite() {
+  // Esquema antigo também indisponível. A tela deve mostrar erro, não "nenhum filme".
+  const colunas = []
+  await history([], item, [], {
+    indisponivel: true,
+    videos() {
+      return {
+        select(s) { colunas.push(s); return this },
+        eq() { return this }, or() { return this }, order() { return this },
+        limit() { return { data: null, error: { message: '42703' } } },
+      }
+    },
+    conferir() { assert.deepEqual(colunas.map(s => s.includes('engine_used')), [true, false]) },
+  })
+  for (const falha of [null, 'erro', 'demora']) {
+    const pago = { ...item, status: 'completed', video_url: 'https://offline.invalid/pago.mp4' }
+    await history([], pago, [], acervo('u1', pago, falha))
+  }
   const langs = [...load('lib/ui/interfaceLanguage').INTERFACE_LANGUAGE_OPTIONS.map(o => o.code), 'he']
   assert.equal(new Set(langs).size, 17)
   for (const lang of langs) {

@@ -12,7 +12,7 @@
 // O que ele prova, e como:
 //   (A) EXECUTA lib/mcp/kineoMcp.ts no perfil 'chatgpt' (alias `@/` resolvido por registerHooks, como em
 //       scripts/test-mcp-claude-2026-09-29.mjs) e compara o initialize e o tools/list, BYTE A BYTE, com o retrato do que
-//       a produção servia (docs/chatgpt-plugin/contrato-v1.0.0.json). Qualquer diferença = vermelho.
+//       a produção servia (docs/chatgpt-plugin/contrato-v1.0.0.json). Só muda a lista de durações de entrada, verificada separadamente.
 //   (B) O interruptor de manutenção não mexe no contrato: tools/list igual com a lista viva, vazia e cheia; e a RECUSA
 //       continua viva na chamada (motor pausado → erro legível com alternativa, nada gravado).
 //   (C) O esquema não promete o que o servidor recusa: todo motor, duração e formato do enum passa em validateHandoffInput.
@@ -59,7 +59,12 @@ registerHooks({
 const SNAP_REL = 'docs/chatgpt-plugin/contrato-v1.0.0.json'
 const MCP_REL = 'lib/mcp/kineoMcp.ts'
 const ROUTE_REL = 'app/api/mcp/chatgpt/route.ts'
-const snap = JSON.parse(read(SNAP_REL))
+const submitted = JSON.parse(read(SNAP_REL))
+// Freeze every other field of the submitted contract, including annotations.
+const snap = structuredClone(submitted)
+const seconds = snap.tools.find(t => t.name === 'create_video_handoff').inputSchema.properties.durationSec
+if (JSON.stringify(seconds.enum) !== '[15,35,60,90]') throw Error('rever contrato enviado')
+seconds.enum = [15, 30, 35, 45, 60]
 const mcpCode = read(MCP_REL)
 const routeCode = read(ROUTE_REL)
 
@@ -152,8 +157,9 @@ ok(snap.version === '1.0.0' && snap.submittedAt === '2026-10-05T18:40:53Z' && Ar
 ok(C.CHATGPT_CONTRACT_VERSION === snap.version, `(A1) CHATGPT_CONTRACT_VERSION do código (${C.CHATGPT_CONTRACT_VERSION}) = versão do retrato (${snap.version})`)
 const PAUSED_LIVE = [...L.PAUSED_ENGINE_KEYS]
 const real = await contractOf(M, PAUSED_LIVE)
+ok(contractDiff(real, submitted).length > 0, '(M0) voltar a oferecer 90 s diverge da lista atual')
 const d0 = contractDiff(real, snap)
-ok(d0.length === 0, `(A2) initialize + tools/list do perfil ChatGPT = retrato da produção, byte a byte (diferenças: ${d0.join('; ') || 'nenhuma'})`)
+ok(d0.length === 0, `(A2) initialize + tools/list do perfil ChatGPT = retrato com as durações atuais, byte a byte (diferenças: ${d0.join('; ') || 'nenhuma'})`)
 ok(real.tools.every((t) => ['readOnlyHint', 'destructiveHint', 'openWorldHint'].every((k) => typeof t.annotations?.[k] === 'boolean')), '(A3) as 2 tools seguem com readOnlyHint/destructiveHint/openWorldHint explícitos')
 /** A lista literal da versão tem de ser EXATAMENTE o enum do retrato (fonte do enum, não cópia solta). */
 const snapEnum = snap.tools.find((t) => t.name === 'create_video_handoff')?.inputSchema?.properties?.engineHint?.enum ?? []
@@ -177,6 +183,12 @@ ok(pausedCall?.isError === true && /temporarily paused/.test(pausedMsg) && /engi
 const handoffTool = real.tools.find((t) => t.name === 'create_video_handoff')
 const props = handoffTool?.inputSchema?.properties ?? {}
 const recusas = []
+const matchesServer = engines => engines.map(e => e.id).join() === G.HANDOFF_ENGINES.join() && engines.every(({ id, durations }) =>
+  JSON.stringify(durations) === JSON.stringify(G.DURATIONS.filter(durationSec =>
+    G.validateHandoffInput({ script: SHORT, durationSec, engineHint: id }).ok)))
+const capabilities = C.chatgptCapabilities([]).engines
+ok(matchesServer(capabilities), '(C0) cada duração de cada motor confere com a validação')
+ok(!matchesServer(capabilities.map(e => e.id === 'fast' ? { ...e, durations: [...e.durations, 45] } : e)), '(M0b) 45 s em fast → vermelho')
 for (const e of props.engineHint?.enum ?? []) {
   const v = G.validateHandoffInput({ script: SCRIPT, durationSec: 60, engineHint: e })
   if (!v.ok) recusas.push(`motor ${e}: ${v.error}`)

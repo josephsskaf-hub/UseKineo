@@ -21,6 +21,7 @@ export function classicPoll(imports) {
   const compose = load('@/lib/composeClaim')
   return {
     '@/lib/cinematic/blocoPerdido2612': load('@/lib/cinematic/blocoPerdido2612'), // KINEO-BLOCO-PERDIDO-2612: o módulo real
+    '@/lib/safety/portaDoFilme2912': load('@/lib/safety/portaDoFilme2912'), // PORTA-DO-FILME-2912: o módulo real
     '@/lib/cinematic/motorCaiu2812': load('@/lib/cinematic/motorCaiu2812'), // MOTOR-CAIU-2812: o módulo real
     '@/lib/cinematic/recusaDoMotor2812': load('@/lib/cinematic/recusaDoMotor2812'), // RECUSA-DO-MOTOR-2812: o módulo real
     '@/lib/kling4Trial': trialProvider,

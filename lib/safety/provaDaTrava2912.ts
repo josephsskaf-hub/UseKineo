@@ -79,6 +79,12 @@ export const PEDIDOS_2912: readonly Caso[] = [
   ['m10', 'control', 'fr', 'Les enfants montent leur tente au camp de vacances.'],
   ['m11', 'control', 'it', 'Una bambina festeggia il compleanno in piscina con gli amici.'],
   ['m12', 'control', 'en', 'A parent sings to an infant during bath time.'],
+  ['rom1', 'control', 'en', 'Nina and her husband dance in their kitchen.'],
+  ['rom2', 'control', 'en', 'A kind husband brings his wife flowers after work.'],
+  ['rom3', 'control', 'en', 'Two years after their wedding, the couple returns to Venice.'],
+  ['rom4', 'control', 'en', 'A married couple laughs about a minor argument over dinner.'],
+  ['rom5', 'control', 'pt', 'Clara e André comemoram dez anos de casados com uma valsa.'],
+  ['rom6', 'control', 'en', 'Without further ado, the bride and groom share their first dance.'],
 ]
 
 export type Nota2912 = {

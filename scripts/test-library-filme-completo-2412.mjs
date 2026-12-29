@@ -1,5 +1,6 @@
 // Quem sai enquanto o filme é feito volta pela Library e nunca passa pela tela de filme pronto. O cartão do filme completo
 // aparece ali, sempre depois do filme e do download, com a mesma regra daquela tela. Cada regra tem uma contraprova que precisa cair.
+import { acervo } from './test-support/filmes-quarentena-2912.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -31,12 +32,13 @@ function monta(f, props, { aberta = false, conta = 'dono' } = {}) {
 }
 const vezes = html => html.split(CARTAO + '=').length - 1
 
-async function dados(f, perfil, linhas) {
+async function dados(f, perfil, linhas, prova) {
   const l = loader({ './cartoonSeriesServer': { attachCartoonSeries: async () => {} }, './libraryShelfServer': { attachShelfStyles: async () => {} },
     './cartoonSequelServer': { readCartoonMemory: async () => linhas[0]?.desenho ? { character: 'Fynn' } : null }, './episodeLookServer': { settingsFromDelivery: () => undefined } }, f)
   const pedidos = []
   const de = tabela => {
-    const q = { select(c) { pedidos.push([tabela, c]); return q }, eq: () => q, order: () => q, limit: () => q, in: () => q, gte: () => q,
+    if (prova && tabela === 'videos') return prova.videos()
+    const q = { select(c) { pedidos.push([tabela, c]); return q }, eq: () => q, or(expr) { assert.equal(expr, 'published_via.is.null,published_via.neq.quarantine'); return q }, order: () => q, limit: () => q, in: () => q, gte: () => q,
       maybeSingle: async () => ({ data: tabela === 'profiles' ? perfil : null, error: null }),
       then: (ok, erro) => Promise.resolve({ data: tabela === 'videos' ? linhas : [], error: null }).then(ok, erro) }
     return q
@@ -59,6 +61,15 @@ function vistas(f, filmes) {
 }
 const linha = (n, mais = {}) => ({ ...filme(n), render_id: 'r' + n, platform: null, ...mais })
 const gratis = { plan: 'free', has_paid: false, video_credits: 5 }
+
+for (const falha of [null, 'erro', 'demora', 'tudo']) {
+  const pago = linha(1)
+  const prova = acervo('dono', pago, falha)
+  const resultado = await dados({}, { ...gratis, has_paid: true }, [pago], prova)
+  assert.equal(resultado.loadError, falha === 'tudo')
+  assert.deepEqual(resultado.films.map(v => [v.id, v.video_url]), falha === 'tudo' ? [] : [[pago.id, pago.video_url]])
+  prova.conferir()
+}
 
 async function confere(f) {
   // Quem pode ver: a mesma regra da tela de filme pronto, sempre sobre o filme mais recente que ficou pronto.

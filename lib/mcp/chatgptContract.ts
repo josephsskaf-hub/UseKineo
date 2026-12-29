@@ -1,5 +1,5 @@
 import {
-  ASPECTS, DURATIONS, ENGINE_LABELS, HANDOFF_ENGINES, HANDOFF_TTL_DAYS, HANDOFF_SHORT_DURATION,
+  ASPECTS, DURATIONS, ENGINE_LABELS, HANDOFF_ENGINES, HANDOFF_TTL_DAYS, supportsHandoffDuration,
   SCRIPT_MAX_CHARS, STUDIO_PROMPT_MAX_CHARS, engineFamily,
 } from '@/lib/gptHandoff'
 import type { McpTool } from '@/lib/mcp/kineoMcp'
@@ -98,7 +98,7 @@ export function chatgptCapabilities(pausedEngines: readonly string[]): Record<st
   return {
     engines: HANDOFF_ENGINES.filter(e => !pausedEngines.includes(e)).map(id => ({
       id, name: nomeDoMotorNoPlugin0312(id) /* KINEO-PLUGIN-MOTOR-HONESTO-0312 — era: ENGINE_LABELS[id] */, family: engineFamily(id),
-      durations: DURATIONS.filter(seconds => seconds !== HANDOFF_SHORT_DURATION || id === 'seedance'),
+      durations: DURATIONS.filter(seconds => supportsHandoffDuration(id, seconds)),
     })),
     aspects: [...ASPECTS], scriptMaxChars: SCRIPT_MAX_CHARS, studioMaxChars: STUDIO_PROMPT_MAX_CHARS,
     behavior: 'Prepare a narration script and review its duration assessment. Saving creates a shareable link; rendering is a separate action in an existing Kineo account.',

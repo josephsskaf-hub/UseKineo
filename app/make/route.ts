@@ -153,7 +153,7 @@ export async function GET(req: NextRequest) {
     // Only a closed slug leaves this route; never echo the script or raw error.
     const engineRefusal = handoffEngineRefusal(input)
     if (engineRefusal) {
-      await writeServerEvent({ name: 'gpt_handoff_refused', path: '/make', metadata: { channel: CHANNEL, ...engineRefusal, engine_hint: input.engineHint, duration_sec: input.durationSec } })
+      await writeServerEvent({ name: 'gpt_handoff_refused', path: '/make', metadata: { channel: CHANNEL, ...engineRefusal, engine_hint: input.engineHint, duration_sec: input.legacyDurationSec ?? input.durationSec } })
       return landing(origin, engineRefusal.reason === 'too_long_for_kineo1' ? 'script_too_long_for_kineo1' : 'engine_language')
     }
     const payloadHash = handoffPayloadHash(input, CHANNEL)
@@ -171,7 +171,7 @@ export async function GET(req: NextRequest) {
       const inserted = await insertHandoff({
         token,
         script: input.script,
-        duration_sec: input.durationSec,
+        duration_sec: input.legacyDurationSec ?? input.durationSec,
         aspect: input.aspect,
         engine_hint: input.engineHint,
         language: input.language,
@@ -214,7 +214,7 @@ export async function GET(req: NextRequest) {
         seconds: est.seconds,
         fit: est.fit,
         family: est.family,
-        duration_sec: input.durationSec,
+        duration_sec: input.legacyDurationSec ?? input.durationSec,
         engine_hint: input.engineHint,
         aspect: input.aspect,
         language: input.language,

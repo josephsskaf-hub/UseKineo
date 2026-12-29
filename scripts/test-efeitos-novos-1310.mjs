@@ -12,9 +12,10 @@
 //   (4) o ramo do template só aceita efeito-modelo do catálogo: chave desconhecida, efeito de prompt, pedido que não bate com o
 //       efeito, modelo/entrada vindos do navegador — tudo recusado ou ignorado ANTES de qualquer custo; moderação antes do
 //       débito; falha do envio estorna; a linha guarda o modelo real e volta ao efeito (e um clipe livre com o sentinela, não);
-//   (5) os 9 efeitos de antes ficam IDÊNTICOS ao commit-base (catálogo, preço, pedido, payload da fal);
+//   (5) as nove fichas e preços permanecem. Sete pedidos preservados, duas fotos só no histórico.
 //   (6) selo honesto em todas as telas que mostram o efeito; textos nas 16 línguas;
 //   (7) mutantes: cada um prova que aplicou (a fonte mudou) e deixa a MESMA função de regras vermelha.
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -41,7 +42,7 @@ function loadClips(srcOf = read) {
     const mod = { exports: {} }
     cache.set(rel, mod)
     const req = (name) => {
-      if (name.startsWith('./')) return loadTs(path.posix.join(path.posix.dirname(rel), name.slice(2) + '.ts'))
+      if (name.startsWith('./') || name.startsWith('../')) return loadTs(path.posix.join(path.posix.dirname(rel), name + '.ts'))
       if (name.startsWith('@/')) return loadTs(name.slice(2) + '.ts') // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: clipPricing lê o piso de @/lib/checkoutPricing
       throw new Error(`${rel}: import inesperado ${name} (módulo precisa ser puro)`)
     }
@@ -234,6 +235,10 @@ async function problems(M) {
   // efeito de prompt NÃO leva a chave ao submitClip (o pedido dele fica como era)
   for (const key of OLD_KEYS) {
     const r = routeBody(M, { ...hostile, effect: key })
+    if (key === 'bring_to_life' || key === 'restore_old_photo') {
+      if (r.ok || r.status !== 400 || r.code !== 'effect' || fx.publicClipEffects(() => true).some(c => c.key === key)) p.push(key + ': efeito aposentado exposto')
+      continue
+    }
     if (!r.ok || 'effect' in r.body) p.push(`${key}: efeito de prompt passou a levar a chave do template ao submitClip`)
   }
   // entrega: o poll lê o modelo REAL e o evento de pronto sai com o efeito
@@ -343,15 +348,32 @@ const mediaP = mediaProblems(REAL)
 for (const x of mediaP) console.log('  FAIL ' + x)
 ok(mediaP.length === 0, '(2) prévias: existem, leves, mudas, faststart, 720×1280; pôster webp')
 
-let BASE = null
-try { BASE = loadClips(gitShow) } catch (err) { console.log('    (base do git ilegível: ' + (err instanceof Error ? err.message : String(err)) + ')') }
-const baseSnap = BASE ? await oldEffectsSnapshot(BASE) : null
-// KINEO-SEEDANCE-SAI-1111 — a fal remove o Seedance 1.5 em 11/11: os efeitos do trilho 'seedance' (bring_to_life, restore_old_photo) passam a
-// chamar o H3 Max Turbo i2v. Só o ENDEREÇO e o CORPO enviados à fal mudam (e o model da linha); catálogo, preço, pedido e débito seguem iguais à base.
+// The two historic photo effects retain their price and metadata, never a new order.
+const retired = ['bring_to_life', 'restore_old_photo']
+function contract(snapshot) {
+  const items = JSON.parse(snapshot)
+  for (const key of retired) {
+    const { effect, credits } = items[key]
+    items[key] = { effect, credits }
+  }
+  return JSON.stringify(items)
+}
 const realSnap = await oldEffectsSnapshot(REAL)
-const semEnderecoDoSeedance = (snap) => { const o = JSON.parse(snap); for (const k of Object.keys(o)) { if (o[k] && o[k].effect && o[k].effect.engine === 'seedance') { o[k].fal = null; if (o[k].row) o[k].row.model = null; if (o[k].card) o[k].card.engine_label = null /* KINEO-ROTULO-CLIPE-H3-1111 — o selo segue o motor real */ ; if (o[k].card) delete o[k].card.photoAspectLimited /* KINEO-CLIPS-PROPORCAO-SERVIDOR-1811 — campo NOVO só nos efeitos do H3 Turbo; a verificação (5) exige abaixo que seja true neles e ausente nos outros */ } } return JSON.stringify(o) }
-const viaH3 = Object.values(JSON.parse(realSnap)).filter((x) => x && x.effect && x.effect.engine === 'seedance')
-ok(!!baseSnap && semEnderecoDoSeedance(baseSnap) === semEnderecoDoSeedance(realSnap) && viaH3.length === 2 && viaH3.every((x) => !x.card || x.card.photoAspectLimited === true) && Object.values(JSON.parse(realSnap)).filter((x) => x && x.effect && x.effect.engine !== 'seedance').every((x) => !x.card || !('photoAspectLimited' in x.card)) && viaH3.every((x) => x.fal[0] === 'minimax/h3-max-turbo/image-to-video' && x.row.model === x.fal[0] && x.fal[1].resolution === '768P' && !('generate_audio' in x.fal[1]) && (!x.card || x.card.engine_label === 'MiniMax H3 Turbo')), `(5) os 9 efeitos de antes idênticos ao commit-base ${BASE_SHA} (catálogo, preço, pedido, linha); os 2 do Seedance 1.5 agora no H3 Turbo i2v`)
+const actual = JSON.parse(realSnap)
+for (const key of retired) {
+  const item = actual[key]
+  ok(!item.card && !item.body.ok && item.body.code === 'effect' && !item.row && item.debited === null &&
+    item.fal.every(value => value === null) && REAL.fx.clipEffectForRow({ ...item.effect, mode: 'image' })?.key === key,
+    '(5) ' + key + ': histórico legível, sem cartão, envio ou cobrança')
+}
+if (process.argv.includes('--offline')) {
+  // 29/12, catálogo local anterior à AC. Includes full mocked orders for the seven live effects.
+  const fingerprint = createHash('sha256').update(contract(realSnap)).digest('hex')
+  ok(fingerprint === '9225d631a91e0850d16f0b745c5d8cf786420cd62c874f289f3bfd9359792792', '(5) contrato local dos nove efeitos')
+} else {
+  const baseSnap = await oldEffectsSnapshot(loadClips(gitShow))
+  ok(contract(baseSnap) === contract(realSnap), '(5) sete pedidos e nove preços e descrições iguais à base ' + BASE_SHA)
+}
 
 const routeP = routeProblems(read('app/api/clips/route.ts'))
 ok(routeP.length === 0, '(4b) rota: o clipe livre não copia effect/model/input do navegador' + (routeP.length ? ' → ' + routeP.join(' | ') : ''))
@@ -401,6 +423,7 @@ const mutants = [
   ['M10 linha grava o modelo do trilho (poll consultaria o modelo errado)', FLOW, 'const model = recreate ? recreate.model : remix ? FACE_REMIX_KEYFRAME_MODEL : template ? template.model : req.model', 'const model = recreate ? recreate.model : remix ? FACE_REMIX_KEYFRAME_MODEL : req.model', 'rules'], // reancorado KINEO-CLIPS-PROPORCAO-SERVIDOR-1811 (o modelo virou a const `model`, lida também pela trava de proporção) · antes: KINEO-ROSTO-QUADRO-CHAVE-2810 — a linha ganhou o ramo do remix (`remix ? FACE_REMIX_KEYFRAME_MODEL : …`) antes do efeito
   ['M11 clipEffectForRow ignora o modelo (clipe livre vira efeito)', FX, ' && (!e.template || e.template.model === row.model)', '', 'rules'],
   ['M12 débito com o preço do trilho, não o do efeito', FLOW, 'tpl.effect && template ? clipEffectCredits(tpl.effect) : clipCreditCost', 'tpl.effect && template ? clipCreditCost(req.engine, req.seconds, true) + 1 : clipCreditCost', 'rules'], // reancorado KINEO-ROSTO-QUADRO-CHAVE-2810 — `const credits = remix ? faceRemixCredits(remix) : …` vem antes
+  ['M19 efeito retirado volta a aceitar pedido', FX, 'if (!effect || !CLIP_EFFECTS.includes(effect)) return', 'if (!effect) return', 'rules'],
   ['M13 efeito antigo alterado (bring_to_life)', FX, 'a gentle head turn toward the camera', 'a gentle head turn to the left', 'base'],
   ['M14 todo efeito passa a levar a chave ao submitClip', FX, 'body: effect.template ? { ...body, effect: effect.key } : body }', 'body: { ...body, effect: effect.key } }', 'rules'],
   ['M15 nota da prévia sem "Made with this effect"', FX, "note: 'Made with this effect from an AI-generated photo (PixVerse 5.5)'", "note: 'Example of this effect (PixVerse 5.5)'", 'rules'],
@@ -415,7 +438,7 @@ for (const [label, file, from, to, kind] of mutants) {
   let bitten = false
   try {
     const M = loadClips((rel) => (rel === file ? mutated : read(rel)))
-    if (kind === 'base') bitten = !baseSnap || (await oldEffectsSnapshot(M)) !== baseSnap
+    if (kind === 'base') bitten = contract(await oldEffectsSnapshot(M)) !== contract(realSnap)
     else bitten = (await problems(M)).length > 0 || mediaProblems(M).length > 0
   } catch (err) {
     console.log(`    (mutante lançou: ${err instanceof Error ? err.message : String(err)})`)

@@ -8,9 +8,9 @@ let checks=0
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++}
 const ok=(v,m)=>{assert.ok(v,m);checks++}
 const env={VIDEO_SHARE_SECRET:'synthetic-share-secret-for-local-tests',NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic-not-a-real-key',VERCEL_ENV:'production'}
-function load(file,imports={},environment=env){
+function load(file,imports={},environment=env,source=fs.readFileSync(file,'utf8')){
  const exports={}
- const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9}}).outputText
+ const code=ts.transpileModule(source,{compilerOptions:{module:1,target:9}}).outputText
  vm.runInNewContext(code,{exports,require:id=>{if(id in imports)return imports[id];throw Error('Unapproved import '+id)},process:{env:environment},URL,URLSearchParams,Headers,Buffer,console:{log(){},error(){}},Date},{timeout:5000})
  return exports
 }
@@ -141,7 +141,11 @@ for(const user of [null,{email:'outside@example.invalid'},{email:'josephsskaf@gm
  eq(res.status,!user?401:admins.isAdminEmail(user.email)?200:403,'admin authorization')
  eq(mutations,user&&admins.isAdminEmail(user.email)?1:0,'outside actor never writes metrics')
 }
-for(const name of ['payment_success','video_published_v1','video_unpublished_v1','admin_read_truncated','library_recent_project_opened']){
+const browserEvents=['dialogue_not_possible','content_report','content_report_alert','content_report_resolved','payment_success','video_published_v1','video_unpublished_v1','admin_read_truncated','library_recent_project_opened']
+for(const test of [...browserEvents, 'without-dialogue-guard']){
+ const mutant=test==='without-dialogue-guard'
+ const name=mutant?'dialogue_not_possible':test
+ const source=fs.readFileSync('app/api/events/route.ts','utf8')
  let inserted=0
  let lastRow=null
  // KINEO-QUEM-E-GENTE-2026-09-07 (fv-r10) — RESOLUCAO DAS DUAS CORRECOES, que
@@ -155,9 +159,9 @@ for(const name of ['payment_success','video_published_v1','video_unpublished_v1'
  //    "evento reservado bloqueado" — verde por acidente. Agora o pedido tem
  //    cabecalhos de verdade, como o Next entrega, E a rota tolera a ausencia.
  const identity={clientIp:()=>null,hashIp:()=>null,isLikelyBot:ua=>!ua}
- const mod=load('app/api/events/route.ts',{...next,...eventImports,'@/lib/growth/businessAdsAttribution':businessAdsAttribution,'@/lib/growth/paisDaVisita':paisDaVisita,'@/lib/requestIdentity':identity,'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},'@supabase/supabase-js':{createClient:()=>({from:()=>({insert:async(row)=>{inserted++;lastRow=row;return {error:null}}})})}})
+ const mod=load('app/api/events/route.ts',{...next,...eventImports,'@/lib/growth/businessAdsAttribution':businessAdsAttribution,'@/lib/growth/paisDaVisita':paisDaVisita,'@/lib/requestIdentity':identity,'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},'@supabase/supabase-js':{createClient:()=>({from:()=>({insert:async(row)=>{inserted++;lastRow=row;return {error:null}}})})}},env,mutant?source.replace("'dialogue_not_possible',",''):source)
  await mod.POST({nextUrl:{hostname:'www.usekineo.com'},headers:new Headers({'user-agent':'Mozilla/5.0 (teste)'}),json:async()=>({name})})
- eq(inserted,name==='library_recent_project_opened'?1:0,'authoritative events reserved; harmless analytics works')
+ eq(inserted,mutant||name==='library_recent_project_opened'?1:0,'authoritative events reserved; harmless analytics works')
  // A rota nao pode gravar sem carimbo, e o carimbo nao pode conter IP cru.
  if(name==='library_recent_project_opened'){
   eq(typeof lastRow?.metadata?.is_bot,'boolean','stored analytics row carries the server bot stamp')

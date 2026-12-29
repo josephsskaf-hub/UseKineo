@@ -8,7 +8,15 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 const ROOT=path.resolve(process.env.KINEO_TEST_ROOT||path.join(path.dirname(fileURLToPath(import.meta.url)),'..'))
 const require=createRequire(path.join(ROOT,'package.json')),ts=require('typescript'),React=require('react'),jsx=require('react/jsx-runtime')
-const L=require(path.join(ROOT,'docs/recreate-0911/test-recreate.cjs')).loader()
+const {loader}=require(path.join(ROOT,'docs/recreate-0911/test-recreate.cjs'))
+const live=loader()
+assert.equal(live('lib/recreate/entry').recreateEntryHref('passarela',false),null)
+assert.equal(live('lib/recreate/entry').publicRecreatePath('effect-product-360'),'/recreate/effect-product-360')
+// Exercise the full swap-only draft, retry and refund protocol on an in-memory
+// fixture. No retired ID is reopened and no request leaves the harness.
+const file='lib/recreate/formats.ts'
+const fixture=fs.readFileSync(path.join(ROOT,file),'utf8').replace(/(id: 'outfit-morph'[^\n]+)swapApproved: false, swapInTest: true/, '$1swapApproved: true, swapInTest: false')
+const L=loader({}, {[file]:fixture})
 const F=L('lib/recreate/formats'),E=L('lib/recreate/entry'),P=L('lib/recreate/catalogPublic'),pricing=L('lib/checkoutPricing')
 const UI='app/recreate/RecreateClient.tsx',raw=fs.readFileSync(path.join(ROOT,UI),'utf8').replace(/\r\n/g,'\n')
 const quotes=F.RECREATE_FORMATS.map(f=>{const credits=f.type==='swap'?pricing.recreateCreditCost(f.seconds):F.recreateEffectCredits(f);return{id:f.id,credits,shortfall:0,available:credits!==null}})
@@ -24,7 +32,7 @@ const prompt=h=>by(h,n=>n.type==='textarea')
 const photo=name=>new File(['fixture'],name+'.jpg',{type:'image/jpeg'})
 const ref='22222222-3333-4444-5555-666666666666',ACCOUNT='11111111-2222-4333-8444-555555555555'
 function harness(options={},source=raw){
- const h={slots:[],cursor:0,dirty:true,pending:[],tree:null,calls:[],saves:[],loads:[],clears:[],navigations:[],history:[],listeners:new Map(),timers:new Map(),storage:new Map(options.storage||[]),post:[...(options.post||[])],quoteReplies:[...(options.quoteReplies||[])],props:{initialId:'passarela',currentFlow:true,signedIn:false,accountKey:null,guestQuotes:quotes,...options.props}}
+ const h={slots:[],cursor:0,dirty:true,pending:[],tree:null,calls:[],saves:[],loads:[],clears:[],navigations:[],history:[],listeners:new Map(),timers:new Map(),storage:new Map(options.storage||[]),post:[...(options.post||[])],quoteReplies:[...(options.quoteReplies||[])],props:{initialId:'outfit-morph',currentFlow:true,signedIn:false,accountKey:null,guestQuotes:quotes,...options.props}}
  if(h.props.signedIn&&!h.props.accountKey)h.props.accountKey=ACCOUNT
  const useState=initial=>{const i=h.cursor++;const slot=h.slots[i]??={value:typeof initial==='function'?initial():initial};return[slot.value,value=>{slot.value=typeof value==='function'?value(slot.value):value;h.dirty=true}]}
  const useRef=initial=>h.slots[h.cursor++]??={current:initial}
@@ -89,12 +97,12 @@ async function guest(source){
  await add(h);ok(h.calls.length===0,'paste remains local');ok(!gen(h).props.disabled,'photo enables guest Generate')
  await h.click(gen(h));equal(h.saves.length,1,'guest saves only on Generate');equal(h.calls.length,0,'guest Generate does not upload or POST')
  const destination=new URL(h.navigations[0],'https://fixture.invalid'),back=new URL(destination.searchParams.get('redirect'),'https://fixture.invalid')
- equal(back.pathname,'/recreate-flow-preview/passarela','auth returns to preview model');equal(back.searchParams.get('draft'),ref,'auth uses opaque draft ref')
+ equal(back.pathname,'/recreate-flow-preview/outfit-morph','auth returns to preview model');equal(back.searchParams.get('draft'),ref,'auth uses opaque draft ref')
  ok(!h.navigations[0].includes('face.jpg')&&!back.searchParams.has('prompt'),'auth URL contains no customer photo or text')
  let blocked=false;h.listeners.get('beforeunload')?.({preventDefault(){blocked=true}});ok(!blocked,'saved signup handoff bypasses leave warning')
  const failed=harness({saveFails:true},source);await failed.flush();await add(failed);await failed.click(gen(failed));equal(failed.navigations.length,0,'failed draft save never navigates')
  blocked=false;failed.listeners.get('beforeunload')?.({preventDefault(){blocked=true}});ok(blocked,'failed signup save keeps leave protection')
- const production=harness({props:{flowBasePath:'/recreate'}},source);await production.flush();await add(production);await production.click(gen(production));ok(decodeURIComponent(production.navigations[0]).includes('/recreate/passarela?draft='),'auth honors production base path')
+ const production=harness({props:{flowBasePath:'/recreate'}},source);await production.flush();await add(production);await production.click(gen(production));ok(decodeURIComponent(production.navigations[0]).includes('/recreate/outfit-morph?draft='),'auth honors production base path')
  const login = new URL(production.navigations[0],'https://fixture.invalid')
  const returned = new URL(login.searchParams.get('redirect'),login)
  equal(returned.searchParams.get('volta'),'1','return marker reaches selected route')
@@ -117,8 +125,8 @@ async function retry(source){
  equal(h.calls.filter(c=>c.url==='/api/avatar/upload').length,1,'retry reuses uploaded photo');ok(nodes(h.tree,n=>n.props?.['data-flow-status']==='pending').length===1,'pending status occupies principal stage')
  const pointer=[...h.storage.entries()].find(([key])=>key.includes(':attempt:'));ok(!pointer,'accepted reply clears reload pointer')
  const noIdentity=harness({props:{signedIn:true,accountKey:ACCOUNT},post:[{status:503,body:{code:'future_server_code',error:'Unknown future error'}}]},source);await noIdentity.flush();await add(noIdentity);await noIdentity.click(gen(noIdentity));ok(area(noIdentity).props.disabled,'future 5xx code remains uncertain')
- const reload=harness({props:{signedIn:true,accountKey:ACCOUNT},storage:[['kineo:recreate:flow:attempt:'+ACCOUNT+':passarela',JSON.stringify({key:'earlier-key',at:Date.now()})]]},source);await reload.flush();ok(gen(reload).props.disabled,'reload without payload never dispatches another request');equal(posts(reload).length,0,'reload marker sends no generation')
- const browse=harness({props:{initialId:undefined,signedIn:true,accountKey:ACCOUNT},storage:[['kineo:recreate:flow:attempt:'+ACCOUNT+':passarela',JSON.stringify({key:'earlier-key',at:Date.now()})]]},source);await browse.flush();await browse.click(by(browse,n=>n.type==='button'&&n.props['aria-label']==='Use Runway walk'));ok(area(browse).props.disabled,'gallery selection also respects uncertain marker')
+ const reload=harness({props:{signedIn:true,accountKey:ACCOUNT},storage:[['kineo:recreate:flow:attempt:'+ACCOUNT+':outfit-morph',JSON.stringify({key:'earlier-key',at:Date.now()})]]},source);await reload.flush();ok(gen(reload).props.disabled,'reload without payload never dispatches another request');equal(posts(reload).length,0,'reload marker sends no generation')
+ const browse=harness({props:{initialId:undefined,signedIn:true,accountKey:ACCOUNT},storage:[['kineo:recreate:flow:attempt:'+ACCOUNT+':outfit-morph',JSON.stringify({key:'earlier-key',at:Date.now()})]]},source);await browse.flush();await browse.click(by(browse,n=>n.type==='button'&&n.props['aria-label']==='Use Outfit Morph'));ok(area(browse).props.disabled,'gallery selection also respects uncertain marker')
  const known=harness({props:{signedIn:true,accountKey:ACCOUNT},post:[new TypeError('lost response'),{status:402,body:{code:'credits',error:'Check your balance.'}}]},source);await known.flush();await add(known);await known.click(gen(known));await known.click(gen(known));ok(area(known).props.disabled,'current credit refusal cannot disprove earlier request')
 }
 async function auth(source){
@@ -126,7 +134,7 @@ async function auth(source){
  const expired=harness({props:{signedIn:true,accountKey:ACCOUNT},post:[{status:404,body:{error:'Not found.'}}]},source);await expired.flush();await add(expired);await expired.click(gen(expired));const again=by(expired,n=>n.type==='button'&&text(n)==='Sign in again');await expired.click(again);equal(expired.saves.length,1,'explicit 404 recovery saves latest photos');equal(expired.navigations.length,1,'explicit 404 recovery returns safely')
 }
 async function restore(source){
- const saved=photo('restored'),h=harness({props:{signedIn:true,accountKey:ACCOUNT,draftRef:ref},restored:{photos:[saved],prompt:F.recreateFormat('passarela').prompt}},source);await h.flush();ok(!gen(h).props.disabled,'restored photos ready after auth');equal(posts(h).length,0,'restore never automatically generates');equal(h.clears.length,0,'restore never consumes draft');h.replay();await h.flush();equal(h.clears.length,0,'StrictMode restore remains idempotent');await h.click(gen(h));equal(posts(h).length,1,'restored draft needs explicit Generate');equal(h.clears.length,1,'accepted request clears draft')
+ const saved=photo('restored'),h=harness({props:{signedIn:true,accountKey:ACCOUNT,draftRef:ref},restored:{photos:[saved],prompt:F.recreateFormat('outfit-morph').prompt}},source);await h.flush();ok(!gen(h).props.disabled,'restored photos ready after auth');equal(posts(h).length,0,'restore never automatically generates');equal(h.clears.length,0,'restore never consumes draft');h.replay();await h.flush();equal(h.clears.length,0,'StrictMode restore remains idempotent');await h.click(gen(h));equal(posts(h).length,1,'restored draft needs explicit Generate');equal(h.clears.length,1,'accepted request clears draft')
  let resolve;const waiting=harness({props:{draftRef:ref},restorePromise:new Promise(r=>resolve=r)},source);await waiting.flush();ok(area(waiting).props.disabled,'restore locks photo editing');waiting.unmount();resolve({photos:[saved],prompt:'restored'});await waiting.flush();equal(posts(waiting).length,0,'unmounted restore never submits')
 }
 async function states(source){
@@ -160,7 +168,7 @@ async function uncertainRecovery(source){
   const resumed=harness({props:{signedIn:true,accountKey:ACCOUNT},storage:stored,post:[{status,body:{error:'Session unavailable.'}}]},source);await resumed.flush();await resumed.click(gen(resumed))
   ok(!gen(resumed).props.disabled,'auth during uncertain retry retains same-request retry');ok(area(resumed).props.disabled,'auth during uncertain retry keeps editor locked');equal(resumed.saves.length,0,'auth retry without Files never rewrites photo draft');ok(resumed.storage.has(stored[0][0]),'auth retry preserves persisted request')
   if(status===404)await resumed.click(by(resumed,n=>n.type==='button'&&text(n)==='Sign in again'))
-  equal(resumed.navigations.length,1,'uncertain auth returns to same model without Files');const destination=new URL(resumed.navigations[0],'https://fixture.invalid'),back=new URL(destination.searchParams.get('redirect'),'https://fixture.invalid');equal(back.pathname,'/recreate-flow-preview/passarela','uncertain auth keeps model route');ok(!back.searchParams.has('draft'),'uncertain auth uses existing request snapshot instead of Files')
+  equal(resumed.navigations.length,1,'uncertain auth returns to same model without Files');const destination=new URL(resumed.navigations[0],'https://fixture.invalid'),back=new URL(destination.searchParams.get('redirect'),'https://fixture.invalid');equal(back.pathname,'/recreate-flow-preview/outfit-morph','uncertain auth keeps model route');ok(!back.searchParams.has('draft'),'uncertain auth uses existing request snapshot instead of Files')
   const returned=harness({props:{signedIn:true,accountKey:ACCOUNT},storage:[...resumed.storage.entries()],post:[{body:{clip:{id:'fixture-clip',status:'done'},replay:true}}]},source);await returned.flush();equal(posts(returned).length,0,'reauth return never automatically dispatches');await returned.click(gen(returned));equal(posts(returned)[0].body,original.body,'reauth retry keeps exact original payload');equal(posts(returned)[0].headers['Idempotency-Key'],original.headers['Idempotency-Key'],'reauth retry keeps original key');equal(returned.calls.filter(call=>call.url==='/api/avatar/upload').length,0,'reauth retry never reuploads');await returned.timer();await returned.flush();ok(nodes(returned.tree,node=>node.type==='fixture-player'&&node.props.src==='https://fixture.invalid/result.mp4').length===1,'terminal replay is confirmed by authenticated status only')
  }
  for(const failure of['write','readback']){
