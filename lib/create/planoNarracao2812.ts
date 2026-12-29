@@ -14,6 +14,7 @@ import { pedidoDeDesenhoDaIdeia } from '@/lib/cinematic/textoDoLook2712'
 import { suggestedFilmLook } from '@/lib/cinematic/filmLook2511'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
 import { VISUAL_CUE_MAX } from '@/lib/growth/planoDoFilme'
+import { ANALYZE_PROMPT_MAX_CHARS } from '@/lib/analyzeLimits'
 import { narracaoAtiva2912, ritmo2912, vozIngles2912, type ModoNarracao } from './ritmoNarracao2912'
 export { NARRACAO_PRONTA_2812 } from './ritmoNarracao2912'
 
@@ -63,8 +64,8 @@ function cortar(fala: string, segundos: number, tempo: number, engine: ContadorM
 const espacos = (s: string) => s.replace(/\s+/gu, ' ').trim()
 // Cada pista acompanha a fala que vem DEPOIS dela no parser usado pelo plano e pelo filme.
 const ORDEM_VISUAL = /^(?:show|include|display|cut to|mostre|inclua|muestra|incluye|montrez?|zeige?|mostra|toon|pokaż|покажи(?:те)?|göster|tampilkan|दिखाएँ|اعرض|أظهر|visuals?|images?|imagens|shots?|footage|(?:scene|cena|escena|scène|szene|scena|сцена)\s*\d+)\s*[:：-]?\s+/iu
-const NEGATIVA = /^(?:do not|don['’]t|never|avoid|no|não|nao|ne pas|nicht|sem|without)\b/iu
-const TEXTO_OU_SOM = /\b(?:captions?|subtitles?|legendas?|subt[ií]tulos?|sous-titres?|untertitel|text[os]?|titles?|t[ií]tulos?|logos?|logotipo|watermarks?|marca d['’ ]?[aá]gua|labels?|r[oó]tulos?|typography|sfx|vfx|effects?|efeitos?|efectos?|sound\w*|audio|áudio|som|sonido|music\w*|música|voices?|voice[- ]?over|narrat\w*|locu[cç][aã]o|voz|dialogue)\b/iu
+const NEGATIVA = /^(?:do not|don['’]t|never show|avoid|no|não|nao|ne pas|nicht|sem|without)\b/iu
+const TEXTO_OU_SOM = /\b(?:captions?|subtitles?|legendas?|subt[ií]tulos?|sous-titres?|untertitel|text[os]?|titles?|t[ií]tulos?|logos?|logotipo|watermarks?|marca d['’ ]?[aá]gua|labels?|r[oó]tulos?|typography|sfx|vfx|effects?|efeitos?|efectos?|sound(?!\s+engineers?\b)\w*|audio|áudio|som|sonido|music(?:al)?|música|voices?|voice[- ]?over|narrat\w*|locu[cç][aã]o|voz|dialogue)\b/iu
 const PRODUCAO = /\b(?:format[os]?|aspect|ratio|portrait mode|vertical|horizontal|duration|dura[cç][aã]o|duraci[oó]n|platforms?|plataforma|tiktok|youtube|instagram|reels?|shorts|styles?|estilo|cinematic|anima[çct]\w*|anime|photoreal\w*|palette|colou?rs?|camera\w*|c[âá]mera|cámara|lens|zoom|panning|transitions?|resolution|fps|ai-generated|reenactments?)\b|\d\s*[:x]\s*\d|\d+\s*[- ]?(?:s|sec\w*|segundos?|min\w*|fps|k)\b/iu
 export function pistas(direcao: string): string[] {
   const visuais = new Map<string, string>()
@@ -89,7 +90,7 @@ export const raizes = (t: string): Set<string> => new Set((t.toLowerCase().norma
 /** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. As partes duram quase o mesmo, então a lista se reparte por igual: com seis imagens e três partes, duas em cada
  *  uma ("o forno, o termômetro, a massa, a tigela, o bolo pronto, a fatia"). O que não divide certo se decide pelo assunto: a imagem a mais fica com a parte com que divide palavras. Com menos
  *  imagens que partes, cada imagem tem a sua parte, onde a fala mais trata dela. */
-export function casarPistas2812(visuais: readonly string[], falas: readonly string[], porFrase = false): string[][] {
+export function casarPistas2812(visuais: readonly string[], falas: readonly string[]): string[][] {
   const partes: string[][] = falas.map(() => []), n = visuais.length, k = falas.length
   if (!n || !k) return partes
   type Passo = { soma: number; onde: number[] } | null
@@ -101,24 +102,28 @@ export function casarPistas2812(visuais: readonly string[], falas: readonly stri
   const mais = (a: Passo, i: number, j: number): Passo => (a ? { soma: a.soma + valor(i, j), onde: [...a.onde, j] } : null)
   // passos[j][c]: a melhor soma com a imagem da vez na parte j, sendo ela a imagem c + 1 dali
   let passos: Passo[][] = falas.map((_, j) => [!cobre || j === 0 ? { soma: valor(0, j), onde: [j] } : null])
-  // Duas pistas da mesma frase podem ficar juntas ("a motorcycle rider", "the desert").
-  for (let i = 1; i < n; i++) passos = falas.map((_, j) => [mais(melhor((cobre ? passos.slice(Math.max(0, j - 1), j) : passos.slice(0, porFrase ? j + 1 : j)).flat()), i, j), ...passos[j].slice(0, teto - 1).map(a => mais(a, i, j))])
+  for (let i = 1; i < n; i++) passos = falas.map((_, j) => [mais(melhor((cobre ? passos.slice(Math.max(0, j - 1), j) : passos.slice(0, j)).flat()), i, j), ...passos[j].slice(0, teto - 1).map(a => mais(a, i, j))])
   melhor(cobre ? passos[k - 1] : passos.flat())?.onde.forEach((j, i) => partes[j].push(visuais[i]))
   return partes
 }
 
 export function vetoVisual2912(direcao: string) {
-  const negativas = [...direcao.matchAll(/\b(?:do not|don['’]t|never|avoid|no|without)\s+(?:(?:show|include|display|add|use|depict)\s+)?([^.!?;\n]+)/gi)]
-  const proibidas = [...raizes(negativas.map(m => m[1]).join(' '))]
+  const pedidos = new Set(pistas(direcao).map(v => v.toLowerCase()))
+  const negativas = direcao.split(/[.!?;\r\n]+/).flatMap(linha => {
+    const ordem = linha.replace(/^[\s•*–—-]+/u, '').match(/^(?:do not|don['’]t|never show|avoid|no|without)\s+(?:(?:show|include|display|add|use|depict)\s+)?(.+)/i)
+    return ordem ? [ordem[1].replace(/\b\w+['’]s\s+|\bon screen\b|\buntil\b.*/gi, '')] : []
+  })
+  const proibidas = raizes(negativas.join(' '))
   const cartao = /\b(?:(?:title|end|closing|final)\s+(?:card|screen|slide)|the end\b(?!\s+of)|on.screen text|text overlay)\b/i
-  return (x: string) => cartao.test(x) || [...raizes(x)].some(r => proibidas.some(p => r === p || (p.length >= 4 && r.startsWith(p))))
+  return (x: string) => !pedidos.has(x.toLowerCase()) && (cartao.test(x) ||
+    [...raizes(x)].some(r => proibidas.has(r) || (r.endsWith('y') && proibidas.has(r.slice(0, -1)))))
 }
 
 function marcar(script: string, direcao: string, segundos: number, veto?: (x: string) => boolean) {
   const visuais = pistas(direcao)
   // Plano de reserva, uma pista por cena intermediária.
   const cenas = resolveVerbatimSegments({ segments: [], narration: script }, segundos === 15 ? SEEDANCE_SHORT_CLIPS : Math.ceil(segundos / 9))
-  const casadas = casarPistas2812(visuais.filter(v => !veto?.(v)), cenas.map(c => c.voiceover))
+  const casadas = casarPistas2812(visuais, cenas.map(c => c.voiceover))
   const marcado = cenas.map(({ voiceover, pexelsQuery }, i) => {
     const pista = casadas[i].join(', ') || (veto?.(pexelsQuery) ? 'cinematic documentary scene' : pexelsQuery)
     return '[Pexels: ' + pista.slice(0, VISUAL_CUE_MAX) + '] ' + voiceover
@@ -143,14 +148,15 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
     const desenho = pedidoDeDesenhoDaIdeia(direcao, direcao.length)
     return {
       resposta: { script, targetSeconds, words, pastedScript: true, alreadyStructured: true,
-        narracaoPronta: { plano, direcao, language, ...(escolha && { escolha }), ...(script === fala ? {} : { inteira: fala }),
+        narracaoPronta: { plano, direcao, language, ...(pronta.fora && { fora: pronta.fora }), ...(escolha && { escolha }), ...(script === fala ? {} : { inteira: fala }),
           ...(desenho ? { look: suggestedFilmLook(desenho) } : {}), ...(falaSegundos ? { falaSegundos } : {}) } },
       evento: { como, palavras_dela: palavras, palavras_no_roteiro: words, mantidas_pct: Math.round(10000 * words / palavras) / 100 },
     }
   }
 
   const ingles = engine === 'seedance' && language === 'en'
-  if (ingles && botoes.some(s => s > 15) && /\*\*|\[pause\]|(?:^|\s)#\S|^\s*-\s/imu.test(fala)) return null
+  if (/\*\*|\[[^\]]*\]|(?:^|\s)#\S|^\s*-\s/imu.test(fala)) return null
+  if (!ingles && fala.length > ANALYZE_PROMPT_MAX_CHARS) return null
   const tempo = vozIngles2912(fala)
   const comRitmo = (plano: string, speed: number) => speed === 1 ? plano : 'Speed: ' + speed + '\n' + plano
   const ofertas = botoes.map(s => {
@@ -161,7 +167,7 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
     }
     return { s, plano, ...medir(plano ?? fala, s, engine, language) }
   })
-  const proximas = ofertas.filter(o => o.cabe).sort((a, b) => Math.abs(a.s - alvo) - Math.abs(b.s - alvo))
+  const proximas = ofertas.filter(o => o.cabe && o.plano).sort((a, b) => Math.abs(a.s - alvo) - Math.abs(b.s - alvo))
   const normal = proximas.find(o => o.natural)
   if (normal) return entregar(normal.s, fala, normal.plano)
 
@@ -184,7 +190,8 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
   const maior = ofertas[ofertas.length - 1]
   const quinze = ofertas.find(o => o.s === 15)
   const trinta = ofertas.find(o => o.s === 30 && o.curta && !o.longa)
-  if (ingles && quinze && trinta && narrationWordCount(fala, language) < 30) {
+  if (quinze && trinta && narrationWordCount(fala, language) < 30) {
+    if (!ingles || pronta.fora) return null
     const r = entregar(15, fala, null)
     return { ...r, resposta: { ...r.resposta, faltam: 30 - r.resposta.words } }
   }
@@ -196,7 +203,7 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
       { corte, fim: Math.max(0, Math.round(30 - trinta.tempo / 0.88)) })
     if (corte) return entregar(15, corte.script, corte.plano)
   }
-  if (ofertas.every(o => o.curta && !o.longa) && (maior.s === 15 || engine !== 'seedance')) return null
+  if (maior.s === 15 || !maior.longa || pronta.fora) return null
   // O texto indivisível volta à caixa. No pago a tela oferece as duas partes antes de filmar.
   return entregar(maior.s, fala, null, maior.longa && maior.s > 15 ? maior.tempo : undefined)
 }

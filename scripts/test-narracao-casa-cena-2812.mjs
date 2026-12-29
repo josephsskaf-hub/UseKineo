@@ -88,7 +88,7 @@ const respostas = [
   'Scientists pack their equipment and hand the glove back to the waiting detective.',
   'A truck carrying the motorcycle follows the small group down the highway toward town.',
 ]
-const mostrar = ['a motorcycle rider', 'the desert', 'a silver helmet', 'the detective', 'a glove', 'questioning', 'scientists']
+const mostrar = ['a motorcycle rider', 'a silver helmet', 'the detective', 'a glove', 'questioning', 'scientists', 'a narrow path']
 const direcao = 'Show ' + mostrar.join(', ') + '. No violence, visible text, collage or still photos.'
 const prompt = (fala, dir = direcao) => 'Narration: “' + fala + '” ' + dir
 const arq = 'lib/create/imagensNarracao2912.ts'
@@ -172,7 +172,7 @@ const cais = await testar(amostra(80), 30, 'Show a red boat, a dog and a coil of
 ]))
 const planosPorDuracao = [[30, cais, 8], [45, nove, 9], [60, await testar(longa165, 60), 14]]
 for (const [s, r] of planosPorDuracao) montar(r, s)
-const mais = await testar(nove108, 45, 'Show ' + [...mostrar, 'the tank', 'the reservoir', 'the tunnel', 'a narrow path'].join(', ') + '.')
+const mais = await testar(nove108, 45, 'Show ' + [...mostrar, 'the tank', 'the reservoir', 'the tunnel', 'the desert'].join(', ') + '.')
 assert.equal(mais.d.imagens.length, 11)
 assert.ok(mais.meta.aplicadas > 0 && mais.meta.aplicadas < 9)
 const { raizes } = load(ARQ)
@@ -217,7 +217,7 @@ for (const [i, r] of erradas.entries()) {
   const t = await testar(nove108, 45, direcao, 'en', () => r)
   assert.equal(t.meta.aplicadas, i < 7 ? 0 : 8, 'resposta ' + i)
   if (i >= 7) {
-    assert.equal(t.lido.segments[0].pexelsQuery, 'a motorcycle rider, the desert')
+    assert.equal(t.lido.segments[0].pexelsQuery, 'a motorcycle rider')
     assert.deepEqual([...t.lido.segments].slice(1).map(x => x.pexelsQuery), respostas.slice(1, 9))
   }
 }

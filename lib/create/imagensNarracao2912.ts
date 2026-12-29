@@ -57,8 +57,8 @@ export async function imagens2912(pedido: string, fala: string, s: number, n: { 
     if (partes.length < Math.ceil(s / 9) || junta(partes.join(' ')) !== junta(fala)) return evento(0)
     const ingles = n.language === 'en'
     const veto = ingles ? vetoVisual2912(n.direcao) : () => false
-    const pedidos = pistas(n.direcao).filter(x => !veto(x))
-    const casadas = casarPistas2812(pedidos, partes, true)
+    const pedidos = pistas(n.direcao)
+    const casadas = casarPistas2812(pedidos, partes)
     const dados = { pedido, imagens: pedidos, frases: partes.map((texto, i) => ({ n: i + 1, texto, ...(ingles && { required: casadas[i] }) })) }
     const resultado = await Promise.race([
       openaiDireto2512().chat.completions.create({
@@ -85,7 +85,8 @@ export async function imagens2912(pedido: string, fala: string, s: number, n: { 
         vistas.add(chave)
         return x
       }
-      const reserva = pedido || resolveVerbatimSegments({ segments: [], narration: f }, 1)[0].pexelsQuery
+      if (pedido) return pedido
+      const reserva = resolveVerbatimSegments({ segments: [], narration: f }, 1)[0].pexelsQuery
       return veto(reserva) ? 'cinematic documentary scene' : reserva
     })
     if (!vistas.size || (!ingles && vistas.size !== partes.length) || imagens.some(x => !visualCueValues([x]))) return evento(0)

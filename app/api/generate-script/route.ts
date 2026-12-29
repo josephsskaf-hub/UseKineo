@@ -417,7 +417,7 @@ export async function POST(req: NextRequest) {
       }
     }
     // OBRA 34 — só dispense o escritor e a detecção de idioma se a fala render um plano.
-    const pronta2812 = topicOriginalSemTempos === topicOriginal && lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
+    const pronta2812 = lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
     const plano2812 = pronta2812 && planoNarracao2812(pronta2812, alvoSegundos, body.engine,
       body.language_chosen ? narrationLanguage(body.language) ?? 'en' : resolveNarrationLanguage(body.language, pronta2812.fala).language,
       body.duration_options, limiteDaConta)

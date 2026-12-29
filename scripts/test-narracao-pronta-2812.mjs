@@ -221,11 +221,12 @@ for (const p of nao) {
 const externo = mundo(undefined, 'externo@example.invalid')
 assert.equal((await externo(sim[2])).texto, (await mundo(base, 'externo@example.invalid')(sim[2])).texto)
 assert.equal((await pedir(sim[2], { como_cliente: true })).texto, (await antes(sim[2], { como_cliente: true })).texto)
-const impossivel = await pedir({ ...sim[1], topic: 'Narration: "' + trilha.replaceAll('.', ',') + '"' })
+const indivisivel = { ...sim[1], topic: 'Narration: "' + trilha.replaceAll('.', ',') + '"' }
+const impossivel = await pedir(indivisivel)
 assert.equal(impossivel.status, 200)
-assert.equal(impossivel.json.script, trilha.replaceAll('.', ','))
-assert.equal(impossivel.json.narracaoPronta.plano, null)
-assert.equal(impossivel.escritores, 0)
+assert.equal(impossivel.texto, (await externo(indivisivel)).texto)
+assert.equal(impossivel.json.narracaoPronta, undefined)
+assert.ok(impossivel.escritores > 0)
 console.log('20 respostas sem fala idênticas à base em bytes. Conta de fora, simulação de cliente e frase indivisível OK.')
 
 const historia = 'On Sunday a young rider left the county jail on a dirt bike. His trip across the desert began before dawn. A deputy recognized the red helmet near the bridge. The rider turned east and took an old mining road. A dusty truck blocked his path at the next bend. He stopped and ran to a cabin on the hill. Police found him hiding inside with a bag of stolen smartphones. At trial the store clerk identified the serial numbers on the phones. The rider denied knowing where the phones came from. The jury found him guilty. The judge sentenced him on Tuesday to eight years in prison.'

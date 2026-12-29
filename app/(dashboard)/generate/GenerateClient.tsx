@@ -2612,7 +2612,7 @@ export default function GenerateClient({
   const [authoring, setAuthoring] = useState(false)
   const approvedCompletionRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — armed only by review's Generate click
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
-  const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
+  const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; plano?: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
   const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration; recusada?: boolean } | null>(null) // FALA-GRATIS-ANTES-2312
   const textoRecusadoRef = useRef<{ texto: string; geracao: string } | null>(null) // PEDIDO-FECHADO-2412 — o texto exato que o servidor mediu e recusou
   const estornoDaFalaRef = useRef(0) // KINEO-DIALOGO-VIRA-FALA-2412
@@ -3183,7 +3183,7 @@ export default function GenerateClient({
   const structuredScriptRef = useRef<string | null>(null)
   // KINEO-K4-SUJEITO-0111 — a ideia que a pessoa digitou e o roteiro que o /api/generate-script escreveu a partir DELA. Vai ao servidor
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
-  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
+  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
 
   const [restoredPreview, setRestoredPreview] = useState<{ prompt: string; style?: PreviewStyle }>(() => ({ prompt: initialPrompt, style: previewStyle(searchParams.get('preview_style')) }))
   function resumedStyle(text: string) {
@@ -8937,7 +8937,7 @@ export default function GenerateClient({
       expandBaseRef.current = data.script
       expandCandidateRef.current = null
       const curta = { speechSeconds: vozIngles2912(data.script), missingWords: data.faltam, targetSeconds: segundos, suggestedDuration: 0,
-        message: 'Add about ' + data.faltam + (data.faltam === 1 ? ' word' : ' words') + ' for 15 s, or let Kineo finish your script.' }
+        message: roteiroCopy('curta', { n: data.faltam }) }
       autoExpandFiredRef.current = curta
       setScriptTooShort(curta)
       setPhase('script_completion')
@@ -8949,7 +8949,7 @@ export default function GenerateClient({
         const max = analyzePromptMaxChars('verbatim')
         if (limite.tipo === 'divide' && lingua === 'en' && aiEngine === 'seedance' && limite.parte2.length > max) {
           pararNaCaixa(pedido)
-          setError('Part 2 has ' + limite.parte2.length + ' characters. The limit per saved script is ' + max + '. Split the text into shorter parts before starting your film.')
+          setError(roteiroCopy('parteGrande', { n: limite.parte2.length, max }))
           if (editorNovo) setParadaDireta('narracaoPronta')
           setCaixaDoRoteiro(true)
           return true
@@ -8983,7 +8983,7 @@ export default function GenerateClient({
       revisarNarracao2812({ ...data, ...(corte && { script: corte.script, targetSeconds: 15 }),
         narracaoPronta: { ...pronta, escolha: undefined, ...(corte && { plano: corte.plano, inteira: data.script }) } }, pedido)
     }, corte: !!escolha.corte } : null)
-    ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, look: pronta.look }
+    ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, fora: pronta.fora, look: pronta.look }
     structuredScriptRef.current = pronta.plano
     expandBaseRef.current = pronta.plano
     ideiaDoPlanoRef.current = pedido
@@ -9015,9 +9015,13 @@ export default function GenerateClient({
     setError(null)
     setPhase('idle')
   }
-  function abrirRoteiroLongo(limite: LimiteDoRoteiro, texto: string, superficie: 'studio_create' | 'server_refusal') {
+  function abrirRoteiroLongo(limite: LimiteDoRoteiro, texto: string, superficie: 'studio_create' | 'server_refusal', plano?: string) {
     pararNaCaixa(texto)
-    setRoteiroLongo({ limite, texto, superficie })
+    setRoteiroLongo({ limite, texto, superficie, plano })
+  }
+  function acertarRitmo2912(plano: string, fala: string, segundos: number) {
+    const speed = ritmo2912(vozIngles2912(fala), segundos)?.speed ?? (segundos === 30 ? 0.88 : 1)
+    return (speed === 1 ? '' : 'Speed: ' + speed + '\n') + plano.replace(/^Speed: [\d.]+\r?\n/, '')
   }
   // FALA-GRATIS-ANTES-2312 — o filme grátis de 15 s com o texto da própria pessoa: avisa antes do plano de cenas, com a versão curta a um clique.
   function falaLongaNoGratis(texto: string, segundos: number, contaPaga: boolean | null): FalaLongaDoGratis | null {
@@ -9086,7 +9090,14 @@ export default function GenerateClient({
       setError(roteiroCopy(motivoSemParte2(initialUserId)))
       return
     }
-    filmarTextoEscolhido(limite.tipo === 'divide' ? limite.parte1 : texto, limite.segundos as Duration)
+    const aprovada = ideiaDoRoteiroRef.current
+    let proximo = limite.tipo === 'divide' ? limite.parte1 : texto
+    if (limite.tipo === 'sobe' && aprovada?.pronta && roteiroLongo.plano === aprovada.roteiro) {
+      proximo = acertarRitmo2912(aprovada.roteiro, texto, limite.segundos)
+      ideiaDoRoteiroRef.current = { ...aprovada, roteiro: proximo, segundos: limite.segundos }
+      if (planoConfirmadoRef.current?.roteiro === aprovada.roteiro) planoConfirmadoRef.current.roteiro = proximo
+    }
+    filmarTextoEscolhido(proximo, limite.segundos as Duration)
   }
   /** O clique mostrou o texto, a duração e o preço: a análise recomeça com eles e o filme sai uma vez. */
   function filmarTextoEscolhido(proximo: string, segundos: Duration, modo: 'verbatim' | 'ai' = 'verbatim') {
@@ -9455,7 +9466,7 @@ export default function GenerateClient({
             aprovada.segundos === alvoReal && alvoReal > 15 && aiEngine === 'seedance' && language === 'en'
           const texto = pronta ? parseUserScript(aprovada.roteiro).narration : baseChecagem
           const limite = pronta ? medirRoteiro(texto, alvoReal, vozIngles2912(texto), language) : medirRoteiro(baseChecagem, alvoReal)
-          if (limite) { abrirRoteiroLongo(limite, texto, 'studio_create'); return }
+          if (limite) { abrirRoteiroLongo(limite, texto, 'studio_create', pronta ? aprovada.roteiro : undefined); return }
           const longaNoGratis = falaLongaNoGratis(baseChecagem, alvoReal, contaPagaNaSubida)
           if (longaNoGratis) { pararNaCaixa(baseChecagem); setFalaGratis({ fala: longaNoGratis, texto: baseChecagem, segundos: alvoReal as Duration }); return }
         }
@@ -10125,15 +10136,16 @@ export default function GenerateClient({
       let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
       if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
       const origemTela = ideiaDoRoteiroRef.current
-      if (origemTela?.pronta && origemTela.roteiro === filmPlanSource && origemTela.segundos === duration && duration > 15 && aiEngine === 'seedance' && language === 'en') {
+      const ritmoPronto = duration > 15 && aiEngine === 'seedance' && language === 'en'
+      if (origemTela?.pronta && origemTela.roteiro === filmPlanSource && origemTela.segundos === duration && (ritmoPronto || devolvida)) {
         const fala = parseUserScript(revised).narration
-        const speed = ritmo2912(vozIngles2912(fala), duration)?.speed ?? (duration === 30 ? 0.88 : 1)
-        revised = (speed === 1 ? '' : 'Speed: ' + speed + '\n') + revised.replace(/^Speed: [\d.]+\r?\n/, '')
+        if (ritmoPronto) revised = acertarRitmo2912(revised, fala, duration)
         if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
           setFilmPlanSaveError(true)
           return
         }
-        ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised }
+        const ideia = devolvida && fora ? origemTela.ideia.replace(fora, '').trim() : origemTela.ideia
+        ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised, ideia, fora: devolvida ? undefined : fora }
         structuredScriptRef.current = revised
       }
       // na segunda edição seguida, a origem é o roteiro que a primeira deixou
@@ -15268,7 +15280,9 @@ export default function GenerateClient({
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
   const narracaoDoPlano = ideiaDoRoteiroRef.current?.pronta && ideiaDoRoteiroRef.current.roteiro === filmPlanSource ? ideiaDoRoteiroRef.current : null
-  const escolha = narracaoDoPlano && entreDuracoes?.plano === filmPlanSource ? entreDuracoes : null
+  const fora = narracaoDoPlano?.fora
+  const devolvida = fora && filmPlanEdit?.some(c => c.texto.includes(fora))
+  const escolha = !filmPlanEdit && narracaoDoPlano && entreDuracoes?.plano === filmPlanSource ? entreDuracoes : null
   const avisoEntreDuracoes = escolha ? roteiroCopy(escolha.corte ? 'entre' : 'comMusica', { s: escolha.fim }) : null
   const filmPlan = useMemo(() => cenasDoPlano(filmPlanSource, showDialoguePlan), [filmPlanSource, showDialoguePlan])
   const showFilmPlan = showDialoguePlan || narracaoDoPlano ? filmPlan.length > 0 : filmPlan.length > 1
@@ -15312,7 +15326,8 @@ export default function GenerateClient({
   const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null
   const displayVisual = (index: number) => filmPlanLanguage === 'en' ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
   const filmPlanLimit = analyzePromptMaxChars(scriptMode)
-  const filmPlanEditInvalid = filmPlanEdit !== null && (filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
+  const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
+  const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
     /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
     filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
 
@@ -15334,6 +15349,13 @@ export default function GenerateClient({
 
   function changeFilmPlanScene(index: number, field: keyof EdicaoDeCena, value: string) {
     setFilmPlanEdit(current => current?.map((scene, i) => i === index ? { ...scene, [field]: value } : scene) ?? null)
+  }
+  function incluirNaFala() {
+    const i = filmPlan.length - 1
+    if (!fora || devolvida || i < 0) return
+    if (!filmPlanEdit) startFilmPlanEdit()
+    changeFilmPlanScene(i, 'texto', (filmPlanEdit ?? filmPlan)[i].texto + ' ' + fora)
+    setCenaAberta(i)
   }
   // Phase 3 — new intermediate phases
   const showBrollPlanning = phase === 'broll_planning'
@@ -18111,6 +18133,11 @@ export default function GenerateClient({
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             {!escolha && <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>}
             {narracaoDoPlano?.inteira && <p className="mt-2 text-sm" role="status">{roteiroCopy('gratisVersao')}</p>}
+            {fora && !devolvida && <div className="mt-2 flex items-center gap-2 text-sm" role="status">
+              <span className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap" tabIndex={0} title={fora}>{roteiroCopy('fora')} <bdi>{fora}</bdi></span>
+              <button type="button" className="ff-link shrink-0 max-w-[45%] font-semibold underline py-2" disabled={filmPlanSaving || localizingFilmPlan}
+                onClick={incluirNaFala}>{roteiroCopy('incluir')}</button>
+            </div>}
             {avisoEntreDuracoes && <p role="status" className="mt-2 text-sm" data-escolha-narracao="">{avisoEntreDuracoes}</p>}
             {shortEditHint && <p role="status" data-short-speech-review="" className="mt-3 rounded-xl px-3 py-2 text-sm leading-relaxed"
               style={{ color: 'var(--text)', background: 'rgba(255,181,73,.1)', border: '1px solid rgba(255,181,73,.35)' }}>
@@ -18155,7 +18182,7 @@ export default function GenerateClient({
             </button>
           ) : (
             <div className="my-4">
-              {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{planCopy.invalid}</p>}
+              {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{temHash ? roteiroCopy('removerHash') : planCopy.invalid}</p>}
               {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
               {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
               <button type="button" disabled={filmPlanSaving} className="ff-link rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setCenaAberta(null); setFilmPlanSaveError(false) }}
