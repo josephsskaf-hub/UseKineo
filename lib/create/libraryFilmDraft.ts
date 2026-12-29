@@ -10,7 +10,7 @@ export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft, checko
     const destination = validFilmDraftId(checkoutId) ? key + ':checkout:' + checkoutId : key
     const value = JSON.stringify({ owner, draft, at: Date.now(), search })
     storage.setItem(destination, value)
-    return destination !== key || storage.getItem(destination) === value
+    return storage.getItem(destination) === value
   } catch { return false }
 }
 
@@ -51,6 +51,8 @@ function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mod
     }
     storage.removeItem(destination)
     if (window.location.hash || (!fromCheckout && window.location.search && window.location.search !== receipt.search)) return null
-    return validEditorFilmDraft(receipt.draft) ? receipt.draft : null
+    const draft = receipt.draft
+    const editing = fromCheckout && draft?.retomadaPaga === true && typeof draft.text === 'string'
+    return validEditorFilmDraft(editing ? { ...draft, text: '' } : draft) ? draft : null
   } catch { return null }
 }

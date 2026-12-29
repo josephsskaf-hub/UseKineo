@@ -117,23 +117,21 @@ ok(page.includes('if (countdown <= 0) {'), 'navigation is considered only after 
 ok(page.includes('router.push(destination)'), 'only a policy-approved destination can navigate')
 ok(!page.includes('readyToContinue'), 'countdown itself never waits on network or entitlement')
 ok(page.includes("const isSelfServe = flow?.kind === 'self_serve'"), 'self-serve presentation has an explicit branch')
-ok(page.includes("selfServeReady && topics.length > 0"), 'trending topics render only after self-serve entitlement is ready')
-ok(page.includes("if (resolved.kind === 'self_serve')"), 'Autopilot never computes the topic deck')
+ok(!page.includes('getViralNowTopics'), 'no topic deck or automatic idea')
 ok(page.includes("plan?: unknown"), 'poll reads the server-side plan')
 ok(page.includes("isAutopilotEntitlementReady(data.plan)"), 'poll cannot promote access from the query string')
-ok(page.includes("'Your Autopilot plan is active.'"), 'active copy exists')
-ok(page.indexOf("'Your Autopilot plan is active.'") > page.indexOf('autopilotReady'), 'active copy is below the server-derived readiness gate')
+ok(page.includes('const checkoutReady = autopilotReady || selfServeReady') && page.includes('checkoutReady ? packPurchase ? c.balance : c.active : c.confirming'), 'active copy requires server readiness')
+ok(page.includes('renewalNoticePlanLabel(accountPlan)'), 'plan label is read from the account')
 ok(page.includes("'autopilot_checkout_handoff_pending'"), 'expired countdown has a named non-payment state')
 ok(page.includes("'autopilot_checkout_handoff_ready'"), 'server-confirmed handoff has a named state')
 ok(page.includes("'autopilot_checkout_handoff_clicked'"), 'manual continuation is measurable')
-ok(page.includes('disabled={countdown > 0}'), 'refresh cannot restart the confirmation loop before the initial gate expires')
-ok(page.includes("countdown > 0 ? 'Confirming access…' : 'Check access again'"), 'pending CTA names its current action')
+ok(page.includes('const delayed = !checkoutReady && countdown <= 0') && page.includes('delayed ? <>') && page.includes('window.location.reload()}>{c.retry}'), 'bounded retry before access')
 ok(page.includes("'checkout_success_viewed'"), 'existing success view remains')
 // R1 removes unverified inline calls; executable route/page/observer tests now
 // prove both paid modes and provider dedupe in test-verified-checkout-purchase.
 equal((page.match(/gtag\('event', 'conversion'/g) ?? []).length, 0, 'Google pixel cannot bypass session verification')
 equal((page.match(/ttq\.track\('Purchase'/g) ?? []).length, 0, 'TikTok pixel cannot bypass session verification')
-equal((page.match(/armFirstWinHandshake\(\)/g) ?? []).length, 2, 'existing click and middle-click handshakes remain exactly once each')
+equal((page.match(/armFirstWinHandshake\(\)/g) ?? []).length, 0, 'checkout cannot arm an automatic film')
 
 for (const eventName of [
   'autopilot_checkout_handoff_pending',

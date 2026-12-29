@@ -156,17 +156,16 @@ check('(7m) cores com fallback (o kit do cockpit não define --text/--muted) e d
 check('(8a) WALL_V1_RESUME_PATH é /studio/create?resume=wall_v1', /export const WALL_V1_RESUME_PATH = '\/studio\/create\?resume=wall_v1'/.test(WALL))
 check('(8b) checkoutSuccessResumeHref leva intent_campaign=checkout_success_resume_v1',
   /CHECKOUT_SUCCESS_RESUME_INTENT_CAMPAIGN = 'checkout_success_resume_v1'/.test(WALL) && /return `\$\{WALL_V1_RESUME_PATH\}&intent_campaign=\$\{CHECKOUT_SUCCESS_RESUME_INTENT_CAMPAIGN\}`/.test(WALL))
-check('(8c) a tela de sucesso lê o rascunho com o leitor do módulo (readCardEntryDraft)',
-  /readCardEntryDraft\(sessionStorage\.getItem\(CARD_ENTRY_DRAFT_KEY\), Date\.now\(\)\)/.test(SUCCESS_CODIGO))
-check('(8d) só rascunho FRESCO com texto arma o CTA', /if \(draft && draft\.fresh && draft\.prompt\)/.test(SUCCESS_CODIGO))
-check('(8e) o CTA principal vira "Back to your script →" e o destino é o resume da parede',
-  // KINEO-VERSAO-60S-2026-10-13 — reancorado: o CTA ganhou o ramo film60Pending na frente; o par da parede segue exigido igual.
-  /\{film60Pending \? 'Make the 60-second version →' : freshDraft \? 'Back to your script →' : 'Go to Generate Video'\}/.test(SUCCESS) && /if \(freshDraft\) destination = checkoutSuccessResumeHref\(\)/.test(SUCCESS_CODIGO))
+check('(8c) a tela de sucesso valida o dono do rascunho',
+  SUCCESS_CODIGO.includes('readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), actor)'))
+check('(8d) um pedido reconhecido oferece a volta mesmo vencido e registra a validade', SUCCESS_CODIGO.includes('setSavedDraft(draft ? { fresh: draft.fresh,') && SUCCESS_CODIGO.includes('fresh: savedDraft.fresh'))
+check('(8e) o CTA traduzido oferece voltar ao pedido',
+  SUCCESS.includes('? c.resume : c.open') && SUCCESS_CODIGO.includes('if (savedDraft) destination = checkoutSuccessResumeHref()'))
 check('(8f) checkout_success_resume_offered com engine/mode/duration, uma vez',
-  /checkout_success_resume_offered', \{\n\s+version: WALL_V1_VERSION,\n\s+engine: freshDraft\.engine,\n\s+mode: freshDraft\.mode,\n\s+duration: freshDraft\.duration,/.test(SUCCESS) && /resumeOfferedEventSent\.current = true/.test(SUCCESS))
-check('(8g) o caminho antigo card_entry segue no arquivo (trava da outra pista) e sem create_intent na volta',
-  /destination = '\/studio\/create\?resume=card_entry'/.test(SUCCESS) && !/resume=wall_v1[^'`]*create_intent/.test(WALL))
-check('(8h) checkoutSuccessFirstFilmCopy() continua intacto para quem não tem rascunho', /checkoutSuccessFirstFilmCopy\(\)/.test(SUCCESS))
+  /checkout_success_resume_offered', \{\n\s+version: WALL_V1_VERSION,\n\s+engine: savedDraft\.engine,\n\s+mode: savedDraft\.mode,\n\s+duration: savedDraft\.duration,/.test(SUCCESS) && /resumeOfferedEventSent\.current = true/.test(SUCCESS))
+check('(8g) os dois caminhos de retomada não iniciam o filme',
+  GC.includes("['card_entry', 'wall_v1']") && !/create_intent=|autostart=/.test(SUCCESS))
+check('(8h) sem pedido a caixa abre vazia', SUCCESS.includes('/create/film?intent_campaign=checkout_empty'))
 
 // ── (9) a volta do PACOTE espera o crédito cair (KINEO-PAREDE-V1-CREDITO) ──
 // Revisão de 23/09: ?return=studio pula o /checkout/success; um fetch só na
@@ -178,7 +177,7 @@ check('(9a) o efeito de espera existe e só roda com resume=wall_v1 + pack + ses
 check('(9b) a régua vem do sessionStorage pela chave do módulo e o bloqueio só liga com régua conhecida',
   /readWallV1PackBaseline\(sessionStorage\.getItem\(WALL_V1_PACK_BALANCE_KEY\)\)/.test(ramoPoll) && /const baselineKnown = baseline !== null/.test(ramoPoll) && /setWallV1PackSyncing\(baselineKnown\)/.test(ramoPoll))
 check('(9c) repolla /api/credits sem cache e decide por wallV1PackCredited(regua, current)',
-  /fetch\('\/api\/credits', \{ cache: 'no-store' \}\)/.test(ramoPoll) && /if \(wallV1PackCredited\(regua, current\)\) \{ finish\('credited', current, regua\); return \}/.test(ramoPoll))
+  /fetch\('\/api\/credits', \{ cache: 'no-store', signal: AbortSignal\.timeout\(5_000\) \}\)/.test(ramoPoll) && /if \(wallV1PackCredited\(regua, current\)\) \{ finish\('credited', current, regua\); return \}/.test(ramoPoll))
 check('(9d) o laço é limitado pelas constantes do módulo (2 s / 30 s)',
   /Date\.now\(\) - startedAt >= WALL_V1_PACK_POLL_MAX_MS/.test(ramoPoll) && /setTimeout\(resolve, WALL_V1_PACK_POLL_MS\)/.test(ramoPoll))
 check('(9e) o desfecho libera o botão, apaga a régua, avisa creditsChanged e mede waited_ms',

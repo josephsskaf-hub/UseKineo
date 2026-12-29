@@ -1,6 +1,7 @@
 // VOLTA-DOS-PLANOS-2512 — quem abriu o pagamento de um plano e voltou sem pagar. Antes caía numa tela de outra época, com duas ofertas e uma pergunta, e sem a ideia
 // que a pessoa queria filmar. Agora a volta tem a cara do site: a ideia guardada, o plano escolhido, o preço que a cobrança vai usar e um botão. A cobrança, o preço do
 // primeiro mês e os dois cliques continuam os de app/checkout/cancelled. Módulo puro.
+import { planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { affiliateDiscountEligible } from '@/lib/affiliateDiscount'
 import { annualOfferCoversTier, type AnnualOfferKind } from '@/lib/billing/annualWelcomeOffer'
@@ -18,10 +19,10 @@ export const VOLTA_DOS_PLANOS_EVENTO = 'plans_return_shown'
 export const MARCA_DO_PROXIMO_FILME = 'kineo_next_film_2512'
 export const marcaDoProximoFilme2512 = (agora: number, dono: string) => `${agora}:${dono}`
 
-/** Só a volta comum: plano mensal ou anual da casa, em dólar, sem código, sem episódio, sem trial pago, sem outro caixa. Todo o resto fica na tela de antes. */
+/** Só a volta comum: plano mensal ou anual da casa, em dólar ou real, sem código, sem episódio, sem trial pago, sem outro caixa. Todo o resto fica na tela de antes. */
 export function voltaSimples2512(q: URLSearchParams, a: { autopilot: boolean; episodio: boolean; planoSobMedida: boolean; primeiroMesAntigo: boolean }, modo: ModoVoltaDosPlanos2512 = VOLTA_DOS_PLANOS_2512): boolean {
   return modo === 'public' && ['starter', 'basic', 'pro'].includes(q.get('tier') ?? '') && !a.autopilot && !a.episodio && !a.planoSobMedida && !a.primeiroMesAntigo
-    && (q.get('settle') ?? 'usd') === 'usd' && (q.get('currency') ?? 'usd') === 'usd'
+    && ['usd', 'brl'].includes(q.get('settle') ?? 'usd') && (q.get('currency') ?? 'usd') === 'usd'
     && !['trial', 'promo', 'return', 'rail', 'pack', 'editor_attempt'].some((k) => q.has(k))
 }
 
@@ -34,14 +35,16 @@ export function ideiaDaVolta2512(marca: string | null, guardado: string | null, 
 
 export interface OfertasDaVolta2512 { primeiroMes: boolean; anual: AnnualOfferKind | null; parceiro: boolean; estado: 'lendo' | 'lido' | 'sem_resposta' }
 export interface PrecoDaVolta2512 { hoje: number; depois: number | null; oferta: 'partner' | 'first_month' | 'annual_offer' | 'none' }
-/** O que a cobrança pede hoje, em centavos de dólar, na mesma ordem dela: o parceiro (metade do 1º mês no Creator e no Studio) vence os 30% do 1º mês; o anual com
+/** O que a cobrança pede hoje, na unidade mínima da moeda de cobrança, na mesma ordem dela: o parceiro (metade do 1º mês no Creator e no Studio) vence os 30% do 1º mês; o anual com
  *  oferta tem tabela própria e renova pelo mesmo valor. Guardião: scripts/test-volta-dos-planos-2512.mjs. */
-export function precoDaVolta2512(a: { tier: CheckoutTier; anual: boolean; region: PriceRegion; ofertas: Pick<OfertasDaVolta2512, 'primeiroMes' | 'anual' | 'parceiro'> }): PrecoDaVolta2512 {
+export function precoDaVolta2512(a: { tier: CheckoutTier; anual: boolean; region: PriceRegion; moeda?: SettlementCurrency; ofertas: Pick<OfertasDaVolta2512, 'primeiroMes' | 'anual' | 'parceiro'> }): PrecoDaVolta2512 {
   if (a.anual) {
     const comOferta = a.ofertas.anual === 'black_friday_2026' ? bf2026CoversTier(a.tier) : a.ofertas.anual === 'welcome_3h' && annualOfferCoversTier(a.tier)
-    return comOferta ? { hoje: ANNUAL_WELCOME_PRICES[a.tier].usd, depois: null, oferta: 'annual_offer' } : { hoje: getAnnualPrice(a.tier, 'usd', a.region), depois: null, oferta: 'none' }
+    const usd = comOferta ? ANNUAL_WELCOME_PRICES[a.tier].usd : getAnnualPrice(a.tier, 'usd', a.region)
+    const hoje = planSettlementAmountMinor(a.tier, 'annual', a.moeda ?? 'usd', usd, comOferta ? 'welcome' : 'regular')
+    return { hoje, depois: null, oferta: comOferta ? 'annual_offer' : 'none' }
   }
-  const mes = getTierPrice(a.tier, 'usd', a.region)
+  const mes = planSettlementAmountMinor(a.tier, 'monthly', a.moeda ?? 'usd', getTierPrice(a.tier, 'usd', a.region))
   if (affiliateDiscountEligible({ tier: a.tier, isAnnual: false, affiliatePresent: a.ofertas.parceiro, discountApplied: false })) return { hoje: Math.round(mes / 2), depois: mes, oferta: 'partner' }
   if (a.ofertas.primeiroMes && monthlyFirstMonthCoversTier(a.tier)) return { hoje: monthlyFirstMonthMinor(mes), depois: mes, oferta: 'first_month' }
   return { hoje: mes, depois: null, oferta: 'none' }
@@ -70,6 +73,20 @@ const COPY: Partial<Record<MenuLanguage, VoltaDosPlanosCopy>> & { en: VoltaDosPl
     primeiro: 'за первый месяц, затем {b} в месяц', mes: 'в месяц', ano: 'в год', so: 'Нужен только один фильм? Оформите один месяц и отмените подписку в аккаунте до продления.', ir: 'Продолжить с {p}', abrindo: 'Открываем безопасную оплату…', menor: 'Лучше {p}', todos: 'Все планы', ajuda: 'Написать в поддержку' },
   he: { proximo: 'הסרט הבא שלכם שמור.', plano: 'התוכנית שלכם עדיין כאן.', gratis: 'הסרט החינמי שלכם עדיין מחכה.', gratisTexto: 'צרו אותו קודם, בלי כרטיס. התוכנית תחכה כאן אחר כך.', fazer: 'ליצור את הסרט החינמי שלי',
     primeiro: 'לחודש הראשון, ואז {b} לחודש', mes: 'לחודש', ano: 'לשנה', so: 'רוצים רק סרט אחד? קחו חודש אחד ובטלו בחשבון לפני החידוש.', ir: 'להמשיך עם {p}', abrindo: 'פותחים תשלום מאובטח…', menor: 'עדיף {p}', todos: 'לכל התוכניות', ajuda: 'פנייה לתמיכה' },
+  uk: { proximo: 'Наступний фільм збережено.', plano: 'Ваш тариф досі тут.', gratis: 'Ваш безкоштовний фільм чекає.', gratisTexto: 'Спершу створіть його без картки. Потім можна повернутися до тарифу.', fazer: 'Створити безкоштовний фільм',
+    primeiro: 'за перший місяць, далі {b} на місяць', mes: 'на місяць', ano: 'на рік', so: 'Потрібен лише один фільм? Оберіть місяць і скасуйте підписку в обліковому записі до поновлення.', ir: 'Продовжити з {p}', abrindo: 'Відкриваємо захищену оплату…', menor: 'Натомість {p}', todos: 'Усі тарифи', ajuda: 'Звернутися до підтримки' },
+  tr: { proximo: 'Sonraki filminiz kaydedildi.', plano: 'Planınız hâlâ burada.', gratis: 'Ücretsiz filminiz sizi bekliyor.', gratisTexto: 'Önce kart kullanmadan filminizi yapın. Planınıza sonra dönebilirsiniz.', fazer: 'Ücretsiz filmimi yap',
+    primeiro: 'ilk ay için, ardından ayda {b}', mes: 'aylık', ano: 'yıllık', so: 'Tek film mi istiyorsunuz? Bir ay seçin ve yenilenmeden önce hesabınızdan iptal edin.', ir: '{p} ile devam et', abrindo: 'Güvenli ödeme açılıyor…', menor: 'Onun yerine {p}', todos: 'Tüm planlar', ajuda: 'Desteğe ulaşın' },
+  ar: { proximo: 'حفظنا فيلمك التالي.', plano: 'خطتك لا تزال هنا.', gratis: 'فيلمك المجاني بانتظارك.', gratisTexto: 'أنشئه أولًا من دون بطاقة. يمكنك العودة إلى الخطة لاحقًا.', fazer: 'إنشاء فيلمي المجاني',
+    primeiro: 'للشهر الأول، ثم {b} شهريًا', mes: 'شهريًا', ano: 'سنويًا', so: 'تريد فيلمًا واحدًا فقط؟ اختر شهرًا واحدًا وألغِ الاشتراك من حسابك قبل التجديد.', ir: 'المتابعة مع {p}', abrindo: 'جارٍ فتح صفحة الدفع الآمن…', menor: 'اختر {p} بدلًا من ذلك', todos: 'عرض كل الخطط', ajuda: 'التواصل مع الدعم' },
+  ur: { proximo: 'آپ کی اگلی فلم محفوظ ہے۔', plano: 'آپ کا پلان ابھی موجود ہے۔', gratis: 'آپ کی مفت فلم منتظر ہے۔', gratisTexto: 'پہلے کارڈ کے بغیر فلم بنائیں۔ بعد میں پلان پر واپس آئیں۔', fazer: 'میری مفت فلم بنائیں',
+    primeiro: 'پہلے ماہ کے لیے، پھر ہر ماہ {b}', mes: 'ماہانہ', ano: 'سالانہ', so: 'صرف ایک فلم چاہیے؟ ایک ماہ چنیں اور تجدید سے پہلے اپنے اکاؤنٹ سے منسوخ کریں۔', ir: '{p} کے ساتھ جاری رکھیں', abrindo: 'محفوظ ادائیگی کا صفحہ کھل رہا ہے…', menor: 'اس کے بجائے {p}', todos: 'تمام پلان دیکھیں', ajuda: 'سپورٹ سے رابطہ کریں' },
+  hi: { proximo: 'आपकी अगली फ़िल्म सहेज ली गई है।', plano: 'आपका प्लान अब भी यहाँ है।', gratis: 'आपकी मुफ़्त फ़िल्म आपका इंतज़ार कर रही है।', gratisTexto: 'पहले बिना कार्ड के फ़िल्म बनाएं। बाद में प्लान पर लौट सकते हैं।', fazer: 'मेरी मुफ़्त फ़िल्म बनाएं',
+    primeiro: 'पहले महीने के लिए, उसके बाद {b} प्रति माह', mes: 'प्रति माह', ano: 'प्रति वर्ष', so: 'सिर्फ़ एक फ़िल्म चाहिए? एक महीना चुनें और नवीनीकरण से पहले अपने खाते से रद्द करें।', ir: '{p} के साथ आगे बढ़ें', abrindo: 'सुरक्षित भुगतान पेज खुल रहा है…', menor: 'इसके बदले {p}', todos: 'सभी प्लान देखें', ajuda: 'सहायता से संपर्क करें' },
+  id: { proximo: 'Film berikutnya sudah disimpan.', plano: 'Paket Anda masih di sini.', gratis: 'Film gratis Anda masih menunggu.', gratisTexto: 'Buat dulu tanpa kartu. Anda bisa kembali ke paket nanti.', fazer: 'Buat film gratis saya',
+    primeiro: 'untuk bulan pertama, lalu {b} per bulan', mes: 'per bulan', ano: 'per tahun', so: 'Hanya ingin satu film? Pilih satu bulan dan batalkan melalui akun sebelum diperpanjang.', ir: 'Lanjutkan dengan {p}', abrindo: 'Membuka pembayaran aman…', menor: 'Pilih {p} saja', todos: 'Lihat semua paket', ajuda: 'Hubungi dukungan' },
+  vi: { proximo: 'Đã lưu phim tiếp theo của bạn.', plano: 'Gói của bạn vẫn ở đây.', gratis: 'Phim miễn phí của bạn vẫn đang chờ.', gratisTexto: 'Hãy tạo phim trước, không cần thẻ. Bạn có thể quay lại chọn gói sau.', fazer: 'Tạo phim miễn phí của tôi',
+    primeiro: 'cho tháng đầu, sau đó {b} mỗi tháng', mes: 'mỗi tháng', ano: 'mỗi năm', so: 'Chỉ muốn một phim? Hãy chọn một tháng và hủy trong tài khoản trước khi gia hạn.', ir: 'Tiếp tục với {p}', abrindo: 'Đang mở trang thanh toán an toàn…', menor: 'Chọn {p} thay thế', todos: 'Xem tất cả các gói', ajuda: 'Liên hệ hỗ trợ' },
   pt: { proximo: 'Seu próximo filme está guardado.', plano: 'Seu plano continua aqui.', gratis: 'Seu filme grátis ainda espera.', gratisTexto: 'Faça primeiro, sem cartão. O plano continua aqui depois.', fazer: 'Fazer meu filme grátis',
     primeiro: 'no primeiro mês, depois {b} por mês', mes: 'por mês', ano: 'por ano', so: 'Quer só um filme? Assine um mês e cancele na sua conta antes da renovação.', ir: 'Continuar com {p}', abrindo: 'Abrindo o pagamento seguro…', menor: 'Prefiro o {p}', todos: 'Ver todos os planos', ajuda: 'Falar com o suporte' },
 }

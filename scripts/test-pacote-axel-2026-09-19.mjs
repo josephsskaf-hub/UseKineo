@@ -71,7 +71,7 @@ console.log('A) sem auto-start pós-pagamento')
 const cs = rd('lib/growth/checkoutSuccessFirstFilm.ts')
 checa('interruptor dos cards DESLIGADO', roda(cs).CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED === false)
 const sp = rd('app/checkout/success/page.tsx')
-checa('página de sucesso: caminho único para o Studio com caixa vazia; cards só atrás do interruptor', sp.includes('data-kineo="primeiro-filme-sem-autostart"') && sp.includes('{CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED && selfServeReady && topics.length > 0'))
+checa('página de sucesso: editor vazio sem pedido e sem partida automática', sp.includes('/create/film?intent_campaign=checkout_empty') && !/create_intent=|autostart=/.test(sp))
 checa('o link do Studio não carrega create_intent (nada auto-inicia)', !roda(cs).checkoutSuccessFirstFilmCopy().href.includes('create_intent'))
 
 console.log('D) painel ao vivo')

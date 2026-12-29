@@ -25,12 +25,10 @@ const REF_LINE = 'const adsBlockTimeAdded = useRef(false)'
 const SUM = 'setCountdown((c) => (c > 0 ? c + CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS : c))'
 const EFFECT = /useEffect\(\(\) => \{\n    if \(!adsBlockShown \|\| adsBlockTimeAdded\.current\) return\n    adsBlockTimeAdded\.current = true\n    setCountdown\(\(c\) => \(c > 0 \? c \+ CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS : c\)\)\n  \}, \[adsBlockShown\]\)/g
 const DECREMENT = 'const timer = setTimeout(() => setCountdown((c) => c - 1), 1000)'
-const REDIRECT_DEPS = '}, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState])'
+const REDIRECT_DEPS = '}, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, selfServeReady, episode.resolved, actor, accountHasPaid, accountPlan, packPurchase, editorReturn])'
 const ADS_COND = "const adsBlockShown = selfServeReady && !packPurchase && accountPlan !== null && ADS_SUBSCRIBER_PLANS.includes(accountPlan) && adsPassLive()"
 const GATE = '{adsBlockShown && (\n            <div\n              data-kineo="checkout-success-studio-ads"'
-const COPY_REDIRECT = 'Redirecting to the app in ${countdown}…'
-const COPY_CONFIRM = 'Confirming secure access · ${countdown}s'
-const COPY_AUTOPILOT = 'Opening Autopilot setup in ${countdown}…'
+const COPY_REDIRECT = "c.redirect.replace('{s}', String(countdown))"
 const semComentarios = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*\/\/.*$/gm, '')
 
 // ── 1. a base fica idêntica: relógio inicial, decremento, redirect, condição do bloco e JSX ──
@@ -41,7 +39,7 @@ checa('1d. as dependências do efeito de redirect não mudaram (adsBlockShown N�
 checa('1e. a condição do bloco (item S) é a mesma que o relógio lê: adsBlockShown, uma vez', count(PAGE, ADS_COND) === 1)
 checa('1f. o JSX do bloco segue atrás de adsBlockShown, uma vez', count(PAGE, GATE) === 1)
 checa('1g. os ramos pendentes seguem: autopilot_checkout_handoff_pending e checkout_success_entitlement_delayed, uma vez cada', count(PAGE, "'autopilot_checkout_handoff_pending'") === 1 && count(PAGE, "'checkout_success_entitlement_delayed'") === 1)
-checa('1h. o CTA de retry segue preso ao relógio: disabled={countdown > 0} (2 botões)', count(PAGE, 'disabled={countdown > 0}') === 2)
+checa('1h. o retry só aparece quando a espera expira sem confirmação', PAGE.includes('const delayed = !checkoutReady && countdown <= 0') && /: delayed \? <>\s*<button[^>]+> window\.location\.reload/.test(PAGE))
 
 // ── 2. a soma: única, condicionada a adsBlockShown, guardada por ref, derivada de uma constante ──
 const constM = PAGE.match(CONST_RE)
@@ -49,7 +47,7 @@ const initM = PAGE.match(/useState\((\d+)\)\s*$/m) // a primeira useState(N) num
 checa('2a. CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS declarada uma vez e igual à janela inicial do relógio (dobra os 15 s, não inventa outro número)', !!constM && count(PAGE, 'const CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS = ') === 1 && !!initM && Number(constM[1]) === Number(initM[1]) && Number(constM[1]) === 15)
 checa('2b. ref de guarda adsBlockTimeAdded = useRef(false), uma vez', count(PAGE, REF_LINE) === 1)
 checa('2c. o efeito existe exatamente uma vez: if (!adsBlockShown || guard) return; guard = true; soma; deps [adsBlockShown]', (PAGE.match(EFFECT) || []).length === 1)
-checa('2d. a soma aparece uma vez, e setCountdown só é chamado 2 vezes no arquivo (decremento + soma)', count(PAGE, SUM) === 1 && count(PAGE, 'setCountdown(') === 2)
+checa('2d. há uma soma, um decremento e uma retomada após a confirmação tardia', count(PAGE, SUM) === 1 && count(PAGE, 'setCountdown(') === 3 && count(PAGE, 'setCountdown(c => c <= 0 ? 15 : c)') === 1)
 checa('2e. o guard é lido e escrito uma vez cada (nada mais o toca)', count(PAGE, 'adsBlockTimeAdded.current') === 2 && count(PAGE, 'adsBlockTimeAdded.current = true') === 1)
 checa('2f. literal proibido = 0: nenhum reset do relógio (setCountdown(15|30|CONST), useState(30))', count(PAGE, 'setCountdown(15)') === 0 && count(PAGE, 'setCountdown(30)') === 0 && count(PAGE, 'setCountdown(CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS') === 0 && count(PAGE, 'useState(30)') === 0)
 const iEffect = PAGE.search(EFFECT)
@@ -59,9 +57,9 @@ checa('2h. a constante fica fora do componente (módulo), antes de export defaul
 
 // ── 3. copy: continua verdadeira (lê o estado) e não ganhou frase nova ──
 const jsx = semComentarios(PAGE)
-checa('3a. "Redirecting to the app in ${countdown}…" segue lendo o estado, uma vez', count(PAGE, COPY_REDIRECT) === 1)
-checa('3b. as outras frases do relógio seguem: "Confirming secure access · ${countdown}s" ×2 e "Opening Autopilot setup in ${countdown}…" ×1', count(PAGE, COPY_CONFIRM) === 2 && count(PAGE, COPY_AUTOPILOT) === 1)
-checa('3c. ${countdown} aparece exatamente 4 vezes no JSX (nenhuma frase nova com o relógio)', count(jsx, '${countdown}') === 4)
+checa('3a. o aviso traduzido lê o relógio uma vez', count(jsx, COPY_REDIRECT) === 1)
+checa('3b. sem destino não há contagem para abrir o editor', jsx.includes('destination && countdown > 0 &&'))
+checa('3c. sem previsão de ativação durante a espera', jsx.includes('c.confirming') && !jsx.includes('Confirming secure access'))
 checa('3d. nenhuma frase nova sobre tempo extra fora de comentário (more time / extra seconds / extended / +15)', !/more time|extra second|extended|\+15 ?s|added 15/i.test(jsx))
 checa('3e. nada de Markdown na copy (sem ** nem ](', !/\*\*|\]\(/.test(jsx))
 
@@ -110,7 +108,7 @@ const audit = (src) => {
   if (!cm || Number(cm[1]) !== 15 || count(src, 'const CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS = ') !== 1) p.push('const')
   if (count(src, REF_LINE) !== 1) p.push('ref')
   if ((src.match(EFFECT) || []).length !== 1) p.push('effect')
-  if (count(src, SUM) !== 1 || count(src, 'setCountdown(') !== 2) p.push('sum')
+  if (count(src, SUM) !== 1 || count(src, 'setCountdown(') !== 3 || !src.includes('setCountdown(c => c <= 0 ? 15 : c)')) p.push('sum')
   if (count(src, 'adsBlockTimeAdded.current') !== 2) p.push('guard')
   if (count(src, DECREMENT) !== 1 || count(src, REDIRECT_DEPS) !== 1) p.push('redirect')
   if (count(src, 'setCountdown(15)') + count(src, 'setCountdown(30)') + count(src, 'setCountdown(CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS') + count(src, 'useState(30)') !== 0) p.push('reset')

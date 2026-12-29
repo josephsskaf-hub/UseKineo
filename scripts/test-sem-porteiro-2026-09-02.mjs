@@ -52,8 +52,8 @@ check('a razão está escrita no código, não só no commit', landing.includes(
 console.log('3 · pós-pagamento (o pior lugar possível para uma tela lenta)')
 // Reancorado 29/09 (KINEO-ENTRADA-SEEDANCE15, E2b/B5): o intent do pós-compra virou 'trial_best' (o resolvedor leva quem
 // acabou de pagar ao Seedance; 'fast' o mandava ao Kineo 1). A prova continua a mesma: direto ao /studio/create, nunca /generate.
-check('checkout/success: primeiro clique pós-compra é direto', sucesso.includes('/studio/create?create_intent=trial_best&prompt=') && !sucesso.includes('/generate?create_intent='))
-check('checkout/success: o link sem query vai para /studio', !sucesso.includes('href="/generate"'))
+check('checkout/success: editor vazio sem disparo', sucesso.includes('/create/film?intent_campaign=checkout_empty') && !sucesso.includes('create_intent='))
+check('checkout/success: sem link ao formulário antigo', !sucesso.includes('href="/generate"'))
 check('checkout/cancelled: idem', !cancelado.includes('href="/generate"'))
 
 console.log('4 · avatar (landing própria + banner)')

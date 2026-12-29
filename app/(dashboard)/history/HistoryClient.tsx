@@ -3,6 +3,7 @@
 import { KineoBoltText } from '@/components/KineoBolt'
 import FilmShelf, { FirstFilmShelf } from '@/components/library/FilmShelf'
 import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
+import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download, também na estante (/library, /history).
 import { CleanDownloadUpsellCard, DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
@@ -103,6 +104,7 @@ interface Video {
   quality_mode: string | null
   engine_used?: string | null
   credits_used: number | null
+  refundConfirmed?: boolean
   created_at: string
   // KINEO-ENHANCE-VISIVEL-2026-08-17 (fundador: "como eu sei que virou HD?")
   enhanced_url?: string | null
@@ -354,14 +356,6 @@ function formatStarted(dateStr: string, referenceTime: number): string {
   return `Started ${days} day${days === 1 ? '' : 's'} ago`
 }
 
-function failedCardCopy(video: Video, state: 'failed' | 'timeout'): string {
-  if (state === 'timeout') return 'This render timed out. Your credits were returned — try again.'
-  if ((video.status ?? '').toLowerCase().trim() === 'cancelled') {
-    return 'This render was cancelled. Your credits were returned.'
-  }
-  return "This one didn't finish. Your credits were returned."
-}
-
 // GenerateClient reads `?prompt=` (falling back to the legacy `?topic=`) to
 // prefill the composer — see app/(dashboard)/generate/GenerateClient.tsx,
 // which does `searchParams.get('prompt') ?? searchParams.get('topic')` and
@@ -467,6 +461,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   // KINEO-DOWNLOAD-OFERTA-2810 — conta que não paga (lida de /api/credits; null = não lida → sem oferta), o filme cujo
   // download acabou de ser apertado (e onde), e os que a pessoa fechou.
   const interfaceLanguage = useInterfaceLanguage()
+  const receipt = depoisDePagar(useInterfaceLanguage('avisos'))
   const downloadUpsellCheckout = useCheckoutLaunch('library_download_upsell')
   const [accountNonPaying, setAccountNonPaying] = useState<boolean | null>(null)
   const [cleanOfferAccount, setCleanOfferAccount] = useState<ReturnType<typeof readConfirmedFreeOfferAccount>>(null)
@@ -1048,7 +1043,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
           }
           if (d.status === 'failed') {
             setEnhStatus((m) => ({ ...m, [video.id]: 'failed' }))
-            showToast(d.error ?? 'Enhance failed — credits refunded')
+            showToast(d.error ?? receipt.unknown)
             return
           }
           setTimeout(poll, 6000)
@@ -1674,11 +1669,14 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                         fontWeight: 700,
                         color: isProcessing ? '#5cb3ff' : '#f87171',
                         lineHeight: 1.35,
-                      }} data-legacy-block={isProcessing ? undefined : "estorno"}
+                      }}
                     >
                       {isProcessing
                         ? "Still rendering — we'll email you when it's ready"
-                        : failedCardCopy(video, state)}
+                        : <>{state === 'timeout' ? receipt.wait : video.status?.trim().toLowerCase() === 'cancelled' ? receipt.cancelled : receipt.failed}
+                          <br />{video.refundConfirmed === true ? receipt.refund : <>{receipt.unknown}{' '}
+                            <Link style={{ color: 'var(--text)', textDecoration: 'underline' }} href="/account">{receipt.account}</Link></>}
+                        </>}
                     </span>
                   </div>
                 </div>

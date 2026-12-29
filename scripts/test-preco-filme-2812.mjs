@@ -77,7 +77,7 @@ function retomar(g, resume, raw, permitido, hdNaUrl = false) {
   executar(entre(g, 'setHd1080Permitido(typeof data.credits') + '\n' + efeito, {
     ...rascunhos, initialUserId: padrao.initialUserId, sessionStorage: { getItem: () => raw }, searchParams: new URLSearchParams({ resume }),
     data: { hd1080: permitido, credits: 150 }, setHd1080Permitido: v => { estado.hd1080Permitido = v }, wallV1ResumeRanRef: {}, episodePaymentParent: () => null,
-    escolhaRestauradaRef: {}, resumeArmedRef: {}, setResumeAguardandoClique: nada, trackEvent: nada, setQuality: nada, setLanguage: nada,
+    pedidoPago: {}, escolhaRestauradaRef: {}, resumeArmedRef: {}, setResumeAguardandoClique: nada, trackEvent: nada, setQuality: nada, setLanguage: nada,
     capNewFilmDuration: modulo('lib/create/publicFilmControls1112').capNewFilmDuration, setDuration: v => { estado.duration = v },
     setMode: v => { estado.mode = v }, setAiEngine: v => { estado.aiEngine = v }, setPrompt: v => { estado.prompt = v },
     setRestoredFilmDraft: v => { estado.restoredFilmDraft = v }, WALL_V1_VERSION: '', SEM_INICIO_AUTOMATICO_VERSION: '',

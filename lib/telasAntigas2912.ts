@@ -11,8 +11,8 @@ export const telasAntigas = [
   'limite', 'oferta', 'episodio', 'insistir', 'cota', 'saida', 'inicio', 'previa', 'gratis', 'recentes',
   'serie', 'proximo', 'ideia', 'link', 'midia', 'texto', 'motor', 'custo', 'entrada', 'espera',
   'opcoes', 'nota', 'recon', 'andando', 'pronto', 'trava', 'recusa', 'reserva', 'falha', 'postar',
-  'acoes', 'comprar', 'sugestoes', 'pacote', 'lembrete', 'diario', 'sucesso', 'avulso', 'volta', 'alternativa',
-  'demora', 'renovar', 'starter', 'cancelar', 'conta', 'acervo', 'hist', 'estorno', 'primeiro', 'videos',
+  'acoes', 'comprar', 'sugestoes', 'pacote', 'lembrete', 'diario',
+  'demora', 'renovar', 'starter', 'cancelar', 'conta', 'acervo', 'hist', 'primeiro', 'videos',
   'carregar', 'aviso', 'baixar', 'abrir', 'expirou', 'studio', 'menu', 'beta', 'pagina', 'geral',
 ] as const
 export type TelaAntiga = typeof telasAntigas[number]

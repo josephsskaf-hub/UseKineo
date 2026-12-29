@@ -219,7 +219,15 @@ let cleanupCalled = false
 // em vez de matá-lo antes da 1ª checagem — o mesmo padrão do wallV1 abaixo.
 const adsOffer = load('lib/ads/offer.ts')
 const adsAccessPublic = load('lib/ads/accessPublic.ts')
+const modules = createOfflineLoader()
 const page = load('app/checkout/success/page.tsx', {
+  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
+  '@/components/AccountActorContext': { useAccountActor: () => null },
+  '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ resolved: false }) },
+  '@/components/KineoBolt': {}, '@/components/pricing/planosEmCartas.css': {}, '@/components/checkout/voltaDosPlanos.css': {},
+  '@/lib/ui/interface/depoisDePagar': modules('@/lib/ui/interface/depoisDePagar'),
+  '@/lib/billing/renewalNotice': {}, '@/lib/kidsCartoon/cartoonReturnDraft': {}, '@/lib/create/editorAttemptClient': {},
+  '@/lib/create/editorAttempt': {}, '@/lib/growth/episodeReview1212': {}, '@/lib/growth/episodeAttempt1212': {},
   '@/lib/offers/episodePaymentReturn': createOfflineLoader()('@/lib/offers/episodePaymentReturn'),
   'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
   react: { useEffect: fn => effects.push(fn), useRef: value => ({current:value}), useState: value => [value, () => {}] },
@@ -233,15 +241,12 @@ const page = load('app/checkout/success/page.tsx', {
   // r4 09/09: a chave do rascunho do Studio passou a ter dono unico, e a tela
   // do sucesso a importa em vez de redigitar o literal. O modulo REAL entra no
   // mapa (nao um duble): se ele quebrar, este contrato quebra junto.
-  '@/lib/growth/cardEntryResumeDraft': load('lib/growth/cardEntryResumeDraft.ts', {
-    '@/lib/cinematic/characterVoiceAvailable': createOfflineLoader()('@/lib/cinematic/characterVoiceAvailable'),
-    '@/lib/cinematic/filmVoice2511': load('lib/cinematic/filmVoice2511.ts'),
-  }),
+  '@/lib/growth/cardEntryResumeDraft': modules('@/lib/growth/cardEntryResumeDraft'),
   // KINEO-PAREDE-V1-2026-09-23 — a tela do sucesso passou a importar a volta
   // ao rascunho (checkoutSuccessResumeHref) e o carimbo WALL_V1_VERSION. O
   // modulo REAL entra no mapa, com o seu unico import (engineLabel), para que
   // um import novo derrube este contrato em vez de mata-lo antes da 1a checagem.
-  '@/lib/growth/wallV1': load('lib/growth/wallV1.ts', { '@/lib/engineLabel': load('lib/engineLabel.ts', { './cinematic/geminiNaEsteiraChave2511': load('lib/cinematic/geminiNaEsteiraChave2511.ts') }) }),
+  '@/lib/growth/wallV1': modules('@/lib/growth/wallV1'),
   // KINEO-VERSAO-60S-2026-10-13 — a volta da "versão de 60 s" (bilhete na sessionStorage). Módulo REAL, sem imports.
   '@/lib/growth/filmReady60sHandoff': load('lib/growth/filmReady60sHandoff.ts'),
   // KINEO-ESCONDE-ADS-3011 — o interruptor do Ads (ADS_VISIVEL) entra REAL: módulo puro, sem imports.

@@ -2221,6 +2221,8 @@ async function run(name, scenario, opts) {
     const { renderToStaticMarkup } = nodeRequire('react-dom/server')
     const pageWorld = makeWorld({
       stubs: {
+        '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
+        '@/components/pricing/planosEmCartas.css': {}, '@/components/checkout/voltaDosPlanos.css': {},
         react: React,
         'react/jsx-runtime': nodeRequire('react/jsx-runtime'),
         'next/link': { __esModule: true, default: ({ href, children, ...rest }) => React.createElement('a', { href, ...rest }, children) },
@@ -2229,7 +2231,7 @@ async function run(name, scenario, opts) {
       globals: {},
     })
     const html = renderToStaticMarkup(React.createElement(pageWorld.load(PAGE).default))
-    check(html.includes('data-kineo="guest-checkout"') && html.includes('data-state="checking"') && html.includes('Payment received.'), '/checkout/guest renderiza no servidor e nasce em "checking"')
+    check(html.includes('data-kineo="guest-checkout"') && html.includes('data-state="checking"') && html.includes('Confirming your payment') && !html.includes('Payment received') && !html.includes('Checkout confirmed'), '/checkout/guest renderiza no servidor e nasce em "checking"')
   } catch (error) {
     check(false, `/checkout/guest não renderiza: ${error instanceof Error ? error.message : String(error)}`)
   }

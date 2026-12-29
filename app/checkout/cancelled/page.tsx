@@ -18,7 +18,7 @@ import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
 import { attemptParam } from '@/lib/growth/episodeAttempt1212'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
-import { useCreditosDosPlanos, useCustoDoFilme, useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useCreditosDosPlanos, useCustoDoFilme, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   AUTOPILOT_PILOT_DAYS,
   AUTOPILOT_PILOT_PRICES,
@@ -32,15 +32,13 @@ import {
   getTierPrice,
   hasIntroOffer,
   isRegionalTier,
-  INDIVIDUAL_PLAN_NAMES,
+  INDIVIDUAL_PLAN_NAMES, INDIA_PRICES_INR_MINOR, formatInrMinor,
   monthlyPriceMinor,
   type CheckoutCurrency,
   type CheckoutPlanTier,
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, planSettlementAmountMinor } from '@/lib/settlementCurrency'
-import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
-import { creditosDaContaNova, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 import { readAutopilotCheckoutReturn } from '@/lib/growth/autopilotCheckoutReturn'
 import { readPlanFitCheckoutReturn } from '@/lib/growth/planFitCheckout'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch'
@@ -58,6 +56,7 @@ import { useOfertasDaVolta } from '@/components/pricing/usePrimeiroMes'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import VoltaDosPlanos from '@/components/checkout/VoltaDosPlanos' // VOLTA-DOS-PLANOS-2512
+import { KineoBrandIcon } from '@/components/KineoBolt'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { precoDaVolta2512, voltaDosPlanosCopy, voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
@@ -105,16 +104,19 @@ function CheckoutCancelledContent() {
 // A Dodo revalida a oferta. Nem a sondagem de retomada nem os descontos da Stripe se aplicam aqui.
 function DodoReturn() {
   const query = useSearchParams()
-  const copy = voltaDosPlanosCopy(useInterfaceLanguage('avisos'))
+  const language = useInterfaceLanguage('avisos'), copy = voltaDosPlanosCopy(language)
   const tier = query.get('tier'), currency = query.get('currency')
   const plan = tier === 'starter' || tier === 'basic' || tier === 'pro' ? tier : null
   const retry = plan && !query.has('pack') && query.get('billing') === 'monthly' && (currency === 'usd' || currency === 'inr')
     ? `/api/dodo/checkout?${currency === 'inr' ? 'price=india&' : ''}tier=${plan}`
     : null
   return <main className="pc vp">
+    <header className="vp-topo"><span className="vp-marca"><KineoBrandIcon size={28} />Kineo</span></header>
     <div className="vp-meio">
       <section className="vp-historia"><h1>{copy.plano}</h1></section>
       <section className="vp-plano">
+        {retry && plan && <><h2>{INDIVIDUAL_PLAN_NAMES[plan]}</h2>
+          <p className="vp-preco"><strong>{currency === 'inr' ? formatInrMinor(INDIA_PRICES_INR_MINOR[plan]) : formatCheckoutMoney('usd', getTierPrice(plan, 'usd'))}</strong> <span>{copy.mes} · UPI</span></p></>}
         {retry && plan && <a className="vp-botao" href={retry}>{copy.ir.replace('{p}', INDIVIDUAL_PLAN_NAMES[plan])} · UPI</a>}
         <a className="vp-link" href="/pricing?billing=monthly#plans">{copy.todos}</a>
       </section>
@@ -123,8 +125,6 @@ function DodoReturn() {
 }
 
 function StripeReturn() {
-  // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
-  const OFFER = useFreeTierOffer()
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — the retry link was a bare <a href>: a
   // buyer who already abandoned once and taps it twice created two Stripe
   // sessions and saw no feedback at all in between.
@@ -167,8 +167,6 @@ function StripeReturn() {
   const checkoutCurrency: 'usd' = 'usd'
   void rawCurrency
   const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos(), custoDoFilme = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const regraDaConta = useRegraDaConta() // KINEO-CREDITO-VITRINE-2612
-  const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regraDaConta) // o crédito que esta conta recebeu
   const planFitReturn = readPlanFitCheckoutReturn(searchParams, tier, checkoutCurrency, regraDaCompra)
   const planFitCheckoutOrigin = planFitReturn?.context.checkout_origin ?? 'standard'
   const planFitEngine = planFitReturn?.context.plan_fit_planned_engine ?? null
@@ -239,7 +237,6 @@ function StripeReturn() {
   const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
     ? primeiroMesDe(tier as CheckoutTier)
     : null
-  const privateFirstLabel = checkoutCurrency === 'usd' ? 'US$5' : 'the verified private price'
   const todayPrice = cardTrial
     ? `${money(CARD_TRIAL_ENTRY_FEE_MINOR)} for ${CARD_TRIAL_DAYS} days`
     : isAutopilotPilot
@@ -247,7 +244,7 @@ function StripeReturn() {
     : billing === 'annual' && annualPrice
     ? `${annualPrice}/year`
     : privatePackPromo
-      ? `${privateFirstLabel} today`
+      ? null
       : introEligible && introPrice
         ? `${introPrice} today`
         : primeiroMes ? `${primeiroMes} for your first month` : `${monthlyPrice}/month`
@@ -286,11 +283,6 @@ function StripeReturn() {
   // ═══════════════════════════════════════════════════════════════════════
   // O DEGRAU MAIS BARATO QUE AINDA É UMA VENDA.
   // ═══════════════════════════════════════════════════════════════════════
-  // Quem clica "Too expensive" não pode receber um agradecimento: ele acabou
-  // de dizer, com o cartão na mão, a única objeção que o produto sabe
-  // responder sozinho. Se havia um degrau abaixo do que ele tentou, mostramos
-  // esse degrau COM botão. Se ele já estava no degrau mais baixo, a resposta
-  // certa não é insistir — é o caminho gratuito (3 Fast/24h), que é ativação.
   const cheaperTier: CheckoutTier | null = isAutopilotReturn
     ? null
     : tier === 'pro' ? 'basic' : tier === 'basic' ? 'starter' : null
@@ -301,6 +293,11 @@ function StripeReturn() {
   const cheaperFirst = cheaperTier && !cheaperIntro && primeiroMesAberto ? primeiroMesDe(cheaperTier) : null
   const cheaperName = cheaperTier === 'starter' ? 'Starter' : 'Creator'
   const cheaperParams = new URLSearchParams({ tier: cheaperTier ?? 'starter', billing: 'monthly' })
+  const settle = searchParams.get('settle')
+  if (settle === 'brl' || settle === 'usd') {
+    retryParams.set('currency', settle)
+    cheaperParams.set('currency', settle)
+  }
   if (cheaperIntro) cheaperParams.set('intro', '1')
   if (returnToWatermark) cheaperParams.set('return', 'wm')
   if (intentCampaign) cheaperParams.set('intent_campaign', intentCampaign)
@@ -474,25 +471,27 @@ function StripeReturn() {
     target_duration: firstDelivery.duration,
   })
 
-  // VOLTA-DOS-PLANOS-2512 — a volta comum de quem escolheu um plano tem a cara do site, a ideia da pessoa e uma oferta só. As outras voltas seguem abaixo, como eram.
   if (voltaSimples2512(new URLSearchParams(searchParams.toString()), { autopilot: isAutopilotReturn, episodio: searchParams.has(attemptParam), planoSobMedida: planFitReturn !== null, primeiroMesAntigo: introPrice !== null })) {
-    const preco = ofertas.estado === 'lido' ? precoDaVolta2512({ tier: tier as CheckoutTier, anual: billing === 'annual', region: priceRegion, ofertas }) : null
+    const moeda = searchParams.get('settle') === 'brl' ? 'brl' : 'usd'
+    const valor = (n: number) => moeda === 'brl' ? formatSettlementMoney(moeda, n) : money(n)
+    const preco = ofertas.estado === 'lido' ? precoDaVolta2512({ tier: tier as CheckoutTier, anual: billing === 'annual', region: priceRegion, moeda, ofertas }) : null
     return <VoltaDosPlanos tier={tier} plano={planName} creditos={TIER_CREDITS[tier]} anual={billing === 'annual'} dono={actor ?? null}
       esperando={ofertas.estado === 'lendo' || cancelledPrimary === 'checking'} oferta={preco?.oferta ?? 'unknown'}
-      hoje={preco && money(preco.hoje)} depois={preco?.depois ? money(preco.depois) : null}
+      hoje={preco && valor(preco.hoje)} depois={preco?.depois ? valor(preco.depois) : null}
       gratis={cancelledPrimary === 'first_delivery' ? { href: firstDeliveryHref, clicou: clicouFilmeGratis } : null}
       menor={downshiftAvailable ? { nome: cheaperName, ir: () => startDownshiftCheckout('alternative') } : null}
       ocupado={checkout.pending !== null} erro={checkout.error} continuar={startSavedCheckout} planos={comparePlans + '#plans'} />
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' }} data-legacy-block="volta">
-      <div style={{ width: '100%', maxWidth: 560, background: (prioritizeSavedPlan || fromPlanEntry) ? 'var(--card)' : '#131316', border: '1px solid var(--border)', borderRadius: 22, padding: 'clamp(24px, 5vw, 36px)', boxShadow: '0 16px 60px rgba(0,0,0,.5)' }}>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: 'clamp(1.5rem, 4.5vw, 1.9rem)', fontWeight: 900, letterSpacing: '-0.02em', margin: 0 }}>
+    <main className="pc vp" data-volta="especial">
+      <header className="vp-topo"><Link href="/">Kineo</Link></header>
+      <div className="vp-meio">
+        <div className="vp-historia">
+          <h1>
             {cancelledPrimary === 'first_delivery' ? 'You can try Kineo before deciding.' : 'Payment was not completed.'}
           </h1>
-          <p style={{ marginTop: 10, fontSize: '0.95rem', color: 'var(--muted2)', lineHeight: 1.55 }}>Your card was not charged if checkout was not completed.</p>
+          <p className="vp-ideia">Your card was not charged if checkout was not completed.</p>
           {!isAutopilotReturn && !cardTrial && !searchParams.has(attemptParam) && editorAttempt && <CartoonCheckoutBack key={editorAttempt} />}
           {checkingEpisode && <p role="status">Finding your episode…</p>}
           {episode.href && (
@@ -503,13 +502,13 @@ function StripeReturn() {
           {/* KINEO-AVULSO-290-2CHECKOUT-0111 — quem acabou de voltar da Stripe sem pagar ganha a saída "só um filme, US$ 2,90,
               sem assinatura". O servidor decide (pagou/usou/nunca abriu checkout = nada); fora do caso o card é null. */}
           <Offer290RescueCard surface="cancelled" />
-          <p style={{ marginTop: 10, fontSize: '0.88rem', color: '#2997ff', fontWeight: 700 }}>
+          <p className="vp-so">
             {cancelledPrimary === 'first_delivery'
               ? `Your included ${firstDelivery.duration}s film is still available.` /* KINEO-CANCELADO-SEM-MOTOR-1211 */
               : 'Your selected plan is saved below.'}
           </p>
         </div>
-        <div style={{ marginTop: 22, background: 'linear-gradient(135deg, rgba(41,151,255,.10), rgba(41,151,255,.06))', border: '1px solid rgba(41,151,255,.30)', borderRadius: 16, padding: 18 }}>
+        <div className="vp-plano">
           {cancelledPrimary === 'checking' ? (
             <p role="status" style={{ margin: 0, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted2)', fontSize: '0.85rem', fontWeight: 750 }}>
               Checking your included trial…
@@ -525,7 +524,7 @@ function StripeReturn() {
               <Link
                 href={firstDeliveryHref}
                 onClick={clicouFilmeGratis}
-                style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)' }}
+                className="vp-botao"
               >
                 Build my {firstDelivery.duration}s film →
               </Link>
@@ -541,13 +540,11 @@ function StripeReturn() {
               onContinue={startSavedCheckout} onSmallerPlan={() => startDownshiftCheckout('alternative')} />
           ) : downshiftAvailable && cheaperTier ? (
             <div data-checkout-downshift-primary="true">
-              <p style={{ margin: 0, color: '#62b3ff', fontSize: '0.7rem', fontWeight: 900, letterSpacing: '.09em', textTransform: 'uppercase' }}>
-                Start smaller · same clean exports
-              </p>
-              <p style={{ fontSize: '1rem', color: 'var(--text)', fontWeight: 850, margin: '6px 0 0' }}>
+              <h2>Start smaller · same clean exports</h2>
+              <p className="vp-ideia">
                 {cheaperName} — {cheaperFirst ? `${cheaperFirst} for your first month` : `${monthlyOf(cheaperTier)}/month`}
               </p>
-              <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '6px 0 14px', lineHeight: 1.55 }}>
+              <p className="vp-so">
                 {cheaperFirst && `Then ${monthlyOf(cheaperTier)}/month. `}Keep the same watermark-free 9:16 MP4 exports with fewer videos per month. Upgrade whenever you need more.
               </p>
               {planFitReturn && (
@@ -562,7 +559,7 @@ function StripeReturn() {
                   e.preventDefault()
                   startDownshiftCheckout('primary')
                 }}
-                style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkingEpisode || checkout.pending !== null ? 0.7 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
+                className="vp-botao" aria-busy={checkingEpisode || checkout.pending !== null || undefined}
               >
                 {checkout.pending !== null ? 'Opening secure checkout…' : `Start ${cheaperName} — ${cheaperFirst ? `${cheaperFirst} first month` : `${monthlyOf(cheaperTier)}/month`} →`}
               </a>
@@ -573,10 +570,11 @@ function StripeReturn() {
                   e.preventDefault()
                   startSavedCheckout()
                 }}
-                style={{ display: 'block', marginTop: 10, textAlign: 'center', textDecoration: 'none', padding: '10px 12px', borderRadius: 11, fontSize: '0.8rem', fontWeight: 800, color: 'var(--muted2)', border: '1px solid var(--border)', opacity: checkingEpisode || checkout.pending !== null ? 0.65 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
+                className="vp-calmo" aria-busy={checkingEpisode || checkout.pending !== null || undefined}
               >
-                Keep {planName} — {todayPrice}
+                Keep {planName}{todayPrice && ` — ${todayPrice}`}
               </a>
+              {privatePackPromo && <p style={{ color: 'var(--muted2)', textAlign: 'center' }}>{renewalCopy}</p>}
               {checkout.error && (
                 <p role="alert" style={{ marginTop: 10, fontSize: '0.8rem', color: '#ff6b6b', fontWeight: 700, textAlign: 'center' }}>
                   {checkout.error}
@@ -590,7 +588,7 @@ function StripeReturn() {
             <>
           {tier === 'starter' && billing === 'monthly' && !cardTrial && !promo && !introPrice &&
             !isAutopilotReturn && !returnToWatermark && !checkingEpisode ? <StarterRetryTerms /> : <>
-            <p style={{ fontSize: '0.92rem', color: 'var(--text)', fontWeight: 700, margin: 0 }}>{planName} — {todayPrice}</p>
+            <p style={{ fontSize: '0.92rem', color: 'var(--text)', fontWeight: 700, margin: 0 }}>{planName}{todayPrice && ` — ${todayPrice}`}</p>
             <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '4px 0 14px', lineHeight: 1.5 }}>{renewalCopy}</p>
           </>}
           {planFitReturn && (
@@ -622,7 +620,7 @@ function StripeReturn() {
               e.preventDefault()
               startSavedCheckout()
             }}
-            style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkingEpisode || checkout.pending !== null ? 0.7 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
+            className="vp-botao" aria-busy={checkingEpisode || checkout.pending !== null || undefined}
           >
             {checkout.pending !== null
               ? 'Opening secure checkout…'
@@ -646,37 +644,6 @@ function StripeReturn() {
           )}
             </>
           )}
-        </div>
-        {/* ═══════════════════════════════════════════════════════════════
-            KINEO-OBJECTION-HANDLER-2026-08-04 — O SURVEY ERA UM INSTRUMENTO
-            CEGO E O NÚMERO PROVOU.
-            ═══════════════════════════════════════════════════════════════
-            KINEO-CANCEL-REASON-2026-08-03 colocou aqui três chips ("Price" /
-            "Just looking" / "I had questions") para descobrir por que ninguém
-            paga. Medição de hoje (04/08, 21:30Z): `checkout_cancel_reason` tem
-            ZERO linhas na história inteira, contra 7 `checkout_cancelled`
-            desde o deploy. É o MESMO defeito que matou o pedido de review do
-            TAAFT (124 exibições, 0 cliques) e a causa é a mesma: a tela PEDIA
-            e não DEVOLVIA. Clicar levava a "Thanks — that helps us more than
-            you know". Ninguém gasta um toque para nos ajudar; gasta para
-            resolver o próprio problema.
-
-            A autópsia de um lead real diz o que construir. thewaqaskhanofficial
-            (TAAFT, 04/08) abriu TRÊS checkouts em 18 minutos: Creator anual
-            (US$199) → Starter 1º mês (US$4,90) → Autopilot (US$299), e
-            cancelou os três. Quem desce para o mais barato E DEPOIS sobe para
-            o mais caro não está achando caro — está tentando descobrir o que
-            cada plano faz, usando o checkout do Stripe como catálogo. A
-            resposta que a tela dava a esse homem era um endereço de e-mail.
-
-            Agora cada motivo tem UMA resposta acionável no mesmo pixel:
-              · too_expensive  → o degrau mais barato que ainda é venda, com botão
-              · which_plan     → a diferença entre os planos em 3 linhas (o chip do Waqas)
-              · had_questions  → as duas dúvidas reais respondidas inline
-              · just_looking   → o caminho grátis, que é ativação e não venda
-            O evento continua sendo gravado igual — a diferença é que agora o
-            usuário tem motivo próprio para clicar. DELIVER-FIRST vale também
-            para a superfície que faz uma pergunta. */}
         <div
           id={CHECKOUT_CANCEL_OBJECTION_TARGET_ID}
           style={{ marginTop: 16, display: cancelledPrimary === 'checkout' ? undefined : 'none' }}
@@ -711,7 +678,7 @@ function StripeReturn() {
                     <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }}>
                       {renewalCopy} You can review the full price before paying.
                     </p>
-                    <Link href={comparePlans + '#plans'} style={{ color: '#62b3ff', fontWeight: 700 }}>
+                    <Link href={comparePlans + '#plans'} className="vp-link">
                       Review plans and billing →
                     </Link>
                   </>
@@ -728,7 +695,7 @@ function StripeReturn() {
                       <Link
                         href="/pricing"
                         onClick={() => trackEvent('autopilot_pilot_self_serve_clicked', { reason: 'too_expensive' })}
-                        style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
+                        className="vp-botao"
                       >
                         Compare self-serve plans →
                       </Link>
@@ -755,7 +722,7 @@ function StripeReturn() {
                           trackEvent('autopilot_cancelled_pilot_clicked', { from_tier: 'autopilot' })
                           trackCheckoutClick('autopilot_pilot')
                         }}
-                        style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
+                        className="vp-botao"
                       >
                         {checkout.pending !== null ? 'Opening secure checkout…' : `Start the ${AUTOPILOT_PILOT_DAYS}-day pilot →`}
                       </a>
@@ -777,7 +744,7 @@ function StripeReturn() {
                         e.preventDefault()
                         startDownshiftCheckout('objection')
                       }}
-                      style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
+                      className="vp-botao"
                     >
                       {checkout.pending !== null ? 'Opening secure checkout…' : `Start ${cheaperName} instead →`}
                     </a>
@@ -787,15 +754,12 @@ function StripeReturn() {
                     <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--text)' }}>
                       Then don&apos;t pay yet.
                     </p>
-                    <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }} data-legacy-block="alternativa">
-                      Starter is already our lowest plan. {ft(OFFER, 'Make up to 3 Fast videos every 24h on the free account instead — no card. They carry a watermark; everything else is the same.', 'Use the free account instead — 1 free Fast video/month, no card. It carries a watermark; everything else is the same.')}
-                    </p>
                     <Link
-                      href="/studio"
+                      href="/create/film"
                       onClick={() => trackEvent('checkout_free_path_clicked', { tier, reason: 'too_expensive' })}
-                      style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
+                      className="vp-botao"
                     >
-                      Make a free Short instead →
+                      Back to Studio →
                     </Link>
                   </>
                 )
@@ -898,22 +862,20 @@ function StripeReturn() {
                       See the exact daily workflow, what Kineo publishes, and the one-time pilot
                       before deciding. You do not need to reopen checkout to compare them.
                     </p>
-                  ) : (
-                    <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }} data-legacy-block={cardTrial ? undefined : "alternativa"}>
-                      {cardTrial
-                        ? 'You can return to Studio to review your idea. Starting this Creator trial requires payment.'
-                        : <>{ft(OFFER, 'Make up to 3 Fast videos every 24h on the free account, no card.', `Use your ${TRIAL_GRANT_CREDITS_COPY} free credits — ${TRIAL_FIRST_FILM_PHRASE}.`)} If one of them is good enough to post, that&apos;s the only argument for paying that actually works.</>}
+                  ) : cardTrial && (
+                    <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }}>
+                      You can return to Studio to review your idea. Starting this Creator trial requires payment.
                     </p>
                   )}
                   <Link
-                    href={isAutopilotReturn ? '/pricing#autopilot' : '/studio'}
+                    href={isAutopilotReturn ? '/pricing#autopilot' : '/create/film'}
                     onClick={() => trackEvent(
                       isAutopilotReturn ? 'autopilot_cancelled_details_clicked' : 'checkout_free_path_clicked',
                       { tier, reason: 'just_looking' },
                     )}
-                    style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
+                    className="vp-botao"
                   >
-                    {isAutopilotReturn ? 'See how Autopilot works →' : cardTrial ? 'Back to Studio →' : 'Make a free Short →'}
+                    {isAutopilotReturn ? 'See how Autopilot works →' : 'Back to Studio →'}
                   </Link>
                 </>
               )}
@@ -923,19 +885,19 @@ function StripeReturn() {
         {/* KINEO-ATAQUE-CHECKOUT-3011 — quem ainda tem o filme incluído vê esta tela no modo first_delivery (o bloco acima fica escondido);
             a pergunta aparece aqui também, porque é exatamente a coorte que fecha a Stripe sem tentar. */}
         {cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta" tier={tier} billing={billing} />}
-        <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: '0.85rem' }}>
+        </div>
+      </div>
+      <div className="vp-pe">
           <Link
             href={episode.plansHref ?? (cancelledPrimary === 'first_delivery'
               ? '/studio'
               : isAutopilotReturn
                 ? '/pricing#autopilot'
                 : comparePlans)}
-            style={{ color: '#2997ff', textDecoration: 'none', fontWeight: 700 }}
           >
             {cancelledPrimary === 'first_delivery' ? '← Back to studio' : '← Go back to pricing'}
           </Link>
           <a href="mailto:support@usekineo.com" style={{ color: 'var(--muted2)', textDecoration: 'none', fontWeight: 600 }}>Contact support</a>
-        </div>
       </div>
     </main>
   )

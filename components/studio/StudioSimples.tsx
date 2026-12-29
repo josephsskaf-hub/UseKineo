@@ -29,6 +29,8 @@ import { custoDoMotor, durationOnSwitch, motorGeravel, motoresCandidatos, duraco
 import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
+import { CARD_ENTRY_RESUME_CONFIRMED_EVENT, SEM_INICIO_AUTOMATICO_VERSION } from '@/lib/growth/semInicioAutomatico'
+import { FILM60_ARRIVED_EVENT, FILM60_VERSION, FILM60_CAMPAIGN, FILM60_HANDOFF_KEY, readFilm60Handoff } from '@/lib/growth/filmReady60sHandoff'
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { consumirParada } from '@/lib/create/paradaNoEditor2812'
 import { guardarPedidoDaCaixa, oQueParou } from '@/lib/create/saidaDaParede2712'
@@ -177,6 +179,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
   const caixa = useRef<HTMLTextAreaElement>(null)
+  const retornoPago = useRef<string | null>(null)
   const refusalStreak = useRef(0)
   const [texto, setTexto] = useState(ideiaInicial) // KINEO-CAIXA-COM-IDEIA-0611 — só preenche; o filme nunca começa sozinho
   const [styleChoice, setStyleChoice] = useState<{ initial: FilmLook; chosen: FilmLook; changed: boolean } | null>(() =>
@@ -389,6 +392,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (trocou) {
       // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
       homeIdeaActor.current = undefined
+      retornoPago.current = null
       restoredDraft.current = undefined
       setAvisoDeVolta('')
       setHd1080Escolhido(false)
@@ -418,6 +422,20 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const volta = noFilm && actor !== undefined ? consumirParada(entry.visitor || typedInEditor.current ? null : actor) : null
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && noFilm
       ? volta?.rascunho ?? takeLibraryFilmDraft(actor, checkoutId) : null
+    const campaign = noFilm && new URLSearchParams(window.location.search).get('intent_campaign')
+    if (!libraryReturn && campaign === FILM60_CAMPAIGN && actor && !trocou && !entry.visitor && !draftId && !ideiaInicial && !typedInEditor.current) {
+      try {
+        const film = readFilm60Handoff(sessionStorage.getItem(FILM60_HANDOFF_KEY), Date.now())
+        if (film?.prompt) {
+          sessionStorage.removeItem(FILM60_HANDOFF_KEY)
+          homeIdeaActor.current = actor
+          setTexto(film.prompt)
+          void trackEvent(FILM60_ARRIVED_EVENT, { version: FILM60_VERSION, surface: film.surface, video_id: film.videoId,
+            prompt_filled: true, prompt_words: film.prompt.split(/\s+/).filter(Boolean).length })
+          return
+        }
+      } catch { /* A ideia da aba ainda pode estar disponível. */ }
+    }
     // The Home handoff consumed its hash above. Discard the older Library return for this URL.
     if (libraryReturn && homeIdea.current && !checkoutId && !draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
@@ -460,6 +478,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     restoredDraft.current = draftId ?? daAba?.retomada
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
+    if (libraryReturn?.retomadaPaga && checkoutId && actor) retornoPago.current = actor
     if (volta) {
       const { motivo, idioma, assinante } = volta
       setAvisoDeVolta(volta.aviso)
@@ -839,6 +858,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (origem?.episodioDe) {
       if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
       void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
+    }
+    if (actor && retornoPago.current === actor) {
+      retornoPago.current = null
+      void trackEvent(CARD_ENTRY_RESUME_CONFIRMED_EVENT, { engine: motor, duration: duracao, credits: saldoAgora,
+        mode: 'cinematic_ai', quality: 'cinematic_ai', cost: preco, stage: 'studio_submit', version: SEM_INICIO_AUTOMATICO_VERSION })
     }
     router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
   }

@@ -44,6 +44,13 @@ function check(overrides = {}) {
   assert.notEqual(reais(O.monthlyFirstMonthMinor(creatorReais)), reais(creatorReais))
   // Another offer that came back in the link, the annual and the paid trial never mix with this one.
   for (const [q, name] of [['tier=pro&billing=annual&return=wm', 'Studio'], ['tier=basic&billing=monthly&promo=OTHER20', 'Creator'], ['tier=basic&billing=monthly&promo=KINEO5-AB', 'Creator'], ['tier=basic&billing=monthly&trial=1', 'Creator'], ['tier=business', 'Business']]) {
+    if (q.includes('promo=KINEO5-')) {
+      const privateReturn = screen(q, true)
+      assert.ok(privateReturn.includes('Keep Creator') && !privateReturn.includes('Keep Creator —'), 'a private coupon is only verified at checkout')
+      assert.doesNotMatch(privateReturn, /Creator — (?:US)?\$/)
+      assert.ok(privateReturn.includes(`Renews at ${full('basic')}/month`), 'the known renewal remains visible')
+      continue
+    }
     const saved = screen(q, true).match(new RegExp(name + ' — (?:US)?\\$[\\d.,]+[^·]{0,24}'))?.[0]
     assert.ok(saved && !saved.includes('for your first month'), `${q}: ${saved}`)
   }

@@ -79,22 +79,22 @@ checa('3b. o Link do bloco usa a constante (href={CHECKOUT_SUCCESS_ADS_HREF}) e 
 // ── 4. a condição: só assinatura CONFIRMADA (prova pela condição no JSX e pela política executada) ──
 checa('4a. a condição completa existe uma vez: selfServeReady && !packPurchase && plano em ADS_SUBSCRIBER_PLANS && adsPassLive()', count(PAGE, COND) === 1)
 checa('4b. o JSX do bloco está atrás de adsBlockShown (e só dele)', count(PAGE, GATE) === 1)
-checa("4c. selfServeReady segue = isSelfServe && selfServeState === 'ready' (fluxo self_serve + /api/credits: entitlementsResolved, hasPaid, plano pago)", PAGE.includes("const selfServeReady = isSelfServe && selfServeState === 'ready'") && PAGE.includes("const isSelfServe = flow?.kind === 'self_serve'") && PAGE.includes('const selfServeState = selfServeEntitlementState({\n    entitlementsResolved,\n    hasPaid: accountHasPaid,\n    plan: accountPlan,\n  })'))
+checa('4c. só assinatura liberada pode ver Ads e a tela exige saldo lido', PAGE.includes("const selfServeReady = isSelfServe && credits !== null && (packPurchase ? accountHasPaid && entitlementsResolved : selfServeState === 'ready') === true") && PAGE.includes("const isSelfServe = flow?.kind === 'self_serve'") && PAGE.includes("const adsBlockShown = selfServeReady && !packPurchase"))
 const ent = load('lib/growth/checkoutSuccessEntitlement.ts')
 const access = load('lib/ads/access.ts')
 checa("4d. EXECUTADO: sem hasPaid ou sem plano pago a política NÃO fica 'ready' (o bloco nunca aparece antes da confirmação)", ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'starter' }) === 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: false, plan: 'starter' }) !== 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'free' }) !== 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: false, hasPaid: true, plan: 'starter' }) !== 'ready')
 checa("4e. EXECUTADO: a checagem ADS_SUBSCRIBER_PLANS é NECESSÁRIA — 'starter_trial' fica 'ready' na política de sucesso mas dá 'none' no Studio Ads", ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'starter_trial' }) === 'ready' && !access.ADS_SUBSCRIBER_PLANS.includes('starter_trial') && access.adsAccessReason({ plan: 'starter_trial', ads_access_until: null }, 'someone@example.com') === 'none')
 checa("4f. FATO \"included in your plan\": access.ts usa a mesma lista pública, todos os planos dão 'subscriber' e nenhum plano sumiu", JSON.stringify(access.ADS_SUBSCRIBER_PLANS) === JSON.stringify(publicAccess.ADS_SUBSCRIBER_PLANS) && JSON.stringify(access.ADS_SUBSCRIBER_PLANS) === JSON.stringify(EXPECTED_SUBSCRIBER_PLANS) && access.ADS_SUBSCRIBER_PLANS.every((p) => access.adsAccessReason({ plan: p, ads_access_until: null }, 'someone@example.com') === 'subscriber'))
 checa('4g. pack avulso fica fora: packPurchase lê ?pack= da URL no mount, e a success_url do pack (route.ts, só leitura) carrega pack=', PAGE.includes('const [packPurchase, setPackPurchase] = useState(false)') && PAGE.includes("setPackPurchase(new URLSearchParams(window.location.search).has('pack'))") && CHECKOUT.includes('/checkout/success?success=true&pack=starter&'))
-checa('4h. Autopilot fica fora: o bloco vem DEPOIS do fecho do ternário do CTA, que começa em {isAutopilot ? (', (() => { const gate = PAGE.indexOf(GATE); const tern = PAGE.lastIndexOf(') : null}', gate); const auto = PAGE.indexOf('{isAutopilot ? ('); return gate > tern && tern > auto && auto > 0 })())
+checa('4h. Autopilot fica fora da oferta e o bloco vem depois da ação principal', PAGE.includes("const isAutopilot = flow?.kind === 'autopilot'") && PAGE.indexOf("{isAutopilot ? 'Autopilot'") > 0 && PAGE.indexOf(GATE) > PAGE.indexOf("{isAutopilot ? 'Autopilot'"))
 checa('4i. adsPassLive() é o interruptor único (NEXT_PUBLIC_ADS_PASS_LIVE=0 desliga) e está ligado em código hoje', offer.adsPassLive() === true && rd('lib/ads/offer.ts').includes("if (env === '0') return false"))
 
 // ── 5. posição: abaixo do CTA principal, nunca no lugar dele ──
 // KINEO-VERSAO-60S-2026-10-13 — reancorado: o CTA principal ganhou o ramo film60Pending na frente (mesmo elemento, mesma posição).
-const iPrimary = PAGE.indexOf("{film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}")
+const iPrimary = PAGE.indexOf('{destination ? <Link href={destination}')
 const iGate = PAGE.indexOf(GATE)
 const iMyVideos = PAGE.indexOf('href="/library"')
-checa('5a. CTA principal intacto ("Go to Generate Video" / "Back to your script →", 1 vez) e "View Library" intacto', iPrimary > 0 && count(PAGE, "'Go to Generate Video'") === 1 && count(PAGE, 'View Library') === 1)
+checa('5a. um destino principal confirmado e uma saída para a biblioteca', iPrimary > 0 && count(PAGE, 'href={destination}') === 1 && count(PAGE, 'href="/library"') === 1)
 checa('5b. o bloco vem DEPOIS do CTA principal e ANTES de "View Library"', iPrimary > 0 && iGate > iPrimary && iMyVideos > iGate)
 checa('5c. copy sem Markdown e sem promessa que o código não cumpre (saved/unlimited/free ad/24 h)', !!block && !/\*\*|__|\]\(|saved|unlimited|free ad|24 h|within 24/i.test(block))
 

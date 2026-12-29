@@ -10,6 +10,10 @@
 // Importa só o módulo puro (lib/growth/guestCheckout.ts): nada de node:crypto no bundle do cliente.
 
 import Link from 'next/link'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
+import '@/components/pricing/planosEmCartas.css'
+import '@/components/checkout/voltaDosPlanos.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { guestSuccessDestination, isGuestStripeSessionId } from '@/lib/growth/guestCheckout'
 
@@ -105,8 +109,8 @@ export default function GuestCheckoutPage() {
       for (const delay of POLL_DELAYS_MS) {
         if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
         if (cancelled) return
-        const done = apply(await ask('status'))
-        if (cancelled || done) return
+        const reply = await ask('status')
+        if (cancelled || apply(reply)) return
       }
       if (!cancelled) setSlow(true)
     })()
@@ -127,51 +131,25 @@ export default function GuestCheckoutPage() {
     }
   }
 
-  const title =
-    state === 'signed_in' ? 'You are in.'
-      : state === 'check_email' ? (reason === 'existing_account' ? 'Your plan is on your account.' : 'Your plan is active.')
-        : state === 'conflict' ? 'This email already has a Kineo plan.'
-          : state === 'unavailable' ? 'We could not find this checkout.'
-            : 'Payment received.'
-
+  const c = depoisDePagar(useInterfaceLanguage('avisos'))
+  const checking = state === 'checking' || state === 'pending'
+  const title = checking ? c.confirming : state === 'unavailable' ? c.unavailable
+    : state === 'conflict' ? 'This email already has a Kineo plan.' : c.confirmed
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg)',
-        color: 'var(--text)',
-        fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 20px',
-      }} data-legacy-block="avulso"
-    >
-      <div
-        data-kineo="guest-checkout"
-        data-state={state}
-        style={{
-          width: '100%',
-          maxWidth: 520,
-          background: 'rgba(11,17,32,0.85)',
-          border: '1px solid var(--border)',
-          borderRadius: 22,
-          padding: 'clamp(24px, 5vw, 36px)',
-          textAlign: 'center',
-        }}
-      >
-        <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 1.9rem)', fontWeight: 900, letterSpacing: '-0.02em', margin: 0 }}>{title}</h1>
-
-        {(state === 'checking' || state === 'pending') && (
-          <p style={{ marginTop: 12, color: 'var(--muted2)', lineHeight: 1.55 }}>
-            {slow
-              ? `Your payment is safe. Your account is still being set up — refresh this page in a minute. If it keeps waiting, write to ${SUPPORT_EMAIL} with the email you paid with.`
-              : `Setting up your Kineo account${emailHint ? ` for ${emailHint}` : ''}…`}
-          </p>
-        )}
+    <main className="pc vp" data-kineo="guest-checkout" data-state={state}>
+      <header className="vp-topo"><Link href="/">Kineo</Link></header>
+      <div className="vp-meio">
+        <section className="vp-historia"><h1 role="status">{title}</h1></section>
+        <section className="vp-plano" style={{ fontSize: 18 }}>
+        {checking && emailHint && <p dir="auto"><bdi>{emailHint}</bdi></p>}
+        {checking && (slow ? <>
+          <p>{c.delay}</p>
+          <button type="button" className="vp-botao" onClick={() => window.location.reload()}>{c.retry}</button>
+          <a className="vp-link" href={'mailto:' + SUPPORT_EMAIL}>{c.support}</a>
+        </> : <p aria-busy="true">{c.checking}</p>)}
 
         {state === 'signed_in' && (
-          <p style={{ marginTop: 12, color: 'var(--muted2)', lineHeight: 1.55 }}>Opening Kineo…</p>
+          <p style={{ marginTop: 12, color: 'var(--muted2)', lineHeight: 1.55 }}>{c.loading}</p>
         )}
 
         {state === 'check_email' && reason === 'existing_account' && (
@@ -204,8 +182,9 @@ export default function GuestCheckoutPage() {
         )}
 
         {state === 'unavailable' && (
-          <p style={{ marginTop: 12, color: 'var(--muted2)', lineHeight: 1.55 }}>
-            {`If you paid, your plan is safe. Sign in with the email you used, or write to ${SUPPORT_EMAIL}.`}
+          <p className="vp-ideia">
+            {c.safe}{' '}
+            <a className="vp-link" href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
           </p>
         )}
 
@@ -222,8 +201,8 @@ export default function GuestCheckoutPage() {
                 borderRadius: 14,
                 fontSize: '0.95rem',
                 fontWeight: 900,
-                color: '#fff',
-                background: '#2997ff',
+                color: 'var(--on-accent)',
+                background: 'var(--luz)',
                 border: 'none',
                 cursor: sending || emailLimit ? 'default' : 'pointer',
                 opacity: sending || emailLimit ? 0.6 : 1,
@@ -252,6 +231,7 @@ export default function GuestCheckoutPage() {
             </Link>
           )}
         </div>
+        </section>
       </div>
     </main>
   )

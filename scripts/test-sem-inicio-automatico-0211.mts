@@ -136,7 +136,7 @@ console.log('== B. duração preservada ==')
     !defaultsDoPlanoPodemMexer({ escolhaRestaurada: true, motorExplicitoNaUrl: false }) && !defaultsDoPlanoPodemMexer({ escolhaRestaurada: false, motorExplicitoNaUrl: true }) && defaultsDoPlanoPodemMexer({ escolhaRestaurada: false, motorExplicitoNaUrl: false }))
   // Ordem: a marca da restauração acontece ANTES dos setters na montagem (o fetchCredits é assíncrono e lê a ref depois).
   const restauracao = trecho(GC, "if (searchParams?.get('resume') !== 'card_entry') return", '}, [])')
-  checa('B6 a marca escolhaRestauradaRef vem antes do setDuration da restauração', restauracao.indexOf('escolhaRestauradaRef.current = true') < restauracao.indexOf('setDuration(draft.duration'))
+  checa('B6 a marca escolhaRestauradaRef vem antes do setDuration da restauração', restauracao.indexOf('escolhaRestauradaRef.current = true') < restauracao.indexOf('setDuration(capNewFilmDuration(draft.duration'))
   checa('B7 a ref é declarada antes do efeito do fetchCredits que a lê', GC.indexOf('const escolhaRestauradaRef = useRef(false)') > 0 && GC.indexOf('const escolhaRestauradaRef = useRef(false)') < GC.indexOf('if (!defaultsDoPlanoPodemMexer('))
 }
 
@@ -184,12 +184,13 @@ console.log('== C. o clique dispara o render ==')
     const passo = (phase: string, sinal: { reason: string; httpStatus: number | null; at: number } | null = null) => {
       roda(corpo, {
         resumeConsumoPorCliqueRef: st.refs.consumo, resumeAceitoRef: st.refs.aceito, resumeCliqueRef: st.refs.clique, resumeSaiuDoIdleRef: st.refs.saiu, resumeConsumidoRef: st.refs.consumido,
-        phase, sinalDaFalha: sinal, resumeAguardandoClique: st.aguardando, despachoAceito, recusaExplicitaAntesDeAceitar, generationAttemptRef: st.attempt,
+        phase, resumedRenderRef: { current: false }, sinalDaFalha: sinal, resumeAguardandoClique: st.aguardando, despachoAceito, recusaExplicitaAntesDeAceitar, generationAttemptRef: st.attempt,
         isProcessingPhase: (p: string) => ['scripting', 'analyzing', 'broll_planning', 'generating', 'fal_polling', 'avatar_polling', 'clips_ready', 'composing'].includes(p),
         prompt: PROMPT, setResumeAguardandoClique: (v: boolean) => { st.aguardando = v },
         sessionStorage: { removeItem: () => { st.rascunho = null }, setItem: (_k: string, v: string) => { st.rascunho = v } }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', serializeCardEntryDraft,
         window: { get location() { return { href: st.url } }, history: { state: null, replaceState: (_s: unknown, _t: string, u: string) => { st.url = 'https://usekineo.com' + u } } }, URL,
         trackEvent: (n: string, m: Record<string, unknown>) => st.eventos.push([n, m]), CARD_ENTRY_RESUME_CONFIRMED_EVENT, SEM_INICIO_AUTOMATICO_VERSION: 'x',
+        filmDraftFields: () => ({}), voiceMode: undefined, scriptMode: undefined, resumedStyle: () => undefined,
         quality: 'cinematic_ai', duration: 35, credits: 165, mode: 'cinematic_ai', aiEngine: 'seedance', selectedCost: custoSeedance(35),
       })
     }
@@ -215,6 +216,7 @@ console.log('== C. o clique dispara o render ==')
   const urlF5 = new URL(p1.st.url)
   roda(restauracao, {
     searchParams: urlF5.searchParams, readCardEntryDraft, sessionStorage: { getItem: () => p1.st.rascunho }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', Date,
+    initialUserId: 'u1', pedidoPago: { current: null }, CHECKOUT_EDITOR_RETURN_1112: true, capNewFilmDuration: (d: number) => d, setRestoredFilmDraft: () => {},
     escolhaRestauradaRef: { current: false }, setPrompt: () => {}, setQuality: () => {}, setDuration: () => {}, setMode: () => {}, setAiEngine: () => {},
     resumeArmedRef: { current: false }, setResumeAguardandoClique: (v: boolean) => { if (v) abriuNoF5 = true }, trackEvent: () => {}, SEM_INICIO_AUTOMATICO_VERSION: 'x',
   })
@@ -223,6 +225,7 @@ console.log('== C. o clique dispara o render ==')
   let abriria = false
   roda(restauracao, {
     searchParams: new URL('https://usekineo.com/studio/create?resume=card_entry').searchParams, readCardEntryDraft, sessionStorage: { getItem: () => serializeCardEntryDraft({ prompt: PROMPT, quality: 'cinematic_ai', duration: 35, mode: 'cinematic_ai', engine: 'seedance', at: Date.now() }) }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', Date,
+    initialUserId: 'u1', pedidoPago: { current: null }, CHECKOUT_EDITOR_RETURN_1112: true, capNewFilmDuration: (d: number) => d, setRestoredFilmDraft: () => {},
     escolhaRestauradaRef: { current: false }, setPrompt: () => {}, setQuality: () => {}, setDuration: () => {}, setMode: () => {}, setAiEngine: () => {},
     resumeArmedRef: { current: false }, setResumeAguardandoClique: (v: boolean) => { if (v) abriria = true }, trackEvent: () => {}, SEM_INICIO_AUTOMATICO_VERSION: 'x',
   })
@@ -276,17 +279,18 @@ console.log('== C. o clique dispara o render ==')
     !recusaExplicitaAntesDeAceitar({ phase: 'idle', sinal: { reason: 'x_not_ok', httpStatus: 402, at: 10 }, cliqueAt: 5, aceito: false }))
 
   // ── C19-C26: rascunho, cartão, selo.
-  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean) return\n      if (resumeConsumidoRef', '  }, [prompt, quality, duration, mode, aiEngine])')
+  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean || voltaDoPagamento) return\n      if (resumeConsumidoRef', '  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language, hdNoRascunho])')
   const corpoSalva = salva.slice(salva.indexOf('{') + 1)
-  const regravou = (consumido: string | null, texto: string) => {
+  const regravou = (consumido: string | null, texto: string, voltaDoPagamento = false) => {
     const set: string[] = []
     roda(corpoSalva.replace(/\}\s*$/, ''), {
+      voltaDoPagamento, filmDraftFields: () => ({}), voiceMode: undefined, scriptMode: undefined, resumedStyle: () => undefined,
       prompt: texto, resumeConsumidoRef: { current: consumido }, sessionStorage: { setItem: (k: string) => set.push(k) }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1',
       serializeCardEntryDraft, quality: 'cinematic_ai', duration: 35, mode: 'cinematic_ai', aiEngine: 'seedance',
     })
     return set.length > 0
   }
-  checa('C19 o texto que já virou filme não volta para o rascunho; texto novo volta', !regravou(PROMPT, PROMPT) && regravou(PROMPT, 'Outra ideia') && regravou(null, PROMPT))
+  checa('C19 o texto que já virou filme não volta para o rascunho; texto novo volta', !regravou(PROMPT, PROMPT) && regravou(PROMPT, 'Outra ideia') && regravou(null, PROMPT) && !regravou(null, PROMPT, true))
   const cartao = trecho(GC, '      {pedidoParaConfirmar && (', '      )}\n')
   checa('C20 o botão "Start my film" nunca fica desabilitado (saldo não lido: a guarda e o servidor decidem)', !/disabled=/.test(cartao) && cartao.includes('onClick={() => confirmarPedidoRestaurado()}') && START_MY_FILM_CTA === 'Start my film')
   checa('C21 a cópia não promete edição e mostra motor · duração · custo', !/change the|text below|\bedit\b/i.test(cartao) && cartao.includes('{pedidoResumo}'))
@@ -305,12 +309,14 @@ console.log('== C. o clique dispara o render ==')
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('== D. os outros caminhos ==')
 {
-  // D1 activation_autostart (trial): fora do escopo — byte a byte como na origin/main.
+  // O único desvio permitido no activation_autostart é bloquear o disparo no retorno do checkout.
   let base = ''
   try { base = lf(execFileSync('git', ['show', 'origin/main:app/(dashboard)/generate/GenerateClient.tsx'], { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { base = '' }
   const ini = '  // A prompt in the URL is normally just a prefill. Auto-start is reserved for'
   const fim = '  // Push #087 — Force Fast Mode for non-Pro users.'
-  checa('D1 activation_autostart (create_intent do trial, um-clique do Studio, e-mails) idêntico à origin/main', base.length > 0 && trecho(GC, ini, fim) === trecho(base, ini, fim))
+  const antes = trecho(base, ini, fim), guarda = 'if (activationAutostartDecisionRef.current) return'
+  checa('D1 o retorno de pagamento bloqueia o autostart e os demais casos ficam como na origem',
+    antes.includes(guarda) && trecho(GC, ini, fim) === antes.replace(guarda, 'if (activationAutostartDecisionRef.current || voltaDoPagamento) return'))
   const disparo = '  // Explicit public create intent and the onboarding CTA both promise a'
   checa('D2 o despacho pós-análise do activation_autostart idêntico à origin/main', base.length > 0 && trecho(GC, disparo, '\n  }, [\n') === trecho(base, disparo, '\n  }, [\n'))
   checa('D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)', !/activation_autostart_held_for_click|confirmarPrimeiroFilme|activationAguardandoClique/.test(GC))
@@ -324,16 +330,16 @@ console.log('== D. os outros caminhos ==')
   const SC = rd('app/(dashboard)/studio/StudioClient.tsx')
   const gerar = trecho(SC, '  const generate = () => {', "sessionStorage.setItem('kineo:studio:go:v1'")
   checa('D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto', (SC.match(/setItem\('kineo:studio:go:v1'/g) ?? []).length === 1 && gerar.length > 0)
-  const umClique = trecho(GC, "    if (searchParams?.get('studio') !== '1') return", '  }, [phase, mode, aiEngine, duration])')
-  checa('D6 o 1 clique do Studio exige o token do clique com até 120 s', umClique.includes("sessionStorage.getItem('kineo:studio:go:v1')") && umClique.includes('Date.now() - tok.t > 120_000'))
+  const umClique = trecho(GC, "    if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return", '  }, [phase, mode, aiEngine, duration])')
+  checa('D6 o 1 clique do Studio exige o token do clique com até 120 s', umClique.includes("sessionStorage.getItem('kineo:studio:go:v1')") && umClique.includes('Date.now() - (tok.t as number) <= 120_000') && umClique.includes('if (!tokenValido && !confirmouNaRevisao)'))
 
   // D7-D9 /checkout/success: sem cards de tema e sem OAuth automático; os links create_intent moram atrás do interruptor.
   const CS = rd('app/checkout/success/page.tsx')
   checa('D7 /checkout/success: cards de tema e OAuth automático desligados', CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED === false && CHECKOUT_OAUTH_AUTOSTART_ENABLED === false)
   const codigoCS = semComentarios(CS)
   const linksCI = [...codigoCS.matchAll(/create_intent=|autostart=/g)].map((m) => m.index ?? -1)
-  const guardaCards = codigoCS.indexOf('{CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED &&')
-  checa('D8 /checkout/success: todo link create_intent/autostart mora atrás do interruptor desligado dos cards', guardaCards > 0 && linksCI.length > 0 && linksCI.every((i) => i > guardaCards) && !/autostart=/.test(codigoCS))
+  const guardaCards = codigoCS.indexOf('/create/film?intent_campaign=checkout_empty')
+  checa('D8 /checkout/success: sem atalho de disparo, sem temas automáticos e com caixa vazia', guardaCards > 0 && linksCI.length === 0 && !codigoCS.includes('CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED &&'))
   checa('D9 links de retomada do resume não carregam create_intent/autostart', !/resume=card_entry[^'"`]*(create_intent|autostart)/.test(GC + CS + rd('app/pricing/PricingClient.tsx')))
 
   // D10-D11 o painel conta a confirmação nova (e o histórico antigo).

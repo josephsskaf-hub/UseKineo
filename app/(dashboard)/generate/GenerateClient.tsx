@@ -3966,6 +3966,8 @@ export default function GenerateClient({
   const resumeConsumoPorCliqueRef = useRef<{ at: number; prompt: string; attemptId: string | null } | null>(null)
   const resumeAceitoRef = useRef(false)
   // Não apagar a escolha restaurada enquanto /api/credits confirma a permissão desta conta.
+  const voltaDoPagamento = ['card_entry', 'wall_v1'].includes(searchParams?.get('resume') ?? '')
+  const pedidoPago = useRef<(CardEntryDraft & { raw: string | null }) | null>(null)
   const hdPendente = restoredFilmDraft?.hd1080 === true && hd1080Permitido === null
   const hdNoRascunho = hdPendente || hd1080NoFilme(duration, prompt)
   function filmDraftFields() {
@@ -3974,7 +3976,7 @@ export default function GenerateClient({
   useEffect(() => {
     try {
       const clean = prompt.trim()
-      if (!clean || (CHECKOUT_EDITOR_RETURN_1112 && ['wall_v1', 'card_entry'].includes(searchParams?.get('resume') ?? '') && !escolhaRestauradaRef.current)) return
+      if (!clean || voltaDoPagamento) return
       if (resumeConsumidoRef.current !== null && resumeConsumidoRef.current === clean) return // KINEO-SEM-INICIO-AUTOMATICO-0211
       sessionStorage.setItem(
         CARD_ENTRY_DRAFT_KEY,
@@ -3992,8 +3994,10 @@ export default function GenerateClient({
   useEffect(() => {
     if (searchParams?.get('resume') !== 'card_entry') return
     try {
-      const draft = readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
+      const raw = sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY)
+      const draft = readCardEntryDraft(raw, Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
       if (!draft) return
+      pedidoPago.current = { ...draft, raw }
       escolhaRestauradaRef.current = true // KINEO-SEM-INICIO-AUTOMATICO-0211
       setPrompt(draft.prompt)
       if (draft.preview_style) setRestoredPreview({ prompt: draft.prompt, style: draft.preview_style })
@@ -4125,22 +4129,24 @@ export default function GenerateClient({
     try {
       const parent = episodePaymentParent(searchParams.get('episode_return'))
       const resumed = parent ? readEpisodePaymentReturn(initialUserId, parent) : null
-      const draft = parent ? resumed?.draft : readCardEntryDraft(sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
+      const raw = parent ? null : sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY)
+      const draft = parent ? resumed?.draft : readCardEntryDraft(raw, Date.now(), initialUserId, searchParams?.get('pack') === 'region_film_199')
       if (resumed) {
         selectedInThisEditor.current = resumed.choice.film.id
         originalEpisodeText.current = resumed.draft.prompt
         rememberEpisodeChoice(resumed.choice.film, resumed.choice.episode, resumed.draft.prompt)
       }
-      if (!draft || !draft.fresh) {
+      if (!draft) {
         void trackEvent('wall_v1_resume_missing', {
           version: WALL_V1_VERSION,
-          reason: draft ? 'expired' : 'absent',
+          reason: 'absent',
           pack: searchParams?.get('pack') ?? null,
         })
         return
       }
+      pedidoPago.current = { ...draft, raw }
       escolhaRestauradaRef.current = true // KINEO-SEM-INICIO-AUTOMATICO-0211 — os defaults do plano não atropelam o pedido restaurado
-      setResumeAguardandoClique(true) // KINEO-SEM-INICIO-AUTOMATICO-0211 — o mesmo cartão "Start my film" da volta do card_entry
+      if (draft.fresh) setResumeAguardandoClique(true) // KINEO-SEM-INICIO-AUTOMATICO-0211 — o mesmo cartão "Start my film" da volta do card_entry
       setPrompt(draft.prompt)
       if (draft.preview_style) setRestoredPreview({ prompt: draft.prompt, style: draft.preview_style })
       if (draft.quality) setQuality(draft.quality)
@@ -4156,6 +4162,7 @@ export default function GenerateClient({
       void trackEvent('wall_v1_resume_restored', {
         version: WALL_V1_VERSION,
         had_prompt: draft.prompt.length > 0,
+        fresh: draft.fresh,
         engine: draft.engine,
         mode: draft.mode,
         duration: draft.duration,
@@ -4210,7 +4217,7 @@ export default function GenerateClient({
       for (;;) {
         let current: number | null = null
         try {
-          const res = await fetch('/api/credits', { cache: 'no-store' })
+          const res = await fetch('/api/credits', { cache: 'no-store', signal: AbortSignal.timeout(5_000) })
           if (res.ok) {
             const data = await res.json()
             if (typeof data.credits === 'number') current = data.credits
@@ -4648,7 +4655,7 @@ export default function GenerateClient({
   // the public forms that explicitly submit create_intent=fast. Wait for both
   // entitlement checks and active-render restoration before consuming it.
   useEffect(() => {
-    if (activationAutostartDecisionRef.current) return
+    if (activationAutostartDecisionRef.current || voltaDoPagamento) return
     const contratoPedido = resolveActivationCreationContract(searchParams)
     if (!contratoPedido.createIntent) return
     // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B1/B5/M8) — motor E duração decididos juntos pela régua
@@ -8017,7 +8024,7 @@ export default function GenerateClient({
       }
       return
     }
-    if (!resumeAguardandoClique) return
+    if (!resumeAguardandoClique || resumedRenderRef.current) return
     if (!isProcessingPhase(phase) && !despachoAceito(phase)) return
     // Saiu de 'idle' para trabalho: consumido, venha o desfecho que vier (aceito, throw, "still rendering").
     resumeSaiuDoIdleRef.current = true
@@ -10307,7 +10314,7 @@ export default function GenerateClient({
     // studio=1 e ideia, sem o gatilho (o gatilho sai da URL depois de usado: é o endereço que a pessoa copia ou recarrega), também escreve o
     // roteiro. A análise não cobra (contrato C1) e o filme só começa no "Looks right" da revisão; a marca da aba segura a repetição.
     const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent') && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor] — só com nada andando: o endereço studio=1 fica na barra durante o render e no pronto */ // retomada e criação automática têm o fluxo delas
-    if (!auto || !sp.trim()) return
+    if (voltaDoPagamento || !auto || !sp.trim()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
     // KINEO-PAREDE-NO-CLIQUE-2026-09-27 — medido 14 d: 48 de 48 paredes do trial passaram por analyze_idea_clicked
@@ -10536,7 +10543,8 @@ export default function GenerateClient({
   // pro /studio. Com parametros de trabalho ou render restaurado, tudo segue
   // igual (esta pagina vira so a sala de maquinas do Studio).
   const studioRedirectFiredRef = useRef(false)
-  const entryView = studioEntryView({
+  const abrirCaixa = voltaDoPagamento && phase === 'idle' && !resumedRenderRef.current
+  const entryView = abrirCaixa ? 'restoring' : studioEntryView({
     hasIntent: hasStudioCreateIntent(searchParams),
     pendingPrompt: entryHasPendingPrompt,
     restoreResolved: activeRenderRestoreResolved,
@@ -15856,6 +15864,33 @@ export default function GenerateClient({
           impression={sameFilmImpression} confirmPlan={postFilmPlans} episodeTitle={readyEpisode} episodeScript={readyEpisode ? nextEpisode?.script : null}
           fallback={sameFilmRequested ? undefined : ordinaryOffer} />
       : ordinaryOffer
+
+  // Aguarde a recuperação do filme em curso e o saldo do pacote. A caixa recebe só um recibo desta conta.
+  useEffect(() => {
+    if (!abrirCaixa || !activeRenderRestoreResolved || wallV1PackSyncing || deSaidaRef.current) return
+    const d = pedidoPago.current, vazio = '/create/film?intent_campaign=checkout_empty'
+    if (!d || !initialUserId) return irParaACaixa(vazio)
+    const parent = episodePaymentParent(searchParams.get('episode_return'))
+    const anterior = rascunhoDoPedido(initialUserId, d.prompt), dialogo = d.voice_mode === 'characters'
+    const base = { engine: d.engine ?? anterior?.engine ?? 'seedance', duration: d.duration ?? anterior?.duration ?? 60,
+      language: d.language ?? (dialogo ? 'en' : anterior?.language ?? 'auto'), aspect: d.aspect ?? anterior?.aspect ?? '9:16', look: d.look ?? anterior?.look }
+    const modo = d.script_mode ?? searchParams.get('script_mode')
+    const pedido: GuestFilmDraft = {
+      ...base, text: anterior?.text ?? d.prompt, camera: anterior?.camera, origem: anterior?.origem,
+      verbatim: modo ? modo === 'verbatim' : !!anterior?.verbatim, dialogue: dialogo ? anterior?.dialogue ?? base : null,
+      ...(d.hd1080 ? { hd1080: true } : {}), ...(d.language || anterior?.linguaEscolhida ? { linguaEscolhida: true } : {}),
+    }
+    // O limite de envio só vale ao gerar. Uma escolha antiga incompatível não pode apagar o texto.
+    const ajustes = validEditorFilmDraft({ ...pedido, text: '' }) ? pedido : {
+      text: pedido.text, engine: 'seedance', duration: 60, aspect: '9:16', language: 'auto', verbatim: pedido.verbatim, dialogue: null,
+    }
+    const id = crypto.randomUUID()
+    if (!leaveFilmForLibrary(initialUserId, { ...ajustes, retomadaPaga: true, origem: parent ? { episodioDe: parent } : pedido.origem }, id)) return irParaACaixa(vazio)
+    try {
+      if (d.raw && sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY) === d.raw) sessionStorage.removeItem(CARD_ENTRY_DRAFT_KEY)
+    } catch { /* O recibo já está na aba. */ }
+    irParaACaixa('/create/film?checkout_return=' + id)
+  }, [abrirCaixa, activeRenderRestoreResolved, wallV1PackSyncing, initialUserId, searchParams])
 
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
