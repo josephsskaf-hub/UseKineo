@@ -15,7 +15,7 @@ import KidsCartoonNaCaixa from '@/components/create/KidsCartoonNaCaixa' // KINEO
 import KidsVendaPanel from '@/components/kidsCartoon/KidsVendaPanel'
 import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
 import type { Metadata } from 'next'
-import { retiredClipEffectSlug } from '@/lib/clips/clipEffects'
+import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { filmLookAccount } from '@/lib/cinematic/filmLook2511Server'
@@ -62,7 +62,8 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
   // KINEO-CLIP-NA-MOLDURA-1011 [fundador 10/11: "quero a tela nova"] — /create/clip É o /clips de hoje na moldura (interruptor CREATE_CLIP_INPLACE).
   // Mesma porta do /clips: efeito que o Recreate faz vai ao Recreate; quem não tem a aba (ou visitante) volta ao /clips com a query intacta.
   if (params.tab === 'clip') {
-    if (typeof searchParams.effect === 'string' && retiredClipEffectSlug(searchParams.effect.replaceAll('_', '-'))) redirect('/recreate')
+    const destination = typeof searchParams.effect === 'string' && retiredClipEffectDestination(searchParams.effect.replaceAll('_', '-'))
+    if (destination) redirect(destination)
     const { data: { user: u } } = await createClient().auth.getUser()
     if (!u && publicEditor('clip')) {
       if (typeof searchParams.effect === 'string') {

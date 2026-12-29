@@ -60,8 +60,18 @@ function verifica({ trocas = {}, ler = lerPublico, css = (rel, t) => t, dias = 4
     const poster = m.poster ? impressao(m.poster, ler) : null
     if ((r.poster ?? null) !== poster) e.push(`D ${tag}: o pôster mudou desde a conferência (${r.poster} → ${poster})`)
   }
+  // Historical previews stay readable for saved work. Keep checking both files.
+  const archive = [
+    ...['passarela','escolha-o-favorito','selfie-confete','sueter-aconchegante'].map(id => '/previews/galeria/' + id + '.mp4'),
+    '/previews/efeito-bring_to_life.mp4', '/previews/efeito-restore_old_photo.mp4',
+  ]
+  for (const k of archive) {
+    const poster = k.replace('/previews/', '/posters/').replace('.mp4', '.webp')
+    if (midias.has(k) || !REG[k] || impressao(k, ler) !== REG[k].media || impressao(poster, ler) !== REG[k].poster)
+      e.push('E prévia histórica ausente, alterada ou de volta à vitrine: ' + k)
+  }
   for (const [k, r] of Object.entries(REG)) {
-    if (!midias.has(k)) e.push(`E linha órfã no registro (a vitrine não mostra mais): ${k}`)
+    if (!midias.has(k) && !archive.includes(k)) e.push(`E linha órfã no registro (a vitrine não mostra mais): ${k}`)
     const video = /\.(mp4|webm|mov)$/i.test(k)
     if (video ? r.frames < 8 : r.frames < 1) e.push(`E ${k}: só ${r.frames} quadro(s) conferido(s) (mínimo ${video ? 8 : 1})`)
     if (!/^2\d{3}-\d{2}-\d{2}$/.test(r.date || '')) e.push(`E ${k}: data inválida`)
@@ -94,7 +104,7 @@ const mutantes = [
   ['foto nova entra sem conferência', { trocas: { 'components/home/HomeMosaic.tsx': (s) => s.replace("  { file: 'canoe.webp',", "  { file: 'nova.webp', w: 640, h: 1138, alt: 'x' },\n  { file: 'canoe.webp',") } }, /A .*nova\.webp/],
   ['estilo de anúncio muda de focus', { trocas: { 'components/home/HomeMosaic.tsx': (s) => s.replace("graffiti_ad: '50% 62%'", "graffiti_ad: '50% 45%'") } }, /B .*graffiti_ad/],
   ['efeito muda de focus', { trocas: { 'components/home/HomeMosaic.tsx': (s) => s.replace("kiss: '50% 22%'", "kiss: '50% 45%'") } }, /B .*kiss/],
-  ['clipe do topo muda de focus', { trocas: { 'lib/clipesNos2Lugares.ts': (s) => s.replace(/(id: 'selfie-confete'[^\n]+focus: ')50% 33%'/, (_, prefix) => prefix + "50% 50%'") } }, /B .*selfie-confete/], // top clip focus remains protected when metadata is added
+  ['clipe ativo muda de focus', { trocas: { 'lib/clipesNos2Lugares.ts': (s) => s.replace(/(id: 'dinheiro'[^\n]+focus: ')50% 25%'/, (_, prefix) => prefix + "50% 50%'") } }, /B .*dinheiro/],
   ['registro com só 6 quadros', { trocas: { 'lib/vitrineEnquadramento.ts': (s) => s.replace(/('\/previews\/galeria\/lion\.mp4': \{[^}]*frames: )\d+/, '$16') } }, /E .*lion\.mp4: só 6/],
   ['registro sem a janela grande de um clipe novo', { trocas: { 'lib/vitrineEnquadramento.ts': (s) => s.replace(/('\/previews\/galeria\/pet-barista\.mp4': \{[^}]*shapes: )\[[^\]]*\]/, "$1['small']") } }, /C .*pet-barista/],
   ['a prévia do leão trocou de bytes', { ler: (rel) => { const b = lerPublico(rel); return rel.endsWith('galeria/lion.mp4') && b ? Buffer.concat([b, Buffer.from([0])]) : b } }, /D .*lion.*arquivo mudou/],

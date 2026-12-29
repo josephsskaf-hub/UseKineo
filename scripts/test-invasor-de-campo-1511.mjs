@@ -482,7 +482,7 @@ async function bateria(over = {}) {
       if (movimento.movimentoForRow(linhaAntiga)?.id !== 'jogada-de-futebol') throw new Error('a linha antiga perdeu o molde')
       const casa = cat.formatosParaOCliente('josephsskaf@gmail.com')
       const ix = (id) => casa.findIndex((f) => f.id === id)
-      if (casa.some((f) => f.id === 'jogada-de-futebol') || ix('invasor-de-campo') < 0 || ix('invasor-de-campo') > ix('sueter-aconchegante')) throw new Error('grade da casa: ' + casa.slice(0, 4).map((f) => f.id)) // KINEO-REMODELAMENTO-MOLDES-1611 — os moldes novos (16/11) da casa vêm antes
+      if (casa.some((f) => f.id === 'jogada-de-futebol') || ix('invasor-de-campo') < 0 || ix('sueter-aconchegante') >= 0 || ix('effect-hug') < 0 || ix('invasor-de-campo') > ix('effect-hug')) throw new Error('grade da casa: ' + casa.slice(0, 4).map((f) => f.id)) // KINEO-REMODELAMENTO-MOLDES-1611 — os moldes novos (16/11) da casa vêm antes
       const cli = cat.formatosParaOCliente('customer@example.org')
       if (cli.some((f) => f.id === 'jogada-de-futebol') || cli.slice(0, 5).map((f) => f.id).join() !== 'vendedor-de-ilusao,cachorro-craque-humano,basquete,cachorro-craque,invasor-de-campo') throw new Error('grade do cliente: ' + cli.slice(0, 4).map((f) => f.id))
     })

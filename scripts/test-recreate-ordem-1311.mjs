@@ -19,9 +19,22 @@ const primeiroDia = (busca, arquivo) => git('log', '--reverse', '--format=%ad', 
 const DIA_RX = /^\d{4}-\d{2}-\d{2}$/
 
 // A história real, calculada uma vez (o mutante não reescreve o git).
-const NASCIMENTO = primeiroDia('CLIP_EFFECTS.filter(e => e.preview', FORMATS)
+// Datas conferidas na AC3 (29/12). Sem histórico local, não aceitar IDs novos sem prova.
+const offline = process.argv.includes('--offline')
+const NASCIMENTO = offline ? '2026-11-09' : primeiroDia('CLIP_EFFECTS.filter(e => e.preview', FORMATS)
 const memo = new Map()
 const historia = (f) => {
+  if (offline) {
+    if (f.type === 'effect') {
+      const ids = 'product-360 zoom-out-earth cinematic-slowmo color-burst storm-behind melt secret-cake wings dollar-rain muscle-surge witch zombie dust-away figurine-3d snow-globe santa-cartoon giant-product pet-xmas-angel pet-xmas-tree pet-lion pet-bee catrina catrina-pet werewolf hug kiss'
+      if (ids.split(' ').some(slug => f.id === 'effect-' + slug)) return NASCIMENTO
+      throw Error('sem data de referência para ' + f.id)
+    }
+    if (['outfit-morph', 'elevador'].includes(f.id)) return NASCIMENTO
+    if (['passarela', 'escolha-o-favorito', 'duelo-de-danca'].includes(f.id)) return '2026-11-10'
+    if (['sueter-aconchegante', 'selfie-confete'].includes(f.id)) return '2026-11-13'
+    throw Error('sem data de referência para ' + f.id)
+  }
   if (memo.has(f.id)) return memo.get(f.id)
   let d
   if (f.type === 'swap') d = primeiroDia(`id: '${f.id}'`, FORMATS) ?? hoje
@@ -53,6 +66,10 @@ function problemas(mut = {}) {
   const i = crescente(todos)
   if (i > 0) p.push(`(3) catálogo fora de ordem: ${todos[i - 1].id} (${todos[i - 1].desde}) antes de ${todos[i].id} (${todos[i].desde})`)
   const publicos = C.publicRecreateCatalog().map((x) => todos.find((f) => f.id === x.id))
+  // Mesmo em uma grade em que todas as datas empatam, inverter os cartões é erro.
+  const permitidos = todos.filter(f => publicos.some(x => x.id === f.id))
+  const esperado = [...permitidos.filter(f => !SAZONAIS.has(f.id)), ...permitidos.filter(f => SAZONAIS.has(f.id))]
+  if (publicos.some((f, i) => f.id !== esperado[i]?.id)) p.push('(3) grade pública perdeu o desempate do catálogo')
   const casa = I.INTERNAL_EXACT_EMAILS?.[0]
   if (casa) { const k = crescente(A.visibleRecreateFormats(casa)); if (k > 0) p.push('(3) grade logada fora de ordem') }
   const S = L(SERVIDOR)
@@ -85,7 +102,7 @@ const atual = problemas()
 if (atual.length) { console.log('FALHA estado atual:\n  ' + atual.join('\n  ')); process.exit(1) }
 const L0 = createOfflineLoader()
 const pub = L0(PUBLICO).publicRecreateCatalog().map((x) => x.id)
-console.log(`ok  estado atual: ${L0(FORMATS).RECREATE_FORMATS.length} modelos datados pela história; grade pública começa por ${pub.slice(0, 4).join(', ')}`)
+console.log(`ok  estado atual: ${L0(FORMATS).RECREATE_FORMATS.length} modelos datados pela ${offline ? 'referência AC3' : 'história'}; grade pública começa por ${pub.slice(0, 4).join(', ')}`)
 let ok = 1, falhas = 0
 const troca = (de, para) => (t) => t.replace(de, para)
 const MUTANTES = [

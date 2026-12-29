@@ -34,15 +34,15 @@ for (const [name, src] of Object.entries(ADS_FILES)) {
 }
 checa('1a. offer.ts: o include da revisão é "A human checks your first ad"', /^\s+'A human checks your first ad',$/m.test(OFFER))
 checa('1b. assistente: REVIEW_LINE = "A human checks your first ad."', /^const REVIEW_LINE = 'A human checks your first ad\.'$/m.test(W))
-// REANCORADO 29/09 (KINEO-ADS-V2-VIRADA-2026-09-29): a revisão humana é do anúncio CLÁSSICO (ads_orders.qa_at); o v2
-// (ads_v2_orders) não tem revisão. A porta passou a dizer isso na seção "Classic narrated ads", sem prazo nem "versão
-// corrigida", e o botão de pedido de mudança continua na entrega do clássico (DeliveryView).
-checa('1c. porta /ads: a revisão humana aparece só como do clássico, sem prazo, e o botão de pedido de mudança segue na entrega (DeliveryView)', /A person checks your first classic ad\./.test(DOOR) && !/24 hours|corrected version|human editor/i.test(DOOR) && /Email the change request/.test(W) && /Studio Ads change request · \$\{order\.id\}/.test(W))
+// A revisão humana vale só para o histórico clássico. Entregas antigas mantêm o pedido de mudança.
+const honest = door => !/A (person|human) checks|human review|classic=1/i.test(door)
+checa('1c. mutante de revisão clássica reprovado', !honest(DOOR + 'A person checks your first classic ad.'))
+checa('1c. porta /ads: sem promessa de clássico ou revisão humana, sem prazo, e o botão de pedido de mudança segue na entrega (DeliveryView)', honest(DOOR) && !/24 hours|corrected version|human editor/i.test(DOOR) && /Email the change request/.test(W) && /Studio Ads change request · \$\{order\.id\}/.test(W))
 const offer = load('lib/ads/offer.ts')
 const copy = offer.adsPassCopy()
 checa('1d. adsPassCopy() EXECUTADO: include novo presente; nada de prazo nem "versão corrigida" em lugar nenhum da copy', copy.includes.includes('A human checks your first ad') && !/24 hours|corrected version|human editor/i.test(JSON.stringify(copy)))
 checa('1e. excludes não falam mais de "Square and landscape" (1:1, 4:5 e 16:9 existem em lib/ads/adStyle.ts) e continuam ≥ 2 (honestidade)', !/Square and landscape/i.test(JSON.stringify(copy)) && copy.excludes.length >= 2 && /'1:1'/.test(STYLE) && /'4:5'/.test(STYLE) && /'16:9'/.test(STYLE))
-checa('1f. o /llms.txt e o /api/facts herdam a copy (studioAdsFacts copia includes/excludes de adsPassCopy, não digita a promessa)', /\[\.\.\.copy\.includes\]/.test(FACTS) && /excludes: \[\.\.\.copy\.excludes\]/.test(FACTS))
+checa('1f. o /llms.txt e o /api/facts herdam a copy (studioAdsFacts usa os benefícios de v2 e as exclusões de adsPassCopy, não digita a promessa)', /includes: \[\.\.\.v2\.includes\]/.test(FACTS) && /classic: null,/.test(FACTS) && !/includes: \[\.\.\.copy\.includes\]/.test(FACTS) && /excludes: \[\.\.\.copy\.excludes\]/.test(FACTS))
 
 // ── 2. FAQ "Do I need a subscription?": o custo por anúncio nasce de KINEO1_35S_CREDITS, nunca digitado ──
 const faqStart = DOOR.indexOf('<summary>Do I need a subscription?</summary>')

@@ -108,12 +108,16 @@ function checks(o = {}) {
   const { RECREATE_RELEASE, RECREATE_SWAP_RELEASE } = load('lib/recreate/release')
   const items = publicRecreateCatalog()
   const ids = items.map(i => i.id)
-  const approvedSwaps = RECREATE_FORMATS.filter(f => f.type === 'swap' && f.swapApproved === true).map(f => f.id)
+  const approvedSwaps = RECREATE_FORMATS.filter(f => f.type === 'swap' && f.swapApproved === true && !f.retirado).map(f => f.id)
   const unapproved = RECREATE_FORMATS.filter(f => f.type === 'swap' && f.swapApproved !== true).map(f => f.id)
   const effects = RECREATE_FORMATS.filter(f => f.type === 'effect').map(f => f.id)
   if (RECREATE_RELEASE === 'public') {
     ok(effects.every(id => ids.includes(id)), `catálogo: todos os ${effects.length} efeitos`)
-    if (RECREATE_SWAP_RELEASE === 'public') ok(approvedSwaps.length > 0 && approvedSwaps.every(id => ids.includes(id)), `catálogo: as trocas aprovadas (${approvedSwaps.join(', ')})`)
+    const retired = ['passarela', 'escolha-o-favorito', 'sueter-aconchegante', 'selfie-confete']
+    const noRetired = list => retired.every(id => !list.includes(id))
+    ok(retired.every(id => RECREATE_FORMATS.some(f => f.id === id && f.retirado)) && noRetired(ids), 'catálogo: quatro trocas arquivadas, nenhuma exposta')
+    ok(retired.every(id => !noRetired([...ids, id])), 'cada troca reintroduzida reprova')
+    if (RECREATE_SWAP_RELEASE === 'public') ok(ids.length === effects.length + approvedSwaps.length && approvedSwaps.every(id => ids.includes(id)), `catálogo: as trocas aprovadas (${approvedSwaps.join(', ')})`)
   }
   ok(!ids.some(id => unapproved.includes(id)), 'catálogo: nenhuma troca em teste / não aprovada')
   ok(new Set(ids).size === ids.length, 'catálogo: sem repetido')
@@ -153,6 +157,7 @@ console.log(`ok — ${total} verificações`)
 // Mutantes: cada um tem de ficar vermelho.
 const L = read('app/KineoLanding.tsx')
 const mutants = {
+  'aprovada mas aposentada aparece na grade': { 'lib/recreate/entry.ts': read('lib/recreate/entry.ts').replace('!!f && !f.retirado &&', '!!f &&') },
   'Recreate some do topo do computador': { 'app/KineoLanding.tsx': L.replace(/\n\s*\{RECREATE_VISIVEL && <Link href=\{RECREATE_MENU_HREF\}[^\n]*KINEO-MENU-RECREATE-1211 — topo[^\n]*/, '') }, // KINEO-ESCONDE-CLIP-RECREATE-3011 — âncora: o link mora dentro do interruptor
   'interruptor fechado, mas a lateral o ignora': { 'lib/ui/workspaceNavigation.ts': read('lib/ui/workspaceNavigation.ts').replace('...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))].filter(item => linkVisivel(item.href))', '...WORKSPACE_NAV.filter(item => SIDEBAR_LAST.has(item.href))]') }, // KINEO-ESCONDE-CLIP-RECREATE-3011
   'Recreate vai para dentro do More': { 'app/KineoLanding.tsx': L.replace('<Link href={RECREATE_MENU_HREF}', '<PublicNavDropdown item="more:menu" label="More"><Link href={RECREATE_MENU_HREF}') },

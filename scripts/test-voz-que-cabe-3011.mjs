@@ -40,10 +40,10 @@ function checagens({ V, C }, rota) {
   ok(compose && typeof compose.speed === 'number' && compose.speed < 1 && compose.speed >= 0.7, `V3 o compose não recebe a velocidade mais lenta: ${JSON.stringify(compose)}`)
   ok(C.vozAssinadaDoClaim({ narration_voice: C.campoDaVozAssinada({ ...VOZ, vertical: 'history' }) }).speed === undefined, 'V3 a voz sem mudança deveria seguir sem velocidade no compose (hoje)')
   // V4
-  { const porta = portaDaRota(rota, /const vozCurta = vozCurtaBase3011 && vozQueCabeLigada\(VOZ_QUE_CABE_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)) \/\//u)
-    ok(!!porta, 'V4 a porta da rota mudou de forma')
+  { const porta = portaDaRota(rota, /const vozCurta = vozBase && vozQueCabeLigada\(VOZ_QUE_CABE_3011, isDryRunAccount\(user\.email\)\) && (\(!isDryRunAccount\(user\.email\) \|\| body\.dry_run === true \|\| \(body as \{ direcao_3011\?: unknown \}\)\.direcao_3011 === true\)) \/\//u)
+    ok(!!porta && rota.includes('const vozBase = vozCurtaBase3011(generoPedido0112)'), 'V4 a porta da rota mudou de forma')
     if (porta) for (const [modo, casa, pedido, esperado] of CASOS_DA_PORTA) ok((V.vozQueCabeLigada(modo, casa) && porta(casa, pedido)) === esperado, `V4 porta: modo ${modo}, casa ${casa}, pedido ${pedido} → esperado ${esperado}`) }
-  ok(rota.indexOf('const vozCurta = vozCurtaBase3011') < rota.indexOf('const narrationRate = speechRateFor('), 'V4 a régua do ensaio precisa vir depois da voz nova')
+  ok(rota.indexOf('const vozCurta = vozBase') < rota.indexOf('const narrationRate = speechRateFor('), 'V4 a régua do ensaio precisa vir depois da voz nova')
   ok(V.VOZ_QUE_CABE_3011 === 'all' && !V.vozQueCabeLigada('internal', false) && !V.vozQueCabeLigada('off', true), 'V4 interruptor')
   return f
 }
@@ -64,6 +64,8 @@ for (const [nome, troca] of MUT) {
 }
 { const m = rota.replace('(!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-VIRAR-PACOTE2-3011', '(true) // KINEO-VIRAR-PACOTE2-3011')
   if (m === rota || !checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: rota sem o pedido explícito'); vivos++ } else console.log('morto · rota sem o pedido explícito') }
+{ const m = rota.replace('const vozBase = vozCurtaBase3011(generoPedido0112)', "const vozBase = vozCurtaBase3011('male')")
+  if (m === rota || !checagens(carrega(null), m).some(x => x.includes('V4'))) { console.error('MUTANTE VIVO: voz masculina fixa'); vivos++ } else console.log('morto · voz masculina fixa') }
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`PASS · ${MUT.length + 1} mutantes mortos`)
+console.log(`PASS · ${MUT.length + 2} mutantes mortos`)
 process.exit(0)
