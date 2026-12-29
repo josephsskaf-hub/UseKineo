@@ -123,6 +123,12 @@ export function fichaLeOPedidoLigada2812(o: { casa: boolean; comoCliente?: boole
   return modo === 'public' || (o.casa && (!o.comoCliente || o.pedido === true))
 }
 const REGRA_DO_PEDIDO_2812 = ' THE REQUEST is what the person asked for, in their own words and language; it outranks the script and the draft. AGE: if the request shows this character as a grown-up (a woman, a man, a lady, a bride, a worker, someone aged 18 or more), describe an adult and say "a woman" or "a man" with an apparent age, even when the script or the draft says girl, boy or child: writers call a grown woman "the girl they once ignored". If the request shows a child, a pupil, a teenager, or someone\'s young son or daughter, keep that age. If the request does not say, keep the age of the draft. When the draft is a child and you describe a grown-up, add to that character "adult_proof": the exact words of the request, copied letter by letter in their language, that show THIS SAME character is a grown-up; words about another person are not proof, and without proof you must keep the age of the draft. CLOTHES: first, exactly what the request says this character wears, with its colours and accessories (mask, hat, veil, staff). If it does not say, dress this character for the occasion, place and time of the request, when this character takes part in it (a ball: evening gown or tuxedo; a wedding: formal wear; a knight: armor; a beach: beachwear); never everyday jeans, t-shirt or jacket at a formal occasion. An outfit belongs to one character only. If two listed names are the same person in the request, give both the same age, face, hair and outfit.'
+/** A prova tem campo próprio e obrigatório: só com a regra escrita, o modelo respondia no formato antigo, sem ela, e a ficha de criança voltava (ensaio de 29/12, 5 de 5). '' = sem prova. */
+const FORMATO_COM_PROVA_2812 = { type: 'json_schema', json_schema: { name: 'ficha_pelo_pedido', strict: true, schema: { type: 'object', additionalProperties: false, required: ['characters'], properties: { characters: { type: 'array', items: {
+  type: 'object', additionalProperties: false, required: ['name', 'grown_up', 'adult_proof', 'description'], properties: { name: { type: 'string' },
+    grown_up: { type: 'boolean', description: 'true when the request shows THIS character as an adult on screen, even if a line calls her "the girl"' },
+    adult_proof: { type: 'string', description: 'the exact words of the request that show this same character is an adult, copied letter by letter; empty string when there are none' },
+    description: { type: 'string', description: '25-45 words, as asked' } } } } } } } } as const
 /** O pedido do casting: o de sempre + a regra da identidade cultural; ficha 'mitica' não vai ao modelo (fica fixa). */
 export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, pedido?: string | null): Array<{ role: 'system' | 'user'; content: string }> {
   const [sistema, usuario] = mensagensDoCasting(script, elenco.filter((e) => (e.origem as OrigemDaFicha) !== 'mitica'))
@@ -175,11 +181,13 @@ export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArr
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: mensagensDoCastingAjuste(script, elenco, opts?.pedido) }),
+      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, ...(opts?.pedido ? { max_tokens: 700, response_format: FORMATO_COM_PROVA_2812 } : { max_tokens: 400, response_format: { type: 'json_object' } }), messages: mensagensDoCastingAjuste(script, elenco, opts?.pedido) }),
     })
     if (!res.ok) return { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    const lido = lerCastingAjuste(data.choices?.[0]?.message?.content ?? '', elenco, script, opts?.pedido)
+    const bruto = data.choices?.[0]?.message?.content ?? '', lido = lerCastingAjuste(bruto, elenco, script, opts?.pedido)
+    // só sim ou não, nunca o texto da pessoa: mostra se a ficha de criança voltou por falta de prova
+    if (opts?.pedido) for (const p of elenco) if (eraMenor2812(p)) console.log(`[ficha_2812] prova=${provaDeAdulto2812(bruto, p.nome, opts.pedido)} adulta=${/"grown_up"\s*:\s*true/.test(bruto)} trocou=${lido.some((f) => f.nome === p.nome && !eraMenor2812(f))}`)
     return { elenco: lido, casting: lido.some((e) => e.origem === 'modelo') ? 'modelo' : 'falhou', ms: Date.now() - t0 }
   } catch {
     return { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
