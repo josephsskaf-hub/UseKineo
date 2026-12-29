@@ -1,0 +1,569 @@
+execucao 52566770176 · tipos success · montagem success
+
+## RESUMO
+total 1276 · verdes 837 · novos 4 · vermelhos nos dois 435 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-citacoes-filme-sessao-2411.mjs
+test-citacoes-caixa-sessao-2311.mjs
+test-episodio-pronto-2912.mjs
+test-espera-curta-2912.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-avulso-unico-3110.mjs
+test-idiomas-ia-3010.mts
+test-ads-amostra-anuncio-2410.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-link-lojas-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-anchors-quadro-em-pe-0612.mjs
+test-apresentadores-voice-2410.mjs
+test-ator-sem-depoimento-1310.mjs
+test-citacoes-formatos-2411.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-examples-gallery.mjs
+test-filme-recibo-motor-1811.mjs
+test-google-landing-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-library-aba-b-0612.mjs
+test-llms-engine-availability.mjs
+test-narracao-degrau.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-parede-episodio-0712.mjs
+test-portao-do-sujeito-1911.mjs
+test-private-file-share.mjs
+test-quando-nao-e-galinha-0911.mjs
+test-referencia-unica-2411.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-seedance-15s-2026-09-29.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-sharing-safety.mjs
+test-studio-novo-3011.mts
+test-trafego-undo-2310.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-anual-2mes-2026-10-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ancora-legenda-1410.mjs
+test-fala-para-cliente-2611.mjs
+test-botao-35s-0411.mjs
+test-bebe-que-fala-2010.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-clip-recreate-juntos-1511.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-formatos-1410.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-afiliado-destino-1610.mjs
+test-cartoon-volta-pagamento-1112.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-events-identity-stamp.mjs
+test-google-brand-1012.mjs
+test-gratis-refaz-cena-0311.mjs
+test-home-3-cards-1910.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-kids-venda-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motor-15s-1510.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-new-film-policy-1412.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parceiro-eyebible-1410.mjs
+test-paypal-canonical-catalog.mjs
+test-precos-limpeza-1510.mjs
+test-primeiro-filme-1310.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-rodape-planos-2812.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-trafego-index-2310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-works-with-claude-2026-09-30.mjs
+test-a2-ensaio-volta-1911.mjs
+test-fala-no-ensaio-2611.mjs
+test-enche-silencio-2026-09-13.mjs
+test-avatar-preso-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-em-alta-2610.mjs
+test-ads-ator-2026-10-09.mjs
+test-descritor-forte-1911.mjs
+test-admin-jornada-1510.mjs
+test-idiomas-2410.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-simples-2810.mjs
+test-afiliado-por-post-1610.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-ataque-checkout-3011.mts
+test-bf-campaign-2810.mjs
+test-caption-chunker.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-credit-minutes-ui.mjs
+test-demo-sob-medida-1510.mjs
+test-editores-visitante-2611.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-juiz-still-1410.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-llms-commercial-truth.mjs
+test-modal-credito-continuacao-0612.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-nova-tentativa-gratis-1412.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pricing-enxuta-1711.cjs
+test-recarga-pagante-0111.mts
+test-recreate-trava-1011.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-retentar-cena-1410.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-selo-filme15-0212.mjs
+test-studio-na-moldura-1011.mjs
+test-temas-iguais-1811.mjs
+test-trafego-pages-2310.mjs
+test-trilha-15s-1610.mjs
+test-veo-planos-2026-09-29.mjs
+test-ads-qualidade-2110.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-film-voice-1412.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-decisoes-preco-3110.mjs
+test-idiomas-15-2026-09-17.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-bola-2110.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-clip-na-moldura-1011.mjs
+test-close-real-ajuste-1910.mjs
+test-compra-avulsa-ui-2410.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-emails-regiao-1310.mjs
+test-film-short-edit-2112.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-resume-studio.mjs
+test-k4-narracao-cabe-0111.mts
+test-kit-bf-1910.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-marca-kineo-2026-10-06.mjs
+test-meta95-assunto-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-oferta-3h-0411.mjs
+test-pais-sem-gratis-1310.mjs
+test-pessoa-falando-tela-1211.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-regua-35-60-90-1410.mjs
+test-reserva-do-lugar-0412.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-foto-clipes-1610.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sonda-motores-2311.mjs
+test-studio-cls-painel-1310.mjs
+test-topo-3-piores-0712.mjs
+test-versao-60s-1310.mjs
+test-watch-media-1311.cjs
+test-filmes-f1-virgula-1910.mjs
+test-filme15-gate-integration-2610.mjs
+test-imagens-reserva-sem-marca-2511.mjs
+test-escritor-monumento-1310.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-gancho-1q-2026-10-03.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-refacao-ator-1410.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-link-tela-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-agencias-destino-2711.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-bf-so-starter-2311.mjs
+test-cena-com-ficha-2512.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-clips-visitante-2026-10-06.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-google-porta-1711.mjs
+test-guardiao-2026-08-28.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-faixa-teto-0511.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-local-business-ad-brief.mjs
+test-menu-ugc-2010.mjs
+test-moderacao-1410.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-parede-mensal-1111.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-proximo-episodio-0111.mts
+test-quem-aparece-2511.mjs
+test-recusa-botao-3110.mjs
+test-regiao-filme-199-1011.mjs
+test-remix-paginas-3110.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-shopify-app-1310.mjs
+test-superficie-fachada-folha-0612.mjs
+test-ux-complete.mjs
+test-verbatim-scene-plan.mjs
+test-voz-conferida-2212.mts
+test-vs-rivais-0311.mjs
+test-caixa-nova-1511.mjs
+test-estorno-narracao-1310.mjs
+test-contrato-classicos-1410.mjs
+test-filme15-rosto-2610.mjs
+test-clipes-2026-09-29.mjs
+test-apresentador-olhos-1910.mjs
+test-cena-publica-1911.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-calibracao-2110.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-render-fix-2310.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-app-blue-layout.mjs
+test-avatar-estorno-2010.mjs
+test-black-friday-page-2810.mjs
+test-centro-ads-gancho-1410.mjs
+test-film-style-notice-1712.mjs
+test-idiomas-formatos-undo-2410.mjs
+test-k4-pago-cabe-0211.mts
+test-kit-bf-contract-2810.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-escrita-2010.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parser-voice-1510.mjs
+test-recreate-fila-revisao-1411.mjs
+test-resgate-402-2026-09-01.mjs
+test-roteiro-curto-sem-falha-2210.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-serie-memoria-2026-09-04.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-studio-duracao-saldo-1510.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-visual-contract-2026-09-11.mjs
+test-voz-lenta-1112.mjs
+test-watch-precos-1311.mjs
+test-elenco-canonico-0112.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-folha-pagante-0311.mjs
+test-fala-15s-gratis-0212.mjs
+test-ads-reteste-1510.mjs
+test-planos-botao-no-topo-0712.mjs
+test-ads-cena-95-2110.mjs
+test-ads-demo-universo-1410.mjs
+test-ads-fluxo-1310.mjs
+test-ads-packshot-1410.mjs
+test-ads-roteiros-1310.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-84-2026-10-09.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-engine-metadata.mjs
+test-compra-sem-seedance-1111.mjs
+test-estreia-download-1911.mjs
+test-ficha-fiel-2612.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-refazer-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-paginas-ugc-2010.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-restauracao-2026-09-09.mjs
+test-site-novo-episodio-0712.mjs
+test-sujeito-cadeia-2411.mjs
+test-tela-nova-1011.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-data-cache-no-store.mjs
+test-h3-palavras-2026-09-15.mjs
+test-filmes-f1f4-1910.mjs
+test-gpt-handoff-verdade.mjs
+test-entradas-tela-nova-1011.mjs
+test-cena-com-acao-1112.mjs
+test-ads-marcas-1510.mjs
+test-ads-consertos-1410.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-ads-ator-ajustes-2026-10-09.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-lote-1310.mjs
+test-agency-appearance.mjs
+test-anuncio-consertos-1210.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-c4-0612.mjs
+test-close-real-1910.mjs
+test-duas-portas-1310.mjs
+test-escritor-de-dialogo-2511.mjs
+test-frente-0411.mjs
+test-k4-gratis-20s-1711.mjs
+test-locale-readiness.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-ia-claras-2110.mjs
+test-pais-na-visita-0312.mjs
+test-parede-nascendo-2512.mjs
+test-personagens-falam-tela-2511.mjs
+test-pricing-monthly-campaign.mjs
+test-regiao-paga-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-revisor-d-1411.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-s25-clipes-2026-10-06.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-voz-e-plano-cartoon-1912.mjs
+test-watch-home-1311.mjs
+test-cena-negacao-1510.mjs
+test-estilo-filme-ui-2511.mjs
+test-a2-ensaio2-volta-1911.mjs
+test-afiliados-40-2026-10-06.mjs
+test-contador-voz-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-filme15-fiel-2610.mjs
+test-h3-turbo-0511.mjs
+test-ads-lista-1510.mjs
+test-atores-ia-1310.mjs
+test-equipe-business-2026-10-10.mjs
+test-consentimento-1610.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-1310.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-moldura-1311.cjs
+test-ads-refazer-cena-1410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-avatar-appearance.mjs
+test-brasil-volta-2026-10-03.mjs
+test-caixa-unica-0411.mjs
+test-close-real-legenda-1910.mjs
+test-duracao-colada-saldo-0411.mjs
+test-fim-filmavel-1112.mjs
+test-gpt-handoff.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kit-bf-venda-2010.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-ideia-1910.mjs
+test-motores-pausados-2026-09-15.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-paginas-que-vendem-1210.mjs
+test-pista-nao-manda-0411.mjs
+test-plano-sem-lugar-2511.mjs
+test-quem-esta-na-cena-1411.mjs
+test-scene-planning-1812.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-serie-no-pronto-2512.mjs
+test-ugc-ajustes-2010.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-epoca-rota-2411.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-clipes-tres-2026-10-06.mjs
+test-h3max-motor-2026-10-13.mjs
+test-gemini-ref-natural-3011.mjs
+test-cartoon-so-plano-0411.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-ads-mao-juiz-1610.mjs
+test-escrita-em-objeto-1112.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-foto-na-espera-2712.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-audio-2110.mjs
+test-ads-escolha-2310.mjs
+test-ads-palco-voltar-1410.mjs
+test-aeo-engine-destinations.mjs
+test-apresentador-v2-libera-1910.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-caminho-da-compra-0312.mjs
+test-cartoon-tracao.mjs
+test-citacoes-filme-2411.mjs
+test-citation-engine-source.mjs
+test-close-real-v3-1910.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-fala-limpa-2712.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-five-improvements.mjs
+test-home-lupa-1012.mjs
+test-hora-do-dia-2712.mjs
+test-kids-sem-oferta-0411.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-plano-sem-marca-2511.mjs
+test-pricing-confianca-3011.mts
+test-primeira-tela-home-0912.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-recarga-desenho-1211.mjs
+test-refazer-cena-2710.mjs
+test-saida-regiao-2026-10-07.mjs
+test-scene-repair-media-2012.mjs
+test-sem-legenda-2026-10-06.mjs
+test-studio-film-more-consent-2711.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vitrine-paginas-1011.mjs
+test-welcome20-onde-anuncia.mjs
+test-home-limpa-1410.mjs
+test-ads-nota9-2110.mjs
+test-cartoon-paid-15.mjs
+test-checkout-clareza-1610.mjs
+test-ficha-sem-nome-2511.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-black-friday-2026.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-precos-limpeza-1510.mjs
+   TypeError: Cannot destructure property 'children' of 'undefined' as it is undefined.
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-idiomas-15-2026-09-17.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-2-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-5-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-k4-narracao-cabe-0111.mts
+   SyntaxError: The requested module '../lib/textLanguage' does not provide an export named 'narrationWordCount'
+test-ads-fiel-3-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-local-business-ad-brief.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-moderacao-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-parede-mensal-1111.mjs
+   Error: mutante sem âncora em app/pricing/PricingClient.tsx: export default function PricingClient({ initialBilling = 'annual'
+test-remix-paginas-3110.mjs
+   FAIL B# cada língua nova é narrada com voz no catálogo (minimaxBoost)
+   FAIL mutante "língua sem voz no catálogo" não aplicável (âncora ausente em lib/textLanguage.ts)
+test-ads-fiel-7-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-demo-universo-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-qualidade-classicos-2026-09-12.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-entradas-tela-nova-1011.mjs
+   AssertionError [ERR_ASSERTION]: /create/film?intent_campaign=studio_simple: as duas páginas montam a caixa
+test-ads-fiel-4-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-regiao-paga-1011.mjs
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-6-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-voz-nativa-hollywood-0211.mjs
+   TypeError: narrationCatalog_#.NARRATION_LANGUAGES.map is not a function
+test-ads-mao-ajuste-3-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-mao-juiz-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+   FAIL D# encadeamento: o desfaz do ajuste # (e, por ele, o ajuste, o v#, a grade do juiz e a cadeia toda) tira esta camada PRIMEIRO; texto sem a marca, arquivo fora da lista e null passam igual
+test-cartoon-tracao.mjs
+   Error: Unexpected import: next/navigation
+
+## AUSENTES
+nenhum
+
+## test-citacoes-filme-sessao-2411.mjs
+SB0cy50cmFuc3BpbGVNb2R1bGUocmVzb2x2ZUR5bmFtaWMoaW5wdXQpLCB7IGNvbXBpbGVyT3B0aW9uczogeyBtb2R1bGU6IHRzLk1vZHVsZUtpbmQuQ29tbW9uSlMsIHRhcmdldDogdHMuU2NyaXB0VGFyZ2V0LkVTMjAyMCwganN4OiB0cy5Kc3hFbWl0LlJlYWN0SlNYLCBlc01vZHVsZUludGVyb3A6IHRydWUgfSB9KS5vdXRwdXRUZXh0CiAgICBmdW5jdGlvbiBsb2NhbFJlcXVpcmUobmFtZSkgewogICAgICBpZiAobmFtZS5lbmRzV2l0aCgnLm1vZHVsZS5jc3MnKSkgcmV0dXJuIG5ldyBQcm94eSh7fSwgeyBnZXQ6IChfLCBwcm9wKSA9PiBwcm9wID09PSAnX19lc01vZHVsZScgPyBmYWxzZSA6IFN0cmluZyhwcm9wKSB9KQogICAgICBpZiAobmFtZS5lbmRzV2l0aCgnLmNzcycpKSByZXR1cm4ge30KICAgICAgLy8gQSBiYXJyYSBkYSBob21lIHRyYXogbyBtZW51IGRhIGNvbnRhOiBjYXJyZWdhciBwb2RlLCBhYnJpciBjb25leMOjbyBuw6NvLgogICAgICBpZiAobmFtZSA9PT0gJ0BzdXBhYmFzZS9zc3InKSB7IGNvbnN0IG9mZmxpbmUgPSAoKSA9PiB7IHRocm93IG5ldyBFcnJvcignT2ZmbGluZSBoYXJuZXNzOiBubyBTdXBhYmFzZSBjbGllbnQnKSB9OyByZXR1cm4geyBjcmVhdGVCcm93c2VyQ2xpZW50OiBvZmZsaW5lLCBjcmVhdGVTZXJ2ZXJDbGllbnQ6IG9mZmxpbmUgfSB9CiAgICAgIGlmIChuYW1lID09PSAncmVhY3QtZG9tJykgcmV0dXJuIHsgY3JlYXRlUG9ydGFsOiAoKSA9PiBudWxsLCBwcmVsb2FkKCkge30sIGZsdXNoU3luYzogZm4gPT4gZm4oKSB9CiAgICAgIGlmIChuYW1lID09PSAnbmV4dC9uYXZpZ2F0aW9uJykgcmV0dXJuIHsgdXNlUGF0aG5hbWU6ICgpID0+ICcvJywgdXNlU2VhcmNoUGFyYW1zOiAoKSA9PiBuZXcgVVJMU2VhcmNoUGFyYW1zKCksIHVzZVJvdXRlcjogKCkgPT4gKHsgcHVzaCgpIHt9LCByZXBsYWNlKCkge30sIHJlZnJlc2goKSB7fSwgcHJlZmV0Y2goKSB7fSB9KSwgbm90Rm91bmQoKSB7IHRocm93IG5ldyBFcnJvcignTkVYVF9OT1RfRk9VTkQnKSB9LCByZWRpcmVjdCh1cmwpIHsgdGhyb3cgbmV3IEVycm9yKCdORVhUX1JFRElSRUNUOicgKyB1cmwpIH0gfSAvLyByZWRpcmVjdDogS0lORU8tUEFHSU5BUy1RVUUtVkVOREVNLTIwMjYtMTAtMTIKICAgICAgaWYgKG5hbWUgPT09ICduZXh0L2ltYWdlJykgcmV0dXJuIGZ1bmN0aW9uIEltYWdlKHsgcHJpb3JpdHksIC4uLnByb3BzIH0pIHsgcmV0dXJuIFJlYWN0LmNyZWF0ZUVsZW1lbnQoJ2ltZycsIHByb3BzKSB9CiAgICAgIGlmIChuYW1lID09PSAnbmV4dC9saW5rJykgcmV0dXJuIGZ1bmN0aW9uIExpbmsoeyBjaGlsZHJlbiwgLi4ucHJvcHMgfSkgeyByZXR1cm4gUmVhY3QuY3JlYXRlRWxlbWVudCgnYScsIHByb3BzLCBjaGlsZHJlbikgfQogICAgICBpZiAobmFtZSA9PT0gJ3JlYWN0JyB8fCBuYW1lLnN0YXJ0c1dpdGgoJ3JlYWN0LycpKSByZXR1cm4gcmVxdWlyZShuYW1lKQogICAgICBpZiAobmFtZS5zdGFydHNXaXRoKCdALycpKSByZXR1cm4gbG9hZChuYW1lLnNsaWNlKDIpKQogICAgICBpZiAobmFtZS5zdGFydHNXaXRoKCcuJykpIHJldHVybiBsb2FkKHJlc29sdmUoZGlybmFtZShmaWxlKSwgbmFtZSkpCiAgICAgIHRocm93IG5ldyBFcnJvcihgT2ZmbGluZSBoYXJuZXNzIHJlZnVzZXMgbm9uLWxvY2FsIGRlcGVuZGVuY3k6ICR7bmFtZX1gKQogICAgfQogICAgdm0ucnVuSW5OZXdDb250ZXh0KGNvZGUsIHsgbW9kdWxlLCBleHBvcnRzOiBtb2R1bGUuZXhwb3J0cywgcmVxdWlyZTogbG9jYWxSZXF1aXJlLCBwcm9jZXNzOiB7IGVudjogeyBOT0RFX0VOVjogJ3Byb2R1Y3Rpb24nIH0gfSwgY29uc29sZSwgVVJMLCBVUkxTZWFyY2hQYXJhbXMsIERhdGUsIEludGwsIC4uLmdsb2JhbHMgfSwgeyBmaWxlbmFtZToga2V5IH0pCiAgICByZXR1cm4gbW9kdWxlLmV4cG9ydHMKICB9CiAgcmV0dXJuIGxvYWQKfQoKZXhwb3J0IGZ1bmN0aW9uIGNoZWNrcygpIHsKICBsZXQgcGFzc2VkID0gMCwgZmFpbGVkID0gMAogIHJldHVybiB7CiAgICBjaGVjayhuYW1lLCBjb25kaXRpb24pIHsgY29uc29sZS5sb2coYCR7Y29uZGl0aW9uID8gJ1BBU1MnIDogJ0ZBSUwnfSAke25hbWV9YCk7IGNvbmRpdGlvbiA/IHBhc3NlZCsrIDogZmFpbGVkKysgfSwKICAgIGZpbmlzaCgpIHsgY29uc29sZS5sb2coYCR7cGFzc2VkfSBwYXNzZWQ7ICR7ZmFpbGVkfSBmYWlsZWRgKTsgaWYgKGZhaWxlZCkgcHJvY2Vzcy5leGl0Q29kZSA9IDEgfSwKICB9Cn0K'
+  }
+}
+
+Node.js v24.24.0
+
+## test-citacoes-caixa-sessao-2311.mjs
+SB0cy50cmFuc3BpbGVNb2R1bGUocmVzb2x2ZUR5bmFtaWMoaW5wdXQpLCB7IGNvbXBpbGVyT3B0aW9uczogeyBtb2R1bGU6IHRzLk1vZHVsZUtpbmQuQ29tbW9uSlMsIHRhcmdldDogdHMuU2NyaXB0VGFyZ2V0LkVTMjAyMCwganN4OiB0cy5Kc3hFbWl0LlJlYWN0SlNYLCBlc01vZHVsZUludGVyb3A6IHRydWUgfSB9KS5vdXRwdXRUZXh0CiAgICBmdW5jdGlvbiBsb2NhbFJlcXVpcmUobmFtZSkgewogICAgICBpZiAobmFtZS5lbmRzV2l0aCgnLm1vZHVsZS5jc3MnKSkgcmV0dXJuIG5ldyBQcm94eSh7fSwgeyBnZXQ6IChfLCBwcm9wKSA9PiBwcm9wID09PSAnX19lc01vZHVsZScgPyBmYWxzZSA6IFN0cmluZyhwcm9wKSB9KQogICAgICBpZiAobmFtZS5lbmRzV2l0aCgnLmNzcycpKSByZXR1cm4ge30KICAgICAgLy8gQSBiYXJyYSBkYSBob21lIHRyYXogbyBtZW51IGRhIGNvbnRhOiBjYXJyZWdhciBwb2RlLCBhYnJpciBjb25leMOjbyBuw6NvLgogICAgICBpZiAobmFtZSA9PT0gJ0BzdXBhYmFzZS9zc3InKSB7IGNvbnN0IG9mZmxpbmUgPSAoKSA9PiB7IHRocm93IG5ldyBFcnJvcignT2ZmbGluZSBoYXJuZXNzOiBubyBTdXBhYmFzZSBjbGllbnQnKSB9OyByZXR1cm4geyBjcmVhdGVCcm93c2VyQ2xpZW50OiBvZmZsaW5lLCBjcmVhdGVTZXJ2ZXJDbGllbnQ6IG9mZmxpbmUgfSB9CiAgICAgIGlmIChuYW1lID09PSAncmVhY3QtZG9tJykgcmV0dXJuIHsgY3JlYXRlUG9ydGFsOiAoKSA9PiBudWxsLCBwcmVsb2FkKCkge30sIGZsdXNoU3luYzogZm4gPT4gZm4oKSB9CiAgICAgIGlmIChuYW1lID09PSAnbmV4dC9uYXZpZ2F0aW9uJykgcmV0dXJuIHsgdXNlUGF0aG5hbWU6ICgpID0+ICcvJywgdXNlU2VhcmNoUGFyYW1zOiAoKSA9PiBuZXcgVVJMU2VhcmNoUGFyYW1zKCksIHVzZVJvdXRlcjogKCkgPT4gKHsgcHVzaCgpIHt9LCByZXBsYWNlKCkge30sIHJlZnJlc2goKSB7fSwgcHJlZmV0Y2goKSB7fSB9KSwgbm90Rm91bmQoKSB7IHRocm93IG5ldyBFcnJvcignTkVYVF9OT1RfRk9VTkQnKSB9LCByZWRpcmVjdCh1cmwpIHsgdGhyb3cgbmV3IEVycm9yKCdORVhUX1JFRElSRUNUOicgKyB1cmwpIH0gfSAvLyByZWRpcmVjdDogS0lORU8tUEFHSU5BUy1RVUUtVkVOREVNLTIwMjYtMTAtMTIKICAgICAgaWYgKG5hbWUgPT09ICduZXh0L2ltYWdlJykgcmV0dXJuIGZ1bmN0aW9uIEltYWdlKHsgcHJpb3JpdHksIC4uLnByb3BzIH0pIHsgcmV0dXJuIFJlYWN0LmNyZWF0ZUVsZW1lbnQoJ2ltZycsIHByb3BzKSB9CiAgICAgIGlmIChuYW1lID09PSAnbmV4dC9saW5rJykgcmV0dXJuIGZ1bmN0aW9uIExpbmsoeyBjaGlsZHJlbiwgLi4ucHJvcHMgfSkgeyByZXR1cm4gUmVhY3QuY3JlYXRlRWxlbWVudCgnYScsIHByb3BzLCBjaGlsZHJlbikgfQogICAgICBpZiAobmFtZSA9PT0gJ3JlYWN0JyB8fCBuYW1lLnN0YXJ0c1dpdGgoJ3JlYWN0LycpKSByZXR1cm4gcmVxdWlyZShuYW1lKQogICAgICBpZiAobmFtZS5zdGFydHNXaXRoKCdALycpKSByZXR1cm4gbG9hZChuYW1lLnNsaWNlKDIpKQogICAgICBpZiAobmFtZS5zdGFydHNXaXRoKCcuJykpIHJldHVybiBsb2FkKHJlc29sdmUoZGlybmFtZShmaWxlKSwgbmFtZSkpCiAgICAgIHRocm93IG5ldyBFcnJvcihgT2ZmbGluZSBoYXJuZXNzIHJlZnVzZXMgbm9uLWxvY2FsIGRlcGVuZGVuY3k6ICR7bmFtZX1gKQogICAgfQogICAgdm0ucnVuSW5OZXdDb250ZXh0KGNvZGUsIHsgbW9kdWxlLCBleHBvcnRzOiBtb2R1bGUuZXhwb3J0cywgcmVxdWlyZTogbG9jYWxSZXF1aXJlLCBwcm9jZXNzOiB7IGVudjogeyBOT0RFX0VOVjogJ3Byb2R1Y3Rpb24nIH0gfSwgY29uc29sZSwgVVJMLCBVUkxTZWFyY2hQYXJhbXMsIERhdGUsIEludGwsIC4uLmdsb2JhbHMgfSwgeyBmaWxlbmFtZToga2V5IH0pCiAgICByZXR1cm4gbW9kdWxlLmV4cG9ydHMKICB9CiAgcmV0dXJuIGxvYWQKfQoKZXhwb3J0IGZ1bmN0aW9uIGNoZWNrcygpIHsKICBsZXQgcGFzc2VkID0gMCwgZmFpbGVkID0gMAogIHJldHVybiB7CiAgICBjaGVjayhuYW1lLCBjb25kaXRpb24pIHsgY29uc29sZS5sb2coYCR7Y29uZGl0aW9uID8gJ1BBU1MnIDogJ0ZBSUwnfSAke25hbWV9YCk7IGNvbmRpdGlvbiA/IHBhc3NlZCsrIDogZmFpbGVkKysgfSwKICAgIGZpbmlzaCgpIHsgY29uc29sZS5sb2coYCR7cGFzc2VkfSBwYXNzZWQ7ICR7ZmFpbGVkfSBmYWlsZWRgKTsgaWYgKGZhaWxlZCkgcHJvY2Vzcy5leGl0Q29kZSA9IDEgfSwKICB9Cn0K'
+  }
+}
+
+Node.js v24.24.0
+
+## test-episodio-pronto-2912.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: off ou conta externa difere da base
+
+false !== true
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-episodio-pronto-2912.mjs:178:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-espera-curta-2912.mjs
+omni retomada sem novo envio nem novo débito
+origem retomada sem novo envio nem novo débito
+elenco retomada sem novo envio nem novo débito
+alinhamento retomada sem novo envio nem novo débito
+sujeito retomada sem novo envio nem novo débito
+
+
+<--- Last few GCs --->
+
+[51091:0x25501000]    36156 ms: Mark-Compact 3610.6 (3932.6) -> 3595.7 (3925.4) MB, pooled: 13 MB, 1699.35 / 0.00 ms  (average mu = 0.200, current mu = 0.008) allocation failure; GC in old space requested
+[51091:0x25501000]    37863 ms: Mark-Compact 3596.0 (3925.8) -> 3595.7 (3913.2) MB, pooled: 16 MB, 1705.79 / 0.00 ms  (average mu = 0.109, current mu = 0.001) allocation failure; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
