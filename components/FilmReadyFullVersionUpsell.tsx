@@ -17,7 +17,7 @@ import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useSameFilmQuote } from '@/components/growth/useSameFilmQuote'
 import { sameFilmCopy, sameFilmSpeaks } from '@/lib/growth/ofertaMesmoFilme0712'
-import ContinuacaoDoFilme, { useContinuacao } from '@/components/growth/ContinuacaoDoFilme'
+import ContinuacaoDoFilme, { PortaDoFilme, useContinuacao } from '@/components/growth/ContinuacaoDoFilme'
 import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { CONTINUACAO_NA_TELA_2412 } from '@/lib/growth/continuacaoRelease2412'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -53,7 +53,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds, regra) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
   // The next scenes of this person's story, saved for the paid film. While there are none, the card reads as before.
-  const continuacao = useContinuacao(videoId, freeFilmSeconds, CONTINUACAO_NA_TELA_2412 && copy.tier === 'starter')
+  const continuacao = useContinuacao(videoId, freeFilmSeconds, CONTINUACAO_NA_TELA_2412 && copy.tier === 'starter', actor)
   const historia = continuacao.state === 'none' || !freeFilmSeconds ? null : continuacaoCopy(language, Math.round(freeFilmSeconds), FILM_COMPLETE_TARGET_SECONDS)
   const continuacaoAgora = useRef(continuacao.state)
   continuacaoAgora.current = continuacao.state
@@ -82,6 +82,13 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   }, [videoId])
 
   if (!videoId) return null
+  if (continuacao.porta && copy.tier === 'starter') return (
+    <div ref={root} className="w-full" data-kineo="film15-full-version-upsell">
+      <PortaDoFilme key={actor + ':' + videoId} videoId={videoId} seconds={freeFilmSeconds} texto={continuacao}
+        quote={quote} regra={regra} afterCheckout={depoisDoPagamento}
+        title={historia?.title ?? copy.title} button={historia?.button ?? copy.button} />
+    </div>
+  )
   const creatorCheckout = filmCompleteCreatorHref(videoId, 'film_ready')
   const starterCheckout = filmCompleteCheckoutHref(videoId, 'film_ready')
   const primaryCheckout = creatorPrimary ? `${creatorCheckout}&offer=${FILM_READY_CREATOR_VERSION}` : starterCheckout

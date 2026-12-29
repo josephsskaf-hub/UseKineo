@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createHash } from 'node:crypto'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
+import { portaPlansHref } from '@/lib/growth/portaCheckout2912'
+import { preferredInterface } from '@/lib/ui/interfaceLanguage'
 import { createFilmCompleteIntent, filmCompleteAdmin, loadFilmCompleteIntent } from '@/lib/filmComplete/server'
 import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_OFFER_VERSION, FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION, FILM_READY_CREATOR_VERSION, filmCompleteRequestedTier } from '@/lib/growth/filmComplete'
 
@@ -29,6 +33,11 @@ export async function GET(req: NextRequest) {
     const direct = req.nextUrl.searchParams.get('respond') === 'json'
     if (direct && intent.metadata.paid_session_id) return noStore(NextResponse.json({ url: `/film-complete?intent=${intent.id}` }))
     if (intent.metadata.paid_session_id) return noStore(NextResponse.redirect(new URL(`/film-complete?intent=${intent.id}`, req.url)))
+    const door = req.nextUrl.searchParams.get('door') === '2912' && portaDoFilmeAtiva(contaDaCasaExata(user.email))
+    // Comparing plans saves the same order but does not start Checkout or count as a payment click.
+    if (req.nextUrl.searchParams.get('plans') === '1' && req.nextUrl.searchParams.get('door') === '2912') {
+      return noStore(NextResponse.redirect(new URL(door ? portaPlansHref(intent.id) : '/pricing', req.url)))
+    }
     // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano vem do interruptor (Starter); `plan=creator` é a 2ª opção. O clique grava o plano.
     const tier = filmCompleteRequestedTier(req.nextUrl.searchParams.get('plan'))
     const fromReadyExperiment = req.nextUrl.searchParams.get('surface') === 'film_ready'
@@ -41,6 +50,10 @@ export async function GET(req: NextRequest) {
       metadata: { version: FILM_COMPLETE_VERSION, intent_campaign: FILM_COMPLETE_CAMPAIGN, source_video_id: intent.sourceVideoId, video_id: intent.sourceVideoId, film_complete_id: intent.id, surface: fromReadyExperiment ? 'film_ready' : intent.metadata.surface, target_seconds: FILM_COMPLETE_TARGET_SECONDS, source: 'server_checkout', offer_tier: tier, offer_version: offerVersion },
     })
     const q = new URLSearchParams({ tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: intent.id })
+    if (door) {
+      q.set('door', '2912')
+      q.set('ui_lang', preferredInterface(req.nextUrl.searchParams.get('ui_lang')))
+    }
     if (fromReadyExperiment) q.set('film_offer', FILM_READY_CREATOR_VERSION)
     if (direct) return noStore(NextResponse.json({ url: `/api/stripe/checkout?${q}` }))
     return noStore(NextResponse.redirect(new URL(`/api/stripe/checkout?${q}`, req.url)))
