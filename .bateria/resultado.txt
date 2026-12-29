@@ -1,0 +1,378 @@
+execucao 52431327070 · tipos success · montagem success
+
+## RESUMO
+total 734 · verdes 482 · novos 7 · vermelhos nos dois 245 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-cinematic-poll-diagnostic-2026-09-11.mjs
+test-acao-ate-o-fim-3011.mjs
+test-pedido-certo-2710.mjs
+test-roteiro-limpo-0312.mjs
+test-scene-planning-1812.mjs
+test-cinematic-terminal-proof-2026-09-11.mjs
+test-reserva-gratis-1911.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-local-business-ad-brief.mjs
+test-motor-15s-1510.mjs
+test-motores-saem-0511.mjs
+test-narracao-degrau.mjs
+test-primeiro-filme-1310.mjs
+test-render-morto.mjs
+test-retomada-sem-rajada-2511.mts
+test-roteiro-curto-undo-2210.mjs
+test-seedance-sai-1111.mjs
+test-trial-balance-bridge.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-estorno-narracao-1310.mjs
+test-escritor-monumento-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-h3-letreiro-0611.mjs
+test-compra-avulsa-ui-2410.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-gpt-handoff.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-variedade-2026-09-28.mjs
+test-moderacao-1410.mjs
+test-parede-episodio-0712.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-recusa-botao-3110.mjs
+test-restauracao-2026-09-09.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sonda-motores-2311.mjs
+test-trial-watermark.mjs
+test-verbatim-scene-plan.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-estilo-filme-ui-2511.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-enche-silencio-2026-09-13.mjs
+test-folha-pagante-0311.mjs
+test-gemini-ref-natural-3011.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-desenho-ficha-rota-0312.mjs
+test-espera-retorno-1312.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-leva-rebase-2610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-v1-2026-09-23.mjs
+test-refazer-cena-2710.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-reserva-h3-0611.mjs
+test-romance-adulto-1310.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-prompt-limit.mjs
+test-veo-desligado-1711.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-banco-prova-2710.mjs
+test-avatar-preso-2010.mjs
+test-cena-com-acao-1112.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-fluxo-leva2-3010.mts
+test-juiz-still-1410.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-sem-oferta-0411.mjs
+test-meta95-assunto-1910.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-personagens-falam-tela-2511.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-protagonista-seedance-0111.mts
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-na-moldura-1011.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-data-cache-no-store.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-compra-sem-seedance-1111.mjs
+test-fluxo-leva1-3010.mts
+test-gpt-loja-2026-09-24.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leitor-seguro-1411.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-reserva-com-imagem-2011.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-inicio-automatico-0211.mts
+test-trilha-15s-1610.mjs
+test-versao-60s-1310.mjs
+test-vitrine-filmes-2610.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fim-inteiro-1112.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-idiomas-15-2026-09-17.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-duracao-colada-saldo-0411.mjs
+test-film-ready-reveal-notif-0912.mts
+test-k4-faixa-teto-0511.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-repeticao-free15-1011.mjs
+test-revisor-d-1411.mjs
+test-script-preflight.mjs
+test-stranded-ready-footer.mjs
+test-tomada-do-motor-2511.mjs
+test-trial-repeat-before-checkout.mjs
+test-velocidade-3011.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-som-2110.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-bebe-que-fala-2010.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-avatar-fora-2026-09-28.mjs
+test-billing-drift.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-estreia-3110.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-qualidade-camadas-2910.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-h3-palavras-2026-09-15.mjs
+test-filme15-fiel-2610.mjs
+test-desenho-leo-0111.mts
+test-avatar-estorno-2010.mjs
+test-download-oferta-2810.mjs
+test-filme-recibo-motor-1811.mjs
+test-juiz-estados-3010.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parceiro-eyebible-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-plano-sem-lugar-2511.mjs
+test-quadro-real-2026-09-02.mjs
+test-recarga-pagante-0111.mts
+test-segunda-leitura-da-gente-1911.mjs
+test-sujeito-cadeia-2411.mjs
+test-trial-best-activation.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-botao-35s-0411.mjs
+test-filme15-rosto-2610.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ads-consertos-1410.mjs
+test-done-workspace.mjs
+test-home-welcome-goal-router.mjs
+test-k4-despacho-0211.mts
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-laco-viral-2026-09-17.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-oferta-3h-0411.mjs
+test-paid-upgrade-reason.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-serie-memoria-2026-09-04.mjs
+test-studio-series-review.mjs
+test-veo-marcado-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-cena-recovery-3010.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-clique-perdido.mjs
+test-escrita-em-objeto-1112.mjs
+test-avulso-unico-3110.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-cabe-0211.mts
+test-kids-venda-2010.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-ideia-1910.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-precos-clipes-kling25-1610.mjs
+test-proximo-episodio-0111.mts
+test-retentar-cena-1410.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-novo-3011.mts
+test-veo-card-honesto-2026-09-29.mjs
+test-video-ready-footer.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ancora-legenda-1410.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contrato-classicos-1410.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-ano-inventado-0211.mts
+test-alvo-fantasma-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+   FALHA # lib/kling#Trial.ts = origin/main ou origin/main + o recibo exato desta entrega
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-fal-saldo-alerta-2026-09-28.mjs
+   Error: Unexpected import em app/api/cinematic-clip-status/route.ts: @/lib/cinematic/recusaDoMotor#
+
+## AUSENTES
+nenhum
+
+## test-cinematic-poll-diagnostic-2026-09-11.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:78
+    require: name => { if (!(name in imports)) throw Error(`Unexpected import: ${name}`); return imports[name] },
+                                               ^
+
+Error: Unexpected import: @/lib/cinematic/recusaDoMotor2812
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:78:54)
+    at evalmachine.<anonymous>:9:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at run (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:76:6)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:89:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-acao-ate-o-fim-3011.mjs
+FAIL
+A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)
+
+## test-pedido-certo-2710.mjs
+== A. régua pura com os textos reais ==
+== B. a tela ==
+== C. os servidores ==
+== D. mutantes: cada conserto desfeito fica vermelho ==
+75 ok · 1 falhas
+  ✗ atual · B2 a fotografia do despacho é o texto ENVIADO, depois da validação e antes do POST pago
+
+## test-roteiro-limpo-0312.mjs
+  ok   F6 o título do vídeo (compose/status persistCompletedVideo) nasce do tituloDoTema
+  FAIL F7 (achado 1) scripts/test-pedido-certo-2710.mjs, que executa persistCompletedVideo, sai verde
+  ok   MA1 test-pedido-certo-2710 sem o tituloDoTema no harness — morto
+  ok   M1 sem a limpeza na cabeça da linha — morto
+  ok   M2 sem a limpeza do texto juntado — morto
+  ok   M3 rótulo com separador só em maiúsculas — morto
+  ok   M4 rótulo no meio sem exigir fim de frase — morto
+  ok   M5 CJK sem o separador colado ("："/"—" sem espaço) nas duas regras — morto
+  ok   M6 sem o padrão zh/ja/ko do desenho — morto
+  ok   M8 sem o aviso em chinês — morto
+  ok   M9 sem o aviso "no dialogue"/"sem diálogo" — morto
+  ok   M10 isDroppableLine volta a derrubar escrita sem caixa (sem \p{Lo}) — morto
+  ok   M11 isDroppableLine sem a regra de maiúsculas (rótulo vira fala) — morto
+  ok   MA2a separador misto só com dois-pontos (achado 2) — morto
+  ok   MA2b sem o descarte do rótulo sozinho na linha (achado 2) — morto
+  ok   MA3 a regra da 2ª volta (só ASCII + \p{Lo}) volta: cirílico/grego com sigla somem (achado 3) — morto
+  ok   MA4a título só da 1ª linha (achado 4) — morto
+  ok   MA4b título sem pular a linha que é só rótulo (achado 4) — morto
+  ok   MA5a sem a janela negada CJK antes (achado 5) — morto
+  ok   MA5b sem a janela negada ja/ko depois (achado 5) — morto
+  ok   MA5c "非常" volta a negar (achado 5) — morto
+  ok   MA5d a janela não para em 而 (achado 5) — morto
+  ok   MA5e aviso zh volta a casar "说话"/"静音"/"默片" (achado 5) — morto
+
+1 FALHA(S)
+
+## test-scene-planning-1812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: const freshProbe = await refreshServerActiveRender() ... 
+    }
+
+    let trimmed =
+    at span (file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:12:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:56:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cinematic-terminal-proof-2026-09-11.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:20
+    require: name => { if (!(name in imports)) throw Error(`Unexpected import: ${name}`); return imports[name] },
+                                               ^
+
+Error: Unexpected import: @/lib/cinematic/recusaDoMotor2812
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:20:54)
+    at evalmachine.<anonymous>:9:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:19:6)
+    at poll (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:187:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:196:24
+
+Node.js v24.24.0
+
+## test-reserva-gratis-1911.mjs
+FAIL test-reserva-gratis-1911: mutantes vivos:
+  C: falhou vira tempo (o mutante não pegou a fonte)
