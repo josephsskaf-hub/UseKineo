@@ -1,0 +1,32 @@
+execucao 52459527705 · tipos success · montagem success
+
+## RESUMO
+total 39 · verdes 31 · novos 1 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-k4-metade-com-ficha-1111.mjs
+
+## NOS_DOIS
+test-n4c-superficie-do-objeto-0412.mjs
+test-cartoon-editor-1512.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-k4-personagem-fixo-1811.mjs
+test-plano-sem-lugar-2511.mjs
+test-reserva-do-lugar-0412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-k4-metade-com-ficha-1111.mjs
+ok  estado atual limpo (as metades do vizinho levam ficha, época e origem, cada uma com a sua ação)
+ok  M1 a metade perde a ficha: vermelho (metade 1: sem a ficha do Luca → Photoreal film. Period setting: 1998 (1990s). Everyone shown has the natural features of Italian people. Shot focus: m)
+ok  M2 a metade perde a época: vermelho (metade 1: sem a época)
+FALHA M3 a ficha só vale com ponto final: não aplicou
+3 ok · 1 falha(s)
