@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
@@ -49,8 +51,9 @@ export default function AffiliateFirstClickNudge({
     }
   }, [eligiblePath, isLoggedIn])
 
+  const mostrar = useMensagem('convite', !!offer)
   useEffect(() => {
-    if (!offer || viewed.current) return
+    if (!mostrar || !offer || viewed.current) return
     viewed.current = true
 
     // DashboardShell can remount while a creator moves between Studio and
@@ -70,9 +73,9 @@ export default function AffiliateFirstClickNudge({
       surface_path: pathname,
       version: AFFILIATE_FIRST_CLICK_NUDGE_VERSION,
     })
-  }, [offer, pathname])
+  }, [offer, pathname, mostrar])
 
-  if (!offer) return null
+  if (!mostrar || !offer) return null
   const readyCaption = offer.caption
 
   async function copyReadyPost() {

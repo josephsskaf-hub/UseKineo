@@ -14,7 +14,7 @@ async function mount(file,{cookie='',id=null,abort=false,error=null}={},override
   globalThis.fetch=async(url,options)=>{calls.push([url,options.method]);return {ok:true,json:async()=>({available:false})}}
   const react={...require('react'),useState:v=>[v,()=>{}],useRef:v=>({current:v}),useEffect:fn=>effects.push(fn)}
   const read=loader({
-    react,'next/link':{},'next/navigation':{usePathname:()=>'/'},
+    react,'@/components/Maestro2912':{useMensagem:(_,s)=>s===true,useTelaCoordenada:()=>false},'next/link':{},'next/navigation':{usePathname:()=>'/'},
     './CheckoutResumeBanner.module.css':{},'@/lib/analytics':{},
     '@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>({pending:null}),useStalledCheckout:()=>null},
     '@/components/useCheckoutResumeFilm':{useCheckoutResumeFilm:()=>null},

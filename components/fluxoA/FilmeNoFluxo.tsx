@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
@@ -211,7 +213,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
-  const pronto = VIVO ? c.pronto : undefined
+  useMensagem('dinheiro', !!c.avisoDeVolta)
+  const destacar = useMensagem('episodio', !!(VIVO && c.pronto || c.proximo || c.origem?.episodioDe || c.origem?.serieDe))
+  const pronto = destacar && VIVO ? c.pronto : undefined
   const [capaFalhou, setCapaFalhou] = useState<string | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const resumo = pronto && aberto !== pronto.video_id
@@ -379,8 +383,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <h1 id="fa-titulo" className="fa-pergunta">{pronto ? t('Episode {n} is ready').replace('{n}', String(pronto.numero)) : t(titulo)}</h1>
         {!c.visitor && <FilmeEmAndamento />}
         {!pronto && <>
-        {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
-        {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
+        {destacar && c.proximo && <EtiquetaDoProximo {...c.proximo} />}
+        {destacar && episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
         </>}
         {c.avisoDeVolta && <p className="fa-aviso" role="alert">{t(c.avisoDeVolta)}</p>}
         {c.recuperar}
@@ -390,7 +394,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         </>}>{campo}{opcoes}</CaixaDaIdeia>
         {parado && <PedidoParado c={c} parado={parado} />}
         {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}
-        {c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
+        {destacar && !pronto && c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
         {avisos}
         {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}</p>}
         {mudou}

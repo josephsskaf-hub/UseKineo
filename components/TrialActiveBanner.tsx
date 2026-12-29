@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // A linha do filme grátis, no alto das telas de quem entrou.
 // Quem a vê é decidido pelo servidor: filmeGratisNaCaixa sobre GET /api/credits, a mesma regra da caixa de criar e do menu de presentes.
 // Quem já fez o filme, já pagou ou não tem o teste não vê nada. Leitura que falha também não mostra.
@@ -54,14 +56,16 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
   }, [dismissKey, refreshToken])
 
   const visivel = open && !naTelaDeCriar(pathname)
+  const mostrar = useMensagem('gratis', visivel)
   useEffect(() => {
     if (!visivel) return
+    if (!mostrar) return
     try {
       if (window.localStorage.getItem(shownKey) === '1') return
       window.localStorage.setItem(shownKey, '1')
     } catch { /* melhor contar duas vezes do que nenhuma */ }
     void trackEvent('trial_active_banner_shown', { variant: 'free_film_line', surface: pathname, target_duration: TRIAL_FREE_FILM_SECONDS })
-  }, [visivel, shownKey, pathname])
+  }, [visivel, mostrar, shownKey, pathname])
 
   const dispensar = useCallback(() => {
     void trackEvent('trial_active_banner_dismissed', { variant: 'free_film_line' })
@@ -70,6 +74,7 @@ export default function TrialActiveBanner({ userKey, reserve = false }: { userKe
   }, [dismissKey])
 
   if (naTelaDeCriar(pathname)) return null
+  if (open && !mostrar) return null
   if (!open) return reserve && !settled ? <div aria-hidden="true" data-trial-banner-reserve="1" className="kineo-aviso-teste kfl" /> : null
   const frase = `${t('First film free')} · ${t(`${TRIAL_FREE_FILM_SECONDS} s`)}`
   return (

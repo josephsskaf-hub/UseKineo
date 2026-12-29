@@ -1,4 +1,6 @@
 'use client'
+
+import { useMensagem, usePrimeiroHTML } from '@/components/Maestro2912'
 // KINEO-OFERTA-3H-0411 [fundador 04/11, via coordenação] — a barra fina das 3 h: "Your 50% annual offer ends in 2:41:07", link para o /pricing no anual.
 //
 // SEM PULO DE TELA: `initial` vem do servidor (lib/billing/annualWelcomeBarServer.ts), então a barra já está no HTML com a altura dela, ou não existe nunca.
@@ -69,17 +71,21 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [pathname, gone])
 
-  const visible = !gone && msLeft > 0 && !annualWelcomeBarHidden(pathname)
+  const inicial = usePrimeiroHTML()
+  const reservada = useRef(inicial)
+  const ativa = !gone && msLeft > 0 && !annualWelcomeBarHidden(pathname)
+  const visible = useMensagem('anual', ativa)
   useEffect(() => {
-    if (!visible) return
+    if (!visible || inicial) return
     try {
       if (window.sessionStorage.getItem(SHOWN_KEY) === '1') return
       window.sessionStorage.setItem(SHOWN_KEY, '1')
     } catch { /* sem storage: conta esta vez */ }
     void trackEvent(ANNUAL_WELCOME_BAR_SHOWN_EVENT, { placement, surface: pathname, ...MEDIDA })
-  }, [visible, placement, pathname])
+  }, [visible, inicial, placement, pathname])
 
-  if (!visible) return null
+  // Manter a altura que já veio no HTML enquanto a fila decide.
+  if (!visible) return reservada.current && ativa ? <div aria-hidden="true" className="h-[30px] flex-shrink-0" /> : null
   return naLingua(
     <div
       role="region"

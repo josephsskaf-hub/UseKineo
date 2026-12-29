@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { useEffect, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
@@ -70,6 +72,7 @@ function OwnerReceipt(props: Props) {
 
 function Notice({ ownerId, videoId }: { ownerId: string; videoId: string | null }) {
   const language = useInterfaceLanguage('avisos')
+  const [lido, concluir] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   useEffect(() => {
     let pending: AbortController | undefined
@@ -91,6 +94,7 @@ function Notice({ ownerId, videoId }: { ownerId: string; videoId: string | null 
         const result = confirmedReceipt(await response.json(), videoId)
         if (!controller.signal.aborted) setReceipt(result)
       } catch { /* Sem confirmação não se anuncia devolução. */ }
+      finally { if (!controller.signal.aborted) concluir(true) }
     }
     function restore(event: PageTransitionEvent) {
       if (event.persisted) void read()
@@ -107,6 +111,7 @@ function Notice({ ownerId, videoId }: { ownerId: string; videoId: string | null 
     }
   }, [ownerId, videoId])
 
+  useMensagem('dinheiro', lido ? !!receipt : 'aguarde')
   if (!receipt) return null
   const [message, view] = copy(language, receipt.credits)
   return (

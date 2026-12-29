@@ -1,5 +1,7 @@
 'use client'
 
+import { useTelaCoordenada } from '@/components/Maestro2912'
+
 import { useCreateNavigationVisibility } from '@/lib/create/useCreateNavigationVisibility'
 
 import { useState } from 'react'
@@ -95,6 +97,7 @@ export default function DashboardShell({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const siteNovoActive = useSiteNovoActive()
   const pathname = usePathname()
+  const coordenada = useTelaCoordenada()
   const title = pageTitles[pathname] ?? 'Dashboard'
 
   // Admin has its own navigation in both route trees. Do not nest the customer sidebar.
@@ -107,8 +110,8 @@ export default function DashboardShell({
       <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} signedIn={isLoggedIn} path={pathname} />{/* KINEO-STUDIO-NOVO-3011 — no /studio a aba Film fica marcada */}
       <AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />
       <BlackFridayBanner placement="app" />
-      {isLoggedIn && <Creator30OfferModal />}
-      {isLoggedIn && <WelcomeOfferModal surface="dashboard" />}
+      {!coordenada && isLoggedIn && <Creator30OfferModal />}
+      {!coordenada && isLoggedIn && <WelcomeOfferModal surface="dashboard" />}
       <CreditRebaseBanner />
       {AVATAR_PUBLIC && <WorkspaceSecondaryNotice><AvatarLaunchBanner /></WorkspaceSecondaryNotice>}
       <main className="pb-10" style={{ minWidth: 0, paddingBottom: 'max(40px, env(safe-area-inset-bottom))' }}>
@@ -182,10 +185,10 @@ export default function DashboardShell({
         <CreditRebaseBanner />
         {/* KINEO-BLACK-FRIDAY-2026 — só de 24/11 a 01/12 (relógio do servidor); a faixa de app/layout se cala nestas rotas. */}
         <BlackFridayBanner placement="app" />
-        {isLoggedIn && <Creator30OfferModal />}{/* KINEO-CAIXA-UNICA-0411 — fundador 04/11: sem venda na cara de quem não está logado */}
+        {!coordenada && isLoggedIn && <Creator30OfferModal />}{/* KINEO-CAIXA-UNICA-0411 — fundador 04/11: sem venda na cara de quem não está logado */}
         {/* KINEO-WELCOME20-2026-08-25 — convite de boas-vindas com nome:
             20% no 1º mês de Creator/Studio, 1×/72h, pagante nunca vê. */}
-        {isLoggedIn && <WelcomeOfferModal surface="dashboard" />}
+        {!coordenada && isLoggedIn && <WelcomeOfferModal surface="dashboard" />}
         {/* AI Avatar launch banner — dismissible, links to /generate?avatar=1
             KINEO-AVATAR-FORA-2026-09-28 — "NEW — AI Avatar Video" não se anuncia com o Avatar fora do catálogo
             (fundador 27/09: "avatar sai por hora"). O componente fica; volta com AVATAR_PUBLIC=true. */}

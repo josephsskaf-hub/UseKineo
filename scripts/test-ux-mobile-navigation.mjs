@@ -49,6 +49,7 @@ function loadComponent(file, loadLibrary = loadPure) {
     if (name === 'react') return hooks
     if (name === 'next/link') return { default: Link }
     if (name === 'next/navigation') return { usePathname: () => pathname }
+    if (name === '@/components/Maestro2912') return { useTelaCoordenada: () => ['/library', '/account', '/studio/create', '/pricing'].includes(pathname) }
     if (name === '@/lib/siteNovoContext') return { useSiteNovoActive: () => true }
     if (name === '@/lib/create/useCreateNavigationVisibility') return loadNavigation(name)
     if (name.startsWith('@/lib/')) return loadLibrary(name)

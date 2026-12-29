@@ -1,4 +1,6 @@
 'use client'
+
+import { useMensagem } from '@/components/Maestro2912'
 // KINEO-ATAQUE-CHECKOUT-3011 — a pergunta de 1 clique "O que faltou?" a quem volta da Stripe sem pagar.
 //   · origem 'volta': na tela de cancelamento (cancel_url), com o plano e o ciclo da própria URL.
 //   · origem 'retorno': em qualquer tela comercial (telaDeRetorno) quando GET /api/stripe/checkout/resume diz que há checkout
@@ -145,8 +147,9 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     return () => controle.abort()
   }, [origem, tier, billing, pathname, voltaDoHistorico])
 
+  const mostrar = useMensagem('convite', !!sessao && !fechado)
   useEffect(() => {
-    if (!sessao || vista.current) return
+    if (!mostrar || !sessao || vista.current) return
     vista.current = true
     marcar(sessao.chave, 'vista') // uma vez por sessão de checkout: vista conta, mesmo sem resposta
     marcarPerguntaVista0912() // KINEO-UMA-SUPERFICIE-0912: uma pergunta por visita (aba)
@@ -154,7 +157,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     marcar(chaveDoPlanoPerguntado(sessao.tier, sessao.billing), String(Date.now())) // o plano + ciclo descansa 7 dias
     apagaMarca() // perguntado: a marca local cumpriu o papel
     void trackEvent(EVENTOS_SAIDA.perguntaVista, { surface: origem === 'volta' ? 'checkout_cancelled' : pathname, tier: sessao.tier, billing: sessao.billing, lang: lingua })
-  }, [sessao, origem, pathname, lingua])
+  }, [sessao, origem, pathname, lingua, mostrar])
 
   // Depois da resposta o cartão some sozinho (2,5 s): nunca fica em cima da tela. Só fica aberto quando ele mesmo traz o convite.
   useEffect(() => {
@@ -163,7 +166,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     return () => clearTimeout(t)
   }, [enviado, conviteNoCartao])
 
-  if (!sessao || fechado) return null
+  if (!mostrar || !sessao || fechado) return null
   const c = COPIA_SAIDA[lingua]
   const superficie = origem === 'volta' ? 'checkout_cancelled' : (pathname ?? 'retorno')
   async function grava(m: MotivoDeSaida, livre?: string, finalizar = true) {

@@ -34,8 +34,10 @@ const webStorage = get => ({
 })
 const jsx = (type, props) => ({ type, props })
 const browser = { location: { href: '', origin: 'https://example.invalid', search: '' }, sessionStorage: webStorage(() => tab) }
+let liberarPrevia = true
 const mockedLoad = createOfflineLoader({
   mocks: {
+    '@/components/Maestro2912': { useMensagem: (tipo, ativa) => tipo === 'previa' && ativa && liberarPrevia },
     react: { useState: initial => [state.length ? state.shift() : initial, value => updates.push(value)], useEffect: effect => effects.push(effect), useCallback: fn => fn },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     'next/link': 'a',
@@ -96,6 +98,9 @@ for (const order of [[A,B],[B,A]]) {
     for (const i of paymentOrder) { tab = tabs[i]; buttons[i]() }
     for (const [i,item] of order.entries()) {
       tab = tabs[i]
+      liberarPrevia = false
+      assert.equal(resume(owner), undefined, 'a prévia aguarda sem consumir o roteiro')
+      liberarPrevia = true
       const query = toParams(resume(owner))
       assert.deepEqual([query.get('prompt'),query.get('series_parent'),query.get('script_mode')], [item.script,item.parent,'verbatim'])
       assert.equal(query.has('autoanalyze'),false)

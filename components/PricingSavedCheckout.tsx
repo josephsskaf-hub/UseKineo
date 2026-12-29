@@ -54,6 +54,7 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
   const search = useSearchParams()?.toString() ?? ''
+  const visible = !!offer && matchesPricingSelection(search, offer)
   const [returns, setReturns] = useState(0)
 
   useEffect(() => {
@@ -86,10 +87,6 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
         if (!current) return
         setOffer(current)
 
-        const key = offerKey(result)
-        if (viewedKey.current === key) return
-        viewedKey.current = key
-        void trackEvent('pricing_saved_checkout_viewed', eventMetadata(result))
       })
       .catch(() => {
         // Recovery is optional. Pricing and normal checkout remain usable.
@@ -98,7 +95,15 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
     return () => controller.abort()
   }, [search, returns])
 
-  if (!offer || !matchesPricingSelection(search, offer)) return null
+  useEffect(() => {
+    if (!visible || !offer) return
+    const key = offerKey(offer)
+    if (viewedKey.current === key) return
+    viewedKey.current = key
+    void trackEvent('pricing_saved_checkout_viewed', eventMetadata(offer))
+  }, [visible, offer])
+
+  if (!visible || !offer || !matchesPricingSelection(search, offer)) return null
 
   const review = offer.destinationKind === 'internal_retry'
   // The most recent delivery need not be the film attached to this checkout.

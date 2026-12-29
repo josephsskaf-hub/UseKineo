@@ -633,8 +633,9 @@ const MONTH2_CASES = [
   [1990, 'basic', 160, true], // KINEO-CREDITOS-B-0511 — o grant vigente do Creator é 150: o legado não perde crédito
   [2900, 'pro', 244, true],
   [2990, 'basic', 160, true], // KINEO-CREDITOS-B-0511
-  [5490, 'pro', 461, true],
-  [5900, 'pro', 496, true],
+  // Acima do mensal atual de US$ 39, o anual de Studio limita a oferta.
+  [5490, 'pro', 328, false],
+  [5900, 'pro', 328, false],
 ]
 
 /** R1: anual do site no mensal vigente, 0,7 no legado, créditos iguais; a regra de 40% intacta. */
@@ -1103,7 +1104,7 @@ function renderUi({ lang = 'en', live = true, state = {}, props = { variant: 'ca
     },
   }
   const dictFor = (l) => (['en', 'es', 'hi'].includes(l) ? null : world.load(`lib/ui/interface/${l}.ts`).DICT)
-  const patchedReact = { ...React, useEffect: () => {}, useCallback: (fn) => fn, useMemo: (fn) => fn(), useRef: (current) => ({ current }), useContext: () => ({ language: lang, dict: dictFor(lang), choose: () => {} }) }
+  const patchedReact = { ...React, useEffect: () => {}, useCallback: (fn) => fn, useMemo: (fn) => fn(), useRef: (current) => ({ current }), useContext: () => ({ language: lang, dict: dictFor(lang), reserva: world.load('lib/ui/interfaceReserva.ts').RESERVA, choose: () => {} }) }
   const previewState = (name, value) => {
     if (!names.includes(name)) throw new Error(`estado fora do mapa: ${name}`)
     return [Object.prototype.hasOwnProperty.call(state, name) ? state[name] : typeof value === 'function' ? value() : value, () => { throw new Error('mutação de estado no render') }]
@@ -1111,6 +1112,8 @@ function renderUi({ lang = 'en', live = true, state = {}, props = { variant: 'ca
   const world = makeWorld({
     stubs: {
       react: patchedReact,
+      'next/navigation': { usePathname: () => '/account' },
+      '@/components/Maestro2912': { useMensagem: (_, ativo) => ativo === true },
       'react-dom': { createPortal: (el) => el },
       '@/lib/analytics': { trackEvent: () => { throw new Error('telemetria no render') } },
     },
