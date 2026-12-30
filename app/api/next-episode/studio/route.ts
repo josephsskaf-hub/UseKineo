@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { POST as escreverProximoEpisodio } from '@/app/api/next-episode/route'
-import { ideiaDoProximoEpisodio, linguaPelaEscrita } from '@/lib/proximoEpisodioStudio'
+import { ideiaDoProximoEpisodio, linguaPelaEscrita, numeroDoProximo } from '@/lib/proximoEpisodioStudio'
 import { directedIdea, matchDirection } from '@/lib/growth/filmDirections'
 import { duracaoDoStudio, EPISODIO_DA_TELA_MAX_CHARS, linkDoProximoEpisodio, motorDoStudio, PROXIMO_EPISODIO_MARCA } from '@/lib/proximoEpisodioLink'
 import { detectNarrationLanguage, narrationLanguage } from '@/lib/textLanguage'
@@ -119,6 +119,22 @@ export async function POST(req: NextRequest) {
       ?? linguaPelaEscrita(amostra)
       ?? detectNarrationLanguage(amostra).language
       ?? 'en'
+
+    // "Continue your stories" must not ask the long narration writer for a 15 s conversation.
+    // Use the same cached idea as the ready screen. On failure the client retains its editable fallback.
+    if (original?.voiceMode === 'characters' && !body.episode && !matchDirection(body.direction, body.directionIdea)) {
+      const { POST: season } = await import('@/app/api/season/route')
+      const response = await season(new NextRequest(new URL('/api/season?videoId=' + fromVideoId, req.nextUrl.origin), { method: 'POST' }))
+      const result = response.ok ? (await response.json())?.season : null
+      const idea = result?.fromVideoId === fromVideoId ? result.episodes?.[0]?.seed : null
+      const engine = original.engine ?? motorDoStudio(filme.quality_mode) ?? motorDoStudio(body.engine)
+      const duration = duracaoDoStudio(engine, original.seconds ?? filme.duration_seconds ?? filme.duration)
+      const studioHref = typeof idea === 'string' && linkDoProximoEpisodio({ prompt: idea, parentVideoId: fromVideoId, engine, duration,
+        language, look: original.look, aspect: original.aspect, voiceMode: original.voiceMode })
+      if (!studioHref) return NextResponse.json({ error: 'episode unavailable' }, { status: 503 })
+      return NextResponse.json({ studioHref, idea, engine, duration, language, episodeNumber: numeroDoProximo(pedido),
+        wroteEpisode: true, usedEpisode: true, marker: PROXIMO_EPISODIO_MARCA })
+    }
 
     // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — a leitura da ficha começa JÁ (o escritor em processo pega a mesma, em voo).
     const fichaP = lerFichaDoFilme({ pedido, narracao, titulo: filme.title }, { prazoTotalMs: 5_000 })

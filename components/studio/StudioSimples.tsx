@@ -63,6 +63,8 @@ import { lerOferta, type Oferta } from '@/lib/temporada2612/portas'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
 import { useCustoDoFilme, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
+import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
+import { resolveNarrationLanguage } from '@/lib/textLanguage'
 import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 
@@ -334,8 +336,29 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setBeforeDialogue(null)
     setVoiceNotice('Previous settings restored.')
   }
+  // Only an inherited choice can fall back automatically. An explicit retry still goes through the writer's checks.
+  const episodeProblem = origem?.episodioDe && voiceMode === 'characters' && voiceTap.current !== 'characters'
+    ? duracao !== 15 ? 'Narrator selected because dialogue needs 15 seconds.'
+      : lingua !== 'auto' && lingua !== 'en' || resolveNarrationLanguage('en', texto).language !== 'en' ? 'Narrator selected because dialogue needs English.'
+      : crowdedDialogue(texto) ? 'Narrator selected because only two characters can talk. Edit the cast to try again.'
+      : drawnFilm2412(texto, selectedLook) && (entry?.pairTalk === false || !cartoonTalk && !checkingAccount)
+        ? 'Narrator selected because cartoon dialogue is unavailable on this account.'
+      : '' : ''
+  useEffect(() => {
+    if (!episodeProblem || voiceTap.current !== null) return
+    setVoiceMode('narrator')
+    setBeforeDialogue(null)
+    setVoiceNotice(episodeProblem)
+  }, [episodeProblem])
+  const retryVoice = origem?.episodioDe && voiceMode === 'narrator' && voiceNotice.startsWith('Narrator selected because')
+    ? () => {
+        if (cartoonTalk || !drawnFilm2412(texto, selectedLook)) { selectVoice('characters'); return }
+        voiceTap.current = 'characters'
+        setVoiceMode('characters')
+        setVoiceNotice('Cartoon dialogue needs access on this account.')
+      } : undefined
   const filmVoicePicker = filmVoiceEnabled() && <FilmVoicePicker value={voiceMode} onSelect={selectVoice} available={voiceAvailable}
-    adjustOnSelect={Boolean(moldura)} notice={voiceNotice} undo={beforeDialogue ? undoDialogue : undefined} {...(cartoonTalk && drawnFilm2412(texto, selectedLook) ? { drawn: true } : {})} />
+    adjustOnSelect={Boolean(moldura)} notice={voiceNotice} undo={beforeDialogue ? undoDialogue : retryVoice} {...(cartoonTalk && drawnFilm2412(texto, selectedLook) ? { drawn: true } : {})} />
   const limite = useMemo(() => promptLimitState(texto, analyzePromptMaxChars(palavraPorPalavra ? 'verbatim' : 'ai')), [texto, palavraPorPalavra])
 
   useEffect(() => { void trackEvent('studio_simple_viewed', { engine: motorDoLink, campaign: campanha }) }, [motorDoLink, campanha]) // KINEO-MOTOR-OPCIONAL-1011: o motor do link (trocar no passo não recarrega nada)

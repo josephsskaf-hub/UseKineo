@@ -27,7 +27,7 @@ import { isAdsInternalEmail } from '@/lib/ads/access' // KINEO-PF-COBRA-NAS-FOTO
 import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples' // KINEO-STUDIO-NA-MOLDURA-1011 · KINEO-ENTRADAS-TELA-NOVA-1011: campanhaDaCaixa
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-ENTRADAS-TELA-NOVA-1011
 import { effectTemplateHref, cartoonArrivalSupported, destinoDaChegada, filmParamsSupported, queryDaChegada } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 · KINEO-ENTRADAS-CARTOES-1011: ads/cartoon
-import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-DESENHO-FALA-PUBLICO-2412
+import { bichoFalaLigado2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { recordCreateEntryLegacyRedirect } from '@/lib/create/legacyRedirectEvent' // CREATE-ENTRY-REDIRECTED-LEGACY-1012
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import AbaComChegada from './AbaComChegada' // KINEO-ENTRADAS-CARTOES-1011
@@ -146,6 +146,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
       if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
+      entry.pairTalk = doisComBicho2412(user?.email, true, 15)
       const initialText = watchExampleText(entry.text, searchParams.example, 'film')
       if (initialText && initialText !== entry.text && !entry.draftId) entry.initialSample = true
       entry.text = initialText
@@ -159,16 +160,19 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       }
       if (chegada?.origem) entry.origem = chegada.origem
       // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
-      if (user && loggedIn && entry.origem?.episodioDe && !entry.look) {
-        const { lookForEpisode } = await import('@/lib/library/episodeLookServer')
-        entry.look = await lookForEpisode(supabase, user.id, entry.origem.episodioDe)
+      let initialVoiceMode = voiceModeFields(searchParams.voice_mode).voice_mode
+      if (user && loggedIn && entry.origem?.episodioDe && (!entry.look || !initialVoiceMode)) {
+        const { settingsForEpisode } = await import('@/lib/library/episodeLookServer')
+        const original = await settingsForEpisode(supabase, user.id, entry.origem.episodioDe)
+        entry.look ??= original?.look
+        initialVoiceMode ??= original?.voiceMode
       }
       if (user && loggedIn && entry.draftId && cookies().get(HOME_FILM_CALLBACK_COOKIE)?.value === entry.draftId + '.' + user.id) {
         entry.homeDraftCallbackOwner = user.id
       }
       const source = posted?.intent_campaign ?? searchParams.intent_campaign
       const campaign = source === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(source)
-      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>)
+      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} initialVoiceMode={initialVoiceMode} /></>)
     }
     // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
     // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.

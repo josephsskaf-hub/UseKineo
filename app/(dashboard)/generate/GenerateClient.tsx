@@ -2928,7 +2928,7 @@ export default function GenerateClient({
   function writerVoiceFields(seconds: number, text: string) {
     const fields = voiceModeFields(voiceForFilm(seconds, text))
     if (fields.voice_mode !== 'characters') return fields
-    return { ...fields, dialogue_or_ask: true, ...(filmLook ? { look: filmLook, ...(publicLookEntry ? { look_source: 'create_film' } : {}) } : {}) }
+    return { ...fields, ...(typeof episodeParentId === 'string' && episodeParentId ? { series_text_parent: episodeParentId } : {}), dialogue_or_ask: true, ...(filmLook ? { look: filmLook, ...(publicLookEntry ? { look_source: 'create_film' } : {}) } : {}) }
   }
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -12667,7 +12667,7 @@ export default function GenerateClient({
       engine: engine ?? null,
     })
     const linked = source === 'done_screen' && videoId ? linkDoProximoEpisodio({
-      prompt: nextPrompt, parentVideoId: videoId, aspect: aspectRequested, look: filmLook,
+      prompt: nextPrompt, parentVideoId: videoId, aspect: aspectRequested, look: filmLook, voiceMode: voiceMode === 'characters' ? voiceMode : undefined,
       engine: motorDoStudio(falUsedRef.current ? falQualityRef.current : quality), duration, language,
     }) : null
     const href = linked ?? buildSeriesContinuationHref(seed, source, { engine })
@@ -15921,6 +15921,7 @@ export default function GenerateClient({
   const filmIdeas = !returningFilm ? undefined : savedIdeas && savedIdeas.video === publicVideoId
     ? savedIdeas.list
     : episodiosDoPronto?.map(ep => ({ title: ep.title, prompt: ep.seed, angle: ep.rotulo ?? '' })) ?? null
+  const episodeVoice = voiceMode === 'characters' ? voiceMode : undefined
   const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
     aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
@@ -15929,11 +15930,10 @@ export default function GenerateClient({
     abrir: () => {
       const text = duration === 15 ? ideiaCurta?.seed : editionNextStory?.script
       if (!text || proximoEpisodioOcupado()) return
+      const setup = { engine: motorDoEpisodio, duration, aspect: normalizeAspect(aspectRequested), look: filmLook,
+        language: episodiosDoPronto?.[0]?.language || language }
       const editor = editorForDraft(initialUserId, {
-        text, verbatim: duration !== 15, dialogue: null, origem: { episodioDe: publicVideoId },
-        engine: motorDoEpisodio, duration,
-        aspect: normalizeAspect(aspectRequested), look: filmLook,
-        language: episodiosDoPronto?.[0]?.language || language,
+        ...setup, text, verbatim: duration !== 15, dialogue: episodeVoice ? setup : null, origem: { episodioDe: publicVideoId },
       })
       if (!editor) { setContinuationFailed(publicVideoId); return }
       void trackEvent('series_continue_clicked', { source: 'done_screen_top', video_id: publicVideoId, engine: episode2Engine })
@@ -15953,7 +15953,7 @@ export default function GenerateClient({
       {!escutandoNoPronto && !historia2912.escolheu && filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
         next={episode2Seed && continuacao && episodiosDoPronto?.length && !continuacao.aguardando ? <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} videoId={publicVideoId} title={episode2Seed}
-          source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
+          source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook, voiceMode: episodeVoice }}
           engine={motorDoEpisodio}
           onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
         onWatch={() => {
@@ -18415,7 +18415,7 @@ export default function GenerateClient({
                 )}
               </>)}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
-              {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
+              {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} voiceMode={episodeVoice} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
@@ -18565,7 +18565,7 @@ export default function GenerateClient({
               )}
                 {mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
-                    source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
+                    source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook, voiceMode: episodeVoice }}
                     engine={motorDoEpisodio} />
                 )}
               {/* PUSH #25 — make the real export decision explicit. The previous

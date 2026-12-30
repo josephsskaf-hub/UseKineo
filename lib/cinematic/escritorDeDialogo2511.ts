@@ -17,6 +17,7 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { PALAVRAS_MAX_DO_TRECHO_2412, SECOES_DO_FILME_30_2412, corteDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { PRAZO_DA_ROTA_DO_ESCRITOR_MS, FOLGA_DA_ROTA_DO_ESCRITOR_MS } from '@/lib/cinematic/finalResposta' // volta 4 (T3): o maxDuration 60 da rota e a folga de 3 s
+import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
 import { episodeStory } from '@/lib/growth/episodeInstructions'
 import { escritaNaoLatina2511, figuraNaReferencia2511, textoDizMenor2511, adultoNoTrechoDaIdeia2511 } from '@/lib/cinematic/referenciaUnica2411' // volta 4 (T1/T2): a MESMA régua da admissão (KINEO-FAMOSO-SEM-REFERENCIA-2511, f9850c3b5)
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1): a lista de pessoas reais da casa
@@ -754,14 +755,14 @@ export type RelatoDoDialogo2511 = { versao: string; ok: boolean; caminho?: 'codi
 export type ChamarModelo = (corpo: { model: string; temperature: number; max_tokens: number; response_format: unknown; messages: unknown[] }, prazoMs: number) => Promise<string | null>
 /** UMA chamada ao escritor (o modelo do escritor de hoje), com o prazo curto (prazoMs: ausente = 12 s; null = sem tempo, nem chama). Nunca lança: falhou,
  *  demorou ou saiu da régua = { script: null } e o motivo (a rota segue narrada). */
-export async function escreverDialogo2511(args: { ideia: string; segundos: number; chamar: ChamarModelo; leitor?: ChamarLeitor3012; casa?: boolean; agora?: () => number; prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean /* KINEO-BICHO-FALA-2412 */; dupla?: boolean; plano?: PlanoDoEscritor2412 | null /* KINEO-FALA-LONGA-30-2412: sempre com a régua do cliente, a positiva */ }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
+export async function escreverDialogo2511(args: { ideia: string; segundos: number; chamar: ChamarModelo; leitor?: ChamarLeitor3012; casa?: boolean; agora?: () => number; prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean /* KINEO-BICHO-FALA-2412 */; dupla?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null /* KINEO-FALA-LONGA-30-2412: sempre com a régua do cliente, a positiva */ }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
   const agora = args.agora ?? Date.now, t0 = agora()
   const prazo = args.prazoMs === undefined ? PRAZO_DO_DIALOGO_2511_MS : args.prazoMs
   const bicho = args.umPersonagem === true // KINEO-BICHO-FALA-2412: sempre com a régua do cliente, a positiva
   const plano = args.plano ?? null // KINEO-FALA-LONGA-30-2412
   const permite = bicho && args.dupla === true && !plano && args.segundos === 15
   const leitor = permite && DUPLA_PELO_CODIGO_3012 === 'on' && leitorLigado3012(args.casa === true) ? args.leitor : undefined
-  const duplaOriginal = permite && ideiaComDupla2812(args.ideia)
+  const duplaOriginal = permite && (!!args.returning || ideiaComDupla2812(args.ideia))
   let dupla = duplaOriginal || (!!leitor && candidatoLeitor3012(args.ideia))
   let leituraMs = 0, recusaLeitor: string | undefined, consultou = false
   const regua: ReguaDoDialogo2511 = !bicho && !plano && (args.regua === undefined || args.regua === 'casa') ? 'casa' : 'cliente' // volta 5: null = a régua mais dura
@@ -780,7 +781,14 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   if (travado) return { script: null, dialogo: null, relato: relato(false, travado, null), recusados }
   // KINEO-DUPLA-3-3012 — os dois saem da ideia. Com eles na mão, a trava da ideia vem antes da chamada; sem certeza de quem são, a chamada antiga lê a ideia, com as réguas dela.
   let lidos = dupla && DUPLA_PELO_CODIGO_3012 === 'on' ? doisDaIdeia3012(textoDaHistoria) : null
-  if (leitor && dupla && !lidos) {
+  if (permite && args.returning && (crowdedDialogue(textoDaHistoria) || impedimento3012(textoDaHistoria) === 'muitos')) lidos = 'muitos'
+  if (permite && args.returning && lidos !== 'muitos') {
+    if (ideiaDaDuplaBarrada3012(args.ideia)) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados }
+    elenco = { fichas: args.returning, historia: textoDaHistoria }
+    cast = 'code'
+    lidos = null
+  }
+  if (leitor && dupla && !lidos && !elenco) {
     cast = 'model'
     recusaLeitor = impedimento3012(args.ideia) ?? undefined
     const bloqueio = travaDeUmPersonagem2412(args.ideia) ?? (ideiaDaDuplaBarrada3012(args.ideia) ? 'menor' : null)
@@ -859,6 +867,8 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   // próprio diz ser personagem conhecido, marca ou criança. Antes de gastar a 1ª chamada, um roteiro de prova passa por todas as travas: se este elenco não passa com fala nenhuma, a causa é a ideia.
   const prova = elenco && ler(falasDeProva3012(elenco), elenco)
   if (prova && 'motivo' in prova) {
+    // A failed check must never send a verified cast back to the model for recasting.
+    if (args.returning) return { script: null, dialogo: null, relato: relato(false, prova.motivo, null), recusados }
     if (/^(?:menor|figura|conhecida)$/.test(String(prova.motivo))) return { script: null, dialogo: null, relato: relato(false, prova.motivo === 'menor' ? 'menor' : 'figura', null), recusados }
     if (cast === 'reader') recusaLeitor = 'prova_' + prova.motivo
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
