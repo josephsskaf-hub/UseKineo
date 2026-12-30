@@ -17,7 +17,7 @@ const PRAZO_MS = 5000
 export function mundo({ agora, troca, env = {}, sessao = null, chave = 'off' }) {
   const relogio = { ms: Date.parse(agora) }, hora = () => relogio.ms
   const banco = new BancoDeMentira3012(hora), resend = new ResendDeMentira3012(hora), pausas = [], stripe = new Map(), dodo = new Map(), perguntas = [], openai = [], registro = [], anota = (...a) => { registro.push(a.map(String).join(' ')) }
-  const w = { relogio, banco, resend, pausas, stripe, dodo, perguntas, openai, registro, sessao, prazosVencem: false, leitor: () => ({ real_person: false, child_in_distress: false, grief: false }), conferente: () => ({ offensive: false, not_a_story: false }), escritor: () => null }
+  const w = { relogio, banco, resend, pausas, stripe, dodo, perguntas, openai, registro, sessao, prazosVencem: false, leitor: () => ({ real_person: false, child_in_distress: false, grief: false, invented_story: true }), conferente: () => ({ film: 'ok', title: 'ok', line: 'ok' }), escritor: () => null }
   class Relogio extends Date { constructor(...a) { super(...(a.length ? a : [relogio.ms])) } static now() { return relogio.ms } }
   const assinaturaNaStripe = (id, expandidos) => {
     const s = stripe.get(id) ?? {}
