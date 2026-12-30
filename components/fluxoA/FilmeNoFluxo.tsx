@@ -140,7 +140,12 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     c.escrever(v)
   }
   /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa ideia, e a cena dela sai da frente. */
+  const nossaIdeia = c.proximo?.intacto || (!editado.current && ultimoTexto.current === c.texto &&
+    (origem.current === 'exemplo' || origem.current === 'chip'))
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!nossaIdeia) return
+    const f = e.currentTarget
+    if (f && f.selectionStart !== f.selectionEnd && f.selectionEnd - f.selectionStart < f.value.length) return
     const v = colarPorCima2512(Boolean(c.proximo?.intacto || (cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))), e.clipboardData?.getData('text/plain'))
     if (v === null) return
     e.preventDefault()
@@ -215,8 +220,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     else { setFalta(true); c.caixa.current?.focus() }
   }
   /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
-  const initialIdea = useRef(c.texto)
-  const captured = useEarlyEditor(c.caixa, escrever, !c.checkingAccount && !advanced.blocked)
+  const captured = useEarlyEditor(c.caixa, escrever, !!c.editorRestored && !c.checkingAccount && !advanced.blocked, c.accountChanged)
   useEffect(() => { if (captured.current) return; const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
@@ -321,7 +325,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
-    data-idea-sample={c.texto && (c.texto === initialIdea.current || c.proximo?.intacto || cenaDoTexto(c.texto) || prontaDoTexto(c.texto)) ? '' : undefined}
+    data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 

@@ -6,6 +6,16 @@ import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)
 process.env.NODE_ENV='production'
 const {renderToString}=require('react-dom/server')
+await eventSink()
+await keyboardWithoutBrowser()
+console.log('OK offline event payload, typing, erase, keyboard, paste and selection')
+for (const dependency of ['playwright','esbuild']) {
+  try { require.resolve(dependency) } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error
+    console.warn('SKIP browser hydration and bundle tests (missing '+dependency+')')
+    process.exit(0)
+  }
+}
 const { chromium } = require('playwright')
 const { build } = require('esbuild')
 assert.match(require('react-dom').version,/^18\./)
@@ -59,7 +69,7 @@ import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { nicheIdeas } from '@/lib/seo/shortsNiches'
 import { filmEntry } from '@/lib/create/publicEditor'
 function tree({ tab, user, prompt }) {
- const entry=filmEntry({prompt}, !user, false)
+ const entry={...filmEntry({prompt}, !user, false),editorActor:user}
  const child=tab==='film'
  ? <StudioNaMoldura caixaNova fluxoA entry={entry} showFilmStyle motor="seedance" campanha="test" ideiaInicial={entry.text}/>
  : tab==='cartoon'
@@ -72,7 +82,7 @@ const mocks = {
  'next/link': `export default function Link({href,children,prefetch,...props}) {return <a href={href} {...props} onClick={e=>{e.preventDefault();window.requests.push(href)}}>{children}</a>}`,
  '@/lib/supabase/client': `export const createClient=()=>({auth:{onAuthStateChange(fn){
  window.account=id=>fn('SIGNED_IN',id?{user:{id}}:null)
- queueMicrotask(()=>window.account(window.options.user))
+ queueMicrotask(()=>window.account(window.options.mode==='other'?'B':window.options.mode==='expired'?'A':window.options.user))
  return {data:{subscription:{unsubscribe(){}}}}
  },getUser:async()=>({data:{user:null}})},channel(){return {on(){return this},subscribe(){}}},removeChannel(){}})`,
 }
@@ -89,7 +99,7 @@ async function bundle(server) {
    b.onResolve({filter:/^(next\/|@\/lib\/supabase\/client)/},a=>Object.hasOwn(mocks,a.path)?{path:a.path,namespace:'stub'}:undefined)
    b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:mocks[a.path],loader:'tsx',resolveDir:process.cwd()}))
    if(!server)b.onLoad({filter:/Editores\.tsx$/},a=>({loader:'tsx',contents:readFileSync(a.path,'utf8').replaceAll('() => import(', 'async () => (await window.gate) && import(')}))
-   if(!server)b.onLoad({filter:/KidsCartoonTemplate\.tsx$/},a=>({loader:'tsx',contents:readFileSync(a.path,'utf8').replace('window.location.assign(signup)','window.requests.push(signup)')}))
+   if(!server)b.onLoad({filter:/KidsCartoonTemplate\.tsx$/},a=>({loader:'tsx',contents:readFileSync(a.path,'utf8').replace('window.location.assign(signup)','window.requests.push(signup)').replace('window.location.assign(destino)','window.requests.push(destino)')}))
   }}]
  })
  return result.outputFiles[0].text
@@ -144,20 +154,35 @@ const state = () => page.evaluate(()=>{
   }
 })
 async function visit(tab,user,width,rate,mode) {
-  const prompt = tab!=='answer' && ['clear','request','range'].includes(mode) ? 'The original idea from a link' : ''
-  const options={tab,user,prompt}
+  const example = tab==='film'?'An old fisherman sees a light where no boat should be.':'A little fox crosses the night sky on a paper bird.'
+  const prompt = mode==='range' ? example : tab!=='answer' && ['clear','request'].includes(mode) ? 'The original idea from a link' : ''
+  const checkout='d6190ff0-4a43-4fd7-9d63-6a27cd1ab457'
+  const options={tab,user,prompt,story,checkout}
+  const restore=['checkout','saved','empty'].includes(mode)
+  const mismatch=['other','expired'].includes(mode)
   const route=globalThis.route=tab==='answer'?'/how-much-do-youtube-shorts-pay':'/create/'+tab
   html=renderToString(mod.exports(options))
   assert.ok(html.includes('<textarea'))
   await cpu(1)
   await page.setViewportSize({width,height:844})
-  await page.goto('https://example.test'+route+(prompt?'?prompt='+encodeURIComponent(prompt):''),{waitUntil:'domcontentloaded'})
+  await page.goto('https://example.test'+route+(mode==='checkout'?'?checkout_return='+checkout:prompt?'?prompt='+encodeURIComponent(prompt):''),{waitUntil:'domcontentloaded'})
   const setup=({options,reset})=>{
     if(reset) { sessionStorage.clear(); localStorage.clear() }
+    if(options.mode==='saved') sessionStorage.setItem('kineo:ideia-da-aba',JSON.stringify({tela:'film',dono:options.user,texto:options.story,em:Date.now()}))
+    if(options.mode==='checkout') sessionStorage.setItem('kineo:film-library-return:v1:checkout:'+options.checkout,JSON.stringify({
+      owner:options.user,at:Date.now(),search:location.search,draft:{text:options.story,engine:'seedance',duration:60,aspect:'9:16',language:'auto',verbatim:false,dialogue:null,retomadaPaga:true}
+    }))
     if(options.mode==='language') localStorage.setItem('kineo:interface-language:v1','es')
     Object.assign(window,{process:{env:{}},options,route:location.pathname,errors:[],requests:[],events:[],
       gate:new Promise(r=>window.release=()=>r(true)),original:document.querySelector('textarea')})
     window.fetch=async (url,init)=>{
+      if(url==='/api/kids-venda/status') {
+        if(options.mode==='free') {
+          await new Promise(resolve=>window.statusReady=resolve)
+          return Response.json({cartoon_plan:false,free_film:true})
+        }
+        return Response.json({cartoon_plan:true,free_film:false})
+      }
       if(url==='/api/events') {
         const event=JSON.parse(init.body)
         if(event.event_name==='early_text_kept' && init.referrerPolicy!=='no-referrer') errors.push('referrer')
@@ -174,11 +199,29 @@ async function visit(tab,user,width,rate,mode) {
   const untouched=mode==='idle'||mode==='late'
   const answer=tab==='answer'
   if(mode==='scene') await click(tab==='film'?'.fa-carta':'[data-cx-exemplo]')
-  else if(!untouched) {
-    await field.tap()
-    if(initial) assert.deepEqual(await field.evaluate(f=>[f.selectionStart,f.selectionEnd]),[0,initial.length],'first tap')
+  else if(!untouched && !restore) {
+    if(mode==='tabPaste') {
+      assert.ok(initial)
+      await field.evaluate(f=>{
+        f.setSelectionRange(1,4)
+        f.click()
+        if(f.selectionStart!==1||f.selectionEnd!==4) throw Error('partial selection replaced')
+        const before=document.createElement('button')
+        before.id='tab-start'
+        f.before(before)
+        before.focus()
+      })
+      await page.keyboard.press('Tab')
+      assert.ok(await field.evaluate(f=>f===document.activeElement))
+      await page.evaluate(()=>document.getElementById('tab-start').remove())
+      await page.keyboard.press('End')
+    } else await field.tap()
+    if(prompt) {
+      assert.ok(await field.evaluate(f=>f.selectionStart===f.selectionEnd),'own prompt selected on tap')
+      await page.keyboard.press('Control+a')
+    } else if(initial && mode!=='tabPaste') assert.deepEqual(await field.evaluate(f=>[f.selectionStart,f.selectionEnd]),[0,initial.length],'first tap')
     if(mode==='clear') await page.keyboard.press('Backspace')
-    else if(mode==='paste') {
+    else if(mode==='paste'||mode==='tabPaste') {
       await page.evaluate(text=>{
         const data=new DataTransfer()
         data.setData('text/plain',text)
@@ -194,7 +237,8 @@ async function visit(tab,user,width,rate,mode) {
   await page.evaluate(()=>{window.start()})
   if(!answer) await page.waitForFunction(()=>!!window.account)
   if(mode==='typing') await page.keyboard.type('house ',{delay:25})
-  if(mode==='request') {
+  if(mode==='shortcut') await page.keyboard.press('Control+Enter')
+  if(mode==='request'||restore||mismatch||mode==='free') {
     await click('.fa-vai')
     await click('.fa-vai')
   }
@@ -203,13 +247,28 @@ async function visit(tab,user,width,rate,mode) {
   await page.waitForFunction(()=>Object.keys(document.querySelector('textarea')??{}).some(k=>k.startsWith('__reactProps')))
   if(!answer) await page.waitForFunction(()=>events.some(e=>e.event_name==='create_tab_viewed'))
   if(mode==='typing') await page.keyboard.type('paper boat',{delay:20})
-  if(mode==='request'||mode==='tab') await page.waitForFunction(()=>requests.length,null,{timeout:8000})
+  if(mode==='free') {
+    await page.waitForFunction(()=>!!window.statusReady)
+    await page.waitForTimeout(600)
+    assert.deepEqual((await state()).requests,[],'sent before plan response')
+    await page.evaluate(()=>statusReady())
+  }
+  if(mismatch||mode==='empty') await page.waitForTimeout(600)
+  if(['request','tab','shortcut','saved','checkout','free'].includes(mode)) await page.waitForFunction(()=>requests.length,null,{timeout:8000})
   if(mode==='scene') await page.waitForFunction(()=>events.some(e=>e.event_name==='create_example_clicked')&&original.value,null,{timeout:10000})
   if(mode==='voice') await page.waitForFunction(()=>document.querySelector('[data-cx-chip=voz]')?.ariaExpanded==='true')
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
   const result=await state()
   assert.deepEqual(result.errors,[])
   assert.ok(result.same,'server field replaced')
+  if(mismatch||mode==='empty') {
+    assert.deepEqual(result.requests,[])
+    assert.equal(result.alert,false)
+    assert.equal(result.value,mismatch?story:'')
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('kineo:ideia-da-aba')),null)
+    console.log('OK',tab,mode)
+    return
+  }
   if(mode==='scene') {
     assert.ok(result.value && result.value!==initial)
     await field.tap()
@@ -224,19 +283,24 @@ async function visit(tab,user,width,rate,mode) {
     assert.deepEqual(Object.keys(event.metadata),['awake_ms'])
     assert.ok(Number.isInteger(event.metadata.awake_ms)&&event.metadata.awake_ms>=0)
     assert.equal(event.session_id,undefined)
-    if(!['voice','request','tab','scene'].includes(mode)) assert.ok(result.focus,'focus')
+    if(!restore && !['voice','request','tab','scene','free','shortcut'].includes(mode)) assert.ok(result.focus,'focus')
     if(mode==='range') assert.deepEqual([result.start,result.end,result.direction],[2,9,'backward'])
     if(mode==='typing') assert.equal(result.start,story.length)
   }
-  if(mode==='request') {
+  if(mode==='free') {
+    assert.equal(result.requests.length,1)
+    assert.match(result.requests[0],/^\/create\/film\?/)
+    assert.ok(result.saved.some(v=>v?.draft?.text===story&&v.draft.duration===15))
+  }
+  if(mode==='request'||restore||mode==='shortcut') {
     assert.equal(result.requests.length,1)
     if(tab==='film') {
-      assert.equal(result.style,'true')
+      if(mode==='request') assert.equal(result.style,'true')
       if(user) {
         const query=new URLSearchParams(result.saved.find(v=>v?.query)?.query)
         assert.equal(query.get('prompt'),story)
-        assert.equal(query.get('look'),'animated3d')
-      } else assert.ok(result.saved.some(v=>v?.draft?.text===story&&v.draft.look==='animated3d'))
+        if(mode==='request') assert.equal(query.get('look'),'animated3d')
+      } else assert.ok(result.saved.some(v=>v?.draft?.text===story&&(mode!=='request'||v.draft.look==='animated3d')))
     } else if(user) assert.equal(JSON.parse(result.requests[0][1]).idea,story)
     else assert.ok(JSON.stringify(result.saved).includes(story))
   }
@@ -261,6 +325,8 @@ async function visit(tab,user,width,rate,mode) {
     }
     await page.waitForFunction(text=>document.querySelector('textarea')?.value===text,story,{timeout:10000})
     assert.equal((await state()).requests.length,0)
+    await field.tap()
+    assert.ok(await field.evaluate(f=>f.selectionStart===f.selectionEnd),'saved draft selected on tap')
   }
   if(mode==='typing'||mode==='late') {
     await field.tap()
@@ -297,8 +363,8 @@ async function mutations() {
     ['&&a.text===undefined&&!a.style&&!a.scene&&!a.menu)return',')return','carry'],
     ['if(m.earlyEditor===a&&a.action===b)location','if(false)location','limit'],
     ['if(m.earlyEditor===a&&a.action===b)location','location','awake'],
-    ['e.preventDefault()','void 0','link'],
-    ['e.stopImmediatePropagation()','void 0','once'],
+    ['e.preventDefault();e.stopImmediatePropagation();\n if(b.matches','void 0;e.stopImmediatePropagation();\n if(b.matches','link'],
+    ['e.stopImmediatePropagation();\n if(b.matches','void 0;\n if(b.matches','once'],
     ['delete a.action','void a.action','back'],
     ['c.abort()','void 0','stop'],
   ]
@@ -373,6 +439,35 @@ async function mutations() {
   console.log('OK',defects.length,'mutations')
 }
 
+async function keyboardWithoutBrowser() {
+  const {runInNewContext}=await import('node:vm')
+  const read=file=>readFileSync(file,'utf8').split('`')[1]
+  const listeners={}, window={addEventListener(type,fn){(listeners[type]??=[]).push(fn)}}
+  let clicks=0, selects=0
+  const root={contains:()=>true,querySelector:()=>({click(){clicks++}})}
+  const target={tagName:'TEXTAREA',id:'cx-ideia',value:'Sample',defaultValue:'Sample',closest:s=>s==='[data-idea-sample]'?root:null,select(){selects++}}
+  const send=(type,fields)=>listeners[type].forEach(fn=>fn({target,preventDefault(){},stopImmediatePropagation(){},...fields}))
+  const context={window,document:{currentScript:{closest:()=>root}},AbortController,location:{},setTimeout}
+  runInNewContext(read('lib/create/selectIdea.ts'),context)
+  runInNewContext(read('components/fluxoA/earlyEditor.ts'),context)
+  send('keydown',{key:'Enter',ctrlKey:true,isComposing:true})
+  send('keydown',{key:'Enter'})
+  assert.equal(clicks,0)
+  send('keydown',{key:'Enter',ctrlKey:true})
+  assert.equal(clicks,1)
+  target.selectionStart=1; target.selectionEnd=3
+  send('click'); send('paste')
+  assert.equal(selects,0)
+  target.selectionEnd=1
+  send('paste'); send('click')
+  assert.equal(selects,1)
+  for (const value of ['A', 'A longer idea', '']) {
+    target.value=value
+    send('input',{stopPropagation(){}})
+    assert.equal(root.earlyEditor.text,value)
+    assert.equal(target.defaultValue,'')
+  }
+}
 async function eventSink() {
   const {createOfflineLoader}=await import('./test-support/offline-ts-loader.mjs')
   const rows=[]
@@ -391,7 +486,6 @@ async function eventSink() {
   assert.deepEqual(JSON.parse(JSON.stringify(rows)),[{name:'early_text_kept',path:'/create/film',metadata:{awake_ms:35}}])
 }
 try {
-  await eventSink()
   await mutations()
   const cases=[
     ['film', 'A', 390,4,'request'],['cartoon','A',390,4,'request'],['answer',null,390,4,'typing'],
@@ -405,7 +499,8 @@ try {
       cases.push([tab,i%2?'A':null,[320,768,390,1440,1440][i],i%2?4:6,mode])
   }
   const extra=[['answer',null,320,6,'clear'],['film',null,320,4,'scene'],['cartoon','A',390,6,'scene'],['film','A',390,4,'back'],['cartoon',null,390,6,'back'],['film',null,390,6,'language']]
-  const selected=process.argv[2]==='extra'?extra:cases.concat(extra).filter(c=>!process.argv[2]||c.includes(process.argv[2]))
+  const review=[['answer',null,390,4,'tabPaste'],['film','A',390,4,'checkout'],['film',null,390,4,'saved'],['film','A',390,4,'empty'],['cartoon','A',390,6,'free'],['film','A',390,4,'other'],['film',null,390,4,'expired'],['film','A',390,4,'shortcut'],['cartoon','A',390,4,'shortcut']]
+  const selected=process.argv[2]==='review'?review:process.argv[2]==='extra'?extra:cases.concat(extra,review).filter(c=>!process.argv[2]||c.includes(process.argv[2]))
   assert.ok(selected.length)
   for(const c of selected) {
     try { await visit(...c) } catch(e) {

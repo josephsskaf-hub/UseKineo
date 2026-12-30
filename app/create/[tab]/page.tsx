@@ -141,6 +141,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const posted = !query ? postedFilm(headers()) : null
       const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      entry.editorActor = loggedIn ? user?.id : null
       if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
       entry.text = watchExampleText(entry.text, searchParams.example, 'film')

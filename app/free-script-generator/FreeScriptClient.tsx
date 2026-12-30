@@ -221,7 +221,6 @@ export default function FreeScriptClient({
           <textarea
             {...(scriptMode ? { name: 'prompt', form: 'script-film-post', required: true, minLength: 3 } : {})}
             value={topic}
-            data-idea-sample={!fromWebShareTarget && topic === initialTopic ? '' : undefined}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="e.g. The island humans are forbidden to enter"
             rows={2}

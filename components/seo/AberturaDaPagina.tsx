@@ -117,7 +117,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
   }, [])
   const sample = starter && (starter.niches?.some(n => n.idea === minha.texto)
     || (serie && SERIES_DA_ABERTURA[serie].some(e => e.frase === minha.texto)))
-  return <div data-idea-sample={sample ? '' : undefined} className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined}>
+  return <div className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined} data-idea-sample={sample ? '' : undefined}>
     {selection && createPortal(<span className="film-current">{minha.aviso ?? minha.texto}</span>, selection)}
     <div className="hz">
       {desenha({

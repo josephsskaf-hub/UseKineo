@@ -156,6 +156,7 @@ export interface CaixaNaMoldura {
   /** KINEO-MOTOR-OPCIONAL-1011 — a leitura do Kling 4.0 pago (GET /api/kling4-paid/availability), feita junto com as flags; null = não lida. */
   kling4: unknown
   camera: string; setCamera: (value: string) => void; gerarComReferencias: (paths: string[], selectionIsCurrent: () => boolean) => void
+  editorRestored?: boolean; accountChanged?: boolean
   visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
   signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
@@ -207,6 +208,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const drawnLook = cartoonTalk && showFilmStyle && styleChoice && styleChoice.chosen !== 'photoreal' ? styleChoice.chosen : undefined
   const selectedLook = dialoguePreset ? drawnLook ?? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
   const actor = useAccountActor()
+  const accountChanged = entry?.editorActor !== undefined && actor !== undefined && entry.editorActor !== actor
+  const [restoredFor, setRestoredFor] = useState<string | null>()
   const naLinguaDaTela = useFluxoCopy()
   const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro() // ROTEIRO-LONGO-2312
   const homeIdea = useRef(false)
@@ -400,6 +403,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [siteNovoActive, actor, entry, ideiaInicial])
 
   useEffect(() => {
+    // Commit this flag in the same update as the synchronous draft reads below.
+    // The child's effects run before ours when the account first arrives.
+    setRestoredFor(actor)
     const trocou = homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current
     if (trocou) {
       // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
@@ -606,7 +612,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
 
   const teveTexto = useRef(false)
   useEffect(() => {
-    if (deOutraConta) return // o texto que está saindo não é da conta nova
+    if (accountChanged || deOutraConta) return // o texto que está saindo não é da conta nova
     if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor // o texto é de quem o escreveu
     if (texto.trim()) teveTexto.current = true
     if (!entry || actor === undefined || !teveTexto.current) return
@@ -619,7 +625,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue, hdNoRascunho])
 
   useEffect(() => {
-    if (!entry || entry.visitor || !actor) return
+    if (accountChanged || !entry || entry.visitor || !actor) return
     function save(event: MouseEvent) {
       if (!actor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
@@ -948,7 +954,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       }}>{naLinguaDaTela('Use {n} seconds').replace('{n}', String(alvo))}</button>
     ) : null
     return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
-      recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
+      recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft, accountChanged, editorRestored: actor !== undefined && restoredFor === actor } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(pronto && origem?.episodioDe ? { pronto: { ...pronto, video_id: origem.episodioDe, via: proximo ? 'box' : 'link',

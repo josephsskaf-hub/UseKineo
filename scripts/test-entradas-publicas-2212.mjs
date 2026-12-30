@@ -35,7 +35,7 @@ const calls = []
 const state = []
 let index = 0
 const { default: Panel, PASTE_ENDPOINT } = loader({
-  ...stubs, '@/components/AccountActorContext': { useAccountActor: () => null }, react: { ...React, useRef: () => ({ current: false }), useEffect() {},
+  ...stubs, '@/components/AccountActorContext': { useAccountActor: () => null }, react: { ...React, useRef: () => ({ current: false }), useLayoutEffect() {}, useEffect() {},
     useState(initial) {
       const i = index++
       if (!(i in state)) state[i] = initial

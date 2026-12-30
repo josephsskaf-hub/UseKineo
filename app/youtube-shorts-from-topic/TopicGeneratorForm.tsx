@@ -320,7 +320,7 @@ export default function TopicGeneratorForm({
           id={inputId}
           name="prompt" autoComplete="off"
           value={topic}
-          data-idea-sample={topic === initialTopic || examples.includes(topic) ? '' : undefined}
+          data-idea-sample={examples.includes(topic) ? '' : undefined}
           onChange={(event) => {
             setTopic(event.target.value)
             setTrimNotice(null)

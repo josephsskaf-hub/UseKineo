@@ -2,10 +2,12 @@
 // a sample opt in. A real input before hydration invalidates the server marker.
 export const SELECT_IDEA = `(function(){
 var selected=new WeakMap();
-window.addEventListener('click',function(e){
+function select(e){
  var f=e.target;
  if(f.tagName!=='TEXTAREA'||!f.value||!f.closest('[data-idea-sample]'))return;
- if(f.value!==f.defaultValue||selected.get(f)===f.value)return;
+ if(f.selectionStart!==f.selectionEnd||f.value!==f.defaultValue||selected.get(f)===f.value)return;
  selected.set(f,f.value);f.select()
-},true)
+}
+window.addEventListener('click',select,true);
+window.addEventListener('paste',select,true)
 })()`

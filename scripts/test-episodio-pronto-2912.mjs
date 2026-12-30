@@ -152,8 +152,21 @@ function conferir(t, via, exemplo = exemplos[0]) {
   assert.equal(t.um(p => p['data-frente'], 'carta').props['aria-label'], gancho)
   assert.deepEqual(t.eventos('episode_ready_shown'), [{ video_id: id, numero, via }])
 }
-function tela(t) {
-  return JSON.stringify(t.achar(() => true).map(({ type, props: { children, ...p } }) => [type, p, t.texto({ props: { children } })]))
+function tela(t, anterior = false, via = 'link') {
+  const nodes = t.achar(() => true)
+  if (!anterior) {
+    const { earlyEditor } = t.m('components/fluxoA/earlyEditor')
+    const scripts = nodes.filter(n => n.type === 'script' && n.props.dangerouslySetInnerHTML?.__html === earlyEditor)
+    assert.equal(scripts.length, 1)
+    nodes.splice(nodes.indexOf(scripts[0]), 1)
+  }
+  return JSON.stringify(nodes.map(({ type, props: { children, ...p } }) => {
+    if (!anterior && type === 'textarea' && p.id === 'cx-ideia') {
+      assert.equal(p['data-idea-sample'], via === 'box' ? '' : undefined)
+      delete p['data-idea-sample']
+    }
+    return [type, p, t.texto({ props: { children } })]
+  }))
 }
 // O mesmo destinatário que abre o pedido local e faz o POST. Interromper no escritor simulado.
 async function corpoDoPedido(t, pedido) {
@@ -180,12 +193,12 @@ for (const e of [dirigidos[0], dirigidos[4 * 3 + 5], dirigidos.at(-1)]) {
 }
 for (const via of ['link', 'box']) {
   const antes = await montar({ fontes: base, via })
-  const visual = tela(antes), preco = antes.rotulo(botao), original = await antes.gerar()
+  const visual = tela(antes, true), preco = antes.rotulo(botao), original = await antes.gerar()
   assert.equal(original.query.get('prompt'), texto)
   const corpoBase = await corpoDoPedido(antes, original)
   for (const op of [{ fontes: chave('off') }, { fontes: chave('casa'), casa: false }]) {
     const t = await montar({ ...op, via })
-    assert.equal(tela(t) === visual, true, 'off ou conta externa difere da base')
+    assert.equal(tela(t, false, via) === visual, true, 'off ou conta externa difere da base')
     assert.equal(t.eventos('episode_ready_shown').length, 0)
   }
   for (const abrirAntes of [false, true]) {
@@ -242,13 +255,13 @@ for (const via of ['link', 'box']) {
 }
 
 for (const valor of [falsos[1], falsos[2], falsos.at(-1)]) {
-  const antigo = tela(await montar({ fontes: base, valor }))
+  const antigo = tela(await montar({ fontes: base, valor }), true)
   assert.ok(tela(await montar({ valor })) === antigo)
 }
 assert.ok(!(await montar({ q: { prompt: texto } })).achar(resumo).length)
 // O servidor da caixa automática normalmente entrega só a narração. Não inventar título ou número.
 const natural = { via: 'box', valor: exemplos[0].gancho }
-assert.equal(tela(await montar(natural)) === tela(await montar({ ...natural, fontes: base })), true)
+assert.equal(tela(await montar(natural), false, natural.via) === tela(await montar({ ...natural, fontes: base }), true), true)
 const semCapa = await montar({ foto: null })
 conferir(semCapa, 'link')
 assert.ok(semCapa.achar(p => p.src?.includes('/home-zero/')).length)

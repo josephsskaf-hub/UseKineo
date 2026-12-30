@@ -351,6 +351,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   naCaixaAgora.current = idea
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
+  const [planKnown, setPlanKnown] = useState(visitante)
   const [restorePrevious, setRestorePrevious] = useState<() => void>()
   const [duracaoRestaurada, setDuracaoRestaurada] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
@@ -519,7 +520,12 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (actor === undefined) return
     alive.current = true
     readBalance()
-    if (!visitante) fetch('/api/kids-venda/status', { cache: 'no-store', credentials: 'same-origin' }).then((x) => (x.ok ? x.json() : null)).then((d: { cartoon_plan?: unknown; free_film?: unknown } | null) => { if (alive.current && d?.cartoon_plan === false) setSemPlano(true); if (alive.current && d?.free_film === true) setFilmeGratis(true) /* KINEO-CELULAR-FLUXO-0611 */ }).catch(() => { /* sem leitura: a rota decide no clique */ }) // KINEO-CARTOON-SO-PLANO-0411
+    if (!visitante) fetch('/api/kids-venda/status', { cache: 'no-store', credentials: 'same-origin' }).then((x) => (x.ok ? x.json() : null)).then((d: { cartoon_plan?: unknown; free_film?: unknown } | null) => {
+      if (!alive.current) return
+      if (d?.cartoon_plan === false) setSemPlano(true)
+      if (d?.free_film === true) setFilmeGratis(true) /* KINEO-CELULAR-FLUXO-0611 */
+      if (typeof d?.cartoon_plan === 'boolean') setPlanKnown(true)
+    }).catch(() => { /* sem leitura: a rota decide no clique */ }) // KINEO-CARTOON-SO-PLANO-0411
     // A page restored from the back/forward cache can still be showing the old paywall.
     function onResume(event: PageTransitionEvent) {
       if (!event.persisted || !actor || visitante) return
@@ -1177,7 +1183,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration,
     setDuration: (d, chosen = true) => { setDuration(d); if (chosen) setDuracaoRestaurada(true) },
-    duracaoRestaurada, restored, actor, captions, setCaptions,
+    duracaoRestaurada, restored: restored && planKnown, actor, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,

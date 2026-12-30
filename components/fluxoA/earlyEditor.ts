@@ -16,6 +16,12 @@ window.addEventListener('input',function(e){
  if(f.defaultValue)f.defaultValue='';
  e.stopPropagation()
 },o);
+window.addEventListener('keydown',function(e){
+ if(field(e)&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!e.repeat)m.querySelector('.fa-vai')?.click()
+ }
+},o);
 window.addEventListener('click',function(e){
  if(!m.contains(e.target))return;
  var b=e.target.closest('[data-sv-tipo],.fa-carta,[data-cx-exemplo],[data-cx-chip],.fa-mais-ideias,.fa-vai,[data-create-tab]');
@@ -51,7 +57,7 @@ export function keptEarlyText() {
 
 const beforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-export function useEarlyEditor(ref: RefObject<HTMLTextAreaElement>, write: (v: string) => void, ready: boolean) {
+export function useEarlyEditor(ref: RefObject<HTMLTextAreaElement>, write: (v: string) => void, ready: boolean, accountChanged = false) {
   const actor = useAccountActor()
   const owner = useRef(actor)
   const captured = useRef(false)
@@ -77,16 +83,17 @@ export function useEarlyEditor(ref: RefObject<HTMLTextAreaElement>, write: (v: s
   useEffect(() => {
     if (!pending || actor === undefined) return
     if (owner.current === undefined) owner.current = actor
-    if (owner.current !== actor) { setPending(undefined); return }
+    if (accountChanged || owner.current !== actor) { setPending(undefined); return }
     for (const key of ['scene', 'style', 'menu', 'action'] as const) {
       const button = pending[key]
       if (!button) continue
       if (key === 'action' && !ready) return
       setPending(key === 'action' ? undefined : { ...pending, [key]: undefined })
+      if (button.matches('.fa-vai') && !ref.current?.value.trim()) return
       if (button.isConnected) button.click()
       return
     }
     setPending(undefined)
-  }, [pending, actor, ready])
+  }, [pending, actor, ready, accountChanged, ref])
   return captured
 }
