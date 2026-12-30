@@ -304,17 +304,19 @@ export function bearerFrom(authorization: string | null | undefined): string | n
 // um emissor não pode iniciar nem resgatar um grant do outro.
 const PLUGIN_CLIENT_PREFIX = 'kineo-video_'
 const REVIEW_CLIENT_PREFIX = 'kineo-review_'
-export function newClientId(plugin = false, review = false): string {
+const FILM_CLIENT_PREFIX = 'kineo-film_'
+export function newClientId(plugin = false, review = false, film = false): string {
+  if (film) return FILM_CLIENT_PREFIX + base64url(randomBytes(18))
   if (review) return REVIEW_CLIENT_PREFIX + base64url(randomBytes(18))
   return (plugin ? PLUGIN_CLIENT_PREFIX : 'kineo_') + base64url(randomBytes(18))
 }
 
 export function isPluginClientId(id: string): boolean {
-  return id.startsWith(PLUGIN_CLIENT_PREFIX) || id.startsWith(REVIEW_CLIENT_PREFIX)
+  return id.startsWith(FILM_CLIENT_PREFIX) || id.startsWith(PLUGIN_CLIENT_PREFIX) || id.startsWith(REVIEW_CLIENT_PREFIX)
 }
 
-export function matchesOauthClient(id: string, plugin: boolean, review: boolean): boolean {
-  return isPluginClientId(id) === plugin && id.startsWith(REVIEW_CLIENT_PREFIX) === review
+export function matchesOauthClient(id: string, plugin: boolean, review: boolean, film = false): boolean {
+  return id.startsWith(FILM_CLIENT_PREFIX) === film && isPluginClientId(id) === plugin && id.startsWith(REVIEW_CLIENT_PREFIX) === review
 }
 
 export function studioTokenScope(scope: string): boolean {

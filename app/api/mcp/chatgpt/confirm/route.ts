@@ -2,8 +2,8 @@ import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { studioAdmin } from '@/lib/mcp/studioOauthStore'
-import { pluginPath, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
-import { pluginAllowsEmail } from '@/lib/mcp/pluginOauth'
+import { inPluginFilm, pluginPath, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { canFilm, pluginAllowsEmail } from '@/lib/mcp/pluginOauth'
 import { readPluginQuote, saveWebApproval } from '@/lib/mcp/pluginConsent'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +42,7 @@ async function review(req: NextRequest, post: boolean) {
     login.searchParams.set('redirect', confirmPath() + '?quote=' + encodeURIComponent(quote))
     return NextResponse.redirect(login, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
   }
-  if (!user || !pluginAllowsEmail(user.email ?? null, user.id)) return page(403, 'Sign in with the linked Kineo account.')
+  if (!user || !(inPluginFilm() ? canFilm : pluginAllowsEmail)(user.email ?? null, user.id)) return page(403, 'Sign in with the linked Kineo account.')
   const value = readPluginQuote(user.id, quote)
   if (!value) return page(403, 'This review expired or belongs to another account. Ask for a new review.')
   if (!post) return page(200, `Film ${value.reference} · ${value.duration} seconds · ${value.credits} credits`, quote)

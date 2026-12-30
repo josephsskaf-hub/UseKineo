@@ -6,7 +6,7 @@ const file = path => new URL('../../' + path, import.meta.url).href
 const load = path => import(file(path) + '?oauth2912')
 const nextServer = file('node_modules/next/server.js')
 
-function memoryStore() {
+export function memoryStore() {
   const tables = { mcp_oauth_clients: [], mcp_oauth_codes: [], mcp_oauth_tokens: [] }
   return {
     tables,
@@ -82,7 +82,7 @@ export async function testPluginOauth() {
       return next(url, context)
     },
   })
-  const before = { PLUGIN_REVIEW_3012: process.env.PLUGIN_REVIEW_3012, PLUGIN_REVIEW_DEMO_USER_ID: process.env.PLUGIN_REVIEW_DEMO_USER_ID, PLUGIN_FILMA_2912: process.env.PLUGIN_FILMA_2912, MCP_STUDIO_LIVE: process.env.MCP_STUDIO_LIVE }
+  const before = { PLUGIN_FILMA_2912: process.env.PLUGIN_FILMA_2912, MCP_STUDIO_LIVE: process.env.MCP_STUDIO_LIVE }
   try {
     const { NextRequest } = await import(nextServer)
     const route = path => load('app/' + path + '/route.ts')
@@ -113,8 +113,8 @@ export async function testPluginOauth() {
 
     // Exercise the actual review routes with the live plugin disabled.
     process.env.PLUGIN_FILMA_2912 = 'off'
-    process.env.PLUGIN_REVIEW_3012 = 'internal'
-    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    globalThis.reviewOpen = true
+    delete globalThis.reviewDemo
     const reviewPath = 'api/mcp/chatgpt/review'
     const audience = host + '/' + reviewPath
     const reviewAS = await route('.well-known/oauth-authorization-server/' + reviewPath)
@@ -166,15 +166,15 @@ export async function testPluginOauth() {
     world.user.email = INTERNAL_EXACT_EMAILS[0]
     assert.equal((await begin()).status,200)
     world.user.email = ['example','example.invalid'].join('@')
-    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    globalThis.reviewDemo = world.user.id
     const page = await begin()
     const markup = await page.text()
     assert.ok(markup.includes('action="/'+reviewPath+'/oauth/authorize"'))
     const nonce = markup.match(/name="nonce" value="([^"]+)"/)[1]
     const accept = () => consentRoute.POST(post(issuer.authorization_endpoint,{...fields,nonce,action:'allow'},page.headers.get('set-cookie').split(';')[0]))
-    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    delete globalThis.reviewDemo
     assert.equal(location(await accept()).searchParams.get('error'),'access_denied')
-    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    globalThis.reviewDemo = world.user.id
     const redirect = location(await accept())
     assert.equal(redirect.searchParams.get('iss'),audience)
     assert.equal(redirect.searchParams.get('state'),fields.state)
@@ -190,9 +190,9 @@ export async function testPluginOauth() {
     assert.equal((await token.POST(post(base+'/token',{...renewal,resource}))).status,401)
     assert.equal((await revoke.POST(post(base+'/revoke',{token:reviewPair.access_token}))).status,200)
     assert.equal((await store.findByAccess(world.db,reviewPair.access_token)).revoked_at,null)
-    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    delete globalThis.reviewDemo
     assert.equal((await issue(renewal)).status,400)
-    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    globalThis.reviewDemo = world.user.id
     const renewed = await (await issue(renewal)).json()
     assert.ok(renewed.access_token)
     assert.equal((await revocation.POST(post(issuer.revocation_endpoint,{token:renewed.access_token}))).status,200)
@@ -332,6 +332,8 @@ export async function testPluginOauth() {
   } finally {
     hook.deregister()
     delete globalThis.__oauth2912
+    delete globalThis.reviewOpen
+    delete globalThis.reviewDemo
     for (const [key, value] of Object.entries(before)) {
       if (value === undefined) delete process.env[key]
       else process.env[key] = value

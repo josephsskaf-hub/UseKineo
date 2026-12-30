@@ -1,3 +1,4 @@
+import { filmGrantCountry } from '@/lib/mcp/pluginCountry'
 import { confirmedSuspension } from '@/lib/safety/accountSuspension'
 import { createHash } from 'node:crypto'
 import { handleMcpMessage, jsonRpcError, type McpDeps, type McpTrace, type JsonRpcResponse } from '@/lib/mcp/kineoMcp'
@@ -12,8 +13,8 @@ import {
   studioAccount, studioBalance, studioCounts, studioCreateVideo, studioListVideos, studioRepeatedRequest,
   studioVideoStatus, recordStudioEvent, STUDIO_TOOL_EVENT, type StudioCtx,
 } from '@/lib/mcp/studioTools'
-import { inPluginReview, pluginPath, pluginReview, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
-import { isPluginHost, reviewIdentity, pluginAllowsEmail, pluginAuthenticateHeader, pluginTokenScope } from '@/lib/mcp/pluginOauth'
+import { inPluginFilm, inPluginReview, pluginPath, pluginReview, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { canFilm, isPluginHost, reviewIdentity, pluginAllowsEmail, pluginAuthenticateHeader, pluginTokenScope } from '@/lib/mcp/pluginOauth'
 import { pluginApproved, pluginQuote, pluginRequestKey, playbackReceipt, isPlaybackReceipt } from '@/lib/mcp/pluginConsent'
 import { pluginEvent } from '@/lib/mcp/pluginEvents'
 import { FILM_ENGINES, FILM_FIELDS, PLUGIN_INSTRUCTIONS, PLUGIN_VERSION, pluginTools } from '@/lib/mcp/pluginTools'
@@ -47,9 +48,9 @@ export async function authenticate(headers: Headers) {
   if (!db) return { unavailable: true }
   const row = await findByAccess(db, token)
   if (!row || row.revoked_at || !(Date.parse(row.access_expires_at) > Date.now())) return { challenge: pluginAuthenticateHeader('invalid_token') }
-  if (!pluginTokenScope(row.scope) || !matchesOauthClient(row.client_id, true, inPluginReview())) return { challenge: pluginAuthenticateHeader('insufficient_scope') }
+  if (!pluginTokenScope(row.scope) || !matchesOauthClient(row.client_id, true, inPluginReview(), inPluginFilm())) return { challenge: pluginAuthenticateHeader('insufficient_scope') }
   let email: string | null
-  if (inPluginReview()) {
+  if (inPluginReview() || inPluginFilm()) {
     email = await reviewIdentity(db, row.user_id)
     if (!email) return { restricted: true }
   } else {
@@ -59,6 +60,7 @@ export async function authenticate(headers: Headers) {
     if (!pluginAllowsEmail(email)) return { restricted: true }
   }
   const ctx: StudioCtx = {
+    ...(inPluginFilm() ? { filmGrant: row.code_hash } : {}),
     db, userId: row.user_id, email, channel: 'chatgpt_plugin',
     origin: process.env.MCP_STUDIO_INTERNAL_ORIGIN || STUDIO_CANONICAL_ORIGIN, publicOrigin: STUDIO_CANONICAL_ORIGIN,
   }
@@ -71,6 +73,9 @@ export async function authenticate(headers: Headers) {
 async function jobResult(ctx: StudioCtx, r: StudioToolResult, played?: unknown): Promise<Outcome> {
   if (!r.ok) {
     const details = r.details ?? {}
+    if (inPluginFilm() && ['content_not_allowed', 'sexual_content_refused', 'real_person_blocked'].includes(String(details.reason))) {
+      return fail('Kineo declined this content. Change the idea before requesting a new review.', { job_id: details.job_id })
+    }
     if (details.reason === 'no_balance') return insufficient({ job_id: details.job_id })
     if (details.reason === 'plugin_quote_changed') return fail('Duration or credit cost changed. Use this job_id as retry_of for a new review.', { job_id: details.job_id })
     if (typeof details.job_id === 'string') {
@@ -152,6 +157,7 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
       !await pluginApproved(ctx.db, ctx.userId, input, credits, args.confirmation)) {
     return fail('Approval is missing, expired or does not match the film and credit cost. Request a new review. Nothing was charged.')
   }
+  if (inPluginFilm()) ctx.filmCountry = await filmGrantCountry(ctx.db, ctx.userId, ctx.filmGrant)
   const r = await studioCreateVideo(ctx, input, credits)
   const outcome = await jobResult(ctx, r)
   const data = r.ok ? r.data : r.details
@@ -160,7 +166,21 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
   return outcome
 }
 
+const EDITOR_LINK_CHARS = 500
+
 async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: readonly string[], meta: Fields): Promise<Outcome> {
+  if (inPluginFilm() && name === TOOL_CREATE && !canFilm(ctx.email, ctx.userId)) {
+    const editor = new URL('/create/film', STUDIO_CANONICAL_ORIGIN)
+    const script = typeof args.script === 'string' && args.script.trim() ? args.script : ''
+    const idea = script || (typeof args.idea === 'string' ? args.idea : '')
+    // An address stays in history and access logs, so only a short text travels in one.
+    const fits = idea.length <= EDITOR_LINK_CHARS
+    if (idea && fits) editor.searchParams.set('ideia', idea)
+    if (script && fits) editor.searchParams.set('script_mode', 'verbatim')
+    return answer({ status: 'opening_soon', editor_url: editor.href },
+      'Filming inside ChatGPT is opening soon. You can make the film on Kineo now. ' + (fits ? '' :
+        'This text is too long for a link. Paste it in the editor, or save an approved narration with create_video_handoff and open that link. ') + editor.href)
+  }
   const counts = await studioCounts(ctx, name === TOOL_CREATE)
   const limit = counts && limitDecision(name, counts)
   if (limit && !limit.ok && limit.reason === 'tool_rate') return fail(limit.message)
@@ -172,7 +192,8 @@ async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: reado
     if (!own(args, [])) return fail('This tool accepts no arguments.')
     const r = await studioAccount(ctx, paused)
     if (!r.ok) return fail('Account unavailable. Try again later.')
-    const { credits, can_render_now, engines } = r.data
+    const { credits, engines } = r.data
+    const can_render_now = (!inPluginFilm() || canFilm(ctx.email, ctx.userId)) && r.data.can_render_now
     const id = createHash('sha256').update('kineo:chatgpt:' + ctx.userId).digest('hex')
     return answer({ id, credits, can_render_now, engines }, `Available balance: ${credits} credits.`)
   }
