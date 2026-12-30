@@ -157,7 +157,9 @@ function verificar({rows, final, gravado, versao}, caso, texto, erros) {
     // A primeira edição do episódio troca o resumo pelo baralho e fecha o editor do resumo.
     const transicao = (caso === 'Episodio' && i === 0 && sets.every(s => /setLivre\(|setAberto\(null\)/.test(s))) ||
       // A primeira letra de quem volta do cadastro desiste do envio automático.
-      (caso === 'Volta' && i === 0 && sets.every(s => /setSignupStep\(null\)/.test(s)))
+      (caso === 'Volta' && i === 0 && sets.every(s => /setSignupStep\(null\)/.test(s))) ||
+      // A segunda gravação relê as escolhas guardadas e as adota uma vez; da terceira letra em diante, nada.
+      (caso === 'Series' && i === 1 && sets.every(s => /^set(?:Ideia|E|Temporada|FeitaCom|Origem)\(/.test(s)))
     if (commits !== 1 || !ok || erro || (sets.length && !transicao)) falhas.push({i:i+1, tecla, commits, sets, ok, erro})
   })
   assert.equal(falhas.length, 0, caso + ' ' + JSON.stringify(falhas.slice(0,3)))
@@ -171,7 +173,7 @@ async function executar(browser, mutar) {
   const lines = code.split('\n')
   for (const [caso, tipo] of Object.entries(casos)) {
     if (mutar && !mutantes[caso]) continue
-    const ctx = await browser.newContext({offline:true, serviceWorkers:'block'})
+    const ctx = await browser.newContext({offline:true, serviceWorkers:'block', locale:process.env.LINGUA_DA_PROVA || 'en-US'})
     const page = await ctx.newPage()
     page.setDefaultTimeout(6000)
     const erros = []
