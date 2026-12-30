@@ -1,0 +1,43 @@
+execucao 52661633062 · tipos success · montagem success
+
+## RESUMO
+total 15 · verdes 14 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-alarme-tela-antiga-2912.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-alarme-tela-antiga-2912.mjs
+Códigos marcados 29
+Visibilidade, visita, rotas e envio fechado OK
+Coletor real com banco simulado OK
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /1 pessoa.*— sem login.*Visitas sem login indisponíveis/. Input:
+
+'Telas antigas que clientes viramÚltimos 7 dias · Uma vez por cliente ou sessão sem login, com o último aparelho usado.Entrada por link1 pessoa1 paga1 de país que compraN/D sem login1 no app1798552800000Visitas sem login indisponíveis.'
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-alarme-tela-antiga-2912.mjs:375:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Telas antigas que clientes viramÚltimos 7 dias · Uma vez por cliente ou sessão sem login, com o último aparelho usado.Entrada por link1 pessoa1 paga1 de país que compraN/D sem login1 no app1798552800000Visitas sem login indisponíveis.',
+  expected: /1 pessoa.*— sem login.*Visitas sem login indisponíveis/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
