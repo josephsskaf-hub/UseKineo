@@ -109,7 +109,7 @@ console.log(cases,'offline Film editing cases passed.')
 const {filmSubmissionNotice} = load('lib/renderWaitCopy.ts')
 const {filmDispatchErrorMessage} = load('lib/cinematic/standardFilmOffer0212.ts')
 const pendingExpression = source.match(/const pendingFilm = ([\s\S]*?)\n  const premiereNow/)[1]
-const waiting = new Function('mode','phase','avatarImageUrl','capacityLocale','brollPlanLoading','filmSubmissionNotice','return '+pendingExpression)
+const waiting = new Function('mode','phase','avatarImageUrl','capacityLocale','brollPlanLoading','filmSubmissionNotice','returningFilm','checkingSubmission','return '+pendingExpression)
 const stage = source.match(/className="gv-card render-workspace-primary[\s\S]*?<PremiereStage([\s\S]*?)<\/PremiereStage>/)[1]
 const notify = new Function('pendingFilm','initialUserId','generationAttemptRef','return '+stage.match(/notify=\{([^}]+)\}/)[1])
 assert.match(stage, /now=\{escutandoNoPronto \? null : pendingFilm \?\? premiereNow\}/)
@@ -118,9 +118,15 @@ const blocked = { reason:'film_engine_unavailable',freeAttemptUnavailable:true,c
 for (const ui of ['en','pt','es','fr','de','it']) {
   const check = (phase, mode='cinematic_ai', hasAvatar=false, planning=false) =>
     waiting(mode, phase, hasAvatar, ui, planning, filmSubmissionNotice)
+  const returning = (checking,phase='fal_polling') =>
+    waiting('cinematic_ai',phase,null,ui,false,filmSubmissionNotice,true,checking)
   const pre = check('generating','cinematic_ai',false,true)
   const sent = check('generating')
   assert.ok(pre.note && pre.text && sent.text)
+  assert.deepEqual(returning(true),sent)
+  assert.equal(returning(false),null)
+  assert.equal(returning(true,'composing'),null)
+  assert.equal(notify(returning(true),true,{current:id}),false)
   assert.notEqual(pre.text,sent.text)
   assert.equal(sent.note,pre.note)
   assert.doesNotMatch(pre.note,/e-?mail/i)
