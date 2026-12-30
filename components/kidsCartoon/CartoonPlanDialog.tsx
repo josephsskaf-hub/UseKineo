@@ -341,7 +341,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                   <strong>{plan.name}</strong>
                   <span>{plan.episodes !== 1 && t.upTo + ' '}{plan.episodes} {plan.episodes === 1 ? t.episode : t.episodes} · {plan.credits} {t.credit}</span>
                 </span>
-                <span className={styles.price}>{currency ? firstMonth ? <>{plan.firstMonth}<small>/{t.firstMonth}</small><small className={styles.then}>{t.then} {plan.price}/{t.month}</small></> : <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
+                <span key={`${currency}/${firstMonth}/${priceState}`} className={styles.price}>{currency ? firstMonth ? <>{plan.firstMonth}<small>/{t.firstMonth}</small><small className={styles.then}>{t.then} {plan.price}/{t.month}</small></> : <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
               </label>
             ))}
           </fieldset>
@@ -359,7 +359,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
               </>
             ) : (
-              <button key={tier + '/' + pending + '/' + currency} type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
+              <button key={tier + '/' + pending + '/' + currency + '/' + firstMonth} type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
                 disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
                 {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
                 {!pending && current && currency && <span> · {firstMonth ? current.firstMonth + '/' + t.firstMonth : current.price + '/' + t.month}</span>}
