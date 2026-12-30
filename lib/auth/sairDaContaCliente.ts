@@ -5,6 +5,7 @@
 //   · navegação dura (location.replace) — router.push reaproveitaria a árvore e o cache do App Router logados;
 //   · um clique ou dez: a mesma promessa (sem saídas concorrentes disputando a trava).
 import { createClient } from '@/lib/supabase/client'
+import { emailFilmeNaLibrary, videoIdValido } from '@/lib/growth/emailFilmePronto'
 import {
   SAIR_DA_CONTA_DESTINO,
   SAIR_DA_CONTA_LOCAL_TIMEOUT_MS,
@@ -55,11 +56,18 @@ function comTeto<T>(p: Promise<T>, ms: number): Promise<T | 'teto'> {
   return Promise.race([p, new Promise<'teto'>((resolve) => setTimeout(() => resolve('teto'), ms))])
 }
 
-let loginDoRecibo: string | null = null
+let loginDepoisDeSair: string | null = null
+
+export function trocarContaDoFilme(id: string) {
+  if (!saidaEmCurso && videoIdValido(id)) {
+    loginDepoisDeSair = '/login?redirect=' + encodeURIComponent(emailFilmeNaLibrary(id))
+  }
+  return sairDaConta()
+}
 
 export function trocarContaDoRecibo(recibo: string) {
   if (!saidaEmCurso && recibo.startsWith('/checkout/success?')) {
-    loginDoRecibo = '/login?redirect=' + encodeURIComponent(recibo)
+    loginDepoisDeSair = '/login?redirect=' + encodeURIComponent(recibo)
   }
   return sairDaConta()
 }
@@ -99,7 +107,7 @@ async function executarSaida(): Promise<void> {
 
   // 4. Apaga no navegador (de novo, imediatamente antes de sair da página) e navega DURO.
   apagarSessaoNoNavegador()
-  if (loginDoRecibo) window.location.replace(loginDoRecibo)
+  if (loginDepoisDeSair) window.location.replace(loginDepoisDeSair)
   else window.location.replace(SAIR_DA_CONTA_DESTINO)
 }
 
@@ -109,7 +117,7 @@ export function sairDaConta(): Promise<void> {
     saidaEmCurso = executarSaida().catch(() => {
       // Último recurso: nunca deixar a pessoa presa na conta por erro inesperado.
       apagarSessaoNoNavegador()
-      if (loginDoRecibo) window.location.replace(loginDoRecibo)
+      if (loginDepoisDeSair) window.location.replace(loginDepoisDeSair)
       else window.location.replace(SAIR_DA_CONTA_DESTINO)
     })
   }

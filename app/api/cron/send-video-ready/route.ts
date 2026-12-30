@@ -1,4 +1,7 @@
 import { readAll } from '@/lib/supabase/readAll'
+import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
+import { chaveDoFilme } from '@/lib/growth/filmePorEmail3012'
+import { emailFilme2412, idDoEnvio, VOLTA_EMAIL_3012 } from '@/lib/growth/emailFilmePronto2412'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
@@ -115,6 +118,7 @@ function isAuthorized(req: NextRequest): boolean {
 
 interface ReadyVideo {
   id: string | null
+  renderId?: string | null
   title: string | null
   /** KINEO-PACOTE-DE-PUBLICACAO-2026-09-06 — o conteudo real do filme mora
    *  aqui; `title` ja caia para `topic` quando vazio, mas o escritor do
@@ -338,7 +342,7 @@ export async function GET(req: NextRequest) {
   // Completed videos in the 30min-24h window (small volume: dozens/day).
   const { data: readyVideos, error: videosErr } = await readAll(() => admin
     .from('videos')
-    .select('id, user_id, title, topic, thumbnail_url, thumb_url, created_at, credits_used, duration, quality_mode')
+    .select('id, user_id, render_id, title, topic, thumbnail_url, thumb_url, created_at, credits_used, duration, quality_mode')
     .eq('status', 'completed')
     .gte('created_at', oldest)
     .lte('created_at', newest)
@@ -362,6 +366,7 @@ export async function GET(req: NextRequest) {
     const existing = perUser.get(id)
     if (!existing) {
       perUser.set(id, {
+        renderId: row.render_id as string | null,
         id: (row.id as string | null) ?? null,
         title: (row.title as string | null) ?? (row.topic as string | null),
         topic: (row.topic as string | null) ?? null,
@@ -493,6 +498,15 @@ export async function GET(req: NextRequest) {
     }
 
     const prof: ReadyProfileRow = { has_paid: u.has_paid as boolean | null, plan: u.plan as string | null, video_credits: u.video_credits as number | null }
+    // Só o aviso simples disputa a reserva da entrega. O lembrete do
+    // assinante é uma segunda mensagem, sujeita ao intervalo acima.
+    const simple = Boolean(video.renderId) && !isSubscriberProfile(prof)
+    const chave = simple && video.id ? chaveDoFilme(video.id, u.id) : null
+    const notice = chave ? emailFilme2412({
+      appUrl: APP_URL, videoId: video.id, title: video.title, topic: video.topic,
+      frameUrl: video.thumb, depois: '', chave,
+    }) : null
+    if (simple && !notice) { skipped++; continue }
     const regras = regrasDe(lerRegra, u.id as string, isSubscriberProfile(prof), now) // KINEO-CREDITO-VITRINE-2612
     const footer = videoReadyFooterFromRows(prof, { title: video.title, topic: null, credits_used: video.creditsUsed, duration: video.duration }, APP_URL, numerosDoRodape({ custo: video.creditsUsed, qualidade: video.qualityMode, segundos: video.duration }, regras))
     // ═══ KINEO-PACOTE-DE-PUBLICACAO-2026-09-06 ═════════════════════════════
@@ -507,7 +521,7 @@ export async function GET(req: NextRequest) {
     // estava em ZERO com 42 e-mails de "filme pronto" enviados em 24h, e nao
     // havia UMA linha no banco dizendo por que. O motivo agora sobe junto.
     let motivoPack: string | null = null
-    try {
+    if (!simple) try {
       pack = await garantirPacote(
         admin,
         u.id as string,
@@ -526,7 +540,7 @@ export async function GET(req: NextRequest) {
     }
     // Uma linha por e-mail SEM pacote, com o nome da porta que fechou. Nao
     // bloqueia nada: `await` num insert que ja engole o proprio erro.
-    if (!pack) {
+    if (!pack && !simple) {
       try {
         await admin.from('events').insert({
           user_id: u.id as string,
@@ -545,24 +559,29 @@ export async function GET(req: NextRequest) {
     // filme curto do Seedance 1.5 (quality_mode cinematic_ai, < 35 s). Não muda quem recebe nem a frequência.
     const film60 = film60UpsellEligible({ plan: prof.plan, hasPaid: prof.has_paid, quality: video.qualityMode, seconds: video.duration, delivered: true })
     const ctx: EmailContext = { sawIt: sawIt.has(u.id as string), footer, pack, film60, presente: regras.presente }
-    const { subject, text, html } = buildEmail(u.id, video, ctx)
+    const { subject, text, html } = notice ?? buildEmail(u.id, video, ctx)
     try {
-      const res = await fetch('https://api.resend.com/emails', {
+      const post = async (key?: string) => await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${RESEND_API_KEY}`,
+          ...(key ? { 'Idempotency-Key': key } : {}),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: [email],
           reply_to: 'support@usekineo.com',
-          subject,
-          text,
-          html,
-          headers: unsubscribeHeaders(u.id),
+          ...(notice ?? {
+            subject,
+            text,
+            html,
+            headers: unsubscribeHeaders(u.id),
+          }),
         }),
       })
+      const res = simple && video.renderId ? await sendReadyOnce(admin, u.id, video.renderId, post) : await post()
+      if (!res) { skipped++; continue }
 
       if (res.ok) {
         sent++
@@ -572,7 +591,14 @@ export async function GET(req: NextRequest) {
           .eq('id', u.id)
         // Carimbo legível: o que ESTA pessoa leu (antes só a coluna do perfil).
         try {
-          await admin.from('events').insert({
+          await admin.from('events').insert(notice ? {
+            user_id: u.id, name: 'video_ready_email_sent', path: '/api/cron/send-video-ready',
+            metadata: {
+              render_id: video.renderId, video_id: video.id, source_video_id: video.id,
+              subscriber: false, email_version: VOLTA_EMAIL_3012, aviso_curto: VOLTA_EMAIL_3012,
+              resend_id: await idDoEnvio(res), publish_pack: false, film15_full_offer: false,
+            },
+          } : {
             user_id: u.id,
             name: NUDGE_EVENT,
             path: '/api/cron/send-video-ready',
@@ -606,9 +632,9 @@ export async function GET(req: NextRequest) {
         } catch (e) {
           console.warn('[send-video-ready] nudge stamp failed:', e instanceof Error ? e.message : String(e))
         }
-        console.log(`[send-video-ready] sent to ${email} (saw=${ctx.sawIt} footer=${footer.kind})`)
+        console.log(`[send-video-ready] sent to ${email} (saw=${ctx.sawIt} footer=${notice ? 'none' : footer.kind})`)
       } else {
-        console.error(`[send-video-ready] resend failed for ${email}:`, await res.text())
+        console.error('[send-video-ready] resend failed', res.status)
         // not stamped — retried on the next half-hour run
       }
     } catch (err) {

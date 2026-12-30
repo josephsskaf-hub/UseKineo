@@ -116,14 +116,21 @@ check(
   'o cron passa o relator',
   /onFalha:\s*\(motivo\)\s*=>\s*\{\s*motivoPack\s*=\s*motivo\s*\}/.test(cron),
 )
-check(
-  'o cron grava publish_pack_unavailable quando não há pacote',
-  /if \(!pack\)/.test(cron) && /name:\s*'publish_pack_unavailable'/.test(cron),
-)
-check(
-  'o motivo gravado é a variável, não um literal',
-  /reason:\s*motivoPack\s*\?\?/.test(cron),
-)
+// A versão simples não solicita pacote. A falha precisa ser registrada
+// dentro da mesma condição que exclui essa versão, com o motivo real.
+function registraFalha(src) {
+  const bloco = src.match(/^    if \(!pack && !simple\) \{\n([\s\S]*?)^    \}/m)?.[1] ?? ''
+  return /if \(!simple\) try \{\s*pack = await garantirPacote\(/.test(src) &&
+    /await admin\.from\('events'\)\.insert\(\{[^}]*name:\s*'publish_pack_unavailable'[^}]*metadata:\s*\{\s*reason:\s*motivoPack\s*\?\?/.test(bloco)
+}
+check('o cron registra o motivo real da falha apenas quando tentou gerar o pacote', registraFalha(cron))
+for (const [original, defeito] of [
+  ['!pack && !simple', '!pack'], ['!pack && !simple', 'pack && !simple'],
+  ['if (!simple) try', 'if (simple) try'], ["'publish_pack_unavailable'", "'ignorado'"],
+  ['reason: motivoPack', "reason: 'literal'"],
+]) {
+  check('detecta mutação em ' + original + ' → ' + defeito, !registraFalha(cron.replace(original, defeito)))
+}
 
 // ── 4. O fato CHEGA às superfícies que um motor de resposta lê ─────────────
 check(

@@ -1,8 +1,8 @@
 // Affiliate self-serve — "my dashboard" data.
 // GET, auth required. Looks up the affiliate row owned by the signed-in user
 // (service-role, since RLS on the affiliate_* tables is deny-all) and returns
-// their share link, lifetime stats and commission earnings. Amounts are in
-// CENTS straight from the DB — the client divides by 100 for display.
+// their share link, lifetime stats and commission earnings. Commissions are
+// in cents. The separate paidViews amounts are already in USD.
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -24,6 +24,7 @@ import {
 import { readAffiliateLinkStats } from '@/lib/affiliatePostStats'
 import { readAll } from '@/lib/supabase/readAll'
 import { partnerStatement } from '@/lib/partnerStatement'
+import { readPaidViews, type PaidView } from '@/lib/affiliatePaidViews'
 
 export const dynamic = 'force-dynamic'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
@@ -195,8 +196,17 @@ export async function GET() {
       ownFilms = null
     }
 
+    let paidViews: PaidView[] | undefined
+    try {
+      const posts = await readPaidViews(admin, { userId: user.id, code: affiliate.code })
+      paidViews = posts.slice(0, 5).map(post => post.view)
+    } catch {
+      console.warn('[affiliate/me] paid views unavailable')
+    }
+
     return NextResponse.json({
       offer: PUBLIC_OFFER,
+      paidViews,
       own_films: ownFilms,
       partner_pack: partnerPack,
       links,

@@ -408,6 +408,7 @@ async function problems(S) {
         },
       }
       const mod = compile(S.me, {
+        '@/lib/affiliatePaidViews': { readPaidViews: async () => [] },
         'next/server': { NextResponse: { json: (body, opts) => ({ body, status: opts?.status ?? 200 }) } },
         '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'session-user' } } }) } }) },
         '@supabase/supabase-js': { createClient: () => meDb },
