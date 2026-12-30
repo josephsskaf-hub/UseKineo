@@ -70,7 +70,7 @@ caso('o botão: abre o episódio pronto na tela de filme, ligado ao filme de ori
   assert.equal(origem.episodioDe, f.id); assert.equal(filmParamsSupported(limpos, { arrival: true }), true, 'a tela nova aceita o endereço inteiro')
   const lido = w.carrega('lib/create/episodioPronto2912.ts').lerEpisodioPronto(q.get('prompt')); assert.deepEqual({ ...lido }, { numero: 2, serie: FILME.title, titulo: EPISODIOS[0].title, gancho: EPISODIOS[0].seed, daCasa: false }); assert.match(q.get('prompt'), /keep the same characters/)
   const novas = w.banco.escritas.slice(escritas).flatMap((x) => x.linhas.map((l) => [x.tabela, l.name])); assert.deepEqual(novas, [['events', 'subscriber_episode_clicked']])
-  assert.deepEqual(w.banco.t.events.at(-1).metadata, { video_id: f.id, episode: 2, neutral: false, signed_in: true, bot: false })
+  assert.deepEqual(w.banco.t.events.at(-1).metadata, { video_id: f.id, episode: 2, opens: 'film', signed_in: true, bot: false })
   // deslogada: entra e volta para a mesma porta
   const login = await destino(w, url, null); assert.equal(login.pathname, '/login'); const volta = login.searchParams.get('redirect'); assert.equal(volta, url.replace('https://www.usekineo.com', '')); assert.equal((await destino(w, 'https://www.usekineo.com' + volta, id)).href, d.href)
   assert.equal(w.carrega('lib/growth/ideiaPousaNoStudio.ts').destinoDaIdeia(volta), volta); assert.equal(w.carrega('lib/authRedirect.ts').resolveAuthRedirect(volta), volta)
@@ -113,7 +113,11 @@ caso('no máximo um por semana; dois sem a pessoa voltar, um por mês; voltou, v
 })
 
 caso('o número: filme que já é episódio continua a conta; sem saber qual é, sem número', async (m) => {
-  const w = ligado(m), terceiro = assinante(w, { filme: { title: 'The Third Plate', topic: `Episode 3 of my series "${FILME.title}".\nThis episode: The Third Plate.` } }), semNumero = assinante(w); w.evento(semNumero.id, 'next_episode_generate_clicked', AGORA - 4 * DIA - HORA); await roda(w)
+  const w = ligado(m), terceiro = assinante(w, { filme: { title: 'The Third Plate', topic: `Episode 3 of my series "${FILME.title}".\nThis episode: The Third Plate.` } }), semNumero = assinante(w); w.evento(semNumero.id, 'next_episode_generate_clicked', AGORA - 4 * DIA - HORA)
+  // o filme que a casa refez e deu de presente: vale o recibo da conta da casa; sem ele, sabe-se que é um filme comum
+  const casa = w.pessoa({ perfil: { email: 'joseph+casa@exemplo.test', has_paid: false } }), dado = (title, comRecibo) => { const o = w.filme(casa, AGORA - 6 * DIA, { ...FILME, title }); if (comRecibo) w.recibo(o, { requested_duration: 60, aspect: '16:9' }); const p = assinante(w, { semRecibo: true, filme: { title, duration: 63, script: FALA } }); w.evento(p.id, 'film_gifted_2612', AGORA - 4 * DIA, { de: o.id, video_id: p.f.id, segundos: 63, marca: false }); return p }, comMedida = dado('Gift One', true), semMedida = dado('Gift Two', false)
+  const antigo = assinante(w, { filme: { quality_mode: 'fast', title: 'The Old Pie' }, semRecibo: true }); await roda(w); assert.equal(cartas(w, antigo.id)[0].subject, 'Episode 2: Crumbs on the Scarf', 'o motor mais antigo não tem este recibo, e não precisa dele'); assert.equal((await destino(w, linkDe(cartas(w, antigo.id)[0]), antigo.id)).searchParams.get('series_parent'), antigo.f.id)
+  for (const [p, aspecto] of [[comMedida, '16:9'], [semMedida, null]]) { assert.equal(cartas(w, p.id)[0].subject, 'Episode 2: Crumbs on the Scarf'); const q = (await destino(w, linkDe(cartas(w, p.id)[0]), p.id)).searchParams; assert.equal(q.get('series_parent'), p.f.id); assert.equal(q.get('duration'), '60'); assert.equal(q.get('aspect'), aspecto) }
   const [a] = cartas(w, terceiro.id), [b] = cartas(w, semNumero.id); assert.equal(a.subject, 'Episode 4: Crumbs on the Scarf'); assert.ok(a.text.includes(`${FILME.title} · Episode 4\n`)); assert.match((await destino(w, linkDe(a), terceiro.id)).searchParams.get('prompt'), /^Episode 4 of my series "The Great Carrot Pie Debate"\./)
   assert.equal(b.subject, 'Next episode: Crumbs on the Scarf'); assert.ok(b.text.includes('Open the next episode:')); assert.equal((await destino(w, linkDe(b), semNumero.id)).searchParams.get('prompt'), `Crumbs on the Scarf. ${EPISODIOS[0].seed}`)
 })
@@ -204,7 +208,7 @@ caso('cada envio leva o episódio seguinte; o que já está guardado é usado an
 caso('pessoa de verdade, criança em apuros, luto, filme sem recibo ou sem texto: só "Continue your story", sem nada da história', async (m) => {
   const w = ligado(m), nomes = [], neutro = (nome, o = {}) => { nomes.push([nome, assinante(w, o)]) }
   neutro('tema_delicado', { filme: { script: 'Napoleon crossed the river at dawn, and Olive the owl watched the kitchen lights go out.' } }); neutro('foto_de_pessoa', { recibo: { estrela_sobretaxa_cr: 2 }, custo: 12 })
-  neutro('tema_delicado', { filme: { script: 'After the funeral, Olive the owl kept an empty chair in the kitchen for Pip.' } }); neutro('sem_recibo', { semRecibo: true }); neutro('sem_texto', { filme: { script: null, topic: null } })
+  neutro('tema_delicado', { filme: { script: 'After the funeral, Olive the owl kept an empty chair in the kitchen for Pip.' } }); neutro('sem_recibo', { semRecibo: true }); neutro('sem_texto', { filme: { script: null, topic: null } }); neutro('sem_texto', { filme: { script: null, title: 'A quiet morning', topic: 'A quiet morning by the sea' } })
   const acusa = { 'Leitura A': { ...LIVRE, real_person: true }, 'Leitura B': { ...LIVRE, child_in_distress: true }, 'Leitura C': { ...LIVRE, grief: true }, 'Leitura D': { message: { content: null, refusal: 'no' } } }; for (const title of Object.keys(acusa)) neutro('tema_delicado', { filme: { title } })
   w.leitor = ({ title }) => acusa[title] ?? LIVRE
   const r = await roda(w); assert.equal(r.episodes.sent, nomes.length); assert.deepEqual(r.episodes.batch.map((b) => b.why).sort(), nomes.map((n) => n[0]).sort())
@@ -246,7 +250,8 @@ caso('duas rodadas ao mesmo tempo mandam um e-mail; envio que falha não fica co
   const w = ligado(m), { id } = assinante(w), [a, b] = await Promise.all([roda(w), roda(w)]); assert.equal(cartas(w, id).length, 1); assert.equal(carimbos(w, id).length, 1); assert.equal(a.episodes.sent + b.episodes.sent, 1); assert.equal(w.resend.pedidos.length, 1, 'a que perdeu nem pede')
   // Cada pessoa com o próprio roteiro de respostas da Resend: a última se repete.
   const f = ligado(m), roteiro = new Map(), com = (...respostas) => { const p = assinante(f); roteiro.set(p.id, [...respostas]); return p }
-  const pedidosDe = (p) => f.resend.pedidos.filter((q) => q.corpo.to[0] === f.emailDe(p.id)), recusadas = [com(422), com(429)], perdida = com('entrega_e_lanca', 'ok'), saiuEErro = com('entrega_e_lanca', 500), duvidas = [com('lanca'), com(500), com(408), com(409), com('lanca', 429)]
+  const pedidosDe = (p) => f.resend.pedidos.filter((q) => q.corpo.to[0] === f.emailDe(p.id)), recusadas = [], duvidas = [] // na fila, nunca duas dúvidas seguidas: isso é a Resend fora do ar, mais abaixo
+  duvidas.push(com('lanca')); recusadas.push(com(422)); duvidas.push(com(500)); recusadas.push(com(429)); duvidas.push(com(408)); const perdida = com('entrega_e_lanca', 'ok'); duvidas.push(com(409)); const saiuEErro = com('entrega_e_lanca', 500); duvidas.push(com('lanca', 429))
   f.resend.responde = ({ chave }) => { const fila = roteiro.get(chave.split('/')[1].split(':')[0]); return fila.length > 1 ? fila.shift() : fila[0] }
   const um = await roda(f), saidas = um.episodes.batch.map((x) => x.outcome).sort(); assert.deepEqual(saidas, ['no_answer', 'no_answer', 'no_answer', 'no_answer', 'no_answer', 'resend_422', 'resend_429', 'sent', 'sent']); assert.equal(um.episodes.sent, 2); assert.equal(um.episodes.failed, 7)
   for (const p of recusadas) { assert.equal(carimbos(f, p.id).length, 0, 'recusa certa solta a linha'); assert.equal(pedidosDe(p).length, 1) }
@@ -254,6 +259,9 @@ caso('duas rodadas ao mesmo tempo mandam um e-mail; envio que falha não fica co
   for (const p of [perdida, saiuEErro]) assert.equal(cartas(f, p.id).length, 1)
   for (const k of roteiro.keys()) roteiro.set(k, ['ok']); noDia(f, 1); await roda(f); for (const p of recusadas) assert.deepEqual(cartas(f, p.id).map((e) => e.subject), ['Episode 2: Crumbs on the Scarf']); for (const p of duvidas) assert.equal(cartas(f, p.id).length, 0)
   noDia(f, 7); await roda(f); for (const p of duvidas) assert.deepEqual(cartas(f, p.id).map((e) => e.subject), ['Episode 3: The Midnight Baker'])
+  // fora do ar: depois de duas dúvidas seguidas a rodada para, e quem falta recebe no dia seguinte
+  const y = ligado(m), seis = [1, 2, 3, 4, 5, 6].map(() => assinante(y)); y.resend.responde = () => 'lanca'; const caiu = await roda(y); assert.equal(carimbos(y).length, 2); assert.equal(caiu.episodes.remaining, 4); assert.equal(caiu.episodes.failed, 2)
+  y.resend.responde = () => 'ok'; noDia(y, 1); await roda(y); assert.deepEqual(seis.map((p) => cartas(y, p.id).length), [0, 0, 1, 1, 1, 1])
   // sem gravar a linha, não envia
   const g = ligado(m); assinante(g); g.banco.falha = ({ acao, dados }) => (acao === 'insert' && dados?.name === CARIMBO ? { code: '500' } : null); assert.equal((await roda(g)).episodes.batch[0].outcome, 'claim_failed'); assert.equal(g.resend.pedidos.length, 0)
 })
@@ -302,6 +310,11 @@ const CONTRAPROVAS = [
   ['o título repetido sai duas vezes', EPISODIO_SERVIDOR, 'chaveTitulo(e.title) !== chaveTitulo(primeiro.title)', 'true'],
   ['a temporada da versão velha fica', EPISODIO_SERVIDOR, 'renovarAntiga: true', 'renovarAntiga: false'],
   ['o filme que já é episódio volta ao 2', EPISODIO_SERVIDOR, 'if (numero > 2) return numero', ''],
+  ['o filme do motor mais antigo só recebe a neutra', EPISODIO_SERVIDOR, "if (filme.quality_mode === 'fast') return FILME_COMUM", ''],
+  ['o filme que a casa refez só recebe a neutra', EPISODIO_SERVIDOR, 'if (!presente?.length) return null', 'return null'],
+  ['o presente perde as medidas do original', EPISODIO_SERVIDOR, '(original && await reciboAssinado(admin, secret, original.user_id, original.render_id)) || FILME_COMUM', 'FILME_COMUM'],
+  ['sem narração, o escritor é chamado à toa', EPISODIO_SERVIDOR, ' || (!filme.script?.trim() && !recibo.cartoon)', ''],
+  ['com a Resend fora do ar, todos perdem a semana', EPISODIO_SERVIDOR, "semResposta = linha.outcome === 'no_answer' ? semResposta + 1 : 0", 'semResposta = 0'],
   ['inventa o número que não sabe', EPISODIO_SERVIDOR, 'return error || data?.length ? null : 2', 'return 2'],
   ['nome famoso passa', EPISODIO_SERVIDOR, 'mentionsRealPerson(texto) || temFamoso(texto) || ', ''],
   ['o luto da lista da casa passa', EPISODIO_SERVIDOR, " || tomDoRoteiro(texto) === 'grief'", ''],

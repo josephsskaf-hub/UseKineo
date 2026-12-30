@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     const ua = req.headers.get('user-agent')
     await writeServerEvent({
       name: EPISODE_CLICK, userId, path: EPISODE_DOOR, sessionId: cookies().get('kineo_event_session_id')?.value ?? null,
-      metadata: { video_id: filmId, episode: number, neutral: !row, signed_in: Boolean(userId), bot: !ua || ROBO.test(ua) },
+      metadata: { video_id: filmId, episode: number, opens: row && n ? 'film' : 'library', signed_in: Boolean(userId), bot: !ua || ROBO.test(ua) },
     })
   } catch {
     // O contador é enfeite; o caminho até o episódio não é.

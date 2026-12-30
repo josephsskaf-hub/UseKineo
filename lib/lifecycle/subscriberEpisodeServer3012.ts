@@ -10,6 +10,7 @@
 // e episódio que o escritor da casa não conseguiu escrever. Se a leitura do tema não responde, ninguém recebe nada: fica para o dia seguinte.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
+import { EVENTO_FILME_PRESENTEADO_2612 } from '@/lib/admin/presentearFilme2612'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { custoDoMotor } from '@/lib/create/motorOpcional'
 import { proximoDaPessoa } from '@/lib/create/proximoNaCaixaServidor2612'
@@ -75,14 +76,25 @@ type Alvo = { c: Conta; filmId: string; daysIdle: number; turn: number; sentBefo
 
 // ── que episódio ─────────────────────────────────────────────────────────────────────────────────────────────────────
 type Recibo = { cartoon: CartoonMemory | null; settings?: EpisodeSettings; ownPhoto: boolean }
-/** O recibo assinado do filme: se é desenho com personagem, as medidas dele, e se foi feito com a foto de alguém. null = não dá para saber. */
-async function lerRecibo(admin: SupabaseClient, secret: string, filme: Filme): Promise<Recibo | null> {
+/** Filme sem este recibo, mas que se sabe o que é: não é desenho com personagem nem foi feito com a foto de alguém. */
+const FILME_COMUM: Recibo = { cartoon: null, ownPhoto: false }
+async function reciboAssinado(admin: SupabaseClient, secret: string, userId: string, renderId: string | null): Promise<Recibo | null> {
   const lido: { recibo: Recibo | null } = { recibo: null }
-  const cartoon = await readCartoonMemory(admin, filme.user_id, filme.render_id, secret, false, (claim) => {
+  const cartoon = await readCartoonMemory(admin, userId, renderId, secret, false, (claim) => {
     lido.recibo = { cartoon: null, settings: settingsFromDelivery(claim), ownPhoto: sobretaxaAssinadaDaEstrela(claim.response, claim.creditCost) > 0 }
   })
-  if (cartoon) return { cartoon, ownPhoto: false }
-  return lido.recibo ?? (filme.quality_mode === 'fast' ? { cartoon: null, ownPhoto: false } : null) // o motor mais antigo não faz desenho nem usa foto, e não tem este recibo
+  return cartoon ? { cartoon, ownPhoto: false } : lido.recibo
+}
+/** O recibo do filme: se é desenho com personagem, as medidas dele, e se foi feito com a foto de alguém. null = não dá para saber. */
+async function lerRecibo(admin: SupabaseClient, secret: string, filme: Filme): Promise<Recibo | null> {
+  const proprio = await reciboAssinado(admin, secret, filme.user_id, filme.render_id)
+  if (proprio) return proprio
+  if (filme.quality_mode === 'fast') return FILME_COMUM // o motor mais antigo
+  // O filme que a casa refez e deu de presente: o recibo, quando existe, está na conta da casa.
+  const { data: presente } = await admin.from('events').select('metadata').eq('user_id', filme.user_id).eq('name', EVENTO_FILME_PRESENTEADO_2612).eq('metadata->>video_id', filme.id).limit(1)
+  if (!presente?.length) return null
+  const { data: original } = await admin.from('videos').select('user_id, render_id').eq('id', String(presente[0].metadata?.de ?? '')).maybeSingle()
+  return (original && await reciboAssinado(admin, secret, original.user_id, original.render_id)) || FILME_COMUM
 }
 
 const LEITOR = [
@@ -187,7 +199,7 @@ async function escolher(admin: SupabaseClient, secret: string, filme: Filme, tur
   const neutra = (why: string): Escolha => ({ language, url: porta({ v: filme.id }), episode: null, from: 'neutral', why })
   if (!recibo) return neutra('sem_recibo')
   if (recibo.ownPhoto) return neutra('foto_de_pessoa')
-  if (!fala) return neutra('sem_texto')
+  if (!fala || (!filme.script?.trim() && !recibo.cartoon)) return neutra('sem_texto') // o escritor continua a narração: sem ela não há de onde partir
   const tema = await lerTema(filme)
   if (tema === 'sem_resposta') return null
   if (tema === 'delicado') return neutra('tema_delicado')
@@ -281,13 +293,14 @@ export async function runSubscriberEpisodes(o: { admin: SupabaseClient; secret: 
 
   // 4. Preparar em grupos, enviar um por um.
   const batch: Array<Record<string, unknown>> = []
-  let inBatch = 0, sent = 0, failed = 0, vistos = 0
-  while (vistos < livres.length && inBatch < o.limit && Date.now() - nowMs < TIME_BUDGET_MS) {
+  // `semResposta` = envios seguidos sem resposta da Resend. Dois, e ela está fora do ar: quem falta fica para amanhã, em vez de perder a semana na dúvida.
+  let inBatch = 0, sent = 0, failed = 0, vistos = 0, semResposta = 0
+  while (vistos < livres.length && inBatch < o.limit && semResposta < 2 && Date.now() - nowMs < TIME_BUDGET_MS) {
     const grupo = livres.slice(vistos, vistos + Math.min(TOGETHER, o.limit - inBatch))
-    vistos += grupo.length
     const prontos = await Promise.all(grupo.map((a) => preparar(o, a).catch((e) => { console.error('[subscriber-episode] preparo falhou:', e instanceof Error ? e.name : 'unknown'); return 'preparo_falhou' })))
-    for (let i = 0; i < grupo.length; i++) {
+    for (let i = 0; i < grupo.length && semResposta < 2; i++) {
       const a = grupo[i], pronto = prontos[i]
+      vistos++
       if (typeof pronto === 'string') { pula(pronto); continue }
       inBatch++
       // Só o começo do id: nem endereço, nem nome do filme, nem o episódio aparecem na resposta, no registro ou no evento.
@@ -297,6 +310,7 @@ export async function runSubscriberEpisodes(o: { admin: SupabaseClient; secret: 
       linha.outcome = await reservarEEnviar(o, a, email, escolha)
       if (linha.outcome === 'sent') sent++
       else if (linha.outcome !== 'already_claimed') failed++
+      semResposta = linha.outcome === 'no_answer' ? semResposta + 1 : 0
       await new Promise((r) => setTimeout(r, PAUSE_MS))
     }
   }
