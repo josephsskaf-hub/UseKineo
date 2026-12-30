@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CONNECTOR_MODEL_LABEL } from '@/lib/ui/homeRemodela2010'
-import { trackEvent } from '@/lib/analytics'
+import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import { CLAUDE_ADD_CONNECTOR_URL, CLAUDE_CONNECT_EVENTS, CLAUDE_NEW_CHAT_URL, isMobileClient } from '@/lib/claudeConnect'
 import { CHATGPT_NEW_CHAT_URL, vemDoChatgpt } from '@/lib/seo/paginasIaClaras2110'
 import {
@@ -31,9 +31,11 @@ type ToolRow = { name: string; title: string; readOnly: boolean }
 type CopyStatus = 'idle' | 'copied' | 'copy_failed'
 
 const PAGE = 'generate_in_claude'
+const CAMPAIGN = 'conv3012_kineo-in-claude'
 
 function track(event: string, meta: Record<string, unknown>) {
-  void trackEvent(event, { source: 'page', page: PAGE, connector: 'studio', ...meta })
+  if (event === CLAUDE_CONNECT_EVENTS.openPrompt) rememberSignupCampaign(CAMPAIGN)
+  void trackEvent(event, { intent_campaign: CAMPAIGN, source: 'page', page: PAGE, connector: 'studio', ...meta })
 }
 
 function CopyButton({ value, label, onCopied }: { value: string; label: string; onCopied?: () => void }) {
@@ -131,6 +133,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   // Mesmo gesto da /claude-connector (lib/claudeConnectClient.ts), com a URL do Kineo Studio: a cópia COMEÇA antes do
   // window.open, no mesmo tique do clique. No celular, a cópia leva aos passos manuais.
   const addConnector = async () => {
+    rememberSignupCampaign(CAMPAIGN)
     const open = (tab === 'claude' || updatedChatgptGuide) && !mobile
     let copying: Promise<void> | null = null
     try {
@@ -169,9 +172,57 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   const p: CSSProperties = { fontSize: '0.95rem', color: C.body, lineHeight: 1.6, margin: 0 }
   const card: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, boxShadow: C.shadow, minWidth: 0 }
   const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, padding: '13px 24px', fontWeight: 800, fontSize: '1rem', textDecoration: 'none', minHeight: 48, cursor: 'pointer', border: 0 }
-  const guideStyle: CSSProperties = tab === 'chatgpt'
-    ? { ...pill, color: C.body, paddingInline: 6, textDecoration: 'underline' }
-    : { ...pill, color: C.text, background: C.card, border: `1px solid ${C.line}` }
+  const guideStyle: CSSProperties = { color: C.body, fontSize: 14, textUnderlineOffset: 4, padding: '12px 4px' }
+  const first = cards[0]
+  const connect = (end: boolean) => <>
+    <p style={{ ...p, margin: '16px auto 10px', maxWidth: 580 }}>
+      {tab === 'claude' && !mobile
+        ? 'Open Claude and copy the connector URL in one click. Paste it there and sign in to Kineo.'
+        : 'Copy the connector URL, then follow the setup steps.'}
+    </p>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, alignItems: 'center' }}>
+      <button type="button" onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
+        Add Kineo in {name}
+      </button>
+      {tab === 'chatgpt' && (
+        <a href={`/create/film?intent_campaign=${CAMPAIGN}`}
+          onClick={() => track('organic_cta_clicked', { source: CAMPAIGN, placement: end ? 'end' : 'hero', assistant: tab, destination: '/create/film' })}
+          style={guideStyle}>
+          Create on the website
+        </a>
+      )}
+      <a href={`#${GENERATE_IN_CLAUDE_STEPS_ANCHOR}`} style={guideStyle}>
+        How to connect?
+      </a>
+    </div>
+    {status === 'copied' && (
+      <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>
+        {tab === 'claude' && !mobile
+          ? '✓ Connector URL copied. In the Claude window: name it Kineo Studio, paste the URL (Ctrl+V / ⌘V) and add it.'
+          : `✓ Connector URL copied. Follow the steps below to add it in ${name}.`}
+      </p>
+    )}
+    {status === 'copy_failed' && (
+      <p role="status" style={{ ...p, margin: '14px auto 0', color: C.warn, fontWeight: 700, maxWidth: 640 }}>
+        Copy did not work in this browser. Use the Copy button next to the Kineo Studio connector URL.
+      </p>
+    )}
+    {tab === 'claude' && mobile && (
+      <p style={{ ...p, margin: '12px auto 0', color: C.muted, fontSize: '0.88rem' }}>Add the connector from Claude on the web or desktop.</p>
+    )}
+    {first && <div style={{ ...card, margin: '18px auto 0', maxWidth: 580, padding: 14, textAlign: 'left', display: 'flex', gap: 14, alignItems: 'center' }}>
+      {/* Reuse the poster already loaded for the first example. */}
+      <img src={first.clip.poster} width={76} height={122} alt="" style={{ borderRadius: 10, objectFit: 'cover' }} />
+      <div>
+        <strong style={{ color: C.accent, fontSize: 14 }}>After connecting</strong>
+        <p style={{ ...p, margin: '5px 0', lineHeight: 1.4 }}>{first.prompt}</p>
+        <a href={openHref(first.prompt)} target="_blank" rel="noopener noreferrer" style={guideStyle}
+          onClick={() => track(CLAUDE_CONNECT_EVENTS.openPrompt, { preset: first.id, assistant: tab, action: 'open', placement: end ? 'end' : 'hero' })}>
+          Try this in {name} ↗
+        </a>
+      </div>
+    </div>}
+  </>
   const chip: CSSProperties = { fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.accent, background: C.accentSoft, borderRadius: 999, padding: '3px 9px' }
   const chipQuiet: CSSProperties = { ...chip, color: C.muted, background: C.cardHi }
 
@@ -185,11 +236,11 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               <span style={{ color: C.muted }}> / </span>
               <span style={{ color: C.body }}>Kineo in {name}</span>
             </span>
-            <Link href="/pricing?utm_source=generate_in_claude" style={{ color: C.muted, fontSize: '0.9rem', textDecoration: 'none' }}>See plans →</Link>
+            <Link href={`/pricing?utm_source=generate_in_claude&intent_campaign=${CAMPAIGN}`} style={{ color: C.muted, fontSize: '0.9rem', textDecoration: 'none' }}>See plans →</Link>
           </nav>
 
           {/* Abas no topo, como as deles — só onde o conector foi testado. */}
-          <div role="tablist" aria-label="Where you use Kineo" style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '30px 0 0', flexWrap: 'wrap' }}>
+          <div role="tablist" aria-label="Where you use Kineo" style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '16px 0 0', flexWrap: 'wrap' }}>
             {GENERATE_IN_CLAUDE_TABS.map((t) => {
               const on = t.key === tab
               return (
@@ -207,54 +258,25 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
             })}
           </div>
 
-          <section style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', padding: '34px 0 0' }}>
+          <section style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', padding: '20px 0 0' }}>
             {tab === 'claude' && <p style={{ color: C.body, fontSize: 14, fontWeight: 750, margin: '0 0 14px' }}>Kineo for {CONNECTOR_MODEL_LABEL}</p>}
             <h1 style={{ fontSize: 'clamp(2.1rem, 6.6vw, 4.4rem)', fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.03em', margin: 0, textTransform: 'uppercase', textWrap: 'balance' }}>
               {heroTitle(tab)}
             </h1>
-            <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '20px auto 0', maxWidth: 700 }}>
+            <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '12px auto 0', maxWidth: 700 }}>
               {tab === 'claude' ? <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> : askForFilm} in plain words. Kineo makes it in your Kineo account, using your account&apos;s credits,
               and {name} hands you the link when it is ready.
               {tab === 'chatgpt' && ' You can also open Film here without connecting ChatGPT.'}
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, margin: '28px 0 0' }}>
-              <button type="button" onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
-                Add Kineo in {name}
-              </button>
-              {tab === 'chatgpt' && (
-                <a href="/create/film?intent_campaign=chatgpt_web_film"
-                  onClick={() => track('organic_cta_clicked', { source: 'chatgpt_web_film', placement: 'hero', assistant: tab, destination: '/create/film' })}
-                  style={{ ...pill, color: C.text, background: C.card, border: `1px solid ${C.line}` }}>
-                  Create on the website
-                </a>
-              )}
-              <a href={`#${GENERATE_IN_CLAUDE_STEPS_ANCHOR}`} style={guideStyle}>
-                How to connect?
-              </a>
-            </div>
+            {connect(false)}
             {updatedChatgptGuide && <p style={{ ...p, margin: '14px auto 0', maxWidth: 640 }}>
               For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent, fontWeight: 700 }}>install Kineo AI</a>. You can prepare and save scripts without connecting a Kineo account.
             </p>}
-            {status === 'copied' && (
-              <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>
-                {tab === 'claude' && !mobile
-                  ? '✓ Connector URL copied. In the Claude window: name it Kineo Studio, paste the URL (Ctrl+V / ⌘V) and add it.'
-                  : `✓ Connector URL copied. Follow the steps below to add it in ${name}.`}
-              </p>
-            )}
-            {status === 'copy_failed' && (
-              <p role="status" style={{ ...p, margin: '14px auto 0', color: C.warn, fontWeight: 700, maxWidth: 640 }}>
-                Copy did not work in this browser. Use the Copy button next to the Kineo Studio connector URL.
-              </p>
-            )}
-            {tab === 'claude' && mobile && (
-              <p style={{ ...p, margin: '12px auto 0', color: C.muted, fontSize: '0.88rem' }}>Add the connector from Claude on the web or desktop.</p>
-            )}
             <div style={{ maxWidth: 520, margin: '24px auto 0', textAlign: 'left' }}>
               <p style={{ margin: '0 0 6px', fontSize: '0.78rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted }}>Kineo Studio connector URL</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <code style={{ flex: 1, minWidth: 0, fontFamily: MONO, fontSize: '0.86rem', color: C.text, background: C.code, border: `1px solid ${C.line}`, borderRadius: 10, padding: '10px 12px', overflowWrap: 'anywhere' }}>{serverUrl}</code>
-                <CopyButton value={serverUrl} label="Copy the Kineo Studio connector URL" />
+                <CopyButton value={serverUrl} label="Copy the Kineo Studio connector URL" onCopied={() => rememberSignupCampaign(CAMPAIGN)} />
               </div>
             </div>
           </section>
@@ -353,7 +375,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               ))}
             </div>
             <p style={{ ...p, margin: '12px 0 0', color: C.muted, fontSize: '0.88rem' }}>
-              Plans and credits: <Link href="/pricing?utm_source=generate_in_claude" style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>pricing</Link>.
+              Plans and credits: <Link href={`/pricing?utm_source=generate_in_claude&intent_campaign=${CAMPAIGN}`} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>pricing</Link>.
             </p>
           </div>
 
@@ -377,6 +399,10 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               </details>
             ))}
           </div>
+        </section>
+        <section data-conv-end="" style={{ marginTop: 68, textAlign: 'center' }}>
+          <h2 style={h2}>Try a film in {name}</h2>
+          {connect(true)}
         </section>
       </div>
     </main>

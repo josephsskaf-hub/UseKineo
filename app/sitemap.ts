@@ -472,7 +472,14 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       : r.path === '/chatgpt' ? new Date('2026-12-10T22:05:00-03:00')
       : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
-      : r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z') // Caixa após a resposta, publicada em e6f2ccaa4.
+      : [
+          '/how-much-do-youtube-shorts-pay',
+          '/how-much-do-instagram-reels-pay',
+          '/youtube-shorts-rpm-by-niche',
+          '/kineo-in-claude',
+          '/best-ai-shorts-generators',
+          '/seedance-vs-veo-vs-kling',
+        ].includes(r.path) ? new Date('2026-12-30T00:00:00-03:00')
       : CITATION_TOOL_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date('2026-11-24T12:00:00.000Z')
       : CITATION_DRAFT_SLUGS.some(slug => r.path === intentPagePath(slug)) ? new Date(`${CITATION_PAGES_REVIEWED_ISO}T12:00:00.000Z`)
       : r.path.endsWith('/made-with-kineo') ? new Date('2026-10-26T00:00:00.000Z') : r.path === '/ads' ? ADS_DOOR_LAST_MODIFIED

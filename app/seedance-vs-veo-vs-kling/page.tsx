@@ -12,6 +12,7 @@ import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotin
 // HONESTIDADE: contas internas fora (lib/engineBenchmarkStats); amostra pequena é dita como pequena; motor pausado
 // aparece como pausado; nenhum preço é digitado — tudo vem de TIER_PRICES/TIER_CREDITS/creditCostForDuration.
 // A ponte roteiro → Seedance (components/ScriptToSeedanceBridge) mede impressão e clique com from='benchmark'.
+import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
@@ -88,7 +89,7 @@ type TableRow = EngineBenchmarkRow & {
 const RETIRED_MEASURED: Readonly<Record<string, string>> = { cinematic_veo: 'veo', cinematic_kling: 'kling', cinematic_h3: 'minimax-h3', cinematic_h3max: 'minimax-h3-max' }
 // KINEO-VITRINE-PAGINAS-1011 — a faixa e o clique dela (cadastro → Studio no filme padrão, com a campanha desta página).
 const VITRINE = vitrineDaPagina('/seedance-vs-veo-vs-kling')
-const VITRINE_CAMPAIGN = 'seo_seedance_vs_veo_vs_kling'
+const VITRINE_CAMPAIGN = 'conv3012_seedance-vs-veo-vs-kling'
 const VITRINE_HREF = buildEngineLandingSignupHref({ engine: 'seedance', campaign: VITRINE_CAMPAIGN })
 const standard15 = standardFilm15PricingSentence0212()
 const benchmarkStandard = `the Standard workflow (historical results include previous engines; new films use ${STANDARD_FILM_ROUTE})`
@@ -220,12 +221,13 @@ export default async function SeedanceVsVeoVsKlingPage() {
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetJsonLd).replace(/</g, '\\u003c') }} />
-      <PaginaClaraTopo conta />
+      <PaginaClaraTopo filmCampaign={VITRINE_CAMPAIGN} conta />
       <AberturaComSerie
         titulo={title}
         resposta={shortAnswer}
         serie="motores"
-        campanha="starter_engines_compared"
+        starter={{ label: 'Veo 3.1 and Kling 2.5 are retired. Try this scene in Standard.', submit: 'Start my scene' }}
+        campanha={VITRINE_CAMPAIGN}
         ancora="engines-start-a-short"
       />
       <div className="cena-bloco cena-corpo">
@@ -249,9 +251,9 @@ export default async function SeedanceVsVeoVsKlingPage() {
         {/* KINEO-VITRINE-PAGINAS-1011 — os filmes prontos da casa dos motores desta comparação, logo abaixo da resposta */}
         {VITRINE && <ShowcaseStrip titulo={VITRINE.titulo} linha={VITRINE.linha} clipes={VITRINE.clipes} href={VITRINE_HREF} source={VITRINE_CAMPAIGN} tone="dark" />}
 
-        <ScriptToSeedanceBridge from="benchmark" />
+        <ScriptToSeedanceBridge from="benchmark" campaign={VITRINE_CAMPAIGN} />
 
-        {models ? <GeoRodada3Section answer={models} /> : null}
+        {models ? <GeoRodada3Section answer={models} filmCampaign={VITRINE_CAMPAIGN} /> : null}
 
         <EngineDecision1610 whenNot={extras1610.whenNot} />{/* KINEO-PAGINAS-MOTOR-1610 */}
 
@@ -328,17 +330,12 @@ export default async function SeedanceVsVeoVsKlingPage() {
           {FAQ.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
         </div>
 
-        <section style={{ ...CARD, textAlign: 'center', padding: '26px 20px', margin: '44px 0 0' }}>
+      </div>
+      <FilmEnding anchor="engines-start-a-short" submit="Start my scene">
           <h2 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}>Try the engine people finish with</h2>
           <p style={{ color: MUTED, margin: '8px 0 18px', fontSize: '0.95rem' }}>
             {standard15 ? `Paste your script or an idea. Standard adds generated scenes, voice and captions. ${standard15}` : <>Paste your script or one idea — {STANDARD_FILM_NAME} renders every scene, with voice and captions.</>}
           </p>
-          <Link
-            href="/ai-video-generator/seedance?from=benchmark_bridge"
-            style={{ display: 'inline-block', background: '#f5f5f7', color: '#000', fontWeight: 900, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}
-          >
-            Open {standard15 ? 'Standard' : STANDARD_FILM_NAME} →
-          </Link>
           <p style={{ margin: '14px 0 0', fontSize: '0.85rem' }}>
             <Link href="/state-of-ai-shorts-2026" style={{ color: ACCENT, textDecoration: 'none', fontWeight: 700 }}>State of AI Shorts 2026</Link>
             {' · '}
@@ -346,9 +343,8 @@ export default async function SeedanceVsVeoVsKlingPage() {
             {' · '}
             <Link href="/ai-video-generator" style={{ color: ACCENT, textDecoration: 'none', fontWeight: 700 }}>All engines</Link>
           </p>
-        </section>
-      </div>
-      <Footer />
+      </FilmEnding>
+      <Footer filmCampaign={VITRINE_CAMPAIGN} />
     </main>
   )
 }

@@ -110,7 +110,9 @@ function textProblems(texts) {
     if (preco) probs.push(`${nome}: preço digitado (${preco[0]})`)
     const parc = t.match(/\b(official|partner(ed|ship)?|endorsed|certified|approved by|built with Anthropic|by Anthropic|by OpenAI)\b/i)
     if (parc) probs.push(`${nome}: sugere parceria (${parc[0]})`)
-    if (/<img\b|<Image\b|\.(png|svg|jpe?g)['"`]/i.test(t)) probs.push(`${nome}: imagem/logo`)
+    // Só o pôster do primeiro exemplo, já validado com as prévias em A1.
+    const withoutPoster = nome === 'ui' ? t.replace('<img src={first.clip.poster} ', '') : t
+    if (/<img\b|<Image\b|\.(png|svg|jpe?g)['"`]/i.test(withoutPoster)) probs.push(`${nome}: imagem/logo`)
     for (const m of t.matchAll(/talking (presenter|person|avatar|head)/gi)) {
       if (!/does not put a $/.test(t.slice(Math.max(0, m.index - 30), m.index))) probs.push(`${nome}: promete apresentador falante`)
     }
@@ -131,13 +133,17 @@ ok(G.assistantTabFrom('chatgpt') === 'chatgpt' && G.assistantTabFrom('ChatGPT') 
   const fn = (SRC.ui.match(/const addConnector = async \(\) => \{[\s\S]*?\n  \}\n/) || [''])[0]
   const writeAt = fn.indexOf('writeText(serverUrl)')
   const openAt = fn.indexOf('window.open(CLAUDE_ADD_CONNECTOR_URL')
+  const recordsOrigin = body => /const CAMPAIGN = 'conv3012_kineo-in-claude'/.test(SRC.ui) &&
+    /^\s*rememberSignupCampaign\(CAMPAIGN\)/m.test(body.slice(0, body.indexOf('writeText(serverUrl)')))
+  ok(recordsOrigin(fn), '(C4a) registra a origem antes de copiar e abrir o Claude')
+  ok(!recordsOrigin(fn.replace('rememberSignupCampaign(CAMPAIGN)', '')), '(M14) conectar sem origem → vermelho')
   ok(writeAt > 0 && openAt > writeAt && /track\(CLAUDE_CONNECT_EVENTS\.copyOpen/.test(fn) && /track\(CLAUDE_CONNECT_EVENTS\.copiedStateView/.test(fn) && /onClick=\{addConnector\}[\s\S]{0,120}Add Kineo in \{name\}/.test(SRC.ui), '(C4) "Add Kineo in …": copia ANTES de abrir o modal de conector, mesmos eventos da /claude-connector')
 }
 ok(/serverUrl=\{CLAUDE_STUDIO_MCP_SERVER_URL\}/.test(SRC.page) && !/CLAUDE_MCP_SERVER_URL\b/.test(code(SRC.page) + code(SRC.ui)) && !/usekineo\.com\/api\/mcp/.test(code(SRC.page) + code(SRC.ui) + code(SRC.lib)), '(C5) a URL é a do Kineo Studio (fonte única), nunca a do conector do diretório, nada digitado')
 ok(/href=\{`#\$\{GENERATE_IN_CLAUDE_STEPS_ANCHOR\}`\}[\s\S]{0,140}How to connect\?/.test(SRC.ui) && /id=\{GENERATE_IN_CLAUDE_STEPS_ANCHOR\}/.test(SRC.ui), '(C6) "How to connect?" rola aos passos numerados')
 ok(/CLAUDE_STEPS/.test(SRC.ui) && /CHATGPT_STEPS/.test(SRC.ui) && /What the connector does/.test(SRC.ui) && /What it does not do/.test(SRC.ui) && /What it costs/.test(SRC.ui) && /How to disconnect/.test(SRC.ui) && /aria-label="FAQ"/.test(SRC.ui), '(C7) passos por aba + faz / não faz + custo + desconectar + FAQ')
 ok(/engineCatalog\(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE\)/.test(SRC.page) && /buildStudioTools\(\{ pausedEngines: UNAVAILABLE_ENGINE_KEYS, regra: REGRA_DA_VITRINE \}\)/.test(SRC.page) && /from \{c\.from\} credits/.test(SRC.ui) && /from \{r\.from\} credits/.test(SRC.ui), '(C8) créditos e ferramentas derivados do código (engineCatalog / buildStudioTools)')
-ok(/export const dynamic = 'force-static'/.test(SRC.page) && SRC.page.includes('canonical: `${BASE}${GENERATE_IN_CLAUDE_PATH}`') && /<Footer \/>/.test(SRC.page), '(C9) estática, canônica e com rodapé')
+ok(/export const dynamic = 'force-static'/.test(SRC.page) && SRC.page.includes('canonical: `${BASE}${GENERATE_IN_CLAUDE_PATH}`') && /<Footer filmCampaign="conv3012_kineo-in-claude" \/>/.test(SRC.page), '(C9) estática, canônica e com rodapé')
 ok(G.GENERATE_IN_CLAUDE_PATH === '/kineo-in-claude' && !G.GENERATE_IN_CLAUDE_PATH.startsWith('/generate') && fs.existsSync(path.join(ROOT, 'app', G.GENERATE_IN_CLAUDE_PATH.slice(1), 'page.tsx')), '(C10) rota /kineo-in-claude existe e não cai no prefixo /generate (componentes globais tratam /generate* como a tela de gerar)')
 ok(/\{ path: '\/kineo-in-claude'/.test(read('app/sitemap.ts')) && read('app/llms.txt/route.ts').includes('(${BASE}/kineo-in-claude)'), '(C11) no sitemap e no llms.txt')
 ok(/<Link href=\{GENERATE_IN_CLAUDE_PATH\}/.test(read('app/claude-connector/StudioSection.tsx')) && /href=\{scriptsOnlyHref\}/.test(SRC.ui) && /scriptsOnlyHref=\{CLAUDE_CONNECTOR_PAGE\}/.test(SRC.page), '(C12) /claude-connector aponta para cá e esta página aponta de volta')
@@ -161,5 +167,6 @@ ok(textProblems({ x: 'from 21 credits' }).length > 0, '(M11) preço digitado →
 ok(textProblems({ x: 'The official Claude partner for video' }).length > 0, '(M12) parceria → vermelho')
 ok(textProblems({ x: 'A talking presenter explains your product' }).length > 0 && textProblems({ x: 'It does not put a talking presenter on screen' }).length === 0, '(M13) apresentador falante prometido → vermelho; a negação passa')
 
+ok(textProblems({ ui: '<img src={logo} />' }).length > 0, '(M15) imagem fora do exemplo da Kineo → vermelho')
 console.log(`\n${pass} ok · ${fail} falha(s)`)
 process.exit(fail ? 1 : 0)

@@ -17,13 +17,15 @@ import { TOPO3_YOUTUBE_PAY_ENABLED } from '@/lib/seo/topo3Piores0712'
 // mirror the visible page so the markup can never drift from what a human reads.
 
 import type { ReactNode } from 'react'
+import FilmEnding from '@/components/seo/FilmEnding'
+import { nicheIdeas } from '@/lib/seo/shortsNiches'
 import type { Metadata } from 'next'
 import Dobra from '@/components/seo/Dobra'
 import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { AberturaDeTema } from '@/components/seo/AberturasDeBusca'
 import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'
-import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { creditosDesde, dataDoPreco, getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { SHOWCASE_FREE_FILM_LINE } from '@/lib/home/twoDoorsShowcase'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco de comentário no corpo. Client island; o resto da
@@ -64,11 +66,8 @@ import CalculatorClient from '@/app/shorts-money-calculator/CalculatorClient'
 // UM nome para o `source` e UM para o id da âncora, porque os dois aparecem em
 // lugares diferentes do arquivo e duas cópias divergem (foi assim que o estudo
 // vivo envelheceu: número chumbado em dois lugares).
-const STARTER_SOURCE = 'starter_shorts_pay'
+const STARTER_SOURCE = 'conv3012_how-much-do-youtube-shorts-pay'
 const PAYOUT_STARTER_ID = 'payout-start-a-short'
-
-// [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
-const OFFER = getFreeTierOffer()
 
 export const dynamic = 'force-static'
 
@@ -238,20 +237,21 @@ examples: [
               'The one expense quietly eating a third of your paycheck',
             ],
 copy: {
-              label: 'Start a high-RPM Short — free, no card',
+              label: 'Start a high-RPM Short',
               placeholder: 'Type one topic — e.g. why your savings account is losing money',
               submit: 'Turn this topic into a Short →',
               examplesLabel: 'High-RPM topic starters',
-              note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
+              note: SHOWCASE_FREE_FILM_LINE || 'Check available credits in Film.',
             }}} />
   )
   const topo = <>
     <h1 id="shorts-pay-title">How Much Do YouTube Shorts Pay? (2026)</h1>
-    <p className="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000 views for most monetized channels.</p>
+    <p className="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000 views for most monetized channels. YouTube counts eligible engaged views.</p>
   </>
   const heroFormV2 = (
     <AberturaDeTema
-      tela={{ topo, tituloId: 'shorts-pay-title', serie: 'dinheiro' }}
+      tela={{ topo, tituloId: 'shorts-pay-title', serie: 'dinheiro', starter: { label: 'Choose your niche', submit: 'Start my Short', niches: nicheIdeas } }}
+      initialTopic={nicheIdeas[0].idea}
       reviewInStudio
       scriptMode="ai"
       formId={PAYOUT_STARTER_ID}
@@ -586,7 +586,7 @@ copy: {
       estimate below updates for your views, your posting rate and your niche.
     </p>
     <div style={{ margin: '0 0 36px' }}>
-      <CalculatorClient />
+      <CalculatorClient campaign={STARTER_SOURCE} />
     </div>
   </>
   const fatores = parte(<h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 12px' }}>
@@ -624,12 +624,11 @@ copy: {
   </>)
   const ofertaTexto = <>
     <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 8px' }}>
-      Post enough Shorts to reach monetization — for free
+      Make a faceless Short in your niche
     </h2>
     <p style={{ color: '#d2d2d7', lineHeight: 1.6, fontSize: '0.95rem', margin: '0 0 14px' }}>
-      Volume is the whole game, and volume is exactly what an AI generator gives you.
       Kineo turns one typed idea into a finished faceless Short — script, AI
-      voiceover, visuals and captions — in about 3–7 minutes. {ft(OFFER, 'Generate up to 3 watermarked videos every 24 hours with no credit card, in a high-RPM niche of your choice.', OFFER.copy.headline + ' Pick a high-RPM niche of your choice.')}
+      voiceover, visuals and captions. Review your idea and credits in Film before generating.
     </p>
   </>
   const ofertaBotao = <>
@@ -639,7 +638,7 @@ copy: {
         fechado de 14/08; com o starter agora no fim da página, ele virava
         pior que isso — uma porta INVISÍVEL que tirava o leitor daqui
         antes do starter e não registrava nada, contaminando a leitura de
-        `starter_shorts_pay` com uma fuga que o banco não veria.
+        `conv3012_how-much-do-youtube-shorts-pay` com uma fuga que o banco não veria.
         Agora é âncora para o starter DESTA página, pelo componente da
         casa (mesmo padrão de FORM_ANCHOR em /faceless-video-generator).
         `placement` separa a âncora do starter em si. */}
@@ -659,7 +658,7 @@ copy: {
         fontSize: '0.95rem',
       }}
     >
-      Generate a free Short →
+      Start my Short →
     </OrganicCtaLink>
   </>
   const faqTitulo = (
@@ -704,11 +703,11 @@ copy: {
         'The one expense quietly eating a third of your paycheck',
       ]}
       copy={{
-        label: 'Start a high-RPM Short — free, no card',
+        label: 'Start a high-RPM Short',
         placeholder: 'Type one topic — e.g. why your savings account is losing money',
         submit: 'Turn this topic into a Short →',
         examplesLabel: 'High-RPM topic starters',
-        note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
+        note: SHOWCASE_FREE_FILM_LINE || 'Check available credits in Film.',
       }}
     /></CitationFilmSlot>
   </>
@@ -831,7 +830,7 @@ copy: {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      {topoV2 ? <PaginaClaraTopo /> : null}
+      {topoV2 ? <PaginaClaraTopo filmCampaign={STARTER_SOURCE} /> : null}
       {topoV2 ? (
         <div>
           <CitationFilmSlot active><Topo3YoutubePayHero>{heroFormV2}</Topo3YoutubePayHero></CitationFilmSlot>
@@ -884,11 +883,9 @@ copy: {
 
           <section className="cena-bloco">{trilha}</section>
 
-          <section className="cena-fim">
-            <FilmeDaCena nome="estacao" />
+          <FilmEnding anchor={PAYOUT_STARTER_ID} submit="Start my Short">
             {ofertaTexto}
-            {ofertaBotao}
-          </section>
+          </FilmEnding>
         </div>
       ) : (
         <div style={{ maxWidth: 820, margin: '0 auto' }}>

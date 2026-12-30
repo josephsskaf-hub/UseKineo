@@ -57,7 +57,7 @@ const usd = (n: number) =>
 
 const intFmt = (n: number) => Math.round(n).toLocaleString('en-US')
 
-export default function CalculatorClient() {
+export default function CalculatorClient({ campaign = 'acq5_money_calculator' }: { campaign?: string } = {}) {
   const [viewsPerShort, setViewsPerShort] = useState<string>('10000')
   const [shortsPerWeek, setShortsPerWeek] = useState<string>('7')
   const [nicheId, setNicheId] = useCampoDaAba<NicheId>('niche', 'finance')
@@ -69,7 +69,7 @@ export default function CalculatorClient() {
   function startFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!story.trim()) { setError('Write an idea first.'); return }
-    comContaDoTexto(event.currentTarget, owner, story, new URLSearchParams({ intent_campaign: "acq5_money_calculator", duration: String(TRIAL_FREE_FILM_SECONDS) }), confirmed => {
+    comContaDoTexto(event.currentTarget, owner, story, new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS) }), confirmed => {
       try {
         const draft = saveGuestFilmDraft({
           text: story, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
@@ -77,10 +77,10 @@ export default function CalculatorClient() {
         }, sessionStorage, false, confirmed)
         const query = editorSignupAttribution()
         for (const [key, value] of draft) query.set(key, value)
-        query.set('intent_campaign', 'acq5_money_calculator')
+        query.set('intent_campaign', campaign)
         query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
         void trackEvent('organic_cta_clicked', {
-          source: 'acq5_money_calculator', placement: 'result', destination: '/create/film',
+          source: campaign, placement: 'result', destination: '/create/film',
           variant: 'editable_niche_1412',
         })
         window.location.assign('/create/film?' + query)
@@ -259,6 +259,7 @@ export default function CalculatorClient() {
         </p>
 
         <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={startFilm} style={{ marginTop: 22, borderTop: '1px solid #343438', paddingTop: 20 }}>
+          <input type="hidden" name="intent_campaign" value={campaign} />
           <label style={{ color: '#fff', fontWeight: 700, fontSize: '1.08rem' }}>
             Your first Short
             <textarea name="prompt" data-calc-film-idea required rows={4} value={story}
@@ -270,7 +271,7 @@ export default function CalculatorClient() {
               style={{ ...inputStyle, display: 'block', fontFamily: 'inherit', fontWeight: 400, fontSize: 16,
                 lineHeight: 1.45, resize: 'vertical', margin: '10px 0', padding: '12px 14px', color: '#fafafa' }} />
           </label>
-          {error && <p role="alert" style={{ color: '#ffd599', fontSize: 14 }}>{error} {story.trim() && <a href="/create/film" style={{color:'inherit'}}>Open Film</a>}</p>}
+          {error && <p role="alert" style={{ color: '#ffd599', fontSize: 14 }}>{error} {story.trim() && <a href={`/create/film?intent_campaign=${campaign}`} style={{color:'inherit'}}>Open Film</a>}</p>}
           <button type="submit" style={{ width: '100%', border: 0, borderRadius: 10, cursor: 'pointer',
             background: '#ffb457', color: '#1d1307', font: 'inherit', fontWeight: 750, padding: '14px 16px' }}>
             Edit in Film →

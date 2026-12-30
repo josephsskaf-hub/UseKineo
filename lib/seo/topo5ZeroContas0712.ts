@@ -64,7 +64,7 @@ export const TOPO_5_ZERO_SPECS: Readonly<Record<Topo5ZeroKey, Topo5ZeroSpec>> = 
   seedanceVsVeoVsKling: {
     key: 'seedanceVsVeoVsKling',
     path: '/seedance-vs-veo-vs-kling',
-    campaign: 'topo5_seedance_vs_veo_vs_kling',
+    campaign: 'conv3012_seedance-vs-veo-vs-kling',
     cardEyebrow: 'Test an engine on your own idea · 9:16 vertical',
     cardTitle: 'Turn one topic or script into a narrated Short now',
     cardLead:
@@ -73,7 +73,7 @@ export const TOPO_5_ZERO_SPECS: Readonly<Record<Topo5ZeroKey, Topo5ZeroSpec>> = 
     ctaLabel: 'Open Studio with this idea →',
     defaultPrompt: 'In 1971 a passenger jumped from a plane over Oregon and vanished forever',
     houseFilmId: '16742e11-a2fc-4e0a-a49a-2862e0ee36b0',
-    navActionHref: '/create/film?utm_source=seo&utm_medium=organic&intent_campaign=topo5_seedance_vs_veo_vs_kling',
+    navActionHref: '/create/film?utm_source=seo&utm_medium=organic&intent_campaign=conv3012_seedance-vs-veo-vs-kling',
     navActionLabel: 'Create Short',
   },
   freeAiShortsGenerator: {
@@ -94,7 +94,7 @@ export const TOPO_5_ZERO_SPECS: Readonly<Record<Topo5ZeroKey, Topo5ZeroSpec>> = 
   youtubeShortsRpmByNiche: {
     key: 'youtubeShortsRpmByNiche',
     path: '/youtube-shorts-rpm-by-niche',
-    campaign: 'topo5_youtube_shorts_rpm_by_niche',
+    campaign: 'conv3012_youtube-shorts-rpm-by-niche',
     cardEyebrow: 'Start in a high-RPM niche · 9:16 vertical',
     cardTitle: 'Make a narrated Short in a top-RPM niche today',
     cardLead:
@@ -103,7 +103,7 @@ export const TOPO_5_ZERO_SPECS: Readonly<Record<Topo5ZeroKey, Topo5ZeroSpec>> = 
     ctaLabel: 'Start a finance Short in Studio →',
     defaultPrompt: 'A Romanian mathematician used one simple rule to win the lottery fourteen times',
     houseFilmId: '94d551a3-fe7a-4903-8c2b-f252bed39c4c',
-    navActionHref: '/create/film?utm_source=seo&utm_medium=organic&intent_campaign=topo5_youtube_shorts_rpm_by_niche',
+    navActionHref: '/create/film?utm_source=seo&utm_medium=organic&intent_campaign=conv3012_youtube-shorts-rpm-by-niche',
     navActionLabel: 'Create Short',
   },
   howMuchDoesTiktokPay: {

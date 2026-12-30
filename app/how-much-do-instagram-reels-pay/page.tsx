@@ -35,6 +35,7 @@ import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 // inglês da fonte. O artigo de Gifts foi lido em pt-BR e conferido em en_US na
 // revisão do mesmo dia.
 
+import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
@@ -42,7 +43,7 @@ import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 
 const H1 = 'How Much Do Instagram Reels Pay Per 1,000 Views? (2026)'
-const STARTER_SOURCE = 'starter_reels_pay'
+const STARTER_SOURCE = 'conv3012_how-much-do-instagram-reels-pay'
 const REELS_STARTER_ID = 'reels-start-a-short'
 const REELS_FILM_VARIANT = 'reels_pay_film_after_answer_0312'
 
@@ -376,11 +377,12 @@ export default function HowMuchDoInstagramReelsPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      {topoV2 ? <PaginaClaraTopo conta /> : null}
+      {topoV2 ? <PaginaClaraTopo filmCampaign={STARTER_SOURCE} conta /> : null}
       {topoV2 ? <AberturaComSerie
         titulo={H1}
         resposta="Instagram publishes no fixed payout per 1,000 Reels views. Without a view-based payout, even 1 million views can earn US$0 from Instagram."
         serie="reels"
+        starter={{ label: 'Turn a question into a narrated Reel', submit: 'Start my Reel' }}
         campanha={STARTER_SOURCE}
         ancora={REELS_STARTER_ID}
         variante={REELS_FILM_VARIANT}
@@ -1042,6 +1044,10 @@ export default function HowMuchDoInstagramReelsPayPage() {
           and an invite to a bonus program is decided by Instagram.
         </p>
       </div>
+      <FilmEnding anchor="reels-start-a-short" submit="Start my Reel">
+        <h2>Try the idea as a Reel</h2>
+        <p>Open your idea in Film to review the narration, scenes and captions for a vertical video.</p>
+      </FilmEnding>
     </main></CitationFilmExperiment>
   )
 }

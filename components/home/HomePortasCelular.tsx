@@ -1,4 +1,6 @@
 'use client'
+
+import { articleFilmHref } from '@/lib/growth/articleFilmHref'
 // KINEO-CELULAR-A-0611 [fundador 06/11: "Modelo A, fundo escuro"]: abaixo do carrossel, as 4 portas, o título da galeria e a caixa flutuante.
 // Só abaixo de 768 px; imagens com lazy não são baixadas no computador. Os destinos são os mesmos dos cartões da home.
 import Link from 'next/link'
@@ -66,14 +68,14 @@ const PORTAS: ReadonlyArray<{ card: HomeCardId; rotulo: string; img: string }> =
   { card: 'ugc_ads', rotulo: 'UGC ads', img: '/posters/ugc-porta.webp' },
 ] as const satisfies ReadonlyArray<{ card: HomeCardId; rotulo: string; img: string }>).filter(p => ADS_VISIVEL || (p.card !== 'product_ads' && p.card !== 'ugc_ads')) // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: as portas de anúncio saem do celular
 
-export default function HomePortasCelular({ signedIn, entradaNova = false, focusedShowcase = false }: { signedIn: boolean; entradaNova?: boolean; focusedShowcase?: boolean }) {
+export default function HomePortasCelular({ signedIn, entradaNova = false, focusedShowcase = false, filmCampaign }: { filmCampaign?: string; signedIn: boolean; entradaNova?: boolean; focusedShowcase?: boolean }) {
   const portas = focusedShowcase ? [PORTAS[0], { card: 'films', rotulo: 'Film', img: MARS_FIRST_PAINT_POSTER } as const] : PORTAS
   const cartoonPosters = focusedShowcase ? [WOLF_CARTOON_PREVIEW.poster, '/kids-cartoon/leo.webp'] : ['/kids-cartoon/leo.webp']
   const ideia = ideiaDaPagina(usePathname()) // KINEO-CAIXA-COM-IDEIA-0611
   // KINEO-ENTRADAS-TELA-NOVA-1011 — só na home (entradaNova): a porta Film e a caixa abrem a aba Film para quem está LOGADO; o visitante segue no destino de hoje (KINEO-ENTRADAS-SO-LOGADO-1011).
   // KINEO-ENTRADAS-CARTOES-1011 [fundador 10/11: "Make my ad", "Make my UGC ad" e "Make my cartoon" abriram a tela ANTIGA] — as portas de anúncio
   // (?entry=) e o Cartoon também: logado vai à aba (/create/ads?entry=… · /create/cartoon?utm_source=…); visitante segue no de hoje (o desenho sem conta).
-  const entrada = (href: string) => (entradaNova ? createEntryForSignupHref(href, signedIn) : href)
+  const entrada = (href: string) => articleFilmHref(entradaNova ? createEntryForSignupHref(href, signedIn) : href, filmCampaign)
   const caixaFora = useCaixaFora() // KINEO-CAIXA-SAI-DA-FRENTE-1111
   const caixaHref = entradaNova ? createEntryForLegacyHref(hrefDaCaixa(ideia), signedIn) : hrefDaCaixa(ideia)
   return (
@@ -97,7 +99,7 @@ export default function HomePortasCelular({ signedIn, entradaNova = false, focus
         <span><small>Made with Kineo</small><b><UiLabel>Make one like this</UiLabel></b></span>
         <Link href={MADE_WITH_KINEO_HREF}><UiLabel>View all</UiLabel> ›</Link>
       </div>
-      <Link className={caixaFora ? 'kpc-caixa kpc-caixa-fora' : 'kpc-caixa'} aria-hidden={caixaFora || undefined} tabIndex={caixaFora ? -1 : undefined} href={caixaHref} onClick={() => { void trackEvent('home_phone_box_clicked', { signed_in: signedIn, with_idea: ideia !== null }) }}>
+      <Link className={caixaFora ? 'kpc-caixa kpc-caixa-fora' : 'kpc-caixa'} aria-hidden={caixaFora || undefined} tabIndex={caixaFora ? -1 : undefined} href={articleFilmHref(caixaHref, filmCampaign)} onClick={() => { void trackEvent('home_phone_box_clicked', { signed_in: signedIn, with_idea: ideia !== null }) }}>
         <em>{ideia ?? <UiLabel>What&apos;s your film about?</UiLabel>}</em><i aria-hidden="true">↑</i>
       </Link>
     </section>

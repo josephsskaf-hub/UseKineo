@@ -1,4 +1,5 @@
 import { folhaPublica } from '@/lib/ui/folhaPublica'
+import { articleFilmHref } from '@/lib/growth/articleFilmHref'
 import FooterLinks, { type FooterItem } from '@/components/FooterLinks'
 
 import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
@@ -239,7 +240,7 @@ const navGroups: { title: string; links: FooterItem[] }[] = [
   },
 ]
 
-export default function Footer({ showStats = true, homeCompact = false }: { showStats?: boolean; homeCompact?: boolean }) {
+export default function Footer({ showStats = true, homeCompact = false, filmCampaign }: { filmCampaign?: string; showStats?: boolean; homeCompact?: boolean }) {
   const legal = (
     <>
         {/* Real live stats — renders nothing when unavailable/low */}
@@ -402,7 +403,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
               <UiLabel>{group.title}</UiLabel>
             </h2>
             </summary>
-            <FooterLinks links={group.links} />
+            <FooterLinks links={filmCampaign ? group.links.map(item => ({ ...item, href: articleFilmHref(item.href, filmCampaign) })) : group.links} />
           </details>
         ))}
       </nav>
