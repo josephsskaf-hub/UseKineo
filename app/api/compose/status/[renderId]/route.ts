@@ -9,6 +9,9 @@ import { MAX_EPISODE_MEMORY_CHARS } from '@/lib/episodeMemory'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { pollCreatomateRender } from '@/lib/compose'
 import { velocidade2912 } from '@/lib/velocidade2912'
+import { enabled as firstLookEnabled } from '@/lib/firstLook2912'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import type { GateState } from '@/lib/free15Gate'
 
 import { velocidadeLigada, NUDEZ_AO_LADO_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — o portão de nudez ao lado do juiz do grátis
 import { persistRenderAssets } from '@/lib/renderAssets'
@@ -682,7 +685,13 @@ export async function GET(
         const { FREE15_GATE_VERSION } = await import('@/lib/free15Gate')
         if ((isSeedanceShortClaim(prepaidCinematicClaim.response) || kling4TrialEngineFromClaim(prepaidCinematicClaim.response) !== null) && prepaidCinematicClaim.response.free15_gate_version === FREE15_GATE_VERSION && cinematicAdmin) {
           const { runFree15Gate, refundFailedFree15Gate } = await import('@/lib/free15GateServer')
-          const ctx = { db: cinematicAdmin, secret: cinematicSecret, userId: user.id, renderId, claim: prepaidCinematicClaim }
+          const watching = req.nextUrl.searchParams.get('first_look') === '1' && firstLookEnabled(contaDaCasaExata(user.email))
+          let refilming = false, blocked = false
+          const onState = (s: GateState) => {
+            refilming = s.sceneIndex !== undefined && s.attempted && s.status !== 'failed' && s.status !== 'passed'
+          }
+          const ctx = { db: cinematicAdmin, secret: cinematicSecret, userId: user.id, renderId, claim: prepaidCinematicClaim,
+            ...(watching ? { onState } : {}) }
           // KINEO-VELOCIDADE-3011 — o portão de nudez sai AO LADO do juiz (11-36 s), com o mesmo arquivo e a mesma chave do portão de baixo (film + render + url): // KINEO-VELOCIDADE-3011
           // ele guarda o veredito e o de baixo só o lê. Esperado antes de qualquer resposta (a lambda não o abandona). Juiz que refaz a cena = url nova = confere de novo. // KINEO-VELOCIDADE-3011
           const nudezUrlAoLado = state.url // KINEO-VELOCIDADE-3011
@@ -691,8 +700,17 @@ export async function GET(
           if (nudezAoLado3011) {
             const lida = await nudezAoLado3011
             if (lida?.conferencia) medidas2912.nudez_ms = lida.conferencia.ms
+            blocked = lida?.acao === 'barra'
+            if (watching && !lida && gate.status === 'pending') {
+              // A different tab or the finisher may have already rejected this exact file.
+              const { chavesDaNudez } = await import('@/lib/safety/videoNudity')
+              const { idVeredito } = chavesDaNudez('film', renderId, nudezUrlAoLado)
+              const { data, error } = await cinematicAdmin.from('events').select('metadata').eq('id', idVeredito).maybeSingle()
+              blocked = !!error || data?.metadata?.veredito === 'barrado'
+            }
           } // KINEO-VELOCIDADE-3011
-          if (gate.status === 'pending') return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 97, quality_review: true })
+          if (gate.status === 'pending') return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 97, quality_review: true,
+            ...(watching && blocked ? { first_look_blocked: true } : watching && refilming ? { refilming: true } : {}) })
           // KINEO-PORTAO-FREE15-2910 — fundador 29/10 ("A"): crédito só volta com defeito ENCONTRADO. "Não consegui confirmar" a
           // evidência (pixel_evidence_unverified: 22 vezes desde 27/10, 6 de 10 filmes grátis em 24 h, com o juiz respondendo) entrega e
           // cobra normal — antes estornava os 9 cr e o trial virava 2-3 filmes grátis. A causa do "unverified" segue com o GPT.
