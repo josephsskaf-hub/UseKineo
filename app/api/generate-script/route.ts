@@ -709,8 +709,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         blocos: engine === 'seedance', persona: persona?.defaultSpeed })
       const { palavras: words, piso: minWords } = medida
       const fits = !medida.motivo
-      await gravarComTeto0212(() => writeServerEvent({ name: 'script_written', userId: user.id, path: '/api/generate-script',
-        metadata: { words, min_words: minWords, fits, language, engine, target_seconds: alvoSegundos,
+      await gravarComTeto0212(() => writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
+        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200),
+          family: rate.family, voice: persona?.voice ?? regua.voice, words_per_second: rate.wordsPerSecond,
+          words, min_words: minWords, fits, language, engine, target_seconds: alvoSegundos,
           pasted_script: true, intact_3012: true, shots: script !== fala ? partes.length : 0, ...cartao2812(script) } })).catch(() => undefined)
       return NextResponse.json({ script, alreadyStructured: false, pastedScript: true, pastedReason: colado.reason,
         palavras3012: true, postagem, targetSeconds: alvoSegundos, words, minWords, fits, wordsPerSecond: rate.wordsPerSecond, family: rate.family })

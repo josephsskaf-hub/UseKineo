@@ -62,11 +62,12 @@ function predicado(gc, estado) {
   return roda(`return (${expr})`, { contaPagaNaTela, ...estado })
 }
 /** O bloco REAL da diretiva colada do handleAnalyze, executado. */
-function diretiva(gc, { texto = CONTROLE, duration = 15, credits = 10, estado = GRATIS_SEM_PLANO, opcoes = OPCOES_SEEDANCE, custo = custoSeedance, fixarDuracao = false } = {}) {
+function diretiva(gc, { texto = CONTROLE, duration = 15, credits = 10, estado = GRATIS_SEM_PLANO, opcoes = OPCOES_SEEDANCE, custo = custoSeedance, fixarDuracao = false, textoRevisado3012 = false } = {}) {
   const bloco = entre(gc, '    const leituraColada = readPastedDirectives(', '\n\n    // ═══ KINEO-ORDEM-NARRADA-2026-09-07')
   if (bloco === null) throw Error('bloco da diretiva não achado')
   const duracoes = [], eventos = []
   const alvo = roda('let alvoAnalise = duration\nconst leituraColada = readPastedDirectives(' + bloco + '\nreturn alvoAnalise', {
+    textoRevisado3012,
     readPastedDirectives, subidaQueOSaldoPaga, expandBaseRef: { current: texto }, opcoesDeDuracao: opcoes.map((value) => ({ value })),
     duration, credits, contaPagaNaSubida: predicado(gc, estado), custoDaOpcao: custo, opts: { fromTopic: true, fixarDuracao },
     setDuration: (d) => duracoes.push(d), avisarSubidaSegura: () => {}, trackEvent: (n, m) => eventos.push([n, m]), scriptMode: 'verbatim',
@@ -118,6 +119,8 @@ console.log('== A. o caso real e os controles ==')
   checa('A10 descida: pedir menos que o seletor segue a regra de sempre (o alvo, sem o saldo segurar)', desce.evento?.held_by_balance === false && desce.alvo === desce.evento?.applied_seconds)
   const fixo = diretiva(GC, { fixarDuracao: true, credits: 999, estado: PAGA_SEM_PLANO })
   checa('A11 duração fixada pelo clique: nada sobe', fixo.alvo === 15 && fixo.duracoes.length === 0)
+  const revisto = diretiva(GC, { textoRevisado3012: true, credits: 999, estado: PAGA_SEM_PLANO })
+  checa('A11b revisão confirmada não dispara diretiva', revisto.alvo === 15 && revisto.duracoes.length === 0 && revisto.evento === null)
   const manual = diretiva(GC, { duration: 60, credits: 10, texto: 'Sobre el Manuscrito Voynich: crea un Short de 60 segundos vertical 9:16.' })
   checa('A12 a duração que já está no seletor (escolha da pessoa) não é tocada pela diretiva', manual.duracoes.length === 0 && manual.alvo === 60)
   const d = descida(GC)

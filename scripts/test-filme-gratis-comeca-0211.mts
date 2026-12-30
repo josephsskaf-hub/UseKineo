@@ -150,10 +150,11 @@ function simula(prompt: string, roteiro: string | null = null, segundos = 15) {
   const bloco = trecho(GC, '    const leituraColada = readPastedDirectives(', '\n\n    // ═══ KINEO-ORDEM-NARRADA-2026-09-07')
   checa('D2 o trecho da diretiva colada foi achado', bloco !== null)
   const IDEIA35 = 'Make a 35-second video about why the Vikings vanished from Greenland'
-  const rodaBloco = (fixarDuracao: boolean) => {
+  const rodaBloco = (fixarDuracao: boolean, textoRevisado3012 = false) => {
     const duracoes: number[] = []
     if (!bloco) return { duracoes, alvo: -1 }
     const alvo = roda('let alvoAnalise = 15\nconst leituraColada = readPastedDirectives(' + bloco + '\nreturn alvoAnalise', {
+      textoRevisado3012,
       readPastedDirectives, subidaQueOSaldoPaga, expandBaseRef: { current: IDEIA35 }, opcoesDeDuracao: [15, 35, 60, 90].map((v) => ({ value: v })),
       duration: 15, credits: 25, contaPagaNaSubida: false, custoDaOpcao: custoSeedance, opts: { fixarDuracao, skipPreview: true, targetSeconds: 15 },
       setDuration: (d: number) => { duracoes.push(d) }, avisarSubidaSegura: () => {}, trackEvent: () => {}, scriptMode: 'ai',
@@ -162,10 +163,12 @@ function simula(prompt: string, roteiro: string | null = null, segundos = 15) {
   }
   const solto = rodaBloco(false)
   checa('D3 controle: sem a trava, "35-second" com saldo 25 sobe o filme (o defeito existe)', solto.duracoes.length > 0 && solto.alvo > 15)
+  const revisado = rodaBloco(false, true)
+  checa('D3b roteiro já aprovado não troca a duração', revisado.duracoes.length === 0 && revisado.alvo === 15)
   const preso = rodaBloco(true)
   checa('D4 com fixarDuracao: continua 15 s (nenhum setDuration, alvo 15) — custo ' + custoSeedance(15) + ' cr, o do botão', preso.duracoes.length === 0 && preso.alvo === 15)
   checa('D5 a subida do autofit do verbatim também respeita a trava', /const sobeParaBruto = vereditoAnalise\?\.kind === 'up' && !opts\?\.fixarDuracao/.test(GC))
-  checa('D6 o roteiro da IA guarda a duração que o escritor recebeu (segundos: duracaoPedida)', GC.includes('ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida }'))
+  checa('D6 o roteiro da IA guarda a duração que o escritor recebeu (segundos: duracaoPedida)', GC.includes('ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida,\n              ...(colado3012 ? { palavras3012: true, postagem: sgData.postagem } : {}) }'))
   // A confirmação da duração menor também fixa os 15 s na análise.
   const t = simula(IDEIA35)
   t.clique(); t.renderSeguinte()

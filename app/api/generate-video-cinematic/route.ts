@@ -2465,9 +2465,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
+    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (revisado3012 && body.revisao_3012 === 'colado' && !parsedScript.hasMarkers)
       parsedScript.narration = falaColada3012(prompt)
-    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     if (typeof recadosNaFala2712 === 'function') { // KINEO-FALA-LIMPA-2712 — quantos recados ao editor o parser tirou da voz: só números
       const recados2712 = recadosNaFala2712(prompt)
@@ -4319,7 +4319,7 @@ ${prompt}`) } catch { return null } })()
       return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: razao }, { status: 422 })
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
-      let fit = medida3012?.fit ?? narrationFitAt(parsedScript.narration, duration, narrationRate)
+      let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
       if (!fit.ok && pronta2912) fit = { ...fit, ok: true, missingWords: 0 }
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }

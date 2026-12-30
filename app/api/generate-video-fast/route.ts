@@ -51,7 +51,7 @@ import { stripIdeaPrefix } from '@/lib/cinematic/promptIntake'
 import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
 import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraDaConta, regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-ENTREGA-SERVIDOR-2026-09-09 — o MESMO saneador e o MESMO nome de
 // evento que a rota do cliente usa. Importar (em vez de copiar as regras) é o
 // que garante que servidor e cliente gravem exatamente o mesmo bilhete para a
@@ -816,7 +816,8 @@ export async function POST(req: NextRequest) {
     const falaPropria = verbatim ? parsedScript.segments.map((seg) => seg.voiceover ?? '').join(' ') : (parsedScript.narration && parsedScript.narration.trim().length > 0 ? parsedScript.narration : prompt)
     if (revisao3012) {
       const m = guardaDaFala3012({ fala: falaPropria, segundos: duration, rate: fastRate, opcoes: SUPPORTED_DURATIONS }, true)
-      const mudou = body.segundos_3012 !== duration || body.custo_3012 !== creditCostForDuration('fast', true, duration)
+      const regra = await regraDaConta(supabase, user.id)
+      const mudou = regra === null || body.segundos_3012 !== duration || body.custo_3012 !== creditCostForDuration('fast', true, duration, regra)
       if (mudou || m.motivo) return NextResponse.json({ reason: 'revisao_3012', motivo: mudou ? 'preco' : m.motivo,
         piso: m.piso, palavras: m.palavras, charged: false,
         error: mudou ? 'The price or duration changed. Nothing was charged.' :

@@ -4,6 +4,7 @@ import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { world } from './test-support/roteiro3012.mjs'
+import './test-support/grafo-cliente-3012.mjs'
 
 const G = 'app/api/generate-script/route.ts'
 const C = 'app/(dashboard)/generate/GenerateClient.tsx'
@@ -74,6 +75,10 @@ async function preservar(fn,n,l,topic) {
   const r=await fn(n,[[req=>req.response_format?.json_schema ? imagem(req) : {choices:[{message:{content:'Wrong rewrite.'}}]}]],{topic,language:l})
   const esperado=separarPostagem3012(topic)
   assert.equal(r.palavras3012,true,[l,n,topic.slice(0,30),r.pastedReason].join('/'))
+  const escrito=r.events.find(e=>e.name==='script_written')?.metadata
+  assert.equal(escrito?.original_idea,topic.slice(0,4000))
+  assert.equal(escrito?.script_head,r.script.slice(0,200))
+  for(const k of ['alreadyStructured','wordsPerSecond','family','targetSeconds','minWords','words','pastedScript','pastedReason']) assert.ok(Object.hasOwn(r,k),k)
   assert.equal(r.calls.length,1)
   const {req,op}=r.calls[0], schema=req.response_format.json_schema
   assert.equal(schema.strict,true)
@@ -254,21 +259,26 @@ for(const [nome,seconds,extra] of [
 
 // Fast must retain the old behavior except on a confirmed, paid paste.
 const F='app/api/generate-video-fast/route.ts'
-const fast=(texto,s=35,price=creditCostForDuration('fast',true,s))=>{
+const fast=async(texto,s=35,price=creditCostForDuration('fast',true,s),regra='filme')=>{
   const parsedScript=parseUserScript(texto)
   const {rate:fastRate}=reguaDoServidorNaTela({script:texto,engine:'fast',language:'en',seconds:s})
   const body={custo_3012:price,segundos_3012:s,script_mode:'verbatim',revisao_3012:'colado'}
-  return execute({body,prompt:texto,parsedScript,marcadoresValidos:parsedScript.hasMarkers,duration:s,
-    fastRate,SUPPORTED_DURATIONS:tempos,NextResponse:{json:b=>b},guardaDaFala3012,falaColada3012,creditCostForDuration},
+  return execute({supabase:{},user:{id:'offline'},regraDaConta:async()=>regra,body,prompt:texto,parsedScript,marcadoresValidos:parsedScript.hasMarkers,duration:s,
+    fastRate,SUPPORTED_DURATIONS:tempos,NextResponse:{json:b=>b},guardaDaFala3012,falaColada3012,creditCostForDuration:(...args)=>{
+      assert.equal(args[3],regra);return creditCostForDuration(...args)}},
+    'return (async()=>{'+
     trecho(F,'    const revisao3012 = body.revisao_3012','    const briefColado =')+
     'const falaPropria=parsedScript.narration;\n'+trecho(F,'    if (revisao3012) {\n      const m = guardaDaFala3012','    } else if (ownScript) {')+
-    '} return {falaPropria,fastRate}')
+    '} return {falaPropria,fastRate}})()')
 }
-assert.equal(fast(topic).falaPropria,topic)
-assert.equal(fast(topic,35,100).motivo,'preco')
-assert.equal(fast(fala(435)).motivo,'longo')
-assert.equal(fast(fala(45),60).motivo,'curto')
-assert.equal(fast(fala(45),60).charged,false)
+for(const regra of ['filme','segundo']) assert.equal((await fast(topic,35,undefined,regra)).falaPropria,topic)
+const semRegra=await fast(topic,35,undefined,null)
+assert.equal(semRegra.motivo,'preco')
+assert.equal(semRegra.charged,false)
+assert.equal((await fast(topic,35,100)).motivo,'preco')
+assert.equal((await fast(fala(435))).motivo,'longo')
+assert.equal((await fast(fala(45),60)).motivo,'curto')
+assert.equal((await fast(fala(45),60)).charged,false)
 const dado=filmar(fala(45),'en',90)
 assert.equal(dado.motivo,'curto')
 assert.equal(dado.charged,false)

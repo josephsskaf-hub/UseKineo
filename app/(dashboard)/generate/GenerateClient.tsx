@@ -11763,12 +11763,6 @@ export default function GenerateClient({
           avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode, devolvido)
           return
         }
-        if (res.status === 422 && revisao3012 && (data.reason === 'revisao_3012' || data.narrationTooShort ||
-            data.reason === 'script_too_long_for_duration' || data.reason === 'multibloco_verbatim_over_image')) {
-          pararRevisao3012(data.motivo === 'preco' ? 'preco' : data.motivo === 'curto' || data.narrationTooShort ? 'curto' : 'longo',
-            revisao3012.colado, trimmed, data)
-          return
-        }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
           generationInFlightRef.current = false
           activationAutoGenerateRef.current = false
@@ -11781,6 +11775,12 @@ export default function GenerateClient({
             : 'Add more spoken words to the dialogue.')
           setError(null)
           setPhase('idle')
+          return
+        }
+        if (res.status === 422 && revisao3012 && (data.reason === 'revisao_3012' || data.narrationTooShort ||
+            data.reason === 'script_too_long_for_duration' || data.reason === 'multibloco_verbatim_over_image')) {
+          pararRevisao3012(data.motivo === 'preco' ? 'preco' : data.motivo === 'curto' || data.narrationTooShort ? 'curto' : 'longo',
+            revisao3012.colado, trimmed, data)
           return
         }
         if (res.status === 422 && data?.narrationTooShort === true) {
@@ -18628,7 +18628,7 @@ export default function GenerateClient({
                     const original = structuredScriptRef.current ?? prompt
                     const revision = editorRevisionRef.current
                     const vigente = () => !editorDetachedRef.current && editorRevisionRef.current === revision
-                    void import('@/lib/hollywood/router').then(({ sanitizeRealPeople }) => {
+                    void import('@/lib/hollywood/realPeople').then(({ sanitizeRealPeople }) => {
                       if (!vigente() || (structuredScriptRef.current ?? prompt) !== original) return
                       const fixed = sanitizeRealPeople(original)
                       if (fixed && fixed !== original) {
