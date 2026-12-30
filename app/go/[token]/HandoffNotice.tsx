@@ -1,82 +1,83 @@
-import Link from 'next/link'
-import { HANDOFF_TTL_DAYS } from '@/lib/gptHandoff'
+'use client'
 
-// ═══ KINEO-GPT-VERDADE-2026-09-07 — o visual compartilhado de /go/<token> ═══
-//
-// Extraído de page.tsx sem mudar um byte de estilo, para que page.tsx e
-// not-found.tsx desenhem a MESMA página. Motivo: /go/<token falso> respondia
-// HTTP 200 com a tela "expired" — soft-404 que deixava toda sonda futura sem
-// controle de status e ensinava ao Google que lixo aleatório é página. Agora
-// `missing` é notFound() de verdade (404, mesmo visual, via not-found.tsx);
-// `expired` e `unavailable` continuam 200 (ver o comentário em page.tsx).
-//
-// Sem CSS novo: mesmo vocabulário inline de app/revive/[handle]/page.tsx e
-// app/v/[id]/page.tsx (BLUE/MUTED/TEXT/SOFT, Shell, Wordmark).
-// KINEO-GO-BRANCO-2026-10-05 — fundador: a página do link do ChatGPT era preta e fora da paleta; passa à paleta clara do
-// app/og-card (#F7F7F5 · #0E1116 · #5A5F67 · azul #0A5CFF).
-export const BLUE = '#0A5CFF'
-export const MUTED = '#5A5F67'
-export const TEXT = '#0E1116'
-export const SOFT = '#2E333B'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import { saveGuestFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
 
-export function Shell({ children, ...marca }: { children: React.ReactNode; "data-legacy-block": "abrir" | "expirou" }) {
-  return (
-    <main {...marca}
-      style={{
-        minHeight: '100vh',
-        background: '#F7F7F5',
-        color: TEXT,
-        padding: '22px 16px 64px',
-        fontFamily: 'var(--font-sans), Arial, sans-serif',
-        WebkitFontSmoothing: 'antialiased',
-      }}
-    >
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>{children}</div>
-    </main>
-  )
+function Shell({ title, detail, children, auto = false }: { title: string; detail: string; children: ReactNode; auto?: boolean }) {
+  return <main className="edition-palette go-film">
+    <style>{STUDIO_PALETTE + `
+      .go-film { background:var(--set-night-base);color:var(--set-night-text);font-family:var(--font-manrope,Arial),sans-serif;min-height:100svh;display:grid;place-items:center;padding:32px 20px;box-sizing:border-box }
+      .go-film section { width:min(600px,100%);min-width:0 }
+      .go-film header { display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;letter-spacing:-1px }
+      .go-film header svg { color:var(--set-night-action) }
+      .go-film h1 { margin:36px 0 14px;font:500 clamp(36px,5vw,54px)/1.04 Georgia,serif;letter-spacing:-.045em;text-wrap:balance }
+      .go-film p { margin:0;color:var(--set-night-muted);font-size:16px;line-height:1.55;text-wrap:pretty }
+      .go-film pre { white-space:pre-wrap;overflow-wrap:anywhere;max-height:36svh;overflow:auto;margin:24px 0 0;padding:20px;border-radius:12px;background:var(--set-night-paper);border:1px solid #34393d;font:400 17px/1.55 Georgia,serif }
+      .go-film .go-action { display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;background:var(--set-night-action);color:var(--set-night-ink);font:700 16px/1.4 var(--font-manrope,Arial),sans-serif;border:0;border-radius:9px;padding:14px 24px;margin-top:28px;text-decoration:none;cursor:pointer;width:fit-content }
+      .go-film .go-action:hover { filter:brightness(1.08) }
+      @media(max-width:600px){ .go-film .go-action { width:100% } }
+      @media(scripting:enabled){ .go-film .go-auto { visibility:hidden;animation:go-recover 0s 4s forwards } }
+      @keyframes go-recover { to { visibility:visible } }
+    `}</style>
+    <section className={auto ? 'go-auto' : undefined}>
+      <header><svg aria-hidden="true" width="22" height="25" viewBox="0 0 22 25"><path fill="currentColor" d="M12 0 1 14h8L7 25 21 9h-9l3-9z"/></svg>Kineo</header>
+      <h1>{title}</h1><p>{detail}</p>
+      {children}
+    </section>
+  </main>
 }
 
-export function Wordmark() {
-  return (
-    <Link href="/" style={{ color: BLUE, fontWeight: 800, fontSize: '1.02rem', letterSpacing: '-0.01em', textDecoration: 'none' }}>
-      Kineo
-    </Link>
-  )
+export function Expired({ reason }: { reason: 'missing' | 'expired' | 'unavailable' }) {
+  const retry = reason === 'unavailable'
+  return <Shell title={retry ? 'We couldn’t load your script' : reason === 'missing' ? 'This link isn’t available' : 'This link has expired'}
+    detail={retry ? 'Please try again in a moment.' : 'You can still make your film. Copy the script from your conversation and paste it into the editor.'}>
+    <a className="go-action" href={retry ? '' : '/create/film'}>{retry ? 'Try again' : 'Open the editor'} <span aria-hidden="true">→</span></a>
+  </Shell>
 }
 
-export const BUTTON: React.CSSProperties = {
-  display: 'inline-block',
-  background: BLUE,
-  color: '#fff',
-  fontWeight: 700,
-  fontSize: '1.05rem',
-  padding: '14px 26px',
-  borderRadius: 12,
-  textDecoration: 'none',
+type Props = {
+  token: string; owner: string | null; draft: GuestFilmDraft; bot: boolean; long: boolean
+  source: string; campaign: string
 }
 
-export function Expired({ reason }: { reason: 'expired' | 'missing' | 'unavailable' }) {
-  const line =
-    reason === 'unavailable'
-      ? 'This page is temporarily unavailable. It will be back in a minute — please refresh.'
-      : reason === 'missing'
-        ? 'This link does not match any script. Links from the Kineo GPT look like /go/… and are valid for ' + HANDOFF_TTL_DAYS + ' days.'
-        : `This link has expired. Scripts handed off by the Kineo GPT stay open for ${HANDOFF_TTL_DAYS} days.`
-  return (
-    <Shell data-legacy-block="expirou">
-      <header style={{ marginBottom: 26 }}>
-        <Wordmark />
-      </header>
-      <h1 style={{ fontSize: 'clamp(1.6rem, 6vw, 2.2rem)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em', margin: '0 0 14px' }}>
-        {reason === 'unavailable' ? 'One moment.' : 'This link has expired.'}
-      </h1>
-      <p style={{ color: SOFT, fontSize: '1.05rem', lineHeight: 1.6, margin: '0 0 24px' }}>{line}</p>
-      <p style={{ color: SOFT, fontSize: '1rem', lineHeight: 1.6, margin: '0 0 24px' }}>
-        You can still paste the script yourself: open the Studio, paste the text, choose &ldquo;Use my script as is&rdquo; and press Generate.
-      </p>
-      <Link href="/studio?utm_source=chatgpt_gpt&intent_campaign=kineo_gpt_store_expired" style={BUTTON}>
-        Open the Studio
-      </Link>
-    </Shell>
-  )
+export function HandoffNotice({ token, owner, draft, bot, long, source, campaign }: Props) {
+  const sent = useRef(false)
+  const auto = !bot && !long
+  const fields = {
+    script_mode: 'verbatim', language: draft.language, duration: String(draft.duration), aspect: draft.aspect,
+    ...(draft.look ? { look: draft.look } : {}),
+    ...(draft.engine === 'hollywood' ? { engine: draft.engine } : {}),
+    utm_source: source, intent_campaign: campaign,
+  }
+  function openFilm(automatic: boolean) {
+    if (bot || sent.current || ('prerendering' in document && document.prerendering)) return
+    sent.current = true
+    const query = new URLSearchParams(fields)
+    try {
+      saveGuestFilmDraft(draft, sessionStorage, false, owner).forEach((value, key) => query.set(key, value))
+    } catch {
+      // Last resort for webviews that disable storage. Never truncate the script.
+      query.set('prompt', draft.text)
+    }
+    void fetch('/api/gpt/handoff/go', {
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, automatic }),
+    }).catch(() => {})
+    window.location.replace('/create/film?' + query)
+  }
+  useEffect(() => {
+    if (auto) openFilm(true)
+  }, [auto, token])
+
+  return <Shell auto={auto} title={long ? 'Make it fit in 60 seconds' : 'Your script is ready'}
+    detail={long ? 'Keep the full text below. In the editor, shorten it to 60 seconds or split it into episodes.' : 'Your full script is here. Open the editor to turn it into a film.'}>
+    <pre tabIndex={0}>{draft.text}</pre>
+    <form method="post" encType="multipart/form-data" action={bot ? '/create/film' : `/api/gpt/handoff/go?token=${encodeURIComponent(token)}`}
+      onSubmit={event => { event.preventDefault(); openFilm(false) }}>
+      <input type="hidden" name="script" value={draft.text} />
+      {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+      <button className="go-action" type="submit">{long ? 'Edit my script' : 'Open the editor'} <span aria-hidden="true">→</span></button>
+    </form>
+  </Shell>
 }

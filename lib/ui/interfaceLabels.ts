@@ -151,6 +151,7 @@ export const INTERFACE_ES: Record<string, string> = {
   'Type your idea first': 'Primero escribe tu idea',
   '📊 Facts': '📊 Curiosidades', '🕵️ Mystery': '🕵️ Misterio',
   '📖 True Story': '📖 Historia real', '📝 My Script': '📝 Mi guion',
+  'Your script is ready': 'Tu guion está listo',
   'Paste your ChatGPT script': 'Pega tu guion de ChatGPT', 'Paste your ChatGPT idea': 'Pega tu idea de ChatGPT',
   'First Short complete': 'Primer Short terminado',
   'Turn it into episode 2': 'Conviértelo en el episodio 2', 'Keep your show moving': 'Continúa tu serie',

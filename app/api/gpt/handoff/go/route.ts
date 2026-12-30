@@ -10,7 +10,8 @@ import {
   buildStudioDestination,
   isHandoffToken,
 } from '@/lib/gptHandoff'
-import { findHandoff, isLikelyBot, markHandoffClicked } from '@/lib/gptHandoffStore'
+import { handoffPreview } from '@/lib/gptHandoffPreview'
+import { findHandoff, markHandoffClicked } from '@/lib/gptHandoffStore'
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B2) — conta com saldo de trial que não paga a duração pedida abre no filme
 // de 15 s do Seedance (a mesma régua da entrada: lib/growth/entradaSeedance15.ts; custo da mesma função que cobra).
 import { seedance15sVisible } from '@/lib/engineLaunchAccess'
@@ -21,26 +22,7 @@ import { roteiroCabeNoFilmeCurto } from '@/lib/growth/entradaSeedance15'
 import { isTrialActive } from '@/lib/reverseTrial'
 import { chatgptSignupDoorEnabled } from '@/lib/mcp/chatgptSignupDoor'
 
-// ═══ KINEO-GPT-HANDOFF-2026-09-06 — o CLIQUE em "Make this video" ══════════
-//
-// Precedente copiado: app/api/episode-link/route.ts (05/09). O botão da página
-// /go/<token> não aponta para o Studio; aponta para AQUI, porque duas coisas
-// só o servidor faz:
-//
-//   1. CONTA O CLIQUE. `gpt_landing_clicked` + clicked_at/click_count na linha.
-//      Sem esse degrau, "0 filmes vindos do GPT" não distingue "ninguém clicou"
-//      de "clicou e morreu no cadastro".
-//
-//   2. ESCOLHE A PORTA. Com sessão viva: direto em /studio/create com o roteiro
-//      na query (script_mode=verbatim, duração, motor, utm). Sem sessão: a tela
-//      de conta com `redirect=/go/<token>` — o TOKEN é o portador do roteiro;
-//      a query de OAuth se perde na volta, o token não. Quem já tem cookie de
-//      sessão antiga vai para /login, quem nunca teve vai para /signup (o
-//      mesmo critério do porteiro de /studio/create).
-//
-// Falha SEMPRE aberta: qualquer erro de banco, sessão ou parâmetro termina em
-// redirecionamento — nunca 500. Não concede crédito, não gasta crédito, não
-// chama fornecedor.
+// POST records the new editor passage. GET supports buttons on previously served pages.
 export const dynamic = 'force-dynamic'
 // KINEO-DATA-CACHE-2026-09-02 (#17): rota SÓ-GET nasce com o Data Cache do
 // Next ligado e serviria a MESMA resposta para todo mundo.
@@ -48,6 +30,41 @@ export const fetchCache = 'force-no-store'
 export const runtime = 'nodejs'
 
 const FALLBACK = `/studio?utm_source=${HANDOFF_UTM_SOURCE}`
+
+// Sent on navigation, not on server render. No script or account supplied by the client.
+export async function POST(req: NextRequest) {
+  const type = req.headers.get('content-type') ?? ''
+  const form = /^multipart\/form-data\s*;/i.test(type)
+  if (handoffPreview(req.headers) || req.headers.get('sec-fetch-site') === 'cross-site' ||
+    (!form && type !== 'application/json')) return new Response(null, { status: 400 })
+  // HTML-only submission. A 307 passes the original form to the home handler
+  // without putting the script in a URL or consuming the request body here.
+  const body = form
+    ? { token: req.nextUrl.searchParams.get('token'), automatic: false }
+    : await req.json().catch(() => null)
+  if (!isHandoffToken(body?.token) || typeof body.automatic !== 'boolean') return new Response(null, { status: 400 })
+  const found = await findHandoff(body.token).catch(() => null)
+  if (found?.status !== 'ok' || found.expired) {
+    if (form) return NextResponse.redirect(new URL(GO_PATH_PREFIX + body.token, req.nextUrl.origin), 303)
+    return new Response(null, { status: 404 })
+  }
+  const row = found.row
+  let userId: string | null = null
+  try { userId = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* visitor */ }
+  const sessionId = cookies().get('kineo_event_session_id')?.value ?? null
+  const metadata = {
+    token: row.token, channel: row.channel, automatic: body.automatic, signed_in: Boolean(userId), bot: false,
+    engine_hint: row.engine_hint, duration_sec: row.duration_sec, aspect: row.aspect,
+    fit: row.fit, words: row.words, language: row.language, click_count: (row.click_count ?? 0) + 1,
+  }
+  await Promise.allSettled([
+    markHandoffClicked(row, userId),
+    writeServerEvent({ name: 'gpt_landing_clicked', userId, path: '/api/gpt/handoff/go', sessionId, metadata }),
+    ...(body.automatic ? [writeServerEvent({ name: 'gpt_landing_auto_forwarded', userId, path: '/go/[token]', sessionId, metadata })] : []),
+  ])
+  if (form) return NextResponse.redirect(new URL('/create/film', req.nextUrl.origin), 307)
+  return new Response(null, { status: 204 })
+}
 
 export async function GET(req: NextRequest) {
   const origem = req.nextUrl.origin
@@ -99,7 +116,7 @@ export async function GET(req: NextRequest) {
   }
 
   // ── 4. O degrau: o clique.
-  const bot = isLikelyBot(req.headers.get('user-agent'))
+  const bot = handoffPreview(req.headers)
   const wantsSignup = !bot && req.nextUrl.searchParams.get('account') === 'signup' && chatgptSignupDoorEnabled(row.channel)
   try {
     if (!bot) await markHandoffClicked(row, userId)
