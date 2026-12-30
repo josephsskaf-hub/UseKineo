@@ -69,6 +69,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'recreate_guia_faltando', // KINEO-GUIA-PRIVADO-1411 — a conferência de hora em hora não achou o guia no bucket privado // KINEO-MOVIMENTO-ANTES-DE-ABRIR-2-1411 — a varredura marcou never_charged (sem débito no livro) // KINEO-MOVIMENTO-ANTES-DO-CLIENTE-1411 — o moderador da cena fora do ar (o pedido seguiu para o juiz)
   // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o clique no botão do e-mail "filme pronto" é contado pela rota /api/email/filme-pronto.
   'video_ready_email_clicked',
+  'video_ready_email_watched', 'video_ready_email_sent', 'video_ready_email_claim_1012',
   'film_ready_push_sent', 'film_ready_push_clicked', // AVISO-DE-PRONTO-2712
   // KINEO-CARTAO-RECUSADO-0111 — carimbos de dedupe do laço do cartão recusado (um carimbo forjado calaria o aviso de
   // cobrança daquela fatura), a medição dos envios e a recuperação: fatos do webhook/cron, nunca do navegador.
