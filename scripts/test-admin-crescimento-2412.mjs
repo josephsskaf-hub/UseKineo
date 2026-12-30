@@ -1,6 +1,8 @@
 // "Are we growing?" on /admin: full weeks, buyer countries, film within 24 hours of signup as the first signal.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import * as jsx from 'react/jsx-runtime'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const FILE = 'lib/admin/painel/contas.ts'
 const NOW = Date.parse('2026-12-24T15:00:00Z'), H = 3_600_000, D = 24 * H, at = (d, h = 12) => new Date(Date.parse('2026-12-24T03:00:00Z') - d * D + h * H).toISOString()
@@ -48,6 +50,27 @@ for (const [a, b] of [
 const screen = fs.readFileSync('components/admin/painel/Painel.tsx', 'utf8')
 assert.ok(screen.indexOf('id="frente"') > 0 && screen.indexOf('id="frente"') < screen.indexOf('<h2>Semana a semana</h2>') && screen.indexOf('<h2>Semana a semana</h2>') < screen.indexOf('titulo="Onde a gente perde a venda"'))
 const css = fs.readFileSync('components/admin/painel/painel.css', 'utf8')
-assert.ok(/\.pn-sobe \.pn-dif \{ color:var\(--bom\)/.test(css) && /\.pn-desce \.pn-dif \{ color:var\(--ruim\)/.test(css) && screen.includes("dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce'"))
+assert.ok(/\.pn-sobe \.pn-dif \{ color:var\(--bom\)/.test(css) && /\.pn-desce \.pn-dif \{ color:var\(--ruim\)/.test(css))
+const file = 'components/admin/painel/Painel.tsx'
+const { SemanaASemana } = createOfflineLoader({
+  mocks: { 'react/jsx-runtime': jsx },
+  source: (f, s) => f !== file ? s : `
+    import { quadroDasSemanas } from '@/lib/admin/painel/contas'
+    import { Comparacao } from './Comparacao'
+    const n = (v, casas = 0) => v.toFixed(casas).replace('.', ',')
+    ${s.slice(s.indexOf('const escreve'), s.indexOf('const Sinal ='))}
+    export { SemanaASemana }`,
+})(file)
+const gerais = [
+  { de: '2026-12-10', ate: '2026-12-16', contas: 80, notas: 10, soma: 80, boas: 6, entrou: 20 },
+  { de: '2026-12-17', ate: '2026-12-23', contas: 100, notas: 10, soma: 72, boas: 4, entrou: 30 },
+]
+const rows = renderToStaticMarkup(SemanaASemana({ gerais })).split('</tr>')
+const row = name => rows.find(r => r.includes('>' + name + '<'))
+assert.match(row('Contas novas'), /pn-sobe.*▲ 25%/)
+assert.match(row('Nota dos filmes'), /pn-desce.*▼ 10%/)
+assert.match(row('Filmes com nota 8 ou mais'), /▼ 20 pontos/)
+assert.match(row('Dinheiro que entrou'), /▲ 50%/)
+assert.doesNotMatch(row('Visitas de país que compra'), /pn-dif/)
 assert.ok(!screen.includes('Estamos crescendo?'), 'one set of signals on the page, not two')
 console.log('ok · full weeks, buyer countries, first-day film, second film · 14 mutants caught')

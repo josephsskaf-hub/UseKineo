@@ -2,7 +2,6 @@
 // Roda o código real contra um banco de mentira em memória. Sem rede, sem chave, sem dado de cliente.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import ts from 'typescript'
 import React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -103,11 +102,11 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   const venda = (minutos, x = {}) => C.fraseDaUltimaVenda(AGORA, { ultimaVenda: new Date(AGORA - minutos * 60_000).toISOString(), ...x })
   igual([0.5, 1, 59, 60, 95, 1439, 1440, 2879, 2880].map(min => venda(min)), ['menos de 1 min', '1 min', '59 min', '1 h', '1 h 35 min', '23 h 59 min', '1 dia', '1 dia', '2 dias'].map(t => `Última venda há ${t}.`), 'há quanto tempo foi a última venda')
   igual(C.fraseDaUltimaVenda(Date.parse('2026-12-31T00:10:00-03:00'), { ultimaVenda: '2026-12-30T23:20:00-03:00' }), 'Última venda há 50 min.', 'passar da meia-noite não muda a conta')
-  igual([[9, 3], [1, 0], [0, 2]].map(([vendas30, vendas30Antes]) => venda(95, { vendas30, vendas30Antes }).split('min. ')[1]),
-    ['Em 30 dias foram 9, nos 30 anteriores 3.', 'Em 30 dias foi 1, nos 30 anteriores nenhuma.', 'Em 30 dias não houve nenhuma, nos 30 anteriores 2.'], 'trinta dias ao lado dos trinta anteriores')
-  igual(C.fraseDaUltimaVenda(AGORA, { ultimaVenda: null, vendas30: 0, vendas30Antes: 0 }), 'Nenhuma venda ainda.', 'sem venda nenhuma')
+  igual([9, 1, 0].map(vendas30 => venda(95, { vendas30 }).split('min. ')[1]),
+    ['Em 30 dias foram 9.', 'Em 30 dias foi 1.', 'Em 30 dias não houve nenhuma.'], 'trinta dias, sem a comparação antiga')
+  igual(C.fraseDaUltimaVenda(AGORA, { ultimaVenda: null, vendas30: 0, vendas30Ha7: 0 }), 'Nenhuma venda ainda.', 'sem venda nenhuma')
   const vendidas = C.vendasRecentes(AGORA, [em(6, '00:01'), em(7, '23:59'), em(29, '00:01'), em(30, '23:59'), em(59, '00:01'), em(60, '23:59')].map((created_at, i) => ({ user_id: 'u' + i, created_at })))
-  igual([vendidas.vendas7, vendidas.vendas30, vendidas.vendas30Antes], [1, 3, 2], 'sete e trinta dias incluem hoje; os trinta anteriores não se misturam')
+  igual([vendidas.vendas7, vendidas.vendas30, vendidas.vendas7Antes, vendidas.vendas30Ha7], [1, 3, 0, 2], 'sete e trinta dias incluem hoje. Há sete dias às 22 h, a compra das 23 h 59 ainda não tinha ocorrido')
   // avisos: valem com o número ruim e somem com o número bom
   const ruim = { agora: { contas: 40, filme: 28, oferta: 25, pagamento: 6, depoisDaOferta: 3, pagou: 1 }, antes: {} }, bom = { agora: { contas: 40, filme: 39, oferta: 30, pagamento: 15, depoisDaOferta: 14, pagou: 9 }, antes: {} }
   const semana = nota => Array.from({ length: 7 }, () => ({ filmes: 3, soma: nota * 3, notas: 3 }))
@@ -189,8 +188,9 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, nome: null, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas30: 1, vendas30Antes: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
-  const { semanas, ultimas24h, forcas, origens, ...caminhoLido } = lido.caminho
+  igual(lido.dinheiro, { mensal: 42, assinantes: 4, antes: { mensal: 46, assinantes: 4 }, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, nome: null, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas7Antes: 0, vendas30: 1, vendas30Ha7: 0 }, 'dinheiro: só cliente que paga agora. Há sete dias, sai a venda nova e volta o cartão recusado. Saída marcada continua ativa')
+  const { semanas, ultimas24h, forcas, origens, ha7Dias, ...caminhoLido } = lido.caminho
+  igual(ha7Dias, { contas: 1, filme: 1, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 0 }, 'a conta já tinha aberto o pagamento há sete dias, mas a venda só veio depois')
   // KINEO-SINAIS-2712: as últimas 24 horas e a força de cada sinal saem da mesma leitura
   igual([ultimas24h.contas, ultimas24h.filme, ultimas24h.quis, ultimas24h.pagamento], [0, 0, 0, 0], 'as últimas 24 horas saem da mesma leitura do caminho')
   igual(lido.dias.notas24h, { soma: 6, notas: 1 }, 'a nota das últimas 24 horas sai da mesma leitura dos dias')
@@ -218,6 +218,26 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   igual((await pedir('dinheiro')).status, 503, 'sem serviço não há leitura')
   sessao.user = null; servico = true
   igual((await pedir('dinheiro')).status, 403, 'número guardado não passa pela porta')
+}
+
+// ADMIN-7-DIAS-2912. Uma falha só no passado não retira os números de hoje nem repete consultas.
+{
+  const m = mundo(), cliente = m.conta(20, 'US')
+  m.filme(cliente, 18, 9)
+  m.pagar(cliente, 15, 1900)
+  const ler = async falha => {
+    const { db, estado } = banco(m.t)
+    const L = carregar({}, {}, (arquivo, texto) => falha && arquivo === 'lib/admin/painel/contas.ts'
+      ? texto + '\nfor (const f of ["diasHa7Dias","dinheiroHa7Dias","funilHa7Dias"]) exports[f] = () => { throw new Error("histórico indisponível") }'
+      : texto)('lib/admin/painel/leitura.ts')
+    const d = await L.lerDinheiro(db, AGORA), c = await L.lerCaminho(db, AGORA), dias = await L.lerDias(db, AGORA)
+    return { agora: [d.mensal, d.assinantes, c.agora, dias.dias], antes: [d.antes, c.ha7Dias, dias.antes], leituras: estado.leituras }
+  }
+  const normal = await ler(false), ausente = await ler(true)
+  certo(normal.antes.every(Boolean), 'os três históricos vieram')
+  certo(ausente.antes.every(v => v === undefined), 'os três históricos falharam sem virar zero')
+  igual(ausente.agora, puro(normal.agora), 'os números atuais sobrevivem à falha do histórico')
+  igual(ausente.leituras, normal.leituras, 'sem nova tentativa de ler as tabelas')
 }
 
 // ── 3b. MOTORES-2812 — por tamanho do filme e pelo motor que ENTREGOU ─────────────
@@ -251,13 +271,12 @@ async function provarMotores(source = (_rel, texto) => texto) {
   e(tamanhos, [{ nome: '15 s', motores: [{ ...base, motor: OMNI, filmes: 2, comNota: 2, nota: 8, boas: 50, minutos: 12 }] }, { nome: '30 a 35 s', motores: [] }, { nome: '45 s', motores: [] }, { nome: '60 s', motores: [{ ...base, motor: 'Motor não registrado', filmes: 1, comNota: 0, nota: null }] }], 'motores lidos do banco')
 
   // a tela
-  const tela = {}
-  new Function('exports', 'require', ts.transpileModule(source(TELA, ler(TELA)), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(tela, nome => (nome === 'react/jsx-runtime' ? jsx : C))
+  const tela = carregar({ 'react/jsx-runtime': jsx }, {}, source)(TELA)
   const html = renderToStaticMarkup(React.createElement(tela.default, { tamanhos: [{ nome: '15 s', motores: [a, { ...base, motor: 'B', filmes: 3, comNota: 3, nota: 5.2, boas: 0 }] }, { nome: '45 s', motores: [] }, { nome: '60 s', motores: [{ ...base, motor: 'C', filmes: 1, comNota: 0, nota: null }] }] }))
   const linhas = html.split('class="pn-motor"').slice(1)
-  e([linhas.length, html.includes('data-vazio="true"><h3>45 s</h3><div><p>nenhum filme</p>'), linhas[0].includes('class="pn-sobe"') && linhas[0].includes('▲ 0,6') && linhas[0].includes('<strong>7,9</strong>') && /width:47\.\d+%/.test(linhas[0]) && !linhas[0].includes('poucos filmes')],
+  e([linhas.length, html.includes('data-vazio="true"><h3>45 s</h3><div><p>nenhum filme</p>'), linhas[0].includes('pn-sobe') && linhas[0].includes('▲ 8%') && linhas[0].includes('há 7 dias: 7,6') && linhas[0].includes('<strong>7,9</strong>') && /width:47\.\d+%/.test(linhas[0]) && !linhas[0].includes('poucos filmes')],
     [3, true, true], 'motor com nota, mudança da semana e barra de 6 a 10')
-  e([linhas[1].includes('data-tom="pouco"') && linhas[1].includes('<small>poucos filmes</small><strong>5,2</strong>') && linhas[1].includes('width:4%') && !linhas[1].includes('pn-dif'), linhas[2].includes('<strong>—</strong>') && linhas[2].includes('sem nota ainda') && !linhas[2].includes('poucos filmes') && !linhas[2].includes('<i')], [true, true], 'poucos filmes na cor apagada, sem nota é traço')
+  e([linhas[1].includes('data-tom="pouco"') && linhas[1].includes('<small>poucos filmes</small><strong>5,2</strong>') && linhas[1].includes('width:4%') && !linhas[1].includes('pn-dif'), linhas[2].includes('<strong>N/D</strong>') && linhas[2].includes('sem nota ainda') && !linhas[2].includes('poucos filmes') && !linhas[2].includes('<i')], [true, true], 'poucos filmes na cor apagada, sem nota é N/D')
 }
 await provarMotores(); provas += 11
 const DEFEITOS = [
@@ -304,18 +323,17 @@ async function provarOrigens(source = (_rel, texto) => texto) {
   e([lida.nome, lida.semana, lida.compra, lida.assinaram], ['ChatGPT', 2, 1, 1], 'origens lidas de todas as contas, sem a casa')
 
   // a tela
-  const tela = {}
-  new Function('exports', 'require', ts.transpileModule(source(ORIGENS, ler(ORIGENS)), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(tela, () => jsx)
+  const tela = carregar({ 'react/jsx-runtime': jsx }, {}, source)(ORIGENS)
   const linhas = renderToStaticMarkup(React.createElement(tela.default, { linhas: [{ nome: 'ChatGPT', semana: 1200, antes: 900, compra: 80, ultimas24h: 33, assinaram: 5 }, { nome: 'Bing', semana: 300, antes: 310, compra: 9, ultimas24h: 0, assinaram: 0 }, { nome: 'Claude', semana: 0, antes: 0, compra: 0, ultimas24h: 0, assinaram: 0 }] })).split('<li').slice(1)
-  e([linhas.length, linhas[0].includes('<b>ChatGPT</b>') && linhas[0].includes('<span>semana anterior: 900</span><span>80 de país que compra</span><span>últimas 24 h: 33</span><span class="pn-assinou">assinaram: 5</span></p>') && linhas[0].includes('pn-sobe') && linhas[0].includes('▲ 300</em><strong>1.200</strong>') && linhas[0].includes('width:100%')], [3, true], 'a linha inteira, com assinaram no fim')
-  e([linhas[1].includes('pn-desce') && linhas[1].includes('▼ 10') && linhas[1].includes('width:25%') && !linhas[1].includes('assinaram'), linhas[2].includes('>igual</em><strong>0</strong>') && linhas[2].includes('width:0%')], [true, true], 'queda, barra pelo tamanho, assinaram some no zero')
+  e([linhas.length, linhas[0].includes('<b>ChatGPT</b>') && linhas[0].includes('<span>80 de país que compra</span><span>últimas 24 h: 33</span><span class="pn-assinou">assinaram: 5</span></p>') && linhas[0].includes('pn-sobe') && linhas[0].includes('▲ 33%') && linhas[0].includes('há 7 dias: 900') && linhas[0].includes('<strong>1.200</strong>') && linhas[0].includes('width:100%')], [3, true], 'a linha inteira, com assinaram no fim')
+  e([linhas[1].includes('pn-desce') && linhas[1].includes('▼ 3%') && linhas[1].includes('há 7 dias: 310') && linhas[1].includes('width:25%') && !linhas[1].includes('assinaram'), linhas[2].includes('>igual</em>') && linhas[2].includes('<strong>0</strong>') && linhas[2].includes('width:0%')], [true, true], 'queda, barra pelo tamanho, assinaram some no zero')
 }
 await provarOrigens(); provas += 10
 for (const [arquivo, de, para] of [
   [CONTAS, "[/(^|_)claude([._]|$)/, 'Claude'],", "[/^claude(\\.|$)/, 'Claude'],"], [CONTAS, 'limitesDasSemanas(agora, 2), pagou', 'limitesDasSemanas(agora + DIA_MS, 2), pagou'], [CONTAS, '{ l.semana++; if (paisQueCompra(c.signup_country)) l.compra++ }', '{ l.semana++; l.compra++ }'],
   [CONTAS, 'if (em >= agora - DIA_MS && em <= agora) l.ultimas24h++', 'if (em >= inicioDoDia(agora)) l.ultimas24h++'], [CONTAS, 'if (pagou.has(c.id)) l.assinaram++', 'l.assinaram = pagou.size'], [CONTAS, "['ChatGPT', 'Google', 'Bing', 'Claude']", "['ChatGPT', 'Google', 'Bing']"], [CONTAS, 'LINHAS_DE_ORIGEM = 8', 'LINHAS_DE_ORIGEM = 9'],
   [CONTAS, ' && l.semana + l.antes + l.ultimas24h > 0)', ')'], [CONTAS, "antes: soma('antes')", "antes: soma('semana')"], [CONTAS, 'b.semana - a.semana || b.antes - a.antes', 'b.semana - a.semana'], [CONTAS, 'legacyUtmSource: c.utm_source, referrer: c.signup_referrer }))), em', 'legacyUtmSource: null, referrer: c.signup_referrer }))), em'],
-  [LEITURA, 'origensDasContas(agora, todas, pagos)', 'origensDasContas(agora, contas, pagos)'], [ORIGENS, '{l.assinaram > 0 && ', '{'], [ORIGENS, '100 * l.semana / maior', 'l.semana'], [ORIGENS, 'const dif = l.semana - l.antes', 'const dif = l.antes - l.semana'],
+  [LEITURA, 'origensDasContas(agora, todas, pagos)', 'origensDasContas(agora, contas, pagos)'], [ORIGENS, '{l.assinaram > 0 && ', '{'], [ORIGENS, '100 * l.semana / maior', 'l.semana'], [ORIGENS, 'agora={l.semana} antes={l.antes}', 'agora={l.antes} antes={l.semana}'],
 ]) {
   assert.equal(ler(arquivo).split(de).length, 2, 'âncora: ' + de)
   await assert.rejects(provarOrigens((rel, texto) => (rel === arquivo ? texto.replace(de, () => para) : texto)), assert.AssertionError, 'contraprova: ' + de); provas++

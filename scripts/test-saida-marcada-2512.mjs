@@ -37,6 +37,15 @@ async function suite(f = {}) {
   const tela = f[TELA] ?? lf(TELA); assert.match(tela, /data-saindo=\{/); assert.match(tela, /\{p\.texto && <q>\{p\.texto\}<\/q>\}/); assert.match(f[LEITURA] ?? lf(LEITURA), /\.in\('name', \[SAIDA_MARCADA_2512, SAIDA_DESFEITA_2512\]\)/)
 }
 await suite()
+// Uma saída agendada continua no plano até o fim. Só o fim efetivo recompõe o saldo anterior.
+{
+  const { dinheiroHa7Dias } = createOfflineLoader()('lib/admin/painel/contas.ts')
+  const data = '2026-12-23T17:06:00.000Z'
+  const eventos = ['subscription_cancel_scheduled', 'subscription_cancel_undone', 'subscription_ended'].map((name, i) => ({ name, user_id: String(i), created_at: data }))
+  const valores = new Map(eventos.map((e, i) => [e.user_id, { usd: i + 1 }]))
+  const antes = dinheiroHa7Dias(Date.parse('2026-12-25T21:00:00Z'), [], [], eventos, [], [], valores, new Set())
+  assert.deepEqual(puro(antes), { mensal: 3, assinantes: 1 })
+}
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 const MUTANTES = [
   muda(REGRA, "|| 'cancel_at' in mudou", ''), muda(REGRA, "&& !('cancellation_details' in mudou)", ''), muda(REGRA, 's.cancel_at_period_end === true || quando(s.cancel_at) !== null', 's.cancel_at_period_end === true'), muda(REGRA, "return mexeu ? { nome: SAIDA_DESFEITA_2512, metadata: base } : null", 'return { nome: SAIDA_DESFEITA_2512, metadata: base }'),
