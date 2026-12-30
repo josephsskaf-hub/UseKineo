@@ -10,6 +10,7 @@
 //
 // Puro e leve (o espelho motor×duração de lib/navigation/reviewVideoRetry e a tabela de botões de lib/durationByEngine): roda no navegador (fallback
 // do botão quando o servidor não responde) e no servidor. Guardião: scripts/test-proximo-episodio-0111.mts.
+import { FALLBACK } from '@/lib/growth/episodeInstructions'
 import { STUDIO_ENGINE_FOR_QUALITY, retryDurationFor } from '@/lib/navigation/reviewVideoRetry'
 import { supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-PROXIMO-EPISODIO-0111 (revisão 2) — botões de cada motor
 
@@ -133,5 +134,5 @@ export function filmeDeOrigemDoLink(sp: Pick<URLSearchParams, 'get'>): string | 
 export function ideiaDeReserva(titulo: string | null | undefined): string {
   const t = String(titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!t) return ''
-  return `Next episode of my series "${t}". Keep the same characters (same names, same look), the same world and the same tone. A new hook and new events; do not repeat what already happened.`
+  return `Next episode of my series "${t}". ${FALLBACK}`
 }

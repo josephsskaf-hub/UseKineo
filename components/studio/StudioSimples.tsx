@@ -171,6 +171,7 @@ export interface CaixaNaMoldura {
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
+import { decidirDescidaFilmeGratis } from '@/lib/growth/descidaFilmeGratis'
 import { duracaoSugeridaPeloLink, pedidoComOrigem, type OrigemDoFilme } from '@/lib/create/chegadaNaTelaNova2412' // TELA-ANTIGA-SAI-2412
 import { useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
@@ -368,6 +369,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     return () => { vivo = false }
   }, [motorDoLink, entry?.visitor, entry?.confirmedCountry])
 
+  const quinzeDisponivel = opcoesDuracao.includes(15)
+  // Um link de conversa pode vir com duração explícita, inclusive depois do cadastro.
+  // Mostre a mesma opção grátis que o servidor aplicaria ao pedido.
+  useEffect(() => {
+    if (!temFilmeGratis || voiceMode !== 'characters' || origem?.episodioDe || duracao <= 15) return
+    const ajuste = decidirDescidaFilmeGratis({
+      engine: motor, requestedSeconds: duracao, balance: saldo, paid: contaPaga, freeFilmEntitled: temFilmeGratis,
+      shortSeconds: 15, shortVisible: quinzeDisponivel, custoSeedance: s => custoDoMotor('seedance', s, false, regra),
+    })
+    if (ajuste.descer) setDuracao(15)
+  }, [temFilmeGratis, voiceMode, origem?.episodioDe, duracao, saldo, contaPaga, motor, regra, quinzeDisponivel])
+
   // O link pede 35 ou 60 s: se a conta tem o filme grátis abre em 15 s; se o saldo não paga, na maior duração que ele paga. Vale na chegada e na volta do cadastro.
   useEffect(() => {
     if (!contaLida || sugerida === null || touched.current || motor !== 'seedance') return
@@ -540,8 +553,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const style = showFilmStyle && previous && ['photoreal','animated3d','anime'].includes(previous)
         ? { initial: previous, chosen: previous, changed: false } : null
       setBeforeDialogue({ ...saved.dialogue, duration: Math.min(saved.dialogue.duration, MAX_NEW_FILM_SECONDS), style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
-      setVoiceNotice('')
+    } else {
+      setVoiceMode('narrator')
+      setBeforeDialogue(null)
     }
+    setVoiceNotice('')
   }, [entry?.draftId, actor])
 
   // Enquanto a conta carrega, o rascunho mantém a escolha. O pedido continua exigindo HD disponível.
@@ -552,7 +568,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   function ajustarAoFilme(p: ProximoNaCaixa) {
     if (touched.current) return
     const a = p.ajustes, motorDele = motorDoLink === 'seedance' && a.engine && motoresCandidatos().includes(a.engine) ? a.engine : motorDoLink
-    if (a.voiceMode === 'characters' && filmVoiceEnabled()) setVoiceMode('characters')
+    if (a.voiceMode && filmVoiceEnabled()) setVoiceMode(a.voiceMode)
     setEscolhido(motorDele)
     if (a.seconds && !entry?.duration) setDuracao(Math.min(durationOnSwitch(a.seconds, duracoesDoMotor(motorDele, motorDele === 'hollywood')), MAX_NEW_FILM_SECONDS))
     if (a.aspect && entry?.aspect === '9:16') setFormato(a.aspect)
@@ -564,11 +580,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     antesDoProximo.current = null
     setSugestao(null)
     setOrigem(antes?.origem)
-    if (antes && !touched.current) {
-      if (voiceMode === 'characters') {
-        void trackClosedEvent('film_voice_switched', { from: 'characters', to: 'narrator', reason: 'episode_cleared', surface: 'studio_simple' })
-        setVoiceMode('narrator')
-      }
+    // A troca de texto desfaz o vínculo, mas mantém a conversa e seus ajustes.
+    if (antes && !touched.current && voiceMode !== 'characters') {
       setDuracao(antes.duracao); setFormato(antes.formato); setLingua(antes.lingua); setEscolhido(antes.motor)
       setStyleChoice(s => s?.changed ? s : antes.estilo)
     }
@@ -588,7 +601,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const anterior = mostrado?.proximo
       const mesmo = anterior && anterior.filme.id === p.filme.id && anterior.numero === p.numero && anterior.texto === p.texto
       if (mesmo && mostrado?.hd1080 && !touched.current) setHd1080Escolhido(true)
-      ajustarAoFilme(mesmo ? { ...p, ajustes: { ...p.ajustes, seconds: anterior.ajustes.seconds, look: anterior.ajustes.look } } : p)
+      ajustarAoFilme(mesmo ? { ...p, ajustes: { ...p.ajustes, voiceMode: anterior.ajustes.voiceMode ?? p.ajustes.voiceMode, seconds: anterior.ajustes.seconds, look: anterior.ajustes.look } } : p)
       setOrigem({ episodioDe: p.filme.id })
       setSugestao({ dono: caixaLivre, p })
       setTexto(p.texto)
@@ -601,7 +614,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (!sugestao || !proximo) return
     if (aindaEhOProximo(texto, proximo.texto)) {
       // A sugestão intacta fica só no episódio desta conta, nunca na caixa compartilhada com a home.
-      const ajustes = { ...proximo.ajustes, seconds: duracao, look: selectedLook ?? proximo.ajustes.look }
+      const ajustes = { ...proximo.ajustes, voiceMode, seconds: duracao, look: selectedLook ?? proximo.ajustes.look }
       guardarProximoDaAba(sugestao.dono, { ...proximo, ajustes }, texto, proximoPedido.current, hdNoRascunho)
       return
     }
@@ -609,7 +622,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     guardarProximoDaAba(sugestao.dono, proximo, '', true)
     void trackEvent(PROXIMO_EVENTOS.limpou, { video_id: proximo.filme.id, how: limpou.current ? 'button' : texto.trim() ? 'replaced' : 'erased' })
     limpou.current = false
-  }, [texto, sugestao, deOutraConta, duracao, selectedLook, hdNoRascunho])
+  }, [texto, sugestao, deOutraConta, voiceMode, duracao, selectedLook, hdNoRascunho])
 
   const teveTexto = useRef(false)
   useEffect(() => {

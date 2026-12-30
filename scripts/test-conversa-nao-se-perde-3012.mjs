@@ -235,7 +235,197 @@ trocas(ler(s))
 rota(ler(api))
 await caixa(ler(s), volta, false)
 await caixa(ler(s), volta, true)
+const instrucoes = 'lib/growth/episodeInstructions.ts', escritor = 'lib/cinematic/escritorDeDialogo2511.ts'
+const proxima = 'lib/proximoEpisodioStudio.ts', avancado = 'app/(dashboard)/studio/StudioClient.tsx'
+const seletor = 'components/studio/FilmVoicePicker.tsx', pedidoLocal = 'app/(dashboard)/studio/create/PedidoLocal.tsx'
+const pagina = 'app/(dashboard)/studio/create/page.tsx', aba = 'lib/create/pedidoNaAba2912.ts'
+async function historia(path, fonte) {
+  const L = createOfflineLoader({ source: (f, t) => f === path ? fonte : t })
+  const { episodeStory } = L(instrucoes)
+  const { ideiaDoProximoEpisodio } = L(proxima)
+  const { escreverDialogo2511 } = L(escritor)
+  const { directedIdea, filmDirections } = L('lib/growth/filmDirections')
+  const { ideiaDeReserva } = L('lib/proximoEpisodioLink')
+  const pedido = 'A baker and a driver find a map in a drawer.'
+  const narracao = 'Baker: It looks like we are on the right road.\nDriver: We should stop here.'
+  const montar = (titulo, fala = narracao) => ideiaDoProximoEpisodio({ titulo, pedido, narracao: fala, ficha: null }).ideia
+  const ideia = montar('The map')
+  const { idea } = filmDirections('The map')[0]
+  assert.doesNotMatch(ideia, /what episode 1 already said/)
+  assert.equal(episodeStory(ideia.replace('the previous episode', 'episode 1')), episodeStory(ideia))
+  const texto = episodeStory(directedIdea(ideia, idea, narracao))
+  assert.ok(texto.includes(pedido) && texto.includes('We should stop here.'))
+  assert.doesNotMatch(texto, /Stay on the same subject|Preserve the existing cast|Episode 2 of my series/)
+  assert.equal(episodeStory(ideiaDeReserva('A child finds the map')), 'A child finds the map')
+  const recusa = async (ideia, chama) => (await escreverDialogo2511({
+    ideia, segundos: 15, regua: 'cliente', agora: () => 0,
+    chamar: async () => { chama(); return '{"speakers":[],"shots":[]}' },
+  })).relato.motivo
+  let chamadas = 0
+  assert.equal(await recusa(ideia, () => chamadas++), 'formato')
+  assert.equal(chamadas, 1)
+  const antigo = ideia.replace('the previous episode', 'episode 1')
+  assert.equal(await recusa(antigo, () => chamadas++), 'formato')
+  assert.equal(chamadas, 2)
+  for (const trecho of ['A child finds a map', 'A 12-year-old finds a map', 'do not repeat what episode 1 already said.']) {
+    for (const original of [montar(trecho), montar('The map', narracao + '\nBaker: ' + trecho), ideia + '\n' + trecho]) {
+      assert.ok(episodeStory(original).includes(trecho.replace(/\.$/, '')), original)
+      assert.equal(await recusa(original, () => assert.fail('menor chegou ao escritor')), 'menor')
+    }
+  }
+}
+function revisao(fonte) {
+  const codigo = fonte.slice(fonte.indexOf('  const reviewDialogue ='), fonte.indexOf('  const creditsMissing =', fonte.indexOf('  const reviewDialogue =')))
+  for (const voiceMode of ['characters', 'narrator']) {
+    const r = executar(codigo + '\nreturn [reviewOptions,reviewSpeech]', {
+      review: {}, voiceMode, scriptMode: 'ai', engine: 'seedance', isPublicFilmEngine: () => true,
+      episodeDurations: () => [15, 35, 60], seedance15Ok: true, publicFilmDurations: a => a,
+      prompt: ingles, parseUserScript: narration => ({ narration }), ENGINE_QUALITY: {}, speechSecondsOfScript: () => ({ seconds: 55 }),
+    })
+    assert.deepEqual(r, voiceMode === 'characters' ? [[15], 15] : [[15, 35, 60], 55])
+  }
+}
+async function legenda(fonte) {
+  const t = abrir({ fontes: { [seletor]: fonte } })
+  await t.montar(React.createElement(t.m(seletor).default, { value: 'characters', available: false }))
+  const hint = t.achar((_, tipo) => tipo === 'p').map(t.texto).join(' ')
+  assert.match(hint, /choose Narrator.*15-second/)
+  assert.doesNotMatch(hint, /Other films use narration/)
+}
+function restauracao(fonte) {
+  const bloco = fonte.slice(fonte.indexOf('    if (saved.dialogue &&'), fonte.indexOf('  }, [entry?.draftId, actor]'))
+  for (const dialogue of [null, { duration: 15, engine: 'seedance' }]) {
+    let voz = dialogue ? 'narrator' : 'characters'
+    executar(bloco, { saved: { dialogue }, filmVoiceEnabled: () => true, showFilmStyle: false, MAX_NEW_FILM_SECONDS: 60,
+      allowedEngine: v => v, setVoiceNotice() {}, setBeforeDialogue() {}, setVoiceMode: v => { voz = v } })
+    assert.equal(voz, dialogue ? 'characters' : 'narrator')
+  }
+  const ajustes = executar('return ' + fonte.match(/const ajustes = (\{ \.\.\.proximo\.ajustes.*)/)[1],
+    { proximo: { ajustes: { voiceMode: 'characters' } }, voiceMode: 'narrator', duracao: 35, selectedLook: null })
+  assert.equal(ajustes.voiceMode, 'narrator')
+  assert.match(fonte, /voiceMode: anterior\.ajustes\.voiceMode \?\? p\.ajustes\.voiceMode/)
+  assert.match(fonte, /sugestao, deOutraConta, voiceMode, duracao/)
+  let voz = 'characters'
+  executar(funcoes(fonte, ['ajustarAoFilme']) + '\najustarAoFilme({ajustes})', {
+    ajustes: { voiceMode: 'narrator' }, touched: { current: false }, motorDoLink: 'seedance', filmVoiceEnabled: () => true,
+    setVoiceMode: v => { voz = v }, setEscolhido() {}, showFilmStyle: false,
+  })
+  assert.equal(voz, 'narrator')
+  executar(funcoes(fonte, ['voltarAjustes']) + '\nvoltarAjustes()', { antesDoProximo: { current: {} }, touched: { current: false },
+    voiceMode: 'characters', setSugestao() {}, setOrigem() {}, setDuracao: () => assert.fail('a nova ideia perdeu a conversa') })
+}
+function escolhaNoAviso(fonte) {
+  const t = abrir({ fontes: { [aba]: fonte } })
+  const { sendFilmRequest, readFilmRequest, rememberNarrator } = t.m(aba)
+  const id = new URL(sendFilmRequest('teste', volta, '/studio/create?voice_mode=characters&prompt=Map'), 'https://example.invalid').searchParams.get('pedido')
+  rememberNarrator('outra', id)
+  assert.equal(readFilmRequest('teste', id).query.get('voice_mode'), 'characters')
+  rememberNarrator('teste', id)
+  const r = readFilmRequest('teste', id)
+  assert.equal(r.query.get('voice_mode'), 'narrator')
+  assert.equal(r.draft.dialogue, null)
+}
+function pagamento(fonte) {
+  const inicio = fonte.indexOf('    const base = { engine: d.engine ?? anterior')
+  const codigo = fonte.slice(inicio, fonte.indexOf('    const modo = d.script_mode', inicio))
+  const { validEditorFilmDraft } = load('lib/create/validEditorFilmDraft')
+  const base = executar(codigo + '\nreturn base', { d: { engine: 'hollywood', duration: 45 }, dialogo: true, anterior: null, validEditorFilmDraft })
+  assert.ok(validEditorFilmDraft({ ...base, text: ingles, verbatim: false, dialogue: base }))
+  assert.equal(base.duration, 15)
+}
+const { decidirDescidaFilmeGratis } = load('lib/growth/descidaFilmeGratis')
+const custoSeedance = s => s === 15 ? 10 : 21
+function gratuito(fonte) {
+  const trecho = fonte.slice(fonte.indexOf('    setAutoanalyzeSaldo(null) // KINEO-STUDIO-FANTASMA-1510'), fonte.indexOf('      // PAREDE-2212 — antes de abrir os planos'))
+  const acoes = []
+  executar(trecho + '\n}', {
+    setAutoanalyzeSaldo() {}, credits: 10, outOfCredits: () => true, mode: 'cinematic_ai', freeFilmDownshiftRef: {},
+    searchParams: null, decidirDescidaFilmeGratis, aiEngine: 'seedance', duration: 35, contaPagaNaTela: () => false,
+    hasPaid: false, isStarter: false, isCreator: false, isStudio: false, planTier: 'free', activationAccountStatus: 'free',
+    trialActive: true, SEEDANCE_SHORT_SECONDS: 15, seedance15Ok: true, custoSeedance, trackEvent() {},
+    DESCIDA_FILME_GRATIS_EVENT: '', DESCIDA_FILME_GRATIS_VERSION: '', setFreeFilmFrom() {}, setAutoWaitTick() {},
+    setDuration: s => acoes.push(s), voiceMode: 'characters', sp: ingles, scriptMode: 'ai',
+    pararDialogoIncompativel: () => acoes.push('aviso'), consumirAutoanalyze() {}, key: '',
+  })
+  assert.deepEqual(acoes, [15])
+  // O pedido de 35 s desceu. Se a língua impedir o diálogo, o clique também usa os 15 s.
+  const inicio = fonte.indexOf('  function seguirComNarrador()')
+  const clique = fonte.slice(inicio, fonte.indexOf('  function mudarIdeiaDoDialogo()', inicio))
+  let aviso, voz = 'characters', escrito
+  executar(funcoes(fonte, ['pararDialogoIncompativel']) + "\npararDialogoIncompativel(texto, segundos, 'ai')", {
+    voiceMode: voz, texto: frances, segundos: acoes[0], language: 'en', ideiaDoRoteiroRef: {}, ...load('lib/textLanguage'),
+    avisarSemDialogo: (razao, etapa, texto, segundos, modo) => { aviso = { razao, etapa, texto, segundos, modo } },
+  })
+  assert.equal(aviso.razao, 'language')
+  const estado = { semDialogo: aviso, narrarDepois2412: {}, localRequest: 'local', initialUserId: 'teste',
+    urlParams: new URLSearchParams('pedido=local'), rememberNarrator() {}, setSemDialogo() {}, setVoiceMode: v => { voz = v } }
+  executar(funcoes(fonte, ['seguirComNarrador']) + '\nseguirComNarrador()', estado)
+  assert.equal(voz, 'narrator')
+  executar(clique, { ...estado, voiceMode: voz, useEffect: f => f(), window: {},
+    handleAnalyze: (texto, opts) => { escrito = [texto, opts.targetSeconds] } })
+  assert.deepEqual(escrito, [frances, 15])
+}
+function servidor(fonte) {
+  const codigo = fonte.slice(fonte.indexOf('      const descida = '), fonte.indexOf('      if (descida?.descer)'))
+  for (const paga of [false, true]) {
+    const ajuste = executar(codigo + '\nreturn descida', {
+      initialVoiceMode: 'characters', porta: 'pedido', origemDoEpisodioNaPagina: () => false,
+      searchParams: { engine: 'seedance' }, firstParam: (q, k) => q[k], id: 'local', decidirDescidaFilmeGratis,
+      descidaDuracao: 35, descidaPerfil: { video_credits: 10, has_paid: paga }, descidaPlano: paga ? 'basic' : 'free',
+      isTrialActive: () => true, SEEDANCE_SHORT_SECONDS: 15, seedance15sVisible: () => true, user: {}, regra: {},
+      creditCostForDuration: (_, __, s) => custoSeedance(s),
+    })
+    assert.equal(ajuste?.para, paga ? null : 15)
+  }
+}
+function local(fonte) {
+  const bloco = fonte.slice(fonte.indexOf('    const q = saved.query'), fonte.indexOf('    if (!new URLSearchParams(window'))
+  const query = new URLSearchParams('duration=35&voice_mode=characters')
+  executar(bloco, { saved: { query, draft: volta }, reducedFrom: '35', SEEDANCE_SHORT_SECONDS: 15, DESCIDA_FILME_GRATIS_PARAM: 'from' })
+  assert.equal(query.get('duration'), '15')
+  assert.equal(query.get('voice_mode'), 'characters')
+}
+function vozDoLink(fonte) {
+  const expressao = fonte.match(/const \[voiceMode, setVoiceMode\] = useState<FilmVoiceMode>\((.+)\)/)[1]
+  for (const initialVoiceMode of ['characters', 'narrator', undefined, 'invalid']) {
+    const voz = executar('return ' + expressao, { initialVoiceMode, filmVoiceMode: load('lib/cinematic/filmVoice2511').filmVoiceMode })
+    assert.equal(voz, initialVoiceMode === 'characters' ? 'characters' : 'narrator')
+  }
+}
+vozDoLink(ler(g))
+const linkGratis = fonte => assert.match(fonte, /if \(ajuste\.descer\) setDuracao\(15\)/)
+await historia(instrucoes, ler(instrucoes))
+revisao(ler(avancado))
+await legenda(ler(seletor))
+restauracao(ler(s))
+escolhaNoAviso(ler(aba))
+pagamento(ler(g))
+gratuito(ler(g))
+local(ler(pedidoLocal))
+servidor(ler(pagina))
+linkGratis(ler(s))
 const mutantes = [
+  [g, 'scriptModeOverride: p.modo, targetSeconds: p.segundos', 'scriptModeOverride: p.modo, targetSeconds: 35', gratuito],
+  [g, 'filmVoiceMode(initialVoiceMode)', 'initialVoiceMode', vozDoLink],
+  [escritor, 'const textoDaHistoria = episodeStory(args.ideia)', 'const textoDaHistoria = args.ideia', f => historia(escritor, f)],
+  [instrucoes, 'what the previous episode already said', 'what episode 1 already said', f => historia(instrucoes, f.replaceAll('what the previous episode already said', 'what episode 1 already said'))],
+  [instrucoes, "return lines.join('\\n')", 'return idea', f => historia(instrucoes, f)],
+  [proxima, 'if (original && original !== assunto)', 'if (false)', f => historia(proxima, f)],
+  [escritor, "? 'formato' : 'nao_humano'", "? 'nao_humano' : 'nao_humano'", f => historia(escritor, f)],
+  [avancado, '!reviewDialogue || seconds === 15', 'true', revisao],
+  [avancado, 'reviewDialogue ? (prompt.trim() ? 15 : 0)', 'false ? 15', revisao],
+  [seletor, "value === 'characters' && !available", 'false', legenda],
+  [s, "setVoiceMode('narrator')\n      setBeforeDialogue(null)\n    }\n    setVoiceNotice('')", "setVoiceNotice('')\n    }\n    setVoiceNotice('')", restauracao],
+  [s, '...proximo.ajustes, voiceMode, seconds', '...proximo.ajustes, seconds', restauracao],
+  [s, 'anterior.ajustes.voiceMode ?? p.ajustes.voiceMode', 'p.ajustes.voiceMode', restauracao],
+  [s, 'setVoiceMode(a.voiceMode)', "setVoiceMode('characters')", restauracao],
+  [s, "antes && !touched.current && voiceMode !== 'characters'", 'antes && !touched.current', restauracao],
+  [aba, 'stored.narratorChosen === true', 'false', escolhaNoAviso],
+  [g, 'dialogo && !validEditorFilmDraft({ ...base', 'false && !validEditorFilmDraft({ ...base', pagamento],
+  [g, 'if (descida?.descer && descida.para !== null)', "if (voiceMode !== 'characters' && descida?.descer && descida.para !== null)", gratuito],
+  [pagina, 'const descida = porta', "const descida = initialVoiceMode !== 'characters' && porta", servidor],
+  [pedidoLocal, 'if (reducedFrom &&', "if (q.get('voice_mode') !== 'characters' && reducedFrom &&", local],
+  [s, 'if (ajuste.descer) setDuracao(15)', 'if (false) setDuracao(15)', linkGratis],
   [entrega, 'montagemFalada2511(trial, claim.falModels?.[0])', 'true', heranca],
   [loginPath, 'if (!entry.duration) draft.duration = 15', 'draft.duration = 15', login],
   ['lib/proximoEpisodioLink.ts', "if (p.voiceMode === 'characters')", 'if (false)', episodio],

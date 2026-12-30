@@ -8,7 +8,7 @@ import { originalComTela2812 } from '@/lib/telaDoFim2812'
 
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
-import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
+import { filmVoiceEnabled, filmVoiceMode, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { refusalLogDetail } from '@/lib/contentPolicy/sexualContent'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -27,7 +27,7 @@ import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from 
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
-import { sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
+import { rememberNarrator, sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -1491,7 +1491,7 @@ export default function GenerateClient({
     try { sessionStorage.removeItem(PUSH27_ONBOARDING_GOAL_SESSION_KEY) } catch {}
   }
 
-  const [voiceMode, setVoiceMode] = useState<FilmVoiceMode>(initialVoiceMode ?? 'narrator')
+  const [voiceMode, setVoiceMode] = useState<FilmVoiceMode>(filmVoiceMode(initialVoiceMode) ?? 'narrator')
 
   const returningToLogin = useRef(false)
   function redirectToLoginPreservingPrompt() {
@@ -8902,6 +8902,7 @@ export default function GenerateClient({
     narrarDepois2412.current = { texto, segundos, modo, filmar: direto }
     if (semDialogo.filme) marcarSemFalaEscolhido(semDialogo.filme)
     setSemDialogo(null)
+    if (localRequest) rememberNarrator(initialUserId, urlParams.get('pedido'))
     setVoiceMode('narrator') // o efeito abaixo continua quando a troca já vale: o pedido nunca sai com a voz antiga
   }
   useEffect(() => {
@@ -8960,7 +8961,10 @@ export default function GenerateClient({
   function enderecoDoPedido(texto: string) {
     const enviado = textoDoFilme.current
     const salvo = phase === 'failed' ? (enviado && enviado.id === generationId ? enviado.pedido : lerIdeiaDoFilme(initialUserId, generationId)) : null
-    return editorForDraft(initialUserId, salvo ?? pedidoParaEditar(texto), rotaDeMudarIdeia(searchParams, ''))
+    const pedido = salvo ?? pedidoParaEditar(texto)
+    const destino = new URLSearchParams(searchParams.toString())
+    if (destino.has('voice_mode')) destino.set('voice_mode', pedido.dialogue ? 'characters' : 'narrator')
+    return editorForDraft(initialUserId, pedido, rotaDeMudarIdeia(destino, ''))
   }
   function antesDaBiblioteca() {
     if (phase !== 'idle' || !prompt.trim()) return
@@ -10215,11 +10219,6 @@ export default function GenerateClient({
       return
     } // KINEO-STUDIO-FANTASMA-1510
     setAutoanalyzeSaldo(null) // KINEO-STUDIO-FANTASMA-1510
-    // Antes de reduzir o pedido pelo saldo, dê a oportunidade de ajustar o diálogo.
-    if (voiceMode === 'characters' && pararDialogoIncompativel(sp, duration, scriptMode)) {
-      consumirAutoanalyze(key)
-      return
-    }
     if (credits !== null && outOfCredits()) { // KINEO-STUDIO-FANTASMA-1510: credits !== null já é garantido acima; repetido para o tipo
       // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — antes da
       // parede: o saldo não paga a duração pedida mas paga o filme grátis de 15 s do Seedance 1.5 → desce e segue (o efeito
@@ -10236,6 +10235,11 @@ export default function GenerateClient({
         setAutoWaitTick((t) => t + 1)
         return
       } // KINEO-PRIMEIRO-FILME-2026-10-13
+      // O filme grátis de 15 s já pode aceitar a conversa. Só recuse depois de verificar a descida.
+      if (voiceMode === 'characters' && pararDialogoIncompativel(sp, duration, scriptMode)) {
+        consumirAutoanalyze(key)
+        return
+      }
       // PAREDE-2212 — antes de abrir os planos, uma pergunta ao servidor por texto: já há um filme desta conta sendo feito?
       // Em 14 dias, 12 pessoas viram os planos com o filme em andamento, e as 12 o receberam depois. Havendo filme, a pessoa vai
       // à Library, que mostra o andamento. Sem filme ou sem resposta, vale a parede de sempre. O clique em comprar não muda.
@@ -15516,6 +15520,10 @@ export default function GenerateClient({
     const anterior = rascunhoDoPedido(initialUserId, d.prompt), dialogo = d.voice_mode === 'characters'
     const base = { engine: d.engine ?? anterior?.engine ?? 'seedance', duration: d.duration ?? anterior?.duration ?? 60,
       language: d.language ?? (dialogo ? 'en' : anterior?.language ?? 'auto'), aspect: d.aspect ?? anterior?.aspect ?? '9:16', look: d.look ?? anterior?.look }
+    // Uma combinação antiga inválida também invalidaria a cópia dos ajustes em dialogue.
+    if (dialogo && !validEditorFilmDraft({ ...base, text: '', verbatim: false, dialogue: null })) {
+      Object.assign(base, { engine: 'seedance', duration: 15, language: 'en', aspect: '9:16' })
+    }
     const modo = d.script_mode ?? searchParams.get('script_mode')
     const pedido: GuestFilmDraft = {
       ...base, text: anterior?.text ?? d.prompt, camera: anterior?.camera, origem: anterior?.origem,

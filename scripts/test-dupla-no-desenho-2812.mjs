@@ -646,7 +646,7 @@ async function conferirMontagem() {
   const solo = resposta([coelha]), tema = 'A rabbit named Lila finds a bridge by the river in a 3D cartoon.'
   const opcoes = { idea: tema, email: cliente }
   // O texto da montagem solo já mudou entre origin/main e a base desta obra. Compare com o que chegou a esta branch.
-  const anterior = base('3c97062fc')
+  const anterior = base('82cb0b9a2') // pai de 0de20cf24, antes da conversa nesta base
   const antes = await escrever(anterior.loader, tema, solo, { email: cliente })
   const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: anterior.fonte })
   const hoje = await escrever(atual, tema, solo, { email: cliente })

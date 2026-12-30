@@ -50,6 +50,16 @@ export function sendFilmRequest(owner: string, draft: GuestFilmDraft, destinatio
   } catch { return null }
 }
 
+// A escolha no aviso ocorre depois da criação do pedido. Preserve o prazo e confira o dono.
+export function rememberNarrator(owner: string, id: string | null) {
+  if (!id || !readFilmRequest(owner, id)) return
+  try {
+    const storage = window.sessionStorage
+    const stored = JSON.parse(storage.getItem(key(id))!)
+    storage.setItem(key(id), JSON.stringify({ ...stored, narratorChosen: true }))
+  } catch { /* A voz escolhida continua valendo nesta tela. */ }
+}
+
 export function readFilmRequest(owner: string, id: string) {
   try {
     if (!validFilmDraftId(id)) return null
@@ -58,6 +68,11 @@ export function readFilmRequest(owner: string, id: string) {
     const stored = JSON.parse(window.sessionStorage.getItem(key(id)) ?? 'null')
     if (typeof stored?.query !== 'string') return null
     const query = new URLSearchParams(stored.query)
-    return query.get('prompt')?.trim() ? { query, draft } : null
+    if (!query.get('prompt')?.trim()) return null
+    if (stored.narratorChosen === true) {
+      query.set('voice_mode', 'narrator')
+      return { query, draft: { ...draft, dialogue: null } }
+    }
+    return { query, draft }
   } catch { return null }
 }

@@ -20,7 +20,7 @@ export default function PedidoLocal({ id, reducedFrom, ...props }: ComponentProp
     }
     const q = saved.query
     if (saved.draft.dialogue) q.set('voice_mode', 'characters')
-    if (q.get('voice_mode') !== 'characters' && reducedFrom && reducedFrom === q.get('duration')) {
+    if (reducedFrom && reducedFrom === q.get('duration')) {
       q.set('duration', String(SEEDANCE_SHORT_SECONDS))
       q.set(DESCIDA_FILME_GRATIS_PARAM, reducedFrom)
     }
