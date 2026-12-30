@@ -24,6 +24,8 @@ import { rememberSignupCampaign, trackEvent, trackSignupSource } from '@/lib/ana
 import { isDisposableEmail, suggestEmailDomainCorrection } from '@/lib/emailValidation'
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { bindHomeFilmEmailSignup } from '@/lib/create/publicEditor'
+import { cancelOnHistoryReturn, selectFilmSignup } from '@/lib/create/signupFilm3012'
+import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { buildSignupGuestFilmPreview } from '@/lib/growth/signupGuestFilmPreview'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-IDEIA-POUSA-NO-STUDIO-2026-10-03
 import {
@@ -176,6 +178,12 @@ export default function SignupPage() {
   const [bulkCheckoutContext, setBulkCheckoutContext] = useState<BulkCheckoutAuthContext | null>(null)
   const [guestFilmPreview, setGuestFilmPreview] = useState<SignupCreationPreview | null>(null)
   const organicHandoffRef = useRef<OrganicSignupHandoffContext | null>(null)
+  useEffect(() => cancelOnHistoryReturn(), [])
+  useEffect(() => {
+    if (!isEmbedded || !homeFilmDraftFromPath(activationRedirect)) return
+    const frame = window.requestAnimationFrame(() => document.getElementById('signup-email')?.focus())
+    return () => window.cancelAnimationFrame?.(frame)
+  }, [isEmbedded, activationRedirect])
   useEffect(() => {
     setIsEmbedded(isEmbeddedBrowser())
     try {
@@ -241,6 +249,7 @@ export default function SignupPage() {
   }, [])
 
   function trackOrganicMethod(method: 'google' | 'apple' | 'microsoft' | 'email'): void {
+    selectFilmSignup(activationRedirectFromSearch(window.location.search))
     const organicHandoff = organicHandoffRef.current
     if (!organicHandoff) return
     void trackEvent('organic_signup_method_selected', {

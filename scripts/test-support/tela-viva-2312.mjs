@@ -2,7 +2,7 @@ import { dynamicSources } from './dynamic-offline.mjs'
 // ROTEIRO-LONGO-2312 — componentes reais, sem navegador e sem rede: hooks emulados com estado e efeitos vivos; roteador, eventos e armazenamento só anotam.
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
+import { loader } from './recreate-loader-2912.mjs'
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
