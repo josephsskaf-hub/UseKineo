@@ -1,0 +1,104 @@
+execucao 52692911146 · tipos success · montagem success
+
+## RESUMO
+total 130 · verdes 70 · novos 1 · vermelhos nos dois 59 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-vitrine-2612.mjs
+
+## NOS_DOIS
+test-motores-16-linguas-2026-09-21.mjs
+test-paginas-ia-claras-2110.mjs
+test-tela-nova-1011.mjs
+test-desenho-som-2110.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-avatar-fora-2026-09-28.mjs
+test-cartoon-tracao.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-lastmod-0911.mjs
+test-ctr-titulos-1012.mjs
+test-five-improvements.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ia-0111.mts
+test-runway-alternative-1011.mjs
+test-trending-1310.mjs
+test-works-with-claude-2026-09-30.mjs
+test-b2b-bulk-page.mjs
+test-citacoes-compradores-2111.mjs
+test-citacoes-paginas-2311.mjs
+test-demo-sob-medida-1510.mjs
+test-frente-0411.mjs
+test-kids-sem-oferta-0411.mjs
+test-llms-paginas-citadas.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-citadas-0511.mjs
+test-paginas-lote1-1210.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-trafego-index-2310.mjs
+test-trust-center.mjs
+test-vs-rivais-0311.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-bing-seo-1510.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-google-brand-1012.mjs
+test-kids-venda-2010.mjs
+test-motores-limpos-0212.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-selo-citacoes-0212.mjs
+test-showcase-2026-10-02.mjs
+test-trafego-pages-2310.mjs
+test-watch-home-1311.mjs
+test-bebe-que-fala-2010.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-formatos-2411.mjs
+test-mcp-studio-2010.mjs
+test-paginas-citaveis-1011.mjs
+test-paginas-ugc-2010.mjs
+test-preco-visivel-2026-09-02.mjs
+test-remix-paginas-3110.mjs
+test-selo-editorial-residuos-0312.mjs
+test-trafego-undo-2310.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-watch-precos-1311.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-credito-vitrine-2612.mjs
+  code: 'ERR_ASSERTION',
+  actual: [ '/kineo-in-claude: Connector guide reviewed December 30, 2026' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+✗ parou em paginas 3/4
+   560 endereços; 343 levam 1º de janeiro, 217 ficam com a data deles
+✓ mapa · 4 contraprova(s) · 6.4 s · 676 MB
+✓ comparacao · 2 contraprova(s) · 0.3 s · 218 MB
+✓ datas · 15 contraprova(s) · 8.0 s · 642 MB
+   a entrega não está na história: pulado
+✓ modulos · 0 contraprova(s) · 0.2 s · 215 MB
+✓ telas · 5 contraprova(s) · 1.8 s · 447 MB
+✓ assistentes · 10 contraprova(s) · 3.9 s · 559 MB
+✓ frases · 10 contraprova(s) · 6.1 s · 609 MB
+✓ emails · 16 contraprova(s) · 1.5 s · 438 MB
+✓ cartas · 8 contraprova(s) · 2.2 s · 551 MB
+✓ presente · 5 contraprova(s) · 1.0 s · 334 MB
+✓ rotas · 4 contraprova(s) · 0.9 s · 359 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 216 MB
+18 partes · 2 com erro · 33 s
