@@ -1,0 +1,27 @@
+execucao 52828840007 · tipos success · montagem success
+
+## RESUMO
+total 43 · verdes 36 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-hero-conversao-6-paginas-0712.mjs
+test-conversao-a-0112.mts
+test-k4-personagem-fixo-1811.mjs
+test-personagens-falam-tela-2511.mjs
+test-meta95-personagem-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   engine: writerEngine, // KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-# — writer uses the same speech ruler as the guard
+   ReferenceError: writerEngine is not defined
+
+## AUSENTES
+nenhum
