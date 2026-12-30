@@ -46,7 +46,11 @@ function nascimento(c, { gid = 'gem-1', extra = {}, job, fala } = {}) {
 
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorCaiu2912.ts'
 const url = id => 'https://v3.fal.media/' + id + '.mp4'
-function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false, base = false) {
+// A bateria original, inclusive os mutantes e os bytes históricos, usa a política de 29/12.
+// O argumento off de 29/12 continua controlando apenas MOTOR_CAIU_2912.
+const mundo = criarMundo.bind(null, 'off')
+const publico = criarMundo.bind(null, 'public')
+function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GEN, fala = false, base = false) {
   const conta = { valor: 2355, fechada: false, indisponivel: false, aoEnviar: [] }
   dia.total += conta.valor
   assert.ok(dia.total <= 60000, 'admissão de ' + job)
@@ -76,7 +80,7 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false
       posts.push([u, JSON.parse(op.body)])
       if (estado.semRecibo && u.endsWith(GEM)) throw Error('tempo esgotado depois do POST')
       if (estado.recusaKling && u.endsWith(K4R)) return resposta(estado.recusaKling, {})
-      return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-' + (posts.length + 1) : 'kling' })
+      return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-' + (posts.filter(([rota]) => rota.endsWith(GEM)).length + 1) : 'kling' })
     }
     const id = u.split('/requests/')[1].split('/')[0]
     if (op.method === 'PUT') {
@@ -109,7 +113,10 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false
         assert.equal(s.split(mutante[1]).length, 2, 'alvo ' + mutante[1])
         s = s.replace(mutante[1], mutante[2])
       }
-      if (off && f === M) s = s.replace("= 'public'", "= 'off'")
+      if (f === M && !base) {
+        s = s.replace(/(const MOTOR_BOM_DE_NOVO_3012: 'public' \| 'off' = )'(public|off)'/, `$1'${modo3012}'`)
+        if (off) s = s.replace(/(const MOTOR_CAIU_2912: 'public' \| 'off' = )'public'/, "$1'off'")
+      }
       return s
     },
     mocks: {
@@ -126,6 +133,10 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false
     },
   })
   const claim = load('lib/cinematic/claim.ts'), motor = load(M)
+  if (!base) {
+    assert.equal(motor.MOTOR_BOM_DE_NOVO_3012, modo3012)
+    assert.equal(motor.MOTOR_CAIU_2912, off ? 'off' : 'public')
+  }
   const extra = motor.MOTOR_CAIU_2912 === 'public' ? { motor_2912: { primeiro: 'gem-1', conta: true }, gemini_est_usd: 1.2285 } : {}
   const n = nascimento({ claim, m: load('lib/cinematic/geminiNaEsteira2511.ts') }, { extra, job, fala })
   db = n.db
@@ -176,9 +187,19 @@ async function prova(mutante, alvo) {
       } else assert.equal(b.clips[0].url,url('gem-2'))
     }
   }
+  await corridaPorSilencio(mundo, mutante, alvo)
+  if (alvo && alvo !== 'teto') return
+  const b=mundo(mutante)
+  b.estado['gem-1']=504
+  await b.status(119)
+  await b.status(150)
+  assert.equal(b.posts.length,2,'os 150 s contam do primeiro envio')
+  await vigiaEChaveAntiga(mutante)
+}
+async function corridaPorSilencio(criar, mutante, alvo) {
   for (const [segundo,ganha,empate,falha] of [[160,'gem-1'],[210,'gem-1'],[180,'kling'],[167,'gem-1',true],[170,'kling',false,true]]) {
     if (alvo && alvo !== segundo) continue
-    const a = mundo(mutante)
+    const a = criar(mutante)
     await a.status(149)
     assert.equal(a.posts.length,0)
     await Promise.all([a.status(150),a.status(150),a.cron()])
@@ -217,12 +238,8 @@ async function prova(mutante, alvo) {
     await Promise.all([avisar(),avisar(),avisar()])
     assert.equal(mails.length,1)
   }
-  if (alvo && alvo !== 'teto') return
-  const b=mundo(mutante)
-  b.estado['gem-1']=504
-  await b.status(119)
-  await b.status(150)
-  assert.equal(b.posts.length,2,'os 150 s contam do primeiro envio')
+}
+async function vigiaEChaveAntiga(mutante) {
   const c=mundo(mutante)
   let fundo
   const contexto = { [Symbol.for('@vercel/request-context')]: { get: () => ({waitUntil: p => { fundo=p }}) } }
@@ -295,9 +312,9 @@ for (const [segundo,estado,esperado] of [
   const bytes=JSON.stringify({body,posts:a.posts,cancela:a.cancela,eventos:a.eventos,row:a.db.row})
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),esperado,'off a99dcedf0 em '+segundo)
 }
-async function dinheiro(mutante, alvo) {
+async function dinheiro(mutante, alvo, criar = mundo) {
   if (!alvo || alvo==='omni') {
-    const a=mundo(mutante)
+    const a=criar(mutante)
     a.estado['gem-1']='pronto'
     await a.status(60)
     assert.equal(a.conta.valor,1229)
@@ -307,7 +324,7 @@ async function dinheiro(mutante, alvo) {
   }
   if (!alvo || alvo==='cap') {
     const dia={total:56417}
-    const a=mundo(mutante,false,dia)
+    const a=criar(mutante,false,dia)
     await a.status(150)
     await a.status(155)
     assert.equal(a.posts.length,0)
@@ -323,13 +340,13 @@ async function dinheiro(mutante, alvo) {
     assert.deepEqual(a.movimentos,['reserve_race','kling4'])
     assert.equal(dia.total,58772)
     const cheio={total:56416}
-    const e=mundo(mutante,false,cheio)
+    const e=criar(mutante,false,cheio)
     await e.status(150)
     assert.equal(e.posts.length,1)
     assert.equal(cheio.total,60000)
   }
   if (!alvo) {
-    const a=mundo()
+    const a=criar()
     a.db.rpc=async()=>{throw Error('sem conexão')}
     await a.status(150)
     assert.equal(a.posts.length,0)
@@ -341,7 +358,7 @@ async function dinheiro(mutante, alvo) {
     assert.equal(a.motor.usaTeto2912({motor_2912:{teto:5532}}),false)
   }
   if (!alvo) for (const [status,valor] of [[422,1229],[408,3584]]) {
-    const a=mundo()
+    const a=criar()
     a.estado.recusaKling=status
     await a.status(150)
     a.estado['gem-1']='pronto'
@@ -350,7 +367,7 @@ async function dinheiro(mutante, alvo) {
     assert.equal(a.conta.fechada,true)
   }
   if (!alvo || alvo==='ausente') {
-    const a=mundo(mutante)
+    const a=criar(mutante)
     a.conta.indisponivel=true
     await a.status(150)
     assert.equal(a.posts.length,0)
@@ -363,7 +380,7 @@ async function dinheiro(mutante, alvo) {
     ['kling',true,false,2355],['gem-1',true,false,1229],['gem-1',true,true,3584],['kling',false,false,3584],
   ]) {
     if(alvo && alvo!=='fila') continue
-    const a=mundo(mutante)
+    const a=criar(mutante)
     await a.status(150)
     a.estado[motor]='pronto'
     a.estado[motor==='kling'?'gem-1':'kling']=fila?'fila':'espera'
@@ -375,11 +392,13 @@ async function dinheiro(mutante, alvo) {
   const dia={total:0}
   for(let n=1;n<=40;n++){
     const job='3f1c2d3e-4b5a-4978-8a9b-0c1d2e3f4a'+String(n).padStart(2,'0')
-    const a=mundo(undefined,false,dia,job)
+    const a=criar(undefined,false,dia,job)
     if(n===26) assert.equal(dia.total,24*1229+3584+2355)
     if(n===5 || n===16){
       a.estado['gem-1']=504
+      if (criar===publico) await a.status(26) // nos dois modos o reenvio sai aos 51 s
       await a.status(51)
+      assert.equal(a.posts.length,1)
       assert.equal(a.conta.valor,2355)
       assert.deepEqual(a.movimentos,[])
       a.estado['gem-2']='pronto'
@@ -503,8 +522,8 @@ async function reenvioSemRecibo(mutante) {
     assert.equal(a.conta.fechada,true)
   }
 }
-async function falaExigida(mutante) {
-  const novo = () => mundo(mutante, false, undefined, GEN, true)
+async function falaExigida(mutante, criar = mundo) {
+  const novo = () => criar(mutante, false, undefined, GEN, true)
   const a = novo()
   const simultaneas = s => Promise.all([a.cron(s), a.cron(s), a.cron(s)])
   for (const [i, [fim, envio]] of [[31,31],[72,82],[115,135],[190,230]].entries()) {
@@ -566,13 +585,13 @@ async function falaExigida(mutante) {
   assert.equal((await d.cron(31)).kind, 'fala_perdida')
   assert.equal(d.posts.length, 0)
 }
-async function relogios(mutante, apenas) {
+async function relogios(mutante, apenas, criar = mundo) {
   for (const [prova, estado, consulta, limite] of [
     ['P2-A','api504',361,715], ['P2-B','rede',360.5,719.999],
     ['P2-C','fila',900,1255], ['P2-D','espera',361,null], ['P2-D','espera',1800,2155],
   ]) {
     if (apenas && prova !== apenas) continue
-    const a = mundo(mutante, false, undefined, GEN, true)
+    const a = criar(mutante, false, undefined, GEN, true)
     const envios = prova === 'P2-B' ? [[359.999]] : [[31],[72,82],[115,135],[315,355]]
     for (const [i,instantes] of envios.entries()) {
       a.estado['gem-' + (i+1)] = 'falhou504'
@@ -682,3 +701,73 @@ for (const [teste,segundo] of [[complementoNegado,360],[reenvioSemRecibo,52]]) {
   await assert.rejects(teste(preso),e=>e.code==='ERR_ASSERTION' && e.message.includes('Kling sozinho aos '+segundo+' s'))
   console.log('reprovado filme preso',teste.name)
 }
+
+// Na política pública o 504 é do trabalho, não da consulta. Dois leitores e o
+// cron disputam cada transição, inclusive no último milissegundo de espera.
+async function narradoPublico(mutante) {
+  const gem = 'https://queue.fal.run/' + GEM, kling = 'https://queue.fal.run/' + K4R
+  for (const cabe of [true,false]) {
+    const dia = {total:cabe ? 56416 : 56417}
+    const a = publico(mutante,false,dia)
+    const juntos = s => Promise.all([a.status(s),a.status(s),a.cron(s)])
+    const pedido = [gem,copia(a.inicio.response.scene_fal_inputs[0])]
+    const reserva = [kling,copia(FIX.kling4_input)]
+    a.estado['gem-1'] = a.estado['gem-2'] = 'falhou504'
+    await juntos(31)
+    assert.deepEqual(a.posts,[])
+    await juntos(55.999)
+    assert.deepEqual(a.posts,[])
+    await juntos(56)
+    assert.deepEqual(a.posts,[pedido])
+    assert.deepEqual(a.movimentos,[])
+    await juntos(87)
+    assert.deepEqual(a.posts,[pedido,reserva])
+    assert.deepEqual(a.movimentos,['reserve_race'])
+    assert.equal(dia.total,cabe ? 60000 : 58772)
+    await juntos(131.999)
+    assert.equal(a.posts.length,2)
+    await juntos(132)
+    assert.deepEqual(a.posts,cabe ? [pedido,reserva,pedido] : [pedido,reserva])
+    assert.deepEqual(a.conta.aoEnviar,cabe ? [2355,2355,3584] : [2355,2355])
+    const tentativas = a.eventos.filter(e=>e.name==='gemini_esteira_reenvio_2912').map(e=>e.metadata)
+    const segunda = {generation_id:GEN,segundos:56,erro:'http_504',tentativa:2,esperou_ms:25000}
+    assert.deepEqual(tentativas,cabe ? [segunda,{generation_id:GEN,tentativa:3,esperou_ms:45000}] : [segunda])
+    if (!cabe) {
+      a.estado.kling='pronto'
+      assert.equal((await a.status(160,'gem-2')).clips[0].url,url('kling'))
+      assert.deepEqual(a.movimentos,['reserve_race','kling4'])
+      assert.equal(dia.total,58772)
+      continue
+    }
+    a.estado.kling='fila'
+    a.estado['gem-3']='pronto'
+    await juntos(160)
+    a.estado.kling='pronto'
+    assert.equal((await a.status(161,'gem-2')).clips[0].url,url('gem-3'))
+    assert.equal((await a.status(162)).clips[0].url,url('gem-3'))
+    assert.deepEqual(a.cancela,['gem-1','kling'])
+    assert.deepEqual(a.movimentos,['reserve_race','cancelled_kling4'])
+    assert.equal(dia.total,56416+1229)
+    assert.deepEqual(a.eventos.filter(e=>e.name==='corrida_dos_motores_2912').map(e=>e.metadata),
+      [{generation_id:GEN,vencedor:'omni',segundos:160,cancelado:true,por:'segunda_chance'}])
+  }
+}
+
+await narradoPublico()
+for (const [de,para] of [['25_000','24_999'],['25_000','25_001'],['45_000','44_999'],['45_000','45_001']]) {
+  await assert.rejects(narradoPublico([M,de,para]),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu '+para)
+}
+for (const recusa of ['gem-1','gem-2']) {
+  const a=publico()
+  a.estado['gem-1']='falhou504'
+  a.estado[recusa]=422
+  for (const s of [31,56,87,132,160]) await a.status(s)
+  const rotas=a.posts.map(([rota])=>rota.split('/').slice(3).join('/'))
+  assert.deepEqual(rotas,recusa==='gem-1' ? [K4R] : [GEM,K4R])
+  assert.deepEqual(a.movimentos,[])
+}
+await falaExigida(undefined,publico)
+await relogios(undefined,undefined,publico)
+await corridaPorSilencio(publico)
+await dinheiro(undefined,undefined,publico)
+console.log('OK 3012 public: 25 s, Kling imediato, +45 s, 4 mutantes, recusa, fala, silêncio aos 150 s e teto')
