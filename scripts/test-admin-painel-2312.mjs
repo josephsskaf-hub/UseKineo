@@ -152,6 +152,8 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   m.pagar(recusado, 66, 1900, 'basic'); m.evento(recusado, 'subscription_access_held_during_dunning', 5); m.pagar(acertou, 70, 900); m.evento(acertou, 'subscription_access_held_during_dunning', 40); m.pagar(acertou, 38, 900)
   // SAIDA-MARCADA-2512 — quem marcou a saída ainda está em dia e aparece à parte, com a data e as palavras dele; quem desistiu de sair não.
   const deSaida = m.conta(80, 'BR', { plan: 'starter' }), ficou = m.conta(81, 'BR', { plan: 'starter' }); for (const [c, d] of [[deSaida, 61], [ficou, 62]]) { m.pagar(c, d, 900, 'starter'); c.stripe_subscription_id = 'sub_' + c.id; m.evento(c, 'subscription_cancel_scheduled', 8, '09:00', { subscription_ref: 'sub_' + c.id, ends_at: em(-3), feedback: 'low_quality', comment: 'Ficou curto.' }) }
+  // As primeiras compras têm mais de um mês. As faturas seguintes cobrem o corte.
+  for (const c of [recusado, acertou, deSaida, ficou]) m.evento(c, 'subscription_invoice_paid', 20, '09:00', { amount_paid: c === recusado ? 1900 : 900, tier: c.plan })
   m.evento(ficou, 'subscription_cancel_undone', 7, '09:00', { subscription_ref: 'sub_' + ficou.id })
   const casa = m.conta(2, 'US', { email: CASA }); m.pagar(casa, 2, 9900, 'pro'); m.filme(casa, 1, 2)
   m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' }, { link: 'antigo', quando: em(1), nota: 1, produto: 'filme', fonte: 'revisor' }, { link: 'sem-fonte', quando: em(1), nota: 1, produto: 'filme', fonte: null })
@@ -227,7 +229,7 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   m.pagar(cliente, 15, 1900)
   const ler = async falha => {
     const { db, estado } = banco(m.t)
-    const L = carregar({}, {}, (arquivo, texto) => falha && arquivo === 'lib/admin/painel/contas.ts'
+    const L = carregar({}, {}, (arquivo, texto) => falha && ['lib/admin/painel/contas.ts', 'lib/admin/painel/dinheiro.ts'].includes(arquivo)
       ? texto + '\nfor (const f of ["diasHa7Dias","dinheiroHa7Dias","funilHa7Dias"]) exports[f] = () => { throw new Error("histórico indisponível") }'
       : texto)('lib/admin/painel/leitura.ts')
     const d = await L.lerDinheiro(db, AGORA), c = await L.lerCaminho(db, AGORA), dias = await L.lerDias(db, AGORA)

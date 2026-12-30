@@ -269,7 +269,7 @@ async function long(duration, cartoon, mode, detail) {
   assert.ok(body.includes(expected),JSON.stringify({mode,cartoon,duration,body}))
   assert.ok(!body.includes(mode==='single' ? inverse : action))
   if (detail && action.includes('book')) {
-    assert.ok(body.includes('Every page is clean blank paper.'))
+    assert.ok(body.includes('Clean paper, blurry print lines.'))
     assert.ok(body.includes('Any writing in this shot stays blurred, never legible.'))
   }
 }

@@ -565,7 +565,24 @@ const ELES_2812_RE = /\b(?:they|them|their|theirs|themselves)\b/iu
 /** Alguém sem nome na imagem que pode ser ele: "a man", "a pale figure", "a hand", "two people". O do outro sexo não é. */
 const GRUPO_2912 = /(?<![\p{L}\p{N}])(?:people|couples?|pairs?|groups?|men|women|children)(?![\p{L}\p{N}])/iu
 const CORPO_2912 = /(?<![\p{L}\p{N}])(?:hands?|fingers?|arms?|feet|face|eyes?|people)(?![\p{L}\p{N}])/iu
+// Capacete isolado ou corpo parcialmente visível podem ser do protagonista.
+// Um capacete explicitamente pousado, por si só, é objeto.
+const corpoEmDuvida2912 = (imagem: string) => /\b(?:bod(?:y|ies)|torso|full[-‐‑ ]face|helmet|capacete|corpo)\b/iu.test(
+  imagem.replace(/\b(?:full[-‐‑ ]face\s+)?helmet\s+(?:rests?|sits?|lies?)\s+on\b/giu, ' '))
+// A câmera pode mostrar só uma parte de quem a voz acompanha. Calçado ou roupa
+// pousados, sozinhos, não bastam. A pessoa nomeada ou com outro ofício tem precedência.
+export function detalheDoCorpo2912(im: string): boolean {
+  const parte = /(?<![\p{L}-])(?:from behind|back to (?:the )?camera|silhouettes?|hands?|fingers?|feet|foot|de costas|de espaldas|de dos|von hinten|siluetas?|silhuetas?|mãos?|manos?|mains?|Hände|pés?|pies|pieds|Füße)(?![\p{L}-])/iu
+  const vesteEmMovimento = /\b(?:boots?|sneakers?|shoes?|heels?|sandals?|coats?|jackets?|skirts?|dresses|dress|sleeves?|trousers|jeans|hoodie|shirt|garments?|clothes|sapatos|botas|tênis|zapatos|chaussures|Schuhe|Stiefel)\s+(?:(?:are|is|\p{L}+ly)\s+){0,2}(?:stepping|steps?|walk(?:s|ing)?|running|runs?|moving|striding|crossing|swinging|swirling|fluttering|swaying|splashing|dancing|andando|caminhando|caminando|corriendo|marchant|laufen)\b/iu
+  const visivel = im.replace(/\b(?:(?:clock|watch)\s+hands?|hands? of (?:a|the) (?:clock|watch))\b/giu, ' ')
+  return (parte.test(visivel) || vesteEmMovimento.test(visivel)) && !papeisDeOutros1012(im, new Set()).length
+}
+function detalheDaPessoa2912(im: string, fala: string, p: PersonagemDaFicha, elenco: readonly PersonagemDaFicha[]) {
+  return detalheDoCorpo2912(im) && (falaDizONome2912(fala, p) || pronomeDele2912(fala, p)) &&
+    !elenco.some(q => q !== p && falaDizONome2912(im, q))
+}
 const semNomeNaImagem2912 = (imagem: string, p: PersonagemDaFicha): boolean => {
+  if (corpoEmDuvida2912(imagem)) return true
   const sexo = sexoDele2912(p)
   const outroSexo = sexo === 'woman' ? /^(?:m[ae]n|boys?|guys?|homem|menino|rapaz|hombre|chico|niño|homme|garçon|mann|junge)$/iu
     : sexo === 'man' ? /^(?:wom[ae]n|girls?|lady|ladies|mulher|menina|moça|mujer|chica|niña|femme|fille|frau|mädchen)$/iu : /^$/u
@@ -602,6 +619,10 @@ function pronomeDoPapel2912(imagem: string, p: PersonagemDaFicha, papel: string)
   if (MASCULINO_RE.test(imagem) && FEMININO_RE.test(imagem)) return false
   return pronomes.every((m) => {
     const antes = imagem.slice(0, m.index)
+    // Outro participante indefinido entre o primeiro papel e o pronome deixa dois antecedentes.
+    const entre = antes.slice(papeis[0].pos + papeis[0].papel.length)
+    if (/\b(?:another|someone|somebody|a stranger)\b/iu.test(entre)
+      || [...entre.matchAll(/\ban?\s+([\p{L}-]+)/giu)].some(([, w]) => AGENTE_RE.test(w) && !NAO_AGENTE.has(w))) return false
     if (m.index! <= papeis[0].pos || /[.!?;:]/u.test(antes)) return false
     if (/^(?:he|she|his|himself|herself)$/iu.test(m[0])) return true
     return /^(?:him|her)$/iu.test(m[0]) && /(?:,|\bwith\b)\s+(?:[\p{L}-]+\s+){1,5}\p{L}+ing\s+(?:around|behind|beneath|above|under|over)\s+$/iu.test(antes)
@@ -613,6 +634,7 @@ const criancaOuPapel2912 = (p: PersonagemDaFicha, papel: string): boolean => ehC
 
 /** Mesmo se o leitor omitiu os dois, um participante sem nome pode ser a pessoa da ficha. */
 function segundoNaImagem2912(im: string, p: PersonagemDaFicha, elenco: readonly PersonagemDaFicha[], nomes?: readonly string[]): boolean {
+  if (corpoEmDuvida2912(im)) return true
   if (!semNomeNaImagem2912(im, p)) return false
   if (nomes?.length || elenco.some((q) => q !== p && falaDizONome2912(im, q))) return true
   const pessoas = new RegExp(`${PESSOA_SEM_NOME_RE.source}|${ALVO_PASSIVO_0312_RE.source}`, 'giu')
@@ -643,6 +665,7 @@ export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], texto
         const meus = trechos[i].filter((t) => t.donos.includes(p))
         if (x.nomes.includes(nome) || meus.some(({ donos }) => donos.length !== 1)) return // sem ficha no plano também vale: a fala a poria depois, na foto e no pedido
         const acao = imagemDoPlano2912(planos[i], elenco, textos[i].imagem), visual = visual2912(acao, textos[i].marcador)
+        if (detalheDaPessoa2912(visual, norm(textos[i].fala), p, elenco)) return
         if (citado ? !acao || (!meus.length && !falaDizONome2912(norm(textos[i].fala), p)) : !acao || !falaDizONome2912(norm(textos[i].fala), p) || imagemOMostra2912(p, papel, visual)
           || [PRIMEIRA_RE, SEGUNDA_RE, TERCEIRA_RE].some((re) => citaPorPronome(visual.replace(/['’]/gu, ' '), re) && (re !== TERCEIRA_RE || !pronomeDoPapel2912(visual, p, papel))) || ELES_2812_RE.test(visual)
           || segundoNaImagem2912(visual, p, elenco, x.nomes)
@@ -684,8 +707,29 @@ const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>):
   const papeis = papeisDeOutros1012(imagem, proprias)
   return papeis.length > 0 && !PESSOA_SEM_NOME_RE.test(imagem) && papeis.every((x) => plural1012(/^[\p{L}-]+/u.exec(imagem.slice(x.pos))?.[0].toLowerCase() ?? '') || /(?:^|[^\p{L}])(?:an?|another|one|two|three|four|five|\d+)\s+(?:(?!(?:the|this|that|his|her|their|our|my)\s)[\p{L}-]+\s+){0,3}$/iu.test(imagem.slice(Math.max(0, x.pos - 50), x.pos)))
 }
+/** Só a deixa completa, sem a voz, as fichas herdadas ou o texto do planejador.
+ * "Tomas ... his boat" não chama Rosa. "Tomas ... her hand" pode chamá-la. */
+function presentesNaDeixa2912(deixa: string, elenco: readonly PersonagemDaFicha[], l: Leitura2812 | null) {
+  const pessoas = elenco.filter(p => (p.tipo ?? 'humano') === 'humano')
+  if (pessoas.length < 2) return null
+  const nomes = pessoas.filter(p => temNomeProprio(p) && falaDizONome2912(deixa, p))
+  if (pessoas.length === 2 && (/\b(?:the two|both) of them\b/iu.test(deixa) || (nomes.length && /\b(?:they|themselves)\b/iu.test(deixa)))) return pessoas.map(p => p.nome)
+  const papeis = pessoas.map(p => papeisDele2912(p, l?.elenco.find(x => x.nome === p.nome)?.papel ?? ''))
+  const sexos = pessoas.map(sexoDele2912)
+  const presentes = pessoas.filter((p, i) => {
+    if (nomes.includes(p)) return true
+    if (papeis[i].some(w => palavra(w).test(deixa) && !papeis.some((outros, j) => j !== i && outros.includes(w)))) return true
+    const sexo = sexos[i]
+    return (sexo === 'woman' || sexo === 'man') && sexos.indexOf(sexo) === sexos.lastIndexOf(sexo) &&
+      (sexo === 'woman' ? FEMININO_RE : MASCULINO_RE).test(deixa)
+  }).map(p => p.nome)
+  // Sem nome, nunca excluir alguém pela deixa. Se ela identifica os dois, conservar ambos.
+  return nomes.length || presentes.length === pessoas.length ? presentes : null
+}
+
 /** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
-export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
+export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[], deixas: readonly (string | undefined)[] = []): (ForaDoCurto2912 | null)[] {
+  const presentes = deixas.map(d => d ? presentesNaDeixa2912(d, elenco, l) : null)
   const imagens = curtos.map((c) => visual2912(imagemDoPlano2912(c.plano, elenco, c.imagem), c.marcador)), falas = curtos.map((c) => norm(c.fala))
   const veio = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
   // a imagem diz o nome de alguém, e a leitura não viu ninguém do elenco onde o nome está: ela não leu o filme, e vale a regra de quando não há leitura
@@ -699,6 +743,8 @@ export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoC
     const citado = !!lido && soCitado2912(p, papel, lida!, imagens)
     const por = curtos.map((_c, i): 'leitor' | 'regra' | null => {
       const imagem = imagens[i], fala = falas[i]
+      if (humano && presentes[i]) return presentes[i].includes(p.nome) ? null : 'regra'
+      if (humano && detalheDaPessoa2912(imagem, fala, p, elenco)) return null
       if (citado) return imagem ? 'leitor' : null
       if (!imagem || imagemOMostra2912(p, papel, imagem) || (pronomeDele2912(imagem, p) && !(vistoNoFilme && pronomeDoPapel2912(imagem, p, papel))) || primeiraPessoa(imagem) || SEGUNDA_RE.test(imagem) || ELES_2812_RE.test(imagem) || lida?.[i].nomes.includes(p.nome)) return null
       if (segundoNaImagem2912(imagem, p, elenco, lida?.[i].nomes)) return null
@@ -708,9 +754,14 @@ export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoC
       return lido ? 'leitor' : outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null
     })
     // quem a história não traz em plano nenhum fica como está: a ficha dele não some do filme por aqui
-    if (citado || curtos.some((_c, i) => !por[i] && (imagemOMostra2912(p, papel, imagens[i]) || fraseFalaDele2912(falas[i], p, papel) || lida?.[i].nomes.includes(p.nome)))) por.forEach((r, i) => { if (r) saem[i].push({ nome: p.nome, indice: k + 1, por: r, comFicha: donos[i].includes(p) }) })
+    const aparece = citado || curtos.some((_c, i) => !por[i] && (imagemOMostra2912(p, papel, imagens[i]) || fraseFalaDele2912(falas[i], p, papel) || lida?.[i].nomes.includes(p.nome)))
+    por.forEach((r, i) => { if (r && (aparece || (humano && presentes[i]))) saem[i].push({ nome: p.nome, indice: k + 1, por: r, comFicha: donos[i].includes(p) }) })
   })
-  return curtos.map((_c, i) => (saem[i].length ? { fora: saem[i].map((x) => x.nome), quem: saem[i], gente: lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0 } : null))
+  return curtos.map((_c, i) => {
+    if (!saem[i].length && !presentes[i]) return null
+    const gente = !!presentes[i] || (lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0)
+    return { fora: saem[i].map(x => x.nome), quem: saem[i], gente, ...(presentes[i] && { presentes: presentes[i] }) }
+  })
 }
 
 /** O elenco depois do passe: a comida personificada (o Kevin banana) passa a ter a ficha da coisa e o tipo criatura — a folha dela sai banana, e a

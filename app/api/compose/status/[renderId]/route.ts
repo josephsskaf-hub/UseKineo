@@ -678,6 +678,7 @@ export async function GET(
         ...medidas2912, conferencia_ms: Date.now() - inicioRevisao2912,
       } } : {}
       let priorVisualGate: 'passed' | 'failed' | null = null
+      let firstLookBlocked = false
       let free15GateFailure: { reason: string; creditsRefunded: number; identityUnresolved?: boolean } | null = null // KINEO-ELENCO-TRAVA-0311 — + a troca de personagem não resolvida
       if (quality === 'cinematic_ai' && prepaidCinematicClaim?.response?.duration === 15) {
         const { isSeedanceShortClaim } = await import('@/lib/durationByEngine')
@@ -709,6 +710,7 @@ export async function GET(
               blocked = !!error || data?.metadata?.veredito === 'barrado'
             }
           } // KINEO-VELOCIDADE-3011
+          firstLookBlocked = watching && blocked
           if (gate.status === 'pending') return NextResponse.json({ ...etapa2912(), phase: 'processing', progress: 97, quality_review: true,
             ...(watching && blocked ? { first_look_blocked: true } : watching && refilming ? { refilming: true } : {}) })
           // KINEO-PORTAO-FREE15-2910 — fundador 29/10 ("A"): crédito só volta com defeito ENCONTRADO. "Não consegui confirmar" a
@@ -731,7 +733,7 @@ export async function GET(
       // ANTES de qualquer liquidação, linha em `videos`, e-mail ou URL na resposta. Barrou = o mesmo ramo de falha do Creatomate (estorno // KINEO-FILTRO-NUDEZ-3011
       // oficial: refundRenderCredits + release do claim), com failure_reason próprio. Fora do ar = espera (lib/safety/videoNudity). // KINEO-FILTRO-NUDEZ-3011
       // Rota longa (o portão do grátis pode ter gasto ~30 s): passou de 20 s, a conferência fica para a próxima consulta (20 + 20 de quadros + 8 + 6 de leitura = 54 s < 60 s). // KINEO-FILTRO-NUDEZ-3011
-      if (Date.now() - inicioDaConsulta > 20_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true, ...etapa2912() }) // KINEO-FILTRO-NUDEZ-3011
+      if (Date.now() - inicioDaConsulta > 20_000) return NextResponse.json({ phase: 'processing', progress: 98, safety_review: true, ...(firstLookBlocked ? { first_look_blocked: true } : {}), ...etapa2912() }) // KINEO-FILTRO-NUDEZ-3011
       { // KINEO-FILTRO-NUDEZ-3011
         const { portaoDeNudez } = await import('@/lib/safety/videoNudity') // KINEO-FILTRO-NUDEZ-3011
         const { NUDEZ_MENSAGEM } = await import('@/lib/safety/nudityPolicy') // KINEO-FILTRO-NUDEZ-3011

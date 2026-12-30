@@ -17,12 +17,14 @@
 import { decideSexualContentRefusal, EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ, nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { IMAGE_SEXUAL_SCORE, SEXUAL_SCORE } from './moderationPolicy'
 
+import { limitarPlano2912, reservarPlano2912, separarPlano2912, ROUPA_CLAUSULA, TETO_ITEM_2912 } from './reservaDoPlano2912'
+
 export const NUDEZ_VERSAO = 'filtro_nudez_3011_v1'
 
 // ─── 2. o pedido ao motor ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A frase positiva de roupa (positivo de propósito: "no nudity" pode desenhar o que nega). */
-export const ROUPA_CLAUSULA = 'Every person, statue and figure shown is fully clothed.'
+export { ROUPA_CLAUSULA }
 /** Teto do prompt com a frase (o menor teto de prompt dos motores da casa é 2500; passou, a frase não entra). */
 export const ROUPA_TETO_PROMPT = 2500
 
@@ -50,7 +52,7 @@ export type PedidoVestido = { prompt: string; tirou: string[]; vestiu: boolean }
  *  · cena de risco ou prompt de que algo saiu ganha ROUPA_CLAUSULA no fim (se couber no teto e ainda não estiver lá);
  *  · prompt limpo sem risco volta IDÊNTICO (mesma string).
  */
-export function vestirPrompt(prompt: string): PedidoVestido {
+export function vestirPrompt(prompt: string, teto = ROUPA_TETO_PROMPT): PedidoVestido {
   if (typeof prompt !== 'string' || prompt.trim() === '') return { prompt, tirou: [], vestiu: false }
   const tirou: string[] = []
   let texto = nonSexualObjects(prompt, true)
@@ -70,13 +72,13 @@ export function vestirPrompt(prompt: string): PedidoVestido {
   if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: texto, tirou, vestiu: false }
   const junto = `${texto.replace(/\s+$/, '')}${/[.!?]$/.test(texto.trim()) ? ' ' : '. '}${ROUPA_CLAUSULA}`
   // Sem lugar para a frase da roupa, sai o nome que em polonês é nudez.
-  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto.replace(/\bnag(?:[oai]|ie)\b[ \t]*/gi, ''), tirou, vestiu: false }
+  if (junto.length > teto) return { prompt: texto.replace(/\bnag(?:[oai]|ie)\b[ \t]*/gi, ''), tirou, vestiu: false }
   return { prompt: junto, tirou, vestiu: true }
 }
 
 /**
- * O input inteiro de um pedido à fal: só o campo `prompt` (string) muda; negative_prompt, imagem, áudio e o resto ficam como
- * estão. Input sem prompt ou sem mudança = o MESMO objeto (byte a byte para o chamador).
+ * Os prompts visuais do pedido à fal, inclusive cada plano de multi_prompt: negative_prompt, imagem, áudio e o resto ficam como
+ * estão. Sem mudança, retorna o MESMO objeto (byte a byte para o chamador).
  */
 // REVISÃO 30/11 (bloqueava): o `prompt` da voz (MiniMax speech, ElevenLabs, Kokoro, Dia) é o TEXTO FALADO; vestir ali faria o anúncio LER a
 // frase de roupa em voz alta. Só modelo que DESENHA (imagem ou vídeo) é vestido; voz, áudio, lipsync e utilitários (quadros, upscale,
@@ -90,13 +92,28 @@ export function modeloQueDesenha(model: string | null | undefined): boolean {
   return !NAO_DESENHA.test(m) && DESENHA.test(m)
 }
 
-export function vestirPedidoAoMotor(input: Record<string, unknown>, model?: string): { input: Record<string, unknown>; relato: PedidoVestido | null } {
-  const p = input?.prompt
-  if (typeof p !== 'string') return { input, relato: null }
+export function vestirPedidoAoMotor(input: Record<string, unknown>, model?: string): { input: Record<string, unknown>; relato: (PedidoVestido & { itens?: number; vestidos?: number }) | null } {
   if (model !== undefined && !modeloQueDesenha(model)) return { input, relato: null }
-  const v = vestirPrompt(p)
-  if (v.prompt === p) return { input, relato: null }
-  return { input: { ...input, prompt: v.prompt }, relato: v }
+  const p = input?.prompt
+  const v = typeof p === 'string' ? vestirPrompt(p) : null
+  let saida = v && v.prompt !== p ? { ...input, prompt: v.prompt } : input
+  const alterados: PedidoVestido[] = []
+  if (Array.isArray(input?.multi_prompt)) {
+    const planos = input.multi_prompt.map(item => {
+      if (typeof item?.prompt !== 'string') return item
+      const vestido = vestirPrompt(item.prompt, Infinity)
+      const { acao, protecoes } = separarPlano2912(vestido.prompt)
+      const prompt = limitarPlano2912(vestido.prompt, TETO_ITEM_2912) ?? reservarPlano2912(acao, protecoes, TETO_ITEM_2912)
+      if (prompt === item.prompt) return item
+      alterados.push({ ...vestido, prompt })
+      return { ...item, prompt }
+    })
+    if (alterados.length) saida = { ...saida, multi_prompt: planos }
+  }
+  if (!alterados.length) return { input: saida, relato: saida === input ? null : v }
+  const todos = v ? [v, ...alterados] : alterados
+  return { input: saida, relato: { prompt: v?.prompt ?? '', tirou: todos.flatMap(x => x.tirou),
+    vestiu: todos.some(x => x.vestiu), itens: alterados.length, vestidos: todos.filter(x => x.vestiu).length } }
 }
 
 // ─── 3. o resultado (quadros do MP4) ─────────────────────────────────────────────────────────────────────────────────────

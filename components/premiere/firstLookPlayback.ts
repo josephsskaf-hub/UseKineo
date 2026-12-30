@@ -180,6 +180,9 @@ export function playback(video: HTMLVideoElement, film: Film, ui: {
       window.removeEventListener('popstate', silence)
       abort.abort()
       finish()
+      // Drop the clip from memory. A withdrawn film must not stay buffered.
+      video.removeAttribute('src')
+      video.load()
       void context?.close().catch(() => {})
     },
   }

@@ -15,7 +15,13 @@ const load = createOfflineLoader({ globals: { AbortSignal } })
 function runner(source) {
   const world = { ts, load, read(file) { assert.equal(file, routeFile); return source } }
   const borders = frontieres(world)
-  return (film, mode, internal) => capture(world, borders, film, aplicar, mode, internal)
+  // A captura antiga não declara o encaixe da narração. Estes roteiros já cabem,
+  // como na prova de pista longa abaixo. Respeitar o valor se a captura o fornecer.
+  const comEncaixe = args => {
+    const r = aplicar(args)
+    return { ...r, scope: { kling4Encaixe: { r: null }, ...r.scope } }
+  }
+  return (film, mode, internal) => capture(world, borders, film, comEncaixe, mode, internal)
 }
 
 function dispatches(run) {
@@ -63,9 +69,8 @@ async function longAuthorHint(run) {
     const ending = 'The engines hum as the plane climbs over the clouds.'
     assert.ok(before.includes(ending), 'OFF fixture must retain original ending')
     assert.ok(after.includes(ending), 'epoch removed the author’s final action on ' + index)
-    // [reancorado 04/12, N4-c] a cabine de 1971 (jornal e bilhete, nada de "old") leva a folha limpa ("Every page is clean blank paper."), não o papel
-    // envelhecido: a proteção da superfície segue lá, e a época ligada a mantém byte a byte (a conferência das frases abaixo).
-    if (index < 2) assert.ok(/Every page (?:shows only aged texture|is clean blank paper)/u.test(before), 'OFF fixture must retain surface protection')
+    // Em 1971 o papel já é comum, com impressão fora de foco.
+    if (index < 2) assert.ok(/Clean paper, blurry print lines/u.test(before), 'OFF fixture must retain surface protection')
     else assert.ok(before.includes('Keep the face and outfit of @Image1.'), 'OFF reference fixture must retain identity')
     // Preserve every complete sentence that actually reached the provider in OFF,
     // including the seat/camera scale, surface protection and reference identity.

@@ -172,7 +172,7 @@ async function provaDinheiro(fontes) {
   const tabela = subscriberMrr('basic', undefined).usd
   const resultado = await ler()
   assert.deepEqual([resultado.assinantes, resultado.mensal], [3, Number((19.99 + 19 + tabela).toFixed(2))], 'só o plano de teste sai da receita')
-  assert.equal(resultado.antes, undefined, 'sem o valor pago por Cida, mantém o atual e omite a comparação')
+  assert.deepEqual(puro(resultado.antes), { mensal: tabela, assinantes: 1 }, 'Dora vale o preço do plano e Cida, de teste, fica fora')
   assert.deepEqual(puro(leituras), ['Cida', 'Dora'].map(p_user => ['apple_sandbox_account_2712', { p_user, p_apple_network: false, p_take: false }]))
   for (const falha of ['erro', 'excecao']) {
     const preservado = await ler(falha)
