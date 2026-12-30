@@ -1,0 +1,21 @@
+execucao 52723451272 · tipos success · montagem success
+
+## RESUMO
+total 32 · verdes 29 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-modelos-openai-inventario-1410.mjs
+test-studio-novo-3011.mts
+test-versao-60s-1310.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
