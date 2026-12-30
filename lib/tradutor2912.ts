@@ -48,7 +48,7 @@ if(!r.length)continue;
 for(j=0;j<a.length&&!f;j++)f=livre(a[j]);
 f=f||livre(m.previousSibling)||livre(m.nextSibling);
 for(j=0;f&&j<r.length;j++){
-t=r[j].parentNode?null:r[j].nodeType===3?r[j]:dono.get(r[j]);
+t=r[j].parentNode&&!f.contains(r[j])?null:r[j].nodeType===3?r[j]:dono.get(r[j]);
 if(t){anota(t,f);f=null}}
 }}).observe(d,{childList:true,subtree:true});
 })(window)`

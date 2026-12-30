@@ -112,6 +112,14 @@ export function suite(codigo = CODIGO) {
     const p = pagina(codigo), a = p.el('p', '35 credits'), t = a.childNodes[0], f = p.traduz(t); p.nativo.poe.call(a, t, f); p.nativo.tira.call(a, f); p.avisa({ addedNodes: [t], removedNodes: [f], previousSibling: null, nextSibling: null })
     t.nodeValue = '70 credits'; assert.equal(a.textContent, '70 credits'); a.removeChild(t); assert.equal(a.textContent, '')
   })
+  // Alguns tradutores põem a marca em volta do próprio texto, em vez de criar outro: ele sai do lugar e volta dentro dela.
+  caso('a marca em volta do próprio texto: trocar de um texto para outro não soma os dois', () => {
+    const p = pagina(codigo), a = p.el('p', 'Alpha', p.el('i')), t = a.childNodes[0], fora = a.childNodes[1], f = p.el(marca)
+    p.nativo.poe.call(a, f, t); p.nativo.tira.call(a, t); p.nativo.poe.call(f, t, null); p.avisa({ addedNodes: [f], removedNodes: [t], previousSibling: null, nextSibling: fora })
+    t.nodeValue = 'Alpha 2'; assert.equal(a.textContent, 'Alpha 2')
+    assert.equal(a.removeChild(t), t); a.insertBefore(p.el('b', 'Beta'), fora); assert.equal(a.textContent, 'Beta', 'o antigo não fica na tela')
+    assert.equal(a.childNodes.includes(f), false)
+  })
   caso('o que o próprio React tira não se liga ao vizinho traduzido', () => {
     const p = pagina(codigo), a = p.el('p', 'um', 'dois'), [um, dois] = a.childNodes, f = p.traduz(um)
     const antes = dois.previousSibling; a.removeChild(dois); p.avisa({ addedNodes: [], removedNodes: [dois], previousSibling: antes, nextSibling: null })
@@ -153,7 +161,7 @@ for (const [f, tela] of [['app/error.tsx', 'pagina'], ['app/global-error.tsx', '
 const certos = casos, defeitos = [
   ['não anota o que ficou no lugar', 'lugar.set(texto,f);', ''], ['deixa o texto velho na tela', 'if(soTexto(f))tira.call(f.parentNode,f);else ', 'if(!soTexto(f))'], ['leva o botão junto', 'if(soTexto(f))tira', 'if(true)tira'], ['o preço muda fora da tela', 'if(g)escreve(g,v)', ''],
   ['pega o <font> do vizinho', '&&!dono.get(no)', ''], ['sem contenção ao tirar', 'if(!no||no.parentNode', 'if(true||!no||no.parentNode'], ['sem contenção ao inserir', 'if(!ref||ref.parentNode', 'if(true||!ref||ref.parentNode'],
-  ['não sobe até o bloco', '(dono.has(ref.parentNode)&&ref.parentNode)', 'null'], ['não acha pelo vizinho', '||livre(m.previousSibling)||livre(m.nextSibling)', ''], ['empilha', '||w.__kineoTradutor', ''], ['levado para fora do pai', 'no.parentNode&&dono.has(no.parentNode)&&no.parentNode.parentNode===this', 'no.parentNode'],
+  ['não sobe até o bloco', '(dono.has(ref.parentNode)&&ref.parentNode)', 'null'], ['não anota o texto que ficou dentro da marca', '&&!f.contains(r[j])', ''], ['não acha pelo vizinho', '||livre(m.previousSibling)||livre(m.nextSibling)', ''], ['empilha', '||w.__kineoTradutor', ''], ['levado para fora do pai', 'no.parentNode&&dono.has(no.parentNode)&&no.parentNode.parentNode===this', 'no.parentNode'],
   ['a troca do <font> perde o preço', ':dono.get(r[j])', ':null'], ['apaga o link de dentro', "valor.set.call(l[i],i?'':v)", 'f.textContent=v'], ['mexe no texto do link', "else if(marca(c))textos(c,l)", 'else textos(c,l)'],
 ]
 let pegos = 0
