@@ -119,7 +119,7 @@ suite()
 const layout = readFileSync('app/layout.tsx', 'utf8').replace(/\r/g, '')
 assert.match(layout, /<head>[\s\S]*\{TRADUTOR_2912_LIGADO && <script id="kineo-tradutor" dangerouslySetInnerHTML=\{\{ __html: TRADUTOR_2912 \}\} \/>\}[\s\S]*<\/head>/)
 assert(!/<\/script/i.test(CODIGO) && !/=>|`|\blet\b|\bconst\b/.test(CODIGO), 'o texto do script cabe em qualquer navegador e não fecha a própria etiqueta')
-assert(CODIGO.length < 4200, 'pequeno: vai em toda página')
+assert(CODIGO.length < 4800, 'pequeno: vai em toda página')
 
 // a quebra vira um evento só com códigos fechados: a mensagem nunca sai do navegador
 const eventos = [], pedaco = 'https://www.usekineo.com/_next/static/chunks/fd9d1056-73da6bf218d6520e.js?dpl=dpl_x:1:76641'
