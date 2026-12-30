@@ -6,7 +6,12 @@ const userId = 'autor', generationId = 'historia-teste', renderId = 'montagem', 
 const tabelas = { events: [], videos: [] }
 const db = { from(nome) {
   let linhas = tabelas[nome]
-  return { select() { return this }, eq(k, v) { linhas = linhas.filter(x => x[k] === v); return this }, maybeSingle() { return { data: linhas[0] } } }
+  return { select() { return this }, eq(k, v) { linhas = linhas.filter(x => x[k] === v); return this },
+    or(filtro) {
+      assert.equal(filtro, 'published_via.is.null,published_via.neq.quarantine')
+      linhas = linhas.filter(x => x.published_via !== 'quarantine')
+      return this
+    }, maybeSingle() { return { data: linhas[0] } } }
 } }
 let claim = null
 const load = createOfflineLoader({
@@ -31,6 +36,10 @@ assert.equal((await ler()).video_url, '/ilha.mp4')
 assert.equal((await ler('renderId=' + renderId)).video_url, '/ilha.mp4')
 assert.equal((await ler('generationId=outra-historia')).video_url, undefined)
 assert.equal((await ler('generationId=' + generationId + '&renderId=outra')).degraded, true)
+pronto.published_via = 'quarantine'
+assert.equal((await ler()).state, 'removed')
+assert.equal((await ler('renderId=' + renderId)).video_url, undefined)
+delete pronto.published_via
 metadata.render_id = 'outra'
 assert.equal((await ler()).degraded, true)
 tabelas.events.length = 0

@@ -28,7 +28,6 @@ export default async function ScenePreviewPage({ searchParams }: Props) {
     const editor = '/create/film?checkout_return=' + id
     if (!user) redirect('/login?redirect=' + encodeURIComponent(editor))
     const hints = routingOptions(cookies().get(routingKey(id))?.value)
-    if (!hints) redirect(editor)
     searchParams = { ...hints, from: 'generate' }
   }
   if (!user) redirect(`/login?redirect=${encodeURIComponent('/studio/previa')}`)

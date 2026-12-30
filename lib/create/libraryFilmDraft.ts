@@ -34,6 +34,15 @@ export function peekFilmDraft(owner: string, id: string): GuestFilmDraft | null 
   return validFilmDraftId(id) ? readLibraryFilmDraft(owner, id, 'check') : null
 }
 
+export function forgetCheckoutDraft(owner: string, id: string) {
+  if (!validFilmDraftId(id)) return
+  try {
+    const storage = window.sessionStorage
+    const name = key + ':checkout:' + id
+    if (JSON.parse(storage.getItem(name) ?? 'null')?.owner === owner) storage.removeItem(name)
+  } catch { /* optional tab storage */ }
+}
+
 export function editorForDraft(owner: string, draft: GuestFilmDraft, path = '/create/film') {
   try {
     draft = ajustarEpisodio(draft)
