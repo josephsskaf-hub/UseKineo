@@ -1,0 +1,71 @@
+execucao 52742965148 · tipos success · montagem success
+
+## RESUMO
+total 89 · verdes 62 · novos 1 · vermelhos nos dois 26 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-vitrine-2612.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-library-a-2312.mjs
+test-paginas-lote1-1210.mjs
+test-pessoa-falando-tela-1211.mjs
+test-studio-novo-3011.mts
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-entradas-tela-nova-1011.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-oferta-3h-0411.mjs
+test-studio-na-moldura-1011.mjs
+test-tela-nova-1011.mjs
+test-caixa-nova-1511.mjs
+test-desenho-fala-publico-2412.mjs
+test-home-welcome-goal-router.mjs
+test-trafego-pages-2310.mjs
+test-watch-home-1311.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-moldura-1311.cjs
+test-bing-seo-1510.mjs
+test-clip-na-moldura-1011.mjs
+test-google-brand-1012.mjs
+test-library-b-2312.mjs
+test-marca-kineo-2026-10-06.mjs
+test-temas-iguais-1811.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-credito-vitrine-2612.mjs
+  expected: [
+    '1', '1', '0',
+    '0', '3', '0',
+    '0'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+✗ parou em paginas 3/4
+✓ comparacao · 2 contraprova(s) · 0.4 s · 218 MB
+✓ datas · 15 contraprova(s) · 7.8 s · 646 MB
+   a entrega não está na história: pulado
+✓ modulos · 0 contraprova(s) · 0.1 s · 216 MB
+✓ telas · 5 contraprova(s) · 1.9 s · 414 MB
+✓ assistentes · 10 contraprova(s) · 4.0 s · 554 MB
+✓ frases · 10 contraprova(s) · 6.1 s · 618 MB
+✓ emails · 16 contraprova(s) · 1.4 s · 423 MB
+✓ presente · 5 contraprova(s) · 1.0 s · 322 MB
+✓ cartas · 8 contraprova(s) · 2.2 s · 474 MB
+✓ rotas · 4 contraprova(s) · 1.0 s · 361 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 217 MB
+18 partes · 2 com erro · 33 s
