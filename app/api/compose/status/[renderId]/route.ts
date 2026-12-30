@@ -488,7 +488,7 @@ export async function GET(
           { status: 503 },
         )
       }
-      if (resumeRequested && prepaid.claim && !awaitingVideoRow(prepaid.composeDoneAt)) {
+      if (resumeRequested && prepaid.claim && prepaid.composeDoneAt && !awaitingVideoRow(prepaid.composeDoneAt)) {
         const saved = await cinematicAdmin.from('videos').select('id, published_via')
           .eq('user_id', user.id).eq('render_id', renderId)
           .or('published_via.is.null,published_via.neq.quarantine').maybeSingle()

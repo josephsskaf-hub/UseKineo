@@ -276,7 +276,7 @@ async function signedOrder(o,mutate=false) {
   row.metadata.studio_order={...row.metadata.studio_order,id:video}
   assert.equal((await api.loadVerifiedCinematicClaim(args)).ok,false,'order bound by signature')
 }
-async function directStatus(mutant=false) {
+async function directStatus(mutant=false, idade=1801000, espera=404) {
   const path='app/api/compose/status/[renderId]/route.ts'
   const db={auth:{getUser:()=>({data:{user:{id:userId}}})},from(){return this},select(){return this},
     eq(){return this},or(){return this},limit(){return {data:[]}},maybeSingle(){return {data:null}}}
@@ -287,13 +287,13 @@ async function directStatus(mutant=false) {
       '@/lib/supabase/server':{createClient:()=>db},'@supabase/supabase-js':{createClient:()=>db},
       '@/lib/credits/renderIntent':{getRenderIntent:()=>({userId,quality:'cinematic_ai',duration:60,cost:15})},
       '@/lib/cinematic/claim':{loadSettledCinematicClaimForRender:()=>({ok:true,claim:{status:'settled'},
-        composeDoneAt:new Date(normal()-121000).toISOString()})},
+        composeDoneAt:idade===null?undefined:new Date(normal()-idade).toISOString()})},
       '@/lib/compose':{pollCreatomateRender:()=>({status:'rendering'})},
     },
     source:(file,src)=>file===path && mutant?src.replace('resumeRequested && prepaid.claim','false && prepaid.claim'):src,
   })
   const res=await load(path).GET({nextUrl:new URL('/api/compose/status/cut?resume=1',origin),headers:new Headers()},{params:{renderId:'cut'}})
-  assert.equal(res.status,404,'reject deleted render')
+  assert.equal(res.status===404,espera===404,espera===404?'reject deleted render':'slow final cut keeps its answer '+res.status)
 }
 async function routeProof(o, mutant) {
   const ago=ms=>new Date(Date.now()-ms).toISOString()
@@ -347,7 +347,9 @@ async function routeProof(o, mutant) {
   assert.equal((await get(o.g)).state,'removed','missing timestamp')
   meta.completed_at=ago(119000)
   assert.equal((await get(o.g)).assembling,true,'wait for row')
-  meta.completed_at=ago(121000)
+  meta.completed_at=ago(480000)
+  assert.equal((await get(o.g)).state,'rendering','slow final cut is still coming')
+  meta.completed_at=ago(1801000)
   assert.equal((await get(o.g)).state,'removed','deleted after grace')
   tables.videos.push({...correct,published_via:'quarantine'})
   assert.equal((await get(o.g)).state,'removed','quarantine')
@@ -399,6 +401,8 @@ async function mutants(o){
   await signedOrder(o)
   await assert.rejects(signedOrder(o,true),/order bound by signature/)
   await directStatus()
+  await directStatus(false,480000,200)
+  await directStatus(false,null,200)
   await assert.rejects(directStatus(true),/reject deleted render/)
   console.log('PASS replacement, edited review, reducedFrom, expiry, pruning, UUID and signed binding mutants')
   await routeProof(o)
@@ -406,7 +410,8 @@ async function mutants(o){
   for(const [file,from,to,reason] of [
     [route,/\.eq\('user_id', userId\)(?=\.eq\('render_id', renderId\))/,'',/owned exact film/],
     [route,'if (!data && awaitingVideoRow(completedAt))','if (!data)',/missing timestamp/],
-    ['lib/create/filmReturnTiming3012.ts','age <= 120_000','age <= 300_000',/deleted after grace/],
+    ['lib/create/filmReturnTiming3012.ts','age <= 1_800_000','age <= 5_400_000',/deleted after grace/],
+    ['lib/create/filmReturnTiming3012.ts','age <= 1_800_000','age <= 120_000',/slow final cut/],
     [route,/\.or\('published_via.is.null,published_via.neq.quarantine'\)|data\?\.published_via === 'quarantine' \|\| /g,'',/quarantine/],
     [route,'if (hidden.data) return','if (false) return',/quarantine during grace/],
     [route,'if (!verified.ok) return absent()','',/invalid order signature/],
