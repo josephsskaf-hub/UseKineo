@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import React from 'react'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+import { USER, VIDEO, world } from './test-support/upsell-filme15-harness-2610.mjs'
 import fotos from './porta-fotos-2912.cjs'
 import checkout from './porta-stripe-2912.cjs'
 import painel from './porta-ceo-2912.cjs'
@@ -306,8 +308,91 @@ for (const stage of ['save','head']) {
   await new Promise(setImmediate)
   assert.deepEqual(calls,stage==='save'?['save']:['save','head'])
 }
+
+// One length, one answer: the offer and the next scenes read 34.6 s as 35 s, on the page and on the server.
+async function wholeSeconds(seconds, source) {
+  let asked = 0, written = 0
+  const load = createOfflineLoader({source,mocks:{
+    react:{useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
+    './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},
+  },globals:{AbortController,setTimeout:()=>0,clearTimeout(){},fetch:async()=>{asked++;return {ok:false}}}})
+  load('components/growth/ContinuacaoDoFilme.tsx').useContinuacao(videoId,seconds,true,actor)
+  const server = world()
+  server.tables.videos[0].duration = seconds
+  await server.load('lib/filmComplete/continuacaoServer2412.ts').continuacaoDoFilme(server.db,USER,VIDEO,
+    {now:()=>server.now,write:async()=>{written++;return ''},allowed:async()=>true,record:async()=>{}})
+  return [load('lib/growth/filmReady60s.ts').film60UpsellEligible({plan:'free',hasPaid:false,quality:'cinematic_ai',seconds,delivered:true}),
+    load('components/premiere/FilmDeliveryPlanOffer.tsx').decideFilmDeliveryOffer({delivered:true,confirmedFree:true,activePlan:false,
+      finishedSeconds:seconds,fullVersionEligible:true})==='full_version', asked===1, written>0]
+}
+for (const [seconds,short] of [[34,true],[34.4,true],[34.6,false],[35,false]]) assert.deepEqual(await wholeSeconds(seconds),Array(4).fill(short),String(seconds))
+for (const [file,from] of [['lib/growth/filmReady60s.ts','Math.round(input.seconds)'],
+  ['components/premiere/FilmDeliveryPlanOffer.tsx','Math.round(evidence.finishedSeconds ?? 0)'],
+  ['components/growth/ContinuacaoDoFilme.tsx','Math.round(freeSeconds ?? 0)']]) {
+  assert.ok(read(file).includes(from))
+  assert.notDeepEqual(await wholeSeconds(34.6,(path,text)=>path===file?text.replace(from,from.slice(10)):text),Array(4).fill(false),file)
+}
 console.log('OK · card, off, cover owner, one action, server prices, credits, 17 languages, fallback and dismissal')
 await fotos()
 await checkout()
 await painel()
+
+// Two taps in the same instant are one checkout. Closing the door calls it off, also while the payment page is being prepared.
+async function oneTap(source) {
+  const dialog = {open:false,showModal(){this.open=true},focus(){},
+    close(){this.open=false;t.um((_,type)=>type==='dialog','door').props.onClose()}}
+  const t = abrir({comoNoNavegador:true,elemento:type=>type==='dialog'?dialog:{focus(){}},
+    fontes:{'components/growth/usePortaFotos2912.ts':'export const usePortaFotos = () => ({ card:{current:null}, markSeen(){}, photos:[], loaded:[], count:0 })',
+      ...(source?{[src]:source}:{})}})
+  const requests = [], listeners = {}
+  Object.assign(window,{setTimeout:(...args)=>setTimeout(...args).unref(),clearTimeout,addEventListener:(name,fn)=>{listeners[name]=fn},
+    location:{href:'https://test.invalid/library',origin:'https://test.invalid',pathname:'/library',assign:()=>assert.fail('left the page')}})
+  document.createElement = () => assert.fail('sent the form')
+  globalThis.fetch = (url,{method='GET',signal}) => new Promise((answer,fail)=>{
+    signal.addEventListener('abort',()=>fail(Error('called off')))
+    requests.push({method,signal,answer})
+  })
+  const part = name => t.um(p=>p.className===name,name).props
+  const taps = () => t.log.events.filter(([name])=>name==='film15_door_pay_clicked').length
+  async function pay() {
+    if (!dialog.open) part('pf-open').onClick()
+    await t.assentar()
+    const {disabled,onClick} = part('pf-pay')
+    assert.equal(disabled,false)
+    onClick()
+    onClick()
+    await t.assentar()
+    return requests.at(-1)
+  }
+  const saved = {ok:true,json:async()=>({url:'/api/stripe/checkout?door=2912'})}
+  await t.montar(React.createElement(t.m(src.slice(0,-4)).default,{videoId,seconds:time,texto:preview,regra:'filme',afterCheckout:false,title:'',button:'',
+    quote:{ready:true,confirmed:true,currency:'usd',region:'standard',remaining:()=>0,retry(){}}}))
+  try {
+    const first = await pay()
+    assert.deepEqual([taps(),requests.length],[1,1],'one tap')
+    part('pf-close').onClick()
+    assert.ok(first.signal.aborted,'closed while saving')
+    ;(await pay()).answer(saved)
+    await t.assentar()
+    const head = requests.at(-1)
+    assert.equal(head.method,'HEAD')
+    part('pf-close').onClick()
+    assert.ok(head.signal.aborted,'closed while preparing')
+    ;(await pay()).answer({ok:false,status:500})
+    await t.assentar()
+    await pay()
+    assert.deepEqual([taps(),requests.length],[4,5],'a failed save can be tried again')
+    listeners.pageshow({persisted:true})
+    await t.assentar()
+    await pay()
+    assert.equal(taps(),5,'back from the payment page')
+  } finally { await t.desmontar() }
+}
+await oneTap()
+for (const [from,to] of [['request.current || opened','paying || opened'],['else reset.current =','else request.current = null, reset.current ='],
+  ['        stopCheckout()\n','        setPaying(false)\n'],['if (event.persisted) stopCheckout()','setPaying(false)']]) {
+  assert.equal(read(src).split(from).length,2,from)
+  await assert.rejects(oneTap(read(src).replace(from,to)),{code:'ERR_ASSERTION'},from)
+}
+console.log('OK · one tap, one checkout, called off on close, retry after a failure and after coming back')
 console.log('OK · PORTA_DO_FILME_2912 = ' + gate.PORTA_DO_FILME_2912 + ' · offline')

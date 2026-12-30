@@ -31,7 +31,7 @@ function normalizedPlan(plan: unknown): string {
 /** O filme entregue é o curto do Seedance 1.5 (15 s; o arquivo sai com 15-17 s)? Motor 'seedance' OU quality 'cinematic_ai'. */
 export function isFreeShortSeedanceFilm(input: { engine?: unknown; quality?: unknown; seconds: unknown }): boolean {
   const seedance = input.engine === 'seedance' || input.quality === 'cinematic_ai'
-  const s = typeof input.seconds === 'number' && Number.isFinite(input.seconds) ? input.seconds : NaN
+  const s = typeof input.seconds === 'number' ? Math.round(input.seconds) : NaN // o mesmo arredondamento das próximas cenas, no servidor
   return seedance && s > 0 && s < MIN_DURATION_ALL_ENGINES
 }
 

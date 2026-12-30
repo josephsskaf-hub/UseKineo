@@ -9,6 +9,8 @@ import { filmDirections, directedIdea, type FilmDirection } from '@/lib/growth/f
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, type NextStepSurface } from '@/lib/growth/filmNextSteps'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { duracaoDoStudio, ideiaDeReserva, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
+import { ajustarEpisodio } from '@/lib/create/validEditorFilmDraft'
+import { isStandardDuration } from '@/lib/standardDurations'
 import './filmDirections.css'
 import InviteSlot from '@/components/originals/InviteSlot'
 import { EpisodeArt } from '@/components/originals/EpisodeArt'
@@ -29,9 +31,11 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
   const art = ORIGINALS_PREVIEW && !continuacao ? artwork(filmStory(title)) : null
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
-  const original = settings?.engine ?? motorDoStudio(engine)
-  const motor = original === 'fast' ? 'seedance' : original
+  const original = settings?.engine ?? motorDoStudio(engine) ?? engine
+  const motor = !original || original === 'fast' ? 'seedance' : original
   const seconds = settings?.seconds ?? duration
+  // A duração escolhida vale como está. A medida do arquivo vira antes a duração que ela preenche.
+  const alvo = surface === 'delivery' || isStandardDuration(settings?.seconds) ? seconds : duracaoDoStudio(motor, seconds)
   const spoken = episodios?.[0]?.language ?? settings?.language ?? language
   const heading = useId()
   const inside = Boolean(onPick)
@@ -76,7 +80,7 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
   }, [temSerie, placement, videoId])
   if (!valid || !title.trim() || (!prontos && !art)) return null
   // Preserve the verified setup even for a new tab, a custom story or a fallback link.
-  const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
+  const setup = { parentVideoId: videoId, ...ajustarEpisodio({ origem: { episodioDe: videoId }, dialogue: null, engine: motor, duration: Number(alvo) }),
     language: spoken, look: settings?.look, aspect: settings?.aspect }
   const custom = linkDoProximoEpisodio({ ...setup, prompt: ideiaDeReserva(title) })
   const choiceHref = (idea: string) => linkDoProximoEpisodio({ ...setup,
