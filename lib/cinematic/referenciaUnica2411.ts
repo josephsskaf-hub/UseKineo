@@ -83,7 +83,7 @@ export function admitirReferenciaUnica2411(modo: ModoReferenciaUnica2411, email:
  *  no elenco barra como hoje; figura conhecida barra como hoje; o HUMANO desenhado passa pela régua de adulto/menor das duas pessoas (adulto provado e
  *  nenhum sinal de menor, nem escrita que a lista não lê); bicho e criatura não. A frase é a de desenho (FRASE_REFERENCIA_DESENHO). Sem 2ª referência. */
 export function admitirReferenciaComDesenho0312(modo: ModoReferenciaUnica2411, email: string | null | undefined, snapshot: FilmQualitySnapshot | null | undefined,
-  filme: { estilizado: boolean; textoDoFilme?: string; dupla?: boolean; textoIdade?: ProvaDeIdade3012 }): AdmissaoReferenciaUnica2411 {
+  filme: { estilizado: boolean; textoDoFilme?: string; dupla?: boolean }): AdmissaoReferenciaUnica2411 {
   const daMain = () => admitirReferenciaUnica2411(modo, email, snapshot, filme)
   if (modo !== 'public_humano' && !(modo === 'internal' && contaDaCasaExata(email))) return daMain()
   if (filme.dupla && filme.estilizado) {
@@ -317,10 +317,8 @@ export function figuraNaReferencia2511(c: { nome?: unknown; nucleo?: unknown; ca
   const textos = [{ texto: textoDoFilme }, { texto: typeof c.canonica === 'string' ? c.canonica : '' }]
   return nomes.some((n) => identidadeDeObra2511(n, textos))
 }
-// Prova local do parser, vinculada ao mesmo texto e às duas fichas. Nunca vem do corpo HTTP.
-export type ProvaDeIdade3012 = (original: string, fichas: FilmQualitySnapshot['characters']) => string
 /** A régua das duas pessoas para o CLIENTE (o bloco acima): a referência com o 2º, ou o motivo. textoDoFilme = o roteiro e o pedido (lidos para menor e pessoa real). */
-export function admitirDuasPessoasDoCliente2511(snapshot: FilmQualitySnapshot | null | undefined, filme: { estilizado: boolean; textoDoFilme?: string; textoIdade?: ProvaDeIdade3012 }, desenho = false):
+export function admitirDuasPessoasDoCliente2511(snapshot: FilmQualitySnapshot | null | undefined, filme: { estilizado: boolean; textoDoFilme?: string }, desenho = false):
   { referencia: ReferenciaUnica2411 } | { motivo: MotivoClienteSemDuasPessoas2511 } {
   if (!retratoNoFormato(snapshot)) return { motivo: 'duas_sem_folha' }
   if (snapshot.characters.length !== 2) return { motivo: 'duas_tres_ou_mais' }
@@ -332,12 +330,7 @@ export function admitirDuasPessoasDoCliente2511(snapshot: FilmQualitySnapshot | 
   if (filme.estilizado !== desenho) return { motivo: 'duas_estilizado' } // na dúvida (campo ausente ou torto), estilizado
   const textoDoFilme = typeof filme.textoDoFilme === 'string' ? filme.textoDoFilme : ''
   if (!snapshot.characters.every((c) => (desenho && (c.tipo === 'animal' || c.tipo === 'criatura')) || adultoProvado2511(c))) return { motivo: 'duas_menor' } // 5: sem o sinal de adulto = barra
-  const original = textoDoFilme
-  {
-    const textoDoFilme = desenho && snapshot.characters.every(c => c.tipo !== 'humano') && typeof filme.textoIdade === 'function'
-      ? filme.textoIdade(original, snapshot.characters) : original
-    if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }
-  }
+  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' } // 5: a segunda trava, em todo texto lido · [V5] + número solto na ficha e escrita não latina
   if (snapshot.characters.some((c) => figuraNaReferencia2511(c, textoDoFilme)) || mentionsRealPerson(textoDoFilme)) return { motivo: 'duas_figura_conhecida' } // 6
   // A espécie pode ser comum aos dois. Depois das conferências, só o nome identifica cada imagem.
   const retrato = desenho ? { ...snapshot, characters: snapshot.characters.map((c) => ({ ...c, nucleo: c.nome })) } : snapshot

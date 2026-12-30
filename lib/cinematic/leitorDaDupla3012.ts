@@ -190,7 +190,7 @@ export function conferirLeitor3012(ideia: string, raw: string | null): Resultado
 }
 
 export type ChamarLeitor3012 = (corpo: ReturnType<typeof pedidoLeitor3012>, prazo: number) => Promise<string|null>
-export async function lerElenco3012(ideia: string, chamar: ChamarLeitor3012, agora: () => number, prazo: number, paraConferir = ideia): Promise<Resultado> {
+export async function lerElenco3012(ideia: string, chamar: ChamarLeitor3012, agora: () => number, prazo: number): Promise<Resultado> {
   const fim = agora() + Math.min(7000, prazo)
   for (const modelo of ['sol','luna'] as const) {
     const corpo = pedidoLeitor3012(ideia, modelo), resta = fim - agora()
@@ -198,7 +198,7 @@ export async function lerElenco3012(ideia: string, chamar: ChamarLeitor3012, ago
     try {
       const raw = await chamar(corpo, resta)
       if (agora() >= fim) return { motivo: 'prazo' }
-      return conferirLeitor3012(paraConferir, raw)
+      return conferirLeitor3012(ideia, raw)
     } catch {
       if (agora() >= fim) return { motivo: 'prazo' }
     }

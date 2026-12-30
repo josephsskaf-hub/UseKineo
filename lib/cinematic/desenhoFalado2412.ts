@@ -3,7 +3,7 @@
 // Puro: sem rede, sem banco.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import type { ModoDesenhoFichaRota0312 } from '@/lib/cinematic/desenhoFichaRota0312'
-import { admitirReferenciaComDesenho0312, type MotivoClienteSemReferencia2411, type ProvaDeIdade3012 } from '@/lib/cinematic/referenciaUnica2411'
+import { admitirReferenciaComDesenho0312, type MotivoClienteSemReferencia2411 } from '@/lib/cinematic/referenciaUnica2411'
 import { elencoDoDialogo2412, type MotivoDoFilmeFalado2412, type SecaoFalada2412 } from '@/lib/cinematic/dialogoVira2412'
 import { semFilhote2512 } from '@/lib/cinematic/quemFala2512'
 
@@ -12,9 +12,9 @@ export const modoDaFolhaFalada2412 = (modo: ModoDesenhoFichaRota0312, a: { falan
   (a.falantes?.length === 1 && a.bicho && !a.infantil || (a.dupla && a.falantes?.length === 2 && a.bicho && !a.infantil)) ? 'public' : modo
 
 /** A régua que decide a folha DEPOIS da cobrança, lida antes dela sobre a ficha de quem fala, como se a folha tivesse saído. null = passa. */
-export function recusaDaFolha2412(elenco: readonly FichaDePersonagem[], textoDoFilme: string, estilizado: boolean, dupla = false, textoIdade?: ProvaDeIdade3012): MotivoClienteSemReferencia2411 | null {
+export function recusaDaFolha2412(elenco: readonly FichaDePersonagem[], textoDoFilme: string, estilizado: boolean, dupla = false): MotivoClienteSemReferencia2411 | null {
   const retrato = { characters: elenco.map((f) => ({ ...f })), characterReferences: elenco.map((f, i) => ({ nome: f.nome, url: dupla ? `https://folha.invalid/prevista-${i}.png` : 'https://folha.invalid/prevista.png' })), approvedStills: [] }
-  const r = admitirReferenciaComDesenho0312('public_humano', null, retrato as unknown as Parameters<typeof admitirReferenciaComDesenho0312>[2], { estilizado, dupla, textoIdade, textoDoFilme: !dupla && elenco.every((f) => f.tipo !== 'humano') ? semFilhote2512(textoDoFilme) : textoDoFilme /* gente: o texto cru */ })
+  const r = admitirReferenciaComDesenho0312('public_humano', null, retrato as unknown as Parameters<typeof admitirReferenciaComDesenho0312>[2], { estilizado, dupla, textoDoFilme: !dupla && elenco.every((f) => f.tipo !== 'humano') ? semFilhote2512(textoDoFilme) : textoDoFilme /* gente: o texto cru */ })
   return r === null ? 'sem_referencia' : 'motivo' in r ? r.motivo : null
 }
 /** Bicho ou objeto falando em filme que não é desenho: para o cliente a pergunta diz isso, e não "descreva a pessoa". */

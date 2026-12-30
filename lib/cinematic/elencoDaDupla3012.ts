@@ -460,7 +460,7 @@ const aosOlhos = (p: Personagem3012): string => [p.papel, ...p.adjetivos.filter(
 export type Ficha3012 = { rotulo: string; aposto: string /* a folha, na marca do roteiro */; apresentacao: string /* o que o modelo lê */; semNome: boolean; palavras: readonly string[] /* como uma ação pode chamá-lo: "old broom", "snail driver" */ }
 export type Elenco3012 = { fichas: readonly [Ficha3012, Ficha3012]; historia: string /* a ideia com cada um pelo rótulo, para a direção de cena */ }
 
-export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia3012, duplaLeitor = false, adultos = false): Elenco3012 {
+export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia3012, duplaLeitor = false): Elenco3012 {
   const numerados = iguais && !(a.nome && b.nome), roupas = [roupaDe(a), roupaDe(b)] as const
   const trajes = iguais && roupas[0] === roupas[1] && aosOlhos(a) === aosOlhos(b) ? diferentes(roupas[0]) : roupas
   const ficha = (p: Personagem3012, i: 0 | 1): Ficha3012 => {
@@ -471,11 +471,6 @@ export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia30
     const aposto = (traje ? inteiro : inteiro.split(' with ')[0]).replace(p.papel.split(' ').some((x) => DE_BRINQUEDO.has(x)) || p.adjetivos.some((x) => DE_BRINQUEDO.has(x)) ? / adult(?= )/ : /$^/, '')
     const um = (x: string): string => (/(?:scissors|pliers|tweezers|pants|jeans|glasses|headphones)$/.test(x) ? 'a pair of ' : artigo(x) + ' ') + x, visto = um([...p.adjetivos, p.papel].join(' ')) + (oficio ? ' who is ' + um(oficio) : '') + (traje ? ', with ' + traje : '')
     const palavras = [rotulo, p.nome ?? '', p.especie, p.papel, p.oficio, ...p.adjetivos, p.especie === 'vacuum' ? 'cleaner' : ''].join(' ').toLowerCase().split(/\s+/).filter(Boolean)
-    if (adultos) {
-      const corpo = aposto.split(' with ')[0].replace(/^(.*?, )an? (?!.*\badult\b)/, '$1an adult ')
-      const ficha = corpo + (traje ? ' with ' + traje : '')
-      return { rotulo, palavras, aposto: ficha, semNome: !p.nome, apresentacao: ficha }
-    }
     return { rotulo, palavras, aposto: aposto.replace(/(?<=, |with |and )an? (?=(\S+))/g, (_, x: string) => artigo(x) + ' '), semNome: !p.nome, apresentacao: (p.nome ?? 'the ' + (numerados ? (i ? 'second ' : 'first ') : '') + p.especie + ' (it has no name)') + ', ' + visto }
   }
   const fichas = [ficha(a, 0), ficha(b, 1)] as const
