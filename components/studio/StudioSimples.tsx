@@ -719,6 +719,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const verifyingOffer = useRef(false)
   // Um clique, um pedido: enquanto a página troca, o segundo clique do mesmo texto não envia de novo. Se a troca não acontecer, em 6 s o botão volta a valer.
   const enviado = useRef({ em: 0, texto: '' })
+  // FICA-NA-ABA-3012 — quem volta do cadastro pelo botão Voltar encontra a página congelada: o botão tem de valer na hora, sem os 6 segundos do toque repetido
+  useEffect(() => {
+    const voltou = (e: PageTransitionEvent) => { if (e.persisted) enviado.current = { em: 0, texto: '' } }
+    window.addEventListener('pageshow', voltou)
+    return () => window.removeEventListener('pageshow', voltou)
+  }, [])
   const currentOrder = useRef('')
   const order = JSON.stringify([texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, effectiveVoice, camera])
   currentOrder.current = order
