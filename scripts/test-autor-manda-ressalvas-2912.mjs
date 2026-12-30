@@ -4,7 +4,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader()
 const { semContradicao2912 } = load('lib/cinematic/presencaHumana2912.ts')
 const { CLAUSULA_SEM_GENTE } = load('lib/cinematic/personagemAjuste.ts')
-const { vetoDaFicha2812, foraDosCurtos2912 } = load('lib/cinematic/fichaSoOndeCita3011.ts')
+const { foraDosCurtos2912 } = load('lib/cinematic/fichaSoOndeCita3011.ts')
 const { planoFiel2612 } = load('lib/cinematic/planoFiel2612.ts')
 const { deixaSegura2912, planoEscrito2912 } = load('lib/cinematic/autorManda2912.ts')
 const { semFamosoNoTextoDoMotor2511 } = load('lib/hollywood/realPeople.ts')
@@ -15,17 +15,16 @@ function cena(imagem, gente) {
   assert.equal(semContradicao2912(plano), plano, imagem)
 }
 
-// Leitura que omite a mulher deste plano e a vê em outro. Conferir tanto a foto quanto o texto.
+// A mesma imagem aceita cada uma das duas leituras, inclusive quando só mostra um detalhe.
 function ficha(imagem, fica = true, fala = 'The search for Mara ended.', nome = 'Mara') {
   const atriz = {nome, tipo:'humano', genero:'woman', nucleo:'dancer', canonica:nome + ', a woman in a green sweatshirt'}
-  const textos = [nome+' waves.', imagem].map((imagem,cena)=>({imagem,cena,parte:null,marcador:imagem,fala:cena ? fala : imagem,plano:imagem+' Identity: '+atriz.canonica+'.'}))
-  const l = {modo:'vale',status:'ok',elenco:[{nome,papel:'dancer',indice:1}],cenas:[{nomes:[nome],camera:nome},{nomes:[],camera:'nobody'}]}
-  const r = vetoDaFicha2812(l,textos.map(x=>x.plano),textos,[atriz],null)
-  assert.equal(r.vetos.some(v=>v.plano===2),!fica,'foto '+imagem)
-  assert.equal(r.planos[1].includes('Identity:'),fica,'ficha '+imagem)
-  assert.equal(!!foraDosCurtos2912(l,textos,[atriz])[1]?.fora.includes(nome),!fica,'curto '+imagem)
-  if (fica && /behind|sneakers|boots|skirt|de costas|de espaldas|de dos|von hinten/i.test(imagem)) {
-    assert.ok(planoFiel2612(r.planos[1],[atriz],{foto:false}).includes('Identity: '+nome),imagem)
+  const plano = imagem+' Identity: '+atriz.canonica+'.'
+  for (const aparece of [fica,!fica]) {
+    const nomes = aparece ? [nome] : []
+    const l = {modo:'vale',status:'ok',elenco:[{nome,papel:'dancer',indice:1}],cenas:[{nomes,camera:'nobody'}]}
+    const [leitura] = foraDosCurtos2912(l,[{imagem,plano,fala,cena:0,parte:null}],[atriz])
+    assert.equal(leitura.fora.includes(nome),!aparece,imagem)
+    for (const foto of [false,true]) assert.equal(planoFiel2612(plano,[atriz],{foto,leitura}).includes(atriz.canonica),aparece,imagem)
   }
 }
 

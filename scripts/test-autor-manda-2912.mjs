@@ -63,8 +63,12 @@ function conferir({inputs,cenas,texto,leituras}, kling) {
     fim = i+marca.length
   }
   assert.doesNotMatch(texto, /judge|jury/)
-  // O tribunal escrito pelo autor só mostra objetos. A proibição é válida ali.
-  assert.doesNotMatch(cenas.slice(0,3).join('\n'), /No people, no human figures/)
+  // No Omni o leitor não listou ninguém do elenco na cena dos detetives.
+  assert.doesNotMatch(cenas.slice(0,kling?3:2).join('\n'), /No people, no human figures/)
+  if (!kling) {
+    assert.ok(cenas[2].includes(semGente))
+    assert.doesNotMatch(cenas[2],/Mouth closed/)
+  }
   assert.match(cenas.at(-1),limpo)
   assert.doesNotMatch(texto,idade)
   if (kling) {
@@ -210,7 +214,7 @@ const atriz={nome:'Mara',tipo:'humano',nucleo:'dancer',genero:'woman',canonica:'
 for(const imagem of ['A full-face helmet.', 'A rider helps a stranger while she recovers.', 'The dancer smiles.', 'She opens the door.', 'A body in a coat.']) {
   const imagens=['Mara waves.', imagem]
   const planos=imagens.map(x=>x+' Identity: '+atriz.canonica+'.')
-  const l={modo:'vale',status:'ok',elenco:[{nome:'Mara',papel:'dancer',indice:1}],cenas:[{nomes:['Mara'],camera:'Mara'},{nomes:[],camera:'nobody'}]}
+  const l={modo:'vale',status:'ok',elenco:[{nome:'Mara',papel:'dancer',indice:1}],cenas:[{nomes:['Mara'],camera:'Mara'},{nomes:['Mara'],camera:'nobody'}]}
   const textos=imagens.map((imagem,i)=>({imagem,plano:planos[i],cena:i,parte:null,fala:'The search for Mara ended.'}))
   assert.ok(!foraDosCurtos2912(l,textos,[atriz])[1]?.fora.includes('Mara'),imagem)
   assert.equal(vetoDaFicha2812(l,planos,textos,[atriz],null).vetos.length,0,imagem)
@@ -252,4 +256,3 @@ for(const [modulo,antes,depois,kling] of [
   assert.throws(()=>conferir(filme,kling),assert.AssertionError)
 }
 }
-

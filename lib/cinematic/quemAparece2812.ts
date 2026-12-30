@@ -79,9 +79,12 @@ export async function lerQuemAparece2812(a: {
       const bruto = JSON.parse(escolha?.message?.content), lista: CenaLida[] = bruto?.cenas
       if (!Array.isArray(lista) || lista.length !== cenas.length || Object.keys(bruto).length !== 1 ||
         !lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).every(k => comPresenca.properties.cenas.items.required.includes(k)) && typeof x.camera === 'string' && x.camera.trim()
-          && Array.isArray(x.nomes) && x.nomes.every((n) => nomes.has(n)) && new Set(x.nomes).size === x.nomes.length)) return fim('invalido')
+          && Array.isArray(x.nomes) && x.nomes.every(n => typeof n === 'string') && new Set(x.nomes).size === x.nomes.length)) return fim('invalido')
       // O campo novo não invalida uma leitura de elenco válida nem pede nova tentativa.
-      for (const x of lista) if (!presenca || typeof x.human_visible !== 'boolean') delete x.human_visible
+      for (const x of lista) {
+        x.nomes = x.nomes.filter(n => nomes.has(n))
+        if (!presenca || typeof x.human_visible !== 'boolean') delete x.human_visible
+      }
       return Date.now() - desde >= limite ? fim('prazo') : fim('ok', lista)
     }
     const tentar = async (presenca: boolean) => {

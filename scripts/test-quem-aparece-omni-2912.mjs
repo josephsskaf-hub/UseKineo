@@ -89,12 +89,14 @@ function provar(grupo, imagem, fica, { leuEva = false, fala = 'Lio Neri left ear
     cenas: [[...(leuEva ? [eva.nome] : []), ...(leuLio ? [lio.nome] : [])], [eva.nome], visto ? [lio.nome] : []].map((nomes, i) => ({ nomes, cena: i + 1, camera: 'people' })) }
   const curtos = textos.map((t, i) => ({ ...t, cena: i, parte: i, plano: planos[i] }))
   const fora = !!foraDosCurtos2912(l, curtos, elenco)[0]?.fora.includes(lio.nome)
+  // O plano curto segue a lista. O veto antigo da cena continua com a cobertura da main.
+  assert.equal(fora, !leuLio, imagem)
   const veto = vetoDaFicha2812(l, planos, textos, elenco, null).vetos.some(v => v.plano === 1 && v.nomes.includes(lio.nome))
   const linha = tabela[grupo] ??= { presentes: 0, cortesIndevidos: 0, ausentes: 0, retirados: 0 }
   if (fica) {
     linha.presentes++
-    if (fora || veto) linha.cortesIndevidos++
-    assert.ok(!fora && !veto, JSON.stringify({ grupo, imagem, visto, fora, veto }))
+    if (veto) linha.cortesIndevidos++
+    assert.ok(!veto, JSON.stringify({ grupo, imagem, visto, fora, veto }))
   } else {
     linha.ausentes++
     if (fora && veto) linha.retirados++

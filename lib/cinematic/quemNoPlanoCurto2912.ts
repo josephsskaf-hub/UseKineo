@@ -43,7 +43,7 @@ export function unicoQueFicou2912(elenco: readonly PersonagemDaFicha[], restante
 /** Um plano curto do filme: de que cena é, qual parte dela mostra (null = a cena inteira), a frase e a imagem. */
 export interface PlanoCurto2912 { cena: number; parte: number | null; olhar?: number; fala: string; plano: string; marcador?: string | null; /** a imagem do plano como foi escrita, sem o que a casa põe em volta */ imagem?: string | null }
 /** Quem do elenco não está no plano, e se há gente nele ("a female investigator"): a boca fechada e a roupa da época continuam valendo para ela. */
-export interface ForaDoPlano2912 { humano?: boolean; fora: readonly string[]; gente: boolean; /** Pessoas identificadas pela deixa completa, inclusive por papel ou pronome. */ presentes?: readonly string[] }
+export interface ForaDoPlano2912 { humano?: boolean; fora: readonly string[]; gente: boolean; /** Lista do leitor. Vazia significa que ninguém aparece. */ presentes?: readonly string[] }
 export interface ForaDoCurto2912 extends ForaDoPlano2912 { quem: Array<{ nome: string; indice: number; por: 'leitor' | 'regra'; /** o plano herdou a ficha dele: é o que sai de fato */ comFicha: boolean }> }
 /** O que a rota guarda de cada plano curto de uma cena dividida: quem sai, se há gente, e a ficha que a cena perdeu e este plano mostra. */
 export interface NoPlanoCurto2912 extends ForaDoPlano2912 { volta: readonly string[] }

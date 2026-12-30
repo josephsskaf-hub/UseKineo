@@ -18,7 +18,19 @@ const elenco = [
   {nome:'Tomas', tipo:'humano', genero:'man', nucleo:'fisherman', canonica:'Tomas, a man in a yellow coat'},
 ]
 const ambos = ['Rosa','Tomas'], so = ['Tomas']
-const fora = [
+const fiel = 'lib/cinematic/planoFiel2612.ts'
+const cais = 'Standing alone on the pier, Tomas sees Rosa across the street.'
+const cadeira = 'An empty wooden chair stands in the quiet bakery after Rosa left.'
+const vazia = 'An empty bakery after the baker departed.'
+const porta = 'Tomas opens the door and Rosa walks into the warm kitchen.'
+const frases = [cais, cadeira, vazia, porta,
+  'Tomas sits on the empty bench where Rosa slept.',
+  'Tomas sits on the pier; Rosa is nowhere to be seen.',
+  'Before Rosa arrives, Tomas walks down the wooden steps.',
+  'Tomas never returned to the harbor, and Rosa sweeps the floor.',
+  'A lone silhouette crosses the threshold.', 'Seen from behind in the doorway.',
+  'Muddy boots crossing the street.', 'Two nurses enter.', 'A full-face helmet fills the frame.',
+  'A rider helps a stranger while she recovers.', 'A body in a coat.',
   'Tomas climbs the stairs without Rosa in the early light.',
   'Tomas finishes folding laundry after she has gone home.',
   'Since Rosa left, Tomas has slept in the attic.',
@@ -44,69 +56,76 @@ const fora = [
   'Rosa olha uma foto de Tomas perto da janela.',
   'Tomas contempla la bahía desde que ella se fue.',
   'Tomas mira la silla vacía de Rosa en la cocina.',
-]
-const juntos = [
   'Tomas helps Rosa carry two baskets onto the tram.',
   'Tomas raises his lantern while she checks the anchor.',
   'Rosa laughs when he catches a bright silver fish.',
   'Tomas takes her hand and they climb the staircase.',
   'Tomas and Rosa wait under a wide striped umbrella.',
   'Tomas turns to her as the elevator opens.',
-  'Rosa waves at him from across the river.',
-  'Tomas greets the baker beside a fountain at noon.',
-  'Rosa and the fisherman lift the boat in one motion.',
-  'Tomas reaches for her shoulder in the noisy market.',
-  'Tomas meets Rosa without an umbrella on the road.',
-  'Tomas leans forward as she steps into the light.',
-  'Tomas points to the horizon and she nods twice.',
-  'Rosa takes his arm as they enter the ballroom.',
-  'Tomas steadies her by the elbow near the door.',
-  'Tomas turns around. Rosa stands directly behind him.',
-  'Tomas stands still as her silhouette crosses the doorway.',
-  'Tomas brings a photo of the city to Rosa.',
-  'Tomas smiles. The two of them pull the rope.',
-  'Tomas watches as Rosa leaves the train in the rain.',
-  'Rosa mostra a Tomas uma bússola nova no barco.',
-  'Tomas abre a porta e ela entra na sala.',
-  'Tomas y Rosa cruzan el puente en bicicleta.',
-  'Rosa sonríe mientras él sirve dos vasos de agua.',
-  'Tomas toma la mano de Rosa frente al teatro.',
 ]
-const exemplos = [
-  'Tomas stands alone on the empty pier long after she left.',
-  'Tomas sits alone at the kitchen table long after Rosa left.',
-  'Tomas walks alone through the foggy harbor without Rosa.',
-  'Tomas stares alone at her empty chair and her coat on the wall.',
-  'Tomas opens the envelope she left behind, sitting alone in silence.',
-  'Rosa kneads dough alone in the dark bakery after he left.',
-]
-function conferir(mod, imagem, nomes, leitura) {
-  const plano = imagem+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'.'
-  const l = leitura && {modo:'vale',status:'ok',elenco:elenco.map(({nome,nucleo},i)=>({nome,papel:nucleo,indice:i+1})),
-    cenas:[{camera:leitura.join(' and '),nomes:leitura}]}
-  const [r] = mod(ficha).foraDosCurtos2912(l,[{plano,imagem,cena:0,parte:null,marcador:imagem,fala:'Rosa and Tomas.'}],elenco,[imagem])
-  assert.deepEqual([...(r?.presentes??[])],nomes,imagem)
-  assert.deepEqual([...r.fora],ambos.filter(n=>!nomes.includes(n)),imagem)
-  const final = mod('lib/cinematic/planoFiel2612.ts').planoFiel2612(plano,elenco,{foto:false,leitura:r})
-  assert.deepEqual(ambos.filter(n=>final.includes('Identity: '+n+',')),nomes,final)
+const semGente = 'No people, no human figures and no faces anywhere in this shot.'
+const boca = 'Mouth closed, no speaking.'
+const curto = (imagem,cena) => ({imagem,cena,parte:null,marcador:imagem,fala:imagem,
+  plano:imagem+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'. '+semGente+' '+boca})
+const curtos = frases.map(curto)
+const ler = (mod,nomes) => mod(ficha).foraDosCurtos2912({status:'ok',modo:'vale',elenco,
+  cenas:curtos.map(() => ({nomes,camera:'both people'}))},curtos,elenco)
+function comparar(mod) {
+  const fora = mod(ficha).foraDosCurtos2912(null,curtos,elenco,frases)
+  const planos = curtos.map(({plano},i)=>mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura:fora[i]}))
+  return JSON.stringify([fora,planos])
 }
-assert.equal(fora.length,25)
-assert.equal(juntos.length,25)
-for (const [i,s] of [...fora,...exemplos].entries()) {
-  const nomes = [3,9,13,22,30].includes(i) ? ['Rosa'] : so
-  for (const leitura of [null,[],nomes,ambos]) conferir(load,s,nomes,leitura)
+// Gerado com os módulos da main 96bcf5f657780f86a8a74342703ef9df66532962. Funciona também sem Git.
+function paridade(mod) {
+  assert.equal(createHash('sha256').update(comparar(mod)).digest('hex'),'e41d276896e8fd69222fe82434362d54f870e28ea5b795874b1bc56b3ff0ea0d')
 }
-for (const s of juntos) for (const leitura of [null,[],ambos]) conferir(load,s,ambos,leitura)
-// A leitura certa vale: ninguém a mais e ninguém a menos nestas, escritas por quem não fez a regra.
-for (const [s,nomes] of [
-  ['Alone on the pier, Tomas and Rosa watch the last ferry leave.',ambos],['When Rosa goes to hug him, Tomas steps back.',ambos],
-  ['Rosa left her chair to dance with Tomas.',ambos],["Tomas can't live without Rosa; she hugs him.",ambos],
-  ['Rosa and Tomas are finally alone together.',ambos],['Rosa left the oven on, so Tomas runs in as she laughs.',ambos],
-  ['Tomas waits for Rosa at the bakery door.',so],['The boat named Rosa drifts while Tomas sleeps.',so],
-  ['Tomas searches for Rosa in the fog.',so],['Unlike Rosa, Tomas hates the sea.',so],['Rosa closes the shop before Tomas arrives.',['Rosa']],
-]) conferir(load,s,nomes,nomes)
-const ambigua = 'Tomas works as he describes her to the crowd.'
-conferir(load,ambigua,so,so)
+function lista(mod) {
+  for (const [nomes,esperados] of [[ambos,ambos],[so,so],[[],[]],[['Eva'],[]],[['Eva','Rosa'],['Rosa']]]) {
+    const lidas = ler(mod,nomes)
+    for (const [i,{plano}] of curtos.entries()) {
+      const r = lidas[i], gente = esperados.length>0
+      assert.deepEqual([...r.presentes],esperados,plano)
+      assert.deepEqual([...r.fora],ambos.filter(n=>!esperados.includes(n)),plano)
+      assert.equal(r.gente,gente,plano)
+      for (const leitura of [r,{presentes:nomes,fora:[],gente:!gente,humano:!gente}]) {
+        const final = mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura})
+        assert.deepEqual(ambos.filter(n=>final.includes('Identity: '+n+',')),esperados,final)
+        const alguem = gente || leitura.humano
+        if (alguem === undefined) continue // lista vazia e nada sobre figurantes: responde o texto, em figurantes()
+        assert.equal(final.includes(semGente),!alguem,final)
+        assert.equal(final.includes(boca),alguem,final)
+      }
+    }
+  }
+  assert.equal(mod(fiel).planoFiel2612(cadeira+' '+boca,elenco,{foto:false,leitura:{presentes:[]}}),cadeira+' '+semGente)
+  assert.equal(mod(fiel).planoFiel2612(cadeira+' '+boca,elenco,{foto:false,leitura:{presentes:[],humano:false}}),cadeira+' '+semGente)
+}
+/** A lista só fala do elenco. Multidão e gente sem nome continuam na cena; cena sem ninguém continua sem ninguém. */
+function figurantes(mod) {
+  const plano = (frase,leitura) => mod(fiel).planoFiel2612(frase+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'. '+semGente+' '+boca,elenco,{foto:false,leitura})
+  for (const frase of ['A crowd of commuters fills the station platform.','Young adults celebrating under paper lanterns near the lake.','An old woman waits by the door after Rosa left.','Two soldiers march across the square.'])
+    for (const extra of [...(frase.startsWith('Young adults')?[]:[{}]),{humano:true}]) { // esta o texto de hoje não reconhece: só a leitura
+      const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
+      assert.ok(!final.includes(semGente)&&final.includes(boca)&&!final.includes('Identity:'),final)
+    }
+  for (const frase of [cadeira,"Rosa's apron hangs from a brass hook.",'The empty hallway falls silent behind Tomas.'])
+    for (const extra of [{},{humano:false},{presentes:['Eva'],humano:false}]) {
+      const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
+      assert.ok(final.includes(semGente)&&!final.includes(boca)&&!final.includes('Identity:'),final)
+    }
+}
+function invalida(mod) {
+  for (const presentes of ['Rosa',null,{},false]) {
+    assert.equal(JSON.stringify(ler(mod,presentes)),JSON.stringify(mod(ficha).foraDosCurtos2912(null,curtos,elenco)))
+    const plano = mod(fiel).planoFiel2612
+    assert.equal(plano(porta,elenco,{foto:false,leitura:{presentes}}),plano(porta,elenco,{foto:false}))
+  }
+}
+assert.ok(new Set(frases).size>=40)
+paridade(load)
+invalida(load)
+lista(load)
+figurantes(load)
 function roupa(mod) {
   const {vestirPedidoAoMotor,ROUPA_CLAUSULA} = mod(vestir)
   const max = mod('lib/cinematic/omniMultiBloco0612.ts').OMNI_PROMPT_MAX_CHARS
@@ -126,22 +145,39 @@ function roupa(mod) {
 }
 function letreiro(mod) {
   const limpar=mod(autor).semLetreiro2912
+  assert.equal(limpar('She spots a sign with text saying Exit and she opens the door.'),'She spots a sign and she opens the door.')
+  assert.equal(limpar('He looks at text saying danger ahead and he turns away.'),'He looks at and he turns away.')
+  assert.equal(limpar('A sign with text saying Lost and Found.'),'A sign.')
+  assert.equal(limpar('A sign with text saying YOU AND I FOREVER.'),'A sign.')
+  assert.equal(limpar('A sign with text saying Stop and wait and they turn around.'),'A sign and they turn around.')
+  assert.equal(limpar('A sign with text saying "Exit and she opens the door".'),'A sign.')
   assert.equal(limpar("She reads the words saying DO NOT ENTER and doesn't open the door."),"She reads and doesn't open the door.")
   assert.equal(limpar('He sees text saying STOP AND WAIT and steps back.'),'He sees and steps back.')
   assert.equal(limpar('He sees text saying "STOP and wait" and steps back.'),'He sees and steps back.')
 }
 roupa(load)
 letreiro(load)
-for (const [source,teste] of [
-  [mutar(ficha,'if (coerentes.length && !incompleta) return coerentes',''),m=>conferir(m,ambigua,so,so)],
-  [mutar(ficha,"if (como !== 'sim') {", 'if (false) {'),m=>conferir(m,fora[0],so,null)],
-  [mutar(ficha,"return partidaComObjeto3012(depois) ? 'duvida' : 'fora'\n  if (/(?:^|\\s)(?:after","return 'fora'\n  if (/(?:^|\\s)(?:after"),m=>conferir(m,'Rosa left her chair to dance with Tomas.',ambos,ambos)],
-  [mutar(ficha,'if (sozinho && vistos.size && !lado) {','if (sozinho && vistos.size) {'),m=>conferir(m,'Alone on the pier, Tomas and Rosa watch the last ferry leave.',ambos,ambos)],
+const defeitos = [
+  [mutar(ficha,'c.nomes.includes(p.nome)','true'),lista],
+  [mutar(ficha,'c.nomes.includes(p.nome)',"c.nomes.includes(p.nome) && !(p.nome === 'Rosa' && curtos[i].plano.includes('alone'))"),lista],
+  [mutar(ficha,'gente: presentes.length > 0','gente: true'),lista],
+  [mutar(ficha,'if (!Array.isArray(c?.nomes))','if (!c?.nomes)'),invalida],
+  [mutar(fiel,'const nomes = lista && daqui(conhecidos.map(f => f.nome))','const nomes = lista'),figurantes],
+  [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: true'),lista],
+  [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: nomes.length > 0'),figurantes],
+  [mutar(fiel,'=> leitura?.humano ?? quemEsta','=> quemEsta'),lista],
+  [mutar(fiel,'quemEstaNoPlano2612(acao, [], []).alguem','quemEstaNoPlano2612(acao, conhecidos, []).alguem'),figurantes],
+  [mutar(fiel,'else if (lista && !t.includes','else if (false && !t.includes'),lista],
+  [mutar(fiel,".replace(BOCA, '')",''),figurantes],
+  [mutar(fiel,'Array.isArray(a.leitura.presentes)','true'),invalida],
+  [mutar(fiel,'|| PARTE_DO_CORPO.test(v)','|| /boots/i.test(v) || PARTE_DO_CORPO.test(v)'),paridade],
+  [mutar(autor,'if (oracao)','if (false)'),letreiro],
+  [mutar(autor,'$/u.exec(m)\n    if (oracao)', '$/iu.exec(m)\n    if (oracao)'),letreiro],
   [mutar(vestir,'omni ? Infinity : ROUPA_TETO_PROMPT','ROUPA_TETO_PROMPT'),roupa],
   [mutar(autor,'t.replace(LETREIRO, m => {','t.replace(LETREIRO, m => { return "";'),letreiro],
-]) assert.throws(()=>teste(createOfflineLoader({source})),assert.AssertionError)
-console.log('50 frases + 6 do parecer, roupa nos dois motores, letreiro e 4 mutantes OK')
-
+]
+for (const [i,[source,teste]] of defeitos.entries()) assert.throws(()=>teste(createOfflineLoader({source})),assert.AssertionError,'defeito '+i+' em '+teste.name+' não foi pego')
+console.log(frases.length,'frases iguais à main sem leitura, listas, roupa e letreiro;',defeitos.length,'defeitos detectados')
 
 // Uma cena de dez segundos atravessa a fronteira entre os dois pedidos de 15 s.
 const falas = [
@@ -150,7 +186,7 @@ const falas = [
   'At dawn the boats came back again and nothing on that small street ever looked quite the same to them.',
 ]
 const acao = 'A man and a woman share a quiet dance under warm lanterns by the river.'
-async function filmar30(pago,source = (_,s)=>s) {
+async function filmar30(pago,source = (_,s)=>s,semMarca=false) {
   const visuais = pago ? ['An old ferry enters a narrow channel at dusk.',acao,'A wooden boat floats under a stone arch at dawn.'] :
     ['Rosa opens her little bakery on a quiet morning.', 'Rosa pulls fresh bread from the oven and smiles.',
       'Rosa puts a loaf in a basket and shuts the door.',
@@ -166,9 +202,10 @@ async function filmar30(pago,source = (_,s)=>s) {
       'Tomas, the fisherman, waits at the end of the pier in the rain.',
       'He watches the tide slowly rising over the pebbles below.',
       'He turns away and walks all the way up to the lighthouse.']}
+  if (semMarca) visuais[2]=cadeira // Sem marcas, a rota junta as falas em quatro cenas.
   let leituras = 0
   const {r}=await filmar({...historia,visuais},{source,segundosDaVoz:28,email:'cliente@example.org',
-    corpo:{duration:30,look:pago?'photoreal':'animated3d',look_source:'create_film',...(pago?{engine:'hollywood',kling4_expected_engine:'kling4'}:{})},
+    corpo:{duration:30,...(semMarca && {prompt:historia.falas.join(' ')}),look:pago?'photoreal':'animated3d',look_source:'create_film',...(pago?{engine:'hollywood',kling4_expected_engine:'kling4'}:{})},
     bancoDoCredito:()=>({claim_kling4_paid_scene:()=>({data:{code:'claimed'}}),finish_kling4_paid_scene:()=>({data:{code:'ok'}})}),
     diz(t,c) {
       if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions:visuais})
@@ -176,6 +213,7 @@ async function filmar30(pago,source = (_,s)=>s) {
       if (/camera operator/.test(t)) {
         leituras++
         return JSON.stringify({cenas:JSON.parse(c.messages[1].content).cenas.map(({cena,CENA})=>{
+          if (semMarca && CENA.includes(cadeira)) return {cena,nomes:[],camera:'nobody'}
           const nome = /Tomas|pier|waves|steps/.test(CENA)?'Tomas':'Rosa'
           return {cena,nomes:[nome],camera:nome+' alone'}
         })})
@@ -195,6 +233,12 @@ assert.match(JSON.stringify(omni[0].image_urls??[]),/folha-rosa/)
 assert.match(omni[1].prompt,/Tomas stands alone/)
 assert.doesNotMatch(JSON.stringify(omni[1]),/folha-rosa|Identity: Rosa|blue apron/i)
 console.log('Omni 30 s, Rosa no bloco 1 e sem foto ou ficha no 2')
+const semMarca = await filmar30(false,undefined,true)
+const linha = semMarca[1].prompt.split('\n').find(s=>s.includes(cadeira))
+assert.ok(linha?.includes(semGente),semMarca[1].prompt)
+assert.doesNotMatch(linha,/Identity:|blue apron|Mouth closed/)
+assert.doesNotMatch(JSON.stringify(semMarca[1]),/folha-rosa/)
+console.log('Omni 30 s sem marcador, cadeira sem ficha, foto de Rosa ou boca')
 function cobertura(posts) {
   const p=posts[1].multi_prompt[0].prompt
   assert.match(p,/Side angle.*quiet dance under warm lanterns/,p)

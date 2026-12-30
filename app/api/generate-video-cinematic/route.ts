@@ -9293,8 +9293,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const aplicarLeitura2912 = async (modo2812: Leitura2812['modo'], curtos2912: ReturnType<typeof curtosDoFilme2912>, lendo2812: Promise<Leitura2812 | null>, noEnvio = false) => {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
       const decidir2812 = (l: Leitura2812, anota = true) => {
-        const deixas = vaiEmBlocos2612 ? curtos2912.map(c => c.parte === null ? marcas2912[c.cena] : escritas2912[c.parte]?.pexelsQuery) : []
-        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco, deixas)
+        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
         if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora }) }).catch(() => false)
         return { lida, r, fora }
       }
@@ -9317,14 +9316,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
               const f = fora[k]
               if (f?.presentes) {
                 presentesDaCena2912.set(c.cena, f.presentes)
-                comGente2912.add(c.cena)
+                if (f.gente) comGente2912.add(c.cena)
               } else if (lida.status !== 'ok') return
               if (!f?.fora.length) return
               const i = c.cena
               vetos2812.set(i, [...new Set([...(vetos2812.get(i) ?? []), ...f.fora])])
               classicScenePrompts[i] = planoDoCurto2912(classicScenePrompts[i], { ...f, volta: [] }, elencoDoAjuste)
             })
-            lida.cenas?.forEach((c, i) => { if (temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
+            lida.cenas?.forEach((c, i) => { if (!presentesDaCena2912.has(i) && temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
             if (vaiEmBlocos2612 && lida.status === 'ok' && lida.cenas) {
               humanos2912 = lida.cenas.map(c => c.human_visible)
               humanos2912.forEach((h, i) => { if (h) classicScenePrompts[i] = conferirPresenca2912(classicScenePrompts[i], h, i) })

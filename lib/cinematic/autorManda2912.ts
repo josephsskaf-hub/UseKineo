@@ -13,7 +13,9 @@ const LETREIRO = /\b(?:(?:with|and|a|an|the|big|large|small|bold|bright|red|whit
 export function semLetreiro2912(t: string): string {
   const s = t.replace(LETREIRO, m => {
     if (/["”'’]$/u.test(m)) return ''
-    // Um letreiro em maiúsculas pode terminar antes da conjunção, sem vírgula.
+    // Depois de "and", um pronome sujeito seguido de verbo abre outra oração.
+    const oracao = /\s+and\s+(?:(?:he|she|it)\s+[a-z]+(?:s|ed)|(?:they|we|you|I)\s+[a-z]+)\b.*$/u.exec(m)
+    if (oracao) return oracao[0]
     return /(?<=[A-Z0-9])\s+and\s+\p{Ll}.*$/u.exec(m)?.[0] ?? ''
   })
   return t === s ? t : s.replace(/^[\s,;.!?…]+/u, '').replace(/[,;]\s*(?=[,;.!?…]|$)/gu, '').replace(/\s+([,;.!?…])/gu, '$1').replace(/\s{2,}/gu, ' ').trim()
