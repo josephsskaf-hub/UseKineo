@@ -1,0 +1,433 @@
+execucao 52808149319 · tipos success · montagem success
+
+## RESUMO
+total 519 · verdes 346 · novos 14 · vermelhos nos dois 159 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-s25-apresentador-2026-10-06.mjs
+test-ficha-so-onde-cita-3011.mjs
+test-juiz-multibloco-1112.mjs
+test-longo-ja-1112.mjs
+test-meio-inteiro-2512.mjs
+test-quem-aparece-leitor-2812.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-imagens-reserva-sem-marca-2511.mjs
+test-universal-hollywood-1111.mjs
+test-ficha-antes-do-render-1311.mjs
+test-cartoon-long-continuity.mjs
+test-corte-na-fala-longo-2612.mjs
+test-elenco-do-autor-2912.mjs
+test-fala-x-imagem-2026-09-16.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-personagens-falam-tela-2511.mjs
+test-plano-sem-lugar-2511.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-sujeito-cadeia-2411.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ancora-legenda-1410.mjs
+test-h3max-motor-2026-10-13.mjs
+test-gemini-ref-natural-3011.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-fluxo-leva1-3010.mts
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-2010.mjs
+test-moderacao-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-veo-planos-2026-09-29.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-clipes-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-cena-com-acao-1112.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leva-rebase-2610.mjs
+test-meta95-personagem-2010.mjs
+test-parceiro-eyebible-1410.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-h3-verbatim-corte-2026-09-23.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-desenho-ficha-rota-0312.mjs
+test-juiz-ficha-2710.mjs
+test-k4-sujeito-final-0111.mts
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-ideia-1910.mjs
+test-qualidade-camadas-2910.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-selo-filme15-0212.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-fim-inteiro-1112.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-0511.mjs
+test-k4-despacho-0211.mts
+test-kling25-descricoes-2026-09-28.mjs
+test-multiformato-2026-09-02.mjs
+test-precos-clipes-kling25-1610.mjs
+test-regua-35-60-90-1410.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-na-moldura-1011.mjs
+test-varredura-limites-2026-09-23.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-filme15-fiel-2610.mjs
+test-juiz-estados-3010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-monumento-real-1310.mjs
+test-protagonista-seedance-0111.mts
+test-revisor-d-1411.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-desenho-som-2110.mjs
+test-escritor-monumento-1310.mjs
+test-filme15-rosto-2610.mjs
+test-banco-prova-2710.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-k4-personagem-fixo-1811.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-motores-saem-0511.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-repeticao-free15-1011.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-verbatim-scene-plan.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-botao-35s-0411.mjs
+test-folha-pagante-0311.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-clique-perdido.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-fim-filmavel-1112.mjs
+test-k4-narracao-cabe-0111.mts
+test-parser-voice-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-trilha-15s-1610.mjs
+test-veo-marcado-2026-09-29.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-escrita-em-objeto-1112.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-cabe-0211.mts
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-pausados-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-veo-modo-ia-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-ficha-sem-nome-2511.mjs
+test-contrato-classicos-1410.mjs
+test-h3-palavras-2026-09-15.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-narracao-degrau.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-recusa-botao-3110.mjs
+test-romance-adulto-1310.mjs
+test-saida-regiao-2026-10-07.mjs
+test-script-preflight.mjs
+test-veo-desligado-1711.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fala-no-ensaio-2611.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-idiomas-15-2026-09-17.mjs
+test-espiral-recusa-2026-09-01.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-s25-apresentador-2026-10-06.mjs
+TESTE S25 apresentador — olhar para a lente, apresentador fora da história, âncora de ambiente — 06/10
+
+<anonymous_script>:23
+        const lugarHollywood = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15); // KINEO-LUGAR-DO-PEDIDO-1111 — o lugar do pedido também na estrada hollywood
+                                                                                                 ^
+
+ReferenceError: duration is not defined
+    at aplicarQualidadeHollywood (eval at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-s25-apresentador-2026-10-06.mjs:44:3), <anonymous>:23:98)
+
+Node.js v24.24.0
+
+## test-ficha-so-onde-cita-3011.mjs
+FAIL
+F8 o passe das cenas precisa vir antes do dry-run e do still
+
+## test-juiz-multibloco-1112.mjs
+  ok  L1_roblox_e_desenho
+  ok  M1_chave_off morre
+  ok  M2_sem_g2 morre
+  ok  M3_rubrica_fica morre
+  ok  M4_protagonista_nao_entra morre
+  ok  M5_sem_fecho morre
+  ok  M6_sem_estilo morre
+  ok  M7_pergunta_com_referencia morre
+  ok  M8_filtro_aceita_tudo morre
+  ok  M19_identidade_aceita_ordem morre
+  ok  M20_identidade_sem_teto morre
+  ok  M21_identidade_sem_fala morre
+  ok  M9_juiz_lanca morre
+  ok  M10_despacho_ignora morre
+  ok  M11_despacho_sem_rede morre
+  ok  M12_rota_fala_longa_sem_juiz morre
+  ok  M13_rota_sem_evento morre
+  ok  M16_camera_sai_do_plano morre
+  ok  M17_fala_do_cliente_perde_frase morre
+  ok  M18_rota_sem_o_modo morre
+  ok  M14_sem_roblox morre
+  ok  M15_roblox_solto morre
+
+Resumo test-juiz-multibloco-1112: 41 ok, 1 falha(s) · mutantes mortos 21/21
+FALHAS: R1_rota_liga_o_juiz
+
+## test-longo-ja-1112.mjs
+  ok  M22_sem_fecho_do_filme morre
+  ok  M23_sem_botao_de_rede morre
+  ok  M24_sem_frase_sem_artigo morre
+  ok  M25_sem_portugues morre
+  ok  M26_pt_aceita_continuacao morre
+  ok  M27_pt_ambiguo_com_qualquer_lugar morre
+  ok  M28_pt_depois_do_elemento_sem_trava morre
+  ok  M29_pt_montagem_sem_trava_de_conjuncao morre
+  ok  M30_pt_sem_fecho_do_filme morre
+  ok  M31_plano_sem_portugues morre
+  ok  M33_pt_no_meio_da_frase morre
+  ok  M34_pt_exibida_volta_a_montagem morre
+  ok  M35_en_no_meio_da_frase morre
+  ok  M36_en_sem_conector morre
+  ok  M37_pt_complemento_sem_trava morre
+  ok  M38_pt_complemento_marca_vira_historia morre
+  ok  M39_pt_complemento_ignora_tela morre
+  ok  M40_sem_descricao_visual morre
+  ok  M41_descricao_sem_filtro morre
+  ok  M42_descricao_sem_verbo morre
+  ok  M43_descricao_no_plano_de_imagem morre
+  ok  M32_pt_montagem_sem_para morre
+
+Resumo test-longo-ja-1112: 60 ok, 1 falha(s) · mutantes mortos 43/43
+FALHAS: G5
+
+## test-meio-inteiro-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único: const prazoDaRetry = noTamanho || tresPartes2512 ?
+
+1 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-meio-inteiro-2512.mjs:165:10
+    at Array.map (<anonymous>)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-meio-inteiro-2512.mjs:164:107 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-quem-aparece-leitor-2812.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:63
+        if (pessoas3012.length)
+        ^
+
+ReferenceError: pessoas3012 is not defined
+    at semVetados2812 (/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:63:9)
+    at Object.aplicar (/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:103:89)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-leitor-2812.mjs:283:14
+
+Node.js v24.24.0
+
+## test-regua-do-escritor-2026-09-17.mjs
+== (a) a régua do escritor é a régua do portão ==
+== (b) o roteiro de 60 s nasce passando no portão ==
+== (d) o cliente manda duração e motor ==
+== (e) a rota usa a régua ==
+== (f) o portão do roteiro PRÓPRIO segue (C1: não reescrever o autor em silêncio) ==
+
+26 ok · 1 falhas
+  ✗ o prompt fala na régua certa (palavras/s e piso) e não mais em 2,3 fixo
+
+## test-imagens-reserva-sem-marca-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+5 !== 4
+
+    at borders (file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:63:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:92:14
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 5,
+  expected: 4,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-universal-hollywood-1111.mjs
+<anonymous_script>:4
+        const lugarHollywood = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15)
+                                                                                                 ^
+
+ReferenceError: duration is not defined
+    at eval (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-universal-hollywood-1111.mjs:46:5), <anonymous>:4:98)
+    at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-universal-hollywood-1111.mjs:46:210)
+    at problems (file:///home/runner/work/UseKineo/UseKineo/scripts/test-universal-hollywood-1111.mjs:50:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-universal-hollywood-1111.mjs:63:15
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-ficha-antes-do-render-1311.mjs
+  ok  D espera o veredito (teto do juiz), refaz pelo veredito com a pessoa da ideia e grava o evento
+  ok  C3 o veredito só é reaproveitado quando o juiz leu o MESMO texto que kling4EnvioDoFilme() mandou; senão a 2ª leitura de sempre
+  ok  C3 o juiz de antes lê o texto com os planos do filme grátis; plano refeito nunca reaproveita; o que é refeito vai ao vetor
+  ok  M4 o evento reaproveitado é gravado mesmo sem o contexto da Vercel (a promessa nasce fora do waitUntil)
+  ok  M3 as 3 camadas novas de texto falham abertas (try/catch na rota)
+  ok  C3 a rota guarda o sujeito lido do pedido para a camada da ficha
+  ok  D falha aberta: erro do juiz não derruba o filme
+  ok  D e M9 os dois eventos do juiz são só do servidor
+  ok  mutante "a ordem fica com a ficha reprovada" fica vermelho (12 erro(s))
+  ok  mutante "C3: criatura sem pessoa fica vazia" fica vermelho (5 erro(s))
+  ok  mutante "C5: age com outro número de planos" fica vermelho (1 erro(s))
+  ok  mutante "as frases vazadas ficam" fica vermelho (6 erro(s))
+  ok  mutante "refaz todo plano, não só os reprovados" fica vermelho (3 erro(s))
+  ok  mutante "aceita veredito não julgado" fica vermelho (1 erro(s))
+  ok  mutante "M6: refaz o plano de acusação descartada" fica vermelho (1 erro(s))
+  ok  mutante "C3: sujeito de tipo desconhecido vira sujeito" fica vermelho (1 erro(s))
+  ok  mutante "C3: reaproveita qualquer veredito (texto diferente)" fica vermelho (5 erro(s))
+  ok  mutante "C3: reaproveita com a fala trocada" fica vermelho (1 erro(s))
+  ok  mutante "C3: reaproveita com outro número de planos" fica vermelho (1 erro(s))
+  ok  mutante "C3: nunca reaproveita (2 leituras em todo filme)" fica vermelho (3 erro(s))
+  ok  mutante "N1: compara com a referência da imagem-chave (o reaproveitamento morre com imagem)" fica vermelho (2 erro(s))
+  ok  mutante "N1: tira qualquer "Scene N:" do plano" fica vermelho (1 erro(s))
+  ok  mutante "veredito torto derruba (falhas não-lista)" fica vermelho (1 erro(s))
+
+25 ok, 1 falha(s)
+
+## test-cartoon-long-continuity.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+3 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-long-continuity.mjs:19:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-corte-na-fala-longo-2612.mjs
+FALHOU
+(i) o ensaio não mede a voz
+
+## test-elenco-do-autor-2912.mjs
+12 histórias, idiomas, teto, criança, bicho, proteções e chaves OK
+A vazio ok sem_elenco+planos3012 → [ 'Rosa', 'Tomas' ] [ 4, 2 ]
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'sem_elenco+planos3012'
+- 'sem_elenco'
+             ^
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-do-autor-2912.mjs:211:44 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'sem_elenco+planos3012',
+  expected: 'sem_elenco',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-x-imagem-2026-09-16.mjs
+== (a) o supervisor ==
+== (b) a rota clássica ==
+== (c) a regra na fonte ==
+== (d) fidelidade ao texto (a parte escrita) ==
+
+11 ok · 1 falhas
+  ✗ o supervisor roda ANTES de montar os prompts clássicos, do dry-run e de qualquer still/POST pago
