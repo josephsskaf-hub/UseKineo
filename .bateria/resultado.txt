@@ -1,0 +1,21 @@
+execucao 52732152660 · tipos success · montagem success
+
+## RESUMO
+total 15 · verdes 12 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-events-identity-stamp.mjs
+test-modelos-openai-inventario-1410.mjs
+test-data-cache-no-store.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
