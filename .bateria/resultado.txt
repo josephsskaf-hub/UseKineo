@@ -1,0 +1,60 @@
+execucao 52731380428 · tipos success · montagem success
+
+## RESUMO
+total 112 · verdes 84 · novos 1 · vermelhos nos dois 27 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-idioma-so-o-seu-2512.mjs
+
+## NOS_DOIS
+test-five-improvements.mjs
+test-pricing-monthly-campaign.mjs
+test-watch-precos-1311.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-examples-gallery.mjs
+test-locale-readiness.mjs
+test-menu-ugc-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-watch-media-1311.cjs
+test-bebe-que-fala-2010.mjs
+test-ataque-checkout-3011.mts
+test-caixa-presente-0511.mjs
+test-home-lupa-1012.mjs
+test-library-aba-b-0612.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-selo-filme15-0212.mjs
+test-ux-complete.mjs
+test-vitrine-filmes-2610.mjs
+test-ads-fluxo-1310.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-cartoon-tela-0411.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-primeira-tela-home-0912.mjs
+test-watch-home-1311.mjs
+test-ads-nota9-2110.mjs
+test-imagem-para-video-2026-09-25.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-idioma-so-o-seu-2512.mjs
+<anonymous_script>:9
+    return /^\/create\/(?:film|cartoon)\/?$/.test(window.location.pathname);
+                                                                  ^
+
+TypeError: Cannot read properties of undefined (reading 'pathname')
+    at semPressa (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:9:67)
+    at aplicar (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:79:72)
+    at eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:83:9)
+    at pedidos (file:///home/runner/work/UseKineo/UseKineo/scripts/test-idioma-so-o-seu-2512.mjs:56:30)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-idioma-so-o-seu-2512.mjs:142:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-idioma-so-o-seu-2512.mjs:157:7
+
+Node.js v24.24.0
