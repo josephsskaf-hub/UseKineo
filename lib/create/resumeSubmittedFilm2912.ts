@@ -27,6 +27,7 @@ export async function readStoredDelivery(render: string) {
 export async function submittedFilm(id: string, owner?: string) {
   const d = await read('/api/compose/active?generationId=' + encodeURIComponent(id))
   if (d?.generation_id !== id) return null
+  if (d.state === 'removed' || (owner && d.state === 'none' && d.render_id)) return { state: 'removed' } as const
   if (owner && d.state === 'none' && d.missing === true) return { state: 'missing' } as const
   if (d.state === 'rendering') return { state: 'waiting', starting: d.starting === true, slow: d.slow === true } as const
   if (d.state === 'failed') return { state: 'failed', content: d.motivo === 'conteudo', error: d.refunded === true ? d.error : null } as const

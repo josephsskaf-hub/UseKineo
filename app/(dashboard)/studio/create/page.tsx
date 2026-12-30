@@ -102,6 +102,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   } = await supabase.auth.getUser()
   const rawId = searchParams?.pedido
   const id = validFilmDraftId(rawId) ? rawId : undefined
+  if (rawId !== undefined && !id) redirect('/create/film')
   const hints = id ? routingOptions(cookies().get(routingKey(id))?.value) : null
   const editor = '/create/film?checkout_return=' + id
   if (id && !user) redirect('/login?redirect=' + encodeURIComponent(editor))

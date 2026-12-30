@@ -472,6 +472,7 @@ import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
 import { semDetalheDaQueda } from '@/lib/cinematic/recusaDoMotor2812'
 import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
+import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import {
   acquireCinematicClaim,
   cinematicClaimId,
@@ -1877,7 +1878,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // user's own clips.
     // KINEO-VERBATIM-SEM-MARCADOR-2026-08-24: `script_mode` ('verbatim'|'ai')
     // e `dry_run` (validador de $0, só contas do fundador) entram no contrato.
-    let body: { look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
+    let body: { studio_order?: unknown; reduced_from?: unknown; look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
     try {
       body = await req.json()
     } catch {
@@ -3747,6 +3748,13 @@ ${prompt}`) } catch { return null } })()
     }
 
     const acquired = await acquireCinematicClaim({
+      ...(validFilmDraftId(body.studio_order) ? { studioOrder: {
+        id: body.studio_order, duration, language: narrationLanguage.language,
+        ...(explicitFilmLook ? { look: explicitFilmLook } : {}),
+        voice: faladoPedido2511 ? 'characters' : 'narrator',
+        scriptMode: body.script_mode === 'verbatim' ? 'verbatim' : 'ai',
+        reducedFrom: typeof body.reduced_from === 'string' && /^(30|35|45|60|90)$/.test(body.reduced_from) ? body.reduced_from : null,
+      } } : {}),
       db: cinematicAdmin,
       secret: serviceRoleKey,
       userId: user.id,

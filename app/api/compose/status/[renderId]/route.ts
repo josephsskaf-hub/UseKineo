@@ -1,5 +1,6 @@
 import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { engineLabelFor, recordedFilmEngine } from '@/lib/engineLabel'
+import { awaitingVideoRow } from '@/lib/create/filmReturnTiming3012'
 import { existingFilmId } from '@/lib/duplicateFilmReceipt'
 import { kling4TrialFallbackPorFalaLonga, kling4TrialFalaEncurtada } from '@/lib/kling4TrialClaim'
 import { filmEngineUsed } from '@/lib/filmEngineUsed'
@@ -486,6 +487,13 @@ export async function GET(
           { error: 'Cinematic billing verification is temporarily unavailable.' },
           { status: 503 },
         )
+      }
+      if (resumeRequested && prepaid.claim && !awaitingVideoRow(prepaid.composeDoneAt)) {
+        const saved = await cinematicAdmin.from('videos').select('id, published_via')
+          .eq('user_id', user.id).eq('render_id', renderId)
+          .or('published_via.is.null,published_via.neq.quarantine').maybeSingle()
+        if (saved.error) return NextResponse.json({ error: 'Render unavailable.' }, { status: 503 })
+        if (!saved.data?.id || saved.data.published_via === 'quarantine') return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
       }
       prepaidCinematicClaim = prepaid.claim
     }

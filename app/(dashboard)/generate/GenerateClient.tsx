@@ -28,7 +28,7 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
 import { linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
-import { sendFilmRequest, saveFilmReturn, saveFilmIdeas, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
+import { sendFilmRequest, saveFilmReturn, saveFilmIdeas, forgetFilmOrder, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -5263,7 +5263,7 @@ export default function GenerateClient({
         }
         return
       }
-      if (job?.state === 'missing' && Date.now() - started >= 30_000) {
+      if (job?.state === 'removed' || (job?.state === 'missing' && Date.now() - started >= 30_000)) {
         window.location.replace('/create/film?checkout_return=' + requestId)
         return
       }
@@ -11088,6 +11088,7 @@ export default function GenerateClient({
           ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
           ...(voiceForFilm(duration, trimmed) === 'characters' ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
+          ...(requestId ? { studio_order: requestId, reduced_from: freeFilmFrom?.toString() } : {}),
           prompt: trimmed,
           duration,
           language,
@@ -11207,6 +11208,10 @@ export default function GenerateClient({
               }
               if (job.state === 'composing') offerRenderRef.current = job.render
               setPhase(job.state)
+              return true
+            }
+            if (job?.state === 'removed') {
+              window.location.replace(requestId ? '/create/film?checkout_return=' + requestId : '/create/film')
               return true
             }
             if (job?.state === 'failed') {
@@ -12793,7 +12798,15 @@ export default function GenerateClient({
     deductedRef.current = false
     resumedRenderRef.current = false
     generationAttemptRef.current = null
-    try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
+    setGenerationId(null)
+    dispatchedPromptRef.current = null
+    if (requestId) {
+      forgetFilmOrder(initialUserId, requestId)
+      esquecerPedidoDaCaixa(initialUserId)
+      esquecerIdeiaDaAba()
+      try { window.history.replaceState(window.history.state, '', '/create/film') } catch { window.location.replace('/create/film') }
+    }
+    if (!returningFilm) try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
     setPhase('idle')
     setAnalysis(null)
     setScenes([])
@@ -20724,7 +20737,10 @@ export default function GenerateClient({
                     type="button"
                     onClick={() => {
                       void trackEvent('done_footer_start_new_clicked', { video_id: publicVideoId ?? null })
-                      if (anotherRoutedRef.current) handleAnotherShort()
+                      if (requestId) {
+                        handleReset()
+                        window.location.replace('/create/film')
+                      } else if (anotherRoutedRef.current) handleAnotherShort()
                       else handleReset()
                     }}
                     className="rounded-xl px-5 py-2.5 text-sm font-bold"
