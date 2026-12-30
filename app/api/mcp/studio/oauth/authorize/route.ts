@@ -1,9 +1,10 @@
+import { inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { STUDIO_CANONICAL_ORIGIN, STUDIO_MCP_PATH, STUDIO_OAUTH_BASE_PATH, studioAllowsEmail, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
-import { hashToken, isPluginClientId, oauthRedirectUrl, studioBackTo, studioClientApp, studioRevokeWhere, validateAuthorizeParams, type AuthorizeParams } from '@/lib/mcp/studioOauth' // KINEO-MCP-STUDIO-AJUSTE-2010: + o nome do app que pediu (Claude, ChatGPT…)
-import { PLUGIN_ISSUER, PLUGIN_OAUTH_PATH, PLUGIN_REDIRECT, PLUGIN_RESOURCE, PLUGIN_SCOPES, pluginAllowsEmail, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
+import { hashToken, matchesOauthClient, oauthRedirectUrl, studioBackTo, studioClientApp, studioRevokeWhere, validateAuthorizeParams, type AuthorizeParams } from '@/lib/mcp/studioOauth' // KINEO-MCP-STUDIO-AJUSTE-2010: + o nome do app que pediu (Claude, ChatGPT…)
+import { pluginIssuer, pluginOauthPath, PLUGIN_REDIRECT, pluginResource, PLUGIN_SCOPES, pluginAllowsEmail, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
 import { getClient, issueCode, studioAdmin } from '@/lib/mcp/studioOauthStore'
 import { STUDIO_AUTH_EVENT, recordStudioEvent } from '@/lib/mcp/studioTools'
 
@@ -41,22 +42,22 @@ function errorPage(error: string, description: string, app: string | null = null
 }
 
 function redirectWithError(v: { redirectUri: string; state: string | null; error: string; description: string }, plugin: boolean): NextResponse {
-  return NextResponse.redirect(oauthRedirectUrl(v.redirectUri, { error: v.error, error_description: v.description, state: v.state, iss: plugin ? PLUGIN_ISSUER : undefined }), 302)
+  return NextResponse.redirect(oauthRedirectUrl(v.redirectUri, { error: v.error, error_description: v.description, state: v.state, iss: plugin ? pluginIssuer() : undefined }), 302)
 }
 
 type Prepared = { ok: true; params: AuthorizeParams; clientName: string | null; plugin: boolean; path: string } | { ok: false; response: NextResponse }
 
 async function prepare(search: URLSearchParams, req: NextRequest): Promise<Prepared> {
-  const plugin = req.nextUrl.pathname.startsWith(PLUGIN_OAUTH_PATH + '/')
+  const plugin = req.nextUrl.pathname.startsWith(pluginOauthPath() + '/')
   if (plugin ? !pluginOauthEnabled(req.headers) : studioLiveMode() === 'off') return { ok: false, response: NextResponse.json({ error: 'not_found' }, { status: 404 }) }
   const db = studioAdmin()
   if (!db) return { ok: false, response: errorPage('server_error', 'Kineo Studio is not configured on this server.') }
-  const mcpUrl = plugin ? PLUGIN_RESOURCE : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
+  const mcpUrl = plugin ? pluginResource() : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
   const clientId = (search.get('client_id') ?? '').trim()
-  const client = isPluginClientId(clientId) === plugin ? await getClient(db, clientId) : null
+  const client = matchesOauthClient(clientId, plugin, inPluginReview()) ? await getClient(db, clientId) : null
   const v = validateAuthorizeParams(search, client, mcpUrl, plugin ? { redirect: PLUGIN_REDIRECT, scopes: PLUGIN_SCOPES } : undefined)
   if (!v.ok) return { ok: false, response: v.redirect ? redirectWithError(v, plugin) : errorPage(v.error, v.description) }
-  const path = `${plugin ? PLUGIN_OAUTH_PATH : STUDIO_OAUTH_BASE_PATH}/authorize`
+  const path = `${plugin ? pluginOauthPath() : STUDIO_OAUTH_BASE_PATH}/authorize`
   return { ok: true, params: v.value, clientName: plugin ? 'ChatGPT' : client?.client_name ?? null, plugin, path }
 }
 
@@ -68,9 +69,9 @@ function pluginLogin(params: AuthorizeParams): NextResponse {
   const next = new URLSearchParams({
     response_type: 'code', client_id: params.client_id, redirect_uri: params.redirect_uri,
     code_challenge: params.code_challenge, code_challenge_method: 'S256',
-    state: params.state ?? '', scope: params.scope, resource: PLUGIN_RESOURCE,
+    state: params.state ?? '', scope: params.scope, resource: pluginResource(),
   })
-  login.searchParams.set('redirect', `${PLUGIN_OAUTH_PATH}/authorize?${next}`)
+  login.searchParams.set('redirect', `${pluginOauthPath()}/authorize?${next}`)
   login.searchParams.set('utm_source', 'kineo_chatgpt_plugin')
   return NextResponse.redirect(login, 302)
 }
@@ -107,8 +108,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const here = `${req.nextUrl.pathname}${req.nextUrl.search}`
     return NextResponse.redirect(new URL(`/login?redirect=${encodeURIComponent(here)}`, req.nextUrl.origin), 302)
   }
-  if (plugin && !pluginAllowsEmail(user.email)) {
-    return redirectWithError({ redirectUri: params.redirect_uri, state: params.state, error: 'access_denied', description: 'Kineo AI is not open to this account yet.' }, true)
+  if (plugin && !pluginAllowsEmail(user.email, user.id)) {
+    return redirectWithError({ redirectUri: params.redirect_uri, state: params.state, error: 'access_denied', description: inPluginReview() ? 'This account is not authorized for the Kineo review.' : 'Kineo AI is not open to this account yet.' }, true)
   }
   if (!plugin && !studioAllowsEmail(studioLiveMode(), user.email)) {
     return page('Not open yet', `<div class="card"><h1>Kineo Studio is not open to this account yet</h1><p>You are signed in as <strong>${esc(user.email ?? user.id)}</strong>. This connector is being opened gradually; the <a href="/claude-connector" style="color:#2997ff">Kineo MCP page</a> says when it reaches everyone.</p></div>`, 403)
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const fail = (error: string, description: string) => plugin
     ? redirectWithError({ redirectUri: params.redirect_uri, state: params.state, error, description }, true)
     : errorPage(error, description, app)
-  if (plugin ? !pluginAllowsEmail(user.email) : !studioAllowsEmail(studioLiveMode(), user.email)) return fail('access_denied', 'Kineo Studio is not open to this account yet.')
+  if (plugin ? !pluginAllowsEmail(user.email, user.id) : !studioAllowsEmail(studioLiveMode(), user.email)) return fail('access_denied', 'Kineo Studio is not open to this account yet.')
   const nonce = form.get('nonce') ?? ''
   const cookieNonce = req.cookies.get(CONSENT_COOKIE)?.value ?? ''
   const invalid = plugin ? consentProof(user.id, params, nonce) !== cookieNonce : nonce !== cookieNonce
@@ -159,7 +160,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const code = await issueCode(db, { client_id: params.client_id, user_id: user.id, redirect_uri: params.redirect_uri, code_challenge: params.code_challenge, scope: params.scope, resource: params.resource })
   if (!code) return fail('server_error', 'Could not create the authorization code. Try again.')
   if (!plugin) await recordStudioEvent(STUDIO_AUTH_EVENT, user.id, { outcome: 'allowed', client_name: clientName, loopback: /^http:\/\//.test(params.redirect_uri) })
-  const res = NextResponse.redirect(oauthRedirectUrl(params.redirect_uri, { code, state: params.state, iss: plugin ? PLUGIN_ISSUER : undefined }), 302)
+  const res = NextResponse.redirect(oauthRedirectUrl(params.redirect_uri, { code, state: params.state, iss: plugin ? pluginIssuer() : undefined }), 302)
   res.cookies.set(CONSENT_COOKIE, '', { httpOnly: true, sameSite: 'lax', path, maxAge: 0 })
   return res
 }

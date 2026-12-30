@@ -7,7 +7,7 @@
  *     - `/api/cron/send-video-rescue`
  *     - `/api/admin/send-hotlead-blast?confirm=SEND&segment=auto&limit=25`
  *     - os 4 crons de `/api/admin/send-black-friday-2026?...` (`bf-day`, `bf-night`, `cyber-day`, `cyber-night`)
- *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12) permanecem idênticos (mesmos paths, schedules e ordem).
+ *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12; 53 com a mensagem a novo assinante, 30/12) permanecem idênticos (mesmos paths, schedules e ordem).
  *  3. As 3 rotas de API permanecem no disco (desligamento reversível em 1 commit).
  *  4. 8 mutantes reais são mortos (recolocar cada um dos 6 crons individualmente,
  *     apagar um cron vivo ou alterar um schedule).
@@ -66,6 +66,7 @@ const EXPECTED_REMAINING_50 = [
   { path: '/api/admin/demo-render', schedule: '*/5 * * * *' },
   { path: '/api/cron/send-oneoff-unlock', schedule: '0 15 * * *' },
   { path: '/api/admin/send-subscriber-idle?confirm=SEND&limit=20', schedule: '40 14 * * *' },
+  { path: '/api/cron/send-subscriber-welcome?confirm=SEND', schedule: '11 * * * *' }, // ASSINANTE-VOLTA-3012: a mensagem do Joseph a cada novo assinante
   { path: '/api/admin/send-next-episode-wall?confirm=SEND&limit=30', schedule: '0 11,15,20 * * *' },
   { path: '/api/admin/send-checkout-recovery?confirm=SEND&limit=30', schedule: '30 11,17 * * *' },
   { path: '/api/admin/send-checkout-hot-nudge?confirm=SEND&limit=30', schedule: '6,21,36,51 * * * *' },

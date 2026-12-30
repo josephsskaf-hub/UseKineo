@@ -1,6 +1,8 @@
 // MCP Apps resources are cacheable. Keep the HTML independent of the account,
 // quote and film. Only the authenticated tool result supplies those via _meta.
 // https://developers.openai.com/plugins/build/chatgpt-ui
+import { pluginPath } from '@/lib/mcp/pluginFilma'
+
 export const PLUGIN_PLAYER_URI = 'ui://kineo/film-2912.html'
 export const PLUGIN_CONFIRM_URI = 'ui://kineo/confirm-2912.html'
 const MIME = 'text/html;profile=mcp-app'
@@ -188,7 +190,7 @@ footer>:first-child{color:Canvas;background:CanvasText}
   }
   function review(q, fallback) {
     const args = q?.args
-    const onSite = typeof fallback === 'string' && /^https:\/\/www\.usekineo\.com\/api\/mcp\/chatgpt\/confirm\?quote=[A-Za-z0-9_.~-]+$/.test(fallback)
+    const onSite = typeof fallback === 'string' && /^https:\/\/www\.usekineo\.com${pluginPath().replace(/\//g, '\\/')}\/confirm\?quote=[A-Za-z0-9_.~-]+$/.test(fallback)
     if (!args || typeof q.confirmation !== 'string' || !q.confirmation ||
         !Number.isInteger(q.duration_seconds) || q.duration_seconds <= 0 ||
         !Number.isInteger(q.credits) || q.credits < 0 || !(args.script || args.idea)) {
@@ -283,7 +285,7 @@ footer>:first-child{color:Canvas;background:CanvasText}
     byId('long').hidden = true
     for (const key of ['detail', 'quote', 'job', 'note', 'full', 'reference']) text(key, '')
     if (result?.isError || data.error) {
-      if (data.information_url === 'https://www.usekineo.com/api/mcp/chatgpt/credits') {
+      if (data.information_url === 'https://www.usekineo.com${pluginPath()}/credits') {
         text('heading', 'Not enough credits for this film')
         note('Nothing was charged.')
         link('Credit information', data.information_url)
