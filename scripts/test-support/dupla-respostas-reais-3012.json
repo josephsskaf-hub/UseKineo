@@ -1,0 +1,187 @@
+{
+  "nota": "As 14 recusas da medida de 30/12/2026 (12 ideias da casa, duas vezes cada). Resposta do modelo como veio. Sem dado de cliente.",
+  "ideias": [
+    "Pip, a small white rabbit in a red scarf, and Olive, a big brown owl with round glasses, argue about who ate the last carrot pie. The crumbs are on Olive's wing.",
+    "Tilo, a slow green turtle with a blue cap, and Zip, a tiny yellow bird, race to the pond. Zip stops to brag, and Tilo rolls past him down the hill.",
+    "Hazel, a round brown hedgehog in a yellow raincoat, and Otto, a huge gray bear with a tiny umbrella, wait for the bus in the rain. Hazel offers to share her umbrella, and Otto hides the whole bus stop.",
+    "A lazy orange cat and a nervous gray mouse share an apartment and argue about the rent.",
+    "Two old crows on a wire make fun of the new scarecrow in a purple hat.",
+    "A coffee cup and a teapot argue about who wakes people up better.",
+    "Bruno, a grumpy brown bear baker, and Lila, a cheerful red fox, disagree about the recipe for honey bread.",
+    "A snail taxi driver and a frog passenger who is late for the airport.",
+    "A wise old turtle and a proud rooster talk about who really makes the sun rise.",
+    "Max, a black dog with a blue collar, and Luna, a white cat with green eyes, plan how to steal the turkey from the kitchen table.",
+    "A robot vacuum cleaner and an old broom argue in the kitchen.",
+    "A penguin and a polar bear meet at the airport and both claim the same blue suitcase."
+  ],
+  "recusas": [
+    { "ideia": 0, "motivo": "papel", "ms": 4874, "respostas": [
+      { "speakers": [
+        { "role": "first animal", "quem_fala": "original", "name": "Pip", "age": 30, "gender": "unknown", "look": "small white rabbit with red scarf" },
+        { "role": "second animal", "quem_fala": "original", "name": "Olive", "age": 45, "gender": "unknown", "look": "big brown owl with round glasses" }],
+        "shots": [
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "I know you ate the last carrot pie!" }] },
+        { "cue": "Olive", "words": 10, "lines": [{ "speaker": "Olive", "line": "No way, Pip! I didn't touch the pie!" }] },
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "Then why are there crumbs on your wing?" }] },
+        { "cue": "Olive", "words": 6, "lines": [{ "speaker": "Olive", "line": "Oops, you caught me." }] }] },
+      { "speakers": [
+        { "role": "first rabbit", "quem_fala": "original", "name": "Pip", "age": 30, "gender": "unknown", "look": "small white rabbit with red scarf" },
+        { "role": "owl", "quem_fala": "original", "name": "Olive", "age": 45, "gender": "unknown", "look": "big brown owl with round glasses" }],
+        "shots": [
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "I know you ate the last carrot pie!" }] },
+        { "cue": "Olive", "words": 10, "lines": [{ "speaker": "Olive", "line": "No way, Pip! I didn't touch the pie!" }] },
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "Then why are there crumbs on your wing?" }] },
+        { "cue": "Olive", "words": 6, "lines": [{ "speaker": "Olive", "line": "Oops, you caught me." }] }] }] },
+    { "ideia": 2, "motivo": "papel", "ms": 4906, "respostas": [
+      { "speakers": [
+        { "role": "first animal", "quem_fala": "original", "name": "Hazel", "age": 30, "gender": "unknown", "look": "round brown hedgehog in yellow raincoat" },
+        { "role": "second animal", "quem_fala": "original", "name": "Otto", "age": 35, "gender": "unknown", "look": "huge gray bear with tiny umbrella" }],
+        "shots": [
+        { "cue": "Hazel in the rain", "words": 9, "lines": [{ "speaker": "Hazel", "line": "This rain is really coming down today!" }] },
+        { "cue": "Otto looking at Hazel", "words": 9, "lines": [{ "speaker": "Otto", "line": "I know! My umbrella is way too small!" }] },
+        { "cue": "Hazel offering umbrella", "words": 9, "lines": [{ "speaker": "Hazel", "line": "Want to share my umbrella? It's much bigger." }] },
+        { "cue": "Otto hiding bus stop", "words": 5, "lines": [{ "speaker": "Otto", "line": "Thanks, but I've got this!" }] }] },
+      { "speakers": [
+        { "role": "first hedgehog", "quem_fala": "original", "name": "Hazel", "age": 30, "gender": "unknown", "look": "round brown hedgehog in yellow raincoat" },
+        { "role": "second animal", "quem_fala": "original", "name": "Otto", "age": 35, "gender": "unknown", "look": "huge gray bear with tiny umbrella" }],
+        "shots": [
+        { "cue": "Hazel in the rain", "words": 9, "lines": [{ "speaker": "Hazel", "line": "This rain is really coming down today!" }] },
+        { "cue": "Otto looking at Hazel", "words": 9, "lines": [{ "speaker": "Otto", "line": "I know! My umbrella is way too small!" }] },
+        { "cue": "Hazel offering umbrella", "words": 9, "lines": [{ "speaker": "Hazel", "line": "Want to share my umbrella? It's much bigger." }] },
+        { "cue": "Otto hiding bus stop", "words": 5, "lines": [{ "speaker": "Otto", "line": "Thanks, but I've got this!" }] }] }] },
+    { "ideia": 1, "motivo": "cue", "ms": 2858, "respostas": [
+      { "speakers": [
+        { "role": "turtle", "quem_fala": "original", "name": "Tilo", "age": 40, "gender": "unknown", "look": "slow green turtle with a blue cap" },
+        { "role": "bird", "quem_fala": "original", "name": "Zip", "age": 30, "gender": "unknown", "look": "tiny yellow bird with a feathered tail" }],
+        "shots": [
+        { "cue": "Zip", "words": 9, "lines": [{ "speaker": "Zip", "line": "You'll never beat me to the pond, Tilo!" }] },
+        { "cue": "Tilo", "words": 10, "lines": [{ "speaker": "Tilo", "line": "Let's see about that, Zip. I'm rolling now!" }] },
+        { "cue": "Zip", "words": 9, "lines": [{ "speaker": "Zip", "line": "Wait, what? You're rolling down the hill!" }] },
+        { "cue": "Tilo", "words": 5, "lines": [{ "speaker": "Tilo", "line": "See you at the pond!" }] }] }] },
+    { "ideia": 7, "motivo": "menor", "ms": 1688, "respostas": [
+      { "speakers": [
+        { "role": "taxi driver", "quem_fala": "original", "name": "", "age": 35, "gender": "unknown", "look": "green snail shell and a tiny cap" },
+        { "role": "passenger", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "brown frog in a small scarf" }],
+        "shots": [
+        { "cue": "taxi driver", "words": 9, "lines": [{ "speaker": "taxi driver", "line": "Don't worry, we'll get you there soon!" }] },
+        { "cue": "passenger", "words": 9, "lines": [{ "speaker": "passenger", "line": "But I'm already late for my flight!" }] },
+        { "cue": "taxi driver", "words": 9, "lines": [{ "speaker": "taxi driver", "line": "Relax, I know a shortcut through the pond." }] },
+        { "cue": "passenger", "words": 6, "lines": [{ "speaker": "passenger", "line": "Hope your shortcut works." }] }] }] },
+    { "ideia": 4, "motivo": "muitos", "ms": 2161, "respostas": [
+      { "speakers": [
+        { "role": "first crow", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "black feathers and a blue scarf" },
+        { "role": "second crow", "quem_fala": "original", "name": "", "age": 35, "gender": "unknown", "look": "grey feathers and a red hat" },
+        { "role": "scarecrow", "quem_fala": "original", "name": "", "age": 50, "gender": "unknown", "look": "straw body wearing a purple hat" }],
+        "shots": [
+        { "cue": "first crow on wire", "words": 9, "lines": [{ "speaker": "first crow", "line": "Look at that scarecrow with the purple hat!" }] },
+        { "cue": "second crow on wire", "words": 9, "lines": [{ "speaker": "second crow", "line": "Yeah, what a fashion statement it's trying to make!" }] },
+        { "cue": "scarecrow standing in field", "words": 9, "lines": [{ "speaker": "scarecrow", "line": "At least I'm protecting the field in style!" }] },
+        { "cue": "first crow on wire", "words": 6, "lines": [{ "speaker": "first crow", "line": "Well, it does stand out!" }] }] }] },
+    { "ideia": 9, "motivo": "cue", "ms": 2179, "respostas": [
+      { "speakers": [
+        { "role": "dog", "quem_fala": "original", "name": "Max", "age": 30, "gender": "unknown", "look": "black body, blue collar, wagging tail" },
+        { "role": "cat", "quem_fala": "original", "name": "Luna", "age": 28, "gender": "unknown", "look": "white body, green eyes, twitching whiskers" }],
+        "shots": [
+        { "cue": "Max looks at Luna", "words": 9, "lines": [{ "speaker": "Max", "line": "Okay, Luna, here's the plan. We sneak in." }] },
+        { "cue": "Luna nods at Max", "words": 9, "lines": [{ "speaker": "Luna", "line": "I'll distract them with my charm, while you grab it." }] },
+        { "cue": "Max wags tail excitedly", "words": 10, "lines": [{ "speaker": "Max", "line": "Great! Once we have the turkey, we run outside." }] },
+        { "cue": "Luna twitches whiskers", "words": 6, "lines": [{ "speaker": "Luna", "line": "Let's do this, Max!" }] }] }] },
+    { "ideia": 8, "motivo": "papel", "ms": 3513, "respostas": [
+      { "speakers": [
+        { "role": "first animal", "quem_fala": "original", "name": "", "age": 80, "gender": "unknown", "look": "green shell, slow walk, round glasses" },
+        { "role": "second animal", "quem_fala": "original", "name": "", "age": 25, "gender": "unknown", "look": "red feathers, sharp beak, golden crown" }],
+        "shots": [
+        { "cue": "first animal with round glasses", "words": 10, "lines": [{ "speaker": "first animal", "line": "Do you really think you make the sun rise?" }] },
+        { "cue": "second animal with golden crown", "words": 10, "lines": [{ "speaker": "second animal", "line": "Of course! My crowing wakes up the entire world!" }] },
+        { "cue": "first animal with round glasses", "words": 10, "lines": [{ "speaker": "first animal", "line": "Well, the sun rises whether you crow or not." }] },
+        { "cue": "second animal with golden crown", "words": 6, "lines": [{ "speaker": "second animal", "line": "I'll keep crowing anyway!" }] }] },
+      { "speakers": [
+        { "role": "first turtle", "quem_fala": "original", "name": "", "age": 80, "gender": "unknown", "look": "green shell, slow walk, round glasses" },
+        { "role": "second animal", "quem_fala": "original", "name": "", "age": 25, "gender": "unknown", "look": "red feathers, sharp beak, golden crown" }],
+        "shots": [
+        { "cue": "first turtle with round glasses", "words": 10, "lines": [{ "speaker": "first turtle", "line": "Do you really think you make the sun rise?" }] },
+        { "cue": "second animal with golden crown", "words": 10, "lines": [{ "speaker": "second animal", "line": "Of course! My crowing wakes up the entire world!" }] },
+        { "cue": "first turtle with round glasses", "words": 10, "lines": [{ "speaker": "first turtle", "line": "Well, the sun rises whether you crow or not." }] },
+        { "cue": "second animal with golden crown", "words": 6, "lines": [{ "speaker": "second animal", "line": "I'll keep crowing anyway!" }] }] }] },
+    { "ideia": 0, "motivo": "papel", "ms": 3932, "respostas": [
+      { "speakers": [
+        { "role": "first animal", "quem_fala": "original", "name": "Pip", "age": 30, "gender": "unknown", "look": "small white rabbit with red scarf" },
+        { "role": "second animal", "quem_fala": "original", "name": "Olive", "age": 50, "gender": "unknown", "look": "big brown owl with round glasses" }],
+        "shots": [
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "I know you ate the last carrot pie, Olive!" }] },
+        { "cue": "Olive", "words": 9, "lines": [{ "speaker": "Olive", "line": "Me? No way! I didn't touch any pie." }] },
+        { "cue": "Pip", "words": 9, "lines": [{ "speaker": "Pip", "line": "Then why are there crumbs on your wing?" }] },
+        { "cue": "Olive", "words": 6, "lines": [{ "speaker": "Olive", "line": "Oops! I can explain." }] }] },
+      { "speakers": [
+        { "role": "first rabbit", "quem_fala": "original", "name": "Pip", "age": 30, "gender": "unknown", "look": "small white rabbit with red scarf" },
+        { "role": "second animal", "quem_fala": "original", "name": "Olive", "age": 50, "gender": "unknown", "look": "big brown owl with round glasses" }],
+        "shots": [
+        { "cue": "Pip", "words": 10, "lines": [{ "speaker": "Pip", "line": "I know you ate the last carrot pie, Olive!" }] },
+        { "cue": "Olive", "words": 9, "lines": [{ "speaker": "Olive", "line": "Me? No way! I didn't touch any pie." }] },
+        { "cue": "Pip", "words": 9, "lines": [{ "speaker": "Pip", "line": "Then why are there crumbs on your wing?" }] },
+        { "cue": "Olive", "words": 6, "lines": [{ "speaker": "Olive", "line": "Oops! I can explain." }] }] }] },
+    { "ideia": 5, "motivo": "cue", "ms": 1840, "respostas": [
+      { "speakers": [
+        { "role": "coffee cup", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "red ceramic body with white polka dots" },
+        { "role": "teapot", "quem_fala": "original", "name": "", "age": 40, "gender": "unknown", "look": "blue porcelain with yellow floral pattern" }],
+        "shots": [
+        { "cue": "coffee cup", "words": 10, "lines": [{ "speaker": "coffee cup", "line": "Everyone knows coffee is the best morning wake-up." }] },
+        { "cue": "teapot", "words": 9, "lines": [{ "speaker": "teapot", "line": "Tea provides a calming, yet energizing start, clearly superior." }] },
+        { "cue": "coffee cup", "words": 9, "lines": [{ "speaker": "coffee cup", "line": "But nothing beats the aroma of freshly brewed coffee." }] },
+        { "cue": "teapot", "words": 6, "lines": [{ "speaker": "teapot", "line": "Tea has its own charm." }] }] }] },
+    { "ideia": 4, "motivo": "muitos", "ms": 2095, "respostas": [
+      { "speakers": [
+        { "role": "first crow", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "black feathers, yellow beak, red scarf" },
+        { "role": "second crow", "quem_fala": "original", "name": "", "age": 32, "gender": "unknown", "look": "black feathers, orange beak, blue scarf" },
+        { "role": "scarecrow", "quem_fala": "original", "name": "", "age": 40, "gender": "unknown", "look": "stuffed body, straw hair, purple hat" }],
+        "shots": [
+        { "cue": "first crow on wire", "words": 10, "lines": [{ "speaker": "first crow", "line": "Look at that scarecrow with the purple hat!" }] },
+        { "cue": "second crow on wire", "words": 10, "lines": [{ "speaker": "second crow", "line": "Who does it think it is, a fashion icon?" }] },
+        { "cue": "first crow on wire", "words": 10, "lines": [{ "speaker": "first crow", "line": "Yeah, it's not scaring anyone with that look!" }] },
+        { "cue": "scarecrow in field", "words": 6, "lines": [{ "speaker": "scarecrow", "line": "Hey, I look fabulous!" }] }] }] },
+    { "ideia": 8, "motivo": "cue", "ms": 2221, "respostas": [
+      { "speakers": [
+        { "role": "turtle", "quem_fala": "original", "name": "", "age": 75, "gender": "unknown", "look": "green shell, wrinkled skin, small glasses" },
+        { "role": "rooster", "quem_fala": "original", "name": "", "age": 30, "gender": "man", "look": "red feathers, bright eyes, golden crown" }],
+        "shots": [
+        { "cue": "turtle", "words": 9, "lines": [{ "speaker": "turtle", "line": "Do you think you make the sun rise?" }] },
+        { "cue": "rooster", "words": 10, "lines": [{ "speaker": "rooster", "line": "Of course! My crow wakes it up every morning." }] },
+        { "cue": "turtle", "words": 10, "lines": [{ "speaker": "turtle", "line": "That's interesting. I thought nature had its own way." }] },
+        { "cue": "rooster", "words": 6, "lines": [{ "speaker": "rooster", "line": "Maybe we're both right." }] }] }] },
+    { "ideia": 9, "motivo": "menor", "ms": 2320, "respostas": [
+      { "speakers": [
+        { "role": "first animal", "quem_fala": "original", "name": "Max", "age": 5, "gender": "unknown", "look": "black dog with a blue collar" },
+        { "role": "second animal", "quem_fala": "original", "name": "Luna", "age": 4, "gender": "unknown", "look": "white cat with green eyes" }],
+        "shots": [
+        { "cue": "Max looks at Luna", "words": 9, "lines": [{ "speaker": "Max", "line": "We need a plan to grab that turkey." }] },
+        { "cue": "Luna looks at Max", "words": 10, "lines": [{ "speaker": "Luna", "line": "I can distract them while you sneak in." }] },
+        { "cue": "Max nods with enthusiasm", "words": 10, "lines": [{ "speaker": "Max", "line": "Perfect! I'll be quick and quiet like a ninja." }] },
+        { "cue": "Luna smirks confidently", "words": 6, "lines": [{ "speaker": "Luna", "line": "Let's do this, partner." }] }] }] },
+    { "ideia": 7, "motivo": "papel", "ms": 4800, "respostas": [
+      { "speakers": [
+        { "role": "snail driver", "quem_fala": "original", "name": "", "age": 50, "gender": "unknown", "look": "green shell, slimy body, taxi cap" },
+        { "role": "frog passenger", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "green skin, big eyes, tiny backpack" }],
+        "shots": [
+        { "cue": "snail driver looking worried", "words": 10, "lines": [{ "speaker": "snail driver", "line": "We'll get you to the airport, don't worry!" }] },
+        { "cue": "frog passenger looking anxious", "words": 9, "lines": [{ "speaker": "frog passenger", "line": "But I'm really late! Can we go faster?" }] },
+        { "cue": "snail driver looking determined", "words": 10, "lines": [{ "speaker": "snail driver", "line": "I'll do my best. Hold on tight, please!" }] },
+        { "cue": "frog passenger looking relieved", "words": 6, "lines": [{ "speaker": "frog passenger", "line": "Thanks, I appreciate your help!" }] }] },
+      { "speakers": [
+        { "role": "first snail", "quem_fala": "original", "name": "", "age": 50, "gender": "unknown", "look": "green shell, slimy body, taxi cap" },
+        { "role": "frog passenger", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "green skin, big eyes, tiny backpack" }],
+        "shots": [
+        { "cue": "first snail looking worried", "words": 10, "lines": [{ "speaker": "first snail", "line": "We'll get you to the airport, don't worry!" }] },
+        { "cue": "frog passenger looking anxious", "words": 9, "lines": [{ "speaker": "frog passenger", "line": "But I'm really late! Can we go faster?" }] },
+        { "cue": "first snail looking determined", "words": 10, "lines": [{ "speaker": "first snail", "line": "I'll do my best. Hold on tight, please!" }] },
+        { "cue": "frog passenger looking relieved", "words": 6, "lines": [{ "speaker": "frog passenger", "line": "Thanks, I appreciate your help!" }] }] }] },
+    { "ideia": 10, "motivo": "menor", "ms": 2396, "respostas": [
+      { "speakers": [
+        { "role": "robot vacuum cleaner", "quem_fala": "original", "name": "", "age": 5, "gender": "unknown", "look": "metallic with circular body and flashing lights" },
+        { "role": "old broom", "quem_fala": "original", "name": "", "age": 30, "gender": "unknown", "look": "wooden with worn bristles and frayed handle" }],
+        "shots": [
+        { "cue": "robot vacuum cleaner in the kitchen", "words": 10, "lines": [{ "speaker": "robot vacuum cleaner", "line": "I clean faster and more efficiently than you ever could." }] },
+        { "cue": "old broom next to the robot vacuum cleaner", "words": 10, "lines": [{ "speaker": "old broom", "line": "But I can reach corners you can't even see!" }] },
+        { "cue": "robot vacuum cleaner spinning in place", "words": 11, "lines": [{ "speaker": "robot vacuum cleaner", "line": "With my sensors, I navigate this kitchen like a pro." }] },
+        { "cue": "old broom leaning against the wall", "words": 6, "lines": [{ "speaker": "old broom", "line": "But I last forever." }] }] }] }
+  ]
+}

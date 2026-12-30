@@ -5,6 +5,7 @@ import React from 'react'
 import ts from 'typescript'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
 const g = 'app/(dashboard)/generate/GenerateClient.tsx', s = 'components/studio/StudioSimples.tsx'
 const d = 'lib/cinematic/duplaDesenho2812.ts', api = 'app/api/generate-script/route.ts'
@@ -19,7 +20,7 @@ const falantes = [{ name: 'Tilo', role: 'turtle', look: 'a blue cap' }, { name: 
 const json = { speakers: falantes.map(p => ({ ...p, age: 42, gender: 'man', quem_fala: 'original' })),
   shots: cues.map((cue, i) => ({ cue, lines: [{ speaker: i % 2 ? 'Tilo' : 'Zip', line: linhas[i] }], words: linhas[i].split(' ').length })) }
 const resultado = await load('lib/cinematic/escritorDeDialogo2511').escreverDialogo2511({
-  ideia: tilo, segundos: 15, dupla: true, umPersonagem: true, regua: 'cliente', agora: () => 0, chamar: async () => JSON.stringify(json),
+  ideia: tilo, segundos: 15, dupla: true, umPersonagem: true, regua: 'cliente', agora: () => 0, chamar: async corpo => JSON.stringify(noFormatoPedido(corpo, json)),
 })
 assert.ok(resultado.script, JSON.stringify(resultado.relato))
 assert.match(resultado.script, /rolls past Zip, smiling/)
