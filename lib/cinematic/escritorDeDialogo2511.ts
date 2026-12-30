@@ -464,7 +464,7 @@ export function ideiaComDupla2812(ideia: string): boolean {
     if (vistos.has(w) && (/^(?:an?|another|a second)\s/i.test(parte) || /^(?:and|to|with|meets?)$/.test(ligacao))) return true
     vistos.add(w)
   }
-  return vistos.size > 1 || (DUPLA_PELO_CODIGO_3012 === 'on' && doisDaIdeia3012(ideia) !== null) // KINEO-DUPLA-3-3012: "An argument between a spoon and a fork", "Two socks wonder…"
+  return vistos.size > 1 || (DUPLA_PELO_CODIGO_3012 === 'on' && doisDaIdeia3012(episodeStory(ideia)) !== null) // KINEO-DUPLA-3-3012: "An argument between a spoon and a fork", "Two socks wonder…"
 }
 /** KINEO-BICHO-FALA-2412 — o pedido do filme de UM personagem (desenho, ou bicho e objeto na foto): o do cliente, com um falante só, crescido, e a aparência que a folha
  *  repete. O do cliente fica byte a byte. */
@@ -834,7 +834,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     if (/^(?:menor|figura|conhecida)$/.test(String(prova.motivo))) return { script: null, dialogo: null, relato: relato(false, prova.motivo === 'menor' ? 'menor' : 'figura', null), recusados }
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
   }
-  if (dupla && !elenco) cast = 'model'
+  if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
   if (elenco) {
     const falado = elenco, conversa = pedidoDasFalas3012(args.ideia, falado), travas = {
       menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
@@ -868,7 +868,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     const saida = bom ?? curta
     return saida ? entrega(saida) : { script: null, dialogo: null, relato: relato(false, fimDaLinha, null), recusados }
   }
-  for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo
+  for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo. KINEO-DUPLA-3-3012: na conversa de dois, o teto é 4 ao todo
     const resta = vez === 1 ? prazo : sobraDoPrazo() // a 2ª só com o que sobrou do MESMO prazo (o T3 não muda)
     if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
     tentativas = vez

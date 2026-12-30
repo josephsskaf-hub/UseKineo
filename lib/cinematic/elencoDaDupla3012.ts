@@ -6,8 +6,9 @@
 // depois. Gente, palavra desconhecida no lugar de quem fala ou mais de uma leitura possível = null, e a chamada antiga decide, com as réguas dela. Nunca adivinha.
 // Ele NÃO é a trava: criança, filhote, figura conhecida e marca são lidas na ideia inteira pelo escritor, antes e depois. Puro: sem rede, sem banco.
 import { adjetivo, apostoDoBicho2412, bichoComOficio2412, naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
-import { formaDeGente2512, nucleoDeGente2512 } from '@/lib/cinematic/quemFala2512'
-import { adultoNoTrechoDaIdeia2511 } from '@/lib/cinematic/referenciaUnica2411'
+import { formaDeGente2512 } from '@/lib/cinematic/quemFala2512'
+import { comCerteza3012 } from '@/lib/cinematic/certezaDaDupla3012'
+import { ABRE, ACHA, ADVERBIO, AUX_PLURAL, CALAR, COISA_COM_NOME_DE_BICHO, COISA_FAZ, CORPO, COM_ALGUEM, CONVERSA, DAR, DET, DE_BRINQUEDO, DIRETO, FALAR, FILME, GENTE, GRUDA, IRREGULAR, LACO, LIDA_COM_BICHO, LUGAR_NATURAL, NAO_E_ALGUEM, NAO_E_NOME, NAO_SE_LEVA, NAO_SE_VE_EM, NOME_E_COISA, AOS_PARES, NO_CORPO_3012, OFICIO, OFICIO_COM_MAN, PARA, PARENTE, PORCAO, PREPOSICAO, RELACAO, ROUPA, SEM_PLURAL, SENTE, SINGULAR, SO_GOSTO, SO_IMAGINA, SUBORDINA, TITULO, VASILHA, VERBO, VISTO, singular, animado, artigo, auxiliar, bicho, gente, maiuscula, pessoa } from '@/lib/cinematic/palavrasDaDupla3012'
 
 /** Quem escolhe os dois. 'off' = a chamada antiga em tudo, como antes de 30/12 (é o que desfaz esta obra). */
 export const DUPLA_PELO_CODIGO_3012 = 'on' as 'on' | 'off'
@@ -24,91 +25,6 @@ export type Personagem3012 = {
 }
 export type DoisDaIdeia3012 = { a: Personagem3012; b: Personagem3012; iguais: boolean /* dois do mesmo bicho */ }
 
-// ── as palavras do leitor ──
-const jogo = (...t: string[]): ReadonlySet<string> => new Set(t.join(' ').split(' '))
-const DET = jogo('a an the one this that these those my your our his her their its some another every')
-const PREPOSICAO = jogo('in on at by near beside behind under over above below inside outside into onto from to with without about of for during after before between among against across along around through toward towards past until since like than as off up down out')
-const PARA = jogo([...PREPOSICAO].join(' '), 'and or but nor so yet while when where because if though although then plus vs versus who whom whose which that what how why whether both each other others not he she it they we you i him them us me everyone everybody nobody someone something nothing',
-  "is are was were be been being am do does did has have had can could will would shall should may might must cannot can't won't don't doesn't didn't isn't aren't wasn't weren't hasn't haven't never always")
-const AUX_SINGULAR = jogo("is was does has doesn't isn't wasn't hasn't"), AUX_PLURAL = jogo("are were do have don't aren't weren't haven't can will could would should must may might can't won't cannot both each")
-const auxiliar = (w: string): boolean => AUX_SINGULAR.has(w) || AUX_PLURAL.has(w) || w === 'had' || w === 'did'
-
-// Verbos: servem para saber onde acaba "a nervous gray mouse" em "a nervous gray mouse share an apartment", e quem faz o quê.
-const FALAR_BASE = 'talk speak say tell ask argue debate chat discuss gossip complain explain answer reply respond whisper shout yell scream confess apologize negotiate bargain haggle bicker quarrel disagree agree joke tease mock insult brag boast interview interrogate warn remind promise persuade convince lecture greet thank accuse blame confront challenge scold flirt console comfort beg plead compliment ' +
-  'criticize correct interrupt question squabble feud reminisce propose pitch recommend advise encourage reassure narrate lament rant call swear shush hush'
-const CALAR_BASE = 'watch listen sleep snore nap sit stand wait stare hide rest observe float doze lie hang'
-/** O que o olho vê alguém fazer: o que serve de ação numa deixa (falasDaDupla3012). */
-export const VISIVEL_3012 = CALAR_BASE + ' point lift raise lower hold show shake wave jump hop run walk step lean tilt turn spin roll slide push pull grab pick drop throw toss catch open close shut pour stir sniff smell taste eat bite chew munch nibble drink sip lick wipe clean sweep brush scrub mop dust wash rub scratch tap knock hit kick bounce climb fall slip trip stumble crouch kneel peek peer look glance gaze read write draw sketch paint ' +
-  'build assemble fix repair cut slice chop carry drag haul place put set lay spread fold unfold wrap unwrap tie untie adjust straighten flap flutter fly land swim splash dive dig bury plant water shrug nod bow smile grin smirk laugh giggle chuckle cry sob sigh gasp yawn wink blink frown scowl glare squint pout puff stomp stamp march dance sing clap applaud gesture count press switch twist squeeze stretch reach touch poke nudge pat hug shove ' +
-  'bump block guard protect chase follow lead race rush sprint hurry dash crawl slither waddle hobble limp gallop trot leap perch swing sway wobble tremble shiver shudder wake blow steam whistle hum rattle clink clank beep flash glow spark whirr buzz vacuum bake cook fry grill serve sell buy pay offer hand give take steal sneak tiptoe creep stop start pause arrive leave enter exit return ride drive steer park fill empty weigh measure mark compare ' +
-  'inspect examine study check search find lose discover reveal uncover cover present twirl juggle balance stack arrange sort polish wear unpack pack zip crack break smash rip tear light burn melt freeze bob glide soar hover circle knit sew play strum drum type dial hang flip shuffle deal snatch swipe tug yank heave plop flop slump recline stagger rummage scoop dip dunk sprinkle toast ring fish pace scurry scamper hiss growl bark meow purr howl roar quack honk squeak chirp hoot'
-const OUTROS_BASE = 'meet share want need love hate like miss think believe know wonder hope wish dream decide try refuse plan plot scheme claim fight battle compete duel wrestle swap trade exchange split divide bet realize learn teach train practice rehearse perform audition celebrate reunite become remain stay stick get go come make let keep begin continue finish end help save rescue escape survive explore travel visit join invite host attend live move rent own work quit hire fire solve settle ' +
-  'investigate prepare organize create invent design judge review rate rank vote elect choose select order request demand insist admit deny cheat trick fool surprise scare frighten annoy bother bore impress envy admire respect trust doubt fear worry panic struggle suffer expect remember forget regret forgive marry divorce date befriend bond cuddle adopt haunt attack defend destroy ruin spoil wreck crash sink sail row camp hike stroll wander roam cross pass face ' +
-  'see hear feel seem appear disappear vanish happen matter cost earn spend borrow lend owe use test tidy decorate gather collect hunt trap free feed grow bloom hibernate migrate relax meditate exercise jog notice spot recognize mistake confuse consider ponder declare announce protest rebel sabotage pretend imitate copy navigate deliver mail send receive bring fetch roast film record broadcast sulk mourn gloat snicker handle manage star coach charge dry jam check form trust book train'
-const IRREGULARES = 'met fought sat stood went ran found took got made told said spoke ate drank stole hid lost won came saw began broke built caught chose drew drove fell flew forgot gave grew heard held kept knew left led paid rode rang sang sold sent shook slept slid struck swam taught thought threw woke wore wrote put let read cut hit set cost hurt bet split quit shut bought brought felt became sank tore swept crept wept bit blew hung stuck'
-const terceira = (v: string): string => (/[^aeou]y$/.test(v) ? v.slice(0, -1) + 'ies' : /(?:s|sh|ch|x|z|o)$/.test(v) ? v + 'es' : v + 's')
-const semE = (v: string): string => (/[^eyo]e$/.test(v) ? v.slice(0, -1) : v)
-const dobra = (v: string): string => (/(?:^|[^aeiou])[aeiou][bdgmnprt]$/.test(v) && !/(?:er|en|on|it)$/.test(v.length > 4 ? v : '') ? v + v.slice(-1) : semE(v))
-const passado = (v: string): string => (/[^aeou]y$/.test(v) ? v.slice(0, -1) + 'ied' : dobra(v) + 'ed')
-const gerundio = (v: string): string => dobra(v) + 'ing'
-/** Cada forma de cada verbo da lista ("points", "pointing", "pointed") e o verbo no presente ("points"). Nos compridos vale também sem dobrar ("galloping"); nos curtos não: "hoping" não é de "hop". */
-export const formasDosVerbos3012 = (lista: string): ReadonlyMap<string, string> => new Map(lista.split(' ').flatMap((v) => [v, terceira(v), gerundio(v), passado(v), ...(v.length > 4 ? [semE(v) + 'ing', semE(v) + 'ed'] : [])].map((f) => [f, terceira(v)] as const)))
-const formas = (lista: string): ReadonlySet<string> => new Set(formasDosVerbos3012(lista).keys())
-const TODOS = [FALAR_BASE, VISIVEL_3012, OUTROS_BASE].join(' ').split(' '), IRREGULAR = jogo(IRREGULARES)
-const FALAR = formas(FALAR_BASE), CALAR = formas(CALAR_BASE), VERBO: ReadonlySet<string> = new Set([...formas(TODOS.join(' ')), ...IRREGULAR])
-/** Só serve para UM sujeito: "barks", "barked", "met". É o que separa "a dog barks and a cat sleeps" de "a dog and a cat". */
-const SINGULAR: ReadonlySet<string> = new Set([...TODOS.flatMap((v) => [terceira(v), passado(v)]), ...IRREGULAR])
-/** O outro personagem vem logo depois: "asks a candle", "teaches a flashlight". */
-const DIRETO = formas('meet ask tell greet interview interrogate challenge warn remind persuade convince lecture thank accuse blame confront scold console comfort tease mock insult debate marry befriend answer interrupt correct question teach train coach hire fire advise encourage reassure invite help date join visit promise call shush hush')
-/** O outro vem com preposição: "argues with a toaster", "sells insurance to a blender". Escrever uma carta para a vela não põe a vela na conversa. */
-const COM_ALGUEM = formas('talk speak argue debate chat gossip complain confess apologize negotiate bargain haggle bicker quarrel disagree joke brag boast flirt lie explain whisper shout yell compete fight fall propose race sell pitch give show offer teach recommend say introduce plead beg swear call lecture')
-/** "makes friends with a cactus", "files a complaint against the sun". */
-const LACO = /^(?:friends?|deals?|bet|truce|pact|love|crush|complaint|case|argument|conversation|chat|date|contest|race|fight|roommates?|partners?)$/
-/** Só na cabeça dele: "rehearses asking the toaster out", "wonders if the squirrel thinks about him". */
-const SO_IMAGINA = formas('rehearse practice imagine dream pretend wonder')
-/** Depois destes, começa a oração de outro: "thinks the radio is copying him". */
-const ACHA = formas('think believe say claim insist hope wish swear know suspect worry complain notice')
-const DAR = formas('sell give show offer bring teach tell ask hand serve make bake buy lend send read write sing promise owe')
-const COMER = formas('eat cook bake fry grill roast serve order buy sell steal hunt taste chew bite')
-/** O que mostra que a coisa é personagem: "the onion is scared", "the radio is copying him". */
-const SENTE = /(?:ing|ed)$|^(?:seen|been|gone|done|had|heard|met|made|taken|eaten|given|known|jealous|angry|sad|upset|afraid|sick|late|lost|ready|sorry|ashamed|glad|sure|polite|rude|stubborn|hungry|questions|doubts|feelings|opinions|plans)$/
-/** "tells the truth", "talks to the camera": não é com alguém. */
-const NAO_E_ALGUEM = jogo('truth story secret joke lie way question favor world audience camera crowd other others same first last next rest end point race match bill rent time whole')
-/** O que uma coisa faz sem ser personagem: "the door opens", "the bus arrives". */
-const COISA_FAZ = formas('open close ring arrive leave fall break start stop strike stand hang burn melt sink crash roll slam rattle freeze appear disappear')
-
-const TITULO: Readonly<Record<string, readonly ['man' | 'woman' | null, string]>> = { mr: ['man', ''], mister: ['man', ''], mrs: ['woman', ''], ms: ['woman', ''], miss: ['woman', ''], madame: ['woman', ''], lady: ['woman', ''], sir: ['man', ''], lord: ['man', ''], uncle: ['man', ''], aunt: ['woman', ''], grandpa: ['man', ''], grandma: ['woman', ''],
-  dr: [null, 'doctor'], doctor: [null, 'doctor'], captain: [null, 'captain'], professor: [null, 'professor'], chef: [null, 'chef'], detective: [null, 'detective'], inspector: [null, 'detective'], officer: [null, 'police officer'], sergeant: [null, 'police officer'], judge: [null, 'judge'] }
-const ADVERBIO = jogo('late alone together here there outside inside too also still just only once again lol')
-/** Com maiúscula no começo da frase, mas não é nome de ninguém. */
-const NAO_E_NOME = jogo('yesterday today tonight tomorrow suddenly finally once meanwhile later soon usually sometimes upstairs downstairs nearby indoors now first next last here there however somewhere eventually everywhere day days week month year home work space town city earth lunch dinner breakfast christmas halloween thanksgiving easter monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december spring summer autumn fall winter morning afternoon evening night midnight noon sunrise sunset ' +
-  'cartoon comedy funny story scene idea animation video film movie short characters cast title plot setting topic theme style prompt please imagine picture two three four five six seven eight nine ten all many several himself herself itself themselves myself yourself no yes just only even also very still again well oh hey wow ok okay lol')
-/** Palavra do vocabulário que também é nome próprio comum: sozinha e com maiúscula ("Olive is jealous"), é nome. */
-const NOME_E_COISA = jogo('olive rose daisy lily pepper cookie peanut robin raven cherry star cloud plum peach apple muffin cupcake pumpkin waffle pancake noodle biscuit marshmallow bean bear wolf fox hawk falcon rocket crystal diamond rock pebble sunflower tulip orchid fern bamboo')
-const GENTE = /^(?:man|men|woman|women|lady|guy|person|people|human|boys?|girls?|kids?|child|children|bab(?:y|ies)|teen\p{L}*|toddlers?|sons?|daughters?|brothers?|sisters?|mother|father|mom|dad)$/u
-/** Quem estuda, treina ou vende o bicho é gente: "a frog scientist". E o que pode ser menor não é ofício de ninguém aqui. */
-const LIDA_COM_BICHO = /(?:scientist|researcher|biologist|expert|specialist|enthusiast|fan|whisperer|rescuer|sitter|burglar|inspector|thief|student|intern|apprentice|rookie|cadet|trainee|pupil|freshman)s?$/
-const OFICIO_COM_MAN = /^(?:foreman|policeman|mailman|salesman|businessman|handyman|doorman|weatherman|cameraman|milkman|repairman|fireman)$/
-const RELACAO = /^(?:friend|neighbou?r|roommate|rival|boss|partner|cousin|buddy|pal|colleague|coworker|assistant|enemy|companion|sidekick|twin|animal|stranger|creature|character|toy|appliance|vegetable|fruit|vehicle|sibling|monster|musician|traveler|tourist|worker)s?$/
-
-/** O que fica no corpo ou na mão, e as partes do corpo e da coisa: o que pode ir para a folha do personagem. */
-export const NO_CORPO_3012 = jogo('scarf scarves glasses spectacles goggles tie bow bowtie helmet hat hats cap apron sweater jumper jacket coat vest shirt suit dress skirt cloak cape collar bandana pants trousers jeans shorts overalls shoes boots sneakers slippers socks belt bracelet necklace ribbon sunglasses crown tiara backpack badge watch mittens gloves headphones umbrella saddle tuxedo monocle bell shawl beret patch eyepatch bag purse buckle brooch bowler poncho sandals beanie blazer raincoat ' +
-  'bangles suspenders trenchcoat robe pajamas kimono turban visor fedora sombrero wig uniform costume suitcase briefcase cane lantern basket wand trumpet guitar bucket medal pearls earrings',
-  'eyes eye ears ear tail wings wing nose beak horn horns antlers mustache moustache whiskers beard belly feet paws claws teeth fangs spots stripes fur feathers shell hair mane legs arms neck cheeks eyebrows handle lid wheel wheels screen buttons button dial antenna antennas lights sticker stickers crack cracks dent dents rust leaves petals thorns roots stem sprinkles frosting icing bristles spout freckles scales gears bolts headlights bumper sail sails propeller cover label')
-/** O que gruda no nome da coisa: em "a white polar bear", polar e bear são um bicho só. */
-const GRUDA = jogo('polar teddy guinea sea snow rubber coffee tea milk toy alarm cuckoo grizzly barn field house alley street farm gummy chocolate ice fire race racing sports police garbage dump pickup pizza hermit king emperor honey tree desert jungle arctic water soup salad pocket wall floor desk table christmas palm sweet paper plastic stuffed ceramic tin cargo cruise speed space hot soda beer wine juice cookie magic cooking frying mountain garden river forest circus parade mail delivery moving tow vampire monarch')
-const DE_BRINQUEDO = jogo('rubber toy teddy stuffed gummy chocolate paper plastic wooden ceramic tin plush gingerbread')
-/** "a slice of pizza": quem fala é a pizza. Em "a cup of coffee", é a xícara. */
-const PORCAO = jogo('slice piece chunk block stick cube scoop bar pile bunch bag box can carton packet bit wedge grain ear clove stalk head'), VASILHA = jogo('cup glass bottle bowl jar mug pot plate bucket')
-const SEM_PLURAL = jogo('fish sheep deer moose salmon trout tuna shrimp squid bison buffalo elk reindeer goldfish jellyfish starfish clownfish pufferfish scissors fries popcorn')
-const LUGAR_NATURAL = jogo('river mountain island lake ocean waterfall galaxy glacier volcano tree oak pine palm')
-/** O nome da conversa ou do filme: "an argument between…", "a funny cartoon about…". */
-const CONVERSA = jogo('conversation argument debate fight race battle chat talk dialogue discussion quarrel dispute rivalry friendship date romance duel bet competition contest negotiation meeting interview showdown feud war match standoff misunderstanding deal truce wager')
-const FILME = jogo([...CONVERSA].join(' '), 'cartoon cartoons animation video film movie story stories short shorts clip scene episode skit sketch idea comedy tale fable adventure life')
-/** O que vem antes de quem age e só arma a cena. */
-const ABRE = /^(?:(?:so|ok|okay|well|then|basically|and|but|hey|my idea|idea|yes) )*(?:there (?:is|are|was|were)(?: once)?|there once (?:was|were)|there lived|here (?:is|are|come|comes)|imagine|picture|meet|see|watch|follow|what if|what happens (?:when|if)|when|the day(?: when| that)?|the time(?: when)?|how|why|once upon a time(?: there (?:was|were|lived))?|one day|it's|it is|it was|(?:i|we) (?:want|need|would like)(?: to see)?|i'd like(?: to see)?|(?:can|could) you (?:show|make|do)(?: me)?|(?:please )?(?:show|make|give)(?: me)?)?$/
-const SUBORDINA = jogo('after before when while as once because since if whenever every')
-
 type Token = { w: string; cru: string; ini: number; fim: number; p: boolean }
 type Nucleo = { mods: string[]; palavra: string; especie: string; plural: boolean; oficio: string; fim: number; posse: boolean }
 type Nome = { nome: string; titulo: string; fim: number }
@@ -117,13 +33,6 @@ type Forma = 's' | 'base' | 'ambas'
 /** Um personagem lido no texto. `fim` = a palavra seguinte. `det` = o artigo dele. `bem` = veio com nome ou artigo, não solto. */
 type Grupo = { quem: Personagem3012; fim: number; quantos: 1 | 2 | 9; det: string; bem: boolean; dorme: boolean }
 type Par = { dois: [Personagem3012, Personagem3012]; fim: number }
-
-/** O vocabulário da casa, mais "snowmen", menos o plural torto: ele tira o "es" de qualquer palavra, e "cubes" virava cub, "hates" hat e "stares" star. */
-const bicho = (w: string) => { const n = naoHumano2412(/men$/.test(w) ? w.replace(/men$/, 'man') : w); return n && n.palavra + 'es' === w && !/(?:s|x|z|ch|sh|o)$/.test(n.palavra) ? null : n }
-const animado = (especie: string): boolean => { const g = bicho(especie)?.grupo; return g === 'animal' || g === 'criatura' || /^(?:robot|android|droid|cyborg|snowman)$/.test(especie) }
-const pessoa = (w: string): boolean => adultoNoTrechoDaIdeia2511(w) || nucleoDeGente2512(w) || /^(?:pirate|ninja|knight|astronaut|artist|cowboy|guru|butler|maid|tourist|guest|clerk|cashier|chef|cook|barista|detective|guard|cop|coach|librarian|passenger|spy|poet|rapper|dj|lifeguard|seamstress|architect|accountant|critic|host|surgeon|clown|agent|broker|realtor|athlete|gymnast|tailor|attendant|attorney|therapist)s?$/.test(w)
-const maiuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()
-const artigo = (x: string): 'a' | 'an' => (/^(?:one\b|uni[cfoqtv]|use|uku|eu)/i.test(x) ? 'a' : /^(?:[aeiou]|honest|honor|hour)/i.test(x) ? 'an' : 'a')
 
 /** "A CAT AND A DOG ARGUE", "A Cat and a Dog Share a Flat": quando até o verbo ou o artigo vem com maiúscula, ela não diz quem tem nome, e o texto é lido sem ela. */
 function semCaixa(T: readonly Token[]): boolean {
@@ -134,7 +43,7 @@ function separar(texto: string): Token[] {
   texto = texto.replace(/"[^"\n]*"|“[^”\n]*”/gu, (dito) => ' '.repeat(dito.length)) // o que está entre aspas é fala, não é a história
   const lidos = [...texto.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*|[.,;:!?()—–\n&]|(?<=\s)-(?=\s)/gu)]
     .map((m) => ({ w: m[0] === '&' ? 'and' : m[0].toLowerCase().replace(/’/g, "'"), cru: m[0], ini: m.index, fim: m.index + m[0].length, p: m[0] !== '&' && !/[\p{L}\p{N}]/u.test(m[0]) }))
-  return lidos.filter((t, i) => !(t.cru === '.' && i > 0 && (lidos[i - 1].w in TITULO || lidos[i - 1].w === 'vs'))) // o ponto de "Mrs." não acaba a frase
+  return lidos.filter((t, i) => !(t.cru === '.' && i > 0 && /^(?:mr|mrs|ms|dr|vs|sgt|prof|capt)$/.test(lidos[i - 1].w))) // o ponto de "Mrs." não acaba a frase; o de "Meet Captain.", sim
 }
 function lerTokens(texto: string): Token[] {
   const T = separar(texto)
@@ -158,8 +67,7 @@ function leitor(texto: string) {
     if (verbo || /ly$/.test(x) || ADVERBIO.has(x)) return true
     if (x === 'passenger' || pessoa(x)) return false
     if (/(?:ing|ed)$/.test(x) && x.length > 4) return !/^(?:pudding|building|ceiling|painting|clothing|icing|topping|wedding|darling|dumpling|stocking)s?$/.test(x)
-    // verbo que a lista não tem: "a beaver pitches his dam", "a cheetah and a bicycle settle it"
-    if (/[^s'u]s$/.test(x)) return forma !== 'base' && (acaba(i + 1) || DET.has(seguinte) || PREPOSICAO.has(seguinte) || PARA.has(seguinte))
+    // verbo que a lista não tem: "a cheetah and a bicycle settle it"
     return forma !== 's' && /^(?:it|them|each|a|an|the|their|his|her|its|who|how|whether|what|why|about|over)$/.test(seguinte)
   }
   /** "meets", e "met" quando não há artigo antes: "a love struck moth" é adjetivo. */
@@ -168,24 +76,25 @@ function leitor(texto: string) {
   function nucleo(i: number, forma: Forma = 's'): Nucleo | null {
     let ini = i, k = i, ult = -1, posse = false
     for (; k < T.length && k - ini < 9; k++) {
-      if (T[k].p || PARA.has(w(k)) || (k > ini && DET.has(w(k)))) break
+      if (T[k].p || PARA.has(w(k)) || (k > ini && DET.has(w(k))) || (w(k) === 'next' && w(k + 1) === 'door')) break // "the skunk next door"
       if (ult < 0 && conjugado(w(k), !DET.has(w(i - 1)))) return null // "Pip meets Olive": o verbo não é adjetivo da azeitona
       if (/'s$/.test(w(k))) { if (ult >= 0) return null; ini = k + 1; posse = true; continue } // "the farmer's old cow"; "a crow's best spoon" é da colher
-      if (ult >= 0 && (w(k) === w(ult) || verboAqui(k, ult, forma))) break // "from a flamingo flamingo is scared"
+      if (ult >= 0 && (w(k) === w(ult) || verboAqui(k, ult, forma) || (/^\p{Lu}/u.test(cru(k)) && !/^\p{Lu}/u.test(cru(ult))))) break // "from a flamingo flamingo is scared"
       if (bicho(w(k))) ult = k
+      if (ult === k && animado(bicho(w(k))!.palavra) && bicho(w(k))!.palavra !== w(k) && !SEM_PLURAL.has(w(k)) && !/'s$/.test(w(k + 1)) && bicho(w(k + 1)) === null && !gente(w(k + 1)) && !gente(w(k + 2))) { k++; break } // depois de um bicho no plural o nome acabou: "two rabbits | model hats"
     }
     const vivo = T.slice(ini, ult).findIndex((t) => animado(bicho(t.w)?.palavra ?? '')) + ini
     if (ult >= 0 && vivo >= ini && k > ult + 1 && pessoa(w(k - 1)) && w(ult) !== 'vacuum') ult = vivo // "a snail taxi driver", "a mouse piano teacher": o ofício leva a coisa junto
     const nh = ult < 0 ? null : bicho(w(ult))
     if (!nh || (posse && bicho(w(ini - 1)))) return null
     const mods = T.slice(ini, ult).map((t) => t.w)
-    if (mods.some((m) => GENTE.test(m))) return null
+    if (mods.some((m) => GENTE.test(m) || /^(?:all|every|each|most|few|several|many|more|other|another)$/.test(m) || (m === 'whole' && !/^an?$/.test(w(ini - 1))))) return null
     let resto = T.slice(ult + 1, k).map((t) => t.w), fim = ult + 1, oficio = ''
     if (nh.palavra === 'vacuum' && resto[0] === 'cleaner') { resto = resto.slice(1); fim++ }
     if (resto.length && !nomeDepois(fim)) { // sobrou um substantivo: é o ofício do bicho ("mouse chef"), ou a coisa é outra ("dog trainer", "fish tank")
       const cargo = resto.join(' ')
       const ultimo = resto[resto.length - 1], motorista = /^(?:(?:taxi|cab|bus|truck|train|delivery|limo) )?driver$/.test(cargo)
-      const dele = cargo === 'passenger' || motorista || OFICIO_COM_MAN.test(ultimo) || (resto.length <= 3 && pessoa(ultimo) && !LIDA_COM_BICHO.test(ultimo) && bichoComOficio2412(nh.palavra + ' ' + ultimo))
+      const dele = cargo === 'passenger' || motorista || OFICIO_COM_MAN.test(ultimo) || (resto.length <= 3 && (OFICIO.has(singular(ultimo)) || /^(?:customer|tourist|guest|host|bodybuilder|instructor)s?$/.test(ultimo) || (resto.length > 1 && pessoa(ultimo))) && (resto.length > 1 || !LIDA_COM_BICHO.test(ultimo)) && bichoComOficio2412(nh.palavra + ' ' + ultimo))
       if (!animado(nh.palavra) || !dele) return null
       oficio = nh.palavra !== w(ult) || /[^s]s$/.test(ultimo) ? cargo.replace(/([^s])s$/, '$1') : cargo; fim = k
     }
@@ -199,15 +108,18 @@ function leitor(texto: string) {
     if (w(k) === 'is' && w(k + 1) === 'wearing') k++
     if (!/^(?:in|with|wearing|wears|sporting|has|carrying|holding)$/.test(w(k)) || (w(k) === 'has' && !/^(?:who|that)$/.test(w(k - 1)))) return nada
     const item = (j: number): number => { // onde acaba "two metal arms", ou 0
-      let q = DET.has(w(j)) || /^(?:two|three|four|eight)$/.test(w(j)) ? j + 1 : j, fim = 0
-      for (let n = 0; n < 6 && q < T.length && !T[q].p && !PARA.has(w(q)) && !DET.has(w(q)); q++, n++) { if (NO_CORPO_3012.has(w(q))) fim = q + 1; else if (fim) break }
-      const seguinte = q === fim && q < T.length && !T[q].p && !PARA.has(w(q)) && !DET.has(w(q)) ? w(q) : ''
-      return seguinte && !VERBO.has(seguinte) && !ADVERBIO.has(seguinte) && !/(?:[^s]s|ed|ing|ly)$/.test(seguinte) ? 0 : fim // "a bad hair day", "a knitted nose warmer": a palavra que manda é outra
+      if (/^(?:no|either|neither|zero)$/.test(w(j))) return 0 // "with no hat"
+      let q = DET.has(w(j)) || /^(?:two|three|four|five|six|seven|eight|nine|ten)$/.test(w(j)) ? j + 1 : j, fim = 0
+      for (let n = 0; n < 6 && q < T.length && !T[q].p && !PARA.has(w(q)) && !DET.has(w(q)); q++, n++) { if (!fim && /^(?:wearing|holding|carrying|named|called|dressed)$/.test(w(q))) return 0; if (NO_CORPO_3012.has(w(q))) fim = q + 1; else if (fim) break }
+      return fim
     }
-    const um = item(k + 1), dois = um && w(um) === 'and' ? item(um + 1) : 0
-    if (!um) return nada
-    const fim = dois && !(bicho(w(dois - 1)) && SINGULAR.has(w(dois))) ? dois : um
-    return { traje: texto.slice(T[k + 1].ini, T[fim - 1].fim).replace(/\s+/g, ' ').toLowerCase(), fim }
+    const levado = (j: number): number => { let q = DET.has(w(j)) ? j + 1 : 0; const ini = q; while (q && q < ini + 4 && q < T.length && !T[q].p && !PARA.has(w(q)) && !DET.has(w(q)) && !(q > ini && VERBO.has(w(q)))) q++; return q > ini ? q : 0 } // "carrying a crumb"
+    const deTodos = (j: number, f: number): boolean => ROUPA.has(singular(w(f - 1))) && singular(w(f - 1)) !== w(f - 1) && !AOS_PARES.has(w(f - 1)) && !/^(?:two|three|four|five|six|seven|eight|nine|ten)$/.test(w(j)) || /^(?:matching|identical|same|similar)$/.test(w(j)) || /^(?:matching|identical|same|similar)$/.test(w(j + 1))
+    const um = item(k + 1) || (/^(?:carrying|holding)$/.test(w(k)) ? levado(k + 1) : 0), dois = um && w(um) === 'and' ? item(um + 1) : 0
+    if (!um || (/^(?:carrying|holding)$/.test(w(k)) && (NAO_SE_LEVA.test(w(um - 1)) || NAO_SE_VE_EM.has(w(um - 1)))) || deTodos(k + 1, um) || [0, 1].some((n) => w((dois || um) + n) === 'respectively')) return nada
+    let fim = dois && !(bicho(w(dois - 1))?.palavra === w(dois - 1) && SINGULAR.has(w(dois))) ? dois : um
+    if (/^(?:on|around|over|in)$/.test(w(fim)) && /^(?:his|her|its|their|the|one)$/.test(w(fim + 1)) && (CORPO.has(w(fim + 2)) || /^(?:head|neck|back|mouth|hand|hands|lap)$/.test(w(fim + 2)))) fim += 3
+    return { traje: texto.slice(T[k + 1].ini, T[fim - 1].fim).replace(/\s+/g, ' ').toLowerCase().replace(/(?<= (?:on|around|over|in) )(?:his|her|its|their)(?= )/, 'the'), fim }
   }
   /** "rex" em "a dog named rex", "reginald" em "named sir reginald": digitado sem maiúscula. */
   const nomeMinusculo = (k: number): Nome | null => {
@@ -226,7 +138,7 @@ function leitor(texto: string) {
     if (w(k) in TITULO && (/^\p{Lu}/u.test(cru(k + 1)) || (/^(?:mr|mrs|ms|mister|dr)$/.test(w(k)) && nomeMinusculo(k + 1)))) { titulo = w(k); k++ }
     const partes: string[] = []
     while (partes.length < 3 && comMaiuscula(k) && !(partes.length && VERBO.has(w(k)))) partes.push(cru(k++)) // "Rusty Meets a Hen": o nome acaba no verbo
-    if (!partes.length && titulo) partes.push(cru(k++)) // "mr. fox"
+    if (!partes.length && titulo) { if (PARA.has(w(k)) || DET.has(w(k))) return null; partes.push(cru(k++)) } // "mr. fox"
     if (!partes.length && (w(k + 1) === 'the' || (/^(?:is|was)$/.test(w(k + 1)) && /^an?$/.test(w(k + 2)))) && /^[a-z][a-z'-]+$/.test(w(k)) && !PARA.has(w(k)) && !DET.has(w(k)) && !VERBO.has(w(k)) && !NAO_E_NOME.has(w(k)) && (!bicho(w(k)) || NOME_E_COISA.has(w(k)))) partes.push(cru(k++))
     return partes.length ? { nome: partes.map((x) => (/\p{Ll}/u.test(x.slice(1)) && /^\p{Lu}/u.test(x) ? x : maiuscula(x))).join(' '), titulo, fim: k } : null
   }
@@ -234,9 +146,10 @@ function leitor(texto: string) {
     const mods = n.mods.filter((m) => !DET.has(m) && !/^(?:talking|speaking|cartoon|animated|3d|2d|female|male|last|first|second|next|only|same|own|favorite)$|-style$/.test(m) && !(m in TITULO && m === quem.titulo))
     let corte = mods.length
     while (corte > 0 && !adjetivo(mods[corte - 1]) && (GRUDA.has(mods[corte - 1]) || bicho(mods[corte - 1]))) corte--
+    if (corte === mods.length && /^(?:bald eagle|red panda)$/.test(mods[corte - 1] + ' ' + n.especie)) corte-- // o nome do bicho é o par inteiro
     const jeito = mods.slice(0, corte), antes = animado(n.especie) ? jeito.filter((m) => pessoa(m) && !adjetivo(m)) : [] // "a pirate parrot": o ofício veio antes do bicho; "a grandfather clock" é só um relógio
     const titulo = quem.titulo ? TITULO[quem.titulo] : null
-    return { nome: quem.nome, especie: n.especie, papel: [...mods.slice(corte), n.especie].join(' '), adjetivos: jeito.filter((m) => !antes.includes(m)).slice(0, 4), traje, oficio: n.oficio || antes.join(' ') || titulo?.[1] || '',
+    return { nome: quem.nome, especie: n.especie, papel: [...mods.slice(corte), n.especie].join(' '), adjetivos: jeito.filter((m) => !antes.includes(m)), traje, oficio: n.oficio || antes.join(' ') || titulo?.[1] || '',
       genero: titulo?.[0] ?? (n.mods.includes('female') ? 'woman' : n.mods.includes('male') ? 'man' : null), ini, fim }
   }
   const comNome = (n: Nome, i: number, j: number, fecha: string, segundo: boolean): Grupo | null => { // o nome e, a partir de `j`, quem ele é
@@ -246,6 +159,8 @@ function leitor(texto: string) {
     const v = vestido(depois?.fim ?? c.fim), fim = fecha && cru(v.fim) === fecha ? v.fim + 1 : v.fim
     return { quem: montar(c, T[i].ini, T[(fecha === ')' ? fim : v.fim) - 1].fim, v.traje, depois ?? (n.nome ? n : { nome: null, titulo: '' })), fim, quantos: 1, det: '', bem: true, dorme: false }
   }
+  /** "dogs | Tank and Peanut argue", "dogs | named Tank and Peanut": dois nomes, e não três. */
+  const doisNomesEm = (k: number): boolean => { const lista = cru(k) === ',', x = nome(lista || /^(?:named|called)$/.test(w(k)) ? k + 1 : k), y = x && w(x.fim) === 'and' ? nome(x.fim + 1) : null; return !!x && !!y && !bicho(w(x.fim - 1)) && !bicho(w(y.fim - 1)) && w(y.fim) !== 'and' && !(cru(y.fim) === ',' && (comMaiuscula(y.fim + 1) || w(y.fim + 1) === 'and')) && (!lista || cru(y.fim) === ',' || acaba(y.fim)) }
   /** Um personagem apresentado a partir daqui. `segundo` = é o que vem depois do "and", e o verbo dele está no plural. */
   function grupo(i: number, segundo = false): Grupo | null {
     if (i >= T.length || T[i].p) return null
@@ -257,7 +172,6 @@ function leitor(texto: string) {
         : s === '(' ? comNome(n, i, n.fim + (artigo ? 2 : 1), ')', segundo) // "Hugo (a hippo)"
         : /^(?:is|was)$/.test(w(n.fim)) && /^(?:a|an|the)$/.test(w(n.fim + 1)) ? comNome(n, i, n.fim + 2, '', segundo) : null // "Juniper is a fox"
       if (lido) return lido
-      if (w(n.fim) === 'the' || (artigo && /^(?:is|was)$/.test(w(n.fim)))) return null // "Mouse the hacker": é alguém que o leitor não conhece
       if (!bicho(w(n.fim - 1)) && VERBO.has(w(n.fim)) && !bicho(w(n.fim)) && !/ing$/.test(w(n.fim))) return null // "Pip visited Olive": só o nome de alguém
       if (n.titulo && bicho(n.nome.toLowerCase())) { // "Professor Owl"
         const especie = bicho(n.nome.toLowerCase())!.palavra
@@ -268,21 +182,25 @@ function leitor(texto: string) {
     if (/^(?:the|my|our|these|those|his|her|their)$/.test(w(j)) && /^(?:two|twin)$/.test(w(j + 1))) j++
     if (/^(?:two|twin|both)$/.test(w(j))) { quantos = 2; j += w(j + 1) === 'of' && DET.has(w(j + 2)) ? 3 : 1 }
     else if (w(j) === 'a' && /^(?:pair|couple|duo)$/.test(w(j + 1)) && w(j + 2) === 'of') { quantos = [3, 4, 5].some((n) => w(j + n) === 'scissors') ? 1 : 2; det = quantos === 1 ? 'a' : ''; j += 3 }
-    else if (/^(?:three|four|five|six|seven|several|many|dozens|hundreds)$/.test(w(j))) { quantos = 9; j++ }
+    else if (/^(?:three|four|five|six|seven|eight|nine|ten|twenty|several|many|dozens|hundreds|all|most|few|some|every|each|no|whole)$/.test(w(j))) { quantos = 9; j++ }
     else if (DET.has(w(j))) det = w(j++)
     if (quantos === 1 && PORCAO.has(w(j)) && w(j + 1) === 'of') j += DET.has(w(j + 2)) ? 3 : 2
     if (det) { // "his friend, a parrot," · "her neighbor the owl"
       let r = j
-      while (r < j + 3 && !RELACAO.test(w(r))) r++
-      const amigo = r < j + 3 && (w(r + 1) === 'the' ? r + 2 : cru(r + 1) === ',' && DET.has(w(r + 2)) ? r + 3 : 0)
-      if (amigo) { const x = comNome({ nome: '', titulo: '', fim: 0 }, i, amigo, cru(r + 1) === ',' ? ',' : '', segundo); return x && { ...x, det: 'a' } }
+      while (r < j + 3 && !T[r]?.p && !(RELACAO.test(w(r)) || (cru(r + 1) === ',' && DET.has(w(r + 2)) && gente(w(r)) && !PARENTE.test(w(r)) && !GENTE.test(w(r))))) r++
+      const amigo = r < j + 3 && !T[r]?.p && (w(r + 1) === 'the' ? r + 2 : cru(r + 1) === ',' && DET.has(w(r + 2)) ? r + 3 : 0)
+      if (amigo) { const x = comNome({ nome: '', titulo: '', fim: 0 }, i, amigo, cru(r + 1) === ',' ? ',' : '', segundo), o = (RELACAO.test(w(r)) && !OFICIO.has(w(r))) || /^(?:patient|client|customer|guest|owner)$/.test(w(r)) || !gente(w(r)) ? '' : T.slice(j, r + 1).map((t) => t.w).join(' '); return x && { ...x, quem: { ...x.quem, oficio: x.quem.oficio || o }, det: 'a' } }
+    }
+    if (/^(?:the|my|our|a|an)$/.test(det)) { // "the barber is a purple octopus"
+      let r = j; while (r < j + 3 && !gente(w(r)) && !T[r]?.p) r++
+      if (gente(w(r)) && !PARENTE.test(w(r)) && !GENTE.test(w(r)) && !RELACAO.test(w(r)) && /^(?:is|was)$/.test(w(r + 1)) && /^an?$/.test(w(r + 2))) { const x = comNome({ nome: '', titulo: '', fim: 0 }, i, r + 3, '', segundo); return x && { ...x, quem: { ...x.quem, oficio: x.quem.oficio || (/^(?:patient|client|customer|guest|owner|neighbor)$/.test(w(r)) ? '' : T.slice(j, r + 1).map((t) => t.w).join(' ')) }, det: 'a' } }
     }
     if (!det && quantos === 1 && VERBO.has(w(j)) && !bicho(w(j)) && !/(?:ing|ed)$/.test(w(j))) return null // "to invite banana": o verbo não é adjetivo dela
     const c = nucleo(j, segundo || quantos !== 1 ? 'base' : det ? 's' : 'ambas')
     if (!c) return null
     const solto = !det && quantos === 1 && !c.posse
     if (solto && comMaiuscula(c.fim - 1) && (i > 0 && !acaba(i - 1) || (c.fim === i + 1 && NOME_E_COISA.has(c.palavra) && !(/^(?:and|vs|versus|meets)$/.test(w(c.fim)) && bicho(w(c.fim + 1)) && !comMaiuscula(c.fim + 1))))) return null // "Rose and Lily", "Olive is jealous" é nome de alguém; "Fox and raccoon", não
-    if (quantos === 1 && c.plural) quantos = 9
+    if (quantos === 1 && c.plural) quantos = doisNomesEm(c.fim) ? 2 : 9
     let fim = c.fim, conteudo = '', quem: { nome: string | null; titulo: string } = { nome: null, titulo: '' }
     const chamado = quantos !== 1 ? null : /^(?:named|called)$/.test(w(fim)) ? nome(fim + 1) ?? nomeMinusculo(fim + 1) : cru(fim) === '(' ? nome(fim + 1) : nomeDepois(fim) ? nome(fim) : null
     if (chamado) { quem = chamado; fim = chamado.fim + (cru(fim) === '(' && cru(chamado.fim) === ')' ? 1 : 0) }
@@ -293,7 +211,7 @@ function leitor(texto: string) {
   }
   return { T, w, cru, acaba, grupo, nome, comMaiuscula }
 }
-type Leitor = ReturnType<typeof leitor>
+export type Leitor = ReturnType<typeof leitor>
 
 const mesmo = (x: Personagem3012, y: Personagem3012): boolean => (x.nome && y.nome ? x.nome === y.nome : x.especie === y.especie)
 /** O "and" que liga alguém ao próximo, com lugar ou oração no meio: "a crow on a wire and a cat". null = não há, ou um verbo veio antes e o "and" liga duas orações. `cheio` = há outra coisa no meio, e o "and" pode
@@ -305,7 +223,7 @@ function ligacao({ T, w, cru, acaba, grupo }: Leitor, i: number): { e: number; c
     if (/^(?:who|that|which)$/.test(w(k))) relativa = true
     else if (cru(k) === ',') { if (w(k + 1) !== 'and') relativa = false }
     else if (relativa) continue
-    else if (auxiliar(w(k)) || (SINGULAR.has(w(k)) && !DET.has(w(k - 1)) && !/^(?:in|on|by|as|of|with|under|at|behind|between)$/.test(w(k + 1)))) return null
+    else if (auxiliar(w(k)) || (SINGULAR.has(w(k)) && !DET.has(w(k - 1)) && (/s$/.test(w(k)) || !/^(?:in|on|by|as|of|with|under|at|behind|between)$/.test(w(k + 1))))) return null
     else if (DET.has(w(k)) && !PREPOSICAO.has(w(k - 1)) && !VERBO.has(w(k - 1)) && grupo(k)) return null // "a fox a rabbit and an owl": lista sem vírgula
     if (!T[k].p) cheio = true
   }
@@ -315,16 +233,24 @@ function ligacao({ T, w, cru, acaba, grupo }: Leitor, i: number): { e: number; c
 function verboNoPlural({ T, w, acaba }: Leitor, i: number): boolean {
   for (let k = i, n = 0; !acaba(k) && n < 12; k++, n++) {
     if (T[k].p || DET.has(w(k - 1))) continue
+    if (/^(?:is|was|has|does)$/.test(w(k))) return false
     if (AUX_PLURAL.has(w(k)) || (VERBO.has(w(k)) && (!SINGULAR.has(w(k)) || /ing$/.test(w(k))))) return true
   }
   return false
+}
+/** "a black cat and | a white one": outro do mesmo bicho, com o jeito dito. */
+function umDeles({ T, w }: Leitor, i: number, primeiro: Grupo): Grupo | null {
+  let k = i + 1; while (k < i + 4 && VISTO.has(w(k))) k++
+  if (!/^an?$/.test(w(i)) || k === i + 1 || w(k) !== 'one') return null
+  const quem: Personagem3012 = { ...primeiro.quem, nome: null, adjetivos: T.slice(i + 1, k).map((t) => t.w), traje: '', oficio: '', genero: null, ini: T[i].ini, fim: T[k].fim }
+  return { quem, fim: k + 1, quantos: 1, det: 'a', bem: true, dorme: false }
 }
 /** "X and Y", "two X", "X vs Y", "Max and Ruby, a beagle and a cat", a partir daqui. 'muitos' = três ou mais; 'duvida' = há alguém que o leitor não conhece. */
 function juntos(L: Leitor, i: number): Par | 'muitos' | 'duvida' | null {
   const { T, w, cru, acaba, grupo, nome, comMaiuscula } = L
   const alguem = (k: number): boolean => DET.has(w(k)) || comMaiuscula(k)
   const n1 = nome(i), n2 = n1 && w(n1.fim) === 'and' ? nome(n1.fim + 1) : null
-  if (n1 && n2 && /^[,(—–-]$/.test(cru(n2.fim))) {
+  if (n1 && n2 && (/^[,(—–-]$/.test(cru(n2.fim)) || (w(n2.fim) === 'are' && /^(?:two|a|an)$/.test(w(n2.fim + 1))))) {
     const par = juntos(L, n2.fim + 1)
     if (!par || typeof par === 'string') return 'duvida'
     const [x, y] = par.dois, junto = { ini: T[i].ini, fim: T[par.fim - 1].fim }
@@ -335,12 +261,13 @@ function juntos(L: Leitor, i: number): Par | 'muitos' | 'duvida' | null {
     while (r < i + 5 && !T[r]?.p && !RELACAO.test(w(r))) r++
     if (RELACAO.test(w(r)) && /s$/.test(w(r)) && /^[,:—–(-]$/.test(cru(r + 1))) return juntos(L, r + 2)
   }
+  if (w(i) === 'both' && DET.has(w(i + 1))) return juntos(L, i + 1) // "both the old rooster and the new clock"
   const g = grupo(i)
   if (!g) return null
   if (g.dorme) return null
   if (g.quantos === 9) return 'duvida'
-  /** Mais um na lista. Bicho conta sempre; coisa, só quando o verbo é de todos ou os outros também são coisas: em "two raccoons and a pizza", a pizza é a pizza. null = é só cena. */
-  const maisUm = (x: Grupo | null, outros: readonly Grupo[]): 'muitos' | 'duvida' | null => (!x ? 'duvida' : animado(x.quem.especie) || outros.every((y) => !animado(y.quem.especie)) || verboNoPlural(L, x.fim) ? 'muitos' : outros.every((y) => animado(y.quem.especie)) ? null : 'duvida')
+  /** Mais um na lista. É recusa sem chamada, então só com o verbo de todos ("a dog, a cat and a mouse argue"). Em "two raccoons and a pizza", a pizza é a pizza: null = é só cena. */
+  const maisUm = (x: Grupo | null, outros: readonly Grupo[]): 'muitos' | 'duvida' | null => (!x || x.quantos === 9 ? 'duvida' : AUX_PLURAL.has(w(x.fim)) || (VERBO.has(w(x.fim)) && !SINGULAR.has(w(x.fim)) && !/ing$/.test(w(x.fim))) ? 'muitos' : !animado(x.quem.especie) && outros.every((y) => animado(y.quem.especie)) ? null : 'duvida')
   if (g.quantos === 2) {
     const x = cru(g.fim) === ',' ? grupo(g.fim + 1) : null
     if (x && w(x.fim) === 'and') return 'duvida' // "two birds, a crow and an owl": a primeira palavra não era quem fala
@@ -362,12 +289,13 @@ function juntos(L: Leitor, i: number): Par | 'muitos' | 'duvida' | null {
   }
   const l = ligacao(L, k)
   if (l) {
-    const x = grupo(l.e + 1, true)
+    const x = grupo(l.e + 1, true) ?? umDeles(L, l.e + 1, itens[0])
     if (x && (x.bem || itens.every((y) => !y.bem) || /^(?:vs|versus)$/.test(w(l.e)))) {
       if (x.quantos !== 1) return maisUm(x, itens) ?? 'duvida'
       if (x.dorme || (l.cheio && !verboNoPlural(L, x.fim))) return itens.length > 1 ? 'duvida' : null
       itens.push(x); k = x.fim
-      const terceiro = itens.length === 2 && w(k) === 'and' && alguem(k + 1) ? maisUm(grupo(k + 1, true), itens) : null
+      const outroNome = itens.length === 2 && itens[1].quem.nome && !itens[0].quem.nome && w(k) === 'and' ? nome(k + 1) : null
+      const terceiro = itens.length === 2 && w(k) === 'and' && alguem(k + 1) && !(outroNome && !/^(?:the|is)$/.test(w(outroNome.fim)) && !(cru(outroNome.fim) === ',' && DET.has(w(outroNome.fim + 1)))) ? maisUm(grupo(k + 1, true), itens) : null
       if (terceiro) return terceiro
     } else if (alguem(l.e + 1) || itens.length > 1) return 'duvida' // "a cat and a spatula"
   }
@@ -375,9 +303,18 @@ function juntos(L: Leitor, i: number): Par | 'muitos' | 'duvida' | null {
   return itens.length < 2 || (mesmo(itens[0].quem, itens[1].quem) && itens[1].det === 'the') ? null : { dois: [itens[0].quem, itens[1].quem], fim: k }
 }
 
-/** Quem são os dois. 'muitos' = a ideia põe três ou mais para falar; null = o código não tem certeza. */
-export function doisDaIdeia3012(historia: string): DoisDaIdeia3012 | 'muitos' | null {
-  const L = leitor(historia), { T, w, cru, acaba } = L
+/** No episódio seguinte, o pedido da pessoa vem dentro da nossa moldura ("Original idea: …", "Story so far: Pip: …"). Quem são os dois se lê só no pedido; o resto vira espaço, e as posições no texto não mudam. */
+const soOPedido = (texto: string): string => {
+  const linhas = texto.split('\n'), tem = linhas.some((x) => x.startsWith('Original idea: '))
+  return linhas.map((x) => ((tem ? x.startsWith('Original idea: ') : !/^(?:Story so far|Previous ending): /.test(x)) ? x.replace(/^Original idea: /, (p) => ' '.repeat(p.length)) : ' '.repeat(x.length))).join('\n')
+}
+
+/** Quem são os dois. 'muitos' = a ideia põe três ou mais para falar; null = o código não tem certeza. Um texto que quebre a leitura também é null: o pedido da pessoa segue pela chamada antiga. */
+export function doisDaIdeia3012(ideia: string): DoisDaIdeia3012 | 'muitos' | null {
+  try { return lerOsDois(ideia) } catch { return null }
+}
+function lerOsDois(ideia: string): DoisDaIdeia3012 | 'muitos' | null {
+  const historia = soOPedido(ideia), L = leitor(historia), { T, w, cru, acaba } = L
   if (T.length < 3 || T.length > 420) return null
   const frases: Array<[number, number]> = []
   for (let i = 0, ini = 0; i <= T.length; i++) if (acaba(i)) { if (i > ini) frases.push([ini, i]); ini = i + 1 }
@@ -407,7 +344,7 @@ export function doisDaIdeia3012(historia: string): DoisDaIdeia3012 | 'muitos' | 
   /** Alguém pode ser apresentado aqui: no começo, com artigo, com nome, ou logo depois do cenário. */
   const abre = (ini: number, i: number): boolean => !T[i].p && cenario(ini, i)
     && (i === ini || DET.has(w(i)) || L.comMaiuscula(i) || /^(?:two|twin|both)$/.test(w(i)) || w(i) in TITULO || T[i - 1].p || ABRE.test(T.slice(ini, i).map((t) => t.w).join(' ')))
-  let par: Par | null = null
+  let par: Par | null = null, lado = true
   for (const f of frases.slice(0, 5)) {
     const ini = comeco(f)
     for (let i = ini; i < f[1] && !par; i++) {
@@ -418,16 +355,39 @@ export function doisDaIdeia3012(historia: string): DoisDaIdeia3012 | 'muitos' | 
     }
     if (par) break
   }
-  par ??= umEOutro(L, frases, comeco, abre)
+  if (!par) { par = apresentados(L) ?? umEOutro(L, frases, comeco, abre); lado = false }
   if (!par) return null
   const [a, b] = par.dois
+  if ([a, b].some((p) => animado(p.especie) && COISA_COM_NOME_DE_BICHO.test([...p.adjetivos, p.papel].join(' ')))) return null // "a hot dog", "a computer mouse"
   if (a.nome && b.nome && a.nome.split(' ').some((x) => b.nome!.split(' ').includes(x))) return null
-  return outroFala(L, a, b, par.fim) ? null : { a, b, iguais: a.especie === b.especie }
+  const certos = comCerteza3012(L, historia, [a, b], lado)
+  return certos && { a: certos[0], b: certos[1], iguais: a.especie === b.especie }
+}
+
+/** "Max is a dog. Ruby is a cat. They argue about dinner.", "Max and Ruby argue. Ruby is the cat, Max is the dog.": cada um dito na sua oração, e os dois juntos na conversa. */
+function apresentados({ T, w, cru, acaba, grupo, nome }: Leitor): Par | null {
+  const ditos: Grupo[] = []
+  for (let i = 0; i < T.length; i++) {
+    if (T[i].p || !(i === 0 || T[i - 1].p || /^(?:and|but|while)$/.test(w(i - 1)))) continue
+    const n = nome(i)
+    if (!n || !n.nome || !/^(?:is|was)$/.test(w(n.fim)) || !/^(?:a|an|the)$/.test(w(n.fim + 1))) continue
+    const g = grupo(i)
+    if (!g || g.quantos !== 1 || g.dorme || g.quem.nome !== n.nome || !(acaba(g.fim) || cru(g.fim) === ',' || /^(?:and|but|while)$/.test(w(g.fim)))) return null
+    ditos.push(g); i = g.fim - 1
+  }
+  if (ditos.length !== 2) return null
+  const [x, y] = ditos.map((g) => g.quem), ultima = (p: Personagem3012): string => p.nome!.toLowerCase().split(' ').at(-1)!
+  if (ultima(x) === ultima(y)) return null
+  /** Aqui acaba "they", "the two", "Max and Ruby"? */
+  const eles = (k: number): boolean => /^(?:they|they're|they've|both)$/.test(w(k)) || (w(k) === 'two' && /^(?:the|these|those)$/.test(w(k - 1))) || ([x, y].some((p) => ultima(p) === w(k)) && [1, 2, 3].some((n) => w(k - n) === 'and' && [x, y].some((p) => ultima(p) === w(k - n - 1))))
+  const conversam = T.some((_, k) => FALAR.has(w(k)) && !SINGULAR.has(w(k)) && [1, 2, 3, 4].some((n) => eles(k - n) && !T.slice(Math.max(0, k - n), k).some((t) => t.p)))
+  return conversam ? { dois: [x, y], fim: ditos[1].fim } : null
 }
 
 /** O verbo de quem acabou em `i`, com lugar, oração e advérbio no meio: "the goat from accounting offers", "the broom just got". */
 function verboDele({ T, w, acaba }: Leitor, i: number): { verbo: string; sente: boolean } {
   let relativa = false
+  if (/^(?:he|she|it|they|we|you|i)$/.test(w(i))) return { verbo: '', sente: false } // "the best oyster he ever ate": quem age é "he"
   for (let k = i, n = 0; !acaba(k) && n < 10; k++, n++) {
     if (T[k].p) { relativa = false; continue }
     if (/^(?:who|that|which)$/.test(w(k))) { relativa = true; continue }
@@ -444,9 +404,9 @@ function umEOutro(L: Leitor, frases: ReadonlyArray<[number, number]>, comeco: (f
     const ini = comeco(f)
     for (let i = ini; i < f[1] && !primeiro; i++) {
       if (!abre(ini, i)) continue
-      const g = grupo(i)
+      const g = grupo(i, /^(?:make|have|let|watch|see|show|hear)$/.test(w(i - 1)))
       if (g) { if (g.quantos !== 1 || g.dorme) return null; primeiro = g }
-      else if (DET.has(w(i)) || (comMaiuscula(i) && i > ini)) return null // quem age primeiro não é bicho nem objeto que o leitor conhece
+      else if ((DET.has(w(i)) && !/^(?:night|day|morning|evening|week|weekend|year|hour|minute|other|last)$/.test(w(i + 1))) || (comMaiuscula(i) && i > ini)) return null // quem age primeiro não é bicho nem objeto que o leitor conhece
     }
     if (primeiro) break
   }
@@ -455,7 +415,7 @@ function umEOutro(L: Leitor, frases: ReadonlyArray<[number, number]>, comeco: (f
   for (let i = primeiro.fim; i < T.length; i++) {
     if (T[i].p) continue
     const antes = w(i - 1)
-    if (VERBO.has(w(i)) && !DET.has(antes)) { if (SO_IMAGINA.has(w(i))) return null; verbo = w(i) }
+    if (VERBO.has(w(i)) && !DET.has(antes)) { if (SO_IMAGINA.has(w(i))) return null; if (!/ing$/.test(w(i)) || auxiliar(antes) || !verbo) verbo = w(i) }
     const oracao = T[i - 1].p || /^(?:and|but|while|when|because|so|until|if|where|then|that)$/.test(antes) || ACHA.has(antes) // aqui pode começar outro sujeito
     const acao = VERBO.has(antes) || (w(i - 2) === 'to' && !DET.has(antes)) || (/[^s'u]s$/.test(antes) && !bicho(antes) && !PARA.has(antes) && !DET.has(antes) && !NO_CORPO_3012.has(antes)) // "offers to dry a seal", "serenades a turtle"
     const ligado = /^(?:with|to|against|at|from|for|of|by)$/.test(antes)
@@ -474,9 +434,10 @@ function umEOutro(L: Leitor, frases: ReadonlyArray<[number, number]>, comeco: (f
     if (sujeito && antes === 'and' && VERBO.has(faz) && !SINGULAR.has(faz)) return null // "…and the spoon argue": o verbo no plural é de uma lista que o leitor perdeu
     const espelho = quem.especie === 'camera' || (/^(?:mirror|phone|telephone|television|radio)$/.test(quem.especie) && /^(?:to|at|into)$/.test(antes))
     const agente = antes === 'by' && /(?:ed|en)$/.test(anterior) // "gets interrupted by an old radio"
-    const assunto = g.dorme || espelho || auxiliar(antes) || /^(?:about|over|like|than|as|into|past|without|between)$/.test(antes) || (/^(?:in|on|near|behind|under|inside|of)$/.test(antes) && !comWho) || (antes === 'by' && !agente && !comWho)
-    const recebe = acao && (DIRETO.has(antes) || (DAR.has(antes) && DET.has(w(g.fim))) || (vivo && !COMER.has(antes)) || comWho)
-    const junto = fala || agente || comWho || (/^(?:with|against)$/.test(antes) && LACO.test(anterior)) || (ligado && vivo) || (antes === 'to' && direto) /* "a bucket to a mop: …" */
+    const brinquedo = vivo && /\b(?:stuffed|toy|plush|fake|cardboard|imaginary|invisible|painted|dead)\b/.test(quem.adjetivos.join(' ') + ' ' + quem.papel)
+    const assunto = g.dorme || espelho || brinquedo || auxiliar(antes) || /^(?:about|over|like|than|as|into|past|without|between)$/.test(antes) || (/^(?:in|on|near|behind|under|inside|of)$/.test(antes) && !comWho) || (antes === 'by' && !agente && !comWho)
+    const recebe = acao && (DIRETO.has(antes) || (DAR.has(antes) && (DET.has(w(g.fim)) || /^(?:tips|advice|directions|lessons|help|orders|grief)$/.test(w(g.fim)))) || (comWho && FALAR.has(w(cru(g.fim) === ',' ? g.fim + 2 : g.fim + 1))) || (/^(?:lets?|letting)$/.test(antes) && w(g.fim) === 'know') || (/^(?:gets?|getting)$/.test(antes) && w(g.fim) === 'to') || (/^talk(?:s|ing)?$/.test(antes) && /^(?:out|into)$/.test(w(g.fim)))) // "describes a salmon" não é conversa com o salmão
+    const junto = fala || agente || comWho || (/^(?:with|against)$/.test(antes) && LACO.test(anterior)) || (antes === 'with' && vivo && !/^(?:love|obsessed|familiar|infatuated|fascinated|angry|mad|annoyed|bored|done|fed|up|busy|happy|unhappy|pleased|impressed|disappointed|jealous|compared|confused|covered|filled|photo|picture|selfie)$/.test(anterior)) || (antes === 'from' && /^(?:lessons?|advice|directions|tips)$/.test(anterior)) || (antes === 'to' && (direto || (vivo && DAR.has(verbo) && !/^(?:wri|wro|sen|rea|sing|sang|bak|mak|buy|bou)/.test(verbo)))) /* "a bucket to a mop: …" */
     if (assunto && !sujeito) continue
     if (!(sujeito || recebe || junto)) { if (vivo) return null; continue } // um bicho em cena, sem se saber se fala
     if (outro || g.quantos !== 1) return null
@@ -485,36 +446,23 @@ function umEOutro(L: Leitor, frases: ReadonlyArray<[number, number]>, comeco: (f
   return outro && { dois: [primeiro.quem, outro.quem], fim: outro.fim }
 }
 
-/** Além dos dois, alguém mais FALA? "a parrot tells them to be quiet", "their owner says…". Quem só está em cena ("while a snail watches") não conta. */
-function outroFala({ T, w }: Leitor, a: Personagem3012, b: Personagem3012, fim: number): boolean {
-  const deles = new Set([a, b].flatMap((x) => [x.especie, ...(x.nome ?? '').toLowerCase().split(' '), ...x.oficio.split(' ')]).filter(Boolean))
-  for (let i = 1; i < T.length; i++) {
-    if (i < fim && T[i].ini >= Math.min(a.ini, b.ini)) continue // entre um e outro, quem fala é um deles
-    if (!FALAR.has(w(i)) || !SINGULAR.has(w(i)) || DET.has(w(i - 1))) continue
-    let k = i - 1
-    while (k >= 0 && !T[k].p && !/^(?:and|but|while|when|because|so|until|that|if|where|as|then|who|to)$/.test(w(k))) k--
-    if (/^(?:who|to)$/.test(w(k))) continue
-    const sujeito = T.slice(k + 1, i).map((t) => t.w).filter((x) => !DET.has(x) && !/ly$/.test(x))
-    if (sujeito.length && !sujeito.some((x) => /^(?:he|she|it|they|we|you|i|nobody|everyone|everybody|one|both|each|neither|other|first|second|never|only)$/.test(x) || deles.has(bicho(x)?.palavra ?? x))) return true
-  }
-  return false
-}
-
 // ── a folha de cada um ──
 /** O ofício do bicho vai também na roupa (era regra do pedido antigo). Fora da lista, fica só na palavra. */
 const ROUPA_DO_OFICIO: ReadonlyArray<readonly [RegExp, string]> = [[/driver$/, 'a flat driver cap'], [/passenger|tourist|traveler/, 'a brown travel bag'], [/baker|barista|cashier|clerk/, 'a white apron'], [/chef|cook/, 'a tall white chef hat'], [/waiter|waitress|butler/, 'a black bow tie'], [/detective|spy/, 'a brown trench coat'], [/captain|sailor/, 'a white captain hat'],
   [/pirate/, 'a black pirate hat'], [/doctor|nurse|scientist|dentist/, 'a white lab coat'], [/police|cop|guard|sheriff/, 'a blue uniform cap'], [/professor|teacher|librarian/, 'round glasses'], [/farmer|gardener/, 'a straw hat'], [/firefighter/, 'a red helmet'], [/astronaut/, 'a silver space suit'], [/pilot/, 'brown pilot goggles'], [/knight/, 'a silver helmet'],
   [/judge|lawyer|banker|boss|manager/, 'a dark blue tie'], [/builder|plumber|mechanic|electrician/, 'a yellow hard hat'], [/ninja/, 'a black headband'], [/cowboy/, 'a brown cowboy hat'], [/artist|painter/, 'a red beret'], [/rapper|dj/, 'big headphones'], [/coach/, 'a silver whistle']]
 const roupaDe = (p: Personagem3012): string => p.traje || (p.oficio ? ROUPA_DO_OFICIO.find(([re]) => re.test(p.oficio))?.[1] ?? '' : '')
-/** Dois do mesmo bicho precisam de uma diferença que se vê: o primeiro de cachecol, o segundo de óculos. */
-const DIFERENCA = ['a red scarf', 'round glasses'] as const
+/** Dois que ficariam iguais no desenho ganham uma diferença que se vê: o primeiro de cachecol, o segundo de óculos. A roupa que a ideia dá fica, e a diferença se soma a ela. */
+const DIFERENCA = ['a red scarf', 'round glasses', 'a blue cap', 'a yellow bow tie'] as const
+const diferentes = (roupa: string): [string, string] => { const tem = new Set(roupa.split(/[^a-z]+/).map(singular)), [x, y] = DIFERENCA.filter((d) => !tem.has(singular(d.split(' ').at(-1)!))); return roupa ? [roupa + ' and ' + x, roupa + ' and ' + y] : [x, y] }
+const aosOlhos = (p: Personagem3012): string => [p.papel, ...p.adjetivos.filter((x) => VISTO.has(x) && !SO_GOSTO.has(x)).sort()].join(' ')
 
 export type Ficha3012 = { rotulo: string; aposto: string /* a folha, na marca do roteiro */; apresentacao: string /* o que o modelo lê */; semNome: boolean; palavras: readonly string[] /* como uma ação pode chamá-lo: "old broom", "snail driver" */ }
 export type Elenco3012 = { fichas: readonly [Ficha3012, Ficha3012]; historia: string /* a ideia com cada um pelo rótulo, para a direção de cena */ }
 
 export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia3012): Elenco3012 {
   const numerados = iguais && !(a.nome && b.nome), roupas = [roupaDe(a), roupaDe(b)] as const
-  const trajes = !iguais ? roupas : roupas[0] === roupas[1] ? DIFERENCA : ([0, 1] as const).map((i) => roupas[i] || DIFERENCA.find((d) => d !== roupas[1 - i])!) // a roupa que a ideia dá a um deles fica
+  const trajes = iguais && roupas[0] === roupas[1] && aosOlhos(a) === aosOlhos(b) ? diferentes(roupas[0]) : roupas
   const ficha = (p: Personagem3012, i: 0 | 1): Ficha3012 => {
     const especie = maiuscula(p.especie), rotulo = p.nome ?? (numerados ? (i ? 'Second ' : 'First ') + especie : especie), traje = trajes[i], oficio = p.oficio
     const adjetivos = formaDeGente2512(p.especie) && !p.adjetivos.some((x) => /^(?:old|ancient|elderly)$/.test(x)) ? [...p.adjetivos, 'adult'] : p.adjetivos // bruxa, fada e elfo saem adultos no desenho

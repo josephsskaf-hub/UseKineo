@@ -514,7 +514,7 @@ const mutants = [
   [ROTA, 'regua: reguaDoDialogo2511(user.email, body.dialogue_rule), ', ''],
   [MOD, "  if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' }", ''],
   [MOD, '    if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(', '    if (true || !(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes('],
-  [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado ? 1 : 0); vez++', 'vez <= 1; vez++'],
+  [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++', 'vez <= 1; vez++'],
   [MOD, 'Math.floor(prazo - (agora() - t0))', 'prazo'],
   [MOD, '    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
   [MOD, "mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]", "mensagens = [...pedido, { role: 'user', content: instrucao }]"],
