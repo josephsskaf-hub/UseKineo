@@ -97,7 +97,7 @@ const time = 15
 const scenes = ['The sail was gone.', 'A whistle sounded.', 'The light came back.']
 const preview = { state:'ready', scenes }
 const photos = ['https://pictures.invalid/a','https://pictures.invalid/b','https://pictures.invalid/c']
-const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loaded=photos, confirmed=true, texto=preview, enabled=true}={}) => {
+const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loaded=photos, ready=true, confirmed=true, texto=preview, enabled=true}={}) => {
   const pictureState = { cover:{title:'The lamp',seconds:time,poster:'https://pictures.invalid/first'}, loaded, photos:loaded, count:loaded.filter(Boolean).length }
   const mocks = {
     '@/components/InterfaceLanguage':{ useInterfaceLanguage:use=>lang==='he'&&!use?'en':lang },
@@ -109,7 +109,7 @@ const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loa
     '@/components/pricing/StudioCheckoutPlanStep1012': {useStudioCheckoutPlanStep:()=>({panel:null})},
     '@/components/growth/useSameFilmQuote':{useSameFilmQuote:who=>{
       assert.equal(who,actor)
-      return { ready:true, confirmed, currency, region:'standard', remaining:()=>discounted?60000:0 }
+      return { ready, confirmed, currency, region:'standard', remaining:()=>discounted?60000:0 }
     }},
   }
   const PortaDoFilme = ui(src,mocks).default
@@ -175,17 +175,31 @@ for(const loaded of [[null,null,null],[photos[0],null,photos[2]]]){
   assert.equal((part.match(/data-photo="false"/g)||[]).length,loaded.filter(p=>!p).length)
   assert.doesNotMatch(part,/src="null"|src=""/)
 }
-assert.doesNotMatch(dialog(doorUI({confirmed:false})),/Film the rest|US\$/)
-assert.doesNotMatch(dialog(doorUI({currency:null})),/Film the rest|US\$/)
+for (const options of [{ready:false,currency:null},{confirmed:false,discounted:true},{currency:null}]) {
+  const part = checkPurchase(doorUI(options),['Film the rest · '+standard+'/month',portaCopy('en').final])
+  assert.ok(!part.includes(first) && !part.includes('today'))
+}
 for(const state of ['writing','none']) {
   const part=checkPurchase(doorUI({texto:{state,scenes:[]}}),[standard])
   assert.doesNotMatch(part,/The sail was gone|pf-scenes/)
 }
-for (const lang of ['en','es','de','fr','it','ru','he','nl','pl']) {
+for (const lang of ['en','es','de','fr','it','ru','he','nl','pl','pt','ar','ur','hi','uk','id','vi','tr']) {
   const t=portaCopy(lang), html=doorUI({lang,discounted:true})
   checkPurchase(html,[t.film,t.keep,t.refund,t.pay,t.extra,'ui_lang='+lang])
   if(lang!=='en') assert.notEqual(t.pay,portaCopy('en').pay)
-  if(lang==='he') assert.match(html,/lang="he" dir="rtl"/)
+  assert.ok(html.includes('lang="'+lang+'" dir="'+(['he','ar','ur'].includes(lang)?'rtl':'ltr')+'"'))
+}
+
+for (const [from,to,options,expected] of [
+  ['confirmed && quote.remaining()', 'quote.remaining()', {confirmed:false,discounted:true}, standard+'/month'],
+  ["rtl ? 'rtl' : 'ltr'", "he ? 'rtl' : 'ltr'", {lang:'ar'}, 'dir="rtl"'],
+]) {
+  const original = compiled.get(src)
+  const changed = read(src).replace(from,to)
+  assert.notEqual(changed,read(src))
+  compiled.set(src,ts.transpileModule(changed,{fileName:src,compilerOptions:{module:1,target:9,jsx:4,esModuleInterop:true}}).outputText)
+  try { assert.throws(()=>assert.ok(doorUI(options).includes(expected)), {code:'ERR_ASSERTION'}) }
+  finally { compiled.set(src,original) }
 }
 
 // Simulate each deadline including stalled response bodies and an old
@@ -226,7 +240,7 @@ async function previewTimeout(mode) {
     },
   })
   const { useContinuacao } = load('components/growth/ContinuacaoDoFilme.tsx')
-  function readState() { cursor = 0; return useContinuacao(videoId, time, true, actor) }
+  function readState() { cursor = 0; return useContinuacao(videoId, 29, true, actor) }
   async function advance(end) {
     await new Promise(setImmediate)
     while (timers.size && Math.min(...timers.values()) <= end) {
@@ -292,7 +306,7 @@ for (const stage of ['save','head']) {
   await new Promise(setImmediate)
   assert.deepEqual(calls,stage==='save'?['save']:['save','head'])
 }
-console.log('OK · card, off, cover owner, one action, server prices, credits, nine languages, fallback and dismissal')
+console.log('OK · card, off, cover owner, one action, server prices, credits, 17 languages, fallback and dismissal')
 await fotos()
 await checkout()
 await painel()

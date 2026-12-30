@@ -37,6 +37,21 @@ function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {
 }) {
   const t = useFluxoCopy()
   const audio = useRef<HTMLAudioElement>(null), pedido = useRef(0)
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelarEspera = () => {
+    if (espera.current !== null) clearTimeout(espera.current)
+    espera.current = null
+  }
+  const liberar = () => { cancelarEspera(); aoOuvir(null) }
+  const aguardarRede = () => {
+    if (espera.current !== null) return
+    const posicao = audio.current?.currentTime
+    espera.current = setTimeout(() => {
+      espera.current = null
+      if (audio.current?.currentTime === posicao) aoOuvir(null)
+      else aguardarRede()
+    }, 6000)
+  }
   const [estado, mudar] = useState<'convite' | 'tocando' | 'pausa' | 'fim'>('convite')
   const [posicao, marcar] = useState({ cena: 1, indice: -1 })
   const { cena, indice } = posicao
@@ -59,7 +74,7 @@ function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {
   useEffect(() => {
     const a = audio.current!
     const visibilidade = () => {
-      if (document.hidden) { pedido.current++; a.pause() }
+      if (document.hidden) { pedido.current++; a.pause(); liberar() }
       else registrar('story_preview_shown')
     }
     const outro = (e: Event) => {
@@ -73,7 +88,7 @@ function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {
       document.removeEventListener('play', outro, true)
       pedido.current++
       a.pause()
-      aoOuvir(null)
+      liberar()
     }
   }, [voz.geracao]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,26 +110,26 @@ function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {
   const tocar = () => {
     const a = audio.current!
     const vez = ++pedido.current
-    if (a.paused === false) { a.pause(); mudar('pausa'); return }
+    if (a.paused === false) { a.pause(); mudar('pausa'); liberar(); return }
     document.querySelectorAll<HTMLMediaElement>('video,audio').forEach(m => { if (m !== a && !m.paused && !m.muted) m.pause() })
     if (fim) { a.currentTime = 0; marcar({ cena: 1, indice: -1 }) }
-    aoOuvir(voz.geracao)
     // Safari precisa do play dentro do gesto, sem aguardar metadados.
     const recusou = () => {
-      if (pedido.current === vez) { mudar('pausa'); if (!pronta) aoOuvir(null) }
+      if (pedido.current === vez) { mudar('pausa'); liberar() }
     }
     try { void a.play().catch(recusou) } catch { recusou() }
   }
   const rotulo = t(tocando ? 'Pause narration' : fim ? 'Hear it again' : legenda ? 'Resume narration' : 'Hear your story')
   return <div className="fa-ouve" data-estado={estado}>
-    <audio ref={audio} preload="none" src={voz.url} onError={falhou}
-      onPlaying={e => { if (!e.currentTarget.paused) { mudar('tocando'); registrar('story_preview_played') } }}
-      onPause={e => { if (e.currentTarget.paused && !e.currentTarget.ended) mudar('pausa') }}
-      onEnded={() => { mudar('fim'); registrar('story_preview_finished'); if (!pronta) aoOuvir(null) }} />
+    <audio ref={audio} preload="none" src={voz.url} onError={() => { cancelarEspera(); falhou() }}
+      onPlaying={e => { if (!document.hidden && !e.currentTarget.paused && !e.currentTarget.ended) { cancelarEspera(); aoOuvir(voz.geracao); mudar('tocando'); registrar('story_preview_played') } }}
+      onWaiting={aguardarRede}
+      onPause={e => { if (e.currentTarget.paused && !e.currentTarget.ended) { mudar('pausa'); liberar() } }}
+      onEnded={() => { cancelarEspera(); mudar('fim'); registrar('story_preview_finished'); if (!pronta) aoOuvir(null) }} />
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {foto && <img key={foto.url} src={foto.url} alt="" onError={e => { e.currentTarget.hidden = true }} />}
     <div className="fa-ouve-acao">
-      {pronta && <div role="status"><p>{t('Your film is ready')}</p>
+      {pronta && <div role="status">
         <button type="button" onClick={() => { audio.current?.pause(); ver() }}>{t('Watch it')}</button></div>}
       {legenda && <p dir="auto" className="fa-ouve-texto" translate="no" aria-hidden="true">{grupo.map((p, i) =>
         <span key={i} data-agora={i + primeira === indice || undefined}>{p.word} </span>)}</p>}

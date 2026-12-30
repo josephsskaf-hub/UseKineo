@@ -17,5 +17,5 @@ export function checkoutGatePlan(query: URLSearchParams, release: string = CAMIN
       (billing !== 'monthly' && billing !== 'annual')) return {}
   const readPrice = billing === 'annual' ? getAnnualPrice : getTierPrice
   const price = formatCheckoutMoney('usd', readPrice(tier, 'usd', 'standard'))
-  return { name: INDIVIDUAL_PLAN_NAMES[tier], reference: `Standard USD price: ${price} per ${billing === 'annual' ? 'year' : 'month'}.` }
+  return { ...(query.has('film_complete') && { film: true as const }), name: INDIVIDUAL_PLAN_NAMES[tier], reference: `Standard USD price: ${price} per ${billing === 'annual' ? 'year' : 'month'}.` }
 }

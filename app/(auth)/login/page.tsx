@@ -202,6 +202,7 @@ export default function LoginPage() {
             <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>
               {back ? words('draft') : savedCreation ? words('again') : words(jaEntrou ? 'loginHint' : 'enterHint')}
             </p>
+            {new URLSearchParams(authSearch).get('registered') === '1' && !error && <p role="status" className="text-sm mb-3">{words('existingAccount')}</p>}
             {new URLSearchParams(authSearch).get('error') === 'oauth_failed' && !error && <p role="status" className="text-sm mb-3">{words('oauth')}</p>}
 
             {/* KINEO-CHECKOUT-RESUME-2026-07-07 — buyer bounced off checkout */}

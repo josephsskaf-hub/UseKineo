@@ -46,7 +46,7 @@ function instalar() {
     }},
     pause:{value:function(){if(sons.delete(this))this.dispatchEvent(new Event('pause'))}}
   })
-  window.M={react:React,'react-dom':ReactDOM,'next/link':'a','@/components/NaLingua':{useNaLingua:()=>x=>x},
+  window.M={'@/lib/ui/useTextosCriacao':{useTextosCriacao:()=>null},react:React,'react-dom':ReactDOM,'next/link':'a','@/components/NaLingua':{useNaLingua:()=>x=>x},
     '@/components/homeZero/emCena':{useMovimento:()=>false},
     '@/lib/analytics':{trackEvent:async()=>{},trackClosedEvent:async(n,d)=>eventos.push([n,d])},
     '@/components/InterfaceLanguage':{useInterfaceLanguage:()=>window.lang||'en',useUiCopy:()=>s=>s},
@@ -173,7 +173,36 @@ export async function provaNaTela(voz,base) {
       assert.equal(await page.locator('audio').count(),0)
       assert.deepEqual(await page.evaluate(()=>erros),[])
       if(height===664){
+        const liberar = async motivo => {
+          await botao.click()
+          await estado('tocando')
+          await page.evaluate(m => {
+            const a=document.querySelector('audio')
+            if(m==='aba'){window.oculta=true;document.dispatchEvent(new Event('visibilitychange'))}
+            else if(m==='pausa')a.pause()
+            else if(m==='fim')fim()
+            else a.dispatchEvent(new Event(m))
+            pronto()
+          },motivo)
+          await page.waitForTimeout(100)
+          assert.equal(await page.locator('#app video').count(),1,motivo)
+          assert.equal(await page.locator('audio').count(),0,motivo)
+        }
+        for(const motivo of ['pausa','aba','fim','error','waiting']){
+          await abrir()
+          await liberar(motivo)
+        }
+        await abrir()
+        await botao.click()
+        await estado('tocando')
+        await page.evaluate(()=>pronto())
+        await page.waitForTimeout(100)
+        assert.equal(await page.getByText('Your film is ready',{exact:true}).count(),1)
+        await page.evaluate(()=>fim())
+        await page.getByText('Watch it',{exact:true}).waitFor({timeout:2000})
         for(const [de,para,prova] of [
+          ["!e.currentTarget.ended) {\n                mudar('pausa');\n                aoOuvir(null);", "!e.currentTarget.ended) { mudar('pausa');",()=>liberar('pausa')],
+          ["onWaiting: () => aoOuvir(null)", "onWaiting: () => {}",()=>liberar('waiting')],
           ["registrar('story_preview_shown')","void 0",async()=>assert.equal(await page.evaluate(()=>eventos.length),1)],
           ["a.play().catch","new Promise(resolve => setTimeout(resolve, 0)).then(() => a.play()).catch",async()=>{await botao.click(); await page.waitForTimeout(80); assert.deepEqual(await page.evaluate(()=>erros),[])}],
           ['voz.geracao === geracao','true',async()=>{await page.evaluate(()=>mudar('outra'));await page.waitForTimeout(100);assert.equal(await page.locator('audio').count(),0)}]

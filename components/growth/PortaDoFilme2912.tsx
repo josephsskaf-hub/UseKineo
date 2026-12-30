@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION, filmReadyOfferMetadata } from '@/lib/growth/filmComplete'
 import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
@@ -25,8 +26,9 @@ type Props = {
 export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, afterCheckout, title, button }: Props) {
   const language = useInterfaceLanguage('avisos')
   const he = language === 'he'
+  const rtl = interfaceLanguageIsRtl(language)
   const t = portaCopy(language)
-  const labels = sameFilmCopy(language, quote.region, quote.currency, 0, regra)
+  const labels = { ...sameFilmCopy(language, quote.region, quote.currency, 0, regra), ...t }
   const pictures = usePortaFotos(videoId, texto.state === 'ready')
   const { cover, photos, loaded, count } = pictures
   const done = Math.round(Number(cover?.seconds || seconds))
@@ -35,11 +37,12 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     ? { next: 'הסצנה הבאה', then: 'בהמשך', end: 'הסיום', writing: 'המשך הסיפור בכתיבה' }
     : continuacaoCopy(language, done, length)
   const scenes = [story.next, story.then, story.end]
-  const discounted = quote.remaining() > 0
-  const price = quote.confirmed && quote.currency ? portaOferta(quote.currency, quote.region, discounted, regra) : null
-  const isolate = (money: string) => he ? '\u2066' + money + '\u2069' : money
-  const today = price && t.today.replace('{price}', isolate(price.today))
-  const then = price && t.then.replace('{price}', isolate(price.renewal))
+  const confirmed = quote.confirmed && !!quote.currency
+  const discounted = confirmed && quote.remaining() > 0
+  const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted, regra)
+  const isolate = (money: string) => rtl ? '\u2066' + money + '\u2069' : money
+  const today = (confirmed ? t.today : t.reference).replace('{price}', isolate(price.today))
+  const then = confirmed ? t.then.replace('{price}', isolate(price.renewal)) : t.final
   const [brokenCover, setBrokenCover] = useState(false)
   const [paying, setPaying] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -93,7 +96,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   }
   function pay() {
     // A tab can wake up between the deadline and the hook's next tick.
-    if (paying || !price || opened.current === null) return
+    if (paying || opened.current === null) return
     if (discounted && quote.remaining() <= 0) { quote.retry(); return }
     const launch = new AbortController()
     request.current = launch
@@ -109,10 +112,10 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     })
   }
 
-  const billing = price && <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
+  const billing = <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
   const film = portaFilmTitle(cover?.title, language)
   return (
-    <section className="pf-card" ref={pictures.card} lang={language} dir={he ? 'rtl' : 'ltr'}>
+    <section className="pf-card" ref={pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
       <h3>{he ? 'הגרסה המלאה של הסרט' : title}</h3>
       {texto.state === 'ready' && <ol className="pf-strip">
         {texto.scenes.map((line, i) => {
@@ -159,17 +162,16 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
           <footer>
             <div className="pf-details">
               <p className="pf-film">{t.film}</p>
-              {price?.extra && <p>{t.extra}</p>}
-              {price ? <div className="pf-terms" aria-live="polite"><bdi>{labels.plan}</bdi>{billing}</div> :
-                <p role="status">{quote.ready ? t.failed : t.checking}</p>}
+              {price.extra && <p>{t.extra}</p>}
+              <div className="pf-terms" aria-live="polite"><bdi>{labels.plan}</bdi>{billing}</div>
               <p className="pf-keep">{t.keep}</p>
               <p className="pf-refund">{t.refund}</p>
             </div>
             <div className="pf-actions">
               {saveFailed && <p role="alert">{filmSaveError[language]}</p>}
-              {price ? <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
+              <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
                 {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : <>{t.pay} · {today}</>}
-              </button> : quote.ready && <button className="pf-pay" type="button" onClick={quote.retry}>{labels.retry}</button>}
+              </button>
               <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{labels.plans}</a>
             </div>
           </footer>

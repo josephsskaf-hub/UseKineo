@@ -23,7 +23,7 @@ function photo(t, name) {
   assert.ok(main)
   fs.writeFileSync('scripts/.obra-local/b2-'+process.env.B2_PHOTOS+'-'+name+'.html',renderToStaticMarkup(dom(main)))
 }
-async function generate({change, edit=false, plans=false, server=true, text=LONGA, verbatim=true, paid=false, stale=false, seconds=35}={}) {
+async function generate({change, edit=false, plans=false, server=true, text=LONGA, verbatim=true, paid=false, stale=false, seconds=35, balance=paid?150:10}={}) {
   const memory = new Map()
   const storage = {getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
   Object.assign(globalThis,{sessionStorage:storage,document:{},window:{sessionStorage:storage,location:new URL('/create/film',origin)}})
@@ -32,8 +32,8 @@ async function generate({change, edit=false, plans=false, server=true, text=LONG
   assert.ok(url && !decodeURIComponent(url).includes(text.slice(0,10)))
   const id = new URL(url,origin).searchParams.get('pedido')
   const props = {id,reducedFrom:server&&(!paid||stale)?String(seconds):undefined,initialViralPrompt:'',initialUserId:'u1',initialChipSeed:.5,refusalNotice:null,kineo1Visible:null,fluxoA:true,seedance15:true}
-  const account = {credits:10,balance:10,plan:'free',hasPaid:false,isStarter:false,isCreator:false,isStudio:false,entitlementsResolved:true,entitlementTier:'free',filmsDelivered:0,trialActive:true,seedance15:true,kineo1:false}
-  const t = await tela(pessoa(paid?150:10),path,props,url,p=>{
+  const account = {credits:balance,balance,plan:'free',hasPaid:false,isStarter:false,isCreator:false,isStudio:false,entitlementsResolved:true,entitlementTier:'free',filmsDelivered:0,trialActive:true,seedance15:true,kineo1:false}
+  const t = await tela(pessoa(balance),path,props,url,p=>{
     if (!paid && p.endsWith('/credits')) return [account]
     if (!paid && p==='/api/me/plan') return [{plan:'free'}]
     if (p==='/api/compose/active') return [{state:'none'}]
@@ -58,7 +58,12 @@ async function generate({change, edit=false, plans=false, server=true, text=LONG
     const longer=t.botao(/^Make it \d+ s · \d+ credits$/)
     assert.equal(!!full,!paid,'offer plans only when needed')
     assert.equal(!!longer,paid,'offer the duration covered by the balance')
-    if (edit) {
+    if (paid && text !== LONGA) {
+      assert.match(t.texto(longer),balance===18 ? /Make it 30 s · 18 credits/ : /Make it 60 s/)
+      await t.clica(longer)
+      assert.equal(actions().length,0)
+      assert.ok(t.classe('rl-ir'), 'review the first part')
+    } else if (edit) {
       await t.clica(backToEditor)
       assert.equal(actions().length,0)
       const dest=new URL(t.idas.at(-1),origin)
@@ -143,6 +148,12 @@ function checkLabels() {
 }
 if(!process.exitCode) {
   checkLabels()
+  const over = {paid:true,seconds:15,text:LONGA.repeat(6)}
+  await generate(over)
+  await generate({...over,balance:18})
+  await generate({balance:18})
+  await assert.rejects(generate({balance:18,change:['free',GERADOR,'paid && credits !== null ? medirRoteiro','credits !== null ? medirRoteiro']}),/offer plans/)
+  await assert.rejects(generate({...over,change:['long',GERADOR,'fit && fit.segundos > SEEDANCE_SHORT_SECONDS',"fit?.tipo === 'sobe' && fit.segundos > SEEDANCE_SHORT_SECONDS"]}),/offer plans/)
   await generate({plans:true})
   await generate({plans:true,seconds:60})
   await generate({server:false})

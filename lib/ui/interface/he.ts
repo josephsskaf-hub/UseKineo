@@ -1787,6 +1787,7 @@ export const DICT: Record<string, string> = {
   'Last sign-in method on this browser': 'דרך הכניסה האחרונה בדפדפן הזה',
   'Pause': 'השהיה',
   'Sign-in was interrupted. Try again or use email.': 'הכניסה נקטעה. נסו שוב או היכנסו עם אימייל.',
+  'An account with this email already exists. Sign in to continue.': 'כבר קיים חשבון עם כתובת האימייל הזו. יש להתחבר כדי להמשיך.',
   'You can also sign in.': 'אפשר גם להיכנס לחשבון.',
   'Your script': 'התסריט שלכם',
   'Back to editor': 'חזרה לעורך',

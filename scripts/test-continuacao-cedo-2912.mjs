@@ -47,6 +47,7 @@ function film(over, gen = GEN) {
 
 async function normal(o) {
   const t = film(o)
+  t.response.duration = t.video.duration = 29
   await Promise.all([t.early(), t.early()])
   assert.equal(t.calls.length, 1)
   assert.equal(t.draft().state, 'ready')
@@ -65,6 +66,7 @@ async function normal(o) {
   assert.equal(r.ms, 29000)
   assert.equal(r.letters, t.calls[0].reduce((n, m) => n + Array.from(m.content).length, 0))
   const old = film(o)
+  old.video.duration = t.video.duration
   old.io.cedo = false
   assert.deepEqual(await old.preview(), await t.preview())
   assert.deepEqual(t.calls, old.calls)
@@ -159,7 +161,7 @@ async function access(o) {
     assert.equal((await t.preview()).state, 'none')
     assert.equal(t.calls.length, 0)
   }
-  for (const patch of [{ duration: 21 }, { fal_request_ids: [null] }, { motivo: 'conteudo' }, { quality: 'cinematic_omni' }]) {
+  for (const patch of [{ duration: 35 }, { fal_request_ids: [null] }, { motivo: 'conteudo' }, { quality: 'cinematic_omni' }]) {
     const t = film(o)
     Object.assign(t.response, patch)
     await t.early()
@@ -260,18 +262,19 @@ function dispatch() {
   assert.ok(!/debitVideoCredits|generate-video|checkout\?/.test(read(SRV)+read(LOCK)+read('lib/filmComplete/continuacaoIo2912.ts')))
   for (const name of ['film15_continuation_draft','film15_continuation_slot']) assert.ok(read('app/api/events/route.ts').includes(name))
 }
-function offer() {
-  const g = read('app/(dashboard)/generate/GenerateClient.tsx')
-  const part = g.slice(g.indexOf('  const legacyFullVersionOfferEligible ='), g.indexOf('  const showPostVideoExportChoice ='))
+const generator = 'app/(dashboard)/generate/GenerateClient.tsx'
+async function offer(o) {
+  const g = o?.[generator] ?? read(generator)
+  const part = g.slice(g.indexOf('  const finalVideoTiming ='), g.indexOf('  const showPostVideoExportChoice ='))
   const component = read('components/premiere/FilmDeliveryPlanOffer.tsx')
   const fn = component.slice(component.indexOf('export function decideFilmDeliveryOffer'), component.indexOf('// Preserve')).replace('export ', '')
   const decide = new Function('RELEASE','FILM_COMPLETE_TARGET_SECONDS',ts.transpile(fn)+';return decideFilmDeliveryOffer')('on',35)
   const c = world()
   const args = { film60UpsellEligible: c.load('lib/growth/filmReady60s.ts').film60UpsellEligible, decideFilmDeliveryOffer: decide,
     recovered: null, offerOwner: true, publicVideoId: VIDEO, commercialPlan: 'free', hasPaid: false, falUsedRef: {current:true}, falQualityRef: {current:'cinematic_ai'},
-    finalVideoUrl: 'film', finalVideoSeconds: 15, duration: 15, phase: 'done', activationAccountStatus: 'free',
+    finalVideoUrl: 'film', duration: 15, phase: 'done', activationAccountStatus: 'free',
     notPaidProven: true, isStarter:false, isCreator:false, isStudio:false, planTier:'free',
-    finalVideoTiming:{url:'film',seconds:15}, engine_used:'kling4' }
+    playerTiming:{url:'film',seconds:15}, engine_used:'kling4' }
   const check = new Function(...Object.keys(args), part+';return deliveryOfferSlot')
   const slot = changes => check(...Object.values({...args,...changes}))
   const kling = c.load('lib/kling4TrialClaim.ts').kling4TrialEngineFromClaim({
@@ -282,7 +285,14 @@ function offer() {
   assert.equal(slot({}), 'full_version')
   assert.equal(slot({engine_used:'seedance'}), 'full_version')
   assert.equal(slot({falUsedRef:{current:false}}), 'next_film')
-  assert.equal(slot({finalVideoTiming:null}), 'next_film')
+  assert.equal(slot({playerTiming:null}), 'full_version')
+  assert.equal(slot({playerTiming:{url:'old',seconds:60}}), 'full_version')
+  for (const seconds of [21,29,30,34]) assert.equal(slot({playerTiming:{url:'film',seconds}}), 'full_version')
+  const recovered = {seconds:15,quality:'cinematic_ai'}
+  assert.equal(slot({recovered,duration:60,playerTiming:null}), 'full_version')
+  assert.equal(slot({recovered,playerTiming:{url:'film',seconds:35}}), 'next_film')
+  assert.equal(slot({playerTiming:{url:'film',seconds:35}}), 'next_film')
+  assert.equal(slot({duration:60,playerTiming:null}), 'next_film')
   assert.equal(slot({publicVideoId:null}), 'next_film')
   assert.equal(slot({hasPaid:true}), 'no_new_offer')
 }
@@ -291,6 +301,8 @@ for (const test of [normal, changed, races, refusal, access, cap, disabled, disp
   console.log('ok',test.name)
 }
 const mutants = [
+  [offer, generator, 'finishedSeconds: finalVideoSeconds ?? duration', 'finishedSeconds: finalVideoSeconds'],
+  [normal, SRV, 'duration < FILM_COMPLETE_TARGET_SECONDS', 'duration <= 20'],
   [normal, LOCK, "const idDoFilme = (user: string, gen: string) => chave(JSON.stringify([user, gen]))", "let serial = 0; const idDoFilme = () => chave(String(++serial))"],
   [changed, SRV, 'draft.request_hash === fingerprint.request_hash', 'true'],
   [changed, SRV, 'draft.narration_hash === fingerprint.narration_hash', 'true'],

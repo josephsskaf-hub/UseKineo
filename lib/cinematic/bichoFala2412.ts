@@ -97,7 +97,7 @@ const JEITOS: ReadonlyArray<readonly [RegExp, string, string]> = [
   [/^(?:cheerful|happy|joyful|friendly|kind|optimistic)$/i, 'bright', 'cheerful and light'], [/^(?:funny|silly|goofy|clumsy|crazy|playful)$/i, 'bright', 'silly and playful'],
   [/^(?:giant|huge|big|massive|enormous)$/i, 'deep', 'heavy and slow']]
 const COR_OU_CORPO = /^(?:old|older|elderly|ancient|retired|red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|golden|silver|striped|spotted|fluffy|furry|fat|skinny|tall|rusty|wooden|metal)$/i
-const adjetivo = (w: string): boolean => COR_OU_CORPO.test(w) || JEITOS.some(([re]) => re.test(w))
+export const adjetivo = (w: string): boolean => COR_OU_CORPO.test(w) || JEITOS.some(([re]) => re.test(w))
 /** Os adjetivos da ideia que descrevem quem fala, na ordem em que aparecem: antes do papel e logo depois dele ("who is old and grumpy"). */
 export function adjetivosDaIdeia2412(ideia: string, trecho: string, papel: string): string[] {
   const p = papel.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')

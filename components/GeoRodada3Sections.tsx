@@ -4,6 +4,7 @@
 // Componente de SERVIDOR (sem hook): o texto sai no HTML estático — é o que o OAI-SearchBot e o Bing leem.
 // Sem <video> (capa leve em <img>, carregamento tardio): as páginas que recebem esta seção não ganham mídia pesada.
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
+import { articleFilmHref } from '@/lib/growth/articleFilmHref'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -38,7 +39,8 @@ function Table({ columns, rows, minWidth }: { columns: string[]; rows: Round3Row
   )
 }
 
-export default function GeoRodada3Section({ answer }: { answer: Round3Answer }) {
+export default function GeoRodada3Section({ answer, filmCampaign }: { answer: Round3Answer; filmCampaign?: string }) {
+  const campaign = filmCampaign ?? answer.campaign
   const sources = answer.sources
   return (
     <section data-kineo={`geo-r3-${answer.key}`} aria-labelledby={`geo-r3-${answer.key}-title`} style={{ marginTop: 44 }}>
@@ -79,8 +81,8 @@ export default function GeoRodada3Section({ answer }: { answer: Round3Answer }) 
                 <p style={{ margin: 0, padding: '9px 10px 2px', fontSize: '11.5px', fontWeight: 700, lineHeight: 1.35, color: 'var(--kpl-body, rgba(255,255,255,0.85))' }}>{f.title}</p>
                 <p style={{ margin: 0, padding: '0 10px 8px', fontSize: '10.5px', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: MUTED }}>{f.engineName}</p>
                 <OrganicCtaLink
-                  href={houseFilmRemixHref(f, answer.campaign)}
-                  source={answer.campaign}
+                  href={houseFilmRemixHref(f, campaign)}
+                  source={campaign}
                   placement={HOUSE_FILM_REMIX_PLACEMENT}
                   style={{ margin: 'auto 10px 10px', display: 'block', textAlign: 'center', background: 'var(--kpl-accent, #f5f5f7)', color: 'var(--kpl-on-accent, #000)', fontWeight: 900, fontSize: '0.8rem', padding: '8px 10px', borderRadius: 980, textDecoration: 'none' }}
                 >
@@ -96,7 +98,7 @@ export default function GeoRodada3Section({ answer }: { answer: Round3Answer }) 
         {answer.links.map((l, i) => (
           <span key={l.href}>
             {i > 0 ? ' · ' : ''}
-            <Link href={publicCreateCtaHref(l.href)} style={{ color: 'var(--kpl-accent, #2997ff)', textDecoration: 'none', fontWeight: 700 }}>{l.label}</Link>
+            <Link href={articleFilmHref(publicCreateCtaHref(l.href), filmCampaign)} style={{ color: 'var(--kpl-accent, #2997ff)', textDecoration: 'none', fontWeight: 700 }}>{l.label}</Link>
           </span>
         ))}
       </nav>

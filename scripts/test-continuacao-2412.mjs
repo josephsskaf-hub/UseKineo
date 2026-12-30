@@ -93,7 +93,9 @@ async function donos(o) {
   assert.equal((await t.ver(OTHER)).state, 'none')
   t.ctx.tables.profiles[0].plan = 'starter'; t.ctx.tables.profiles[0].has_paid = true
   assert.equal((await t.ver()).state, 'none'); assert.equal(t.io.chamadas.length, 0)
-  const comprido = cena(o); comprido.ctx.tables.videos[0].duration = 30
+  const curto = cena(o); curto.ctx.tables.videos[0].duration = 21
+  assert.equal((await curto.ver()).state, 'ready')
+  const comprido = cena(o); comprido.ctx.tables.videos[0].duration = 35
   assert.equal((await comprido.ver()).state, 'none'); assert.equal(comprido.io.chamadas.length, 0)
 }
 async function corridas(o) {
@@ -203,7 +205,7 @@ const mutantes = [
   [recusas, SRV, 'if (tentativas >= CONTINUACAO_TENTATIVAS) return NADA', ''],
   [recusas, SRV, "if (roteiro && !motivo && !await io.allowed(roteiro, language)) motivo = 'not_allowed'", ''],
   [corridas, SRV, ".is('metadata->>paid_session_id', null).eq('metadata->>preview_owner', owner)", ''],
-  [donos, SRV, 'if (error || !(segundosFilme > 0) || segundosFilme > FILME_CURTO_MAX_S) return NADA', ''],
+  [donos, SRV, 'segundosFilme >= FILM_COMPLETE_TARGET_SECONDS', 'segundosFilme > 20'],
   [recusas, LIB, "if (c.next.some(x => quantoRepete(x.say, filme) > REPETE_MAX)) return 'repeats_the_film'", ''],
   [corridas, SERVER, "await (shown ? write.eq('metadata->>preview_version', shown) : write.is('metadata->>preview_version', null))", 'await write'],
   [recusadoNaFilmagem, SERVER, "state === 'failed' && result.charged === false && text(intent.metadata.preview_version)", 'false && text(intent.metadata.preview_version)'],

@@ -6,13 +6,14 @@ import { CAMPAIGN, USER, VIDEO, read, ts, world } from './test-support/upsell-fi
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const stripe = 'app/api/stripe/checkout/route.ts'
+const gate = 'lib/growth/checkoutGatePlan0312.ts'
 const card = 'app/api/film-complete/checkout/route.ts'
 const client = 'lib/growth/openFilmCheckout2312.ts'
 const plans = 'app/pricing/page.tsx'
 const result = 'app/film-complete/page.tsx'
 const origin = 'https://example.invalid'
 const baseline = process.argv.includes('--base')
-const files = Object.fromEntries([stripe, card, client, plans, result].map(path => [path,
+const files = Object.fromEntries([stripe, card, client, plans, result, gate].map(path => [path,
   baseline ? execFileSync('git', ['show', 'ec728ec11:' + path], {encoding:'utf8'}).replaceAll('\r','') : read(path)]))
 const pure = createOfflineLoader()
 const setup = pure('lib/growth/checkoutSetupFailureReturn.ts')
@@ -65,7 +66,8 @@ async function expiredLogin(f) {
   const { GET } = ctx.load(card)
   ctx.user = null
   const href = '/api/film-complete/checkout?v='+VIDEO+'&surface=film_ready&door=2912&ui_lang=en&plan=creator'
-  const auth = await GET(ctx.request(origin+href+'&topic=PRIVATE_TEXT&respond=json'))
+  const headers = {accept:'text/html','sec-fetch-mode':'navigate'}
+  const auth = await GET(ctx.request(origin+href+'&topic=PRIVATE_TEXT&respond=json',undefined,headers))
   assert.equal(auth.status,401)
   const {url} = await auth.json()
   assert.equal(new URL(url,origin).pathname,'/login')
@@ -73,6 +75,7 @@ async function expiredLogin(f) {
   const back = new URL(new URL(url,origin).searchParams.get('redirect'),origin)
   assert.equal(back.pathname,'/api/film-complete/checkout')
   const plain = await GET(ctx.request(origin+href))
+  assert.equal(plain.status,307)
   assert.equal(plain.headers.get('location'),origin+url)
   const visits = []
   const {openFilmCheckout} = createOfflineLoader({
@@ -94,6 +97,23 @@ async function expiredLogin(f) {
   assert.equal(paid.headers.get('location'),origin+'/film-complete?intent='+order)
 }
 
+async function filmGate(f) {
+  const ctx = world(), {GET} = ctx.load(card)
+  const load = createOfflineLoader({globals:{Headers,Response,crypto,btoa},source:(path,s)=>path===gate?f[path]:s})
+  const {checkoutReadResponse} = load('lib/growth/checkoutRead1012.ts')
+  for (const query of ['v='+VIDEO+'&surface=email','intent='+order]) {
+    const response = await GET(ctx.request(origin+'/api/film-complete/checkout?'+query))
+    const url = response.headers.get('location')
+    assert.equal(new URL(url).searchParams.get('film_complete'),order)
+    const html = async logged => checkoutReadResponse({method:'GET',url,cookies:{get:name=>logged && name.startsWith('sb-') ? {value:'fixture'} : undefined}}).text()
+    const page = await html(true)
+    assert.equal(page,await html(false))
+    assert.doesNotMatch(page,/New to Kineo|created after payment/)
+    assert.match(page,/<form [^>]*method="post"/)
+    assert.match(page,/name="checkout_confirm" value="1"/)
+    assert.doesNotMatch(page,/\.submit\(/)
+  }
+}
 async function reread(f) {
   const ctx = world()
   const saved = await ctx.service.createFilmCompleteIntent(ctx.db,USER,VIDEO,'film_ready')
@@ -176,12 +196,14 @@ async function delayedWebhook(f) {
   assert.ok(['processing','starting'].includes(history.at(-1)))
   assert.equal(ctx.requests.filter(r=>r.url.endsWith('/api/generate-video-cinematic')).length,1)
 }
-for (const check of [sessionError,expiredLogin,reread,statusPage,paidDuringRepair,delayedWebhook]) test(check.name,()=>check(files))
+for (const check of [sessionError,expiredLogin,filmGate,reread,statusPage,paidDuringRepair,delayedWebhook]) test(check.name,()=>check(files))
 
 if (!baseline) for (const [path,from,to,check] of [
   [stripe,'film_complete: id','film_complete: ""',sessionError],
   [stripe,"tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: id","tier: 'starter', billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: id",sessionError],
   [stripe,"tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: id","tier, billing: 'annual', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: id",sessionError],
+  [gate,"query.has('film_complete')",'false',filmGate],
+  [card,'const direct = req.', 'const direct = !navigation && req.',expiredLogin],
   [card,'status: 401','status: 200',expiredLogin],
   [client,'response.status === 401','response.status === 403',expiredLogin],
   [plans,'&cancelled=1','',reread],

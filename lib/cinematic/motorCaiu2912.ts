@@ -9,6 +9,8 @@ export type Motor2912 = {
   semCorrida?: boolean
   porta?: boolean
   reenvio?: 'enviando' | 'aceito' | 'incerto'
+  reenviosFala?: number
+  falhaFala?: { erro: string; apos: number }
   desde?: number
   kling?: string
   inicioKling?: number

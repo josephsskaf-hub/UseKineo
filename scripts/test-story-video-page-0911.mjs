@@ -39,6 +39,7 @@ const faq = schemas(html).find(item => item['@type'] === 'FAQPage')
 const expectedQuestions = [
   'Can I turn a one-line story into a video without filming myself?',
   'AI story video maker recurring character consistency?',
+  'How do I give a short film a beginning, middle and end?',
   'Can I start from my own story script?',
   'Will the same character look identical in every scene?',
   'Do the example films prove the current model?',
@@ -47,7 +48,7 @@ const expectedQuestions = [
   'How much does it cost?',
   'How do I keep the same character across AI video scenes?',
 ]
-assert.equal(faq.mainEntity.length, 9)
+assert.equal(faq.mainEntity.length, 10)
 assert.deepEqual(new Set(faq.mainEntity.map(item => item.name)), new Set(expectedQuestions), 'original questions, buyer question, one-line story and continuity example')
 const textOf = s => s.replace(/<[^>]+>/g,' ').replace(/&#(?:x([a-f\d]+)|(\d+));/ig,(_,h,d)=>String.fromCodePoint(parseInt(h||d,h?16:10))).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const visible = textOf(html.replace(/<script[\s\S]*?<\/script>/g,''))

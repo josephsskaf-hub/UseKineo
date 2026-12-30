@@ -132,7 +132,7 @@ module.exports = async function portaStripe() {
   const send = run('async function send(req, lineItem, sessionParams, chargeCurrency, chargeAmount, monthlyFirstMonthApplied) {\n' +
     'const discountApplied = monthlyFirstMonthApplied, checkoutMetadata = {}, tier = "starter"\n' +
     getFilm + apply + 'return checkoutFilmProof\n}', scope, 'send')
-  for (const lang of ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']) {
+  for (const lang of ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl', 'pt', 'ar', 'ur', 'hi', 'uk', 'id', 'vi', 'tr']) {
     const t = portaCopy(lang)
     for (const currency of ['usd', 'brl']) for (const discount of [false, true]) {
       const offer = portaOferta(currency, 'standard', discount, 'filme')
@@ -142,9 +142,9 @@ module.exports = async function portaStripe() {
       const request = req(film.portaPlanCheckout(orderId, 'starter', 'monthly', lang))
       const proof = await send(request, item, params, currency, offer.monthly, discount)
       assert.equal(proof.imageUrl, cover)
-      assert.equal(params.locale, lang === 'he' ? 'auto' : lang)
+      assert.equal(params.locale, ['he','pt','ar','ur','hi','uk','id','vi','tr'].includes(lang) ? 'auto' : lang)
       assert.equal(params.line_items[0].price_data.product_data.description, title + ' · ' + t.film)
-      const show = money => lang === 'he' ? '\u2066' + money + '\u2069' : money
+      const show = money => ['he','ar','ur'].includes(lang) ? '\u2066' + money + '\u2069' : money
       assert.ok(params.custom_text.submit.message.startsWith(t.today.replace('{price}', show(offer.today)) + ', ' + t.then.replace('{price}', show(offer.renewal))))
       assert.ok(params.custom_text.submit.message.includes(t.keep) && params.custom_text.submit.message.includes(t.refund))
       assert.deepEqual(params.metadata, ctx.service.filmCompleteCheckoutMetadata(order))
@@ -169,5 +169,5 @@ module.exports = async function portaStripe() {
   assert.match(read(stripe), /'checkout_started',\s+user.id,[\s\S]{0,250}doorFilm \? \{ film_door_2912: true \}/)
   assert.match(read(stripe), /const checkoutIdempotencyKeyFor[\s\S]*line_items: sessionParams.line_items,\s*custom_text: sessionParams.custom_text,/)
   assert.equal(ctx.requests.length, 0)
-  console.log('ok · pedido ligado aos planos compatíveis, dono, off, textos e valores do Stripe em nove idiomas e duas moedas')
+  console.log('ok · pedido ligado aos planos compatíveis, dono, off, textos e valores do Stripe em 17 idiomas e duas moedas')
 }

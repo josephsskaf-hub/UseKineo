@@ -139,6 +139,18 @@ for (const [tipo,duration] of [['15 grátis',15],['15 pago',15],['30',30],['60',
   console.log(tipo,'cache simulado em',pronta/1000,'consulta em',chegou/1000)
   }
 }
+// C: ao retomar a montagem, uma resposta vazia (timeout na rota) não encerra a busca.
+async function recarregar(source) {
+  let fila=[], pedidos=0, chegou
+  const vigia=createOfflineLoader({source,globals:{AbortController,clearTimeout,setTimeout:f=>fila.push(f)}})(REGRA)
+  const parar=vigia.vigiaDasFotos2712({antes:0,ateOuvir:true,geracao:()=>geracao,recebe(){},historia:h=>{chegou=h.geracao},
+    busca:async()=>({ok:true,json:async()=>++pedidos===1?{fotos:[]}:{historia}})})
+  for(let i=0;i<4&&fila.length;i++)await fila.shift()()
+  parar()
+  return pedidos===2 && chegou===geracao && fila.length===0
+}
+assert.ok(await recarregar())
+for(const falha of ['!o.ateOuvir','true'])assert.equal(await recarregar((f,s)=>f===REGRA?s.replace('!(o.ateOuvir && recebida)',falha):s),false)
 if (process.argv.includes('--fotos')) {
   const { provaNaTela } = await import('./test-support/ouve-tela-2912.mjs')
   await provaNaTela(historia,base)
