@@ -14,6 +14,7 @@
 import { emailFooterHtml, emailFooterText } from '@/lib/emailSuppression'
 import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
+import { STANDARD_DURATIONS } from '@/lib/standardDurations' // ASSINANTE-VOLTA-3012
 
 export const STAMP = 'subscriber_idle_sent'
 export const IDLE_DAYS = 3 // KINEO-ASSINANTE-DIA3-2026-10-13 — era 10: o pagante some no dia 1 e cancela antes do dia 10
@@ -21,6 +22,9 @@ export const RESEND_DAYS = 30
 export const HOT_HOURS = 24
 export const MAX_BATCH = 20
 export const PAID_PLANS = new Set(['starter', 'basic', 'pro'])
+// ASSINANTE-VOLTA-3012 — o remetente das mensagens pessoais a quem assina. Um lugar so: a de boas-vindas (cron/send-subscriber-welcome) usa os mesmos.
+export const FROM_EMAIL = 'Joseph at Kineo <joseph@usekineo.com>'
+export const REPLY_TO = 'joseph@usekineo.com'
 const APP = 'https://www.usekineo.com'
 const PLAN_LABEL: Record<string, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio' }
 
@@ -28,8 +32,8 @@ const PLAN_LABEL: Record<string, string> = { starter: 'Starter', basic: 'Creator
 // quando a pessoa nao tem video proprio para continuar.
 export const HOUSE_IDEAS: Array<{ label: string; prompt: string }> = [
   { label: 'The lake that turns animals into stone', prompt: 'Lake Natron in Tanzania: why its water turns animals into stone statues, and the one creature that thrives there' },
-  { label: 'The 1942 Battle of Los Angeles', prompt: 'The night in 1942 when Los Angeles fired 1,400 shells at something in the sky — and what the Army said the next morning' },
-  { label: 'Why Warren Buffett still lives in a $31,500 house', prompt: 'Why Warren Buffett still lives in the house he bought in 1958 for $31,500 — and what that says about how he thinks about money' },
+  { label: 'The 1942 Battle of Los Angeles', prompt: 'The night in 1942 when Los Angeles fired 1,400 shells at something in the sky, and what the Army said the next morning' },
+  { label: 'Why Warren Buffett still lives in a $31,500 house', prompt: 'Why Warren Buffett still lives in the house he bought in 1958 for $31,500, and what that says about how he thinks about money' },
 ]
 
 export type IdleTarget = {
@@ -52,12 +56,23 @@ export function filmsFor(credits: number, regra: RegraDoCredito = 'filme'): { se
   return { seedance: Math.floor(credits / seed), fast: Math.floor(credits / fast), short: Math.floor(credits / short) }
 }
 
-export function studioUrl(prompt: string, idea: string): string {
+// ASSINANTE-VOLTA-3012 — quem recebe é quem paga o filme mais curto da própria conta (era quem pagava o de 60 s), e o link abre a caixa na maior duração que o
+// saldo paga: ninguém chega pelo e-mail a um filme que não cabe no crédito. As durações são as da tela de filme (lib/standardDurations.ts).
+const custoDe = (segundos: number, regra: RegraDoCredito): number => creditCostForDuration('cinematic_ai', true, segundos, regra)
+export function menorFilme(regra: RegraDoCredito = 'filme'): number {
+  return Math.min(...STANDARD_DURATIONS.map((segundos) => custoDe(segundos, regra)))
+}
+export function duracaoQueCabe(credits: number, regra: RegraDoCredito = 'filme'): number {
+  return [...STANDARD_DURATIONS].reverse().find((segundos) => custoDe(segundos, regra) <= credits) ?? STANDARD_DURATIONS[0]
+}
+
+// ASSINANTE-VOLTA-3012 — direto na tela de filme de hoje, sem passar pelo endereço do Studio antigo.
+export function filmUrl(prompt: string, idea: string, duration: number): string {
   const q = new URLSearchParams({
-    engine: 'seedance', duration: '60', script_mode: 'ai', prompt,
+    engine: 'seedance', duration: String(duration), script_mode: 'ai', prompt,
     utm_source: 'lifecycle', utm_medium: 'email', utm_campaign: 'subscriber_idle', utm_content: idea,
   })
-  return `${APP}/studio?${q.toString()}`
+  return `${APP}/create/film?${q.toString()}`
 }
 
 // Titulo do ultimo video como a pessoa o veria: 1a linha, sem o marcador HOOK.
@@ -68,14 +83,15 @@ export function cleanTitle(raw: string | null | undefined): string | null {
 
 export function ideasFor(t: IdleTarget): Array<{ label: string; url: string }> {
   const out: Array<{ label: string; url: string }> = []
+  const duration = duracaoQueCabe(t.credits, t.regra)
   const title = (t.lastTitle ?? '').replace(/\s+/g, ' ').trim()
   if (title) {
     const short = title.length > 70 ? `${title.slice(0, 67).trimEnd()}…` : title
-    out.push({ label: `Part 2 of "${short}"`, url: studioUrl(`Part 2 of: ${title}. Continue the story with the details most people never heard.`, 'sequel') })
+    out.push({ label: `Part 2 of "${short}"`, url: filmUrl(`Part 2 of: ${title}. Continue the story with the details most people never heard.`, 'sequel', duration) })
   }
   for (const h of HOUSE_IDEAS) {
     if (out.length >= 3) break
-    out.push({ label: h.label, url: studioUrl(h.prompt, 'house') })
+    out.push({ label: h.label, url: filmUrl(h.prompt, 'house', duration) })
   }
   return out.slice(0, 3)
 }
@@ -102,36 +118,24 @@ export function buildEmail(t: IdleTarget): { subject: string; text: string; html
 
 Quick, honest note: you're on the Kineo ${plan} plan, ${idleLine}, and you have ${t.credits} credits sitting unused. ${filmsLine}
 
-I'd much rather you get films out of this than pay for a balance that just sits there. So here are three you can start with one click — the film is directed, narrated and edited in about 3 minutes:
+I'd much rather you get films out of this than pay for a balance that just sits there. So here are three you can start with one click:
 
 ${ideas.map((i, n) => `${n + 1}. ${i.label}\n   ${i.url}`).join('\n')}
 
-What changed since you were last here:
-- Every film now gets an AI-composed soundtrack (Google Lyria 3), not stock music.
-- Narration moved to MiniMax 2.8 HD — the top-ranked voice model right now.
-- Kling 4.0 and MiniMax H3 render true film scenes, and Nano Banana Pro is in the image studio.
-
-If something got in your way last time — a render that failed, a result you didn't like, anything — hit reply and tell me. It lands with me, not a bot.
+If something got in your way last time (a render that failed, a result you didn't like, anything), hit reply and tell me. It lands with me, not a bot.
 
 Joseph
 usekineo.com`
 
-  // KINEO-OMNI-FORA-2026-10-12 — o e-mail citava o Omni Flash (fora da oferta) como novidade; agora é o MiniMax H3, que o
-  // assinante pode apertar hoje. Texto e HTML mudam juntos.
+  // ASSINANTE-VOLTA-3012 — sem lista de novidades e sem promessa de tempo: motor, voz e prazo mudam na casa, e o e-mail ficava dizendo o que já não era. Texto e HTML mudam juntos.
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;line-height:1.6;max-width:500px;">
   <p>Hey,</p>
   <p>Quick, honest note: you're on the Kineo <strong>${plan}</strong> plan, ${idleLine}, and you have <strong>${t.credits} credits</strong> sitting unused. ${filmsLine}</p>
-  <p>I'd much rather you get films out of this than pay for a balance that just sits there. So here are three you can start with one click — the film is directed, narrated and edited in about 3 minutes:</p>
+  <p>I'd much rather you get films out of this than pay for a balance that just sits there. So here are three you can start with one click:</p>
   <ol style="padding-left:20px;margin:0 0 18px">
     ${ideas.map((i) => `<li style="margin:0 0 8px"><a href="${i.url}" style="color:#2997ff;font-weight:bold;text-decoration:none">${escapeHtml(i.label)} →</a></li>`).join('\n    ')}
   </ol>
-  <p style="margin:0 0 6px"><strong>What changed since you were last here:</strong></p>
-  <ul style="padding-left:18px;margin:0 0 16px">
-    <li>Every film now gets an <strong>AI-composed soundtrack</strong> (Google Lyria 3), not stock music.</li>
-    <li>Narration moved to <strong>MiniMax 2.8 HD</strong> — the top-ranked voice model right now.</li>
-    <li><strong>Kling 4.0</strong> and <strong>MiniMax H3</strong> render true film scenes, and <strong>Nano Banana Pro</strong> is in the image studio.</li>
-  </ul>
-  <p>If something got in your way last time — a render that failed, a result you didn't like, anything — hit reply and tell me. It lands with me, not a bot.</p>
+  <p>If something got in your way last time (a render that failed, a result you didn't like, anything), hit reply and tell me. It lands with me, not a bot.</p>
   <p style="margin:0 0 2px">Joseph</p>
   <p style="margin:0"><a href="${APP}" style="color:#2997ff">usekineo.com</a></p>
 </div>${emailFooterHtml(t.id)}`
