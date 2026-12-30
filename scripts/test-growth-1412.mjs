@@ -72,6 +72,8 @@ console.log('OK · 9 draft handoffs, original cast, ending, owner guard, no writ
 // The free-form link is a separate continuation choice. It never opens a
 // writer, carries the parent, and must not send the prompt to analytics.
 const {loader: loadReact} = (await import('../docs/recreate-0911/test-recreate.cjs')).default
+// The cards exist only with the film's own saved episodes; without them the block is absent.
+const episodios = [2,3,4].map(n => ({ n, title:`Chapter ${n}`, seed:`Episode ${n}: Rae follows the light further along the shore.` }))
 for (const surface of ['delivery','library']) {
   const events = []
   let busy = false
@@ -85,11 +87,12 @@ for (const surface of ['delivery','library']) {
       abrirProximoEpisodio:()=>assert.fail('no writer for a custom continuation')
     }
   })('components/library/FilmDirections').default
-  const link = () => Directions({surface,videoId:parent,title:film.title,language:'pt',duration:35})
+  assert.equal(Directions({surface,videoId:parent,title:film.title,language:'pt',duration:35}), null)
+  const link = () => Directions({surface,videoId:parent,title:film.title,language:'pt',duration:35,episodios})
     .props.children.find(child=>child?.props?.className==='kc-custom')
   // Signed targets outrank the measured video length for every editor link.
   const aspect = surface === 'library' ? '4:5' : '1:1'
-  const row = Directions({ surface, videoId:parent, title:film.title, language:'en', duration:35,
+  const row = Directions({ surface, videoId:parent, title:film.title, language:'en', duration:35, episodios,
     settings:{engine:'seedance',language:'es',seconds:60,look:'anime',aspect} }).props.children
   const links = [...row.find(el=>el?.props?.className==='kd-options').props.children,
     row.find(el=>el?.props?.className==='kc-custom')]

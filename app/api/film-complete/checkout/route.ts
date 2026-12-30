@@ -4,8 +4,7 @@ import { createHash } from 'node:crypto'
 import { parseConsentCookie } from '@/lib/consent'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
-import { portaPlansHref } from '@/lib/growth/portaCheckout2912'
-import { preferredInterface } from '@/lib/ui/interfaceLanguage'
+import { portaLanguage, portaPlansHref } from '@/lib/growth/portaCheckout2912'
 import { canCheckoutFilm, createFilmCompleteIntent, filmCompleteAdmin, filmCompleteId, loadFilmCompleteIntent } from '@/lib/filmComplete/server'
 import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_OFFER_VERSION, FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_UUID, FILM_COMPLETE_VERSION, FILM_READY_CREATOR_VERSION, filmCompleteRequestedTier } from '@/lib/growth/filmComplete'
 
@@ -27,7 +26,7 @@ function loginForFilm(query: URLSearchParams) {
   if (query.get('offer') === FILM_READY_CREATOR_VERSION) back.set('offer', FILM_READY_CREATOR_VERSION)
   if (query.get('door') === '2912') {
     back.set('door', '2912')
-    back.set('ui_lang', preferredInterface(query.get('ui_lang')))
+    back.set('ui_lang', portaLanguage(query.get('ui_lang')))
     if (query.get('plans') === '1') back.set('plans', '1')
   }
   return '/login?redirect=' + encodeURIComponent('/api/film-complete/checkout?' + back)
@@ -37,7 +36,7 @@ export async function GET(req: NextRequest) {
   // Browsers and mail previews must not create purchase intents speculatively.
   if ([req.headers.get('purpose'), req.headers.get('sec-purpose'), req.headers.get('x-purpose')].some(value => /prefetch|prerender/i.test(value ?? '')) || req.headers.get('next-router-prefetch') === '1') return noStore(new NextResponse(null, { status: 204 }))
   const navigation = req.headers.get('sec-fetch-mode') === 'navigate' || req.headers.get('accept')?.includes('text/html')
-  const direct = !navigation && req.nextUrl.searchParams.get('respond') === 'json'
+  const direct = req.nextUrl.searchParams.get('respond') === 'json'
   const { data: { user }, error } = await createClient().auth.getUser()
   if (error || !user) {
     const url = loginForFilm(req.nextUrl.searchParams)
@@ -49,7 +48,7 @@ export async function GET(req: NextRequest) {
     const id = savedId ?? (FILM_COMPLETE_UUID.test(videoId) ? filmCompleteId(user.id, videoId) : '')
     return FILM_COMPLETE_UUID.test(id) ? `/film-complete?intent=${id}&cancelled=1` : '/film-complete'
   }
-  const failure = (error: string, status: number) => noStore(navigation
+  const failure = (error: string, status: number) => noStore(navigation && !direct
     ? NextResponse.redirect(new URL(status === 503 ? backToOrder() : '/film-complete', req.url))
     : NextResponse.json({ error }, { status }))
   try {
@@ -86,7 +85,7 @@ export async function GET(req: NextRequest) {
     const q = new URLSearchParams({ tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: intent.id })
     if (door) {
       q.set('door', '2912')
-      q.set('ui_lang', preferredInterface(req.nextUrl.searchParams.get('ui_lang')))
+      q.set('ui_lang', portaLanguage(req.nextUrl.searchParams.get('ui_lang')))
     }
     if (fromReadyExperiment) q.set('film_offer', FILM_READY_CREATOR_VERSION)
     if (direct) return noStore(NextResponse.json({ url: `/api/stripe/checkout?${q}` }))

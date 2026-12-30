@@ -1,13 +1,15 @@
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, type SettlementCurrency } from '@/lib/settlementCurrency'
-import { preferredInterface } from '@/lib/ui/interfaceLanguage'
+import { parseInterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_UUID, filmCompletePaidTier } from './filmComplete'
 import { filmCompleteCheckoutHref } from './filmCompleteHref'
+
+export const portaLanguage = (value: unknown) => value === 'he' ? 'he' : parseInterfaceLanguage(value)
 
 // The card, the plans page and Checkout speak the same language. The URL carries only
 // a reference. Never send the film name, a script, a thumbnail or a quoted price in it.
 export function portaCheckoutHref(videoId: string, language: string, plans = false) {
-  return `${filmCompleteCheckoutHref(videoId, 'film_ready')}&door=2912&ui_lang=${preferredInterface(language)}${plans ? '&plans=1' : ''}`
+  return `${filmCompleteCheckoutHref(videoId, 'film_ready')}&door=2912&ui_lang=${portaLanguage(language)}${plans ? '&plans=1' : ''}`
 }
 
 export function portaPlansHref(intentId: string) {
@@ -20,7 +22,7 @@ export function portaPlanCheckout(intentId: string | undefined, tier: string, bi
   if (!intentId || !FILM_COMPLETE_UUID.test(intentId) || billing !== 'monthly' || !filmCompletePaidTier(tier)) return null
   const query = new URLSearchParams({
     tier, billing, intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: intentId,
-    door: '2912', ui_lang: preferredInterface(language),
+    door: '2912', ui_lang: portaLanguage(language),
   })
   return `/api/stripe/checkout?${query}`
 }
@@ -48,7 +50,7 @@ const labels = {
   id: ['Film Anda', 'Film ini akan selesai secara otomatis hanya dengan paket bulanan Starter atau Creator yang dibayar melalui Stripe.'],
   vi: ['Phim của bạn', 'Phim này chỉ được hoàn thành tự động khi bạn thanh toán gói Starter hoặc Creator hằng tháng qua Stripe.'],
 }
-const label = (language: string) => labels[preferredInterface(language) as keyof typeof labels] ?? labels.en
+const label = (language: string) => labels[portaLanguage(language) as keyof typeof labels] ?? labels.en
 export const portaPlanNotice = (language: string) => (labels[language as keyof typeof labels] ?? labels.en)[1]
 
 /** Same single-line label even without a thumbnail. Only videos.title is accepted.

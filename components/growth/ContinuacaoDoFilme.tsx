@@ -1,19 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import type { ContinuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { usePortaDaConta } from './PortaDaConta2912'
 export { default as PortaDoFilme } from './PortaDoFilme2912'
 
 export type EstadoDaContinuacao = { state: 'none' | 'writing' | 'ready'; scenes: string[]; retry?: () => void }
 const NADA: EstadoDaContinuacao = { state: 'none', scenes: [] }
-/** Longer free films leave too little to add; the server applies the same limit. */
-export const FILME_CURTO_MAX_S = 20
 
 /** The next scenes of this film, already saved for the paid version. 'none' keeps the card exactly as it was. */
 export function useContinuacao(videoId: string | null, freeSeconds: number | null, enabled: boolean, actor: string) {
   const porta = usePortaDaConta(actor)
-  const curto = enabled && typeof freeSeconds === 'number' && freeSeconds > 0 && Math.round(freeSeconds) <= FILME_CURTO_MAX_S
+  const curto = enabled && typeof freeSeconds === 'number' && freeSeconds > 0 && freeSeconds < FILM_COMPLETE_TARGET_SECONDS
   const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null; actor?: string }>({ ...NADA, videoId: null })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {

@@ -192,13 +192,13 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 .klib0912.la .kc-story:is(.kcs12,.k-direction) { --kc-amber:var(--acao); --kc-cream:var(--ink); --kc-serif:inherit; --story-ink:var(--ink); --story-sub:var(--soft); --story-accent:var(--acao); --story-edge:var(--fio); --story-tile:none; margin:0; padding:0; border:0; border-radius:0; background:none; color:var(--ink); font-family:inherit; text-align:start; }
 .klib0912.la .kc-story:is(.kcs12,.k-direction) :is(.kcs12-head,.kd-heading) h3 { margin:0 0 18px; font-family:inherit; font-size:clamp(28px,2.3vw,44px); font-weight:600; line-height:1.05; letter-spacing:-.045em; color:var(--ink); }
 .klib0912.la .kc-story.k-direction .kd-intro { display:none; }
-.klib0912.la .kc-story :is(.kd-options,.kcs12-choices) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-.klib0912.la .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice) { display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:6px; min-height:clamp(230px,34svh,380px); padding:18px; border:0; border-radius:20px; background:#0f1417; text-align:start; }
-.klib0912.la .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice):is(:hover,:focus-visible,[aria-pressed=true]) { box-shadow:0 0 0 2px var(--acao); }
-.klib0912.la .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice)>:is(img,svg) { inset:0; width:100%; height:100%; object-position:50% 40%; mask-image:linear-gradient(#000 40%,rgba(0,0,0,.22) 82%); }
-.klib0912.la .kc-story .kd-options a::after,.klib0912.la .kc-story .kcs12-arrow,.klib0912.la .kcs12 .kcs12-cast,.klib0912.la .kcs12.kc-story [data-cartoon-setup] { content:none; display:none; }
-.klib0912.la .kc-story :is(.kd-options strong,.kcs12-choice b) { font-family:inherit; font-size:clamp(20px,1.4vw,26px); font-weight:600; line-height:1.1; letter-spacing:-.035em; color:var(--ink); }
-.klib0912.la .kc-story :is(.kd-options small,.kcs12-choice .kcs12-hint) { margin-top:6px; font-family:inherit; font-size:15px; font-weight:400; line-height:1.35; color:rgba(238,241,243,.86); }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))),.kcs12-choices) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) a,.kcs12-choices button.kcs12-choice) { display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:6px; min-height:clamp(230px,34svh,380px); padding:18px; border:0; border-radius:20px; background:#0f1417; text-align:start; }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) a,.kcs12-choices button.kcs12-choice):is(:hover,:focus-visible,[aria-pressed=true]) { box-shadow:0 0 0 2px var(--acao); }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) a,.kcs12-choices button.kcs12-choice)>:is(img,svg) { inset:0; width:100%; height:100%; object-position:50% 40%; mask-image:linear-gradient(#000 40%,rgba(0,0,0,.22) 82%); }
+.klib0912.la .kc-story .kd-options:where(:not(:has([data-episodio-pronto]))) a::after,.klib0912.la .kc-story .kcs12-arrow,.klib0912.la .kcs12 .kcs12-cast,.klib0912.la .kcs12.kc-story [data-cartoon-setup] { content:none; display:none; }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) strong,.kcs12-choice b) { font-family:inherit; font-size:clamp(20px,1.4vw,26px); font-weight:600; line-height:1.1; letter-spacing:-.035em; color:var(--ink); }
+.klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) small,.kcs12-choice .kcs12-hint) { margin-top:6px; font-family:inherit; font-size:15px; font-weight:400; line-height:1.35; color:rgba(238,241,243,.86); }
 .klib0912.la .kc-story .kc-custom { position:static; display:inline-flex; align-items:center; min-height:44px; margin:12px 0 0; padding:0; border:0; color:var(--ink); font-size:17px; font-weight:600; text-decoration:none; }
 .klib0912.la .kc-story .kc-custom:hover { color:var(--acao); }
 .klib0912.la .kcs12.kc-story .kcs12-line { margin-block-end:6px; color:var(--luz); font-family:inherit; font-size:17px; font-weight:600; letter-spacing:-.015em; text-transform:none; }
@@ -275,7 +275,7 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 
 @media (max-width:1180px) and (min-width:861px) {
   .la .la-baralho { margin-inline-end:14vw; }
-  .klib0912.la .la-sala .kc-story :is(.kd-options,.kcs12-choices) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:240px; overflow-x:auto; }
+  .klib0912.la .la-sala .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))),.kcs12-choices) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:240px; overflow-x:auto; }
 }
 @media (max-width:860px) {
   [data-dashboard-moldura]:has(.la) > [data-create-moldura=topo] { min-height:102px!important; }
@@ -316,8 +316,8 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
   .la .la-convite { grid-row:4; flex-direction:column; align-items:stretch; gap:40px; padding-block:40px 34px; }
   .la .la-convite > :is(.la-ep2,.kc-story) { flex:none; max-width:none; }
   .la .la-ep2 .la-acoes > :is(a,button) { width:100%; }
-  .klib0912.la .kc-story :is(.kd-options,.kcs12-choices) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:62vw; margin-inline:-20px; padding:2px 20px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:20px; scrollbar-width:none; }
-  .klib0912.la .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice) { scroll-snap-align:start; min-height:270px; }
+  .klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))),.kcs12-choices) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:62vw; margin-inline:-20px; padding:2px 20px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:20px; scrollbar-width:none; }
+  .klib0912.la .kc-story :is(.kd-options:where(:not(:has([data-episodio-pronto]))) a,.kcs12-choices button.kcs12-choice) { scroll-snap-align:start; min-height:270px; }
   .la .la-sair { inset-block-start:12px; inset-inline-end:12px; width:48px; height:48px; }
   .la .la-sessao { grid-template-columns:minmax(0,1fr); padding:0 20px 80px; }
   .la .la-sessao > :not(.kc-hero),.la .la-sessao .kc-hero .kc-overlay { grid-column:1; grid-row:auto; }

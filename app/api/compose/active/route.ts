@@ -334,6 +334,8 @@ export async function GET(req: Request) {
       return NextResponse.json({
         state: 'rendering',
         render_id: idUsavel,
+        generation_id: typeof activeClaim.session_id === 'string' && validComposeGenerationId(activeClaim.session_id)
+          ? activeClaim.session_id : null,
         resumable: Boolean(idUsavel),
         started_at: activeClaim.created_at,
         elapsed_ms: Math.max(0, Date.now() - activeClaimAt),
@@ -374,6 +376,7 @@ export async function GET(req: Request) {
           render_id: null,
           resumable: false,
           stage: 'ai_scenes',
+          generation_id: validComposeGenerationId(activeCinematic.session_id) ? activeCinematic.session_id : null,
           started_at: activeCinematic.created_at,
           elapsed_ms: Math.max(0, Date.now() - cinematicAt),
           quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'cinematic_ai',

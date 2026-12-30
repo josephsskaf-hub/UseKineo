@@ -1,11 +1,10 @@
 // Only the three visual directions frozen by preview. No client prompt, paid dispatch or edits to the purchase intent.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { utcDay, uuidFrom } from '@/lib/freeRedo/core'
-import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
+import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
 import { isNonPayingAccount } from '@/lib/growth/filmReady60s'
 import { scriptVisualMarkers } from '@/lib/scriptParser'
 import { CENAS_NOVAS, CONTINUACAO_VERSION } from './continuacao2412'
-import { FILME_CURTO_MAX_S } from './continuacaoServer2412'
 import { filmCompleteId, loadFilmCompleteIntent, type FilmCompleteIntent } from './server'
 import { readFilmQualitySnapshot } from './qualityInheritance'
 import { deriveStyleAnchor } from '@/lib/cinematic/sceneStyle'
@@ -92,7 +91,7 @@ export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: 
     .eq('id', videoId).eq('user_id', userId).maybeSingle()
   const seconds = Math.round(Number(film?.duration))
   if (error || !film || film.user_id !== userId || film.status !== 'completed' || !film.video_url ||
-      film.quality_mode !== 'cinematic_ai' || !(seconds > 0 && seconds <= FILME_CURTO_MAX_S)) return SEM_FOTOS
+      film.quality_mode !== 'cinematic_ai' || !(seconds > 0 && seconds < FILM_COMPLETE_TARGET_SECONDS)) return SEM_FOTOS
   const id = uuidFrom(`kineo:film-door:photos:${videoId}`)
   const folder = `film-door/v1/${filmCompleteId(userId, videoId)}`
   const [bucket, saved] = await Promise.all([

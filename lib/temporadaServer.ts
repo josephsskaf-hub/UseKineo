@@ -108,10 +108,12 @@ const SISTEMA = [
 
 // A mudança de escrita também separa palavras: このiPhoneは, הiPhone.
 const words = (v: string) => v.normalize('NFKC').toLowerCase()
-  .replace(/[\p{Script=Hebrew}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]+/gu, ' $& ')
+  .replace(/(?:\u064bا|ا\u064b)(?=$|[^\p{L}\p{M}])/gu, '')
+  .replace(/[\u064b-\u0652\u0670]/gu, '')
+  .replace(/[\p{Script=Hebrew}\p{Script=Hangul}\p{Script=Arabic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]+/gu, ' $& ')
   .match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? ''
 const semEspacos = /[\p{Script=Han}\p{Script=Thai}\p{Script=Hiragana}\p{Script=Katakana}]/u
-const substantivoCurto = /^[\p{Script=Han}\p{Script=Thai}]$/u
+const substantivoCurto = /^[\p{Script=Han}\p{Script=Thai}가-힣]$/u
 const declina = new Set(['ru', 'uk', 'pl', 'cs', 'tr', 'de'])
 
 // Mesma comparação para a âncora e para quem pode agir. Nunca encurte "mar" até "mark".
@@ -120,6 +122,48 @@ function mesmoRadical(a: string, b: string, language: string) {
   if (language === 'he' && /^[א-ת]+$/u.test(a) && /^[א-ת]+$/u.test(b)) {
     const semPrefixo = (s: string) => s.length >= 4 ? s.replace(/^[בכלמהוש]/u, '') : s
     return semPrefixo(a) === b || semPrefixo(b) === a || semPrefixo(a) === semPrefixo(b)
+  }
+  if (language === 'ko' && /^[가-힣]+$/u.test(a + b)) {
+    const raiz = (s: string) => s.replace(/^(.+?)(?:(?:에게서|으로|에서|에게|한테|까지|부터|처럼|에|로)(?:도|만|은|는)?|은|는|이|가|을|를|의|와|과|도|만)$/u, '$1')
+    return raiz(a) === b || raiz(b) === a || raiz(a) === raiz(b)
+  }
+  if (language === 'ar' && /^\p{Script=Arabic}+$/u.test(a + b)) {
+    const formas = (s: string) => {
+      const termos = new Set([s])
+      for (const prefixo of [/^[وف]/u, /^(?:لل|[بلك]?ال|[بلك])/u]) {
+        for (const termo of [...termos]) termos.add(termo.replace(prefixo, ''))
+      }
+      for (const termo of [...termos]) termos.add(termo.replace(/(?:هما|كما|ها|هم|هن|نا|كم|كن|ه|ك|ي)$/u, ''))
+      return [...termos].filter(t => t.length >= 3)
+    }
+    const outras = formas(b)
+    return formas(a).some(t => outras.includes(t))
+  }
+  if (language === 'de') {
+    const plural = (s: string, p: string) => p.endsWith('e') && s.length >= 3 &&
+      /[äöü]/.test(p) && p.slice(0, -1).replace('ä','a').replace('ö','o').replace('ü','u') === s
+    if (plural(a,b) || plural(b,a)) return true
+  }
+  if (/^(en|pt|es|fr|it)$/.test(language) && /^\p{Script=Latin}+$/u.test(a + b)) {
+    const plural = (s: string, p: string) => {
+      if (s.length < 2) return false
+      if (language === 'it') return /[oe]$/.test(s) && p === s.slice(0, -1) + 'i' ||
+        s.endsWith('a') && p === s.slice(0, -1) + 'e'
+      if (p === s + 's') return true
+      if (language === 'en') return /(?:s|x|z|ch|sh)$/.test(s) && p === s + 'es' ||
+        /(?:f|fe)$/.test(s) && p === s.replace(/fe?$/, 'ves') ||
+        /[^aeiou]y$/.test(s) && p === s.slice(0, -1) + 'ies'
+      if (language === 'fr') return /(?:au|eu)$/.test(s) && p === s + 'x'
+      if (language === 'es') return s.endsWith('z') && p === s.slice(0, -1) + 'ces' ||
+        /[áéíóú][ns]$/.test(s) && p === s.normalize('NFD').replace(/\u0301/g, '').normalize('NFC') + 'es' ||
+        /[^aeiouáéó]$/.test(s) && p === s + 'es'
+      if (s.endsWith('ão')) return ['ães','ões','ãos'].some(fim => p === s.slice(0, -2) + fim)
+      if (s.endsWith('il')) return p === s.slice(0, -1) + 's'
+      if (s.endsWith('el') && p === s.slice(0, -2) + 'éis') return true
+      if (s.endsWith('l')) return p === s.slice(0, -1) + 'is'
+      return /[rzs]$/.test(s) && p === s + 'es' || s.endsWith('m') && p === s.slice(0, -1) + 'ns'
+    }
+    return plural(a, b) || plural(b, a)
   }
   if (!declina.has(language) || Math.min(a.length, b.length) < 4 || !/^\p{L}+$/u.test(a + b)) return false
   let prefixo = 0
@@ -140,9 +184,9 @@ const returnsAlive = /(?:\b(?:revives?|resurrect\w*|risen|alive again|still aliv
 
 function wrongLanguage(text: string, language: string, script: ReturnType<typeof dominantScript>, anchor: string) {
   // A marca pode ocupar metade de uma frase curta. Julgue o restante da frase.
-  if (/^(ja|zh|th|he)$/.test(language) && /^\p{Script=Latin}+$/u.test(anchor)) {
-    const semMarca = words(text).split(' ').filter(w => w !== anchor).join(' ')
-    const esperado = language === 'he' ? 'hebrew' : language === 'th' ? 'thai' : 'cjk'
+  if (/^(ja|zh|th|he|ko|ar)$/.test(language) && /^[\p{Script=Latin}\p{N} ]+$/u.test(anchor)) {
+    const semMarca = words(text).replaceAll(anchor, ' ')
+    const esperado = ({ he: 'hebrew', th: 'thai', ko: 'hangul', ar: 'arabic' } as Record<string, string>)[language] ?? 'cjk'
     return dominantScript(semMarca)?.name !== esperado
   }
   if (dominantScript(text) !== script) return true
@@ -180,28 +224,27 @@ const emCurso = servidor.kineoTemporadas ??= new Map<string, Escrita>()
 export async function garantirTemporada(admin: Admin, userId: string, filme: FilmeDaTemporada, opts?: Opcoes): Escrita {
   const videoId = typeof filme.id === 'string' ? filme.id : null
   if (!videoId) return null
-  if (opts?.escrever === false) return temporadaGravada(admin, userId, videoId)
   const chave = JSON.stringify([userId, videoId])
   const prazo = typeof opts?.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : 25_000
-  const pendente = emCurso.get(chave)
-  if (pendente) {
-    // O lote não herda os 25 s da tela e não cancela a escrita dela.
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), prazo) })
-    try { return await Promise.race([pendente, limite]) } finally { clearTimeout(timer) }
+  let tarefa = emCurso.get(chave)
+  if (!tarefa) {
+    if (opts?.escrever === false) return temporadaGravada(admin, userId, videoId)
+    tarefa = escreverTemporada(admin, userId, videoId, filme, opts).finally(() => { emCurso.delete(chave) })
+    emCurso.set(chave, tarefa)
   }
-  const tarefa = escreverTemporada(admin, userId, videoId, filme, prazo, opts)
-  emCurso.set(chave, tarefa)
-  try { return await tarefa } finally { emCurso.delete(chave) }
+  // Inclusive quem iniciou a escrita pode desistir sem cancelar os outros leitores.
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), prazo) })
+  try { return await Promise.race([tarefa, limite]) } finally { clearTimeout(timer) }
 }
 
-async function escreverTemporada(admin: Admin, userId: string, videoId: string, filme: FilmeDaTemporada, prazo: number, opts?: Opcoes): Escrita {
+async function escreverTemporada(admin: Admin, userId: string, videoId: string, filme: FilmeDaTemporada, opts?: Opcoes): Escrita {
   const jaTem = await memoria(admin, userId, videoId)
   if (jaTem === 'erro' || (jaTem === 'antiga' && !opts?.renovarAntiga)) return null
   if (jaTem && jaTem !== 'antiga') return jaTem
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return null
-  const signal = AbortSignal.timeout(prazo)
+  const signal = AbortSignal.timeout(25_000)
   let falaDoFilme = typeof filme.script === 'string' ? filme.script.trim() : ''
   let original = narrationLanguage(filme.language)
   if (!falaDoFilme) {

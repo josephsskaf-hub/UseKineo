@@ -1,4 +1,4 @@
-import { validEditorFilmDraft } from './validEditorFilmDraft'
+import { ajustarEpisodio, validEditorFilmDraft } from './validEditorFilmDraft'
 import { validFilmDraftId } from './homeFilmSignupReceipt'
 import type { GuestFilmDraft } from './publicEditor'
 
@@ -36,6 +36,7 @@ export function peekFilmDraft(owner: string, id: string): GuestFilmDraft | null 
 
 export function editorForDraft(owner: string, draft: GuestFilmDraft, path = '/create/film') {
   try {
+    draft = ajustarEpisodio(draft)
     const id = crypto.randomUUID()
     if (!owner || !validEditorFilmDraft(draft) || !leaveFilmForLibrary(owner, draft, id)) return null
     return path + (path.includes('?') ? '&' : '?') + 'checkout_return=' + id
@@ -59,6 +60,7 @@ function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mod
       if (!fromCheckout) storage.removeItem(destination)
       return null
     }
+    receipt.draft = ajustarEpisodio(receipt.draft)
     if (mode !== 'consume') {
       if (!fromCheckout || !validEditorFilmDraft(receipt.draft)) return null
       if (mode === 'renew') storage.setItem(destination, JSON.stringify({ ...receipt, at: Date.now() }))

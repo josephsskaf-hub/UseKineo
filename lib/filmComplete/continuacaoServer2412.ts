@@ -32,8 +32,6 @@ export interface ContinuacaoIo {
 export type ContinuacaoResposta = { state: 'ready'; scenes: string[]; seconds: number } | { state: 'writing' } | { state: 'none' }
 
 const NADA: ContinuacaoResposta = { state: 'none' }
-/** Longer free films leave too little to add. */
-export const FILME_CURTO_MAX_S = 20
 const texto = (v: unknown) => typeof v === 'string' ? v.trim() : ''
 
 export async function escreverContinuacao(p: { filme: string; ideia: string; pedido: string; direcao: string; segundosFilme: number; language: NarrationLanguage }, io: Pick<ContinuacaoIo, 'write'>): Promise<{ texto: Continuacao | null; recusa: string | null; chamadas: number; palavras: number; faixa: Faixa }> {
@@ -85,7 +83,7 @@ type Preparada = Awaited<ReturnType<typeof preparar>>
 export async function anteciparContinuacao(db: SupabaseClient, user: string, gen: string, response: Record<string, unknown>, tema: unknown, io: ContinuacaoIo) {
   const duration = Number(response.duration)
   if (!io.cedo || response.generationId !== gen || response.quality !== 'cinematic_ai' ||
-      !(duration > 0 && duration <= FILME_CURTO_MAX_S) || response.motivo === 'conteudo' ||
+      !(duration > 0 && duration < FILM_COMPLETE_TARGET_SECONDS) || response.motivo === 'conteudo' ||
       !Array.isArray(response.fal_request_ids) || !response.fal_request_ids.some(id => texto(id))) return
   const script = episodeNarrationForMemory(stripScriptMarkers(texto(response.voiceover_script)))
   if (!script || !await contaLivre(db, user) || !await nascimentoAtivo(db, user, gen)) return
@@ -131,7 +129,7 @@ export async function continuacaoDoFilme(db: SupabaseClient, userId: string, vid
   if (tentativas >= CONTINUACAO_TENTATIVAS) return NADA
   const { data: video, error } = await db.from('videos').select('duration,status,script,topic,quality_mode,video_url').eq('id', videoId).eq('user_id', userId).maybeSingle()
   const segundosFilme = Math.round(Number(video?.duration))
-  if (error || !(segundosFilme > 0) || segundosFilme > FILME_CURTO_MAX_S) return NADA
+  if (error || !(segundosFilme > 0) || segundosFilme >= FILM_COMPLETE_TARGET_SECONDS) return NADA
 
   const p = dadosDoPedido(intent.script, intent.prompt, intent.topic, m.source_quality, segundosFilme, language)
   let draft: Record<string, unknown> | null = null

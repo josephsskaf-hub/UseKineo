@@ -1013,6 +1013,7 @@ export const DICT: Record<string, string> = {
   'Last sign-in method on this browser': 'Последний способ входа в этом браузере',
   'Pause': 'Пауза',
   'Sign-in was interrupted. Try again or use email.': 'Вход прервался. Попробуйте ещё раз или войдите по почте.',
+  'An account with this email already exists. Sign in to continue.': 'Аккаунт с этой почтой уже существует. Войдите, чтобы продолжить.',
   'You can also sign in.': 'Вы также можете войти.',
   'Your script': 'Ваш сценарий',
   'Back to editor': 'Назад в редактор',

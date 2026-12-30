@@ -107,6 +107,7 @@ module.exports = async function fotosDaPorta() {
       },
     })
   }
+  tables.videos[0].duration = 29
   const prepared = await prepare(VIDEO)
   ctx.user = null
   assert.deepEqual(await post(VIDEO, {}, {}, 401), none)
