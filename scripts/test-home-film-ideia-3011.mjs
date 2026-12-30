@@ -31,9 +31,10 @@ function config(url, visitor, country, saved = [], before = false, callbackOwner
     overrides[file] = execFileSync('git', ['show', base + ':' + file], { encoding: 'utf8' })
   }
   const tab = aba(overrides)
-  const loc = new URL(url, 'https://local.invalid')
+  const lugar = (href, de) => Object.assign(new URL(href, de), { assign: to => { tab.log.pushes.push(to) } })
+  const loc = lugar(url, 'https://local.invalid')
   global.window.location = loc
-  global.window.history = { state: {}, replaceState(_state, _title, next) { global.window.location = new URL(next, loc) } }
+  global.window.history = { state: {}, replaceState(_state, _title, next) { global.window.location = lugar(next, loc) } }
   for (const item of saved) tab.log.storage.set(...item)
   tab.m('@/lib/analytics').publicEditorSignup = tab.m('lib/analytics').publicEditorSignup
   const entry = tab.m('lib/create/publicEditor').filmEntry(Object.fromEntries(loc.searchParams), visitor, country)

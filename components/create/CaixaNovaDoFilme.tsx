@@ -49,6 +49,14 @@ const ICONE = {
 export const ATIVACAO_EVENTO_CHIP = 'create_idea_chip_clicked'
 export const ATIVACAO_EVENTO_ORIGEM = 'create_film_text_origin'
 export const ATIVACAO_EVENTO_AVANCADO = 'create_advanced_opened'
+
+export function registrarExemplo(vistos: Set<string>, nome: typeof CREATE_EVENTS.exampleFilmShown | typeof CREATE_EVENTS.exampleFilmSound, example: string) {
+  const chave = nome + '/' + example
+  if (vistos.has(chave)) return
+  vistos.add(chave)
+  void trackClosedEvent(nome, { example }, '/create/film')
+}
+
 // [dono 01/12: "3 nichos diferentes"] — 1 história/mistério viral (a da vitrine), 1 anúncio curto de produto, 1 cena cinematográfica.
 // Todas cabem no filme grátis: 15 s, realista, narrador, sem pessoa real nem marca.
 // KINEO-HOME-FILMES-REAIS-0812 — a prateleira da home trocou os mistérios por filmes realistas; o mistério do editor continua o Mary Celeste (mesmo item, da lista da fase 1)

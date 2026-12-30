@@ -34,8 +34,10 @@ chk('só com speed explícito', g.includes("typeof data.speed === 'number'"))
 chk('a falha do prewarm é engolida (catch vazio)', g.includes('}).catch(() => {})'))
 
 console.log('\nD) O prazo honesto na espera')
-chk('a linha de status anuncia a mediana real (~3 min)', g.includes('typically ready in ~3 min'))
-chk('o contador de cenas continua (k/N done)', g.includes('${falClipsDone.done}/${falClipsDone.total} done'))
+chk('o prazo segue a duração do filme', g.includes('wait={timingOrder ? linhaDoFilme2812(') && g.includes('agora: waitNow, segundos: duration'))
+chk('o progresso fica na barra e o texto da espera não expõe a etapa interna',
+  g.includes('setGenerateProgress(total > 0 ? Math.round((done / total) * 85) : 0)') &&
+  ler('components/fluxoA/Espera.tsx').includes('aria-valuenow={pct}') && !g.includes('Generating AI clips'))
 
 console.log('\nE) Item 3 (Kling paralelo) foi CORTADO por decisão — nada mudou lá')
 chk('submitAllScenes segue com a política serial/paralela original', ler('app/api/generate-video-cinematic/route.ts').includes('kept serial when unsure'))

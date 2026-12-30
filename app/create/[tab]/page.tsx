@@ -13,6 +13,7 @@ import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/public
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
+import { exampleFilm } from '@/lib/create/exampleFilm'
 import type { Metadata } from 'next'
 import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
 import { notFound, redirect } from 'next/navigation'
@@ -148,6 +149,14 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const initialText = watchExampleText(entry.text, searchParams.example, 'film')
       if (initialText && initialText !== entry.text && !entry.draftId) entry.initialSample = true
       entry.text = initialText
+      if (!entry.draftId && !entry.verbatim && (entry.initialSample || !entry.text)) {
+        const film = exampleFilm(searchParams.example, initialText)
+        if (film) {
+          entry.exampleFilm = film
+          entry.initialSample = true
+          entry.text = film.title
+        }
+      }
       if (chegada?.origem) entry.origem = chegada.origem
       // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
       if (user && loggedIn && entry.origem?.episodioDe && !entry.look) {
