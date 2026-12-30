@@ -1,6 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
+import copy from '@/lib/ui/firstLookCopy2912.json'
+import { esteAparelho } from '@/lib/ui/instalar'
 import { trackClosedEvent } from '@/lib/analytics'
 import { ESTREIA_NA_HORA_2912, nextLook, type Film, type Layer } from '@/lib/firstLook2912'
 import { playback, type Playback } from './firstLookPlayback'
@@ -8,6 +11,11 @@ import styles from './firstLook.module.css'
 
 type Session = {
   film: Film; id: string; clipAt: number; player?: Playback; swapped?: boolean
+}
+
+export function firstLookBrowser() {
+  const device = esteAparelho()
+  return !device.nativo && !(device.instalado && /iPhone|iPad|iPod/.test(device.ua))
 }
 
 export function useFirstLook(renderId: string | null, phase: string) {
@@ -28,7 +36,7 @@ export function useFirstLook(renderId: string | null, phase: string) {
     active: !!current,
     withdrawn: !!renderId && renderId === withdrawn,
     start(id: string, film: unknown) {
-      if (ESTREIA_NA_HORA_2912 === 'off' || !film || !clipAt.current) return
+      if (ESTREIA_NA_HORA_2912 === 'off' || !film || !clipAt.current || !firstLookBrowser()) return
       setRefilming(false)
       setSession({ film: film as Film, id, clipAt: clipAt.current })
     },
@@ -51,7 +59,7 @@ function caption(layer: Layer, width: number) {
     position: 'absolute', left: layer.x, top: layer.y, width: layer.width,
     transform: `translate(-50%, -${layer.y_anchor ?? '50%'})`,
     color: layer.fill_color, lineHeight: layer.line_height, whiteSpace: 'pre-line',
-    fontFamily: `"${layer.font_family}", Arial, sans-serif`, fontWeight: layer.font_weight,
+    fontFamily: `"${layer.font_family}", var(--font-manrope, Manrope), sans-serif`, fontWeight: layer.font_weight,
     fontSize: layer.font_size ? `${100 * layer.font_size / width}cqw` : undefined,
   }}>
     <span style={{ background: layer.background_color, padding: '.12em .28em', borderRadius: '.18em',
@@ -67,6 +75,7 @@ function caption(layer: Layer, width: number) {
 export function FirstLook({ session, refilming, failed }: {
   session: Session; refilming: boolean; failed: () => void
 }) {
+  const t = useFluxoCopy(copy)
   const video = useRef<HTMLVideoElement>(null)
   const [time, tick] = useState(0)
   const [active, playing] = useState(false)
@@ -98,17 +107,19 @@ export function FirstLook({ session, refilming, failed }: {
   }, [session, film]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tap = () => void session.player?.tap()
-  const label = ready ? 'Watch final film' : audible && active ? 'Mute' : 'Tap for sound'
-  return <section className={styles.room} aria-label="First look">
+  const label = ready ? t('Watch final film') : audible && active ? t('Mute') : t('Tap for sound')
+  return <section className={styles.room} aria-label={t('First look')}
+    style={{ '--frame-ratio': film.width / film.height } as CSSProperties}>
     <div className={styles.copy}>
-      <h1>{ready ? 'Your film is ready' : 'First look'}</h1>
-      <p role="status">{ready ? 'The final film will play after this loop.' : refilming
-        ? 'We’re filming one scene again. Keep watching this version. We’ll replace it right here.'
-        : 'Your download is almost ready.'}</p>
+      <div className={styles.note}>
+        <h1>{ready ? t('Your film is ready') : t('First look')}</h1>
+        <p role="status">{ready ? t('The final film will play after this loop.') : refilming
+          ? t('We’re filming one scene again. Keep watching this version. We’ll replace it right here.')
+          : t('Your download is almost ready.')}</p>
+      </div>
       <button type="button" className={styles.sound} onClick={tap}>{label}</button>
     </div>
-    <button className={styles.screen} type="button" aria-label={ready ? label : active ? 'Pause' : 'Play'}
-      style={{ aspectRatio: film.width / film.height, width: `min(100%, calc(var(--frame-height) * ${film.width / film.height}))` }}
+    <button className={styles.screen} type="button" aria-label={ready ? label : active ? t('Pause') : t('Play')}
       onClick={() => session.player?.toggle()}>
       <video ref={video} src={film.clip} muted playsInline disablePictureInPicture disableRemotePlayback preload="auto" />
       {film.layers.map((e, i) => e.track === 1 || time < e.time || time >= e.time + e.duration ? null :

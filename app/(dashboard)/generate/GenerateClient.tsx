@@ -388,7 +388,7 @@ import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
-import { useFirstLook } from '@/components/premiere/FirstLook2912'
+import { firstLookBrowser, useFirstLook } from '@/components/premiere/FirstLook2912'
 import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
 import PublishEarnCta from '@/components/PublishEarnCta' // KINEO-PUBLICAR-GANHAR-3110 — "Publish your film — get 10 credits each time someone makes their own version"
@@ -6992,7 +6992,7 @@ export default function GenerateClient({
             res = await fetch('/api/compose', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json',
-                ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1
+                ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1 && firstLookBrowser()
                   ? { 'x-kineo-first-look': '1' } : {}) },
               body: JSON.stringify(composePayload),
             })

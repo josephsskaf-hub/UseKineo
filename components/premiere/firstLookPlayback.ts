@@ -116,14 +116,16 @@ export function playback(video: HTMLVideoElement, film: Film, ui: {
     stop()
     if (release) finish()
   }
+  function silence() {
+    request++
+    gesture++
+    enabled = false
+    ui.sound(false)
+    finish()
+  }
   function visibility() {
-    if (document.hidden) {
-      request++
-      gesture++
-      enabled = false
-      ui.sound(false)
-      finish()
-    } else play()
+    if (document.hidden) silence()
+    else play()
   }
   function fail() { finish(); ui.failed() }
   async function tap() {
@@ -157,6 +159,8 @@ export function playback(video: HTMLVideoElement, film: Film, ui: {
     ended: advance, pause: onPause, error: fail }
   for (const [name, handler] of Object.entries(listeners)) video.addEventListener(name, handler)
   document.addEventListener('visibilitychange', visibility)
+  window.addEventListener('pagehide', silence)
+  window.addEventListener('popstate', silence)
   if (film.cuts[0].trim) video.currentTime = film.cuts[0].trim
   play()
   return {
@@ -172,6 +176,8 @@ export function playback(video: HTMLVideoElement, film: Film, ui: {
       request++
       for (const [name, handler] of Object.entries(listeners)) video.removeEventListener(name, handler)
       document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pagehide', silence)
+      window.removeEventListener('popstate', silence)
       abort.abort()
       finish()
       void context?.close().catch(() => {})
