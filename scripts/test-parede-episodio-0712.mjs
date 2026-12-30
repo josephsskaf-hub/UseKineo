@@ -62,7 +62,7 @@ for(const currency of ['usd','brl']) for(const region of ['standard','value']) {
   const q=await w.load('@/lib/billing/episodeStarterQuote').episodeStarterQuote(w.db,account,currency,region)
   const list=money.planSettlementAmountMinor('starter','monthly',currency,tariff.getTierPrice('starter','usd',region))
   const format=currency==='brl'?money.formatSettlementMoney:tariff.formatCheckoutMoney
-  assert.equal(q.regular,format(currency,list));assert.equal(q.promo,format(currency,monthly.monthlyFirstMonthMinor(list)))
+  assert.equal(q.regular,format(currency,list));assert.equal(q.promo,format(currency,monthly.monthlyFirstMonthMinor(list,30)))
   assert.equal(q.firstCredits,tariff.TIER_CREDITS.starter);assert.equal(q.renewalCredits,tariff.TIER_CREDITS.starter)
 }
 assert.equal(live.actor,owner);assert.equal(live.nowMs,epoch)

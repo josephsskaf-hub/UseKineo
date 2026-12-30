@@ -331,7 +331,7 @@ async function verificar({ load, fonte }) {
   const relogios = pr.slice(pr.indexOf('{ofertaUnica0112.countdown ? (<>'), pr.indexOf('</>) : null}'))
   assert(relogios.length > 0 && relogios.split('<AnnualOfferCountdown').length - 1 === 3 && pr.split('<AnnualOfferCountdown').length - 1 === 3, '(F3) os 3 relógios ficam dentro da regra')
   const hook = fonte(F.hook)
-  assert(hook.includes('.finally(() => { if (alive) setChecked(true) })') && hook.includes('annualWelcomeInBf: welcomeInBf, checked }'), '(F3) a leitura das 3 h diz quando respondeu')
+  assert(hook.includes('.finally(() => { lendo = false; if (alive) setChecked(true) })') && hook.includes('annualWelcomeInBf: welcomeInBf, checked }'), '(F3) a leitura das 3 h diz quando respondeu')
   const saida = fonte(F.saida)
   assert(saida.includes('if (!allowedRef.current) return // KINEO-FILTROS-2-3-0112') && saida.indexOf('if (!allowedRef.current) return') < saida.indexOf('shownRef.current = true'), '(F3) o aviso de saída não abre (nem gasta a vez) sem licença')
   assert(saida.includes("    if (!PROMO_CARDS_LIVE) return // KINEO-SEM-CARD-DE-PROMO-0411\n    if (!reservarPopupDaVisita0112('exit_intent')) return"), '(F3) o aviso de saída reserva a vaga do pop-up antes de abrir')
@@ -422,7 +422,7 @@ const MUTANTES = [
   ['F8 o menu do UGC segue com a BF', { [F.ugc]: troca('{bfLinksVisiveis0112() ? <Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link> : null}', '<Link href={pt ? BF_PT_PATH : BF_EN_PATH}>Black Friday</Link>') }],
   ['F10 dois pop-ups na mesma visita', { [F.popup]: troca('  if (aberto !== null && aberto !== nome) return false\n', '') }],
   ['F11 o modal abre sem reservar', { [F.modal]: troca("      if (!reservarPopupDaVisita0112('welcome_modal')) return", '      if (false) return') }],
-  ['F9 a leitura das 3 h não fecha', { [F.hook]: troca('      .finally(() => { if (alive) setChecked(true) })', '') }],
+  ['F9 a leitura das 3 h não fecha', { [F.hook]: troca('        .finally(() => { lendo = false; if (alive) setChecked(true) })', '') }],
 ]
 let mortos = 0
 for (const [nome, mutar] of MUTANTES) {

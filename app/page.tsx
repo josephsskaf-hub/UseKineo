@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import HomeProjection from '@/components/home/HomeProjection'
 import KineoLanding from './KineoLanding'
 import AnnualWelcomeBar from '@/components/AnnualWelcomeBar' // KINEO-OFERTA-3H-0411
+import { JaneiroNaPagina } from '@/components/growth/LinhaDeJaneiro'
+import { janeiroParaVisitante } from '@/lib/growth/linhaDeJaneiro3012'
 import { readAnnualWelcomeBar } from '@/lib/billing/annualWelcomeBarServer' // KINEO-OFERTA-3H-0411
 import { homeFilmReturn, type HomeFilmReturn } from '@/lib/home/watchReturn1312'
 import { extractShortTitle } from '@/lib/resumeStrip'
@@ -186,6 +188,7 @@ export default async function HomePage({
       <FaqStructuredData />
       {siteNovoActive && !clipsFirst && <HouseVideoSchema src={videoZero(cenasDaHome()[0].nome)} />}
       {(!WATCH_HOME_ENABLED || Boolean(user)) && <AnnualWelcomeBar initial={annualWelcomeBar} placement="home" />}
+      <JaneiroNaPagina valor={user ? null : janeiroParaVisitante(Date.now())}>
       <KineoLanding
         initialUser={user ? { id: user.id } : null}
         initialEmail={email}
@@ -199,6 +202,7 @@ export default async function HomePage({
         siteNovoActive={siteNovoActive}
         regra={regras.compra}
       />
+      </JaneiroNaPagina>
       <HomeProjection placement="b" publicHome />
       {homeExposure}
     </CascaDaHome>

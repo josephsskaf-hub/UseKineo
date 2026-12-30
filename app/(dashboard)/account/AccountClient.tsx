@@ -420,7 +420,7 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
                   <Link href="/pricing" className="account-botao" data-forte="true">
                     {/* KINEO-PRICING-V6-2026-08-19 — era "$9.90/mo" literal. */}
                     {primeiroMes
-                      ? c('Upgrade, from {price} the first month', { price: formatCheckoutMoney('usd', monthlyFirstMonthMinor(TIER_PRICES.starter.usd)) })
+                      ? c('Upgrade, from {price} the first month', { price: formatCheckoutMoney('usd', monthlyFirstMonthMinor(TIER_PRICES.starter.usd, primeiroMes)) })
                       : c('Upgrade, from {price} a month', { price: formatCheckoutMoney('usd', TIER_PRICES.starter.usd) })}
                   </Link>
                 </div>

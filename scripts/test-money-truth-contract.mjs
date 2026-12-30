@@ -319,12 +319,13 @@ for (const [file, needles] of Object.entries(requiredReferences)) {
 
 check('fim do teste: preço e créditos das duas regras, sem promessa de capacidade', () => {
   const src = source('components/TrialDowngradeModal.tsx').replace(/\r/g, '')
+  const firstMonth = loadTs('lib/billing/monthlyFirstMonthOffer.ts', { '@/lib/billing/annualWelcomeOffer': {} })
   function verify(text) {
     const calc = text.slice(text.indexOf('const TIER_CREDITS ='), text.indexOf('// ═══ KINEO-PORTA-1DOLAR-NO-FIM-DO-TRIAL', text.indexOf('const TIER_CREDITS =')))
     const label = text.match(/const price = trialDoor\.visible[\s\S]*?\n\s*: null/)[0]
     const { formatCheckoutMoney, getTierPrice, getIntroPrice, hasIntroOffer, INTRO_CREDITS, CURRENCY_DISPLAY } = checkout
     const scope = { formatCheckoutMoney, getTierPrice, getIntroPrice, hasIntroOffer, INTRO_CREDITS, CURRENCY_DISPLAY,
-      creditosDosPlanos: creditRule.creditosDosPlanos, currency: 'usd', region: 'standard', trialDoor: { visible: false } }
+      creditosDosPlanos: creditRule.creditosDosPlanos, currency: 'usd', region: 'standard', trialDoor: { visible: false }, metade: 0, monthlyFirstMonthMinor: firstMonth.monthlyFirstMonthMinor }
     const compute = new Function(...Object.keys(scope), 'regraDaCompra', 'TRIAL_CTA_PRIMARY_TIER',
       calc + '\n' + label + '\nreturn {price, primaryCredits, firstMonthCredits}')
     for (const rule of ['filme', 'segundo']) for (const tier of ['starter', 'basic']) {
@@ -335,6 +336,9 @@ check('fim do teste: preço e créditos das duas regras, sem promessa de capacid
         money(checkout.getTierPrice(tier,'usd','standard')) + '/month · ' + checkout.CURRENCY_DISPLAY.usd.label
       assert.deepEqual(compute(...Object.values(scope), rule, tier), { price, primaryCredits: credits,
         firstMonthCredits: intro ? checkout.INTRO_CREDITS[tier] : credits })
+      // January 2027: the button says what this account pays today, and the same credits.
+      if (!intro) assert.deepEqual(compute(...Object.values({ ...scope, metade: 50 }), rule, tier), { primaryCredits: credits, firstMonthCredits: credits,
+        price: money(firstMonth.monthlyFirstMonthMinor(checkout.getTierPrice(tier,'usd','standard'), 50)) + ' first month, then ' + price })
     }
     assert.doesNotMatch(text.slice(text.indexOf('<div data-trial-line')), /films?\s*(?:\/|per)\s*month|per (?:AI )?film|videosPerMonth/i)
   }

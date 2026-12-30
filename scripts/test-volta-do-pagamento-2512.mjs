@@ -24,6 +24,7 @@ function pagina(f, { estado, busca = `intent=${PEDIDO}&cancelled=1`, lingua = 'e
     react: { ...React, useState: (v) => (fila.length ? [fila.shift(), () => {}] : React.useState(v)) }, 'react/jsx-runtime': require('react/jsx-runtime'),
     'next/link': { __esModule: true, default: ({ children, ...p }) => React.createElement('a', p, children) }, 'next/navigation': { useSearchParams: () => new URLSearchParams(busca) },
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lingua, UiLabel: ({ children }) => children }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 }, // fora de janeiro: a mensalidade
     '@/components/FilmReadyFullVersionUpsell': { __esModule: true, default: (p) => { cartoes.push(p); return React.createElement('div', { 'data-cartao': '' }) } }, '@/lib/growth/voltaDoPagamento2512': texto,
   })
   return { html: renderToStaticMarkup(React.createElement(m.default)), cartoes }
@@ -43,7 +44,7 @@ async function cartao(f, props) {
   const m = modulo(f(CARTAO), {
     react: { ...React, useState: v => [v, () => {}], useRef: (v) => ({ current: v ?? {} }), useEffect: (g) => efeitos.push(g) }, 'react/jsx-runtime': require('react/jsx-runtime'),
     '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({ follow() {}, panel: null }) }, '@/lib/analytics': { trackEvent: (n, d) => { eventos.push([n, d]) } }, '@/lib/growth/openFilmCheckout2312': { openFilmCheckout: async (h) => { abriu.push(h) } },
-    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false }, '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ currency: 'usd', region: 'standard', deadline: 1, remaining: () => 6 * 864e5 }) },
+    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false }, '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ currency: 'usd', region: 'standard', deadline: 1, percentOff: 30, january: false, remaining: () => 6 * 864e5 }) },
     '@/components/growth/ContinuacaoDoFilme': { __esModule: true, default: () => null, useContinuacao: () => ({ state: 'ready', scenes: ['a', 'b', 'c'] }) },
   })
   const el = m.default({ videoId: FILME, actor: DONO, umaOferta: true, freeFilmSeconds: 15, ...props })

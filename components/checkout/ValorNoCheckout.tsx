@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import {
   PLAN_FINDER_ENGINES, PLAN_FINDER_OPENED_EVENT, PLAN_FINDER_PER_WEEK, PLAN_FINDER_RECOMMENDED_EVENT,
@@ -82,6 +84,7 @@ export function PlanFinder() {
   const [engine, setEngine] = useState<PlanFinderEngine | null>(null)
   const sentKey = useRef<string | null>(null)
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const metade = useMetadeDeJaneiro(open)
   const result = perWeek !== null && seconds !== null && engine !== null ? recommendPlan({ perWeek, seconds, engine }, regra) : null
 
   useEffect(() => {
@@ -123,7 +126,7 @@ export function PlanFinder() {
           </div>
           {result ? (
             <div className="vnc-out" aria-live="polite" data-tier={result.tier} data-covers={result.covers ? '1' : '0'}>
-              <p className="vnc-plan">{result.name} · {formatCheckoutMoney('usd', result.monthlyUsdMinor)}/month</p>
+              <p className="vnc-plan">{result.name} · {metade > 0 ? precoDoMes(result.tier, metade).label : formatCheckoutMoney('usd', result.monthlyUsdMinor)}/month</p>
               <p className="vnc-verdict">{planFinderVerdictLine(result)}</p>
               <p className="vnc-math">{planFinderMathLine(result, regra)}. Credits come back if a render fails.</p>
               <button type="button" className="vnc-go" onClick={() => {

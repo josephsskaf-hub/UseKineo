@@ -11,12 +11,8 @@ import {
   type PlanFitAccountCohort,
   type PlanFitQuality,
 } from '@/lib/growth/planFit'
-import {
-  formatCheckoutMoney,
-  getTierPrice,
-  type CheckoutCurrency,
-  type CheckoutTier,
-} from '@/lib/checkoutPricing'
+import type { CheckoutCurrency, CheckoutTier } from '@/lib/checkoutPricing'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 import { CHECKOUT_PAYMENT_GUIDANCE_COMPACT } from '@/lib/growth/checkoutPaymentGuidance'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
@@ -48,6 +44,8 @@ export interface PlanFitCardProps {
   accountCohort: Exclude<PlanFitAccountCohort, 'subscriber' | 'unknown'>
   /** Canonical checkout display currency; null means no money may be shown. */
   currency: CheckoutCurrency | null
+  /** January 2027: how much the server takes off this person's first month, in percent. 0 = the regular price. */
+  januaryPercent?: number
   /** Stable current videos.id. It is also the once-per-tab impression key. */
   exposureKey: string
   checkoutPending: string | null
@@ -62,10 +60,6 @@ export interface PlanFitCardProps {
 
 const IMPRESSION_THRESHOLD = 0.35
 
-function priceLabel(tier: CheckoutTier, currency: CheckoutCurrency): string {
-  return formatCheckoutMoney(currency, getTierPrice(tier, currency))
-}
-
 function cohortIntro(cohort: PlanFitCardProps['accountCohort']): string {
   if (cohort === 'free') return 'Your free preview stays free.'
   if (cohort === 'trial') return 'Your trial is the test run.'
@@ -77,6 +71,7 @@ export default function PlanFitCard({
   seconds,
   accountCohort,
   currency,
+  januaryPercent = 0,
   exposureKey,
   checkoutPending,
   checkoutError,
@@ -482,7 +477,7 @@ export default function PlanFitCard({
                   : checkoutPending === result.plan.tier
                   ? 'Opening secure checkout…'
                   : currency
-                    ? `Start ${planName(result.plan.tier)} — ${priceLabel(result.plan.tier, currency)}/month`
+                    ? `Start ${planName(result.plan.tier)} — ${precoDoMes(result.plan.tier, januaryPercent, currency).label}/month`
                     : `Start ${planName(result.plan.tier)} · See secure checkout`}
               </button>
               <p
@@ -519,7 +514,7 @@ export default function PlanFitCard({
                     }}
                   >
                     {currency
-                      ? `Compare ${planName(result.lowerCostAlternative.plan.tier)} — ${priceLabel(result.lowerCostAlternative.plan.tier, currency)}/month`
+                      ? `Compare ${planName(result.lowerCostAlternative.plan.tier)} — ${precoDoMes(result.lowerCostAlternative.plan.tier, januaryPercent, currency).label}/month`
                       : `Compare ${planName(result.lowerCostAlternative.plan.tier)} in secure checkout`}
                   </button>
                 </div>

@@ -1,8 +1,10 @@
 'use client'
 
 import { trackEvent } from '@/lib/analytics'
-import { formatCheckoutMoney, getTierPrice, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 const RELEASE: 'on' | 'off' = 'on'
 const CAMPAIGN = 'first_film_wait_2511'
@@ -24,7 +26,8 @@ export function firstFilmWaitOfferVisible(evidence: WaitOfferEvidence, release: 
 
 export default function FirstFilmWaitOffer({ currency, region }: { currency: CheckoutCurrency | null; region: PriceRegion }) {
   const { root } = useMrrVisible('first_film_wait_offer', CAMPAIGN)
-  const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null
+  const metade = useMetadeDeJaneiro()
+  const price = currency ? precoDoMes('starter', metade, currency, region).label : null
 
   return (
     <div ref={root} data-testid="first-film-wait-offer" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5"

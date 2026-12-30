@@ -277,9 +277,9 @@ async function suite() {
       await page.stop()
     }
   }
-  const sale = await checkout('cancelled', 'tier=basic&settle=brl', [{ reason: 'no_trial' }], [], { primeiroMes: true })
+  const sale = await checkout('cancelled', 'tier=basic&settle=brl', [{ reason: 'no_trial' }], [], { primeiroMes: 30 })
   const brl = S.planSettlementAmountMinor('basic', 'monthly', 'brl', 0)
-  for (const price of [brl, load('lib/billing/monthlyFirstMonthOffer').monthlyFirstMonthMinor(brl)]) assert.ok(sale.text().includes(S.formatSettlementMoney('brl', price)))
+  for (const price of [brl, load('lib/billing/monthlyFirstMonthOffer').monthlyFirstMonthMinor(brl, 30)]) assert.ok(sale.text().includes(S.formatSettlementMoney('brl', price)))
   await sale.stop()
   const inr = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=inr', [{ plan: 'free' }])
   assert.ok(inr.text().includes(P.formatInrMinor(P.INDIA_PRICES_INR_MINOR.basic)))

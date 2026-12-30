@@ -282,9 +282,14 @@ function StripeReturn() {
       : null
   // O 1º mês com desconto que o pagamento vai cobrar: só com o sim do servidor para esta pessoa, e nunca junto de outra oferta que voltou no link.
   const ofertas = useOfertasDaVolta()
-  const primeiroMesAberto = ofertas.primeiroMes
-  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion)))
-  const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
+  const primeiroMesAberto = ofertas.primeiroMes > 0
+  // Em janeiro, quem paga em reais lê também o valor que o cartão vai mostrar.
+  const emReais = ofertas.janeiro === true && searchParams.get('settle') === 'brl'
+  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion), ofertas.primeiroMes)) +
+    (emReais ? ` (${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(t, 'monthly', 'brl', 0), ofertas.primeiroMes))})` : '')
+  // O nosso próprio link de volta traz intro=1 no Starter e no Creator, de uma oferta que não existe mais: ele só cala o 1º mês onde ela ainda exista. Em janeiro o pagamento cobra a metade.
+  const introAntigo = intro && !(ofertas.janeiro === true && introPrice === null)
+  const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !introAntigo && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
     ? primeiroMesDe(tier as CheckoutTier)
     : null
   const todayPrice = cardTrial
@@ -324,7 +329,7 @@ function StripeReturn() {
       : planSettlementAmountMinor(tier as CheckoutTier, billing === 'annual' ? 'annual' : 'monthly', 'brl', 0))
     : null
   const settleBrlFirst = settleBrl && primeiroMes
-    ? `${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(tier as CheckoutTier, 'monthly', 'brl', 0)))} for your first month, then `
+    ? `${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(tier as CheckoutTier, 'monthly', 'brl', 0), ofertas.primeiroMes))} for your first month, then `
     : ''
   const renewalCopy = settleBrlLabel
     ? `${renewalCopyBase} Your card is charged in Brazilian reais: ${settleBrlFirst}${settleBrlLabel}/${billing === 'annual' ? 'year' : 'month'}.`

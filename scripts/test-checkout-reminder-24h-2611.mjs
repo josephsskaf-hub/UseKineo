@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const guardado = createOfflineLoader()('lib/billing/pagamentoGuardado3012.ts')
 
 const repo = new URL('../', import.meta.url)
 // Normalize CRLF so the source mutants match on a Windows checkout too.
@@ -186,6 +188,7 @@ async function fromRouteAdapter(source, mode, core) {
     },
     '@/lib/internalAccounts': { isInternalEmail: () => mode === 'internal' },
     '@/lib/stripe': { stripe },
+    '@/lib/billing/pagamentoGuardado3012': guardado, // JANEIRO-50-3012 — a regra de verdade: em janeiro, o link que cobra mais que a metade não vai na carta
     '@/lib/serverEvents': { writeServerEvent: async () => true },
     '@/lib/lifecycle/suppression': {
       loadLifecycleSuppression: async () => ({ degraded: mode === 'suppression-unknown', isSuppressed: () => false }),

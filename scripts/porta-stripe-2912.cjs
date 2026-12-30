@@ -129,12 +129,13 @@ module.exports = async function portaStripe() {
     FILM_READY_CREATOR_VERSION: ctx.load('lib/growth/filmComplete.ts').FILM_READY_CREATOR_VERSION,
     checkoutValueContext: { submitMessage: 'old' }, affiliateDiscountApplied: false,
   }
-  const send = run('async function send(req, lineItem, sessionParams, chargeCurrency, chargeAmount, monthlyFirstMonthApplied) {\n' +
+  const send = run('async function send(req, lineItem, sessionParams, chargeCurrency, chargeAmount, percentOff) {\n' +
+    'const monthlyFirstMonthApplied = percentOff > 0, monthlyFirstMonth = { percentOff }\n' +
     'const discountApplied = monthlyFirstMonthApplied, checkoutMetadata = {}, tier = "starter"\n' +
     getFilm + apply + 'return checkoutFilmProof\n}', scope, 'send')
   for (const lang of ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl', 'pt', 'ar', 'ur', 'hi', 'uk', 'id', 'vi', 'tr']) {
     const t = portaCopy(lang)
-    for (const currency of ['usd', 'brl']) for (const discount of [false, true]) {
+    for (const currency of ['usd', 'brl']) for (const discount of [0, 30, 50]) {
       const offer = portaOferta(currency, 'standard', discount, 'filme')
       const item = { price_data: { product_data: { name: 'Starter', description: 'old' }, unit_amount: offer.monthly, currency, recurring: { interval: 'month' } } }
       const original = structuredClone(item)

@@ -7,7 +7,7 @@
  *     - `/api/cron/send-video-rescue`
  *     - `/api/admin/send-hotlead-blast?confirm=SEND&segment=auto&limit=25`
  *     - os 4 crons de `/api/admin/send-black-friday-2026?...` (`bf-day`, `bf-night`, `cyber-day`, `cyber-night`)
- *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12; 53 com a mensagem a novo assinante, 30/12) permanecem idênticos (mesmos paths, schedules e ordem).
+ *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12; 53 com a mensagem a novo assinante, 30/12; 55 com o cupom de janeiro pronto antes da virada e conferido no mês, 30/12) permanecem idênticos (mesmos paths, schedules e ordem).
  *  3. As 3 rotas de API permanecem no disco (desligamento reversível em 1 commit).
  *  4. 8 mutantes reais são mortos (recolocar cada um dos 6 crons individualmente,
  *     apagar um cron vivo ou alterar um schedule).
@@ -29,6 +29,8 @@ const REMOVED_6 = [
 
 const EXPECTED_REMAINING_50 = [
   { path: '/api/cron/quality-refunds', schedule: '37 * * * *' }, // DEVOLUCAO-2712: rotina nova, não é e-mail
+  { path: '/api/admin/cupom-de-janeiro', schedule: '7,37 * 1,31 1,12 *' }, // JANEIRO-50-3012: só garante o cupom, não é e-mail
+  { path: '/api/admin/cupom-de-janeiro?quando=janeiro', schedule: '7 * 2-30 1 *' },
   { path: '/api/cron/send-month2-annual-offer?confirm=SEND&limit=20', schedule: '29 13 * * *' },
   { path: '/api/cron/remix-reward?confirm=SEND', schedule: '43 * * * *' },
   { path: '/api/admin/send-card-entry-d1?confirm=SEND&limit=30', schedule: '30 12 * * *' },

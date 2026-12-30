@@ -51,6 +51,7 @@ const stripeGuest = compileOffline(ler('lib/stripe/guestCheckout.ts'), {
   'node:crypto': nodeCrypto,
   '@/lib/growth/guestCheckout': growthGuest,
   '@/lib/growth/publicPromoTruth': promoTruth,
+  '@/lib/billing/monthlyFirstMonthOffer': { MONTHLY_FIRST_MONTH_MARKER: 'monthly_first_month_3h' },
   '@/lib/settlementCurrency': {},
   '@/lib/affiliateAttribution': {},
   '@/lib/email/quota': {},

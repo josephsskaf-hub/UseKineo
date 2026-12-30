@@ -2,10 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasIntroOffer } from '@/lib/checkoutPricing'
 import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
-import { MONTHLY_FIRST_MONTH_COUPON_ID, monthlyFirstMonthCouponAccepts, monthlyFirstMonthUsedBy } from './monthlyFirstMonthOffer'
+import { MONTHLY_FIRST_MONTH_COUPON_ID, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCouponAccepts, monthlyFirstMonthUsedBy } from './monthlyFirstMonthOffer'
 
 // Read-only quote for the fixed monthly Starter link. Checkout remains responsible for the charge.
-export async function sameFilmStarterQuote(db: Pick<SupabaseClient, 'from'>, user: { id: string; email?: string }, open: boolean) {
+// In January the checkout either charges the January price or does not open, and creates its coupon on the first purchase: there is no coupon to look up here.
+export async function sameFilmStarterQuote(db: Pick<SupabaseClient, 'from'>, user: { id: string; email?: string }, open: boolean, january = false) {
   if (!sameFilmReleased(contaDaCasaExata(user.email))) return null
   const result = { actor: user.id, eligible: false }
   if (!open || hasIntroOffer('starter', 'usd')) return result
@@ -24,8 +25,9 @@ export async function sameFilmStarterQuote(db: Pick<SupabaseClient, 'from'>, use
         (s.metadata?.supabase_user_id && s.metadata.supabase_user_id !== user.id) ||
         (s.status !== 'canceled' && s.status !== 'incomplete_expired'))) return result
     }
+    if (january) return { actor: user.id, eligible: true }
     const coupon = await stripe.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID)
-    return { actor: user.id, eligible: monthlyFirstMonthCouponAccepts(coupon) }
+    return { actor: user.id, eligible: monthlyFirstMonthCouponAccepts(coupon, MONTHLY_FIRST_MONTH_PERCENT_OFF) }
   } catch {
     return result
   }

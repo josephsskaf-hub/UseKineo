@@ -129,6 +129,8 @@ export const GUEST_CHECKOUT_EVENTS = {
   readyEmailFailed: 'guest_account_ready_email_failed',
   /** Compra de convidado com o desconto de boas-vindas numa conta que JÁ tinha pago (risco aceito em 07/10, medido). */
   welcomePromoReused: 'guest_welcome_promo_reused',
+  /** JANEIRO 2027 — o 1º mês com desconto numa compra sem login de quem JÁ tinha pago: é cliente voltando, aceito (30/12). Só para contar: sem conta, e-mail nem sessão. */
+  firstMonthReturningPayer: 'guest_first_month_returning_payer',
 } as const
 
 // ─── Quem pode comprar sem conta ─────────────────────────────────────────────────────────────────────────────────────
@@ -212,6 +214,7 @@ export type GuestCheckoutFailureReason =
   | 'stripe_session_without_url'
   | 'guest_session_threw'
   | 'welcome_promo_unavailable'
+  | 'first_month_unavailable'
 
 /**
  * Compra de convidado com o desconto de boas-vindas numa conta que JÁ tinha pago: 'paid_before'. null = primeira vez

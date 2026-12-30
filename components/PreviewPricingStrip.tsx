@@ -24,7 +24,7 @@ import { REGIAO_FILME_199_COPY, regiaoFilme199Fill, type RegiaoFilme199Offer } f
 import { CARD_ENTRY_DRAFT_KEY, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { WALL_V1_PACK_BALANCE_KEY } from '@/lib/growth/wallV1'
 
-type Data = { show: true; qa: boolean; scenes: RegiaoPagaScene[]; idea: string; script: string; language: string; ownerId: string; previewId?: string; price: string; films: number; go: string; film199?: RegiaoFilme199Offer }
+type Data = { show: true; qa: boolean; scenes: RegiaoPagaScene[]; idea: string; script: string; language: string; ownerId: string; previewId?: string; price: string; films: number; go: string; film199?: RegiaoFilme199Offer; /** janeiro de 2027: o 1º mês que o Starter cobra desta conta */ firstMonth?: string }
 
 export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?: RegiaoPagaSurface }) {
   const language = useInterfaceLanguage()
@@ -43,7 +43,8 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
   }, [surface])
 
   if (!data) return null
-  const v = { price: data.price, films: data.films }
+  const comPrimeiroMes = (frase: string) => data.firstMonth ? frase.replace('{first}', data.firstMonth).replace('{price}', data.price) : data.price
+  const v = { price: comPrimeiroMes(copy.firstThen), films: data.films }
   // A retomada depois de pagar (ScenePreviewResumeBanner) lê esta chave — a mesma que o "Turn into a film" grava.
   const saveResume = () => {
     if (data.qa || !data.script.trim()) return
@@ -99,7 +100,7 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
   }
   if (film) {
     const fc = pickInterfaceCopy(REGIAO_FILME_199_COPY, language)
-    const fv = { price: film.price, seconds: film.seconds, starterPrice: data.price, films: data.films }
+    const fv = { price: film.price, seconds: film.seconds, starterPrice: v.price, films: data.films }
     return (
       <section
         data-kineo="region-preview-pricing"
@@ -155,9 +156,9 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
         {data.idea ? <div style={{ marginTop: 4, fontSize: 13, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>“{data.idea}”</div> : null}
         <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--text2)' }}>{regiaoPagaFill(copy.body, v)}</div>
       </div>
-      <div style={{ display: 'grid', gap: 6, justifyItems: 'start', flex: '0 0 auto' }}>
-        <a href={data.go} onClick={abre(saveResume)} data-testid="region-preview-pricing-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-          {regiaoPagaFill(copy.cta, v)}
+      <div style={{ display: 'grid', gap: 6, justifyItems: 'start', flex: '0 0 auto', ...(data.firstMonth ? { maxWidth: '100%' } : {}) }}>
+        <a href={data.go} onClick={abre(saveResume)} data-testid="region-preview-pricing-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', ...(data.firstMonth ? { textAlign: 'center' } : { whiteSpace: 'nowrap' }) }}>
+          {regiaoPagaFill(copy.cta, { ...v, price: comPrimeiroMes(copy.first) })}
         </a>
         {surface === 'pricing'
           ? <span style={{ fontSize: 12, color: 'var(--muted, var(--text2))' }}>{copy.other}</span>

@@ -39,7 +39,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const scenes = [story.next, story.then, story.end]
   const confirmed = quote.confirmed && !!quote.currency
   const discounted = confirmed && quote.remaining() > 0
-  const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted, regra)
+  const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted ? quote.percentOff : 0, regra)
   const isolate = (money: string) => rtl ? '\u2066' + money + '\u2069' : money
   const today = (confirmed ? t.today : t.reference).replace('{price}', isolate(price.today))
   const then = confirmed ? t.then.replace('{price}', isolate(price.renewal)) : t.final

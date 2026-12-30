@@ -28,9 +28,9 @@ import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 // KINEO-PRICING-V6-2026-08-19 — o botão de desbloqueio repetia "$9.90" três
 // vezes (title, label e letra miúda). USD fixo aqui; a cobrança re-resolve a
 // moeda pelo IP no servidor. O que não pode voltar é o dígito à mão.
-import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes, type PrecoDoMes } from '@/lib/billing/precoDoMes3012'
 
-const STARTER_PRICE_USD = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 
 export interface VideoRow {
   id: string
@@ -147,6 +147,7 @@ export default function MyVideosClient({ videos, loadError = false }: { videos: 
   // watermarked MP4, while Starter unlocks a clean watermark-free export.
   // Fail open so a plan lookup problem never hides an owned file.
   const [cleanExportLocked, setCleanExportLocked] = useState<boolean | null>(null)
+  const starterPrice = precoDoMes('starter', useMetadeDeJaneiro()) // o que o botão do Starter cobra hoje desta conta
   useEffect(() => {
     let cancelled = false
     async function fetchPlan() {
@@ -376,6 +377,7 @@ export default function MyVideosClient({ videos, loadError = false }: { videos: 
               onUnlock={handleStarterCheckout}
               unlockPending={checkout.pending !== null}
               unlockError={checkout.error}
+              starterPrice={starterPrice}
               isPinned={playingId === v.id}
               onTogglePin={() =>
                 setPlayingId((curr) => (curr === v.id ? null : v.id))
@@ -417,6 +419,7 @@ function VideoCard({
   onUnlock,
   unlockPending,
   unlockError,
+  starterPrice,
 }: {
   video: VideoRow
   isCopied: boolean
@@ -429,6 +432,7 @@ function VideoCard({
   onUnlock: () => void
   unlockPending: boolean
   unlockError: string | null
+  starterPrice: PrecoDoMes
 }) {
   const chip = statusChip(v.status)
   const playable = v.status === 'completed' && !!v.video_url
@@ -799,7 +803,7 @@ function VideoCard({
                 type="button"
                 onClick={onUnlock}
                 disabled={unlockPending}
-                title={`Starter: ${STARTER_PRICE_USD}/month`}
+                title={`Starter: ${starterPrice.label}/month`}
                 className="rounded-lg px-3 py-2 text-xs font-black w-full flex flex-col items-center"
                 style={{
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
@@ -814,10 +818,10 @@ function VideoCard({
                   <span>Loading…</span>
                 ) : (
                   <>
-                    <span>Unlock clean exports — Starter {STARTER_PRICE_USD}</span>
+                    <span>Unlock clean exports — Starter {starterPrice.today}</span>
                     {/* KINEO-PRICING-V6-2026-08-19 — "then $X/mo" sugeria preço
                         de entrada. Não existe intro: é o mesmo valor sempre. */}
-                    <span style={{ fontSize: '0.58rem', opacity: 0.9 }}>for new videos · {STARTER_PRICE_USD}/mo · cancel anytime</span>
+                    <span style={{ fontSize: '0.58rem', opacity: 0.9 }}>for new videos · {starterPrice.label}/mo · cancel anytime</span>
                   </>
                 )}
               </button>

@@ -16,6 +16,8 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const guardado = createOfflineLoader()('lib/billing/pagamentoGuardado3012.ts')
 
 const repo = new URL('../', import.meta.url)
 const load = path => readFileSync(new URL(path, repo), 'utf8').replace(/\r\n/g, '\n')
@@ -132,6 +134,7 @@ async function runBatch(src, rows, options = {}) {
     '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
+    '@/lib/billing/pagamentoGuardado3012': guardado, // JANEIRO-50-3012 — a regra de verdade: em janeiro, o link que cobra mais que a metade não vai na carta
     '@/lib/serverEvents': { writeServerEvent: async () => true },
     '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => false }) },
     './checkoutReminder2611': core,

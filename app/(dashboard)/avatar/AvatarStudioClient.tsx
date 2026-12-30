@@ -18,7 +18,8 @@ import { AVATAR_PRESENTATION_CSS } from '@/lib/ui/avatarPresentation'
 import { createClient } from '@/lib/supabase/client'
 // KINEO-PRICING-V6-2026-08-19 — "get credits from $9.90" era o único preço
 // desta tela e estava chumbado. Vem da tabela que a Stripe cobra.
-import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 // KINEO-ESTREIA-3110 — a espera vira a estreia (a mesma sala de todas as telas) + o download pelo helper comum (conta video_downloaded).
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere'
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -218,6 +219,7 @@ export default function AvatarStudioClient({ isLoggedIn }: { isLoggedIn: boolean
   // (fabric/omnihuman/video lipsync) stay at 110.
   const AVATAR_COST = sourceKind === 'photo' && engine === 'presenter' ? 70 : 110
   const [avatarCredits, setAvatarCredits] = useState<number | null>(null)
+  const metade = useMetadeDeJaneiro()
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [finalUrl, setFinalUrl] = useState<string | null>(null)
@@ -1788,7 +1790,7 @@ export default function AvatarStudioClient({ isLoggedIn }: { isLoggedIn: boolean
               </span>
               {(avatarCredits ?? AVATAR_COST) < AVATAR_COST && (
                 <>
-                  {' '}· <Link href="/pricing" style={{ color: 'var(--text2)' }}><UiLabel>get credits from </UiLabel>{formatCheckoutMoney('usd', TIER_PRICES.starter.usd)}</Link>
+                  {' '}· <Link href="/pricing" style={{ color: 'var(--text2)' }}><UiLabel>get credits from </UiLabel>{precoDoMes('starter', metade).today}</Link>
                 </>
               )}
             </p>

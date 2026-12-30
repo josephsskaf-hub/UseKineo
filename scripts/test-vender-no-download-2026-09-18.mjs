@@ -52,7 +52,7 @@ const idxDl2 = gc.lastIndexOf("`Download my film (${finalVideoSeconds ?? duratio
 checa('ramo 2: o gêmeo vem logo DEPOIS do download grátis do trial', idxDl2 > 0 && idxTwin2 - idxDl2 < 1200)
 checa('clique = o MESMO checkout do remove-watermark (return=wm), com evento próprio', /function handleCleanDownloadTwin\(\) \{[\s\S]{0,700}clean_download_twin_clicked[\s\S]{0,700}handleRemoveWatermark\(\)\s*\n\s*\}/.test(gc))
 checa('impressão medida por viewport, uma vez por asset', gc.includes("trackEvent('clean_download_twin_shown'") && gc.includes('cleanDownloadTwinTrackedKeyRef.current === offerKey'))
-checa('preço na moeda resolvida e créditos da fonte única', gc.includes('cleanDownloadTwinLabel(postVideoRenewalPrice, TIER_CREDITS.starter)'))
+checa('preço na moeda resolvida e créditos da fonte única', gc.includes('cleanDownloadTwinLabel(postVideoJanuary?.label ?? postVideoRenewalPrice, TIER_CREDITS.starter)'))
 checa('a caixa antiga de export limpo continua intacta', gc.includes("{watermarkedDownloadConfirmed ? 'OR' : 'WANT IT WITHOUT THE WATERMARK?'}") && gc.includes('See clean export options →'))
 
 console.log(`\n═══ ${ok} passaram, ${falhas.length} falharam ═══`)
