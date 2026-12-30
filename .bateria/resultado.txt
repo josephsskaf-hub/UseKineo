@@ -1,0 +1,22 @@
+execucao 52802830992 · tipos success · montagem success
+
+## RESUMO
+total 79 · verdes 75 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-desenho-fala-publico-2412.mjs
+test-oferta-retomada-2912.mjs
+test-rodape-planos-2812.mjs
+test-subiu-e-continuou-2712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
