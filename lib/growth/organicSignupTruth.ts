@@ -7,7 +7,15 @@ const ANSWER_ENGINE_HOOK_ATTRIBUTION = {
 } as const
 
 // Explicit public landing handoffs identify the page, never the visitor's acquisition source.
-const PUBLIC_LANDING_CAMPAIGNS = new Set(['for_creators_1611'])
+const PUBLIC_LANDING_CAMPAIGNS = new Set([
+  'for_creators_1611',
+  'conv3012_how-much-do-youtube-shorts-pay',
+  'conv3012_how-much-do-instagram-reels-pay',
+  'conv3012_youtube-shorts-rpm-by-niche',
+  'conv3012_kineo-in-claude',
+  'conv3012_best-ai-shorts-generators',
+  'conv3012_seedance-vs-veo-vs-kling',
+])
 
 // Campaigns emitted by public search pages. They prove the product handoff even
 // when acquisition source is ChatGPT or another referral. Keep source/medium

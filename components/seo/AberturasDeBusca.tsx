@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import AberturaDaPagina, { type AberturaDeBusca } from './AberturaDaPagina'
+import { SERIES_DA_ABERTURA } from '@/lib/seo/serieDaAbertura'
 import ArrivalIdeaForm from './ArrivalIdeaForm'
 
 // A primeira tela da home em cada página de busca, ligada à caixa que a página já tinha. Ficam num arquivo só delas para o palco
@@ -19,17 +20,19 @@ export function AberturaDeTema({ tela, ...form }: { tela: AberturaDeBusca } & Om
 }
 
 /** As páginas de "quanto paga" e as de comparação: o título, a resposta curta da pergunta e três ideias prontas que saem dela. O resto da página não muda. */
-export function AberturaComSerie({ titulo, resposta, serie, campanha, ancora, variante }: {
+export function AberturaComSerie({ titulo, resposta, serie, campanha, ancora, variante, starter }: {
   titulo: string
   resposta: string
   serie: NonNullable<AberturaDeBusca['serie']>
   campanha: string
   ancora: string
   variante?: string
+  starter?: AberturaDeBusca['starter']
 }) {
   const tituloId = ancora + '-title'
   return <AberturaDeTema
-    tela={{ topo: <><h1 id={tituloId}>{titulo}</h1><p className="cena-lead">{resposta}</p></>, tituloId, serie }}
+    tela={{ topo: <><h1 id={tituloId}>{titulo}</h1><p className="cena-lead">{resposta}</p></>, tituloId, serie, starter }}
+    initialTopic={starter && (starter.niches?.[0].idea ?? SERIES_DA_ABERTURA[serie][0].frase)}
     formId={ancora} campaign={campanha} source={campanha} placement="home_stage_2512"
     scriptMode="ai" preserveHandoffForSignedIn analyticsVariant={variante} examples={[]}
     copy={{ label: 'Make your Short from one sentence', placeholder: '', submit: '', examplesLabel: '', note: '' }}

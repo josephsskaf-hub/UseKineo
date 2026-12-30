@@ -73,6 +73,10 @@ const tamanho = (n: number) => n > 420 ? .3 : n > 180 ? .42 : n > 90 ? .62 : n >
 export type PaginaDoPalco = {
   /** O título visível e a resposta em uma frase, dentro do vidro. */
   topo: ReactNode
+  beforeIdea?: ReactNode
+  visibleLabel?: boolean
+  earlyInput?: ReactNode
+  submitLabel?: string
   tituloId: string
   campoId: string
   /** Endereço (#) que a página já usava para a caixa. */
@@ -107,8 +111,10 @@ export type CampoDoPalco = {
 
 /** A primeira tela: as cenas que trocam sozinhas, as miniaturas, as abas e a caixa de vidro. Quem chama traz o texto e o envio.
  *  A home usa em Abertura.tsx; as páginas de busca, em components/seo/AberturaDaPagina.tsx. */
-export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios, donoDaHome, lista = CENAS_ZERO }: {
+export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = false, episodios, donoDaHome, lista = CENAS_ZERO }: {
   signedIn: boolean
+  /** Keep a ready-to-edit example stable until the reader chooses another. */
+  fixed?: boolean
   donoDaHome?: string | null
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   tipoInicial?: ShowcaseKind
@@ -127,7 +133,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   const [vez, setVez] = useState(0)
   const [manual, setParado] = useState(false)
   const [pausado, setPausado] = useState(false)
-  const parado = manual || pausado
+  const parado = fixed || manual || pausado
   const home = donoDaHome !== undefined
   // O fim da animação pode chegar antes do redesenho. Só a pausa do ponteiro é reversível.
   const pausa = useRef<'caixa' | 'fim' | null>(null)
@@ -232,25 +238,27 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === inicial} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
       <div className="hz-sombra" aria-hidden="true" />
       {!daPagina && <h1 className="hz-leitor" id="hz-titulo">{t('Kineo AI Video Generator: turn an idea or script into a narrated AI film')}</h1>}
-      <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}
+      <div className="hz-ideia" id={daPagina?.ancora} tabIndex={fixed ? -1 : undefined} data-home-idea-box={daPagina ? undefined : ''} ref={box}
         onPointerEnter={home ? () => pausaHome('caixa') : undefined} onPointerLeave={home ? () => pausaHome(null) : undefined}>
         {daPagina?.topo}
-        <form action={daPagina ? daPagina.acao : '/create/film'} method={daPagina && !daPagina.acao ? undefined : 'post'} encType={daPagina && !daPagina.acao ? undefined : 'multipart/form-data'} noValidate={!daPagina && carregou} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
-          <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
+        <form id={daPagina?.submitLabel ? daPagina.campoId + '-form' : undefined} action={daPagina ? daPagina.acao : '/create/film'} method={daPagina && !daPagina.acao ? undefined : 'post'} encType={daPagina && !daPagina.acao ? undefined : 'multipart/form-data'} noValidate={!daPagina && carregou} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
+          {daPagina?.beforeIdea}
+          {!daPagina?.visibleLabel && <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>}
           <div className="hz-campo" data-longo={idea.length > 420 ? '' : undefined} style={{ '--f': tamanho(idea.length) } as CSSProperties}>
             <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
-            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
+            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} minLength={fixed ? 3 : undefined} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
               aria-describedby={error ? 'hz-erro' : undefined}
               onFocus={() => { setFoco(true); setParado(true) }} onBlur={() => setFoco(false)}
               onChange={e => { changeIdea(e.target.value); setParado(true) }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} />
           </div>
+          {daPagina?.earlyInput}
           {daPagina ? daPagina.escondidos : <>{/* PORTA-DA-HOME-2912 · quem aperta antes de a página carregar também chega ao editor com o texto */}
             <input type="hidden" name="intent_campaign" value="home_card" />
             {cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}</>}
           {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
           <div className="hz-linha">
-            <button className="hz-vai" type="submit" formAction={daPagina?.acao ? '/create/film' : undefined}>{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+            <button className="hz-vai" type="submit" formAction={daPagina?.acao ? '/create/film' : undefined}>{daPagina?.submitLabel ?? t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
             {!signedIn && daPagina?.gratis !== false && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p>}
             {controls}
           </div>
@@ -269,14 +277,15 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>{t('Watch')}</button>}
         </div>
         <div className={serie ? 'hz-fitas hz-serie' : 'hz-fitas'} data-anda={movimento && !parado && naTela ? '' : undefined}>
-          {serie?.map((e, i) => <button type="button" key={e.frase} data-episode={i + 1} aria-pressed={i === vez} onClick={() => { setParado(true); mostra(tipo, i) }}>
+          {serie?.map((e, i) => <button type="button" key={e.frase} data-episode={i + 1} aria-pressed={fixed ? idea === e.frase : i === vez} onClick={() => { if (fixed) changeIdea(e.frase); setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- quadro leve e local do nosso filme */}
             {e.imagem && <img src={e.imagem} alt="" loading="lazy" decoding="async" />}
-            <span><small>Episode {i + 1}</small>{e.frase}</span>
-            {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
+            <span><small>{fixed ? 'Idea' : 'Episode'} {i + 1}</small>{e.frase}</span>
+            {!fixed && i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
           </button>)}
           {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => {
-            if (home && idea.trim()) changeIdea(idea, c.nome)
+            if (fixed) changeIdea(t(c.frase))
+            else if (home && idea.trim()) changeIdea(idea, c.nome)
             setParado(true)
             mostra(tipo, i)
           }}>
