@@ -138,6 +138,9 @@
   .ap-form .mb-5{margin-bottom:12px}
 }
 
+.ap-cookies{display:flex;justify-content:center;padding:0 22px calc(22px + env(safe-area-inset-bottom,0px));background:#040506}
+.ap-cookies:empty{display:none}
+
 /* Celular: o filme em cima, os botões embaixo, ao alcance do polegar */
 @media(max-width:860px){
   .ap{flex-direction:column;justify-content:flex-start;overflow-x:clip}

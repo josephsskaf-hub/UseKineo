@@ -4,6 +4,10 @@ import { recreateSession } from '@/lib/recreate/server'
 import { formatosParaOCliente, recreateFormatServidor as recreateFormat } from '@/lib/recreate/catalogoServidor' // KINEO-RECEITA-FORA-DO-JS-1411 — era: recreateFormat de '@/lib/recreate/formats'
 import { publicRecreatePath, recreateEntryHref, retiredRecreateDestination } from '@/lib/recreate/entry'
 import RecreateClient from '../RecreateClient'
+// Aqui recreate.css já chega pelo RecreateClient. Inverter muda a fonte dos botões de /your-video.
+import '@/app/recreate-preview/seu-video.css'
+import '@/app/recreate-preview/seu-video-current-flow.css'
+import '@/components/create/clip-workspace.css'
 import { createShellVisible } from '@/lib/create/access' // KINEO-TELA-NOVA-1011 — as abas Film · Cartoon · Ads só para quem vê o /create
 import { recreateFormatVisible, releaseVisible } from '@/lib/recreate/access'
 import { RECREATE_FLOW_ENABLED } from '@/lib/recreate/flowRelease'
