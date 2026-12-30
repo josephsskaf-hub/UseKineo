@@ -10240,9 +10240,8 @@ export default function GenerateClient({
     }
     // Both the server and the local balance check can reduce the duration.
     // Do not consume the request until the author chooses what to do.
-    // An old free-film address reopened by a paying account never asks this.
-    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' && activationAccountStatus !== 'paid' &&
-      (freeFilmFrom !== null || activationAccountStatus === 'free') &&
+    // An old 15 s request is not permission to rewrite, even after an upgrade.
+    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' &&
       mode === 'cinematic_ai' && aiEngine === 'seedance' && duration === SEEDANCE_SHORT_SECONDS &&
       !roteiroCabeNoFilmeCurto(sp, SEEDANCE_SHORT_SECONDS, language)
     if (needsShortConsent) {
@@ -15546,14 +15545,21 @@ export default function GenerateClient({
 
 
   if (phase === 'idle' && shortChoice && shortChoice === searchParams.get('prompt')) {
-    const choose = (short: boolean) => {
+    const fit = credits !== null ? medirRoteiro(shortChoice, SEEDANCE_SHORT_SECONDS) : null
+    const longer = fit?.tipo === 'sobe' ? fit : null
+    const choose = (choice: 'short' | 'full' | 'edit') => {
       const key = shortChoice.trim()
       if (autoAnalyzeKeyRef.current === key) return
       consumirAutoanalyze(key)
       setShortChoice(null)
-      void trackEvent('short_script_choice', { step: short ? 'short' : 'full', words: key.split(/\s+/).length })
-      if (short) {
+      void trackEvent('short_script_choice', { step: choice, words: key.split(/\s+/).length })
+      if (choice === 'edit') {
+        pararNaCaixa(shortChoice)
+        voltarParaEditar(shortChoice, SEEDANCE_SHORT_SECONDS)
+      } else if (choice === 'short') {
         void handleAnalyze(shortChoice, { fromTopic: true, skipPreview: true, structureFirst: true, scriptModeOverride: 'ai', targetSeconds: SEEDANCE_SHORT_SECONDS, fixarDuracao: true })
+      } else if (longer) {
+        filmarTextoEscolhido(shortChoice, longer.segundos as Duration)
       } else {
         pedidoParadoRef.current = key
         openOutOfCreditsModal()
@@ -15561,7 +15567,7 @@ export default function GenerateClient({
     }
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="script">
       <TopoDoFilme passo="Script" />
-      <ShortScriptChoice onChoose={choose} />
+      <ShortScriptChoice onChoose={choose} longer={longer} />
     </main>)
   }
   if (editorNovo && voltandoACaixa && phase === 'idle') {

@@ -23,7 +23,7 @@ function photo(t, name) {
   assert.ok(main)
   fs.writeFileSync('scripts/.obra-local/b2-'+process.env.B2_PHOTOS+'-'+name+'.html',renderToStaticMarkup(dom(main)))
 }
-async function generate({change, plans=false, server=true, text=LONGA, verbatim=true, paid=false, stale=false, seconds=35}={}) {
+async function generate({change, edit=false, plans=false, server=true, text=LONGA, verbatim=true, paid=false, stale=false, seconds=35}={}) {
   const memory = new Map()
   const storage = {getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
   Object.assign(globalThis,{sessionStorage:storage,document:{},window:{sessionStorage:storage,location:new URL('/create/film',origin)}})
@@ -43,19 +43,39 @@ async function generate({change, plans=false, server=true, text=LONGA, verbatim=
   try {
     const actions=()=>t.pedidos.filter(([p])=>[ESCRITOR,ANALISE,FILMES].includes(p))
     const short=()=>t.botao(/Make the 15-second version/)
-    if (!verbatim || paid || text===IDEIA) {
+    if (!verbatim || (paid && !stale && seconds !== 15) || text===IDEIA) {
       assert.ok(!short())
-      if (stale) assert.ok(actions().length>=1,'a paying account is never asked')
-      else assert.equal(actions()[0]?.[0],verbatim?ANALISE:ESCRITOR,'no extra step')
+      assert.equal(actions()[0]?.[0],verbatim?ANALISE:ESCRITOR,'no extra step')
       return
     }
-    if (server && !plans && !change) photo(t,'film')
+    if (server && !plans && !change && !paid && !edit) photo(t,'film')
     assert.equal(actions().length,0,'no rewriting before consent')
     assert.ok(short(),'short version option')
     assert.match(t.texto(t.acha((_,tag)=>tag==='main')[0]),/rewrite/i)
     const full=t.botao(/See plans for the full script/)
-    assert.ok(full)
-    if (plans) {
+    const backToEditor=t.botao(/^Edit idea$/)
+    assert.ok(backToEditor,'Edit idea missing')
+    const longer=t.botao(/^Make it \d+ s · \d+ credits$/)
+    assert.equal(!!full,!paid,'offer plans only when needed')
+    assert.equal(!!longer,paid,'offer the duration covered by the balance')
+    if (edit) {
+      await t.clica(backToEditor)
+      assert.equal(actions().length,0)
+      const dest=new URL(t.idas.at(-1),origin)
+      assert.equal(dest.pathname,'/create/film')
+      assert.ok(!decodeURIComponent(dest.href).includes('lighthouse'))
+      const saved=load('lib/create/libraryFilmDraft').peekFilmDraft('u1',dest.searchParams.get('checkout_return'))
+      assert.deepEqual([saved?.text,saved?.duration,saved?.verbatim,saved?.aspect],[LONGA,seconds,true,draft.aspect])
+    } else if (paid && !plans) {
+      const target=Number(t.texto(longer).match(/\d+/)[0])
+      assert.ok(target>15)
+      await t.clica(longer)
+      await t.clica(longer)
+      assert.equal(t.de(ESCRITOR).length,0)
+      assert.equal(t.de(ANALISE).length,1)
+      assert.deepEqual(t.de(ANALISE)[0],{prompt:LONGA,duration:target,language:'en',scriptMode:'verbatim'})
+      assert.ok(!decodeURIComponent(window.location.href).includes('lighthouse'))
+    } else if (plans && !paid) {
       await t.clica(full)
       assert.equal(actions().length,0)
       const dest=new URL(t.idas.at(-1),origin)
@@ -99,18 +119,39 @@ async function watch(change,character='otto',tabOnly=false) {
     assert.ok(!t.botao(/Restore previous draft/))
   } finally {await t.aba.desmontar()}
 }
-for (const [item,check] of [[5,generate],[9,()=>watch()]]) {
+for (const [item,check] of [[5,generate],['Edit idea',()=>generate({edit:true})],['subscriber',()=>generate({paid:true,stale:true})],[9,()=>watch()]]) {
   try { await check(); console.log('PASS',item) }
   catch(e) {console.error(item,e);process.exitCode=1}
 }
+function checkLabels() {
+  const {INTERFACE_LANGUAGE_OPTIONS} = load('lib/ui/interfaceLanguage')
+  const labels = new Set(), retries = new Set()
+  for (const lang of [...INTERFACE_LANGUAGE_OPTIONS.map(x=>x.code),'he']) {
+    const {ShortScriptChoice} = loader({'@/components/InterfaceLanguage':{useInterfaceLanguage:()=>lang}})('components/fluxoA/ShortScriptChoice')
+    const full = renderToStaticMarkup(React.createElement(ShortScriptChoice,{longer:{segundos:35,creditos:27}}))
+    const plans = renderToStaticMarkup(React.createElement(ShortScriptChoice,{longer:null}))
+    assert.equal((full.match(/<button/g)||[]).length,3)
+    assert.equal((plans.match(/<button/g)||[]).length,3)
+    assert.ok(full.includes('35') && full.includes('27') && !full.includes('{'))
+    const edit = [...full.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].at(-1)[1]
+    assert.ok(plans.includes(edit))
+    labels.add(edit)
+    retries.add(load('lib/growth/portaCopy2912').portaCopy(lang).retryScenes)
+  }
+  assert.equal(labels.size,17)
+  assert.equal(retries.size,17)
+}
 if(!process.exitCode) {
+  checkLabels()
   await generate({plans:true})
   await generate({plans:true,seconds:60})
   await generate({server:false})
   await generate({verbatim:false})
   await generate({paid:true})
-  await generate({paid:true,stale:true})
-  await assert.rejects(generate({paid:true,stale:true,change:['ask paying accounts',GERADOR," && activationAccountStatus !== 'paid' &&", ' &&']}))
+  await generate({paid:true,stale:true,plans:true})
+  await generate({paid:true,seconds:15,server:false})
+  await generate({paid:true,stale:true,edit:true})
+  await assert.rejects(generate({paid:true,stale:true,change:['skip subscriber consent',GERADOR,'if (needsShortConsent)',"if (needsShortConsent && activationAccountStatus !== 'paid')"]}),/no rewriting before consent/)
   await generate({text:IDEIA})
   await watch(undefined,'leo')
   await watch(undefined,'otto',true)

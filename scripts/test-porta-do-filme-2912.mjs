@@ -188,6 +188,86 @@ for (const lang of ['en','es','de','fr','it','ru','he','nl','pl']) {
   if(lang==='he') assert.match(html,/lang="he" dir="rtl"/)
 }
 
+// Simulate each deadline including stalled response bodies and an old
+// request that resolves after the next attempt has already succeeded.
+async function previewTimeout(mode) {
+  let now = 0, cursor = 0, lastDeps, cleanup, late, retried = false
+  const slots = [], timers = new Map(), calls = []
+  const hooks = {
+    useState(initial) {
+      const n = cursor++
+      if (!(n in slots)) slots[n] = initial
+      return [slots[n], update => { slots[n] = typeof update === 'function' ? update(slots[n]) : update }]
+    },
+    useEffect(fn, deps) {
+      if (lastDeps && deps.every((value, i) => value === lastDeps[i])) return
+      cleanup?.()
+      lastDeps = deps
+      cleanup = fn()
+    },
+  }
+  const load = createOfflineLoader({
+    mocks: { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'),
+      './PortaDaConta2912': { usePortaDaConta: () => true }, './PortaDoFilme2912': {} },
+    globals: { AbortController, Date: { now: () => now },
+      setTimeout(fn, ms) { timers.set(fn, now + ms); return fn },
+      clearTimeout(fn) { timers.delete(fn) },
+      async fetch(url, opts) {
+        assert.equal(url, '/api/film-complete/preview')
+        assert.equal(JSON.parse(opts.body).videoId, videoId)
+        calls.push(opts.signal)
+        if (retried) return { ok:true, json:async () => preview }
+        const hang = () => new Promise(resolve => { late = resolve })
+        if (mode === 'hang') return hang()
+        if (mode === 'error') throw Error('offline')
+        if (mode === 'body') return { ok:true, json:hang }
+        return { ok:true, json:async () => ({ state:'writing', retryUntilLeaseEnds:true }) }
+      },
+    },
+  })
+  const { useContinuacao } = load('components/growth/ContinuacaoDoFilme.tsx')
+  function readState() { cursor = 0; return useContinuacao(videoId, time, true, actor) }
+  async function advance(end) {
+    await new Promise(setImmediate)
+    while (timers.size && Math.min(...timers.values()) <= end) {
+      const [fn, at] = [...timers].sort((a,b) => a[1]-b[1])[0]
+      now = at
+      timers.delete(fn)
+      fn()
+      await new Promise(setImmediate)
+    }
+    now = end
+  }
+  readState()
+  if (mode !== 'error') {
+    await advance(11999)
+    assert.equal(readState().state, 'writing')
+  }
+  await advance(mode === 'error' ? 0 : 12000)
+  const failed = readState()
+  const fallback = doorUI({ texto:failed, loaded:[] })
+  const part = dialog(fallback)
+  if (process.env.B3_SCENES && mode === 'hang') require('node:fs').writeFileSync(process.env.B3_SCENES, fallback)
+  assert.match(part,/Try loading the scenes again/,mode)
+  assert.doesNotMatch(part,/pf-writing/)
+  assert.ok(part.includes('Film the rest · '+standard+' today'))
+  assert.equal(calls.length,mode === 'writing' ? 3 : 1)
+  assert.ok(calls.every(signal => signal.aborted))
+  assert.equal(timers.size,0)
+  retried = true
+  failed.retry()
+  readState()
+  await advance(12001)
+  late?.({ok:false})
+  await advance(25000)
+  assert.equal(readState().state,'ready')
+  assert.equal(readState().retry,undefined)
+  cleanup()
+  assert.equal(timers.size,0)
+}
+for (const mode of ['hang','body','writing','error']) await previewTimeout(mode)
+console.log('OK · preview deadline, fallback price, retry and late responses')
+
 // Closing mid-request cannot send a delayed Stripe form or open the payment fallback.
 for (const stage of ['save','head']) {
   const signal = new AbortController(), calls=[]

@@ -1166,6 +1166,31 @@ const CREDIT_TOPUPS: Record<TopupId, { credits: number; name: string; descriptio
 
 // ─── Shared checkout-session builder ────────────────────────────────────────
 
+// A film retry is a reference, not a copy of the incoming URL or Stripe's
+// exception. Pricing verifies the owner and status again before showing it.
+function filmCheckoutReturn(query: URLSearchParams, message?: string): string {
+  const id = query.get('film_complete')
+  const tier = query.get('tier')
+  if (query.getAll('film_complete').length !== 1 || !id || !FILM_COMPLETE_UUID.test(id)) return '/film-complete'
+  if (!filmCompletePaidTier(tier) || query.get('billing') !== 'monthly' ||
+      query.get('intent_campaign') !== FILM_COMPLETE_CAMPAIGN || query.has('pack')) {
+    return `/film-complete?intent=${id}&cancelled=1`
+  }
+  const selection = new URLSearchParams({ tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: id })
+  if (message && !message.startsWith('Payment session failed:')) {
+    selection.set('checkout_error', message)
+    return '/pricing?' + selection
+  }
+  const retry = new URLSearchParams(selection)
+  if (query.get('door') === '2912') retry.set('door', '2912')
+  const language = query.get('ui_lang')
+  if (language && /^[a-z]{2}$/.test(language)) retry.set('ui_lang', language)
+  const promo = query.get('promo')
+  if (promo && /^[a-zA-Z0-9_-]{1,100}$/.test(promo)) retry.set('promo', promo)
+  if (query.get('film_offer') === FILM_READY_CREATOR_VERSION) retry.set('film_offer', FILM_READY_CREATOR_VERSION)
+  return buildCheckoutSetupFailureReturnHref('/api/stripe/checkout?' + retry) + '&' + selection
+}
+
 async function buildAndRedirect(
   req: NextRequest,
   // KINEO-AUTOPILOT-299-2026-07-26 — PlanTier, not Tier: 'autopilot' is a
@@ -1244,6 +1269,9 @@ async function buildAndRedirect(
       { ...failureContext, stage: 'redirect', reason: checkoutFailureReason(msg) },
       browserSessionId ?? undefined,
     )
+    if (req.nextUrl.searchParams.has('film_complete')) {
+      return NextResponse.redirect(appUrl + filmCheckoutReturn(req.nextUrl.searchParams, msg))
+    }
     return NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(msg)}${intentCampaignParam}`)
   }
   async function jsonError(msg: string, status: number) {
@@ -1597,7 +1625,8 @@ async function buildAndRedirect(
       const filmDb = filmCompleteAdmin()
       filmCompleteIntent = filmDb ? await loadFilmCompleteIntent(filmDb, user.id, filmCompleteRequested) : null
     } catch { return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteRequested}&cancelled=1`) }
-    if (!filmCompleteIntent || !canCheckoutFilm(filmCompleteIntent, user.id)) {
+    if (!filmCompleteIntent) return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteRequested}&cancelled=1`)
+    if (!canCheckoutFilm(filmCompleteIntent, user.id)) {
       return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteRequested}`)
     }
   }
@@ -3247,14 +3276,17 @@ async function buildAndRedirect(
     )
   }
 
+  async function checkFilmBeforeIssue(order: FilmCompleteIntent, owner: string) {
+    const db = filmCompleteAdmin()
+    const current = db && await loadFilmCompleteIntent(db, owner, order.id).catch(() => null)
+    if (!current) return NextResponse.redirect(`${appUrl}/film-complete?intent=${order.id}&cancelled=1`)
+    if (!canCheckoutFilm(current, owner)) return NextResponse.redirect(`${appUrl}/film-complete?intent=${order.id}`)
+  }
   if (filmCompleteIntent) {
     // Customer and promotion checks can take long enough for a payment in
     // another tab to arrive. Check the saved order again before issuing a link.
-    const db = filmCompleteAdmin()
-    const current = db && await loadFilmCompleteIntent(db, user.id, filmCompleteIntent.id).catch(() => null)
-    if (!current || !canCheckoutFilm(current, user.id)) {
-      return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteIntent.id}&cancelled=1`)
-    }
+    const stop = await checkFilmBeforeIssue(filmCompleteIntent, user.id)
+    if (stop !== undefined) return stop
   }
   let session: Stripe.Checkout.Session
   try {
@@ -3289,6 +3321,10 @@ async function buildAndRedirect(
         }
         // Recompute from the final Customer so concurrent repairs and the next
         // request using the repaired profile all converge on the same Session.
+        if (filmCompleteIntent) {
+          const stop = await checkFilmBeforeIssue(filmCompleteIntent, user.id)
+          if (stop !== undefined) return stop
+        }
         session = await createCheckoutSessionFor(newCustomer.id)
       } catch (retryErr) {
         const msg = retryErr instanceof Error ? retryErr.message : String(retryErr)
@@ -5057,6 +5093,9 @@ async function startCheckout(req: NextRequest) {
       browserSessionIdFrom(req),
     )
     const appUrl = req.nextUrl.origin
+    if (req.nextUrl.searchParams.has('film_complete')) {
+      return NextResponse.redirect(appUrl + filmCheckoutReturn(req.nextUrl.searchParams))
+    }
     return NextResponse.redirect(`${appUrl}${buildCheckoutSetupFailureReturnHref(destination)}`)
   }
 }

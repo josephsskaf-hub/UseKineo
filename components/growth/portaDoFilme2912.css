@@ -58,6 +58,7 @@ dialog.pf-door {
 .pf-scenes small bdi { font-size:13px; color:var(--pf-light); font-variant-numeric:tabular-nums; }
 .pf-scenes p { font-size:clamp(18px,1.25vw,21px); font-weight:550; line-height:1.36; letter-spacing:-.018em; text-wrap:pretty; }
 .pf-writing { color:var(--pf-soft); }
+.pf-door .pf-retry { min-height:44px; padding:8px 0; background:none; color:var(--pf-light); text-decoration:underline; text-underline-offset:4px; }
 .pf-inner footer { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(310px,34%); gap:32px; padding-top:26px; color:var(--pf-soft); }
 .pf-film { font-size:20px; color:#f4f6f7; font-weight:650; letter-spacing:-.02em; margin-bottom:3px; }
 .pf-terms { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:12px; margin:16px 0 7px; font-size:18px; }

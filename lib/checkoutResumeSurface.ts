@@ -26,6 +26,7 @@ export type CheckoutResumeOffer = {
   firstChargeAmount: number | null
   renewalAmount: number | null
   reviewFilm?: boolean
+  filmComplete?: { id: string; sourceVideoId: string }
   planFit: CheckoutResumePlanFit | null
   reopenedAfterDeliveryDismissal: boolean
 }

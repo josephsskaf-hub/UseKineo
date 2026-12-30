@@ -82,6 +82,7 @@ module.exports = async function portaStripe() {
   const page = 'app/pricing/page.tsx'
   const verify = run(section(page, 'async function PlanosDoFilme', 'async function ViewerPlanEntry'), {
     cloneElement: React.cloneElement,
+    redirect: href => ({ redirect: href }),
     require: id => {
       if (id === '@/lib/filmComplete/server') return { ...ctx.service, filmCompleteAdmin: () => ctx.db }
       assert.equal(id, 'next/navigation')
@@ -91,7 +92,7 @@ module.exports = async function portaStripe() {
   const props = { userId: USER, pedido: orderId, pagina: React.createElement('div') }
   const verified = await verify(props)
   assert.equal(verified.props.pedidoDoFilme, orderId)
-  assert.equal((await verify({ ...props, userId: OTHER })).redirect, '/film-complete?intent=' + orderId)
+  assert.equal((await verify({ ...props, userId: OTHER })).redirect, '/film-complete?intent=' + orderId + '&cancelled=1')
   const buy = section('app/pricing/PricingClient.tsx', 'function handleBuy(tier:', '// A suppressed duplicate click') + 'return started\n}'
   function plan(tier, billing, pedidoDoFilme = orderId) {
     const same = href => href

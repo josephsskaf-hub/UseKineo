@@ -43,6 +43,7 @@ type Props = {
 
 export function HandoffNotice({ token, owner, draft, bot, long, source, campaign, recovery, repeat, openedAt }: Props) {
   const sent = useRef(false)
+  const retryAt = useRef(0)
   const [blocked, setBlocked] = useState(false)
   const auto = !bot && !long && !blocked
   const fields = {
@@ -52,8 +53,12 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
     utm_source: source, intent_campaign: campaign,
   }
   function openFilm(automatic: boolean) {
+    // In-app previews may silently cancel replace(). Allow a manual retry
+    // once the fallback button appears, while still ignoring double taps.
+    if (!automatic && Date.now() >= retryAt.current) sent.current = false
     if (sent.current || (automatic && (bot || ('prerendering' in document && document.prerendering)))) return
     sent.current = true
+    retryAt.current = Date.now() + 4_000
     const query = new URLSearchParams(fields)
     query.set('go', token)
     query.set('go_at', String(openedAt))
@@ -62,6 +67,7 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
       saveGuestFilmDraft(draft, sessionStorage, false, owner).forEach((value, key) => query.set(key, value))
     } catch {
       // A manual submit can still POST this same form, even on its first tap.
+      sent.current = false
       setBlocked(true)
       return false
     }
@@ -69,10 +75,24 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, automatic }),
     }).catch(() => {})
-    window.location.replace('/create/film?' + query)
+    try {
+      window.location.replace('/create/film?' + query)
+    } catch {
+      sent.current = false
+      setBlocked(true)
+      return false
+    }
   }
   useEffect(() => {
     if (auto) openFilm(true)
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) sent.current = false }
+    const visible = () => { if (document.visibilityState === 'visible') sent.current = false }
+    window.addEventListener?.('pageshow', restore)
+    document.addEventListener?.('visibilitychange', visible)
+    return () => {
+      window.removeEventListener?.('pageshow', restore)
+      document.removeEventListener?.('visibilitychange', visible)
+    }
   }, [auto, token])
 
   return <Shell auto={auto} title={long ? 'Make it fit in 60 seconds' : 'Your script is ready'}

@@ -125,12 +125,13 @@ async function PlanosDoFilme({ userId, pedido, pagina, entry = 'starter' }: {
   userId: string; pedido: string; pagina: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
   const { filmCompleteAdmin, loadFilmCompleteIntent, canCheckoutFilm } = await import('@/lib/filmComplete/server')
-  const db = filmCompleteAdmin()
-  const order = db ? await loadFilmCompleteIntent(db, userId, pedido).catch(() => null) : null
-  if (!order || !canCheckoutFilm(order, userId)) {
-    const { redirect } = await import('next/navigation')
-    return redirect(`/film-complete?intent=${pedido}`)
-  }
+  let order
+  try {
+    const db = filmCompleteAdmin()
+    order = db && await loadFilmCompleteIntent(db, userId, pedido)
+  } catch { order = null }
+  if (!order) return redirect(`/film-complete?intent=${pedido}&cancelled=1`)
+  if (!canCheckoutFilm(order, userId)) return redirect(`/film-complete?intent=${pedido}`)
   return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, purchaseEntry: entry })
 }
 
