@@ -141,7 +141,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const nossaIdeia = !c.proximo?.intacto && !editado.current && ultimoTexto.current === c.texto &&
     (c.initialSample || origem.current === 'exemplo' || origem.current === 'chip')
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
-    if (!nossaIdeia) return
+    // The ready episode is never selected by a tap, but pasting still replaces it.
+    if (!nossaIdeia && !c.proximo?.intacto) return
     const f = e.currentTarget
     if (f && f.selectionStart !== f.selectionEnd && f.selectionEnd - f.selectionStart < f.value.length) return
     const v = colarPorCima2512(Boolean(c.proximo?.intacto || (cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))), e.clipboardData?.getData('text/plain'))
