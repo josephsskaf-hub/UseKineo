@@ -1,0 +1,11 @@
+[
+ [
+  "test-error-pages.mjs",
+  "test-tradutor-2912.mjs",
+  "test-alarme-tela-antiga-2912.mjs"
+ ],
+ [
+  "test-cara-nova-2912.mjs",
+  "test-tradutor-nao-quebra-3012.mjs"
+ ]
+]
