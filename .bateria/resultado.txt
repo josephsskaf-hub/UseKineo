@@ -1,0 +1,89 @@
+execucao 52794003764 · tipos success · montagem success
+
+## RESUMO
+total 277 · verdes 206 · novos 0 · vermelhos nos dois 71 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-personagens-falam-tela-2511.mjs
+test-serie-memoria-2026-09-04.mjs
+test-entradas-tela-nova-1011.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-watch-media-1311.cjs
+test-google-porta-1711.mjs
+test-kids-sem-oferta-0411.mjs
+test-private-file-share.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-na-moldura-1011.mjs
+test-home-resume-studio.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-selo-filme15-0212.mjs
+test-studio-novo-3011.mts
+test-veo-hero-plans-2026-09-30.mjs
+test-watch-home-1311.mjs
+test-avulso-unico-3110.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-c4-0612.mjs
+test-citation-engine-source.mjs
+test-compra-sem-seedance-1111.mjs
+test-desenho-fala-publico-2412.mjs
+test-duas-portas-1310.mjs
+test-google-landing-0111.mts
+test-primeira-tela-home-0912.mjs
+test-studio-film-more-consent-2711.mjs
+test-bebe-que-fala-2010.mjs
+test-decisoes-preco-3110.mjs
+test-ads-moldura-1311.cjs
+test-ataque-checkout-3011.mts
+test-black-friday-page-2810.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-library-a-2312.mjs
+test-oferta-3h-0411.mjs
+test-paginas-ia-claras-2110.mjs
+test-pessoa-falando-tela-1211.mjs
+test-topo-3-piores-0712.mjs
+test-vitrine-paginas-1011.mjs
+test-caixa-nova-1511.mjs
+test-citacoes-formatos-2411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-editores-visitante-2611.mjs
+test-library-aba-b-0612.mjs
+test-home-limpa-1410.mjs
+test-ads-parede-2026-10-06.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-na-moldura-1011.mjs
+test-home-lupa-1012.mjs
+test-pricing-monthly-campaign.mjs
+test-tela-nova-1011.mjs
+test-ads-nota9-2110.mjs
+test-agency-appearance.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-estreia-download-1911.mjs
+test-modal-credito-continuacao-0612.mjs
+test-paginas-ugc-2010.mjs
+test-estilo-filme-ui-2511.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citacoes-filme-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-home-3-cards-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-temas-iguais-1811.mjs
+test-imagem-para-video-2026-09-25.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
