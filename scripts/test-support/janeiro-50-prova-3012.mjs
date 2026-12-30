@@ -56,7 +56,7 @@ async function tudo(h, fala) {
     const q = `tier=${tier}&billing=${anual ? 'annual' : 'monthly'}${promo ? '&promo=' + promo : ''}&cr=${agora >= VIRA ? 'segundo' : 'filme'}&kc=1${mais}`
     const r = await aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US')
     const sessao = h.lastCreate(env)?.params ?? null, vai = r.headers.get('location') ?? ''
-    if (!sessao) return { sessao: null, vai, env, percent: null }
+    if (!sessao) return { sessao: null, vai, env, percent: null, /** a mesma pessoa aperta o mesmo botão, no mesmo servidor */ deNovo: () => aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US') }
     const cheio = sessao.line_items[0].price_data.unit_amount, criada = [...env.stripe.sessionStore.values()].at(-1), d = sessao.discounts?.[0]
     return { sessao, vai, env, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
       cupom: d ? d.coupon ?? env.stripe.promoStore.find((p) => p.id === d.promotion_code)?.code : null, texto: sessao.custom_text?.submit?.message ?? '', volta: new URL(sessao.success_url.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams, criou: env.stripe.calls.filter((c) => c.op === 'coupons.create').map((c) => c.params) }
@@ -310,6 +310,14 @@ async function cenasDoCaixa({ caixa, cobra, naHora, conta, h, GENTE, fala }, so)
       assert.equal(c.sessao, null, nome + ': abriu a ' + c.hoje); if (pessoa) assert.match(new URL(c.vai).searchParams.get('checkout_error') ?? '', /could not apply the January offer right now\. You have not been charged/)
       else { assert.match(c.vai, /\/signup\?reason=checkout/); assert.equal(c.env.db.events('guest_checkout_fallback')[0]?.metadata.guest_fallback, 'first_month_unavailable') }
     }
+    // dez compras seguidas com a Stripe sem entregar o cupom: nenhuma sessão, nenhuma cobrança, dez falhas gravadas com o motivo; na 11ª, com ela de volta, a metade
+    const dez = await naHora(agora, async () => {
+      let fora = true; const c = await cobra({ pessoa: antiga, stripe: (env) => { const { retrieve, create } = env.stripe.coupons; Object.assign(env.stripe.coupons, { retrieve: async (id) => { if (fora) throw new Error('down'); return retrieve(id) }, create: async (p) => { if (fora) throw new Error('down'); return create(p) } }) } }, 'starter')
+      for (let i = 0; i < 9; i++) await c.deNovo()
+      const abertas = env => env.stripe.sessionStore.size, antes = abertas(c.env), falhas = c.env.db.events('checkout_failed').map((e) => e.metadata.monthly_first_month_3h_failure); fora = false; await c.deNovo()
+      return { antes, falhas, depois: h.lastCreate(c.env)?.params.discounts }
+    })
+    assert.deepEqual(dez, { antes: 0, falhas: Array(10).fill('coupon_unavailable'), depois: [{ coupon: JAN }] })
     const antes = await com(quebra([FIM, TRES]), { agora: VIRA - DIA, pessoa: GENTE['conta antiga, nunca pagou'].quem(VIRA - DIA) }); assert.deepEqual([antes.percent, antes.cupom], [0, null], 'em dezembro continua como hoje')
   }
   if (quero('fim')) {
