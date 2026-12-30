@@ -5,8 +5,8 @@ import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.ts', L = 'lib/roteiroComCena3012.ts'
-const base = 'e5fd0a80e6b852b37888c8e91d5fe66fb166fd55'
-const antigo = Object.fromEntries([G,E].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
+const base = 'e20b29c49c71d25a362df12d57fa1eb9b01bd390'
+const antigo = Object.fromEntries([G,E,L].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
 const load = createOfflineLoader({})
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const planos = [
@@ -64,7 +64,7 @@ const muda = (r, a, b) => {
 const modo = m => muda(L, " = 'internal'\n", " = '" + m + "'\n")
 
 function mundo(fontes = {}) {
-  let email, fila, chamadas, avisos
+  let email, fila, chamadas, avisos, tamanho
   const q = { select:()=>q, eq:()=>q, neq:()=>q, like:()=>q, is:()=>q, gte:()=>q, order:()=>q, limit:()=>q,
     maybeSingle: async()=>({data:{plan:'pro', has_paid:true}}), then: ok => ok({count:0,data:[]}) }
   const ai = { chat:{ completions:{ create:async (req,op) => {
@@ -84,7 +84,7 @@ function mundo(fontes = {}) {
       '@/app/api/admin/_shared/mrr':{isPayingPlan:()=>true},
       '@/lib/openai':{openai:ai,OPENAI_SCRIPT_TIMEOUT_MS:35000},
       '@/lib/openaiDireto2512':{openaiDireto2512:()=>ai},
-      '@/lib/serverEvents':{writeServerEvent:async()=>true},
+      '@/lib/serverEvents':{writeServerEvent:async e=>{ if(e.metadata?.length_retry) tamanho=JSON.parse(JSON.stringify(e.metadata.length_retry)); return true }},
       '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:()=>false},
       '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
       '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
@@ -92,10 +92,10 @@ function mundo(fontes = {}) {
     }
   })
   return async (body=pedido, respostas=[cabe], conta=casa, rota=G) => {
-    email=conta; fila=[...respostas]; chamadas=[]; avisos=[]
+    email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
     const res=await local(rota).POST({json:async()=>body,headers:new Headers()})
     const prompts=chamadas.filter(x=>x.escritor).map(x=>x.req.messages)
-    return {bytes:JSON.stringify({chamadas,res}), ...res, prompts, avisos}
+    return {bytes:JSON.stringify({chamadas,res}), ...res, prompts, avisos, tamanho}
   }
 }
 const original=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
@@ -109,7 +109,15 @@ for (const targetSeconds of [15,30,45,60]) {
   assert.ok(a.prompts.length && a.body.script)
   assert.equal((await atual(semCampo,entradas)).bytes,a.bytes)
   assert.equal((await off(ligado,entradas)).bytes,a.bytes)
-  assert.equal((await publico(semCampo,entradas,externo)).bytes,(await original(semCampo,entradas,externo)).bytes)
+  const cliente = await original(semCampo,entradas,externo)
+  assert.equal((await atual(semCampo,entradas,externo)).bytes,cliente.bytes)
+  assert.equal((await off(semCampo,entradas,externo)).bytes,cliente.bytes)
+  assert.equal((await publico({...semCampo,cena_inteira:false},entradas)).bytes,a.bytes)
+  for (const conta of [casa,externo]) {
+    const auto = await publico(semCampo,entradas,conta)
+    if (targetSeconds===15) assert.equal(auto.bytes,conta===casa?a.bytes:cliente.bytes)
+    else assert.ok(auto.prompts[0][0].content.includes(regra))
+  }
   assert.equal((await atual(ligado,entradas,externo)).bytes,(await original(ligado,entradas,externo)).bytes)
   const b=await atual(ligado,entradas)
   if(targetSeconds===15) assert.equal(b.bytes,a.bytes)
@@ -119,11 +127,11 @@ for (const targetSeconds of [15,30,45,60]) {
     assert.equal(s.replace('camera shot','search term').replace(/FOOTAGE CUE RULES[\s\S]*?FACT SELECTION/,'FACT SELECTION'),a.prompts[0][0].content.replace(/FOOTAGE CUE RULES[\s\S]*?FACT SELECTION/,'FACT SELECTION'))
     assert.ok((await publico(ligado,entradas,externo)).prompts[0][0].content.includes(regra))
   }
-  console.log(targetSeconds+' s: pedidos e respostas idênticos à base sem campo, off e cliente. Regra conferida.')
+  console.log(targetSeconds+' s: pedidos e respostas idênticos à base em internal sem campo, off e comparação da casa. Regra conferida.')
 }
 for(const x of [{cena_inteira:'true'},{cena_inteira:1},{cena_inteira:false},{engine:'fast'},{engine:'hollywood'},{targetSeconds:90},{aspect:'1:1'},{language:'pt'}]) {
   const b={...pedido,...x}
-  assert.equal((await atual(b)).bytes,(await original(b)).bytes,JSON.stringify(x))
+  assert.equal((await atual(b)).bytes,(await original({...b,cena_inteira:false})).bytes,JSON.stringify(x))
 }
 const ok=await atual()
 assert.equal(ok.body.script,cabe)
@@ -156,6 +164,48 @@ const maior=curto.replace(/(?=\n\nMICRO REWARD 1)/,' The old oven keeps the brea
 const expandida=maior.replaceAll(/\[Pexels: [^\]]+\]/g,'[Pexels: bread dough]')
 const expandir = async (run,b=expande) => run(b,[expandida],casa,E)
 async function passagem(run,qual) {
+  if(qual==='publico') {
+    const pub = run
+    for (const b of [sem,{...sem,cena_inteira:false},...['es','fr','de','pt'].map(language=>({...sem,language}))]) {
+      const r=await pub(b,[cabe],externo)
+      assert.ok(r.prompts[0][0].content.includes(regra))
+      assert.equal(r.prompts[0][0].content.includes('HARD CEILING:'),b.language==='en')
+    }
+    for (const engine of ['fast','hollywood','omni','kling','veo']) assert.equal((await pub({...sem,engine})).bytes,(await original({...sem,engine})).bytes)
+    const x=await pub({...sem,script:curto},[expandida],externo,E)
+    assert.equal(x.body.script,maior)
+    assert.doesNotMatch(x.prompts[0][0].content,/two to five/)
+    assert.equal((await pub({...sem,cena_inteira:false})).bytes,(await original(sem)).bytes)
+  }
+  if (qual==='tamanho') {
+    const novas=planos.map(t=>t.replace('Mara','Nia'))
+    const completo=roteiro(82,novas)
+    const variado=completo.split('\n\n').map((sec,i)=>{
+      const [,h,m,f]=/^([^:]+): (\[[^\]]+\]) (.+)$/.exec(sec)
+      const titulo=i===0?h:h+' ('+i+'-'+(i+1)+'s)'
+      if(i===0) return m+'\n'+titulo+': '+f
+      if(i===1) return m+' '+titulo+': '+f
+      if(i===2) return titulo+':\n'+m+'\n'+f
+      if(i===3) return titulo+': '+m.replace('beside','\nbeside')+' '+f
+      if(i===4) return titulo+'\n'+m+' '+f
+      return titulo+': '+m+' '+f
+    }).join('\n\n')
+    for (const faltam of [1,2,3]) {
+      const primeira=cabe.replace('the old oak ',['','the old ','the ',''][faltam])
+      for (const parcial of [false,true]) {
+        const segunda=parcial?variado.replace('[Pexels: '+novas[5]+'] ','').replace(novas[1],'bread dough'):variado
+        const r=await run(pedido,[primeira,segunda])
+        assert.deepEqual(r.tamanho,{first_words:82-faltam,retry_words:82,kept:'retry'})
+        assert.equal(r.prompts.length,2)
+        assert.equal(r.body.words,82)
+        assert.equal(voz(r.body.script),voz(cabe))
+        assert.deepEqual(Array.from(p.parseUserScript(r.body.script).segments,x=>x.pexelsQuery),
+          novas.map((t,i)=>parcial&&[1,5].includes(i)?planos[i]:t))
+      }
+    }
+    const falha=await run(pedido,[curto.replace('RHYTHM','RHYTH'),completo])
+    assert.equal(falha.body.script,completo)
+  }
   if(qual==='porta') assert.equal((await run(sem)).bytes,(await original(sem)).bytes)
   if(qual==='casa') assert.equal((await run(pedido,[cabe],externo)).bytes,(await original(pedido,[cabe],externo)).bytes)
   if(qual==='aumenta' || qual==='corta') {
@@ -182,10 +232,11 @@ async function passagem(run,qual) {
     assert.doesNotMatch(r.prompts[0][0].content,/two to five/)
   }
 }
-for(const q of ['porta','casa','aumenta','corta','repara','expande']) await passagem(atual,q)
+await passagem(publico,'publico')
+for(const q of ['tamanho','porta','casa','aumenta','corta','repara','expande']) await passagem(atual,q)
 assert.equal((await expandir(atual,{...expande, aspect:'1:1'})).bytes,(await expandir(original,{...expande, aspect:'1:1'})).bytes)
 assert.equal((await atual(expande,[expandida],externo,E)).bytes,(await original(expande,[expandida],externo,E)).bytes)
-assert.equal((await expandir(off)).bytes,(await expandir(original)).bytes)
+assert.equal((await expandir(off)).bytes,(await expandir(original,{...sem,script:curto})).bytes)
 assert.equal((await expandir(atual,{...sem,script:curto})).bytes,(await expandir(original,{...sem,script:curto})).bytes)
 
 function conferir(lib) {
@@ -201,6 +252,15 @@ function conferir(lib) {
   assert.equal(lib.preservarCenas3012(cabe,cabe+' [Pexels: stray]'),null)
   assert.equal(lib.corrigirCenas3012(roteiro(82,[]),cabe),cabe)
   assert.equal(lib.corrigirCenas3012(ruim,resposta),cabe)
+  for(const campo of [true,false,undefined,1,'true']) {
+    for (const casa of [true,false]) {
+      assert.equal(lib.cenaInteira3012(campo,casa,30,true,'off'),false)
+      assert.equal(lib.cenaInteira3012(campo,casa,30,true,'internal'),casa && campo===true)
+      assert.equal(lib.cenaInteira3012(campo,casa,30,true,'public'),!(casa && campo===false))
+      assert.equal(lib.cenaInteira3012(campo,casa,30,false,'public'),false)
+      assert.equal(lib.cenaInteira3012(campo,casa,15,true,'public'),false)
+    }
+  }
   assert.equal(lib.cenaInteira3012(true,true,15,true),false)
   assert.equal(lib.cenaInteira3012(true,true,30,false),false)
 }
@@ -216,6 +276,19 @@ for(const marca of ['A quiet stone bakery in the soft morning light by the river
   assert.equal(r.body.script,cabe)
 }
 const mutantes=[
+  ['publico',L,'!(casa && campo === false)','campo === true'],
+  ['publico',L,'!(casa && campo === false)','true'],
+  ['publico',L,'!(casa && campo === false)','campo !== false'],
+  ['publico',G,'alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012','alvoSegundos, ehMultiBloco && !!faixa, ROTEIRO_COM_CENA_3012'],
+  ['publico',E,'if (!isSeedance15(body.engine)','if (body.cena_inteira !== true || !isSeedance15(body.engine)'],
+  ['tamanho',L,'if (tentativa && !problemasDeCena3012(novo).length)','if (false)'],
+  ['tamanho',L,'const usar = boa ? b : a','const usar = a'],
+  ['tamanho',L,'const usar = boa ? b : a','const usar = tentativa ? b : a'],
+  ['tamanho',L,'texto.replace(antesDoTitulo, (_, plano, nome) => juntar(nome, plano))','texto'],
+  ['tamanho',L,"plano.replace(/\\s+/g, ' ').trim()","plano.trim()"],
+  ['confere',L,"modo === 'public'","modo !== 'internal'"],
+  ['confere',L,"campo === false","!campo"],
+  ['confere',L,'campo === true','Boolean(campo)'],
   ['porta',L,'campo === true','true'],
   ['casa',L,"modo === 'internal' && casa","modo === 'internal'"],
   ['confere',L,'segundos > 15','segundos >= 15'],
@@ -226,7 +299,7 @@ const mutantes=[
   ['confere',L,'if (letras.test(plano)','if (false'],
   ['confere',L,"if (palavras.join(' ')","if (false && palavras.join(' ')"],
   ['confere',L,'p.nome !== depois[i].nome','false'],
-  ['aumenta',G,'preservarCenas3012(script, reescrito)','reescrito'],
+  ['aumenta',G,'preservarCenas3012(script, reescrito, true)','reescrito'],
   ['corta',G,'preservarCenas3012(atual, aparado)','aparado'],
   ['expande',E,'preservarCenas3012(original, expandido)','expandido'],
   ['repara',G,'corrigirCenas3012(script, resposta) ?? script','resposta'],
@@ -236,6 +309,7 @@ const mutantes=[
 for(const [q,r,a,b] of mutantes) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
+  if (q==='publico') fontes[L]=(fontes[L]??fonte(L)).replace(" = 'internal'\n"," = 'public'\n")
   await assert.rejects(async()=>q==='confere'?conferir(mutado):passagem(mundo(fontes),q),
     e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)
 }

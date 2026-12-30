@@ -431,8 +431,8 @@ async function suite(change) {
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
-    // ROTEIRO-COM-CENA-3012 entrou na rota (só casa, com campo explícito). O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
-    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), 'e159c07c3042b234545c016db63151d48e2ff40251e72e592f44a80df341fcbc', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
+    // CENA-PARA-TODOS-3012 separa o plano visual da régua da fala. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '2530336d08f310c07abb99ba02b25dabaf48d4d21bc9fd5cc875e7f600560efd', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

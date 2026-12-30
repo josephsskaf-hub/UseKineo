@@ -284,13 +284,11 @@ Every sentence already in this script must survive untouched.
 SCRIPT:
 ${original}`
 
-    // A expansão é outra requisição. Só a comparação explícita de um roteiro marcado
-    // na mesma via do escritor pode alterar o contrato antigo.
+    // A expansão conserva os planos já escritos, inclusive fora da régua inglesa.
     const comCena3012 = await (async () => {
-      if (body.cena_inteira !== true || !isSeedance15(body.engine) || !temCenas3012(original)
-        || reguaDoEscritorEmBlocos0912(body.language) === null) return false
       const casaExata = contaDaCasaExata(user.email)
-      if (!cenaInteira3012(body.cena_inteira, casaExata, target, true)) return false
+      if (!isSeedance15(body.engine) || !temCenas3012(original) ||
+        !cenaInteira3012(body.cena_inteira, casaExata, target, true, undefined, reguaDoEscritorEmBlocos0912(body.language) !== null)) return false
       try {
         let paganteAtivo = false
         if (!casaExata) {

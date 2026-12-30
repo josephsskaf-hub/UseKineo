@@ -1,4 +1,4 @@
-import { cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
+import { ROTEIRO_COM_CENA_3012, ordenarCenas3012, cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { NextRequest, NextResponse } from 'next/server'
@@ -145,7 +145,7 @@ const WRITER_PAID_PLANS = new Set(['starter', 'starter_trial', 'basic', 'basic_t
 // a mesma função de régua do portão do Kineo 1). Sem `engine` no corpo, tudo como antes (2,3 pal/s, 0,95).
 // KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — `ritmoLanguage`: a língua da régua do filme curto do Seedance (a rota passa
 // idiomaDoRitmo; undefined fora dele = o prompt de sempre).
-function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number; cenaInteira?: boolean } | null, shortPlan?: { min: number; max: number } | null): string {
+function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number } | null, shortPlan?: { min: number; max: number } | null, cenaInteira = false): string {
   if (shortPlan) {
     // A single word budget and structure. The long template also asks for
     // extra beats, cliffhangers and pauses that don't fit a 15 s narration.
@@ -185,7 +185,7 @@ ${langInstruction}
 
 ${regraDaDataReal()}
 
-OUTPUT FORMAT — use EXACTLY these headers, in this exact order. Each section MUST start with a [Pexels: ${emBlocos0912?.cenaInteira ? 'camera shot' : 'search term'}] footage cue, immediately followed by the voiceover text.
+OUTPUT FORMAT — use EXACTLY these headers, in this exact order. Each section MUST start with a [Pexels: ${cenaInteira ? 'camera shot' : 'search term'}] footage cue, immediately followed by the voiceover text.
 
 HOOK (0-2s): [Pexels: FOOTAGE_CUE] Voiceover sentence here (12 words max, pattern interrupt or number).
 
@@ -201,7 +201,7 @@ RHYTHM: [Pexels: FOOTAGE_CUE] A rapid-fire accelerator right before the payoff �
 
 PAYOFF: [Pexels: FOOTAGE_CUE] The MANDATORY reward. DELIVER the concrete answer/discovery the HOOK promised — a specific fact, number, name, mechanism, or (for unsolved topics) the single most-accepted theory. Slow, deliberate, weighty, with a "..." pause before the reveal and a callback to the HOOK. This is what the viewer stayed for — it MUST deliver, never tease.${targetSeconds <= 20 ? ' Do NOT add any follow/subscribe/like call to action — this film ends on the reveal.' : ' Then, on its OWN line, a short follow CTA in the chosen language.'}
 
-${emBlocos0912?.cenaInteira ? REGRA_DA_CENA_3012 : `FOOTAGE CUE RULES (critical — this directly controls what video clip plays):
+${cenaInteira ? REGRA_DA_CENA_3012 : `FOOTAGE CUE RULES (critical — this directly controls what video clip plays):
 - 2-5 lowercase words describing what should be ON SCREEN during this beat
 - Must be a VISUAL you can film: objects, places, actions, settings — never abstract concepts
 - Must match what the voiceover is SAYING at that exact moment, not just the topic
@@ -484,7 +484,9 @@ export async function POST(req: NextRequest) {
     // servidor) pede o roteiro aqui; o piso era 3,1 × segundos (30 s = 93 palavras, 35 s = 109; teto real 83 e 96) e o roteiro MARCADO vai como literal
     // ao filme em blocos: a montagem não escala e cortava o fim. Quando a duração vai em blocos (a MESMA vaiEmBlocos0912 + reguaDoMultiBloco0912 da rota,
     // com o plano lido no servidor), o escritor mira [alvo, teto] da régua calibrada. Colado, 15 s, 90 s, outros motores e falha de leitura: nada muda.
-    const faixaEmBlocos0912 = colado.pasted ? null : await (async () => {
+    // O idioma limita a régua da voz. A imagem depende da via do filme.
+    let comCena3012 = false
+    const faixaEmBlocos0912 = colado.pasted && ROTEIRO_COM_CENA_3012 !== 'public' ? null : await (async () => {
       try {
         const motor0912 = typeof body.engine === 'string' ? body.engine : null
         if (!isSeedance15(motor0912) || imagemUtilDoMultiBloco0912({ segundos: alvoSegundos }) == null) return null
@@ -499,8 +501,8 @@ export async function POST(req: NextRequest) {
         })
         const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })
         const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
-        return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps,
-          cenaInteira: cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco) } : null
+        comCena3012 = cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa && !colado.pasted)
+        return !colado.pasted && faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
       } catch { return null }
     })()
     if (faixaEmBlocos0912) console.log(`[generate-script] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${alvoSegundos}s em blocos → ${faixaEmBlocos0912.min}-${faixaEmBlocos0912.max} palavras (${faixaEmBlocos0912.palavrasPorSegundo} pal/s)`)
@@ -665,7 +667,6 @@ export async function POST(req: NextRequest) {
     // ali o escritor é exatamente o da base (sem plano, sem pedido de tamanho, sem escolha entre versões, timeout de sempre).
     const noTamanho = planoValeNoFilme(alvoSegundos, language) // KINEO-ROTEIRO-NO-TAMANHO-0111 — false a 90 s e fora do inglês: comportamento da base
     const planoDoTamanho = noTamanho && !filmeCurto && !colado.pasted ? planoDePalavras(alvoPalavras) : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — 5ª revisão: o plano mira o piso (sem folga nem teto)
-    const comCena3012 = faixaEmBlocos0912?.cenaInteira === true
     // Espaço para sete frases de câmera, sem mudar o orçamento da voz.
     const tokensDoRoteiro = tetoDeTokens(planoDoTamanho, 700) + (comCena3012 ? 280 : 0) // KINEO-ROTEIRO-NO-TAMANHO-0111 — curto e colado: os 700 de sempre
     const chronological = (body.engine === 'cinematic_ai' || body.engine === 'seedance') && isStandardDuration(alvoSegundos)
@@ -680,7 +681,7 @@ export async function POST(req: NextRequest) {
     const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic }, medir2512?.tres_partes === true ? 'public' : medir2512?.tres_partes === false ? 'off' : undefined) /* a casa compara com o molde antigo */
     const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
     if (escritor2512) openai = escritor2512.cliente // KINEO-ESCRITOR-DO-FILME-2512
-    const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan), tresPartes2512, false) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+    const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
       + (colado.reason === 'production_brief' ? `\n\n${PRODUCTION_BRIEF_RULE}` : '') // KINEO-BRIEF-NAO-E-FALA-3010 [TRAVA 8.2 — vai do fundador 30/10 "estão todos autorizados"]: pedido de produção vira história, nunca a narração do pedido
       + (colado.reason === 'scene_description' ? `\n\n${SCENE_DESCRIPTION_RULE}` : '') // KINEO-NARRADOR-DESCRICAO-0111 [TRAVA 8.2 — vai do fundador 01/11]: descrição do que VER vira história narrada + pistas [Pexels] do sujeito descrito
@@ -717,6 +718,7 @@ export async function POST(req: NextRequest) {
     // KINEO-MEIO-INTEIRO-2512 — com 3 partes, a versão que já nasce do tamanho certo vence; fora delas, a única resposta, como sempre
     const melhorVersao2512 = (respostas: ReadonlyArray<{ message?: { content?: string | null } | null } | null | undefined>): string => {
       const textos = respostas.map((r) => r?.message?.content?.trim() ?? '')
+      if (comCena3012) return ordenarCenas3012(textos[0] ?? '')
       return tresPartes2512 && faixaK4 ? melhorDosCandidatos2512(textos, { faixa: faixaK4, contar: palavrasDoFilmeCurto, partes: palavrasPorSecao, serve: (t) => !looksLikeModelRefusal(t) && !payoffIsEmpty(t) && !finalFracoDoRoteiro(t), fecha: (t) => !fimAberto2512(ultimaFraseDoRoteiro(t)) }) : textos[0] ?? ''
     }
     let script = melhorVersao2512(completion.choices)
@@ -929,7 +931,7 @@ export async function POST(req: NextRequest) {
         // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão): o budget de 35 s da 1ª, encolhido ao que ainda cabe no maxDuration 60 (antes, 35 + 35 podiam passar de 60).
         { timeout: prazoDaRetry, maxRetries: 0 })
         const reescrito = melhorVersao2512(retry.choices)
-        const retryScript = comCena3012 && curtoParaOAlvo(script) ? preservarCenas3012(script, reescrito) : reescrito
+        const retryScript = comCena3012 && curtoParaOAlvo(script) ? preservarCenas3012(script, reescrito, true) : reescrito
         if (retryScript) {
           if (filmeCurto) {
             // KINEO-ROTEIRO-15S-FRASE-INTEIRA — a 2ª versão passa pelo MESMO fecho; fica a melhor das duas.
