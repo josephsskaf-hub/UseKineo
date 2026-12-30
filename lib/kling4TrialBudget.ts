@@ -115,10 +115,16 @@ export function seloDoFilmeGratis2511(marker: unknown, atual: Record<string, unk
   const base = seloBaseDoFilmeGratis2511(marker, atual)
   const m = marker && typeof marker === 'object' ? (marker as Record<string, unknown>) : null
   if (base && m?.motor_2912) {
-    // A RPC registra o primeiro motor. O teto global também reservou os dois Omni.
-    const teto = ((m.motor_2912 as { teto?: number }).teto ?? 5772) / 1000
-    Object.assign(base, { cost_usd: teto, teto_reservado_usd: teto, cost_basis: 'reserved_upper_bound',
-      seconds: 15, omni_tentativas: (m.motor_2912 as { reenvio?: string }).reenvio ? 2 : 1 })
+    // A função do banco grava o valor confirmado. Repetir o selo não pode
+    // desfazer o acerto nem descontar o perdedor por mera tentativa de cancelar.
+    const motor = m.motor_2912 as { conta?: boolean; teto?: number; kling?: string; reenvio?: string }
+    const fechado = atual.settled_milliusd
+    const valor = fechado === 1229 || fechado === 2355 || fechado === 3584 ? fechado : null
+    const reservado = atual.race_reserved || motor.kling ? 3584 : 2355
+    const teto = (valor ?? (motor.conta ? reservado : motor.teto ?? reservado)) / 1000
+    Object.assign(base, { cost_usd: teto, teto_reservado_usd: teto,
+      cost_basis: valor && valor !== 3584 ? 'settled' : 'reserved_upper_bound',
+      seconds: 15, omni_tentativas: motor.reenvio ? 2 : 1 })
   }
   const f = m?.fala_2511 as { modo?: unknown; motivo?: unknown } | undefined
   if (!base || !f || typeof f !== 'object') return base
@@ -171,7 +177,8 @@ export async function gravarSeloDoFilmeGratis2511(admin: SupabaseClient, i: { jo
     if (r.error || !atual || typeof atual !== 'object') return false
     const novo = seloDoFilmeGratis2511(m, atual)
     if (!novo || JSON.stringify(novo) === JSON.stringify(atual)) return !!novo
-    const u = await admin.from('events').update({ metadata: novo }).eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId)
+    const update = admin.from('events').update({ metadata: novo }).eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId)
+    const u = await (m.motor_2912 ? update.eq('metadata', JSON.stringify(atual)) : update)
     return !u.error
   } catch { return false }
 }

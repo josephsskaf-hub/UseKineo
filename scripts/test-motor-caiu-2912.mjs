@@ -29,7 +29,8 @@ function bancoFalso(row) {
 
 const GEN = '3f1c2d3e-4b5a-4978-8a9b-0c1d2e3f4a5b', USER = '00000000-0000-0000-0000-00000000a0a0', SEGREDO = 'segredo-de-teste'
 const T0 = Date.parse('2026-11-25T12:00:00.000Z'), MIN = 60_000
-function nascimento(c, { gid = 'gem-1', extra = {} } = {}) {
+function nascimento(c, { gid = 'gem-1', extra = {}, job } = {}) {
+  const GEN = job
   const gem = c.m.geminiDoKling4(FIX.kling4_input, FIX.nomes)
   const marker = { version: 'kling4_trial_2810', engine_used: 'kling4', cost_usd: 2.355, country: 'BR', original_request_id: gid, submitted_at: new Date(T0).toISOString(),
     fallback_scenes: [0, 1, 2].map((i) => ({ prompt: 'Scene ' + i, duration: 6 })), fallback_response: { scenes: ['a', 'b', 'c'], scene_captions: ['', '', ''], scene_prompts: ['a', 'b', 'c'], clip_seconds: [6, 6, 6], clip_word_starts: [0, 0, 0] },
@@ -43,7 +44,26 @@ function nascimento(c, { gid = 'gem-1', extra = {} } = {}) {
 
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorCaiu2912.ts'
 const url = id => 'https://v3.fal.media/' + id + '.mp4'
-function mundo(mutante, off = false) {
+function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
+  const conta = { valor: 2355, fechada: false, indisponivel: false }
+  dia.total += conta.valor
+  assert.ok(dia.total <= 60000, 'admissão de ' + job)
+  // A prova PostgreSQL em test-motor-caiu-sql-2912 cobre os bloqueios reais.
+  const movimentos = []
+  const liquidar = async (nome, args) => {
+    db.rpcs.push([nome,args])
+    if (nome !== 'settle_kling4_trial' || args.p_job_id !== job || args.p_user_id !== USER) throw Error('RPC inesperada')
+    if (conta.indisponivel) return {error:{code:'PGRST202'}}
+    const op = args.p_result
+    movimentos.push(op)
+    if (conta.fechada || op === 'reserve_race' && conta.valor !== 2355) return {data:{code:'unchanged'}}
+    const valor = {reserve_race:3584,both:3584,rejected_kling4:1229,omni:1229,kling4:2355,cancelled_omni:2355,cancelled_kling4:1229}[op]
+    if (dia.total + valor - conta.valor > 60000) return {data:{code:'cap'}}
+    dia.total += valor - conta.valor
+    conta.valor = valor
+    conta.fechada = op !== 'reserve_race'
+    return {data:{code:'ok'}}
+  }
   const posts = [], cancela = [], eventos = [], erros = []
   let agora = T0, db
   const estado = { 'gem-1': 'espera', 'gem-2': 'espera', kling: 'espera' }
@@ -51,6 +71,7 @@ function mundo(mutante, off = false) {
   const fetch = async (u, op = {}) => {
     if (op.method === 'POST') {
       posts.push([u, JSON.parse(op.body)])
+      if (estado.recusaKling && u.endsWith(K4R)) return resposta(estado.recusaKling, {})
       return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-2' : 'kling' })
     }
     const id = u.split('/requests/')[1].split('/')[0]
@@ -62,7 +83,7 @@ function mundo(mutante, off = false) {
     const st = estado[id]
     if (st === 'rede') throw Error('rede')
     if (st === 'api') return resposta(503, {})
-    if (u.endsWith('/status')) return resposta(200, { request_id: id, status: st === 'espera' ? 'IN_PROGRESS' : 'COMPLETED' })
+    if (u.endsWith('/status')) return resposta(200, { request_id: id, status: st === 'fila' ? 'IN_QUEUE' : st === 'espera' ? 'IN_PROGRESS' : 'COMPLETED' })
     return st === 'pronto' ? resposta(200, { video: { url: url(id) } })
       : resposta(st, { detail: [{ type: st === 422 ? 'content_policy' : 'downstream_service_unavailable' }] })
   }
@@ -93,27 +114,30 @@ function mundo(mutante, off = false) {
     },
   })
   const claim = load('lib/cinematic/claim.ts'), motor = load(M)
-  const extra = motor.MOTOR_CAIU_2912 === 'public' ? { motor_2912: { primeiro: 'gem-1', teto: motor.tetoMotor2912([{},{},{}]) }, gemini_est_usd: 1.2285 } : {}
-  const n = nascimento({ claim, m: load('lib/cinematic/geminiNaEsteira2511.ts') }, { extra })
+  const extra = motor.MOTOR_CAIU_2912 === 'public' ? { motor_2912: { primeiro: 'gem-1', conta: true }, gemini_est_usd: 1.2285 } : {}
+  const n = nascimento({ claim, m: load('lib/cinematic/geminiNaEsteira2511.ts') }, { extra, job })
   db = n.db
-  const args = { db, secret: SEGREDO, userId: USER, generationId: GEN }
+  db.rpc = liquidar
+  const args = { db, secret: SEGREDO, userId: USER, generationId: job }
   const { GET } = load('app/api/cinematic-clip-status/route.ts')
   const status = async (s,id='gem-1') => {
     agora = T0 + s * 1000
-    const r = await GET({ nextUrl: new URL('https://offline.invalid/?generationId='+GEN+'&ids='+encodeURIComponent(JSON.stringify([id]))) })
+    const r = await GET({ nextUrl: new URL('https://offline.invalid/?generationId='+job+'&ids='+encodeURIComponent(JSON.stringify([id]))) })
     assert.equal(r.status,200,JSON.stringify([erros,r]))
-    assert.equal(db.rpcs.length,0)
+    assert.ok(db.rpcs.every(([name,p])=>name==='settle_kling4_trial' && p.p_job_id===job && p.p_user_id===USER))
+    if(off) assert.equal(db.rpcs.length,0)
     return r.body
   }
   const vigia = () => load('lib/cinematic/vigiaMotor2912.ts').vigiaMotor2912(args,T0,async ms => {
     agora += ms
     if (agora >= T0 + 160000) estado['gem-1']='pronto'
   })
-  const cron = async () => {
+  const cron = async segundo => {
+    if (segundo !== undefined) agora = T0 + segundo * 1000
     const v = await claim.loadVerifiedCinematicClaim(args)
     return load('lib/kling4TrialAsyncStatus.ts').advanceKling4TrialStatus({ ...args, claim: v.claim })
   }
-  return { posts, cancela, eventos, estado, status, vigia, cron, db, inicio: n.claim, motor, load }
+  return { conta, movimentos, args, posts, cancela, eventos, estado, status, vigia, cron, db, inicio: n.claim, motor, load }
 }
 async function prova(mutante, alvo) {
   for (const [s,erro] of [[31,504],[51,'rede'],[91,'api'],[119,504],[120,504],[121,504],[33,422]]) {
@@ -165,7 +189,21 @@ async function prova(mutante, alvo) {
     assert.equal(a.db.row.metadata.status,'settled')
     assert.equal(a.db.row.metadata.resolution_reason,'provider_submitted_and_debited')
     const selo = a.load('lib/kling4TrialBudget.ts').seloDoFilmeGratis2511(a.db.row.metadata.response.kling4_trial,{engine_used:'kling4'})
-    assert.equal(selo.cost_usd,5.532)
+    assert.equal(selo.cost_usd,3.584)
+    assert.equal(a.conta.valor,3584)
+    assert.deepEqual(a.movimentos,['reserve_race','both'])
+    // O leitor de estado e o cron têm o mesmo render após a vitória.
+    const {sendReadyOnce}=a.load('lib/lifecycle/sendReadyOnce1012.ts')
+    const mails=[], locks=new Set()
+    const mailDB={from(){return {select(){return this},eq(){return this},async in(){return {data:[]}},
+      async insert({id}){if(locks.has(id))return {error:{code:'23505'}};locks.add(id);return {error:null}}}}}
+    const avisar=async()=> {
+      const vencedor=await a.cron()
+      assert.equal(vencedor.url,url(ganha))
+      return sendReadyOnce(mailDB,USER,'render-'+vencedor.url,async k=>{mails.push(k);return {status:200}})
+    }
+    await Promise.all([avisar(),avisar(),avisar()])
+    assert.equal(mails.length,1)
   }
   if (alvo && alvo !== 'teto') return
   const b=mundo(mutante)
@@ -174,9 +212,25 @@ async function prova(mutante, alvo) {
   await b.status(150)
   assert.equal(b.posts.length,2,'os 150 s contam do primeiro envio')
   const c=mundo(mutante)
-  await c.vigia()
+  let fundo
+  const contexto = { [Symbol.for('@vercel/request-context')]: { get: () => ({waitUntil: p => { fundo=p }}) } }
+  const pos = createOfflineLoader({globals:{globalThis: contexto}})('lib/posResposta.ts')
+  assert.equal(pos.depoisDaResposta('motor-caiu-2912', c.vigia),true)
+  assert.ok(fundo)
+  await fundo
   assert.equal(c.posts.length,1)
   assert.equal((await c.cron()).url,url('gem-1'))
+  // Interrupção do waitUntil: a aba sumiu aos 149 s. O cron com batida
+  // recente ainda pula uma rodada e depois usa a mesma trava do leitor.
+  const perdido=mundo()
+  const {clientStillAlive}=perdido.load('lib/strandedRescue.ts')
+  await perdido.status(149)
+  assert.equal(clientStillAlive(T0+149000,T0+180000),true)
+  assert.equal(clientStillAlive(T0+149000,T0+240000),false)
+  await perdido.cron(240)
+  assert.equal(perdido.posts.length,1)
+  await perdido.status(241)
+  assert.equal(perdido.posts.length,1)
   const d=mundo(mutante,true)
   const bytes=JSON.stringify(d.db.row)
   assert.deepEqual(await d.status(210),{pending:true,clips:[],allDone:false,anyDone:false,done:0,total:1,failed:0,retry_after_ms:3000})
@@ -185,52 +239,31 @@ async function prova(mutante, alvo) {
   d.estado['gem-1']=504
   await d.status(211)
   assert.equal(d.posts[0][0],'https://queue.fal.run/'+K4R)
-  const teto = c.motor.tetoMotor2912([{clipSeconds:8},{clipSeconds:8},{clipSeconds:8}])
-  assert.equal(teto,5772)
-  let total = 56583
-  const fake = { from(t) {
-    let antigo,novo
-    return { select(){return this},eq(k,v){if(k==='reserved_milliusd') antigo=v;return this},update(v){novo=v.reserved_milliusd;return this},
-      async maybeSingle(){
-        if(t==='kling4_trial_films')return {data:{request_day:'2026-12-29',reserved_milliusd:2355}}
-        if(novo!==undefined){if(antigo!==total)return {data:null};total=novo}
-        return {data:{reserved_milliusd:total}}
-      } }
-  } }
-  const ok=await Promise.all(['a','b'].map(id=>c.motor.reservarOmni2912(fake,USER,id,teto)))
-  assert.equal(ok.filter(Boolean).length,1)
-  assert.equal(total,60000)
   // A RPC da reserva não troca um evento já marcado como Omni.
   // O reparo precisa registrar H3 e o teto numa única gravação.
   const B=c.load('lib/kling4TrialBudget.ts')
-  const linha={id:await B.idDoEventoDoFilmeGratis(USER,GEN),name:'free_film_engine_used',user_id:USER,metadata:{engine_used:'omni'}}
+  const linha={id:await B.idDoEventoDoFilmeGratis(USER,GEN),name:'free_film_engine_used',user_id:USER,metadata:{engine_used:'omni',race_reserved:true}}
   const historico=bancoFalso(linha)
   const tabela=historico.from
   historico.from=()=>{const q=tabela();q.then=(s,f)=>q.maybeSingle().then(s,f);return q}
-  const marker={...c.inicio.response.kling4_trial,engine_used:'seedance15_fallback',fallback_started:true}
+  const marker={...c.db.row.metadata.response.kling4_trial,engine_used:'seedance15_fallback',fallback_started:true}
   assert.equal(await B.gravarMotorRealDaReserva3011(historico,{userId:USER,jobId:GEN,modelo:'minimax/h3-max-turbo/text-to-video',marker}),true)
   assert.equal(historico.updates,1)
   assert.equal(historico.row.metadata.motor_real,'h3_max_turbo')
-  assert.equal(historico.row.metadata.cost_usd,5.532)
+  assert.equal(historico.row.metadata.cost_usd,3.584)
 }
 // Exercita a guarda de nascimento da rota, inclusive a chave desligada e
 // a separação dos filmes que nunca podem reservar um segundo pedido.
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
-const guarda = rota.slice(rota.indexOf('    let disputa2912'),rota.indexOf('    const tentarGemini2511'))
-assert.equal(rota.split('if (!await cabeOmni2912()) return null').length,3)
-for (const [chave,segundos,desenho,clipe,autoriza] of [
-  ['public',15,false,15,true], ['public',15,false,15,false], ['off',15,false,15,true],
-  ['public',15,true,15,true], ['public',30,false,15,true], ['public',15,false,18,true],
+const guarda = rota.slice(rota.indexOf('    const disputa2912'),rota.indexOf('    const tentarGemini2511'))
+assert.doesNotMatch(rota,/reservarOmni2912|acertarTeto2912|settle_kling4_trial/)
+assert.ok(guarda.length>0)
+for (const [chave,segundos,desenho,clipe] of [
+  ['public',15,false,15], ['off',15,false,15], ['public',15,true,15], ['public',30,false,15], ['public',15,false,18],
 ]) {
-  let reservas=0
-  const entrada = { MOTOR_CAIU_2912:chave, duration:segundos, desenhoInfantil:{ativo:desenho}, kling4Timing:{clipSeconds:clipe},
-    tetoMotor2912:mundo().motor.tetoMotor2912, scenes:[{},{},{}], porta0212:false, retomadaSemH3_1012:false,
-    reservarOmni2912:async(db,uid,id,teto)=>{reservas++;assert.equal(teto,5532);return autoriza},
-    cinematicAdmin:{},user:{id:USER},generationId:GEN }
-  const executar = new Function(...Object.keys(entrada),guarda+';return cabeOmni2912().then(ok=>[ok,disputa2912])')
-  const elegivel=chave==='public' && segundos===15 && !desenho && clipe===15
-  assert.deepEqual(await executar(...Object.values(entrada)),[!elegivel||autoriza,elegivel&&autoriza])
-  assert.equal(reservas,Number(elegivel))
+  const entrada = { MOTOR_CAIU_2912:chave, duration:segundos, desenhoInfantil:{ativo:desenho}, kling4Timing:{clipSeconds:clipe} }
+  const executar = new Function(...Object.keys(entrada),guarda+';return disputa2912')
+  assert.equal(executar(...Object.values(entrada)),chave==='public' && segundos===15 && !desenho && clipe===15)
 }
 // a99dcedf0. Cada resumo cobre os bytes de resposta, envios, cancelamentos,
 // eventos e linha assinada. Relógio e UUID são fixos em mundo().
@@ -250,7 +283,109 @@ for (const [segundo,estado,esperado] of [
   const bytes=JSON.stringify({body,posts:a.posts,cancela:a.cancela,eventos:a.eventos,row:a.db.row})
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),esperado,'off a99dcedf0 em '+segundo)
 }
+async function dinheiro(mutante, alvo) {
+  if (!alvo || alvo==='omni') {
+    const a=mundo(mutante)
+    a.estado['gem-1']='pronto'
+    await a.status(60)
+    assert.equal(a.conta.valor,1229)
+    const B=a.load('lib/kling4TrialBudget.ts')
+    const selo=B.seloDoFilmeGratis2511(a.inicio.response.kling4_trial,{engine_used:'omni',settled_milliusd:1229})
+    assert.equal(selo.cost_usd,1.229)
+  }
+  if (!alvo || alvo==='cap') {
+    const dia={total:56417}
+    const a=mundo(mutante,false,dia)
+    await a.status(150)
+    await a.status(155)
+    assert.equal(a.posts.length,0)
+    assert.deepEqual(a.movimentos,['reserve_race'])
+    a.estado['gem-1']=504
+    await a.status(166)
+    assert.equal(a.posts[0][0],'https://queue.fal.run/'+K4R)
+    a.estado.kling='pronto'
+    assert.equal((await a.status(185)).clips[0].url,url('kling'))
+    assert.deepEqual(a.movimentos,['reserve_race','kling4'])
+    assert.equal(dia.total,58772)
+    const cheio={total:56416}
+    const e=mundo(mutante,false,cheio)
+    await e.status(150)
+    assert.equal(e.posts.length,1)
+    assert.equal(cheio.total,60000)
+  }
+  if (!alvo) {
+    const a=mundo()
+    a.db.rpc=async()=>{throw Error('sem conexão')}
+    await a.status(150)
+    assert.equal(a.posts.length,0)
+    a.estado['gem-1']='pronto'
+    assert.equal((await a.status(154)).clips[0].url,url('gem-1'))
+    assert.equal(a.conta.valor,2355)
+    assert.equal(a.motor.usaTeto2912({motor_2912:{conta:true},porta_0212:'assinante'}),false)
+    assert.equal(a.motor.usaTeto2912({motor_2912:{conta:true,porta:true}}),false)
+    assert.equal(a.motor.usaTeto2912({motor_2912:{teto:5532}}),false)
+  }
+  if (!alvo) for (const [status,valor] of [[422,1229],[408,3584]]) {
+    const a=mundo()
+    a.estado.recusaKling=status
+    await a.status(150)
+    a.estado['gem-1']='pronto'
+    await a.status(155)
+    assert.equal(a.conta.valor,valor)
+    assert.equal(a.conta.fechada,true)
+  }
+  if (!alvo || alvo==='ausente') {
+    const a=mundo(mutante)
+    a.conta.indisponivel=true
+    await a.status(150)
+    assert.equal(a.posts.length,0)
+    a.estado['gem-1']='pronto'
+    assert.equal((await a.status(161)).clips[0].url,url('gem-1'))
+    assert.equal(a.conta.valor,2355)
+    assert.equal(a.conta.fechada,false)
+  }
+  for (const [motor,fila,falha,valor] of [
+    ['kling',true,false,2355],['gem-1',true,false,1229],['gem-1',true,true,3584],['kling',false,false,3584],
+  ]) {
+    if(alvo && alvo!=='fila') continue
+    const a=mundo(mutante)
+    await a.status(150)
+    a.estado[motor]='pronto'
+    a.estado[motor==='kling'?'gem-1':'kling']=fila?'fila':'espera'
+    a.estado.cancelamentoFalha=falha
+    await a.status(160)
+    assert.equal(a.conta.valor,valor,JSON.stringify({motor,fila,falha,acoes:a.movimentos}))
+  }
+  if (alvo) return
+  const dia={total:0}
+  for(let n=1;n<=40;n++){
+    const job='3f1c2d3e-4b5a-4978-8a9b-0c1d2e3f4a'+String(n).padStart(2,'0')
+    const a=mundo(undefined,false,dia,job)
+    if(n===26) assert.equal(dia.total,24*1229+3584+2355)
+    if(n===5 || n===16){
+      a.estado['gem-1']=504
+      await a.status(51)
+      assert.equal(a.conta.valor,2355)
+      assert.deepEqual(a.movimentos,[])
+      a.estado['gem-2']='pronto'
+    } else {
+      if(n===22) await a.status(150)
+      a.estado['gem-1']='pronto'
+    }
+    await a.status(n===22?160:75)
+    assert.equal(a.conta.valor,n===22?3584:1229)
+    assert.equal(a.conta.fechada,true)
+    const antes=dia.total
+    await a.motor.acertarTeto2912(a.args,'omni')
+    assert.equal(dia.total,antes)
+    if(n===30 || n===40){
+      assert.equal(dia.total,n===30?39225:51515)
+      console.log(n,'filmes, duas quedas cedo com reenvio entregue e uma corrida dupla:',dia.total,'milésimos')
+    }
+  }
+}
 await prova()
+await dinheiro()
 console.log('OK rota, relógio, duas abas, cron, vigia, débito preservado, teto, off')
 const mudancas = [
   [A,'idade <= 120_000','idade < 120_000'],
@@ -261,12 +396,25 @@ const mudancas = [
   [A,'corrida || d.motivo','false || d.motivo'],
   [A,'cancelado: cancelou','cancelado: true'],
   [A,'segundos: Math.floor(idade / 1000), erro','segundos: 0, erro'],
-  [M,'n + extra > 60000','n + extra >= 60000'],
+  [A,"!await acertarTeto2912(args, 'reserve_race')","true"],
   [M,'if (http) return http.toLowerCase()',"if (http) return 'incorreto'"],
   [A,"if (pronto.status === 'done' && pronto.url)","if (pronto.status === 'done' && pronto.url && pronto.motor !== 'kling4')"],
 ]
 for(const [i,m] of mudancas.entries()){
-  const alvo = [120,121,31,160,160,160,170,31,'teto',31,180][i]
+  const alvo = [120,121,31,160,160,160,170,31,160,31,180][i]
   await assert.rejects(prova(m,alvo),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu '+(i+1))
   console.log('reprovado',i+1)
+}
+const custos = [
+  [A,"await acertarTeto2912(args, 'omni')","await acertarTeto2912(args, 'kling4')",'omni'],
+  [A,"naFila && cancelou","cancelou",'fila'],
+  [A,"naFila && cancelou","naFila",'fila'],
+  [A,"? 'cancelled_kling4' : 'cancelled_omni'","? 'cancelled_omni' : 'cancelled_kling4'",'fila'],
+  [M,"return !error && data?.code === 'ok'","return !error",'cap'],
+  [M,"return !error && data?.code === 'ok'","return !!error || data?.code === 'ok'",'ausente'],
+  [A,"!motor.semCorrida &&","true &&",'cap'],
+]
+for(const [i,[file,antes,depois,alvo]] of custos.entries()){
+  await assert.rejects(dinheiro([file,antes,depois],alvo),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu custo '+(i+1))
+  console.log('reprovado custo',i+1)
 }

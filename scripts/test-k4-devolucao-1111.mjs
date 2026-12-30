@@ -9,26 +9,15 @@
 //   E. o CASO REAL de 08/11 (fal sem saldo → 403 em todo envio): as reservas que chegaram a ser feitas voltam ao dia;
 //   F. a migration: regra das 24 h depois das travas (dia + conta), conta e aparelho, padrão TRUE, função antiga sai na mesma
 //      transação, devolução mantém a linha contando, conferência em transação desfeita e desfazer; G. mutantes.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-const ts = (await import('typescript')).default
-const dir = mkdtempSync(join(tmpdir(), 'k4dev-'))
-let seq = 0
-const mod = async (src, links = {}) => {
-  let o = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
-  for (const [a, b] of Object.entries(links)) o = o.split(`'${a}'`).join(`'${b}'`)
-  const f = join(dir, `m${seq++}.mjs`); writeFileSync(f, o); return pathToFileURL(f).href
-}
 let pass = 0
 let fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m) } else { fail++; console.log('  FAIL ' + m) } }
 const HOUSE = 'casa@kineo.test'
-const internal = await mod(`export const isInternalEmail = (e) => String(e ?? '').toLowerCase() === '${HOUSE}'; export const contaDaCasaExata = (e) => String(e ?? '').toLowerCase() === '${HOUSE}'`) // KINEO-REGUA-CASA-1911 — a casa pela lista exata
-const lang = await mod(read('lib/textLanguage.ts'), { './narrationCatalog': await mod(read('lib/narrationCatalog.ts')), './linguaDoTexto2612': await mod(read('lib/linguaDoTexto2612.ts')) }) // KINEO-LINGUA-DA-IDEIA-2612
+const internal = { isInternalEmail: e => String(e ?? '').toLowerCase() === HOUSE, contaDaCasaExata: e => String(e ?? '').toLowerCase() === HOUSE }
 const SRC = { budget: read('lib/kling4TrialBudget.ts'), trial: read('lib/kling4Trial.ts'), sql: read('docs/migracoes-pendentes/20261111_kling4_trial_release.sql') }
 
 const U = '00000000-0000-4000-8000-0000000000a1'
@@ -57,8 +46,13 @@ async function suite(S) {
   const t = (c, m) => out.push([!!c, m])
   let B, K
   try {
-    B = await import(await mod(S.budget, { '@/lib/internalAccounts': internal }))
-    K = await import(await mod(S.trial, { '@/lib/kling4TrialBudget': await mod(S.budget, { '@/lib/internalAccounts': internal }), '@/lib/textLanguage': lang }))
+    const load = createOfflineLoader({
+      mocks: { '@/lib/internalAccounts': internal },
+      globals: { AbortSignal, setTimeout, clearTimeout },
+      source: (file, src) => file === 'lib/kling4TrialBudget.ts' ? S.budget : file === 'lib/kling4Trial.ts' ? S.trial : src,
+    })
+    B = load('lib/kling4TrialBudget.ts')
+    K = load('lib/kling4Trial.ts')
   } catch (e) { t(false, 'módulos carregam: ' + e.message); return out }
 
   // ── A. o envio ──
@@ -177,7 +171,7 @@ for (const [name, key, from, to] of MUTANTS) {
   if (!SRC[key].includes(from)) { ok(false, `mutante "${name}": trecho não encontrado`); continue }
   let res
   try { res = await suite({ ...SRC, [key]: SRC[key].replace(from, to) }) } catch { res = [[false, 'lançou']] } // mutante que faz o código lançar também é pego
-  ok(res.some(([c]) => !c), `mutante "${name}" é pego`)
+  ok(res.some(([c, m]) => !c && !m.startsWith('módulos carregam:')), `mutante "${name}" é pego`)
 }
 console.log(`\n${pass} ok · ${fail} falha(s)`)
 process.exit(fail ? 1 : 0)

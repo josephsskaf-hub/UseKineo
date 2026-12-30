@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
 import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
@@ -64,6 +65,10 @@ export async function advanceKling4TrialStatus(
   const completed = claim.authorizedCompletedUrls[0] || kling4TrialVideoUrlFromClaim(claim.response)
   if (completed) return { kind: 'kling_done', claim, url: completed }
   const marker = claim.response!.kling4_trial as Record<string, unknown>
+  const pronto = async (url: string): Promise<Kling4TrialAdvance> => {
+    if (marker.reserva_de === 'gemini_omni_flash' && usaTeto2912(marker)) await acertarTeto2912(args, 'kling4')
+    return { kind: 'kling_done', claim, url }
+  }
   const submittedAt = typeof marker.submitted_at === 'string' ? Date.parse(marker.submitted_at) : NaN
   if (marker.original_request_id !== requestId || !Number.isFinite(submittedAt)) return { kind: 'pending', claim }
   const now = args.now ?? Date.now()
@@ -77,7 +82,7 @@ export async function advanceKling4TrialStatus(
     let noPrazo: PollResult | null = null
     try { noPrazo = await (deps.poll ?? (id => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f }))))(requestId) } catch { noPrazo = null }
     const decisao = noPrazo ? decisaoNoPrazoDoKling4({ status: noPrazo.status, temUrl: typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://'), idadeMs: now - submittedAt, prazoMs: KLING4_TRIAL_FALLBACK_AFTER_MS }) : 'timeout'
-    if (decisao === 'kling_done' && noPrazo?.url) return { kind: 'kling_done', claim, url: noPrazo.url }
+    if (decisao === 'kling_done' && noPrazo?.url) return pronto(noPrazo.url)
     if (decisao === 'esperar') return { kind: 'pending', claim }
     if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }
   }
@@ -86,7 +91,7 @@ export async function advanceKling4TrialStatus(
     try { result = await (deps.poll ?? (id => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f }))))(requestId) }
     catch { return { kind: 'pending', claim } }
     if (result.status === 'done' && typeof result.url === 'string' && result.url.startsWith('https://')) {
-      return { kind: 'kling_done', claim, url: result.url }
+      return pronto(result.url)
     }
     if (result.status !== 'failed') return { kind: 'pending', claim }
     reason = 'provider_failed'

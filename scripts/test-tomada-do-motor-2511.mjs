@@ -29,7 +29,9 @@ const BUDGET = 'lib/kling4TrialBudget.ts'
 const ORQ = 'lib/kling4Trial.ts'
 const ROUTE = 'app/api/generate-video-cinematic/route.ts'
 const SQL = 'docs/migracoes-pendentes/20261125_chaves_de_motor.sql'
-const ORIGINAIS = Object.fromEntries([CHAVE, BUDGET, ORQ, ROUTE, SQL].map((p) => [p, read(p)]))
+const leitores = ['lib/kling4TrialAsyncStatus.ts', 'lib/cinematic/geminiNaEsteiraAsync2511.ts',
+  'app/api/cinematic-clip-status/route.ts', 'app/api/cron/finish-stranded-renders/route.ts']
+const ORIGINAIS = Object.fromEntries([CHAVE, BUDGET, ORQ, ROUTE, SQL, ...leitores].map((p) => [p, read(p)]))
 const U = '00000000-0000-4000-8000-0000000000a1'
 
 // O banco da chave: devolve a linha (ou erro, ou lança). Conta as leituras.
@@ -107,7 +109,11 @@ async function checar(src, verbose) {
     const iG = r.indexOf("      if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null\n", iL)
     const iEnvio = r.indexOf('submitGeminiTrialVideo(entrada', iT)
     ok(iT > 0 && iL > iT && iK > iL && iG > iK && iEnvio > iG, 'D dentro de tentarGemini2511: lê a chave → kling4/reserva saem → gemini ou a constante → só então o envio ao Gemini')
-    ok(r.split('motorDoFilmeGratis2511(').length - 1 === 1, 'D a rota lê a chave num lugar só (o envio novo); o acompanhamento de pedido já enviado não lê')
+    // As outras portas também consultam a chave antes de enviar. Proteger
+    // diretamente o envio desta esteira e todos os leitores de pedidos em curso.
+    const fim = r.indexOf('const reservaDaPorta0212', iT)
+    ok(fim > iEnvio && r.slice(iT,fim).split('motorDoFilmeGratis2511(').length === 2, 'D uma leitura no envio Gemini')
+    ok(leitores.every(f=>!/motorDoFilmeGratis2511|chaveDoMotor2511/.test(src[f])), 'D o acompanhamento nunca relê a chave')
     const iReserve = r.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve) // KINEO-FILME-15S-SEM-H3-0212 — reancorado: a reserva ganhou a porta do filme de 15 s (sem o razão; a chave 'reserva' também a nega); a ordem reserva → Gemini é a mesma
     ok(iReserve > 0 && iSubmit > iReserve, 'D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)')
 
@@ -131,6 +137,7 @@ const base = await checar(ORIGINAIS, true)
 if (base.fail) { console.log(`FAIL KINEO-TOMADA-DO-MOTOR-2511: ${base.fail} falhas, ${base.pass} ok`); process.exit(1) }
 
 const MUTANTES = [
+  [leitores[1], 'const motor = marker.motor_2912', 'await motorDoFilmeGratis2511(args.db); const motor = marker.motor_2912'],
   [CHAVE, "export const CHAVE_DO_MOTOR_CACHE_MS = 30_000", "export const CHAVE_DO_MOTOR_CACHE_MS = 300_000"],
   [CHAVE, "agora - cache.em < CHAVE_DO_MOTOR_CACHE_MS", "agora - cache.em <= CHAVE_DO_MOTOR_CACHE_MS"],
   [CHAVE, "if (cache && agora - cache.em >= 0 && ", "if (cache && "],

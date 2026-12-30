@@ -3,15 +3,10 @@ import type { ConsultaDoGemini } from './geminiNaEsteira2511'
 
 export const MOTOR_CAIU_2912: 'public' | 'off' = 'public'
 export const SILENCIO_2912 = 150_000
-// Milésimos de dólar. A reserva final usa 3 cenas de 6, 7 ou 8 segundos
-// a US$ 0,04/s (freeRedo/core). Não contar com desconto por cancelamento.
-export function tetoMotor2912(cenas: readonly { clipSeconds?: number | null }[]) {
-  const h3 = cenas.length === 3 ? cenas.reduce((s,c) => s + (c.clipSeconds ?? 6), 0) : 24
-  return 4812 + 40 * (Number.isInteger(h3) && h3 >= 18 && h3 <= 24 ? h3 : 24)
-}
 export type Motor2912 = {
   primeiro: string
-  teto?: number
+  conta?: boolean
+  semCorrida?: boolean
   porta?: boolean
   reenvio?: 'enviando' | 'aceito' | 'incerto'
   desde?: number
@@ -22,29 +17,24 @@ export type Motor2912 = {
   vencedor?: 'omni' | 'kling4'
 }
 
-// O dia já recebeu 2355 da reserva original. O limite por linha do filme é 3140.
-// Completar diretamente no contador do MESMO dia sob a trava de despacho. Uma
-// disputa com a RPC de reserva ou devolução perde a comparação e relê o total.
-// A parcela extra nunca é restituída em caso de envio incerto.
-export async function reservarOmni2912(db: SupabaseClient, userId: string, job: string, teto: number): Promise<boolean> {
-  if (!Number.isInteger(teto) || teto < 5532 || teto > 5772) return false
-  const extra = teto - 2355
+// Somente o grátis com reserva de 2355. A porta de assinantes tem orçamento próprio.
+// Não tocar nos filmes anteriores à mudança, que já reservaram o custo no nascimento.
+export function usaTeto2912(marker: Record<string, unknown>) {
+  const m = marker.motor_2912 as Motor2912 | undefined
+  return m?.conta === true && !m.porta && typeof marker.porta_0212 !== 'string'
+}
+
+export async function acertarTeto2912(
+  args: { db: SupabaseClient; userId: string; generationId: string },
+  resultado: 'reserve_race' | 'omni' | 'kling4' | 'both' | 'rejected_kling4' | 'cancelled_omni' | 'cancelled_kling4',
+): Promise<boolean> {
   try {
-    const filme = await db.from('kling4_trial_films').select('request_day,reserved_milliusd,released_at,engine_used')
-      .eq('user_id', userId).eq('job_id', job).maybeSingle()
-    const f = filme.data
-    if (filme.error || !f?.request_day || f.reserved_milliusd !== 2355 || f.released_at || f.engine_used) return false
-    for (let i = 0; i < 3; i++) {
-      const dia = await db.from('kling4_trial_days').select('reserved_milliusd').eq('request_day', f.request_day).maybeSingle()
-      const n = dia.data?.reserved_milliusd
-      if (dia.error || !Number.isInteger(n) || n < 2355 || n + extra > 60000) return false
-      const gravou = await db.from('kling4_trial_days').update({ reserved_milliusd: n + extra })
-        .eq('request_day', f.request_day).eq('reserved_milliusd', n).select('reserved_milliusd').maybeSingle()
-      if (gravou.error) return false
-      if (gravou.data?.reserved_milliusd === n + extra) return true
-    }
-  } catch { /* sem confirmação, não autorizar outro envio */ }
-  return false
+    const { data, error } = await args.db.rpc('settle_kling4_trial', {
+      p_job_id: args.generationId, p_user_id: args.userId, p_result: resultado,
+    })
+    // Sem confirmação da reserva, não enviar. Sem acerto, manter o teto cheio.
+    return !error && data?.code === 'ok'
+  } catch { return false }
 }
 
 export function erroFornecedor2912(c: ConsultaDoGemini): string | null {
