@@ -90,7 +90,7 @@ for (const [primeiro, segundo, motivo] of pedidos) {
 // a tela: "Try someone you made up" era dito a quem inventou os dois personagens. Os dois motivos mostram a mesma frase, nas nove línguas do menu; os outros seguem com a deles
 { const copia = JSON.parse(readFileSync('lib/ui/roteiroLongoCopy.json', 'utf8')), linguas = load('@/lib/ui/interfaceLanguage').menuLanguages().map((o) => o.code)
   const frase = async (motivo) => { const t = abrir({}); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: razao(motivo), etapa: 'script', aoNarrar() {}, aoEditar() {} })); return t.texto(t.um((p) => p.id === 'dnd-motivo', 'o motivo')) }
-  for (const m of ['papel_de_nome', 'muitos']) { const f = await frase(m); assert.equal(f, copia.en.falaMuitos, m); assert.match(f, /^For now, one cartoon character .* choose who talks, or use a narrator\.$/); assert.doesNotMatch(f, /made up|famous/) }
+  for (const m of ['papel_de_nome', 'muitos']) { const f = await frase(m); assert.equal(f, copia.en.falaMuitos, m); assert.match(f, /^Up to two characters can talk in a film\. .* choose who talks, or use a narrator\.$/); assert.doesNotMatch(f, /made up|famous/) }
   for (const [m, trecho] of [['figura', 'made up'], ['conhecida', 'made up'], ['pessoa_unica', 'made up'], ['nome_de_gente', 'made up'], ['menor', 'must be an adult'], ['lingua', 'only in English'], ['sem_adulto', 'a baker']]) assert.ok((await frase(m)).includes(trecho), m)
   assert.deepEqual([...linguas].sort(), Object.keys(copia).sort()); assert.equal(new Set(linguas.map((l) => copia[l].falaMuitos)).size, linguas.length, 'traduzida em todas') }
 console.log('ok papel de nome: pedidos, proteções e tela')

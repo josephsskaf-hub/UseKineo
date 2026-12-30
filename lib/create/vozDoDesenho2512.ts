@@ -8,7 +8,7 @@ import { pedidoDoStudioSimples } from '@/lib/growth/studioSimples'
 export const VOZ_DO_DESENHO_SEGUNDOS_2512 = 15
 /** O exemplo segue em inglês em toda língua da tela: a fala sai em inglês e a ideia precisa estar em inglês. */
 export const EXEMPLO_COM_FALA_2512 = 'A lazy cat explains why Mondays should be illegal'
-export const LINHA_DA_FALA_2512 = '15 seconds · English · one character'
+export const LINHA_DA_FALA_2512 = '15 seconds · English · one or two characters'
 
 const rascunho = (texto: string): GuestFilmDraft => ({
   text: texto, duration: VOZ_DO_DESENHO_SEGUNDOS_2512, aspect: '9:16', language: 'en', verbatim: false, engine: 'seedance', look: 'animated3d',

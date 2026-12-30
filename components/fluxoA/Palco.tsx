@@ -210,7 +210,8 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
   const [frente, setFrente] = useState(0)
   const move = useMovimento()
   const total = cartas.length
-  useEffect(() => { setFrente(f => f < total ? f : 0) }, [total])
+  // Só volta ao início se a edição removeu a carta escolhida. Corrige antes do commit.
+  if (frente > 0 && frente >= total) setFrente(0)
   if (!total) return null
   const embaixo = cartas[frente]?.legenda ?? legenda
   return <figure className="fa-baralho" data-filmando={filmando || undefined} data-formato={formato}>
