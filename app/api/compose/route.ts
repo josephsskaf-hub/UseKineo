@@ -73,6 +73,7 @@ import { cinematicSceneSeconds, trimNarratedSupport, assertCinematicTimeline, Ci
 import { rejectCinematicQuality, readVerifiedQualityRejection, type CinematicQualityReason } from '@/lib/cinematic/qualityRejection'
 import { selectMusicForScript } from '@/lib/musicScore'
 import { montagem2912 } from '@/lib/esperaDoFilme2912'
+import { CHECK_LIMIT_MS, enabled as firstLookEnabled, firstLook } from '@/lib/firstLook2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
@@ -3032,6 +3033,34 @@ export async function POST(req: NextRequest) {
     }
     // ── end KINEO-HOLLYWOOD-2026-07-09 ──────────────────────────────────────
 
+    // Only the owner of the accepted submission can start this one extra check.
+    // Overlap it with narration and submission. A late verdict is never usable.
+    const previewClip = quality === 'cinematic_ai' && !isServiceFinish && !avatarMode &&
+      firstLookEnabled(contaDaCasaExata(user.email)) && req.headers.get('x-kineo-first-look') === '1' &&
+      cinematicBirthClaim?.userId === authenticatedUserId && cinematicBirthClaim.response?.duration === 15 &&
+      cinematicBirthClaim.falRequestIds.length === 1 && clipUrls.length === 1 &&
+      cinematicBirthClaim.authorizedCompletedUrls[0] === clipUrls[0] &&
+      !falaPedida2611 && !faladoPrevisto2611 && !desenhoDoClaim(cinematicBirthClaim.response) &&
+      !claimEhMultiBloco0912(cinematicBirthClaim.response) && !linhas2812 && process.env.OPENAI_API_KEY
+        ? clipUrls[0] : null
+    const previewCheck = previewClip ? (async () => {
+      const started = Date.now()
+      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        const check = import('@/lib/safety/videoNudity').then(({ conferirNudezDoVideo, extrairQuadrosParaNudez }) =>
+          conferirNudezDoVideo(previewClip, seconds, {
+            extrair: (url, length) => extrairQuadrosParaNudez(url, length, { timeoutMs: CHECK_LIMIT_MS }),
+          }))
+        const result = await Promise.race([check, new Promise<null>(resolve => {
+          timer = setTimeout(() => resolve(null), CHECK_LIMIT_MS)
+        })])
+        if (!result || Date.now() - started > CHECK_LIMIT_MS) return null
+        const { veredito, ms, usd } = result
+        return { veredito, ms, usd }
+      } catch { return null } finally { clearTimeout(timer) }
+    })() : null
+
     // Step 1 — Scale the voiceover script to the right word count.
     // Push #235 — verbatim mode (explicit speed) skips scaling entirely: the
     // user wrote the exact narration, so rewriting it to a word-count target
@@ -4247,8 +4276,11 @@ export async function POST(req: NextRequest) {
     await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: user.email, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
     await checkCreatomateQuota(composeAdmin)
 
+    const preview = previewClip && previewCheck && !filmeFalado2612
+      ? firstLook(source, previewClip, watermarkApplied, await previewCheck) : null
     return NextResponse.json({
       render_id: renderId,
+      ...(preview ? { first_look: preview } : {}),
       ...montagem2912(tempo.metadados(), inicioDaRota2212, aceito2912, audioDoClique.relato),
       quality,
       duration,
