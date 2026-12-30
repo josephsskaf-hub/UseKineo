@@ -53,6 +53,13 @@
 .kpartner-funnel li b { display:block; font-size:1.8rem; font-weight:700; color:var(--text); letter-spacing:-.035em; overflow-wrap:anywhere }
 .kpartner-funnel li:last-child b { color:var(--success) }
 .kpartner-funnel p { line-height:1.55 }
+.kpartner-views { overflow-wrap:anywhere }
+.kpartner-views h2 { margin-top:10px }
+.kpartner-views article + article { margin-top:16px; padding-top:6px; border-top:1px solid var(--kpartner-edge) }
+.kpartner-views strong { font-size:.95rem; letter-spacing:-.015em }
+.kpartner-meter { background:var(--kpartner-edge); border-radius:4px; height:5px; margin:10px 0 12px }
+.kpartner-meter div { background:var(--accent); border-radius:inherit; height:100% }
+.kpartner-views .kpartner-settled { color:var(--success) }
 .kpartner-funnel summary { cursor:pointer; min-height:44px; padding:11px 0 }
 .kpartner-mission summary { cursor:pointer; min-height:44px; padding:12px 18px; font-size:.92rem; font-weight:650 }
 .affiliate-workspace :is(#affiliate-post-name,#affiliate-links,#affiliate-statement,#partner-campaign-kit) { scroll-margin-top:130px }
