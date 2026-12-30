@@ -40,12 +40,12 @@ function check(overrides = {}) {
     assert.equal(gateNow.checkoutGateHtml('no_click_proof',offQuote),
       previous(gate).checkoutGateHtml('no_click_proof',previousQuote(query)), 'OFF gate equals floor 5 byte for byte')
     const html = gateNow.checkoutGateHtml('no_click_proof',quote(query))
-    const amount = (billing === 'annual' ? pricing.getAnnualPrice : pricing.getTierPrice)(tier,'usd','standard')
-    assert.ok(html.includes(pricing.formatCheckoutMoney('usd',amount)), 'gate uses the catalog price')
-    assert.ok(html.includes('<h1>'+pricing.INDIVIDUAL_PLAN_NAMES[tier]+'</h1>'))
+    assert.ok(html.includes('Your exact price is on the next page.'), 'unquoted gate avoids catalog price')
+    assert.ok(!/\$\d/.test(html), 'unquoted gate avoids catalog price')
+    assert.ok(html.includes('<h1>'+pricing.INDIVIDUAL_PLAN_NAMES[tier]+' plan, '+billing+'</h1>'))
     assert.ok(html.includes('id="kineo-checkout-form" method="post"'))
   }
-  assert.deepEqual(Object.keys(quote(new URLSearchParams({pack:'credits'}),'on')),[])
+  assert.equal(quote(new URLSearchParams({pack:'credits'}),'on').reference,'Your exact price is on the next page.')
   const Table = load(table).default
   const args = { billing:'monthly',currency:'usd',region:'standard',settlement:'usd',creatorFirst:false,onChoose:()=>{},onBuy:()=>{} }
   for (const [tier, name] of [['starter','Starter'],['basic','Creator'],['pro','Studio']]) {
@@ -75,14 +75,14 @@ check()
 for(const [file,from,to,error] of [
   [home,'showPlans && <HomePlansButton mobile','false && <HomePlansButton mobile',/mobile pricing/],
   [home,'!isSignedIn && CAMINHO_DA_COMPRA_0312 === "on"','!isSignedIn && CAMINHO_DA_COMPRA_0312 === "on" && freeFilmInCountry',/no country filter/],
-  [gatePlan,"formatCheckoutMoney('usd', readPrice(tier, 'usd', 'standard'))","'Incorrect quote'",/catalog price/],
+  [gatePlan,"Your exact price is on the next page.","'Incorrect quote'",/catalog price/],
   [table,'onClick={() => onBuy(tier)}',"onClick={() => onBuy('basic')}",/each Get opens its own plan/],
   [table,'formatCheckoutMoney(currency, readAmount(tier, currency, region))',"'USD 9.99'",/canonical checkout prices/],
 ]) {
   const source=read(file);assert.ok(source.includes(from))
   assert.throws(()=>check({[file]:source.replace(from,to)}),error)
 }
-console.log('PASS · mobile navigation, SSR, three one-touch plans, monthly and annual gate quotes, identical access decision and OFF HTML, telemetry and five mutants')
+console.log('PASS · mobile navigation, SSR, three one-touch plans, monthly and annual unquoted fallback, identical access decision and OFF HTML, telemetry and five mutants')
 
 
 const { render: renderPricing } = createRequire(import.meta.url)('../docs/revisoes/pricing-enxuta-1711/preview.cjs')

@@ -1639,6 +1639,8 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                             billing === 'annual' ? 'yr' : 'mo',
                           )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
                           : indiaPlanNote0912(tier)}
+                        renewal={!annual && (welcome !== null || monthly3h !== null) ? p.price : undefined}
+                        includesFilm={Boolean(pedidoDoFilme && tier !== 'pro')}
                         envioNativo={watchPricing || planSwitch.subscribed ? undefined : acaoNativa(tier)}
                         ctaLabel={buyLabel}
                         ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && purchasing !== null)))}

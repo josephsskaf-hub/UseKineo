@@ -35,7 +35,7 @@ async function tudo(h, fala) {
   }
 
   /** O caixa de verdade: o navegador desta pessoa aperta o botão do plano agora. Devolve o que a Stripe cobraria hoje. */
-  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe, conta: preparaConta }, tier, { anual = false, promo = null, mais = '' } = {}) {
+  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe, conta: preparaConta }, tier, { anual = false, promo = null, mais = '', antesDePagar } = {}) {
     const env = h.makeEnv({ live: true, welcomeLive: true, checkoutPostMode: 'release' }), b = h.newBrowser(), DateMundo = globalThis.Date, agora = DateMundo.now()
     env.stripe.seedWelcome()
     const codigos = env.stripe.promotionCodes.list // a Stripe de verdade filtra pelo cupom pedido; a de mentira devolvia todos
@@ -58,11 +58,12 @@ async function tudo(h, fala) {
       }
     }
     const q = `tier=${tier}&billing=${anual ? 'annual' : 'monthly'}${promo ? '&promo=' + promo : ''}&cr=${agora >= VIRA ? 'segundo' : 'filme'}&kc=1${mais}`
+    await antesDePagar?.(env, b, q)
     const deNovo = () => aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US'), r = await deNovo()
     const sessao = h.lastCreate(env)?.params ?? null, vai = r.headers.get('location') ?? '', criada = [...env.stripe.sessionStore.values()].at(-1)
     if (!sessao || !criada) return { sessao: null, vai, env, percent: null, /** a mesma pessoa aperta o mesmo botão, no mesmo servidor */ deNovo }
     const cheio = sessao.line_items[0].price_data.unit_amount, d = sessao.discounts?.[0]
-    return { sessao, vai, env, deNovo, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
+    return { sessao, vai, env, deNovo, q, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
       cupom: d ? d.coupon ?? env.stripe.promoStore.find((p) => p.id === d.promotion_code)?.code : null, texto: sessao.custom_text?.submit?.message ?? '', volta: new URL(sessao.success_url.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams, criou: env.stripe.calls.filter((c) => c.op === 'coupons.create').map((c) => c.params) }
   }
 
@@ -122,6 +123,7 @@ async function tudo(h, fala) {
   const curto = { [JAN]: 'jan50', [FIM]: 'fim30', [TRES]: '3h30', [PARCEIRO]: 'parc50', WELCOME20: 'wel20' }
   const ctx = { h, fala, comFontes, cobra, caixa, mostra, naHora, GENTE, esperado, lista, conta, curto, formatCheckoutMoney }
 
+  if (so === 'preco-igual') return (await import('./preco-igual-3012.mjs')).prova(ctx, args.slice(1))
   if (args.includes('--base')) return base(ctx, args[args.indexOf('--base') + 1])
   if (quer('tabela')) await tabela(ctx)
   if (quer('regra')) { regra(); fala('ok · a regra: horas, quem entra, prazo e percentual do aviso') }

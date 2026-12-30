@@ -17,6 +17,10 @@
 .pf-strip img { flex:none; width:78px; height:82px; border-radius:10px; object-fit:cover; }
 .pf-card .pf-price { display:flex; gap:3px 8px; flex-wrap:wrap; align-items:baseline; }
 .pf-card > .pf-price { margin-top:14px; }
+.pf-card .pf-subscription { display:grid; gap:4px; line-height:1.35; }
+.pf-card .pf-subscription b { color:var(--pf-light); }
+.pf-card .pf-subscription strong { font-size:clamp(16px,4.3vw,21px); }
+.pf-card .pf-subscription span { font-size:14px; }
 .pf-card .pf-price strong { font-weight:750; }
 .pf-card button { margin:0; border:0; cursor:pointer; font:inherit; appearance:none; }
 .pf-card :is(.pf-open,.pf-pay) {

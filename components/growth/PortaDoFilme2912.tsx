@@ -1,5 +1,6 @@
 'use client'
 
+import { starterTerms } from '@/lib/billing/planTerms'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
@@ -112,7 +113,10 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     })
   }
 
-  const billing = <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
+  const terms = language === 'en' && confirmed ? starterTerms(price.today, price.renewal, price.credits) : null
+  const billing = terms ? <div className="pf-price pf-subscription">
+    <b>{terms.heading}</b><strong>{terms.amount}</strong><span>{terms.includes}</span>
+  </div> : <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
   const film = portaFilmTitle(cover?.title, language)
   return (
     <section className="pf-card" ref={pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
@@ -163,7 +167,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
             <div className="pf-details">
               <p className="pf-film">{t.film}</p>
               {price.extra && <p>{t.extra}</p>}
-              <div className="pf-terms" aria-live="polite"><bdi>{labels.plan}</bdi>{billing}</div>
+              <div className="pf-terms" aria-live="polite">{!terms && <bdi>{labels.plan}</bdi>}{billing}</div>
               <p className="pf-keep">{t.keep}</p>
               <p className="pf-refund">{t.refund}</p>
             </div>

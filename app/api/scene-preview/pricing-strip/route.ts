@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
   const { previewId } = previaIdentityFields(sample ? null : meta?.reservation)
   // JANEIRO 2027 — o botão abre o Starter mensal direto: com a oferta aberta para esta conta, a faixa diz o que ele cobra hoje. Mesma régua do checkout.
   const mes = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn: true, accountCreatedAt: user.created_at, hasPaid: (profile as { has_paid?: boolean | null }).has_paid ?? null, nowMs: Date.now() })
-  const firstMonth = mes?.campaign === 'january' && !(await firstMonthAlreadyUsed(db, user.id)) ? formatCheckoutMoney('usd', monthlyFirstMonthMinor(getTierPrice('starter', 'usd'), mes.percentOff)) : null
+  const firstMonth = mes && !(await firstMonthAlreadyUsed(db, user.id)) ? formatCheckoutMoney('usd', monthlyFirstMonthMinor(getTierPrice('starter', 'usd'), mes.percentOff)) : null
   return NextResponse.json({
     ...(film199 ? { film199 } : {}),
     ...(previewId ? { previewId } : {}),

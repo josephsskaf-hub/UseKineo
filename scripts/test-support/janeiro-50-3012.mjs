@@ -251,7 +251,7 @@ export const TELAS = {
     const a = await aba(srv, { ...o, caminho: '/studio/create', prepara: (tab) => { tab.m('components/checkout/ValorNoCheckout').FilmsMadeProof = nada; tab.m('components/offers/ConversionDialog').default = ({ children }) => h('div', null, children) } })
     await a.monta(h(a.m('components/offers/ConversionUpgrade').default, { currency: 'usd', region: 'standard', onClose() {}, onUpgrade() {}, onFilmPass: null, loading: false, error: null }))
     const r = {}
-    a.achar((p, x) => x === 'button' && p['aria-pressed'] === undefined && /^(Starter|Creator|Studio) · /.test(limpo(a.texto(p.children)))).forEach((b, i) => {
+    a.achar((p, x) => x === 'button' && p['aria-pressed'] === undefined && /^(Starter|Creator|Studio)( plan, monthly)? · /.test(limpo(a.texto(p.children)))).forEach((b, i) => {
       const t = limpo(a.texto(b)), m = /(\d+)% off your first month · (\$[\d.]+) first month/.exec(t)
       r[PLANOS[i]] = { hoje: m ? valores(m[2])[0] : valores(t)[0], fala: m ? Number(m[1]) : null, texto: t.slice(0, 160) }
     })

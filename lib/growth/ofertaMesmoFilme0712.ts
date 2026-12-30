@@ -1,6 +1,7 @@
+import { starterTerms } from '@/lib/billing/planTerms'
 import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, MONTHLY_REFUND_DAYS, type PriceRegion } from '@/lib/checkoutPricing'
 import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { MONTHLY_FIRST_MONTH_MARKER, monthlyFirstMonthMinor, monthlyFirstMonthSubmitLine } from '@/lib/billing/monthlyFirstMonthOffer'
+import { MONTHLY_FIRST_MONTH_MARKER, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
@@ -132,6 +133,7 @@ export const sameFilmSpeaks = (language: string) => Object.hasOwn(copy, language
 /** `first` = o desconto do 1º mês que o servidor respondeu para esta conta (useSameFilmQuote). Sem ele não há linha de oferta, mesmo com tempo sobrando: o preço cheio é o que sobra. */
 export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme', first: { percentOff: number; january: boolean; holiday?: boolean } = { percentOff: 0, january: false }) {
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
+  let terms: ReturnType<typeof starterTerms> | undefined
   let priceLine: string | null = null
   let welcome: { terms: string; ends: string; clock: string; holiday?: string } | undefined
   if (currency) {
@@ -140,18 +142,23 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
     priceLine = t.monthly.replace('{price}', money(full))
     if (msLeft > 0 && first.percentOff > 0) {
       priceLine = t.first.replace('{price}', money(monthlyFirstMonthMinor(full, first.percentOff)))
+      if (t === copy.en) {
+        terms = starterTerms(money(monthlyFirstMonthMinor(full, first.percentOff)), money(full), creditosDoPlano('starter', regra))
+        priceLine = terms.heading + ' · ' + terms.amount
+      }
       welcome = {
-        terms: t === copy.en ? monthlyFirstMonthSubmitLine(money(full), first.percentOff) : t.terms.replace('{percent}', String(first.percentOff)).replace('{price}', money(full)),
+        terms: t === copy.en ? first.percentOff + '% off your first month.' : t.terms.replace('{percent}', String(first.percentOff)).replace('{price}', money(full)),
         ends: t.ends, clock: annualOfferClock(Math.ceil(msLeft / 1000) * 1000),
         ...(first.january ? { holiday: t.january } : first.holiday ? { holiday: t.holiday } : {}), // o nome da oferta com data, pela hora do servidor
       }
     }
   }
+  const benefits = terms?.includes ?? t.credits.replace('{credits}', String(creditosDoPlano('starter', regra)))
   const plan = INDIVIDUAL_PLAN_NAMES.starter
   return {
-    ...t, plan, button: t.buy.replace('{plan}', plan), priceLine,
-    features: [t.credits.replace('{credits}', String(creditosDoPlano('starter', regra))), t.cancel].join(' · '),
-    sub: [priceLine, t.credits.replace('{credits}', String(creditosDoPlano('starter', regra))), t.cancel].filter(Boolean).join(' · '),
+    ...t, plan, terms, button: t.buy.replace('{plan}', plan), priceLine,
+    features: [benefits, t.cancel].join(' · '),
+    sub: [priceLine, benefits, t.cancel].filter(Boolean).join(' · '),
     welcome,
     guarantee: t.guarantee.replace('{days}', String(MONTHLY_REFUND_DAYS)),
   }

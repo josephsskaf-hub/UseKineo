@@ -34,10 +34,10 @@ export async function voltou({ GENTE, fala }, { fontes = {}, so } = {}) {
   const perguntas = (srv) => srv.pedidos.filter((p) => p.startsWith('/api/offers/annual-welcome')).length
 
   await cena('o botão do plano vira na meia-noite', antiga(VIRA), VIRA - 5_000, async (c, srv) => {
-    const { a, le } = await botao(srv); assert.equal(le(), 1900); await c.anda(8_000, a.assenta); assert.equal(le(), 950, 'quem estava com a página aberta vê a metade')
+    const { a, le } = await botao(srv); assert.equal(le(), 1330); await c.anda(8_000, a.assenta); assert.equal(le(), 950, 'quem estava com a página aberta vê a metade')
     await c.anda(ACABA - c.agora() - 2_000, async () => {}); await a.assenta(); assert.equal(le(), 950); await c.anda(5_000, a.assenta); assert.equal(le(), 1900); await a.fecha()
   })
-  await cena('o botão vira também com a hora do celular errada', antiga(VIRA), VIRA - 5_000, async (c, srv) => { const { a, le } = await botao(srv); assert.equal(le(), 1900); await c.anda(8_000, a.assenta); assert.equal(le(), 950); await a.fecha() }, { aparelho: 3 * DIA })
+  await cena('o botão vira também com a hora do celular errada', antiga(VIRA), VIRA - 5_000, async (c, srv) => { const { a, le } = await botao(srv); assert.equal(le(), 1330); await c.anda(8_000, a.assenta); assert.equal(le(), 950); await a.fecha() }, { aparelho: 3 * DIA })
   for (const [nome, chega] of [['voltou para a aba depois do fim de janeiro', (a) => a.volta(['visibilitychange'])], ['a página voltou do histórico', (a) => a.volta(['pageshow'])], ['a janela ganhou o foco', (a) => a.volta(['focus'])], ['encostou o dedo antes de qualquer timer', (a) => a.encosta()]]) await cena(nome, antiga(ACABA), ACABA - HORA, async (c, srv) => {
     const { a, le } = await planos(srv), b = await botao(srv); assert.deepEqual([le().preco, b.le()], [950, 950])
     window.fetch = globalThis.fetch = () => new Promise(() => {}); c.dorme(6 * HORA); await chega(a); await chega(b.a) // nenhum timer tocou, e o servidor ainda não respondeu
@@ -69,7 +69,7 @@ export async function telasDaRevisao({ mostra, cobra, naHora, GENTE, fala }, { f
   for (const [t, r] of Object.entries(lidas)) {
     for (const p of PLANOS) if (r.textos[p]) { assert.equal(r[p], 50, t + ' · ' + nome + ': ' + r.textos[p].texto); assert.doesNotMatch(r.textos[p].todo ?? r.textos[p].texto, cheioSolto, t + ' · ' + nome + ': preço cheio solto'); assert.doesNotMatch(r.textos[p].todo ?? '', /same price every month/i, t + ': o mesmo preço todo mês deixou de ser verdade'); vistas++ }
     if (r.textos.business) assert.equal(r.textos.business.hoje, 8400, t + ': o Business não tem a metade')
-    if (t === 'versão completa, em reais') assert.match(r.textos.starter.linha, /^Starter R\$ 44,90\/month/, 'a mensalidade embaixo do botão, na mesma moeda')
+    if (t === 'versão completa, em reais') assert.match(r.textos.starter.texto, /then R\$ 44,90\/month/, 'a renovação em reais junto ao preço de hoje')
   } }
   const daConta = await mostra(A, MEIO, { fontes, telas: novas }), semMetade = await mostra(PAGOU, MEIO, { fontes, telas: novas })
   assert.deepEqual(novas.filter((t) => !daConta[t] && TELAS[t].soMoeda !== 'brl'), [], 'telas que não apareceram para quem nunca pagou')
@@ -236,7 +236,7 @@ export function contraprovasDaRevisao(ctx) {
   const GANCHO = 'components/pricing/AnnualOfferCountdown.tsx', MES = 'components/pricing/usePrimeiroMes.ts', ANTES = 'lib/billing/previousMonthlyOffer.ts', PRECO = 'lib/billing/precoDoMes3012.ts'
   const torto = (telas, casos, gente = [A]) => (fontes) => aparelho(ctx, { fontes, telas, casos, gente }), aberta = (so) => (fontes) => voltou(ctx, { fontes, so }), guardada = (so) => (fontes) => guardado(ctx, { fontes, so }), tela = (so) => (fontes) => telasDaRevisao(ctx, { fontes, so }), listas = (fontes) => lugares(ctx, { fontes, soListas: true })
   return [
-    ['a hora do celular diz se é janeiro', MES, 'const { monthly } = useWelcomeOffers(ativo && JANUARY_2027_LIVE)\n', "const { monthly } = useWelcomeOffers(ativo && JANUARY_2027_LIVE && Date.now() >= Date.parse('2027-01-01T05:00:00Z') && Date.now() < Date.parse('2027-02-01T05:00:00Z'))\n", torto(['botão das páginas de resposta'], [[MEIO, 30 * DIA]])],
+    ['a hora do celular diz se é janeiro', MES, 'return descontoDe(useWelcomeOffers(ativo).monthly)\n', "return descontoDe(useWelcomeOffers(ativo && Date.now() >= Date.parse('2027-01-01T05:00:00Z') && Date.now() < Date.parse('2027-02-01T05:00:00Z')).monthly)\n", torto(['botão das páginas de resposta'], [[MEIO, 30 * DIA]])],
     ['a hora do celular diz se é Natal, nos planos', GANCHO, 'holiday2026Open(m.nowMs)', 'holiday2026Open(Date.now())', torto(['planos (/pricing)'], [[VIRA - 2 * DIA, 10 * DIA]], [V])],
     ['a hora do celular diz se é Natal, na barra', 'components/AnnualWelcomeBar.tsx', 'const holiday = holiday2026Open(m.nowMs)', 'const holiday = holiday2026Open(Date.now())', torto(['barra do topo'], [[VIRA - 2 * DIA, 10 * DIA]], [N])],
     ['a hora do celular diz se é Natal, no filme', 'components/growth/useSameFilmQuote.ts', 'holiday2026Open(serverWindow.nowMs)', 'holiday2026Open(Date.now())', torto(['versão completa'], [[VIRA - 2 * DIA, 10 * DIA]])],

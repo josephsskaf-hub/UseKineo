@@ -1,5 +1,5 @@
 import { CHECKOUT_POST_IGUAL_1012 } from '@/lib/growth/checkoutPostRelease1012'
-import { checkoutReadResponse } from '@/lib/growth/checkoutRead1012'
+import { checkoutReadResponse, prepareCheckoutCookie } from '@/lib/growth/checkoutRead1012'
 import { checkoutGatePlan } from '@/lib/growth/checkoutGatePlan0312'
 import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPublic'
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
@@ -156,11 +156,10 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // Texto igual a SAIR_DA_CONTA_ROTA (lib/auth/sairDaConta.ts) — o guardião test-sair-da-conta-1510 confere a igualdade.
   if (request.nextUrl.pathname === '/auth/signout') return NextResponse.next()
 
-  // KINEO-CHECKOUT-ROBO-1510 — no GET anônimo, ativação e marca do lançador
-  // abrem a rota diretamente. Uma interação parcial recebe o formulário nativo.
-  // POST confirmado e prefetch têm seus próprios controles na rota.
+  // Only the route can quote the current account. HEAD needs just the cookie.
   if (request.nextUrl.pathname === '/api/stripe/checkout') {
-    if (CHECKOUT_POST_IGUAL_1012 && (request.method === 'GET' || request.method === 'HEAD')) return checkoutReadResponse(request)
+    if (CHECKOUT_POST_IGUAL_1012 && request.method === 'HEAD') return checkoutReadResponse(request)
+    if (CHECKOUT_POST_IGUAL_1012 && request.method === 'GET') return NextResponse.next()
     const gate = decideCheckoutGate({
       method: request.method,
       pathname: request.nextUrl.pathname,
@@ -242,7 +241,10 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       request.headers.delete(filmFormHeader)
     }
   }
-  if (!mintedVisitorId && !mintedSiteNovoId) return await updateSession(request)
+  // The native plan form can be submitted before hydration, even without JS.
+  const pricingDocument = request.method === 'GET' && request.nextUrl.pathname === '/pricing' &&
+    request.headers.get('accept')?.includes('text/html') && !request.headers.has('next-router-prefetch')
+  if (!mintedVisitorId && !mintedSiteNovoId && !pricingDocument) return await updateSession(request)
   if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
   if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)
   const response = await updateSession(request)
@@ -264,6 +266,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       maxAge: SITE_NOVO_VISITOR_COOKIE_MAX_AGE_SECONDS,
     })
   }
+  if (pricingDocument) prepareCheckoutCookie(request, response.headers)
   return response
 }
 
