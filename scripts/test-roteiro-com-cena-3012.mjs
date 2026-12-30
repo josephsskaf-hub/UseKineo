@@ -1,0 +1,243 @@
+// node scripts/test-roteiro-com-cena-3012.mjs — sem rede, conta, modelo ou banco reais.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.ts', L = 'lib/roteiroComCena3012.ts'
+const base = 'e5fd0a80e6b852b37888c8e91d5fe66fb166fd55'
+const antigo = Object.fromEntries([G,E].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
+const load = createOfflineLoader({})
+const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const planos = [
+  'Mara in a blue apron lifts a small copper bowl in the bakery at sunrise.',
+  'Mara pours the warm milk into a flour well on the oak bench.',
+  'Mara kneads the soft dough against the wooden bench near the window.',
+  'Mara shapes a round loaf beside the warm clay oven in the bakery.',
+  'Mara slides the last round loaf onto a stone shelf inside the oven.',
+  'Mara wraps the golden loaf in a small linen towel by the door.',
+  'Mara places the wrapped loaf on the quiet doorstep across the narrow alley.',
+]
+const titulos = ['HOOK (0-2s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'MICRO REWARD 3', 'ESCALATION', 'RHYTHM', 'PAYOFF']
+const fim = 'The last loaf always goes to the doorstep where Mara once found food.'
+function roteiro(n, cenas = planos) {
+  const normais = [
+    'Why did Mara bake one more loaf than she could sell?',
+    'Each morning she mixed fresh milk into the flour by hand.',
+    'She kneaded the dough against the old oak bench beside the window.',
+    'She shaped one extra loaf after filling every order for the day.',
+    'The last loaf went into the oven before the fire burned out.',
+    'One more loaf. No price. Just a towel around the crust.',
+    fim,
+  ]
+  const curtas = [
+    'Why did Mara always bake one extra loaf?',
+    'She mixed fresh milk into the flour in a copper bowl.',
+    'She kneaded the dough beside the bakery window.',
+    'She shaped another loaf after filling every order.',
+    'She slid it inside before the fire went out.',
+    'One loaf. No price. Just a linen towel.',
+    fim,
+  ]
+  const extras = [
+    'The market had already closed.', 'The copper bowl was nearly empty.', 'Her hands ached.',
+    'There were no customers outside.', 'The kitchen filled with smoke.', 'She tied the knot.', '',
+  ]
+  return titulos.map((h, i) => {
+    const fala = n===65 ? curtas[i] : normais[i] + (n===110 && extras[i] ? ' '+extras[i] : '')
+    return h + ': ' + (cenas[i] ? '[Pexels: ' + cenas[i] + '] ' : '') + fala
+  }).join('\n\n')
+}
+const ideias = JSON.parse(fs.readFileSync('docs/semana-3/ideias-cena-3012.json','utf8'))
+assert.equal(new Set(ideias.map(i=>i.topic)).size,10)
+assert.deepEqual(Object.values(Object.groupBy(ideias,i=>i.categoria)).map(a=>a.length),[4,3,2,1])
+const pedido = { ...ideias[4], language_chosen: true, cena_inteira: true }
+const legado = planos.map(() => 'bread dough')
+const cabe = roteiro(82), curto = roteiro(65), comprido = roteiro(110)
+const sem = { ...pedido }
+delete sem.cena_inteira
+const fonte = r => fs.readFileSync(r,'utf8').replace(/\r\n/g,'\n')
+const muda = (r, a, b) => {
+  assert.equal(fonte(r).split(a).length, 2, 'alvo único ' + a)
+  return { [r]: fonte(r).replace(a, () => b) }
+}
+const modo = m => muda(L, " = 'internal'\n", " = '" + m + "'\n")
+
+function mundo(fontes = {}) {
+  let email, fila, chamadas, avisos
+  const q = { select:()=>q, eq:()=>q, neq:()=>q, like:()=>q, is:()=>q, gte:()=>q, order:()=>q, limit:()=>q,
+    maybeSingle: async()=>({data:{plan:'pro', has_paid:true}}), then: ok => ok({count:0,data:[]}) }
+  const ai = { chat:{ completions:{ create:async (req,op) => {
+    const escritor = /world-class viral|You EXPAND/.test(req.messages[0].content)
+    chamadas.push({req,op,escritor})
+    const content = escritor ? fila.shift() : '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
+    if (content instanceof Error) throw content
+    return {choices:[{message:{content:content ?? ''}}]}
+  }}}}
+  const local = createOfflineLoader({
+    source: (r,s) => fontes[r] ?? s,
+    globals:{ console:{ log(){},warn(...a){avisos.push(a)},error(...a){console.error(...a)} },
+      Date: class extends Date { static now(){return 1798632000000} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
+    mocks:{
+      'next/server':{ NextResponse:{ json:(body,o)=>({status:o?.status??200,body}) } },
+      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'offline', email}}})},from:()=>q})},
+      '@/app/api/admin/_shared/mrr':{isPayingPlan:()=>true},
+      '@/lib/openai':{openai:ai,OPENAI_SCRIPT_TIMEOUT_MS:35000},
+      '@/lib/openaiDireto2512':{openaiDireto2512:()=>ai},
+      '@/lib/serverEvents':{writeServerEvent:async()=>true},
+      '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:()=>false},
+      '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
+      '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
+      '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),TRIAL_ENTITLEMENT_COLUMNS:'plan'},
+    }
+  })
+  return async (body=pedido, respostas=[cabe], conta=casa, rota=G) => {
+    email=conta; fila=[...respostas]; chamadas=[]; avisos=[]
+    const res=await local(rota).POST({json:async()=>body,headers:new Headers()})
+    const prompts=chamadas.filter(x=>x.escritor).map(x=>x.req.messages)
+    return {bytes:JSON.stringify({chamadas,res}), ...res, prompts, avisos}
+  }
+}
+const original=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
+const externo='test-externo@example.org'
+const regra = '12-22 words'
+for (const targetSeconds of [15,30,45,60]) {
+  const semCampo={...sem,targetSeconds}, ligado={...pedido,targetSeconds}
+  const entradas = [roteiro(82,legado),roteiro(82,legado)]
+  const a=await original(semCampo,entradas)
+  assert.equal(a.status,200)
+  assert.ok(a.prompts.length && a.body.script)
+  assert.equal((await atual(semCampo,entradas)).bytes,a.bytes)
+  assert.equal((await off(ligado,entradas)).bytes,a.bytes)
+  assert.equal((await publico(semCampo,entradas,externo)).bytes,(await original(semCampo,entradas,externo)).bytes)
+  assert.equal((await atual(ligado,entradas,externo)).bytes,(await original(ligado,entradas,externo)).bytes)
+  const b=await atual(ligado,entradas)
+  if(targetSeconds===15) assert.equal(b.bytes,a.bytes)
+  else {
+    const s=b.prompts[0][0].content
+    assert.ok(s.includes(regra) && !s.includes('2-5 lowercase') && !s.includes('search term'))
+    assert.equal(s.replace('camera shot','search term').replace(/FOOTAGE CUE RULES[\s\S]*?FACT SELECTION/,'FACT SELECTION'),a.prompts[0][0].content.replace(/FOOTAGE CUE RULES[\s\S]*?FACT SELECTION/,'FACT SELECTION'))
+    assert.ok((await publico(ligado,entradas,externo)).prompts[0][0].content.includes(regra))
+  }
+  console.log(targetSeconds+' s: pedidos e respostas idênticos à base sem campo, off e cliente. Regra conferida.')
+}
+for(const x of [{cena_inteira:'true'},{cena_inteira:1},{cena_inteira:false},{engine:'fast'},{engine:'hollywood'},{targetSeconds:90},{aspect:'1:1'},{language:'pt'}]) {
+  const b={...pedido,...x}
+  assert.equal((await atual(b)).bytes,(await original(b)).bytes,JSON.stringify(x))
+}
+const ok=await atual()
+assert.equal(ok.body.script,cabe)
+assert.ok((await atual({...pedido,como_cliente:true})).prompts[0][0].content.includes(regra))
+assert.equal(ok.body.words,82)
+assert.equal(ok.prompts.length,1)
+const p=load('lib/scriptParser.ts'), tela=load('lib/growth/planoDoFilme.ts')
+const edits = tela.cenasDoPlano(cabe)
+const editado = tela.montarRoteiroDoPlano(cabe, edits, edits.map((e,i)=>i ? e : {...e,texto:'Why the extra loaf?'}))
+assert.deepEqual(Array.from(p.parseUserScript(editado).segments, s=>s.pexelsQuery),planos)
+const partes = p.parseUserScript(cabe).segments
+const agrupadas = load('lib/cinematic/planoPorParte2412.ts').planosDasPartes2412({
+  partes, grupo: [0,1], visualDaCena: planos[0], planoPronto: 'Camera: '+planos[0]
+})
+assert.deepEqual(Array.from(agrupadas, x=>x.imagem), planos.slice(0,2))
+assert.equal(load('lib/cinematic/aberturaSujeito0412.ts').etiquetaSoEntorno0412(planos[0]),false)
+const voz=t=>p.parseUserScript(t).narration
+assert.equal(voz(cabe),voz(roteiro(82,legado)))
+assert.deepEqual(Array.from(tela.cenasDoPlano(cabe),c=>c.visual),planos)
+assert.equal(tela.cenasDoPlano(cabe).some(c=>c.texto.includes('Pexels') || c.texto.includes('apron')),false)
+for(const f of [load('lib/pedidoCerto.ts').limparPreviaDoRoteiro,load('lib/episodeContinuity.ts').assuntoDoFilme,
+  load('lib/linguaPelaEscrita3011.ts').falaSemMarcadores,load('lib/cinematic/finalResposta.ts').entradaDoJuizDoFinal]) {
+  assert.deepEqual(f(cabe), f(roteiro(82,legado)))
+}
+for (const [n,t] of [[65,curto],[82,cabe],[110,comprido]]) assert.equal(voz(t).trim().split(/\s+/).length,n)
+const ruim = roteiro(82,['bread dough',planos[1],planos[1], ...planos.slice(3)])
+const resposta = cabe.replace(fim,'A different ending.').replace(planos[5],planos[0])
+const expande={...pedido,script:curto}
+const maior=curto.replace(/(?=\n\nMICRO REWARD 1)/,' The old oven keeps the bread warm until the last bell rings.')
+const expandida=maior.replaceAll(/\[Pexels: [^\]]+\]/g,'[Pexels: bread dough]')
+const expandir = async (run,b=expande) => run(b,[expandida],casa,E)
+async function passagem(run,qual) {
+  if(qual==='porta') assert.equal((await run(sem)).bytes,(await original(sem)).bytes)
+  if(qual==='casa') assert.equal((await run(pedido,[cabe],externo)).bytes,(await original(pedido,[cabe],externo)).bytes)
+  if(qual==='aumenta' || qual==='corta') {
+    const r=await run(pedido,[qual==='aumenta'?curto:comprido,roteiro(82,qual==='aumenta'?[]:legado)])
+    assert.equal(r.prompts.length,2,qual)
+    assert.equal(r.body.script,cabe,qual)
+  }
+  if(qual==='repara') {
+    const r=await run(pedido,[ruim,resposta])
+    assert.equal(r.prompts.length,2)
+    assert.match(r.prompts[1].at(-1).content,/Repair only.*too short.*repeated shot/)
+    assert.equal(r.body.script,cabe)
+    for(const falha of [ruim,new Error('timeout')]) {
+      const volta=await run(pedido,[ruim,falha,cabe])
+      assert.equal(volta.prompts.length,2)
+      assert.equal(volta.body.script,ruim)
+      assert.ok(volta.avisos.some(a=>String(a).includes('unrepaired')))
+    }
+  }
+  if(qual==='expande') {
+    const r=await expandir(run)
+    assert.equal(r.status,200,JSON.stringify(r.body))
+    assert.equal(r.body.script,maior)
+    assert.doesNotMatch(r.prompts[0][0].content,/two to five/)
+  }
+}
+for(const q of ['porta','casa','aumenta','corta','repara','expande']) await passagem(atual,q)
+assert.equal((await expandir(atual,{...expande, aspect:'1:1'})).bytes,(await expandir(original,{...expande, aspect:'1:1'})).bytes)
+assert.equal((await atual(expande,[expandida],externo,E)).bytes,(await original(expande,[expandida],externo,E)).bytes)
+assert.equal((await expandir(off)).bytes,(await expandir(original)).bytes)
+assert.equal((await expandir(atual,{...sem,script:curto})).bytes,(await expandir(original,{...sem,script:curto})).bytes)
+
+function conferir(lib) {
+  const limite = n => 'Mara lifts ' + 'a '.repeat(n-3) + 'box.'
+  for (const n of [10,12,22,26]) assert.equal(lib.conferirPlano3012(limite(n)),null)
+  assert.equal(lib.conferirPlano3012(limite(9)),'too short')
+  assert.equal(lib.conferirPlano3012(limite(27)),'too long')
+  assert.equal(lib.conferirPlano3012('A quiet stone bakery in the soft morning light by the river.'),'no visible action verb')
+  assert.equal(lib.conferirPlano3012(planos[0].toLowerCase().replace('.','!'),planos[0]),'repeated shot')
+  for(const texto of ['on-screen text','subtitles','a sign reads SALE','readable words','a logo'])
+    assert.equal(lib.conferirPlano3012('Mara lifts the lid in the empty bakery with '+texto),'readable text')
+  assert.equal(lib.preservarCenas3012(cabe,cabe.replace('RHYTHM','ESCALATION')),null)
+  assert.equal(lib.preservarCenas3012(cabe,cabe+' [Pexels: stray]'),null)
+  assert.equal(lib.corrigirCenas3012(roteiro(82,[]),cabe),cabe)
+  assert.equal(lib.corrigirCenas3012(ruim,resposta),cabe)
+  assert.equal(lib.cenaInteira3012(true,true,15,true),false)
+  assert.equal(lib.cenaInteira3012(true,true,30,false),false)
+}
+conferir(load(L))
+for(const ideia of ideias) {
+  const r=await atual({...ideia,language_chosen:true,cena_inteira:true})
+  assert.ok(r.prompts[0]?.[0].content.includes(regra),'ideia '+ideia.id+' ficou fora da via')
+}
+for(const marca of ['A quiet stone bakery in the soft morning light by the river.',
+    'Mara lifts the lid in the empty bakery with on-screen text.', 'Mara lifts ' + 'a '.repeat(24) + 'box.']) {
+  const r=await atual(pedido,[cabe.replace(planos[0],marca),cabe])
+  assert.equal(r.prompts.length,2)
+  assert.equal(r.body.script,cabe)
+}
+const mutantes=[
+  ['porta',L,'campo === true','true'],
+  ['casa',L,"modo === 'internal' && casa","modo === 'internal'"],
+  ['confere',L,'segundos > 15','segundos >= 15'],
+  ['confere',L,'&& emBlocos &&','&& true &&'],
+  ['confere',L,'palavras.length < 10','palavras.length < 9'],
+  ['confere',L,'palavras.length > 26','palavras.length > 27'],
+  ['confere',L,'if (!palavras.slice','if (false && !palavras.slice'],
+  ['confere',L,'if (letras.test(plano)','if (false'],
+  ['confere',L,"if (palavras.join(' ')","if (false && palavras.join(' ')"],
+  ['confere',L,'p.nome !== depois[i].nome','false'],
+  ['aumenta',G,'preservarCenas3012(script, reescrito)','reescrito'],
+  ['corta',G,'preservarCenas3012(atual, aparado)','aparado'],
+  ['expande',E,'preservarCenas3012(original, expandido)','expandido'],
+  ['repara',G,'corrigirCenas3012(script, resposta) ?? script','resposta'],
+  ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
+  ['repara',G,'if (erros.length && prazo !== null)','for (let i=0; i<2 && erros.length && prazo !== null; i++)'],
+]
+for(const [q,r,a,b] of mutantes) {
+  const fontes=muda(r,a,b)
+  const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
+  await assert.rejects(async()=>q==='confere'?conferir(mutado):passagem(mundo(fontes),q),
+    e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)
+}
+console.log('OK · '+mutantes.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')
+
