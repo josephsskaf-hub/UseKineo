@@ -602,6 +602,9 @@ export async function POST(req: NextRequest) {
       if (!['hidratar', 'tirar', 'inserir', 'atualizar'].includes(operacao))
         return NextResponse.json({ ok: true, stored: false })
       const { rotaAntiga } = await import('@/lib/telasAntigas2912')
+      // Sem limite comum por visitante para a telemetria anônima. Amostra no servidor,
+      // antes da consulta de conta, sem confiar em uma decisão enviada pelo navegador.
+      if (Math.random() >= 0.1) return NextResponse.json({ ok: true, stored: false })
       body.metadata = { operacao }
       body.path = rotaAntiga(typeof body.path === 'string' ? body.path : '')
     }

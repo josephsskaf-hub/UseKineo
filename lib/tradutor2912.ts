@@ -12,18 +12,17 @@ var d=w.document,N=w.Node;
 if(!d||typeof N!=='function'||!w.WeakMap||!w.MutationObserver||w.__kineoTradutor)return;
 var api=w.__kineoTradutor={};
 var P=N.prototype,tira=P.removeChild,poe=P.insertBefore,valor=Object.getOwnPropertyDescriptor(P,'nodeValue'),lugar=new w.WeakMap(),dono=new w.WeakMap(),traduzida=false;
-api.ativar=function(){traduzida=true};
+api.ativar=function(sim){traduzida=sim};
 function naTela(no){var f=lugar.get(no);return f&&f.parentNode?f:null}
-P.removeChild=function(no){
-if(api.antes&&no instanceof N){
-if(no.parentNode===this)api.proprios.add(no);
-else if(api.antes(no,this,'tirar'))return no}
+P.removeChild=function removeChild(no){
+if(api.marcar&&no instanceof N&&no.parentNode===this)api.marcar(no);
+if(api.antes&&no instanceof N&&no.parentNode!==this&&api.antes(no,this,'tirar'))return no;
 if(!traduzida||!no||!no.nodeType||no.parentNode===this)return tira.apply(this,arguments);
 var f=naTela(no);
 if(f){if(soTexto(f))tira.call(f.parentNode,f);else escreve(f,'');lugar['delete'](no)}
 else if(no.parentNode)tira.call(no.parentNode,no);
 return no};
-P.insertBefore=function(novo,ref){
+P.insertBefore=function insertBefore(novo,ref){
 if(api.antes&&ref instanceof N&&ref.parentNode!==this&&novo instanceof N)api.antes(ref,this,'inserir');
 if(!traduzida||!ref||!ref.nodeType||ref.parentNode===this)return poe.apply(this,arguments);
 var x=naTela(ref)||ref;
@@ -52,9 +51,11 @@ for(j=0;f&&j<r.length;j++){
 t=r[j].parentNode?null:r[j].nodeType===3?r[j]:dono.get(r[j]);
 if(t){anota(t,f);f=null}}
 }}
-var obs=new w.MutationObserver(processa);
+var obs=new w.MutationObserver(function(ms){processa(api.juntar?api.juntar(ms):ms)});
 obs.observe(d,{childList:true,subtree:true});
-api.pendentes=function(){processa(obs.takeRecords())};
+api.colher=function(){return obs.takeRecords()};
+api.processa=processa;
+api.pendentes=function(){processa(api.colher())};
 api.naTela=naTela;
 api.escreve=escreve;
 })(window)`
@@ -64,19 +65,101 @@ api.escreve=escreve;
 // Depois aplica a tradução só se o conteúdo ainda for o mesmo. Uma cópia de
 // elemento não tem os eventos nem as referências do React: conservar o original
 // e trazer os textos da cópia mantém inclusive os botões e os campos funcionais.
+// A marca proprios é um intervalo síncrono do observador. Antes de entrar,
+// separamos registros externos já recebidos. Até a saída, todos os filhos
+// removidos (inclusive por Range e normalize) pertencem à chamada da página.
+// O finally descarta apenas o lote dela. Nenhuma marca fica em nó reutilizado.
+// Proxy mantém os descritores das funções nativas. A fila precisa comportar
+// os 564 textos da home observados no ensaio de 30/12, mesmo sem SiteClient.
 export const DOM_3012 = `(function(w,a){
-if(!a||a.troca||!w.WeakSet)return;
+if(!a||a.troca||!w.Proxy)return;
 var P=w.Node.prototype,v=Object.getOwnPropertyDescriptor(P,'nodeValue');
-var proprios=a.proprios=new WeakSet(),fora=new WeakMap(),fila=[],aviso,contado=false;
+var fora=new WeakMap(),fila=[],aviso,contado=false;
+var timer=w.setTimeout(soltar,12000);
+var anteriores=[],proprios=0;
+// removeChild já conhece exatamente o filho. Evita drenar o observador
+// a cada remoção do React. Conta também remoções repetidas no mesmo turno.
+var removidos=new WeakMap();
+a.marcar=function(t){
+  if(!proprios&&t.isConnected&&(!t.getRootNode||t.getRootNode()===document))removidos.set(t,(removidos.get(t)||0)+1)};
+var processar=a.processa;
+a.juntar=function(ms){
+  if(!anteriores.length)return ms;
+  var todos=anteriores.concat(ms);
+  anteriores=[];
+  return todos};
+a.pendentes=function(){if(!proprios)processar(a.juntar(a.colher()))};
+function daPagina(fn,receptor,args){
+    var alvo=receptor,modo=this.modo;
+    try{
+      if(modo==='intervalo')alvo=receptor.commonAncestorContainer;
+      if(proprios||!alvo||!alvo.isConnected||(modo==='filhos'&&!alvo.firstChild))alvo=null;
+    }catch(e){alvo=null}
+    if(!alvo)return Reflect.apply(fn,receptor,args);
+    var antes=a.colher();
+    for(var i=0;i<antes.length;i++)if(antes[i].removedNodes.length){
+      if(!anteriores.length)Promise.resolve().then(a.pendentes);
+      anteriores.push(antes[i])}
+    proprios++;
+    try{return Reflect.apply(fn,receptor,args)}
+    finally{proprios--;a.colher()}
+  }
+var modos={no:{apply:daPagina},filhos:{apply:daPagina,modo:'filhos'},
+  intervalo:{apply:daPagina,modo:'intervalo'}};
+function proteger(proto,nome,modo){
+  var desc=proto&&Object.getOwnPropertyDescriptor(proto,nome);
+  if(!desc||!desc.configurable)return;
+  var chave=desc.set?'set':'value',original=desc[chave];
+  if(typeof original!=='function')return;
+  desc[chave]=new w.Proxy(original,modos[modo||'no']);
+  Object.defineProperty(proto,nome,desc)}
+function instalar(tipo,nome,modo){if(tipo)proteger(tipo.prototype,nome,modo)}
+proteger(P,'replaceChild');
+proteger(P,'normalize','filhos');
+proteger(P,'textContent','filhos');
+[w.Element,w.CharacterData,w.DocumentType].forEach(function(tipo){
+  instalar(tipo,'remove');
+  instalar(tipo,'replaceWith')});
+[w.Element,w.Document,w.DocumentFragment].forEach(function(tipo){
+  instalar(tipo,'replaceChildren','filhos')});
+instalar(w.Element,'innerHTML','filhos');
+instalar(w.Element,'outerHTML');
+instalar(w.HTMLElement,'innerText','filhos');
+instalar(w.Range,'deleteContents','intervalo');
+instalar(w.Range,'extractContents','intervalo');
+function soltar(){
+  if(!fila)return;
+  w.clearTimeout(timer);
+  var l=fila;fila=null;
+  for(var i=0;i<l.length;i++)l[i]()}
 a.avisa=function(op){
 if(!contado&&aviso){contado=true;try{aviso(op)}catch(e){}}};
 w.__kineoHidratou=function(fn){
-if(!fila)return;
-a.pendentes();
 aviso=fn;
-var l=fila;fila=null;
-for(var i=0;i<l.length;i++)l[i]()};
-function aplicar(fn){if(fila)fila.push(fn);else fn()}
+soltar()};
+function aplicar(fn){
+if(!fila)return fn();
+fila.push(fn);
+if(fila.length>=1024)soltar()}
+function mesmosAtributos(t,x){
+  if(t.attributes.length!==x.attributes.length)return false;
+  for(var i=0;i<t.attributes.length;i++){
+    var attr=t.attributes[i];
+    if(x.getAttributeNS(attr.namespaceURI,attr.localName)!==attr.value)return false}
+  return true}
+function igual(t,x){
+  if(!x||t.nodeType!==x.nodeType||t.nodeName!==x.nodeName||t.namespaceURI!==x.namespaceURI)return false;
+  if(t.nodeType===3)return true;
+  if(t.nodeType!==1)return t.isEqualNode(x);
+  if(!mesmosAtributos(t,x))return false;
+  var c=t.firstChild,b=x.firstChild;
+  for(;c&&b;c=c.nextSibling,b=b.nextSibling)if(!igual(c,b))return false;
+  return !c&&!b}
+function simples(t){
+  if(t.nodeType===3)return true;
+  if((t.nodeName!=='FONT'&&t.nodeName!=='SPAN')||t.attributes.length)return false;
+  for(var c=t.firstChild;c;c=c.nextSibling)if(!simples(c))return false;
+  return true}
 function copia(t,x){
 if(!x||t.nodeName!==x.nodeName)return;
 if(t.nodeType===3){
@@ -86,9 +169,8 @@ if(antes!==depois)aplicar(function(){if(t.isConnected&&t.data===antes)t.data=dep
 for(var c=t.firstChild,b=x.firstChild;c&&b;c=c.nextSibling,b=b.nextSibling)copia(c,b)}}
 function ignorar(p){return /^(SCRIPT|STYLE|TITLE|NOSCRIPT|TEMPLATE|TEXTAREA|IFRAME)$/.test(p.nodeName)}
 function repor(t,l){
-for(var i=0;i<l.length;i++)proprios.add(l[i]);
-l[0].replaceWith(t);
-for(i=1;i<l.length;i++)l[i].remove()}
+l[0].parentNode.replaceChild(t,l[0]);
+for(var i=1;i<l.length;i++)l[i].remove()}
 function oculto(p,t,ref){
 if(fila){
 p.insertBefore(t,ref&&ref.parentNode===p?ref:null);
@@ -104,7 +186,10 @@ n.previousSibling===m.previousSibling&&n.nextSibling===m.nextSibling))return n.a
 return []}
 a.troca=function(m,ms,anota,dono){
 var p=m.target,r=m.removedNodes,t=r[0],l,x,i;
-if(proprios['delete'](t))return true;
+var n=removidos.get(t);
+if(n){
+  if(n===1)removidos.delete(t);else removidos.set(t,n-1);
+  return true}
 if(!p.isConnected||ignorar(p)||!document.body||!document.body.contains(p))return true;
 if(t.parentNode){if(t.parentNode!==p)fora.set(t,p);return true}
 fora.set(t,p);
@@ -118,35 +203,38 @@ if(x.parentNode!==p){
 if(l.length===1&&t.nodeType===3&&x.nodeType===3)anota(dono.get(t)||t,x);
 return true}
 if(t.nodeType===3||dono.has(t)){
-for(i=0;i<l.length;i++)if(l[i].nodeType!==3&&l[i].nodeName!=='FONT'&&l[i].nodeName!=='SPAN')return true;
+for(i=0;i<l.length;i++)if(!simples(l[i]))return true;
 if(fila&&r.length===1){
 var texto='';
 for(i=0;i<l.length;i++)texto+=l[i].textContent;
-repor(t,l);copia(t,document.createTextNode(texto));
-aplicar(function(){a.avisa('hidratar')});return true}
+repor(t,l);
+var inicial=t.data;
+aplicar(function(){if(t.isConnected&&t.data===inicial)t.data=texto;a.avisa('hidratar')});return true}
 if(x.nodeName==='FONT'&&l.length===1&&!dono.has(t))return false;
 if(r.length===1){
-for(i=1;i<l.length;i++){x.textContent+=l[i].textContent;proprios.add(l[i]);l[i].remove()}
+for(i=1;i<l.length;i++){x.textContent+=l[i].textContent;l[i].remove()}
 anota(dono.get(t)||t,x)}
 else if(l.length===r.length)for(i=0;i<r.length;i++)if(r[i].nodeType===3)anota(r[i],l[i]);
 return true}
-if(r.length===1&&l.length===1&&t.nodeName===x.nodeName&&t.id===x.id){
+if(r.length===1&&l.length===1&&igual(t,x)){
 var motivo=fila?'hidratar':'atualizar';
 repor(t,l);copia(t,x);aplicar(function(){a.avisa(motivo)})}
 return true};
 a.antes=function(n,p,op){
 a.pendentes();
 if(n.parentNode===p)return false;
-if(a.naTela(n)||fora.get(n)===p){
-a.ativar();
+var trocado=!!a.naTela(n)||fora.get(n)===p;
+a.ativar(trocado);
+if(trocado){
 a.avisa(op);
 if(!a.naTela(n)&&!n.parentNode)return true}
 return false};
 if(v&&v.configurable&&v.set)Object.defineProperty(P,'nodeValue',{
-configurable:true,enumerable:v.enumerable,get:v.get,set:function(s){
-if(this.nodeType===3&&!this.parentNode){
+configurable:true,enumerable:v.enumerable,get:v.get,set:new w.Proxy(v.set,{apply:function(fn,t,args){
+if(t&&t.nodeType===3&&!t.parentNode){
 a.pendentes();
-if(a.naTela(this)){v.set.call(this,s);a.escreve(a.naTela(this),s);return}
-if(fora.has(this))a.avisa('atualizar')}
-v.set.call(this,s)}});
+var atual=a.naTela(t);
+if(atual){Reflect.apply(fn,t,args);a.escreve(atual,args[0]);return}
+if(fora.has(t))a.avisa('atualizar')}
+return Reflect.apply(fn,t,args)}})});
 })(window,window.__kineoTradutor)`
