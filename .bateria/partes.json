@@ -1,0 +1,35 @@
+[
+ [
+  "test-cena-publica-1911.mjs",
+  "test-nota8-n1-0312.mjs",
+  "test-superficie-fachada-folha-0612.mjs"
+ ],
+ [
+  "test-cartoon-editor-1512.mjs",
+  "test-nome-nao-e-presenca-2812.mjs",
+  "test-quem-aparece-rota-2912.mjs"
+ ],
+ [
+  "test-autor-manda-2912.mjs",
+  "test-elenco-do-autor-2912.mjs",
+  "test-papel-do-nome-2612.mjs",
+  "test-um-rosto-por-papel-1012.mjs"
+ ],
+ [
+  "test-autor-manda-3012.mjs",
+  "test-ficha-fiel-2612.mjs",
+  "test-presenca-humana-2912.mjs",
+  "test-balao-sem-letra-1111.mjs"
+ ],
+ [
+  "test-autor-manda-ressalvas-2912.mjs",
+  "test-ficha-inteira-2912.mjs",
+  "test-quem-aparece-leitor-2812.mjs",
+  "test-ficha-so-onde-cita-3011.mjs"
+ ],
+ [
+  "test-elenco-da-ideia-2612.mjs",
+  "test-leitor-humano-2912.mjs",
+  "test-quem-aparece-omni-2912.mjs"
+ ]
+]
