@@ -1,4 +1,6 @@
 // Prova local. Sem cliente de rede, SDK, segredo ou escrita em banco.
+import './test-support/plain-node-3012.mjs'
+import { naCasa, disponivel } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -8,7 +10,7 @@ const resposta=r=>JSON.stringify({falam:r.falam,calados:[],quem:r.quem.map(p=>({
 const falas=JSON.stringify({A:{quem_fala:'original'},B:{quem_fala:'original'},...Object.fromEntries(['We really need to talk about this before lunch today.', 'I told you already, this was never my idea at all.', 'Then why is your name written on the box over there?', 'Fine, you got me again.'].map((text,i)=>['shot'+(i+1),{who:i%2?'B':'A',text,action:'looks away with a grin'}]))})
 
 const lote = l => JSON.parse(readFileSync('scripts/test-support/dupla-lote-'+l+'.json','utf8'))
-const m = carregar()
+const m = carregar(naCasa)
 const opcoes = {segundos:15,dupla:true,umPersonagem:true,casa:true,agora:()=>0}
 const escrever = (r,extra={},mod=m) => mod.E.escreverDialogo2511({...opcoes, ideia:r.ideia, leitor:async()=>resposta(r),
   chamar:async c=>c.response_format.json_schema.name==='falas_da_dupla'?falas:null,...extra})
@@ -111,27 +113,25 @@ for (const extra of [{casa:false},{dupla:false},{prazoMs:null},{segundos:30},{um
 }
 
 // Comparação serializada de pedidos, prazos, roteiro, relato e recusados.
-const fontes = new Map()
-const anterior = carregar((p,s)=>{
-  if(!/^lib\/cinematic\/(?:escritorDeDialogo2511|elencoDaDupla3012|bichoFala2412|dialogoVira2412)\.ts$/.test(p))return s
-  if(!fontes.has(p))fontes.set(p,execFileSync('git',['show','77b651729:'+p],{encoding:'utf8'}))
-  return fontes.get(p)
-})
-const modo = valor=>carregar((p,s)=>p.endsWith('/modoLeitor3012.ts')?s.replace("ModoLeitor3012 = 'internal'\n","ModoLeitor3012 = '"+valor+"'\n"):s)
-const off=modo('off')
-for(const r of [C[0],base,C[5],C[57],C[49],D[49]]) {
-  const capturar=async mod=>{
-    const chamadas=[]
-    const entrega=await escrever(r,{leitor:async()=>{chamadas.push('leitor');return null},chamar:async(c,p)=>{chamadas.push([c,p]);return falas}},mod)
-    return JSON.stringify({chamadas,entrega})
+const modo = valor => carregar((p, s) => naCasa(p, s, valor))
+const arquivos = ['escritorDeDialogo2511', 'elencoDaDupla3012', 'bichoFala2412', 'dialogoVira2412'].map(n => 'lib/cinematic/' + n + '.ts')
+if (disponivel('77b651729', arquivos)) {
+  const anterior = carregar((p, s) => naCasa(p, arquivos.includes(p) ? execFileSync('git', ['show', '77b651729:' + p], { encoding: 'utf8' }) : s))
+  const off=modo('off')
+  for(const r of [C[0],base,C[5],C[57],C[49],D[49]]) {
+    const capturar=async mod=>{
+      const chamadas=[]
+      const entrega=await escrever(r,{leitor:async()=>{chamadas.push('leitor');return null},chamar:async(c,p)=>{chamadas.push([c,p]);return falas}},mod)
+      return JSON.stringify({chamadas,entrega})
+    }
+    assert.equal(await capturar(off),await capturar(anterior))
   }
-  assert.equal(await capturar(off),await capturar(anterior))
 }
 assert.equal((await escrever(base,{casa:false},modo('all'))).relato.caminho,'leitor')
 
 async function rota(r,email=m.casa,modera) {
   const pedidos=[]
-  const {load,tabelas,NextRequest}=mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas:{},rpc:{},rede:async()=>null,modera,
+  const {load,tabelas,NextRequest}=mundoDaRota({source:naCasa,usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas:{},rpc:{},rede:async()=>null,modera,
     ia:async c=>{pedidos.push(c.model);return c.response_format?.json_schema?.name==='elenco_da_dupla'?resposta(r):falas}})
   const res=await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
     topic:r.ideia,look:'animated3d',language:'en',engine:'seedance',targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true})}))
@@ -147,5 +147,5 @@ for(const r of [base,C[5]]) {
 }
 assert.ok(!(await rota(base,'externo@example.invalid')).pedidos.includes('gpt-6.1-sol'))
 assert.equal((await rota({...base,ideia:base.ideia+' There is blood.'},m.casa,t=>/blood/.test(t)?{violence:0.99,'violence/graphic':0.98}:null)).pedidos.length,0)
-console.log('OK · 12 adulterações, dono, prazo, reserva, off vs 77b651729, rota e evento')
+console.log('OK · 12 adulterações, dono, prazo, reserva, rota e evento')
 

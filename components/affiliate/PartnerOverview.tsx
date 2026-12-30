@@ -2,12 +2,52 @@
 
 import { useState } from 'react'
 import type { CommissionBalance, CommissionDay } from '@/lib/partnerStatement'
+import type { PaidView } from '@/lib/affiliatePaidViews'
+import { VIEWS_OFFER_PAYOUT_METHODS } from '@/lib/affiliateViewsOffer'
 import './partner-overview.css'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const date = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
 const usd = (amount: number) => money.format(amount / 100)
-const dayLabel = (day: CommissionDay) => date.format(new Date(day.date + 'T00:00:00Z'))
+const shortDate = (day: string) => date.format(new Date(day + 'T00:00:00Z'))
+const dayLabel = (day: CommissionDay) => shortDate(day.date)
+
+export function PaidViewsCard({ posts }: { posts?: PaidView[] }) {
+  if (!posts?.length) return null
+  return (
+    <section className="kpartner-funnel kpartner-views" aria-label="Paid views">
+      <h2>Paid views</h2>
+      {posts.map(post => (
+        <article key={post.url}>
+          <div className="kpartner-split">
+            <a href={post.url} target="_blank" rel="noopener noreferrer" title={post.url}>
+              {post.platform} post <span aria-hidden="true">↗</span>
+            </a>
+            <p>Posted {shortDate(post.postedOn)}</p>
+          </div>
+          {post.views !== null && post.seenOn && post.amountUsd !== null ? (
+            <>
+              <div className="kpartner-split">
+                <span>{post.views.toLocaleString('en-US')} {post.views === 1 ? 'view' : 'views'} · {shortDate(post.seenOn)}</span>
+                <strong>{money.format(post.amountUsd)} of {money.format(post.capUsd)}</strong>
+              </div>
+              <div className="kpartner-meter" aria-hidden="true">
+                <div style={{ width: Math.min(100, post.amountUsd / post.capUsd * 100) + '%' }} />
+              </div>
+            </>
+          ) : <p>Views are counted on {shortDate(post.countOn)}.</p>}
+          {post.status === 'paid' && post.paidOn && post.amountUsd !== null ? (
+            <strong className="kpartner-settled">Paid {shortDate(post.paidOn)} · {money.format(post.amountUsd)}</strong>
+          ) : post.status === 'final' ? (
+            <p>Final count confirmed.{post.amountUsd ? ' We pay by ' + VIEWS_OFFER_PAYOUT_METHODS + ' with your commission.' : ''}</p>
+          ) : (
+            <p>{post.views !== null && <>Final count {shortDate(post.countOn)}. </>}Send us your analytics screenshot that day; we pay by {VIEWS_OFFER_PAYOUT_METHODS} with your commission.</p>
+          )}
+        </article>
+      ))}
+    </section>
+  )
+}
 
 function CommissionCurve({ days }: { days: CommissionDay[] }) {
   const [period, setPeriod] = useState<7 | 30>(30)

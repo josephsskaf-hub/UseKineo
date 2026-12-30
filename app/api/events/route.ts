@@ -34,6 +34,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'paid_views_agreement', 'paid_views_count', 'paid_views_paid',
   'arrival_seen', // CHEGADA-3012 — only the document request in middleware.
   'content_report_alert', 'content_report', 'content_report_resolved', 'content_action_requested', 'content_film_quarantined',
   'content_account_suspended', 'content_account_reactivated',

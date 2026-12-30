@@ -79,6 +79,7 @@ const run = async (mode = 'active') => {
     }
   }}
   const { GET } = load('app/api/affiliate/me/route.ts', {
+    '@/lib/affiliatePaidViews': { readPaidViews: async () => [] },
     'next/server': { NextResponse:{json:(body,res)=>({body,status:res?.status??200})} },
     '@/lib/supabase/server': { createClient:()=>({auth:{getUser:async()=>({data:{user:mode==='anon'?null:{id:'owner'}}})}}) },
     '@supabase/supabase-js':{createClient:()=>db},
