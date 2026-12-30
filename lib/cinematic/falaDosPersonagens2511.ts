@@ -251,7 +251,8 @@ function planoDaDupla2812(corpo: string, r: number, nomes: string[], fichas: rea
   })
   const aponta = new RegExp('(?<![\\p{L}])' + escapa(nomes[r]) + '\\s+(?:points?|is pointing)\\b[^,.;!?]*', 'giu')
   acao = acao.replace(aponta, (t) => t + ' without turning away from the camera')
-  const lugar = /\bface (the (?!camera\b)[\p{L} -]+?)(?=[,.;!?])/iu.exec(cenas[0])?.[1]
+  const dianteDe = /\bface (the (?!camera\b)[\p{L} -]+?)(?=[,.;!?])/iu
+  const lugar = dianteDe.exec(cenas[0])?.[1] ?? dianteDe.exec(originais?.[0] ?? '')?.[1]
   if (!/Setting:/i.test(acao)) acao = acao.replace(/\bPlace: /i, 'Setting: ')
   const local = /\bPlace: ((?:St\. |[^.!?])+)(?=[.!?])/i.exec(cenas[0])?.[1]
   const ambiente = /Setting:/i.test(acao) ? '' : 'Setting: ' + (local || (lugar ? 'by ' + lugar : 'keep the location consistent unless the action specifies a change')) + '. '

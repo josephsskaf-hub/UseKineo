@@ -419,7 +419,7 @@ export async function POST(req: NextRequest) {
       }
     }
     // OBRA 34 — só dispense o escritor e a detecção de idioma se a fala render um plano.
-    const pronta2812 = lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
+    const pronta2812 = body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
     const plano2812 = pronta2812 && planoNarracao2812(pronta2812, alvoSegundos, body.engine,
       body.language_chosen ? narrationLanguage(body.language) ?? 'en' : resolveNarrationLanguage(body.language, pronta2812.fala).language,
       body.duration_options, limiteDaConta)
@@ -587,8 +587,11 @@ export async function POST(req: NextRequest) {
       }
       // KINEO-DIALOGO-VIRA-FALA-2412 — a tela que sabe perguntar (dialogue_or_ask) recebe o motivo ANTES do roteiro narrado; quem não manda o campo segue como sempre
       if (dupla || body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })
-    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {
-      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })
+    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters') {
+      const reason = language !== 'en' ? 'language' : alvoSegundos !== 15 && !falaLonga2412 ? 'duration'
+        : reguaDoDialogo2511(user.email, body.dialogue_rule) === null ? 'account'
+        : hasViralMarkers(topic) ? 'lines' : 'style'
+      return NextResponse.json({ dialogueUnavailable: reason })
     }
     if (!forceAuthoring && hasViralMarkers(topic)) {
       // Revisão da E2b (achado 7, trava 8.2 sob o "vai" do 15 s): com alvo curto, o texto pronto acima do teto NÃO volta

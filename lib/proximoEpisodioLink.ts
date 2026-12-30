@@ -10,6 +10,7 @@
 //
 // Puro e leve (o espelho motor×duração de lib/navigation/reviewVideoRetry e a tabela de botões de lib/durationByEngine): roda no navegador (fallback
 // do botão quando o servidor não responde) e no servidor. Guardião: scripts/test-proximo-episodio-0111.mts.
+import { FALLBACK } from '@/lib/growth/episodeInstructions'
 import { STUDIO_ENGINE_FOR_QUALITY, retryDurationFor } from '@/lib/navigation/reviewVideoRetry'
 import { supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-PROXIMO-EPISODIO-0111 (revisão 2) — botões de cada motor
 
@@ -64,6 +65,7 @@ export function duracaoDoStudio(engine: string | null, seconds: number | null | 
 }
 
 export interface PedidoDeLink {
+  voiceMode?: 'characters'
   aspect?: string
   look?: 'photoreal' | 'animated3d' | 'anime'
   prompt: string
@@ -93,6 +95,7 @@ export function linkDoProximoEpisodio(p: PedidoDeLink): string | null {
   q.set('continuation_source', NEXT_EPISODE_SOURCE)
   if (p.parentVideoId && UUID_RE.test(p.parentVideoId)) {
     q.set(SERIES_PARENT_PARAM, p.parentVideoId)
+    if (p.voiceMode === 'characters') q.set('voice_mode', 'characters')
     if (p.aspect === '9:16' || p.aspect === '16:9' || p.aspect === '1:1' || p.aspect === '4:5') q.set('aspect', p.aspect)
     if (p.look === 'anime' || p.look === 'animated3d' || p.look === 'photoreal') {
       q.set('look', p.look)
@@ -131,5 +134,5 @@ export function filmeDeOrigemDoLink(sp: Pick<URLSearchParams, 'get'>): string | 
 export function ideiaDeReserva(titulo: string | null | undefined): string {
   const t = String(titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!t) return ''
-  return `Next episode of my series "${t}". Keep the same characters (same names, same look), the same world and the same tone. A new hook and new events; do not repeat what already happened.`
+  return `Next episode of my series "${t}". ${FALLBACK}`
 }

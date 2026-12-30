@@ -5,10 +5,11 @@ import { useUiCopy } from '@/components/InterfaceLanguage'
 import type { MouseEvent } from 'react'
 import { episodeReviewPlansHref, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
 
-export default function EpisodeReviewPanel({ draft, engineName, currentMode, duration, speech, available, confirmed, enoughCredits, onConfirm, onEdit, onPlans }: {
+export default function EpisodeReviewPanel({ dialogue, draft, engineName, currentMode, duration, speech, available, confirmed, enoughCredits, onConfirm, onEdit, onPlans }: {
   draft: EpisodeReviewDraft
   currentMode: string
   engineName: string
+  dialogue?: boolean
   duration: number
   speech: number
   available: readonly number[]
@@ -26,14 +27,14 @@ export default function EpisodeReviewPanel({ draft, engineName, currentMode, dur
   const sameSettings = sameMode && option !== undefined && draft.previousSeconds === option
   const previous = draft.previousSeconds !== null ? Math.round(draft.previousSeconds) : null
   const action = option && !confirmed ? <button type="button" className="eg-go" onClick={() => onConfirm(option)}>
-    {t(sameSettings ? 'Keep' : sameMode ? 'Choose' : 'Switch to')} {engineName} · {option} s
+    {t(dialogue ? 'Choose' : sameSettings ? 'Keep' : sameMode ? 'Choose' : 'Switch to')} {engineName} · {option} s
   </button> : null
   return (
     <section aria-label={t('Next episode')} data-episode-review="1212" className="episode-guide">
       <style>{GUIDE_CSS}</style>
       <div className="eg-head" aria-live="polite">
         <strong>{t('Next episode')}</strong>
-        <span>{speech > 0 ? t('Speech · about {n} s').replace('{n}', String(Math.round(speech))) : t('Add narration to estimate speech time')}</span>
+        <span>{dialogue ? t('Characters talk') + ' · 15 s' : speech > 0 ? t('Speech · about {n} s').replace('{n}', String(Math.round(speech))) : t('Add narration to estimate speech time')}</span>
       </div>
       <div className="eg-pair">
         <div data-episode-previous>

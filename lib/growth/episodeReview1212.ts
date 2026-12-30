@@ -16,6 +16,7 @@ export type EpisodeReviewChoice = {
 }
 
 export type EpisodeReviewSetup = EpisodeReviewChoice & {
+  voiceMode?: 'characters' | 'narrator'
   aspect: Aspect
   language: NarrationLanguage
 }
@@ -34,7 +35,7 @@ export type EpisodeReviewDraft = {
 
 export function sameEpisodeReviewSetup(a: EpisodeReviewSetup | undefined, b: EpisodeReviewSetup): boolean {
   return !!a && a.engine === b.engine && a.seconds === b.seconds && a.scriptMode === b.scriptMode &&
-    a.aspect === b.aspect && a.language === b.language
+    a.aspect === b.aspect && a.language === b.language && a.voiceMode === b.voiceMode
 }
 
 export function reviseEpisodeReview(draft: EpisodeReviewDraft, script: string, setup: EpisodeReviewSetup): EpisodeReviewDraft {
@@ -72,6 +73,7 @@ function validChoice(choice: EpisodeReviewChoice | null): boolean {
 
 function validSetup(setup: EpisodeReviewSetup | undefined): boolean {
   return setup === undefined || Boolean(setup && validChoice(setup) &&
+    (setup.voiceMode === undefined || setup.voiceMode === 'characters' || setup.voiceMode === 'narrator') &&
     normalizeAspect(setup.aspect) === setup.aspect && narrationLanguage(setup.language) === setup.language)
 }
 

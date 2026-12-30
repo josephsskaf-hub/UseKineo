@@ -42,8 +42,10 @@ export default function PedidoLocal({ id, reducedFrom, returning, ...props }: Co
         return
       }
       const q = saved?.query ?? new URLSearchParams({ studio: '1' })
+      if (!resume && saved?.draft.dialogue) q.set('voice_mode', 'characters')
       if (resume) {
         q.delete('autoanalyze')
+        q.set('voice_mode', resume.voice)
         q.set('duration', String(resume.duration))
         q.set('engine', resume.engine)
         q.set('language', resume.language)
@@ -60,6 +62,7 @@ export default function PedidoLocal({ id, reducedFrom, returning, ...props }: Co
     return () => { stopped = true; clearTimeout(timer) }
   }, [props.initialUserId, id, reducedFrom, returning])
   if (!id) return <GenerateClient {...props} />
+  const voice = request && new URLSearchParams(request.query).get('voice_mode')
   return request ? <GenerateClient {...props} requestId={id} localRequest={request.query} filmReturn={request.resume}
-    initialVoiceMode={request.resume?.voice ?? props.initialVoiceMode} filmLook={request.resume?.look ?? props.filmLook} /> : null
+    initialVoiceMode={request.resume?.voice ?? (voice === 'characters' || voice === 'narrator' ? voice : props.initialVoiceMode)} filmLook={request.resume?.look ?? props.filmLook} /> : null
 }

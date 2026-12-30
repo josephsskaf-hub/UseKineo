@@ -4,6 +4,7 @@ import { loadSettledCinematicClaimForRender } from '@/lib/cinematic/claim'
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { verifiedFilmEngine, engineUsedDoFilmePadrao } from '@/lib/engineLabel'
 import { productForSeries, type EpisodeSettings } from '@/lib/growth/episodeGuide'
+import { montagemFalada2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { narrationLanguage } from '@/lib/textLanguage'
 import { normalizeAspect } from '@/lib/aspect'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
@@ -30,6 +31,7 @@ export function settingsFromDelivery(claim: CinematicClaim): EpisodeSettings | u
     seconds: typeof seconds === 'number' && seconds > 0 && Number.isFinite(seconds) ? seconds : undefined,
     language: narrationLanguage(r.language) ?? undefined,
     aspect: r.aspect && r.aspect === normalizeAspect(r.aspect) ? normalizeAspect(r.aspect) : undefined,
+    ...(montagemFalada2511(trial, claim.falModels?.[0]) ? { voiceMode: 'characters' as const } : {}),
     look: episodeLookFromSnapshot(r, claim.generationId),
     provider: actual ?? engineUsedDoFilmePadrao(claim) ?? undefined,
   }

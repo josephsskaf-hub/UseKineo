@@ -44,7 +44,8 @@ async function suite(fontes = {}) {
   const doFilme = new URL(t.m('lib/growth/studioSimples').pedidoDoStudioSimples({ motor: 'seedance', texto: TEXTO, duracao: 15, formato: '9:16', lingua: 'en', palavraPorPalavra: false, campanha: 'x', look: 'animated3d', publicFilm: true, voiceMode: 'characters' }), 'https://x.test')
   for (const [k, v] of doFilme.searchParams) if (k !== 'intent_campaign') assert.equal(q[k], v, 'igual ao Films: ' + k)
   assert.equal(t.m('lib/cinematic/characterVoiceAvailable').characterVoiceAvailable(15, 'en', TEXTO, q.look, false, '', true), true); assert.equal(t.pedidos.filter((x) => /kids-cartoon\/story|generate/.test(x)).length, 0, 'nada do editor antigo é pedido')
-  assert.match(ler('app/(dashboard)/generate/GenerateClient.tsx'), /voiceForFilm\(duration, trimmed\) === 'characters' \? \{ dialogue_or_ask: true/)
+  const gerador = 'app/(dashboard)/generate/GenerateClient.tsx'
+  assert.match(fontes[gerador] ?? ler(gerador), /voiceForFilm\(duration, trimmed\) === 'characters' && filmVoiceEnabled\(\) \? \{ dialogue_or_ask: true/)
   // ── voltar devolve o que a pessoa tinha
   const v = await montar(); await v.abre('personagem'); await v.clicar(com('data-kids-character', 'miso'), 'Miso'); await v.abre('duracao'); await v.clicar(com('data-kids-duration', '60'), '60 s')
   const antes = ['duracao', 'personagem', 'narracao', 'legenda'].map(v.diz), historia = v.escrito(), preco = v.texto(v.um(gerar, 'gerar')); assert.match(historia, /^Miso /)
@@ -71,7 +72,7 @@ async function suite(fontes = {}) {
 }
 await suite()
 console.log('ok suíte')
-const M = [[TELA, "...(podeFalar ? [voz] : []), ", ''], [TELA, "fixo('personagem', k.t.character, 'From your idea')", 'quemEstrela'], [TELA, "if (texto.trim() && fala) { gerarComFala(texto); return }", ''], [TELA, "if (saindo.current.texto === texto && Date.now() - saindo.current.em < 6_000) return", ''], [TELA, "if (era && k.idea.trim() === EXEMPLO_COM_FALA_2512)", 'if (false && era)'], [TELA, "if (sim && nossa)", 'if (sim)'],
+const M = [['app/(dashboard)/generate/GenerateClient.tsx', "&& filmVoiceEnabled() ? { dialogue_or_ask: true", "&& filmVoiceEnabled() ? { dialogue_or_ask: false"], [TELA, "...(podeFalar ? [voz] : []), ", ''], [TELA, "fixo('personagem', k.t.character, 'From your idea')", 'quemEstrela'], [TELA, "if (texto.trim() && fala) { gerarComFala(texto); return }", ''], [TELA, "if (saindo.current.texto === texto && Date.now() - saindo.current.em < 6_000) return", ''], [TELA, "if (era && k.idea.trim() === EXEMPLO_COM_FALA_2512)", 'if (false && era)'], [TELA, "if (sim && nossa)", 'if (sim)'],
   [TELA, "placeholder={revisando ? k.t.storyHint : fala ? EXEMPLO_COM_FALA_2512 :", 'placeholder={revisando ? k.t.storyHint :'], [TELA, "creditCostForDuration('cinematic_ai', true, VOZ_DO_DESENHO_SEGUNDOS_2512)", 'k.cost'], [TELA, "tela === 'idea' && !fala && (podeGratis", "tela === 'idea' && (podeGratis"], [TELA, '!k.sequel && !fala && <nav', '!k.sequel && <nav'],
   [PEDIDO, "voiceMode: 'characters' })", "voiceMode: 'narrator' })"], [PEDIDO, "look: 'animated3d', publicFilm: true", "publicFilm: true"], [PEDIDO, "  dialogue: { look: 'animated3d', engine: 'seedance', duration: VOZ_DO_DESENHO_SEGUNDOS_2512, aspect: '9:16', language: 'auto' },", '  dialogue: null,'], [CAIXA, '{...(fluxoA ? { falaNoDesenho } : {})}', ''], [PAGINA, 'falaNoDesenho={bichoFalaLigado2412(user?.email)', 'falaNoDesenho={true'], [COPIA, '"From your idea": "מתוך הרעיון שלכם"', '"From your idea": ""']]
 let n = 0

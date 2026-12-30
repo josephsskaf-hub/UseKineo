@@ -34,6 +34,23 @@ export function peekFilmDraft(owner: string, id: string): GuestFilmDraft | null 
   return validFilmDraftId(id) ? readLibraryFilmDraft(owner, id, 'check') : null
 }
 
+// O editor só consome o recibo depois de confirmar que a aba já tem a cópia restaurada.
+export function checkoutForEditor(owner: string, id: string) {
+  return validFilmDraftId(id) ? readLibraryFilmDraft(owner, id, 'restore') : null
+}
+
+export function updateCheckoutVoice(owner: string, id: string, dialogue: GuestFilmDraft['dialogue']) {
+  if (!validFilmDraftId(id)) return
+  try {
+    const storage = window.sessionStorage
+    const name = key + ':checkout:' + id
+    const receipt = JSON.parse(storage.getItem(name) ?? 'null')
+    if (receipt?.owner !== owner || !receipt.draft) return
+    receipt.draft.dialogue = dialogue
+    storage.setItem(name, JSON.stringify(receipt))
+  } catch { /* Não prolonga o prazo nem cria um recibo novo. */ }
+}
+
 export function forgetCheckoutDraft(owner: string, id: string) {
   if (!validFilmDraftId(id)) return
   try {
@@ -56,7 +73,7 @@ export function hasFilmCheckoutDraft(owner: string, checkoutId: string, renew = 
   return validFilmDraftId(checkoutId) && Boolean(readLibraryFilmDraft(owner, checkoutId, renew ? 'renew' : 'check'))
 }
 
-function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mode: 'check' | 'renew' | 'consume'): GuestFilmDraft | null {
+function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mode: 'check' | 'renew' | 'consume' | 'restore'): GuestFilmDraft | null {
   try {
     const storage = window.sessionStorage
     const fromCheckout = validFilmDraftId(checkoutId)
@@ -70,12 +87,12 @@ function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mod
       return null
     }
     receipt.draft = ajustarEpisodio(receipt.draft)
-    if (mode !== 'consume') {
+    if (mode === 'check' || mode === 'renew') {
       if (!fromCheckout || !validEditorFilmDraft(receipt.draft)) return null
       if (mode === 'renew') storage.setItem(destination, JSON.stringify({ ...receipt, at: Date.now() }))
       return receipt.draft
     }
-    storage.removeItem(destination)
+    if (mode === 'consume') storage.removeItem(destination)
     if (window.location.hash || (!fromCheckout && window.location.search && window.location.search !== receipt.search)) return null
     const draft = receipt.draft
     const editing = fromCheckout && draft?.retomadaPaga === true && typeof draft.text === 'string'
