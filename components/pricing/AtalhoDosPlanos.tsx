@@ -36,7 +36,7 @@ export default function AtalhoDosPlanos({ planos, billing }: { planos: readonly 
   return naLingua(<nav className="pc-atalho" aria-label={t('Plans')}>
     {planos.map(p => <a key={p.id} href={`#${p.id}`} aria-current={p.id === naVez ? 'true' : undefined} onClick={evento => vai(evento, p)}>
       <span>{p.name}</span>
-      <b>{p.amount}{p.was ? <> <s>{p.was}</s></> : null}</b>
+      <b key={p.amount + (p.was ?? '')}>{p.amount}{p.was ? <> <s>{p.was}</s></> : null}</b>
     </a>)}
   </nav>)
 }

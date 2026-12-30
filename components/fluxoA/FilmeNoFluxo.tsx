@@ -288,7 +288,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const duracaoCom = (motor: string) => durationOnSwitch(c.duracao, duracoesDoMotor(motor, kling4AoVivo(c.kling4)))
   const linhaDoMotor = (motor: string, dica: string) => {
     const segundos = duracaoCom(motor), creditos = custoNoBotao(motor, segundos, c.kling4, regra)
-    return <small>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
+    return <small key={creditos + '/' + segundos}>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
   }
   const seletorDeQualidade: Ajuste[] = [{ id: 'qualidade', nome: 'Quality', valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO, naLinha: true, aoAbrir: c.abrirMotores,
     menu: f => <div className="cx-pilha" data-create-engine="">

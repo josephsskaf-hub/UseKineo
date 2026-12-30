@@ -41,7 +41,7 @@ export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial
   return <div className="fa-passo" data-fa-regua={passo}>
     {volta && <button type="button" onClick={volta}><span aria-hidden="true">‹</span> {t('Edit idea')}</button>}
     <i aria-hidden="true">{PASSOS_DO_FLUXO.map((nome, i) => <b key={nome} data-foi={i <= agora || undefined} />)}</i>
-    <span>{comNumeros(t, `Step ${agora + 1} of ${PASSOS_DO_FLUXO.length}`)} · {t(passo)}</span>
+    <span key={passo}>{comNumeros(t, `Step ${agora + 1} of ${PASSOS_DO_FLUXO.length}`)} · {t(passo)}</span>
   </div>
 }
 
@@ -222,7 +222,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.imagem && <img src={c.imagem} onError={c.aoFalhar} alt="" width={formato === '16:9' ? 1920 : 720} height={formato === '16:9' ? 1080 : 1160} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} decoding="async" data-borrada={c.borrada || undefined} />}
           {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}
-          {c.texto && <span dir="auto">{c.quem && <em>{c.quem}</em>}{c.texto}</span>}
+          {c.texto && <span key={(c.quem ?? '') + c.texto} dir="auto">{c.quem && <em>{c.quem}</em>}{c.texto}</span>}
           {c.selo && <small>{c.selo}</small>}
         </button>
       })}
@@ -301,7 +301,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
       {antes}
       {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${t(a.valor)}`} onClick={e => abrir(a.id, e.currentTarget)}>{
         /* eslint-disable-next-line @next/next/no-img-element */
-        a.rosto && <img src={a.rosto} alt="" width={68} height={68} loading="lazy" decoding="async" />}{t(a.valor)}</button>)}
+        a.rosto ? <><img src={a.rosto} alt="" width={68} height={68} loading="lazy" decoding="async" />{t(a.valor)}</> : t(a.valor)}</button>)}
       {temMais && <button type="button" data-cx-chip="mais" aria-haspopup="dialog" aria-expanded={aberto === 'mais'} onClick={e => abrir('mais', e.currentTarget)}>{t(rotuloMais)}</button>}
     </div>
     {aberto && <>
@@ -336,5 +336,5 @@ export function CaixaDaIdeia({ campo, falta, children, pe }: { campo: RefObject<
 /** O botão principal da tela. O custo vem pronto de quem cobra. */
 export function Vai({ children, custo = null, ...resto }: { children: ReactNode; custo?: number | null } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & Atributos) {
   const t = useFluxoCopy()
-  return <button {...resto} type="button" className="fa-vai"><span>{children}</span>{custo !== null && <span className="fa-custo">{custo} {t('credits')}</span>}</button>
+  return <button {...resto} type="button" className="fa-vai"><span>{children}</span>{custo !== null && <span key={custo} className="fa-custo">{custo} {t('credits')}</span>}</button>
 }

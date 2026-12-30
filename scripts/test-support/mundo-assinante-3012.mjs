@@ -10,7 +10,7 @@ export const EPISODIO = 'lib/lifecycle/subscriberEpisode3012.ts', EPISODIO_SERVI
 export const iso = (ms) => new Date(ms).toISOString()
 export const uuid = (n) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`
 const quando = (em) => (typeof em === 'string' ? Date.parse(em) : em)
-const SEGREDO = 'x', INTERRUPTOR = "SUBSCRIBER_EPISODE_3012 = 'off'"
+const SEGREDO = 'x', INTERRUPTOR = "SUBSCRIBER_EPISODE_3012 = 'all'"
 /** Prazo de desistência não é pausa: só vence quando o teste manda. */
 const PRAZO_MS = 5000
 
@@ -27,7 +27,7 @@ export function mundo({ agora, troca, env = {}, sessao = null, chave = 'off' }) 
     return { id, status: 'active', latest_invoice: inteiro ? { amount_paid: 990, payment_intent: { latest_charge: cobranca }, ...s.fatura } : 'in_x', ...s.assinatura }
   }
   const source = (arquivo, fonte) => {
-    if (arquivo === EPISODIO && chave !== 'off') { assert.equal(fonte.split(INTERRUPTOR).length, 2, 'o interruptor mudou de forma'); fonte = fonte.replace(INTERRUPTOR, `SUBSCRIBER_EPISODE_3012 = '${chave}'`) }
+    if (arquivo === EPISODIO && chave !== 'all') { assert.equal(fonte.split(INTERRUPTOR).length, 2, 'o interruptor mudou de forma'); fonte = fonte.replace(INTERRUPTOR, `SUBSCRIBER_EPISODE_3012 = '${chave}'`) }
     if (!troca || troca[1] !== arquivo) return fonte
     assert.equal(fonte.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única em ${arquivo}`)
     return fonte.replace(troca[2], () => troca[3])
