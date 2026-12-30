@@ -53,7 +53,7 @@ import { buildSeriesContinuationEmailUrl } from '@/lib/seriesContinuation'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
-import { TOTAL_EPISODIOS, type TemporadaEscrita } from '@/lib/temporada'
+import type { TemporadaEscrita } from '@/lib/temporada'
 import { garantirTemporada } from '@/lib/temporadaServer'
 import { registrarCorrida, corridaAbortada, type CorridaDeCampanha } from '@/lib/lifecycle/campaignRun'
 import { PAID_PLANS } from '../_shared/mrr'
@@ -176,7 +176,7 @@ function corpoTexto(t: TemporadaEscrita, saldo: number, custo: number, cabem: nu
   // A frase do saldo é DERIVADA, nunca digitada: `cabem` sai do custo real do
   // motor que a pessoa usou dividido pelo saldo dela.
   const linhaSaldo =
-    cabem >= TOTAL_EPISODIOS
+    cabem >= t.episodes.length
       ? `You have ${saldo} credits — enough for the whole season at ${custo} credits an episode.`
       : cabem > 0
         ? `You have ${saldo} credits: enough for ${cabem} more ${cabem === 1 ? 'episode' : 'episodes'} at ${custo} credits each. A plan is what covers the rest of the season.`
@@ -207,7 +207,7 @@ ${emailFooterText(userId)}`
 function corpoHtml(t: TemporadaEscrita, saldo: number, custo: number, cabem: number, userId: string): string {
   const nome = t.fromTitle ? `&ldquo;${escaparHtml(t.fromTitle)}&rdquo;` : 'the short you made with Kineo'
   const linhaSaldo =
-    cabem >= TOTAL_EPISODIOS
+    cabem >= t.episodes.length
       ? `You have <strong>${saldo} credits</strong> — enough for the whole season at ${custo} credits an episode.`
       : cabem > 0
         ? `You have <strong>${saldo} credits</strong>: enough for <strong>${cabem} more ${cabem === 1 ? 'episode' : 'episodes'}</strong> at ${custo} credits each. <a href="${planoUrl()}" style="color:#2997ff">A plan</a> is what covers the rest of the season.`
@@ -473,7 +473,7 @@ export async function GET(req: NextRequest) {
           resultados.push({ email: d.email, outcome: 'skipped: sem temporada' })
           continue
         }
-        const cabem = Math.min(TOTAL_EPISODIOS, Math.floor(d.saldo / d.custo))
+        const cabem = Math.min(t.episodes.length, Math.floor(d.saldo / d.custo))
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },

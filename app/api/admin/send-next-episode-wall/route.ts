@@ -569,18 +569,17 @@ export async function GET(req: NextRequest) {
     for (const d of batch) {
       try {
         // ═══ sprint-assinaturas #23 ═══════════════════════════════════════
-        // A temporada e escrita AQUI, no envio, uma vez por pessoa — nunca no
-        // dry-run (que continua custando zero). Falha ABERTA: qualquer
-        // problema deixa `temporada` em null e a carta sai byte a byte como
-        // saia antes. Custo: uma chamada de gpt-4o-mini (~US$ 0,0003) por
-        // pessoa do lote, e ela fica gravada — quem clicar e voltar encontra
-        // a MESMA temporada dentro do app (licao do #14).
+        // Sem escrita no dry-run. Se a escrita falhar, não enviar nem carimbar.
         let temporada = null
         if (d.filmeRaw) {
           try {
             temporada = await garantirTemporada(admin, d.id, d.filmeRaw, { timeoutMs: 10_000 })
           } catch (e) {
             console.warn('[send-next-episode-wall] temporada falhou:', e instanceof Error ? e.message : String(e))
+          }
+          if (!temporada) {
+            resultados.push({ email: d.email, outcome: 'skipped: sem temporada' })
+            continue
           }
         }
         const res = await fetch('https://api.resend.com/emails', {
@@ -622,7 +621,7 @@ export async function GET(req: NextRequest) {
       campanha: CAMPANHA, modo, coorte_bruta: ids.length, candidatos: candidatos.length,
       suprimidos_24h: sup.suppressedCount, supressao_degradada: sup.degraded,
       elegiveis: destinatarios.length, no_lote: batch.length,
-      enviados, falhas, pulados: 0,
+      enviados, falhas, pulados: batch.length - enviados - falhas,
     })
     return NextResponse.json({
       mode: 'SENT', enviados, falhas,

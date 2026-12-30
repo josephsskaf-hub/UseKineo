@@ -3,15 +3,19 @@
 .k-direction .kd-heading h3{margin:0;font:inherit;font-size:1.16rem;font-weight:730;letter-spacing:-.025em}
 .k-direction .kd-heading span{font-size:.8rem;opacity:.78}
 .k-direction .kd-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.k-direction .kd-options a{display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:14px;border:1px solid var(--border,#8886);background:var(--card,transparent);color:inherit;text-decoration:none}
-.k-direction .kd-options a:is(:hover,:focus-visible){border-color:var(--accent,#eea84a);box-shadow:0 0 0 1px var(--accent,#eea84a)}
-.k-direction .kd-options a[aria-disabled=true]{opacity:.7;cursor:progress}
+.k-direction .kd-options :is(a,button){display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:14px;border:1px solid var(--border,#8886);background:var(--card,transparent);color:inherit;text-decoration:none}
+.k-direction .kd-options :is(a,button):is(:hover,:focus-visible){border-color:var(--accent,#eea84a);box-shadow:0 0 0 1px var(--accent,#eea84a)}
+.k-direction .kd-options :is(a,button)[aria-disabled=true]{opacity:.7;cursor:progress}
 .k-direction .kd-options svg{width:100%;height:82px;display:block;flex:none}
-.k-direction .kd-options a span{padding:12px;min-width:0}
+.k-direction .kd-options :is(a,button) span{padding:12px;min-width:0}
 .k-direction .kd-options strong{display:block;font-size:.95rem;line-height:1.25}
 .k-direction .kd-options small{display:block;margin-top:4px;font-size:.82rem;line-height:1.4;opacity:.84}
-@container (max-width:540px){.k-direction .kd-options{grid-template-columns:1fr}.k-direction .kd-options a{flex-direction:row;align-items:center}.k-direction .kd-options svg{width:26%;height:auto;align-self:stretch}.k-direction .kd-options a span{padding:10px 12px}}
+@container (max-width:540px){.k-direction .kd-options{grid-template-columns:1fr}.k-direction .kd-options :is(a,button){flex-direction:row;align-items:center}.k-direction .kd-options svg{width:26%;height:auto;align-self:stretch}.k-direction .kd-options :is(a,button) span{padding:10px 12px}}
 
 .kc-story.k-direction .kd-reel{margin:0 0 7px;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--kc-amber,#ffb65b);font-size:13px;font-weight:700;line-height:1.5}
 .kc-story.k-direction .kd-intro{font:500 14px/1.45 var(--font-manrope,Arial),sans-serif;color:#dadce1;margin:-4px 0 15px}
-.kc-story.k-direction .kd-options a:focus-visible,.kc-story.k-direction .kc-custom:focus-visible{outline:2px solid #ffbc6c;outline-offset:2px}
+.kc-story.k-direction .kd-options :is(a,button):focus-visible,.kc-story.k-direction .kc-custom:focus-visible{outline:2px solid #ffbc6c;outline-offset:2px}
+.k-direction .kd-options button{font:inherit;text-align:start;padding:0;cursor:pointer}
+.k-direction .kd-frame{background:var(--card,#20262a);min-height:72px;min-width:72px}
+.k-direction .kd-options .kd-writing[aria-disabled=true]{opacity:1}
+.k-direction .kd-options strong{overflow-wrap:anywhere}

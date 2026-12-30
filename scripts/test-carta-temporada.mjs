@@ -133,7 +133,7 @@ check(
 // A frase do saldo tem de ser DERIVADA. Se virar texto fixo, a carta passa a
 // afirmar sobre o bolso da pessoa sem olhar o bolso dela.
 check('C. quantos episodios cabem e calculado, nunca digitado', /Math\.floor\(d\.saldo \/ d\.custo\)/.test(carta))
-check('C. a frase do saldo tem os tres ramos (temporada inteira / parcial / nenhum)', /cabem >= TOTAL_EPISODIOS/.test(carta) && /cabem > 0/.test(carta))
+check('C. os três ramos do saldo usam o número real de sugestões', carta.split('cabem >= t.episodes.length').length === 3 && /cabem > 0/.test(carta))
 // A promessa: TITULOS escritos. Nao os cinco filmes prontos, nao o roteiro no
 // e-mail — foi a mentira que o #14 removeu de outras cartas.
 check('C. a carta promete TITULOS, nao filmes prontos nem roteiro por e-mail', !/full script|the whole script|five videos ready|already rendered/i.test(carta))
