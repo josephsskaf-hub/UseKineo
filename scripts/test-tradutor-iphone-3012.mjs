@@ -10,7 +10,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { createRequire } from 'node:module'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const require = createRequire(import.meta.url)
-const swc = require('@next/swc-win32-x64-msvc')
+const windows = process.platform === 'win32'
+const swc = require(windows ? '@next/swc-win32-x64-msvc' : '@next/swc-linux-x64-gnu')
 const read = path => readFileSync(path, 'utf8')
 const base = execFileSync('git', ['show','66d4ad493:lib/tradutor2912.ts'], {encoding:'utf8'}).split('\x60').at(-2)
 const guard = createOfflineLoader()('lib/tradutor2912.ts')
@@ -168,7 +169,10 @@ function fixture(sources) {
 const libs = ['react/umd/react','react-dom/umd/react-dom','react-dom/umd/react-dom-server-legacy.browser'].map(p=>read('node_modules/'+p+'.production.min.js')).join('\n')
 const dir = mkdtempSync(join(tmpdir(),'tradutor-3012-'))
 writeFileSync(join(dir,'app.js'),libs+'\n;('+fixture+')('+JSON.stringify(Object.fromEntries(modules))+')')
-const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
+const navegador = windows ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+  : ['/usr/bin/microsoft-edge','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>existsSync(p))
+assert(navegador,'sem navegador para a prova')
+const edge = spawn(navegador,[
   '--headless=new','--no-sandbox','--disable-gpu','--disable-background-networking','--disable-sync','--no-first-run','--disable-extensions',
   '--host-resolver-rules=MAP * ~NOTFOUND','--renderer-process-limit=1','--user-data-dir='+dir,'--remote-debugging-port=0','about:blank'
 ],{windowsHide:true,stdio:'ignore'})
