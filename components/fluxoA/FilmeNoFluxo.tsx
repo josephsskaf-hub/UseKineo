@@ -32,6 +32,7 @@ import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import { Ideias, OfertaDaTemporada } from './DepoisDoToque'
 import PedidoParado from './PedidoParado'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
@@ -353,6 +354,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const antesDeGerar = <>
     {!c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
     <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
+    {c.visitor && <LinhaDeJaneiro lugar="create_film" />}
   </>
   const rotulo = t(gratis ? (c.avisoDeVolta ? 'Generate' : 'First film free')
     : c.avisoDeVolta ? 'Generate' : c.checkingAccount ? 'Checking credits…' : 'Generate video')

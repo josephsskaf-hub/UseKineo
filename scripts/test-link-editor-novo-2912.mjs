@@ -184,7 +184,8 @@ async function visit(c = {}, overrides = {}) {
 async function filmProps(load,path) {
   const q = Object.fromEntries(new URL(path,origin).searchParams)
   const tree = await load('app/create/[tab]/page').default({ params:{tab:'film'},searchParams:q })
-  return tree.props.children.props.children.props.children.find(n=>n.type === 'editor').props
+  // por fora do editor: a regra do crédito, o site novo e o preço de janeiro
+  return tree.props.children.props.children.props.children.props.children.find(n=>n.type === 'editor').props
 }
 
 async function editor(c, result) {
