@@ -1,4 +1,5 @@
 // Duas respostas opostas para o mesmo plano. O texto, sozinho, não decide presença.
+import { daMain, resumo } from './test-support/base-autor-manda-3012.mjs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { filmar, NADIA, CURTA } from './test-support/filme-com-ficha-2712.mjs'
@@ -102,19 +103,21 @@ console.log('Dois leitores, uma chamada por caso, presença, ausência, tipo err
 }
 
 // A rota real. A mesma imagem com e sem a resposta do leitor até scene_fal_inputs.
-async function filme(duration, responde, gratis) {
+async function filme(duration, responde, gratis, original) {
   const ref=duration===15?CURTA:NADIA
   const visuais=[imagens[0],imagens[1],...ref.visuais.slice(2)]
   const h={...ref,visuais}
   const contagem=[0,0], pedidos=[]
   // Reproduz a cláusula errada, inclusive quando um estágio posterior já cortaria a frase.
   // Exercita a futura abertura pública também nas contas externas.
-  const source=(rel,s)=>rel.endsWith('/speechImageAlign.ts')
+  const source=original ?? ((rel,s)=>rel.endsWith('/quemAparece2812.ts')
+    ? s.replace('CLIENTE_OMNI_ELENCO_2912: boolean = false','CLIENTE_OMNI_ELENCO_2912: boolean = true')
+    : rel.endsWith('/speechImageAlign.ts')
     ? s.replace("'off' = 'internal'", "'off' = 'public'")
     : rel.endsWith('generate-video-cinematic/route.ts')
     ? s.replace('blocoFiel2612(textoDaIdeia2612(p),',
       "blocoFiel2612(textoDaIdeia2612(p).replace(/(hard cut\\): )/g,'$1No people, no human figures and no faces anywhere in this shot. '),")
-    : s
+    : s)
   const {r}=await filmar(h,{...(gratis?{perfil:{}}:{}),source,segundosDaVoz:duration-2,corpo:{duration,look:'photoreal',look_source:'create_film'},diz(t,c){
     if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions:visuais})
     if (/continuity supervisor/.test(t)) {
@@ -131,6 +134,7 @@ async function filme(duration, responde, gratis) {
   }})
   const inputs=r.evento('cinematic_submission_claim')[0]?.response?.scene_fal_inputs ?? r.json.scene_fal_inputs
   const texto=inputs.map(x=>x.prompt).join('\n')
+  if (original) return texto
   assert.deepEqual(contagem,[1,1])
   assert.equal(pedidos.length,1)
   assert.equal(pedidos[0].includes('author_image:'),duration===15)
@@ -144,6 +148,14 @@ async function filme(duration, responde, gratis) {
   console.log(duration,gratis?'s grátis':'s pago','campo preenchido',responde,'chamadas de alinhamento e elenco',contagem)
   return {contagem}
 }
+// Cliente como está no arquivo, sem abrir as chaves nem plantar a frase.
+const cliente = await filme(30, true, false, (_, s) => s)
+assert.equal(resumo(cliente), 'e0a841b5fd76e41f3784bcc0fb3be42fd9ca57ef0db01de0aa8fac90a022ebf6')
+if (daMain) assert.equal(cliente, await filme(30, true, false, daMain))
+const lanternas = cliente.split('\n').find(l => l.includes(imagens[0]))
+assert.ok(lanternas)
+assert.ok((lanternas.match(/No people/g) ?? []).length <= 1, lanternas)
+
 for(const [d,gratis] of [[15,true],[15,false],[30,false]]) {
   const antes=await filme(d,false,gratis), depois=await filme(d,true,gratis)
   assert.deepEqual(antes.contagem,depois.contagem)

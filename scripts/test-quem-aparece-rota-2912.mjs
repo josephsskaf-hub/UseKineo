@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { base, daMain, resumo } from './test-support/base-autor-manda-3012.mjs'
 import assert from 'node:assert/strict'
 import { filmar, PESSOA } from './test-support/filme-com-ficha-2712.mjs'
 
@@ -10,10 +10,6 @@ const h = {
   visuais: ['Nadia walks into an empty shop at the market', 'Nadia opens the wooden windows onto the empty street', 'Nadia places a blue vase on a wooden table', 'Rows of red tulips open in the morning light', 'Milo takes a seed bag from a rusty wheelbarrow', 'Milo walks past a long row of red tulips', 'Milo ties a golden ribbon around a bouquet of tulips'],
 }
 const chave = /CLIENTE_OMNI_ELENCO_2912: boolean = (?:true|false)/
-const base = '82920e47727bc452abb8ca6dcff34d9e6cb54cf1'
-const git = (...args) => execFileSync('git', ['--no-lazy-fetch', ...args], {encoding:'utf8',maxBuffer:5e6})
-const mudaram = new Set(git('diff','--name-only',base,'--','app','lib').trim().split('\n'))
-const daMain = (rel,t) => mudaram.has(rel) ? git('show',base+':'+rel) : t
 const origem = (ligada) => (rel, texto) => {
   if (ligada === undefined) return texto
   if (rel !== 'lib/cinematic/quemAparece2812.ts') return texto
@@ -37,10 +33,13 @@ async function rodar(historia, ligada, { look = 'animated3d', quebra, falha = fa
   return { prova, bytes: JSON.stringify(motor), planos, video: x.video, fotos: x.refs.length, evento: x.r.evento('quem_aparece_2812')[0], leituras }
 }
 // O primeiro pedido usa a chave do arquivo, sem intervenção do teste.
-const antes = await rodar(h), principal = await rodar(h,base)
-function comparar(a, b) {
-  for (const k of Object.keys(b.prova)) {
-    assert.equal(JSON.stringify(a.prova[k]), JSON.stringify(b.prova[k]), k + ' diferente da main')
+const antes = await rodar(h)
+async function comparar(historia, atual, esperado) {
+  assert.equal(resumo(atual.prova), esperado, 'Saída diferente da main ' + base)
+  if (!daMain) return
+  const principal = await rodar(historia, base)
+  for (const k of Object.keys(principal.prova)) {
+    assert.equal(JSON.stringify(atual.prova[k]), JSON.stringify(principal.prova[k]), k + ' diferente da main')
   }
 }
 assert.equal(antes.prova.elenco.length, 2)
@@ -48,16 +47,16 @@ assert.ok(antes.prova.fotos.length >= 2)
 assert.match(antes.bytes, /Identity: Nadia/)
 assert.match(antes.bytes, /Identity: Milo/)
 assert.match(antes.bytes, /Mouth closed, no speaking[.]/)
-comparar(antes, principal)
+await comparar(h, antes, 'b250a0ddf21cfe25905193deecdfb5aa73faf40f93987d1a6a3da4d8ff1fc364')
 const vazia = { ...h, visuais: [...h.visuais] }
 vazia.visuais[3] = 'An empty wooden chair stands in the quiet shop. No people, no human figures and no faces anywhere in this shot.'
 const cadeira = await rodar(vazia)
-comparar(cadeira, await rodar(vazia, base))
+await comparar(vazia, cadeira, 'c473133c9f4ce41c17dce646b5fe727288dbe9efe3e6b5b58d873ae558534b5a')
 const detalhe = cadeira.video.flatMap(b => b.prompt.split('\n')).find(p => p.includes('wooden chair'))
 assert.match(detalhe, /No people, no human figures and no faces anywhere in this shot[.]/)
 assert.doesNotMatch(detalhe, /Mouth closed|Identity:/)
 const depois = await rodar(h, true)
-assert.notEqual(depois.bytes, principal.bytes)
+assert.notEqual(depois.bytes, antes.bytes)
 console.log('Cliente 30 s igual à main', base)
 assert.equal(antes.fotos, 2)
 assert.equal(antes.evento.modo, 'observa')
