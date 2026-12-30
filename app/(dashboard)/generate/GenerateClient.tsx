@@ -10219,7 +10219,8 @@ export default function GenerateClient({
     }
     // Both the server and the local balance check can reduce the duration.
     // Do not consume the request until the author chooses what to do.
-    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' &&
+    // An old free-film address reopened by a paying account never asks this.
+    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' && activationAccountStatus !== 'paid' &&
       (freeFilmFrom !== null || activationAccountStatus === 'free') &&
       mode === 'cinematic_ai' && aiEngine === 'seedance' && duration === SEEDANCE_SHORT_SECONDS &&
       !roteiroCabeNoFilmeCurto(sp, SEEDANCE_SHORT_SECONDS, language)
