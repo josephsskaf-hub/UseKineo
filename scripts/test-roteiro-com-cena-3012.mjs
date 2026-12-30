@@ -48,7 +48,7 @@ function roteiro(n, cenas = planos) {
     return h + ': ' + (cenas[i] ? '[Pexels: ' + cenas[i] + '] ' : '') + fala
   }).join('\n\n')
 }
-const ideias = JSON.parse(fs.readFileSync('docs/semana-3/ideias-cena-3012.json','utf8'))
+const ideias = JSON.parse(fs.readFileSync('scripts/test-support/ideias-cena-3012.json','utf8'))
 assert.equal(new Set(ideias.map(i=>i.topic)).size,10)
 assert.deepEqual(Object.values(Object.groupBy(ideias,i=>i.categoria)).map(a=>a.length),[4,3,2,1])
 const pedido = { ...ideias[4], language_chosen: true, cena_inteira: true }
