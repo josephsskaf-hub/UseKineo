@@ -189,10 +189,10 @@ assert.equal(JSON.parse(misto.chamadas[0].messages[1].content).elenco.length, 1)
 const seletivo = await filme(dois, resposta([ivo.nome]))
 assert.ok(!seletivo.planos[0].includes(lia.canonica) && seletivo.planos[0].includes(ivo.canonica))
 same(seletivo.evento.tiraria, [[1, 1]])
-assert.equal(modoQuemAparece2812(true, false), 'vale')
+assert.equal(modoQuemAparece2812(true, false), 'off')
 assert.equal(modoQuemAparece2812(true, true), 'observa')
 assert.equal(modoQuemAparece2812(true, true, 'true'), 'observa')
-assert.equal(modoQuemAparece2812(true, true, true), 'vale')
+assert.equal(modoQuemAparece2812(true, true, true), 'off')
 assert.equal(modoQuemAparece2812(false, false, true), 'observa')
 
 // Os dois montadores reais. A leitura não aparece em nenhum texto que vai ao motor.

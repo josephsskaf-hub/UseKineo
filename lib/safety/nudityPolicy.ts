@@ -50,7 +50,7 @@ export type PedidoVestido = { prompt: string; tirou: string[]; vestiu: boolean }
  *  · cena de risco ou prompt de que algo saiu ganha ROUPA_CLAUSULA no fim (se couber no teto e ainda não estiver lá);
  *  · prompt limpo sem risco volta IDÊNTICO (mesma string).
  */
-export function vestirPrompt(prompt: string): PedidoVestido {
+export function vestirPrompt(prompt: string, teto = ROUPA_TETO_PROMPT): PedidoVestido {
   if (typeof prompt !== 'string' || prompt.trim() === '') return { prompt, tirou: [], vestiu: false }
   const tirou: string[] = []
   let texto = nonSexualObjects(prompt, true)
@@ -70,7 +70,7 @@ export function vestirPrompt(prompt: string): PedidoVestido {
   if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: texto, tirou, vestiu: false }
   const junto = `${texto.replace(/\s+$/, '')}${/[.!?]$/.test(texto.trim()) ? ' ' : '. '}${ROUPA_CLAUSULA}`
   // Sem lugar para a frase da roupa, sai o nome que em polonês é nudez.
-  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto.replace(/\bnag(?:[oai]|ie)\b[ \t]*/gi, ''), tirou, vestiu: false }
+  if (junto.length > teto) return { prompt: texto.replace(/\bnag(?:[oai]|ie)\b[ \t]*/gi, ''), tirou, vestiu: false }
   return { prompt: junto, tirou, vestiu: true }
 }
 

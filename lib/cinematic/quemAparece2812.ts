@@ -4,11 +4,11 @@ import { acaoDoPlano0312, aparenciaDaFicha2912, especieNaoHumana, type Personage
 import type { ForaDoCurto2912, PlanoCurto2912 } from './quemNoPlanoCurto2912'
 
 export type Modo2812 = 'off' | 'observa' | 'vale'
-export const QUEM_APARECE_2812: Record<'casa' | 'cliente', Modo2812> = { casa: 'vale', cliente: 'observa' }
+export const QUEM_APARECE_2812: Record<'casa' | 'cliente', Modo2812> = { casa: 'off', cliente: 'observa' }
 export const modoQuemAparece2812 = (casa: boolean, comoCliente: boolean, pedido: unknown): Modo2812 =>
   QUEM_APARECE_2812[casa && (!comoCliente || pedido === true) ? 'casa' : 'cliente']
 
-// false = o filme do cliente fica letra por letra como era. Abre depois de um filme de prova da casa com duas pessoas. A casa mantém a chave acima.
+// false = o filme do cliente fica letra por letra como era. Abre depois de um filme de prova da casa com duas pessoas. A casa também fica sem leitura nesta entrega.
 export const CLIENTE_OMNI_ELENCO_2912: boolean = false
 export function valeNoOmni2912(a: {
   modo: Modo2812; blocos: boolean; segundos: number; estilizado: boolean

@@ -171,7 +171,8 @@ import { h3TurboNoFilmePadrao } from '@/lib/engineLaunchAccess' // KINEO-H3-TURB
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-H3-TURBO-0511 · KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
 import { inRepairPilot, repairDirections } from '@/lib/cinematic/sceneRepair'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
-import { descricoesNaParteCerta2412, partesPorCena2412, planoPorParteLigado2412, planosDasPartes2412, PLANO_POR_PARTE_2412_VERSAO } from '@/lib/cinematic/planoPorParte2412' // KINEO-PLANO-POR-PARTE-2412
+import { vestirPrompt } from '@/lib/safety/nudityPolicy'
+import { PALAVRAS_DE_PLANO_ESCRITO_2412, descricoesNaParteCerta2412, partesPorCena2412, planoPorParteLigado2412, planosDasPartes2412, PLANO_POR_PARTE_2412_VERSAO } from '@/lib/cinematic/planoPorParte2412' // KINEO-PLANO-POR-PARTE-2412
 import { cameraDoAutor2612, comAsPalavrasDoAutor2612, parteDoAutorLigada2612, partesComoAsCenas2612, partesNasCenas2612, segundoOlharLigado2612, segundosNoFilme2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { custoEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
@@ -10742,7 +10743,19 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
     const klingDeHoje2612 = [...kling4Prompts] // KINEO-PLANO-DO-GEMINI-2612 — plano reescrito depois daqui (sujeito, descritor, ficha) segue como foi reescrito, sem o maior
-    const cameraDaCena2612 = (i: number) => { const inteiro = kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612(classicScenePrompts[i], i, !!kling4TrialCandidate) : null; return { ...foto2812(i), ...(inteiro ? { inteiro } : {}) } }
+    // Só no Omni longo do cliente. Uma pista de busca ou uma fala sem correspondência fica como veio.
+    const manterPlanos2912 = duration > 15 && vaiEmBlocos2612 && !casa2612 && !desenhoInfantil.ativo && !isStylizedLook(styleAnchor)
+      && !episodioPago2612 && !castParent && !seriesParentVideoId0612 && !herancaPersonagem0612 && !qualidadeHerdada && !filmCompleteId
+      && !falantes2412 && !privatePair && !customLead && !planScenes.some(s => (s.brollPrompt ?? '').trim().length > 20)
+    const grupos3012 = manterPlanos2912 && manualShots && parsedScript.hasMarkers
+      ? partesPorCena2412(parsedScript.segments, scenes.map(s => s.voiceover), true) : null
+    const autor3012 = grupos3012?.map(grupo => grupo.map(k => {
+      const marca = parsedScript.segments[k].pexelsQuery.trim()
+      if (marca.split(/\s+/u).length < PALAVRAS_DE_PLANO_ESCRITO_2412) return ''
+      const limpa = limparParte2912(marca)
+      return vestirPrompt(limpa).tirou.length ? '' : limpa
+    }))
+    const cameraDaCena2612 = (i: number) => { const inteiro = kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612(classicScenePrompts[i], i, !!kling4TrialCandidate) : null; return { ...foto2812(i), ...(autor3012?.[i]?.some(Boolean) && { autor3012: { partes: autor3012[i], elenco: elencoDoPlano2612() } }), ...(inteiro ? { inteiro } : {}) } }
     const partesDaCena2412 = calcularPartes2412() // KINEO-PLANO-POR-PARTE-2412 — o mesmo cálculo do ensaio, com os planos finais
     if (ensaioPersonagemFixo && kling4TrialCandidate && classicVisualMode === 'character_story') {
       const reference = fixedCharacterReference(qualitySnapshot, [pedidoDoCliente, prompt].filter(Boolean).join('\n'))
@@ -11225,6 +11238,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ? despachoFalaLongaAssinante0712
         : !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
+          manterPlanos2912: typeof autor3012 !== 'undefined' && !!autor3012?.some(grupo => grupo.some(Boolean)),
           manualShots,
           confirmsSequence: plannerShots ? plannerShots.confirmsSequence : undefined,
           openingStillOnly: typeof singleOpening !== 'undefined' && singleOpening,
