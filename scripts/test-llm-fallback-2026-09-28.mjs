@@ -696,7 +696,7 @@ function sinkDeEventos() {
       'next/server': { NextResponse: { json: (b, init) => ({ body: b, status: init?.status ?? 200 }) } },
       '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) },
       '@supabase/supabase-js': { createClient: () => ({ from: (t) => ({ insert: async (row) => { gravadas.push({ t, row }); return { error: null } } }) }) },
-      '@/lib/requestIdentity': carregar(rd('lib/requestIdentity.ts'), { reqs: { crypto: requireRaiz('node:crypto') } }),
+      '@/lib/requestIdentity': carregar(rd('lib/requestIdentity.ts'), { reqs: { crypto: requireRaiz('node:crypto'), './requestIdentityCore': carregar(rd('lib/requestIdentityCore.ts')) } }),
       '@/lib/growth/businessAdsAttribution': carregar(rd('lib/growth/businessAdsAttribution.ts')),
     },
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://teste.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-teste' },
