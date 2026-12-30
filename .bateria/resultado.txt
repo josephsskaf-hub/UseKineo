@@ -1,0 +1,110 @@
+execucao 52829811141 · tipos success · montagem success
+
+## RESUMO
+total 144 · verdes 108 · novos 3 · vermelhos nos dois 33 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-entrada-leve-medidas-3012.mjs
+test-home-zero-viva-2312.mjs
+test-entrada-leve-peso-3012.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-primeira-tela-home-0912.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-bebe-que-fala-2010.mjs
+test-consentimento-1610.mjs
+test-locale-readiness.mjs
+test-pricing-monthly-campaign.mjs
+test-vitrine-filmes-2610.mjs
+test-hidratacao-style-1911.mjs
+test-ads-moldura-1311.cjs
+test-ads-v2-tela-2026-09-28.mjs
+test-library-a-2312.mjs
+test-menu-ugc-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-selo-filme15-0212.mjs
+test-watch-home-1311.mjs
+test-agency-appearance.mjs
+test-caixa-presente-0511.mjs
+test-library-aba-b-0612.mjs
+test-ux-complete.mjs
+test-watch-precos-1311.mjs
+test-watch-media-1311.cjs
+test-ataque-checkout-3011.mts
+test-five-improvements.mjs
+test-ads-nota9-2110.mjs
+test-examples-gallery.mjs
+test-home-lupa-1012.mjs
+test-ads-fluxo-1310.mjs
+test-cartoon-tela-0411.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-imagem-para-video-2026-09-25.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-entrada-leve-medidas-3012.mjs
+components/ConsentManager.tsx:44
+    }, [bannerVisible, panelOpen, inlineSlot, pathname]);
+                                              ^
+
+ReferenceError: pathname is not defined
+    at Object.reserva (components/ConsentManager.tsx:44:47)
+    at test (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entrada-leve-medidas-3012.mjs:123:14)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entrada-leve-medidas-3012.mjs:198:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-entrada-leve-medidas-3012.mjs:201:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-home-zero-viva-2312.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:139
+    const row = page.find(e => e.props.className === 'hz-fila')[1], turned = Number(row.style.transform.match(/rotateY\((.*)deg/)[1])
+                                                                                                        ^
+
+TypeError: Cannot read properties of undefined (reading 'match')
+    at centre (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:139:105)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:143:30)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:152:16
+    at async live (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:129:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:338:41
+
+Node.js v24.24.0
+
+## test-entrada-leve-peso-3012.mjs
+fatal: bad object 679627a87871dd77f046b67ebf8635b2f6788cd3:components/showcase/ShowcaseLabel.tsx
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-entrada-leve-peso-3012.mjs:16:58)
+    at Array.map (<anonymous>)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-entrada-leve-peso-3012.mjs:16:39)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    '',
+    'fatal: bad object 679627a87871dd77f046b67ebf8635b2f6788cd3:components/showcase/ShowcaseLabel.tsx\n'
+  ],
+  pid: 2299,
+  stdout: '',
+  stderr: 'fatal: bad object 679627a87871dd77f046b67ebf8635b2f6788cd3:components/showcase/ShowcaseLabel.tsx\n'
+}
+
+Node.js v24.24.0
