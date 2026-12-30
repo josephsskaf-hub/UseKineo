@@ -1,23 +1,59 @@
 import type { NextFetchEvent, NextRequest } from 'next/server'
-import { acquisitionSource, internalSurfaceLabel, sanitizeAcquisitionReferrer } from '../acquisitionSource'
+import { acquisitionSource, internalSurfaceLabel, isContentLandingPath, sanitizeAcquisitionReferrer } from '../acquisitionSource'
+import { adsArrivalSupported, cartoonArrivalSupported, filmParamsSupported } from '../create/entry'
 import { deviceClass } from '../deviceClass'
-import { clientIp, hashIp, isLikelyBot } from '../requestIdentityCore'
-import { classifyAiFetcher, sha256Hex } from '../seo/aiFetchLog'
+import { linkPreviewAgent } from '../gptHandoffPreview'
+import { BABY_PODCAST_PAGES_LIVE, BABY_PODCAST_PATHS } from '../kidsCartoon/babyPodcast'
+import { PUBLIC_ENTRY_PAGES } from '../visitPage'
+import { getIntentPage, INTENT_HUB_PATH } from '../seo/intentPages'
+import { LOTE1_NICHE_SLUG_LIST } from '../seo/paginasLote1Paths'
+import { PAGINAS_IA_0111_NICHE_SLUGS } from '../seo/paginasIa0111Paths'
+import { NICHE_FIRST_IDEA } from './studioPreenchido1211'
+import { FREE_SHORTS_LANG_BY_CODE } from '../seo/freeShortsGeneratorLangs'
+import { botFamily, clientIp, hashIp } from '../requestIdentityCore'
+import { deterministicEventId, sha256Hex } from '../seo/aiFetchLog'
 import { isDeclaredPrefetch } from './checkoutRobotGate'
 import { shouldRecordLandingSession } from './landingSessionEligibility'
 import { allowedArrivalUtmSource, sanitizarUtmPouso } from './landingUtmAllowlist'
 import { carimbarPaisDaVisita, EVENTO_POUSO } from './paisDaVisita'
 import { PAID_CLICK_ID_TYPES } from './paidClickAttribution'
 
-// Route handlers and token links are not React landings. Never copy arbitrary
-// text, encoded URLs, filenames or query strings into the path column.
 const CLICK_IDS = [...PAID_CLICK_ID_TYPES, 'fbclid']
-const NOT_PAGE = /^\/(?:api|_next|_vercel|auth|a|s|go|revive|dev|make|free|share-to-kineo|app-launch|ai-faceless-video-generator|shopify\/(?:app|open))(?:\/|$)/i
+const NICHE_SLUGS = new Set([...Object.keys(NICHE_FIRST_IDEA), ...LOTE1_NICHE_SLUG_LIST, ...PAGINAS_IA_0111_NICHE_SLUGS])
+const AUTOMATED_CLIENT = /facebookcatalog|pinterest|go-http-client|okhttp|axios|scrapy/i
 
-function documentRequest({ method, headers, nextUrl }: NextRequest): boolean {
-  if (method !== 'GET') return false
+// NextResponse.next() precedes page rendering. Only accept exact public paths.
+// isContentLandingPath alone also matches arbitrary children and section roots.
+function entryPage(path: string, params: URLSearchParams): boolean {
+  // Exclude known downstream redirects and order-specific returns.
+  if (path === '/pricing' && params.has('film_complete')) return false
+  if (path === '/create/clip' && params.has('effect')) return false
+  if (path === '/create/film' && !filmParamsSupported(params, { arrival: true })) return false
+  if (path === '/create/cartoon' && !cartoonArrivalSupported(params, true)) return false
+  if (path === '/create/ads' && !adsArrivalSupported(params)) return false
+  if (PUBLIC_ENTRY_PAGES.has(path) || path === INTENT_HUB_PATH) return true
+  if (!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path) || !isContentLandingPath(path)) return false
+  if (path.startsWith(INTENT_HUB_PATH + '/')) return !!getIntentPage(path.slice(INTENT_HUB_PATH.length + 1))
+  if (path.startsWith('/free-ai-shorts/')) return NICHE_SLUGS.has(path.slice('/free-ai-shorts/'.length))
+  if (path.startsWith('/free-shorts-generator/')) return Object.hasOwn(FREE_SHORTS_LANG_BY_CODE, path.slice('/free-shorts-generator/'.length))
+  if (path === BABY_PODCAST_PATHS.en || path === BABY_PODCAST_PATHS.pt) return BABY_PODCAST_PAGES_LIVE
+  if (/^\/(compare|effects|free-shorts-generator|guides|ai-faceless-video-generator|omni-flash-vs-sora)$/.test(path)) return false
+  return !path.includes('/', 1) || /^\/(de|fr|es)\//.test(path)
+}
+
+function isReload({ headers, url }: NextRequest, hadVisitor: boolean): boolean {
+  if (headers.get('sec-fetch-site') === 'same-origin') return true
+  if (!hadVisitor || !/(?:^|,)\s*(?:max-age\s*=\s*0|no-cache)\s*(?:,|$)/i.test(headers.get('cache-control') ?? '')) return false
+  const referer = headers.get('referer')
+  return !!referer && referer.split('#', 1)[0] === url.split('#', 1)[0]
+}
+
+function documentRequest(request: NextRequest, hadVisitor: boolean): boolean {
+  const { method, headers, nextUrl } = request
+  if (method !== 'GET' || isReload(request, hadVisitor)) return false
   const { pathname, searchParams } = nextUrl
-  if (!/^\/[a-zA-Z0-9_/-]*$/.test(pathname) || NOT_PAGE.test(pathname) || !shouldRecordLandingSession(pathname)) return false
+  if (!shouldRecordLandingSession(pathname) || !entryPage(pathname, searchParams)) return false
+  if (/preview/i.test(headers.get('sec-purpose') ?? '')) return false
   if (isDeclaredPrefetch(headers) || headers.has('purpose') || headers.has('next-router-prefetch') ||
       headers.has('next-router-segment-prefetch') || headers.has('x-middleware-prefetch')) return false
   const accept = headers.get('accept') ?? ''
@@ -29,10 +65,10 @@ function documentRequest({ method, headers, nextUrl }: NextRequest): boolean {
 
 function externalSource(params: URLSearchParams, referer: string | null, hostname: string) {
   const referrer = sanitizeAcquisitionReferrer(referer, hostname)
-  const channel = referrer ? acquisitionSource({ referrer }).slice(0, 120) : null
-  // A literal IP or a single arbitrary hostname must not become a visitor label.
-  const referrerHost = channel && !/^[0-9.]+$|^\[/.test(channel) &&
-    (channel.includes('.') || allowedArrivalUtmSource(channel)) ? channel : null
+  const channel = referrer ? acquisitionSource({ referrer }) : null
+  // acquisitionSource falls back to a raw hostname. Never persist that fallback.
+  const referrerHost = channel && !/^[0-9.]+$|^\[/.test(channel)
+    ? allowedArrivalUtmSource(channel) ?? 'other_site' : null
   const raw = params.get('utm_source')
   const surface = internalSurfaceLabel(raw)
   const utm = surface ? null : allowedArrivalUtmSource(raw)
@@ -49,31 +85,35 @@ function externalSource(params: URLSearchParams, referer: string | null, hostnam
   return { source, utm_medium, utm_campaign }
 }
 
-export function recordArrival(request: NextRequest, event: NextFetchEvent, hostname: string): void {
+export function recordArrival(request: NextRequest, event: NextFetchEvent, hostname: string, hadVisitor: boolean): void {
   try {
+    if (process.env.ARRIVAL_SEEN_LOG?.trim().toLowerCase() === 'off') return
     if (hostname !== 'www.usekineo.com' && hostname !== 'usekineo.com') return
-    if (process.env.VERCEL_ENV === 'preview' || !documentRequest(request)) return
+    if (process.env.VERCEL_ENV === 'preview' || !documentRequest(request, hadVisitor)) return
     const { headers, nextUrl } = request
     const ua = headers.get('user-agent')
-    if (!ua?.trim() || isLikelyBot(ua) || classifyAiFetcher(ua)) return
+    if (!ua?.trim() || botFamily(ua) !== 'nenhum' || linkPreviewAgent(ua) || AUTOMATED_CLIENT.test(ua)) return
     const origin = externalSource(nextUrl.searchParams, headers.get('referer'), hostname)
     if (!origin) return
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !key) return
-    const created_at = new Date().toISOString()
+    const now = new Date()
+    const path = nextUrl.pathname
+    const bucket = Math.floor(now.getTime() / 300_000)
     const work = async () => {
       const ip_hash = await hashIp(clientIp(headers), sha256Hex)
+      const id = await deterministicEventId(['arrival_seen', ip_hash, path, origin.source, bucket].join('|'))
       const geo: { country?: string } = {}
       carimbarPaisDaVisita(geo, headers)
-      await fetch(`${url}/rest/v1/events`, {
+      await fetch(`${url}/rest/v1/events?on_conflict=id`, {
         method: 'POST', redirect: 'error',
         headers: {
           apikey: key, Authorization: `Bearer ${key}`,
-          'Content-Type': 'application/json', Prefer: 'return=minimal',
+          'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal',
         },
         body: JSON.stringify({
-          name: 'arrival_seen', created_at, path: nextUrl.pathname.slice(0, 256),
+          id, name: 'arrival_seen', created_at: now.toISOString(), path,
           session_id: null, user_id: null,
           metadata: { ...origin, country: geo.country ?? null, device: deviceClass(ua), ip_hash },
         }),

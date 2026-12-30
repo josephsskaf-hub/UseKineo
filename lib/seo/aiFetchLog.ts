@@ -93,7 +93,11 @@ export async function sha256Hex(text: string): Promise<string> {
 
 /** UUID determinístico (formato v5) a partir de robô + página + período. */
 export async function aiFetchEventId(bot: string, path: string, bucket: string): Promise<string> {
-  const h = await sha256Hex(`${AI_FETCH_EVENT}|${bot}|${path}|${bucket}`)
+  return deterministicEventId(`${AI_FETCH_EVENT}|${bot}|${path}|${bucket}`)
+}
+
+export async function deterministicEventId(key: string): Promise<string> {
+  const h = await sha256Hex(key)
   const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16)
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`
 }

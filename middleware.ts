@@ -204,8 +204,12 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     }
   }
 
-  // CHEGADA-3012 — after redirect shortcuts. Never wait for analytics.
-  recordArrival(request, event, hostname)
+  // Snapshot before either visitor cookie is minted on the request.
+  const hadVisitor = Boolean(request.cookies.get(SITE_NOVO_VISITOR_COOKIE)?.value || request.cookies.get(HOME_VISITOR_COOKIE)?.value)
+  function finish(response: NextResponse) {
+    if (response.ok) recordArrival(request, event, hostname, hadVisitor)
+    return response
+  }
 
   // KINEO-5-LINGUAS-0311 [TRAVA 8.2 — "vai" do fundador 03/11] — a versão de página numa língua fora das 5 (en/de/es/pt/fr) segue
   // no ar, mas pede ao Bing/Google para sair do índice e seguir os links. Regra e porquê: lib/seo/linguasPublicas0311.ts. Ramo
@@ -213,7 +217,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   if (caminhoForaDasLinguas(request.nextUrl.pathname)) {
     const linguaResponse = await updateSession(request)
     linguaResponse.headers.set('X-Robots-Tag', 'noindex, follow')
-    return linguaResponse
+    return finish(linguaResponse)
   }
 
   // KINEO-HOME-CLIPS-FIRST-2026-10-05 — id first-party do visitante para o A/B da home (lib/growth/homeClipsFirst.ts).
@@ -249,7 +253,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // The native plan form can be submitted before hydration, even without JS.
   const pricingDocument = request.method === 'GET' && request.nextUrl.pathname === '/pricing' &&
     request.headers.get('accept')?.includes('text/html') && !request.headers.has('next-router-prefetch') && !isDeclaredPrefetch(request.headers)
-  if (!mintedVisitorId && !mintedSiteNovoId && !pricingDocument) return await updateSession(request)
+  if (!mintedVisitorId && !mintedSiteNovoId && !pricingDocument) return finish(await updateSession(request))
   if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
   if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)
   const response = await updateSession(request)
@@ -272,7 +276,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     })
   }
   if (pricingDocument) prepareCheckoutCookie(request, response.headers)
-  return response
+  return finish(response)
 }
 
 export const config = {

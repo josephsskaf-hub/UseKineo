@@ -38,3 +38,41 @@ export function isLikelyBot(ua: string | null | undefined): boolean {
   if (!ua) return true
   return ROBO.test(ua)
 }
+
+export const BOT_FAMILIES = [
+  'googlebot',
+  'adsbot',
+  'bingbot',
+  'gptbot',
+  'chatgpt-user',
+  'oai-searchbot',
+  'claudebot',
+  'perplexity',
+  'headless',
+  'monitor',
+  'outro',
+  'nenhum',
+] as const
+
+export type BotFamily = (typeof BOT_FAMILIES)[number]
+
+const FAMILIA_REGRAS: ReadonlyArray<readonly [BotFamily, RegExp]> = [
+  ['adsbot', /adsbot-google|mediapartners-google|apis-google|google-adwords|adsbot/i],
+  ['googlebot', /googlebot|google-inspectiontool|googleother|storebot-google|google-extended/i],
+  ['bingbot', /bingbot|msnbot|adidxbot|bingpreview/i],
+  ['oai-searchbot', /oai-searchbot/i],
+  ['chatgpt-user', /chatgpt-user/i],
+  ['gptbot', /gptbot/i],
+  ['claudebot', /claudebot|claude-web|claude-user|anthropic-ai/i],
+  ['perplexity', /perplexitybot|perplexity-user|perplexity/i],
+  ['headless', /headlesschrome|headless|puppeteer|playwright|phantomjs|selenium|webdriver/i],
+  ['monitor', /uptimerobot|pingdom|datadog|newrelic|statuscake|site24x7|betterstack|checkly|hetrix|monitor|synthetics|lighthouse|pagespeed|gtmetrix|vercel-screenshot/i],
+]
+
+export function botFamily(ua: string | null | undefined): BotFamily {
+  if (!ua || !ua.trim()) return 'outro'
+  for (const [family, re] of FAMILIA_REGRAS) {
+    if (re.test(ua)) return family
+  }
+  return isLikelyBot(ua) ? 'outro' : 'nenhum'
+}

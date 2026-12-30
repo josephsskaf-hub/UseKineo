@@ -1,7 +1,7 @@
 // Offline. Run from repository root with node scripts/test-chegada-3012.mjs.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const require = createRequire(import.meta.url)
@@ -13,20 +13,27 @@ const env = { NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERV
 const ua = 'Mozilla/5.0 Android Mobile'
 const auth = () => ({ auth: { getUser: async () => ({ data: { user: null } }) } })
 const headers = { host, 'user-agent': ua, 'sec-fetch-dest': 'document', accept: 'text/html', 'x-vercel-ip-country': 'br', 'x-forwarded-for': '192.0.2.7, 192.0.2.8' }
-const fixtures = ['/', '/free-ai-shorts/cartoon', '/ai-video-generator/for/youtube', '/create/film']
+const fixtures = ['/', '/free-ai-shorts/cartoon', '/ai-video-generator/for/youtube-shorts', '/create/film', '/signup', '/ai-video-generator/for/urdu']
 const signal = '?utm_source=instagram'
 const read = path => readFileSync(path, 'utf8').replaceAll('\r', '')
 
 function server(over = {}, options = {}) {
   const calls = []
+  let now = Date.parse('2026-12-30T14:00:00Z')
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])) }
+    static now() { return now }
+  }
+  const session = () => ({ auth: { getUser: async () => ({ data: { user: options.user ?? null } }) } })
   const load = createOfflineLoader({
     source: (path, text) => over[path] ?? text,
     env: { ...env, ...options.env },
-    mocks: { 'next/server': next, '@supabase/ssr': { createServerClient: auth },
+    mocks: { 'next/server': next, '@supabase/ssr': { createServerClient: session },
+      ...(options.status ? { '@/lib/supabase/middleware': { updateSession: async () => new next.NextResponse(null, { status: options.status }) } } : {}),
       crypto: {}, 'node:crypto': {} },
     globals: {
-      Headers, Response, Request, AbortSignal, setTimeout, clearTimeout,
-      crypto: { subtle: crypto.subtle, randomUUID: () => '00000000-0000-4000-8000-000000000001' },
+      Date: Clock, Headers, Response, Request, AbortSignal, setTimeout, clearTimeout, btoa,
+      crypto: { subtle: crypto.subtle, getRandomValues: a => a.fill(1), randomUUID: () => '00000000-0000-4000-8000-000000000001' },
       fetch: async (url, init) => {
         calls.push({ url, init, row: JSON.parse(init.body) })
         return options.db ? options.db() : new Response(null, { status: 201 })
@@ -46,9 +53,10 @@ function server(over = {}, options = {}) {
       for (const p of work) await p
       return calls.slice(start).filter(c => c.row.name === 'arrival_seen')
     }
-    return { bytes, work, done }
+    return { bytes, work, done, status: res.status }
   }
-  return { run, config, load }
+  return { run, config, load, tick(ms) { now += ms },
+    withOptions: extra => server(over, { ...options, ...extra }) }
 }
 
 // Execute the real React effect and the /api/events POST. Only storage, auth,
@@ -69,19 +77,18 @@ async function post(name, metadata, path, h = headers) {
   assert.equal(inserted.length - n, Number(result.stored))
   return inserted[n]
 }
-async function landing(path, referrer) {
+async function landing(path, referrer, storage = new Map()) {
   let posted
   const location = new URL(path, 'https://' + host)
   const load = createOfflineLoader({
     globals: { window: { location }, document: { referrer }, navigator: { userAgent: ua, language: 'pt-BR' },
-      sessionStorage: { getItem: () => null, setItem() {} } },
+      sessionStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) } },
     mocks: {
       react: { useEffect: fn => fn() }, '@/lib/referral': { captureRefOnce() {} },
       '@/lib/analytics': { captureSourceOnce() {}, trackEvent: (name, meta) => { posted = post(name, meta, location.pathname) } },
     },
   })
   load('components/SourceCapture.tsx').default()
-  assert.ok(posted)
   return posted
 }
 
@@ -117,12 +124,14 @@ async function parity(s) {
     assert.equal(result.work.length, Number(seen), path)
     if (!seen) continue
     const [{ row, url, init }] = sent
-    assert.equal(url, env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/events')
+    assert.equal(url, env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/events?on_conflict=id')
+    assert.equal(init.headers.Prefer, 'resolution=ignore-duplicates,return=minimal')
+    assert.match(row.id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     assert.equal(init.method, 'POST')
     assert.match(row.metadata.ip_hash, /^[0-9a-f]{64}$/)
     assert.match(row.created_at, /^\d{4}-\d\d-\d\dT/)
     const { source, utm_medium, utm_campaign, ip_hash, country, device } = visit.metadata
-    assert.deepEqual(row, { name: 'arrival_seen', path: visit.path, user_id: null, session_id: null,
+    assert.deepEqual(row, { id: row.id, name: 'arrival_seen', path: visit.path, user_id: null, session_id: null,
       created_at: row.created_at, metadata: { source, utm_medium, utm_campaign, country, ip_hash, device } })
   }
 }
@@ -144,8 +153,172 @@ async function filters(s) {
   await no(undefined, { host: 'qa.invalid' })
 }
 
-const call = 'recordArrival(request, event, hostname)'
-const baseline = server({ 'middleware.ts': read('middleware.ts').replace(call, '') })
+// Revisor 2, C3, 30/12: all 22 named bypasses, then six negative controls.
+// The original report did not identify its six blocked UAs.
+const robots = [
+  'facebookexternalhit/1.1', 'facebookcatalog/1.0', 'meta-externalads/1.1', 'WhatsApp/2.24.10.81 A', 'Pinterest/0.2',
+  'Mediapartners-Google', 'APIs-Google', 'GoogleOther', 'Google-Extended', 'Claude-Web/1.0', 'anthropic-ai',
+  'Chrome-Lighthouse', 'Google PageSpeed Insights', 'Vercel-Screenshot/1.0', 'Datadog/Synthetics', 'Checkly/1.0',
+  'Puppeteer/22.0', 'Playwright/1.48', 'Go-http-client/1.1', 'okhttp/4.12.0', 'axios/1.7.2', 'Scrapy/2.11.2',
+  'Googlebot/2.1', 'AdsBot-Google', 'bingbot/2.0', 'GPTBot/1.2', 'ChatGPT-User/1.0', 'Claude-User/1.0',
+]
+const webview = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83'
+const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.81 Mobile Safari/537.36'
+const browsers = [
+  webview + ' Instagram 358.0.0.35.90', android + ' Instagram 359.0.0.0 Android',
+  webview + ' [FBAN/FBIOS;FBAV/491.0.0.0;]', android + ' [FB_IAB/FB4A;FBAV/490.0.0.63.82;]',
+  webview + ' ChatGPT/1.2026.001', android + ' ChatGPT-Android/1.2026.001',
+  webview + ' Version/18.1 Safari/604.1', android.replace('; wv', ''),
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+]
+const ad = '/' + signal + '&fbclid=ad123'
+const hits = async (s, ...args) => (await s.run(...args)).done()
+async function agents(s) {
+  const { isLikelyBot } = s.load('lib/requestIdentityCore')
+  for (const agent of robots.slice(0, 22)) assert.equal(isLikelyBot(agent), false, agent)
+  for (const dest of [null, 'document']) {
+    for (const agent of [...robots, 'meta-externalagent/1.1', 'Slack/1.0', ...browsers]) {
+      const calls = await hits(s, ad, { 'user-agent': agent, 'sec-fetch-dest': dest })
+      assert.equal(calls.length, Number(browsers.includes(agent)), agent)
+    }
+  }
+  for (const purpose of ['preview', 'anonymous-client-ip; Preview']) {
+    assert.equal((await hits(s, ad, { 'sec-purpose': purpose })).length, 0, purpose)
+  }
+}
+async function reloads(s) {
+  const cookie = 'kineo_sn_vid=0123456789abcdef'
+  const referer = 'https://' + host + ad
+  const tab = new Map()
+  let arrivals = 0, visits = 0
+  for (const h of [{}, { cookie, 'sec-fetch-site': 'same-origin' },
+    { cookie: 'kineo_vid=existing', referer, 'cache-control': 'max-age=0' }]) {
+    arrivals += (await hits(s, ad, h)).length
+    if (await landing(ad, h.referer ?? '', tab)) visits++
+  }
+  assert.deepEqual([arrivals, visits], [1, 1])
+  const reload = { cookie, referer, 'cache-control': 'private, No-Cache', 'sec-fetch-mode': 'navigate' }
+  assert.equal((await hits(s, ad, reload)).length, 0)
+  assert.equal((await hits(s, ad, { 'sec-fetch-site': 'same-origin' })).length, 0)
+  for (const change of [{ cookie: null }, { cookie: 'other=value' }, { 'cache-control': 'max-age=60' },
+    { referer: 'https://' + host + '/?utm_source=bing' }, { referer: 'https://google.com/' }]) {
+    assert.equal((await hits(s, ad, { ...reload, ...change })).length, 1, JSON.stringify(change))
+  }
+}
+async function dedupe(s) {
+  const id = async (path = ad, h) => {
+    const calls = await hits(s, path, h)
+    assert.equal(calls.length, 1)
+    return calls[0].row.id
+  }
+  const first = await id()
+  const ids = new Set([first])
+  for (let i = 1; i < 50; i++) ids.add(await id('/' + signal + '&fbclid=' + i))
+  assert.equal(ids.size, 1)
+  assert.equal(await id('/', { referer: 'https://l.instagram.com/' }), first)
+  assert.notEqual(await id(ad, { 'x-forwarded-for': '192.0.2.9' }), first)
+  assert.notEqual(await id('/create/film' + signal), first)
+  assert.notEqual(await id('/?utm_source=google'), first)
+  assert.notEqual(await id('/?fbclid=1'), first)
+  assert.equal(await id('/?fbclid=1'), await id('/?gclid=2'))
+  s.tick(299999)
+  assert.equal(await id(), first)
+  s.tick(1)
+  assert.notEqual(await id(), first)
+}
+async function pages(s) {
+  const logged = s.withOptions({ user: { id: 'synthetic' } })
+  for (const [client, path] of [[logged, '/signup'], [logged, '/login'], [s, '/history'], [s, '/my-videos']]) {
+    const result = await client.run(path + signal)
+    assert.equal(result.status, 307, path)
+    assert.equal(result.work.length, 0, path)
+    assert.equal((await result.done()).length, 0)
+  }
+  for (const status of [204, 299, 300, 304, 404, 503]) {
+    const result = await s.withOptions({ status }).run()
+    assert.equal(result.status, status)
+    assert.equal((await result.done()).length, Number(status < 300), String(status))
+  }
+  for (const path of ['/nonexistent-page-404', '/guides', '/examples', '/omni-flash-vs-sora', '/ai-baby-podcast-videos', '/v/private', '/recreate/private',
+    '/create/invalid', '/create/film/extra', '/free-ai-shorts/constructor', '/free-ai-shorts/unknown',
+    '/free-ai-shorts/cartoon/extra', '/ai-video-generator/for/youtube', '/ai-video-generator/fake', '/facts/fake',
+    '/free-shorts-generator/zz', '/de/unknown', '/FREE-AI-SHORTS/cartoon', '/free-ai-shorts/cartoon/',
+    ...Array.from({ length: 20 }, (_, i) => '/wp-admin-scan-' + i)]) {
+    assert.equal((await hits(s, path + signal)).length, 0, path)
+  }
+  for (const path of ['/pricing?film_complete=bad', '/create/film?engine=invalid', '/create/clip?effect=unknown']) {
+    assert.equal((await hits(s, path + '&utm_source=google')).length, 0, path)
+  }
+  for (const path of ['/pricing', '/signup', '/login', '/free-ai-shorts/horror', '/free-ai-shorts/mythology',
+    '/free-shorts-generator/de', '/facts', '/ai-video-generator/for', '/ai-video-generator/for/story-videos']) {
+    assert.equal((await hits(s, path + signal)).length, 1, path)
+  }
+}
+// Cross-check catalogs against the actual page tree. The middleware cannot
+// infer a final app-router 404 from NextResponse.next().
+async function inventory(s) {
+  const catalog = 'lib/acquisitionSource.ts'
+  const content = createOfflineLoader({ source: (file, src) => file === catalog
+    ? src + '\nexport { CONTENT_LANDING_SEGMENTS, LOCALIZED_CONTENT_LANDING_PATHS }\n' : src })(catalog)
+  const paths = [...Array.from(content.CONTENT_LANDING_SEGMENTS, key => '/' + key),
+    ...content.LOCALIZED_CONTENT_LANDING_PATHS]
+  const redirects = new Set(Array.from(read('next.config.js').matchAll(/source: '(\/[^']+)'/g), m => m[1]))
+  const entries = s.load('lib/visitPage').PUBLIC_ENTRY_PAGES
+  let accepted = 0
+  for (const path of [...paths, ...entries]) {
+    const sent = await hits(s, path + signal)
+    if (entries.has(path)) assert.equal(sent.length, 1, path)
+    if (!sent.length) continue
+    assert.ok(!redirects.has(path), path)
+    const route = path.startsWith('/create/') ? '/create/[tab]' : path === '/' ? '' : path
+    assert.ok(['app', 'app/(auth)'].some(dir => existsSync(dir + route + '/page.tsx')), path)
+    accepted++
+  }
+  const keys = (file, name) => Array.from(read(file).split('const ' + name + ':')[1].split('\n}')[0]
+    .matchAll(/^  '?([a-z0-9-]+)'?: \{/gm), m => m[1])
+  const niches = [...keys('app/free-ai-shorts/[niche]/page.tsx', 'NICHES'),
+    ...keys('lib/seo/paginasLote1.ts', 'LOTE1_NICHES'), ...keys('lib/seo/paginasIa0111.ts', 'IA0111_NICHES')]
+  assert.deepEqual(new Set(niches), new Set([...Object.keys(s.load('lib/growth/studioPreenchido1211').NICHE_FIRST_IDEA),
+    ...s.load('lib/seo/paginasLote1Paths').LOTE1_NICHE_SLUG_LIST, ...s.load('lib/seo/paginasIa0111Paths').PAGINAS_IA_0111_NICHE_SLUGS]))
+  const { INTENT_SLUGS, intentPagePath } = s.load('lib/seo/intentPages')
+  const languages = s.load('lib/seo/freeShortsGeneratorLangs').FREE_SHORTS_LANGS
+  for (const path of [...niches.map(slug => '/free-ai-shorts/' + slug), ...INTENT_SLUGS.map(intentPagePath),
+    ...languages.map(l => '/free-shorts-generator/' + l.code)]) {
+    assert.equal((await hits(s, path + signal)).length, 1, path)
+  }
+  console.log('Catálogos conferidos:', accepted, 'entradas exatas,', niches.length, 'nichos,', INTENT_SLUGS.length, 'intenções,', languages.length, 'idiomas.')
+}
+async function disabled(s) {
+  for (const value of ['off', ' OFF ']) {
+    const off = s.withOptions({ env: { ARRIVAL_SEEN_LOG: value } })
+    const r = await off.run()
+    assert.equal(r.work.length, 0)
+    assert.equal((await r.done()).length, 0)
+    const ai = await off.run(ad, { 'user-agent': 'ChatGPT-User' })
+    assert.equal(ai.work.length, 1)
+    assert.equal((await ai.done()).length, 0)
+  }
+  assert.equal((await hits(s.withOptions({ env: { AI_FETCH_LOG: 'off' } }))).length, 1)
+}
+async function privacy(s) {
+  const ids = new Set()
+  for (const referer of ['https://private-shop.myshopify.com/checkout?email=private', 'https://private-client.atlassian.net/',
+    'https://alice.private.example.com/', 'android-app://com.example.private/', 'https://private.instagram.com.example.org/']) {
+    const calls = await hits(s, ad, { referer })
+    assert.equal(calls.length, 1)
+    const [{ row, init }] = calls
+    assert.equal(row.metadata.source, 'other_site')
+    assert.doesNotMatch(init.body, /private|myshopify|atlassian|example|ad123/i)
+    ids.add(row.id)
+  }
+  assert.equal(ids.size, 1)
+  const [unknown] = await hits(s, '/', { referer: 'https://private.shop/' })
+  assert.equal(unknown?.row.metadata.source, 'other_site')
+}
+
+const call = 'if (response.ok) recordArrival(request, event, hostname, hadVisitor)'
+const baseline = server({}, { env: { ARRIVAL_SEEN_LOG: 'off' } })
 async function responseProof(s) {
   for (const path of fixtures) {
     for (const changes of [{}, { 'user-agent': 'Googlebot' }, { 'sec-fetch-dest': null, 'user-agent': 'Mozilla/5.0 Desktop' }]) {
@@ -165,7 +338,7 @@ async function failure(over) {
     assert.equal((await result.done()).length, 1)
   }
 }
-// Same SQL window and aggregates as the document. Substitute only the
+// Same SQL window and aggregates as the standalone query. Substitute only the
 // data source, timestamp arithmetic and local date for in-memory SQLite.
 function checkPairs() {
   const { DatabaseSync } = require('node:sqlite')
@@ -192,6 +365,13 @@ checkPairs()
 const real = server()
 const matchers = getMiddlewareMatchers(real.config.matcher, {})
 for (const path of fixtures) assert.ok(matchers.some(m => new RegExp(m.regexp).test(path)), path)
+await agents(real)
+await reloads(real)
+await dedupe(real)
+await pages(real)
+await inventory(real)
+await disabled(real)
+await privacy(real)
 await filters(real)
 await parity(real)
 await responseProof(real)
@@ -221,15 +401,36 @@ const mutants = [
   ['campanha livre', '...origin, country:', "...origin, utm_campaign: nextUrl.searchParams.get('utm_campaign'), country:", parity],
   ['prefetch', 'isDeclaredPrefetch(headers)', 'false', filters],
   ['RSC', "headers.has('rsc')", 'false', filters],
-  ['bot', 'isLikelyBot(ua)', 'false', filters],
-  ['IA', 'classifyAiFetcher(ua)', 'false', filters],
+  ['família', "botFamily(ua) !== 'nenhum'", 'false', agents],
+  ['legado', 'return ROBO.test(ua)', 'return ROBO.test(ua) || /facebookexternalhit/i.test(ua)', agents, 'lib/requestIdentityCore.ts'],
+  ['prévia social', 'linkPreviewAgent(ua)', 'false', agents],
+  ['bibliotecas', 'AUTOMATED_CLIENT.test(ua)', 'false', agents],
+  ['preview', "/preview/i.test(headers.get('sec-purpose') ?? '')", 'false', agents],
+  ['navegador interno', '!ua?.trim()', '!ua?.trim() || /Instagram|FB_IAB|ChatGPT/i.test(ua)', agents],
+  ['navegação interna', "headers.get('sec-fetch-site') === 'same-origin'", 'false', reloads],
+  ['F5', 'max-age', 'max-stale', reloads],
+  ['puxar', 'no-cache', 'no-store', reloads],
+  ['cookie novo', '!hadVisitor ||', '', reloads],
+  ['endereço diferente', 'return !!referer &&', 'return !!referer ||', reloads],
+  ['janela', '300_000', '60_000', dedupe],
+  ['janela longa', '300_000', '600_000', dedupe],
+  ['sem IP', "'arrival_seen', ip_hash,", "'arrival_seen',", dedupe],
+  ['sem caminho', 'ip_hash, path, origin.source', 'ip_hash, origin.source', dedupe],
+  ['sem canal', 'path, origin.source, bucket', 'path, bucket', dedupe],
+  ['query no id', 'origin.source, bucket', 'origin.source, nextUrl.search, bucket', dedupe],
+  ['conflito', '?on_conflict=id', '', parity],
+  ['sobrescrita', 'ignore-duplicates', 'merge-duplicates', parity],
+  ['307', 'if (response.ok)', 'if (true)', pages, 'middleware.ts'],
+  ['404', '!entryPage(pathname, searchParams)', 'false', pages],
+  ['filha inexistente', 'return !!getIntentPage', 'return true || !!getIntentPage', pages],
+  ['interruptor', 'ARRIVAL_SEEN_LOG', 'AI_FETCH_LOG', disabled],
+  ['host arbitrário', "allowedArrivalUtmSource(channel) ?? 'other_site'", 'channel', privacy],
   ['origem', '!landing.source &&', 'false &&', filters],
-  ['elegibilidade', '!shouldRecordLandingSession(pathname)', 'false', filters],
   ['precedência', 'referrerHost ?? utm', 'utm ?? referrerHost', parity],
-  ['query', 'path: nextUrl.pathname', 'path: nextUrl.search', parity],
+  ['query', 'const path = nextUrl.pathname', 'const path = nextUrl.search', parity],
   ['IP', 'await hashIp(clientIp(headers), sha256Hex)', 'clientIp(headers)', parity],
   ['duplicado', 'event.waitUntil(work()', 'event.waitUntil(work()); event.waitUntil(work()', parity],
-  ['resposta', call, call + "; request.headers.set('vary','cookie')", responseProof, 'middleware.ts'],
+  ['resposta', call, call + "; response.headers.set('vary','cookie')", responseProof, 'middleware.ts'],
   ['banco', 'work().catch(() => undefined)', 'work()', failure],
 ]
 for (const [name, from, to, proof, file = arrival] of mutants) {
@@ -238,4 +439,4 @@ for (const [name, from, to, proof, file = arrival] of mutants) {
   const changed = { [file]: original.replace(from, to) }
   await assert.rejects(() => proof === failure ? failure(changed) : proof(server(changed)), { code: 'ERR_ASSERTION' }, name)
 }
-console.log('CHEGADA-3012 OK:', fixtures.length, 'rotas,', cases.length, 'origens,', mutants.length, 'mutantes detectados. Sem rede.')
+console.log('CHEGADA-3012 OK:', robots.length, 'robôs + meta-externalagent e Slack,', browsers.length, 'navegadores,', fixtures.length, 'rotas de paridade,', cases.length, 'origens,', mutants.length, 'mutantes detectados. Sem rede.')

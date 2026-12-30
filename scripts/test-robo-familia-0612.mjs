@@ -272,13 +272,13 @@ const mutants = [
   ],
   [
     'M2: inverter ordem colocando googlebot antes de adsbot',
-    ID_PATH,
+    CORE_PATH,
     "  ['adsbot', /adsbot-google|mediapartners-google|apis-google|google-adwords|adsbot/i],\n  ['googlebot', /googlebot|google-inspectiontool|googleother|storebot-google|google-extended/i],",
     "  ['googlebot', /googlebot|google-inspectiontool|googleother|storebot-google|google-extended|google/i],\n  ['adsbot', /adsbot-google|mediapartners-google|apis-google|google-adwords|adsbot/i],",
   ],
   [
     'M3: vazar texto cru do User-Agent em botFamily',
-    ID_PATH,
+    CORE_PATH,
     "return isLikelyBot(ua) ? 'outro' : 'nenhum'",
     "return (ua as any)",
   ],
