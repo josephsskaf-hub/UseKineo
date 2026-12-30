@@ -29,7 +29,7 @@ import {
   elencoDeterministico, cenasComPersonagem, promptDoStillComFolha, mensagensDoCasting, lerCasting, ensaioDoPersonagem, custoDoPersonagemUsd, PERSONAGEM_MAX_STILLS,
   PERSONAGEM_CASTING_MODELO, PERSONAGEM_CASTING_PRAZO_MS, type FichaDePersonagem,
   PERSONAGEM_MAX_PERSONAGENS, // KINEO-JUIZ-REFAZ-2810
-  semGenteNegada, MARCA_SEM_GENTE_1411, quemEstaNaCenaLigado, ESPECIES_DA_FOLHA, // KINEO-QUEM-ESTA-NA-CENA-1411
+  semGenteNegada, MARCA_SEM_GENTE_1411, quemEstaNaCenaLigado, // KINEO-QUEM-ESTA-NA-CENA-1411
 } from '@/lib/cinematic/folhaDePersonagem'
 import { figuraFiel, figuraFielNoTexto, figurasCompostasNoTexto } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — a tabela única de figuras conhecidas, consultada depois da tabela da casa
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
@@ -265,7 +265,7 @@ export function epocaSemGente(prompt: string): string {
 // v2 (revisão independente 14/11): lista FECHADA. O sufixo -man/-men pegava Sherman, dolmen, Cayman, snowman, Bremen, Pullman; e "humans",
 // "adults", "natives", "presidents", "emperors", "pharaohs", "elders", "mechanics" pegavam "a human skull", "an adult bald eagle", "native
 // flowers", "four presidents carved", "emperor penguin", "statue of a pharaoh", "elder tree", "the mechanics of a watch". Saíram.
-const PAPEL_DE_GENTE = 'adults|guests?|jurors?|judges?|jury|juries|friends?|revellers?|revelers?|attendees?|pedestrians?|witnesses?|adultos|convidados?|jurados?|ju[ií]zes?|cientistas?|detetives?|scientists?|researchers?|archaeologists?|astronauts?|experts?|officers?|commanders?|captains?|lieutenants?|sergeants?|candidates?|veterans?|farmers?|vendors?|neighbou?rs?|professionals?|crews?|aviators?|cadets?|sailors?|troops|recruits?|journalists?|reporters?|photographers?|detectives?|engineers?|mechanics?|pilots?|lumberjacks?|cowboys?|cowgirls?|labou?rers?|dockworkers?|dockers?|porters?|chefs?|waiters?|waitress(?:es)?|customers?|shoppers?|protesters?|spectators?|athletes?|climbers?|hikers?|explorers?|travell?ers?|survivors?|prisoners?|servants?|merchants?|senators?|voters?|keepers?|executives?|employees?|gladiators?|scholars?|nuns?|lawyers?|archers?|hunters?|fishers?|miners?|builders?|painters?|singers?|musicians?|actors?|actresses?|teachers?|professors?|surgeons?|paramedics?|rescuers?|divers?|refugees?|immigrants?|settlers?|colonists?'
+const PAPEL_DE_GENTE = 'scientists?|researchers?|archaeologists?|astronauts?|experts?|officers?|commanders?|captains?|lieutenants?|sergeants?|candidates?|veterans?|farmers?|vendors?|neighbou?rs?|professionals?|crews?|aviators?|cadets?|sailors?|troops|recruits?|journalists?|reporters?|photographers?|detectives?|engineers?|mechanics?|pilots?|lumberjacks?|cowboys?|cowgirls?|labou?rers?|dockworkers?|dockers?|porters?|chefs?|waiters?|waitress(?:es)?|customers?|shoppers?|protesters?|spectators?|athletes?|climbers?|hikers?|explorers?|travell?ers?|survivors?|prisoners?|servants?|merchants?|senators?|voters?|keepers?|executives?|employees?|gladiators?|scholars?|nuns?|lawyers?|archers?|hunters?|fishers?|miners?|builders?|painters?|singers?|musicians?|actors?|actresses?|teachers?|professors?|surgeons?|paramedics?|rescuers?|divers?|refugees?|immigrants?|settlers?|colonists?'
 /** Compostos de gente em -man/-men/-woman/-women, um a um (nada de sufixo aberto). */
 const COMPOSTOS_DE_GENTE = 'airm[ae]n|clergym[ae]n|firem[ae]n|policem[ae]n|policewom[ae]n|fisherm[ae]n|crewm[ae]n|seam[ae]n|horsem[ae]n|horsewom[ae]n|workm[ae]n|tribesm[ae]n|countrym[ae]n|statesm[ae]n|businessm[ae]n|businesswom[ae]n|sportsm[ae]n|sportswom[ae]n|craftsm[ae]n|servicem[ae]n|servicewom[ae]n|militiam[ae]n|footm[ae]n|watchm[ae]n|gunm[ae]n|lawm[ae]n|frontiersm[ae]n|cavem[ae]n|cameram[ae]n|salesm[ae]n|saleswom[ae]n|congressm[ae]n|congresswom[ae]n|spokesm[ae]n|spokeswom[ae]n|chairm[ae]n|chairwom[ae]n|gentlem[ae]n|noblem[ae]n|noblewom[ae]n|townsm[ae]n|clansm[ae]n|linem[ae]n|riflem[ae]n|marksm[ae]n|swordsm[ae]n|longshorem[ae]n|doorm[ae]n|milkm[ae]n|postm[ae]n|mailm[ae]n|garbagem[ae]n|repairm[ae]n|handym[ae]n|deliverym[ae]n|patrolm[ae]n|coastguardsm[ae]n|guardsm[ae]n|kinsm[ae]n|kinswom[ae]n|journeym[ae]n|ploughm[ae]n|plowm[ae]n|herdsm[ae]n|cowm[ae]n|boatm[ae]n|ferrym[ae]n|oarsm[ae]n|yachtsm[ae]n|draftsm[ae]n|tradesm[ae]n|middlem[ae]n|freem[ae]n|foreman|foremen|alderm[ae]n|councilm[ae]n|councilwom[ae]n|weatherm[ae]n|newsm[ae]n|anchorm[ae]n|anchorwom[ae]n|showm[ae]n|stuntm[ae]n|stuntwom[ae]n|frogm[ae]n|cragsm[ae]n|woodsm[ae]n|backwoodsm[ae]n|batsm[ae]n|bowm[ae]n|helmsm[ae]n|signalm[ae]n|infantrym[ae]n|cavalrym[ae]n|minutem[ae]n|madm[ae]n|madwom[ae]n|wom[ae]n'
 const PAPEL_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PAPEL_DE_GENTE}|${COMPOSTOS_DE_GENTE})(?![\\p{L}\\p{N}])(?!['’]s)`, 'giu')
@@ -273,31 +273,12 @@ const PAPEL_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PAPEL_DE_GENTE}|${COMPOSTOS
 const PAPEL_ABSTRATO_RE = /^(?:mechanics|dynamics)$/iu
 /** O papel citado só como referência: a palavra logo antes (sem artigo nem número) é homenagem, exibição ou destino. */
 const REFERENCIA_ANTES_RE = /(?:^|[^\p{L}])(?:honou?ring|showing|depicting|displaying|remembering|commemorating|for|about|to|like)\s+(?:(?:a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+)?$/iu
-// Limitar a representação ao seu complemento. Quem olha a estátua continua em cena.
-const REPRESENTACAO_2912 = /(?<!\p{L})(?:statues?|sculptures?|portraits?|paintings?|busts?|photos?|photographs?|posters?|dolls?|mannequins?|figurines?|estátuas?|esculturas?|retratos?|fotos?|pinturas?|estatuas?|Statuen?|Skulpturen?|Gemälde)\s+(?:(?:of|depicting|showing|de|do|da|del|du|des|eines|einer|von)\s+|d['’])(?:(?!(?:beside|alongside|near|behind|next|while|as|watched|surrounded|with|above|before|among|by|outside|opposite|perto|junto|près|neben)\b)[\p{L}’'-]+\s*)+/giu
-// Preservar as posições para ler o contexto de cada papel no texto original.
-const ocultar2912 = (trecho: string) => ' '.repeat(trecho.length)
-const semRepresentacao2912 = (v: string) => v.replace(REPRESENTACAO_2912, ocultar2912)
-  .replace(/\b[\p{L}-]+\s+(?:statues?|sculptures?|portraits?|busts?|photos?|posters?|dolls?|mannequins?|figurines?)\b/giu, ocultar2912)
-const ANIMAL_2912 = new RegExp('(?<!\\p{L})(?:' + BICHOS + '|' + ESPECIES_DA_FOLHA.animais + ')s?(?!\\p{L})', 'iu')
-// Ação e "present" não são evidência sozinhos. Exigir papel, nome próprio em ação
-// ou pronome sujeito sem um antecedente no quadro.
-function haParticipante2912(v: string): boolean {
-  if (/(?<!\p{L})(?:magistrates?|aides?|newcomers?|invitad[oa]s?|jueces|juges?|femmes?|hommes?|enfants?|invités?|Richter(?:in|innen)?|Frau(?:en)?|Männer|Kinder|Gäste)(?!\p{L})/iu.test(v)) return true
-  const acao = v.replace(/^(?:[^.]{1,60} film\. |Period setting: [^.]+\. )+/iu, '').trim()
-  if (/^(?:she|he|ela|ele|ella|él|il|elle|er|sie)\s+\p{L}/iu.test(acao)) return !ANIMAL_2912.test(acao)
-  const sujeito = /(?<![\p{L}-])(\p{Lu}\p{Ll}{2,})\s+(?:(?:is|was|\p{L}+ly)\s+){0,2}(?:celebrating|examining|investigating|applauding|testifying|cheering|protesting|celebrates|examines|comemorando|examinando)\b/u.exec(acao)
-  return !!sujeito && !ANIMAL_2912.test(sujeito[1])
-}
-
 /** KINEO-CENA-SEM-GENTE-1411 (C) — o visual cita gente de PAPEL ("fourteen young airmen", "scientists on a boat")? A negação de gente vence. Pura. */
 export function visualTemGenteDePapel(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(String(visual ?? '')) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) — "no other objects or people": a palavra negada não é gente no plano
   if (!v.trim() || (!quemEstaNaCenaLigado() && SEM_GENTE_RE.test(v))) return false // KINEO-QUEM-ESTA-NA-CENA-1411 — ligada: a gente negada já saiu; "deserted street" não apaga quem o plano mostra
-  const cena = semRepresentacao2912(v).replace(/\b(?:no|without|empty of)\s+(?:any |other |young )?(?:adults|guests?|jurors?|judges?|jury|friends?)\b|\b(?:guest rooms?|jury box|judge['’]s bench)\b/giu, ocultar2912)
-  if (haParticipante2912(cena)) return true
-  for (const m of cena.matchAll(PAPEL_RE)) {
+  for (const m of v.matchAll(PAPEL_RE)) {
     if (PAPEL_ABSTRATO_RE.test(m[0]) && /^\s+of\s/iu.test(v.slice((m.index ?? 0) + m[0].length)) && !/^\s+of\s+(?:the\s+)?(?:[\p{L}-]+\s+)?(?:force|army|navy|crew|team|squad|regiment|corps|company|unit|fleet|brigade|battalion|militia|police|guard|garage|workshop|base|squadron)s?(?![\p{L}])(?!\s+(?:doors?|openers?|gates?|locks?|windows?|roofs?|floors?|lifts?|walls?|lights?|shelf|shelves|tools?|machines?|engines?)(?![\p{L}]))/iu.test(v.slice((m.index ?? 0) + m[0].length))) continue // "the mechanics of a watch"; "Mechanics of the air force" é gente
     if (REFERENCIA_ANTES_RE.test(v.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0))) continue
     return true
@@ -318,16 +299,14 @@ const marcadoSemGente1411 = (visual: string) => quemEstaNaCenaLigado() && String
 export function visualMostraAlguem(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
-  const cena = semRepresentacao2912(v)
-  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (FIGURA_RE.test(cena) || GENTE_PT_ES_RE.test(cena)) // KINEO-PROTAGONISTA-SEEDANCE-0111 — + gente em PT/ES (rodada 16)
+  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (FIGURA_RE.test(v) || GENTE_PT_ES_RE.test(v)) // KINEO-PROTAGONISTA-SEEDANCE-0111 — + gente em PT/ES (rodada 16)
 }
 
 /** KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 16) — o visual mostra uma PESSOA (bicho, pronome e parte do corpo não contam)? A negação de gente vence. */
 export function visualMostraPessoa(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
-  const cena = semRepresentacao2912(v)
-  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (PESSOA_RE.test(cena) || GENTE_PT_ES_RE.test(cena))
+  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (PESSOA_RE.test(v) || GENTE_PT_ES_RE.test(v))
 }
 
 // KINEO-PRONOME-COM-SEGUNDO-0412 [CEO 04/12, Margaret/Tom "Beside her, young Tom Reyes holds his breath"]:
@@ -429,14 +408,6 @@ export function cenasDoElenco(visuals: ReadonlyArray<string>, falas: ReadonlyArr
 
 // ═══ 4+6. O PROMPT de cada cena (antes do still FLUX e do clipe) ════════════════════════════════════════════════════
 export const CLAUSULA_PERFORMANCE = ', characters act naturally within the scene without addressing the viewer'
-/** Última conferência por plano. A própria cláusula mascara os detectores. */
-export function semContradicao2912(plano: string): string {
-  if (!plano.includes(MARCA_SEM_GENTE_1411)) return plano
-  const sem = plano.replaceAll(MARCA_SEM_GENTE_1411, '').replace(/ {2,}/g, ' ').trim()
-  const visual = sem.replace(/People in the shot wear [^.]*\.|The main person, if one is shown[^.]*\.|every person, building, street[^.]*\.|Any person (?:the shot describes|who appears) wears? [^.]*\./giu, ' ')
-  return visualMostraPessoa(visual) || visualTemGenteDePapel(visual) ? sem : plano
-}
-
 export const CLAUSULA_SEM_GENTE = ' No people, no human figures and no faces anywhere in this shot.'
 export const CLAUSULA_FICHA = (canonica: string) => ` The same main character appears in this scene, consistent design: ${canonica}.`
 

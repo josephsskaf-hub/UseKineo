@@ -7,6 +7,7 @@ import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDeP
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
 import { detalheDoCorpo2912 } from '@/lib/cinematic/fichaSoOndeCita3011'
+import { semContradicao2912 } from './presencaHumana2912'
 import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
@@ -100,21 +101,28 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
     if (ficam.length === citados.length) return m
     return ' ' + (new RegExp(ficam[0].nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + DA_FOLHA, 'u').exec(m)?.[0] ?? ficam[0].nome) + ' clearly visible in the foreground.'
   })
-  if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
+  if (a.leitura?.humano ?? quem.alguem) t = t.replace(SEM_GENTE, '')
+  if (quem.alguem) { if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
   return t === texto ? texto : t.replace(/([.!?])(?:\s*[,.;])+(?=\s|$)/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ').replace(/[^\S\n]+(?=[.,;])/gu, '')
 }
 
 const LINHA = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
 /** O pedido inteiro de um bloco: cada linha de plano por si; o cabeçalho não muda. Sem linhas de plano, o pedido é de um plano só. */
 export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, /** o filme nasce de UMA foto, o primeiro quadro do plano 1 */ comAbertura = false, amarra = false, /** QUEM-NO-PLANO-CURTO-2912 — um por linha de plano */ leituras?: readonly (ForaDoPlano2912 | null | undefined)[]): string {
-  if (modo !== 'public' || !elenco.length || typeof prompt !== 'string') return prompt
+  if (modo !== 'public' || typeof prompt !== 'string' || (!elenco.length && !leituras?.some(l => l?.humano))) return prompt
   const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
   if (!primeiro) return prompt
   // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
   const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2], elenco.map((f) => f.canonica)), elenco, []).nomes : []
   const valem = leituras?.length === planos.filter(Boolean).length ? leituras : null // outro número de linhas: não se sabe de quem é cada leitura
   let k = -1
-  return linhas.map((l, i) => { const m = planos[i]; if (!m) return l; k++; return m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, ...(valem?.[k] ? { leitura: valem[k] } : {}) }) }).join('\n')
+  return linhas.map((l, i) => {
+    const m = planos[i]
+    if (!m) return l
+    const leitura = valem?.[++k]
+    const plano = elenco.length ? planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, leitura }) : semContradicao2912(m[2], leitura?.humano)
+    return m[1] + plano
+  }).join('\n')
 }
 /** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */
 export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, amarra = false): string {

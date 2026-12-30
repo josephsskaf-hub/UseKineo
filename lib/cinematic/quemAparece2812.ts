@@ -1,3 +1,4 @@
+import { perguntaHumana2912 } from './speechImageAlign'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { usdFromUsage } from '@/lib/regua95/coherenceV2'
 import { acaoDoPlano0312, aparenciaDaFicha2912, especieNaoHumana, type PersonagemDaFicha, type RelatoFichaSoOndeCita } from './fichaSoOndeCita3011'
@@ -23,7 +24,11 @@ const schema = { type: 'object', additionalProperties: false, required: ['cenas'
   cenas: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['cena', 'camera', 'nomes'],
     properties: { cena: { type: 'integer' }, camera: { type: 'string' }, nomes: { type: 'array', items: { type: 'string' } } } } },
 } }
-type CenaLida = { cena: number; camera: string; nomes: string[] }
+const item = schema.properties.cenas.items
+const comPresenca = { ...schema, properties: { cenas: { type: 'array', items: { ...item,
+  required: [...item.required, 'human_visible'], properties: { ...item.properties, human_visible: { type: 'boolean' } },
+} } } }
+type CenaLida = { human_visible?: boolean; cena: number; camera: string; nomes: string[] }
 type Pessoa = { indice: number; nome: string; papel: string; /** só vai ao leitor, nunca ao evento */ aparencia?: string }
 export type Leitura2812 = { modo: Modo2812; elenco: Pessoa[]; cenas: CenaLida[] | null; total: number; status: string; tentativas: number; ms: number; usd: number | null }
 
@@ -32,6 +37,7 @@ export const semLeitura2912 = (modo: Modo2812, total: number): Leitura2812 => ({
 /** As tentativas compartilham 7 s, incluindo o corpo e clientes que ignoram abort. */
 export async function lerQuemAparece2812(a: {
   modo: Modo2812; elenco: readonly PersonagemDaFicha[]; planos: readonly string[]; falas: readonly string[]; roteiro: string
+  lerPresenca?: boolean
   papeis?: readonly ({ name?: string | null; role?: string | null } | null | undefined)[]
 }, opts: { apiKey?: string; fetchImpl?: typeof fetch } = {}): Promise<Leitura2812 | null> {
   // um filme com 14 planos curtos pede uma resposta maior. No cliente ('observa') ninguém espera por ela
@@ -58,8 +64,8 @@ export async function lerQuemAparece2812(a: {
       const res = await (opts.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', {
         method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({ model: AI_TEXT_MODELS.utility, temperature: 0, max_tokens: Math.max(1200, 90 * cenas.length),
-          response_format: { type: 'json_schema', json_schema: { name: 'quem_aparece_2812', strict: true, schema } },
-          messages: [{ role: 'system', content: sistema }, { role: 'user', content: user }] }),
+          response_format: { type: 'json_schema', json_schema: { name: 'quem_aparece_2812', strict: true, schema: a.lerPresenca === false ? schema : comPresenca } },
+          messages: [{ role: 'system', content: a.lerPresenca === false ? sistema : sistema + '\n' + perguntaHumana2912 }, { role: 'user', content: user }] }),
       })
       if (!res.ok) return fim('http')
       const data = await res.json(), escolha = data.choices?.[0]
@@ -68,8 +74,10 @@ export async function lerQuemAparece2812(a: {
       if (escolha?.message?.refusal || (escolha?.finish_reason && escolha.finish_reason !== 'stop')) return fim('invalido')
       const bruto = JSON.parse(escolha?.message?.content), lista: CenaLida[] = bruto?.cenas
       if (!Array.isArray(lista) || lista.length !== cenas.length || Object.keys(bruto).length !== 1 ||
-        !lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).length === 3 && typeof x.camera === 'string' && x.camera.trim()
+        !lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).every(k => comPresenca.properties.cenas.items.required.includes(k)) && typeof x.camera === 'string' && x.camera.trim()
           && Array.isArray(x.nomes) && x.nomes.every((n) => nomes.has(n)) && new Set(x.nomes).size === x.nomes.length)) return fim('invalido')
+      // O campo novo não invalida uma leitura de elenco válida nem pede nova tentativa.
+      for (const x of lista) if (a.lerPresenca === false || typeof x.human_visible !== 'boolean') delete x.human_visible
       return Date.now() - desde >= limite ? fim('prazo') : fim('ok', lista)
     }
     const tentar = async () => {

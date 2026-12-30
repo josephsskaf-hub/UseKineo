@@ -17,7 +17,7 @@ const falas = [
   'Later the detectives investigating Mara searched a boat near the shore for clues about the missing painting and compared a few blue flakes with the sample they had collected that morning near a local studio.',
   'Weeks later the evidence about Mara arrived in court and the smallest piece of paint helped the entire town understand how the missing picture had finally found its way back home after all those years.',
 ]
-const hist = { ideia:'Mara is a young dancer in a green sweatshirt. The mystery of the missing painting in Oregon, 2003.',
+const hist = { humanos:[true,true,true,false], ideia:'Mara is a young dancer in a green sweatshirt. The mystery of the missing painting in Oregon, 2003.',
   elenco:{ protagonist:PESSOA('Mara',{role_text:'dancer',role_en:'dancer', gender_if_stated:'female'}), supporting:[] }, falas, visuais:quatro }
 const inventadas = ['A vibrant scene of young adults dancing by the water with lanterns.', 'Mara poses with blue paint on her cheek.', 'Two detectives examine the wooden boat.', 'A courtroom scene with a judge and jury present, legal documents on the table.']
 async function rodar(h, kling, duration=60, source=(rel,t)=>t) {
@@ -27,10 +27,11 @@ async function rodar(h, kling, duration=60, source=(rel,t)=>t) {
     diz(t,c){
       if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions: h.falas.map((_,i)=>h.planejador?.[i] || inventadas[i%4])})
       if (/Hollywood-grade director/.test(t)) return JSON.stringify({genre:'documentary',hostFits:false,styleSheet:'Neutral crisp cinematic lighting', scenes:h.falas.map((voiceover,i)=>({index:i+1,type:'support',seconds:10,voiceover,prompt:h.planejador?.[i] || inventadas[i%4]}))})
+      if (/continuity supervisor/.test(t) && h.humanos) return JSON.stringify({scenes:h.humanos.map((human_visible,i)=>({i:i+1,action:'keep',shot:'',why:'',state:'',human_visible}))})
       if (/camera operator/.test(t)) {
         const {cenas}=JSON.parse(c.messages[1].content)
         leituras.push(cenas)
-        return JSON.stringify({cenas:cenas.map(({cena,CENA})=>({cena, camera:/courtroom|flakes against/.test(CENA)?'nobody':'some adults',nomes:/Mara|danc|cheek|green sweatshirt/.test(CENA)?['Mara']:[]}))})
+        return JSON.stringify({cenas:cenas.map(({cena,CENA})=>({cena, human_visible:h.humanos?.[cena-1], camera:/courtroom|flakes against/.test(CENA)?'nobody':'some adults',nomes:/Mara|danc|cheek|green sweatshirt/.test(CENA)?['Mara']:[]}))})
       }
       if (/You read the text plan/.test(t)) return JSON.stringify({has_main_character:true, description:'20-year-old female with a green sweatshirt',shown_in_part_1:true,main_character_is_person:true,main_character_in_still:true})
       return null
@@ -59,7 +60,9 @@ function conferir({inputs,cenas,texto,leituras}, kling) {
     assert.ok(i >= 0, marca + '\n' + texto)
     fim = i+marca.length
   }
-  assert.doesNotMatch(texto, /judge|jury|No people, no human figures/)
+  assert.doesNotMatch(texto, /judge|jury/)
+  // O tribunal escrito pelo autor só mostra objetos. A proibição é válida ali.
+  assert.doesNotMatch(cenas.slice(0,3).join('\n'), /No people, no human figures/)
   assert.match(cenas.at(-1),limpo)
   assert.doesNotMatch(texto,idade)
   if (kling) {
@@ -98,7 +101,7 @@ const casos = [
   ['Legal documents on the wooden bench of a modern courtroom.', 'novo'],
 ]
 const load = createOfflineLoader()
-const ajuste=load('lib/cinematic/personagemAjuste.ts')
+const ajuste=load('lib/cinematic/presencaHumana2912.ts')
 const { deixaCompleta2912 }=load('lib/cinematic/planoPorParte2412.ts')
 const { comSuperficieSemTexto }=load('lib/cinematic/superficieSemTexto.ts')
 assert.equal(deixaCompleta2912('fireworks night sky'),false)
@@ -111,7 +114,7 @@ for (const ano of [1912,1949,1950,1983,2003,2026]) {
 }
 for (const [marca,tipo] of casos) {
   const bruto = marca+' '+semGente
-  assert.equal(ajuste.semContradicao2912(bruto),tipo==='gente'?marca:bruto,marca)
+  assert.equal(ajuste.semContradicao2912(bruto,tipo==='gente'),tipo==='gente'?marca:bruto,marca)
 }
 if (isMainThread) {
   for (const lote of ['filmes','variacoes','mutantes']) await new Promise((resolve,reject)=>{
@@ -136,8 +139,8 @@ const lotes = [casos.filter(([,t])=>t==='bicho')]
 for(let i=0;i<fotos.length;i+=3) lotes.push(fotos.slice(i,i+3))
 assert.equal(lotes.flat().length,20)
 for (const lote of lotes) {
-  const h = {...curta,visuais:lote.map(([marca])=>marca), ...(lote.length===2 && {look:'animated3d'})}
-  if (lote.length===2) h.visuais.push('Sunrise. Clouds part.')
+  const h = {...curta,humanos:lote.map(([,tipo])=>tipo==='gente'),visuais:lote.map(([marca])=>marca), ...(lote.length===2 && {look:'animated3d'})}
+  if (lote.length===2) {h.visuais.push('Sunrise. Clouds part.');h.humanos.push(false)}
   for(const kling of [false,true]) {
     const {texto}=await rodar(h,kling,15)
     assert.doesNotMatch(texto,/judge|jury/)
@@ -163,7 +166,7 @@ if (workerData==='filmes') {
 
 // A câmera vê Mara no início e no fim. A narração a menciona também quando não está em cena.
 const objeto = 'A small blue paint jar stands alone on the pier.'
-const abertura = await rodar({...hist,visuais:[objeto,...quatro.slice(1)]},false)
+const abertura = await rodar({...hist,humanos:[false,true,true,false],visuais:[objeto,...quatro.slice(1)]},false)
 const fotoObjeto = abertura.fotos.find(p=>abertura.inputs[0].image_url?.endsWith('/'+p.nome+'.png'))
 if (abertura.inputs[0].image_url) {
   assert.ok(fotoObjeto?.prompt.includes(objeto))
@@ -172,7 +175,7 @@ if (abertura.inputs[0].image_url) {
 semMara({prompt:abertura.inputs[0].prompt, image_urls:abertura.inputs[0].image_urls})
 assert.ok(abertura.inputs[0].prompt.includes(objeto))
 assert.match(abertura.inputs[1].prompt,/Mara|green sweatshirt/)
-const volta = {...hist,visuais:[quatro[0],quatro[2],quatro[3],'Mara waves to the boat from the shore in daylight.']}
+const volta = {...hist,humanos:[true,true,false,true],visuais:[quatro[0],quatro[2],quatro[3],'Mara waves to the boat from the shore in daylight.']}
 for (const k of [false,true]) {
   const {inputs,texto}=await rodar(volta,k)
   assert.ok(texto.includes(volta.visuais[3]))
@@ -232,8 +235,8 @@ function mutante(modulo,antes,depois) {
   }
   return {source,verifica:()=>assert.ok(mudou,modulo)}
 }
-const m1=mutante('personagemAjuste','if (haParticipante2912(cena))','if (false)')
-assert.equal(createOfflineLoader({source:m1.source})('lib/cinematic/personagemAjuste.ts').semContradicao2912(casos[4][0]+' '+semGente),casos[4][0]+' '+semGente)
+const m1=mutante('presencaHumana2912','humano === true','false')
+assert.equal(createOfflineLoader({source:m1.source})('lib/cinematic/presencaHumana2912.ts').semContradicao2912(casos[4][0]+' '+semGente,true),casos[4][0]+' '+semGente)
 m1.verifica()
 for(const [modulo,antes,depois,kling] of [
   ['quemAparece2812','CLIENTE_OMNI_ELENCO_2912: boolean = true','CLIENTE_OMNI_ELENCO_2912: boolean = false',false],

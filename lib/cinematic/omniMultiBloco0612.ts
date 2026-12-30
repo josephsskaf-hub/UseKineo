@@ -127,6 +127,7 @@ export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?
 }
 
 interface PresencaDoPlano2912 {
+  humano2912?: boolean
   semFoto2812?: readonly string[]
   /** QUEM-NO-PLANO-CURTO-2912 — a leitura do filme viu gente nesta cena */
   gente2912?: boolean
@@ -358,7 +359,9 @@ const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: numb
   if (!partes?.some((p) => p.semFoto2812)) return cena ?? {}
   if (ordem !== null) return partes[ordem]?.semFoto2812 ? partes[ordem] : cena!
   const [primeira, ...resto] = partes.map((p) => p.semFoto2812 ?? cena!.semFoto2812 ?? [])
-  return { semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
+  const humanos = partes.map(p => p.semFoto2812 ? p.humano2912 : cena?.humano2912)
+  const humano2912 = humanos.includes(true) ? true : humanos.every(h => h === false) ? false : undefined
+  return { humano2912, semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
 }
 /** A frase diz o nome de quem a leitura tirou do plano: feita imagem, ela o traria de volta. */
 const nomeiaQuemSaiu2912 = (frase: string | null | undefined, saiu: readonly string[] | undefined): boolean => !!frase && !!saiu?.some((nome) => nomeNoTexto2812(frase, { url: '', tipo: 'humano', descricao: nome }))
@@ -1160,8 +1163,8 @@ export function montarBlocosOmni0612(args: {
         || (idx === 0 && repeteFoto)
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const lido2912 = falado0912 ? lidos2912[idx] : leituraDoPlano2912(cenasValidas[g.indice], 'ordem' in g ? ordem : null)
-      const leitura2912 = lido2912.semFoto2812?.length || lido2912.presentes2912
-        ? { fora: lido2912.semFoto2812 ?? [], gente: lido2912.gente2912 === true, presentes: lido2912.presentes2912 } : null
+      const leitura2912 = lido2912.humano2912 !== undefined || lido2912.semFoto2812?.length || lido2912.presentes2912
+        ? { humano: lido2912.humano2912, fora: lido2912.semFoto2812 ?? [], gente: lido2912.gente2912 === true, presentes: lido2912.presentes2912 } : null
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(leitura2912 && { leitura2912 }) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }

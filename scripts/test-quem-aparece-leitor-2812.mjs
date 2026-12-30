@@ -267,6 +267,7 @@ const avisos = []
 const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912, ...curto2912, setTimeout, console: { warn: (...x) => avisos.push(x.join(' ')) } },
   source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
     const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
+    const vaiEmBlocos2612 = false, humanos2912 = [] // nesta fatia de 15 s o alinhador não respondeu
     const imagens2912 = new Map(), fichaCortada1311 = { trechos: [] }
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
     const textosDoAutor3011 = () => a.textos, imagemDaCena2912 = () => null, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'

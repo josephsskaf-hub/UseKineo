@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader()
-const { semContradicao2912, CLAUSULA_SEM_GENTE, visualTemGenteDePapel } = load('lib/cinematic/personagemAjuste.ts')
+const { semContradicao2912 } = load('lib/cinematic/presencaHumana2912.ts')
+const { CLAUSULA_SEM_GENTE } = load('lib/cinematic/personagemAjuste.ts')
 const { vetoDaFicha2812, foraDosCurtos2912 } = load('lib/cinematic/fichaSoOndeCita3011.ts')
 const { planoFiel2612 } = load('lib/cinematic/planoFiel2612.ts')
 const { deixaSegura2912, planoEscrito2912 } = load('lib/cinematic/autorManda2912.ts')
@@ -10,8 +11,8 @@ const { semFamosoNoTextoDoMotor2511 } = load('lib/hollywood/realPeople.ts')
 
 function cena(imagem, gente) {
   const plano = imagem + CLAUSULA_SEM_GENTE
-  assert.equal(semContradicao2912(plano), gente ? imagem : plano, imagem)
-  if (!gente) assert.equal(visualTemGenteDePapel(imagem), false, imagem)
+  assert.equal(semContradicao2912(plano, gente), gente ? imagem : plano, imagem)
+  assert.equal(semContradicao2912(plano), plano, imagem)
 }
 
 // Leitura que omite a mulher deste plano e a vê em outro. Conferir tanto a foto quanto o texto.

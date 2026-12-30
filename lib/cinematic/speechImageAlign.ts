@@ -20,13 +20,16 @@
 // Cinematográfico é câmera e luz SOBRE a coisa dita, nunca outra coisa. Corrige em vez de bloquear
 // (lição do #349), falha aberta (qualquer erro = planos originais), custo ~US$ 0,002, ~3-6 s.
 
-export type AlignScene = { voiceover: string; shot: string }
+/** Uma pergunta sobre a imagem, independente da identificação do elenco. */
+export const perguntaHumana2912 = 'For each shot set human_visible to a boolean. Judge only what the camera shows, ignoring narration, cast descriptions and technical exclusions like "No people". True for any actual human, even unnamed, a crowd, a partial body, face, hand, silhouette or human shadow. False if people are only depicted in statues, paintings, photos or dolls, mentioned in object names, or implied as absent owners of objects. An animal referred to by a human pronoun is still an animal.'
+
+export type AlignScene = { authorImage?: string; voiceover: string; shot: string }
 // KINEO-LIVRO-DE-ESTADO-2026-09-19 — o estado de cada personagem/objeto recorrente, cena a cena, como o supervisor
 // o leu ("big sock: blue; small sock: red"). Vai para o evento scene_speech_alignment (states) e alimenta o juiz.
 export type AlignRewrite = { index: number; before: string; shot: string; why: string; state?: string }
 export type AlignState = { index: number; state: string }
 export type AlignReport = { /** KINEO-AJUSTE-SEM-ESCRITA-2612 — reescritas recusadas por acrescentar placa, mapa, logotipo… */ text_refused?: number; scenes: number; rewritten: number; kept: number; examples: Array<{ scene: number; why: string; before: string; after: string }>; ms: number; model: string }
-export type AlignResult = { rewritten: AlignRewrite[]; relato: AlignReport; states: AlignState[] }
+export type AlignResult = { humanos?: (boolean | undefined)[]; rewritten: AlignRewrite[]; relato: AlignReport; states: AlignState[] }
 
 // KINEO-SEM-LETRAS-2026-09-21 — cópia LITERAL de sceneStyle.NO_TEXT_OBJECT_DIRECTION (este módulo é puro, sem imports:
 // o guardião o executa em sandbox). test-sem-letras confere que as duas cópias são idênticas.
@@ -70,7 +73,16 @@ export const SPEECH_IMAGE_ALIGN_ENABLED = !['0', 'false', 'no', 'off'].includes(
 const REGRA_DA_PISTA_CLIMA_2511 =
   'KINEO-PISTA-DE-CLIMA-2511: when the term only describes surroundings (weather, light, mood or a place) and names no person, creature or object that the Topic is about, it is never the whole shot; ' +
   'when the line is vague, the shot shows the central subject of the Topic inside those surroundings.'
-export function buildAlignMessages(input: { topic: string; scenes: AlignScene[]; pistaDeClima?: boolean; openingSubject?: string }) {
+type AlignInput = { topic: string; scenes: AlignScene[]; pistaDeClima?: boolean; openingSubject?: string; lerPresenca?: boolean }
+const formatoComPresenca = { type: 'json_schema', json_schema: { name: 'align_shots', strict: true, schema: {
+  type: 'object', additionalProperties: false, required: ['scenes'], properties: { scenes: { type: 'array', items: {
+    type: 'object', additionalProperties: false, required: ['i', 'action', 'shot', 'why', 'state', 'human_visible'],
+    properties: { i: { type: 'integer' }, action: { type: 'string', enum: ['keep', 'rewrite'] },
+      shot: { type: 'string' }, why: { type: 'string' }, state: { type: 'string' }, human_visible: { type: 'boolean' } },
+  } } },
+} } }
+
+export function buildAlignMessages(input: AlignInput) {
   const openingSubject = typeof input.openingSubject === 'string' ? input.openingSubject.replace(/\s+/g, ' ').trim().slice(0, 140) : ''
   const system =
     'You are the continuity supervisor of a short narrated film made shot by shot by an AI video generator. ' +
@@ -92,9 +104,10 @@ export function buildAlignMessages(input: { topic: string; scenes: AlignScene[];
     (input.pistaDeClima === true && /\[\s*pexels/i.test(input.topic) ? REGRA_DA_PISTA_CLIMA_2511 + ' ' : '') + // KINEO-PLANO-SEM-LUGAR-2511 (A)
     (openingSubject ? `KINEO-ABERTURA-SUJEITO-0412: Scene 1 has a vague hook; its opening shot MUST show "${openingSubject}" inside Scene 1's atmosphere — KEEP if present, REWRITE to show it if Scene 1 is only an empty path, street, corridor, sky or landscape. ` : '') + // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
     'When rewriting: one clear subject doing the action of the line, concrete and literal, in the era and place the line implies, max 55 words, English, no on-screen text, keep any existing "faceless / no real face / silhouette / from behind" constraint and keep it for named real people. Keep the film\'s established look if the current shot states one (e.g. "photorealistic", "3D animated"). ' +
-    'Reply ONLY with JSON: {"scenes":[{"i":<scene number>,"action":"keep"|"rewrite","shot":"<new shot when rewrite, else empty>","why":"<max 12 words>","state":"<visible state of each recurring character/object at this line, e.g. big sock: blue; small sock: red — empty when the story has none>"}]} with exactly one entry per scene.'
+    'Reply ONLY with JSON: {"scenes":[{"i":<scene number>,"action":"keep"|"rewrite","shot":"<new shot when rewrite, else empty>","why":"<max 12 words>","state":"<visible state of each recurring character/object at this line, e.g. big sock: blue; small sock: red — empty when the story has none>"}]} with exactly one entry per scene.' +
+    (input.lerPresenca ? '\nAdd human_visible to each entry. Classify author_image when supplied, otherwise the resulting shot after any rewrite. ' + perguntaHumana2912 : '')
   const lines = input.scenes
-    .map((s, i) => `Scene ${i + 1}\n  spoken: "${s.voiceover.replace(/\s+/g, ' ').trim().slice(0, 400)}"\n  shot: "${s.shot.replace(/\s+/g, ' ').trim().slice(0, 500)}"${i === 0 && openingSubject ? `\n  opening_subject_from_scene_2: "${openingSubject}"` : ''}`)
+    .map((s, i) => `Scene ${i + 1}\n  spoken: "${s.voiceover.replace(/\s+/g, ' ').trim().slice(0, 400)}"\n  shot: "${s.shot.replace(/\s+/g, ' ').trim().slice(0, 500)}"${input.lerPresenca && s.authorImage ? '\n  author_image: ' + JSON.stringify(s.authorImage) : ''}${i === 0 && openingSubject ? `\n  opening_subject_from_scene_2: "${openingSubject}"` : ''}`)
     .join('\n')
   const user = `FILM TOPIC (what the customer asked for): """${input.topic.replace(/\s+/g, ' ').trim().slice(0, 1200)}"""\n\nSCENES:\n${lines}`
   return [
@@ -177,7 +190,7 @@ export function parseAlignReply(raw: string, scenes: AlignScene[]): AlignRewrite
   return parseAlignReplyFull(raw, scenes).rewritten
 }
 /** KINEO-LIVRO-DE-ESTADO-2026-09-19 — reescritas + estado por cena (o estado vale para KEEP e REWRITE). */
-export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[]; semEscrita?: number } {
+export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[]; humanos?: (boolean | undefined)[]; semEscrita?: number } {
   let parsed: { scenes?: unknown }
   try {
     parsed = JSON.parse(raw) as { scenes?: unknown }
@@ -201,7 +214,15 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
     if (escritaAcrescentada2612(scenes[i].shot, shot, scenes[i].voiceover).length > 0) { semEscrita++; continue } // KINEO-AJUSTE-SEM-ESCRITA-2612
     out.push({ index: i, before: scenes[i].shot, shot: shot.slice(0, 600), why: typeof item.why === 'string' ? item.why.slice(0, 120) : '', ...(state ? { state } : {}) })
   }
-  return { rewritten: out, states, ...(semEscrita > 0 ? { semEscrita } : {}) }
+  // Uma linha ambígua ou uma reescrita descartada não pode decidir pela imagem original.
+  const humanos = scenes.map((s, i) => {
+    const linhas = parsed.scenes as Array<Record<string, unknown>>
+    const daCena = linhas.filter(x => x?.i === i + 1)
+    const x = daCena[0]
+    if (daCena.length !== 1 || typeof x.human_visible !== 'boolean') return
+    if (x.action === 'keep' || (x.action === 'rewrite' && (s.authorImage || out.some(r => r.index === i)))) return x.human_visible
+  })
+  return { rewritten: out, states, ...(humanos.some(h => h !== undefined) ? { humanos } : {}), ...(semEscrita > 0 ? { semEscrita } : {}) }
 }
 
 /**
@@ -209,7 +230,7 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
  * originais seguem). Nunca lança.
  */
 export async function alignShotsToSpeech(
-  input: { topic: string; scenes: AlignScene[]; pistaDeClima?: boolean; openingSubject?: string }, // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
+  input: AlignInput, // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
   // KINEO-KLING25-PLANOS-5S-2026-09-28 — `maxTokens`: o Kling 2.5 manda o dobro de cenas (até 12) e cada reescrita custa
   // ~150 tokens; com o teto fixo de 1.400 o JSON sairia cortado e o supervisor inteiro cairia (falha aberta). Ausente = 1.400.
   opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; model?: string; maxTokens?: number },
@@ -233,17 +254,18 @@ export async function alignShotsToSpeech(
         model,
         temperature: 0.2,
         max_tokens: typeof opts?.maxTokens === 'number' && opts.maxTokens > 0 ? Math.round(opts.maxTokens) : 1400,
-        response_format: { type: 'json_object' },
-        messages: buildAlignMessages({ topic: input.topic, scenes, ...(input.pistaDeClima === true ? { pistaDeClima: true } : {}), ...(input.openingSubject ? { openingSubject: input.openingSubject } : {}) }), // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
+        response_format: input.lerPresenca ? formatoComPresenca : { type: 'json_object' },
+        messages: buildAlignMessages({ topic: input.topic, scenes, lerPresenca: input.lerPresenca, ...(input.pistaDeClima === true ? { pistaDeClima: true } : {}), ...(input.openingSubject ? { openingSubject: input.openingSubject } : {}) }), // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
       }),
     })
     if (!res.ok) return null
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    const { rewritten, states, semEscrita } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
+    const { rewritten, states, semEscrita, humanos } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
     const ms = Date.now() - started
     return {
       rewritten,
       states,
+      ...(input.lerPresenca && humanos ? { humanos } : {}),
       relato: {
         ...(semEscrita ? { text_refused: semEscrita } : {}),
         scenes: scenes.length,
