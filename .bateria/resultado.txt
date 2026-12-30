@@ -1,0 +1,28 @@
+execucao 52782722015 · tipos success · montagem success
+
+## RESUMO
+total 14 · verdes 10 · novos 1 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-barra-3h-mensal-1111.mjs
+
+## NOS_DOIS
+test-parede-episodio-0712.mjs
+test-oferta-3h-0411.mjs
+test-site-novo-episodio-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-barra-3h-mensal-1111.mjs
+FAIL
+  falta o texto do mensal na barra
+  'off' perdeu o texto do anual
+mutantes: 14/14 mortos
+FAIL
