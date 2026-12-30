@@ -54,7 +54,7 @@ export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarra
   })
   if (!pronto) return null
   return createPortal(
-    <div className="rl-fundo" data-dialogo-nao-deu={razao} lang={idioma} dir={interfaceLanguageIsRtl(idioma) ? 'rtl' : 'ltr'}>
+    <div className="rl-fundo" data-dialogo-nao-deu={razao} lang={idioma} dir={idioma && (interfaceLanguageIsRtl(idioma) ? 'rtl' : 'ltr')}>
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>
