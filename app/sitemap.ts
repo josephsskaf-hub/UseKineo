@@ -470,6 +470,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     lastModified: r.path === '' ? new Date('2026-12-12T23:07:00-03:00')
       : r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
       : r.path === '/chatgpt' ? new Date('2026-12-10T22:05:00-03:00')
+      : r.path === '/kineo-in-claude' ? new Date('2026-12-30')
       : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
       : r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z') // Caixa após a resposta, publicada em e6f2ccaa4.
@@ -716,7 +717,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       priority: 0.9,
     })),
     ...(CITATION_PAGES_RELEASE === 'public' ? [{ url: `${BASE}${FOTO_PRODUTO_PATH}`, lastModified: FOTO_PRODUTO_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.8 }] : []), // KINEO-CITACOES-FLUXO-D11 — anúncio pela foto do produto, custo por anúncio (URL nova = o cron do IndexNow envia)
-    ...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: CARTOON_CAST_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.9 })), // KINEO-BEBE-QUE-FALA-2010 — /ai-kids-cartoon-videos e /desenho-infantil-3d-com-ia só com o interruptor ligado (URL nova = o cron do IndexNow envia)
+    ...paginasKidsSitemapPaths(KIDS_CARTOON_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: path === '/ai-kids-cartoon-videos' ? new Date('2026-12-30') : CARTOON_CAST_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.9 })),
     ...babyPagesSitemapPaths(BABY_PODCAST_PAGES_LIVE).map((path) => ({ url: `${BASE}${path}`, lastModified: PAGINAS_KIDS_REVIEWED_ISO, changeFrequency: 'weekly' as const, priority: 0.8 })), // KINEO-BEBE-QUE-FALA-2010 — /ai-baby-podcast-videos e /videos-bebe-podcast-ia só com o interruptor do bebê ligado
     // KINEO-DURACAO-REWARDS-2026-10-06 — ferramenta grátis (régua de narração × piso de 1 min do Creator Rewards);
     // data própria = dia em que as fontes oficiais da página foram lidas. Guardião: test-duracao-rewards-2026-10-06.
