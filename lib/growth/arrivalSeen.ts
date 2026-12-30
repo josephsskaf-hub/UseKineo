@@ -3,27 +3,19 @@ import { acquisitionSource, internalSurfaceLabel, isContentLandingPath, sanitize
 import { adsArrivalSupported, cartoonArrivalSupported, filmParamsSupported } from '../create/entry'
 import { deviceClass } from '../deviceClass'
 import { linkPreviewAgent } from '../gptHandoffPreview'
-import { BABY_PODCAST_PAGES_LIVE, BABY_PODCAST_PATHS } from '../kidsCartoon/babyPodcast'
 import { PUBLIC_ENTRY_PAGES } from '../visitPage'
-import { getIntentPage, INTENT_HUB_PATH } from '../seo/intentPages'
-import { LOTE1_NICHE_SLUG_LIST } from '../seo/paginasLote1Paths'
-import { PAGINAS_IA_0111_NICHE_SLUGS } from '../seo/paginasIa0111Paths'
-import { NICHE_FIRST_IDEA } from './studioPreenchido1211'
-import { FREE_SHORTS_LANG_BY_CODE } from '../seo/freeShortsGeneratorLangs'
 import { botFamily, clientIp, hashIp } from '../requestIdentityCore'
 import { deterministicEventId, sha256Hex } from '../seo/aiFetchLog'
 import { isDeclaredPrefetch } from './checkoutRobotGate'
 import { shouldRecordLandingSession } from './landingSessionEligibility'
 import { allowedArrivalUtmSource, sanitizarUtmPouso } from './landingUtmAllowlist'
-import { carimbarPaisDaVisita, EVENTO_POUSO } from './paisDaVisita'
 import { PAID_CLICK_ID_TYPES } from './paidClickAttribution'
 
 const CLICK_IDS = [...PAID_CLICK_ID_TYPES, 'fbclid']
-const NICHE_SLUGS = new Set([...Object.keys(NICHE_FIRST_IDEA), ...LOTE1_NICHE_SLUG_LIST, ...PAGINAS_IA_0111_NICHE_SLUGS])
 const AUTOMATED_CLIENT = /facebookcatalog|pinterest|go-http-client|okhttp|axios|scrapy/i
 
-// NextResponse.next() precedes page rendering. Only accept exact public paths.
-// isContentLandingPath alone also matches arbitrary children and section roots.
+// NextResponse.next() precedes rendering. The report checks actual visits
+// to each path so the middleware needn't load the page catalogs.
 function entryPage(path: string, params: URLSearchParams): boolean {
   // Exclude known downstream redirects and order-specific returns.
   if (path === '/pricing' && params.has('film_complete')) return false
@@ -31,14 +23,15 @@ function entryPage(path: string, params: URLSearchParams): boolean {
   if (path === '/create/film' && !filmParamsSupported(params, { arrival: true })) return false
   if (path === '/create/cartoon' && !cartoonArrivalSupported(params, true)) return false
   if (path === '/create/ads' && !adsArrivalSupported(params)) return false
-  if (PUBLIC_ENTRY_PAGES.has(path) || path === INTENT_HUB_PATH) return true
+  if (PUBLIC_ENTRY_PAGES.has(path)) return true
   if (!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path) || !isContentLandingPath(path)) return false
-  if (path.startsWith(INTENT_HUB_PATH + '/')) return !!getIntentPage(path.slice(INTENT_HUB_PATH.length + 1))
-  if (path.startsWith('/free-ai-shorts/')) return NICHE_SLUGS.has(path.slice('/free-ai-shorts/'.length))
-  if (path.startsWith('/free-shorts-generator/')) return Object.hasOwn(FREE_SHORTS_LANG_BY_CODE, path.slice('/free-shorts-generator/'.length))
-  if (path === BABY_PODCAST_PATHS.en || path === BABY_PODCAST_PATHS.pt) return BABY_PODCAST_PAGES_LIVE
-  if (/^\/(compare|effects|free-shorts-generator|guides|ai-faceless-video-generator|omni-flash-vs-sora)$/.test(path)) return false
-  return !path.includes('/', 1) || /^\/(de|fr|es)\//.test(path)
+  return !/^\/(compare|effects|free-shorts-generator|guides|ai-faceless-video-generator|omni-flash-vs-sora)$/.test(path)
+}
+
+// Same country as paisDaVisita, without loading free-film eligibility and engines.
+function arrivalCountry(headers: Headers): string | null {
+  const raw = headers.get('x-vercel-ip-country')?.trim()
+  return raw && /^[A-Za-z]{2}$/.test(raw) && raw.toUpperCase() !== 'XX' ? raw.toUpperCase() : null
 }
 
 function isReload({ headers, url }: NextRequest, hadVisitor: boolean): boolean {
@@ -78,7 +71,7 @@ function externalSource(params: URLSearchParams, referer: string | null, hostnam
     utm_medium: params.get('utm_medium'), utm_campaign: params.get('utm_campaign'),
   }
   // Same closed lists and complete Business Agent pair as /api/events.
-  sanitizarUtmPouso(EVENTO_POUSO, landing)
+  sanitizarUtmPouso('landing_session_started', landing)
   // A click ID is evidence of arrival, not a source label in SourceCapture.
   if (!landing.source && !CLICK_IDS.some(key => params.get(key)?.trim())) return null
   const { source, utm_medium, utm_campaign } = landing
@@ -104,8 +97,6 @@ export function recordArrival(request: NextRequest, event: NextFetchEvent, hostn
     const work = async () => {
       const ip_hash = await hashIp(clientIp(headers), sha256Hex)
       const id = await deterministicEventId(['arrival_seen', ip_hash, path, origin.source, bucket].join('|'))
-      const geo: { country?: string } = {}
-      carimbarPaisDaVisita(geo, headers)
       await fetch(`${url}/rest/v1/events?on_conflict=id`, {
         method: 'POST', redirect: 'error',
         headers: {
@@ -115,7 +106,7 @@ export function recordArrival(request: NextRequest, event: NextFetchEvent, hostn
         body: JSON.stringify({
           id, name: 'arrival_seen', created_at: now.toISOString(), path,
           session_id: null, user_id: null,
-          metadata: { ...origin, country: geo.country ?? null, device: deviceClass(ua), ip_hash },
+          metadata: { ...origin, country: arrivalCountry(headers), device: deviceClass(ua), ip_hash },
         }),
         signal: AbortSignal.timeout(4000),
       })

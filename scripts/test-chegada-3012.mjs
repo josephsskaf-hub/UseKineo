@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
+import { posix } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const require = createRequire(import.meta.url)
@@ -16,6 +19,42 @@ const headers = { host, 'user-agent': ua, 'sec-fetch-dest': 'document', accept: 
 const fixtures = ['/', '/free-ai-shorts/cartoon', '/ai-video-generator/for/youtube-shorts', '/create/film', '/signup', '/ai-video-generator/for/urdu']
 const signal = '?utm_source=instagram'
 const read = path => readFileSync(path, 'utf8').replaceAll('\r', '')
+
+// 30/12/2026 · origin/main 32e6872e9 · 38 arquivos locais. Mesma emissão
+// JS em qualquer checkout (LF, UTF-8, sem tipos, comentários ou dependências npm).
+const baseBytes = 136612
+function middlewareGraph(source = read) {
+  const modules = new Map()
+  function visit(file) {
+    if (modules.has(file)) return
+    const code = file.endsWith('.json') ? JSON.stringify(JSON.parse(source(file))) :
+      ts.transpileModule(source(file), {
+        fileName: file,
+        compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext,
+          module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX, newLine: ts.NewLineKind.LineFeed },
+      }).outputText
+    modules.set(file, code)
+    if (file.endsWith('.json')) return
+    for (const { fileName: spec } of ts.preProcessFile(code, true, true).importedFiles) {
+      if (!spec.startsWith('@/') && !spec.startsWith('.')) continue
+      const ref = spec.startsWith('@/') ? spec.slice(2) : posix.join(posix.dirname(file), spec)
+      const target = ts.resolveModuleName('./' + ref, 'middleware.ts',
+        { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }, ts.sys).resolvedModule
+      assert.ok(target && !target.resolvedFileName.endsWith('.d.ts'), file + ' → ' + spec)
+      visit(target.resolvedFileName.replaceAll('\\', '/'))
+    }
+  }
+  visit('middleware.ts')
+  const graph = [...modules.values()].join('')
+  const bytes = Buffer.byteLength(graph)
+  assert.ok(bytes <= baseBytes + 40_000, `Middleware cresceu ${bytes - baseBytes} bytes (limite de 40 KB)`)
+  return { files: modules.size, bytes, gzip: gzipSync(graph).length }
+}
+const graph = middlewareGraph()
+console.log('Middleware:', graph, 'base:', baseBytes, 'delta:', graph.bytes - baseBytes)
+assert.throws(() => middlewareGraph(file => file === arrival
+  ? read(file) + "\nimport '../seo/intentPages'\nimport '../seo/freeShortsGeneratorLangs'\n"
+  : read(file)), /Middleware cresceu/, 'catálogos de volta ao middleware')
 
 function server(over = {}, options = {}) {
   const calls = []
@@ -77,15 +116,15 @@ async function post(name, metadata, path, h = headers) {
   assert.equal(inserted.length - n, Number(result.stored))
   return inserted[n]
 }
-async function landing(path, referrer, storage = new Map()) {
+async function landing(path, referrer, storage = new Map(), agent = ua) {
   let posted
   const location = new URL(path, 'https://' + host)
   const load = createOfflineLoader({
-    globals: { window: { location }, document: { referrer }, navigator: { userAgent: ua, language: 'pt-BR' },
+    globals: { window: { location }, document: { referrer }, navigator: { userAgent: agent, language: 'pt-BR' },
       sessionStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) } },
     mocks: {
       react: { useEffect: fn => fn() }, '@/lib/referral': { captureRefOnce() {} },
-      '@/lib/analytics': { captureSourceOnce() {}, trackEvent: (name, meta) => { posted = post(name, meta, location.pathname) } },
+      '@/lib/analytics': { captureSourceOnce() {}, trackEvent: (name, meta) => { posted = post(name, meta, location.pathname, { ...headers, 'user-agent': agent }) } },
     },
   })
   load('components/SourceCapture.tsx').default()
@@ -174,6 +213,41 @@ const browsers = [
 ]
 const ad = '/' + signal + '&fbclid=ad123'
 const hits = async (s, ...args) => (await s.run(...args)).done()
+const jardim = '/create/film?utm_source=instagram&utm_medium=cpc&utm_campaign=kineo-ig-claude-2912&utm_term=claude-jardim'
+const ads = [
+  jardim,
+  '/create/film?example=baleia-que-salta&utm_source=instagram&utm_medium=cpc&utm_campaign=kineo-ig-baleia-3012&utm_term=baleia',
+  jardim + '&fbclid=abc',
+]
+async function instagram(s) {
+  for (const path of ads) {
+    for (const agent of browsers.slice(0, 2)) {
+      const visit = await landing(path, '', new Map(), agent)
+      assert.equal(visit.name, 'landing_session_started')
+      assert.equal(visit.metadata.is_bot, false)
+      for (const dest of [null, 'document']) {
+        const calls = await hits(s, path, { 'user-agent': agent, 'sec-fetch-dest': dest })
+        assert.equal(calls.length, 1, path)
+        const [{ row, init }] = calls
+        assert.equal(row.path, '/create/film')
+        assert.equal(row.metadata.source, 'instagram')
+        assert.equal(row.metadata.utm_medium, 'cpc')
+        assert.equal(row.metadata.utm_campaign, visit.metadata.utm_campaign)
+        assert.doesNotMatch(init.body, /fbclid|utm_term|claude-jardim|baleia-que-salta/)
+      }
+    }
+  }
+}
+async function countries(s) {
+  const { carimbarPaisDaVisita } = s.load('lib/growth/paisDaVisita')
+  for (const value of [null, '', ' br ', 'US', 'xx', 'T1', 'ß', 'BRA', '1a']) {
+    const geo = {}
+    const h = { 'x-vercel-ip-country': value }
+    carimbarPaisDaVisita(geo, new Headers(value === null ? {} : h))
+    const [{ row }] = await hits(s, ad, h)
+    assert.equal(row.metadata.country, geo.country ?? null, String(value))
+  }
+}
 async function agents(s) {
   const { isLikelyBot } = s.load('lib/requestIdentityCore')
   for (const agent of robots.slice(0, 22)) assert.equal(isLikelyBot(agent), false, agent)
@@ -240,10 +314,9 @@ async function pages(s) {
     assert.equal(result.status, status)
     assert.equal((await result.done()).length, Number(status < 300), String(status))
   }
-  for (const path of ['/nonexistent-page-404', '/guides', '/examples', '/omni-flash-vs-sora', '/ai-baby-podcast-videos', '/v/private', '/recreate/private',
-    '/create/invalid', '/create/film/extra', '/free-ai-shorts/constructor', '/free-ai-shorts/unknown',
-    '/free-ai-shorts/cartoon/extra', '/ai-video-generator/for/youtube', '/ai-video-generator/fake', '/facts/fake',
-    '/free-shorts-generator/zz', '/de/unknown', '/FREE-AI-SHORTS/cartoon', '/free-ai-shorts/cartoon/',
+  for (const path of ['/nonexistent-page-404', '/guides', '/examples', '/omni-flash-vs-sora', '/v/private', '/recreate/private',
+    '/create/invalid', '/create/film/extra', '/compare', '/effects', '/free-shorts-generator', '/ai-faceless-video-generator',
+    '/ai-video-generator/for/bad_slug', '/de/unknown', '/FREE-AI-SHORTS/cartoon', '/free-ai-shorts/cartoon/',
     ...Array.from({ length: 20 }, (_, i) => '/wp-admin-scan-' + i)]) {
     assert.equal((await hits(s, path + signal)).length, 0, path)
   }
@@ -251,6 +324,7 @@ async function pages(s) {
     assert.equal((await hits(s, path + '&utm_source=google')).length, 0, path)
   }
   for (const path of ['/pricing', '/signup', '/login', '/free-ai-shorts/horror', '/free-ai-shorts/mythology',
+    '/ai-video-generator/for/nao-existe', '/ai-video-generator/for/youtube', '/free-ai-shorts/unknown', '/free-shorts-generator/zz',
     '/free-shorts-generator/de', '/facts', '/ai-video-generator/for', '/ai-video-generator/for/story-videos']) {
     assert.equal((await hits(s, path + signal)).length, 1, path)
   }
@@ -340,32 +414,65 @@ async function failure(over) {
 }
 // Same SQL window and aggregates as the standalone query. Substitute only the
 // data source, timestamp arithmetic and local date for in-memory SQLite.
-function checkPairs() {
+const report = read('scripts/test-support/chegada-3012.sql')
+function checkPairs(query) {
   const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(':memory:')
-  const sql = read('scripts/test-support/chegada-3012.sql').split('), sequencia AS (')[1].split('ORDER BY dia, chegadas DESC, origem;')[0]
+  const day = 86400, now = 1120
+  const sql = query.replaceAll('public.events', 'events')
+    .replaceAll('now()', String(now))
+    .replaceAll(/interval '(\d+) days'/g, (_, days) => String(Number(days) * day))
+    .replaceAll("interval '2 minutes'", '120')
     .replace("(created_at AT TIME ZONE 'America/Sao_Paulo')::date", '1')
-    .replace("interval '2 minutes'", '120')
+  const missing = '/ai-video-generator/for/nao-existe'
   const data = [
     [0, 'a'], [1, 'a'], [2, 'a', 'visit'], [3, 'a', 'visit'], // only the last arrival pairs
     [0, 'b'], [120, 'b', 'visit'], [0, 'c'], [121, 'c', 'visit'],
     [0, null], [1, null, 'visit'], [0, 'd'], [1, 'd', 'visit', '/other'],
     [0, 'e'], [1, 'e', 'internal'], [999, 'f'], [1001, 'f', 'visit'],
     [1000, 'g'], [1001, 'g', 'visit'],
+    [0, 'h', null, '/known'], [now - 30 * day, 'z', 'visit', '/known'],
+    [now - 8 * day, 'z', null, '/known'], // outside the arrival window
+    [0, 'i', null, missing], [1, 'i', 'bot', missing], [2, 'i', 'family', missing],
+    [0, 'j', null, '/old'], [now - 30 * day - 1, 'z', 'visit', '/old'],
+    [0, 'k', null, '/house'], [1, 'z', 'internal', '/house'],
+    [0, 'l', null, '/unseen'], [now, 'z', 'visit', '/unseen'], [1, 'z', 'unstamped', '/unseen'],
   ]
-  const bindings = data.flatMap(([time, h, type, path = '/'], i) =>
-    [i, type ? 'landing_session_started' : 'arrival_seen', time, path, 1000, h, type ? 'different' : 'test', Number(type === 'internal')])
-  const rows = db.prepare('WITH eventos(id,name,created_at,path,fim,h,origem,interno) AS (VALUES ' +
-    data.map(() => '(?,?,?,?,?,?,?,?)').join(',') + '), sequencia AS (' + sql).all(...bindings)
+  db.exec('CREATE TABLE events(id, name, created_at, path, metadata)')
+  const insert = db.prepare('INSERT INTO events VALUES (?, ?, ?, ?, ?)')
+  data.forEach(([time, h, type, path = '/'], i) => {
+    const metadata = { ip_hash: h, source: type ? 'different' : path === missing ? 'instagram' : 'test' }
+    // PostgreSQL ->> returns text even for a JSON boolean.
+    if (type && type !== 'unstamped') metadata.is_bot = String(type === 'bot')
+    if (type === 'internal') metadata.site_novo_reason = 'internal'
+    if (type === 'family') metadata.bot_family = 'monitor'
+    insert.run(i, type ? 'landing_session_started' : 'arrival_seen', time, path, JSON.stringify(metadata))
+  })
+  const rows = db.prepare(sql).all()
   db.close()
-  assert.deepEqual(rows.map(row => ({ ...row })), [{ dia: 1, origem: 'test', chegadas: 7,
-    hashes_distintos: 5, visitas_pareadas: 3, sem_hash: 1, com_hash_sem_visita: 3 }])
+  assert.deepEqual(rows.map(row => ({ ...row })), [
+    { dia: 1, origem: 'test', chegadas: 8, hashes_distintos: 6, visitas_pareadas: 3, sem_hash: 1, com_hash_sem_visita: 4 },
+    { dia: 1, origem: 'endereco sem pagina', chegadas: 4, hashes_distintos: 4, visitas_pareadas: 0, sem_hash: 0, com_hash_sem_visita: 4 },
+  ])
 }
-checkPairs()
+checkPairs(report)
+const sqlMutants = [
+  ['filha inexistente', 'p.path IS NULL', 'false'],
+  ['só a semana', "interval '30 days'", "interval '7 days'"],
+  ['visita vencida', "interval '30 days'", "interval '31 days'"],
+  ['robô confirma página', "e.metadata->>'is_bot' = 'false'", 'true'],
+  ['família confirma página', "coalesce(e.metadata->>'bot_family', 'nenhum') = 'nenhum'", 'true'],
+  ['interno confirma página', "coalesce(e.metadata->>'site_novo_reason', '') <> 'internal'", 'true'],
+]
+for (const [name, from, to] of sqlMutants) {
+  assert.throws(() => checkPairs(report.replace(from, to)), { code: 'ERR_ASSERTION' }, name)
+}
 const real = server()
 const matchers = getMiddlewareMatchers(real.config.matcher, {})
 for (const path of fixtures) assert.ok(matchers.some(m => new RegExp(m.regexp).test(path)), path)
 await agents(real)
+await instagram(real)
+await countries(real)
 await reloads(real)
 await dedupe(real)
 await pages(real)
@@ -422,7 +529,7 @@ const mutants = [
   ['sobrescrita', 'ignore-duplicates', 'merge-duplicates', parity],
   ['307', 'if (response.ok)', 'if (true)', pages, 'middleware.ts'],
   ['404', '!entryPage(pathname, searchParams)', 'false', pages],
-  ['filha inexistente', 'return !!getIntentPage', 'return true || !!getIntentPage', pages],
+  ['anúncio com exemplo', "path === '/create/film' && !filmParamsSupported", "path === '/create/film' && params.has('example') || path === '/create/film' && !filmParamsSupported", instagram],
   ['interruptor', 'ARRIVAL_SEEN_LOG', 'AI_FETCH_LOG', disabled],
   ['host arbitrário', "allowedArrivalUtmSource(channel) ?? 'other_site'", 'channel', privacy],
   ['origem', '!landing.source &&', 'false &&', filters],
@@ -439,4 +546,4 @@ for (const [name, from, to, proof, file = arrival] of mutants) {
   const changed = { [file]: original.replace(from, to) }
   await assert.rejects(() => proof === failure ? failure(changed) : proof(server(changed)), { code: 'ERR_ASSERTION' }, name)
 }
-console.log('CHEGADA-3012 OK:', robots.length, 'robôs + meta-externalagent e Slack,', browsers.length, 'navegadores,', fixtures.length, 'rotas de paridade,', cases.length, 'origens,', mutants.length, 'mutantes detectados. Sem rede.')
+console.log('CHEGADA-3012 OK:', robots.length, 'robôs + meta-externalagent e Slack,', browsers.length, 'navegadores,', ads.length, 'links do Instagram,', fixtures.length, 'rotas de paridade,', cases.length, 'origens,', mutants.length + sqlMutants.length + 1, 'mutantes detectados (inclui o grafo). Sem rede.')

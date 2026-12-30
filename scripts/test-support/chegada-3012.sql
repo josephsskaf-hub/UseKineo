@@ -1,6 +1,16 @@
 WITH janela AS (
   SELECT now() - interval '7 days' AS inicio,
          now() - interval '2 minutes' AS fim
+), paginas AS (
+  SELECT DISTINCT e.path
+  FROM public.events e
+  WHERE e.name = 'landing_session_started'
+    AND e.created_at >= now() - interval '30 days'
+    AND e.created_at < now()
+    AND e.path IS NOT NULL
+    AND e.metadata->>'is_bot' = 'false'
+    AND coalesce(e.metadata->>'bot_family', 'nenhum') = 'nenhum'
+    AND coalesce(e.metadata->>'site_novo_reason', '') <> 'internal'
 ), eventos AS (
   SELECT e.id, e.name, e.created_at, e.path, j.fim,
          nullif(e.metadata->>'ip_hash', '') AS h,
@@ -11,7 +21,8 @@ WITH janela AS (
     AND e.created_at < j.fim + interval '2 minutes'
     AND e.name IN ('arrival_seen', 'landing_session_started')
     AND e.path IS NOT NULL
-    AND coalesce(e.metadata->>'is_bot', 'false') <> 'true'
+    AND coalesce(e.metadata->>'is_bot' = 'false', e.name = 'arrival_seen')
+    AND coalesce(e.metadata->>'bot_family', 'nenhum') = 'nenhum'
 ), sequencia AS (
   SELECT *,
          lead(name) OVER w AS proximo,
@@ -21,10 +32,11 @@ WITH janela AS (
   WINDOW w AS (PARTITION BY h, path ORDER BY created_at, name, id)
 ), pares AS (
   SELECT (created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia,
-         coalesce(origem, '(clique sem rótulo)') AS origem, h, da_casa,
+         CASE WHEN p.path IS NULL THEN 'endereco sem pagina'
+              ELSE coalesce(origem, '(clique sem rótulo)') END AS origem, h, da_casa,
          h IS NOT NULL AND proximo = 'landing_session_started'
            AND quando <= created_at + interval '2 minutes' AS casou
-  FROM sequencia
+  FROM sequencia s LEFT JOIN paginas p ON p.path = s.path
   WHERE name = 'arrival_seen' AND created_at < fim
 )
 SELECT dia, origem,
