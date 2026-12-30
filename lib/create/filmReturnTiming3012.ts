@@ -1,6 +1,8 @@
+// The final cut can take several minutes to reach the Library. Until half an hour has passed, a missing row
+// means the film is still being finished, never that it was removed.
 export function awaitingVideoRow(completedAt: unknown, now = Date.now()) {
   const age = now - Date.parse(typeof completedAt === 'string' ? completedAt : '')
-  return age >= 0 && age <= 120_000
+  return age >= 0 && age <= 1_800_000
 }
 
 export function recentFilm(timestamp: string) {
