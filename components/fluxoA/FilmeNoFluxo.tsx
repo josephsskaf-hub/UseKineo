@@ -1,5 +1,7 @@
 'use client'
 
+import { useEarlyEditor } from './earlyEditor'
+
 import { useMensagem } from '@/components/Maestro2912'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
@@ -213,7 +215,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     else { setFalta(true); c.caixa.current?.focus() }
   }
   /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
-  useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
+  const initialIdea = useRef(c.texto)
+  const captured = useEarlyEditor(c.caixa, escrever, !c.checkingAccount && !advanced.blocked)
+  useEffect(() => { if (captured.current) return; const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
   useMensagem('dinheiro', !!c.avisoDeVolta)
@@ -317,6 +321,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
+    data-idea-sample={c.texto && (c.texto === initialIdea.current || c.proximo?.intacto || cenaDoTexto(c.texto) || prontaDoTexto(c.texto)) ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
@@ -393,7 +398,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {c.recuperar}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
-          <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
+          <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked} aria-disabled={c.checkingAccount || undefined} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
         </>}>{campo}{opcoes}</CaixaDaIdeia>
         {parado && <PedidoParado c={c} parado={parado} />}
         {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}

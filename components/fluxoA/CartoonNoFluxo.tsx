@@ -1,5 +1,7 @@
 'use client'
 
+import { useEarlyEditor } from './earlyEditor'
+
 import { useCampoDaAba } from '@/lib/create/useTextoPublico'
 
 import Link from 'next/link'
@@ -219,8 +221,10 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   }
   const aIdeia = () => { setEtapa('idea'); window.requestAnimationFrame(() => campo.current?.focus({ preventScroll: true })) }
 
+  const initialIdea = useRef(ideia)
+  const captured = useEarlyEditor(campo, escrever, !!k.restored && !k.busy)
   // Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda.
-  useEffect(() => { const noCampo = campo.current?.value ?? ''; if (UMA_TELA && !ideia && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
+  useEffect(() => { if (captured.current) return; const noCampo = campo.current?.value ?? ''; if (UMA_TELA && !ideia && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   // A história pronta de um personagem começa pelo verbo; na caixa ela aparece com o nome dele.
   const naCaixa = UMA_TELA && caminho ? `${k.char.name} ${k.idea}` : ideia
@@ -291,6 +295,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   const escrita = <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={caixa ? 3 : 1} dir="auto" data-kids-story={revisando ? '1' : undefined}
     data-tam={caixa ? undefined : semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : naCaixa} disabled={!revisando && k.busy}
     aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : fala ? EXEMPLO_COM_FALA_2512 : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
+    data-idea-sample={!revisando && ideia && (ideia === initialIdea.current || caminho || pronta || CENAS.some(x => mesmaIdeia(x.frase, k.idea)) || HISTORIAS_PRONTAS.some(h => mesmaIdeia(h.ideia, k.idea))) ? '' : undefined}
     onPaste={colar} onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
     onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else pedir(e.currentTarget.value) } }} />
 

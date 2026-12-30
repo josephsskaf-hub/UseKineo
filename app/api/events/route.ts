@@ -577,7 +577,7 @@ export async function POST(req: NextRequest) {
       if (typeof reloaded !== 'boolean' || ![
         'Idioma', 'Complemento', 'Reserva', 'Criacao',
         'Inicio', 'Frases', 'Series', 'Recarga', 'Ideias',
-        'OfertaDaTemporada', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
+        'OfertaDaTemporada', 'VideoQualityFailurePanel', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
         'AutopilotBreakEvenCalculator', 'PricingAdsBlock', 'PricingCreditsBlock', 'Offer290RescueCard',
         'RegionalFirstPack', 'PreviewPricingStrip', 'CartoonPricingReturn', 'OfertaBuscada',
         'PlanValueCard', 'StudioFilmCounts', 'PricingJourneyProof', 'OneTimeItemOffer',
@@ -732,6 +732,15 @@ export async function POST(req: NextRequest) {
     const admin = createServiceClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    if (name === 'early_text_kept') {
+      const { awake_ms } = metadata
+      if (!path || !/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?$/.test(path) || !Number.isSafeInteger(awake_ms) || Number(awake_ms) < 0) {
+        return NextResponse.json({ ok: true, stored: false })
+      }
+      const saved = await admin.from('events').insert({ name, path, metadata: { awake_ms } })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
 
     // Falha técnica anônima. Não incluir conta, sessão, rota de origem ou
     // carimbos de atribuição, nem repetir a escrita sem os dois códigos.

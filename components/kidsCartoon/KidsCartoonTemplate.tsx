@@ -208,6 +208,7 @@ export interface CartoonNaCaixa {
   duration: KidsCartoonDuration
   setDuration: (d: KidsCartoonDuration, chosen?: boolean) => void
   duracaoRestaurada: boolean
+  restored?: boolean
   actor: string | null | undefined
   captions: boolean
   setCaptions: (v: boolean) => void
@@ -1176,7 +1177,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration,
     setDuration: (d, chosen = true) => { setDuration(d); if (chosen) setDuracaoRestaurada(true) },
-    duracaoRestaurada, actor, captions, setCaptions,
+    duracaoRestaurada, restored, actor, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,

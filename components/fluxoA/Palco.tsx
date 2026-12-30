@@ -1,5 +1,6 @@
 'use client'
 
+import { earlyEditor } from './earlyEditor'
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { comNumeros, useFluxoCopy } from './useFluxoCopy'
@@ -230,6 +231,7 @@ export function CaixaDaIdeia({ campo, falta, children, pe }: { campo: RefObject<
   // Com mouse e teclado o cursor já espera na caixa. No celular o teclado só sobe quando a pessoa toca.
   useEffect(() => { if (window.matchMedia?.('(pointer: fine)').matches && !campo.current?.value) campo.current?.focus({ preventScroll: true }) }, [campo])
   return <div className="fa-caixa" data-falta={falta || undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button,a,textarea,.fa-ajustes')) campo.current?.focus() }}>
+    <script dangerouslySetInnerHTML={{ __html: earlyEditor }} />
     {children}
     {falta && <p className="fa-falta" role="alert">{t('Write your idea first, or pick an example.')}</p>}
     <div className="fa-pe">{pe}</div>

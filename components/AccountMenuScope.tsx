@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { startTransition, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { AccountActorContext } from './AccountActorContext'
@@ -49,8 +49,11 @@ export function AccountMenuScopeProvider({ children }: { children: ReactNode }) 
         setAccountVersion(version => version + 1)
         setConfirmedActor(null)
       } else if (event === 'USER_UPDATED') setAccountVersion(version => version + 1) // trocou o nome no Profile
+      // A primeira resposta pode chegar antes do import do editor. Uma atualização
+      // urgente descartaria a caixa do servidor (React 421). Trocas de conta continuam urgentes.
+      if (last === undefined && /^\/create\/(film|cartoon)\/?$/.test(pathname ?? '')) startTransition(() => setActor(id))
+      else setActor(id)
       last = id
-      setActor(id)
       rememberSessionLogin(session) // só a marca "Last used" da tela de entrada; não lê nem muda a sessão
     })
     return () => subscription.unsubscribe()

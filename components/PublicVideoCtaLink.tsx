@@ -18,6 +18,7 @@ export function PublicStory({title,children}:{title:string;children:ReactNode}) 
 export function StoryEditor() {
   const story = useContext(Story)
   return story && <textarea aria-label="Your film idea" placeholder="Write your idea…" maxLength={500}
+    data-idea-sample={story.edited ? undefined : ''}
     value={story.idea} onChange={event => story.change(event.target.value)} />
 }
 

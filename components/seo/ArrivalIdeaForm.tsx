@@ -110,6 +110,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
         required
         name="prompt"
         value={idea}
+        data-idea-sample={idea && idea === currentExample ? '' : undefined}
         onChange={(event) => { setIdea(event.target.value); setError('') }}
         rows={example ? 5 : undefined}
         maxLength={modes ? undefined : limit}

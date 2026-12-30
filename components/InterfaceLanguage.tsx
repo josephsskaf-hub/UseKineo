@@ -5,7 +5,7 @@ import { AvisoIdioma } from '@/components/CargaLocal'
 import { KineoBoltText } from '@/components/KineoBolt'
 import { usePathname } from 'next/navigation'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { startTransition, createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { INTERFACE_LANGUAGE_KEY, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, preferredInterface, type InterfaceLanguage, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { loadInterfaceDictionary, type InterfaceDictionary } from '@/lib/ui/interfaceDictionaries'
 import type { InterfaceReserva } from '@/lib/ui/interfaceReserva' // KINEO-IDIOMA-SO-O-SEU-2512 — só o tipo: as tabelas chegam depois, e só fora do inglês
@@ -32,7 +32,8 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
       try { setLanguage(preferredInterface(localStorage.getItem(INTERFACE_LANGUAGE_KEY))) }
       catch { /* Storage can be unavailable. Keep the current in-memory choice. */ }
     }
-    sync()
+    if (/^\/create\/(film|cartoon)\/?$/.test(pathname ?? '')) startTransition(() => sync())
+    else sync()
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])

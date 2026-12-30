@@ -52,7 +52,7 @@ export default function CreatorsPage({ freeFilm, initialIdea }: { freeFilm: bool
           void trackEvent('organic_cta_clicked', { ...details, destination, mirrors: 'organic_topic_submitted' })
         }}>
           <label htmlFor="channel-idea">WHAT'S YOUR NEXT FILM ABOUT?</label>
-          <textarea id="channel-idea" name="prompt" value={idea} onChange={e => {
+          <textarea id="channel-idea" name="prompt" data-idea-sample={idea === initialIdea ? '' : undefined} value={idea} onChange={e => {
             e.currentTarget.setCustomValidity('')
             setIdea(e.target.value)
           }} aria-describedby="idea-length" placeholder="A mystery, a moment in history, a question..." rows={2} minLength={3} maxLength={CREATION_HANDOFF_PROMPT_MAX_CHARS} required />
