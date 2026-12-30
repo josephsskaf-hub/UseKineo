@@ -82,7 +82,7 @@ export async function testPluginOauth() {
       return next(url, context)
     },
   })
-  const before = { PLUGIN_FILMA_2912: process.env.PLUGIN_FILMA_2912, MCP_STUDIO_LIVE: process.env.MCP_STUDIO_LIVE }
+  const before = { PLUGIN_REVIEW_3012: process.env.PLUGIN_REVIEW_3012, PLUGIN_REVIEW_DEMO_USER_ID: process.env.PLUGIN_REVIEW_DEMO_USER_ID, PLUGIN_FILMA_2912: process.env.PLUGIN_FILMA_2912, MCP_STUDIO_LIVE: process.env.MCP_STUDIO_LIVE }
   try {
     const { NextRequest } = await import(nextServer)
     const route = path => load('app/' + path + '/route.ts')
@@ -110,6 +110,97 @@ export async function testPluginOauth() {
       body: typeof body === 'string' ? body : new URLSearchParams(body).toString(),
     })
     const dcr = uris => register.POST(post(base + '/register', JSON.stringify({ redirect_uris: uris, client_name: 'arbitrary name' })))
+
+    // Exercise the actual review routes with the live plugin disabled.
+    process.env.PLUGIN_FILMA_2912 = 'off'
+    process.env.PLUGIN_REVIEW_3012 = 'internal'
+    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    const reviewPath = 'api/mcp/chatgpt/review'
+    const audience = host + '/' + reviewPath
+    const reviewAS = await route('.well-known/oauth-authorization-server/' + reviewPath)
+    const reviewPRM = await route('.well-known/oauth-protected-resource/' + reviewPath)
+    const metadata = async (kind, endpoint) => {
+      const u = host + '/.well-known/oauth-' + kind + '/' + reviewPath
+      assert.equal((await endpoint.GET(get(u.replace(host,www)))).status,404)
+      return (await endpoint.GET(get(u))).json()
+    }
+    const discovery = await metadata('protected-resource', reviewPRM)
+    assert.equal(discovery.resource, audience)
+    assert.deepEqual(discovery.authorization_servers, [audience])
+    const issuer = await metadata('authorization-server', reviewAS)
+    assert.equal(issuer.issuer, audience)
+    assert.equal(issuer.authorization_response_iss_parameter_supported, true)
+    assert.deepEqual(issuer.code_challenge_methods_supported, ['S256'])
+    const reviewOAuth = www + '/' + reviewPath + '/oauth/'
+    const endpoint = async (verb, field) => {
+      assert.equal(issuer[field + '_endpoint'], reviewOAuth + verb)
+      return route(reviewPath + '/oauth/' + verb)
+    }
+    const registration = await endpoint('register','registration')
+    const consentRoute = await endpoint('authorize','authorization')
+    const exchangeRoute = await endpoint('token','token')
+    const revocation = await endpoint('revoke','revocation')
+    const enroll = uri => registration.POST(post(issuer.registration_endpoint, JSON.stringify({ redirect_uris:[uri] })))
+    assert.equal((await enroll(callback + '/')).status,400)
+    const registered = await (await enroll(callback)).json()
+    assert.ok(oauth.matchesOauthClient(registered.client_id,true,true))
+    assert.ok(!oauth.matchesOauthClient(registered.client_id,true,false))
+    assert.ok(!oauth.matchesOauthClient(registered.client_id,false,false))
+    const proof = 'P'.repeat(54)
+    const fields = {client_id:registered.client_id, redirect_uri:callback, resource:audience, scope, response_type:'code',
+      state:'review', code_challenge_method:'S256',code_challenge:oauth.pkceChallengeOf(proof)}
+    const begin = (extra={}) => consentRoute.GET(get(issuer.authorization_endpoint+'?'+new URLSearchParams({...fields,...extra})))
+    const location = res => new URL(res.headers.get('location'))
+    assert.equal(location(await begin({resource})).searchParams.get('error'),'invalid_target')
+    const resumeReview = location(await begin()).searchParams.get('redirect')
+    assert.equal(new URL(resumeReview,www).pathname,'/'+reviewPath+'/oauth/authorize')
+    assert.equal(new URL(resumeReview,www).searchParams.get('resource'),audience)
+    const { INTERNAL_EXACT_EMAILS } = await load('lib/internalAccounts.ts')
+    world.user = {id:'reviewer',email:['test-person','example.invalid'].join('@')}
+    world.db.auth = { admin: { getUserById: async () => ({data:{user:world.user},error:null}) } }
+    const denied = location(await begin())
+    assert.equal(denied.searchParams.get('iss'),audience)
+    assert.equal(denied.searchParams.get('error'),'access_denied')
+    assert.equal(denied.searchParams.has('code'),false)
+    assert.match(denied.searchParams.get('error_description'),/not authorized/)
+    world.user.email = INTERNAL_EXACT_EMAILS[0]
+    assert.equal((await begin()).status,200)
+    world.user.email = ['example','example.invalid'].join('@')
+    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    const page = await begin()
+    const markup = await page.text()
+    assert.ok(markup.includes('action="/'+reviewPath+'/oauth/authorize"'))
+    const nonce = markup.match(/name="nonce" value="([^"]+)"/)[1]
+    const accept = () => consentRoute.POST(post(issuer.authorization_endpoint,{...fields,nonce,action:'allow'},page.headers.get('set-cookie').split(';')[0]))
+    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    assert.equal(location(await accept()).searchParams.get('error'),'access_denied')
+    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    const redirect = location(await accept())
+    assert.equal(redirect.searchParams.get('iss'),audience)
+    assert.equal(redirect.searchParams.get('state'),fields.state)
+    assert.equal(redirect.origin+redirect.pathname,callback)
+    const authorization = {grant_type:'authorization_code',client_id:fields.client_id,resource:audience,
+      redirect_uri:callback,code:redirect.searchParams.get('code'),code_verifier:proof}
+    const issue = body => exchangeRoute.POST(post(issuer.token_endpoint,body))
+    assert.equal((await issue({...authorization,resource})).status,400)
+    const reviewPair = await (await issue(authorization)).json()
+    assert.ok(reviewPair.access_token && reviewPair.refresh_token)
+    const renewal = {grant_type:'refresh_token',client_id:fields.client_id,resource:audience,refresh_token:reviewPair.refresh_token}
+    process.env.PLUGIN_FILMA_2912 = 'public'
+    assert.equal((await token.POST(post(base+'/token',{...renewal,resource}))).status,401)
+    assert.equal((await revoke.POST(post(base+'/revoke',{token:reviewPair.access_token}))).status,200)
+    assert.equal((await store.findByAccess(world.db,reviewPair.access_token)).revoked_at,null)
+    delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+    assert.equal((await issue(renewal)).status,400)
+    process.env.PLUGIN_REVIEW_DEMO_USER_ID = world.user.id
+    const renewed = await (await issue(renewal)).json()
+    assert.ok(renewed.access_token)
+    assert.equal((await revocation.POST(post(issuer.revocation_endpoint,{token:renewed.access_token}))).status,200)
+    assert.ok((await store.findByAccess(world.db,renewed.access_token)).revoked_at)
+    world.user = null
+    world.events.length = 0
+    world.db = memoryStore()
+    console.log('PASS · review-only issuer, DCR, callback, consent, internal/demo identity, denial, token isolation and revocation')
 
     // 05/11: never inherit Studio discovery when the package is anonymous.
     process.env.MCP_STUDIO_LIVE = 'true'

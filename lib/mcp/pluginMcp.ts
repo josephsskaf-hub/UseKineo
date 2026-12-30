@@ -5,15 +5,15 @@ import {
   STUDIO_TOOL_NAMES, STUDIO_LIST_MAX, TOOL_ACCOUNT, TOOL_CREATE, TOOL_LIST, TOOL_STATUS,
   estimateCredits, lengthsFor, limitDecision, studioEngineLabelDoPedido, validateCreateInput, type StudioToolResult,
 } from '@/lib/mcp/studioMcp'
-import { bearerFrom, isPluginClientId } from '@/lib/mcp/studioOauth'
+import { bearerFrom, matchesOauthClient } from '@/lib/mcp/studioOauth'
 import { findByAccess, studioAdmin, touchToken } from '@/lib/mcp/studioOauthStore'
 import { STUDIO_CANONICAL_ORIGIN } from '@/lib/mcp/studioLaunch'
 import {
   studioAccount, studioBalance, studioCounts, studioCreateVideo, studioListVideos, studioRepeatedRequest,
   studioVideoStatus, recordStudioEvent, STUDIO_TOOL_EVENT, type StudioCtx,
 } from '@/lib/mcp/studioTools'
-import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
-import { isPluginHost, pluginAllowsEmail, pluginAuthenticateHeader, pluginTokenScope } from '@/lib/mcp/pluginOauth'
+import { inPluginReview, pluginPath, pluginReview, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { isPluginHost, reviewIdentity, pluginAllowsEmail, pluginAuthenticateHeader, pluginTokenScope } from '@/lib/mcp/pluginOauth'
 import { pluginApproved, pluginQuote, pluginRequestKey, playbackReceipt, isPlaybackReceipt } from '@/lib/mcp/pluginConsent'
 import { pluginEvent } from '@/lib/mcp/pluginEvents'
 import { FILM_ENGINES, FILM_FIELDS, PLUGIN_INSTRUCTIONS, PLUGIN_VERSION, pluginTools } from '@/lib/mcp/pluginTools'
@@ -25,7 +25,6 @@ import {
 type Fields = Record<string, unknown>
 type Reply = { response: JsonRpcResponse | null; trace: McpTrace; challenge?: string; suspended?: boolean }
 type Outcome = { result: Fields; charged?: boolean; approvedJob?: string }
-const SUPPORT = STUDIO_CANONICAL_ORIGIN + '/api/mcp/chatgpt/credits'
 const object = (v: unknown): v is Fields => !!v && typeof v === 'object' && !Array.isArray(v)
 const own = (args: Fields, allowed: readonly string[]) => Object.keys(args).every(key => allowed.includes(key))
 
@@ -35,21 +34,30 @@ function answer(data: Fields, summary = '', meta?: Fields, error = false): Outco
 }
 function fail(error: string, extra: Fields = {}) { return answer({ error, ...extra }, error, undefined, true) }
 function insufficient(extra: Fields = {}) {
+  const SUPPORT = STUDIO_CANONICAL_ORIGIN + pluginPath() + '/credits'
   return fail(`There are not enough credits for this film. Nothing was charged. Credit information: ${SUPPORT}`, { ...extra, information_url: SUPPORT })
 }
 
-async function authenticate(headers: Headers) {
+export async function authenticate(headers: Headers) {
+  const account = pluginReview.getStore()?.account
+  if (account) return { ctx: account }
   const token = bearerFrom(headers.get('authorization'))
   if (!token) return { challenge: pluginAuthenticateHeader() }
   const db = studioAdmin()
   if (!db) return { unavailable: true }
   const row = await findByAccess(db, token)
   if (!row || row.revoked_at || !(Date.parse(row.access_expires_at) > Date.now())) return { challenge: pluginAuthenticateHeader('invalid_token') }
-  if (!pluginTokenScope(row.scope) || !isPluginClientId(row.client_id)) return { challenge: pluginAuthenticateHeader('insufficient_scope') }
-  const { data, error } = await db.from('profiles').select('email').eq('id', row.user_id).maybeSingle()
-  if (error || !data) return { unavailable: true }
-  const email = typeof data.email === 'string' ? data.email : null
-  if (!pluginAllowsEmail(email)) return { restricted: true }
+  if (!pluginTokenScope(row.scope) || !matchesOauthClient(row.client_id, true, inPluginReview())) return { challenge: pluginAuthenticateHeader('insufficient_scope') }
+  let email: string | null
+  if (inPluginReview()) {
+    email = await reviewIdentity(db, row.user_id)
+    if (!email) return { restricted: true }
+  } else {
+    const { data, error } = await db.from('profiles').select('email').eq('id', row.user_id).maybeSingle()
+    if (error || !data) return { unavailable: true }
+    email = typeof data.email === 'string' ? data.email : null
+    if (!pluginAllowsEmail(email)) return { restricted: true }
+  }
   const ctx: StudioCtx = {
     db, userId: row.user_id, email, channel: 'chatgpt_plugin',
     origin: process.env.MCP_STUDIO_INTERNAL_ORIGIN || STUDIO_CANONICAL_ORIGIN, publicOrigin: STUDIO_CANONICAL_ORIGIN,
@@ -132,7 +140,7 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
     const { quote, confirmation } = pluginQuote(ctx.userId, input, credits)
     const engine = studioEngineLabelDoPedido({ ...input, seconds: input.duration })
     const reference = quote.split('.')[4].slice(0, 8)
-    const confirm_url = STUDIO_CANONICAL_ORIGIN + '/api/mcp/chatgpt/confirm?quote=' + quote
+    const confirm_url = STUDIO_CANONICAL_ORIGIN + pluginPath() + '/confirm?quote=' + quote
     const common = { duration_seconds: input.duration, credits, engine, reference }
     const clean = Object.fromEntries(FILM_FIELDS.filter(k => k in args).map(k => [k, args[k]]))
     const settings = { ...clean, duration: input.duration, engine: input.engine, aspect: input.aspect, language: input.language }
@@ -193,7 +201,7 @@ export async function pluginMessage(body: unknown, deps: McpDeps, headers: Heade
   const rpc = (result: Fields, trace: McpTrace = { method }): Reply => ({ response: { jsonrpc: '2.0', id, result }, trace })
   if (method === 'initialize' && legacy.response && 'result' in legacy.response) {
     return rpc({ ...legacy.response.result, capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-      serverInfo: { name: 'kineo-video-scripts', title: 'Kineo AI', version: PLUGIN_VERSION }, instructions: PLUGIN_INSTRUCTIONS }, legacy.trace)
+      serverInfo: { name: 'kineo-video-scripts', title: 'Kineo AI', version: PLUGIN_VERSION }, instructions: inPluginReview() ? 'All review tools require sign-in. ' + PLUGIN_INSTRUCTIONS : PLUGIN_INSTRUCTIONS }, legacy.trace)
   }
   if (method === 'tools/list') {
     await pluginEvent('listed')

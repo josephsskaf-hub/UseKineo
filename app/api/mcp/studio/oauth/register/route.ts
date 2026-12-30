@@ -1,7 +1,8 @@
+import { inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { DCR_PER_HOUR_CAP, validateRegistration } from '@/lib/mcp/studioOauth'
-import { PLUGIN_OAUTH_PATH, PLUGIN_REDIRECT, PLUGIN_SCOPE, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
+import { pluginOauthPath, PLUGIN_REDIRECT, PLUGIN_SCOPE, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
 import { countRecentRegistrations, registerClient, studioAdmin } from '@/lib/mcp/studioOauthStore'
 
 // ═══ KINEO-MCP-STUDIO-2010 — Dynamic Client Registration (RFC 7591) do conector "Kineo Studio" ═══════════════
@@ -21,7 +22,7 @@ export function OPTIONS(): NextResponse {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const plugin = req.nextUrl.pathname.startsWith(PLUGIN_OAUTH_PATH + '/')
+  const plugin = req.nextUrl.pathname.startsWith(pluginOauthPath() + '/')
   if (plugin ? !pluginOauthEnabled(req.headers) : studioLiveMode() === 'off') return json({ error: 'not_found' }, 404)
   let body: unknown
   try {
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!db) return json({ error: 'server_error', error_description: 'Kineo Studio is not configured on this server.' }, 503)
   const recent = await countRecentRegistrations(db)
   if (recent === null || recent >= DCR_PER_HOUR_CAP) return json({ error: 'temporarily_unavailable', error_description: 'Too many registrations right now. Try again later.' }, 429)
-  const created = await registerClient(db, v.value, plugin)
+  const created = await registerClient(db, v.value, plugin, inPluginReview())
   if (!created) return json({ error: 'server_error', error_description: 'Could not register the client. Try again.' }, 500)
   return json(
     {
