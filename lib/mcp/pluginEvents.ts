@@ -1,6 +1,6 @@
 import { writeServerEvent } from '@/lib/serverEvents'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { pluginPath, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 
 type Step = 'listed' | 'called' | 'logged_in' | 'confirmed' | 'filmed' | 'viewed'
 type Detail = { job_id?: string; tool?: string; ok?: boolean }
@@ -24,7 +24,7 @@ export async function pluginEvent(step: Step, userId?: string, detail: Detail = 
   try {
     await Promise.race([
       writeServerEvent({
-        name: `chatgpt_plugin_${step}`, path: '/api/mcp/chatgpt', userId,
+        name: `chatgpt_plugin_${step}`, path: pluginPath(), userId,
         metadata: { channel: 'chatgpt_plugin', ...detail },
         ...(once && detail.job_id ? { sessionId: detail.job_id, dedupeMinutes: 1440 } : {}),
       }),

@@ -303,12 +303,18 @@ export function bearerFrom(authorization: string | null | undefined): string | n
 // Namespaces disjuntos mesmo depois de desligar o plugin. Um cliente DCR de
 // um emissor não pode iniciar nem resgatar um grant do outro.
 const PLUGIN_CLIENT_PREFIX = 'kineo-video_'
-export function newClientId(plugin = false): string {
+const REVIEW_CLIENT_PREFIX = 'kineo-review_'
+export function newClientId(plugin = false, review = false): string {
+  if (review) return REVIEW_CLIENT_PREFIX + base64url(randomBytes(18))
   return (plugin ? PLUGIN_CLIENT_PREFIX : 'kineo_') + base64url(randomBytes(18))
 }
 
 export function isPluginClientId(id: string): boolean {
-  return id.startsWith(PLUGIN_CLIENT_PREFIX)
+  return id.startsWith(PLUGIN_CLIENT_PREFIX) || id.startsWith(REVIEW_CLIENT_PREFIX)
+}
+
+export function matchesOauthClient(id: string, plugin: boolean, review: boolean): boolean {
+  return isPluginClientId(id) === plugin && id.startsWith(REVIEW_CLIENT_PREFIX) === review
 }
 
 export function studioTokenScope(scope: string): boolean {
