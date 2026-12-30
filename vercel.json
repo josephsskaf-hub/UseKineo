@@ -153,6 +153,10 @@
       "schedule": "40 14 * * *"
     },
     {
+      "path": "/api/cron/send-subscriber-welcome?confirm=SEND",
+      "schedule": "11 * * * *"
+    },
+    {
       "path": "/api/admin/send-next-episode-wall?confirm=SEND&limit=30",
       "schedule": "0 11,15,20 * * *"
     },

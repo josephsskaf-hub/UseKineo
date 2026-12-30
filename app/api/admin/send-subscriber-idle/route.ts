@@ -4,9 +4,10 @@ import { readAll } from '@/lib/supabase/readAll'
 //
 // QUEM ENTRA (montado ao vivo do banco): has_paid · plano pago (starter/
 // basic/pro) com id de assinatura em algum provedor · opt-in · e-mail
-// externo · credito para >= 1 filme Seedance · SEM video completo ha >= 10
+// externo · credito para o filme mais curto da propria conta · SEM video completo ha >= 3
 // dias (ou nunca) · sem atividade nas ultimas 24h (pode estar num render)
-// · nao recebeu este e-mail nos ultimos 30 dias.
+// · nao recebeu este e-mail nos ultimos 30 dias · nao recebeu a mensagem de
+// boas-vindas do Joseph nas ultimas 72h (ASSINANTE-VOLTA-3012).
 //
 // GUARD RAILS: so admin logado · dry-run por padrao (?confirm=SEND envia) ·
 // lote de ate 20 (pacing 700ms) · stamp subscriber_idle_sent com plan/
@@ -21,12 +22,12 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { unsubscribeHeaders } from '@/lib/emailSuppression'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression' // KINEO-ASSINANTE-DIA3-2026-10-13
 import { isInternalEmail } from '@/lib/internalAccounts'
-import { creditCostFor } from '@/lib/credits/engineCost'
 import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import {
-  STAMP, IDLE_DAYS, RESEND_DAYS, HOT_HOURS, MAX_BATCH, PAID_PLANS,
-  buildEmail, cleanTitle, ideasFor, type IdleTarget,
+  STAMP, IDLE_DAYS, RESEND_DAYS, HOT_HOURS, MAX_BATCH, PAID_PLANS, FROM_EMAIL, REPLY_TO,
+  buildEmail, cleanTitle, ideasFor, menorFilme, type IdleTarget,
 } from '@/lib/lifecycle/subscriberIdle'
+import { WELCOME_QUIET_HOURS, WELCOME_STAMP } from '@/lib/lifecycle/subscriberWelcome3012' // ASSINANTE-VOLTA-3012
 
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
@@ -44,8 +45,6 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
 const ADMIN_EMAILS = new Set(['josephsskaf@gmail.com', 'josephskaf@hotmail.com'])
-const FROM_EMAIL = 'Joseph at Kineo <joseph@usekineo.com>'
-const REPLY_TO = 'joseph@usekineo.com'
 
 // KINEO-ASSINANTE-DIA3-2026-10-13 — o fundador aprovou ("tudo sim", 13/10) ligar este e-mail sozinho: 0 de 11 assinantes
 // receberam QUALQUER e-mail de relacionamento entre o dia 1 e o dia 7 depois de pagar, e 8 de 11 não fizeram o 2º filme —
@@ -78,10 +77,9 @@ export async function GET(req: NextRequest) {
     const confirm = req.nextUrl.searchParams.get('confirm') === 'SEND'
     const limitParam = Number(req.nextUrl.searchParams.get('limit'))
     const batch = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, MAX_BATCH) : MAX_BATCH
-    const minCredits = Math.max(1, creditCostFor('cinematic_ai', true))
 
     // 1) assinantes pagantes ativos, opt-in, externos — em paginas (regra anti-1000)
-    const subs: Array<{ id: string; email: string; plan: string; credits: number }> = []
+    const comPlano: Array<{ id: string; email: string; plan: string; credits: number }> = []
     {
       const { data, error } = await readAll(() => admin
         .from('profiles')
@@ -96,24 +94,28 @@ export async function GET(req: NextRequest) {
         if (!email || p.email_opted_out || !PAID_PLANS.has(plan) || !hasSub) continue
         if (isInternalEmail(email)) continue
         const credits = Number(p.video_credits ?? 0)
-        if (!Number.isFinite(credits) || credits < minCredits) continue
-        subs.push({ id: p.id as string, email, plan, credits })
+        if (!Number.isFinite(credits) || credits <= 0) continue
+        comPlano.push({ id: p.id as string, email, plan, credits })
       }
 
     }
+    const lerRegra = await regrasParaTexto(admin, comPlano.map((s) => s.id), readAt) // KINEO-CREDITO-VITRINE-2612
+    // ASSINANTE-VOLTA-3012 — o corte era o filme de 60 s: quem tinha credito para um de 15 s nunca recebia. Agora e o filme mais curto, na regra de cada conta.
+    const subs = comPlano.filter((s) => s.credits >= menorFilme(lerRegra(s.id)))
     const ids = subs.map((s) => s.id)
-    const lerRegra = await regrasParaTexto(admin, ids, readAt) // KINEO-CREDITO-VITRINE-2612
 
     // 2) ultimo video completo · stamp nos ultimos 30d · atividade nas ultimas 24h
     const lastVideo = new Map<string, { at: number; title: string | null }>()
     const jaAvisado = new Set<string>()
     const quente = new Set<string>()
+    const boasVindas = new Set<string>() // ASSINANTE-VOLTA-3012
     for (let i = 0; i < ids.length; i += 500) {
       const slice = ids.slice(i, i + 500)
-      const [{ data: v }, { data: s }, { data: q }] = await Promise.all([
+      const [{ data: v }, { data: s }, { data: q }, { data: b }] = await Promise.all([
         readAll(() => admin.from('videos').select('user_id, created_at, title, topic').eq('status', 'completed').in('user_id', slice).order('created_at', { ascending: false }), { route: '/api/admin/send-subscriber-idle', table: 'videos' }),
         readAll(() => admin.from('events').select('user_id').eq('name', STAMP).gte('created_at', new Date(readAt - RESEND_DAYS * 86400_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
         readAll(() => admin.from('events').select('user_id').gte('created_at', new Date(readAt - HOT_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
+        readAll(() => admin.from('events').select('user_id').eq('name', WELCOME_STAMP).gte('created_at', new Date(readAt - WELCOME_QUIET_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
       ])
       for (const r of v ?? []) {
         const uid = r.user_id as string
@@ -123,9 +125,10 @@ export async function GET(req: NextRequest) {
       }
       for (const r of s ?? []) jaAvisado.add(r.user_id as string)
       for (const r of q ?? []) quente.add(r.user_id as string)
+      for (const r of b ?? []) boasVindas.add(r.user_id as string)
     }
     const alvosTodos: IdleTarget[] = subs
-      .filter((s) => !jaAvisado.has(s.id) && !quente.has(s.id))
+      .filter((s) => !jaAvisado.has(s.id) && !quente.has(s.id) && !boasVindas.has(s.id))
       .map((s) => {
         const lv = lastVideo.get(s.id)
         const daysIdle = lv ? Math.floor((Date.now() - lv.at) / 86400_000) : null
@@ -142,7 +145,7 @@ export async function GET(req: NextRequest) {
     if (!confirm) {
       return NextResponse.json({
         mode: 'DRY_RUN',
-        cohort: `has_paid · plano pago com assinatura · opt-in · externo · >=${minCredits}cr · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d`,
+        cohort: `has_paid · plano pago com assinatura · opt-in · externo · credito para o filme mais curto da conta · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d · sem ${WELCOME_STAMP} em ${WELCOME_QUIET_HOURS}h`,
         subscribers_scanned: subs.length,
         targets: alvos.length,
         next_batch_size: Math.min(batch, alvos.length),

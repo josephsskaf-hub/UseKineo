@@ -49,6 +49,9 @@ export const LIFECYCLE_EMAIL_EVENT_NAMES = [
   'next_episode_wall_emailed_v1',
   // KINEO-ASSINANTE-DIA3-2026-10-13 — o e-mail do assinante parado virou cron diário (dia 3); entra na janela de 24h de todos.
   'subscriber_idle_sent',
+  // ASSINANTE-VOLTA-3012 — a mensagem do Joseph a cada novo assinante (cron/send-subscriber-welcome). O carimbo e reservado segundos antes do envio e some se
+  // o envio falhar. Entra aqui no MESMO commit em que nasce: nenhuma outra carta nossa nas 24 h seguintes a ela.
+  'subscriber_welcome_sent',
   'checkout_recovery_emailed_v1',
   // KINEO-RESGATE-PAGAMENTO-2026-10-08 — a carta QUENTE do checkout (admin/send-checkout-hot-nudge, 30 min depois do
   // clique de comprar). Nasceu em 07/09 FORA desta lista e ficou invisivel para a supressao de 24h: em 30 dias, 8 das
