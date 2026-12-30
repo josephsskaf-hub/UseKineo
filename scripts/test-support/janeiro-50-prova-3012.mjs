@@ -452,7 +452,7 @@ async function base(ctx, commit) {
   async function recebe(nome, agora, fontes) {
     const g = GENTE[nome], fora = {}, resposta = await naHora(agora, () => servidor({ pessoa: g.quem(agora), fontes }).oferta())
     fora['resposta da oferta'] = semSorte(resposta.corpo)
-    await mostra(nome, agora, { fontes, guarda: (t, srv, r) => { fora['tela · ' + t] = semSorte([srv.desenhos, r]) } })
+    await mostra(nome, agora, { fontes, telas: Object.keys(TELAS).filter((t) => !TELAS[t].nova), guarda: (t, srv, r) => { fora['tela · ' + t] = semSorte([srv.desenhos, r]) } })
     await comFontes(fontes, () => naHora(agora, async () => { for (const [tier, o] of [['starter', {}], ['basic', {}], ['pro', {}], ['basic', { anual: true }], ['basic', { promo: 'WELCOME20' }], ['business', {}]]) { const c = await cobra({ pessoa: g.quem(agora), parceiro: g.parceiro, moeda: g.moeda }, tier, o); fora['caixa · ' + tier + (o.anual ? ' anual' : o.promo ? ' ' + o.promo : '')] = semSorte([c.sessao, c.vai, c.criou, c.env.db.rows('events').map((e) => [e.name, e.metadata])]) } }))
     return fora
   }

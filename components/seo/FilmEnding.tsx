@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import FilmeDaCena from './FilmeDaCena'
 import './filmStarter.css'
 
@@ -11,6 +12,7 @@ export default function FilmEnding({ anchor, submit, idea, children }: { idea: s
     <div className="film-actions">
       <button className="cena-vai" type="submit" data-film-end="" aria-describedby={anchor + '-selection'} form={anchor + '-input-form'} formAction="/create/film">{submit} →</button>
       <a href={'#' + anchor + '-input'}>Edit the idea</a>
+      <LinhaDeJaneiro lugar="answer_end" />
     </div>
   </section>
 }

@@ -116,6 +116,13 @@ export async function aba(srv, { fontes = {}, caminho = '/pricing', busca = '', 
   }
 }
 
+/** O que o servidor escreve no HTML da home e do /create/film nesta hora: a mesma função e a mesma peça que as duas páginas usam (app/page.tsx e app/create/[tab]/page.tsx). */
+export async function linhaNoServidor(fontes = {}, { comConta = false, lugar = 'home', children } = {}) {
+  const { renderToStaticMarkup } = await import('react-dom/server'), link = ({ children: c, prefetch, ...p }) => h('a', p, c)
+  const l = loader({ 'next/link': { __esModule: true, default: link }, '@/components/InterfaceLanguage': { useUiCopy: () => (en) => en }, '@/lib/analytics': { trackEvent() { throw new Error('evento sem clique') } } }, fontes), L = l('components/growth/LinhaDeJaneiro')
+  return renderToStaticMarkup(h(L.JaneiroNaPagina, { valor: comConta ? null : l('lib/growth/linhaDeJaneiro3012').janeiroParaVisitante(Date.now()) }, h(L.default, { lugar }, children)))
+}
+
 const nada = () => null
 /** O texto na ordem da tela, com um espaço em volta de cada peça: o relógio de uma linha não gruda no número da outra. */
 const escrito = (no) => (no == null || typeof no === 'boolean' ? '' : Array.isArray(no) ? no.map(escrito).join('') : typeof no === 'object' ? ' ' + escrito(no.props?.children) + ' ' : String(no))
@@ -255,6 +262,16 @@ export const TELAS = {
     const Tela = () => { const metade = useMetadeDeJaneiro(), cheio = P.getTierPrice('starter', 'usd'); return h('p', { 'data-x': 1 }, cleanDownloadUpsellCopy({ priceLabel: P.formatCheckoutMoney('usd', cheio), films: 2, guarantee: '', firstMonthLabel: metade > 0 ? P.formatCheckoutMoney('usd', monthlyFirstMonthMinor(cheio, metade)) : null }).button) }
     await a.monta(h(Tela)); const t = limpo(a.texto(a.achar((p) => p['data-x'] === 1)[0]))
     return a.fecha().then(() => ({ starter: { hoje: valores(t)[0], fala: null, texto: t } }))
+  } },
+  // A linha discreta: só para quem não tem conta, e só em janeiro. Diz o 1º mês do plano mais barato, o Starter. `nova` = a tela não existia antes desta oferta.
+  'linha da home e do /create/film': { so: 'visita', nova: true, async le(_srv, o) {
+    const t = await linhaNoServidor(o.fontes), v = valores(t)
+    return v.length ? { starter: { hoje: v[0], fala: null, texto: t } } : null
+  } },
+  'linha das páginas de resposta': { so: 'visita', nova: true, async le(srv, o) {
+    const a = await aba(srv, { ...o, caminho: '/how-much-do-youtube-shorts-pay' }); await a.monta(h(a.m('components/growth/LinhaDeJaneiro').default, { lugar: 'answer_top' }))
+    const t = limpo(a.texto(a.achar((p) => p['data-linha-janeiro'] === 'answer_top')[0] ?? ''))
+    return a.fecha().then(() => (t ? { starter: { hoje: valores(t)[0], fala: null, texto: t } } : null))
   } },
   'resposta do Claude e do ChatGPT': { so: 'visita', async le(srv, o) {
     const l = loader({}, o.fontes), F = l('lib/mcp/connectorFacts2512').connectorFacts(l('lib/kineoFacts').getKineoFacts(), Date.now()), r = {}
