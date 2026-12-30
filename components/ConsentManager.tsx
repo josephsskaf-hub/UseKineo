@@ -8,7 +8,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import {
   CONSENT_API_PATH,
@@ -86,6 +86,10 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 /** As telas de criar têm lugar próprio para o aviso, dentro da coluna: ele nunca cobre o texto nem o botão. */
 const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/create/series' || pathname === '/studio/create'
 
+/** No celular as telas de entrar guardam o aviso no fim da página: ele não cobre nem empurra um botão. */
+const CADASTRO = ['/signup', '/login', '/forgot-password', '/reset-password']
+const noCadastro = (pathname: string | null) => CADASTRO.includes(pathname ?? '')
+
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage('avisos')
   const [initialState, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
@@ -151,25 +155,30 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const pathname = usePathname()
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
 
-  useEffect(() => {
+  // Antes da pintura: o aviso já nasce no lugar dele, sem passar pelo rodapé.
+  useLayoutEffect(() => {
     if (!bannerVisible || panelOpen) {
       setNoticeSlot(null)
       return
     }
     const mobile = window.matchMedia('(max-width: 760px)')
+    const authMobile = window.matchMedia('(max-width: 860px)')
     const sync = () => {
       const filmSlot = noEditor(pathname) ? document.getElementById('film-cookie-slot') : null
       // Na página de preços o aviso mora depois dos planos em qualquer largura: ele nunca fica sobre um plano, um preço ou um botão de compra.
       const pricingSlot = pathname === '/pricing' ? document.getElementById('pricing-cookie-slot') : null
-      setNoticeSlot(filmSlot ?? pricingSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
+      const authSlot = noCadastro(pathname) && authMobile.matches ? document.getElementById('auth-cookie-slot') : null
+      setNoticeSlot(filmSlot ?? pricingSlot ?? authSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
     }
     sync()
     mobile.addEventListener('change', sync)
+    authMobile.addEventListener('change', sync)
     window.addEventListener('watch-cookie-slot-ready', sync)
     window.addEventListener('film-cookie-slot-ready', sync)
     window.addEventListener('pricing-cookie-slot-ready', sync)
     return () => {
       mobile.removeEventListener('change', sync)
+      authMobile.removeEventListener('change', sync)
       window.removeEventListener('watch-cookie-slot-ready', sync)
       window.removeEventListener('film-cookie-slot-ready', sync)
       window.removeEventListener('pricing-cookie-slot-ready', sync)
@@ -179,6 +188,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const inlineSlot = !panelOpen && noticeSlot?.isConnected ? noticeSlot : null
   const filmInline = noEditor(pathname) && inlineSlot?.id === 'film-cookie-slot'
   const pricingInline = pathname === '/pricing' && inlineSlot?.id === 'pricing-cookie-slot'
+  const authInline = noCadastro(pathname) && inlineSlot?.id === 'auth-cookie-slot'
   const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = noticeRef.current
@@ -212,7 +222,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
             ...(filmInline
               ? { position: 'static', margin: '12px 4px 0', padding: '10px 12px' }
               : {
-                ...(pricingInline ? { position: 'static' as const } : FIXED_NOTICE_POSITION),
+                ...(pricingInline || authInline ? { position: 'static' as const } : FIXED_NOTICE_POSITION),
                 maxWidth: 420,
                 padding: '14px 16px',
               }),
