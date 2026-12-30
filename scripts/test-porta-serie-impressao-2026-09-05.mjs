@@ -130,7 +130,8 @@ const fontesDeClique = (texto) => {
 }
 const fontesRegistradas = (texto) => {
   const achadas = new Set()
-  for (const m of texto.matchAll(/registrarPorta\(\{[\s\S]{0,240}?\}\)/g)) {
+  // done_screen_top conta a impressao direto, so quando a porta entra na tela.
+  for (const m of texto.matchAll(/registrarPorta\(\{[\s\S]{0,240}?\}\)|trackEvent\('series_continue_seen', \{[\s\S]{0,420}?\}\)/g)) {
     const fonte = m[0].match(/source: '([a-z0-9_]+)'/)
     if (fonte) achadas.add(fonte[1])
   }
