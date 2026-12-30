@@ -1,6 +1,7 @@
 // Offline only. Node 24. Fake MCP client -> real HTTP handlers -> real Studio
 // reservation/quote + debit/refund wrappers -> memory RPCs. No provider or database.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { registerHooks, stripTypeScriptTypes } from 'node:module'
 import { beforePluginFilma } from './test-support/plugin-off-2912.mjs'
 import { existsSync, readFileSync } from 'node:fs'
@@ -39,10 +40,33 @@ const mocks = {
   '@/lib/safety/contentModeration': 'export const moderateContent = async () => ({ok:true})',
   '@/lib/avatar/reservation': 'export const loadVerifiedAvatarClaimForBillingReference = () => {throw Error("Unexpected avatar")}',
 }
+// Pin the complete deployed transport before comparing off-mode HTTP bytes.
+const deployed = read(routePath).replace(/\r\n/g,'\n')
+assert.equal(createHash('sha1').update('blob '+Buffer.byteLength(deployed)+'\0'+deployed).digest('hex'),
+  '7025e2ac4d5de37f74fd7d17dfb58381e4e9cfa1', '032ccee4c transport changed')
+// The only changed dependency in the off path. Keep the actual Git blob
+// for shallow checkouts and load it independently of the review flag.
+const deployedFlag = `/** Fail closed, including spelling, casing and old Studio flag values. */
+export type PluginFilmaMode = 'off' | 'internal' | 'public'
+
+export function pluginFilmaMode(): PluginFilmaMode {
+  const mode = process.env.PLUGIN_FILMA_2912
+  return mode === 'internal' || mode === 'public' ? mode : 'off'
+}
+
+export function pluginFilmaEnabled(): boolean {
+  return pluginFilmaMode() !== 'off'
+}
+`
+assert.equal(createHash('sha1').update('blob '+Buffer.byteLength(deployedFlag)+'\0'+deployedFlag).digest('hex'),
+  'b0373788a83a84168d2a9379aa3b62241e4c0505')
 const oldSource = beforePluginFilma(read(routePath)) // exact Git blob, even with a shallow checkout
 assert.throws(() => beforePluginFilma(read(routePath).replace('export const maxDuration = 300', 'export const maxDuration = 301')), /Unexpected change/)
 registerHooks({
   resolve(spec, ctx, next) {
+    if (ctx.parentURL === file(routePath)+'?deployed' && spec === '@/lib/mcp/pluginFilma') {
+      return {url:'deployed:flag',shortCircuit:true}
+    }
     if (Object.hasOwn(mocks, spec)) return {url:'mock2912:' + encodeURIComponent(spec),shortCircuit:true}
     if (spec === 'next/server') return { url:file('node_modules/next/server.js'),shortCircuit:true }
     let path
@@ -56,6 +80,7 @@ registerHooks({
     return next(spec, ctx)
   },
   load(url, ctx, next) {
+    if (url === 'deployed:flag') return {format:'module',source:stripTypeScriptTypes(deployedFlag),shortCircuit:true}
     if (url.startsWith('mock2912:')) return { format:'module', source:mocks[decodeURIComponent(url.slice(9))], shortCircuit:true }
     if (url === file(routePath) + '?baseline') return { format:'module', source:stripTypeScriptTypes(oldSource),shortCircuit:true }
     return next(url, ctx)
@@ -64,6 +89,7 @@ registerHooks({
 
 const { NextRequest } = await import('next/server')
 const route = await import(file(routePath))
+const live = await import(file(routePath) + '?deployed')
 const baseline = await import(file(routePath) + '?baseline')
 const web = await import(file('app/api/mcp/chatgpt/confirm/route.ts'))
 const info = await import(file('app/api/mcp/chatgpt/credits/route.ts'))
@@ -114,7 +140,8 @@ async function send(body,bearer) {
   return json.result
 }
 const call = (name,args={},bearer=token,meta) => send(tool(name,args,meta),bearer)
-const bytes = async response => [response.status,[...response.headers],await response.text()]
+const bytes = async response => [response.status,[...response.headers],Buffer.from(await response.arrayBuffer())]
+process.env.PLUGIN_REVIEW_3012='internal'
 const cases = [rpc('initialize'),rpc('tools/list'),rpc('resources/list'),rpc('resources/read',{uri:player.PLUGIN_PLAYER_URI}),
   rpc('ping'),tool('kineo_facts'),tool('create_video_handoff',{script:'Approved narration'}),tool(acct),tool(create,film),tool(status),tool(list),
   {jsonrpc:'2.0',method:'notifications/initialized'}, {id:4,method:'tools/list'}, [],null,'{','x'.repeat(33000)]
@@ -414,4 +441,106 @@ const { validateHandoffInput }=await import(file('lib/gptHandoff.ts'))
 const script=config.review.test_cases.positive[1].prompt.split('vertical, Standard. ')[1]
 assert.ok(script && validateHandoffInput({script,durationSec:15,aspect:'9:16',engineHint:'seedance'}).ok)
 console.log('PASS · package metadata, OAuth wiring and review cases')
+const recording = await import(file('app/api/mcp/chatgpt/review/route.ts'))
+const reviewWeb = await import(file('app/api/mcp/chatgpt/review/confirm/route.ts'))
+const reviewInfo = await import(file('app/api/mcp/chatgpt/review/credits/route.ts'))
+const demo = 'kst_demo_review'
+const reviewUrl = url+'/review'
+const reviewPost = (body,bearer=demo,host=new URL(url).host) => recording.POST(new NextRequest(reviewUrl,{
+  method:'POST', headers:{host,'content-type':'application/json',...(bearer?{authorization:'Bearer '+bearer}:{})},
+  body:JSON.stringify(body),
+}))
+async function resultOf(body,bearer) {
+  const response = await reviewPost(body,bearer)
+  assert.equal(response.status,200)
+  return (await response.json()).result
+}
+const reviewCall = (name,args={}) => resultOf(tool(name,args))
+addToken(demo,owner,{client_id:'kineo-review_demo'})
+addToken('kst_review_other',other,{client_id:'kineo-review_demo'})
+assert.equal((await call(acct,{},demo)).isError,true)
+process.env.PLUGIN_FILMA_2912='off'
+delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+for (const value of ['off','true','public','INTERNAL']) {
+  process.env.PLUGIN_REVIEW_3012=value
+  assert.equal((await reviewPost(rpc('tools/list'))).status,404)
+}
+process.env.PLUGIN_REVIEW_3012='internal'
+assert.equal((await reviewPost(rpc('tools/list'),demo,'www.usekineo.com')).status,404)
+const challenge=await reviewPost(rpc('initialize'),null)
+assert.equal(challenge.status,401)
+assert.ok(challenge.headers.get('www-authenticate').includes('/.well-known/oauth-protected-resource/api/mcp/chatgpt/review"'))
+assert.equal((await reviewPost(rpc('tools/list'),token)).status,401)
+const authUsers=new Map([owner,other].map(id=>[id,{id,email:w.profile(id).email}]))
+w.db.auth.admin.getUserById = async id => ({data:{user:authUsers.get(id)},error:null})
+w.profile(other).email=INTERNAL_EXACT_EMAILS[0] // a profile alone never grants access
+for(const msg of [rpc('initialize'),rpc('tools/list'),tool('create_video_handoff',{script:'Approved narration'}),tool(create,film)]) {
+  const denied=await reviewPost(msg,'kst_review_other')
+  assert.equal(denied.status,403)
+  assert.match((await denied.json()).error,/not authorized/)
+}
+assert.equal((await reviewPost(tool(acct))).status,403)
+authUsers.get(owner).email=INTERNAL_EXACT_EMAILS[0]
+assert.equal((await resultOf(rpc('initialize'))).serverInfo.version,'1.3.0')
+authUsers.get(owner).email=w.profile(owner).email
+process.env.PLUGIN_REVIEW_DEMO_USER_ID=owner
+const [catalog,...responses]=await Promise.all([resultOf(rpc('tools/list')),...cases.map(m=>post(m,demo))])
+assert.deepEqual(catalog.tools.map(t=>t.name),tools.map(t=>t.name))
+for(const t of catalog.tools) assert.deepEqual(t.securitySchemes,[{type:'oauth2',scopes:['kineo:video']}])
+for(const [i,msg] of cases.entries()) {
+  assert.deepEqual(await bytes(responses[i]),await bytes(await post(msg,demo,live)))
+  assert.deepEqual(await bytes(await post(msg)),await bytes(await post(msg,undefined,live)))
+}
+for(const method of ['GET','DELETE','OPTIONS']) assert.deepEqual(await bytes(route[method]()),await bytes(live[method]()))
+for(const headers of [{origin:'https://example.invalid'},{'mcp-protocol-version':'unsupported'}]) {
+  assert.deepEqual(await bytes(await post(cases[0],null,route,headers)),await bytes(await post(cases[0],null,live,headers)))
+}
+assert.equal((await send(rpc('tools/list'))).tools.length,2)
+assert.equal((await resultOf(rpc('resources/list'))).resources.length,2)
+const readResource=async uri=>(await resultOf(rpc('resources/read',{uri}))).contents[0]
+const reviewCard=await readResource(player.PLUGIN_CONFIRM_URI)
+const reviewPlayer=await readResource(player.PLUGIN_PLAYER_URI)
+await testPluginPlayer({...player,pluginConfirmContent:()=>reviewCard,pluginPlayerContent:()=>reviewPlayer},'/api/mcp/chatgpt/review')
+assert.equal((await reviewCall(acct)).structuredContent.credits,15)
+assert.ok((await reviewCall('kineo_facts')).structuredContent.engines)
+assert.ok((await reviewCall('create_video_handoff',{script:'A short narration.'})).structuredContent.url)
+const initialDebits=w.rpcCalls.length, initialPosts=w.posts.length
+const idea={...film,title:'Recording'}
+const card=await reviewCall(create,idea)
+assert.equal(card.structuredContent.status,'confirmation_required')
+const linkReview=new URL(card.structuredContent.confirm_url)
+assert.equal(linkReview.pathname,'/api/mcp/chatgpt/review/confirm')
+const webReq=()=>new NextRequest(linkReview,{headers:{host:linkReview.host}})
+const reviewPage=await reviewWeb.GET(webReq())
+assert.equal(reviewPage.status,200)
+assert.match(await reviewPage.text(),/action="\/api\/mcp\/chatgpt\/review\/confirm"/)
+assert.equal((await web.GET(webReq())).status,404)
+process.env.PLUGIN_FILMA_2912='public'
+assert.equal((await web.GET(new NextRequest(linkReview.href.replace('/review/','/')))).status,403)
+assert.equal((await call(create,approve(card))).isError,true)
+const publicCard=await call(create,idea)
+assert.equal((await reviewCall(create,approve(publicCard))).isError,true)
+process.env.PLUGIN_FILMA_2912='off'
+for(const invalid of [{...idea,confirmed:true},{...idea,confirmed:true,confirmation:card.structuredContent.quote},
+  {...approve(card),title:'Other film'}]) assert.equal((await reviewCall(create,invalid)).isError,true)
+assert.equal(w.posts.length,initialPosts)
+assert.equal(w.rpcCalls.length,initialDebits)
+assert.equal(w.profile(owner).video_credits,15)
+const [first,again]=await Promise.all([reviewCall(create,approve(card)),reviewCall(create,approve(card))])
+const reviewJob=first.structuredContent.job_id
+assert.ok(reviewJob)
+assert.equal(again.structuredContent.job_id,reviewJob)
+assert.equal(w.posts.length,initialPosts+1)
+assert.deepEqual(w.rpcCalls.slice(initialDebits),['debit_video_credits_service'])
+assert.equal(w.profile(owner).video_credits,0)
+const creditUrl=new URL((await reviewCall(create,{idea:'Next episode'})).structuredContent.information_url)
+assert.equal(creditUrl.pathname,'/api/mcp/chatgpt/review/credits')
+assert.equal((await reviewInfo.GET(new NextRequest(creditUrl,{headers:{host:creditUrl.host}}))).status,200)
+const delivered=finish(reviewJob)
+const playing=await reviewCall(status,{job_id:reviewJob})
+assert.equal(playing._meta.kineoPlayer.video_url,delivered.video_url)
+assert.ok((await reviewCall(list)).structuredContent.count>0)
+delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+assert.equal((await reviewPost(tool(acct))).status,403)
+console.log('PASS · 032ccee4c transport, public bytes during review, six restricted tools, denial, approval, one debit and playback')
 console.log('PASS · test-plugin-filma-2912 · no database, provider or network')

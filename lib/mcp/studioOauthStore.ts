@@ -33,8 +33,8 @@ export async function countRecentRegistrations(db: SupabaseClient): Promise<numb
   return error || typeof count !== 'number' ? null : count
 }
 
-export async function registerClient(db: SupabaseClient, input: RegisteredClientInput, plugin = false): Promise<{ client_id: string; client_secret: string | null; created_at: string } | null> {
-  const client_id = newClientId(plugin)
+export async function registerClient(db: SupabaseClient, input: RegisteredClientInput, plugin = false, review = false): Promise<{ client_id: string; client_secret: string | null; created_at: string } | null> {
+  const client_id = newClientId(plugin, review)
   const secret = input.token_endpoint_auth_method === 'client_secret_post' ? newOpaqueToken('kss_') : null
   const { data, error } = await db
     .from('mcp_oauth_clients')
@@ -98,19 +98,20 @@ export async function issueCode(db: SupabaseClient, input: { client_id: string; 
 export type CodeRow = { code_hash: string; client_id: string; user_id: string; redirect_uri: string; code_challenge: string; scope: string; resource: string | null; expires_at: string; used_at: string | null }
 
 /** Uso ÚNICO e atômico: só quem marca used_at (de null para agora) fica com o código. Reuso = null. */
-export async function consumeCode(db: SupabaseClient, code: string): Promise<{ row: CodeRow | null; replayed: boolean }> {
+export async function consumeCode(db: SupabaseClient, code: string, clientId: string): Promise<{ row: CodeRow | null; replayed: boolean }> {
   const code_hash = hashToken(code)
   const { data, error } = await db
     .from('mcp_oauth_codes')
     .update({ used_at: new Date().toISOString() })
     .eq('code_hash', code_hash)
+    .eq('client_id', clientId)
     .is('used_at', null)
     .select('code_hash, client_id, user_id, redirect_uri, code_challenge, scope, resource, expires_at, used_at')
     .maybeSingle()
   if (error) return { row: null, replayed: false }
   if (data) return { row: data as CodeRow, replayed: false }
   // Já usado? (OAuth 2.1 §4.1.2: reuso de código → revogar o que ele emitiu.)
-  const { data: used } = await db.from('mcp_oauth_codes').select('code_hash').eq('code_hash', code_hash).not('used_at', 'is', null).maybeSingle()
+  const { data: used } = await db.from('mcp_oauth_codes').select('code_hash').eq('code_hash', code_hash).eq('client_id', clientId).not('used_at', 'is', null).maybeSingle()
   return { row: null, replayed: Boolean(used) }
 }
 
