@@ -83,9 +83,9 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
     : leitura?.fora?.length ? conhecidos.map(f => f.nome).filter(n => leitura.fora.includes(n) && !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)) : []
   const daqui = (nomes: readonly string[]) => (fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])
   const nomes = lista && daqui(conhecidos.map(f => f.nome))
-  const maisGente = () => leitura?.humano ?? quemEstaNoPlano2612(acao, [], []).alguem
+  const maisGente = () => leitura?.humano ?? (leitura?.gente || quemEstaNoPlano2612(acao, [], []).alguem)
   const lido = nomes ? { nomes, alguem: nomes.length > 0 || maisGente() } : quemEstaNoPlano2612(acao, conhecidos, daqui(semNome.length ? semNome : amarrados))
-  const quem = !lista && fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || leitura!.gente } : lido
+  const quem = !lista && fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || a.leitura!.gente } : lido
   let t = texto
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
   const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > fora.length /* ninguém do elenco está aqui: "Visible: the postman, …" é a ficha do carteiro, e fica */ && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))

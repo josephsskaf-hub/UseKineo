@@ -682,29 +682,49 @@ const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>):
 /** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
 export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
   const cenas = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
-  const donos = curtos.map(c => trechosDaFichaDoPlano(c.plano, fichasDe2912(elenco)).flatMap(t => donosDoTrecho(t, elenco)))
-  if (cenas) {
-    // Se faltar uma lista, a regra antiga precisa do filme inteiro para avaliar aquele plano.
-    const semLista = cenas.every(c => Array.isArray(c?.nomes)) ? null : foraDosCurtos2912(null, curtos, elenco)
-    return cenas.map((c, i) => {
-      if (!Array.isArray(c?.nomes)) return semLista![i]
-      const presentes = elenco.filter(p => c.nomes.includes(p.nome)).map(p => p.nome)
-      const quem = elenco.flatMap((p, k) => presentes.includes(p.nome) ? [] : [{ nome: p.nome, indice: k + 1, por: 'leitor' as const, comFicha: donos[i].includes(p) }])
-      return { presentes, fora: quem.map(x => x.nome), quem, gente: presentes.length > 0 }
-    })
-  }
-  const imagens = curtos.map((c) => visual2912(imagemDoPlano2912(c.plano, elenco, c.imagem), c.marcador)), falas = curtos.map((c) => norm(c.fala))
-  const proprias = new Set(elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
-  const saem = curtos.map((): ForaDoCurto2912['quem'] => [])
-  elenco.forEach((p, k) => {
-    const por = imagens.map((imagem, i) => {
-      if (!imagem || imagemOMostra2912(p, '', imagem) || pronomeDele2912(imagem, p) || primeiraPessoa(imagem) || SEGUNDA_RE.test(imagem) || ELES_2812_RE.test(imagem)) return false
-      return !segundoNaImagem2912(imagem, p, elenco) && !fraseFalaDele2912(falas[i], p, '') && outraGentePeloPapel2912(imagem, proprias)
-    })
-    if (curtos.some((_c, i) => !por[i] && (imagemOMostra2912(p, '', imagens[i]) || fraseFalaDele2912(falas[i], p, ''))))
-      por.forEach((sai, i) => { if (sai) saem[i].push({ nome: p.nome, indice: k + 1, por: 'regra', comFicha: donos[i].includes(p) }) })
+  if (!cenas) return cortesDoFilme2912(null, curtos, elenco)
+  // Se a cena foi dividida, a ficha e a foto são herdadas. O corte e o evento
+  // continuam seguindo a regra da cena inteira. Só a lista decide a ficha final.
+  const dividida = curtos.map((c, i) => c.cena === curtos[i - 1]?.cena || c.cena === curtos[i + 1]?.cena)
+  const validas = cenas.every(c => Array.isArray(c?.nomes))
+  const cortes = dividida.some(Boolean) || !validas ? cortesDoFilme2912(validas ? l : null, curtos, elenco) : null
+  return cenas.map((c, i) => {
+    if (!Array.isArray(c?.nomes)) return cortes![i]
+    const presentes = elenco.filter(p => c.nomes.includes(p.nome)).map(p => p.nome)
+    const gente = temGenteNaCamera2912(c.camera)
+    if (dividida[i]) return { presentes, gente, fora: cortes![i]?.fora ?? [], quem: cortes![i]?.quem ?? [] }
+    const donos = trechosDaFichaDoPlano(curtos[i].plano, fichasDe2912(elenco)).flatMap(t => donosDoTrecho(t, elenco))
+    const quem = elenco.flatMap((p, k) => presentes.includes(p.nome) ? [] : [{ nome: p.nome, indice: k + 1, por: 'leitor' as const, comFicha: donos.includes(p) }])
+    return { presentes, fora: quem.map(x => x.nome), quem, gente }
   })
-  return saem.map((quem, i) => quem.length ? { fora: quem.map(x => x.nome), quem, gente: PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0 } : null)
+}
+
+function cortesDoFilme2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
+  const imagens = curtos.map((c) => visual2912(imagemDoPlano2912(c.plano, elenco, c.imagem), c.marcador)), falas = curtos.map((c) => norm(c.fala))
+  const veio = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
+  // a imagem diz o nome de alguém, e a leitura não viu ninguém do elenco onde o nome está: ela não leu o filme, e vale a regra de quando não há leitura
+  const comNome = elenco.filter(temNomeProprio).flatMap((p) => imagens.flatMap((im, i) => (falaDizONome2912(im, p) ? [{ i, nome: p.nome }] : [])))
+  const lida = veio && (!comNome.length || comNome.some((x) => veio[x.i].nomes.includes(x.nome))) ? veio : null
+  const proprias = new Set(elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
+  const saem = curtos.map((): ForaDoCurto2912['quem'] => []), donos = curtos.map((c) => trechosDaFichaDoPlano(c.plano, fichasDe2912(elenco)).flatMap((t) => donosDoTrecho(t, elenco)))
+  elenco.forEach((p, k) => {
+    const lido = lida ? l!.elenco.find((x) => x.indice === k + 1 && x.nome === p.nome) : undefined, papel = lido?.papel ?? '', humano = (p.tipo ?? 'humano') === 'humano'
+    const vistoNoFilme = !!lido && humano && temNomeProprio(p) && !criancaOuPapel2912(p, papel) && lida!.some((x) => x.nomes.includes(p.nome))
+    const citado = !!lido && soCitado2912(p, papel, lida!, imagens)
+    const por = curtos.map((_c, i): 'leitor' | 'regra' | null => {
+      const imagem = imagens[i], fala = falas[i]
+      if (citado) return imagem ? 'leitor' : null
+      if (!imagem || imagemOMostra2912(p, papel, imagem) || (pronomeDele2912(imagem, p) && !(vistoNoFilme && pronomeDoPapel2912(imagem, p, papel))) || primeiraPessoa(imagem) || SEGUNDA_RE.test(imagem) || ELES_2812_RE.test(imagem) || lida?.[i].nomes.includes(p.nome)) return null
+      if (segundoNaImagem2912(imagem, p, elenco, lida?.[i].nomes)) return null
+      const falaDele = fraseFalaDele2912(fala, p, papel)
+      if (vistoNoFilme) return semNomeNaImagem2912(imagem, p) && (ageNaFala2912(fala, p) || (falaDele && !falaDizONome2912(fala, p))) ? null : 'leitor'
+      if (falaDele) return null
+      return lido ? 'leitor' : outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null
+    })
+    // quem a história não traz em plano nenhum fica como está: a ficha dele não some do filme por aqui
+    if (citado || curtos.some((_c, i) => !por[i] && (imagemOMostra2912(p, papel, imagens[i]) || fraseFalaDele2912(falas[i], p, papel) || lida?.[i].nomes.includes(p.nome)))) por.forEach((r, i) => { if (r) saem[i].push({ nome: p.nome, indice: k + 1, por: r, comFicha: donos[i].includes(p) }) })
+  })
+  return curtos.map((_c, i) => (saem[i].length ? { fora: saem[i].map((x) => x.nome), quem: saem[i], gente: lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0 } : null))
 }
 
 /** O elenco depois do passe: a comida personificada (o Kevin banana) passa a ter a ficha da coisa e o tipo criatura — a folha dela sai banana, e a

@@ -63,7 +63,7 @@ const muda = (alvo, de, para) => (f,t) => {
 const off = muda(autor,"'public' = 'casa'","'public' = 'off'")
 const publico = muda(autor,"'public' = 'casa'","'public' = 'public'")
 function sala(transformar = igual) {
-  let caso, rodada = 0
+  let caso, rodada = 0, lerPlano
   const usuario = { id:uid, email:casa, email_confirmed_at:'2026-01-01', created_at:'2026-01-01' }
   const tabelas = { profiles:[{ ...usuario, video_credits:400, plan:'creator', has_paid:true, trial_status:null, credit_rule:null }], events:[], videos:[], credit_debits:[] }
   const saldoSimulado=()=>({data:400,error:null})
@@ -83,7 +83,9 @@ function sala(transformar = igual) {
       }
       if (/camera operator/.test(t)) {
         const { cenas, elenco } = JSON.parse(c.messages[1].content)
-        return JSON.stringify({ cenas: cenas.map(({ cena, CENA }) => ({ cena, camera: 'people', nomes: elenco.filter(p=>CENA.includes(p.nome)).map(p=>p.nome) })) })
+        return JSON.stringify({ cenas: cenas.map(({ cena, CENA }) => ({
+          cena, camera: 'people', nomes: lerPlano?.(CENA) ?? elenco.filter(p=>CENA.includes(p.nome)).map(p=>p.nome)
+        })) })
       }
       if (/props master of a short film/.test(t)) return '{"object":null}'
       if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
@@ -91,7 +93,8 @@ function sala(transformar = igual) {
       return null
     } })
   const post=mundo.load(rota).POST
-  return async (falas,visuais,resposta,duration=30,extra={}) => {
+  return async (falas,visuais,resposta,duration=30,extra={},leitor) => {
+    lerPlano = leitor
     rodada++; caso=resposta
     const generationId='22222222-2222-4222-8222-'+String(rodada).padStart(12,'0')
     const body={generationId,prompt:script(falas,visuais),original_idea:'',duration,engine:'seedance',voice_mode:'narrator',language:'en',script_mode:'verbatim',look:'animated3d',look_source:'create_film',dry_run:true,...extra}
@@ -237,10 +240,20 @@ async function dupla(rodar) {
     imagens[0] = imagens[0].replace('elderly baker','elderly wife')
     imagens[3] = imagens[3].replace('old fisherman','old husband')
     imagens[4] = imagem
-    const {j} = await rodar(falas,imagens,'invertido')
-    const plano = j.omni_multibloco_0612.blocos.flatMap(b=>b.prompt_completo.split('\n').slice(1))[4]
-    assert.ok(plano.includes(imagem),plano)
-    assert.deepEqual(ambos.filter(n=>plano.includes('Identity: '+n+',')),esperados,plano)
+    // Só o leitor simulado conhece o casal. A rota recebe a resposta pela chamada normal.
+    const lerCasal = cena => {
+      if (!cena.includes(imagem.replace(/\.$/,''))) return
+      if (/\b(?:she|her|wife|the two of them)\b/.test(cena)) return ['Tomas','Rosa']
+    }
+    async function conferirPlano(leitor,nomes) {
+      const {j} = await rodar(falas,imagens,'invertido',30,{},leitor)
+      const plano = j.omni_multibloco_0612.blocos.flatMap(b=>b.prompt_completo.split('\n').slice(1))[4]
+      assert.ok(plano.includes(imagem),plano)
+      assert.deepEqual(ambos.filter(n=>plano.includes('Identity: '+n+',')),nomes,plano)
+    }
+    await conferirPlano(lerCasal,esperados)
+    // Mesma imagem com o leitor literal de antes. Não completar uma omissão pelo texto.
+    if (lerCasal(imagem)) await conferirPlano(undefined,ambos.filter(n=>imagem.includes(n)))
     console.log('Dupla OK',imagem)
   }
 }

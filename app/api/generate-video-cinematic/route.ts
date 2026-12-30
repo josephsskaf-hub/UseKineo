@@ -9293,8 +9293,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const aplicarLeitura2912 = async (modo2812: Leitura2812['modo'], curtos2912: ReturnType<typeof curtosDoFilme2912>, lendo2812: Promise<Leitura2812 | null>, noEnvio = false) => {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
       const decidir2812 = (l: Leitura2812, anota = true) => {
-        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
-        if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora }) }).catch(() => false)
+        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), cortes = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
+        if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora: cortes }) }).catch(() => false)
+        // O evento conta cortes de fichas herdadas. Para as fotos do bloco vale a lista,
+        // mesmo quando a pessoa não tinha ficha para cortar.
+        const fora = vaiEmBlocos2612 ? cortes.map(f => f?.presentes
+          ? { ...f, fora: antes2912.elenco.filter(p => !f.presentes!.includes(p.nome)).map(p => p.nome) }
+          : f) : cortes
         return { lida, r, fora }
       }
       try {

@@ -69,7 +69,7 @@ const curto = (imagem,cena) => ({imagem,cena,parte:null,marcador:imagem,fala:ima
   plano:imagem+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'. '+semGente+' '+boca})
 const curtos = frases.map(curto)
 const ler = (mod,nomes) => mod(ficha).foraDosCurtos2912({status:'ok',modo:'vale',elenco,
-  cenas:curtos.map(() => ({nomes,camera:'both people'}))},curtos,elenco)
+  cenas:curtos.map((_,i) => ({nomes,camera:i%2?'both people':'nobody'}))},curtos,elenco)
 function comparar(mod) {
   const fora = mod(ficha).foraDosCurtos2912(null,curtos,elenco,frases)
   const planos = curtos.map(({plano},i)=>mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura:fora[i]}))
@@ -86,11 +86,11 @@ function lista(mod) {
       const r = lidas[i], gente = esperados.length>0
       assert.deepEqual([...r.presentes],esperados,plano)
       assert.deepEqual([...r.fora],ambos.filter(n=>!esperados.includes(n)),plano)
-      assert.equal(r.gente,gente,plano)
+      assert.equal(r.gente,!!(i%2),plano)
       for (const leitura of [r,{presentes:nomes,fora:[],gente:!gente,humano:!gente}]) {
         const final = mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura})
         assert.deepEqual(ambos.filter(n=>final.includes('Identity: '+n+',')),esperados,final)
-        const alguem = gente || leitura.humano
+        const alguem = gente || (leitura.humano ?? (leitura.gente || undefined))
         if (alguem === undefined) continue // lista vazia e nada sobre figurantes: responde o texto, em figurantes()
         assert.equal(final.includes(semGente),!alguem,final)
         assert.equal(final.includes(boca),alguem,final)
@@ -108,6 +108,12 @@ function figurantes(mod) {
       const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
       assert.ok(!final.includes(semGente)&&final.includes(boca)&&!final.includes('Identity:'),final)
     }
+  for (const humano of [undefined,true,false]) {
+    const final = plano('A female investigator in a long gray coat inspects a truck.',{presentes:[],fora:ambos,gente:true,humano})
+    assert.equal(final.includes(boca),humano!==false,final)
+    assert.equal(final.includes(semGente),humano===false,final)
+    assert.ok(!final.includes('Identity:'),final)
+  }
   for (const frase of [cadeira,"Rosa's apron hangs from a brass hook.",'The empty hallway falls silent behind Tomas.'])
     for (const extra of [{},{humano:false},{presentes:['Eva'],humano:false}]) {
       const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
@@ -160,12 +166,13 @@ letreiro(load)
 const defeitos = [
   [mutar(ficha,'c.nomes.includes(p.nome)','true'),lista],
   [mutar(ficha,'c.nomes.includes(p.nome)',"c.nomes.includes(p.nome) && !(p.nome === 'Rosa' && curtos[i].plano.includes('alone'))"),lista],
-  [mutar(ficha,'gente: presentes.length > 0','gente: true'),lista],
+  [mutar(ficha,'const gente = temGenteNaCamera2912(c.camera)','const gente = presentes.length > 0'),lista],
   [mutar(ficha,'if (!Array.isArray(c?.nomes))','if (!c?.nomes)'),invalida],
   [mutar(fiel,'const nomes = lista && daqui(conhecidos.map(f => f.nome))','const nomes = lista'),figurantes],
   [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: true'),lista],
   [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: nomes.length > 0'),figurantes],
-  [mutar(fiel,'=> leitura?.humano ?? quemEsta','=> quemEsta'),lista],
+  [mutar(fiel,'=> leitura?.humano ?? (leitura?.gente','=> (leitura?.gente'),figurantes],
+  [mutar(fiel,'leitura?.gente || quemEsta','quemEsta'),figurantes],
   [mutar(fiel,'quemEstaNoPlano2612(acao, [], []).alguem','quemEstaNoPlano2612(acao, conhecidos, []).alguem'),figurantes],
   [mutar(fiel,'else if (lista && !t.includes','else if (false && !t.includes'),lista],
   [mutar(fiel,".replace(BOCA, '')",''),figurantes],
