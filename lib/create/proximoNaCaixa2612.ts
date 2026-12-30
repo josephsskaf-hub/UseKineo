@@ -16,7 +16,7 @@ export type ProximoNaCaixa = {
   /** null = o filme já era continuação de outro e não sabemos qual número é este. */
   numero: number | null
   texto: string
-  ajustes: { engine?: string; seconds?: number; language?: string; aspect?: string; look?: FilmLook }
+  ajustes: { voiceMode?: 'characters'; engine?: string; seconds?: number; language?: string; aspect?: string; look?: FilmLook }
   /** "Make it a season", embaixo da etiqueta. Só vem com a porta da caixa aberta (lib/temporada2612/portas). */
   temporada?: Oferta
 }

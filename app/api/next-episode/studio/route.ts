@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
       ? body.durationSeconds
       : pedida ?? (typeof body.durationSeconds === 'number' && body.durationSeconds > 0 ? body.durationSeconds : filme.duration_seconds ?? filme.duration))
     const duration = duracaoDoStudio(engine, segundos)
-    const studioHref = linkDoProximoEpisodio({ prompt: montada.ideia, engine, duration, language, parentVideoId: fromVideoId, look: original?.look, aspect: original?.aspect })
+    const studioHref = linkDoProximoEpisodio({ prompt: montada.ideia, engine, duration, language, parentVideoId: fromVideoId, look: original?.look, aspect: original?.aspect, voiceMode: original?.voiceMode })
     if (!studioHref) return NextResponse.json({ error: 'no usable idea' }, { status: 422 })
 
     if (montada.episodioFora) console.info('[next-episode/studio] episódio escrito fora do assunto, descartado da ideia', fromVideoId)

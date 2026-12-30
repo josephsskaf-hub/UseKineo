@@ -449,7 +449,7 @@ const duplaC = [voz('hedgehog', 'Mrs. Bramble', 'woman', 'small grey hedgehog wi
 const fixos = [
   [casoA, duplaA, ['white', 'red scarf', 'brown', 'round glasses'], ['bridge is gone', 'jump', 'spots stones', 'cross together'], 'by the river'],
   [casoB, duplaB, ['round green', 'yellow helmet', 'tiny blue', 'striped tie'], ['ride a skateboard', 'falls', 'catches the board', 'roll down the hill'], 'hill'],
-  [casoC, duplaC, ['grey', 'flowery apron', 'brown', 'blue sweater'], ['bakes a pie', 'eat it', 'hides the pie', 'finds it'], 'kitchen'],
+  [casoC, duplaC, ['grey', 'flowery apron', 'brown', 'blue sweater'], ['bakes a pie', 'eat the pie', 'hides the pie', 'finds the pie with his nose'], 'kitchen'],
 ]
 const historias = [
   ['Milo', 'black', 'cat', 'green vest', 'Dori', 'white', 'duck', 'blue cap', 'pond', ['drops a key', 'dives after it', 'lowers a basket', 'returns the key']],
@@ -459,7 +459,7 @@ const historias = [
   ['Pico', 'tiny yellow', 'bird', 'green bow', 'Otis', 'grey', 'owl', 'golden crown', 'lake', ['launches a boat', 'hoists a sail', 'drops the anchor', 'folds the sail']],
   ['Vela', 'purple', 'dragon', 'silver helmet', 'Duna', 'blue', 'dragon', 'white gloves', 'castle', ['lights a torch', 'opens a gate', 'climbs the steps', 'rings a bell']],
   ['Neri', 'brown', 'dog', 'red bandana', 'Faro', 'black', 'horse', 'blue saddle', 'farm', ['pushes a gate', 'jumps a fence', 'chases the cart', 'stops the cart']],
-  ['Rico', 'green', 'parrot', 'white shirt', 'Tilo', 'yellow', 'duck', 'black belt', 'beach', ['digs a hole', 'finds a shell', 'cleans the shell', 'returns it to the sea']],
+  ['Rico', 'green', 'parrot', 'white shirt', 'Tilo', 'yellow', 'duck', 'black belt', 'beach', ['digs a hole', 'finds a shell', 'cleans the shell', 'returns the shell to the sea']],
   ['Lumi', 'white', 'mouse', 'purple coat', 'Zita', 'brown', 'beaver', 'blue glasses', 'workshop', ['draws a line', 'saws a plank', 'paints the edge', 'mounts the shelf']],
 ].map(([n, cor, especie, roupa, m, outra, bicho, traje, lugar, acoes], i) => {
   const a = i % 2 ? n + ' the ' + cor + ' ' + especie : 'A ' + cor + ' ' + especie + ' named ' + n
@@ -544,8 +544,12 @@ async function detalhesDaIdeia(m) {
   assert.ok(trocou.script)
   conferirAcao(trocou.dialogo.secoes.map(s => s.cue), fixos[0][3], 'by the river')
   const r = await escrever(m, ideia, respostaFraca(duplaA))
-  assert.equal(r.script, null, 'sem ação na ideia nem nas marcas, não aprovar quatro poses')
-  assert.equal(r.relato.motivo, 'cue')
+  assert.ok(r.script, 'sem ação para substituir a pose, aproveitar a indicação disponível')
+  assert.match(r.script, /looking thoughtful/)
+  const parcial = respostaFraca(duplaA)
+  parcial.shots[0].cue = 'Lila smiling'
+  const curta = await escrever(m, 'Lila the rabbit drops a key. Orim the owl flies away.', parcial)
+  assert.match(curta.script, /drops a key/)
 }
 
 async function protegidos(m) {
@@ -641,8 +645,10 @@ async function conferirMontagem() {
   assert.doesNotMatch(dupla.legendas, /later|Lila|Orim/i)
   const solo = resposta([coelha]), tema = 'A rabbit named Lila finds a bridge by the river in a 3D cartoon.'
   const opcoes = { idea: tema, email: cliente }
-  const antes = await escrever(origemDosPedidos.loader, tema, solo, { email: cliente })
-  const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: origemDosPedidos.fonte })
+  // O texto da montagem solo já mudou entre origin/main e a base desta obra. Compare com o que chegou a esta branch.
+  const anterior = base('3c97062fc')
+  const antes = await escrever(anterior.loader, tema, solo, { email: cliente })
+  const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: anterior.fonte })
   const hoje = await escrever(atual, tema, solo, { email: cliente })
   equals(await legendaNaMontagem(hoje.script, solo, opcoes), controle, 'texto do motor e legenda montada com um falante')
   for (const [texto, ps] of fixos) {
@@ -907,7 +913,7 @@ async function rotaDoEscritor() {
   assert.equal((await pedir(casa, { como_cliente: true })).dialogueUnavailable, 'crowd')
   for (const targetSeconds of [30, 45, 60]) {
     const longo = await pedir(casa, { targetSeconds })
-    assert.equal(longo.dialogueUnavailable, targetSeconds === 30 ? 'crowd' : 'style')
+    assert.equal(longo.dialogueUnavailable, targetSeconds === 30 ? 'crowd' : 'duration')
   }
 }
 

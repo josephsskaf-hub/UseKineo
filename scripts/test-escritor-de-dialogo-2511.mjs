@@ -378,7 +378,7 @@ async function suite(change) {
   const rodar = async (o = {}) => rodar0({ ...o, voice: 'voice' in o ? o.voice : 'characters' })
   const rodar0 = async ({ email = CASA, voice, language = 'en', alvo = 15, topic = 'A keeper and a radio operator save a ship in a storm.', resposta = JSON.stringify(BOM()), lanca = false, decorrido = 0, regra, chavesOff = false } = {}) => {
     const chamadas = [], eventos = [], provas = []
-    const escopo = { characterVoiceAvailable: load('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable, selectedFilmLook: load('@/lib/cinematic/filmLook2511Server').selectedFilmLook, body: { voice_mode: voice, engine: 'kling4', dialogue_rule: regra }, filmeCurto: alvo <= 20, language, topic, alvoSegundos: alvo, user: { id: 'u', email },
+    const escopo = { cartao2812: () => ({}), characterVoiceAvailable: load('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable, selectedFilmLook: load('@/lib/cinematic/filmLook2511Server').selectedFilmLook, body: { voice_mode: voice, engine: 'kling4', dialogue_rule: regra }, filmeCurto: alvo <= 20, language, topic, alvoSegundos: alvo, user: { id: 'u', email },
       lerVoiceMode: E.lerVoiceMode, DIALOGO_ESCRITO_EVENTO: E.DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO: E.ROTEIRO_ESCRITO_EVENTO, reguaDoDialogo2511: chavesOff ? (email, pedido) => E.reguaDoDialogo2511(email, pedido, { casa: 'off', cliente: 'off' }) : E.reguaDoDialogo2511, recusadosParaACasa2511: E.recusadosParaACasa2511, escreverDialogo2511: E.escreverDialogo2511,
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
@@ -426,7 +426,11 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
-    assert.equal(local(ROTA), fonte('1eb43594f'), 'esta obra preserva a rota byte a byte')
+    const semMudanca = local(ROTA)
+      .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
+      .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
+        "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
+    assert.equal(semMudanca, fonte('1eb43594f'), 'fora da narração pronta e da recusa explícita o escritor continua idêntico à base')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

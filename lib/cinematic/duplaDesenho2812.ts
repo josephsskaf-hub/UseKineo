@@ -50,6 +50,16 @@ export function aparenciaDaDupla2812(ideia: string, apostos: Apresentacao[]): st
   return historia
 }
 
+// Cada plano chega sozinho. Só resolvemos o objeto direto de uma ação vizinha,
+// sem atravessar outra oração nem confundir o lugar ("under a hat") com o objeto.
+function objetoAnterior(cena: string, anterior: string, sujeitos: string): string {
+  const uso = /\b(finds?|takes?|grabs?|eats?|catch(?:es)?|returns?|opens?|hides?|drops?|holds?|lifts?|brings?|sees?|carries|picks? up) it\b/i
+  if (!uso.test(cena) || /\b(and|or|but|then|while|who|which|that)\b|[,:"“”]/i.test(anterior)) return cena
+  const objeto = new RegExp('^' + sujeitos + ' (?:bakes?|makes?|hides?|drops?|loses?|finds?|holds?|buys?|takes?|catch(?:es)?|places?|puts?|opens?|picks? up|cleans?) (?:an?|the) ([a-z-]+(?: [a-z-]+){0,2}?)(?: (?:under|behind|inside|beside|on|in) (?:an?|the) [a-z-]+)?$', 'i').exec(anterior)?.[1]
+  if (!objeto || !/^[a-z-]+(?: [a-z-]+)*$/.test(objeto) || /(?:s|ly)$|\b(the|an?|of|with|for|from|to|at|on|in|under|behind|inside|beside|now|here|there|again|today|away|outside|up|down|out)\b/.test(objeto)) return cena
+  return cena.replace(uso, '$1 the ' + objeto)
+}
+
 export function direcaoDaDupla2812(historia: string, fichas: Apresentacao[], planos: { cue: string; falas: { nome: string }[] }[]): string[] | null {
   const nomes = fichas.map((f) => f.rotulo)
   const dupla = nomes.join(' and '), sujeitos = '(?:' + nomes.map(aspas).join('|') + '|they|she|he|both)'
@@ -59,17 +69,25 @@ export function direcaoDaDupla2812(historia: string, fichas: Apresentacao[], pla
   const local = lugar ? (lugar[1] === 'down' ? 'on' : lugar[1]) + ' the ' + lugar[2] : /\bbakes?\b/i.test(historia) ? 'in the kitchen' : ''
   const estilo = /\b3D\b/i.test(historia) ? '3D animated film' : /\b2D\b/i.test(historia) ? '2D animated film' : 'animated film'
   const corta = new RegExp('[.;!?]+\\s*|(?:,\\s*(?:(?:and|then) )?| (?:and|then) )(?=' + sujeitos + ' )', 'iu')
-  const acao = new RegExp('^' + sujeitos + ' (?!are |is |were |was |talks? |speaks? |smil|nod|looking thoughtful)', 'iu')
-  const acoes = historia.split(corta).map((s) => s.trim()).filter((s) => acao.test(s) && !/[:\[\]{}]/.test(s) && s.length <= 115)
+  const acao = new RegExp('^' + sujeitos + ' (?!are |is |were |was |talks? |speaks? )', 'iu')
+  const gesto = new RegExp('^(?:(?:Character|' + sujeitos + ')(?: the [\\p{L}-]+)?[, ]+)?(?:(?:is|are) )?(?:smil(?:es?|ing)|nod(?:s|ding)?|wav(?:es?|ing)|look(?:s|ing)? thoughtful)(?:[,. ]+(?:in|by|at|near|on|beside|3D|2D)\\b(?: (?!and\\b|then\\b|while\\b)[\\p{L}-]+){0,4})?[.!]?$', 'iu')
+  const frases = historia.split(corta).map(s => s.trim()).filter(Boolean)
+  const acoes = frases.map((s, i) => objetoAnterior(s, frases[i - 1] ?? '', sujeitos))
+    .filter(s => acao.test(s) && !gesto.test(s) && !/[:\[\]{}]/.test(s) && s.length <= 115)
     .map(s => s.replace(/^(?:they|both)\b/i, dupla).replace(/^(she|he)\b/i, (p) =>
       fichas.find(f => new RegExp(p.toLowerCase() === 'she' ? '\\bfemale\\b' : '\\bmale\\b').test(f.aposto))?.rotulo ?? p))
   const saida: string[] = []
   for (const [i, plano] of planos.entries()) {
     const fala = plano.falas[0].nome
-    const fraca = /\b(?:smil(?:es?|ing)|nod(?:s|ding)?|look(?:s|ing)? thoughtful)(?:[,. ]+(?:in|by|at|near|on|beside|3D|2D)\b.*|[.!]?)$/i.test(plano.cue)
+    const fraca = gesto.test(plano.cue.trim())
     const posicao = Math.round(i * (acoes.length - 1) / (planos.length - 1))
-    let cena = acoes.length >= planos.length ? acoes[posicao] : fraca ? acoes[i] : plano.cue
+    let cena = (acoes.length >= planos.length ? acoes[posicao] : fraca ? acoes[i] : undefined) || plano.cue
     if (!cena) return null
+    if (cena === plano.cue && /\bit\b/i.test(cena)) {
+      const frase = cena.trim().replace(/[.!?]$/, '')
+      const pos = frases.indexOf(frase)
+      if (pos > 0 && pos === frases.lastIndexOf(frase)) cena = objetoAnterior(cena, frases[pos - 1], sujeitos)
+    }
     if (!new RegExp('\\b' + aspas(fala) + '\\b', 'iu').test(cena)) cena += ' while ' + fala + ' watches'
     if (lugar && cena.includes(lugar[0]) && lugar[1] !== 'down') cena = cena.replace(lugar[0], local)
     cena = cena.replace(/\bwants to (\w+)\b/i, 'prepares to $1')

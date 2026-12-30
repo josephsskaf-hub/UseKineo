@@ -572,6 +572,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'film_voice_switched') {
+      const { from, to, reason, surface } = body.metadata ?? {}
+      if (from !== 'characters' || to !== 'narrator' || surface !== 'studio_simple' ||
+          !['duration', 'language', 'aspect', 'engine', 'style', 'undo', 'episode_cleared'].includes(reason)) {
+        return NextResponse.json({ ok: true, stored: false })
+      }
+      body.metadata = { from, to, reason, surface }
+      body.path = body.path === '/studio/create' || body.path === '/studio' ? body.path : '/create/film'
+    }
     if (name === 'piece_load_failed') {
       const { piece, reloaded } = body.metadata ?? {}
       if (typeof reloaded !== 'boolean' || ![

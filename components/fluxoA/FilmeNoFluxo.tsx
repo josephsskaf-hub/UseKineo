@@ -258,7 +258,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const chips = chipsDoFilme(c, advanced, t)
   const chip = (id: string) => chips.find(x => x.id === id)!
   const usa = (a: Ajuste): Ajuste => ({ ...a, aoAbrir: () => { setUsouAjustes(true); a.aoAbrir?.() } })
-  const voz = propDoSeletor(c.filmVoicePicker, 'value') === 'characters' && propDoSeletor(c.filmVoicePicker, 'available') !== false ? 'Characters talk' : 'Narrator'
+  const voz = propDoSeletor(c.filmVoicePicker, 'value') === 'characters' ? 'Characters talk' : 'Narrator'
   const estilo = String(propDoSeletor(c.filmStylePicker, 'look') ?? '')
   const seletorDeVoz: Ajuste[] = c.filmVoicePicker ? [{ id: 'voz', nome: 'Voice', valor: t(voz), menu: () => c.filmVoicePicker, naLinha: true }] : []
   // Na tela única, Film e Cartoon são as cartas do topo; o Anime segue em Film style, dentro de More.

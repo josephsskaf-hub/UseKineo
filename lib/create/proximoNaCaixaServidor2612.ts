@@ -64,6 +64,6 @@ export async function proximoDaPessoa({ db, servico, chave, userId, agora = Date
     serie, texto,
     // O nosso texto não leva número: filme que nasceu de um próximo episódio fica sem ele, em vez de repetir "2".
     numero: naMoldura > 2 ? naMoldura : pedido.error || pedido.data?.length ? null : 2,
-    ajustes: { ...(engine ? { engine } : {}), ...(segundos > 0 ? { seconds: segundos } : {}), ...(recibo?.language ? { language: recibo.language } : {}), ...(recibo?.aspect ? { aspect: recibo.aspect } : {}), ...(recibo?.look ? { look: recibo.look } : {}) },
+    ajustes: { ...(recibo?.voiceMode === 'characters' ? { voiceMode: 'characters' } : {}), ...(engine ? { engine } : {}), ...(segundos > 0 ? { seconds: segundos } : {}), ...(recibo?.language ? { language: recibo.language } : {}), ...(recibo?.aspect ? { aspect: recibo.aspect } : {}), ...(recibo?.look ? { look: recibo.look } : {}) },
   }
 }

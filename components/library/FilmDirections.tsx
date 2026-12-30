@@ -77,7 +77,7 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
   if (!valid || !title.trim() || (!prontos && !art)) return null
   // Preserve the verified setup even for a new tab, a custom story or a fallback link.
   const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
-    language: spoken, look: settings?.look, aspect: settings?.aspect }
+    language: spoken, look: settings?.look, aspect: settings?.aspect, voiceMode: settings?.voiceMode }
   const custom = linkDoProximoEpisodio({ ...setup, prompt: ideiaDeReserva(title) })
   const choiceHref = (idea: string) => linkDoProximoEpisodio({ ...setup,
     prompt: directedIdea(ideiaDeReserva(title), idea) })!
