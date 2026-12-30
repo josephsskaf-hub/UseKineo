@@ -196,6 +196,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     duration: number; language: string; style: typeof styleChoice; aspect: string; engine: string; voice: FilmVoiceMode
   } | null>(null)
   const [voiceNotice, setVoiceNotice] = useState('')
+  const voiceTap = useRef<FilmVoiceMode | null>(null) // o toque na voz vale mais que qualquer rascunho que chegue depois dele
   function switchToNarrator(code: 'duration' | 'language' | 'aspect' | 'engine' | 'style', reason: string) {
     if (!moldura || voiceMode !== 'characters') return
     void trackClosedEvent('film_voice_switched', { from: 'characters', to: 'narrator', reason: code, surface: 'studio_simple' })
@@ -295,6 +296,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }} />
   function selectVoice(next: FilmVoiceMode) {
     touched.current = true
+    voiceTap.current = next
     if (!moldura) { setVoiceMode(next); return }
     if (next === 'narrator') {
       setVoiceMode(next)
@@ -476,6 +478,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (daAba && linkSource?.retried) finishFilmRecovery()
     if (daAba && !comAjustes) { setTexto(daAba.texto); religar(daAba.texto, true); return }
+    // A última escolha explícita da voz vence: o toque, ou a voz de um link diferente do que abriu este rascunho. O texto volta; a voz e os ajustes que ela pede ficam.
+    const vozNova = voiceTap.current ?? (initialVoiceMode && !draftId && !checkoutId && comAjustes?.vozDoLink !== initialVoiceMode ? initialVoiceMode : null)
+    if (daAba && comAjustes && vozNova && Boolean(comAjustes.dialogue) !== (vozNova === 'characters')) { setTexto(daAba.texto); religar(daAba.texto, false); return }
     const saved = libraryReturn ?? comAjustes ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
@@ -635,8 +640,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const { draft } = signupFilmDraft()
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = draft
     // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.
-    guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes: retomada ? draft : ajustes, retomada })
-  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, voiceMode, beforeDialogue, hdNoRascunho])
+    guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes: { ...(retomada ? draft : ajustes), ...(initialVoiceMode ? { vozDoLink: initialVoiceMode } : {}) }, retomada })
+  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, voiceMode, beforeDialogue, hdNoRascunho, initialVoiceMode])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
