@@ -1310,6 +1310,7 @@ export default function GenerateClient({
   const router = useRouter()
   const urlParams = useSearchParams()
   const searchParams = useMemo(() => localRequest ? new URLSearchParams(localRequest) : urlParams, [urlParams, localRequest])
+  const signupReview = Boolean(localRequest && searchParams?.get('signup_review') === '1')
   const legacyDurationNeedsReview = Number(searchParams?.get('duration')) > MAX_NEW_FILM_SECONDS
   // ═══ KINEO-ESTRELA-DO-FILME-2026-09-29 — a "Estrela do filme" escolhida no /studio ═══
   // A URL não carrega nada da estrela: os CAMINHOS das fotos (pasta da conta) e a autorização vêm da sessionStorage da mesma
@@ -9670,6 +9671,17 @@ export default function GenerateClient({
       setPrompt(cleanScriptPreview(rawSource))
     }
 
+    // A signup handoff always stops for review, even for raw scripts and writer fallbacks.
+    if (signupReview && phase !== 'script_preview' && !opts?.completionApproved) {
+      structuredScriptRef.current = source
+      ideiaDoPlanoRef.current = rawSource
+      planoVistoRef.current = false
+      setPrompt(cleanScriptPreview(source))
+      setFilmPlanEdit(null)
+      setFilmPlanSaveError(false)
+      setPhase('script_preview')
+      return
+    }
     setPhase('analyzing')
 
     // KINEO-FETCH-ARRANCADO-2026-08-15 — relógio do fetch, lido só no catch.
