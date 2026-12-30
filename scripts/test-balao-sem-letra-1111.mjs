@@ -50,8 +50,9 @@ function problems(over) {
     const metade = U.comSuperficieNoPlano(Q.promptDaSecao(R.planos[1].replace(/^Scene \d+: [^.]+\. /, ''), secoes[3], { objetoConcreto: concreto }))
     no(/bubbles of laughter/.test(metade) || !/filled with drawn stars, hearts and swirls/.test(metade) || (concreto && !metade.includes(BALAO)) || Array.from(metade).length > 512 || !metade.endsWith(' Mouth closed, no speaking.'), `(c) metade com a pista do payoff (objeto ${concreto}) → ${metade}`)
   }
-  no(U.comSuperficieNoPlano(R.planos[0]) !== R.planos[0], '(d) o plano 1 (já com a frase da página) mudou')
-  const livro = 'Photoreal film. A girl reads a book by the window. Every page shows only aged texture and faint decorative lines. Mouth closed, no speaking.'
+  const atual = U.comSuperficieNoPlano(R.planos[0])
+  no(!atual.includes('Clean paper, blurry print lines.') || atual.includes('aged texture') || U.comSuperficieNoPlano(atual) !== atual, '(d) o plano 1 deve proteger a página moderna uma vez')
+  const livro = 'Photoreal film. A girl reads a book by the window. Clean paper, blurry print lines. Mouth closed, no speaking.'
   no(U.comSuperficieNoPlano(livro) !== livro, '(d) plano curto que já tem a frase da página mudou')
   const praia = 'Photoreal film. A man walks along the beach at dawn, no readable text, letters, numbers, labels or signage Mouth closed, no speaking.'
   no(U.comSuperficieNoPlano(praia) !== praia, '(d) plano sem superfície mudou')

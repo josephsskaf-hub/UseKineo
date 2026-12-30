@@ -24,6 +24,8 @@ import { semFraseSemGente2612 } from '@/lib/cinematic/elencoCanonico0112' // PAR
 import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido
 import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento sem marca nem letra
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
+import { cameraKling2912, deixaSegura2912, deixasPorCena2912, planoEscrito2912, semLetreiro2912 } from '@/lib/cinematic/autorManda2912'
+import { semContradicao2912 } from '@/lib/cinematic/presencaHumana2912'
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
 import { COM_VOZ_NA_CENA_2612, semSomNaCena2612 } from '@/lib/cinematic/somNaCena2612' // KINEO-SOM-NA-CENA-2612
 import { comSuperficieNoPlano } from '@/lib/cinematic/superficieSemTexto' // KINEO-BALAO-SEM-LETRA-1111
@@ -150,7 +152,7 @@ import { vozQueCabe, vozQueCabeLigada, VOZ_QUE_CABE_3011 } from '@/lib/vozQueCab
 import { TETO_COM_A_FRASE_3011, acaoAteOFimLigada, ACAO_ATE_O_FIM_3011, planosComAcaoAteOFim, planosComLimpezaFinalV8 } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011 · KINEO-LIMPEZA-FINAL-V8-1012
 import { linguaDaNarracao, linguaPelaEscritaLigada, LINGUA_PELA_ESCRITA_3011 } from '@/lib/linguaPelaEscrita3011' // KINEO-LINGUA-PELA-ESCRITA-3011
 import { CLIENTE_OMNI_ELENCO_2912, valeNoOmni2912, lerQuemAparece2812, modoQuemAparece2812, eventoQuemAparece2812, semLeitura2912, type Leitura2812 } from '@/lib/cinematic/quemAparece2812'
-import { foraDosCurtos2912, temGenteNaCamera2912, vetoDaFicha2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
+import { acaoDoPlano0312, foraDosCurtos2912, temGenteNaCamera2912, vetoDaFicha2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { imagensAvulsas2912, planoDaImagem2912, unicoQueFicou2912, chaveDoCurto2912, curtosDoFilme2912, fichasSoDele2912, leituraDasCenas2912, planoDoCurto2912, type ForaDoPlano2912, type NoPlanoCurto2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, FICHA_SO_ONDE_CITA_EVENTO, elencoDepoisDoPasse, type RelatoFichaSoOndeCita, UM_ROSTO_POR_PAPEL_1012, umRostoPorPapelLigado, presencaSemUmRosto1012 } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
 import { KLING4_PLANO_POR_SECAO, KLING4_PLANO_POR_SECAO_VERSAO, planoPorSecaoLigado, planosPorSecao } from '@/lib/kling4QuatroPlanos' // KINEO-K4-PLANO-POR-SECAO-1111
@@ -302,7 +304,7 @@ import { elencoComFichaLiteral, trocarFichaNoPrompt, novoJuizFicha, julgarSemFol
 // KINEO-MULTIFORMATO-2026-09-02 — enquadramento pedido (9:16 · 16:9 · 1:1 · 4:5).
 import { aspectSpec, normalizeAspect } from '@/lib/aspect'
 import { montarContrato, aplicarContrato, severidadeDe } from '@/lib/cinematic/sceneTruth'
-import { alignShotsToSpeech, SPEECH_IMAGE_ALIGN_EVENT, SPEECH_IMAGE_ALIGN_VERSION, type AlignReport } from '@/lib/cinematic/speechImageAlign' // KINEO-FALA-X-IMAGEM-2026-09-16
+import { alignShotsToSpeech, leitorHumano2912, SPEECH_IMAGE_ALIGN_EVENT, SPEECH_IMAGE_ALIGN_VERSION, type AlignReport } from '@/lib/cinematic/speechImageAlign' // KINEO-FALA-X-IMAGEM-2026-09-16
 import { fal } from '@fal-ai/client'
 import { generateScenes, shortCaptionFromVoiceover, expandVoiceoversToTargets, appendNarrationToTargets, FILLER_LINE_RE } from '@/lib/runway'
 import { juizDoMultiBloco1112, JUIZ_MULTIBLOCO_EVENTO_1112 } from '@/lib/cinematic/juizMultiBloco1112' // KINEO-JUIZ-MULTIBLOCO-1112
@@ -4898,6 +4900,15 @@ ${prompt}`) } catch { return null } })()
         ? returningIdentity(herancaPersonagem0612.fichas, prompt) : null) : null
     const customLead = castRequest && semFamosoNoTextoDoMotor2511(castRequest.sheet, { contexto:prompt }) === castRequest.sheet
       ? castRequest : null
+    // No Omni longo do cliente, preserve os planos que a main usa para montar as fotos.
+    const manterPlanos2912 = duration > 15 && !casaExata0212 && (!CLIENTE_OMNI_ELENCO_2912 || !leitorHumano2912(casaExata0212)) &&
+      vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })
+    const escritas2912 = !manterPlanos2912 && parsedScript.hasMarkers && !qualidadeHerdada && !planScenes.some(s => (s.brollPrompt ?? '').trim().length > 20)
+      ? parsedScript.segments.map(({ voiceover, pexelsQuery }) => {
+          const marca = deixaSegura2912(pexelsQuery)
+          const limpa = marca && semFamosoNoTextoDoMotor2511(marca, { contexto: prompt })
+          return { voiceover, acao: limpa, pexelsQuery: romanceAdulto.ativo && limpa ? aplicarRomanceAdulto(limpa, romanceAdulto) : limpa }
+        }) : []
     const longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration(duration) && !privatePair
       ? (desenhoInfantil.ativo
           ? {
@@ -7198,7 +7209,18 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         const directedPaid = directNarratedShots(plan.scenes.map(s => s.prompt),
           plan.scenes.map(s => s.voiceover ?? ''), narration,
           manualShots || !!qualidadeHerdada || !!herancaPersonagem0612?.referencias.length || !!body.characterId || plan.scenes.some(s => s.type === 'dialogue' || !!s.dialogueLine))
+        const falasPagas2912 = plan.scenes.map(s => s.dialogueLine ?? s.voiceover ?? '')
+        const planejadas2912 = directedPaid.map(p => acaoDoPlano0312(p, personagemElenco.elenco))
+        const marcasPagas2912 = deixasPorCena2912(escritas2912, falasPagas2912, planejadas2912)
+        // A cobertura escolhe o detalhe antes de acrescentar elenco, época e estilo.
+        const acoesPagas2912 = romanceAdulto.ativo
+          ? deixasPorCena2912(escritas2912.map(p => ({ ...p, pexelsQuery: p.acao })), falasPagas2912, planejadas2912)
+          : marcasPagas2912
         const paidScenes = plan.scenes.map((s, i) => ({ prompt: `${silenciarFalaNoPrompt(directedPaid[i])}${eraSuffix} Mouth closed, no speaking. ${plan.styleSheet ?? ''}`, seconds: s.seconds, approvedStillUrl: ancoraHerdadaDaCena(qualidadeHerdada, s.dialogueLine ?? s.voiceover ?? '', s.prompt, fichasDaQualidade(s.prompt, s.dialogueLine ?? s.voiceover ?? '')) }))
+        paidScenes.forEach((s, i) => {
+          const epoca = /Period setting:\s*[^.]+\./iu.exec(directedPaid[i])?.[0] ?? ''
+          if (marcasPagas2912[i]) s.prompt = comSuperficieSemTexto((epoca ? epoca + ' ' : '') + marcasPagas2912[i] + eraSuffix) + ' Mouth closed, no speaking.'
+        })
         if (cost === 0 && !await ensureKling4PromoBudgetToday(cinematicAdmin, { userId: user.id, jobId: generationId })) {
           await releaseBirthClaim('promo_current_day_budget_unavailable')
           return NextResponse.json({ error: 'The free Kling 4.0 budget is unavailable today. No film was submitted and no credits were charged.',
@@ -7223,7 +7245,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         for (let i = 0; i < paidScenes.length; i++) {
           if (paidScenes[i].approvedStillUrl) registrarStillAprovado(paidScenes[i].approvedStillUrl!, paidScenes[i].prompt, plan.scenes[i].voiceover ?? '', fichasDaQualidade(paidScenes[i].prompt, plan.scenes[i].voiceover ?? '').map(f => f.nome))
         }
-        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, scenes: paidScenes.map((s, i) => ({ ...s, prompt: promptDaCenaKling4(s.prompt, styleAnchor, i) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
+        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(acoesPagas2912, romanceAdulto), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i), 450, romanceAdulto)) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
         const ids: (string | null)[] = chunks.map(() => null)
         const models = chunks.map(chunk => chunk.model)
         const submittedAt = new Date().toISOString()
@@ -8722,12 +8744,21 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       if (primeira && [...(pedido ? [primeira] : []), ...frasesSeguintesDaFala(falas, primeira)].some(x => chave(x) === chave(texto))) return null
       return { texto, resultado: lerSujeitoDoPedido(texto, opcoes).catch(() => null) }
     }
+    const marcas2912 = deixasPorCena2912(escritas2912, scenes.map(s => s.voiceover ?? ''))
+    let humanos2912: (boolean | undefined)[] = []
+    const saiu2912 = body.dry_run === true && contaDaCasaExata2511(user.email) ? new Set<string>() : null
+    const conferirPresenca2912 = (plano: string, humano: boolean | undefined, cena: number, parte?: { parte: number | null; olhar?: number }) => {
+      const depois = semContradicao2912(plano, humano)
+      if (depois !== plano) saiu2912?.add(chaveDoCurto2912(cena, parte ?? { parte: null }))
+      return depois
+    }
     const cedo2912 = anteciparSujeito2912()
     const aberturaVagaClassica0412 = typeof detectarAberturaVaga0412 === 'function' ? detectarAberturaVaga0412(scenes) : null // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
     try {
       const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({
         topic: prompt,
-        scenes: scenes.map((sc) => ({ voiceover: sc.voiceover ?? '', shot: sc.aiPrompt || sc.stockSearchQuery || sc.description || '' })),
+        lerPresenca: duration === 15 && !desenhoInfantil.ativo && leitorHumano2912(contaDaCasaExata2511(user.email)),
+        scenes: scenes.map((sc, i) => ({ authorImage: marcas2912[i], voiceover: sc.voiceover ?? '', shot: sc.aiPrompt || sc.stockSearchQuery || sc.description || '' })),
         ...(typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511 ? { pistaDeClima: true } : {}), // KINEO-PLANO-SEM-LUGAR-2511 (A)
         ...(aberturaVagaClassica0412 ? { openingSubject: aberturaVagaClassica0412.temaSeguinte } : {}), // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
       }, wantsKling ? kling25AlignBudget(scenes.length) : undefined)) // KINEO-KLING25-PLANOS-5S-2026-09-28: o dobro de cenas ganha teto de tokens e prazo proporcionais; Seedance/Veo: chamada idêntica
@@ -8740,6 +8771,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
           // O plano reescrito passa pelo mesmo scrub determinístico: ano/nome fora da história não sobe.
           scenes[c.index].aiPrompt = historiaAlinhada === null ? c.shot : scrubInventedSetting(c.shot, historiaAlinhada).text // KINEO-META95-ASSUNTO-1910 — era scrubInventedSetting(c.shot, historiaAlinhada).text
         }
+        humanos2912 = alinhado.humanos ?? []
         alinhamentoFalaImagem = alinhado.relato
         void writeServerEvent({
           name: SPEECH_IMAGE_ALIGN_EVENT,
@@ -8826,7 +8858,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     }
     // Use the paired scene text before adding style, identity, and camera wrappers.
     // Never promote a stock search hint to a new action.
-    const source1412 = scenes.map(scene => scene.aiPrompt || '')
+    const source1412 = scenes.map((scene, i) => (typeof marcas2912 !== 'undefined' && marcas2912[i]) || scene.aiPrompt || '')
     const lines1412 = scenes.map(scene => scene.voiceover ?? '')
     // Respect authored visuals before the editor or camera has a chance to
     // see them. A literal script reclassified as a brief is not an approval.
@@ -8964,6 +8996,7 @@ ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: v
     const personagemCenas = personagem.ativo && !estrelaFicha && classicVisualMode === 'character_story' && elencoDoAjuste.length > 0 ? ajustarPromptsDoElenco({ prompts: classicScenePrompts, visuals: protagonista15 ? protagonista15.visuals : scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description), falas: scenes.map((s) => s.voiceover ?? ''), elenco: elencoDoAjuste, presenca: presenca2511 /* KINEO-QUEM-APARECE-2511 */ }) : null // KINEO-META95-PERSONAGEM-AJUSTE-2010
     if (personagemCenas) { for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = personagemCenas.prompts[i]; console.log(`[personagem] gen=${generationId} cenas pela fala=${personagemCenas.cenas.filter((c) => c.pelaFala.length > 0).map((c) => c.indice + 1).join(',') || '-'} ficha no prompt=${personagemCenas.comFicha.join(',') || '-'} sem gente=${personagemCenas.semGente.join(',') || '-'}`) } // KINEO-META95-PERSONAGEM-AJUSTE-2010
     if (!personagemCenas && typeof planosSemGenteInventada2512 === 'function' && elencoDoAjuste.length === 0 && !estrelaFicha && !qualidadeHerdada && classicVisualMode === 'character_story') { const semGente2512 = planosSemGenteInventada2512({ prompts: classicScenePrompts, visuals: scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description), falas: scenes.map((s) => s.voiceover ?? ''), marcas: marcasPorCena2512(parsedScript.segments, scenes.map((s) => s.voiceover ?? '')) }); if (semGente2512.semConvite.length) { for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = semGente2512.prompts[i]; console.log(`[cinematic] gen=${generationId} ${ABERTURA_SEM_GENTE_2512_VERSAO}: sem convite a gente=${semGente2512.semConvite.join(',')} sem gente=${semGente2512.semGente.join(',') || '-'}`) } } // KINEO-ABERTURA-SEM-GENTE-2512
+    humanos2912.forEach((h, i) => { if (h) classicScenePrompts[i] = conferirPresenca2912(classicScenePrompts[i], h, i) })
     if (personagemCenas && protagonista15 && elencoFilme15) { const p15 = elencoFilme15.elenco.find((f) => f.protagonista) ?? elencoFilme15.elenco[0]; for (const i of protagonista15.forcadas) if (classicScenePrompts[i] && p15) classicScenePrompts[i] = ORDEM_DO_PROTAGONISTA(p15.canonica) + classicScenePrompts[i]; for (const i of protagonista15.neutras ?? []) if (classicScenePrompts[i]) classicScenePrompts[i] = ORDEM_NEUTRA_2512 + classicScenePrompts[i] /* KINEO-UMA-PESSOA-SO-2512 — alguém é citado e não se sabe se está ali */; console.log(`[personagem] gen=${generationId} filme15 elenco=${elencoFilme15.origem}:${elencoFilme15.elenco.map((f) => f.nome).join('+')} protagonista forçado nas cenas=${protagonista15.forcadas.map((i) => i + 1).join(',') || '-'}`) } // KINEO-FILME15-ELENCO-2610
     // ═══ KINEO-ROMANCE-ADULTO-2026-10-13 — a moderação lê o TEXTO FINAL das cenas antes do still e do POST pago ═══
     // KINEO-ROMANCE-ADULTO-2026-10-13 — Só em pedido romântico (o risco do caso d.hein.0): omni-moderation é gratuito, 1 chamada de até 8 s,
@@ -9089,6 +9122,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const noPlanoCurto2912 = new Map<string, NoPlanoCurto2912>() // QUEM-NO-PLANO-CURTO-2912 — vazio até a leitura decidir, e sempre no filme em que ela só observa
     const imagens2912 = new Map<number, string>()
     const limparParte2912 = (v: string) => {
+      const escrita = !manterPlanos2912 && deixaSegura2912(v)
+      if (escrita) v = romanceAdulto.ativo ? aplicarRomanceAdulto(escrita, romanceAdulto) : escrita
+      v = semLetreiro2912(v)
       const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
       const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
       return classicVisualMode === 'documentary_faceless' ? sujeitoSemRosto(semNome) : semNome
@@ -9114,15 +9150,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         })?.map((nasceu2912) => {
           if (nasceu2912.daCena) return nasceu2912 // o plano é o da cena: quem monta o bloco usa o dela, com os últimos toques
           const lido2912 = typeof noPlanoCurto2912 === 'undefined' ? undefined : noPlanoCurto2912.get(chaveDoCurto2912(i, nasceu2912)) // QUEM-NO-PLANO-CURTO-2912 — sai a ficha de quem não está neste plano, antes do corte das 512
-          const p = lido2912 ? { ...nasceu2912, prompt: planoDoCurto2912(nasceu2912.prompt, lido2912, elencoDoAjuste), semFoto2812: lido2912.fora, gente2912: lido2912.gente } : nasceu2912
+          const p = lido2912 ? { ...nasceu2912, prompt: conferirPresenca2912(planoDoCurto2912(nasceu2912.prompt, lido2912, elencoDoAjuste), lido2912.humano, i, nasceu2912), humano2912: lido2912.humano, semFoto2812: lido2912.fora, gente2912: lido2912.gente, presentes2912: lido2912.presentes } : nasceu2912
           const eixo2612 = i + 4 * (p.olhar ?? 0), so2612 = soBichos0112 && !semGente0112 // PARTE-DO-AUTOR-2612 — o segundo plano da mesma parte não repete o enquadramento; a frase do filme de bicho, ou do filme sem gente, só entra depois do corte dos 512
           const daParte = promptDaCenaKling4(so2612 ? semFraseSoDeBichos0112(p.prompt) : semFraseSemGente2612(p.prompt), styleAnchor, eixo2612), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daParte, KLING4_PROMPT_MAX) : daParte // KINEO-EMBALAGEM-DO-MATERIAL-2612
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[p.parte] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
-          const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false) // KINEO-PLANO-DO-GEMINI-2612
-          const camera2612 = maior2612 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(maior2612, epocas2512.partes[p.parte] ?? '') : maior2612 } : {}
+          const inteira2912 = escritas2912[p.parte]?.pexelsQuery
+          const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false)
+          const fiel2912 = inteira2912 && maior2612 ? planoEscrito2912(inteira2912, maior2612, TETO_DO_PLANO_2612, romanceAdulto, true) : maior2612 // KINEO-PLANO-DO-GEMINI-2612
+          const camera2612 = fiel2912 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(fiel2912, epocas2512.partes[p.parte] ?? '') : fiel2912 } : {}
           try {
             const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto
-            return { ...p, ...camera2612, prompt: so2612 ? planoSoDeBichos(comElenco, KLING4_PROMPT_MAX) : comElenco }
+            const protegido = inteira2912 ? planoEscrito2912(inteira2912, comElenco, 450, romanceAdulto, true) : comElenco
+            return { ...p, ...camera2612, prompt: so2612 ? planoSoDeBichos(protegido, KLING4_PROMPT_MAX) : protegido }
           } catch { return { ...p, prompt: curto } }
         }) ?? null
       }) ?? null
@@ -9186,13 +9225,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
 
     // Para o cliente, só as referências aprovadas e distintas do envio podem ligar a leitura.
     const ler2912 = !falantes2412 && !qualidadeHerdada && (kling4TrialCandidate || duration === 15 || vaiEmBlocos2612)
-    const pelasFotos2912 = CLIENTE_OMNI_ELENCO_2912 && ler2912 && modo2812 === 'observa' && vaiEmBlocos2612 && duration > 15 &&
-      isStylizedLook(styleAnchor) && !privatePair && !longCartoon?.lead && elencoDoAjuste.filter((p) => p.tipo === 'humano').length >= 2
+    const pelasFotos2912 = ler2912 && valeNoOmni2912({ modo: modo2812, blocos: vaiEmBlocos2612, segundos: duration, elenco: elencoDoAjuste })
     const imagemDaCena2912 = (i: number) => imagens2912.get(i) || directed1412[i] || scenes[i]?.stockSearchQuery || scenes[i]?.description || null
     const prepararCurtos2912 = (vale: boolean) => {
-      if (vale && vaiEmBlocos2612 && manualShots && parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email))) {
+      if (vale && !manterPlanos2912 && vaiEmBlocos2612 && manualShots && parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email))) {
         const avulsas = imagensAvulsas2912(parsedScript.segments, lines1412, limparParte2912)
         for (const [i, imagem] of avulsas) {
+          if (marcas2912[i]) continue
           const anterior = imagemDaCena2912(i) ?? ''
           classicScenePrompts[i] = planoDaImagem2912(classicScenePrompts[i], anterior, imagem, (v) =>
             travarEstiloDoFilme(buildClassicVisualPrompt(v, { ...classicVisualPolicy, eraSuffix: eraDaCena2512(i), opening: i === 0 }), styleAnchor))
@@ -9203,12 +9242,16 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       try { return curtosDoFilme2912(cenas2912, vaiEmBlocos2612 && !falantes2412 ? calcularPartes2412() : () => null, (k) => parsedScript.segments[k]?.pexelsQuery) } catch { return curtosDoFilme2912(cenas2912, () => null) }
     }
     const leitura2912 = (modo: Leitura2812['modo'], curtos: ReturnType<typeof prepararCurtos2912>) => lerQuemAparece2812({
+      lerPresenca: duration > 15 && !desenhoInfantil.ativo && leitorHumano2912(contaDaCasaExata2511(user.email)),
       modo, planos: curtos.map((c) => c.plano), falas: curtos.map((c) => c.fala), elenco: elencoDoAjuste, roteiro: prompt,
       papeis: [pedidoSemantico?.elenco?.protagonist, ...(pedidoSemantico?.elenco?.supporting ?? [])],
     })
     tempos2912.fim('presenca')
-    const curtos2912 = ler2912 && !pelasFotos2912 ? prepararCurtos2912(modo2812 === 'vale') : []
+    const curtos2912 = ler2912 ? prepararCurtos2912(pelasFotos2912 || modo2812 === 'vale') : []
     const lendo2812 = curtos2912.length ? leitura2912(modo2812, curtos2912) : null
+    // Uma única consulta do cliente, iniciada antes do juiz. Só consumimos o resultado já pronto.
+    let prontaDoCliente2912 = false
+    if (pelasFotos2912) void lendo2812?.then(() => { prontaDoCliente2912 = true })
     if (kling4TrialCandidate && fichaAntesDoRenderLigada() && !qualidadeHerdada) { // KINEO-FICHA-ANTES-DO-RENDER-1311
       try { // KINEO-FICHA-ANTES-DO-RENDER-1311
         const envioDoJuiz2612 = (prompts2612: readonly string[]) => planoDoEnvio({ kling4Candidato: true, kling4Input: () => (scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? buildKling4TrialInput(eixosDoFilmeGratis(prompts2612, styleAnchor).map((p, i) => promptDaCenaKling4(p, styleAnchor, i, true)), [], { voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond }).input : null), falas: scenes.map((s) => s.voiceover ?? ''), inputs: prompts2612.map((p) => ({ prompt: p })) }) // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o texto que o juiz lê
@@ -9259,11 +9302,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const vetos2812 = new Map<number, string[]>(), comGente2912 = new Set<number>(), foraDaCena2912 = new Map<number, readonly string[]>() // FOTO-SO-DE-QUEM-APARECE-2912 — a cena de um plano só: quem não está nela, com ficha a tirar ou não
     const semFolha2912 = new Set<string>()
     let l2812: Leitura2812 | null = null
+    const presentesDaCena2912 = new Map<number, readonly string[]>()
     const aplicarLeitura2912 = async (modo2812: Leitura2812['modo'], curtos2912: ReturnType<typeof curtosDoFilme2912>, lendo2812: Promise<Leitura2812 | null>, noEnvio = false) => {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
       const decidir2812 = (l: Leitura2812, anota = true) => {
-        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
-        if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora }) }).catch(() => false)
+        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), cortes = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
+        if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora: cortes }) }).catch(() => false)
+        // O evento conta cortes de fichas herdadas. Para as fotos do bloco vale a lista,
+        // mesmo quando a pessoa não tinha ficha para cortar.
+        const fora = vaiEmBlocos2612 ? cortes.map(f => f?.presentes
+          ? { ...f, fora: antes2912.elenco.filter(p => !f.presentes!.includes(p.nome)).map(p => p.nome) }
+          : f) : cortes
         return { lida, r, fora }
       }
       try {
@@ -9279,9 +9328,26 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           }
           relato3011.cenas = r.relato
           if (modo2812 === 'vale') {
-            lida.cenas?.forEach((c, i) => { if (temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
+            // Mesmo sem uma ficha textual, uma foto ou o juiz poderiam recolocar a pessoa.
+            if (vaiEmBlocos2612) curtos2912.forEach((c, k) => {
+              if (k && curtos2912[k - 1].cena === c.cena) return
+              const f = fora[k]
+              if (f?.presentes) {
+                presentesDaCena2912.set(c.cena, f.presentes)
+                if (f.gente) comGente2912.add(c.cena)
+              } else if (lida.status !== 'ok') return
+              if (!f?.fora.length) return
+              const i = c.cena
+              vetos2812.set(i, [...new Set([...(vetos2812.get(i) ?? []), ...f.fora])])
+              classicScenePrompts[i] = planoDoCurto2912(classicScenePrompts[i], { ...f, volta: [] }, elencoDoAjuste)
+            })
+            lida.cenas?.forEach((c, i) => { if (!presentesDaCena2912.has(i) && temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
+            if (vaiEmBlocos2612 && lida.status === 'ok' && lida.cenas) {
+              humanos2912 = lida.cenas.map(c => c.human_visible)
+              humanos2912.forEach((h, i) => { if (h) classicScenePrompts[i] = conferirPresenca2912(classicScenePrompts[i], h, i) })
+            }
             // a cena perdeu a ficha de quem não está na primeira parte; a parte que o mostra a recebe de volta
-            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }); else if (fora[k]) foraDaCena2912.set(c.cena, fora[k]!.fora) })
+            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { humano: l2812?.cenas?.[k]?.human_visible, fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, presentes: fora[k]?.presentes, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }); else if (fora[k]) foraDaCena2912.set(c.cena, fora[k]!.fora) })
             // FOTO-SO-DE-QUEM-APARECE-2912 — quem não está em plano nenhum (a vítima que a história só cita) não ganha foto: ela ia a todos os blocos, e o gerador punha a pessoa na cena, até de outro papel
             if (!noEnvio && fora.length) fichaCortada1311.trechos.push(...elencoDoAjuste.filter((p) => fora.every((f) => f?.fora.includes(p.nome))).map((p) => {
               semFolha2912.add(p.nome)
@@ -9292,36 +9358,36 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
       } catch (e) { console.warn('[cinematic] QUEM-APARECE-2812 falhou, o filme segue como estava:', e instanceof Error ? e.name : typeof e) }
     }
-    if (lendo2812) await aplicarLeitura2912(modo2812, curtos2912, lendo2812)
+    let aplicada2912 = false
+    const usarCliente2912 = async (noEnvio: boolean) => {
+      if (aplicada2912 || !pelasFotos2912 || !prontaDoCliente2912 || !lendo2812) return false
+      aplicada2912 = true
+      const l = await lendo2812
+      if (!l) return false
+      if (l.status !== 'ok') {
+        await aplicarLeitura2912('observa', curtos2912, lendo2812)
+        return false
+      }
+      return aplicarLeitura2912('vale', curtos2912, Promise.resolve({ ...l, modo: 'vale' }), noEnvio)
+    }
+    if (typeof pelasFotos2912 !== 'undefined' && pelasFotos2912) await usarCliente2912(false)
+    else if (lendo2812) await aplicarLeitura2912(modo2812, curtos2912, lendo2812)
     // A folha e a trava não podem repor o vetado pela fala, nem eliminar o colega que ficou.
     const semVetados2812 = <T extends { indice: number; nomes: string[] }>(c: T) => {
       const veto = vetos2812.get(c.indice)
       return veto ? { ...c, nomes: c.nomes.filter((nome) => !veto.includes(nome)) } : c
     }
-    const foto2812 = (i: number) => { const sem = [...new Set([...(vetos2812.get(i) ?? []), ...(foraDaCena2912.get(i) ?? [])])]; return sem.length ? { semFoto2812: sem, gente2912: comGente2912.has(i) } : {} }
+    const foto2812 = (i: number) => {
+      const sem = [...new Set([...(vetos2812.get(i) ?? []), ...(foraDaCena2912.get(i) ?? [])])], presentes2912 = presentesDaCena2912.get(i)
+      return { ...(sem.length || presentes2912 ? { semFoto2812: sem, gente2912: comGente2912.has(i), presentes2912 } : {}), ...(humanos2912[i] !== undefined ? { humano2912: humanos2912[i] } : {}) }
+    }
     /** QUEM-NO-PLANO-CURTO-2912 — o pedido de um plano só por cena (15 s): quem a leitura tirou, um por linha. `cenas` = de que cena é cada linha */
-    const leiturasDoEnvio2912 = (cenas: readonly number[]): (ForaDoPlano2912 | null)[] | undefined => (vetos2812.size ? cenas.map((c) => (vetos2812.has(c) ? { fora: vetos2812.get(c)!, gente: comGente2912.has(c) } : null)) : undefined)
+    const leiturasDoEnvio2912 = (cenas: readonly number[]): (ForaDoPlano2912 | null)[] | undefined => (vetos2812.size || humanos2912.length ? cenas.map(c => vetos2812.has(c) || humanos2912[c] !== undefined
+      ? { fora: vetos2812.get(c) ?? [], gente: comGente2912.has(c), humano: humanos2912[c] } : null) : undefined)
     const fichasDaCena2812 = (i: number, plano: string, fala: string) =>
       fichasDaQualidade(plano, fala).filter((f) => !vetos2812.get(i)?.includes(f.nome))
     // [revisor 19/11, 2ª volta do A2] a montagem do envio do Kling 4 grátis é definida AQUI, antes do dry_run, com o mesmo texto de sempre: o eco do
     // ensaio (a2_ensaio) monta pelo MESMO kling4PorSecao do envio. Só definições (nada roda aqui); o envio continua chamando depois da reserva.
-    const lerComFotos2912 = async (fotos: Parameters<typeof valeNoOmni2912>[0]['fotos']) => {
-      const vale = valeNoOmni2912({ modo: modo2812, blocos: vaiEmBlocos2612, segundos: duration, estilizado: isStylizedLook(styleAnchor), elenco: elencoDoAjuste, fotos })
-      const anteriores = [...classicScenePrompts]
-      try {
-        const curtos = prepararCurtos2912(vale), modo = vale ? 'vale' : 'observa'
-        if (await aplicarLeitura2912(modo, curtos, leitura2912(modo, curtos), true)) return true
-      } catch (e) { console.warn('[cinematic] imagens do elenco não aplicadas', e instanceof Error ? e.name : typeof e) }
-      if (vale) {
-        classicScenePrompts.splice(0, classicScenePrompts.length, ...anteriores)
-        imagens2912.clear()
-        noPlanoCurto2912.clear()
-        vetos2812.clear()
-        foraDaCena2912.clear()
-        comGente2912.clear()
-      }
-      return false
-    }
     const papelVisual2411 = kling4TrialCandidate && elencoEFigurinoLigado(LEITOR_DO_ELENCO_2411, user.email)
       ? prepararPapeisVisuais2411(body.original_idea, prompt) : null
     const lido2512 = typeof leituraDoObjeto2512 !== 'undefined' && leituraDoObjeto2512 ? await leituraDoObjeto2512 : null, objeto2512 = lido2512?.objeto ?? null // KINEO-OBJETO-DA-HISTORIA-2512
@@ -9467,7 +9533,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             secao === undefined ? undefined : parsedScript.segments[secao]?.pexelsQuery, 512 - reserva)
         })
       }
-      if (typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) pronto.prompts = pronto.prompts.map((p) => parDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — a imagem de uma parte vai direto ao plano, sem passar pela cena: a mesma troca do par
+      if (typeof escritas2912 !== 'undefined') {
+        const indices2912 = pronto.planos?.flat(), cenas2912 = pronto.planos?.flatMap((g, cena) => g.map(() => cena))
+        pronto.prompts = pronto.prompts.map((p, i) => {
+          const marca = indices2912 ? escritas2912[indices2912[i]]?.pexelsQuery : marcas2912[i]
+          const cena = cenas2912?.[i] ?? i
+          // Sem deixa para repor nem par a corrigir, preserve o corte por seção.
+          // O close já foi tratado em kling4Prompts, antes das instruções de câmera.
+          if (!marca && !romanceAdulto.ativo && !romanceAdulto.semCrianca) return conferirPresenca2912(p, humanos2912[cena], cena)
+          return conferirPresenca2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true), humanos2912[cena], cena)
+        })
+      }
       return pronto
     } // KINEO-K4-PLANO-POR-SECAO-1111
     const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing }) // KINEO-K4-PLANO-POR-SECAO-1111 — a MESMA entrada para o juiz do plano e o claim
@@ -9691,7 +9767,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const combinamNoEnsaio2912 = typeof combinam2612 !== 'undefined' && combinam2612, quemNoEnsaio2612 = (combinamNoEnsaio2912 || modo2812 === 'vale' || pelasFotos2912 /* FOTO-SO-DE-QUEM-APARECE-2912: o ensaio diz de quem é a foto de cada bloco */) && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada ? elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) : []
       const cenasNoEnsaio2612 = quemNoEnsaio2612.length ? cenasDoElenco(motor1411.prompts, scenes.map((s) => s.voiceover ?? ''), quemNoEnsaio2612, false, presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)) : []
       const refsDoEnsaio2612 = cenasNoEnsaio2612.length && !herancaPersonagem0612 /* o rosto do episódio anterior já vem com o endereço dele */ ? extrairReferenciasMultiBloco0612({ characterReferences: quemNoEnsaio2612.filter((f) => cenasNoEnsaio2612.some((c) => c.nomes.includes(f.nome))).map((f) => ({ nome: f.nome, url: imagemDoEnsaio2612(`folha de ${f.nome}`) })), limparNome: (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n }) }) : []
-      const abriuEnsaio2912 = pelasFotos2912 && await lerComFotos2912(herancaPersonagem0612?.referencias ?? refsDoEnsaio2612)
+      const abriuEnsaio2912 = pelasFotos2912 && (aplicada2912 || await usarCliente2912(true))
       const partesDoEnsaio2512 = typeof calcularPartes2412 === 'function' ? calcularPartes2412() : () => null // KINEO-PLANO-POR-PARTE-2412 — a cena que juntou partes aparece no ensaio como vai ao motor
       const horas2712 = await leituraDaHora2712 // KINEO-HORA-DO-DIA-2712
       const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run + casaExata + 16..60 s (OFF ou <=15 s = null, byte a byte)
@@ -9768,6 +9844,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ...(ensaioCartoonDuasPortas0612 ? { cartoon_duas_portas_0612: ensaioCartoonDuasPortas0612 } : {}), // KINEO-CARTOON-DUAS-PORTAS-0612
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(l2812 ? { quem_aparece_2812: l2812 } : {}),
+        ...(saiu2912 ? { leitor_humano_2912: duration > 15 && curtos2912.length
+          ? curtos2912.map((p, k) => ({
+              cena: p.cena + 1, plano: k + 1, human_visible: l2812?.cenas?.[k]?.human_visible ?? null,
+              no_people_saiu: saiu2912.has(chaveDoCurto2912(p.cena, p)) ||
+                (curtos2912[k - 1]?.cena !== p.cena && saiu2912.has(chaveDoCurto2912(p.cena, { parte: null }))),
+            }))
+          : scenes.map((_, i) => ({ cena: i + 1, plano: i + 1, human_visible: humanos2912[i] ?? null,
+              no_people_saiu: saiu2912.has(chaveDoCurto2912(i, { parte: null })) })) } : {}),
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(medidor2612 ? { medida_2612: medidor2612.relato() } : {}), // LEITURAS-DE-JANEIRO-2612 — quem respondeu ao elenco e às cenas; comparacao_vale false = este ensaio não entra na conta
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
@@ -10446,7 +10530,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const falas = scenes.map((s) => s.voiceover ?? ''), grupos = parsedScript.hasMarkers ? secoesDasCenas(parsedScript.segments, falas) : null, cruas = scenes.map((s, i) => directed1412[i] || s.aiPrompt || ''), fotoNova = fotosDoPedido2712.nova
       const daFolha = (i: number): boolean => !!sceneStills[i] && comFicha2712.includes(sceneStills[i] as string), aberturaComFolha = daFolha(0) // a abertura já feita com a folha custa caro e demora: só conta
       // a cena que a pessoa escreveu fica como está: a dela na tela, ou a do marcador do roteiro dela (com a ideia na tela, o roteiro é o do nosso escritor, sem edição). Comparar palavras não diz se a nova conta a mesma coisa
-      const daPessoa = (i: number): boolean => (planoDeBrollAplicado && (planScenes[i]?.brollPrompt ?? '').trim().length > 20 /* a mesma conta de quando ela foi aplicada */) || (!ideiaDaTela1311 && parsedScript.hasMarkers && (grupos?.[i].some((j) => !!parsedScript.segments[j]?.pexelsQuery?.trim()) ?? true))
+      const daPessoa = (i: number): boolean => !!marcas2912[i] || (planoDeBrollAplicado && (planScenes[i]?.brollPrompt ?? '').trim().length > 20 /* a mesma conta de quando ela foi aplicada */) || (!ideiaDaTela1311 && parsedScript.hasMarkers && (grupos?.[i].some((j) => !!parsedScript.segments[j]?.pexelsQuery?.trim()) ?? true))
       // no filme com personagem, as duas metades de uma cena de duas partes levam o texto da cena inteira: com duas ações novas, a primeira aparece duas vezes. Essa também fica
       const semConserto = (i: number) => (daPessoa(i) ? 'da_pessoa' as const : i === 0 && aberturaComFolha ? 'abertura_com_folha' as const : elencoDoAjuste.length > 0 && (grupos?.[i].length ?? 1) > 1 ? 'duas_partes' as const : null)
       const soRegistra = ensaioPersonagemFixo ? 'personagem_fixo' : desenhoInfantil.ativo ? 'desenho_infantil' : estrelaAtiva ? 'estrela' : herancaPersonagem0612 ? 'heranca' : faladoPedido2511 ? 'falado' : null
@@ -10717,10 +10801,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       [...bancoProvaCriticoFlux, ...(bancoProvaFolha?.relatos ?? [])], kling4ExtraStillApprovals)
     if (typeof cenasSemFoto2712 !== 'undefined') for (const i of cenasSemFoto2712) if (i > 0 && !kling4ApprovedStills[i]) kling4ApprovedStills[i] = marcaDaFoto2712(i + 1) // SO-A-FOTO-QUE-VAI-2712 — a foto que deixou de ser feita: o pedido ao motor sai igual ao de antes
     // Start each bounded shot with its actual visual; long style/identity boilerplate follows rather than hiding the action.
-    const fotosCliente2912 = typeof pelasFotos2912 !== 'undefined' && pelasFotos2912 ? combinarReferenciasEpisodio2_0612(herancaPersonagem0612,
-      extrairReferenciasMultiBloco0612({ characterReferences: qualitySnapshot?.characterReferences, folhasReprovadas: folhasReprovadas2411,
-        limparNome: (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n }) })) : null
-    if (fotosCliente2912 && await lerComFotos2912(fotosCliente2912)) {
+    if (typeof usarCliente2912 === 'function' && await usarCliente2912(true)) {
       // A foto de cena nasceu antes da leitura. Não a reutilizar como abertura ou reserva se contradiz o plano.
       for (let i = 0; i < kling4ApprovedStills.length; i++) {
         const url = kling4ApprovedStills[i]
@@ -10740,9 +10821,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-ELENCO-CANONICO-0112 (4/4) — o corte dos 512 do Kling 4 (que também vira o pedido do Gemini) pode tirar o descritor ou a frase sem gente: a passada de novo, sem passar do teto
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
-    if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
+    for (let i = 0; i < kling4Prompts.length; i++) {
+      const marca = marcas2912[i], p = kling4Prompts[i]
+      kling4Prompts[i] = semContradicao2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true), humanos2912[i])
+    }
     const klingDeHoje2612 = [...kling4Prompts] // KINEO-PLANO-DO-GEMINI-2612 — plano reescrito depois daqui (sujeito, descritor, ficha) segue como foi reescrito, sem o maior
-    const cameraDaCena2612 = (i: number) => { const inteiro = kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612(classicScenePrompts[i], i, !!kling4TrialCandidate) : null; return { ...foto2812(i), ...(inteiro ? { inteiro } : {}) } }
+    const cameraDaCena2612 = (i: number) => { const foto = foto2812(i)
+      const p = kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612(classicScenePrompts[i], i, !!kling4TrialCandidate) : null
+      const marca = marcas2912[i]
+      const inteiro = marca && p ? planoEscrito2912(marca, p, TETO_DO_PLANO_2612, romanceAdulto, true) : p
+      return { ...foto, ...(inteiro ? { inteiro } : {}) }
+    }
     const partesDaCena2412 = calcularPartes2412() // KINEO-PLANO-POR-PARTE-2412 — o mesmo cálculo do ensaio, com os planos finais
     if (ensaioPersonagemFixo && kling4TrialCandidate && classicVisualMode === 'character_story') {
       const reference = fixedCharacterReference(qualitySnapshot, [pedidoDoCliente, prompt].filter(Boolean).join('\n'))
@@ -11161,6 +11250,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           casaExata: casaExata0212,
           guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
+          protagonistaHumano: typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste.find((p) => p.protagonista && p.tipo === 'humano')?.nome : undefined,
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string, leituras?: readonly (ForaDoPlano2912 | null)[]) => planoNoMotor2612({ prompt: p }, leituras).prompt }), // KINEO-FICHA-FIEL-2612
           ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512 — a fala longa do assinante de 15 s vai em blocos por aqui
           ...(typeof fotosDasCenas2612 !== 'undefined' && fotosDasCenas2612 && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
@@ -11235,6 +11325,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
+          protagonistaHumano: typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste.find((p) => p.protagonista && p.tipo === 'humano')?.nome : undefined,
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string, leituras?: readonly (ForaDoPlano2912 | null)[]) => planoNoMotor2612({ prompt: p }, leituras).prompt }), // KINEO-FICHA-FIEL-2612
           ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512
           ...(typeof fotosDasCenas2612 !== 'undefined' && fotosDasCenas2612 && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
@@ -11263,7 +11354,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
                   return extras[0] ? { url: extras[0].url, nome: extras[0].descricao ?? 'Friend', descricao: extras[0].descricao, tipo: extras[0].tipo } : null
                 })(),
               })
-            : (typeof fotosCliente2912 !== 'undefined' && fotosCliente2912) || combinarReferenciasEpisodio2_0612(
+            : combinarReferenciasEpisodio2_0612(
                 herancaPersonagem0612,
                 extrairReferenciasMultiBloco0612({
                   characterReferences: qualitySnapshot?.characterReferences,

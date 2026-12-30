@@ -1,3 +1,5 @@
+import { vestirPedidoAoMotor } from './safety/nudityPolicy'
+import { limitarPlano2912 } from './safety/reservaDoPlano2912'
 import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
@@ -24,7 +26,7 @@ export function buildKling4ReferenceInput(shots: readonly { prompt: string; dura
     const budget = KLING4_TETO_DO_PLANO - Array.from(tail).length
     const raw = shot.prompt.trim().replace(/\s*Mouth closed, no speaking\.$/i, '')
     const chars = Array.from(raw)
-    const action = chars.length <= budget ? raw : chars.slice(0, budget).join('').replace(/\s+\S*$/u, '').trimEnd()
+    const action = chars.length <= budget ? raw : limitarPlano2912(raw, budget) ?? chars.slice(0, budget).join('').replace(/\s+\S*$/u, '').trimEnd()
     return { prompt: action + tail, duration: shot.duration }
   })
   return { model: KLING4_REFERENCE_MODEL, input: { image_urls: [reference.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: aspectRatio } }
@@ -58,6 +60,8 @@ const CAUDA_DA_BOCA = ' Mouth closed, no speaking.'
 export function cabeNoTetoDoPlano(texto: string, teto = KLING4_TETO_DO_PLANO): string {
   const cp = (s: string) => Array.from(s).length
   if (cp(texto) <= teto) return texto
+  const reservado = limitarPlano2912(texto, teto)
+  if (reservado) return reservado
   const temCauda = texto.endsWith(CAUDA_DA_BOCA)
   const corpo = temCauda ? texto.slice(0, -CAUDA_DA_BOCA.length) : texto
   const orcamento = teto - (temCauda ? cp(CAUDA_DA_BOCA) : 0)
@@ -308,6 +312,8 @@ export function kling4TrialClipTotal(clipSeconds: unknown): number {
 const PROTECAO_DO_PLANO_2611 = /,?\s*(?:photorealistic,\s*ultra-detailed,\s*)?no (?:readable text|legible words)/giu
 export function cabeComProtecao2611(texto: string, teto = KLING4_TETO_DO_PLANO): string {
   if (Array.from(texto).length <= teto) return texto
+  const reservado = limitarPlano2912(texto, teto)
+  if (reservado) return reservado
   const ultima = [...texto.matchAll(PROTECAO_DO_PLANO_2611)].pop()
   if (!ultima || ultima.index === undefined) return cabeNoTetoDoPlano(texto, teto)
   const fim = texto.slice(ultima.index), ponto = /^\s*,/u.test(fim) ? '' : '.', orcamento = teto - Array.from(fim).length - ponto.length // "fecha com ." quando a proteção não começa por vírgula
@@ -445,7 +451,7 @@ export async function submitKling4TrialVideo(
   deps.onPost?.()
   const response = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
+    body: JSON.stringify(vestirPedidoAoMotor(input, model).input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
   if (deps.onRecusa && Math.floor(response.status / 100) === 4 && response.status !== 408) deps.onRecusa(response.status, await response.text().catch(() => ''), model)
   if (!response.ok) throw response.status >= 400 && response.status < 500 ? new Kling4TrialRefusedError(response.status) : new Error(`kling4_http_${response.status}`) // KINEO-K4-DEVOLUCAO-1111 — 5xx/timeout seguem ambíguos (a fal pode ter aceitado)

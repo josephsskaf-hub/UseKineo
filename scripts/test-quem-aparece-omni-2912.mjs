@@ -45,13 +45,17 @@ for (const erro of ['prazo', 'erro', 'http', 'invalido']) for (const modo of ['v
 }
 
 const base = { modo: 'observa', segundos: 30, blocos: true, estilizado: true, fotos, elenco }
+assert.equal(load(leitor).CLIENTE_OMNI_ELENCO_2912,false)
+assert.equal(load(leitor).modoQuemAparece2812(true,false),'vale')
+assert.equal(load(leitor).modoQuemAparece2812(false,false),'observa')
+assert.equal(load(leitor).valeNoOmni2912(base),false)
 assert.equal(porta(false).valeNoOmni2912(base), false)
 assert.equal(valeNoOmni2912(base), true)
-for (const troca of [{ modo: 'off' }, { blocos: false }, { segundos: 15 }, { estilizado: false },
-  { fotos: [] }, { fotos: fotos.slice(1) }, { fotos: [fotos[0], { ...fotos[1], url: fotos[0].url }] },
-  { fotos: [fotos[0], { ...fotos[1], descricao: lio.nome }] }, { fotos: [fotos[0], { ...fotos[1], identityOnly: true }] },
-  { fotos: [fotos[0], { ...fotos[1], tipo: 'criatura' }] }, { elenco: [lio, { ...eva, tipo: 'animal' }] }]) {
+for (const troca of [{ modo: 'off' }, { blocos: false }, { segundos: 15 }, { elenco: [{ ...eva, tipo: 'animal' }] }]) {
   assert.equal(valeNoOmni2912({ ...base, ...troca }), false, JSON.stringify(troca))
+}
+for (const troca of [{ estilizado: false }, { fotos: [] }, { fotos: fotos.slice(1) }, { elenco: [lio] }]) {
+  assert.equal(valeNoOmni2912({ ...base, ...troca }), true, JSON.stringify(troca))
 }
 
 const escrita = 'Eva places three red roses near the window'
@@ -89,12 +93,14 @@ function provar(grupo, imagem, fica, { leuEva = false, fala = 'Lio Neri left ear
     cenas: [[...(leuEva ? [eva.nome] : []), ...(leuLio ? [lio.nome] : [])], [eva.nome], visto ? [lio.nome] : []].map((nomes, i) => ({ nomes, cena: i + 1, camera: 'people' })) }
   const curtos = textos.map((t, i) => ({ ...t, cena: i, parte: i, plano: planos[i] }))
   const fora = !!foraDosCurtos2912(l, curtos, elenco)[0]?.fora.includes(lio.nome)
+  // O plano curto segue a lista. O veto antigo da cena continua com a cobertura da main.
+  assert.equal(fora, !leuLio, imagem)
   const veto = vetoDaFicha2812(l, planos, textos, elenco, null).vetos.some(v => v.plano === 1 && v.nomes.includes(lio.nome))
   const linha = tabela[grupo] ??= { presentes: 0, cortesIndevidos: 0, ausentes: 0, retirados: 0 }
   if (fica) {
     linha.presentes++
-    if (fora || veto) linha.cortesIndevidos++
-    assert.ok(!fora && !veto, JSON.stringify({ grupo, imagem, visto, fora, veto }))
+    if (veto) linha.cortesIndevidos++
+    assert.ok(!veto, JSON.stringify({ grupo, imagem, visto, fora, veto }))
   } else {
     linha.ausentes++
     if (fora && veto) linha.retirados++

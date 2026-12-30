@@ -662,12 +662,7 @@ export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], texto
   return { planos: aplica ? saida : planos, relato, sem_ficha, vetos: aplica ? cortes : [] }
 }
 
-// ═══ QUEM-NO-PLANO-CURTO-2912 — a cena que junta duas partes do roteiro vira dois planos curtos, e os dois levavam a ficha de todo mundo da cena: a investigadora saía com a ficha do suspeito. Aqui a
-// pergunta é feita plano a plano, com a imagem e a frase DELE. A pessoa só sai quando a imagem não a mostra de jeito nenhum (nome, papel, aparência, pronome) e:
-//   · a leitura do filme a vê noutro plano e não neste; ou
-//   · a leitura não a vê aqui, e a frase deste plano também não fala dela; ou
-//   · sem leitura, a frase não fala dela e a imagem mostra outra gente pelo papel ("two firefighters", "a nurse").
-// Na dúvida ela fica: alguém sem nome na imagem enquanto a voz diz que ela age, ou só "he"; e quem a história não traz em plano nenhum.
+// Sem leitura, valem as regras antigas do plano curto.
 const pronomeDele2912 = (texto: string, p: PersonagemDaFicha): boolean => {
   const t = texto.replace(/['’]/gu, ' ')
   if ((p.tipo ?? 'humano') !== 'humano') return citaPorPronome(t, TERCEIRA_RE) || /(?<![\p{L}])(?:it|its|itself)(?![\p{L}])/iu.test(t)
@@ -686,6 +681,25 @@ const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>):
 }
 /** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
 export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
+  const cenas = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
+  if (!cenas) return cortesDoFilme2912(null, curtos, elenco)
+  // Se a cena foi dividida, a ficha e a foto são herdadas. O corte e o evento
+  // continuam seguindo a regra da cena inteira. Só a lista decide a ficha final.
+  const dividida = curtos.map((c, i) => c.cena === curtos[i - 1]?.cena || c.cena === curtos[i + 1]?.cena)
+  const validas = cenas.every(c => Array.isArray(c?.nomes))
+  const cortes = dividida.some(Boolean) || !validas ? cortesDoFilme2912(validas ? l : null, curtos, elenco) : null
+  return cenas.map((c, i) => {
+    if (!Array.isArray(c?.nomes)) return cortes![i]
+    const presentes = elenco.filter(p => c.nomes.includes(p.nome)).map(p => p.nome)
+    const gente = temGenteNaCamera2912(c.camera)
+    if (dividida[i]) return { presentes, gente, fora: cortes![i]?.fora ?? [], quem: cortes![i]?.quem ?? [] }
+    const donos = trechosDaFichaDoPlano(curtos[i].plano, fichasDe2912(elenco)).flatMap(t => donosDoTrecho(t, elenco))
+    const quem = elenco.flatMap((p, k) => presentes.includes(p.nome) ? [] : [{ nome: p.nome, indice: k + 1, por: 'leitor' as const, comFicha: donos.includes(p) }])
+    return { presentes, fora: quem.map(x => x.nome), quem, gente }
+  })
+}
+
+function cortesDoFilme2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
   const imagens = curtos.map((c) => visual2912(imagemDoPlano2912(c.plano, elenco, c.imagem), c.marcador)), falas = curtos.map((c) => norm(c.fala))
   const veio = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
   // a imagem diz o nome de alguém, e a leitura não viu ninguém do elenco onde o nome está: ela não leu o filme, e vale a regra de quando não há leitura

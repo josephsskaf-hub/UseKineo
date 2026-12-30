@@ -37,7 +37,7 @@ const stripArticle = (text: string) => text.replace(/^(?:the|a|an|o|um|uma|el|la
 // The camera adapter appends this exact safety instruction for a book.
 // It belongs to the rendering suffix, never to the subject or the narration.
 export function withoutPageDirection(visual: string) {
-  return visual.replace(/ Every page is clean blank paper\.$/, '')
+  return visual.replace(/ (?:Every page is clean blank paper|Clean paper, blurry print lines)\.$/, '')
 }
 
 export const fields = ['actor','action','object','recipient','place','color','state'] as const

@@ -401,7 +401,8 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
+  protagonistaHumano?: string
+  revisarBlocos1112?: (e: { blocos: Array<{ semProtagonista?: boolean; prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
@@ -446,10 +447,20 @@ export async function despacharOmniMultiBloco0612(args: {
       const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
       const bound = args.manualShots === false ? reviewLines(plano,args.cenas) : undefined
+      const nome = args.protagonistaHumano
+      const ausente = plano.blocos.map((b) => !!nome && b.planosCurtos.length > 0 && b.planosCurtos.every((p) => p.leitura2912?.fora.includes(nome)))
+      // Um corte para outro personagem não deve pedir a aparência nem o último gesto do anterior.
+      plano.blocos.forEach((b, i) => {
+        if (ausente[i] && typeof b.input.prompt === 'string') {
+          b.input.prompt = b.input.prompt.replace(' and character appearance from Part 1.', ' from Part 1.')
+            .replace(/CONTINUING IMMEDIATELY AFTER: [^\n]*?(?=No dialogue\.|REFERENCES:|No on-screen text|\n|$)/u, '')
+        }
+      })
       const rev = await args.revisarBlocos1112({
         blocos: plano.blocos.map((b,i) => ({
           prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco,
           ...(bound ? { falasPorPlano: bound[i] } : {}),
+          ...(ausente[i] && { semProtagonista: true }),
         })),
         manualShots: args.manualShots, estiloVisual: args.estiloVisual ?? null, temReferencia,
         planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null,
@@ -468,7 +479,14 @@ export async function despacharOmniMultiBloco0612(args: {
         })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
-      const porStill = rev?.protagonista ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
+      const porStill = rev?.protagonista && !ausente[0] && !(nome && plano.blocos[0]?.planosCurtos[0]?.leitura2912?.fora.includes(nome)) ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
+      if (porStill) {
+        for (const i of porStill.trocados) if (ausente[i]) {
+          porStill.blocos[i] = porStill.originais[i]
+          delete porStill.originais[i]
+        }
+        porStill.trocados = porStill.trocados.filter((i) => !ausente[i])
+      }
       if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length; originaisDoStill1112 = porStill.originais }
     } catch { /* o juiz nunca derruba o despacho */ }
   }

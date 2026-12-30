@@ -86,7 +86,7 @@ async function prova(over = {}) {
   // ele não herda mais "Every page…" da cena-mãe, montado de novo ou não (o test-n4c guarda isso). A prova de "montado de novo" passa ao plano 2: com a ficha fora
   // das CENAS sobra espaço e a ação da cena entra ("each sound effect causing his eyes to pop open"); cortar o plano já montado não a punha. A superfície fica.
   { const real = envio(ECO, ECO.cenas.map(F.semFicha)), velho = envio(ECO, ECO.cenas).map(F.semFicha)
-    no(!real[1].includes('each sound effect causing his eyes to pop open') || !real[1].includes('Every page shows only aged texture') || real[1] === velho[1], `E1 4eb0c0c9: a ficha sai das CENAS e o plano é montado de novo (${real[1]})`) }
+    no(!real[1].includes('each sound effect causing his eyes to pop open') || !real[1].includes('Clean paper, blurry print lines.') || real[1] === velho[1], `E1 4eb0c0c9: a ficha sai das CENAS e o plano é montado de novo (${real[1]})`) }
   // a decisão
   const juiz = (v) => { const c = []; return { c, f: async (ps) => { c.push(ps); if (v instanceof Error) throw v; return v } } }
   { const j = juiz(APROVADA); const r = await F.fichaQueVaiAoMotor({ veredito: APROVADA, prompts: [NATAL], julgarDeNovo: j.f })
