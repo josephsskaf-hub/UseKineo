@@ -253,7 +253,7 @@ for (const [kind,ms] of [['topic',200],['topic',1000],['topic',Infinity],['arriv
   console.log('OK double tap',kind,ms)
 }
 for(const [before,after,kind,ms,error] of [
-  ["control?.setAttribute?.('aria-busy', 'true')",'void 0','topic',200,/busy/],
+  ["el?.setAttribute?.('aria-busy', 'true')",'void 0','topic',200,/busy/],
   ['wait.resolve?.(actor)','void 0','arrival',1000,/one request/],
   ['setTimeout(finish, 1500)','setTimeout(finish, 2000)','topic',Infinity,/one request/],
   ['if (done) return false','if (false) return false','link',200,/no duplicate/],

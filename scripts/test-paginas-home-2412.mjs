@@ -49,46 +49,67 @@ for (const [name, html, folds] of [['cartoon', cartoon, 8], ['pay', pay, 8], ['c
   for (const [, file] of html.matchAll(/(?:src|poster|srcSet)="(\/home-zero\/[^"]+)"/g)) assert.ok(fs.existsSync('public' + file), `${name}: falta ${file}`)
 }
 for (const id of ['cartoon-idea', 'cartoon-plans', 'why-cartoon-shorts', 'lumi-series']) assert.equal(cartoon.split(`id="${id}"`).length, 2, `âncora única #${id}`)
-assert.ok(cartoon.includes('href="#cartoon-idea"') && pay.includes('href="#payout-start-a-short"') && pay.includes('id="payout-start-a-short"'))
+assert.ok(cartoon.includes('href="#cartoon-idea"') && pay.includes('href="#payout-start-a-short-input"') && pay.includes('id="payout-start-a-short"'))
 
 // Primeira tela: a da home. Título pequeno e uma frase no vidro, a frase da cena na caixa vazia, um botão, as abas e as quatro
 // miniaturas. Oferta com preço, planos e textos longos ficam depois da dobra, no mesmo HTML para todo mundo.
-const palavras = html => html.replace(/<style[\s\S]*?<\/style>|<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const palavras = html => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const abertura = html => html.slice(html.indexOf('<div class="cena-home'), Math.min(...['class="cena-bloco', 'class="nc-below"'].map(c => html.indexOf(c)).filter(n => n > 0)))
-const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
+const { CENAS_ZERO, cenaZero } = load('lib/home/homeZeroCenas.ts')
 const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
 const cost = s => load('lib/credits/vitrine2701.ts').creditCostForDuration('cinematic_ai', true, s) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço de quem chega no dia em que o teste roda
 const { SERIES_DA_ABERTURA, custoDaSerie } = load('lib/seo/serieDaAbertura.ts')
 // Cada página abre com uma cena só dela; as outras da aba seguem na ordem da home.
-const ABRE = { cartoon: 'raposinha', pay: 'capitao', cheap: 'cao', text: 'carro' }
+const ABRE = { cartoon: 'raposinha', pay: 'baleia', cheap: 'cao', text: 'carro' }
 assert.equal(new Set(Object.values(ABRE)).size, 4)
 const SERIE = { cartoon: SERIES_DA_ABERTURA.raposinha, pay: SERIES_DA_ABERTURA.dinheiro }
-for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'starter_shorts_pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
+for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'conv3012_how-much-do-youtube-shorts-pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
   const hero = abertura(html), daAba = CENAS_ZERO.filter(c => c.tipo === tipo), abre = daAba.findIndex(c => c.nome === ABRE[name]), cenas = [...daAba.slice(abre), ...daAba.slice(0, abre)], serie = SERIE[name]
   assert.ok(hero.length > 1500 && html.indexOf('<div class="cena-home') < html.indexOf('<h1'), `${name}: a abertura vem primeiro`)
   const [, titulo] = hero.match(/aria-labelledby="([\w-]+)"/)
   assert.ok(hero.includes(`<h1 id="${titulo}">`) && !/<h1[^>]*hz-leitor/.test(hero), `${name}: título visível`)
   assert.equal((hero.match(/class="[^"]*cena-lead"/g) || []).length, 1, `${name}: uma frase`)
   assert.equal((html.match(/<form\b/g) || []).length, 1, `${name}: uma caixa só`)
-  assert.match(hero, /<textarea [^>]*required=""[^>]*><\/textarea>/, `${name}: caixa vazia, e sem o navegador pronto ela não envia vazia`)
+  if (name === 'pay') assert.match(hero, /<textarea [^>]*required=""[^>]*>The small bank fee most people never notice\.<\/textarea>/)
+  else assert.match(hero, /<textarea [^>]*required=""[^>]*><\/textarea>/, `${name}: caixa vazia, e sem o navegador pronto ela não envia vazia`)
   assert.ok(hero.includes((serie ?? cenas)[0].frase) && hero.includes(`data-id="${ABRE[name]}"`), `${name}: abre na cena dela`)
   assert.equal([...hero.matchAll(/<button type="button" data-id="(\w+)"/g)].map(m => m[1]).join(), serie ? '' : cenas.map(c => c.nome).join(), `${name}: as miniaturas da home`)
   assert.ok(hero.includes(`data-kind="${tipo}" aria-pressed="true"`), `${name}: aba certa`)
-  assert.ok(palavras(hero).includes('Generate video') && palavras(hero).includes('Watch') === (name !== 'pay') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
+  assert.ok(palavras(hero).includes(name === 'pay' ? 'Start my Short' : 'Generate video') && palavras(hero).includes('Watch') === (name !== 'pay') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
   // A série: três cartas com o número e a frase; a primeira é a que abre a página, e o custo sai do código.
   assert.deepEqual([...hero.matchAll(/<button type="button" data-episode="(\d)" aria-pressed="(\w+)">.*?<span><small>(.*?)<\/small>(.*?)<\/span>/g)].map(m => m.slice(1).join('|')).join(),
-    (serie ?? []).map((e, i) => `${i + 1}|${i === 0}|Episode ${i + 1}|${e.frase}`).join(), `${name}: episódios`)
-  assert.equal(hero.includes(custoDaSerie(true)) && custoDaSerie(true).includes(` ${cost(15)} credits`), Boolean(serie), `${name}: custo dos outros episódios`)
+    (serie ?? []).map((e, i) => `${i + 1}|${name !== 'pay' && i === 0}|${name === 'pay' ? 'Idea' : 'Episode'} ${i + 1}|${e.frase}`).join(), `${name}: episódios`)
+  assert.equal(hero.includes(custoDaSerie(true)) && custoDaSerie(true).includes(` ${cost(15)} credits`), Boolean(serie) && name !== 'pay', `${name}: custo dos outros episódios`)
   assert.doesNotMatch(palavras(hero), /\$\s?\d+(?!\.0|\.1)|See plans|pricing|watermark/i, `${name}: oferta fora da abertura`)
-  assert.ok(palavras(hero).length < (serie ? 640 : 420), `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
+  assert.ok(palavras(hero.replace(/<select[^>]*>[\s\S]*?<\/select>/g, '')).length < (serie ? 640 : 420), `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
   assert.equal(hero.includes('>Use my script<'), ['cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
   if (ancora) assert.ok(hero.includes(`class="hz-ideia" id="${ancora}"`) && hero.includes('action="/api/citations/film-entry"') && hero.includes(`name="intent_campaign" value="${campanha}"`), `${name}: âncora, destino e origem de antes`)
+}
+// Toque antes da hidratação. A ideia só pode viajar no corpo do formulário.
+{
+  const form = abertura(cartoon).match(/<form\b[\s\S]*?<\/form>/)?.[0] ?? ''
+  assert.match(form, /^<form(?=[^>]* action="\/create\/film")(?=[^>]* method="post")(?=[^>]* enctype="multipart\/form-data")/i)
+  const field = form.match(/<textarea\b[^>]* name="([^"]+)"/)?.[1]
+  assert.equal(field, 'prompt')
+  const typed = 'Lumi finds a blue key.\nA ponte se abre 🌙'
+  const data = new FormData()
+  data.set(field, typed)
+  for (const [, name, value] of form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)) data.append(name, value)
+  const { acceptFilmPost, postedFilm } = loader()('lib/create/filmForm')
+  const req = new Request('https://kineo.test/create/film', {
+    method: 'POST', headers: { origin: 'https://kineo.test', host: 'kineo.test' }, body: data,
+  })
+  assert.equal(await acceptFilmPost(req), null)
+  const posted = postedFilm(req.headers)
+  assert.equal(posted.intent_campaign, 'push63_niche_cartoon')
+  const entry = load('lib/create/publicEditor.ts').filmEntry(posted, true, false)
+  assert.deepEqual([entry.text, entry.look, entry.duration, entry.verbatim], [typed, 'animated3d', load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS, false])
 }
 // Cada episódio é uma ideia inteira, com imagem nossa ou só texto, e sem promessa de ganho nem de série automática.
 for (const [nome, serie] of Object.entries(SERIES_DA_ABERTURA)) {
   assert.equal(new Set(serie.map(e => e.frase)).size, 3, nome)
   for (const e of serie) {
-    assert.ok(e.frase.length <= 56 && CENAS_ZERO.includes(e.cena) && e.cena.pronto, e.frase)
+    assert.ok(e.frase.length <= 56 && (CENAS_ZERO.includes(e.cena) || (e === SERIE.pay[0] && e.cena === cenaZero('baleia'))) && e.cena.pronto, e.frase)
     assert.doesNotMatch(e.frase, /\$|\d|earn (?:money|more)|make money|income|profit|views|auto|schedul|every day/i)
     if (e.imagem) assert.ok(fs.existsSync('public' + e.imagem), e.imagem)
   }

@@ -162,7 +162,10 @@ caso('envio que falha não fica como enviado, e a hora seguinte tenta de novo', 
     const w = m({ agora: '2026-12-30T14:00:00Z' }), id = w.pessoa({ pagou: PAGOU, filmes: [FILMOU] }), segundo = w.pessoa({ pagou: PAGOU, filmes: ['2026-12-30T11:00:01Z'] })
     w.resend.responde = ({ chave }) => (chave.includes(id) ? desfecho : 'ok')
     w.relogio.ms += 1000
-    const r = await so(w, [segundo], 'um falhou, o outro não paga por isso'); assert.equal(r.failed, 1); assert.equal(w.carimbos(id).length, 0, 'sem carimbo: ' + desfecho)
+    const r = await so(w, [segundo], 'um falhou, o outro não paga por isso'); assert.equal(r.failed, 1)
+    // Recusa certa solta a reserva. Erro do servidor dela ou tempo esgotado pode ter saído: a reserva fica.
+    if (desfecho === 429 || desfecho === 422) assert.equal(w.carimbos(id).length, 0, 'recusa certa: ' + desfecho)
+    else { assert.equal(w.carimbos(id).length, 1, 'na dúvida a reserva fica: ' + desfecho); assert.equal(w.carimbos(id)[0].metadata.status, 'claimed') }
     assert.equal(w.banco.t.email_send_log.filter((l) => l.user_id === id && l.ok === false).length, 1)
     w.resend.responde = () => 'ok'; w.relogio.ms += HORA; await so(w, [id, segundo], 'a hora seguinte'); assert.equal(w.carimbos(id)[0].metadata.status, undefined)
   }
@@ -171,8 +174,12 @@ caso('envio que falha não fica como enviado, e a hora seguinte tenta de novo', 
 caso('falha no meio: rodada que morre, resposta que se perde e gravação que não entra nunca viram duas mensagens', async (m) => {
   // a resposta se perdeu depois de a mensagem sair
   const w = m({ agora: '2026-12-30T14:00:00Z' }), id = w.pessoa({ pagou: PAGOU, filmes: [FILMOU] })
-  w.resend.responde = () => 'entrega_e_lanca'; await so(w, [id]); assert.equal(w.carimbos(id).length, 0)
-  w.resend.responde = () => 'ok'; w.relogio.ms += HORA; await so(w, [id], 'a repetição não sai de novo'); assert.equal(w.resend.pedidos.length, 2); assert.equal(w.carimbos(id)[0].metadata.status, undefined)
+  w.resend.responde = () => 'entrega_e_lanca'; await so(w, [id]); assert.equal(w.carimbos(id)[0]?.metadata.status, 'claimed')
+  w.resend.responde = () => 'ok'; w.relogio.ms += HORA; await so(w, [id], 'a repetição não sai de novo'); assert.equal(w.resend.pedidos.length, 2); assert.equal(w.carimbos(id)[0].metadata.status, undefined); assert.equal(w.resend.entregues.length, 1)
+  // saiu, a resposta se perdeu, e as horas seguintes também não responderam: depois das 23 h ninguém tenta de novo, e o de parado não vai no mesmo dia
+  const q = m({ agora: '2027-01-05T12:00:00Z' }), alguem = q.pessoa({ pagou: '2027-01-04T09:00:00Z', filmes: ['2026-12-20T10:00:00Z'] })
+  q.resend.responde = () => 'entrega_e_lanca'; await so(q, [alguem]); q.resend.responde = () => 'ok'; await q.parado(); assert.equal(q.resend.entregues.length, 1, 'o de parado espera')
+  q.relogio.ms += 25 * HORA; await q.boasVindas(); await q.parado(); assert.equal(q.resend.entregues.length, 1, 'na dúvida, uma mensagem só')
   // saiu, e a linha não fechou
   const x = m({ agora: '2026-12-30T14:00:00Z' }), ele = x.pessoa({ pagou: PAGOU, filmes: [FILMOU] })
   x.banco.falha = ({ tabela, acao }) => (tabela === 'events' && acao === 'update' ? {} : null); await so(x, [ele]); assert.equal(x.carimbos(ele)[0].metadata.status, 'claimed')
@@ -190,6 +197,8 @@ caso('falha no meio: rodada que morre, resposta que se perde e gravação que n�
 })
 
 caso('leitura que falha derruba a rodada antes de qualquer envio', async (m) => {
+  { const w = m({ agora: '2026-12-30T14:00:00Z' }); w.pessoa({ pagou: PAGOU, filmes: [FILMOU] }); w.banco.auth = { admin: { getUserById: async () => ({ data: { user: null }, error: { status: 503 } }) } }
+    const r = await w.boasVindas(); assert.equal(r.status, 500, 'cadastro fora do ar'); assert.equal(w.resend.pedidos.length, 0) }
   for (const alvo of ['events', 'profiles', 'videos', 'quality_receipts_2712', 'credit_debits', 'apple_subscriptions']) {
     const w = m({ agora: '2026-12-30T14:00:00Z' }); w.pessoa({ pagou: PAGOU, filmes: [FILMOU] }); w.banco.falha = ({ tabela, acao }) => (tabela === alvo && acao === 'select' ? {} : null)
     const r = await w.boasVindas(); assert.equal(r.status, 500, alvo); assert.equal(w.resend.pedidos.length, 0); assert.equal(w.banco.escritas.length, 0)
@@ -304,6 +313,8 @@ const CONTRAPROVAS = [
   ['no mesmo dia do e-mail de parado', REGRA, "return espera('recebeu_o_parado_hoje')", 'void 0'],
   ['filme devolvido vale como filme bom', BOAS_VINDAS, 'devolvidos.has(f.id) || ', ''],
   ['crédito devolvido vale como filme bom', BOAS_VINDAS, ' || (f.render_id !== null && estornados.has(f.render_id))', ''],
+  ['tempo esgotado solta a reserva', BOAS_VINDAS, "/^resend_4\\d\\d$/.test(desfecho) && !/^resend_4(?:08|09)$/.test(desfecho)", 'true'],
+  ['cadastro fora do ar deixa passar', BOAS_VINDAS, 'agora, true)', 'agora, false)'],
   ['quem saiu da lista recebe', EM_DIA, "if (p.email_opted_out === true) return 'saiu_da_lista'", ''],
   ['conta da casa recebe', EM_DIA, "if (isInternalEmail(p.email)) return 'conta_da_casa'", ''],
   ['teste de um dólar vale como assinante', EM_DIA, '!isPayingPlan(p.plan) || ', ''],

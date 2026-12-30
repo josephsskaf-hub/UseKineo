@@ -91,7 +91,7 @@ function mundo(op = {}, mutar) {
     }}}},
   }
   for (const [,p] of fs.readFileSync(status,'utf8').matchAll(/from '(@\/lib\/[^']+)'/g)) {
-    if (!['engineLabel','filmEngineUsed','velocidade2912','velocidade3011','posResposta'].includes(p.slice(6))) mocks[p] ??= {}
+    if (!['engineLabel','filmEngineUsed','velocidade2912','velocidade3011','posResposta','create/filmReturnTiming3012'].includes(p.slice(6))) mocks[p] ??= {}
   }
   const load = createOfflineLoader({ mocks, source:mutar, env:{...env,...(op.semChave?{OPENAI_API_KEY:''}:{})},
     globals:{

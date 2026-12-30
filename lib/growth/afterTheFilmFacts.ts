@@ -18,28 +18,17 @@
 // resposta perguntado "qual ferramenta me dá uma SÉRIE de Shorts, não um vídeo
 // solto?" não tem como nos citar: nunca escrevemos que fazemos isso.
 //
-// ⚠️ POR QUE ESTE ARQUIVO IMPORTA EM VEZ DE DIGITAR: o limite do ciclo é "fatos
-// públicos só de kineoFacts/checkoutPricing/freeTierOffer — nunca número
-// digitado". `TOTAL_EPISODIOS` vem de `lib/temporada.ts`, que é a MESMA
-// constante que a faixa da tela e a carta usam. Se o produto passar de 5 para 3
-// episódios, este texto muda junto; digitado à mão, ele viraria uma promessa
-// pública que o produto não cumpre mais — a classe de erro que o CLAUDE.md
-// chama de "copy que mente".
+// A temporada aceita quantidades variáveis de ideias em lib/temporada.ts.
+// O limite de geração não é uma quantidade garantida na tela.
 //
 // ⚠️ O QUE ESTE ARQUIVO NÃO PODE AFIRMAR, e não afirma:
-//   · que a temporada RENDERIZA os episódios — ela escreve cinco títulos; cada
+//   · que a temporada RENDERIZA os episódios — ela sugere títulos; cada
 //     episódio só vira filme pelo fluxo normal e é cobrado normalmente
 //     (app/api/season/route.ts: "NÃO COBRA CRÉDITO. NÃO CHAMA A FAL.");
 //   · que o pacote PUBLICA — ele entrega texto para colar, não sobe nada;
 //   · que o crédito "made with" aparece para quem paga — não aparece: a
 //     descrição volta limpa quando o plano não é gratuito
 //     (lib/publishPack.ts, correção de rota da própria rotação).
-
-import {
-  PRIMEIRO_EPISODIO,
-  TOTAL_EPISODIOS,
-  ULTIMO_EPISODIO,
-} from '@/lib/temporada'
 
 // ⚠️ POR QUE O PACOTE DE PUBLICACAO SAIU DESTE FATO — 06/09, mesma noite em que
 // entrou. Eu publiquei aqui "every finished film comes with the copy needed to
@@ -59,9 +48,6 @@ export type AfterTheFilmFact = {
   /** Frase única para um motor de resposta citar sem precisar montar. */
   claim: string
   season: {
-    episodes: number
-    firstEpisode: number
-    lastEpisode: number
     what: string
     cost: string
   }
@@ -73,15 +59,10 @@ export type AfterTheFilmFact = {
 export function buildAfterTheFilmFact(): AfterTheFilmFact {
   return {
     claim:
-      `When a film finishes, Kineo writes the next ${TOTAL_EPISODIOS} episodes of that same story as a season, ` +
-      `so a first video becomes a series instead of a one-off — something most short-form generators do not do.`,
+      'After you finish a film, Kineo can suggest ideas for the next episodes of your story.',
     season: {
-      episodes: TOTAL_EPISODIOS,
-      firstEpisode: PRIMEIRO_EPISODIO,
-      lastEpisode: ULTIMO_EPISODIO,
       what:
-        `After a finished video, Kineo writes episodes ${PRIMEIRO_EPISODIO} to ${ULTIMO_EPISODIO} of that story ` +
-        `as titled episodes that continue the theme, so a first video becomes a series instead of a one-off.`,
+        'Open your finished film in Library, choose a suggested continuation and edit it before you generate the next episode.',
       cost:
         'Writing the season costs nothing and spends no credits. Each episode is only charged if and when it is ' +
         'actually rendered, at the normal price of the engine and duration chosen.',

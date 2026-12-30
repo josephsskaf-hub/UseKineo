@@ -15,24 +15,24 @@ import TopoZero from '@/components/homeZero/TopoZero'
 
 /** A barra da home (components/homeZero/TopoZero), versão visitante, e o desenho da home para a página inteira.
  *  Vai como PRIMEIRO filho do <main className="kpl"> de cada página. `conta`: a tela também se abre de dentro da conta, e a barra diz quem entrou. */
-export function PaginaClaraTopo({ primaryAction, conta = false }: { primaryAction?: { href: string; label: string }; conta?: boolean } = {}) {
+export function PaginaClaraTopo({ primaryAction, conta = false, filmCampaign }: { filmCampaign?: string; primaryAction?: { href: string; label: string }; conta?: boolean } = {}) {
   return (
     <div className="kpl-topo klp edition-home vit" data-pagina-clara="topo">
       <link rel="stylesheet" href={folhaPublica("entrada")} precedence="kineo" />
       <MenuDaCena />
       {conta
-        ? <TopoDaConta cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" />
-        : <TopoZero signedIn={false} cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" acao={primaryAction} />}
+        ? <TopoDaConta filmCampaign={filmCampaign} cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" />
+        : <TopoZero filmCampaign={filmCampaign} signedIn={false} cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" acao={primaryAction} />}
     </div>
   )
 }
 
 /** Os 4 cards de produto da home (Filme · Product Ads · UGC · AI Cartoon Videos), o mesmo componente, o mesmo destino.
  *  Vai logo abaixo do título da página; ocupa a largura da tela como na home. */
-export function PaginaClaraCards() {
+export function PaginaClaraCards({ filmCampaign }: { filmCampaign?: string } = {}) {
   return (
     <div className="klp kpl-cards" data-pagina-clara="cards">
-      <HomeThreeCards entradaNova signedIn={false} kidsCard={HOME_4TH_CARD_LIVE} />
+      <HomeThreeCards filmCampaign={filmCampaign} entradaNova signedIn={false} kidsCard={HOME_4TH_CARD_LIVE} />
     </div>
   )
 }

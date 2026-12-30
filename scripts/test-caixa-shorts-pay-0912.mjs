@@ -2,7 +2,7 @@
 // Prova via SSR real (`renderToStaticMarkup`) + 5 mutantes:
 //   R1: Em `/how-much-do-youtube-shorts-pay`, a caixa de ideia curta ("Make your Short from one sentence"),
 //       pré-preenchida com tema de dinheiro, aparece logo depois da 1ª resposta e ANTES de "See plans & pricing".
-//   R2: Liga no fluxo escrever-antes-do-login (`action="/api/citations/film-entry"`, `intent_campaign="starter_shorts_pay"`),
+//   R2: Liga no fluxo escrever-antes-do-login (`action="/api/citations/film-entry"`, `intent_campaign="conv3012_how-much-do-youtube-shorts-pay"`),
 //       com 1 único `<form>` e texto citado pelo ChatGPT + JSON-LD preservados.
 //   R3: Não altera `/how-much-do-instagram-reels-pay` (proibido mexer até 13/12).
 //   R4: Zero preço literal no hero e zero promessa de MiniMax H3.
@@ -51,13 +51,13 @@ function verify(replacements = {}) {
   assert.ok(formIdx > answerIdx && formIdx - answerIdx < 400, 'R1 caixa de ideia logo após a 1ª resposta')
   assert.ok(pricingIdx > formIdx, 'R1 "See plans & pricing" movido para baixo da caixa de ideia')
   assert.ok(payHtml.includes('Make your Short from one sentence'), 'R1 rótulo da caixa de uma frase')
-  assert.ok(payHtml.includes('data-cena="home"') && /<span class="hz-exemplo"[^>]*>[^<]{20,}/.test(payHtml), 'R1 caixa com uma frase pronta')
+  assert.ok(payHtml.includes('data-cena="home"') && /<textarea [^>]*>The small bank fee most people never notice\.<\/textarea>/.test(payHtml), 'R1 caixa com uma frase pronta')
 
   // R2: Fluxo escrever-antes-do-login e 1 único formulário
   assert.equal((payHtml.match(/<form\b/g) || []).length, 1, 'R2 exatamente 1 formulário na página')
   assert.ok(payHtml.includes('action="/api/citations/film-entry"'), 'R2 handoff escrever-antes-do-login preservado')
   assert.ok(payHtml.includes('name="script_mode" value="ai"'), 'R2 endpoint recebe o modo obrigatório de ideia')
-  assert.ok(payHtml.includes('name="intent_campaign" value="starter_shorts_pay"'), 'R2 campanha starter_shorts_pay preservada')
+  assert.ok(payHtml.includes('name="intent_campaign" value="conv3012_how-much-do-youtube-shorts-pay"'), 'R2 campanha conv3012_how-much-do-youtube-shorts-pay preservada')
   assert.ok(payHtml.includes('"@type":"FAQPage"') && payHtml.includes('"@type":"Article"'), 'R2 JSON-LD preservado')
 
   // R3: /how-much-do-instagram-reels-pay abre com a primeira tela dela (25/12), sem a marca da página de Shorts
