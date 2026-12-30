@@ -24,7 +24,9 @@ function checkLink(anchor, expectedSubject, label) {
   assert.deepEqual([...url.searchParams], [['subject', expectedSubject]], label + ': assunto')
 }
 
-function check(replacements = {}) {
+const aberta = s => { const t = s.replace('VIEWS_OFFER_OPEN: boolean = false', 'VIEWS_OFFER_OPEN: boolean = true'); assert.notEqual(t, s, 'chave da oferta'); return t }
+function check(trocas = {}) { // com a oferta aberta: é o texto que volta no dia em que a chave virar
+  const replacements = { ...trocas, [offer]: aberta(trocas[offer] ?? source(offer)) }
   const Partners = offlineModules({ mocks, replacements })(page).default
   const dom = parse(renderToStaticMarkup(React.createElement(Partners)))
   const links = dom.querySelectorAll('a')
@@ -52,6 +54,18 @@ function kill(file, original, mutation, reason) {
 
 check()
 console.log('SSR verde · /partners · instruções, aprovação, dúvida e dois contatos institucionais')
+function fechada(replacements = {}) {
+  const dom = parse(renderToStaticMarkup(React.createElement(offlineModules({ mocks, replacements })(page).default)))
+  const secao = dom.querySelectorAll('#paid-per-views'), dados = dom.querySelectorAll('script').map(s => s.innerHTML).join('')
+  assert.equal(secao.length, 1, 'fechada: uma seção')
+  assert.ok(secao[0].textContent.includes('Paid per views is closed right now') && secao[0].textContent.includes('30% recurring commission is open to everyone'), 'fechada: diz que está fechada e o que segue aberto')
+  assert.doesNotMatch(secao[0].textContent, /US\$|approval at|screenshot/, 'fechada: nenhum valor nem convite')
+  assert.doesNotMatch(dados, /paid for views|paid views/i, 'fechada: fora dos dados para buscadores')
+}
+fechada()
+assert.throws(() => fechada({ [offer]: aberta(source(offer)) }), e => e.code === 'ERR_ASSERTION' && e.message.startsWith('fechada:'))
+assert.throws(() => fechada({ [page]: source(page).replace('...(VIEWS_OFFER_OPEN ? viewsFaq : [])', '...viewsFaq') }), e => e.code === 'ERR_ASSERTION' && e.message.startsWith('fechada: fora dos dados'))
+console.log('SSR verde · /partners · oferta por visualização fechada, fora da página e dos dados')
 kill(offer, 'mailto:${VIEWS_OFFER_CONTACT_EMAIL}', 'mailto:old@example.invalid', 'aprovação: destinatário')
 kill(offer, approvalSubject, 'Kineo affiliate program question', 'aprovação: assunto')
 kill(page, 'mailto:${VIEWS_OFFER_CONTACT_EMAIL}', 'mailto:old@example.invalid', 'dúvida: destinatário')

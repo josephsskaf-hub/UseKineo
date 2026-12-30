@@ -82,6 +82,7 @@ import {
   VIEWS_OFFER_COUNT_AFTER_DAYS,
   VIEWS_OFFER_MIN_INTEGRATION_SECONDS,
   VIEWS_OFFER_MONTHLY_BUDGET_USD,
+  VIEWS_OFFER_OPEN,
   VIEWS_OFFER_PAYOUT_METHODS,
   VIEWS_OFFER_UNIT,
   VIEWS_OFFER_USD_PER_UNIT,
@@ -201,7 +202,7 @@ export default function PartnersPage() {
   // KINEO-AFILIADO-VIEWS-0911 — + viewsFaq, que a seção #paid-per-views desenha inteira (viewsFaq.map).
   const faqJsonLd = {
     '@context': 'https://schema.org', '@type': 'FAQPage',
-    mainEntity: [...faq, ...viewsFaq].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   }
   const viewsSteps = [
     { n: '1', t: 'Apply and get approved', d: `Join as a partner to get your link, then e-mail ${VIEWS_OFFER_CONTACT_EMAIL} with your channel link, the video you plan to post and a screenshot of your audience countries. We answer by e-mail. Only videos we approve before they go live are paid.` },
@@ -334,7 +335,7 @@ Example only, not a promise. Illustration based on {AFFILIATE_COMMISSION_PCT} of
         </section>
 
         {/* KINEO-AFILIADO-VIEWS-0911 — pago por views: regra, 3 passos, exemplos calculados e FAQ curta */}
-        <section id="paid-per-views" style={{ marginTop: 48 }}>
+        {VIEWS_OFFER_OPEN ? <section id="paid-per-views" style={{ marginTop: 48 }}>
           <div style={{ textAlign: 'center', maxWidth: 650, margin: '0 auto 18px' }}>
             <div style={{ color: 'var(--accent)', fontWeight: 650, fontSize: '0.72rem', letterSpacing: '.09em', textTransform: 'uppercase' }}>On top of your commission</div>
             <h2 style={{ fontSize: '1.45rem', fontWeight: 650, margin: '8px 0' }}>Get paid per views</h2>
@@ -400,7 +401,15 @@ Example only, not a promise. Illustration based on {AFFILIATE_COMMISSION_PCT} of
               <span style={{ color: 'var(--muted)' }}> with your channel link, the video you plan and your audience countries.</span>
             </div>
           </div>
-        </section>
+        </section> : <section id="paid-per-views" style={{ marginTop: 48 }}>
+          <div style={{ textAlign: 'center', maxWidth: 650, margin: '0 auto' }}>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 650, margin: '0 0 8px' }}>Paid per views is closed right now</h2>
+            <p style={{ color: 'var(--muted)', fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 16px' }}>
+              We are not approving new videos for it, so please don’t post one counting on that payment. If we already approved your video in writing, nothing changes for it. Your {AFFILIATE_COMMISSION_PCT} recurring commission is open to everyone, with no approval needed.
+            </p>
+            <OrganicCtaLink href={APPLY} source="partners" placement="paid_per_views" className="partners-primary" style={{ display: 'inline-block', background: 'var(--indigo)', color: 'var(--on-accent)', fontWeight: 650, padding: '11px 22px', borderRadius: 11, textDecoration: 'none', fontSize: '0.9rem' }}>Join as a partner →</OrganicCtaLink>
+          </div>
+        </section>}
 
         <section style={{ marginTop: 44 }}>
           <h2 style={{ fontSize: '1.3rem', fontWeight: 650, textAlign: 'center', margin: '0 0 8px' }}>A campaign kit, not just a link</h2>
