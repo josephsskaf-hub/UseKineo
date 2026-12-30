@@ -113,8 +113,8 @@ async function statusGate(outcome, refund, extra = {}, source = gateSlice) {
     quality: 'cinematic_ai', prepaidCinematicClaim: { response: { duration: 15, fal_model: 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video', free15_gate_version: 'free15-gate-v1' } },
     cinematicAdmin: {}, cinematicSecret: 'offline', user: { id: 'owner-a' }, renderId: 'render-a',
     NextResponse: { json: body => ({ body }) },
-    // A customer asking for the first look gets the same answer as before.
-    req: { nextUrl: new URL('https://www.usekineo.com/api/compose/status/render-a?first_look=1') },
+    // Without a first look on the page the answer is the same as before.
+    req: { nextUrl: new URL('https://www.usekineo.com/api/compose/status/render-a') },
     firstLookEnabled: createOfflineLoader()('lib/firstLook2912.ts').enabled, contaDaCasaExata: () => false,
     velocidade2912: createOfflineLoader()('lib/velocidade2912.ts').velocidade2912, medidas2912: {},
     velocidadeLigada: velocidadeReal.velocidadeLigada, NUDEZ_AO_LADO_3011: velocidadeReal.NUDEZ_AO_LADO_3011, // KINEO-VELOCIDADE-3011
