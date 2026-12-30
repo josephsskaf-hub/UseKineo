@@ -1,0 +1,1062 @@
+execucao 52655898844 · tipos failure · montagem failure
+
+## RESUMO
+total 799 · verdes 514 · novos 37 · vermelhos nos dois 248 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-fala-limpa-2712.mjs
+test-filme-na-volta-2512.mjs
+test-fotos-que-combinam-2612.mjs
+test-mesma-descricao-2612.mjs
+test-narracao-casa-cena-2812.mjs
+test-ficha-cedo-2712.mjs
+test-filme15-gate-integration-2610.mjs
+test-espera-curta-2912.mjs
+test-marcador-sem-acao-2712.mjs
+test-quem-aparece-2511.mjs
+test-ficha-inteira-2912.mjs
+test-dupla-no-desenho-2812.mjs
+test-relogio-espera-curta-2912.mjs
+test-reserva-paginada-rotas-1411.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-elenco-da-ideia-2612.mjs
+test-fala-gratis-antes-2312.mjs
+test-narracao-41b-2912.mjs
+test-olho-do-conferente-2712.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-dois-bichos-2912.mjs
+test-foto-so-de-quem-aparece-2912.mjs
+test-autor-manda-ressalvas-2912.mjs
+test-parte-do-autor-2612.mjs
+test-foto-com-ficha-2612.mjs
+test-outros-nomes-2612.mjs
+test-saldo-guarda-filme-2512.mjs
+test-fala-que-cabe-2712.mjs
+test-autor-manda-2912.mjs
+test-elenco-do-autor-2912.mjs
+test-cenario-do-falado-2612.mjs
+test-ficha-fiel-2612.mjs
+test-quem-aparece-rota-2912.mjs
+test-duas-fotos-2812.mjs
+test-estilo-trocado-2712.mjs
+test-leituras-de-janeiro-2612.mjs
+test-papel-do-nome-2612.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-done-workspace.mjs
+test-espera-retorno-1312.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-paid-upgrade-reason.mjs
+test-qualidade-camadas-2910.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-veo-desligado-1711.mjs
+test-video-ready-footer.mjs
+test-ancora-legenda-1410.mjs
+test-botao-35s-0411.mjs
+test-enche-silencio-2026-09-13.mjs
+test-filmes-f1f4-1910.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-avatar-fora-2026-09-28.mjs
+test-fim-filmavel-1112.mjs
+test-juiz-still-1410.mjs
+test-k4-personagem-fixo-1811.mjs
+test-mcp-studio-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-parede-episodio-0712.mjs
+test-recarga-pagante-0111.mts
+test-regua-do-escritor-2026-09-17.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-studio-prompt-limit.mjs
+test-trial-watermark.mjs
+test-versao-60s-1310.mjs
+test-filmes-f1-virgula-1910.mjs
+test-escritor-monumento-1310.mjs
+test-contrato-classicos-1410.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-idiomas-15-2026-09-17.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-desenho-ficha-rota-0312.mjs
+test-cartoon-tela-0411.mjs
+test-film-ready-reveal-notif-0912.mts
+test-gratis-refaz-cena-0311.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-proximo-episodio-0111.mts
+test-remix-paginas-3110.mjs
+test-saida-regiao-2026-10-07.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-na-moldura-1011.mjs
+test-velocidade-3011.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-filme15-rosto-2610.mjs
+test-avatar-preso-2010.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-estreia-3110.mjs
+test-filme-recibo-motor-1811.mjs
+test-kids-venda-2010.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-local-business-ad-brief.mjs
+test-meta95-ideia-1910.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-oferta-3h-0411.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-precos-clipes-kling25-1610.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-trial-balance-bridge.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-voz-conferida-2212.mts
+test-caixa-nova-1511.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-estilo-filme-ui-2511.mjs
+test-fala-para-cliente-2611.mjs
+test-data-cache-no-store.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-gancho-1q-2026-10-03.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-credito-por-segundo-2612.mjs
+test-home-welcome-goal-router.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-private-file-share.mjs
+test-quadro-real-2026-09-02.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-romance-adulto-1310.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-filmes-2610.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-gemini-ref-natural-3011.mjs
+test-clique-perdido.mjs
+test-cena-com-acao-1112.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling-duracao-2026-09-15.mjs
+test-laco-viral-2026-09-17.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-repeticao-free15-1011.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-series-review.mjs
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-refazer-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeiro-filme-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-studio-novo-3011.mts
+test-trial-repeat-before-checkout.mjs
+test-verbatim-scene-plan.mjs
+test-visual-contract-2026-09-11.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-banco-prova-2710.mjs
+test-bebe-que-fala-2010.mjs
+test-filme15-fiel-2610.mjs
+test-desenho-leo-0111.mts
+test-filmes-f1f3-ajuste-1910.mjs
+test-avulso-unico-3110.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-estreia-download-1911.mjs
+test-gpt-loja-2026-09-24.mjs
+test-k4-gratis-20s-1711.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-personagem-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parceiro-eyebible-1410.mjs
+test-protagonista-seedance-0111.mts
+test-refazer-cena-2710.mjs
+test-revisor-d-1411.mjs
+test-seedance-sai-1111.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-fantasma-1510.mjs
+test-superficie-fachada-folha-0612.mjs
+test-trial-best-activation.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-estorno-narracao-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contador-voz-2026-09-28.mjs
+test-ano-inventado-0211.mts
+test-folha-pagante-0311.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-escrita-em-objeto-1112.mjs
+test-download-oferta-2810.mjs
+test-fala-longa-30-2412.mjs
+test-fluxo-leva1-3010.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-estados-3010.mjs
+test-k4-despacho-0211.mts
+test-k4-sujeito-final-0111.mts
+test-kling25-descricoes-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-assunto-1910.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-narracao-degrau.mjs
+test-parede-v1-2026-09-23.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recusa-botao-3110.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-roteiro-curto-undo-2210.mjs
+test-s25-nota95-2026-10-06.mjs
+test-site-novo-episodio-0712.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-marcado-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-fala-no-ensaio-2611.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-compra-avulsa-ui-2410.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-fluxo-leva2-3010.mts
+test-juiz-ficha-2710.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-escrita-2010.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-reserva-h3-0611.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-desenho-som-2110.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-first-film-free-offer.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-credito-por-segundo-2612.mjs
+   FALHOU caixa: Error: node:internal/modules/run_main:# |     triggerUncaughtException( |     ^ |  | AssertionError [ERR_ASSERTION]: billing=monthly&intent_campaign=film#_full_version&film_complete=fde#a#-d#be-#c#-#db-ff#f
+   FALHOU pedido: file:scripts/test-support/offline-ts-loader.mjs:# |     if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`) |                                      
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-superficie-fachada-folha-0612.mjs
+   ✗   A# ON protege relatório/case file de época (#) com textura envelhecida
+test-fala-longa-30-2412.mjs
+   Error: Unexpected import: @/lib/cinematic/presencaHumana#
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+
+## AUSENTES
+nenhum
+
+## test-fala-limpa-2712.mjs
+FALA-LIMPA-2712: 64 frases de estilo em 39 línguas, 39 notas de som, 15 títulos, 301 textos que ficam iguais
+42/42 contraprovas reprovadas
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:141:89)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:180:48)
+
+Node.js v24.24.0
+
+## test-filme-na-volta-2512.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at mundo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:93:20)
+    at filmeFeito (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:102:13)
+    at Object.voltaDoCasoReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:128:49)
+
+Node.js v24.24.0
+
+## test-fotos-que-combinam-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:224:19)
+    at H (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:243:22)
+
+Node.js v24.24.0
+
+## test-mesma-descricao-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-descricao-2612.mjs:24:19)
+    at alemao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-descricao-2612.mjs:38:50)
+
+Node.js v24.24.0
+
+## test-narracao-casa-cena-2812.mjs
+ok: 22 listas de imagens, 98 repartições, 8 contraprovas reprovadas
+BLOCOS 30 pistas 8 cenas 4 planos 8 FAIL — narração de 28.4s (80 palavras) para um filme em blocos de 30s (piso 28.5s = 95 % do alvo, 81 palavras na régua de 2.82 pal/s): o filme sairia curto
+BLOCOS 45 pistas 9 cenas 5 planos 9 FAIL — narração de 39.4s (108 palavras) para um filme em blocos de 45s (piso 42.8s = 95 % do alvo, 118 palavras na régua de 2.74 pal/s): o filme sairia curto · 108 palavras contra 118 esperadas (-8%): fora de −8%/+25% (escalador desde 15/09: expande abaixo de 92%, condensa acima de 125%), o compose REESCREVE o corpo da narração — e este roteiro é "Use my script as is"
+BLOCOS 60 pistas 14 cenas 7 planos 14 PASS — 7 cenas, 165 palavras ≈ 57.9s de fala para 60s em blocos; alvo 165, teto 167 (a voz acaba antes da imagem útil de 59.4s − 0,5 s)
+OBRA 41 · reserva, prazo, duas línguas, cartão, telemetria e grátis OK · 17 respostas inválidas
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-de-prova-2812.mjs:10:19)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-narracao-casa-cena-2812.mjs:287:19)
+
+Node.js v24.24.0
+
+## test-ficha-cedo-2712.mjs
+ok: as partes
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-cedo-2712.mjs:63:115)
+
+Node.js v24.24.0
+
+## test-filme15-gate-integration-2610.mjs
+PASS adapter signs the full state and reads only the owner/render event
+PASS CAS precedes judging; exact context survives; terminal URL waits for next poll
+PASS failed gate withholds URL until real ledger confirms idempotent refund and event
+PASS actual provider poll preserves 13.96 seconds even while legacy display rounds to 14
+
+evalmachine.<anonymous>:29
+            const watching = req.nextUrl.searchParams.get('first_look') === '1' && firstLookEnabled(contaDaCasaExata(user.email));
+                             ^
+
+ReferenceError: req is not defined
+    at evalmachine.<anonymous>:29:30
+    at async statusGate (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:126:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:130:19
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:52:37)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:129:1
+
+Node.js v24.24.0
+
+## test-espera-curta-2912.mjs
+}
+
+Node.js v24.24.0
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node --require /home/runner/work/_temp/extra/node_modules/tsx/dist/preflight.cjs --import file:///home/runner/work/_temp/extra/node_modules/tsx/dist/loader.mjs /home/runner/work/UseKineo/UseKineo/scripts/test-espera-curta-2912.mjs --lote=0
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-curta-2912.mjs:102:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 25487,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.24.0
+
+## test-marcador-sem-acao-2712.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-marcador-sem-acao-2712.mjs:136:19)
+    at pelaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-marcador-sem-acao-2712.mjs:152:24)
+
+Node.js v24.24.0
+
+## test-quem-aparece-2511.mjs
+<anonymous_script>:72
+    humanos2912.forEach((h, i) => { if (h)
+    ^
+
+ReferenceError: humanos2912 is not defined
+    at eval (eval at rodarTrecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:58:19), <anonymous>:72:5)
+    at async rodarTrecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:58:13)
+    at async suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:176:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:510:1
+
+Node.js v24.24.0
+
+## test-ficha-inteira-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: ./presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/cinematic/planoFiel2612.ts:19:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-em-planos-2912.mjs:48:19
+    at Array.map (<anonymous>)
+    at blocosDoFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-em-planos-2912.mjs:47:32)
+
+Node.js v24.24.0
+
+## test-dupla-no-desenho-2812.mjs
+  casaSemDupla: 18,
+  motores: 18,
+  muitos: 18,
+  tentativasAnteriores: 0,
+  origem: 'fab23e941eefe6729641e55f185532049f977d4f',
+  anterior: '06ce29bcdb6638a567db349d46974fc4edc4ecf8'
+}
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:44:73)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:776:21)
+
+Node.js v24.24.0
+
+## test-relogio-espera-curta-2912.mjs
+evalmachine.<anonymous>:29
+    const marcas2912 = deixasPorCena2912(escritas2912, scenes.map(s => s.voiceover ?? ''));
+                       ^
+
+ReferenceError: deixasPorCena2912 is not defined
+    at evalmachine.<anonymous>:29:24
+    at async leituras (file:///home/runner/work/UseKineo/UseKineo/scripts/test-relogio-espera-curta-2912.mjs:151:3)
+
+Node.js v24.24.0
+
+## test-reserva-paginada-rotas-1411.mjs
+Error: ENOENT: no such file or directory, open '/home/runner/work/UseKineo/UseKineo/lib/cinematic/presencaHumana2912.tsx'
+    at Object.readFileSync (node:fs:487:20)
+    at read (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:9:22)
+    at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:28:33)
+    at req (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:24:41)
+    at eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:66:30)
+    at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:64)
+    at carregar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:194:19)
+    at bateria (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:246:17)
+    at main (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:324:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:347:1 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/home/runner/work/UseKineo/UseKineo/lib/cinematic/presencaHumana2912.tsx'
+}
+
+## test-so-a-foto-que-vai-2712.mjs
+ok: as partes
+ok: só a foto que vai (32 contraprovas)
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-so-a-foto-que-vai-2712.mjs:79:122)
+
+Node.js v24.24.0
+
+## test-elenco-da-ideia-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: ./presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/cinematic/planoFiel2612.ts:19:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at regras (file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-da-ideia-2612.mjs:62:92)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-da-ideia-2612.mjs:96:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+
+Node.js v24.24.0
+
+## test-fala-gratis-antes-2312.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-gratis-antes-2312.mjs:69:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-gratis-antes-2312.mjs:116:24
+
+Node.js v24.24.0
+
+## test-narracao-41b-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-de-prova-2812.mjs:10:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-narracao-41b-2912.mjs:58:23
+
+Node.js v24.24.0
+
+## test-olho-do-conferente-2712.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-olho-do-conferente-2712.mjs:137:19)
+    at E (file:///home/runner/work/UseKineo/UseKineo/scripts/test-olho-do-conferente-2712.mjs:151:25)
+
+Node.js v24.24.0
+
+## test-cena-reescrita-na-rota-2712.mjs
+parte P
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-reescrita-na-rota-2712.mjs:30:19)
+    at P (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-reescrita-na-rota-2712.mjs:52:90)
+
+Node.js v24.24.0
+
+## test-dois-bichos-2912.mjs
+OK regras
+OK limites
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dois-bichos-2912.mjs:36:19)
+    at cenaTres (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dois-bichos-2912.mjs:220:26)
+
+Node.js v24.24.0
+
+## test-foto-so-de-quem-aparece-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: ./presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/cinematic/planoFiel2612.ts:19:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-em-planos-2912.mjs:48:19
+    at Array.map (<anonymous>)
+    at blocosDoFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-em-planos-2912.mjs:47:32)
+
+Node.js v24.24.0
+
+## test-autor-manda-ressalvas-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                                     ^
+
+Error: Unexpected import: lib/cinematic/presencaHumana2912.ts
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-autor-manda-ressalvas-2912.mjs:5:32
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-parte-do-autor-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parte-do-autor-2612.mjs:291:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-parte-do-autor-2612.mjs:312:20
+
+Node.js v24.24.0
+
+## test-foto-com-ficha-2612.mjs
+ok: as partes
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-com-ficha-2612.mjs:16:104)
+
+Node.js v24.24.0
+
+## test-outros-nomes-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-outros-nomes-2612.mjs:51:19)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-outros-nomes-2612.mjs:56:42)
+
+Node.js v24.24.0
+
+## test-saldo-guarda-filme-2512.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:19:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:25:19
+
+Node.js v24.24.0
+
+## test-fala-que-cabe-2712.mjs
+frases inteiras: 417 cortes sorteados em 7 línguas, nenhuma palavra escrita
+voz: aperta só pausa, uma gravação só, inglês e fala que cabe iguais
+encurtador: a resposta boa vale; a ruim, a vazia e a terceira volta viram frases inteiras
+autoria: do roteiro misto só saem as frases que nós pusemos
+botão: devolve uma versão em 6 de 6 textos, com o modelo fora do ar
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pede (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-que-cabe-2712.mjs:191:19)
+    at doze (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-que-cabe-2712.mjs:200:32)
+
+Node.js v24.24.0
+
+## test-autor-manda-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                                     ^
+
+Error: Unexpected import: lib/cinematic/presencaHumana2912.ts
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-autor-manda-2912.mjs:106:14
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-elenco-do-autor-2912.mjs
+12 histórias, idiomas, teto, criança, bicho, proteções e chaves OK
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at sala (file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-do-autor-2912.mjs:93:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-do-autor-2912.mjs:203:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+
+Node.js v24.24.0
+
+## test-cenario-do-falado-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pedir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cenario-do-falado-2612.mjs:36:46)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cenario-do-falado-2612.mjs:39:22)
+
+Node.js v24.24.0
+
+## test-ficha-fiel-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: ./presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/cinematic/planoFiel2612.ts:19:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at leitura (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:100:261)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:173:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+
+Node.js v24.24.0
+
+## test-quem-aparece-rota-2912.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-rota-2912.mjs:19:19)
+
+Node.js v24.24.0
+
+## test-duas-fotos-2812.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (/home/runner/work/UseKineo/UseKineo/scripts/test-duas-fotos-2812.mjs:55:19)
+    at R (/home/runner/work/UseKineo/UseKineo/scripts/test-duas-fotos-2812.mjs:78:27)
+
+Node.js v24.24.0
+
+## test-estilo-trocado-2712.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pelaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:68:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:130:35
+
+Node.js v24.24.0
+
+## test-leituras-de-janeiro-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-leituras-de-janeiro-2612.mjs:72:69)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-leituras-de-janeiro-2612.mjs:75:22)
+
+Node.js v24.24.0
+
+## test-papel-do-nome-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/presencaHumana2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:64:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-papel-do-nome-2612.mjs:34:19)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-papel-do-nome-2612.mjs:43:35)
+
+Node.js v24.24.0
+
+## TIPOS
+app/api/generate-video-cinematic/route.ts(28,36): error TS2307: Cannot find module '@/lib/cinematic/presencaHumana2912' or its corresponding type declarations.
+lib/cinematic/planoFiel2612.ts(10,36): error TS2307: Cannot find module './presencaHumana2912' or its corresponding type declarations.
+
+## MONTAGEM
+> usekineo@0.1.0 build
+> next build && node scripts/set-prerendered-html-language.mjs
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+  ▲ Next.js 14.2.5
+  - Experiments (use with caution):
+    · instrumentationHook
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (101kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (231kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+Failed to compile.
+./app/api/generate-video-cinematic/route.ts
+Module not found: Can't resolve '@/lib/cinematic/presencaHumana2912'
+https://nextjs.org/docs/messages/module-not-found
+./lib/cinematic/planoFiel2612.ts
+Module not found: Can't resolve './presencaHumana2912'
+https://nextjs.org/docs/messages/module-not-found
+Import trace for requested module:
+./app/api/generate-video-cinematic/route.ts
+> Build failed because of webpack errors
