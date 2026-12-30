@@ -1,0 +1,883 @@
+execucao 52852093437 · tipos success · montagem failure
+
+## RESUMO
+total 847 · verdes 556 · novos 27 · vermelhos nos dois 264 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-filme-gratis-comeca-0211.mts
+test-duracao-colada-saldo-0411.mjs
+test-regua-multibloco-0912.mjs
+test-short-plan-checkout-1712.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-regua-do-portao-0812.mjs
+test-cartoon-volta-pagamento-1112.mjs
+test-chatgpt-porta.mjs
+test-escritor-do-filme-2512.mjs
+test-fala-gratis-antes-2312.mjs
+test-film-style-notice-1712.mjs
+test-fix-rubrica-h3-0512.mjs
+test-meta95-regua-1910.mjs
+test-scene-planning-1812.mjs
+test-kineo1-imagem-v2-rota-2026-09-28.mjs
+test-roteiro-curto-sem-falha-2210.mjs
+test-tela-do-fim-2812.mjs
+test-fala-dos-personagens-2511.mjs
+test-comeca-sozinho-2512.mjs
+test-omni15-nota95-0812.mjs
+test-roteiro-com-cena-3012.mjs
+test-expand-growth-base-2026-08-31.mjs
+test-parada-volta-ao-editor-2812.mjs
+test-credito-por-segundo-2612.mjs
+test-sem-inicio-automatico-0211.mts
+test-verbatim-order-warning.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-estreia-3110.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parceiro-eyebible-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-precos-clipes-kling25-1610.mjs
+test-regiao-paga-1011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-sai-1111.mjs
+test-serie-memoria-2026-09-04.mjs
+test-tela-nova-1011.mjs
+test-veo-desligado-1711.mjs
+test-desenho-nota9-2110.mjs
+test-desenho-som-2110.mjs
+test-estilo-filme-ui-2511.mjs
+test-ficha-sem-nome-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-banco-prova-2710.mjs
+test-filme15-fiel-2610.mjs
+test-idiomas-15-2026-09-17.mjs
+test-brasil-volta-2026-10-03.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-events-identity-stamp.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-pago-cabe-0211.mts
+test-meta95-ideia-1910.mjs
+test-motores-saem-0511.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-recusa-botao-3110.mjs
+test-repeticao-free15-1011.mjs
+test-studio-novo-3011.mts
+test-trial-balance-bridge.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-estorno-narracao-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-clipes-tres-2026-10-06.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-bebe-que-fala-2010.mjs
+test-folha-pagante-0311.mjs
+test-em-alta-2610.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-cena-com-acao-1112.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-fluxo-leva2-3010.mts
+test-juiz-still-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kit-bf-venda-2010.mjs
+test-laco-viral-2026-09-17.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-narracao-degrau.mjs
+test-oferta-3h-0411.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-qualidade-camadas-2910.mjs
+test-recarga-pagante-0111.mts
+test-reserva-com-imagem-2011.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-studio-series-review.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-escritor-monumento-1310.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-servidor-2026-09-25.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo-leva1-3010.mts
+test-home-welcome-goal-router.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-silencio-0211.mts
+test-kit-bf-contract-2810.mjs
+test-meta95-personagem-2010.mjs
+test-monumento-real-1310.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parede-episodio-0712.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-planos-botao-no-topo-0712.mjs
+test-quadro-real-2026-09-02.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-studio-prompt-limit.mjs
+test-trial-best-activation.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-checkout-clareza-1610.mjs
+test-botao-35s-0411.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-gemini-ref-natural-3011.mjs
+test-clique-perdido.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-estreia-download-1911.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-leitor-seguro-1411.mjs
+test-meta95-assunto-1910.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-regua-35-60-90-1410.mjs
+test-revisor-d-1411.mjs
+test-studio-na-moldura-1011.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-conferida-2212.mts
+test-gemini-15s-publico-0212.mjs
+test-fala-para-cliente-2611.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-turbo-0511.mjs
+test-h3-letreiro-0611.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-parede-2026-10-06.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-film-ready-reveal-notif-0912.mts
+test-juiz-ficha-2710.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-muro-primeiro-filme-0311.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-private-file-share.mjs
+test-regiao-filme-199-1011.mjs
+test-remix-paginas-3110.mjs
+test-s25-nota95-2026-10-06.mjs
+test-serie-auto-etapa1-0111.mts
+test-veo-card-honesto-2026-09-29.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-h3-palavras-2026-09-15.mjs
+test-desenho-leo-0111.mts
+test-despacho-vazio-2026-09-04.mjs
+test-ads-lote-1310.mjs
+test-avatar-fora-2026-09-28.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pais-sem-gratis-1310.mjs
+test-parede-v1-2026-09-23.mjs
+test-reserva-h3-0611.mjs
+test-romance-adulto-1310.mjs
+test-s25-abre-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trilha-15s-1610.mjs
+test-versao-60s-1310.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-fim-inteiro-1112.mjs
+test-ano-inventado-0211.mts
+test-filme15-elenco-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-atores-ia-1310.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-por-post-1610.mjs
+test-ataque-checkout-3011.mts
+test-coerencia-kineo1-2026-09-16.mjs
+test-k4-despacho-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-modal-credito-continuacao-0612.mjs
+test-pais-na-visita-0312.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeiro-filme-1310.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-refazer-cena-2710.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sujeito-cadeia-2411.mjs
+test-trial-watermark.mjs
+test-verbatim-scene-plan.mjs
+test-visual-contract-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-filme-rapido-1710.mjs
+test-contrato-classicos-1410.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-compra-avulsa-ui-2410.mjs
+test-download-oferta-2810.mjs
+test-emails-regiao-1310.mjs
+test-espera-retorno-1312.mjs
+test-juiz-estados-3010.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-moderacao-1410.mjs
+test-motores-dia-2026-09-22.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parser-voice-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-proximo-episodio-0111.mts
+test-retomada-sem-cobranca-dupla-0111.mts
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-temporada-telas-2612.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vitrine-filmes-2610.mjs
+test-ancora-legenda-1410.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-clipes-2026-09-29.mjs
+test-black-friday-2026.mts
+test-h3-turbo-abre-0511.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-escrita-em-objeto-1112.mjs
+test-avulso-unico-3110.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-destino-1610.mjs
+test-close-real-1910.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-local-business-ad-brief.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paid-upgrade-reason.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-trial-repeat-before-checkout.mjs
+test-velocidade-3011.mjs
+test-cena-negacao-1510.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3max-motor-2026-10-13.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-diretor-kineo-2026-09-23.mjs
+   ✗ Generate: só no modo "IA estrutura" e só acima do teto
+test-varredura-limites-2026-09-23.mjs
+   ✗ (#) o envio ao Kineo # leva script_mode
+   ✗ (#) a condensação no /generate cobre Kineo # E motores de IA
+test-k4-faixa-teto-0511.mjs
+   FALHA Seedance # grátis a # s, colado longo — DIFERE: status, script, chamadas #→#, script_written
+test-kineo1-hibrido-2026-09-16.mjs
+   Error: VIDEO-FIEL-#: partial or ambiguous source app/api/generate-video-fast/route.ts
+test-alvo-fantasma-2026-08-31.mjs
+   FALHOU: fit mutável usa a régua da voz selecionada
+   FALHOU: resgate vem DEPOIS do primeiro fit
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: revisao# is not defined
+
+## AUSENTES
+nenhum
+
+## test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+base de comparação: 0e73c8e77
+  ✓ a base (rota, compose e lib/compose sem o conserto) está disponível e não tem o marcador
+  ✓ lib/compose.ts da entrega (generateTTS, resolveTtsVoiceIdentity) é o da base, byte a byte: o conserto não mexe na voz do compose, só no que chega a ela
+  ✓ narração vazia não inicia síntese
+  ✗ FALHOU: as fatias reais da rota e do compose foram achadas (agora e na base; a voz assinada só agora)
+1) tabela (15 s, Seedance 1.5, 36 palavras): tema → voz do portão → voz real da montagem
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-15s-mesma-da-montagem-2026-09-29.mjs:171
+    executar(`${fr.persona}\n${fr.predicado15}\n${fr.vozDaResposta}\n${campo}\nlet __fit = null\nif (verbatim && parsedScript.narration) { ${fr.portao.trim()}; __fit = fit }\nglobalThis.__o = { classicPersona, narrationRate, seedanceShortFilm, __resp, __fit, voiceoverScript }`, ctx)
+                                                                                                                                                       ^
+
+TypeError: Cannot read properties of null (reading 'trim')
+    at Object.rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-15s-mesma-da-montagem-2026-09-29.mjs:171:152)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-15s-mesma-da-montagem-2026-09-29.mjs:245:25
+
+Node.js v24.24.0
+
+## test-filme-gratis-comeca-0211.mts
+  ok  B0a o botão de duração menor continua disponível
+  ok  B0b os dois efeitos (análise no render seguinte, despacho único) existem
+  ok  B1 duplo clique agenda só uma vez sem análise antecipada
+  ok  B2 uma análise de 15 s, sem prévia e sem outro envio automático
+  ok  B3 não despacha antes de analisar
+  ok  B4 um despacho
+  ok  C1 vazio ou a mesma duração não analisa
+  ok  C1 vazio ou a mesma duração não analisa
+  ok  C2 falha libera outro clique sem despacho
+  ok  C3 análise cancelada libera outro clique sem despacho
+  ok  C4 aviso da ordem colada segura o despacho
+  ok  D1 o roteiro editado tem prioridade
+  ok  D2 o trecho da diretiva colada foi achado
+
+<anonymous_script>:4
+const leituraColada = readPastedDirectives(textoRevisado3012 ? '' : expandBaseRef.current, opcoesDeDuracao.map((o) => o.value)); // KINEO-SEEDANCE-15S-2026-09-29: "15-second" fica em 15 no Seedance
+                                           ^
+
+ReferenceError: textoRevisado3012 is not defined
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-gratis-comeca-0211.mts:1:852), <anonymous>:4:44)
+    at roda (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-gratis-comeca-0211.mts:31:41)
+    at rodaBloco (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-gratis-comeca-0211.mts:156:18)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-gratis-comeca-0211.mts:163:17)
+
+Node.js v24.24.0
+
+## test-duracao-colada-saldo-0411.mjs
+== A. o caso real e os controles ==
+Duração sugerida com formato antes e depois do tempo 45 45
+  ok  A0c controle com 40 segundos antes de 9:16
+  ok  A0 o texto real pede 40 s e o botão que cobre é maior que 15 s
+  ok  A0b os 15 s cabem em 10 cr e o alvo não (é por isso que o saldo decide)
+
+<anonymous_script>:4
+const leituraColada = readPastedDirectives(textoRevisado3012 ? '' : expandBaseRef.current, opcoesDeDuracao.map((o) => o.value)); // KINEO-SEEDANCE-15S-2026-09-29: "15-second" fica em 15 no Seedance
+                                           ^
+
+ReferenceError: textoRevisado3012 is not defined
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-duracao-colada-saldo-0411.mjs:40:66), <anonymous>:4:44)
+    at roda (/home/runner/work/UseKineo/UseKineo/scripts/test-duracao-colada-saldo-0411.mjs:40:94)
+    at diretiva (/home/runner/work/UseKineo/UseKineo/scripts/test-duracao-colada-saldo-0411.mjs:69:16)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-duracao-colada-saldo-0411.mjs:95:13)
+
+Node.js v24.24.0
+
+## test-regua-multibloco-0912.mjs
+  ok  [m] B 35 s alloy 0,9: a régua antiga errava ≥ 15 %
+  ok  [m] B 60 s onyx 0,92: prevista 60.0 s ~ medida 59.375 s
+  ok  [m] B 60 s onyx 0,92: a régua antiga errava ≥ 15 %
+  ok  [m] B 60 s onyx 0,92 (b): prevista 57.2 s ~ medida 59.375 s
+  ok  [m] B 60 s onyx 0,92 (b): a régua antiga errava ≥ 15 %
+  ok  [m] B 35 s nova 0,97: prevista 40.0 s ~ medida 40 s
+  ok  [m] B 35 s nova 0,97: a régua antiga errava ≥ 15 %
+  ok  [m] C piso de 35 s (95 pal) sai ≥ 92 % na voz mais rápida
+  ok  [m] C piso de 45 s (122 pal) sai ≥ 92 % na voz mais rápida
+  ok  [m] C piso de 60 s (163 pal) sai ≥ 92 % na voz mais rápida
+  ok  [m] G1 Standard 45 s 9:16 vai em blocos
+  ok  [m] G2 porta fechada não vai
+  ok  [m] G3 Kling/Veo/Sora (não Standard) não vai
+  ok  [m] G4 estrela não vai
+  ok  [m] G5 hollywood não vai
+  ok  [m] G6 Kling 4 grátis no lugar não vai
+  ok  [m] G7 15 s e 90 s não vão; 16 e 60 vão
+  ok  [m] G8 16:9 vai; 1:1 não; aspecto ausente = 9:16
+  ok  [m] D claim com omni_multibloco_0612 = em blocos
+  FALHA [m] D claim sem o campo = não
+  FALHA [m] D claim nulo = não
+  ok  M mutante pego: claim sempre em blocos
+
+59 ok · 1 falhas · mutantes pegos 13/13
+E3 DEPOIS do portão do roteiro literal (nenhuma recusa nova) [revisor 09/12]
+
+## test-short-plan-checkout-1712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-short-plan-checkout-1712.mjs:80:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-diretrizes-coladas-2026-09-04.mjs
+── 2. menorBotaoQueCobre — nunca ABAIXO do pedido
+
+── 3. textos REAIS do banco: duração pedida vira botão
+
+── 4. o pedido que a casa NÃO atende sai marcado, não silencioso
+
+── 5. vertical explícito NÃO vira aviso falso
+
+── 6. idioma e "sem banco de imagens": detectados, NUNCA recusados
+
+── 7. a SEMENTE DA PRÓPRIA CASA nunca é tratada como ordem colada
+
+── 8. looksPasted: as três famílias vistas no banco
+
+── 9. bordas: entrada inútil nunca derruba nem inventa
+
+── 10. trava de qualidade do fundador (03/09): o módulo não toca no motor
+
+── 11. o cliente usa o módulo, e só onde não custa crédito
+  x 11.4 emite pasted_directives_detected
+  x 11.5 a sugestão de duração passa por setDuration
+
+69/71 verificacoes passaram — 2 FALHARAM
+  · 11.4 emite pasted_directives_detected
+  · 11.5 a sugestão de duração passa por setDuration
+
+## test-regua-do-portao-0812.mjs
+  ok  bordas da faixa entram
+  ok  fora da faixa → null
+  ok  texto não vale (só número)
+  ok  ausente ou NaN → null
+  ok  sem alvo → null
+2. o caso 66c9f9ed na aritmética
+  ok  na régua antiga (3,1) o texto expandido ficava curto para 35 s
+  ok  na régua do portão (2,3) o mesmo texto enche os 35 s
+3. o portão devolve a régua no 422
+  ok  wordsPerSecond: narrationRate.wordsPerSecond no corpo do 422
+4. a tela guarda e manda
+  ok  estado scriptTooShort tem gateWordsPerSecond
+  ok  o 422 do cinematic passa wordsPerSecond
+  ok  offerScriptCompletion recebe a régua
+  ok  a régua entra no estado
+  ok  o pedido de expansão leva gateWordsPerSecond
+5. a expansão usa a régua fora do 15 s
+  ok  o ramo da régua do portão vem DEPOIS do 15 s (o 15 s segue com o ritmo da língua)
+  ok  a régua do portão substitui a da família
+  ok  a troca acontece antes de WORDS_PER_SECOND e das funções de medida
+  ok  importa gateRulerFor
+
+  FALHOU  o portão mede com a mesma narrationRate que devolve
+
+1 falha(s)
+
+## test-cartoon-volta-pagamento-1112.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: real POST payload
+    at roundTrip (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:71:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:128:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-chatgpt-porta.mjs
+  ok  …com utm_campaign=video_ready_chatgpt
+  ok  CHATGPT_DOOR_CAMPAIGN = 'video_ready_chatgpt'
+  ok  o link de historico (o antigo) tambem passa pelo helper — nenhum segundo padrao de UTM digitado
+  ok  chatgptUrl = lifecycleUrl('/chatgpt', CHATGPT_DOOR_CAMPAIGN)
+  ok  nenhum /chatgpt digitado fora do helper (sem link cru em template nenhum)
+  ok  o bloco HTML existe e carrega href="${chatgptUrl}"
+  ok  o bloco de texto existe e carrega ${chatgptUrl}
+  ok  a copy nomeia ChatGPT, Claude e Gemini e pede o roteiro DE VOLTA (paste)
+  ok  o template html injeta ${chatgptHtml} (o bloco chega ao e-mail)
+  ok  o template text injeta ${chatgptText}
+  ok  o bloco e INCONDICIONAL: chatgptHtml/chatgptText nao dependem de ctx.sawIt, pack ou shareHref
+  ok  nenhum preco digitado no bloco (fatos publicos so de lib/kineoFacts/checkoutPricing)
+  ok  o assunto NAO mudou (os tres ramos de subject de antes continuam)
+  ok  nenhum envio, insert ou fetch novo nasceu com a porta (2 fetch: resend + freshFetch import; inserts como antes)
+  ok  quem recebe e a cadencia nao mudaram (READY_EMAIL_GAP_MS, MIN/MAX_AGE, gate de lifecycle intactos)
+4 · a faixa de temporada NAO ganhou porta (2 pessoas/7d — superficie morta)
+  ok  SeasonStrip.tsx nao aponta para /chatgpt
+5 · o carimbo cta_present sai do proprio NOTICES e viaja nos DOIS eventos
+  ok  instructionPasteNoticeMetadata declara cta_present
+  ok  cta_present e DERIVADO do ramo (instructionPasteNoticeFor(...).ctaHref), nunca literal
+  ok  o ramo classificado e resolvido UMA vez e usado nos dois campos (paste_shape e cta_present)
+  ok  a IMPRESSAO carrega o carimbo (o evento de view espalha a mesma metadata)
+  ok  o CLIQUE carrega o carimbo pela mesma funcao (nao por um objeto paralelo)
+
+53 ok / 1 falhas
+
+## test-escritor-do-filme-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sobreviveu
++ actual - expected
+
++ [
++   58
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-escritor-do-filme-2512.mjs:159:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 58 ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-gratis-antes-2312.mjs
+Foto aprovada / instrução recebida / imagem enviada [ 'turquoise.png', 'turquoise.png' ] [ 'turquoise raincoat' ] null
+Foto aprovada / instrução recebida / imagem enviada [ 'turquoise.png', 'turquoise.png' ] [ 'turquoise raincoat' ] [ 'turquoise.png' ]
+Foto aprovada / instrução recebida / imagem enviada [ 'scarlet.png', 'scarlet.png' ] [ 'scarlet raincoat' ] [ 'scarlet.png' ]
+test-fala-gratis-antes-2312: 40 ok, 1 falhas
+  ✗ D a rota do escritor modera antes e responde antes do escritor
+
+## test-film-style-notice-1712.mjs
+evalmachine.<anonymous>:31
+    script_mode: revisao3012 ? revisao3012.colado ? 'verbatim' : 'ai' : scriptMode,
+                 ^
+
+ReferenceError: revisao3012 is not defined
+    at evalmachine.<anonymous>:31:18
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-style-notice-1712.mjs:47:24
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-fix-rubrica-h3-0512.mjs
+FAIL na ponta:
+C4e rota já consome todas as exportações sem alteração de linha
+
+## test-meta95-regua-1910.mjs
+  ok  R1 coletor só escreve em events (coherence_v2/pixel_score), grava a evidência inteira e não toca em rota de render
+  ok  R2 cron com Bearer CRON_SECRET + force-no-store + agenda no vercel.json; botão admin com portão antes do serviço
+  FAIL R3 /api/generate-script grava original_idea + script_head ([TRAVA 8.2]) e a resposta mantém os campos anteriores e o tamanho medido
+  ok  R4 painel: última nota/versão vigente/corte por data, % ≥ 95 e média, nota = menor; telas ligadas; fast_coherence intocado
+  ok  A1 falha vira evento: espera 1 h e tenta de novo, desiste em 3; nota de versão velha não conta (KINEO-META95-REGUA-AJUSTE-1910)
+  ok  A2 cron loga 1 linha por giro (contagens por produto, mesmo sem nada), loga 401, janela padrão de 7 dias; falha diz quadros × visão
+  ok  A3 carona no quality-radar: até 2 entregas por tique, depois do radar, com teto de 60 s e linha de log
+  ok  M1 sem tirar o prefixo da cena: aplicou e C1 ficou vermelho
+  ok  M2 corte de 240 de volta: aplicou e C1 ficou vermelho
+  ok  M3 teto de 90 de volta: aplicou e C2 ficou vermelho
+  ok  M4 uma leitura só: aplicou e C3 ficou vermelho
+  ok  M5 fala pela dica de busca antes do clip_word_starts: aplicou e C4 ficou vermelho
+  ok  M6 ideia = roteiro sempre: aplicou e C5 ficou vermelho
+  ok  M7 passo de quadros fixo: aplicou e P1 ficou vermelho
+  ok  M8 troca de personagem ignorada: aplicou e P2 ficou vermelho
+  ok  M9 quadro preto só pela opinião do modelo: aplicou e P2 ficou vermelho
+  ok  M10 visão de uma leitura: aplicou e P3 ficou vermelho
+  ok  M11 nota combinada = média (não a menor): aplicou e R4 ficou vermelho
+  ok  M12 painel aceita versão velha: aplicou e R4 ficou vermelho
+  ok  M13 falha volta a cada giro (sem a espera): aplicou e A1 ficou vermelho
+  ok  M14 janela de 6 h de volta: aplicou e A2 ficou vermelho
+  ok  M15 resumo sem as contagens por produto: aplicou e A2 ficou vermelho
+  ok  M16 leitura única vira nota completa: aplicou e E1 ficou vermelho
+
+31 ok · 1 falha(s)
+
+## test-scene-planning-1812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: if (motorDoEnvio && scriptMode === 'ai' && trimmed.length > tetoEnvio) ...     // KINEO-PROMPT-LONGO-0312
+    at span (file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:13:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:73:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-kineo1-imagem-v2-rota-2026-09-28.mjs
+
+    at rd (file:///home/runner/work/UseKineo/UseKineo/scripts/test-kineo1-imagem-v2-rota-2026-09-28.mjs:49:12)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-kineo1-imagem-v2-rota-2026-09-28.mjs:94:14
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: Error: VIDEO-FIEL-2610: partial or ambiguous source app/api/generate-video-fast/route.ts
+      at project (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-video-fiel-2610.mjs:32:64)
+      at semVideoFiel2610 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-video-fiel-2610.mjs:40:51)
+      at semIdiomasFormatos2410 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-idiomas-formatos-2410.mjs:94:10)
+      at file:///home/runner/work/UseKineo/UseKineo/scripts/test-kineo1-imagem-v2-rota-2026-09-28.mjs:49:25
+      at getActual (node:assert:611:5)
+      at strict.throws (node:assert:759:24)
+      at rd (file:///home/runner/work/UseKineo/UseKineo/scripts/test-kineo1-imagem-v2-rota-2026-09-28.mjs:49:12)
+      at file:///home/runner/work/UseKineo/UseKineo/scripts/test-kineo1-imagem-v2-rota-2026-09-28.mjs:94:14
+      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+      at async node:internal/modules/esm/loader:647:26,
+  expected: /fonte divergente/,
+  operator: 'throws',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-curto-sem-falha-2210.mjs
+FAIL Fala literal tem prioridade sobre o autor automático
+FAIL Ramos 422 reais: revisao3012 is not defined
+FAIL C1: aceite, duração e nova tentativa: modoDaConclusao3012 is not defined
+KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22: 70 passed, 3 failed.
+
+## test-tela-do-fim-2812.mjs
+Leitor OK 72 positivos, 123 negativos e limites
+Montagens com e sem cartão OK 19 pares contra 2b6d6f554e73f7b19732523f842ddd5f5d01a68a
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: ordem: detectPastedScript(topic)
+    at ordem (file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-do-fim-2812.mjs:293:12)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-do-fim-2812.mjs:296:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-dos-personagens-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: F a cobertura do narrado (o 422) não roda para o falado no formato
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:307:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:319:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-comeca-sozinho-2512.mjs
+<anonymous_script>:11
+    mexendo: !!origemColada || filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null || !!error, // com um aviso na tela, quem decide é a pessoa
+               ^
+
+ReferenceError: a conta de teste sem filme entra: origemColada is not defined
+    at eval (eval at naTela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-comeca-sozinho-2512.mjs:88:10), <anonymous>:11:16)
+    at naTela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-comeca-sozinho-2512.mjs:88:84)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-comeca-sozinho-2512.mjs:90:61
+    at caso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-comeca-sozinho-2512.mjs:12:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-comeca-sozinho-2512.mjs:90:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-omni15-nota95-0812.mjs
+  ok  mutante morto: 1c história no cabeçalho volta ao rótulo velho (1 desalinhado: história no cabeçalho)
+  ok  mutante morto: 1c boca liga para o cliente (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1c rótulo sem "mouth stays closed" (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e estado liga para o cliente (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e negação vira estado ("never went dark" apaga o farol) (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e negação de outra oração conta (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e "went dark" não é estado (cliente preserva o estado por plano)
+  ok  mutante morto: 1e "went out" de qualquer um (sem a luz) (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e estado em todo plano (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e regra no cabeçalho sempre (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1e cabeçalho sem a regra (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d gênero liga para o cliente (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d possessivo ou pronome no meio da frase conta (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d nome próprio não bloqueia (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d "named" e dois personagens não bloqueiam (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d pronome dos dois gêneros não bloqueia (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d outra pessoa do mesmo gênero não bloqueia (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d papel que já diz o gênero não bloqueia (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d gênero trocado (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d cabeçalho sem o gênero (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: 1d frase não precisa abrir com artigo (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: rota i2v/t2v sem o conserto (3 rota: chave da casa logo depois do parse)
+  ok  mutante morto: rota referência com casaExata fixo (3 rota: chave da casa logo depois do parse)
+
+KINEO-OMNI15-NOTA95-0812: original FALHA · mutantes mortos 72/72
+
+## test-roteiro-com-cena-3012.mjs
+ viewer did NOT already know (see FACT SELECTION RULES). Revealing something famous (e.g. \\"it was Zidane's headbutt\\") is a FAILED payoff even if it's concrete.\\n- NEVER end on a question, a tease, or a promise. These endings are BANNED — do NOT write them: \\"what if I told you...\\", \\"no one knows / no one knew\\", \\"the truth remains a mystery\\", \\"we may never know\\", \\"stay to find out\\", \\"you won't believe what happened\\" (without then telling it), \\"or something worse?\\", \\"the answer will shock you\\" (without giving the answer).\\n- UNSOLVED mysteries are NOT an excuse to skip the payoff: deliver the single most-accepted theory or the most concrete known fact as the reward (e.g. Mary Celeste -> \\"The leading theory: alcohol fumes from the cargo sparked a panicked evacuation.\\"). The viewer must always leave with something concrete.\\n- KINEO-FINAL-RESPOSTA-0111: the LAST spoken sentence of the PAYOFF IS the concrete answer itself — the specific fact, number, name, mechanism or outcome the HOOK promised (e.g. HOOK \\"What NASA never announced about Mars\\" -> last sentence names the actual finding). Never a mood line (\\"the truth is out there\\", \\"and they are still watching\\"), never a question, never a rephrase of the HOOK. The follow CTA that comes after it is a short imperative statement, never a question.\\n- The follow/save CTA is SEPARATE and comes AFTER the payoff reveal — it never replaces it.\\n\\nCINEMATIC NARRATION RULES (this is what separates premium from generic AI videos):\\n- HOOK must be the most energetic, fastest-paced line in the entire script. Short sentences. Punchy.\\n- Use \\"...\\" for dramatic pauses before shocking reveals. The AI voice reads \\"...\\" as a real pause.\\n- Use em-dashes to create a beat before a key word: \\"No one knew — until now.\\"\\n- Short sentences hit harder than long ones. Mix 3-word punches with 12-word reveals.\\n- ESCALATION leans in with weight; RHYTHM then SPEEDS UP with rapid 1-3 word punches; PAYOFF SLAMS THE BRAKES and goes slow. This fast→slow contrast is what makes the payoff hit.\\n- Vary sentence length deliberately: short. short. LONGER sentence that builds tension. Short punch.\\n- RHYTHM: write the punches as separate ultra-short sentences (\\"Faster. Louder. Gone.\\") so the AI voice machine-guns them.\\n- PAYOFF is the slowest, most deliberate moment — write it that way with careful punctuation, a \\"...\\" pause before the reveal, and a callback to the HOOK.\\n\\nRespond with ONLY the script. No intro, no explanation, no markdown, no code blocks.\\n\\nTHE USER PASTED THEIR OWN SCRIPT. Keep their sentences, facts and dialogue lines as written (translate nothing, invent nothing). Do NOT add facts, descriptions, filler, transitions or new lines. You may only split it into the sections, add the [Pexels: …] footage cues, and trim the section headers. The total s`... 908 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-expand-growth-base-2026-08-31.mjs
+65 verificacoes ok, 1 falhas
+  FALHOU: D1: auto-structure passa a fixar a base
+
+## test-parada-volta-ao-editor-2812.mjs
+TypeError: Cannot read properties of null (reading 'pendingFit') · script_already_fits
+    at executar (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:281:10), <anonymous>:18:28)
+    at eval (eval at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:281:10), <anonymous>:36:1)
+    at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:281:99)
+    at provarRamos (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:361:11)
+    at unidades (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:512:11)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parada-volta-ao-editor-2812.mjs:557:42
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+ok leitura (14 contraprovas)
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+FALHOU telas: AssertionError [ERR_ASSERTION]: app/api/generate-video-fast/route.ts: conta de tela sem a regra | + actual - expected |  | + [ | +   "creditCostForDuration('fast', true, duration)" | + ]
+1 problema(s)
+
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+
+## test-sem-inicio-automatico-0211.mts
+  ok  C20 só a conta que recebeu o pedido confirma
+  ok  C21 outra conta não confirma nem consome o pedido
+  ok  C22 uma confirmação com o motor, duração e custo do envio
+  ok  C23 o cartão antigo não é acionável
+  ok  C24 selo honesto: Kling 4.0 com o Kling 4 pago no ar, Kling 3 sem; mesma condição do despacho
+  ok  C25 modo legado 'cinematic' tem nome ("Cinematic", como o seletor), nunca some do resumo
+  ok  C26 despachoAceito: generating/idle/options/failed = não; fal_polling/avatar_polling/clips_ready/composing/done = sim
+== D. os outros caminhos ==
+  ok  D1 decisão de ativação idêntica a 176f205b6
+  ok  D2 despacho pós-análise idêntico a 176f205b6
+  XX  D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão
+  ok  D2c disparo no efeito e remoção da guarda são detectados
+  ok  D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)
+  ok  D4 /create?autostart=true só preenche o tema: o efeito não chama handleGenerate
+  ok  D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto
+  ok  D6 o 1 clique do Studio exige o token do clique com até 120 s
+  ok  D7 /checkout/success: cards de tema e OAuth automático desligados
+  ok  D8 /checkout/success: sem atalho de disparo, sem temas automáticos e com caixa vazia
+  ok  D9 links de retomada do resume não carregam create_intent/autostart
+  ok  D10 funil versão B conta card_entry_resume_confirmed e o card_entry_resume_autostart histórico
+  ok  D11 /admin/overview busca o evento novo
+
+67 ok, 1 falha(s)
+FALHAS:
+ - D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão
+
+## test-verbatim-order-warning.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: o detector da analise (readPastedDirectives) roda dentro de handleAnalyze
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-verbatim-order-warning.mjs:30:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-verbatim-order-warning.mjs:94:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## MONTAGEM
+> usekineo@0.1.0 build
+> next build && node scripts/set-prerendered-html-language.mjs
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+  ▲ Next.js 14.2.5
+  - Experiments (use with caution):
+    · instrumentationHook
+   Creating an optimized production build ...
+request to https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@100..900&display=swap failed, reason: 
+Retrying 1/3...
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (101kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (231kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Failed to compile.
+node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401757
+    at Hook.eval [as callAsync] (eval at create (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:28858), <anonymous>:6:1)
+    at Hook.CALL_ASYNC_DELEGATE [as _callAsync] (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:26012)
+    at Object.processResource (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401682)
+    at processResource (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5308)
+    at iteratePitchingLoaders (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:4667)
+    at runLoaders (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:8590)
+    at NormalModule._doBuild (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:401544)
+    at NormalModule.build (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:403572)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:82055
+Import trace for requested module:
+node:crypto
+./lib/kling4TrialBudget.ts
+./lib/kling4Trial.ts
+./lib/acaoAteOFim3011.ts
+./lib/cinematic/cartoonShotContinuity.ts
+./lib/cinematic/omniMultiBloco0612.ts
+./lib/cinematic/reguaMultiBloco0912.ts
+./lib/create/guardaDaFala3012.ts
+./app/(dashboard)/generate/GenerateClient.tsx
+./app/(dashboard)/studio/create/PedidoLocal.tsx
+> Build failed because of webpack errors
