@@ -9,7 +9,7 @@ const TELA = 'components/fluxoA/CartoonNoFluxo.tsx', PEDIDO = 'lib/create/vozDoD
 const JANELA = { 'components/kidsCartoon/CartoonPlanDialog.tsx': "import React from 'react'\nexport default function P(p: { story: string }) { return <div data-janela-dos-planos={p.story} /> }" }
 const com = (nome, valor) => (p) => valor === undefined ? p[nome] !== undefined : p[nome] === valor, classe = (nome) => (p) => String(p.className ?? '').split(' ').includes(nome)
 const ideia = (p) => p.id === 'cx-ideia', gerar = com('data-testid', 'fluxo-ideia-segue'), chip = (id) => (p) => p['data-cx-chip'] === id
-const EXEMPLO = 'A lazy cat explains why Mondays should be illegal', TEXTO = 'A shy cloud argues with an umbrella.', LINHA = '15 seconds · English · one character'
+const EXEMPLO = 'A lazy cat explains why Mondays should be illegal', TEXTO = 'A shy cloud argues with an umbrella.', LINHA = '15 seconds · English · one or two characters'
 
 async function suite(fontes = {}) {
   const montar = async ({ visitante = false, plano = true, filmeGratis = false, fala = true, gratisNoPais = false, guarda = true } = {}) => {
@@ -53,7 +53,7 @@ async function suite(fontes = {}) {
   assert.deepEqual([['duracao', 'personagem', 'narracao', 'legenda'].map(v.diz), v.escrito(), v.texto(v.um(gerar, 'gerar'))], [antes, historia, preco])
   await v.escrever(ideia, TEXTO, 'ideia'); await v.voz('characters'); assert.equal(v.escrito(), TEXTO, 'o texto da pessoa fica'); await v.escrever(ideia, TEXTO + ' Twice.', 'ideia'); await v.voz('narrator'); assert.equal(v.escrito(), TEXTO + ' Twice.')
   // ── visitante: cadastro e volta em Films com a ideia, o desenho e a fala
-  const g = await montar({ visitante: true, gratisNoPais: true }); await g.voz('characters'); assert.equal(g.texto(g.um(gerar, 'gerar')), 'First film free'); assert.match(g.texto(g.um(com('data-desenho-fala'), 'linha')), /^15 seconds · English · one character\. Your first 15 s cartoon is free\.$/)
+  const g = await montar({ visitante: true, gratisNoPais: true }); await g.voz('characters'); assert.equal(g.texto(g.um(gerar, 'gerar')), 'First film free'); assert.match(g.texto(g.um(com('data-desenho-fala'), 'linha')), /^15 seconds · English · one or two characters\. Your first 15 s cartoon is free\.$/)
   assert.ok(!/Lumi|every episode/.test(g.texto(g.um(classe('fa-coluna'), 'coluna'))), 'não promete o personagem do elenco')
   await g.escrever(ideia, TEXTO, 'ideia'); await g.clicar(gerar, 'gerar'); const s = g.log.pushes[0]; assert.match(s, /^\/signup\?/); const id = /draft(?:%3D|=)([0-9a-f-]{36})/.exec(decodeURIComponent(s))[1]
   const { draft } = JSON.parse(globalThis.localStorage.getItem('kineo:guest-film:' + id)); assert.deepEqual([draft.text, draft.duration, draft.language, draft.look, draft.verbatim, draft.dialogue?.language], [TEXTO, 15, 'en', 'animated3d', false, 'auto']); assert.ok(!decodeURIComponent(s).includes('cloud'), 'a ideia não vai no endereço')
