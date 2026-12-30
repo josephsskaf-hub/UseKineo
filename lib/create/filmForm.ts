@@ -64,7 +64,7 @@ export async function readFilmForm(request: Request) {
     // Some webviews omit Origin. Never attach such a request to an account.
     if (!origin || origin === 'null') return plain(known.prompt, 200)
     if (data.has('script')) known.script_mode = 'verbatim'
-    for (const key of ['script_mode', 'duration', 'language', 'look', 'intent_campaign']) {
+    for (const key of ['script_mode', 'duration', 'language', 'look', 'intent_campaign', 'utm_source']) {
       const value = data.get(key) ?? (key === 'duration' ? data.get('durationSec') : null)
       if (typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value)) known[key] = value
     }

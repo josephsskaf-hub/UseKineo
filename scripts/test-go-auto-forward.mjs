@@ -24,7 +24,7 @@ const rota = read('app/api/gpt/handoff/go/route.ts')
 
 const bloco = read('app/go/[token]/HandoffNotice.tsx')
 const post = rota.slice(rota.indexOf('export async function POST'),rota.indexOf('export async function GET'))
-ok(page.includes('handoffPreview(headers())') && !/backFromSignup|searchParams|redirect\(/.test(page), 'no signup or session prerequisite')
+ok(page.includes('handoffPreview(headers())') && !/backFromSignup|searchParams\??\.signup|redirect\(/.test(page) && page.includes('searchParams?.restore'), 'no signup or session prerequisite')
 ok(bloco.includes('const auto = !bot && !long') && bloco.includes('if (auto) openFilm(true)'), 'only a human with a fitting script')
 ok(bloco.includes('window.location.replace(\'/create/film?\'') && !/location.assign|router.push/.test(bloco), 'Back never repeats /go')
 ok(bloco.includes('saveGuestFilmDraft(draft, sessionStorage, false, owner)'), 'draft belongs to this tab and account')
