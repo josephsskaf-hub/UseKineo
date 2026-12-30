@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import PageRecovery from '@/components/PageRecovery2912'
 import { INTERFACE_LANGUAGE_KEY, interfaceLanguageIsRtl, preferredInterface, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { observarTelasAntigas } from '@/lib/alarmeTelasAntigas2912'
-import { contarQuebra2912 } from '@/lib/quebra2912'
+import { contarQuebra2912, recuperarDom3012 } from '@/lib/quebra2912'
 
 export default function GlobalError({ error, reset }: {
   error: Error & { digest?: string }
@@ -12,7 +12,10 @@ export default function GlobalError({ error, reset }: {
 }) {
   const [language, setLanguage] = useState<MenuLanguage>('en')
   useEffect(observarTelasAntigas, [])
-  useEffect(() => { contarQuebra2912('geral', error) }, [error])
+  useEffect(() => {
+    contarQuebra2912('geral', error)
+    recuperarDom3012(error)
+  }, [error])
   useEffect(() => {
     try { setLanguage(preferredInterface(localStorage.getItem(INTERFACE_LANGUAGE_KEY))) } catch { /* English */ }
   }, [])
