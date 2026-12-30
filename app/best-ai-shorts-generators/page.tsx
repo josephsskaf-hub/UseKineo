@@ -25,6 +25,7 @@ import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 // app/alternatives/[competitor]/page.tsx). Static + FAQPage + BreadcrumbList
 // + ItemList JSON-LD so Google and answer engines can lift the ranking.
 
+import { SERIES_DA_ABERTURA } from '@/lib/seo/serieDaAbertura'
 import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
 import { activeFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
@@ -885,7 +886,7 @@ export default function BestAiShortsGeneratorsPage() {
           {competitorCheckedLabel()}; verify pricing and features on their official sites, as they change over time.
         </p>
       </div>
-      <FilmEnding anchor="roundup-start-a-short" submit="Start my Short">
+      <FilmEnding idea={SERIES_DA_ABERTURA.ferramentas[0].frase} anchor="roundup-start-a-short" submit="Start my Short">
         <h2>Compare the same idea across tools</h2>
         <p>Open your topic in Film. Compare the script, voice and captions with what another generator makes from the same words.</p>
       </FilmEnding>

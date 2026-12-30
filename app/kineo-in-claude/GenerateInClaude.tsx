@@ -106,6 +106,7 @@ function Preview({ clip, aspect, title, first }: { clip: Card['clip']; aspect: C
 export default function GenerateInClaude({ serverUrl, cards, credits, tools, scriptsOnlyHref }: { serverUrl: string; cards: readonly Card[]; credits: readonly CreditRow[]; tools: readonly ToolRow[]; scriptsOnlyHref: string }) {
   const [tab, setTab] = useState<AssistantTab>('claude')
   const [status, setStatus] = useState<CopyStatus>('idle')
+  const [atEnd, setAtEnd] = useState(false)
   const [mobile, setMobile] = useState(false)
 
   useEffect(() => {
@@ -176,13 +177,13 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   const guideStyle: CSSProperties = { color: C.body, fontSize: 14, textUnderlineOffset: 4, padding: '12px 4px' }
   const first = cards[0]
   const connect = (end: boolean) => <>
-    <p style={{ ...p, margin: '16px auto 10px', maxWidth: 580 }}>
+    <p style={{ ...p, margin: 'clamp(6px, calc(20vw - 58px), 16px) auto 10px', maxWidth: 580 }}>
       {tab === 'claude' && !mobile
         ? 'Open Claude and copy the connector URL in one click. Paste it there and sign in to Kineo.'
         : 'Copy the connector URL, then follow the setup steps.'}
     </p>
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, alignItems: 'center' }}>
-      <button type="button" onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
+      <button type="button" onClickCapture={() => { setStatus('idle'); setAtEnd(end) }} onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
         Add Kineo in {name}
       </button>
       {tab === 'chatgpt' && (
@@ -196,14 +197,14 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
         How to connect?
       </a>
     </div>
-    {status === 'copied' && (
+    {end === atEnd && status === 'copied' && (
       <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>
         {tab === 'claude' && !mobile
           ? '✓ Connector URL copied. In the Claude window: name it Kineo Studio, paste the URL (Ctrl+V / ⌘V) and add it.'
           : `✓ Connector URL copied. Follow the steps below to add it in ${name}.`}
       </p>
     )}
-    {status === 'copy_failed' && (
+    {end === atEnd && status === 'copy_failed' && (
       <p role="status" style={{ ...p, margin: '14px auto 0', color: C.warn, fontWeight: 700, maxWidth: 640 }}>
         Copy did not work in this browser. Use the Copy button next to the Kineo Studio connector URL.
       </p>
@@ -248,7 +249,21 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
                 <button
                   key={t.key}
                   role="tab"
+                  id={'assistant-' + t.key}
+                  aria-controls="assistant-panel"
                   aria-selected={on}
+                  tabIndex={on ? 0 : -1}
+                  onKeyDown={event => {
+                    const tabs = GENERATE_IN_CLAUDE_TABS
+                    const i = tabs.indexOf(t)
+                    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+                      : event.key === 'ArrowRight' ? (i + 1) % tabs.length
+                      : event.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : -1
+                    if (next < 0) return
+                    event.preventDefault()
+                    chooseTab(tabs[next].key)
+                    document.getElementById('assistant-' + tabs[next].key)?.focus()
+                  }}
                   type="button"
                   onClick={() => chooseTab(t.key)}
                   style={{ background: on ? C.text : C.card, color: on ? C.bg : C.body, border: `1px solid ${on ? C.text : C.line}`, borderRadius: 999, padding: '9px 20px', fontWeight: 750, fontSize: '0.95rem', cursor: 'pointer', minHeight: 42 }}
@@ -259,7 +274,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
             })}
           </div>
 
-          <section style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', padding: '20px 0 0' }}>
+          <section role="tabpanel" id="assistant-panel" aria-labelledby={'assistant-' + tab} tabIndex={0} style={{ textAlign: 'center', maxWidth: 900, margin: '0 auto', padding: 'clamp(8px, calc(20vw - 56px), 20px) 0 0' }}>
             {tab === 'claude' && <p style={{ color: C.body, fontSize: 14, fontWeight: 750, margin: '0 0 14px' }}>Kineo for {CONNECTOR_MODEL_LABEL}</p>}
             <h1 style={{ fontSize: 'clamp(2.1rem, 6.6vw, 4.4rem)', fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.03em', margin: 0, textTransform: 'uppercase', textWrap: 'balance' }}>
               {heroTitle(tab)}

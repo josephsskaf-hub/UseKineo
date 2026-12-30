@@ -1,4 +1,4 @@
-import { creditCostForDuration, getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, creditCostForDuration, getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
@@ -354,7 +354,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </p>
           {story && <>
             <StoryCharacterBuilder campaign={campaign} answer={STORY_CONTINUITY} />
-            <small>Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time></small>
+            <small>Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time>{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}</small>
             <CitationFilmFacts0312 />
             <PaginaClaraCards />
           </>}

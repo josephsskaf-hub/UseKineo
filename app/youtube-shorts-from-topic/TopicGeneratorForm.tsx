@@ -226,17 +226,15 @@ export default function TopicGeneratorForm({
     const sent = promptLimitState(text, CREATION_HANDOFF_PROMPT_MAX_CHARS)
     if (sent.length < 3 || sent.over) {
       event.preventDefault()
-      if (!sent.over) {
-        setCurto(true)
-        document.getElementById(inputId)?.focus()
-      }
+      if (!sent.over) setCurto(true)
+      document.getElementById(inputId)?.focus()
       return
     }
     const duration = durationFor(text)
     rememberSignupCampaign(campaign)
     const submitMetadata = {
       source,
-      placement,
+      placement: (event.nativeEvent as SubmitEvent | undefined)?.submitter?.hasAttribute('data-film-end') ? 'article_end_3012' : placement,
       topic_length: text.trim().length,
       ...(cena !== undefined ? { example_index: cena } : {}),
       ...(episodio !== undefined ? { episode: episodio } : {}),

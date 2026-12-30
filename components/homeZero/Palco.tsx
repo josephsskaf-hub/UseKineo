@@ -74,6 +74,8 @@ export type PaginaDoPalco = {
   /** O título visível e a resposta em uma frase, dentro do vidro. */
   topo: ReactNode
   beforeIdea?: ReactNode
+  visibleLabel?: boolean
+  earlyInput?: ReactNode
   submitLabel?: string
   tituloId: string
   campoId: string
@@ -241,15 +243,16 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = f
         {daPagina?.topo}
         <form id={daPagina?.submitLabel ? daPagina.campoId + '-form' : undefined} action={daPagina ? daPagina.acao : '/create/film'} method={daPagina && !daPagina.acao ? undefined : 'post'} encType={daPagina && !daPagina.acao ? undefined : 'multipart/form-data'} noValidate={!daPagina && carregou} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
           {daPagina?.beforeIdea}
-          <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
+          {!daPagina?.visibleLabel && <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>}
           <div className="hz-campo" data-longo={idea.length > 420 ? '' : undefined} style={{ '--f': tamanho(idea.length) } as CSSProperties}>
             <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
-            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
+            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} minLength={fixed ? 3 : undefined} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
               aria-describedby={error ? 'hz-erro' : undefined}
               onFocus={() => { setFoco(true); setParado(true) }} onBlur={() => setFoco(false)}
               onChange={e => { changeIdea(e.target.value); setParado(true) }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} />
           </div>
+          {daPagina?.earlyInput}
           {daPagina ? daPagina.escondidos : <>{/* PORTA-DA-HOME-2912 · quem aperta antes de a página carregar também chega ao editor com o texto */}
             <input type="hidden" name="intent_campaign" value="home_card" />
             {cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}</>}

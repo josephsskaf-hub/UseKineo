@@ -883,7 +883,7 @@ copy: {
 
           <section className="cena-bloco">{trilha}</section>
 
-          <FilmEnding anchor={PAYOUT_STARTER_ID} submit="Start my Short">
+          <FilmEnding idea={nicheIdeas[0].idea} anchor={PAYOUT_STARTER_ID} submit="Start my Short">
             {ofertaTexto}
           </FilmEnding>
         </div>

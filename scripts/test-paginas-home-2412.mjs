@@ -49,18 +49,18 @@ for (const [name, html, folds] of [['cartoon', cartoon, 8], ['pay', pay, 8], ['c
   for (const [, file] of html.matchAll(/(?:src|poster|srcSet)="(\/home-zero\/[^"]+)"/g)) assert.ok(fs.existsSync('public' + file), `${name}: falta ${file}`)
 }
 for (const id of ['cartoon-idea', 'cartoon-plans', 'why-cartoon-shorts', 'lumi-series']) assert.equal(cartoon.split(`id="${id}"`).length, 2, `âncora única #${id}`)
-assert.ok(cartoon.includes('href="#cartoon-idea"') && pay.includes('href="#payout-start-a-short"') && pay.includes('id="payout-start-a-short"'))
+assert.ok(cartoon.includes('href="#cartoon-idea"') && pay.includes('href="#payout-start-a-short-input"') && pay.includes('id="payout-start-a-short"'))
 
 // Primeira tela: a da home. Título pequeno e uma frase no vidro, a frase da cena na caixa vazia, um botão, as abas e as quatro
 // miniaturas. Oferta com preço, planos e textos longos ficam depois da dobra, no mesmo HTML para todo mundo.
-const palavras = html => html.replace(/<style[\s\S]*?<\/style>|<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const palavras = html => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const abertura = html => html.slice(html.indexOf('<div class="cena-home'), Math.min(...['class="cena-bloco', 'class="nc-below"'].map(c => html.indexOf(c)).filter(n => n > 0)))
-const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
+const { CENAS_ZERO, cenaZero } = load('lib/home/homeZeroCenas.ts')
 const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
 const cost = s => load('lib/credits/vitrine2701.ts').creditCostForDuration('cinematic_ai', true, s) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço de quem chega no dia em que o teste roda
 const { SERIES_DA_ABERTURA, custoDaSerie } = load('lib/seo/serieDaAbertura.ts')
 // Cada página abre com uma cena só dela; as outras da aba seguem na ordem da home.
-const ABRE = { cartoon: 'raposinha', pay: 'capitao', cheap: 'cao', text: 'carro' }
+const ABRE = { cartoon: 'raposinha', pay: 'baleia', cheap: 'cao', text: 'carro' }
 assert.equal(new Set(Object.values(ABRE)).size, 4)
 const SERIE = { cartoon: SERIES_DA_ABERTURA.raposinha, pay: SERIES_DA_ABERTURA.dinheiro }
 for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'conv3012_how-much-do-youtube-shorts-pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
@@ -109,7 +109,7 @@ for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoo
 for (const [nome, serie] of Object.entries(SERIES_DA_ABERTURA)) {
   assert.equal(new Set(serie.map(e => e.frase)).size, 3, nome)
   for (const e of serie) {
-    assert.ok(e.frase.length <= 56 && CENAS_ZERO.includes(e.cena) && e.cena.pronto, e.frase)
+    assert.ok(e.frase.length <= 56 && (CENAS_ZERO.includes(e.cena) || (e === SERIE.pay[0] && e.cena === cenaZero('baleia'))) && e.cena.pronto, e.frase)
     assert.doesNotMatch(e.frase, /\$|\d|earn (?:money|more)|make money|income|profit|views|auto|schedul|every day/i)
     if (e.imagem) assert.ok(fs.existsSync('public' + e.imagem), e.imagem)
   }

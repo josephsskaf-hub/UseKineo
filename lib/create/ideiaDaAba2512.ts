@@ -55,6 +55,9 @@ export function campoDaAba<T>(dono: string | null, nome: string, modelo: T, entr
 const ativo = () => CHAVE + ':ativo:' + window.location.pathname
 export function reativarCampoDaAba(dono: string | null, nome: string, texto: string) {
   try {
+    // The five answer forms restore their local field, but only change()
+    // may make it the shared idea again after Back from Film.
+    if (/^(rpm|payout|reels|roundup|engines)-start-a-short$/.test(nome)) return
     const campo = chaveCampo(nome)
     if (!texto.trim() || sessionStorage.getItem(ativo()) !== campo) return
     const atual = ideiaDaAba(dono)

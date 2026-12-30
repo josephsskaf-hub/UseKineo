@@ -53,6 +53,9 @@ html .kpl .cena-home[data-starter] .hz-ideia { scroll-margin-top: 96px }
 html .kpl .cena-home[data-starter] .hz-campo textarea:placeholder-shown::placeholder { color: #babfc3 }
 .kpl [data-conv-end] .film-actions { display:flex; gap:8px 24px; align-items:center; flex-wrap:wrap }
 .kpl [data-conv-end] .film-actions a { color:#fff; line-height:44px; text-decoration:underline; text-underline-offset:5px }
+.kpl .film-selection:has(.film-current) > span:first-child { display:none }
+.kpl .film-choice [data-undo] { background:none; color:inherit; border:0; text-decoration:underline; cursor:pointer; min-height:44px }
+.kpl [data-starter] textarea { scroll-margin-top:110px }
 .kpl .film-selection:not(:empty) {
   border-inline-start: 3px solid var(--sp-action);
   padding-left: 18px;

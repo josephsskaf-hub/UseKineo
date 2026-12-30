@@ -60,6 +60,8 @@ export async function readFilmForm(request: Request) {
     }
     const prompt = data.get('prompt') ?? data.get('ideia') ?? data.get('script')
     if (typeof prompt !== 'string' || !prompt.trim()) return null
+    const campaign = data.get('intent_campaign')
+    if (typeof campaign === 'string' && campaign.startsWith('conv3012_') && prompt.trim().length < 3) return null
     const known: Record<string, string> = { prompt: prompt.replace(/\r\n/g, '\n') }
     // Some webviews omit Origin. Never attach such a request to an account.
     if (!origin || origin === 'null') return plain(known.prompt, 200)

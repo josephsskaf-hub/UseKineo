@@ -35,6 +35,7 @@ import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 // inglês da fonte. O artigo de Gifts foi lido em pt-BR e conferido em en_US na
 // revisão do mesmo dia.
 
+import { SERIES_DA_ABERTURA } from '@/lib/seo/serieDaAbertura'
 import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
@@ -1044,7 +1045,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
           and an invite to a bonus program is decided by Instagram.
         </p>
       </div>
-      <FilmEnding anchor="reels-start-a-short" submit="Start my Reel">
+      <FilmEnding idea={SERIES_DA_ABERTURA.reels[0].frase} anchor="reels-start-a-short" submit="Start my Reel">
         <h2>Try the idea as a Reel</h2>
         <p>Open your idea in Film to review the narration, scenes and captions for a vertical video.</p>
       </FilmEnding>

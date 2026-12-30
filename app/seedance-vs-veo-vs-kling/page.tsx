@@ -12,6 +12,7 @@ import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotin
 // HONESTIDADE: contas internas fora (lib/engineBenchmarkStats); amostra pequena é dita como pequena; motor pausado
 // aparece como pausado; nenhum preço é digitado — tudo vem de TIER_PRICES/TIER_CREDITS/creditCostForDuration.
 // A ponte roteiro → Seedance (components/ScriptToSeedanceBridge) mede impressão e clique com from='benchmark'.
+import { SERIES_DA_ABERTURA } from '@/lib/seo/serieDaAbertura'
 import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -331,7 +332,7 @@ export default async function SeedanceVsVeoVsKlingPage() {
         </div>
 
       </div>
-      <FilmEnding anchor="engines-start-a-short" submit="Start my scene">
+      <FilmEnding idea={SERIES_DA_ABERTURA.motores[0].frase} anchor="engines-start-a-short" submit="Start my scene">
           <h2 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}>Try the engine people finish with</h2>
           <p style={{ color: MUTED, margin: '8px 0 18px', fontSize: '0.95rem' }}>
             {standard15 ? `Paste your script or an idea. Standard adds generated scenes, voice and captions. ${standard15}` : <>Paste your script or one idea — {STANDARD_FILM_NAME} renders every scene, with voice and captions.</>}

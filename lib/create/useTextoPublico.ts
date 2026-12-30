@@ -108,12 +108,21 @@ export function comContaDoTexto(target: Element | undefined, account: ContaDoTex
   const control = target?.querySelector?.<HTMLElement>('button[type="submit"],input[type="submit"]') ?? target
   let timer: ReturnType<typeof setTimeout> | undefined
   let done = false
-  const opacity = (control as HTMLElement | undefined)?.style
-  const previous = opacity?.opacity
+  // HTMLFormElement.elements includes submitters outside the form.
+  const end = Array.from((target as HTMLFormElement | undefined)?.elements ?? [])
+    .find(el => el.hasAttribute('data-film-end'))
+  const buttons = (end ? [control, end] : [control]).map(el => ({
+    el, style: (el as HTMLElement | undefined)?.style,
+    previous: (el as HTMLElement | undefined)?.style?.opacity,
+    disable: end && !el?.hasAttribute('disabled'),
+  }))
   function release() {
     if (target) sending.delete(target)
-    control?.removeAttribute?.('aria-busy')
-    if (opacity) opacity.opacity = previous ?? ''
+    for (const { el, style, previous, disable } of buttons) {
+      el?.removeAttribute?.('aria-busy')
+      if (style) style.opacity = previous ?? ''
+      if (wait && disable) el?.removeAttribute('disabled')
+    }
     window.removeEventListener?.('pageshow', release)
   }
   function stop() {
@@ -142,8 +151,11 @@ export function comContaDoTexto(target: Element | undefined, account: ContaDoTex
   }
   if (target) sending.add(target)
   if (account === null || typeof account === 'string') return finish(account)
-  control?.setAttribute?.('aria-busy', 'true')
-  if (opacity) opacity.opacity = '0.6'
+  for (const { el, style, disable } of buttons) {
+    el?.setAttribute?.('aria-busy', 'true')
+    if (disable) el?.setAttribute('disabled', '')
+    if (style) style.opacity = '0.6'
+  }
   account.resolve = finish
   account.cancel = cancel
   window.addEventListener('pagehide', cancel)

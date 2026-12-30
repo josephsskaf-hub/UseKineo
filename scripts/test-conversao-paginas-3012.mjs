@@ -1,6 +1,6 @@
 // Offline. Real page components, no client accounts or live benchmark.
 import assert from 'node:assert/strict'
-import { offlineModules, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
+import { React, offlineModules, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 
 const slugs = [
   'how-much-do-youtube-shorts-pay', 'how-much-do-instagram-reels-pay', 'youtube-shorts-rpm-by-niche',
@@ -41,6 +41,9 @@ function check(i, html) {
       assert.ok(block.includes(ASK_CARDS[0].prompt) && block.includes(encodeURIComponent(ASK_CARDS[0].prompt)), 'Claude request')
     }
     assert.ok(html.includes('intent_campaign=' + campaign), 'connector campaign')
+    assert.equal(count(html, 'aria-controls="assistant-panel"'), 2, 'tab controls')
+    assert.match(html, /role="tabpanel" id="assistant-panel" aria-labelledby="assistant-claude"/, 'active panel')
+    assert.equal(count(html, 'role="tab"'), 2)
     return
   }
   const first = html.slice(html.indexOf('data-cena="home"'), html.indexOf('</section>', html.indexOf('data-cena="home"')))
@@ -55,7 +58,16 @@ function check(i, html) {
   for (const block of [first, end]) assert.match(block, /formaction="\/create\/film"/i, 'public editor')
   const idea = first.match(/<textarea [^>]*name="prompt"[^>]*>([^<]+)<\/textarea>/)?.[1]
   assert.ok(idea && idea.length > 15, 'pre-filled')
+  const field = form.slice(0, -5), selection = field.replace(/-input$/, '-selection')
+  assert.match(first, /<textarea [^>]*minlength="3"/i, 'minimum length')
+  assert.equal(count(first, 'for="' + field + '"'), 1, 'one field label')
+  assert.ok(end.includes('href="#' + field + '"'), 'edit focus')
+  assert.ok(end.includes('aria-describedby="' + selection + '"'), 'described by idea')
+  assert.ok(end.includes('id="' + selection + '" class="film-selection" aria-live="polite"><span>' + idea + '</span>'), 'server preview')
+  assert.ok(first.includes('f.earlyIdea='), 'early input listener')
   if (i === 0 || i === 2) {
+    assert.doesNotMatch(first, /<select[^>]*disabled/, 'early choice')
+    assert.equal(count(first, 'for="' + field + '-niche"'), 1, 'one niche label')
     assert.equal(idea, NICHES[0].idea, 'default niche')
     const options = [...first.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m => [decode(m[2]), decode(m[1])])
     assert.equal(options.length, 27)
@@ -86,6 +98,15 @@ for (const [i, slug] of slugs.entries()) {
 }
 assert.equal(organicSignupHandoffContext(new URLSearchParams('intent_campaign=conv3012_unrelated')), null)
 const mutants = [
+  [0, 'minLength="3"', 'minLength="1"', /minimum length/],
+  [1, 'for="reels-start-a-short-input"', 'for="reels-start-a-short-input" for="reels-start-a-short-input"', /one field label/],
+  [2, '<select ', '<select disabled="" ', /early choice/],
+  [2, 'href="#rpm-start-a-short-input"', 'href="#rpm-start-a-short"', /edit focus/],
+  [2, 'aria-describedby="rpm-start-a-short-selection"', 'data-reference="rpm-start-a-short-selection"', /described by idea/],
+  [2, 'aria-live="polite"><span>', 'aria-live="polite"><span>Wrong', /server preview/],
+  [3, 'aria-controls="assistant-panel"', 'aria-controls="missing"', /tab controls/],
+  [3, 'role="tabpanel"', 'role="presentation"', /active panel/],
+  [4, 'f.earlyIdea=', 'f.lost=', /early input listener/],
   [0, NICHES[2].idea, NICHES[1].idea, /niche mapping/],
   [1, 'class="cena-lead"', 'class="gone"', /answer before form/],
   [2, 'name="intent_campaign"', 'name="utm_campaign"', /campaign/],
@@ -102,3 +123,51 @@ for (const [i, before, after, reason] of mutants) {
 }
 console.log('PASS 6 pages, referral and direct attribution, ' + mutants.length + ' rejected HTML mutants')
 
+
+// Catch date drift even when the checkout does not include the historical HTML files.
+function dates(map, story) {
+  assert.ok(map.includes("r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z')"), 'pay historical date')
+  assert.ok(map.includes("r.path === '/kineo-in-claude' ? new Date('2026-12-30')"), 'Claude review')
+  assert.doesNotMatch(map, /\[\s*'\/how-much-do-youtube-shorts-pay',[^\]]*\]\.includes\(r.path\) \? new Date\('2026-12-30/, 'no group stamp')
+  assert.ok(story.includes("Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time>{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}"), 'story credit notice')
+}
+const map = source('app/sitemap.ts'), story = source('app/ai-video-generator/for/[slug]/page.tsx')
+dates(map, story)
+assert.throws(() => dates(map.replace('2026-12-09T23:32:04.000Z','2026-12-30'),story), /pay historical date/)
+assert.throws(() => dates(map+"['/how-much-do-youtube-shorts-pay','/kineo-in-claude'].includes(r.path) ? new Date('2026-12-30')",story), /no group stamp/)
+assert.throws(() => dates(map, story.replace("{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}",'')), /story credit notice/)
+const whale = html => assert.match(html, /class="hz-abre" data-kind="film" data-id="baleia"/, 'pay opening scene')
+whale(rendered[0])
+assert.throws(() => whale(rendered[0].replace('data-id="baleia"', 'data-id="capitao"')), /pay opening scene/)
+
+function assistant(code) {
+  const ui = 'app/kineo-in-claude/GenerateInClaude.tsx'
+  const focused = []
+  let tree
+  const local = offlineModules({
+    replacements: { [ui]: code.replace("useState<CopyStatus>('idle')", "useState<CopyStatus>('copied')") },
+    mocks: { 'lib/analytics.ts': {} },
+    globals: { document: { getElementById: id => ({focus: () => focused.push(id)}) } },
+  })
+  function Capture() {
+    tree = local(ui).default({serverUrl:'',cards:[],credits:[],tools:[],scriptsOnlyHref:'#'})
+    return tree
+  }
+  const html = renderToStaticMarkup(React.createElement(Capture))
+  const visit = node => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node?.props) return
+    if (node.props.role === 'tab' && node.props['aria-selected']) {
+      for (const key of ['ArrowRight','ArrowLeft','Home','End']) node.props.onKeyDown({key,preventDefault(){}})
+    }
+    visit(node.props.children)
+  }
+  visit(tree)
+  assert.deepEqual(focused,['assistant-chatgpt','assistant-chatgpt','assistant-claude','assistant-chatgpt'],'keyboard tabs')
+  assert.equal(count(html,'role="status"'),1,'single status')
+}
+const ui = source('app/kineo-in-claude/GenerateInClaude.tsx')
+assistant(ui)
+assert.throws(() => assistant(ui.replace('ArrowRight','Missing')), /keyboard tabs/)
+assert.throws(() => assistant(ui.replace("end === atEnd && status === 'copied'", "status === 'copied'")), /single status/)
+console.log('PASS dates, credit notice, whale, keyboard, announcements and 6 rejected mutants')

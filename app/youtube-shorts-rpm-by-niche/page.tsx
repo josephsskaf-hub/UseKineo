@@ -366,7 +366,7 @@ export default function ShortsRpmByNichePage() {
           creator&rsquo;s control. Questions: hello@usekineo.com.
         </p>
       </div>
-      <FilmEnding anchor="rpm-start-a-short" submit="Start my Short">
+      <FilmEnding idea={nicheIdeas[0].idea} anchor="rpm-start-a-short" submit="Start my Short">
         <h2>What would your first Short say?</h2>
         <p>Pick a topic you can explain in your own words. Kineo turns your idea into a faceless Short with narration and captions.</p>
       </FilmEnding>
