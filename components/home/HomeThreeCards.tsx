@@ -1,5 +1,7 @@
 'use client'
 
+import { articleFilmHref } from '@/lib/growth/articleFilmHref'
+
 // KINEO-HOME-3-CARDS-1910 — os 3 cards de produto da primeira dobra da home: Filmes · Anúncios de Produto · Anúncios UGC.
 // Dados, destinos e medição em lib/ui/homeThreeCards.ts (puro); guardião scripts/test-home-3-cards-1910.mjs. Mesma
 // linguagem visual das 2 portas (HomeTwoDoors: cantos 18/14, mídia escura, título forte, botão azul da casa) — produto novo
@@ -126,7 +128,7 @@ import HomePortasCelular from '@/components/home/HomePortasCelular' // KINEO-CEL
 
 // KINEO-ENTRADAS-TELA-NOVA-1011 — entradaNova: só a HOME passa true (para quem está LOGADO, o card Films e a caixa do celular abrem a aba Film da tela nova; visitante = o de hoje); as páginas
 // de SEO (components/seo/PaginaClara.tsx) não passam e ficam byte a byte no destino antigo. Os cards de anúncio levam dado (?entry=) e não mudam.
-export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova = false, focusedShowcase = false }: { signedIn: boolean; kidsCard?: boolean; entradaNova?: boolean; focusedShowcase?: boolean }) { // KINEO-BEBE-QUE-FALA-2010 — + kidsCard (o 4º card); era: export default function HomeThreeCards({ signedIn }: { signedIn: boolean }) {
+export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova = false, focusedShowcase = false, filmCampaign }: { filmCampaign?: string; signedIn: boolean; kidsCard?: boolean; entradaNova?: boolean; focusedShowcase?: boolean }) { // KINEO-BEBE-QUE-FALA-2010 — + kidsCard (o 4º card); era: export default function HomeThreeCards({ signedIn }: { signedIn: boolean }) {
   const copy = useUiCopy()
   const language = useInterfaceLanguage()
   const mars = marsCardCopy(language)
@@ -157,7 +159,7 @@ export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova
           {cardChoices.map(({ card, key, featuredPlaylist }, index) => card === 'kids_cartoon' ? ( // KINEO-PAGINAS-IA-CLARAS-2110 — ordem DOM e teclado seguem a ordem visual; chaves estáveis.
             <HomeKidsCard key={key} story={key === 'cartoon' ? pumpkinCardCopy(language) : undefined} featuredPlaylist={featuredPlaylist} signedIn={signedIn} position={index + 1} entradaNova={entradaNova} /> // KINEO-PAGINAS-IA-CLARAS-2110
           ) : (
-            <Link key={key} href={entradaNova ? createEntryForSignupHref(homeCardHref(card, signedIn), signedIn) : homeCardHref(card, signedIn)} className="k3c-card" data-mars-story={key === 'mars' || undefined} data-home-card={card} onClick={() => track(card, index + 1)}>
+            <Link key={key} href={articleFilmHref(entradaNova ? createEntryForSignupHref(homeCardHref(card, signedIn), signedIn) : homeCardHref(card, signedIn), filmCampaign)} className="k3c-card" data-mars-story={key === 'mars' || undefined} data-home-card={card} onClick={() => track(card, index + 1)}>
               {kidsCard && card === 'product_ads' ? <HomeProductAdsReel language={language} /> : <CardMedia card={card} language={language} featuredPlaylist={featuredPlaylist} />}{/* KINEO-BEBE-QUE-FALA-2010 — modo 4 cards: o reel Lume + 3 trios no card de produto; era: <CardMedia card={card} language={language} /> */}
               <span className="k3c-shade" aria-hidden="true" />
               <span className="k3c-glass" aria-hidden="true" />
@@ -171,7 +173,7 @@ export default function HomeThreeCards({ signedIn, kidsCard = false, entradaNova
           ))}
         </div>
       </div>
-      <HomePortasCelular signedIn={signedIn} entradaNova={entradaNova} focusedShowcase={focusedShowcase} />{/* KINEO-CELULAR-A-0611 · KINEO-ENTRADAS-TELA-NOVA-1011 */}
+      <HomePortasCelular filmCampaign={filmCampaign} signedIn={signedIn} entradaNova={entradaNova} focusedShowcase={focusedShowcase} />{/* KINEO-CELULAR-A-0611 · KINEO-ENTRADAS-TELA-NOVA-1011 */}
     </section>
   )
 }

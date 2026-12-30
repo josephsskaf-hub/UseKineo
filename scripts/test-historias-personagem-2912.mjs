@@ -36,9 +36,14 @@ const norm = text => text.replace(/\s+/g, ' ').trim()
 function oldContent(html) {
   const doc = parse(html)
   const body = doc.querySelector('body') || doc
+  // Compare the original text outside the reviewed question, date and lead.
+  for (const item of body.querySelectorAll('details,small')) {
+    if (item.text === 'Story guide reviewed 2026-12-30' ||
+        item.querySelector('summary')?.text === 'How do I give a short film a beginning, middle and end?') item.remove()
+  }
   for (const el of body.querySelectorAll('style,script,template,noscript,#story-builder,a[href="#story-builder"]')) el.remove()
   return {
-    text: norm(body.text),
+    text: norm(body.text).replace('Give your character a goal, a setback and a final action. Repeat the same name and outfit in each scene.', 'Try Lumi’s story or paste a script from ChatGPT.'),
     links: body.querySelectorAll('a[href]').map(a => [a.getAttribute('href'), norm(a.text)]),
     inputs: body.querySelectorAll('input,textarea').filter(el => el.getAttribute('type') !== 'hidden').map(el => [el.getAttribute('placeholder'), el.getAttribute('value'), el.text]),
     headings: body.querySelectorAll('h1,h2,h3').map(el => norm(el.text)),
@@ -96,14 +101,16 @@ for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels'
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
-assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL))
-const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-29'
+const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude'].map(p => 'https://www.usekineo.com' + p))
+assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL).map(([url, date]) =>
+  [url, reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
+const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-30'
 assert.deepEqual(newMap.filter(([url]) => url === storyURL).map(([,date]) => date.slice(0,10)), [expectedDate])
-assert.equal(load(story).STORY_VIDEO_UPDATED, '2026-12-29')
+assert.equal(load(story).STORY_VIDEO_UPDATED, '2026-12-30')
 assert.match(source('lib/home/vitrineKineo.ts'), /novo\('oleiro', 'The potter of Kyoto', .*true\)/)
 assert.match(source('lib/ui/mwkExtraFilms.ts'), /nota 9,0[^]*?'potter-kyoto', 'The potter of Kyoto'/)
 assert.ok(existsSync('public/home-zero/vitrine/oleiro-inteiro.mp4'))
-console.log('PASS SSR, visible FAQ, unchanged words, fields, links, neighboring routes and selective sitemap date')
+console.log('PASS SSR, visible FAQ, retained copy outside reviewed answers, fields, links, neighboring routes and selective sitemap date')
 
 const [original, updated] = process.argv.slice(2)
 const captured = name => 'scripts/.obra-local/historias-' + name + '/story-videos.html'

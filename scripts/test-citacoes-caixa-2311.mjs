@@ -56,6 +56,25 @@ const reviewedBest=execFileSync('git',['cat-file','blob','cc515dd99c46acdb74722e
 const reviewedBox='<CitationFilmSlot active={false}><CitationIdeaForm article="best" /></CitationFilmSlot>'
 assert.equal(reviewedBest.split(reviewedBox).length,2,'BEST exactly one box in reviewed editorial baseline')
 originals[BEST]=reviewedBest.replace(reviewedBox,'')
+// The OFF comparison disables the scene hero (topo3Off). Pin only the
+// reviewed offer and starter copy and the acquisition key used by these forms.
+// No stripping of rendered HTML: even the old table, schema and article text
+// must still match byte for byte.
+const approvedPay=execFileSync('git',['show', '7a1577fad:'+PAY],{encoding:'utf8'})
+const offer=approvedPay.match(/<h2 [^>]*>\s*Make a faceless Short in your niche[\s\S]*?<\/p>/)?.[0]
+assert.ok(offer,'reviewed closing offer')
+const change=(pattern,value)=>{
+ const before=originals[PAY]
+ originals[PAY]=before.replace(pattern,()=>value)
+ assert.notEqual(originals[PAY],before,'historical anchor '+pattern)
+}
+change("const STARTER_SOURCE = 'starter_shorts_pay'", "const STARTER_SOURCE = 'conv3012_how-much-do-youtube-shorts-pay'")
+change('<CalculatorClient />','<CalculatorClient campaign={STARTER_SOURCE} />')
+change(/<h2 [^>]*>\s*Post enough Shorts to reach monetization[\s\S]*?<\/p>/,offer)
+change('Generate a free Short →','Start my Short →')
+change('Start a high-RPM Short — free, no card','Start a high-RPM Short')
+change("note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.'", "note: SHOWCASE_FREE_FILM_LINE || 'Check available credits in Film.'")
+originals[PAY]="import { SHOWCASE_FREE_FILM_LINE } from '@/lib/home/twoDoorsShowcase'\n"+originals[PAY]
 const old=make(originals),render=(l,f,p={})=>renderToStaticMarkup(React.createElement(l(f).default,p))
 const oldPages=new Map([BEST,PAY].map(f=>[f,render(old,f)]))
 const schemas=h=>[...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]))

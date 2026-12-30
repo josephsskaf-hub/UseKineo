@@ -97,7 +97,7 @@ for (const mode of ['public', 'off']) {
   // Desde 25/12 a caixa mora na primeira tela, depois do título e da resposta curta, e não depende da chave das citações.
   const form = html.indexOf('<form'), title = html.indexOf('</h1>'), answer = html.indexOf('Instagram publishes no fixed payout')
   assert.ok(title > 0 && title < answer && answer < form && form < html.indexOf('Instagram does not publish a pay rate'), mode)
-  assert.match(html, /name="intent_campaign" value="starter_reels_pay"/)
+  assert.match(html, /name="intent_campaign" value="conv3012_how-much-do-instagram-reels-pay"/)
   assert.match(html, /href="#reels-start-a-short"/)
   assert.equal((html.match(/id="reels-start-a-short"/g) ?? []).length, 1)
 }

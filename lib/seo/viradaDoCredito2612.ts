@@ -17,7 +17,7 @@ const SOLTAS = new Set(`
   /how-to-make-ai-videos-in-claude /how-to-start-a-faceless-youtube-channel /kineo-in-claude /kineo-vs-higgsfield /kineo-vs-kineo-studio /make-money-clipping-with-ai
   /models-pricing /partners /pricing /real-estate-video-maker /reddit-story-video-generator /seedance-kling-veo-in-one-place /seedance-vs-veo-vs-kling /showcase /sora-alternative
   /state-of-ai-shorts-2026 /text-to-video-shorts /tiktok-creator-rewards-videos /tiktok-vs-youtube-shorts-monetization /widget /youtube-automation
-  /youtube-automation-case-study /youtube-shorts-from-topic /youtube-shorts-rpm-by-niche`.split(/\s+/).filter(Boolean))
+  /youtube-automation-case-study /youtube-shorts-from-topic`.split(/\s+/).filter(Boolean))
 
 export const mudaNaVirada = (caminho: string): boolean => SOLTAS.has(caminho || '/') || (FAMILIAS.test(caminho) && !NAO_MUDAM.has(caminho))
 

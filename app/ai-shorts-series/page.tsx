@@ -12,7 +12,7 @@
 // REGRAS DE CONSTRUÇÃO (o guardião scripts/test-ai-shorts-series.mjs prova):
 //   · zero CSS novo — só style inline, como /facts e /models-pricing;
 //   · NENHUM número ou preço digitado. Episódios vêm de AFTER_THE_FILM_FACT
-//     (que lê lib/temporada.ts); preços e créditos de PLAN_FACTS / ENGINE_FACTS /
+//     sem quantidade garantida. Preços e créditos de PLAN_FACTS / ENGINE_FACTS /
 //     TRIAL_ACCESS / RECURRING_FREE_ACCESS (que leem checkoutPricing e
 //     freeTierOffer). Se o produto mudar, esta página muda no próximo build;
 //     digitado à mão, viraria a "copy que mente";
@@ -94,8 +94,6 @@ const ENGINE_PRICE_SENTENCE =
   listEn(ENGINE_FACTS.map((e) => `${e.name} at ${e.credits} ${creditWord(e.credits)}`)) +
   `.`
 
-const EPISODE_RANGE = `episodes ${SEASON.firstEpisode} to ${SEASON.lastEpisode}`
-
 const FAQ: { q: string; a: string }[] = [
   CARTOON_QUESTION,
   {
@@ -103,8 +101,8 @@ const FAQ: { q: string; a: string }[] = [
     a: `${AFTER_THE_FILM_FACT.claim} It runs at ${PRODUCT.url}.`,
   },
   {
-    q: 'How many episodes does Kineo write after a video?',
-    a: `${SEASON.episodes} — ${EPISODE_RANGE} of the story the account just finished. ${SEASON.what}`,
+    q: 'How do I choose what happens next?',
+    a: SEASON.what,
   },
   {
     q: 'Does writing the season cost credits or render the episodes?',
@@ -323,8 +321,7 @@ export default function AiShortsSeriesPage() {
         <section style={{ margin: '0 0 24px' }}>
           <h2 style={H2}>Start the series</h2>
           <p style={P}>
-            The season only exists after a first finished video. Make that one, and the next{' '}
-            {SEASON.episodes} episodes are written for you.
+            Start with your first Short. Once it’s ready, choose how the story continues.
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <Link
