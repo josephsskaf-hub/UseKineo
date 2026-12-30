@@ -1,3 +1,4 @@
+import { limitarPlano2912 } from '../safety/reservaDoPlano2912'
 import { nomeSoDeAssunto2812, outroAgeSemOPersonagem0312, pronomeDePresenca2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, repeatedMiddleBeat, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
@@ -244,7 +245,7 @@ const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const palavras = (s: string) => limpaEspaco(s).split(/\s+/u).filter(Boolean)
 
 /** KINEO-CENA-COM-ACAO-1112 — o teto do plano: a ficha da frente encurta antes do corte pelo fim ('off' = cortaNoTeto puro). */
-const cabePlano1112 = (texto: string): string => (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
+const cabePlano1112 = (texto: string): string => limitarPlano2912(texto, OMNI_SHOT_MAX_CODEPOINTS) ?? (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
 
 function cortaNoTeto(texto: string, teto = OMNI_SHOT_MAX_CODEPOINTS): string {
   const limpo = limpaEspaco(texto)

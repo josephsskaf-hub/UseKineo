@@ -7218,7 +7218,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         for (let i = 0; i < paidScenes.length; i++) {
           if (paidScenes[i].approvedStillUrl) registrarStillAprovado(paidScenes[i].approvedStillUrl!, paidScenes[i].prompt, plan.scenes[i].voiceover ?? '', fichasDaQualidade(paidScenes[i].prompt, plan.scenes[i].voiceover ?? '').map(f => f.nome))
         }
-        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(marcasPagas2912), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i))) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
+        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(marcasPagas2912, romanceAdulto), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i), 450, romanceAdulto)) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
         const ids: (string | null)[] = chunks.map(() => null)
         const models = chunks.map(chunk => chunk.model)
         const submittedAt = new Date().toISOString()
@@ -9129,11 +9129,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[p.parte] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
           const inteira2912 = escritas2912[p.parte]?.pexelsQuery
           const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false)
-          const fiel2912 = inteira2912 && maior2612 && !maior2612.includes(inteira2912) ? planoEscrito2912(inteira2912, maior2612, TETO_DO_PLANO_2612) : maior2612 // KINEO-PLANO-DO-GEMINI-2612
+          const fiel2912 = inteira2912 && maior2612 ? planoEscrito2912(inteira2912, maior2612, TETO_DO_PLANO_2612, romanceAdulto, true) : maior2612 // KINEO-PLANO-DO-GEMINI-2612
           const camera2612 = fiel2912 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(fiel2912, epocas2512.partes[p.parte] ?? '') : fiel2912 } : {}
           try {
             const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto
-            return { ...p, ...camera2612, prompt: so2612 ? planoSoDeBichos(comElenco, KLING4_PROMPT_MAX) : comElenco }
+            return { ...p, ...camera2612, prompt: inteira2912 ? planoEscrito2912(inteira2912, comElenco, 450, romanceAdulto, true) : so2612 ? planoSoDeBichos(comElenco, KLING4_PROMPT_MAX) : comElenco }
           } catch { return { ...p, prompt: curto } }
         }) ?? null
       }) ?? null
@@ -9506,10 +9506,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         pronto.prompts = pronto.prompts.map((p, i) => {
           const marca = indices2912 ? escritas2912[indices2912[i]]?.pexelsQuery : marcas2912[i]
           const cena = cenas2912?.[i] ?? i
-          return conferirPresenca2912(marca && !p.includes(marca) ? planoEscrito2912(marca, p) : p, humanos2912[cena], cena)
+          return conferirPresenca2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true), humanos2912[cena], cena)
         })
       }
-      if (typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) pronto.prompts = pronto.prompts.map((p) => parDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — a imagem de uma parte vai direto ao plano, sem passar pela cena: a mesma troca do par
       return pronto
     } // KINEO-K4-PLANO-POR-SECAO-1111
     const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing }) // KINEO-K4-PLANO-POR-SECAO-1111 — a MESMA entrada para o juiz do plano e o claim
@@ -10787,16 +10786,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-ELENCO-CANONICO-0112 (4/4) — o corte dos 512 do Kling 4 (que também vira o pedido do Gemini) pode tirar o descritor ou a frase sem gente: a passada de novo, sem passar do teto
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
-    if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
     for (let i = 0; i < kling4Prompts.length; i++) {
       const marca = marcas2912[i], p = kling4Prompts[i]
-      kling4Prompts[i] = semContradicao2912(marca && !p.includes(marca) ? planoEscrito2912(marca, p) : p, humanos2912[i])
+      kling4Prompts[i] = semContradicao2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true), humanos2912[i])
     }
     const klingDeHoje2612 = [...kling4Prompts] // KINEO-PLANO-DO-GEMINI-2612 — plano reescrito depois daqui (sujeito, descritor, ficha) segue como foi reescrito, sem o maior
     const cameraDaCena2612 = (i: number) => { const foto = foto2812(i)
       const p = kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612(classicScenePrompts[i], i, !!kling4TrialCandidate) : null
       const marca = marcas2912[i]
-      const inteiro = marca && p && !p.includes(marca) ? planoEscrito2912(marca, p, TETO_DO_PLANO_2612) : p
+      const inteiro = marca && p ? planoEscrito2912(marca, p, TETO_DO_PLANO_2612, romanceAdulto, true) : p
       return { ...foto, ...(inteiro ? { inteiro } : {}) }
     }
     const partesDaCena2412 = calcularPartes2412() // KINEO-PLANO-POR-PARTE-2412 — o mesmo cálculo do ensaio, com os planos finais

@@ -1,8 +1,11 @@
+import { limitarPlano2912, reservarPlano2912, separarPlano2912 } from '../safety/reservaDoPlano2912'
+import { parDeAdultos2812, ROMANCE_ADULT_SUFFIX, type RomanceAdulto } from './romanceGuard'
+import { planoComCloseSemMarca0112 } from './closeSemMarca0112'
 import { vestirPrompt } from '@/lib/safety/nudityPolicy'
 import { CLAUSULA_ESCRITA_BORRADA_1112, escritaEmObjetoNoPlano1112 } from './escritaEmObjeto1112'
 import { partesNasCenas2612 } from './parteDoAutor2612'
 import { deixaCompleta2912, partesPorCena2412, type ParteDoRoteiro2412 } from './planoPorParte2412'
-import { comSuperficieSemTexto, semTextoPedidoNaSuperficie } from './superficieSemTexto'
+import { fraseUnicaDeSuperficie, comSuperficieSemTexto, semTextoPedidoNaSuperficie } from './superficieSemTexto'
 
 // A tela da legenda não é um monitor na cena. Remover a instrução antes de
 // procurar superfícies, sem consumir a ação depois da vírgula ou da transição.
@@ -43,7 +46,7 @@ export function deixasPorCena2912(partes: readonly ParteDoRoteiro2412[], falas: 
 
 /** A primeira tomada recebe a deixa inteira. Na cobertura, continuar no último
  * momento da transição, sem voltar à ação inicial nem repetir a frase inteira. */
-export function cameraKling2912(marcas: readonly string[]) {
+export function cameraKling2912(marcas: readonly string[], romance?: RomanceAdulto) {
   let ultima = '', repeticao = 0
   return (i: number, plano: string) => {
     const marca = marcas[i]
@@ -54,30 +57,42 @@ export function cameraKling2912(marcas: readonly string[]) {
     const trecho = acao.split(/\bTransition to\s+/iu).at(-1)!.split(/(?<=[.!?…])\s+/u)[0]
     const detalhe = trecho.replace(/^(?:cinematic|realistic|a macro shot of|wide shot of|close-up of)\s+/iu, '').replace(/^close-up of\s+/iu, '')
     const angulo = repeticao % 2 ? 'Side angle, slow push in on' : 'High angle, detail shot of'
-    return planoEscrito2912(angulo + ' ' + detalhe.replace(/[.!?…]$/u, '') + ', keeping the same action and lighting.', plano)
+    return planoEscrito2912(angulo + ' ' + detalhe.replace(/[.!?…]$/u, '') + ', keeping the same action and lighting.', plano, 450, romance)
   }
 }
 
-/** O limite do Kling inclui a indicação da imagem inicial. Reserve a cauda antes de
- * compactar a ação. A descrição anterior do planejador não entra de volta. */
-export function planoEscrito2912(deixa: string, anterior: string, teto = 450): string {
-  if (!deixa) return anterior
+/** A ação entra inteira antes das proteções. O único trecho recortável é a ação. */
+export function planoEscrito2912(deixa: string, anterior: string, teto = 450, romance?: RomanceAdulto, reutilizar = false): string {
+  const pronto = !deixa || (reutilizar && anterior.includes(deixa))
+  const original = pronto ? anterior : deixa
+  const par = romance?.semCrianca ? parDeAdultos2812(original, romance) : original
+  const vestido = vestirPrompt(par, Infinity).prompt
+  const adulto = romance?.ativo && !vestido.includes(ROMANCE_ADULT_SUFFIX) ? vestido + ROMANCE_ADULT_SUFFIX : vestido
+  const protegido = planoComCloseSemMarca0112(adulto)
+  if (pronto && Array.from(protegido).length <= teto) return protegido
+  if (!deixa) return limitarPlano2912(protegido, teto) ?? protegido
+  if (pronto) return planoEscrito2912(deixa, anterior, teto, romance)
   const regra = /^(?:Natural animal anatomy, no human limbs, no human characters|No human characters: only the places, buildings and objects of the scene)\./u.exec(anterior)?.[0] ?? ''
   const estilo = /^[^.]{1,65} film\./iu.exec(anterior.slice(regra.length).trimStart())?.[0] ?? ''
   const epoca = /Period setting:\s*[^.]+\.|period piece set strictly in [^:.,]+/iu.exec(anterior)?.[0]?.replace(/\.?$/u, '.') ?? ''
-  const base = [regra, estilo, epoca, deixa].filter(Boolean).join(' ')
-  const fim = ' no readable text, letters, numbers, labels or signage. Mouth closed, no speaking.'
+  const contexto = [estilo, epoca].filter(Boolean).join(' ')
+  const herdadas = separarPlano2912(anterior).protecoes.filter(p => !protegido.includes(p) && !/^(?:no readable text|Mouth closed)/iu.test(p))
+  const base = [regra, contexto, protegido, ...herdadas].filter(Boolean).join(' ')
   const comFolha = comSuperficieSemTexto(base)
-  for (const p of [comFolha, base]) {
-    const pronto = p + (/[.!?…]$/u.test(p) ? '' : '.') + fim
-    if (Array.from(pronto).length <= teto) return pronto
-  }
-  // Antes de cortar palavras do autor, esgote o espaço das instruções opcionais.
-  const cauda = ' No readable text. Mouth closed, no speaking.'
-  const essencial = [regra, deixa].filter(Boolean).join(' ')
-  for (const p of [comFolha, base, essencial]) {
-    const pronto = p + (/[.!?…]$/u.test(p) ? '' : '.') + cauda
-    if (Array.from(pronto).length <= teto) return pronto
-  }
-  return Array.from(essencial).slice(0, teto - cauda.length - 1).join('').replace(/\s+\S*$/u, '') + '.' + cauda
+  const fim = 'no readable text, letters, numbers, labels or signage. Mouth closed, no speaking.'
+  const inteiro = comFolha + (/[.!?…]$/u.test(comFolha) ? ' ' : '. ') + fim
+  if (Array.from(inteiro).length <= teto) return inteiro
+  // Mesma proteção curta do adaptador quando só a formulação longa estouraria o teto.
+  const cauda = 'No readable text. Mouth closed, no speaking.'
+  const curto = inteiro.slice(0, -fim.length) + cauda
+  if (Array.from(curto).length <= teto) return curto
+
+  // A superfície acrescentada também pertence à reserva. Nada é cortado depois de juntá-la.
+  // A marca pode ter chegado vestida de uma etapa anterior. Recupere essa reserva
+  // e guarde TODO o acréscimo desta etapa, independente das palavras da cláusula.
+  const prefixo = protegido.startsWith(par) ? par : protegido // a moderação pode também ter retirado termos
+  const { acao, protecoes } = separarPlano2912(prefixo)
+  const acrescentado = protegido.slice(prefixo.length).replace(/^[. ]+/u, '')
+  const superficie = fraseUnicaDeSuperficie(base)
+  return reservarPlano2912(acao, [...protecoes, acrescentado, ...herdadas, superficie, cauda], teto, contexto, regra)
 }
