@@ -41,7 +41,7 @@ async function estadoDoServidor(f, { dono = DONO, status = 'awaiting_payment', d
 async function cartao(f, props) {
   const eventos = [], efeitos = [], abriu = []
   const m = modulo(f(CARTAO), {
-    react: { ...React, useRef: (v) => ({ current: v ?? {} }), useEffect: (g) => efeitos.push(g) }, 'react/jsx-runtime': require('react/jsx-runtime'),
+    react: { ...React, useState: v => [v, () => {}], useRef: (v) => ({ current: v ?? {} }), useEffect: (g) => efeitos.push(g) }, 'react/jsx-runtime': require('react/jsx-runtime'),
     '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({ follow() {}, panel: null }) }, '@/lib/analytics': { trackEvent: (n, d) => { eventos.push([n, d]) } }, '@/lib/growth/openFilmCheckout2312': { openFilmCheckout: async (h) => { abriu.push(h) } },
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false }, '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ currency: 'usd', region: 'standard', deadline: 1, remaining: () => 6 * 864e5 }) },
     '@/components/growth/ContinuacaoDoFilme': { __esModule: true, default: () => null, useContinuacao: () => ({ state: 'ready', scenes: ['a', 'b', 'c'] }) },
@@ -64,7 +64,8 @@ async function suite(troca = {}) {
   assert.equal(r.cartoes.length, 1); assert.deepEqual(r.cartoes[0], { videoId: FILME, actor: DONO, umaOferta: true, freeFilmSeconds: 15.4, depoisDoPagamento: true })
   assert.match(r.html, /<h1[^>]*>Your story is saved\.<\/h1>/); assert.ok(r.html.indexOf('data-cartao') < r.html.indexOf('Only want this one film?')); assert.ok(r.html.indexOf('Only want this one film?') < r.html.indexOf('Download my free film'))
   assert.doesNotMatch(r.html, /Your film is saved|<video|Continue with/); assert.match(r.html, /href="\/library"/); assert.match(r.html, /mailto:support@usekineo\.com/)
-  assert.match(r.html, /<a href="\/pricing\?from=post_film&amp;intent_campaign=film15_after_payment#plans"[^>]*>View plans<\/a>/) // quem quer comparar antes de decidir acha os planos: é de lá que vem a maior parte de quem paga
+  assert.ok(r.html.includes('href="/pricing?from=post_film&amp;intent_campaign=film15_after_payment&amp;billing=monthly&amp;film_complete=' + PEDIDO + '#plans"'))
+  assert.match(r.html, /data-kineo="film-volta-planos"[^>]*>View plans<\/a>/)
   assert.match(pagina(f, { estado: base, lingua: 'de' }).html, /lang="de" dir="ltr"[\s\S]*Deine Geschichte ist gespeichert/); assert.match(pagina(f, { estado: base, lingua: 'ar' }).html, /lang="ar" dir="rtl"/)
   // 2. sem a conta, sem o filme, no teste antigo do Creator ou fora da volta: a tela de antes, inteira
   for (const [estado, busca] of [[{ ...base, actor: undefined }], [{ ...base, sourceVideoId: undefined }], [base, `intent=${PEDIDO}&cancelled=1&offer=${puro('lib/growth/filmComplete.ts').FILM_READY_CREATOR_VERSION}`]]) { r = pagina(f, { estado, busca }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Your film is saved/); assert.match(r.html, /Continue with/) }
@@ -95,7 +96,7 @@ const MUTANTES = [
   muda(PAGINA, 'const oferta = saved && !resumeExperiment &&', 'const oferta = cancelled && !resumeExperiment &&'),
   muda(PAGINA, ' && currentStatus.actor ? {', ' ? {'),
   muda(PAGINA, 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />', 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null} />'),
-  muda(PAGINA, 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null}', 'freeFilmSeconds={35}'), muda(PAGINA, '/pricing?from=post_film&intent_campaign=film15_after_payment#plans', '/library'),
+  muda(PAGINA, 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null}', 'freeFilmSeconds={35}'), muda(PAGINA, '&film_complete=', '&lost='),
   muda(ESTADO, "if (status.state !== 'awaiting_payment') return reply(status)", ''),
   muda(ESTADO, ".eq('user_id', user.id).maybeSingle()", '.maybeSingle()'), muda(ESTADO, 'if (!conta || !isNonPayingAccount({ plan: conta.plan, hasPaid: conta.has_paid })) return reply(status)\n', ''), muda(ESTADO, 'if (!conta || !isNonPayingAccount', 'if (conta && !isNonPayingAccount'),
   muda(ESTADO, 'actor: user.id,', 'actor: intent.id,'),

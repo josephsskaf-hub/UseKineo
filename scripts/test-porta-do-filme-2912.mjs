@@ -40,9 +40,10 @@ function ui(file, mocks) {
   return exports
 }
 
-assert.equal(gate.PORTA_DO_FILME_2912, 'casa')
+assert.equal(gate.PORTA_DO_FILME_2912, 'all')
 for (const house of [true,false]) {
-  assert.equal(gate.portaDoFilmeAtiva(house), house)
+  assert.equal(gate.portaDoFilmeAtiva(house), true)
+  assert.equal(gate.portaDoFilmeAtiva(house, 'casa'), house)
   assert.equal(gate.portaDoFilmeAtiva(house, 'off'), false)
   assert.equal(gate.portaDoFilmeAtiva(house, 'all'), true)
 }
@@ -55,7 +56,7 @@ for (const path of ['components/library/LibraryCinema0912.tsx', 'app/(dashboard)
 }
 
 // The poster query validates ownership even if the ID is well formed.
-async function coverTest() {
+async function coverTest(mode) {
   const owner = { id: actor, email: pure('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS.at(-1) }
   let user = owner, videoOwner = actor, calls = 0
   const db = { auth: { getUser: async () => ({ data: { user } }) }, from(table) {
@@ -70,7 +71,9 @@ async function coverTest() {
       },
     }
   } }
-  const { GET } = createOfflineLoader({mocks: { 'next/server': { NextResponse: Response }, '@/lib/supabase/server':{createClient:()=>db} } })('app/api/film-complete/cover/route.ts')
+  const load = createOfflineLoader({mocks: { 'next/server': { NextResponse: Response }, '@/lib/supabase/server':{createClient:()=>db} } })
+  load('lib/growth/portaDoFilme2912.ts').PORTA_DO_FILME_2912 = mode
+  const { GET } = load('app/api/film-complete/cover/route.ts')
   const ask = (id = videoId) => GET({nextUrl:new URL('https://test.invalid/?v='+id)})
   const r = await ask()
   assert.equal(r.status,200)
@@ -80,12 +83,15 @@ async function coverTest() {
   assert.equal((await ask()).status,404)
   user = {id:actor,email:'test@example.invalid'}
   assert.equal((await ask()).status,404)
+  videoOwner = actor
+  assert.equal((await ask()).status, mode === 'all' ? 200 : 404)
   user = null
   assert.equal((await ask()).status,404)
   assert.equal((await ask('bad')).status,404)
-  assert.equal(calls,2)
+  assert.equal(calls, mode === 'all' ? 4 : 2)
 }
-await coverTest()
+await coverTest('casa')
+await coverTest('all')
 
 const time = 15
 const scenes = ['The sail was gone.', 'A whistle sounded.', 'The light came back.']
@@ -210,4 +216,4 @@ console.log('OK · card, off, cover owner, one action, server prices, credits, n
 await fotos()
 await checkout()
 await painel()
-console.log('OK · PORTA_DO_FILME_2912 = casa · offline')
+console.log('OK · PORTA_DO_FILME_2912 = ' + gate.PORTA_DO_FILME_2912 + ' · offline')

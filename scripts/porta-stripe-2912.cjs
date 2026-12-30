@@ -56,11 +56,17 @@ module.exports = async function portaStripe() {
   ctx.user = { id: OTHER, email: owner.email }
   assert.equal((await checkout.GET(req(plans))).status, 404)
   ctx.user = { id: USER, email: 'test-externo@example.invalid' }
-  const ordinary = new URL((await checkout.GET(req(pay))).headers.get('location'))
+  assert.equal(new URL((await checkout.GET(req(pay))).headers.get('location')).search, next.search, 'a customer keeps the door and its order')
+  const closed = async (mode, user) => {
+    const source = read(gate).replace("= 'all' as", "= '" + mode + "' as")
+    assert.notEqual(source, read(gate))
+    const w = world({ [gate]: source })
+    w.user = user
+    return new URL((await w.load(route).GET(w.request(site + pay))).headers.get('location'))
+  }
+  const ordinary = await closed('casa', ctx.user)
   assert.ok(!ordinary.searchParams.has('door') && !ordinary.searchParams.has('ui_lang'))
-  const off = world({ [gate]: read(gate).replace("= 'casa' as", "= 'off' as") })
-  off.user = owner
-  assert.equal(new URL((await off.load(route).GET(off.request(site + pay))).headers.get('location')).search, ordinary.search)
+  assert.equal((await closed('off', owner)).search, ordinary.search)
   ctx.user = owner
 
   function section(file, from, to) {

@@ -44,7 +44,7 @@ function exceedsFilm(draft: GuestFilmDraft) {
     opcoes: duracoesDoMotor(engine), saldo: null, custo: () => 0 })
 }
 
-export default async function GoPage({ params }: { params: { token: string } }) {
+export default async function GoPage({ params, searchParams }: { params: { token: string }; searchParams?: { restore?: string | string[] } }) {
   const token = params.token
   if (!isHandoffToken(token)) notFound()
   const found = await findHandoff(token).catch(() => ({ status: 'unavailable' as const }))
@@ -56,12 +56,21 @@ export default async function GoPage({ params }: { params: { token: string } }) 
   const bot = handoffPreview(headers())
   const channel = isHandoffChannel(row.channel) ? row.channel : DEFAULT_CHANNEL
   const tags = CHANNEL_TAGS[channel]
+  // A copy may arrive without any of the original cookies. Keep the first
+  // passage's time across recoveries, rather than extending the window.
+  const restore = searchParams?.restore
+  const recovery = typeof restore === 'string' && /^(1|\d{13})$/.test(restore)
+  const now = Date.now()
+  const first = restore === '1' ? Date.parse(row.clicked_at || row.viewed_at || '') : Number(restore)
+  const repeat = !bot && recovery && first <= now && now - first < 30 * 60_000
   let owner: string | null = null
+  // A preview user agent can still be a signed-in person pressing the button.
+  // Bind the tab copy to that account without counting a preview as a click.
+  try { owner = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* visitor */ }
   if (!bot) {
-    try { owner = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* visitor */ }
-    try { await markHandoffViewed(token) } catch { /* the event is independent */ }
+    try { if (!repeat) await markHandoffViewed(token) } catch { /* the event is independent */ }
   }
-  try {
+  if (!repeat) try {
     await writeServerEvent({
       name: 'gpt_landing_viewed',
       path: '/go/[token]',
@@ -78,5 +87,5 @@ export default async function GoPage({ params }: { params: { token: string } }) 
   const draft = filmDraft(row)
   const long = row.duration_sec > MAX_NEW_FILM_SECONDS || exceedsFilm(draft)
   return <HandoffNotice token={token} owner={owner} draft={draft} bot={bot} long={long}
-    source={tags.utmSource} campaign={tags.intentCampaign} />
+    source={tags.utmSource} campaign={tags.intentCampaign} recovery={recovery} repeat={repeat} openedAt={repeat ? first : now} />
 }

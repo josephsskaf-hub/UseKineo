@@ -39,6 +39,14 @@ import { useCelular } from './useCelular'
 import './desenhoNumaTela.css'
 
 const CENAS = cenasDe('cartoon')
+const restoreDraftLabel: Record<string, string> = {
+  en: 'Restore previous draft', es: 'Recuperar el borrador anterior', pt: 'Recuperar rascunho anterior',
+  hi: 'पिछला ड्राफ़्ट वापस लाएँ', fr: 'Restaurer le brouillon précédent', de: 'Vorherigen Entwurf wiederherstellen',
+  it: 'Ripristina la bozza precedente', nl: 'Vorig concept herstellen', pl: 'Przywróć poprzedni szkic',
+  tr: 'Önceki taslağı geri yükle', ru: 'Вернуть предыдущий черновик', uk: 'Відновити попередню чернетку',
+  ar: 'استعادة المسودة السابقة', ur: 'پچھلا مسودہ بحال کریں', id: 'Pulihkan draf sebelumnya',
+  vi: 'Khôi phục bản nháp trước', he: 'שחזור הטיוטה הקודמת',
+}
 /** DESENHO-NUMA-TELA-2512: as ferramentas na caixa. Em 'off', o elenco segue como uma etapa entre a ideia e a história. */
 const UMA_TELA = DESENHO_NUMA_TELA_2512 === 'public'
 // O aviso de cookies entra na coluna, como no Film. Sem isto ele cobriria a ideia e o botão.
@@ -312,6 +320,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
           <OwnCharacter busy={k.busy} />
           {k.series}
         </div>} />}</CaixaDaIdeia> : escrita)}
+        {tela === 'idea' && k.restorePrevious && <p className="fa-suave"><button type="button" className="fa-link" disabled={k.busy} onClick={k.restorePrevious}>{restoreDraftLabel[k.ui] ?? restoreDraftLabel.en}</button></p>}
         {tela === 'idea' && k.sequel && semTexto && <p className="fa-suave">{t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}</p>}
         {fala && <p className="fa-suave" data-desenho-fala={podeGratis ? 'gratis' : 'creditos'}>{t(LINHA_DA_FALA_2512)}{podeGratis && <>. {comNumeros(t, `Your first ${VOZ_DO_DESENHO_SEGUNDOS_2512} s cartoon is free.`)}</>}</p>}
         {avisoDaFala && fala && <p className="fa-aviso" role="alert">{t(avisoDaFala)}</p>}

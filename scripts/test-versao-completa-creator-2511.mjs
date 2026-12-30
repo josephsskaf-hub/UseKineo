@@ -56,6 +56,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
     } },
     '@/lib/supabase/server': { createClient: () => ({auth: {getUser: async () => ({data:{user:{id:'owner'}}})}}) },
     '@/lib/filmComplete/server': {
+      canCheckoutFilm: () => true,
       filmCompleteAdmin: () => ({from: () => ({insert: async event => events.push(event)})}),
       createFilmCompleteIntent: async (_db, _owner, id, surface) => id === filmId ? {...intent,metadata:{surface}} : null,
       loadFilmCompleteIntent: async () => intent,
@@ -83,7 +84,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
     modules.set(name,exports)
     function importing(id) {
       if (id === './planFilmExample.css') return {}
-      if (id === '@/lib/growth/openFilmCheckout2312') return { openFilmCheckout: () => ({ finally() {} }) }
+      if (id === '@/lib/growth/openFilmCheckout2312') return { openFilmCheckout: () => ({ then() {} }) }
       if (id === 'react' && (name === component || name === 'components/pricing/StudioCheckoutPlanStep1012.tsx')) return measuredHooks
       if (id === '@/lib/credits/regraNaTela2701') return { useRegraDaCompra: () => 'filme' } // KINEO-CREDITO-POR-SEGUNDO-2612
       if (id in mocks) return mocks[id]

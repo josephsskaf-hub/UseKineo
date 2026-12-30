@@ -129,3 +129,5 @@ node scripts/test-preco-igual-com-marca-2312.mjs
 node scripts/test-dominio-antigo-2611.mjs
 node scripts/test-create-entry-redirected-legacy-1012.mjs
 node scripts/test-alarme-tela-antiga-2912.mjs
+node scripts/test-motor-caiu-2912.mjs
+node scripts/test-motor-caiu-sql-2912.mjs

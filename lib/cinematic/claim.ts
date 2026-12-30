@@ -1029,12 +1029,45 @@ function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Re
       !MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */ || current.authorizedCompletedUrls.some(Boolean)) return null
   return marker
 }
-export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; motivo: 'recusa' | 'prazo' | 'api_fora' /* KINEO-TRIAL-OMNI-0212 */; erro: string | null; agoraIso: string }): Promise<CinematicClaimMutation> {
+// A autoridade lida ANTES da consulta é a condição da gravação. Nenhum
+// resultado de uma consulta atrasada pode reabrir a disputa ou mudar o vencedor.
+export async function transicaoMotor2912(args: {
+  db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
+}, motor: import('./motorCaiu2912').Motor2912, mudanca: { omni?: string; url?: string; reserva?: string } = {}): Promise<CinematicClaimMutation> {
+  const c = args.claim, gid = c.falRequestIds[0]
+  const m = gid && geminiDoClaim2511(c, gid)
+  const erro = { ok: false as const, error: 'invalid motor transition', conflict: true }
+  if (!gid || !m || !m.motor_2912 || c.userId !== args.userId || c.generationId !== args.generationId ||
+      m.fallback_started || !validCompletedUrl(mudanca.url ?? null)) return erro
+  const kling = motor.vencedor === 'kling4'
+  const id = kling ? motor.kling : mudanca.omni ?? gid
+  const wire = m.kling4_reserva as { model: string; input: Record<string, unknown> }
+  if (!id || !validRequestId(id) || (kling && (!wire || !MODELOS_KLING4_DA_QUEDA.includes(wire.model) || !mudanca.url))) return erro
+  const model = kling ? wire.model : c.falModels[0]
+  const { gemini_queda: anterior, ...marker } = m
+  const r = normalizeResponse({ ...c.response, fal_request_ids: [id], fal_model: model,
+    ...(Array.isArray(c.response?.fal_models) ? { fal_models: [model] } : {}),
+    ...(kling ? { scene_fal_inputs: [motor.entradaKling ?? wire.input] } : {}),
+    kling4_trial: { ...marker, original_request_id: id, motor_2912: motor,
+      ...(kling ? { motor_do_clipe: 'kling4', reserva_de: 'gemini_omni_flash', gemini_request_id: gid,
+        submitted_at: new Date(motor.inicioKling!).toISOString(),
+        gemini_queda: { estado: 'feita', motivo: 'silencio', kling4_request_id: id } } : {}),
+      ...(mudanca.reserva ? { gemini_queda: { estado: 'sem_kling4', sem_kling4: mudanca.reserva } } : {}),
+    } })
+  if (!r) return erro
+  const next = withSignature(args.secret, { ...c, response: r, responseHash: cinematicValueHash(r),
+    falRequestIds: [id], falModels: [model], authorizedCompletedUrls: [mudanca.url ?? null] })
+  if (!validResponseBinding(next)) return erro
+  return updateClaim({ db: args.db, secret: args.secret, previous: c, next })
+}
+
+export async function iniciarQuedaDoGemini2511(args: { claim?: CinematicClaim; db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; motivo: 'recusa' | 'prazo' | 'api_fora' /* KINEO-TRIAL-OMNI-0212 */; erro: string | null; agoraIso: string }): Promise<CinematicClaimMutation> {
   const loaded = await loadVerifiedCinematicClaim(args)
   if (!loaded.ok || !loaded.claim) return { ok: false, error: loaded.ok ? 'claim not found' : loaded.error }
   const current = loaded.claim
   const marker = geminiDoClaim2511(current, args.geminiRequestId)
   if (!marker) return { ok: false, error: 'not a Gemini trial', conflict: true }
+  if (marker.motor_2912 && current.authority !== args.claim?.authority) return { ok: false, error: 'stale motor poll', conflict: true }
   if (marker.gemini_queda) return { ok: true, claim: current } // outro servidor já começou: quem chama lê o token
   const falaExigida = !!current.response?.fala_exigida_2412 // KINEO-DIALOGO-VIRA-FALA-2412 — a marca assinada do nascimento
   const reserva = marker.kling4_reserva as { model?: unknown; input?: unknown } | undefined

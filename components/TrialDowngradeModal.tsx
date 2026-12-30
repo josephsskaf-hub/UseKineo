@@ -340,9 +340,10 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
         intentional: intencional,
         deferral: intencional ? null : adiamento,
       })
+      checkout.setError(null)
       setOpen(false)
     },
-    [dismissKey],
+    [dismissKey, checkout.setError],
   )
 
   // `trial_downgrade_modal_shown` only proves a React mount. This event waits

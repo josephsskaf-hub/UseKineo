@@ -46,6 +46,32 @@ export type GuestFilmDraft = {
 const prefix = 'kineo:guest-film:'
 const passwordOriginPrefix = 'kineo:home-film-login:'
 const passwordOriginKey = (id: string) => passwordOriginPrefix + id
+
+// Browser-safe counterpart of isHandoffToken (gptHandoff imports node:crypto).
+// A bearer token is valid only alongside a single Film draft, never as an arbitrary redirect.
+export function filmHandoff(draftId?: string) {
+  if (typeof window === 'undefined' || window.location?.pathname !== '/create/film') return
+  const { pathname, search } = window.location
+  const id = homeFilmDraftFromPath(pathname + search)
+  if (!id || (draftId && id !== draftId)) return
+  const q = new URLSearchParams(search)
+  const tokens = q.getAll('go')
+  if (tokens.length !== 1 || !/^[A-Za-z0-9_-]{16,64}$/.test(tokens[0])) return
+  const at = q.get('go_at')
+  return { token: tokens[0], at: at && /^\d{13}$/.test(at) ? at : '1', retried: q.has('go_retry') }
+}
+
+// A successful landing can itself be copied later. Clear the one-hop guard
+// only after reading the actual draft, never just because the editor mounted.
+export function finishFilmRecovery() {
+  try {
+    const { pathname, search, hash } = window.location
+    const q = new URLSearchParams(search)
+    q.delete('go_retry')
+    window.history.replaceState(window.history.state, '', pathname + '?' + q + hash)
+  } catch { /* keep the guard if history is unavailable */ }
+}
+
 export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
   return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage, fromHome))
 }
@@ -68,7 +94,14 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, from
       sessionStorage.setItem(passwordOriginKey(id), String(at))
     } catch { /* Other signup methods can still resume. */ }
   }
-  return new URLSearchParams({ draft: id, resume: '1' })
+  const query = new URLSearchParams({ draft: id, resume: '1' })
+  // Both the email and Google signup paths use this return address.
+  const source = tabOwner === undefined ? filmHandoff() : undefined
+  if (source) {
+    query.set('go', source.token)
+    query.set('go_at', source.at)
+  }
+  return query
 }
 /** Há um filme de visitante guardado neste navegador? Só a presença, nunca o texto. */
 export function temFilmeDeVisitante(): boolean {

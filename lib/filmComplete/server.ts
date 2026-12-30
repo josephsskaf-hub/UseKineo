@@ -97,6 +97,18 @@ export async function loadFilmCompleteIntent(db: SupabaseClient, userId: string,
   return { id, userId, sourceVideoId: text(m.source_video_id), prompt: text(m.prompt), script: text(m.source_script), topic: text(m.source_topic), language: text(m.language) || 'en', generationId: text(m.generation_id), metadata: m }
 }
 
+// A saved order has no age limit: the film it was made from is kept, so an old
+// order must still be payable. Only an explicit expiry closes it. Never apply
+// this to fulfillment of a payment already accepted.
+const CLOCK_SKEW_MS = 5 * 60_000
+export function canCheckoutFilm(intent: FilmCompleteIntent, userId: string, now = Date.now()): boolean {
+  const m = intent.metadata
+  if (intent.userId !== userId || m.state !== 'awaiting_payment' ||
+      m.paid_session_id != null || m.paid_at != null || m.completed_at != null || m.delivered_at != null) return false
+  return Date.parse(text(m.created_at)) <= now + CLOCK_SKEW_MS &&
+    (m.expires_at == null || now < Date.parse(text(m.expires_at)))
+}
+
 /**
  * KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito de um filme que está nascendo. A versão completa fica com a que está gravada no pedido PAGO, lido no servidor e conferido
  * por conta e geração: é a mesma da reserva, então o preço assinado e o reservado são iguais mesmo que a regra da conta mude no meio. Qualquer outro filme pega a da conta.
@@ -184,7 +196,7 @@ export function filmCompleteCheckoutMetadata(intent: FilmCompleteIntent): Record
 
 export async function filmCompleteStatus(db: SupabaseClient, intent: FilmCompleteIntent): Promise<Record<string, unknown>> {
   const base = { intentId: intent.id, sourceVideoId: intent.sourceVideoId, sourceVideoUrl: /^https:\/\//.test(text(intent.metadata.source_video_url)) ? text(intent.metadata.source_video_url) : null, generationId: intent.generationId, targetSeconds: FILM_COMPLETE_TARGET_SECONDS, retryHref: `/api/film-complete/checkout?intent=${intent.id}` }
-  if (!text(intent.metadata.paid_session_id)) return { ...base, state: 'awaiting_payment' }
+  if (!text(intent.metadata.paid_session_id)) return { ...base, state: canCheckoutFilm(intent, intent.userId) ? 'awaiting_payment' : 'unavailable' }
   const [composeResult, birthResult] = await Promise.all([
     db.from('events').select('metadata').eq('user_id', intent.userId).eq('name', COMPOSE_CLAIM_EVENT)
       .eq('session_id', intent.generationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),

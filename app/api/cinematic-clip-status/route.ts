@@ -333,7 +333,9 @@ export async function GET(req: NextRequest) {
     // Na troca de um único clipe Omni por Kling o vetor de cenas é o mesmo. O cliente
     // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
     const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
-    const trocouUmClipe = reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4' && claim.falRequestIds.length === 1
+    const trocouUmClipe = claim.falRequestIds.length === 1 && (
+      (reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4') ||
+      (reservaUnica?.motor_do_clipe === 'gemini_omni_flash' && 'motor_2912' in reservaUnica && trial.kind !== 'ordinary'))
     if (trial.kind === 'pending') {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,

@@ -5,23 +5,11 @@
 // (c) interruptor nasce 'internal'; (d) a rota usa a MESMA entrada no envio pago, no juiz do plano e no claim, e a reserva/scene_plan
 // continuam em 3 cenas. Mutantes em memória no fim.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-const ts = (await import('typescript')).default
-const dir = mkdtempSync(join(tmpdir(), 'k4s-'))
-let seq = 0
-const mod = async (src, links = {}) => {
-  let o = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
-  for (const [a, b] of Object.entries(links)) o = o.split(`'${a}'`).join(`'${b}'`)
-  const f = join(dir, `m${seq++}.mjs`); writeFileSync(f, o); return pathToFileURL(f).href
-}
-const budget = await mod(read('lib/kling4TrialBudget.ts'))
-const lang = await mod(read('lib/textLanguage.ts'))
-const K = await import(await mod(read('lib/kling4Trial.ts'), { '@/lib/kling4TrialBudget': budget, '@/lib/textLanguage': lang }))
+const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replaceAll('\r\n','\n')
+const K = createOfflineLoader()('lib/kling4Trial.ts')
 const SRC = { lib: read('lib/kling4QuatroPlanos.ts'), route: read('app/api/generate-video-cinematic/route.ts') }
 
 // O caso real (claim de 6db4c2ca): as 4 seções do pedido, as 3 falas e imagens das cenas, os 3 prompts do Kling 4.
@@ -34,7 +22,7 @@ async function problems(S) {
   const p = []
   const no = (bad, msg) => { if (bad) p.push(msg) }
   let Q
-  try { Q = await import(await mod(S.lib)) } catch (e) { return [`lib não executa: ${e.message}`] }
+  try { Q = createOfflineLoader({source: (f,s) => f==='lib/kling4QuatroPlanos.ts' ? S.lib : s})('lib/kling4QuatroPlanos.ts') } catch (e) { return [`lib não executa: ${e.message}`] }
   no(Q.KLING4_PLANO_POR_SECAO !== 'public', 'interruptor: não está public (aberto pela CEO em 11/11 depois do teste pago)')
   no(Q.planoPorSecaoLigado('internal', true) !== true || Q.planoPorSecaoLigado('internal', false) !== false || Q.planoPorSecaoLigado('off', true) !== false || Q.planoPorSecaoLigado('public', false) !== true, 'interruptor: regra errada')
 
@@ -66,8 +54,8 @@ async function problems(S) {
   no(!r.includes('return submitKling4TrialVideo(kling4PorSecao({') || !r.includes('const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })'), 'rota: o envio pago não usa os planos por seção')
   // KINEO-REFERENCIA-UNICA-2411 [revisor 24/11, volta 1] reancorado sem afrouxar: o claim lê a entrada do envio; o juiz do plano e a conferência do
   // reaproveitamento leem a MESMA entrada do envio pela entradaDoJuiz2411 (sem a frase de referência; desligado = a mesma entrada). 1 + 2 = os 3 de sempre.
-  no(r.split('const e = kling4EnvioDoFilme(); return buildKling4TrialInput(e.prompts, e.approvedStills, e.timing).input').length - 1 !== 1 || r.split('const e = kling4EnvioDoFilme(); return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing))').length - 1 !== 2, 'rota: juiz do plano, conferência do reaproveitamento do juiz (KINEO-FICHA-ANTES-DO-RENDER-1311, revisão 14/11) e claim não leem a mesma entrada do envio')
-  no(!r.includes('const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), 'rota: os planos por seção valem sem seções a mais que cenas')
+  no(r.split('const e = kling4EnvioDoFilme(); return buildKling4TrialInput(e.prompts, e.approvedStills, e.timing).input').length - 1 !== 1 || !/const sections1412 = \(\(\) => \{\s*if \(!kling4Trial\?\.job\) return null\s*try \{ return kling4EnvioDoFilme\(\) \}/.test(r) || r.split('const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing))').length - 1 !== 2, 'rota: juiz do plano, conferência do reaproveitamento do juiz (KINEO-FICHA-ANTES-DO-RENDER-1311, revisão 14/11) e claim não leem a mesma entrada do envio')
+  no(!r.slice(r.indexOf('const kling4PlanoPorSecao ='),r.indexOf('const kling4EnvioDoFilme =')).includes('const q = !kling4Encaixe.r && kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length'), 'rota: os planos por seção valem sem seções a mais que cenas')
   no(!r.includes("const promptsDaReserva = papelVisual2411 ? classicScenePrompts.map((p) => visualParaImagemOuReserva(p) ") || !r.includes("fallback_scenes = promptsDaReserva.map((prompt, i) => ({ prompt, duration: scenes[i].clipSeconds ?? 6"), 'rota: a reserva deixou de ser as 3 cenas de sempre')
   no(!r.includes('const scenePlan = scenes.map((s, i) => {'), 'rota: scene_plan deixou de ser por cena')
   return p
@@ -78,6 +66,8 @@ assert.deepEqual(atual, [], `violações:\n  ${atual.join('\n  ')}`)
 let n = 1, falhas = 0
 console.log('ok  estado atual limpo (Pompeia: 4+7+4 → 4 planos)')
 const MUT = [
+  ['juiz sem o plano do envio', 'route', s=>s.replace('try { return kling4EnvioDoFilme() }','try { return null }')],
+  ['planos sem seções suficientes', 'route', s=>s.replace('kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length','kling4PlanoPorSecao && verbatim')],
   ['M1 interruptor volta a desligado', 'lib', (s) => s.replace("export const KLING4_PLANO_POR_SECAO: ModoPlanoPorSecao = 'public'", "export const KLING4_PLANO_POR_SECAO: ModoPlanoPorSecao = 'off'")],
   ['M2 2ª metade herda a imagem', 'lib', (s) => s.replace('stills.push(pos === 0 ? (a.stills[i] ?? null) : null)', 'stills.push(a.stills[i] ?? null)')],
   ['M3 metade sem a sua seção', 'lib', (s) => s.replace('prompts.push(g.length === 1 ? a.prompts[i] : promptDaSecao(a.prompts[i], secao, { objetoConcreto: a.objetoConcreto === true }))' /* KINEO-SECAO-COM-FALA-REESCRITA-1111: a seção pode vir com a fala real */, 'prompts.push(a.prompts[i])')], // KINEO-K4-PLANO-DA-SECAO-1111

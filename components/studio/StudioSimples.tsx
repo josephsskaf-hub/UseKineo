@@ -40,7 +40,7 @@ import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEdi
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
-import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, validEditorFilmDraft, type FilmEntry, type GuestFilmDraft } from '@/lib/create/publicEditor'
+import { filmHandoff, finishFilmRecovery, filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, validEditorFilmDraft, type FilmEntry, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
@@ -211,6 +211,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro() // ROTEIRO-LONGO-2312
   const homeIdea = useRef(false)
   const restoredDraft = useRef<string>()
+  const recoveringDraft = useRef<string>()
   const homeIdeaActor = useRef<string | null | undefined>(undefined)
   const typedInEditor = useRef(false)
   // TELA-ANTIGA-SAI-2412 — a duração que o link do ChatGPT ou do Next film sugere não é escolha da pessoa: o filme grátis e o saldo podem ajustá-la.
@@ -441,8 +442,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !checkoutId && !(entry.naCriacao?.aviso && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
-      ? ideiaDaAba(actor, ideiaInicial, draftId) : null
+    const linkSource = draftId && !checkoutId && !ideiaInicial && !typedInEditor.current && !naCaixa ? filmHandoff(draftId) : undefined
+    const local = !checkoutId && !(entry.naCriacao?.aviso && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
+      ? ideiaDaAba(actor, ideiaInicial, linkSource && entry.visitor ? undefined : draftId) : null
+    // A guest edit must match this exact handoff, not just another idea in the same tab.
+    const daAba = linkSource && entry.visitor && local?.retomada !== draftId ? null : local
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
     if (daAba) { homeIdeaActor.current = actor; restoredDraft.current = daAba.retomada }
     const guardado = actor ? proximoDaAba(actor) : null
@@ -455,6 +459,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setSugestao({ dono: actor, p: guardado.proximo })
       setOrigem({ episodioDe: guardado.proximo.filme.id })
     }
+    if (daAba && linkSource?.retried) finishFilmRecovery()
     if (daAba && !comAjustes) { setTexto(daAba.texto); religar(daAba.texto, true); return }
     const saved = libraryReturn ?? comAjustes ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
@@ -472,10 +477,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       return
     }
     if (!saved) {
+      if (draftId && linkSource && !linkSource.retried && !homeIdea.current) {
+        if (recoveringDraft.current !== draftId) {
+          recoveringDraft.current = draftId
+          window.location.replace('/go/' + linkSource.token + '?restore=' + linkSource.at)
+        }
+        return
+      }
       if (draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
       if (caixaVazia && actor && !checkoutId) setCaixaLivre(actor)
       return
     }
+    if (!daAba && linkSource?.retried) finishFilmRecovery()
     restoredDraft.current = draftId ?? daAba?.retomada
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
     if (libraryReturn?.retomadaPaga && checkoutId && actor) retornoPago.current = actor
@@ -597,7 +610,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor // o texto é de quem o escreveu
     if (texto.trim()) teveTexto.current = true
     if (!entry || actor === undefined || !teveTexto.current) return
-    const retomada = !entry.visitor && actor && !ideiaInicial && (!entry.draftId || restoredDraft.current === entry.draftId) ? restoredDraft.current : undefined
+    const guestLink = entry.visitor && actor === null && entry.draftId && filmHandoff(entry.draftId)
+    const retomada = (guestLink || (!entry.visitor && actor)) && !ideiaInicial && (!entry.draftId || restoredDraft.current === entry.draftId) ? restoredDraft.current : undefined
     const { draft } = signupFilmDraft()
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = draft
     // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.

@@ -1,0 +1,57 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ConsultaDoGemini } from './geminiNaEsteira2511'
+
+export const MOTOR_CAIU_2912: 'public' | 'off' = 'public'
+export const SILENCIO_2912 = 150_000
+export type Motor2912 = {
+  primeiro: string
+  conta?: boolean
+  semCorrida?: boolean
+  porta?: boolean
+  reenvio?: 'enviando' | 'aceito' | 'incerto'
+  desde?: number
+  kling?: string
+  inicioKling?: number
+  entradaKling?: Record<string, unknown>
+  semKling?: string
+  vencedor?: 'omni' | 'kling4'
+}
+
+// Somente o grátis com reserva de 2355. A porta de assinantes tem orçamento próprio.
+// Não tocar nos filmes anteriores à mudança, que já reservaram o custo no nascimento.
+export function usaTeto2912(marker: Record<string, unknown>) {
+  const m = marker.motor_2912 as Motor2912 | undefined
+  return m?.conta === true && !m.porta && typeof marker.porta_0212 !== 'string'
+}
+
+export async function acertarTeto2912(
+  args: { db: SupabaseClient; userId: string; generationId: string },
+  resultado: 'reserve_race' | 'omni' | 'kling4' | 'both' | 'rejected_kling4' | 'cancelled_omni' | 'cancelled_kling4',
+): Promise<boolean> {
+  try {
+    const { data, error } = await args.db.rpc('settle_kling4_trial', {
+      p_job_id: args.generationId, p_user_id: args.userId, p_result: resultado,
+    })
+    // Sem confirmação da reserva, não enviar. Sem acerto, manter o teto cheio.
+    return !error && data?.code === 'ok'
+  } catch { return false }
+}
+
+export function erroFornecedor2912(c: ConsultaDoGemini): string | null {
+  // Um 5xx da consulta deixa o pedido em aberto. Só repetir falha do trabalho.
+  if (c.status !== 'failed') return null
+  const s = c.erro ?? ''
+  if (/http_4\d\d|422|recusa|moderation|content.policy|safety|invalid.request/i.test(s)) return null
+  const http = /\bhttp_5\d\d\b/i.exec(s)?.[0]
+  if (http) return http.toLowerCase()
+  return null
+}
+
+export async function cancelarKling2912(id: string) {
+  const key = process.env.FAL_KEY
+  if (!key) return false
+  const r = await fetch('https://queue.fal.run/kling/v4/requests/' + encodeURIComponent(id) + '/cancel', {
+    method: 'PUT', headers: { Authorization: 'Key ' + key }, signal: AbortSignal.timeout(5000), cache: 'no-store',
+  })
+  return r.ok
+}

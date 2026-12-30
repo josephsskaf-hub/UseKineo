@@ -81,6 +81,7 @@ import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinemat
 import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612
 import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
+import { MOTOR_CAIU_2912 } from '@/lib/cinematic/motorCaiu2912'
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { approvedShortPace } from '@/lib/kling4TrialScript'
 import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112' // ROTEIRO-LONGO-2312
@@ -3724,6 +3725,14 @@ ${prompt}`) } catch { return null } })()
       activeBirthClaim = null
       cinematicSubmissionCache.delete(cacheKey)
       await audioNoClique(response) // KINEO-FILME-RAPIDO-1710 — débito confirmado e claim liquidado: voz e música no clique
+      const vigiar2912 = settled.claim.response?.kling4_trial as { motor_2912?: unknown; submitted_at?: string } | undefined
+      if (vigiar2912?.motor_2912 && vigiar2912.submitted_at) {
+        const inicio = Date.parse(vigiar2912.submitted_at)
+        depoisDaResposta('motor-caiu-2912', async () => {
+          const { vigiaMotor2912 } = await import('@/lib/cinematic/vigiaMotor2912')
+          await vigiaMotor2912({ db: cinematicAdmin, secret: serviceRoleKey, userId: user.id, generationId }, inicio)
+        })
+      }
       // The accepted film is already settled. No waitUntil means no speculative writer.
       if (!isPaidUser && profile?.has_paid === false && !body.dry_run && claimQuality === 'cinematic_ai' &&
           continuacaoCedoAtiva(contaDaCasaExata2511(user.email)) && !isLikelyBot(req.headers.get('user-agent')) &&
@@ -10974,6 +10983,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       !kling4Timing?.referenciaUnicaDoCliente && !kling4Timing?.referenciaUnicaRecusa &&
       !kling4Timing?.fixedCharacter && !kling4Timing?.referenciaUnica &&
       !!kling4ApprovedStills[0] && !kling4ApprovedStills.slice(1).some(Boolean)
+    const disputa2912 = typeof MOTOR_CAIU_2912 !== 'undefined' && MOTOR_CAIU_2912 === 'public' &&
+      duration === 15 && !desenhoInfantil.ativo && (kling4Timing.clipSeconds ?? 15) === 15
     const tentarGemini2511 = async () => {
       // KINEO-TOMADA-DO-MOTOR-2511 [CEO 25/11 16:25] a chave sem deploy (tabela chaves_de_motor): 'kling4'/'reserva' = nenhum pedido ao Gemini; 'gemini' = o Gemini
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes
@@ -11775,6 +11786,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (k && falta && fotos.length) (response.kling4_trial as Record<string, unknown>).reserva_com_fotos_2712 = { com: k.input, fotos, casa: casa2612 }
       }
       if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash', gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO,
+        ...(typeof disputa2912 !== 'undefined' && disputa2912 ? { motor_2912: { primeiro: kling4Trial.job.requestId, conta: true, porta: !!retomadaSemH3_1012 } } : {}),
         kling4_reserva: gemini2511.kling4, gemini_est_usd: Math.round(15 * GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000, gemini_caracteres: gemini2511.entrada.prompt.length, gemini_fotos: 'image_urls' in gemini2511.entrada ? gemini2511.entrada.image_urls.length : 'image_url' in gemini2511.entrada ? 1 : 0,
         ...(kling4Trial.job.model !== GEMINI_OMNI_REF_MODEL ? { gemini_modelo: kling4Trial.job.model, trial_omni: TRIAL_OMNI_0212_VERSAO } : {}) }) // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212 (o endpoint i2v/t2v que recebeu o pedido)
       else if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada && fatia16s0612?.aspecto === '16:9') Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash', gemini_versao: GEMINI_NA_ESTEIRA_2511_VERSAO,

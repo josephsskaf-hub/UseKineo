@@ -7,6 +7,7 @@ import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION, filmReadyOfferMeta
 import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { sameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
 import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
+import { filmSaveError } from '@/lib/growth/filmSaveError'
 import { portaCheckoutHref, portaFilmTitle } from '@/lib/growth/portaCheckout2912'
 import { portaCopy } from '@/lib/growth/portaCopy2912'
 import { portaOferta, portaTime } from '@/lib/growth/portaOferta2912'
@@ -41,6 +42,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const then = price && t.then.replace('{price}', isolate(price.renewal))
   const [brokenCover, setBrokenCover] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const opened = useRef<number | null>(null)
@@ -65,6 +67,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     const modal = dialog.current
     if (!modal || modal.open) return
     pictures.markSeen()
+    setSaveFailed(false)
     void trackEvent('film15_full_offer_clicked', { ...detail(), direct: false })
     modal.showModal()
     modal.scrollTop = 0
@@ -94,10 +97,15 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     if (discounted && quote.remaining() <= 0) { quote.retry(); return }
     const launch = new AbortController()
     request.current = launch
+    setSaveFailed(false)
     setPaying(true)
     void trackEvent('film15_door_pay_clicked', { ...detail(), seconds: elapsed() })
-    void openFilmCheckout(portaCheckoutHref(videoId, language), launch.signal).finally(() => {
-      if (!launch.signal.aborted) reset.current = setTimeout(() => setPaying(false), 5500)
+    void openFilmCheckout(portaCheckoutHref(videoId, language), launch.signal).then(result => {
+      if (launch.signal.aborted) return
+      if (result === 'failed') {
+        setSaveFailed(true)
+        setPaying(false)
+      } else reset.current = setTimeout(() => setPaying(false), 5500)
     })
   }
 
@@ -155,6 +163,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <p className="pf-refund">{t.refund}</p>
             </div>
             <div className="pf-actions">
+              {saveFailed && <p role="alert">{filmSaveError[language]}</p>}
               {price ? <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
                 {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : <>{t.pay} · {today}</>}
               </button> : quote.ready && <button className="pf-pay" type="button" onClick={quote.retry}>{labels.retry}</button>}

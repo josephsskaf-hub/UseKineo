@@ -27,6 +27,27 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
   const [starterOffer, setStarterOffer] = useState(false)
   const [portal, setPortal] = useState<'idle' | 'busy' | 'error'>('idle')
   const shownRef = useRef(false)
+  const opening = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (portal !== 'busy') return
+    const release = () => {
+      opening.current?.abort()
+      opening.current = null
+      setPortal('idle')
+    }
+    const visible = () => { if (document.visibilityState === 'visible') release() }
+    const timeout = window.setTimeout(release, 12_000)
+    window.addEventListener('pageshow', release)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('pageshow', release)
+      document.removeEventListener('visibilitychange', visible)
+      opening.current?.abort()
+      opening.current = null
+    }
+  }, [portal])
 
   useEffect(() => {
     if (!hasStripeSubscription) return
@@ -61,24 +82,29 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
   const copy = renewalNoticeCopy(planLabel)
 
   async function openPortal() {
-    if (portal === 'busy') return
+    if (portal === 'busy' || opening.current) return
+    const request = new AbortController()
+    opening.current = request
     setPortal('busy')
     void trackEvent('renewal_declined_banner_clicked', { version: RENEWAL_NOTICE_VERSION, status, plan, target: payUrl ? 'hosted_invoice' : 'portal' })
     void trackEvent(CARD_UPDATE_BANNER_CLICKED_EVENT, { version: RENEWAL_NOTICE_VERSION, status, plan, target: payUrl ? 'hosted_invoice' : 'portal' })
-    if (payUrl && payLinkUrl) {
-      window.location.assign(payLinkUrl)
-      return
-    }
-    if (payUrl) {
-      window.location.assign(payUrl)
-      return
-    }
     try {
-      const r = await fetch('/api/stripe/portal', { method: 'POST', credentials: 'same-origin' })
+      if (payUrl && payLinkUrl) {
+        window.location.assign(payLinkUrl)
+        return
+      }
+      if (payUrl) {
+        window.location.assign(payUrl)
+        return
+      }
+      const r = await fetch('/api/stripe/portal', { method: 'POST', credentials: 'same-origin', signal: request.signal })
       const j = await r.json().catch(() => null) as { url?: string } | null
+      if (request.signal.aborted) return
       if (!r.ok || !j?.url) throw new Error(String(r.status))
       window.location.assign(j.url)
     } catch {
+      if (request.signal.aborted) return
+      opening.current = null
       setPortal('error')
     }
   }
