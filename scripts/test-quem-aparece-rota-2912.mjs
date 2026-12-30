@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { filmar, PESSOA } from './test-support/filme-com-ficha-2712.mjs'
 
@@ -9,14 +10,19 @@ const h = {
   visuais: ['Nadia walks into an empty shop at the market', 'Nadia opens the wooden windows onto the empty street', 'Nadia places a blue vase on a wooden table', 'Rows of red tulips open in the morning light', 'Milo takes a seed bag from a rusty wheelbarrow', 'Milo walks past a long row of red tulips', 'Milo ties a golden ribbon around a bouquet of tulips'],
 }
 const chave = /CLIENTE_OMNI_ELENCO_2912: boolean = (?:true|false)/
+const base = '82920e47727bc452abb8ca6dcff34d9e6cb54cf1'
+const git = (...args) => execFileSync('git', ['--no-lazy-fetch', ...args], {encoding:'utf8',maxBuffer:5e6})
+const mudaram = new Set(git('diff','--name-only',base,'--','app','lib').trim().split('\n'))
+const daMain = (rel,t) => mudaram.has(rel) ? git('show',base+':'+rel) : t
 const origem = (ligada) => (rel, texto) => {
+  if (ligada === undefined) return texto
   if (rel !== 'lib/cinematic/quemAparece2812.ts') return texto
   assert.equal(texto.split(chave).length, 2)
   return texto.replace(chave, 'CLIENTE_OMNI_ELENCO_2912: boolean = ' + ligada)
 }
 async function rodar(historia, ligada, { look = 'animated3d', quebra, falha = false, duration = 30 } = {}) {
   const leituras = []
-  const x = await filmar(historia, { corpo: { look, look_source: 'create_film', duration }, source: origem(ligada), quebra, diz: (t, c) => {
+  const x = await filmar(historia, { corpo: { look, look_source: 'create_film', duration }, source: ligada === base ? daMain : origem(ligada), quebra, diz: (t, c) => {
     if (!/camera operator/.test(t)) return null
     const { cenas, elenco } = JSON.parse(c.messages[1].content)
     leituras.push(cenas)
@@ -26,9 +32,33 @@ async function rodar(historia, ligada, { look = 'animated3d', quebra, falha = fa
   const motor = x.r.mundo.registro.filter(y => y.tipo === 'rede' && y.metodo === 'POST' && /\/google\/gemini-omni|\/kling|\/seedance\/|\/minimax/.test(y.url))
   assert.ok(motor.length, 'nenhum envio ao motor')
   const planos = motor.reduce((total, m) => total + (m.corpo.multi_prompt?.length ?? Math.max(1, (m.corpo.prompt?.match(/\(shot \d+, hard cut\)/g) ?? []).length)), 0)
-  return { bytes: JSON.stringify(motor), planos, video: x.video, fotos: x.refs.length, evento: x.r.evento('quem_aparece_2812')[0], leituras }
+  const q = x.r.json.quality_snapshot
+  const prova = { elenco: q.characters, fotos: x.pedidos, referencias: q.characterReferences, motor }
+  return { prova, bytes: JSON.stringify(motor), planos, video: x.video, fotos: x.refs.length, evento: x.r.evento('quem_aparece_2812')[0], leituras }
 }
-const antes = await rodar(h, false), depois = await rodar(h, true)
+// O primeiro pedido usa a chave do arquivo, sem intervenção do teste.
+const antes = await rodar(h), principal = await rodar(h,base)
+function comparar(a, b) {
+  for (const k of Object.keys(b.prova)) {
+    assert.equal(JSON.stringify(a.prova[k]), JSON.stringify(b.prova[k]), k + ' diferente da main')
+  }
+}
+assert.equal(antes.prova.elenco.length, 2)
+assert.ok(antes.prova.fotos.length >= 2)
+assert.match(antes.bytes, /Identity: Nadia/)
+assert.match(antes.bytes, /Identity: Milo/)
+assert.match(antes.bytes, /Mouth closed, no speaking[.]/)
+comparar(antes, principal)
+const vazia = { ...h, visuais: [...h.visuais] }
+vazia.visuais[3] = 'An empty wooden chair stands in the quiet shop. No people, no human figures and no faces anywhere in this shot.'
+const cadeira = await rodar(vazia)
+comparar(cadeira, await rodar(vazia, base))
+const detalhe = cadeira.video.flatMap(b => b.prompt.split('\n')).find(p => p.includes('wooden chair'))
+assert.match(detalhe, /No people, no human figures and no faces anywhere in this shot[.]/)
+assert.doesNotMatch(detalhe, /Mouth closed|Identity:/)
+const depois = await rodar(h, true)
+assert.notEqual(depois.bytes, principal.bytes)
+console.log('Cliente 30 s igual à main', base)
 assert.equal(antes.fotos, 2)
 assert.equal(antes.evento.modo, 'observa')
 assert.equal(depois.evento.modo, 'vale')

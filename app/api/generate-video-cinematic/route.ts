@@ -151,7 +151,7 @@ import { fichaReprovadaLigada, FICHA_REPROVADA_1911, fichaQueVaiAoMotor, FICHA_R
 import { vozQueCabe, vozQueCabeLigada, VOZ_QUE_CABE_3011 } from '@/lib/vozQueCabe3011' // KINEO-VOZ-QUE-CABE-3011
 import { TETO_COM_A_FRASE_3011, acaoAteOFimLigada, ACAO_ATE_O_FIM_3011, planosComAcaoAteOFim, planosComLimpezaFinalV8 } from '@/lib/acaoAteOFim3011' // KINEO-ACAO-ATE-O-FIM-3011 · KINEO-LIMPEZA-FINAL-V8-1012
 import { linguaDaNarracao, linguaPelaEscritaLigada, LINGUA_PELA_ESCRITA_3011 } from '@/lib/linguaPelaEscrita3011' // KINEO-LINGUA-PELA-ESCRITA-3011
-import { valeNoOmni2912, lerQuemAparece2812, modoQuemAparece2812, eventoQuemAparece2812, semLeitura2912, type Leitura2812 } from '@/lib/cinematic/quemAparece2812'
+import { CLIENTE_OMNI_ELENCO_2912, valeNoOmni2912, lerQuemAparece2812, modoQuemAparece2812, eventoQuemAparece2812, semLeitura2912, type Leitura2812 } from '@/lib/cinematic/quemAparece2812'
 import { acaoDoPlano0312, foraDosCurtos2912, temGenteNaCamera2912, vetoDaFicha2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { imagensAvulsas2912, planoDaImagem2912, unicoQueFicou2912, chaveDoCurto2912, curtosDoFilme2912, fichasSoDele2912, leituraDasCenas2912, planoDoCurto2912, type ForaDoPlano2912, type NoPlanoCurto2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { fichaSoOndeCita, fichaSoOndeCitaLigada, FICHA_SO_ONDE_CITA_3011, FICHA_SO_ONDE_CITA_EVENTO, elencoDepoisDoPasse, type RelatoFichaSoOndeCita, UM_ROSTO_POR_PAPEL_1012, umRostoPorPapelLigado, presencaSemUmRosto1012 } from '@/lib/cinematic/fichaSoOndeCita3011' // KINEO-FICHA-SO-ONDE-CITA-3011
@@ -4890,7 +4890,10 @@ ${prompt}`) } catch { return null } })()
         ? returningIdentity(herancaPersonagem0612.fichas, prompt) : null) : null
     const customLead = castRequest && semFamosoNoTextoDoMotor2511(castRequest.sheet, { contexto:prompt }) === castRequest.sheet
       ? castRequest : null
-    const escritas2912 = parsedScript.hasMarkers && !qualidadeHerdada && !planScenes.some(s => (s.brollPrompt ?? '').trim().length > 20)
+    // No Omni longo do cliente, preserve os planos que a main usa para montar as fotos.
+    const manterPlanos2912 = duration > 15 && !casaExata0212 && (!CLIENTE_OMNI_ELENCO_2912 || !leitorHumano2912(casaExata0212)) &&
+      vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })
+    const escritas2912 = !manterPlanos2912 && parsedScript.hasMarkers && !qualidadeHerdada && !planScenes.some(s => (s.brollPrompt ?? '').trim().length > 20)
       ? parsedScript.segments.map(({ voiceover, pexelsQuery }) => {
           const marca = deixaSegura2912(pexelsQuery)
           const limpa = marca && semFamosoNoTextoDoMotor2511(marca, { contexto: prompt })
@@ -9109,7 +9112,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const noPlanoCurto2912 = new Map<string, NoPlanoCurto2912>() // QUEM-NO-PLANO-CURTO-2912 — vazio até a leitura decidir, e sempre no filme em que ela só observa
     const imagens2912 = new Map<number, string>()
     const limparParte2912 = (v: string) => {
-      const escrita = deixaSegura2912(v)
+      const escrita = !manterPlanos2912 && deixaSegura2912(v)
       if (escrita) v = romanceAdulto.ativo ? aplicarRomanceAdulto(escrita, romanceAdulto) : escrita
       v = semLetreiro2912(v)
       const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
@@ -9215,7 +9218,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const pelasFotos2912 = ler2912 && valeNoOmni2912({ modo: modo2812, blocos: vaiEmBlocos2612, segundos: duration, elenco: elencoDoAjuste })
     const imagemDaCena2912 = (i: number) => imagens2912.get(i) || directed1412[i] || scenes[i]?.stockSearchQuery || scenes[i]?.description || null
     const prepararCurtos2912 = (vale: boolean) => {
-      if (vale && vaiEmBlocos2612 && manualShots && parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email))) {
+      if (vale && !manterPlanos2912 && vaiEmBlocos2612 && manualShots && parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email))) {
         const avulsas = imagensAvulsas2912(parsedScript.segments, lines1412, limparParte2912)
         for (const [i, imagem] of avulsas) {
           if (marcas2912[i]) continue

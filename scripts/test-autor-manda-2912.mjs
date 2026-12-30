@@ -23,7 +23,11 @@ const inventadas = ['A vibrant scene of young adults dancing by the water with l
 async function rodar(h, kling, duration=60, source=(rel,t)=>t) {
   const leituras = []
   // Este conjunto mede C1 com a chave aberta, inclusive nos mutantes.
-  const aberto=(rel,t)=>source(rel,rel.endsWith('/speechImageAlign.ts')?t.replace("'off' = 'internal'","'off' = 'public'"):t)
+  const aberto=(rel,t)=>{
+    if (rel.endsWith('/speechImageAlign.ts')) t=t.replace("'off' = 'internal'","'off' = 'public'")
+    if (rel.endsWith('/quemAparece2812.ts')) t=t.replace('CLIENTE_OMNI_ELENCO_2912: boolean = false','CLIENTE_OMNI_ELENCO_2912: boolean = true')
+    return source(rel,t) // O mutante desliga a chave depois da abertura do teste.
+  }
   const x = await filmar(h,{source:aberto, quebra:p=>!!h.semFolha && /Character reference sheet|tudio photograph of (?:one )?real/.test(p), segundosDaVoz: duration-2, corpo:{ duration,look:h.look ?? 'photoreal',look_source:'create_film', ...(kling && {engine:'hollywood', kling4_expected_engine:'kling4'}) },
     bancoDoCredito:()=>({claim_kling4_paid_scene:()=>({data:{code:'claimed'}}),finish_kling4_paid_scene:()=>({data:{code:'ok'}})}),
     diz(t,c){

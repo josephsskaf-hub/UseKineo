@@ -9,8 +9,8 @@ export const QUEM_APARECE_2812: Record<'casa' | 'cliente', Modo2812> = { casa: '
 export const modoQuemAparece2812 = (casa: boolean, comoCliente: boolean, pedido: unknown): Modo2812 =>
   QUEM_APARECE_2812[casa && (!comoCliente || pedido === true) ? 'casa' : 'cliente']
 
-// A leitura já feita em paralelo para o cliente passa a decidir nos filmes em blocos.
-export const CLIENTE_OMNI_ELENCO_2912: boolean = true
+// Para clientes a leitura só observa. A casa continua em modo vale.
+export const CLIENTE_OMNI_ELENCO_2912: boolean = false
 export function valeNoOmni2912(a: {
   modo: Modo2812; blocos: boolean; segundos: number; elenco: readonly PersonagemDaFicha[]
 }): boolean {

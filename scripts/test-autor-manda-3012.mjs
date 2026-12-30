@@ -235,12 +235,13 @@ async function filmar30(pago,source = (_,s)=>s,semMarca=false) {
   if(!pago) assert.equal(leituras,1,JSON.stringify([r.evento('quem_aparece_2812'),posts]).slice(0,2700))
   return posts
 }
-const omni = await filmar30(false)
+const ligarElenco = mutar('lib/cinematic/quemAparece2812.ts','CLIENTE_OMNI_ELENCO_2912: boolean = false','CLIENTE_OMNI_ELENCO_2912: boolean = true')
+const omni = await filmar30(false,ligarElenco)
 assert.match(JSON.stringify(omni[0].image_urls??[]),/folha-rosa/)
 assert.match(omni[1].prompt,/Tomas stands alone/)
 assert.doesNotMatch(JSON.stringify(omni[1]),/folha-rosa|Identity: Rosa|blue apron/i)
 console.log('Omni 30 s, Rosa no bloco 1 e sem foto ou ficha no 2')
-const semMarca = await filmar30(false,undefined,true)
+const semMarca = await filmar30(false,ligarElenco,true)
 const linha = semMarca[1].prompt.split('\n').find(s=>s.includes(cadeira))
 assert.ok(linha?.includes(semGente),semMarca[1].prompt)
 assert.doesNotMatch(linha,/Identity:|blue apron|Mouth closed/)

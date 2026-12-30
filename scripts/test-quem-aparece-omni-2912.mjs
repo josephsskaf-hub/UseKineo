@@ -8,7 +8,7 @@ const { vetoDaFicha2812, foraDosCurtos2912 } = load('lib/cinematic/fichaSoOndeCi
 const { imagensAvulsas2912, planoDaImagem2912, unicoQueFicou2912 } = load('lib/cinematic/quemNoPlanoCurto2912.ts')
 const porta = ligada => createOfflineLoader({ source: (rel, t) => rel === leitor ?
   t.replace(/CLIENTE_OMNI_ELENCO_2912: boolean = (?:true|false)/, 'CLIENTE_OMNI_ELENCO_2912: boolean = ' + ligada) : t })(leitor)
-const { valeNoOmni2912 } = load(leitor)
+const { valeNoOmni2912 } = porta(true)
 const { referenciaUnicaDoFilme } = load('lib/cinematic/referenciaUnica2411.ts')
 const pessoa = (nome, nucleo, genero, cor, protagonista) => ({ nome, nucleo, genero, tipo: 'humano', origem: 'autor', protagonista, canonica: nome + ', a ' + genero + ' with a ' + cor })
 const lio = pessoa('Lio Neri', 'florist', 'man', 'violet vest', true)
@@ -45,6 +45,10 @@ for (const erro of ['prazo', 'erro', 'http', 'invalido']) for (const modo of ['v
 }
 
 const base = { modo: 'observa', segundos: 30, blocos: true, estilizado: true, fotos, elenco }
+assert.equal(load(leitor).CLIENTE_OMNI_ELENCO_2912,false)
+assert.equal(load(leitor).modoQuemAparece2812(true,false),'vale')
+assert.equal(load(leitor).modoQuemAparece2812(false,false),'observa')
+assert.equal(load(leitor).valeNoOmni2912(base),false)
 assert.equal(porta(false).valeNoOmni2912(base), false)
 assert.equal(valeNoOmni2912(base), true)
 for (const troca of [{ modo: 'off' }, { blocos: false }, { segundos: 15 }, { elenco: [{ ...eva, tipo: 'animal' }] }]) {
