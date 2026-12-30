@@ -3,15 +3,19 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
-const mundo = (source) => {
-  const load = createOfflineLoader({ source, evaluationTimeoutMs: 60000 })
+// KINEO-DUPLA-3-3012: `mundo` exercita a chamada antiga, que virou a reserva. `real` é o código como vai ao ar: o cliente e as rotas são comparados nele, e as mesmas histórias passam
+// pelo caminho em que o código escolhe os dois (peloCodigo).
+const soReserva = (p, s) => p === 'lib/cinematic/elencoDaDupla3012.ts' ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s
+const mundo = (source = (_, s) => s, reserva = true) => {
+  const load = createOfflineLoader({ source: (p, s) => source(p, reserva ? soReserva(p, s) : s), evaluationTimeoutMs: 60000 })
   const modulo = (nome) => load('@/lib/cinematic/' + nome)
   return { B: modulo('bichoFala2412'), E: modulo('escritorDeDialogo2511'), D: modulo('dialogoVira2412'), S: modulo('desenhoFalado2412'),
     F: modulo('falaDosPersonagens2511'), R: modulo('referenciaUnica2411'), L: modulo('falaLonga30_2412'), P: load('@/lib/scriptParser'),
     tela: load('@/lib/create/dialogoIndisponivel'), casa: load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0] }
 }
-const atual = mundo()
+const atual = mundo(), real = mundo(undefined, false)
 const { casa } = atual, cliente = 'externo@example.invalid'
 const falas = ['The bridge is gone. How can we get across?', 'Look at the stones just below the water.', 'I can reach the first one from here.', 'We made it together!']
 const voz = (role, name = '', gender = 'unknown', look = 'a green scarf and boots') => ({ role, name, gender, look, quem_fala: 'original', age: 42 })
@@ -33,7 +37,7 @@ const resposta = (speakers, frases = falas) => ({ speakers, shots: frases.map((l
 const escrever = async (m, ideia, json, { email = casa, segundos = 15, desenho = true, proxima = json, plano = null } = {}) => {
   const pedidos = [], dupla = m.B.doisComBicho2412?.(email, desenho, segundos) ?? false
   const r = await m.E.escreverDialogo2511({ ideia, segundos, plano, regua: 'cliente', umPersonagem: desenho, dupla, agora: () => 0,
-    chamar: async (c) => { pedidos.push(c); return JSON.stringify(pedidos.length > 1 ? proxima : json) } })
+    chamar: async (c) => { pedidos.push(c); return JSON.stringify(noFormatoPedido(c, pedidos.length > 1 ? proxima : json)) } })
   return { ...r, pedidos }
 }
 const ler = (m, script, ideia, desenho = true, email = casa, segundos = 15) => {
@@ -117,16 +121,16 @@ async function comparar() {
     for (const [inicio, ps, desenho] of casos) {
       const caso = [inicio + ' by the ' + lugar + (desenho ? ' in a cartoon.' : '.'), ps, desenho]
       const antes = await clienteAtual(origem.loader, caso, cliente), gravado = await clienteAtual(anterior.loader, caso, cliente)
-      const hoje = await clienteAtual(atual, caso, cliente)
+      const hoje = await clienteAtual(real, caso, cliente)
       assert.equal(JSON.stringify(hoje.resultado), JSON.stringify(antes.resultado), 'origin/main ' + caso[0])
       assert.equal(JSON.stringify(hoje), JSON.stringify(gravado), 'inclusive tentativas ' + caso[0])
-      assert.equal(JSON.stringify(await clienteAtual(atual, caso, atual.S.EMAIL_DO_ENSAIO_2412)), JSON.stringify(hoje))
+      assert.equal(JSON.stringify(await clienteAtual(real, caso, real.S.EMAIL_DO_ENSAIO_2412)), JSON.stringify(hoje))
       if (JSON.stringify(antes.pedidos) !== JSON.stringify(hoje.pedidos)) tentativasAnteriores++
       if (hoje.resultado.motor?.entrada) {
         motores++
         assert.ok(hoje.resultado.comFicha.entrada.prompt.includes('Identity: ') && hoje.resultado.comFicha.entrada.prompt.includes('Wide shot of '))
         assert.ok(!desenho || ps.length === 1)
-        const interno = await clienteAtual(atual, caso, casa)
+        const interno = await clienteAtual(real, caso, casa)
         assert.ok(interno.resultado.motor?.entrada)
         assert.equal(JSON.stringify(interno), JSON.stringify(await clienteAtual(origem.loader, caso, casa)), 'casa sem dupla vs origin/main ' + caso[0])
         casaSemDupla++
@@ -190,6 +194,7 @@ async function ideias(m) {
   ]
   for (const texto of solos) {
     assert.equal(m.E.ideiaComDupla2812(texto), false, texto)
+    assert.equal(real.E.ideiaComDupla2812(texto), false, 'nem o leitor do código vê dois: ' + texto)
     equals(m.E.pedidoDeUmPersonagem2412(texto, 15, null, true), origemDosPedidos.loader.E.pedidoDeUmPersonagem2412(texto, 15), texto)
   }
   for (const texto of [...duplas.map(([t]) => t), 'Two cats argue by the river.', 'Two robots fall in love.', 'A baker and a pilot make a pie.', 'A mouse chef meets a robot baker.', 'A rabbit, an owl and a fox talk.', 'A clock and a toaster argue.', 'A dog greets a cat.', 'A fox plays with a duck.',
@@ -489,14 +494,17 @@ function conferirAcao(cenas, acoes, local) {
     for (const [k, outra] of acoes.entries()) if (k !== i) assert.ok(!cena.includes(outra), cena)
   }
 }
-async function historiasDaDupla(m) {
+async function historiasDaDupla(m, codigo = false) {
   for (const [texto, ps, atributos, acoes, local] of [...fixos, ...historias]) {
     const raw = respostaFraca(ps)
     const r = await escrever(m, texto, raw)
     assert.ok(r.script, texto + ' / ' + JSON.stringify(r.relato))
     assert.equal(r.pedidos.length, 1)
-    assert.match(r.pedidos[0].messages[0].content, /own species, body color and clothing/)
-    assert.match(r.pedidos[0].messages[0].content, /one visible story action per cue/)
+    if (codigo) assert.equal(r.relato.cast, 'code', texto)
+    else {
+      assert.match(r.pedidos[0].messages[0].content, /own species, body color and clothing/)
+      assert.match(r.pedidos[0].messages[0].content, /one visible story action per cue/)
+    }
     const { elenco, motivo } = ler(m, r.script, texto)
     assert.equal(elenco?.length, 2, texto + ' / ' + motivo)
     assert.equal(m.S.recusaDaFolha2412(elenco, r.script + '\n' + texto, true, true), null)
@@ -507,7 +515,7 @@ async function historiasDaDupla(m) {
     }
     const cues = m.P.parseUserScript(r.script).segments.map(s => s.pexelsQuery)
     conferirAcao(cues, acoes, local)
-    if (texto === casoA) {
+    if (texto === casoA && !codigo) {
       equals(elenco.map(f => f.canonica), ['Lila, a white adult female rabbit with a red scarf', 'Orim, a brown adult male owl with round glasses'])
       const invertido = structuredClone(raw)
       invertido.speakers.reverse()
@@ -697,7 +705,7 @@ const mutantes = [
   ['E', 'const filhote2512 = !dupla &&', 'const filhote2512 =', recusas],
   ['E', 'Number(x.age) < 18', 'false', recusas],
   ['E', 'dizFilhote2412(ficha)', 'false', recusas],
-  ['E', 'if (dupla && (menorNaIdeiaDoCliente2412(ideia)', 'if (false && (menorNaIdeiaDoCliente2412(ideia)', recusas],
+  ['E', 'if (dupla && ideiaDaDuplaBarrada3012(ideia))', 'if (false)', recusas],
   ['E', "if (quem === 'sem_adulto') return", 'if (false) return', recusas],
   ['E', 'if (dupla && !(MOTIVOS_DE_TAMANHO_2511', 'if (false && !(MOTIVOS_DE_TAMANHO_2511', recusas],
   ['E', 'if (manterDois && apostos.length !== 2)', 'if (false)', recusas],
@@ -868,6 +876,8 @@ async function roboPadeira() {
 }
 
 for (const f of [portao, ideias, pares, enquadramento, acaoRepetida, contraste, articulacao, recusas, folhas, historiasDaDupla, detalhesDaIdeia, protegidos, legendaConferida]) { await f(atual); console.log('PASS', f.name) }
+await historiasDaDupla(real, true)
+console.log('PASS as mesmas histórias com o código escolhendo os dois')
 await comparar()
 await rota()
 await roboPadeira()
@@ -878,7 +888,7 @@ await contraprovas()
 async function rotaDoEscritor() {
   const pedir = async (email, extra = {}, resposta = par, enviados = []) => {
     const { load, NextRequest } = mundoDaRota({ usuario: { id: '11111111-1111-4111-8111-111111111111', email },
-      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(resposta) } })
+      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(noFormatoPedido(corpo, resposta)) } })
     const body = { topic: ideia, language: 'en', engine: 'seedance', targetSeconds: 15, voice_mode: 'characters', dialogue_or_ask: true, ...extra }
     const r = await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -905,7 +915,7 @@ async function rotaDoEscritor() {
   equals(enviados, antes.pedidos, 'rota da casa com um falante, corpo enviado ao escritor vs origin/main')
   const dupla = await pedir(casa)
   assert.equal(dupla.speakers, 2, JSON.stringify(dupla).slice(0, 180))
-  assert.equal(dupla.script, script)
+  assert.equal(dupla.script, (await escrever(real, ideia, par)).script)
   const menor = structuredClone(par)
   menor.speakers[1].quem_fala = 'crianca'
   assert.equal((await pedir(casa, { dialogue_or_ask: undefined }, menor)).dialogueUnavailable, 'minor')

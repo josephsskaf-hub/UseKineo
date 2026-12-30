@@ -427,7 +427,24 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
-    const semMudanca = local(ROTA)
+    // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
+    const semLeitor = local(ROTA)
+      .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
+      .replace('const permiteDupla = umPersonagem2412', 'const dupla = umPersonagem2412')
+      .replace("alvoSegundos)\n      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n      const dupla = permiteDupla && ((", 'alvoSegundos) && ')
+      .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))','ideiaComDupla2812(topic)')
+      .replace([
+        '',
+        '        ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {',
+        '          const direto = openaiDireto2512()',
+        '          const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })',
+        "          return 'choices' in c ? c.choices[0]?.message?.content ?? null : null",
+        '        } } : {}),',
+      ].join('\n'), '')
+      .replace('...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))','...recusadosParaACasa2511(user.email, dialogo2511.recusados)')
+    // Sem as inserções do leitor, o resumo abaixo confere o resto da rota contra o arquivo já revisado.
+    assert.doesNotMatch(semLeitor, /lerDupla|(?:candidato|ligado)Leitor3012|leitorLigado3012|modoLeitor3012/, 'o leitor de elenco só entra nestes pontos')
+    const semMudanca = semLeitor
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
@@ -516,12 +533,12 @@ const mutants = [
   [ROTA, 'regua: reguaDoDialogo2511(user.email, body.dialogue_rule), ', ''],
   [MOD, "  if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' }", ''],
   [MOD, '    if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(', '    if (true || !(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes('],
-  [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado ? 1 : 0); vez++', 'vez <= 1; vez++'],
+  [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++', 'vez <= 1; vez++'],
   [MOD, 'Math.floor(prazo - (agora() - t0))', 'prazo'],
   [MOD, '    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
   [MOD, "mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]", "mensagens = [...pedido, { role: 'user', content: instrucao }]"],
   [MOD, '  contaDaCasaExata(email) && recusados.length ?', '  recusados.length ?'],
-  [ROTA, '...recusadosParaACasa2511(user.email, dialogo2511.recusados), ', ''],
+  [ROTA, '...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), ', ''],
   [MOD, '  const declarados = r.speakers.map((s) => normalizaNome(limpa(s, NOME_MAX + 1)))', '  const declarados = r.speakers.map((s) => limpa(s, NOME_MAX + 1))'],
   [MOD, "      cue = [fora.join(' and '), ...resto].join(' ').trim()\n", ''],
   [MOD, 'export const MIN_PALAVRAS_ALVO_2511 = 7', 'export const MIN_PALAVRAS_ALVO_2511 = 4'],
