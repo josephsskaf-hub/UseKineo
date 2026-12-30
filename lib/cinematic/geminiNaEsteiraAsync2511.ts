@@ -21,6 +21,8 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
 
+const ESPERAS_FALA_MS = [0, 10_000, 20_000, 40_000] as const
+const TETO_FALA_MS = 360_000
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
 type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string; motivo?: 'conteudo' }
 export type DepsDoGemini = {
@@ -80,6 +82,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const enviado = typeof marker.submitted_at === 'string' ? Date.parse(marker.submitted_at) : NaN
   if (!Number.isFinite(enviado)) return { kind: 'pending', claim }
   const idade = now - enviado
+  const falado = !!claim.response?.fala_exigida_2412
+  const falha = falado && motor?.falhaFala
   const pendente: Avanco = { kind: 'pending', claim }
   const poll = deps.pollGemini ?? ((id: string) => pollGeminiTrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
   const cancelar = deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' }))
@@ -141,7 +145,11 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   // Não deixar uma consulta de rede de até 32 s adiar o segundo motor.
   const silencio = motor && !motor.semCorrida && !motor.semKling && !claim.response?.fala_exigida_2412 && idade >= SILENCIO_2912
   let c: ConsultaDoGemini
-  if (silencio) {
+  if (falha) {
+    // O ID já terminou. A espera pertence ao claim, sem prender o servidor nem reiniciar a cada consulta.
+    if (now < falha.apos && idade < TETO_FALA_MS) return pendente
+    c = { status: 'failed', url: null, erro: falha.erro, apiFora: true }
+  } else if (silencio) {
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       c = await Promise.race([ler(), new Promise<ConsultaDoGemini>(resolve => {
@@ -169,14 +177,28 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     return { kind: 'kling_done', claim: r.claim, url: d.url }
   }
   const erro = motor && erroFornecedor2912(c)
-  if (motor && erro && !motor.reenvio && !motor.semKling && idade >= 0 && idade <= 120_000) {
+  const feitos = motor?.reenviosFala ?? (motor?.reenvio === 'aceito' ? 1 : 0)
+  const espera = ESPERAS_FALA_MS[feitos]
+  const agora = () => args.now ?? Date.now()
+  const podeReenviar = motor && (falado
+    ? !semRecibo && espera !== undefined && agora() - enviado < TETO_FALA_MS
+    : !motor.reenvio && idade <= 120_000)
+  if (motor && erro && podeReenviar && !motor.semKling && idade >= 0) {
     const entrada = (claim.response?.scene_fal_inputs as EntradaDoGemini[] | undefined)?.[0]
     if (entrada?.duration === 15 && entrada.prompt) {
-      const ini = await transicaoMotor2912(args, { ...motor, reenvio: 'enviando', desde: now }).catch(() => null)
+      if (falado && espera && !falha) {
+        const r = await transicaoMotor2912(args, { ...motor, falhaFala: { erro, apos: agora() + espera } }).catch(() => null)
+        return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
+      }
+      const { falhaFala: anterior, ...base } = motor
+      const envio = { ...base, ...(falado ? { reenviosFala: feitos + 1 } : {}), desde: falado ? agora() : now }
+      const ini = await transicaoMotor2912(args, { ...envio, reenvio: 'enviando' }).catch(() => null)
       if (!ini?.ok) return pendente
-      const eventoReenvio = registrar('gemini_esteira_reenvio_2912', { segundos: Math.floor(idade / 1000), erro })
+      // A própria transição pode atravessar o limite. A consulta seguinte fecha pela queda habitual.
+      if (falado && agora() - enviado >= TETO_FALA_MS) return { kind: 'pending', claim: ini.claim }
+      const eventoReenvio = registrar('gemini_esteira_reenvio_2912', { segundos: Math.floor(idade / 1000), erro, ...(falado ? { reenvio: feitos + 1 } : {}) })
       const job = await submitGeminiTrialVideo(entrada, { apiKey: process.env.FAL_KEY ?? '' }, claim.falModels[0]).catch(() => null)
-      const recibo = { ...motor, reenvio: job ? 'aceito' as const : 'incerto' as const, desde: now }
+      const recibo = { ...envio, reenvio: job ? 'aceito' as const : 'incerto' as const }
       const gravar = () => transicaoMotor2912({ ...args, claim: ini.claim }, recibo, { omni: job?.requestId }).catch(() => null)
       let r = await gravar()
       if (!r?.ok) r = await gravar()

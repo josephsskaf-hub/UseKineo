@@ -44,7 +44,13 @@ export const semFilhote2512 = (texto: string, por = ''): string => texto.replace
 })
 /** Só para a lista de filhotes da dupla. Idades, nomes e as demais travas continuam lendo o original. */
 export function semTamanhoDeBicho2812(texto: string): string {
-  return texto.replace(/(?<![\p{L}])(?:tiny|little|small)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,5}[\p{L}'’-]+))/giu, (m, frente: string) => {
+  // Vocativo entre os dois interlocutores, não uma apresentação ("a little friend").
+  const semVocativo = texto.replace(/(^|[,:!?]\s*)little\s+friend(?=\s*[,!.?])/gimu, '$1friend')
+    .replace(/\b(tiny|little|small)\s+(?=(?:adult|grown-up|\d{2}-year-old)\s+)|(?<=\b(?:adult|grown-up|\d{2}-year-old)\s+)(?:tiny|little|small)\s+/gi, '')
+  // Predicativo de um objeto identificado ("your umbrella looks really small").
+  const semPredicado = semVocativo.replace(/\b([\p{L}]+)(\s+(?:looks?|seems?|is|are)\s+(?:(?:really|so|very|quite|too)\s+)?)(?:tiny|small|little)\b(?=\s*[,!.?]|$)/giu,
+    (m, sujeito: string, verbo: string) => naoHumano2412(sujeito) && !formaDeGente2512(sujeito) ? sujeito + verbo : m)
+  return semPredicado.replace(/(?<![\p{L}])(?:tiny|little|small)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,5}[\p{L}'’-]+))/giu, (m, frente: string) => {
     const ws = frente.split(/\s+/)
     for (const [i, w] of ws.entries()) {
       if (formaDeGente2512(w) || nucleoDeGente2512(w)) break
