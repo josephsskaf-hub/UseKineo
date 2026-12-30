@@ -178,7 +178,7 @@ caso('leitura que falha derruba a rodada antes de qualquer envio', async (m) => 
 
 caso('o carimbo segura as outras cartas da casa, e o navegador não o escreve', async (m) => {
   const w = ligado(m), { id } = assinante(w); await roda(w); w.banco.t.email_send_log = []; assert.ok(w.carrega('lib/lifecycle/emailEvents.ts').LIFECYCLE_EMAIL_EVENT_NAMES.includes(CARIMBO)); assert.equal((await w.carrega('lib/lifecycle/suppression.ts').loadLifecycleSuppression(w.banco, [id])).isSuppressed(id), true)
-  const soServidor = /SERVER_ONLY_EVENTS\s*=\s*new Set[\s\S]*?\n\]\)/.exec(readFileSync('app/api/events/route.ts', 'utf8').replace(/\r\n/g, '\n'))?.[0] ?? ''; for (const nome of [CARIMBO, 'subscriber_episode_clicked']) assert.ok(soServidor.includes(`'${nome}'`), nome)
+  const soServidor = /SERVER_ONLY_EVENTS\s*=\s*new Set[\s\S]*?\n\]\)/.exec(readFileSync('app/api/events/route.ts', 'utf8').replace(/\r\n/g, '\n'))?.[0] ?? ''; for (const nome of [CARIMBO, 'subscriber_episode_clicked', 'season_written', 'next_episode_written', 'film_gifted_2612']) assert.ok(soServidor.includes(`'${nome}'`), nome) // o episódio guardado vai num e-mail assinado: o navegador não o escreve
   // a mensagem do Joseph espera o dia seguinte de um episódio, como já esperava a carta de assinante parado
   const b = m({ agora: '2027-01-05T14:00:00Z' }), nova = b.pessoa({ pagou: '2027-01-04T09:00:00Z', filmes: ['2026-12-20T10:00:00Z'] }); b.evento(nova, CARIMBO, '2027-01-04T14:40:00Z'); assert.equal((await b.boasVindas()).body.skipped.recebeu_o_parado_hoje, 1)
 })
