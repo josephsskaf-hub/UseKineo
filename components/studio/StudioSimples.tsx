@@ -722,7 +722,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // Um clique, um pedido: enquanto a página troca, o segundo clique do mesmo texto não envia de novo. Se a troca não acontecer, em 6 s o botão volta a valer.
   const enviado = useRef({ em: 0, texto: '' })
   const currentOrder = useRef('')
-  const order = JSON.stringify([texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, effectiveVoice, camera])
+  const order = JSON.stringify([texto, motor, duracao, formato, lingua, linguaTocada.current, palavraPorPalavra, selectedLook, effectiveVoice, camera])
   currentOrder.current = order
   useEffect(() => () => { currentOrder.current = '' }, [])
   function dialogueDraft(): GuestFilmDraft['dialogue'] {
@@ -813,6 +813,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" conta={actor} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
   const [signupStep, setSignupStep] = useState<'opening' | 'starting' | null>(null)
   const continuing = useRef(false)
+  const canContinue = (id: string) => matchesGenerate(id, order, actor, entry?.homeDraftCallbackOwner)
   useEffect(() => {
     if (signupStep !== 'opening') return
     const release = () => {
@@ -849,7 +850,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (!id || entry.visitor || !actor || checkingAccount || continuing.current ||
         restoredDraft.current !== id || window.location.pathname !== '/create/film') return
     if (!texto && !typedInEditor.current) return
-    if (typedInEditor.current || deOutraConta || !matchesGenerate(id, texto) ||
+    if (typedInEditor.current || deOutraConta || !canContinue(id) ||
         (!firstFilmFree && (saldo === null || !Number.isFinite(saldo) || semPreco || saldo < preco))) {
       forgetSignupFilm()
       setSignupStep(null)
@@ -858,7 +859,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     // Let the restored fields settle and show the transition before submitting.
     setSignupStep('starting')
     const timer = setTimeout(() => {
-      if (!matchesGenerate(id, texto) || typedInEditor.current || currentOrder.current !== order) {
+      if (!canContinue(id) || typedInEditor.current || currentOrder.current !== order) {
         setSignupStep(null)
         forgetSignupFilm()
         return
@@ -871,7 +872,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       })
     }, 700)
     return () => clearTimeout(timer)
-  }, [entry?.draftId, actor, checkingAccount, deOutraConta, order, saldo, preco, semPreco, firstFilmFree])
+  }, [entry?.draftId, entry?.homeDraftCallbackOwner, actor, checkingAccount, deOutraConta, order, saldo, preco, semPreco, firstFilmFree])
 
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean, signupId?: string) {
@@ -899,13 +900,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return
     if (entry?.visitor) {
       try {
-        const { draft } = signupFilmDraft()
-        // Use the same account-bound receipt as the home handoff for every Generate.
-        const next = filmSignup(draft, true)
+        const { draft, fromHome } = signupFilmDraft()
+        const next = filmSignup(draft, fromHome)
         const ref = editorBackRef(next,'film')
         if (!ref) throw new Error('Draft unavailable')
         tagGuestEditor('film',ref)
-        rememberGenerate(ref, draft.text)
+        rememberGenerate(ref, order)
         enviado.current = { em: Date.now(), texto: t }
         setSignupStep('opening')
         window.location.assign(next)
@@ -980,7 +980,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         setCheckingAccount(false)
       }
     }
-    if (signupId && (!matchesGenerate(signupId, texto) || typedInEditor.current || currentOrder.current !== order)) return
+    if (signupId && (!canContinue(signupId) || typedInEditor.current || currentOrder.current !== order)) return
     if (!selectionIsCurrent()) return recusar('Photo selection changed. Review your photos and press Generate again.')
     try {
       if (paths.length) sessionStorage.setItem('kineo:studio:estrela:v1', JSON.stringify({ t: Date.now(), engine: motor, duration: duracao, prompt: t, paths, consent: true }))

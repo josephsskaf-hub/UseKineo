@@ -8,9 +8,9 @@ export function forgetSignupFilm() {
   try { sessionStorage.removeItem(key) } catch { /* The editor still works manually. */ }
 }
 
-export function rememberGenerate(id: string, text: string) {
+export function rememberGenerate(id: string, order: string) {
   try {
-    sessionStorage.setItem(key, JSON.stringify({ id, text, at: Date.now() }))
+    sessionStorage.setItem(key, JSON.stringify({ id, order, at: Date.now() }))
   } catch { forgetSignupFilm() }
 }
 
@@ -21,18 +21,19 @@ function pending(id: string) {
   return value
 }
 
-export function selectFilmSignup(path: string) {
+export function selectFilmSignup(path: string, emailOwner?: string) {
   try {
     const id = homeFilmDraftFromPath(path)
     const value = id && pending(id)
-    if (value) sessionStorage.setItem(key, JSON.stringify({ ...value, selected: true }))
+    if (value) sessionStorage.setItem(key, JSON.stringify({ ...value, selected: true, emailOwner }))
   } catch { forgetSignupFilm() }
 }
 
-export function matchesGenerate(id: string, text: string) {
+export function matchesGenerate(id: string, order: string, actor?: string | null, callbackOwner?: string) {
   try {
     const value = pending(id)
-    return value?.selected === true && value.text === text &&
+    return value?.selected === true && value.order === order &&
+      !!actor && (value.emailOwner ?? callbackOwner) === actor &&
       homeFilmDraftFromPath(window.location.pathname + window.location.search) === id
   } catch { return false }
 }

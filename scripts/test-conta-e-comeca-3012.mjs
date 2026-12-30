@@ -36,7 +36,7 @@ async function screen(b, path, opts={}) {
   const listeners = {}, delayed = []
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:b.app?'Instagram iPhone':'Safari',language:'en'}})
   const t = abrir({...b, caminho:u.pathname,conta:()=>actor,soQuandoMuda:true,comoNoNavegador:true,
-    elemento:()=>({closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[],focus:noop,blur:noop,scrollIntoView:noop,scrollTo:noop,addEventListener:noop,removeEventListener:noop,style:{},getBoundingClientRect:()=>({width:390,height:40})})})
+    elemento:()=>({play:async()=>{},pause:noop,closest:()=>null,querySelector:()=>null,querySelectorAll:()=>[],focus:noop,blur:noop,scrollIntoView:noop,scrollTo:noop,addEventListener:noop,removeEventListener:noop,style:{},getBoundingClientRect:()=>({width:390,height:40})})})
   openScreens.add(t)
   const dispose=t.desmontar
   t.desmontar=async()=>{openScreens.delete(t);await dispose()}
@@ -89,6 +89,12 @@ async function screen(b, path, opts={}) {
   }else{
     const entry=m('lib/create/publicEditor').filmEntry(Object.fromEntries(u.searchParams),!actor,opts.country??true)
     if(opts.callback)entry.homeDraftCallbackOwner=opts.callback
+    if(opts.cartoonTalk)entry.cartoonTalk=true
+    if(u.searchParams.has('example')){
+      entry.exampleFilm=m('lib/create/exampleFilm').exampleFilm(u.searchParams.get('example'),entry.text)
+      entry.initialSample=true
+      entry.text=entry.exampleFilm.title
+    }
     el=React.createElement(m('components/create/StudioNaMoldura').default,{entry,caixaNova:true,fluxoA:true,showFilmStyle:true,
       motor:'seedance',campanha:'create_film',ideiaInicial:entry.text})
   }
@@ -99,10 +105,10 @@ async function screen(b, path, opts={}) {
   return t
 }
 async function visitor(b,text=idea){
-  const t=await screen(b,'/create/film')
+  const t=await screen(b,b.verbatim?'/create/film?script_mode=verbatim':'/create/film')
   await t.escrever(field,text)
   const btn=t.um(generate)
-  assert.match(t.texto(btn),/First film free/)
+  assert.match(t.texto(btn),b.verbatim?/^Generate video$/:/First film free/)
   btn.props.onClick()
   btn.props.onClick()
   assert.equal(t.visits.length,1,'immediate signup')
@@ -240,8 +246,7 @@ const withSource=(file,from,to)=>{
   return {[file]:code.replace(from,()=>to)}
 }
 async function review(text,change,writer=text,trial=false,verbatim=false,login=false){
-  const b=await ready('email',{app:true,login},text)
-  if(verbatim)alter(b,{verbatim:true})
+  const b=await ready('email',{app:true,login,verbatim},text)
   const path=await success(b,{credit:trial?free:paid},text)
   globalThis.setTimeout=realTimer
   globalThis.clearTimeout=realClear
@@ -283,6 +288,64 @@ const reload=async b=>{
 }
 const noFunds=async b=>{await stopped(b,{credit:empty});await stopped(b,{credit:paid})}
 const noProof=async b=>stopped(b,{actor:'u2'})
+async function noReceipt(b){
+  const t=await back(b,{callback:undefined})
+  await t.advance()
+  assert.equal(t.idea(),idea,'editor draft restored without receipt')
+  assert.equal(t.hasStatus(),false)
+  assert.deepEqual(t.visits,[])
+  assert.deepEqual(t.log.pushes,[])
+  await t.clicar(generate)
+  await tick(t)
+  assert.equal(t.log.pushes.length,1,'manual click sends the restored film')
+  const id=url(t.log.pushes[0]).searchParams.get('pedido')
+  const order=t.m('lib/create/pedidoNaAba2912').readFilmRequest('u1',id)
+  assert.equal(order.query.get('prompt'),idea)
+  assert.equal(order.query.has('signup_review'),false)
+  assert.deepEqual(b.events,[])
+  await t.desmontar()
+}
+async function chosenFilm(dialogue){
+  const b=tab()
+  const start=dialogue?'/create/film?look=animated3d&duration=15':'/create/film?example=jardim-na-lua&aspect=16:9&duration=15'
+  const t=await screen(b,start,{cartoonTalk:true,country:dialogue})
+  const text=dialogue?'A turtle and a bird race to a pond. The bird stops to brag.':'A tiny astronaut who finds a garden on the moon'
+  if(dialogue){
+    await t.escrever(field,text)
+    await t.clicar(p=>p['data-cx-chip']==='voz')
+    await t.clicar(p=>p['aria-pressed']!==undefined && [p.children].flat(9).includes('Characters talk'))
+  }else{
+    assert.equal(t.um(p=>p['data-exemplo-filme']==='jardim-na-lua').props['data-formato'],'16:9')
+    await t.clicar(p=>p['data-cx-chip']==='narracao')
+    await t.escrever(p=>p.id==='cx-lingua','es')
+  }
+  assert.equal(t.idea(),text)
+  await t.clicar(generate)
+  assert.equal(t.visits.length,1)
+  await t.desmontar()
+  b.next=await method(b,t.visits[0],dialogue?'Google':'email')
+  const r=await back(b,{callback:dialogue?'u1':undefined,credit:{...paid,cartoonTalk:true}})
+  assert.equal(r.idea(),text)
+  await r.advance()
+  assert.equal(r.visits.length,1,'automatic order without a second tap')
+  const id=url(r.visits[0]).searchParams.get('pedido')
+  const {query,draft}=r.m('lib/create/pedidoNaAba2912').readFilmRequest('u1',id)
+  assert.equal(query.get('signup_review'),'1')
+  assert.equal(query.get('prompt'),text)
+  assert.equal(query.get('duration'),'15')
+  assert.equal(query.get('voice_mode'),dialogue?'characters':'narrator')
+  assert.equal(query.get('language'),dialogue?'en':'es')
+  assert.equal(query.get('aspect')??'9:16',dialogue?'9:16':'16:9')
+  if(dialogue)assert.equal(query.get('look'),'animated3d')
+  else assert.equal(draft.linguaEscolhida,true)
+  await r.desmontar()
+}
+await noReceipt(clone(sample))
+await chosenFilm(true)
+await chosenFilm(false)
+const changedSettings=clone(sample)
+alter(changedSettings,{aspect:'16:9'})
+await stopped(changedSettings)
 const historyBack=async b=>stopped(b,{nav:'back_forward'})
 const notSelected=async b=>{const p=JSON.parse(b.sessao.get(key));delete p.selected;b.sessao.set(key,JSON.stringify(p));await stopped(b)}
 const cloned=async b=>stopped(b,{opener:{}})
@@ -422,7 +485,7 @@ const cases=[
   ['opening timeout',studio,'}, 8_000)', '}, 8_001)',opening],
   ['back without cover',studio,"window.addEventListener('pagehide', leaving)",'void 0',b=>opening(b,true)],
   ['back at login',login,'useEffect(() => cancelOnHistoryReturn(), [])','',backLogin],
-  ['login email',login,'selectFilmSignup(destination)','void 0',b=>journey({...b,login:true},'email')],
+  ['login email',login,'selectFilmSignup(destination, data.session.user.id)','void 0',b=>journey({...b,login:true},'email')],
   ...['Google','Apple','Microsoft'].map(name=>['login '+name,login,
     '<'+name+'SignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onSelect={selectFilmLogin}',
     '<'+name+'SignInButton redirectTo={getRedirect()} analyticsSurface="login_page"',b=>journey({...b,login:true},name)]),
@@ -430,12 +493,13 @@ const cases=[
   ['back at last check',helper,"window.addEventListener('popstate', cancel)",'void 0',interrupted],
   ['immediate action',studio,'window.location.assign(next)','router.push(next)',visitor],
   ['double tap',studio,'if (enviado.current.texto === t','if (false && enviado.current.texto === t',visitor],
-  ['account receipt',studio,'filmSignup(draft, true)','filmSignup(draft, false)',async b=>noProof(await ready('Google',{fontes:b.fontes}))],
-  ['same idea',helper,'value.text === text','true',altered],
+  ['editor draft without receipt',studio,'filmSignup(draft, fromHome)','filmSignup(draft, true)',async b=>noReceipt(await ready('Google',{fontes:b.fontes}))],
+  ['account receipt',helper,'(value.emailOwner ?? callbackOwner) === actor','true',noProof],
+  ['same idea',helper,'value.order === order','true',altered],
   ['same draft',helper,'value.id !== id','false',async b=>{const p=JSON.parse(b.sessao.get(key));p.id=crypto.randomUUID();b.sessao.set(key,JSON.stringify(p));await stopped(b)}],
   ['time',helper,'> lifetime','> lifetime * 2',expire],
   ['method required',helper,'value?.selected === true','!!value',notSelected],
-  ['no tab grant',helper,"sessionStorage.getItem(key) ?? 'null'","sessionStorage.getItem(key) ?? JSON.stringify({id,at:Date.now(),text:"+JSON.stringify(idea)+",selected:true})",otherTab],
+  ['no tab grant',helper,"sessionStorage.getItem(key) ?? 'null'","sessionStorage.getItem(key) ?? "+JSON.stringify(sample.sessao.get(key)),otherTab],
   ['copied tab',helper,'|| window.opener','',cloned],
   ['back',helper,"nav?.type === 'back_forward'",'false',historyBack],
   ['cached back',helper,'if (event.persisted)','if (false)',backCache],
@@ -450,7 +514,8 @@ const cases=[
   ['review marker',studio,"'&signup_review=1'","''",success],
   ['email focus',signup,"document.getElementById('signup-email')?.focus()","undefined",b=>journey({...b,app:true},'email')],
   ['embedded email','components/auth/AuthEmail.tsx','setNoApp(isInAppBrowser())','setNoApp(false)',b=>journey({...b,app:true},'email')],
-  ...['google','apple','microsoft','email'].map(name=>['provider '+name,signup,"trackOrganicMethod('"+name+"')","void 0",b=>journey(b,name==='email'?name:name[0].toUpperCase()+name.slice(1))]),
+  ['provider email',signup,'selectFilmSignup(nextDestination, data.user.id)','void 0',b=>journey(b,'email')],
+  ...['google','apple','microsoft'].map(name=>['provider '+name,signup,"trackOrganicMethod('"+name+"')","void 0",b=>journey(b,name[0].toUpperCase()+name.slice(1))]),
 ]
 for(const [label,file,from,to,test] of cases){
   const b=clone(sample)

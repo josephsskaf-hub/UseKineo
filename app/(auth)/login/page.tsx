@@ -151,7 +151,7 @@ export default function LoginPage() {
       if (data.session) {
         rememberEmailLogin()
         bindHomeFilmPasswordLogin(destination, data.session.user.id)
-        selectFilmSignup(destination)
+        selectFilmSignup(destination, data.session.user.id)
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.'

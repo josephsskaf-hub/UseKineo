@@ -249,7 +249,7 @@ export default function SignupPage() {
   }, [])
 
   function trackOrganicMethod(method: 'google' | 'apple' | 'microsoft' | 'email'): void {
-    selectFilmSignup(activationRedirectFromSearch(window.location.search))
+    if (method !== 'email') selectFilmSignup(activationRedirectFromSearch(window.location.search))
     const organicHandoff = organicHandoffRef.current
     if (!organicHandoff) return
     void trackEvent('organic_signup_method_selected', {
@@ -473,6 +473,7 @@ export default function SignupPage() {
       return
     }
     bindHomeFilmEmailSignup(nextDestination, data.user.id)
+    selectFilmSignup(nextDestination, data.user.id)
     // Liberar entrada direta para o 1º filme grátis sem travar em confirmation_required
     let currentSession = data.session
     if (!currentSession) {
