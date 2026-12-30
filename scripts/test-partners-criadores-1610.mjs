@@ -121,7 +121,7 @@ function problems(overrides = {}) {
   if ((page.match(/const faq = \[/g) || []).length !== 1) p.push('mais de uma lista de FAQ na página')
   if ((page.match(/FAQPage/g) || []).length !== 1 || (page.match(/application\/ld\+json/g) || []).length !== 1) p.push('JSON-LD de FAQ duplicado ou ausente')
   // KINEO-AFILIADO-VIEWS-0911 — o JSON-LD passa a ser faq + viewsFaq (a FAQ curta da seção #paid-per-views), as duas inteiras.
-  if (!page.includes("mainEntity: [...faq, ...viewsFaq].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),")) p.push('JSON-LD não sai das listas inteiras `faq` + `viewsFaq`')
+  if (!page.includes("mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),")) p.push('JSON-LD não sai das listas inteiras `faq` + `viewsFaq`')
   const visible = page.match(/id="affiliate-program-faq"[\s\S]*?<\/section>/)?.[0] ?? ''
   if (!visible.includes('{faq.map((f) => (') || !visible.includes('{f.q}') || !visible.includes('{f.a}')) p.push('FAQ visível não desenha a lista inteira `faq`')
   if (/\?<\/div>|\?<\/p>|\?<\/summary>|<details/.test(visible)) p.push('FAQ visível tem pergunta escrita fora da lista (some do JSON-LD)')
@@ -276,8 +276,8 @@ const mutants = [
   ['M4 promete cortesia renovada todo mês', F.page, 'email us and we can grant it again.', 'we renew it every month.'],
   ['M5 promete crédito com o pacote desligado', F.page, "{ q: 'Do partners get free credits?', a: PARTNER_PACK_LIVE ? `Yes.", "{ q: 'Do partners get free credits?', a: true ? `Yes."],
   ['M5b oferece o pacote de demonstração com ele desligado', F.page, 'need a paid plan.${PARTNER_PACK_LIVE ? `', 'need a paid plan.${true ? `'],
-  ['M6 JSON-LD de outra lista', F.page, 'mainEntity: [...faq, ...viewsFaq].map((f) =>', 'mainEntity: [...faq.slice(1), ...viewsFaq].map((f) =>'],
-  ['M6b JSON-LD perde a FAQ do pago por views', F.page, 'mainEntity: [...faq, ...viewsFaq].map((f) =>', 'mainEntity: faq.map((f) =>'],
+  ['M6 JSON-LD de outra lista', F.page, 'mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>', 'mainEntity: [...faq.slice(1), ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>'],
+  ['M6b JSON-LD perde a FAQ do pago por views', F.page, 'mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>', 'mainEntity: faq.map((f) =>'],
   ['M7 FAQ visível filtra pergunta (JSON-LD ≠ visível)', F.page, '{faq.map((f) => (', "{faq.filter((f) => f.q !== 'Who can join?').map((f) => ("],
   ['M8 cupom muda na fonte e a página fica', F.discount, 'export const AFFILIATE_COUPON_PERCENT = 50', 'export const AFFILIATE_COUPON_PERCENT = 25'],
   ['M9 regra do selo de IA some', F.page, "{ t: 'Label it as AI', d: 'Everything Kineo makes is AI-generated. Use your platform’s AI label or say it in the caption.' },\n", ''],

@@ -9,6 +9,10 @@ import '@/components/create/caixa-nova.css'
 import '@/components/create/estudio-cinema.css'
 import '@/components/fluxoA/fluxoA.css'
 import '@/components/fluxoA/planos.css'
+// ESTILO-NA-CHEGADA-3012 — sem estas três, a página chegava com os cartões do tipo de filme em tamanho cheio, empurrando a caixa e o botão para fora da tela até o código carregar.
+import '@/components/fluxoA/filmeEmAndamento.css'
+import '@/components/fluxoA/studioVivo.css'
+import '@/components/fluxoA/desenhoNumaTela.css'
 
 // Uma rota atende todas as abas. O servidor renderiza a aba escolhida e só ela pede o editor.
 export const StudioNaMoldura = dynamic(() => import('@/components/create/StudioNaMoldura'), 'StudioNaMoldura', typeof window === 'undefined' ? () => require('@/components/create/StudioNaMoldura').default : undefined)

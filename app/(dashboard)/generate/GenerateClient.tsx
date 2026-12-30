@@ -15803,8 +15803,8 @@ export default function GenerateClient({
     const starting = preparingScenes || phase === 'options'
     const header = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })
     const e = voltandoACaixa ? { ...header, titulo: 'Your text is saved', sub: '', semCobranca: null }
-      : preparingScenes ? { ...header, titulo: 'Request received', sub: '' } : header
-    const line = voltandoACaixa ? 'Taking you back to it…' : preparingScenes ? 'Preparing your scenes'
+      : preparingScenes ? { ...header, titulo: 'Preparing your scenes', sub: '' } : header // FICA-NA-ABA-3012 — o pedido só sai depois deste plano: até a confirmação, a tela pede para manter a aba aberta
+    const line = voltandoACaixa ? 'Taking you back to it…' : preparingScenes ? filmSubmissionNotice(capacityLocale, true).note
       : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'
     return naLingua(
       <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? (preparingScenes ? 'filming' : 'script') : undefined} data-fluxo-filme-etapa={starting ? 'comecando' : 'escrevendo'}>

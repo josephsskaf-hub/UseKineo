@@ -130,3 +130,65 @@ main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:m
   .fa[data-fa-tela=studio][data-episodio-pronto] .fa-caixa .fa-texto { max-height:5.4em; }
   .fa[data-fa-tela=studio][data-episodio-pronto] .fa-pergunta { font-size:26px!important; }
 }
+
+/* Acima de 700px a carta do link mantém as medidas do baralho. */
+.fa[data-fa-tela=studio] [data-exemplo-filme] .fa-cartas { width:var(--cw); }
+.fa[data-fa-tela=studio] [data-exemplo-filme] .fa-carta { --i:0; --k:0; transform:none; animation:none; }
+.fa[data-fa-tela=studio] .fa-som { position:absolute; inset:auto 5% 5%; margin:auto; display:flex; justify-content:center; align-items:center; gap:7px; width:max-content; max-width:90%; min-height:46px; border:0; border-radius:24px; padding:6px 15px; color:var(--ink); background:rgba(5,6,7,.88); font-size:15px; line-height:1.25; font-weight:650; cursor:pointer; }
+.fa[data-fa-tela=studio] .fa-som svg { flex:none; color:var(--luz); }
+@media (max-width:860px) {
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-cartas:has(.fa-som) { width:min(calc(100% - 24px),calc(var(--cw) + 162px)); }
+  .fa[data-fa-tela=studio] .fa-som { inset:0; inset-inline-start:calc(var(--cw) + 10px); max-width:calc(100% - var(--cw) - 10px); height:fit-content; padding-inline:10px; background:var(--folha); font-size:14px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-caixa .fa-texto { max-height: 7em; }
+}
+@media (max-width:860px) and (max-height:720px) {
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-coluna { padding-top:6px; gap:7px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-caixa .fa-texto { max-height:4.2em; }
+}
+
+/* Só a carta do exemplo. A capa e o vídeo usam a mesma janela, inclusive com som. */
+@media (max-width:700px) {
+  .fa[data-fa-tela=studio] .fa-baralho[data-exemplo-filme] {
+    --cw:100%; --ch:min(42svh,340px);
+    width:calc(100% - 2 * var(--g)); margin:0; grid-template-columns:minmax(0,1fr);
+  }
+  .fa[data-fa-tela=studio] [data-exemplo-filme] figcaption { z-index:1; }
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-cartas:has(.fa-som) {
+    width:100%; display:grid; place-items:end right;
+  }
+  /* A vitrine mostra até 85% do quadro. Nos dois filmes com som a legenda
+     termina em 72%. Reservamos 60px depois dela para o controle. */
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-carta :is(img,video) {
+    object-position:50% calc(85% + var(--ch) * .15 - 6px);
+  }
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-cartas:has(.fa-som) :is(img,video) {
+    object-position:50% calc(72% + var(--ch) * .28 - 60px);
+  }
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-som {
+    position:static; z-index:1; margin:0 8px 8px 0; max-width:calc(100% - 16px);
+    padding-inline:13px; background:rgba(5,6,7,.88);
+  }
+  /* A área de toque do próprio botão cobre a carta, sem duplicar o foco. */
+  .fa[data-fa-tela=studio] [data-exemplo-filme] .fa-som::before { content:''; position:absolute; inset:0; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .sv-tipos { order:1; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-caixa ~ * { order:2; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-linha button { padding-inline:9px; font-size:14px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme] .fa-som) .fa-caixa .fa-texto { min-height:2.8em; max-height:2.85em; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) .fa-caixa .fa-texto { max-height:none; font-size:16px!important; line-height:1.25; }
+}
+@media (max-width:700px) and (max-height:760px) {
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-caixa { padding:12px; gap:7px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-pe .fa-vai { min-height:48px; }
+  /* Nos textos longos da vitrine, preservar o título para leitores de tela. */
+  main.fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) { --barra:88px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) .fa-topo { grid-template-rows:44px 44px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) .fa-pergunta { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) .fa-caixa .fa-texto { line-height:1.17; }
+}
+@media (max-width:700px) and (max-height:660px) {
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]):not(:has(.fa-som)) .fa-baralho { --ch:210px; }
+}
+@media (max-width:350px) {
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-linha button { padding-inline:6px; font-size:13px; }
+  .fa[data-fa-tela=studio]:has([data-exemplo-filme]) .fa-pergunta { font-size:23px!important; }
+}

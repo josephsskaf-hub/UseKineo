@@ -11,6 +11,10 @@
 // scripts/test-partners-criadores-1610.mjs, que prova que a página não digita nenhum destes números.
 export const VIEWS_OFFER_MARK = 'KINEO-AFILIADO-VIEWS-0911'
 
+/** VIEWS-FECHADO-3012 — desde 30/11 o programa é só comissão. Fechada, a oferta não aparece na página, na FAQ nem no llms.txt: a seção diz que está
+ *  fechada e que vídeo já aprovado por escrito segue valendo. `true` traz tudo de volta, com os mesmos números. */
+export const VIEWS_OFFER_OPEN: boolean = false
+
 /** US$ pagos por bloco de VIEWS_OFFER_UNIT views reais. */
 export const VIEWS_OFFER_USD_PER_UNIT = 25
 export const VIEWS_OFFER_UNIT = 1000

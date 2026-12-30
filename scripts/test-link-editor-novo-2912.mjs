@@ -220,7 +220,7 @@ async function editor(c, result) {
   const button = t.botao(/Generate video/i)
   assert.equal(Boolean(button.props.disabled),false)
   await t.clica(button)
-  const next = t.aba.log.pushes.at(-1)
+  const next = user ? t.aba.log.pushes.at(-1) : t.idas.at(-1)
   const u = next && new URL(next,origin)
   const choices = buttons()
   assert.ok(choices.includes(props.entry.duration+' s') || choices.includes('60 s') && c.long)
