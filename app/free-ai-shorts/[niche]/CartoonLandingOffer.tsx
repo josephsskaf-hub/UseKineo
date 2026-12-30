@@ -253,6 +253,13 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
     {cenas ? <AberturaDaPagina tipo="cartoon" serie="raposinha" tituloId="cartoon-hero-title" topo={<>{heading}{promessa}</>} caixa={naTela => ({
       texto: idea, muda: text => { setIdea(text, lumi); setIssue('') },
       campoId: 'niche-cartoon-idea', rotulo: 'Your story idea', exige: !naTela.pronto,
+      // Antes da hidratação, o formulário abre o editor com a ideia no corpo do POST.
+      nome: 'prompt', acao: '/create/film',
+      escondidos: <>
+        <input type="hidden" name="intent_campaign" value={CARTOON_LANDING_CAMPAIGN} />
+        <input type="hidden" name="duration" value={TRIAL_FREE_FILM_SECONDS} />
+        {naTela.cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}
+      </>,
       // Onde o filme grátis não vale, a aba Cartoon segue para o editor de desenho pago, como o botão desta página já fazia.
       gratis: offer?.eligible !== false, segundos: offer?.eligible === false ? seconds : undefined,
       aoEnviar: event => { event.preventDefault(); open(event, offer?.eligible === false && naTela.cena.tipo === 'cartoon' ? 'cartoon' : 'film', 'primary', naTela) },
