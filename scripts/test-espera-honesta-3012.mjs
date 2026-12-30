@@ -93,7 +93,7 @@ async function prova(n,troca,outra=false,texto=historia,esperado=frase) {
     }
     await t.confirmar()
     if (n===2) {
-      assert.match(ler(t),/Step 3 of 4 · Filming.*Request received.*Preparing your scenes/,'etapa da confirmação')
+      assert.match(ler(t),/Step 3 of 4 · Filming.*Preparing your scenes.*Keep this tab open until we confirm your film request/,'etapa da confirmação')
       assert.doesNotMatch(ler(t)+document.title,/Writing your script|You review|Nothing is charged|Directing your film|Step 2/i)
     }
     const id = await t.enviar()
@@ -227,6 +227,7 @@ async function contraprovas() {
   const mutantes = [
     [1, "useState<Quality>(initialMode)", "useState<Quality>(kineo1NaMontagem ? 'fast' : 'cinematic_ai')"],
     [2, 'const preparingScenes = confirmouNaRevisaoRef.current > 0', 'const preparingScenes = false'],
+    [2, 'preparingScenes ? filmSubmissionNotice(capacityLocale, true).note', "preparingScenes ? 'Preparing your scenes'"],
     [3, 'Boolean(currentFilmId), currentFilmId)', 'Boolean(currentFilmId), generationId)'],
     [4, 'trechoDaEspera(sceneText, language)', 'sceneText.slice(0, 120)'],
     [5, 'returningFilm ? submitted?.excerpt : excerpt', 'excerpt'],
@@ -242,7 +243,7 @@ async function contraprovas() {
   const a = abrir()
   for (const lang of ['es','fr','de','it','nl','pl','ru','he','pt']) {
     const dict=a.m('lib/ui/interface/'+(['pt','he'].includes(lang)?'':'mais/')+lang).DICT
-    for(const key of ['Request received','Preparing your scenes']) {
+    for(const key of ['Preparing your scenes']) {
       assert.ok(dict[key]?.trim() && dict[key]!==key,lang+' '+key)
     }
   }
