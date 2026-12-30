@@ -1,9 +1,11 @@
-// ROTEIRO-COM-CENA-3012. A conta vem da sessão. Mesmo em public o ensaio exige o campo booleano.
+// A exceção de comparação é exclusiva da conta exata da sessão.
 type Modo = 'off' | 'internal' | 'public'
 export const ROTEIRO_COM_CENA_3012: 'off' | 'internal' | 'public' = 'internal'
 
-export function cenaInteira3012(campo: unknown, casa: boolean, segundos: number, emBlocos: boolean, modo: Modo = ROTEIRO_COM_CENA_3012): boolean {
-  return campo === true && segundos > 15 && emBlocos && (modo === 'public' || (modo === 'internal' && casa))
+export function cenaInteira3012(campo: unknown, casa: boolean, segundos: number, emBlocos: boolean, modo: Modo = ROTEIRO_COM_CENA_3012, comRegua = true): boolean {
+  return segundos > 15 && emBlocos && (modo === 'public'
+    ? !(casa && campo === false)
+    : modo === 'internal' && casa && campo === true && comRegua)
 }
 
 // 150 + "Pexels: " cabe em ETIQUETA (episodeContinuity) e no editor de planos.
@@ -20,8 +22,23 @@ export const GUARDAR_CENAS_3012 = ' Keep each [Pexels: ...] exactly as written u
 const secoes = ['HOOK', 'MICRO REWARD 1', 'MICRO REWARD 2', 'MICRO REWARD 3', 'ESCALATION', 'RHYTHM', 'PAYOFF']
 const inicio = /^([ \t]*(HOOK|MICRO REWARD ?[123]|ESCALATION|RHYTHM|PAYOFF)[ \t]*(?:\([^)\r\n]*\))?[ \t]*:[ \t]*)(\[[ \t]*Pexels[ \t]*:[ \t]*([^\[\]\r\n]*)\])?/gim
 
+// A marca pode vir dos dois lados do título. Para o parser da voz ela fica
+// sempre depois, numa linha só. Não se move uma marca através de fala.
+const titulo = String.raw`((?:HOOK|MICRO REWARD ?[123]|ESCALATION|RHYTHM|PAYOFF)[ \t]*(?:\([^)\r\n]*\))?[ \t]*(?::|(?=\r?$|\[)))`
+const pista = String.raw`\[[ \t]*Pexels[ \t]*:[ \t]*([^\[\]]*)\]`
+const antesDoTitulo = new RegExp('^[ \\t]*' + pista + '\\s*' + titulo, 'gim')
+const depoisDoTitulo = new RegExp('^[ \\t]*' + titulo + '\\s*' + pista, 'gim')
+
+export function ordenarCenas3012(texto: string): string {
+  const juntar = (nome: string, plano: string) =>
+    nome.trim().replace(/:?$/, ':') + ' [Pexels: ' + plano.replace(/\s+/g, ' ').trim() + ']'
+  return texto.replace(antesDoTitulo, (_, plano, nome) => juntar(nome, plano))
+    .replace(depoisDoTitulo, (_, nome, plano) => juntar(nome, plano))
+    .replace(new RegExp('^[ \\t]*' + titulo + '[ \\t]*$', 'gim'), (_, nome) => nome.trim().replace(/:?$/, ':'))
+}
+
 function partes(texto: string) {
-  return Array.from(texto.matchAll(inicio), m => ({
+  return Array.from(ordenarCenas3012(texto).matchAll(inicio), m => ({
     nome: m[2].toUpperCase().replace(/REWARD(\d)/, 'REWARD $1'),
     marca: m[3] ?? '', plano: (m[4] ?? '').trim(),
   }))
@@ -33,12 +50,18 @@ export function temCenas3012(texto: string): boolean {
 }
 
 // Não confia na ordem de colchetes avulsos. Nunca desloca um plano para a fala vizinha.
-export function preservarCenas3012(original: string, novo: string): string | null {
+export function preservarCenas3012(original: string, novo: string, tentativa = false): string | null {
+  novo = ordenarCenas3012(novo)
+  if (tentativa && !problemasDeCena3012(novo).length) return novo
   const antes = partes(original), depois = partes(novo)
   if (!antes.length || antes.length !== depois.length || antes.some((p, i) => p.nome !== depois[i].nome)) return null
-  let i = 0
+  let i = 0, anterior = ''
   const resultado = novo.replace(inicio, (linha, prefixo, _nome, marca) => {
-    const guardar = antes[i++].marca
+    const a = antes[i], b = depois[i++]
+    const boa = tentativa && b.marca.length <= 162 && !conferirPlano3012(b.plano, anterior)
+    const usar = boa ? b : a
+    anterior = usar.plano
+    const guardar = usar.marca
     return guardar ? prefixo + guardar + (marca ? '' : ' ') : linha
   })
   return (resultado.match(/\[\s*pexels\b/gi) ?? []).length === partes(resultado).filter(p => p.marca).length ? resultado : null
@@ -85,7 +108,7 @@ export function corrigirCenas3012(roteiro: string, resposta: string): string | n
   if (antes.length !== secoes.length || antes.some((p, i) => p.nome !== secoes[i])) return null
   let i = 0
   // Nem a fala nem as marcas boas pertencem à nova tentativa.
-  const fonte = resposta.replace(inicio, (linha, prefixo) => {
+  const fonte = ordenarCenas3012(resposta).replace(inicio, (linha, prefixo) => {
     const p = antes[i++]
     return !problemas.some(e => e.startsWith(p.nome + ':')) ? prefixo + p.marca : linha
   })

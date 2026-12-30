@@ -17,6 +17,7 @@ import { horaDoPedaco2712, horaDoPlano2712, horasDoBloco2712, type Hora2712, typ
 import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
+import { KLING25_SHOT_AXES } from './klingShots'
 import { eixoCurtoKling4 } from './cenaKling4'
 import { TETO_DO_PLANO_2612, type TrocaDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
@@ -39,7 +40,7 @@ import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // Q
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
-import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
+import { cameraDoAutor2612, parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
 import { cenaComAcaoLigada1112, encaixaComVinculo1112, cabeNoPlano1112, vinculoCurto1112 } from '@/lib/cinematic/cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
@@ -441,6 +442,31 @@ function vinculoDaLinha2612(linha: string, refs: readonly ReferenciaOmni0612[], 
   }
   return /(?:<IMAGE_REF_\d>|reference image)[\s\S]*clearly visible/.test(linha) ? null : ''
 }
+// O rodízio nasce por cena em cenaKling4. Só aqui sabemos a ordem de
+// exibição das partes, inclusive as que atravessam uma virada de bloco.
+function camerasDosBlocos3012() {
+  const eixos = KLING25_SHOT_AXES.map((_, i) => eixoCurtoKling4(i) + '. ')
+  let anterior: string | undefined
+  return (plano: { prompt: string }, camera?: { nasceu: string; inteiro: string }) => {
+    const maior = camera?.nasceu === plano.prompt ? camera : undefined
+    const eixo = eixos.find(e => plano.prompt.includes(e) || maior?.inteiro.includes(e))
+    const repetido = eixo === anterior
+    anterior = eixo
+    if (!eixo) return
+    const semEixo = (texto: string) => texto.replace(eixo, '')
+    const cena = semEixo(maior?.inteiro ?? plano.prompt)
+    const propria = cameraDoAutor2612(cena) || /\b(?:from\s+beside|over[- ](?:the|his|her|their)[- ]shoulder|looking (?:up|down) (?:at|on)|(?:tight|close|wide)[- ]framing)\b/i.test(cena)
+    const baixo = eixo.startsWith('Low-angle') && /\b(?:ground|floor|pavement|sidewalk|cobblestones?|road|dirt|sand|grass|mud|snow|doorstep|steps?|tiles?|table(?:top)?|desk|counter(?:top)?|bench|workbench|shelf|tray|plate|board|inside|into|within|beneath|under|in|box|bowl|jar|drawer|suitcase|pocket|basket|bag|container)\b/i.test(cena)
+    if (!repetido && !propria && !baixo) return
+    anterior = undefined
+    plano.prompt = semEixo(plano.prompt)
+    if (maior) {
+      maior.nasceu = plano.prompt
+      maior.inteiro = cena
+    }
+  }
+}
+
 const BOCA_2612 = /\s*Mouth closed, no speaking\.\s*$/i
 function linhaMaior2612(inteiro: string, pronta: string, refs: readonly ReferenciaOmni0612[], natural0812: boolean, narracao: string, escrita: { modo: ModoEscritaEmObjeto1112; casaExata: boolean }): string | null {
   const vinculo = vinculoDaLinha2612(pronta, refs, natural0812)
@@ -993,6 +1019,7 @@ export function montarBlocosOmni0612(args: {
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null)
 
+  const conferirCamera3012 = camerasDosBlocos3012()
   let ultimoPromptAnterior = '', ultimoInteiro2912: string | null = null // KINEO-ULTIMA-ACAO-2912 — o texto maior do mesmo plano
   const continuidade0912 = omniLongoContinuidadeLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — 'internal' = só a casa; cliente byte a byte
   const acaoPrimeiro0912 = omniLongoAcaoPrimeiroLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
@@ -1164,6 +1191,11 @@ export function montarBlocosOmni0612(args: {
       return gesture && gesture.before === g.prompt
         ? { ...shot, prompt: gesture.after, confirmedAction: true as const } : shot
     })
+
+    for (const [i, plano] of planosCurtos.entries()) {
+      const parte = planosExpandidos[i]
+      conferirCamera3012(plano, 'camera' in parte ? parte.camera : undefined)
+    }
 
     let narracaoDoBloco: string
     if (falado0912) {

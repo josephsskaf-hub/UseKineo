@@ -336,9 +336,26 @@ const aridoComVirgula = (t: string) => (lugarDaFalaLigado() ? LUGAR_ARIDO_VIRGUL
 // "house door". "bus stop" e "car park" são lugar de verdade e ficam.
 const MODIFICADOR_RE_1411 = /^\s+(?:trips?|rides?|journeys?|crash(?:es)?|accidents?|drivers?|engines?|windows?|doors?|keys?|owners?|seats?|horns?|tickets?|fares?|days?)(?![\p{L}])/iu
 const lugarDeModificador = (t: string, m: RegExpMatchArray) => lugarDaFalaLigado() && MODIFICADOR_RE_1411.test(t.slice((m.index ?? 0) + m[0].length))
+// A lista reconhece "train", mas o sujeito da oração seguinte pode
+// ser justamente esse trem. Não promova o que veio antes a lugar sem
+// reconhecer o substantivo ("in a hurry as the train ..." não é lugar).
+const ORACAO_3012 = /\s+(?:as|while|when|where|until|before|after|and|with|without|once|because|then|but|whereas|that(?=\s+(?:is|was|leads|the|an?)\b)|which|who|whose|if|so|during|since|though|mientras|cuando|donde|hasta|antes|después|con|sin|y|que|alors|quand|pendant|lorsque|où|avant|après|avec|et|sans|als|während|wenn|wo|bis|bevor|nachdem|und|mit|ohne)(?!\p{L})/iu
+function limparLugar3012(m: RegExpMatchArray | null): RegExpMatchArray | null {
+  if (!m) return null
+  const corte = ORACAO_3012.exec(m[1])
+  if (!corte || /\b(?:black and white|bed and breakfast|rock and roll)\b/i.test(m[1])) return m
+  const lugar = m[1].slice(0, corte.index).trim()
+  if (!/\s(?:platform|platforms|quay|pier|dock|courtyard|terrace|corridor|balcony|hall|lighthouse|workshop|garage|stage|plaza|sidewalk|pavement|doorstep)$/iu.test(lugar)) return null
+  m[1] = lugar
+  return m
+}
+
 /** A frase do lugar: a 1ª que não é adjetivo de outra coisa (iv); sem ela, o árido com vírgula (iii). Desligado: a de sempre. */
 function fraseDoLugar(t: string): RegExpMatchArray | null {
   if (!lugarDaFalaLigado()) return new RegExp(lugarRe().source, 'iu').exec(t)
+  return limparLugar3012(candidatoDoLugar(t))
+}
+function candidatoDoLugar(t: string): RegExpMatchArray | null {
   for (const m of t.matchAll(new RegExp(lugarRe().source, 'giu'))) if (!lugarDeModificador(t, m)) return comParteDoLugar(t, m)
   return aridoComVirgula(t)
 }
