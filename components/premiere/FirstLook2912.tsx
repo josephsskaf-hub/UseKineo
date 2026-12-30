@@ -23,17 +23,20 @@ export function useFirstLook(renderId: string | null, phase: string) {
   const [session, setSession] = useState<Session>()
   const [refilming, setRefilming] = useState(false)
   const [withdrawn, setWithdrawn] = useState<string>()
+  const gone = useRef<string>()
   const current = session && session.id === renderId && phase === 'composing' ? session : undefined
   useEffect(() => {
     if (session && !current) setSession(undefined)
   }, [session, current])
   function remove() {
+    gone.current = current?.id
     setWithdrawn(current?.id)
     setSession(undefined)
   }
   return {
     clipAt,
-    active: !!current,
+    // A poll keeps the hook it started with, so a removal is read at call time.
+    get active() { return !!current && gone.current !== current.id },
     withdrawn: !!renderId && renderId === withdrawn,
     start(id: string, film: unknown) {
       if (ESTREIA_NA_HORA_2912 === 'off' || !film || !clipAt.current || !firstLookBrowser()) return

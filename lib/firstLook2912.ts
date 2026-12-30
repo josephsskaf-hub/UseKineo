@@ -1,5 +1,5 @@
 type Rollout = 'public' | 'internal' | 'off'
-export const ESTREIA_NA_HORA_2912: Rollout = 'internal'
+export const ESTREIA_NA_HORA_2912: Rollout = 'public'
 export const enabled = (internal: boolean, mode: Rollout = ESTREIA_NA_HORA_2912) =>
   mode === 'public' || mode === 'internal' && internal
 

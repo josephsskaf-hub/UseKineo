@@ -43,26 +43,8 @@ function conferirSelo({ Comparacao }) {
   assert.doesNotMatch(selo(2, 1, { soSelo: true }), /há 7 dias/)
 }
 
-function conferirDinheiro(C) {
-  const fim = (...args) => evento('subscription_ended', ...args)
-  const vendas = [registro('nova', 1), registro('no-corte', 7, '09:15'), registro('entrou-e-saiu', 5)]
-  const saidas = [fim('saiu', 7, '09:16'), fim('saiu', 4), fim('fim', 1), fim('casa', 3), fim('antiga', 8),
-    fim('entrou-e-saiu', 2), evento('second_subscription_ended', 'outra', 2)]
-  const recusas = [registro('recusada', 1), registro('recusada', 3), registro('saiu', 5),
-    registro('antiga', 1), registro('antiga', 9), registro('regularizou', 4)]
-  const pagos = [...vendas, registro('regularizou', 1)]
-  const valores = new Map(Object.entries({ nova: 50, 'no-corte': 15, 'entrou-e-saiu': 8, saiu: 19.9, fim: 5.15, recusada: 9.8, regularizou: 12.3 })
-    .map(([id, usd]) => [id, { usd }]))
-  const antes = () => C.dinheiroHa7Dias(AGORA, ['nova', 'no-corte', 'regularizou'], vendas, saidas, recusas, pagos, valores, new Set(['casa']))
-  // Continuam duas, voltam duas saídas e uma recusa. Quem entrou e saiu na semana não estava em dia no corte.
-  assert.deepEqual({ ...antes() }, { assinantes: 5, mensal: 62.15 })
-  valores.set('nova', { usd: NaN })
-  assert.equal(antes(), undefined, 'a conta que entrou na semana também precisa de valor')
-  valores.set('nova', { usd: 50 })
-  valores.delete('saiu')
-  assert.equal(antes(), undefined, 'sem mensalidade comprovada, sem comparação')
-  assert.deepEqual({ ...C.dinheiroHa7Dias(AGORA, [], [], [], [], [], new Map(), new Set()) }, { mensal: 0, assinantes: 0 })
-
+function conferirVendas(C) {
+  // Saldo e saídas por assinatura estão em test-admin-7-dias-b-2912.
   const datas = [[37], [36, '00:00'], [14], [13, '00:00'], [7, '09:15'], [7, '09:16'], [6, '00:00'], [1], [0, '09:15']]
   const v = C.vendasRecentes(AGORA, datas.map(([dias, hora], i) => registro(String(i), dias, hora)))
   assert.deepEqual([v.vendas7, v.vendas7Antes, v.vendas30, v.vendas30Ha7], [3, 2, 7, 4])
@@ -101,7 +83,7 @@ function provar(source) {
   const carregar = createOfflineLoader({ mocks: { 'react/jsx-runtime': jsx, react: React }, source })
   conferirSelo(carregar(PECA))
   const C = carregar(CONTAS)
-  conferirDinheiro(C)
+  conferirVendas(C)
   conferirDias(C)
   conferirFunil(C)
 }
@@ -117,11 +99,6 @@ const mutantes = [
   [CONTAS, 'filmes.filter(ate)', 'filmes'],
   [CONTAS, 'eventos.filter(ate)', 'eventos'],
   [CONTAS, 'pagos.filter(ate)', 'pagos'],
-  [CONTAS, "e.name === 'subscription_ended'", "e.name === 'second_subscription_ended'"],
-  [CONTAS, 'for (const id of recusados) antes.add(id)', ''],
-  [CONTAS, 'for (const id of jaRecusados) antes.delete(id)', ''],
-  [CONTAS, 'antes.delete(v.user_id)', 'antes.add(v.user_id)'],
-  [CONTAS, 'if (casa.has(id))', 'if (false)'],
   [CONTAS, 'vendas7Antes: entre(7, corte)', 'vendas7Antes: entre(7, agora)'],
   [CONTAS, 'diaADia(corte, contas', 'diaADia(inicioDoDia(corte) + DIA_MS - 1, contas'],
   [CONTAS, 'inicioDaJanela(corte, 30)', 'inicioDaJanela(agora, 30, 1)'],
@@ -133,4 +110,4 @@ for (const [arquivo, original, troca] of mutantes) {
   const mutado = texto.replace(original, () => troca)
   assert.throws(() => provar((nome, fonte) => nome === arquivo ? mutado : fonte), assert.AssertionError, original)
 }
-console.log(`ok · comparação de 7 dias, dinheiro, vendas, contas, relógio, gráficos e funil · ${mutantes.length} mutantes reprovados`)
+console.log(`ok · comparação de 7 dias, vendas, contas, relógio, gráficos e funil · ${mutantes.length} mutantes reprovados`)

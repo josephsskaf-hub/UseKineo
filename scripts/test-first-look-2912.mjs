@@ -58,8 +58,9 @@ for (const [check, from, to] of [
   const mutant = load(from, to)
   assert.throws(() => check(mutant), assert.AssertionError, from)
 }
-assert.equal(m.ESTREIA_NA_HORA_2912, 'internal')
-assert.equal(m.enabled(false), false)
+assert.equal(m.ESTREIA_NA_HORA_2912, 'public')
+assert.equal(m.enabled(false), true)
+assert.equal(m.enabled(false, 'internal'), false)
 assert.equal(m.enabled(true), true)
 assert.equal(m.enabled(true, 'off'), false)
 assert.equal(m.enabled(false, 'public'), true)
@@ -248,6 +249,7 @@ async function browser(blockAutoplay) {
       this.paused = false
       this.dispatchEvent(new Event('playing'))
     },
+    removeAttribute() { this.src = "" }, load() {},
     pause() { this.paused = true; this.dispatchEvent(new Event('pause')) },
   })
   class AudioContext {

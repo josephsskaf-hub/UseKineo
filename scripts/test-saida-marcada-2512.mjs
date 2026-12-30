@@ -39,11 +39,12 @@ async function suite(f = {}) {
 await suite()
 // Uma saída agendada continua no plano até o fim. Só o fim efetivo recompõe o saldo anterior.
 {
-  const { dinheiroHa7Dias } = createOfflineLoader()('lib/admin/painel/contas.ts')
+  const { dinheiroHa7Dias } = createOfflineLoader({ mocks: { '@/lib/stripe': { stripe: {} } } })('lib/admin/painel/dinheiro.ts')
   const data = '2026-12-23T17:06:00.000Z'
   const eventos = ['subscription_cancel_scheduled', 'subscription_cancel_undone', 'subscription_ended'].map((name, i) => ({ name, user_id: String(i), created_at: data }))
-  const valores = new Map(eventos.map((e, i) => [e.user_id, { usd: i + 1 }]))
-  const antes = dinheiroHa7Dias(Date.parse('2026-12-25T21:00:00Z'), [], [], eventos, [], [], valores, new Set())
+  const pagos = eventos.map((e, i) => ({ user_id: e.user_id, created_at: '2026-12-10T12:00:00Z', name: 'payment_success',
+    metadata: { tier: 'starter', checkout_mode: 'subscription', amount_total: (i + 1) * 100 } }))
+  const antes = dinheiroHa7Dias(Date.parse('2026-12-25T21:00:00Z'), { assinantes: [], excluidos: new Set(), saidas: eventos, recusas: [], pagos })
   assert.deepEqual(puro(antes), { mensal: 3, assinantes: 1 })
 }
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
