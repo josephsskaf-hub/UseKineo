@@ -22,7 +22,9 @@ const hist = { humanos:[true,true,true,false], ideia:'Mara is a young dancer in 
 const inventadas = ['A vibrant scene of young adults dancing by the water with lanterns.', 'Mara poses with blue paint on her cheek.', 'Two detectives examine the wooden boat.', 'A courtroom scene with a judge and jury present, legal documents on the table.']
 async function rodar(h, kling, duration=60, source=(rel,t)=>t) {
   const leituras = []
-  const x = await filmar(h,{source, quebra:p=>!!h.semFolha && /Character reference sheet|tudio photograph of (?:one )?real/.test(p), segundosDaVoz: duration-2, corpo:{ duration,look:h.look ?? 'photoreal',look_source:'create_film', ...(kling && {engine:'hollywood', kling4_expected_engine:'kling4'}) },
+  // Este conjunto mede C1 com a chave aberta, inclusive nos mutantes.
+  const aberto=(rel,t)=>source(rel,rel.endsWith('/speechImageAlign.ts')?t.replace("'off' = 'internal'","'off' = 'public'"):t)
+  const x = await filmar(h,{source:aberto, quebra:p=>!!h.semFolha && /Character reference sheet|tudio photograph of (?:one )?real/.test(p), segundosDaVoz: duration-2, corpo:{ duration,look:h.look ?? 'photoreal',look_source:'create_film', ...(kling && {engine:'hollywood', kling4_expected_engine:'kling4'}) },
     bancoDoCredito:()=>({claim_kling4_paid_scene:()=>({data:{code:'claimed'}}),finish_kling4_paid_scene:()=>({data:{code:'ok'}})}),
     diz(t,c){
       if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions: h.falas.map((_,i)=>h.planejador?.[i] || inventadas[i%4])})

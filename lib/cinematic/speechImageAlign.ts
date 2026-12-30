@@ -20,6 +20,11 @@
 // Cinematográfico é câmera e luz SOBRE a coisa dita, nunca outra coisa. Corrige em vez de bloquear
 // (lição do #349), falha aberta (qualquer erro = planos originais), custo ~US$ 0,002, ~3-6 s.
 
+export const LEITOR_HUMANO_2912: 'public' | 'internal' | 'off' = 'internal'
+export function leitorHumano2912(casa: boolean, modo: typeof LEITOR_HUMANO_2912 = LEITOR_HUMANO_2912): boolean {
+  return modo === 'public' || (modo === 'internal' && casa)
+}
+
 /** Uma pergunta sobre a imagem, independente da identificação do elenco. */
 export const perguntaHumana2912 = 'For each shot set human_visible to a boolean. Judge only what the camera shows, ignoring narration, cast descriptions and technical exclusions like "No people". True for any actual human, even unnamed, a crowd, a partial body, face, hand, silhouette or human shadow. False if people are only depicted in statues, paintings, photos or dolls, mentioned in object names, or implied as absent owners of objects. An animal referred to by a human pronoun is still an animal.'
 
@@ -244,9 +249,10 @@ export async function alignShotsToSpeech(
   const model = opts?.model ?? 'gpt-4o-mini'
   const doFetch = opts?.fetchImpl ?? fetch
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), opts?.timeoutMs ?? 9_000)
+  const limite = opts?.timeoutMs ?? 9_000
+  const timer = setTimeout(() => ctrl.abort(), limite)
   try {
-    const res = await doFetch('https://api.openai.com/v1/chat/completions', {
+    const enviar = (lerPresenca: boolean) => doFetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -254,18 +260,26 @@ export async function alignShotsToSpeech(
         model,
         temperature: 0.2,
         max_tokens: typeof opts?.maxTokens === 'number' && opts.maxTokens > 0 ? Math.round(opts.maxTokens) : 1400,
-        response_format: input.lerPresenca ? formatoComPresenca : { type: 'json_object' },
-        messages: buildAlignMessages({ topic: input.topic, scenes, lerPresenca: input.lerPresenca, ...(input.pistaDeClima === true ? { pistaDeClima: true } : {}), ...(input.openingSubject ? { openingSubject: input.openingSubject } : {}) }), // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
+        response_format: lerPresenca ? formatoComPresenca : { type: 'json_object' },
+        messages: buildAlignMessages({ topic: input.topic, scenes, lerPresenca, ...(input.pistaDeClima === true ? { pistaDeClima: true } : {}), ...(input.openingSubject ? { openingSubject: input.openingSubject } : {}) }), // KINEO-PLANO-SEM-LUGAR-2511 (A) // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
       }),
     })
-    if (!res.ok) return null
+    let presenca = input.lerPresenca === true
+    let res = await enviar(presenca)
+    // A recusa do schema não deve custar o alinhamento. Mesmo sinal e prazo.
+    if (presenca && res.status === 400 && !ctrl.signal.aborted && Date.now() - started < limite) {
+      presenca = false
+      res = await enviar(false)
+    }
+    if (!res.ok || ctrl.signal.aborted) return null
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
     const { rewritten, states, semEscrita, humanos } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
     const ms = Date.now() - started
+    if (ctrl.signal.aborted || ms >= limite) return null
     return {
       rewritten,
       states,
-      ...(input.lerPresenca && humanos ? { humanos } : {}),
+      ...(presenca && humanos ? { humanos } : {}),
       relato: {
         ...(semEscrita ? { text_refused: semEscrita } : {}),
         scenes: scenes.length,

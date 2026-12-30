@@ -60,14 +60,18 @@ export async function lerQuemAparece2812(a: {
     if (!key) return fim('sem_chave')
     const cenas = a.planos.map((p, i) => ({ cena: i + 1, FALA: a.falas[i], CENA: acaoDoPlano0312(p, a.elenco) }))
     const user = JSON.stringify({ elenco: elenco.map(({ nome, papel, aparencia }) => ({ nome, papel, aparencia })), cenas })
-    const ler = async (ctrl: AbortController, desde: number, limite: number) => {
+    let formatoRecusado = false
+    const ler = async (presenca: boolean, ctrl: AbortController, desde: number, limite: number) => {
       const res = await (opts.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', {
         method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({ model: AI_TEXT_MODELS.utility, temperature: 0, max_tokens: Math.max(1200, 90 * cenas.length),
-          response_format: { type: 'json_schema', json_schema: { name: 'quem_aparece_2812', strict: true, schema: a.lerPresenca === false ? schema : comPresenca } },
-          messages: [{ role: 'system', content: a.lerPresenca === false ? sistema : sistema + '\n' + perguntaHumana2912 }, { role: 'user', content: user }] }),
+          response_format: { type: 'json_schema', json_schema: { name: 'quem_aparece_2812', strict: true, schema: !presenca ? schema : comPresenca } },
+          messages: [{ role: 'system', content: !presenca ? sistema : sistema + '\n' + perguntaHumana2912 }, { role: 'user', content: user }] }),
       })
-      if (!res.ok) return fim('http')
+      if (!res.ok) {
+        formatoRecusado = presenca && res.status === 400
+        return fim('http')
+      }
       const data = await res.json(), escolha = data.choices?.[0]
       if (ctrl.signal.aborted) return fim('prazo')
       if (data.usage) usd = (usd ?? 0) + usdFromUsage(data.usage)
@@ -77,10 +81,10 @@ export async function lerQuemAparece2812(a: {
         !lista.every((x, i) => x?.cena === i + 1 && Object.keys(x).every(k => comPresenca.properties.cenas.items.required.includes(k)) && typeof x.camera === 'string' && x.camera.trim()
           && Array.isArray(x.nomes) && x.nomes.every((n) => nomes.has(n)) && new Set(x.nomes).size === x.nomes.length)) return fim('invalido')
       // O campo novo não invalida uma leitura de elenco válida nem pede nova tentativa.
-      for (const x of lista) if (a.lerPresenca === false || typeof x.human_visible !== 'boolean') delete x.human_visible
+      for (const x of lista) if (!presenca || typeof x.human_visible !== 'boolean') delete x.human_visible
       return Date.now() - desde >= limite ? fim('prazo') : fim('ok', lista)
     }
-    const tentar = async () => {
+    const tentar = async (presenca: boolean) => {
       const ctrl = new AbortController(), desde = Date.now()
       const limite = Math.min(teto, 7000 - (desde - inicio))
       if (limite <= 0) return fim('prazo')
@@ -89,12 +93,15 @@ export async function lerQuemAparece2812(a: {
         timer = setTimeout(() => { resolve(fim('prazo')); ctrl.abort() }, limite)
       })
       tentativas++
-      try { return await Promise.race([ler(ctrl, desde, limite), prazo]) }
+      try { return await Promise.race([ler(presenca, ctrl, desde, limite), prazo]) }
       catch (e) { return fim(e instanceof SyntaxError ? 'invalido' : 'erro') }
       finally { clearTimeout(timer) }
     }
-    const primeira = await tentar()
-    return a.modo === 'vale' && ['prazo', 'http', 'invalido', 'erro'].includes(primeira.status) ? await tentar() : primeira
+    const presenca = a.lerPresenca === true
+    const primeira = await tentar(presenca)
+    // Usa a segunda tentativa, nunca uma terceira. O relógio continua o mesmo.
+    if (formatoRecusado) return tentar(false)
+    return a.modo === 'vale' && ['prazo', 'http', 'invalido', 'erro'].includes(primeira.status) ? await tentar(presenca) : primeira
   } catch (e) { return fim(e instanceof SyntaxError ? 'invalido' : 'erro') }
 }
 
