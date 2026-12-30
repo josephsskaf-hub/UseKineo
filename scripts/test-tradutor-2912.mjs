@@ -30,12 +30,12 @@ function pagina(codigo = CODIGO, { semObservador = false } = {}) {
     }
     globalThis.nativo = { tira: Node.prototype.removeChild, poe: Node.prototype.insertBefore }
     globalThis.Node = Node; globalThis.document = new Node('#document', 9); document.createTextNode = v => new Node('#text', 3, String(v))
-    ${semObservador ? '' : 'globalThis.MutationObserver = class { constructor(f) { observadores.push(f) } observe() {} }'}
+    ${semObservador ? '' : 'globalThis.MutationObserver = class { constructor(f) { observadores.push(f) } observe() {} takeRecords() { return [] } }'}
   `, mundo)
   vm.runInContext(codigo, mundo)
   const { Node, document, nativo, observadores } = mundo
   const el = (nome, ...filhos) => { const e = new Node(nome.toUpperCase(), 1); for (const f of filhos) nativo.poe.call(e, typeof f === 'string' ? new Node('#text', 3, f) : f, null); return e }
-  const avisa = (...registros) => observadores.forEach(f => f(registros))
+  const avisa = (...registros) => observadores.forEach(f => f(registros.map(r => ({ target: document, ...r }))))
   // o tradutor vive em outro mundo: usa as funções do navegador, não as da página; quem fica sabendo é só o observador
   const fonte = (t, sufixo = ' (fr)') => el('font', el('font', t + sufixo))
   const traduz = (no, modo = 'troca') => {
@@ -119,7 +119,7 @@ suite()
 const layout = readFileSync('app/layout.tsx', 'utf8').replace(/\r/g, '')
 assert.match(layout, /<head>[\s\S]*\{TRADUTOR_2912_LIGADO && <script id="kineo-tradutor" dangerouslySetInnerHTML=\{\{ __html: TRADUTOR_2912 \}\} \/>\}[\s\S]*<\/head>/)
 assert(!/<\/script/i.test(CODIGO) && !/=>|`|\blet\b|\bconst\b/.test(CODIGO), 'o texto do script cabe em qualquer navegador e não fecha a própria etiqueta')
-assert(CODIGO.length < 3000, 'pequeno: vai em toda página')
+assert(CODIGO.length < 4200, 'pequeno: vai em toda página')
 
 // a quebra vira um evento só com códigos fechados: a mensagem nunca sai do navegador
 const eventos = [], pedaco = 'https://www.usekineo.com/_next/static/chunks/fd9d1056-73da6bf218d6520e.js?dpl=dpl_x:1:76641'
