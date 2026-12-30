@@ -279,32 +279,6 @@ export function comCartaoRecusado(recusas: readonly { user_id: string | null; cr
   return new Set([...ultimo(recusas)].filter(([id, quando]) => quando > (pagou.get(id) ?? 0)).map(([id]) => id))
 }
 
-type Registro = { user_id: string | null; created_at?: string | null }
-
-/** Desfaz as mudanças por pessoa, inclusive quando a recusa virou saída ou a conta entrou e saiu na mesma semana. */
-export function dinheiroHa7Dias(agora: number, emDia: string[], vendas: Pagamento[], saidas: Evento[], recusas: Registro[],
-  pagos: Registro[], pagoPor: ReadonlyMap<string, { usd: number }>, casa: ReadonlySet<string>): Saldo | undefined {
-  const corte = agora - 7 * DIA_MS
-  const ate = (fim: number) => (e: Registro) => !!e.created_at && ms(e.created_at) <= fim
-  const antes = new Set(emDia)
-  const jaRecusados = comCartaoRecusado(recusas.filter(ate(corte)), pagos.filter(ate(corte)))
-  const recusados = comCartaoRecusado(recusas.filter(ate(agora)), pagos.filter(ate(agora)))
-  for (const id of recusados) antes.add(id)
-  for (const e of saidas) {
-    if (e.name === 'subscription_ended' && e.user_id && ms(e.created_at) > corte && ms(e.created_at) <= agora) antes.add(e.user_id)
-  }
-  for (const id of jaRecusados) antes.delete(id)
-  for (const v of vendas) if (ms(v.created_at) > corte && ms(v.created_at) <= agora) antes.delete(v.user_id)
-  let centavos = 0
-  for (const id of new Set([...emDia, ...antes])) {
-    if (casa.has(id)) { antes.delete(id); continue }
-    const usd = pagoPor.get(id)?.usd
-    if (usd === undefined || !Number.isFinite(usd) || usd <= 0) return undefined
-    if (antes.has(id)) centavos += Math.round(usd * 100)
-  }
-  return { mensal: centavos / 100, assinantes: antes.size }
-}
-
 export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7' | 'vendas7Antes' | 'vendas30' | 'vendas30Ha7'> {
   const datas = pagos.map(p => ms(p.created_at)).filter(q => q <= agora)
   const ultima = datas.length ? Math.max(...datas) : null
