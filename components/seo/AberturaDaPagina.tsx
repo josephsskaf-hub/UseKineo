@@ -12,7 +12,7 @@ import '@/components/homeZero/homeZero.css'
 
 // React 18 can reset the controlled textarea before effects run. Keep the
 // last gesture (including a deletion) on this form only, until React takes over.
-type EarlyForm = HTMLFormElement & { stopEarly?: () => void; earlyIdea?: { text: string; undo?: string } }
+type EarlyForm = HTMLFormElement & { stopEarly?: () => void; earlyIdea?: { text: string; typed?: boolean; undo?: string } }
 const earlyInput = `(function(f){
 var t=f.querySelector('textarea'),s=f.querySelector('select'),u=f.querySelector('[data-undo]'),c=new AbortController(),o={signal:c.signal},a={};
 function preview(){var p=document.getElementById(f.parentNode.id+'-selection');if(p)p.firstChild.textContent=t.value}
@@ -44,6 +44,7 @@ export type CenaNaTela = { cena: CenaZero; frase: string; indice: number; pronto
 
 export type CaixaDaPagina = {
   texto: string
+  edited?: boolean
   muda: (texto: string) => void
   aoEnviar: (event: FormEvent<HTMLFormElement>) => void
   campoId: string
@@ -90,6 +91,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
       return old.owner === undefined ? { ...old, owner: actor } : undefined
     })
   }, [actor])
+  const chosen = useRef<string>()
   const muda = useRef(minha.muda)
   muda.current = minha.muda
   useEffect(() => {
@@ -100,6 +102,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     form?.stopEarly?.()
     if (form) delete form.stopEarly
     if (early) {
+      if (early.typed === false) chosen.current = early.text
       muda.current(early.text)
       if (early.undo) setUndo({ owner: actor, text: early.undo })
       delete form?.earlyIdea
@@ -112,11 +115,13 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     }
     setPronto(true)
   }, [])
-  return <div className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined}>
+  const sample = starter && (!minha.edited || chosen.current === minha.texto) && (starter.niches?.some(n => n.idea === minha.texto)
+    || (serie && SERIES_DA_ABERTURA[serie].some(e => e.frase === minha.texto)))
+  return <div className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined} data-idea-sample={sample ? '' : undefined}>
     {selection && createPortal(<span className="film-current">{minha.aviso ?? minha.texto}</span>, selection)}
     <div className="hz">
       {desenha({
-        idea: minha.texto, changeIdea: starter ? text => { setUndo(undefined); minha.muda(text) } : minha.muda, error: minha.aviso, box, controls: minha.controles,
+        idea: minha.texto, changeIdea: starter ? (text, _, typed) => { chosen.current = typed ? undefined : text; setUndo(undefined); minha.muda(text) } : minha.muda, error: minha.aviso, box, controls: minha.controles,
         submit: () => box.current?.querySelector('form')?.requestSubmit(),
         pagina: { topo, tituloId,
           submitLabel: starter?.submit,
@@ -125,12 +130,11 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
           beforeIdea: starter && <div className="film-choice">
             <label htmlFor={starter.niches ? minha.campoId + '-niche' : minha.campoId}>{starter.label}</label>
             {starter.niches && <button type="button" data-undo="" hidden={!mine} suppressHydrationWarning
-              onClick={() => { if (mine) minha.muda(mine); setUndo(undefined) }}>Undo</button>}
+              onClick={() => { chosen.current = undefined; if (mine) minha.muda(mine); setUndo(undefined) }}>Undo</button>}
             {starter.niches && <select id={minha.campoId + '-niche'}
               value={starter.niches.find(n => n.idea === minha.texto)?.idea ?? ''}
               onChange={event => {
-                const sample = starter.niches?.some(n => n.idea === minha.texto)
-                  || (serie && SERIES_DA_ABERTURA[serie].some(e => e.frase === minha.texto))
+                chosen.current = event.target.value
                 if (minha.texto.trim() && !sample) setUndo({ owner: actor, text: minha.texto })
                 minha.muda(event.target.value)
               }}>

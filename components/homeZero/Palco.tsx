@@ -101,7 +101,7 @@ export type EpisodioDoPalco = { frase: string; cena: CenaZero; imagem?: string }
 
 export type CampoDoPalco = {
   idea: string
-  changeIdea: (value: string, scene?: string) => void
+  changeIdea: (value: string, scene?: string, typed?: boolean) => void
   submit: () => void
   error: ReactNode
   box: RefObject<HTMLDivElement>
@@ -249,7 +249,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = f
             <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} minLength={fixed ? 3 : undefined} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
               aria-describedby={error ? 'hz-erro' : undefined}
               onFocus={() => { setFoco(true); setParado(true) }} onBlur={() => setFoco(false)}
-              onChange={e => { changeIdea(e.target.value); setParado(true) }}
+              onChange={e => { changeIdea(e.target.value, undefined, true); setParado(true) }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} />
           </div>
           {daPagina?.earlyInput}

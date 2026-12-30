@@ -34,8 +34,10 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
   const input = useRef<HTMLTextAreaElement>(null)
   const limit = modes ? analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') : 2000
   const overLimit = modes && idea.trim().length > limit
+  const chosenExample = useRef(false)
   function toggleSample() {
     const blank = !idea.trim()
+    chosenExample.current = blank
     setIdea(blank ? (verbatim ? scriptExample : example) ?? '' : '')
     setError('')
     input.current?.focus()
@@ -110,7 +112,8 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
         required
         name="prompt"
         value={idea}
-        onChange={(event) => { setIdea(event.target.value); setError('') }}
+        data-idea-sample={idea && (!edited || chosenExample.current) && idea === currentExample ? '' : undefined}
+        onChange={(event) => { chosenExample.current = false; setIdea(event.target.value); setError('') }}
         rows={example ? 5 : undefined}
         maxLength={modes ? undefined : limit}
         placeholder={verbatim ? 'Paste your narration here' : 'Write a scene or a short story idea'}

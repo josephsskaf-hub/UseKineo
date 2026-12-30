@@ -17,5 +17,5 @@ export default function KidsCartoonNaCaixa({ prompt, showRecreate, showClip, flu
   const start = cartoonArrival(editor.personagemInicial, prompt ?? editor.ideiaInicial)
   // Na tela única o personagem aparece na caixa: sem escolha, ele é o da cena que está atrás.
   const padrao = fluxoA && DESENHO_NUMA_TELA_2512 === 'public' ? 'lumi' : undefined
-  return <KidsCartoonTemplate {...editor} {...start} personagemPadrao={padrao} fluxoA={fluxoA} moldura={k => <Casca k={k} showRecreate={showRecreate} showClip={showClip} {...(fluxoA ? { falaNoDesenho } : {})} />} />
+  return <KidsCartoonTemplate {...editor} {...start} personagemPadrao={padrao} fluxoA={fluxoA} moldura={k => <Casca k={k} showRecreate={showRecreate} showClip={showClip} initialSample={prompt ? undefined : start.ideiaInicial} {...(fluxoA ? { falaNoDesenho } : {})} />} />
 }

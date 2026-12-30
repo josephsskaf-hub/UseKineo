@@ -587,7 +587,7 @@ export async function POST(req: NextRequest) {
       if (typeof reloaded !== 'boolean' || ![
         'Idioma', 'Complemento', 'Reserva', 'Criacao',
         'Inicio', 'Frases', 'Series', 'Recarga', 'Ideias',
-        'OfertaDaTemporada', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
+        'OfertaDaTemporada', 'VideoQualityFailurePanel', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
         'AutopilotBreakEvenCalculator', 'PricingAdsBlock', 'PricingCreditsBlock', 'Offer290RescueCard',
         'RegionalFirstPack', 'PreviewPricingStrip', 'CartoonPricingReturn', 'OfertaBuscada',
         'PlanValueCard', 'StudioFilmCounts', 'PricingJourneyProof', 'OneTimeItemOffer',

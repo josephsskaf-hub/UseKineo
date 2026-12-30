@@ -107,7 +107,7 @@ export default function TopicGeneratorForm({
     note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
   },
 }: TopicGeneratorFormProps = {}) {
-  const [topic, setTopic, , owner] = useTextoPublico(onlyExamples ? '' : formId, initialTopic)
+  const [topic, setTopic, edited, owner] = useTextoPublico(onlyExamples ? '' : formId, initialTopic)
   const [trimNotice, setTrimNotice] = useState<string | null>(null)
   const [curto, setCurto] = useState(false)
   const publicEditor = !reviewInStudio && publicCreateCtaHref('/studio').startsWith('/create/film')
@@ -279,7 +279,7 @@ export default function TopicGeneratorForm({
   if (desenha) return desenha(({ cena, frase, indice, pronto, episodio }, roteiro = false) => {
     const daCena = pronto && !roteiro && !topic.trim()
     return {
-      texto: topic, muda: text => { setTopic(text); setTrimNotice(null); setCurto(false) },
+      texto: topic, edited, muda: text => { setTopic(text); setTrimNotice(null); setCurto(false) },
       campoId: inputId, ancora: formId, rotulo: copy.label,
       // Vazia, a caixa segue com a frase da cena: ela viaja no campo escondido, e o campo vazio não vai.
       nome: daCena ? undefined : 'prompt', exige: !daCena, acao: formAction,

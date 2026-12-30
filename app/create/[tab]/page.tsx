@@ -143,7 +143,9 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
       if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
-      entry.text = watchExampleText(entry.text, searchParams.example, 'film')
+      const initialText = watchExampleText(entry.text, searchParams.example, 'film')
+      if (initialText && initialText !== entry.text && !entry.draftId) entry.initialSample = true
+      entry.text = initialText
       if (chegada?.origem) entry.origem = chegada.origem
       // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
       if (user && loggedIn && entry.origem?.episodioDe && !entry.look) {

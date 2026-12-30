@@ -156,6 +156,7 @@ export interface CaixaNaMoldura {
   /** KINEO-MOTOR-OPCIONAL-1011 — a leitura do Kling 4.0 pago (GET /api/kling4-paid/availability), feita junto com as flags; null = não lida. */
   kling4: unknown
   camera: string; setCamera: (value: string) => void; gerarComReferencias: (paths: string[], selectionIsCurrent: () => boolean) => void
+  initialSample?: boolean
   visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
   signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
@@ -242,7 +243,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [caixaLivre, setCaixaLivre] = useState<string | null>(null) // a conta cuja caixa abriu sem nada para voltar
   const antesDoProximo = useRef<{ duracao: number; formato: string; lingua: string; motor: string; estilo: typeof styleChoice; origem: typeof origem } | null>(null)
   const proximoVisto = useRef<{ dono: string; id: string } | null>(null), proximoPedido = useRef(false), limpou = useRef(false)
-  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? 60))
+  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? (entry && !entry.naCriacao && initialVoiceMode === 'characters' ? 15 : 60)))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
   const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook, false, '', cartoonTalk)
@@ -999,7 +1000,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         void trackEvent('refusal_notice_action_clicked', { suggested_duration: alvo })
       }}>{naLinguaDaTela('Use {n} seconds').replace('{n}', String(alvo))}</button>
     ) : null
-    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
+    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias,
+      initialSample: entry?.initialSample && !typedInEditor.current && homeIdeaActor.current === undefined && texto === ideiaInicial,
+      avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
       recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('duration', 'Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('aspect', 'Narrator selected because dialogue needs vertical video.'); setFormato(f) },
