@@ -1,3 +1,4 @@
+import { cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { NextRequest, NextResponse } from 'next/server'
@@ -144,7 +145,7 @@ const WRITER_PAID_PLANS = new Set(['starter', 'starter_trial', 'basic', 'basic_t
 // a mesma função de régua do portão do Kineo 1). Sem `engine` no corpo, tudo como antes (2,3 pal/s, 0,95).
 // KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — `ritmoLanguage`: a língua da régua do filme curto do Seedance (a rota passa
 // idiomaDoRitmo; undefined fora dele = o prompt de sempre).
-function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number } | null, shortPlan?: { min: number; max: number } | null): string {
+function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number; cenaInteira?: boolean } | null, shortPlan?: { min: number; max: number } | null): string {
   if (shortPlan) {
     // A single word budget and structure. The long template also asks for
     // extra beats, cliffhangers and pauses that don't fit a 15 s narration.
@@ -184,7 +185,7 @@ ${langInstruction}
 
 ${regraDaDataReal()}
 
-OUTPUT FORMAT — use EXACTLY these headers, in this exact order. Each section MUST start with a [Pexels: search term] footage cue, immediately followed by the voiceover text.
+OUTPUT FORMAT — use EXACTLY these headers, in this exact order. Each section MUST start with a [Pexels: ${emBlocos0912?.cenaInteira ? 'camera shot' : 'search term'}] footage cue, immediately followed by the voiceover text.
 
 HOOK (0-2s): [Pexels: FOOTAGE_CUE] Voiceover sentence here (12 words max, pattern interrupt or number).
 
@@ -200,7 +201,7 @@ RHYTHM: [Pexels: FOOTAGE_CUE] A rapid-fire accelerator right before the payoff �
 
 PAYOFF: [Pexels: FOOTAGE_CUE] The MANDATORY reward. DELIVER the concrete answer/discovery the HOOK promised — a specific fact, number, name, mechanism, or (for unsolved topics) the single most-accepted theory. Slow, deliberate, weighty, with a "..." pause before the reveal and a callback to the HOOK. This is what the viewer stayed for — it MUST deliver, never tease.${targetSeconds <= 20 ? ' Do NOT add any follow/subscribe/like call to action — this film ends on the reveal.' : ' Then, on its OWN line, a short follow CTA in the chosen language.'}
 
-FOOTAGE CUE RULES (critical — this directly controls what video clip plays):
+${emBlocos0912?.cenaInteira ? REGRA_DA_CENA_3012 : `FOOTAGE CUE RULES (critical — this directly controls what video clip plays):
 - 2-5 lowercase words describing what should be ON SCREEN during this beat
 - Must be a VISUAL you can film: objects, places, actions, settings — never abstract concepts
 - Must match what the voiceover is SAYING at that exact moment, not just the topic
@@ -208,7 +209,7 @@ FOOTAGE CUE RULES (critical — this directly controls what video clip plays):
 - Good: "forensic dna lab test tubes", "old archive crime documents", "stock market trading monitors", "ancient stone pyramid aerial"
 - Bad: "success", "billionaire", "mystery", "the answer", "time"
 - AESTHETIC RULE (13/06 — what the niche's audience expects to SEE, not just what the words mean): wealth/billionaire/money topics → use "private jet interior", "penthouse city view", "luxury watch closeup", "supercar night city", "yacht deck", "trading screens office", "man suit skyline" — NEVER "coins", "dollar bills", "cash closeup", "piggy bank", "counting money". Psychology → eyes, chess, silhouettes, crowds — never smiling stock people. Stoicism → statues, mountains, candles, journals. Mystery/dark history → fog, archives, abandoned places, storm coasts. Facts/science → space, labs, oceans, libraries.
-- UNIVERSALLY BANNED footage cues: anything with dancing, parties, nightclubs, selfies.
+- UNIVERSALLY BANNED footage cues: anything with dancing, parties, nightclubs, selfies.`}
 
 FACT SELECTION RULES (#407 — this is what separates "huh, cool" from "WAIT, WHAT?"):
 - BANNED: the single most famous fact about the topic — the one everyone already knows. Examples of BANNED picks: World Cup -> Zidane's headbutt; Titanic -> "it sank"; Everest -> "it's the tallest mountain"; Einstein -> E=mc². If a casual viewer could name it, DO NOT use it.
@@ -498,7 +499,8 @@ export async function POST(req: NextRequest) {
         })
         const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })
         const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
-        return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
+        return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps,
+          cenaInteira: cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco) } : null
       } catch { return null }
     })()
     if (faixaEmBlocos0912) console.log(`[generate-script] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${alvoSegundos}s em blocos → ${faixaEmBlocos0912.min}-${faixaEmBlocos0912.max} palavras (${faixaEmBlocos0912.palavrasPorSegundo} pal/s)`)
@@ -663,7 +665,9 @@ export async function POST(req: NextRequest) {
     // ali o escritor é exatamente o da base (sem plano, sem pedido de tamanho, sem escolha entre versões, timeout de sempre).
     const noTamanho = planoValeNoFilme(alvoSegundos, language) // KINEO-ROTEIRO-NO-TAMANHO-0111 — false a 90 s e fora do inglês: comportamento da base
     const planoDoTamanho = noTamanho && !filmeCurto && !colado.pasted ? planoDePalavras(alvoPalavras) : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — 5ª revisão: o plano mira o piso (sem folga nem teto)
-    const tokensDoRoteiro = tetoDeTokens(planoDoTamanho, 700) // KINEO-ROTEIRO-NO-TAMANHO-0111 — curto e colado: os 700 de sempre
+    const comCena3012 = faixaEmBlocos0912?.cenaInteira === true
+    // Espaço para sete frases de câmera, sem mudar o orçamento da voz.
+    const tokensDoRoteiro = tetoDeTokens(planoDoTamanho, 700) + (comCena3012 ? 280 : 0) // KINEO-ROTEIRO-NO-TAMANHO-0111 — curto e colado: os 700 de sempre
     const chronological = (body.engine === 'cinematic_ai' || body.engine === 'seedance') && isStandardDuration(alvoSegundos)
     const storyOrder = chronological
       ? '\nFor narrative stories, prioritize the requested chronology over the generic hook template. Start on the first visible story beat. Never preview a later action in the hook and then replay it. No teaser filler like "wait for the twist". Each visual cue must show the current spoken action. Carry the same outfit and props across cuts unless the story changes them. Show the result when spoken and leave the last beat to see it. Respect explicit flashbacks or repetitions.'
@@ -744,7 +748,7 @@ export async function POST(req: NextRequest) {
           conteudoBarrado = moderacao.reason === 'blocked' // KINEO-MOTOR-15S-1510
         } else { // KINEO-PRIMEIRO-FILME-2026-10-13
           try { // KINEO-PRIMEIRO-FILME-2026-10-13
-            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: 700, messages: [{ role: 'system', content: SYSTEM_PROMPT + instrucaoDoResgate({ alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + novaTentativa.story }] }, { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
+            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: comCena3012 ? tokensDoRoteiro : 700, messages: [{ role: 'system', content: SYSTEM_PROMPT + instrucaoDoResgate({ alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + novaTentativa.story }] }, { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
             const roteiroDeNovo = deNovo.choices[0]?.message?.content?.trim() ?? '' // KINEO-PRIMEIRO-FILME-2026-10-13
             if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo // KINEO-PRIMEIRO-FILME-2026-10-13
             await rastroDaTentativa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'story_only_accepted' : roteiroDeNovo ? 'declined_again' : 'empty_completion', { modo: novaTentativa.modo }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: modo story_only | reframe
@@ -918,13 +922,14 @@ export async function POST(req: NextRequest) {
                 // KINEO-ROTEIRO-CURTO-15S-2026-09-29 — o reforço de 7 cabeçalhos abaixo mandava o filme curto de volta a 7 blocos.
                 ? `Your script had problems: ${problems.join('; ')}. ${comTresPartes2512(shortFilmRetryInstruction(tetoFilmeCurto, pisoFilmeCurto, alvoSegundos), tresPartes2512, false)}`
                 :
-                `Your script had problems: ${problems.join('; ')}. Rewrite the FULL script using EXACTLY the required headers, in order, each present and on its own line: HOOK, MICRO REWARD 1, MICRO REWARD 2, MICRO REWARD 3, ESCALATION, RHYTHM, PAYOFF. ESCALATION must raise the stakes above MICRO REWARD 3. RHYTHM must be 2-3 ultra-short 1-3 word punches. The PAYOFF MUST deliver the concrete answer the hook promised (a specific fact, number, name, mechanism, or the single most-accepted theory) — NO questions, NO "no one knows", NO "remains a mystery", NO teasing — with the follow CTA on a SEPARATE line after the reveal. Every fact (especially the PAYOFF) must be LESSER-KNOWN: never the single most famous fact about the topic.${pedidoDoTamanho} Respond with ONLY the script.`, // KINEO-ROTEIRO-NO-TAMANHO-0111: + pedidoDoTamanho
+                `Your script had problems: ${problems.join('; ')}. Rewrite the FULL script using EXACTLY the required headers, in order, each present and on its own line: HOOK, MICRO REWARD 1, MICRO REWARD 2, MICRO REWARD 3, ESCALATION, RHYTHM, PAYOFF. ESCALATION must raise the stakes above MICRO REWARD 3. RHYTHM must be 2-3 ultra-short 1-3 word punches. The PAYOFF MUST deliver the concrete answer the hook promised (a specific fact, number, name, mechanism, or the single most-accepted theory) — NO questions, NO "no one knows", NO "remains a mystery", NO teasing — with the follow CTA on a SEPARATE line after the reveal. Every fact (especially the PAYOFF) must be LESSER-KNOWN: never the single most famous fact about the topic.${pedidoDoTamanho}${comCena3012 && curtoParaOAlvo(script) ? GUARDAR_CENAS_3012 : ''} Respond with ONLY the script.`, // KINEO-ROTEIRO-NO-TAMANHO-0111: + pedidoDoTamanho
             },
           ],
         },
         // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão): o budget de 35 s da 1ª, encolhido ao que ainda cabe no maxDuration 60 (antes, 35 + 35 podiam passar de 60).
         { timeout: prazoDaRetry, maxRetries: 0 })
-        const retryScript = melhorVersao2512(retry.choices)
+        const reescrito = melhorVersao2512(retry.choices)
+        const retryScript = comCena3012 && curtoParaOAlvo(script) ? preservarCenas3012(script, reescrito) : reescrito
         if (retryScript) {
           if (filmeCurto) {
             // KINEO-ROTEIRO-15S-FRASE-INTEIRA — a 2ª versão passa pelo MESMO fecho; fica a melhor das duas.
@@ -1052,7 +1057,8 @@ export async function POST(req: NextRequest) {
             { role: 'assistant', content: atual },
             { role: 'user', content: pedidoDeAparaDoKling4(atual, palavras, { min: faixaEmBlocos0912.min, max: faixaEmBlocos0912.max, language, voiceWordsPerSecond: null }) },
           ] }, { timeout: prazo, maxRetries: 0 })
-          return c.choices[0]?.message?.content?.trim() ?? ''
+          const aparado = c.choices[0]?.message?.content?.trim() ?? ''
+          return comCena3012 ? preservarCenas3012(atual, aparado) ?? '' : aparado
         },
         integra: (t) => !looksLikeModelRefusal(t) && missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0 && !payoffIsEmpty(t) && truncatedSentences(t).length === 0 && palavrasPorSecao(t).filter((s) => s.words > 0).length >= palavrasPorSecao(inteiro0912).filter((s) => s.words > 0).length && aparaGuardaARevelacao(inteiro0912, t) && !finalFracoDoRoteiro(t),
       })
@@ -1078,6 +1084,30 @@ export async function POST(req: NextRequest) {
       script = semSaida.script
       if (semSaida.cut !== 'none') corteDoFilmeCurto = semSaida.cut
       if (fimDoFilmeCurto) fimDoFilmeCurto = { ...fimDoFilmeCurto, droppedBlocks: [...fimDoFilmeCurto.droppedBlocks, ...semSaida.droppedBlocks] } // o script_written conta que o meio saiu
+    }
+
+    // Por último, para nunca gastar o prazo da fala ou da revelação com a imagem.
+    // Uma correção das marcas. Não adotar a narração devolvida pelo corretor.
+    if (comCena3012) {
+      const erros = problemasDeCena3012(script)
+      const prazo = prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
+      if (erros.length && prazo !== null) {
+        try {
+          const ajuste = await openai.chat.completions.create({
+            model: 'gpt-4o', temperature: 0.4, max_tokens: tokensDoRoteiro,
+            messages: [
+              { role: 'system', content: PROMPT_DO_ROTEIRO },
+              { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
+              { role: 'assistant', content: script },
+              { role: 'user', content: `Repair only the footage cues: ${erros.join('; ')}. Return the complete script with one [Pexels: ...] after each header. Keep every spoken word, the ending and all other cues unchanged.` },
+            ],
+          }, { timeout: prazo, maxRetries: 0 })
+          const resposta = ajuste.choices[0]?.message?.content?.trim() ?? ''
+          script = corrigirCenas3012(script, resposta) ?? script
+        } catch { /* prazo ou falha do escritor: conservar a versão já conferida da fala */ }
+      }
+      const restantes = problemasDeCena3012(script)
+      if (restantes.length) console.warn('[generate-script] ROTEIRO-COM-CENA-3012', prazo === null ? 'deadline' : 'unrepaired', restantes)
     }
 
     const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
