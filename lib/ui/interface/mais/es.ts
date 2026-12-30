@@ -1,5 +1,7 @@
 // O que falta em lib/ui/interfaceLabels.ts: planos, rodapé e home, em espanhol. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Request received': 'Solicitud recibida',
+  'Preparing your scenes': 'Preparando las escenas',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo no crea vídeos sexuales. Cambia «{word}» y vuelve a pulsar Generar. No se te ha cobrado nada.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'No pudimos conectar con Kineo. Tu película podría estar lista en tu Biblioteca.',
   'Get started': 'Empezar',

@@ -1,6 +1,8 @@
 // Interface em hebraico: menus, home, criação, planos e séries. Frase fora daqui cai em inglês.
 // Nunca traduz roteiro, título, resultado ou erro de fornecedor.
 export const DICT: Record<string, string> = {
+  'Request received': 'הבקשה התקבלה',
+  'Preparing your scenes': 'מכינים את הסצנות',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo לא יוצרת סרטונים בעלי תוכן מיני. החליפו את ״{word}״ ולחצו שוב על יצירה. לא חויבתם.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'לא הצלחנו להתחבר ל־Kineo. ייתכן שהסרט שלכם כבר מוכן בספרייה.',
   'Could not start the payment. Please try again.': 'לא ניתן היה להתחיל בתשלום. נסו שוב.',

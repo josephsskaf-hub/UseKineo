@@ -1,5 +1,7 @@
 // O que falta em interface/fr.ts: planos, rodapé e home, em francês. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Request received': 'Demande reçue',
+  'Preparing your scenes': 'Préparation des scènes',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo ne crée pas de vidéos à caractère sexuel. Remplacez « {word} » et appuyez à nouveau sur Générer. Rien ne vous a été facturé.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Impossible de joindre Kineo. Votre film est peut-être prêt dans votre bibliothèque.',
   'Annual': 'Annuel',
