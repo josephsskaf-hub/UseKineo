@@ -4,6 +4,7 @@ import { startTransition, createContext, useContext, useEffect, useMemo, useStat
 import { usePathname } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { AccountActorContext } from './AccountActorContext'
+import { semPressa } from '@/lib/ui/semPressa3012'
 import { createClient } from '@/lib/supabase/client'
 import { ACCOUNT_MENU_RELEASE, ACCOUNT_MENU_VISIBILITY_API } from '@/lib/ui/unifiedAccountMenu'
 import { rememberSessionLogin } from '@/lib/auth/lastSignIn'
@@ -49,10 +50,11 @@ export function AccountMenuScopeProvider({ children }: { children: ReactNode }) 
         setAccountVersion(version => version + 1)
         setConfirmedActor(null)
       } else if (event === 'USER_UPDATED') setAccountVersion(version => version + 1) // trocou o nome no Profile
-      // A primeira resposta pode chegar antes do import do editor. Uma atualização
-      // urgente descartaria a caixa do servidor (React 421). Trocas de conta continuam urgentes.
-      if (last === undefined && /^\/create\/(film|cartoon)\/?$/.test(pathname ?? '')) startTransition(() => setActor(id))
-      else setActor(id)
+      // TELA-PRETA-3012 — a página de criar chega pronta do servidor enquanto o editor ainda baixa. Uma atualização urgente aqui em cima joga essa
+      // página fora (React 421): a tela ficava preta de 0,5 a 4,6 s. A primeira resposta entra como transição; a mesma conta de novo (sessão renovada,
+      // aba que volta) não muda nada; trocar de conta continua urgente.
+      if (last === undefined && semPressa()) startTransition(() => setActor(id))
+      else if (id !== last) setActor(id)
       last = id
       rememberSessionLogin(session) // só a marca "Last used" da tela de entrada; não lê nem muda a sessão
     })

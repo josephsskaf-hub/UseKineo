@@ -97,7 +97,7 @@ export default function Maestro({ children }: { children: ReactNode }) {
   const conta = useAccountActor()
   const coordenar = telas.has(rota)
   const html = useSyncExternalStore(assinar, cliente, servidor)
-  // A troca síncrona do contexto durante o import do editor descarta o HTML (React 421).
+  // TELA-PRETA-3012 — trocar o contexto enquanto o editor baixa jogaria fora a página pronta (React 421).
   const adiado = useDeferredValue(html)
   const inicial = rota === '/create/film' || rota === '/create/cartoon' ? adiado : html
   const [pedidos, atualizar] = useState(new Map<Token, Pedido>())
