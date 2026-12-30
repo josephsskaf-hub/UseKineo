@@ -18,6 +18,7 @@ import { annualWelcomeEndsAtMs, annualWelcomeOpen } from '@/lib/billing/annualWe
 
 /** O interruptor. false desliga a oferta em todas as telas e no checkout. */
 export const MONTHLY_FIRST_MONTH_3H_LIVE = true as boolean
+/** O percentual de sempre: as 3 primeiras horas e a oferta de fim de ano. Tela e checkout não leem daqui: o número de cada hora é o de monthlyFirstMonthPercentAt. */
 export const MONTHLY_FIRST_MONTH_PERCENT_OFF = 30
 /** O cupom na Stripe: id fixo, criado pelo próprio checkout no 1º uso (lib/billing/monthlyFirstMonthCoupon.ts). */
 export const MONTHLY_FIRST_MONTH_COUPON_ID = 'KINEO_MONTHLY_3H_30'
@@ -43,12 +44,60 @@ export const HOLIDAY_2026_COUPON_NAME = 'Holiday offer: 30% off first month'
 export function holiday2026Open(nowMs: number, live: boolean = HOLIDAY_2026_LIVE): boolean {
   return live === true && nowMs >= Date.parse(HOLIDAY_2026_STARTS_AT) && nowMs < Date.parse(HOLIDAY_2026_ENDS_AT)
 }
-/** Até quando valem os 30% desta conta: o fim das 3 h dela ou o da oferta de fim de ano, o que vier depois. Na 1ª hora depois do fim, ainda ele (para o aviso de que acabou). */
-function firstMonthEndsAtMs(accountCreatedAt: unknown, nowMs: number, holiday: boolean): number | null {
+
+// ═══ JANUARY 2027 (dono 30/12) — metade do 1º mês, em janeiro inteiro no relógio de Nova York (EST, UTC−5) ═══
+// Muda só o percentual e o prazo: planos, preço, crédito, cupom 'once', carimbo, uma vez por conta e "nunca empilha" continuam os de cima. Vale também
+// para quem compra sem conta. Emenda na oferta de fim de ano; quando acaba, voltam os 30% das 3 h da conta nova.
+// O PERCENTUAL É FUNÇÃO DA HORA DO SERVIDOR. A decisão leva junto o percentual e a campanha: cupom, texto e valor da compra saem da MESMA leitura do
+// relógio, e as telas mostram o que /api/offers/annual-welcome respondeu, nunca um número delas.
+// Interruptor único: JANUARY_2027_LIVE. false = tudo como era antes desta oferta, janeiro inclusive. Guardião: scripts/test-janeiro-50-3012.mjs.
+export const JANUARY_2027_LIVE = true as boolean
+/** 01/01/2027 00:00 em Nova York, o mesmo instante em que a oferta de fim de ano acaba. */
+export const JANUARY_2027_STARTS_AT = '2027-01-01T05:00:00.000Z'
+/** Fim EXCLUSIVO: 01/02/2027 00:00 em Nova York. */
+export const JANUARY_2027_ENDS_AT = '2027-02-01T05:00:00.000Z'
+export const JANUARY_2027_PERCENT_OFF = 50
+/** Cupom próprio. O de 30% nunca entra no lugar dele: seria cobrar mais do que a tela mostrou. */
+export const JANUARY_2027_COUPON_ID = 'KINEO_JANUARY_2027_50'
+export const JANUARY_2027_COUPON_NAME = 'January offer: 50% off first month'
+export function january2027Open(nowMs: number, live: boolean = JANUARY_2027_LIVE): boolean {
+  return live === true && nowMs >= Date.parse(JANUARY_2027_STARTS_AT) && nowMs < Date.parse(JANUARY_2027_ENDS_AT)
+}
+
+/** A oferta com data aberta agora. null = só as 3 h da conta nova. */
+export type MonthlyFirstMonthCampaign = 'january' | 'holiday'
+export function monthlyFirstMonthCampaignAt(nowMs: number): MonthlyFirstMonthCampaign | null {
+  return january2027Open(nowMs) ? 'january' : holiday2026Open(nowMs) ? 'holiday' : null
+}
+/** Quanto sai do 1º mês nesta hora. */
+export function monthlyFirstMonthPercentAt(nowMs: number): number {
+  return january2027Open(nowMs) ? JANUARY_2027_PERCENT_OFF : MONTHLY_FIRST_MONTH_PERCENT_OFF
+}
+/** O começo e o fim de janeiro: ali uma janela aberta pode não acabar, e sim trocar de percentual. Quem estava com a tela aberta pergunta de novo ao servidor. */
+export function monthlyFirstMonthChangesAt(ms: number): boolean {
+  return JANUARY_2027_LIVE && (ms === Date.parse(JANUARY_2027_STARTS_AT) || ms === Date.parse(JANUARY_2027_ENDS_AT))
+}
+
+/** As frases "same price every month" deixam de ser verdade em janeiro (o 1º mês é a metade). Os e-mails e a tela que as escrevem perguntam aqui antes. */
+export function samePriceEveryMonth(nowMs: number): boolean { return !january2027Open(nowMs) }
+
+type JanelaDoPrimeiroMes = { endsAtMs: number | null; percentOff: number; campaign: MonthlyFirstMonthCampaign | null }
+/**
+ * Até quando vale o desconto desta conta, e de quanto ele é. Janeiro: até o fim de janeiro. Fim de ano: o fim da oferta ou o das 3 h da conta, o que vier
+ * depois, sem passar do começo de janeiro (ali o número é outro). Fora das duas: as 3 h da conta. Na 1ª hora depois do fim de uma oferta com data, ainda
+ * ele (para o aviso de que acabou), com o percentual que acabou.
+ */
+function janelaDoPrimeiroMes(accountCreatedAt: unknown, nowMs: number): JanelaDoPrimeiroMes {
+  const campaign = monthlyFirstMonthCampaignAt(nowMs)
   const conta = annualWelcomeEndsAtMs(accountCreatedAt)
-  const fim = Date.parse(HOLIDAY_2026_ENDS_AT)
-  if (!holiday && !(HOLIDAY_2026_LIVE && nowMs >= fim && nowMs - fim < MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS)) return conta
-  return Math.max(fim, conta ?? fim)
+  const fimDeAno = Date.parse(HOLIDAY_2026_ENDS_AT), janeiro = Date.parse(JANUARY_2027_ENDS_AT)
+  if (campaign === 'january') return { endsAtMs: janeiro, percentOff: monthlyFirstMonthPercentAt(nowMs), campaign }
+  const acabouAgora = (live: boolean, fim: number) => live && nowMs >= fim && nowMs - fim < MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS
+  const fim = campaign === 'holiday' || acabouAgora(HOLIDAY_2026_LIVE, fimDeAno) ? fimDeAno : acabouAgora(JANUARY_2027_LIVE, janeiro) ? janeiro : null
+  let endsAtMs = fim === null ? conta : Math.max(fim, conta ?? fim)
+  const vira = Date.parse(JANUARY_2027_STARTS_AT)
+  if (JANUARY_2027_LIVE && endsAtMs !== null && nowMs < vira) endsAtMs = Math.min(endsAtMs, vira)
+  return { endsAtMs, percentOff: monthlyFirstMonthPercentAt(endsAtMs !== null && nowMs >= endsAtMs ? endsAtMs - 1 : nowMs), campaign }
 }
 /** Starter, Creator e Studio. Business, Autopilot e Autopilot Lite não. */
 export function monthlyFirstMonthCoversTier(tier: string): boolean { return TIERS_DO_MENSAL.includes(tier) }
@@ -67,7 +116,15 @@ export type MonthlyFirstMonthReason =
   | 'used_before'
   | 'coupon_unavailable'
 
-export type MonthlyFirstMonthDecision = { apply: boolean; reason: MonthlyFirstMonthReason; endsAtMs: number | null }
+export type MonthlyFirstMonthDecision = {
+  apply: boolean
+  reason: MonthlyFirstMonthReason
+  endsAtMs: number | null
+  /** O percentual desta janela: o de agora, se ela está aberta; o que valia, se ela já acabou. */
+  percentOff: number
+  /** A oferta com data que decidiu (é ela que escolhe o cupom). null = as 3 h da conta nova. */
+  campaign: MonthlyFirstMonthCampaign | null
+}
 
 /**
  * A decisão do checkout, com a conta já lida no servidor. A ordem dos motivos é a ordem da verificação (o 1º que falha é o que vai para o evento).
@@ -89,20 +146,20 @@ export function monthlyFirstMonthDecision(input: {
   otherDiscount?: boolean
   usedBefore?: boolean
 }): MonthlyFirstMonthDecision {
-  const holiday = holiday2026Open(input.nowMs)
-  const endsAtMs = firstMonthEndsAtMs(input.accountCreatedAt, input.nowMs, holiday)
-  const nao = (reason: MonthlyFirstMonthReason): MonthlyFirstMonthDecision => ({ apply: false, reason, endsAtMs })
+  const janela = janelaDoPrimeiroMes(input.accountCreatedAt, input.nowMs)
+  const comData = janela.campaign !== null
+  const nao = (reason: MonthlyFirstMonthReason): MonthlyFirstMonthDecision => ({ apply: false, reason, ...janela })
   if (input.live !== true) return nao('switch_off')
   if (input.isAnnual !== false || !monthlyFirstMonthCoversTier(input.tier)) return nao('plan_shape')
-  if (input.signedIn !== true && !holiday) return nao('signed_out')
+  if (input.signedIn !== true && !comData) return nao('signed_out')
   if (input.hasPaid === true) return nao('already_paid')
-  if (!holiday && !annualWelcomeOpen({ accountCreatedAt: input.accountCreatedAt, hasPaid: input.hasPaid, nowMs: input.nowMs })) return nao('window_closed')
+  if (!comData && !annualWelcomeOpen({ accountCreatedAt: input.accountCreatedAt, hasPaid: input.hasPaid, nowMs: input.nowMs })) return nao('window_closed')
   if (input.wantsTrial === true) return nao('card_trial')
   if (input.privatePromo === true) return nao('private_promo')
   if (input.affiliateOfferWins === true) return nao('affiliate_offer')
   if (input.otherDiscount === true) return nao('other_discount')
   if (input.usedBefore === true) return nao('used_before')
-  return { apply: true, reason: 'applied', endsAtMs }
+  return { apply: true, reason: 'applied', ...janela }
 }
 
 /**
@@ -115,18 +172,28 @@ export function monthlyFirstMonthWindow(input: {
   accountCreatedAt: unknown
   hasPaid: boolean | null | undefined
   nowMs: number
-}): { endsAtMs: number } | null {
+}): { endsAtMs: number; percentOff: number; campaign: MonthlyFirstMonthCampaign | null } | null {
   const d = monthlyFirstMonthDecision({ ...input, tier: 'basic', isAnnual: false })
-  return d.apply && d.endsAtMs !== null ? { endsAtMs: d.endsAtMs } : null
+  return d.apply && d.endsAtMs !== null ? { endsAtMs: d.endsAtMs, percentOff: d.percentOff, campaign: d.campaign } : null
 }
 
-/** O 1º mês na moeda dada: o preço menos 30% arredondado ao centavo, como a Stripe calcula um cupom percent_off. 900 → 630 · 4490 → 3143. */
-export function monthlyFirstMonthMinor(fullMinor: number): number {
+/**
+ * O que uma tela pode acreditar da resposta de /api/offers/annual-welcome: até quando, quanto e se é a oferta de janeiro. A rota só manda o percentual em
+ * janeiro; sem ele, vale o de sempre. null = nada na tela.
+ */
+export type MonthlyFirstMonthAnswer = { nowMs: number; endsAtMs: number; percentOff: number; january: boolean }
+export function monthlyFirstMonthAnswer(j: { nowMs?: unknown; monthlyOffer?: unknown; monthlyEndsAtMs?: unknown; monthlyPercentOff?: unknown; monthlyCampaign?: unknown } | null | undefined): MonthlyFirstMonthAnswer | null {
+  if (!j || j.monthlyOffer !== MONTHLY_FIRST_MONTH_OFFER_KIND || typeof j.nowMs !== 'number' || typeof j.monthlyEndsAtMs !== 'number') return null
+  return { nowMs: j.nowMs, endsAtMs: j.monthlyEndsAtMs, percentOff: typeof j.monthlyPercentOff === 'number' ? j.monthlyPercentOff : MONTHLY_FIRST_MONTH_PERCENT_OFF, january: j.monthlyCampaign === 'january' }
+}
+
+/** O 1º mês na moeda dada: o preço menos o percentual, arredondado ao centavo, como a Stripe calcula um cupom percent_off. 900 a 30% → 630 · 4490 a 30% → 3143 · 900 a 50% → 450. */
+export function monthlyFirstMonthMinor(fullMinor: number, percentOff: number): number {
   const cheio = Math.max(0, Math.round(fullMinor))
-  return cheio - Math.round((cheio * MONTHLY_FIRST_MONTH_PERCENT_OFF) / 100)
+  return cheio - Math.round((cheio * percentOff) / 100)
 }
 
-/** O cupom que serve: válido, 30%, só a 1ª fatura, sem valor fixo e sem restrição de produto. Qualquer outra coisa com este id não é usada. */
+/** O cupom que serve: válido, com este percentual, só a 1ª fatura, sem valor fixo e sem restrição de produto. Qualquer outra coisa com este id não é usada. */
 export function monthlyFirstMonthCouponAccepts(coupon: {
   deleted?: boolean | void
   valid?: boolean
@@ -134,8 +201,8 @@ export function monthlyFirstMonthCouponAccepts(coupon: {
   amount_off?: number | null
   duration?: string
   applies_to?: { products?: string[] } | null
-} | null | undefined): boolean {
-  return Boolean(coupon) && coupon!.deleted !== true && coupon!.valid === true && coupon!.percent_off === MONTHLY_FIRST_MONTH_PERCENT_OFF &&
+} | null | undefined, percentOff: number): boolean {
+  return Boolean(coupon) && coupon!.deleted !== true && coupon!.valid === true && coupon!.percent_off === percentOff &&
     coupon!.duration === 'once' && !coupon!.amount_off && !coupon!.applies_to?.products?.length
 }
 
@@ -150,7 +217,7 @@ export function monthlyFirstMonthUsedBy(subscriptions: ReadonlyArray<{ metadata?
 }
 
 /**
- * A página da Stripe com os 30% não passa do fim da janela: expira no fim das 3 h, nunca antes de 40 min da abertura do balde de 5 min
+ * A página da Stripe com o desconto não passa do fim da janela: expira no fim dela, nunca antes de 40 min da abertura do balde de 5 min
  * (a Stripe exige ≥ 30 min da criação; o balde abre até 5 min antes e sobra folga para a latência) e nunca depois do prazo normal. Determinístico no balde, como o prazo normal (a chave de idempotência inclui o prazo).
  */
 export function monthlyFirstMonthSessionExpiresAt(input: { defaultExpiresAtSec: number; endsAtMs: number; bucketStartSec: number }): number {
@@ -160,13 +227,15 @@ export function monthlyFirstMonthSessionExpiresAt(input: { defaultExpiresAtSec: 
 }
 
 /** A frase do 1º mês na página da Stripe: o desconto e o preço depois dele. */
-export function monthlyFirstMonthSubmitLine(thenPriceLabel: string): string {
-  return `${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month, then ${thenPriceLabel}/month.`
+export function monthlyFirstMonthSubmitLine(thenPriceLabel: string, percentOff: number): string {
+  return `${percentOff}% off your first month, then ${thenPriceLabel}/month.`
 }
 
 /** A janela acabou há pouco (até 1 h: quem abriu o /pricing no fim da janela e clicou depois) e a pessoa escolheu um mensal: a página da Stripe diz que este é o preço normal. */
 export const MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS = 60 * 60 * 1000
-export const MONTHLY_FIRST_MONTH_ENDED_NOTICE = `Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month has ended — this is the regular price.`
+export function monthlyFirstMonthEndedNotice(percentOff: number): string {
+  return `Your ${percentOff}% off the first month has ended — this is the regular price.`
+}
 export function monthlyFirstMonthJustEnded(d: MonthlyFirstMonthDecision, nowMs: number): boolean {
   return d.reason === 'window_closed' && d.endsAtMs !== null && nowMs >= d.endsAtMs && nowMs - d.endsAtMs < MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS
 }

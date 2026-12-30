@@ -75,6 +75,8 @@ import { resolveHistoryMilestoneMode } from '@/lib/growth/historyMilestone'
 // seguinte ao reprice. USD fixo aqui (o checkout re-resolve a moeda pelo IP no
 // servidor), mas nunca mais um dígito à mão.
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
 import {
   HISTORY_REFERRAL_MISSION_VARIANT,
@@ -384,6 +386,7 @@ interface VideoSummary {
 
 export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor }: Props) {
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const metade = useMetadeDeJaneiro() // janeiro de 2027: o 1º mês que o botão do plano cobra
   const ui = useUiCopy()
   // The server and first browser render must use the same clock and calendar.
   // Refresh display-only age after hydration; never change a stored job status.
@@ -1931,6 +1934,9 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                               : formatCheckoutMoney('usd', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region))
                             : null,
                           films: cleanOffer.films, guarantee: MONEY_BACK_GUARANTEE, lang: interfaceLanguage, tier: cleanOffer.tier,
+                          firstMonthLabel: !cleanOfferQuote || metade === 0 ? null : cleanOfferQuote.currency === 'brl'
+                            ? formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(cleanOffer.tier, 'monthly', 'brl', getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region)), metade))
+                            : formatCheckoutMoney('usd', monthlyFirstMonthMinor(getTierPrice(cleanOffer.tier, 'usd', cleanOfferQuote.region), metade)),
                         })}
                         surface="library_card"
                         videoId={video.id}

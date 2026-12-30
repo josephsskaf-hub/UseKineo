@@ -124,7 +124,7 @@ import { PACOTE_DA_TEMPORADA } from '@/lib/temporada2612/compra' // TEMPORADA-26
 import { annualEarlyOfferPriceMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010 — "2 meses grátis no anual" até 21/11 (o MAIOR desconto, sem somar)
 import { BF2026_CAMPAIGN, BF2026_ENDS_AT, BF2026_EVENTS, BF2026_PROMO_SOURCE, bf2026CheckoutEligible, isBf2026PromoCode } from '@/lib/billing/blackFriday2026' // KINEO-BLACK-FRIDAY-2026 · KINEO-OFERTA-3H-0411 — o anual pelo preço de boas-vindas, para todos, de 24/11 a 01/12 (America/New_York)
 import { ANNUAL_WELCOME_APPLIED_EVENT, annualOfferSessionRecovery, resolveAnnualOffer } from '@/lib/billing/annualWelcomeOffer' // KINEO-OFERTA-3H-0411
-import { MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_ENDED_NOTICE, monthlyFirstMonthDecision, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthEndedNotice, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { ensureMonthlyFirstMonthCoupon } from '@/lib/billing/monthlyFirstMonthCoupon' // KINEO-MENSAL-3H-0911
 import {
   attributeAffiliateForUser,
@@ -2939,6 +2939,7 @@ async function buildAndRedirect(
   // com discountApplied não entra.
   // Cupom 'once' (lib/billing/monthlyFirstMonthCoupon.ts, garantido pelo código no 1º uso): a 2ª fatura sai pelo preço da assinatura, cheio.
   // NADA de `intro`/`intro_credits`: o webhook concede o TIER_CREDITS do plano no checkout.session.completed, como faz com o 1º mês do parceiro.
+  // O percentual é o da hora desta decisão (em janeiro de 2027, 50%): cupom, frase e valor abaixo leem dela, nunca uma segunda vez o relógio.
   let monthlyFirstMonth: MonthlyFirstMonthDecision = monthlyFirstMonthDecision({
     live: MONTHLY_FIRST_MONTH_3H_LIVE,
     tier,
@@ -2965,7 +2966,7 @@ async function buildAndRedirect(
     if (usedBefore) monthlyFirstMonth = { ...monthlyFirstMonth, apply: false, reason: 'used_before' }
   }
   if (monthlyFirstMonth.apply && monthlyFirstMonth.endsAtMs !== null) {
-    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()
+    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, monthlyFirstMonth.campaign)
     if (monthlyCoupon) {
       sessionParams.discounts = [{ coupon: monthlyCoupon }]
       discountApplied = true
@@ -2977,21 +2978,26 @@ async function buildAndRedirect(
       checkoutMetadata = { ...checkoutMetadata, ...monthlyStamp }
       failureContext = { ...checkoutMetadata }
       sessionParams.custom_text!.submit = {
-        message: `${monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount))} ${checkoutValueContext.submitMessage}`,
+        message: `${monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount), monthlyFirstMonth.percentOff)} ${checkoutValueContext.submitMessage}`,
       }
-      // A volta do pagamento reporta o que a Stripe cobrou hoje: o 1º mês com 30%.
+      // A volta do pagamento reporta o que a Stripe cobrou hoje: o 1º mês com o desconto.
       sessionParams.success_url = buildSubscriptionCheckoutSuccessUrl({
         adsSampleOrder: req.nextUrl.searchParams.get('ads_sample_order'),
-        appUrl, tier, currency: chargeCurrency, amount: monthlyFirstMonthMinor(chargeAmount),
+        appUrl, tier, currency: chargeCurrency, amount: monthlyFirstMonthMinor(chargeAmount, monthlyFirstMonth.percentOff),
       })
     } else {
       monthlyFirstMonth = { ...monthlyFirstMonth, apply: false, reason: 'coupon_unavailable' }
       checkoutMetadata.monthly_first_month_3h_failure = 'coupon_unavailable'
       failureContext = { ...checkoutMetadata }
+      // Em janeiro a tela mostrou a metade. Sem o cupom, a compra não abre a preço cheio no lugar dela: a pessoa lê o porquê e tenta de novo.
+      if (monthlyFirstMonth.campaign === 'january') {
+        const message = 'We could not apply the January offer right now. You have not been charged. Please try again.'
+        return isGet ? redirectError(message) : jsonError(message, 503)
+      }
     }
   } else if (monthlyFirstMonthJustEnded(monthlyFirstMonth, Date.now()) && !discountApplied) {
     // A janela fechou entre a tela e o clique: preço cheio, e a página da Stripe diz por quê.
-    sessionParams.custom_text!.submit = { message: `${MONTHLY_FIRST_MONTH_ENDED_NOTICE} ${checkoutValueContext.submitMessage}` }
+    sessionParams.custom_text!.submit = { message: `${monthlyFirstMonthEndedNotice(monthlyFirstMonth.percentOff)} ${checkoutValueContext.submitMessage}` }
   }
   if (autoWelcome20 && !discountApplied && !promoBlocked && !privatePackPromo && !promisedPublicPromo) {
     const autoKind: PromisedPublicPromoKind = 'welcome_first_month_20'
@@ -3137,7 +3143,7 @@ async function buildAndRedirect(
     if (doorFilm && lineItem.price_data?.product_data) {
       const partner = affiliateDiscountApplied || checkoutMetadata.affiliate_discount_applied === true
       const copy = portaStripeCopy(doorFilm, {
-        currency: chargeCurrency, amount: chargeAmount, monthlyFirstMonth: monthlyFirstMonthApplied,
+        currency: chargeCurrency, amount: chargeAmount, firstMonthPercentOff: monthlyFirstMonthApplied ? monthlyFirstMonth.percentOff : 0,
         discounted: discountApplied, promoFirst: partner
           ? Math.round(chargeAmount * (100 - AFFILIATE_COUPON_PERCENT) / 100)
           : checkoutMetadata.public_promo_first_charge_minor,
@@ -3383,7 +3389,7 @@ async function buildAndRedirect(
       monthly_first_month_3h_applied: monthlyFirstMonthApplied,
       monthly_first_month_3h: monthlyFirstMonth.reason,
       monthly_first_month_3h_ends_at: monthlyFirstMonth.endsAtMs !== null ? new Date(monthlyFirstMonth.endsAtMs).toISOString() : null,
-      monthly_first_month_3h_first_charge_minor: monthlyFirstMonthApplied ? monthlyFirstMonthMinor(chargeAmount) : null,
+      monthly_first_month_3h_first_charge_minor: monthlyFirstMonthApplied ? monthlyFirstMonthMinor(chargeAmount, monthlyFirstMonth.percentOff) : null,
       // The policy window below can be longer than this session. Measure the
       // returned lifetime once, without changing the payment or its expiry.
       checkout_session_lifetime_seconds: Number.isSafeInteger(session.created) && session.created > 0 &&
@@ -3619,14 +3625,16 @@ async function buildGuestSubscriptionAndRedirect(
       })
     }
   }
-  // The holiday offer also covers a purchase without an account. The partner's discount and any requested code win, as they do when signed in.
+  // The holiday and January offers also cover a purchase without an account. The partner's discount and any requested code win, as they do when signed in.
   let guestFirstMonth: Record<string, unknown> = {}
   const guestDecision = monthlyFirstMonthDecision({
     live: MONTHLY_FIRST_MONTH_3H_LIVE, tier: ctx.tier, isAnnual: ctx.isAnnual, signedIn: false, accountCreatedAt: null, hasPaid: null, nowMs: Date.now(),
     affiliateOfferWins: partnerEligible, otherDiscount: Boolean(ctx.welcomePromo && !ctx.welcomePromo.auto) || Boolean(params.discounts?.length),
   })
   if (guestDecision.apply && guestDecision.endsAtMs !== null) {
-    const coupon = await ensureMonthlyFirstMonthCoupon()
+    const coupon = await ensureMonthlyFirstMonthCoupon(undefined, guestDecision.campaign)
+    // In January the page showed half price: without the coupon this never becomes a full-price purchase. The caller sends the visitor to sign up, and the checkout tries again from there.
+    if (!coupon && guestDecision.campaign === 'january') return { ok: false, failure: { reason: 'first_month_unavailable', detail: {} } }
     if (coupon) {
       params.discounts = [{ coupon }]
       delete params.allow_promotion_codes
@@ -3637,12 +3645,12 @@ async function buildGuestSubscriptionAndRedirect(
       Object.assign(params.metadata!, stamp)
       Object.assign(params.subscription_data!.metadata!, stamp)
       params.custom_text!.submit = {
-        message: `${monthlyFirstMonthSubmitLine(settlement.chargeCurrency === 'brl' ? formatSettlementMoney('brl', settlement.chargeAmount) : formatCheckoutMoney('usd', settlement.chargeAmount))} ${ctx.checkoutValueContext.submitMessage}`,
+        message: `${monthlyFirstMonthSubmitLine(settlement.chargeCurrency === 'brl' ? formatSettlementMoney('brl', settlement.chargeAmount) : formatCheckoutMoney('usd', settlement.chargeAmount), guestDecision.percentOff)} ${ctx.checkoutValueContext.submitMessage}`,
       }
       params.success_url = buildGuestCheckoutSuccessUrl({
-        appUrl: ctx.appUrl, tier: ctx.tier, currency: settlement.chargeCurrency, amount: monthlyFirstMonthMinor(settlement.chargeAmount),
+        appUrl: ctx.appUrl, tier: ctx.tier, currency: settlement.chargeCurrency, amount: monthlyFirstMonthMinor(settlement.chargeAmount, guestDecision.percentOff),
       })
-      guestFirstMonth = { ...stamp, monthly_first_month_3h_applied: true, monthly_first_month_3h: 'applied', monthly_first_month_3h_first_charge_minor: monthlyFirstMonthMinor(settlement.chargeAmount) }
+      guestFirstMonth = { ...stamp, monthly_first_month_3h_applied: true, monthly_first_month_3h: 'applied', monthly_first_month_3h_first_charge_minor: monthlyFirstMonthMinor(settlement.chargeAmount, guestDecision.percentOff) }
     }
   }
   const guestMetadata: Record<string, unknown> = {

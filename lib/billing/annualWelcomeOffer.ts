@@ -71,7 +71,8 @@ export const ANNUAL_WELCOME_BAR_CLICKED_EVENT = 'annual_welcome_bar_clicked' as 
 export const ANNUAL_WELCOME_BAR_DISMISS_COOKIE = 'kineo_annual_bar_dismissed'
 export const ANNUAL_WELCOME_BAR_HREF = '/pricing?billing=annual&from=welcome_bar'
 
-export type AnnualWelcomeBarInitial = { endsAtMs: number; serverNowMs: number }
+/** `percentOff` e `january` só vêm em janeiro de 2027, quando a barra anuncia o 1º mês do mensal pela metade (lib/billing/annualWelcomeBarServer.ts). */
+export type AnnualWelcomeBarInitial = { endsAtMs: number; serverNowMs: number; percentOff?: number; january?: true }
 
 /**
  * A barra existe no 1º desenho (o servidor decide), ou não existe. Só conta logada, que nunca pagou, dentro da própria janela. Sem leitura confirmada

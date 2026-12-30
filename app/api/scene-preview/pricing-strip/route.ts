@@ -16,6 +16,9 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { releaseVisible } from '@/lib/recreate/access'
 import { PREVIA_CENAS_PUBLIC, PREVIA_EVENTS, previaEligible, previaIdentityFields, type PreviaProfile } from '@/lib/scenePreview'
 import { STARTER_MO } from '@/lib/marketingPrice'
+import { formatCheckoutMoney, getTierPrice } from '@/lib/checkoutPricing'
+import { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthMinor, monthlyFirstMonthWindow } from '@/lib/billing/monthlyFirstMonthOffer'
+import { firstMonthAlreadyUsed } from '@/lib/billing/monthlyFirstMonthUsed'
 import { STARTER_CREDITS, SEEDANCE_SHORT_FILM_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   REGIAO_PAGA_1011_RELEASE,
@@ -126,6 +129,9 @@ export async function GET(req: NextRequest) {
   const film199: RegiaoFilme199Offer | null = film199Mode === 'hide' ? null : { price: regiaoFilme199PriceLabel(), credits: regiaoFilme199Credits(), seconds: REGIAO_FILME_199_SECONDS, go: `${REGIAO_PAGA_STRIP_API}?go=1&surface=pricing&offer=film199`, qa: film199Mode === 'qa', balance: typeof (profile as { video_credits?: unknown } | null)?.video_credits === 'number' ? (profile as { video_credits: number }).video_credits : null }
   if (film199) await writeServerEvent({ name: REGIAO_FILME_199_EVENTS.shown, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_FILME_199_CAMPAIGN, surface, qa: film199.qa, credits: film199.credits, price: film199.price } })
   const { previewId } = previaIdentityFields(sample ? null : meta?.reservation)
+  // JANEIRO 2027 — o botão abre o Starter mensal direto: com a oferta aberta para esta conta, a faixa diz o que ele cobra hoje. Mesma régua do checkout.
+  const mes = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn: true, accountCreatedAt: user.created_at, hasPaid: (profile as { has_paid?: boolean | null }).has_paid ?? null, nowMs: Date.now() })
+  const firstMonth = mes?.campaign === 'january' && !(await firstMonthAlreadyUsed(db, user.id)) ? formatCheckoutMoney('usd', monthlyFirstMonthMinor(getTierPrice('starter', 'usd'), mes.percentOff)) : null
   return NextResponse.json({
     ...(film199 ? { film199 } : {}),
     ...(previewId ? { previewId } : {}),
@@ -138,6 +144,7 @@ export async function GET(req: NextRequest) {
     script: !sample && typeof meta?.script === 'string' ? meta.script.slice(0, 5000) : '',
     language: !sample && typeof meta?.language === 'string' ? meta.language.slice(0, 5) : 'en',
     price: STARTER_MO,
+    ...(firstMonth ? { firstMonth } : {}),
     films,
     go: `${REGIAO_PAGA_STRIP_API}?go=1&surface=${surface}${previewId ? '&preview=' + previewId : ''}`,
   }, { headers: NO_STORE })

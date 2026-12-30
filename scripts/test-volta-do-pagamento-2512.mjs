@@ -43,7 +43,7 @@ async function cartao(f, props) {
   const m = modulo(f(CARTAO), {
     react: { ...React, useState: v => [v, () => {}], useRef: (v) => ({ current: v ?? {} }), useEffect: (g) => efeitos.push(g) }, 'react/jsx-runtime': require('react/jsx-runtime'),
     '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({ follow() {}, panel: null }) }, '@/lib/analytics': { trackEvent: (n, d) => { eventos.push([n, d]) } }, '@/lib/growth/openFilmCheckout2312': { openFilmCheckout: async (h) => { abriu.push(h) } },
-    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false }, '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ currency: 'usd', region: 'standard', deadline: 1, remaining: () => 6 * 864e5 }) },
+    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false }, '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ currency: 'usd', region: 'standard', deadline: 1, percentOff: 30, january: false, remaining: () => 6 * 864e5 }) },
     '@/components/growth/ContinuacaoDoFilme': { __esModule: true, default: () => null, useContinuacao: () => ({ state: 'ready', scenes: ['a', 'b', 'c'] }) },
   })
   const el = m.default({ videoId: FILME, actor: DONO, umaOferta: true, freeFilmSeconds: 15, ...props })

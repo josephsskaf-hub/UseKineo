@@ -163,11 +163,14 @@ export interface CleanDownloadUpsellCopy {
  * A copy do cartão limpo. `films` = quantos filmes iguais a este o Starter paga por mês (mrrFilmCapacity, nunca digitado);
  * sem número confiável (< 1 ou nulo), a linha não cita número. `priceLabel` = o preço mensal do Starter já formatado na moeda
  * da tela (fonte única lib/checkoutPricing.ts); null = botão sem preço. `guarantee` = MONEY_BACK_GUARANTEE (só inglês, como
- * em todas as telas que a mostram); pt/es dizem "cancele quando quiser".
+ * em todas as telas que a mostram); pt/es dizem "cancele quando quiser". `firstMonthLabel` (só em janeiro de 2027, com o sim do servidor para a conta) =
+ * o que a cobrança pede hoje; o preço de sempre vem depois dele.
  */
-export function cleanDownloadUpsellCopy(input: { priceLabel: string | null; films: number | null; guarantee: string; lang?: string; tier?: CleanUpsellTier }): CleanDownloadUpsellCopy {
+export function cleanDownloadUpsellCopy(input: { priceLabel: string | null; films: number | null; guarantee: string; lang?: string; tier?: CleanUpsellTier; firstMonthLabel?: string | null }): CleanDownloadUpsellCopy {
   const n = typeof input.films === 'number' && Number.isFinite(input.films) && input.films >= 1 ? Math.floor(input.films) : null
-  const p = input.priceLabel
+  const p = input.priceLabel && input.firstMonthLabel
+    ? input.firstMonthLabel + (input.lang === 'pt' ? ' no 1º mês, depois ' : input.lang === 'es' ? ' el primer mes, después ' : ' first month, then ') + input.priceLabel
+    : input.priceLabel
   const plano = input.tier === 'basic' ? 'Creator' : 'Starter' // v2 — o nome do plano que o link abre
   if (input.lang === 'pt') {
     return {

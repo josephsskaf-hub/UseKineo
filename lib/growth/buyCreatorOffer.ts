@@ -14,6 +14,7 @@
 // MESMO interruptor que liga o automático no servidor (WELCOME20_SITE_OFFER_LIVE). Desligou lá, some aqui no mesmo deploy.
 // Módulo puro (sem servidor): entra no componente 'use client' e no guardião.
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { TIER_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { engineLabelFor } from '@/lib/engineLabel'
@@ -91,8 +92,10 @@ export interface BuyCreatorPrice {
   percentOff: number | null
 }
 
-export function buyCreatorPrice(live: boolean = WELCOME20_SITE_OFFER_LIVE): BuyCreatorPrice {
+/** `percentOff` = o 1º mês com desconto que o servidor confirmou para esta pessoa (useMetadeDeJaneiro); 0 = o preço de sempre. */
+export function buyCreatorPrice(live: boolean = WELCOME20_SITE_OFFER_LIVE, percentOff = 0): BuyCreatorPrice {
   const fullMinor = TIER_PRICES.basic.usd
+  if (percentOff > 0) return { full: formatCheckoutMoney('usd', fullMinor), firstMonth: formatCheckoutMoney('usd', monthlyFirstMonthMinor(fullMinor, percentOff)), percentOff }
   if (!live) return { full: formatCheckoutMoney('usd', fullMinor), firstMonth: null, percentOff: null }
   const firstMinor = Math.round((fullMinor * (100 - WELCOME20_PERCENT_OFF)) / 100)
   return {

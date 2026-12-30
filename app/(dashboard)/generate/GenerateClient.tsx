@@ -212,6 +212,8 @@ import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/Download
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
 import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { monthlyFirstMonthMinor, samePriceEveryMonth } from '@/lib/billing/monthlyFirstMonthOffer'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -1298,6 +1300,7 @@ export default function GenerateClient({
   // KINEO-CREDITO-POR-SEGUNDO-2612 — duas contas nesta tela: quanto um filme custa para esta conta (o número que o servidor cobra dela) e o que um plano
   // compra para quem assinar agora. As linhas de baixo chamam os nomes de sempre e recebem a conta certa.
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra()
+  const metadeDeJaneiro = useMetadeDeJaneiro() // o 1º mês que o botão do plano cobra em janeiro de 2027
   const creditCostForDuration = useCustoDoFilme(), TIER_CREDITS = useCreditosDosPlanos()
   const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra)
   const kling4DispatchAvailability = useKling4PaidAvailability()
@@ -14058,7 +14061,7 @@ export default function GenerateClient({
   const postVideoPriceNote = postVideoIntroPrice && postVideoRenewalPrice
     ? (postVideoHasIntro
         ? `${postVideoIntroPrice} today · then ${postVideoRenewalPrice}/month in 30 days · cancel anytime`
-        : `${postVideoRenewalPrice}/month · same price every month · cancel anytime`)
+        : `${postVideoRenewalPrice}/month · ${samePriceEveryMonth(Date.now()) ? 'same price every month · ' : ''}cancel anytime`)
     : null
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -14527,6 +14530,8 @@ export default function GenerateClient({
   const cleanUpsellPrice = postVideoGeoConfirmed && postVideoCurrency
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
+  const cleanUpsellFirst = cleanUpsellPrice && postVideoCurrency && metadeDeJaneiro > 0
+    ? formatCheckoutMoney(postVideoCurrency, monthlyFirstMonthMinor(getTierPrice(cleanUpsell.tier, postVideoCurrency, postVideoRegion), metadeDeJaneiro)) : null
   const postFilmPlans = showPostFilmPlans({
     freeAccount: activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free' && !wmUnlocking,
     supportedCountry: paisDaListaConfirmado(resolvedCountryRef.current) !== null,
@@ -14543,7 +14548,7 @@ export default function GenerateClient({
       <CleanDownloadUpsellCard
         trigger={cleanReadyTrigger}
         afterDownload={offerAfterDownload}
-        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier })}
+        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier, firstMonthLabel: cleanUpsellFirst })}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
         videoId={publicVideoId}
         href={cleanUpsell.href}

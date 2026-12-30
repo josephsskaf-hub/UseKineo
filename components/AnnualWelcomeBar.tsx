@@ -24,10 +24,10 @@ import {
   annualWelcomeBarHidden,
   type AnnualWelcomeBarInitial,
 } from '@/lib/billing/annualWelcomeOffer'
-import { holiday2026Open, MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-BARRA-3H-MENSAL-1111
+import { holiday2026Open, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthAnswer, monthlyFirstMonthChangesAt } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-BARRA-3H-MENSAL-1111
 import { barra3hHref, barra3hJanela, barra3hMetadata, barra3hModo } from '@/lib/billing/barra3hMensal1111' // KINEO-BARRA-3H-MENSAL-1111
 
-// KINEO-BARRA-3H-MENSAL-1111 — o que a barra anuncia (o mensal de 30% com o interruptor ligado e a oferta mensal viva; senão o anual).
+// KINEO-BARRA-3H-MENSAL-1111 — o que a barra anuncia (o 1º mês do mensal com o interruptor ligado e a oferta mensal viva; senão o anual).
 const MODO = barra3hModo()
 const MEDIDA = barra3hMetadata(MODO)
 
@@ -41,6 +41,10 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
   const [msLeft, setMsLeft] = useState(firstMsLeft)
   const [gone, setGone] = useState(false)
   const deadlineRef = useRef<number | null>(null)
+  // O percentual e o nome da oferta do mensal: do servidor no 1º desenho e de cada leitura depois. Sem percentual na resposta, o de sempre.
+  const [mensal, setMensal] = useState({ percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF, january: initial.january === true })
+  // No começo e no fim de janeiro a oferta troca de percentual: a barra espera a leitura daquele instante, parada em 0:00:00, em vez de sumir e voltar.
+  const trocaRef = useRef(MODO === 'monthly' && monthlyFirstMonthChangesAt(initial.endsAtMs))
 
   useEffect(() => {
     deadlineRef.current = Date.now() + firstMsLeft
@@ -52,6 +56,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
   useEffect(() => {
     if (gone) return
     let alive = true
+    let naTroca: ReturnType<typeof setTimeout> | undefined
     const read = () => {
       void fetch(ANNUAL_WELCOME_API, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
@@ -60,7 +65,13 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
           // KINEO-BARRA-3H-MENSAL-1111 — a janela da oferta que a barra ANUNCIA (mensal: monthlyOffer; anual: offer). Fechada = some.
           const janela = barra3hJanela(MODO, j)
           if (!janela) { setGone(true); return }
-          deadlineRef.current = Date.now() + (janela.endsAtMs - janela.nowMs)
+          const falta = janela.endsAtMs - janela.nowMs
+          deadlineRef.current = Date.now() + falta
+          const m = MODO === 'monthly' ? monthlyFirstMonthAnswer(j) : null
+          if (m) setMensal((antes) => antes.percentOff === m.percentOff && antes.january === m.january ? antes : { percentOff: m.percentOff, january: m.january })
+          trocaRef.current = MODO === 'monthly' && monthlyFirstMonthChangesAt(janela.endsAtMs)
+          clearTimeout(naTroca)
+          if (trocaRef.current && falta < REREAD_MS) naTroca = setTimeout(read, Math.max(0, falta))
         })
         .catch(() => { if (alive) setGone(true) })
     }
@@ -68,12 +79,12 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
     const id = setInterval(read, REREAD_MS)
     const onVisible = () => { if (document.visibilityState === 'visible') read() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
+    return () => { alive = false; clearInterval(id); clearTimeout(naTroca); document.removeEventListener('visibilitychange', onVisible) }
   }, [pathname, gone])
 
   const inicial = usePrimeiroHTML()
   const reservada = useRef(inicial)
-  const ativa = !gone && msLeft > 0 && !annualWelcomeBarHidden(pathname)
+  const ativa = !gone && (msLeft > 0 || trocaRef.current) && !annualWelcomeBarHidden(pathname)
   const visible = useMensagem('anual', ativa)
   useEffect(() => {
     if (!visible || inicial) return
@@ -100,7 +111,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
         onClick={() => { void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA }) }}
       >
         {MODO === 'monthly'
-          ? <>{holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month ends in {annualOfferClock(msLeft)} →</>
+          ? <>{mensal.january ? 'January offer:' : holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>
           : <>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>}
       </Link>
       <button
