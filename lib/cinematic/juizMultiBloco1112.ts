@@ -125,13 +125,11 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
       }
     }
     // personagem
-    if (!bloco.semProtagonista) {
-      if (e.temReferencia) {
-        if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
-      } else if (protagonista && !bloco.prompt.includes(MARCA_PROTAGONISTA_1112)) {
-        const marker = e.recurringSubject || e.blocos.some((b) => b.semProtagonista) ? RECURRING_SUBJECT_MARKER : MARCA_PROTAGONISTA_1112
-        if (!bloco.prompt.includes(marker)) acrescenta('personagem', `${marker} ${protagonista}.`)
-      }
+    if (!bloco.semProtagonista && e.temReferencia) {
+      if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
+    } else if (!bloco.semProtagonista && protagonista && !bloco.prompt.includes(MARCA_PROTAGONISTA_1112)) {
+      const marker = e.recurringSubject ? RECURRING_SUBJECT_MARKER : MARCA_PROTAGONISTA_1112
+      if (!bloco.prompt.includes(marker)) acrescenta('personagem', `${marker} ${protagonista}.`)
     }
     // fecho — o último bloco de um filme em 2+ blocos
     if (n > 1 && i === n - 1 && !/Final shot of the whole film/i.test(bloco.prompt)) acrescenta('fecho', OMNI_LONGO_CLAUSULA_DESFECHO_0912)

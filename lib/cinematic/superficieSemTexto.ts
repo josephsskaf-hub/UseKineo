@@ -11,7 +11,7 @@ const SUPERFICIES: ReadonlyArray<{ re: RegExp; frase: string }> = [
   // própria proteção, "no letters").
   { re: /\b(?:chalkboards?|blackboards?|whiteboards?|tactics boards?|classroom boards?)\b/i, frase: 'the board is covered only in hand-drawn arrows, circles and simple diagrams' },
   { re: /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|laptops?|tablets?|displays?|tvs?)\b/i, frase: 'every screen glows with soft abstract light and colour' },
-  { re: /\b(?:scrolls?|parchments?|manuscripts?|books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?|mapas?|cartas?|diários?|cadernos?|páginas?|(?:old|antique|vintage|aged|historical|victorian|yellowed) letters)\b/i, frase: 'every page shows only aged texture and faint decorative lines' },
+  { re: /\b(?:scrolls?|parchments?|manuscripts?|books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?)\b/i, frase: 'every page shows only aged texture and faint decorative lines' },
   // KINEO-NEON-RUA-1811 [revisor 18/11, filme 37264253, H3 Max Turbo de reserva do grátis, nota 7] — "A close-up of a neon-lit city street at night" não
   // cita "sign": nenhuma frase positiva entrou e a foto-chave nasceu com letreiros de neon de letra inventada (0 a 3 s). Rua/cidade de neon TEM letreiro:
   // ganha a MESMA frase da placa. Só anexa; "neon" como cor ("neon green jacket", "neon pink lights") não é lugar e fica byte a byte.
@@ -52,7 +52,7 @@ export function frasesDeSuperficie(prompt: string): string[] {
 //     "Every screen glows…" sem tela nenhuma (semSuperficieAlheia0412, chamada em lib/kling4QuatroPlanos planosPorSecao).
 // Chave desligada = main byte a byte.
 export const SUPERFICIE_DO_OBJETO_0412: boolean = true
-export const PAGINA_LIMPA_0412 = 'clean paper, blurry print lines'
+export const PAGINA_LIMPA_0412 = 'every page is clean blank paper'
 /** KINEO-SUPERFICIE-FACHADA-FOLHA-0612 [Missão 10x · 0612-0559-a70e1fd3 Jules Rimet, nota 4,5] — fecha os 2 buracos de superfície de texto:
  *  (1) fachadas de sede/edifício ("CBF headquarters facade") saíam com letreiro garatujado ("CONFERDSARÍON / ANONEFIPICÍAA");
  *  (2) folhas/papéis/relatórios ("crumpled brown paper sheet") saíam com texto garatujado invertido ocupando o desfecho.
@@ -61,7 +61,7 @@ export const SUPERFICIE_FACHADA_FOLHA_0612: boolean = true
 export const FACHADA_LISA_0612 = 'every building facade and entrance is plain unmarked stone or glass with no lettering'
 const FACHADA_SEDE_0612 = /\b(?:headquarters|confederation|federation|building\s+facades?|facades?|building\s+entrances?|office\s+buildings?|municipal\s+buildings?|courthouses?|ministries|ministry|embassies|embassy|stadium\s+entrances?)\b/i
 const FALSO_PAPEL_0612 = /\b(?:wallpaper|sandpaper|toilet\s+paper|tissue\s+paper|wrapping\s+paper|bed\s*sheets?|ice\s+sheets?|baking\s+sheets?|cookie\s+sheets?|metal\s+sheets?|steel\s+sheets?|copper\s+sheets?|gold\s+sheets?|musical\s+notes?|banknotes?|dollar\s+notes?|high\s+notes?|low\s+notes?|sweet\s+notes?|paper\s+planes?|paper\s+boats?|paper\s+lanterns?)\b/gi
-const FOLHA_PAPEL_0612 = /\b(?:papers?|sheets?|contracts?|contratos?|documentos?|relatórios?|papéis|folhas?|notes?|reports?|dossiers?|case\s+files?|flyers?|leaflets?|folders?|envelopes?|clippings?)\b/i
+const FOLHA_PAPEL_0612 = /\b(?:papers?|sheets?|notes?|reports?|dossiers?|case\s+files?|flyers?|leaflets?|folders?|envelopes?|clippings?)\b/i
 const temFolhaPapel0612 = (p: string): boolean => FOLHA_PAPEL_0612.test(p.replace(FALSO_PAPEL_0612, ' '))
 /** KINEO-SUPERFICIE-PLACA-ALERTA-0612 [Missão 10x · 06/12: 0512-1833 Kapa nota 6,0]:
  *  Quando a cena cita placa de alerta/perigo ("warning sign", "danger sign", "caution sign", "forbidden sign"), trocar o
@@ -71,10 +71,9 @@ export const SUPERFICIE_PLACA_ALERTA_0612: boolean = true
 export const PLACA_ALERTA_ICONE_0612 = 'every warning sign displays only a bold simple geometric hazard triangle or exclamation icon with no words'
 const PLACA_ALERTA_0612 = /\b(?:warning|danger|caution|hazard|safety|cliff|cliff[-\s]edge|stop|prohibited|forbidden|no[-\s]entry)\s+(?:signs?|signboards?|placards?)\b|\b(?:signs?|signboards?|placards?)\s+(?:warning|cautioning|marking\s+danger)\b/i
 const TELA_0412 = /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|laptops?|tablets?|tvs?|(?:digital|led|lcd|oled|electronic|computer|video|touch|touchscreen|holographic|dashboard)\s+displays?|displays?\s+(?:screens?|panels?|monitors?))\b/i
-const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?|pergaminhos?|manuscritos?)\b/i
-const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?|mapas?|cartas?|diários?|cadernos?|páginas?|(?:old|antique|vintage|aged|historical|victorian|yellowed) letters)\b/i
-// A idade da pessoa, do prédio ou uma década recente não envelhecem o documento.
-const PAPEL_VELHO_0412 = /\b(?:(?:old|ancient|antique|vintage|historical|aged|weathered|yellowed|period|victorian)(?:\s+\w+){0,2}\s+(?:maps?|letters?|diar(?:y|ies)|journals?)|(?:mapas?|cartas?|diários?)\s+(?:antig[oa]s?|de época)|weathered(?:\s+\w+){0,2}\s+(?:reports?|case files?)|medieval|victorian era|(?:Period setting:\s*\d{1,3}|1[0-8]\d\d|19[0-4]\d)s?(?![- ](?:year|page|word|dollar))|(?:[1-9]|1\d)(?:st|nd|rd|th)[- ]century)\b/i
+const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?)\b/i
+const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?)\b/i
+const PAPEL_VELHO_0412 = /\b(?:ancient|antique|vintage|medieval|aged|weathered|yellowed|historic(?:al)?|centur(?:y|ies))\b|(?<![-\w])old\b|\bPeriod setting:/i
 const escapa0412 = (f: string) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function frasesDoObjeto0412(p: string): string[] {
   const base = SUPERFICIES.flatMap((s) => {
@@ -145,9 +144,8 @@ export function semTextoPedidoNaSuperficie(prompt: string): string {
 export function comSuperficieNoPlano(plano: string, teto = 512): string {
   const p = String(plano ?? '')
   const fim = ' Mouth closed, no speaking.'
-  const original = p.endsWith(fim) ? p.slice(0, -fim.length) : p
-  const todas = frasesDeSuperficie(original)
-  const corpo = todas.includes(PAGINA_LIMPA_0412) ? original.replace('Every page shows only aged texture and faint decorative lines.', '') : original
+  const corpo = p.endsWith(fim) ? p.slice(0, -fim.length) : p
+  const todas = frasesDeSuperficie(corpo)
   if (!todas.length) return p // sem superfície de texto, nada muda (como comSuperficieSemTexto)
   const faltam = todas.filter((f) => !corpo.toLowerCase().includes(f.toLowerCase()))
   const limpo = semTextoPedidoNaSuperficie(corpo)
@@ -157,13 +155,6 @@ export function comSuperficieNoPlano(plano: string, teto = 512): string {
   const novo = extra ? `${limpo.replace(/[\s,.]+$/u, '')}. ${extra}.${cauda}` : `${limpo}${cauda}`
   if (Array.from(novo).length <= teto) return novo
   return Array.from(`${limpo}${cauda}`).length <= teto ? `${limpo}${cauda}` : p
-}
-
-/** Reconhece uma cláusula de superfície pela frase, não pelo objeto da cena. "The board is…" não traz a palavra que a pediu. */
-export function ehFraseDeSuperficie(texto: string): boolean {
-  const t = texto.trim().toLowerCase()
-  return [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412, FACHADA_LISA_0612, PLACA_ALERTA_ICONE_0612, EMBALAGEM_DO_MATERIAL_2612]
-    .some((f) => t.startsWith(f.toLowerCase()))
 }
 
 /** As frases das superfícies numa frase só ("The board is… Every screen…."); '' = nenhuma. */

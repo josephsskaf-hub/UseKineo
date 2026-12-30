@@ -47,7 +47,7 @@ async function rodarTrecho(route, mods, { email, filme, conteudo = null, status 
   const elenco = filme.elenco.map((e, i) => ficha(e, i === 0))
   const scenes = filme.planos.map((pl) => ({ aiPrompt: pl.visual, stockSearchQuery: pl.marcador, description: pl.marcador, voiceover: pl.fala }))
   const classicScenePrompts = filme.planos.map((pl) => `Film visual medium: stylized 3D animated film look. ${pl.visual}`)
-  const escopo = { humanos2912: [], tempos2912: { fim() {} }, elencoFilme15: { elenco, origem: 'pedido' }, personagemElenco: { elenco }, visuaisDoPlano15: scenes.map((s) => s.aiPrompt), protagonistaEmTodaCena: f15.protagonistaEmTodaCena, elencoSemantico: null,
+  const escopo = { tempos2912: { fim() {} }, elencoFilme15: { elenco, origem: 'pedido' }, personagemElenco: { elenco }, visuaisDoPlano15: scenes.map((s) => s.aiPrompt), protagonistaEmTodaCena: f15.protagonistaEmTodaCena, elencoSemantico: null,
     visualMostraAlguem: pa.visualMostraAlguem, visualMostraPessoa: pa.visualMostraPessoa, personagem: { ativo: true }, estrelaFicha: null, classicVisualMode: 'character_story', ajustarPromptsDoElenco: pa.ajustarPromptsDoElenco,
     classicScenePrompts, scenes, console: { log() {}, warn() {} }, generationId: 'g', ORDEM_DO_PROTAGONISTA: f15.ORDEM_DO_PROTAGONISTA, cenasDoElenco: pa.cenasDoElenco,
     quemApareceLigado: q?.quemApareceLigado, QUEM_APARECE_2511: q?.QUEM_APARECE_2511, user: { email }, qualidadeHerdada: null, verbatim: true, parsedScript: { hasMarkers: true },
@@ -509,7 +509,6 @@ async function suite(change) {
 
 await suite(null)
 const mutants = [
-  [routeFile, 'humanos2912.forEach((h, i) => { if (h) classicScenePrompts[i]', "classicScenePrompts[0] = 'alterado sem leitura'; humanos2912.forEach((h, i) => { if (h) classicScenePrompts[i]"],
   [Q, "export const QUEM_APARECE_2511: ModoQuemAparece2511 = 'sonda'", "export const QUEM_APARECE_2511: ModoQuemAparece2511 = 'public'"],
   [Q, "export const QUEM_APARECE_2511: ModoQuemAparece2511 = 'sonda'", "export const QUEM_APARECE_2511: ModoQuemAparece2511 = 'internal'"], // a casa volta a ter a leitura no filme
   [Q, "modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))", "modo === 'public' || (modo !== 'off' && contaDaCasaExata(email))"], // 'sonda' liga na casa

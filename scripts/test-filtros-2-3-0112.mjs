@@ -290,7 +290,7 @@ async function verificar({ load, fonte }) {
   }
   assert.equal(cl.planoComCloseSemMarca0112(cl.planoComCloseSemMarca0112(K4)), cl.planoComCloseSemMarca0112(K4), '(d) idempotente')
   assert.equal(cl.planoComCloseSemMarca0112('Close-up of a watch. ' + 'x'.repeat(495), 512), 'Close-up of a watch. ' + 'x'.repeat(495), '(d) sem espaço no teto: o plano de antes')
-  assert(rota.includes('classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i])') && rota.includes('kling4Prompts[i] = semContradicao2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true)'), '(d) a rota liga o close nos dois trilhos')
+  assert(rota.includes('classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i])') && rota.includes('kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX)'), '(d) a rota liga o close nos dois trilhos')
 
   // ── (F3) uma oferta por vez no /pricing ───────────────────────────────────────────────────────────────────────
   const f2 = load(F.f2)
@@ -360,7 +360,6 @@ const troca = (a, b) => (src) => {
   return src.replace(a, b)
 }
 const MUTANTES = [
-  ['d o Kling perde o close depois da deixa', { [F.rota]: troca('kling4Prompts[i] = semContradicao2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true)', 'kling4Prompts[i] = semContradicao2912(p') }],
   ['a1 a referência volta a <IMAGE_REF_n>', { [F.fala]: troca('`the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`', '`<IMAGE_REF_${Number(n) - 1}>`') }],
   ['a2 a fala volta entre aspas', { [F.fala]: troca("`${quem[l.ref]} says: ${l.texto.replace(/[\"“”«»]/gu, '').trim()}`", '`${quem[l.ref]} says: "${l.texto}"`') }],
   ['a3 o cabeçalho volta ao <IMAGE_REF_0>', { [F.fala]: troca('    ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]};', '    ? `<IMAGE_REF_0> is ${quem[0]} and <IMAGE_REF_1> is ${quem[1]};') }, ],

@@ -1,307 +1,209 @@
-// K · Serviços simulados. A leitura, as fichas, as fotos e o POST são conferidos separadamente.
+// Rota completa com os serviços simulados. Nenhuma chave do produto é aberta.
 import assert from 'node:assert/strict'
-import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { createHash } from 'node:crypto'
-import { filmar, PESSOA, CURTA, NADIA, ORIN } from './test-support/filme-com-ficha-2712.mjs'
+import { filmar, CURTA, ORIN, NADIA, PESSOA } from './test-support/filme-com-ficha-2712.mjs'
 import { ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
+import { base, daMain, resumo } from './test-support/base-autor-manda-3012.mjs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 ENV_FALSO.KLING4_PAID_LIVE = 'true'
-const load = createOfflineLoader()
-const rota = 'app/api/generate-video-cinematic/route.ts', ficha = 'lib/cinematic/fichaSoOndeCita3011.ts'
-const autor = 'lib/cinematic/autorManda2912.ts', vestir = 'lib/safety/nudityPolicy.ts'
-const mutar = (f, de, para) => (rel, s) => {
-  if (rel !== f) return s
-  if (s.split(de).length !== 2) throw Error('Mutação sem alvo único: '+de)
-  return s.replace(de, () => para)
-}
-const elenco = [
-  {nome:'Rosa', tipo:'humano', genero:'woman', nucleo:'baker', canonica:'Rosa, a woman in a blue apron'},
-  {nome:'Tomas', tipo:'humano', genero:'man', nucleo:'fisherman', canonica:'Tomas, a man in a yellow coat'},
+const atual = (_, s) => s
+const escrita = h => ({ ...h, visuais: h.visuais.map(x => x + ' under a pale blue sky at midnight') })
+const desenho = { ...ORIN, falas: ORIN.falas.slice(0,3), visuais: ORIN.visuais.slice(0,3) }
+const breve = { ...NADIA, visuais: NADIA.visuais.map((v,i) => [2,4].includes(i) ? 'A warm seat. Dust floats.' : 'quiet night bus') }
+const longo = { ...NADIA, falas: NADIA.falas.map(x => x + ' The street lights slowly go out one by one in the city.') }
+const pt = { ...longo, ideia:'Nadia dirige o ônibus noturno. Ela usa uniforme verde.',
+  falas: ['O último ônibus da linha chega à praça com um banco vazio.', 'Nadia dirige pelas ruas antigas antes de voltar para a garagem.', 'Uma página de papel cobre o assento que fica perto da janela.', 'Nadia desliga o motor e escuta o vento do lado de fora.', 'O fundo do ônibus fica escuro enquanto a chuva aperta lá fora.', 'Nadia caminha entre os bancos em direção à janela que ficou aberta.', 'Ela fecha a janela e o ônibus se despede da noite.'].map(x => x+' A chuva continua caindo devagar sobre os telhados das casas.'),
+  visuais:['ônibus vazio','Nadia ao volante','a sheet of paper','Nadia e a chave','fileira escura','Nadia no corredor','Nadia fecha a janela'] }
+const es = { ideia:'El agua de la montaña.', elenco:{protagonist:null,supporting:[]},
+  falas:['El agua de la montaña baja hasta el pequeño valle.', 'Al llegar al bosque forma un lago de color azul.', 'El viento de la tarde mueve las hojas del bosque.'], visuais:['agua fría','lago azul','bosque verde'] }
+const romance = { ...es, ideia:'A romantic first date by the river in 2003.',
+  falas:['They arrived early enough to hear the boats at the end of the pier.', 'The two adults met at the wooden railing and stood together for a long time as the last rays of the sun turned the quiet water into gold.', 'Together they watched a small boat pass under the arch and then walked all the way home through the narrow streets of the village beside the water.'],
+  visuais:['An old ferry enters a narrow channel at dusk.', 'Warm golden dusk settles over the quiet harbor pier. A man and a woman embrace and share a slow kiss beside the wooden railing.', 'A wooden boat floats under a stone arch at dawn.'] }
+const casos = [
+  ['1.1', escrita(CURTA),15], ['1.2',escrita(CURTA),15,'gratis'], ['1.3',escrita(desenho),15,'3d'],
+  ['1.4',breve,30], ['1.5',escrita(NADIA),30,'kling'], ['pt60',pt,60],
+  ['romance',romance,30,'kling'], ['k60',escrita(longo),60,'kling'], ['es',es,15],
+  ['sem marcas',CURTA,15,'cru'], ['pista',desenho,15,'3d'], ['gratis ES',es,15,'gratis'],
+  ['3d longo',escrita(ORIN),30,'3d'], ['sem roteiro marcado',longo,60,'cru']
 ]
-const ambos = ['Rosa','Tomas'], so = ['Tomas']
-const fiel = 'lib/cinematic/planoFiel2612.ts'
-const cais = 'Standing alone on the pier, Tomas sees Rosa across the street.'
-const cadeira = 'An empty wooden chair stands in the quiet bakery after Rosa left.'
-const vazia = 'An empty bakery after the baker departed.'
-const porta = 'Tomas opens the door and Rosa walks into the warm kitchen.'
-const frases = [cais, cadeira, vazia, porta,
-  'Tomas sits on the empty bench where Rosa slept.',
-  'Tomas sits on the pier; Rosa is nowhere to be seen.',
-  'Before Rosa arrives, Tomas walks down the wooden steps.',
-  'Tomas never returned to the harbor, and Rosa sweeps the floor.',
-  'A lone silhouette crosses the threshold.', 'Seen from behind in the doorway.',
-  'Muddy boots crossing the street.', 'Two nurses enter.', 'A full-face helmet fills the frame.',
-  'A rider helps a stranger while she recovers.', 'A body in a coat.',
-  'Tomas climbs the stairs without Rosa in the early light.',
-  'Tomas finishes folding laundry after she has gone home.',
-  'Since Rosa left, Tomas has slept in the attic.',
-  'When he departed for London, Rosa locked the door.',
-  'Tomas watches the desert road. Rosa is gone.',
-  'Tomas scans the crowd but there is no sign of her.',
-  "Tomas places a lily on Rosa's empty chair.",
-  'Tomas folds her old scarf under the station clock.',
-  'Tomas keeps a faded photograph of Rosa inside his pocket.',
-  'Rosa holds a letter from Tomas in the courtyard.',
-  'Tomas hears the voice of Rosa over an old radio.',
-  'Tomas walks along the canal thinking about her.',
-  'Tomas remembers Rosa as the sun goes down.',
-  'Rosa studies a portrait of him in the hallway.',
-  'Tomas opens the gate she left behind years earlier.',
-  'Tomas looks at her coat hanging on the wall.',
-  "Tomas grips Rosa’s brass key at the train station.",
-  'Tomas pauses alone, wishing she could see the snow.',
-  'Tomas returns to the cottage without the baker.',
-  'Tomas is alone on deck with memories of Rosa.',
-  'Tomas volta ao cais sem Rosa ao anoitecer.',
-  'Tomas dobra o avental dela no fim do dia.',
-  'Rosa olha uma foto de Tomas perto da janela.',
-  'Tomas contempla la bahía desde que ella se fue.',
-  'Tomas mira la silla vacía de Rosa en la cocina.',
-  'Tomas helps Rosa carry two baskets onto the tram.',
-  'Tomas raises his lantern while she checks the anchor.',
-  'Rosa laughs when he catches a bright silver fish.',
-  'Tomas takes her hand and they climb the staircase.',
-  'Tomas and Rosa wait under a wide striped umbrella.',
-  'Tomas turns to her as the elevator opens.',
-]
-const semGente = 'No people, no human figures and no faces anywhere in this shot.'
-const boca = 'Mouth closed, no speaking.'
-const curto = (imagem,cena) => ({imagem,cena,parte:null,marcador:imagem,fala:imagem,
-  plano:imagem+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'. '+semGente+' '+boca})
-const curtos = frases.map(curto)
-const ler = (mod,nomes) => mod(ficha).foraDosCurtos2912({status:'ok',modo:'vale',elenco,
-  cenas:curtos.map((_,i) => ({nomes,camera:i%2?'both people':'nobody'}))},curtos,elenco)
-function comparar(mod) {
-  const fora = mod(ficha).foraDosCurtos2912(null,curtos,elenco,frases)
-  const planos = curtos.map(({plano},i)=>mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura:fora[i]}))
-  return JSON.stringify([fora,planos])
-}
-// Gerado com os módulos da main 96bcf5f657780f86a8a74342703ef9df66532962. Funciona também sem Git.
-function paridade(mod) {
-  assert.equal(createHash('sha256').update(comparar(mod)).digest('hex'),'e41d276896e8fd69222fe82434362d54f870e28ea5b795874b1bc56b3ff0ea0d')
-}
-function lista(mod) {
-  for (const [nomes,esperados] of [[ambos,ambos],[so,so],[[],[]],[['Eva'],[]],[['Eva','Rosa'],['Rosa']]]) {
-    const lidas = ler(mod,nomes)
-    for (const [i,{plano}] of curtos.entries()) {
-      const r = lidas[i], gente = esperados.length>0
-      assert.deepEqual([...r.presentes],esperados,plano)
-      assert.deepEqual([...r.fora],ambos.filter(n=>!esperados.includes(n)),plano)
-      assert.equal(r.gente,!!(i%2),plano)
-      for (const leitura of [r,{presentes:nomes,fora:[],gente:!gente,humano:!gente}]) {
-        const final = mod(fiel).planoFiel2612(plano,elenco,{foto:false,leitura})
-        assert.deepEqual(ambos.filter(n=>final.includes('Identity: '+n+',')),esperados,final)
-        const alguem = gente || (leitura.humano ?? (leitura.gente || undefined))
-        if (alguem === undefined) continue // lista vazia e nada sobre figurantes: responde o texto, em figurantes()
-        assert.equal(final.includes(semGente),!alguem,final)
-        assert.equal(final.includes(boca),alguem,final)
-      }
-    }
-  }
-  assert.equal(mod(fiel).planoFiel2612(cadeira+' '+boca,elenco,{foto:false,leitura:{presentes:[]}}),cadeira+' '+semGente)
-  assert.equal(mod(fiel).planoFiel2612(cadeira+' '+boca,elenco,{foto:false,leitura:{presentes:[],humano:false}}),cadeira+' '+semGente)
-}
-/** A lista só fala do elenco. Multidão e gente sem nome continuam na cena; cena sem ninguém continua sem ninguém. */
-function figurantes(mod) {
-  const plano = (frase,leitura) => mod(fiel).planoFiel2612(frase+' Identity: '+elenco.map(p=>p.canonica).join('. Identity: ')+'. '+semGente+' '+boca,elenco,{foto:false,leitura})
-  for (const frase of ['A crowd of commuters fills the station platform.','Young adults celebrating under paper lanterns near the lake.','An old woman waits by the door after Rosa left.','Two soldiers march across the square.'])
-    for (const extra of [...(frase.startsWith('Young adults')?[]:[{}]),{humano:true}]) { // esta o texto de hoje não reconhece: só a leitura
-      const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
-      assert.ok(!final.includes(semGente)&&final.includes(boca)&&!final.includes('Identity:'),final)
-    }
-  for (const humano of [undefined,true,false]) {
-    const final = plano('A female investigator in a long gray coat inspects a truck.',{presentes:[],fora:ambos,gente:true,humano})
-    assert.equal(final.includes(boca),humano!==false,final)
-    assert.equal(final.includes(semGente),humano===false,final)
-    assert.ok(!final.includes('Identity:'),final)
-  }
-  for (const frase of [cadeira,"Rosa's apron hangs from a brass hook.",'The empty hallway falls silent behind Tomas.'])
-    for (const extra of [{},{humano:false},{presentes:['Eva'],humano:false}]) {
-      const final = plano(frase,{presentes:[],fora:[],gente:false,...extra})
-      assert.ok(final.includes(semGente)&&!final.includes(boca)&&!final.includes('Identity:'),final)
-    }
-}
-function invalida(mod) {
-  for (const presentes of ['Rosa',null,{},false]) {
-    assert.equal(JSON.stringify(ler(mod,presentes)),JSON.stringify(mod(ficha).foraDosCurtos2912(null,curtos,elenco)))
-    const plano = mod(fiel).planoFiel2612
-    assert.equal(plano(porta,elenco,{foto:false,leitura:{presentes}}),plano(porta,elenco,{foto:false}))
-  }
-}
-assert.ok(new Set(frases).size>=40)
-paridade(load)
-invalida(load)
-lista(load)
-figurantes(load)
-function roupa(mod) {
-  const {vestirPedidoAoMotor,ROUPA_CLAUSULA} = mod(vestir)
-  const max = mod('lib/cinematic/omniMultiBloco0612.ts').OMNI_PROMPT_MAX_CHARS
-  for (const n of [2400,2501,2678,12000,19990]) for(const inicio of ['A marble statue of Venus.', 'A nude woman in a bath.']){
-    const prompt=(inicio+' 🌊 daylight'.repeat(n)).slice(0,n-2).replace(/[\uD800-\uDBFF]$/u,'x')+' .'
-    assert.equal(prompt.length,n)
-    const omni=vestirPedidoAoMotor({prompt},'fal-ai/gemini-omni/v1/text-to-video').input.prompt
-    const k=vestirPedidoAoMotor({multi_prompt:[{prompt,duration:5}]},'kling/v4/text-to-video').input.multi_prompt[0].prompt
-    for(const p of [omni,k]){
-      assert.ok(p.includes(ROUPA_CLAUSULA),String(n))
-      assert.doesNotMatch(p,/\bnude\b|[\uD800-\uDFFF]/iu)
-      assert.match(p,/statue|woman/)
-    }
-    assert.ok(omni.length<=max && omni.length>Math.min(19000,n-50),n+' -> '+omni.length)
-    assert.ok(Array.from(k).length<=512)
-  }
-}
-function letreiro(mod) {
-  const limpar=mod(autor).semLetreiro2912
-  assert.equal(limpar('She spots a sign with text saying Exit and she opens the door.'),'She spots a sign and she opens the door.')
-  assert.equal(limpar('He looks at text saying danger ahead and he turns away.'),'He looks at and he turns away.')
-  assert.equal(limpar('A sign with text saying Lost and Found.'),'A sign.')
-  assert.equal(limpar('A sign with text saying YOU AND I FOREVER.'),'A sign.')
-  assert.equal(limpar('A sign with text saying Stop and wait and they turn around.'),'A sign and they turn around.')
-  assert.equal(limpar('A sign with text saying "Exit and she opens the door".'),'A sign.')
-  assert.equal(limpar("She reads the words saying DO NOT ENTER and doesn't open the door."),"She reads and doesn't open the door.")
-  assert.equal(limpar('He sees text saying STOP AND WAIT and steps back.'),'He sees and steps back.')
-  assert.equal(limpar('He sees text saying "STOP and wait" and steps back.'),'He sees and steps back.')
-}
-roupa(load)
-letreiro(load)
-const defeitos = [
-  [mutar(ficha,'c.nomes.includes(p.nome)','true'),lista],
-  [mutar(ficha,'c.nomes.includes(p.nome)',"c.nomes.includes(p.nome) && !(p.nome === 'Rosa' && curtos[i].plano.includes('alone'))"),lista],
-  [mutar(ficha,'const gente = temGenteNaCamera2912(c.camera)','const gente = presentes.length > 0'),lista],
-  [mutar(ficha,'if (!Array.isArray(c?.nomes))','if (!c?.nomes)'),invalida],
-  [mutar(fiel,'const nomes = lista && daqui(conhecidos.map(f => f.nome))','const nomes = lista'),figurantes],
-  [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: true'),lista],
-  [mutar(fiel,'alguem: nomes.length > 0 || maisGente()','alguem: nomes.length > 0'),figurantes],
-  [mutar(fiel,'=> leitura?.humano ?? (leitura?.gente','=> (leitura?.gente'),figurantes],
-  [mutar(fiel,'leitura?.gente || quemEsta','quemEsta'),figurantes],
-  [mutar(fiel,'quemEstaNoPlano2612(acao, [], []).alguem','quemEstaNoPlano2612(acao, conhecidos, []).alguem'),figurantes],
-  [mutar(fiel,'else if (lista && !t.includes','else if (false && !t.includes'),lista],
-  [mutar(fiel,".replace(BOCA, '')",''),figurantes],
-  [mutar(fiel,'Array.isArray(a.leitura.presentes)','true'),invalida],
-  [mutar(fiel,'|| PARTE_DO_CORPO.test(v)','|| /boots/i.test(v) || PARTE_DO_CORPO.test(v)'),paridade],
-  [mutar(autor,'if (oracao)','if (false)'),letreiro],
-  [mutar(autor,'$/u.exec(m)\n    if (oracao)', '$/iu.exec(m)\n    if (oracao)'),letreiro],
-  [mutar(vestir,'omni ? Infinity : ROUPA_TETO_PROMPT','ROUPA_TETO_PROMPT'),roupa],
-  [mutar(autor,'t.replace(LETREIRO, m => {','t.replace(LETREIRO, m => { return "";'),letreiro],
-]
-for (const [i,[source,teste]] of defeitos.entries()) assert.throws(()=>teste(createOfflineLoader({source})),assert.AssertionError,'defeito '+i+' em '+teste.name+' não foi pego')
-console.log(frases.length,'frases iguais à main sem leitura, listas, roupa e letreiro;',defeitos.length,'defeitos detectados')
-
-// Uma cena de dez segundos atravessa a fronteira entre os dois pedidos de 15 s.
-const falas = [
-  'Every Friday the old boats return from the islands just before the last market closes its doors at sunset, just as the lights come on in every window.',
-  'On a romantic first date two neighbors made a promise beside the river and everyone there still remembers what happened next, even after so many years away.',
-  'At dawn the boats came back again and nothing on that small street ever looked quite the same to them.',
-]
-const acao = 'A man and a woman share a quiet dance under warm lanterns by the river.'
-async function filmar30(pago,source = (_,s)=>s,semMarca=false) {
-  const visuais = pago ? ['An old ferry enters a narrow channel at dusk.',acao,'A wooden boat floats under a stone arch at dawn.'] :
-    ['Rosa opens her little bakery on a quiet morning.', 'Rosa pulls fresh bread from the oven and smiles.',
-      'Rosa puts a loaf in a basket and shuts the door.',
-      'Tomas stands alone on the empty wooden pier in the rain long after she left.',
-      'Tomas looks down at the ocean and watches the waves.', 'Tomas turns alone and slowly walks up the wooden steps.']
-  const historia = pago ? {ideia:'A romantic first date by the river in 2003.',falas,elenco:{protagonist:null,supporting:[]}} :
-    {ideia:'A 3D animated short about a bakery. Rosa is a baker in a blue apron. Tomas is a fisherman in a yellow coat.',
-    elenco:{protagonist:PESSOA('Rosa',{role_text:'baker',role_en:'baker',gender_if_stated:'female'}),
-      supporting:[PESSOA('Tomas',{role_text:'fisherman',role_en:'fisherman',gender_if_stated:'male'})]},
-    falas:['Rosa, the baker, opens her little bakery before the sun comes up.',
-      'She bakes a loaf and checks the crust once more.',
-      'Then she packs her bag and leaves for the market on the other side of the narrow river.',
-      'Tomas, the fisherman, waits at the end of the pier in the rain.',
-      'He watches the tide slowly rising over the pebbles below.',
-      'He turns away and walks all the way up to the lighthouse.']}
-  if (semMarca) visuais[2]=cadeira // Sem marcas, a rota junta as falas em quatro cenas.
-  let leituras = 0
-  const {r}=await filmar({...historia,visuais},{source,segundosDaVoz:28,email:'cliente@example.org',
-    corpo:{duration:30,...(semMarca && {prompt:historia.falas.join(' ')}),look:pago?'photoreal':'animated3d',look_source:'create_film',...(pago?{engine:'hollywood',kling4_expected_engine:'kling4'}:{})},
+async function rodar([id,h,duration,tipo],source=atual) {
+  const pago = tipo === 'kling'
+  const { r, pedidos, refs } = await filmar(h, { source, email:'cliente@example.org', segundosDaVoz:duration-2,
+    ...(tipo === 'gratis' && { perfil:{} }),
+    corpo:{ duration, look:tipo==='3d'?'animated3d':'photoreal',look_source:'create_film',
+      ...(tipo==='cru' && {prompt:h.falas.join(' ')}), ...(pago && {engine:'hollywood', kling4_expected_engine:'kling4'}) },
     bancoDoCredito:()=>({claim_kling4_paid_scene:()=>({data:{code:'claimed'}}),finish_kling4_paid_scene:()=>({data:{code:'ok'}})}),
-    diz(t,c) {
-      if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions:visuais})
-      if (/Hollywood-grade director/.test(t)) return JSON.stringify({genre:'documentary',hostFits:false,styleSheet:'Cinematic natural light',scenes:historia.falas.map((voiceover,i)=>({index:i+1,type:'support',seconds:10,voiceover,prompt:visuais[i]}))})
-      if (/camera operator/.test(t)) {
-        leituras++
-        return JSON.stringify({cenas:JSON.parse(c.messages[1].content).cenas.map(({cena,CENA})=>{
-          if (semMarca && CENA.includes(cadeira)) return {cena,nomes:[],camera:'nobody'}
-          const nome = /Tomas|pier|waves|steps/.test(CENA)?'Tomas':'Rosa'
-          return {cena,nomes:[nome],camera:nome+' alone'}
-        })})
-      }
+    diz(t){
+      if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions:h.planejadas ?? h.visuais})
+      if (/Hollywood-grade director/.test(t)) return JSON.stringify({genre:'documentary',hostFits:false,styleSheet:'Cinematic natural light',scenes:h.falas.map((voiceover,i)=>({index:i+1,type:'support',seconds:duration/h.falas.length,voiceover,prompt:h.visuais[i]}))})
       return null
-    }})
-  const posts=r.mundo.registro.filter(p=>p.tipo==='rede'&&p.metodo==='POST'&&/gemini-omni|kling/.test(p.url)).map(p=>p.corpo)
-  assert.equal(posts.length,2)
-  assert.equal(r.json.voiceover_script,historia.falas.join(' '))
+    } })
+  const posts = r.mundo.registro.filter(x=>x.tipo==='rede' && x.metodo==='POST' && /gemini-omni|kling|seedance|minimax/.test(x.url))
+  assert.equal(posts.length,duration/15,id)
   const claim = r.evento('cinematic_submission_claim')[0]?.response ?? r.json
-  assert.equal(JSON.stringify(claim.scene_fal_inputs),JSON.stringify(posts))
-  if(!pago) assert.equal(leituras,1,JSON.stringify([r.evento('quem_aparece_2812'),posts]).slice(0,2700))
-  return posts
+  const k = claim.kling4_trial
+  return {posts, pedidos, refs, entradas:claim.scene_fal_inputs, reserva:k?.kling4_reserva,
+    elenco:r.json.quality_snapshot?.characters, voz:r.json.voiceover_script,
+    metricas:[r.json.credits_charged,k?.gemini_est_usd,k?.gemini_caracteres,k?.gemini_fotos] }
 }
-const ligarElenco = mutar('lib/cinematic/quemAparece2812.ts','CLIENTE_OMNI_ELENCO_2912: boolean = false','CLIENTE_OMNI_ELENCO_2912: boolean = true')
-const omni = await filmar30(false,ligarElenco)
-assert.match(JSON.stringify(omni[0].image_urls??[]),/folha-rosa/)
-assert.match(omni[1].prompt,/Tomas stands alone/)
-assert.doesNotMatch(JSON.stringify(omni[1]),/folha-rosa|Identity: Rosa|blue apron/i)
-console.log('Omni 30 s, Rosa no bloco 1 e sem foto ou ficha no 2')
-const semMarca = await filmar30(false,ligarElenco,true)
-const linha = semMarca[1].prompt.split('\n').find(s=>s.includes(cadeira))
-assert.ok(linha?.includes(semGente),semMarca[1].prompt)
-assert.doesNotMatch(linha,/Identity:|blue apron|Mouth closed/)
-assert.doesNotMatch(JSON.stringify(semMarca[1]),/folha-rosa/)
-console.log('Omni 30 s sem marcador, cadeira sem ficha, foto de Rosa ou boca')
-function cobertura(posts) {
-  const p=posts[1].multi_prompt[0].prompt
-  assert.match(p,/Side angle.*quiet dance under warm lanterns/,p)
-  assert.match(p,/no children, no teenagers/)
-  assert.ok(Array.from(p).length<=512)
+const oficina = { ideia:'Rosa is a baker in a blue apron. Tomas is a fisherman in a yellow coat.',
+  elenco:{protagonist:PESSOA('Rosa',{role_text:'baker',role_en:'baker',gender_if_stated:'female'}),supporting:[PESSOA('Tomas',{role_text:'fisherman',role_en:'fisherman',gender_if_stated:'male'})]},
+  falas:['Rosa opens the bakery before the bells ring across the old town.', 'Rosa puts the last loaf on the shelf by the window.', 'A beam of light crosses the empty room and the clock strikes six.', 'Tomas arrives at the pier as the morning tide comes in.', 'Tomas watches a fishing boat disappear into the fog.', 'Tomas turns the brass key and locks the little shed for the night.'],
+  visuais:['Rosa lifts the green shutters over the bakery window.', 'Rosa sets a round loaf beside a copper bowl.', 'A shaft of sunlight crosses the empty wooden floor.', 'Tomas steps onto the wet pier carrying a red net.', 'Tomas folds the red net beside a wooden post.', 'Tomas locks the small shed with a brass key.'] }
+const viagem = { ...longo, visuais:['Nadia draws a blue chalk line across the depot floor.', 'Nadia turns the silver key beneath the old dashboard.', 'A yellow ticket rolls under the last empty seat.', 'Nadia pushes the green button beside the steering wheel.', 'A narrow beam of light crosses the empty aisle.', 'Nadia slides the rear window shut with both hands.', 'Nadia hangs the silver key on a copper hook.'] }
+const filmes = [['padaria',oficina,30],['viagem',viagem,60]]
+for (const [,h] of filmes) h.planejadas = h.visuais.map(()=>'The camera drifts past a long row of closed shops.')
+const hashes = {
+  "1.1": "a7d9fc6661fa322ec3ddeb72ce2c73a38e693e967b1d0c545c0310f2ffc4df1e",
+  "1.2": "a7d9fc6661fa322ec3ddeb72ce2c73a38e693e967b1d0c545c0310f2ffc4df1e",
+  "1.3": "f7c330f7d7c17b30af52d9cd67fe6041a9e3604523fcfa1c45f39db095fc9550",
+  "1.4": "b9e53d16d1017b3ac1851c6008971990627ebd3932fe7233efbe5953d7d88f17",
+  "1.5": "fc4279d4f119337e3dbd8cab56608a37b3630b54658239d2ec87b9494df6ab4d",
+  "pt60": "7540c2c22fa1259e4d7ddcb016da38c821110113c543b6f53b056d4d4f6694f5",
+  "romance": "097d50289eda66c09fd35b1d5784f15ad457aa33ea6cd9a5d2196a81a36b5d57",
+  "k60": "b8789342d51e2316c0cc74f48c724131ef39c26cb3646c7035dc6f2ad1fd772b",
+  "es": "d40aa2c4c8fadfa21c276d928828feed278e003eb8ec9d5ac4af5818af4dc805",
+  "sem marcas": "152d08d6adde3526c7e0f01fd45e4ebd334dfcb94cbaffe64bae71f1d5b0d5de",
+  "pista": "f7f400ba5f868907b57e995442550695efe0a93c08aa499b371e483e7d5d9aae",
+  "gratis ES": "d40aa2c4c8fadfa21c276d928828feed278e003eb8ec9d5ac4af5818af4dc805",
+  "3d longo": "04abd80bec779d17f233518eadc8c89c723cc2421ba88bba09776612b2ee49c4",
+  "sem roteiro marcado": "b889e47ed128a525ba246000916a2df01edc48f5e6875710aee2b95e84961480",
+  "padaria": "61da3126302ae0284e830f007d7f79d72afbb504f66bb98caa4adeeb54c7b9d1",
+  "viagem": "7e9f00eb8f0ac87140625c37b85b24cea3061bcb5dd6d285ef9689480330f7a3"
 }
-const pago=await filmar30(true)
-cobertura(pago)
-const errado=await filmar30(true,mutar(rota,'cameraKling2912(acoesPagas2912','cameraKling2912(marcasPagas2912'))
-assert.throws(()=>cobertura(errado),assert.AssertionError)
-const { cameraKling2912, planoEscrito2912 } = load(autor)
-const { prepareKling4PaidFilm } = load('lib/kling4PaidFilm.ts')
-const { decidirRomanceAdulto, aplicarRomanceAdulto } = load('lib/cinematic/romanceGuard.ts')
-for(const [estilo,epoca,pedido,transicao] of [
-  ['Photoreal film.', '', '', false],
-  ['','Period setting: 1920 (1920s).','',true],
-  ['3D animated film.','','A romantic first date between two women.',false],
-  ['Photoreal film.','Period setting: 2000 (2000s).','A romantic first date.',true],
-]){
-  const romance=decidirRomanceAdulto(pedido)
-  const marca='Two adults walk under the arches at sunrise.'+(transicao?' Transition to a close-up of a silver ring on the table.':'')
-  const prompt=planoEscrito2912(aplicarRomanceAdulto(marca,romance),[estilo,epoca].join(' ').trim(),450,romance)
-  const [,b]=prepareKling4PaidFilm({seconds:30,narration:falas.join(' '),scenes:[{prompt,seconds:30}],camera:cameraKling2912([marca],romance)})
-  const p=b.input.multi_prompt[0].prompt
-  assert.match(p,transicao?/Side angle.*silver ring/:/Side angle.*walk under the arches/)
-  if(romance.ativo) assert.match(p,/no children, no teenagers/)
-  if(epoca) assert.ok(p.includes(epoca))
-  if(estilo) assert.ok(p.includes(estilo))
-}
-console.log('Kling pago 30 s + 4 combinações, mutante da câmera morto')
 
-// Gerados localmente executando o mesmo simulador com os módulos da base 82cb0b9a2.
-// A prova no CI não depende de ter o histórico Git disponível.
-const hashBase = {
- '60-photoreal':'85a5cf52da6c87522b97e595b141561e0eb1eec47399d56da49edbc73a8c41af',
- '15-animated3d':'afbc9394ece098c578c9bdd1ac7e61d8978bd1c3b87c7fb17d4720c50c52ed88',
- '15-photoreal':'9fa6bfbf651d75a000bea56fd19a07b0dc2d8fddf8072083461629bb7b516700',
+const despacho = 'lib/cinematic/omniMultiBlocoDespacho0612.ts'
+const blocos = 'lib/cinematic/omniMultiBloco0612.ts'
+const leitor = 'lib/cinematic/quemAparece2812.ts'
+const rota = 'app/api/generate-video-cinematic/route.ts'
+function mutar(arquivo, de, para) {
+  return (rel, s) => {
+    if (rel !== arquivo) return s
+    assert.equal(s.split(de).length, 2, de)
+    return s.replace(de, () => para)
+  }
 }
-const off=(f,t)=>f.endsWith('/speechImageAlign.ts') ? t.replace("'off' = 'internal'","'off' = 'off'") : t
-const longo={...NADIA,visuais:NADIA.visuais.map((_,i)=>'night bus stop '+i),falas:NADIA.falas.map((t,i)=>t+' '+['The old station is quiet and there are no more travelers.','The lights above the street start to flicker one by one.','Every night the same thing happens on the same seat.','She has driven this road for more than twenty years.','There is a sudden chill in the air.','The last of the lights flickers and goes out.',''][i])}
-const desenho={...ORIN,falas:ORIN.falas.slice(0,3),visuais:['bear on hill','kite in grass','bear runs']}
-for(const [h,duration,look,cru] of [[longo,60,'photoreal',false],[desenho,15,'animated3d',false],[CURTA,15,'photoreal',true]]){
- async function executar(source){
-  const {r}=await filmar(h,{source,email:'cliente@example.org',segundosDaVoz:duration-2,
-    corpo:{duration,look,look_source:'create_film',...(cru?{prompt:h.falas.join(' ')}:{})},diz(t){
-      if (/You are a cinematographer/.test(t)) return JSON.stringify({descriptions:h.visuais})
-      return null
-    }})
-  const pedidos=r.mundo.registro.filter(x=>x.tipo==='rede'&&x.metodo==='POST'&&/gemini-omni|kling/.test(x.url)).map(x=>x.corpo)
-  assert.equal(pedidos.length,duration/15)
-  assert.doesNotMatch(JSON.stringify(r.mundo.registro),/human_visible/)
-  return JSON.stringify([pedidos,r.json.voiceover_script,r.json.credits_charged])
- }
- const chave = duration+'-'+look
- const bytes = await executar(off)
- assert.equal(createHash('sha256').update(bytes).digest('hex'),hashBase[chave],chave)
- console.log(chave,'OFF = 82cb0b9a2')
+function roupa(load) {
+  const { comRoupa3012 } = load(despacho)
+  const { ROUPA_CLAUSULA, vestirPedidoAoMotor } = load('lib/safety/nudityPolicy.ts')
+  const fim = ' REFERENCES: <IMAGE_REF_0> Rosa. No dialogue.\n0-5 s (shot 1, hard cut): A statue of Venus stands on the beach.'
+  const cheio = 'a'.repeat(20000 - fim.length - 1 - ROUPA_CLAUSULA.length) + fim
+  assert.equal(comRoupa3012(cheio), cheio+' '+ROUPA_CLAUSULA)
+  assert.equal(comRoupa3012(cheio+' '+ROUPA_CLAUSULA), cheio+' '+ROUPA_CLAUSULA)
+  const unicode = '🌅'.repeat(300) + cheio.slice(600)
+  assert.equal(comRoupa3012(unicode), unicode+' '+ROUPA_CLAUSULA)
+  for (const bruto of [cheio+'a', 'x'.repeat(19996-fim.length)+fim, unicode+'🌅'.repeat(240), (fim+'x'.repeat(360)).repeat(46)]) {
+    assert.equal(comRoupa3012(bruto),null)
+  }
+  const kling = {prompt:'🇺🇸'.repeat(235)+' statue of Venus'}
+  if (daMain) assert.equal(resumo(vestirPedidoAoMotor(kling,'kling/v4/text-to-video')),resumo(createOfflineLoader({source:daMain})('lib/safety/nudityPolicy.ts').vestirPedidoAoMotor(kling,'kling/v4/text-to-video')))
 }
+function casa(load) {
+  assert.equal(load(leitor).modoQuemAparece2812(true,false),'off')
+  assert.equal(load(leitor).CLIENTE_OMNI_ELENCO_2912,false)
+}
+const grito = 'A uniformed guard yells bold words saying Hold the line and Tomas climbs onto the train.'
+function cabecalho(load, final='A green fishing boat drifts under the last stone arch.') {
+  const elenco = [{nome:'Rosa',nucleo:'baker',tipo:'humano',genero:'female',protagonista:true,canonica:'Rosa, a baker in a blue apron'}]
+  const cenas = ['Rosa carries the last loaf to the market square.', final].map(prompt=>({
+    voiceover:prompt, prompt, seconds:15, autor3012:{partes:[prompt],elenco}
+  }))
+  const plano = load(blocos).montarBlocosOmni0612({ modo:'public', segundosAlvo:30, aspecto:'9:16',
+    guias0812:true,modosGuias0812:{g3:'public'},manualShots:true,cenas,narracaoCompleta:cenas.map(c=>c.voiceover).join(' ') })
+  return plano.blocos[1].input.prompt
+}
+function letreiro(load) {
+  assert.ok(cabecalho(load,grito).includes('Tomas climbs onto the train.'))
+}
+function fecho(load) {
+  const ultimo = cabecalho(load)
+  assert.match(ultimo,/In a single continuous shot, no scene cuts\./)
+  assert.match(ultimo,/Final shot of the whole film:/)
+  assert.doesNotMatch(ultimo,/Rosa|CONTINUING IMMEDIATELY AFTER|REFERENCES:/)
+}
+// O pedido que não comporta a roupa volta ao plano original antes do primeiro envio.
+async function testarVolta(load) {
+  const { despacharOmniMultiBloco0612 } = load(despacho)
+  const cenas = ['A small fishing boat floats just beyond the pier.', 'A fishing boat sails away from the empty shore.']
+    .map(prompt=>({prompt,voiceover:prompt,seconds:15}))
+  async function enviar(abrir) {
+    const posts = []
+    const r = await despacharOmniMultiBloco0612({
+      modo:'public', casaExata:false, ehStandard:true, estrelaAtiva:false, manualShots:true,
+      segundosAlvo:30, aspecto:'9:16', narracaoCompleta:cenas.map(c=>c.voiceover).join(' '),
+      manterPlanos2912:abrir, cenas:abrir ? cenas.map(c=>({...c,autor3012:{partes:['A statue of Venus stands by the ancient harbor.'],elenco:[]}})) : cenas,
+      conferirPlanos:p=>p.includes('statue of Venus') ? p.padEnd(19996,'x') : p,
+      submit:async(input,model)=>{posts.push({input,model});return {model,requestId:'job-'+posts.length}}
+    })
+    assert.ok(r?.ok)
+    assert.equal(posts.length,2)
+    return JSON.stringify(posts)
+  }
+  assert.equal(await enviar(true),await enviar(false))
+}
+const load = createOfflineLoader()
+await testarVolta(load)
+roupa(load)
+casa(load)
+letreiro(load)
+if (daMain) {
+  const antes = cabecalho(createOfflineLoader({source:daMain}))
+  assert.match(antes,/CONTINUING IMMEDIATELY AFTER: Rosa/)
+  // A substituição do ramo anterior apagava também as duas frases de fechamento.
+  const cortado = antes.replace(/CONTINUING IMMEDIATELY AFTER: [^\n]*?(?=No dialogue\.|REFERENCES:|No on-screen text|\n|$)/u, '')
+  assert.doesNotMatch(cortado,/In a single continuous shot|Final shot of the whole film/)
+}
+fecho(load)
+for(const [prova,source] of [
+  [roupa,mutar(despacho,'vestido.length <= OMNI_PROMPT_MAX_CHARS','true')],
+  [roupa,mutar(despacho,'vestirPrompt(prompt, Infinity)','vestirPrompt(prompt)')],
+  [letreiro,mutar(blocos,'const marca = autor?.partes[qual]',"const marca = autor?.partes[qual]?.replace(/bold words saying.*/, '')")],
+  [casa,mutar(leitor,"casa: 'off', cliente: 'observa'","casa: 'vale', cliente: 'observa'")],
+  [fecho,mutar(blocos,"cabecalhoPartes.join(' ')", "cabecalhoPartes.join(' ').replace(/In a single continuous shot.*$/, '')")]
+]) assert.throws(()=>prova(createOfflineLoader({source})),assert.AssertionError)
+
+function conferir(id, prova) {
+  assert.equal(resumo(prova),hashes[id],id+' divergiu de '+base)
+}
+for (const c of filmes) {
+  const [id,h] = c
+  const x = await rodar(c)
+  const pedidos = x.posts.map(p=>p.corpo.prompt)
+  const planos = pedidos.flatMap(p=>p.split('\n').slice(1))
+  assert.equal(planos.length,h.visuais.length)
+  for (const [i,marca] of h.visuais.entries()) {
+    const linha = planos[i]
+    assert.ok(linha.includes(marca),linha)
+    for(const nome of ['Rosa','Tomas','Nadia']) assert.equal(linha.includes('Identity: '+nome),marca.includes(nome),linha)
+    if (!/Rosa|Tomas|Nadia/.test(marca)) {
+      assert.match(linha,/No people/)
+      assert.doesNotMatch(linha,/Identity:|Mouth closed/)
+    }
+  }
+  if (id==='padaria') assert.doesNotMatch(pedidos[1],/Rosa|blue apron/)
+  assert.match(pedidos.at(-1),/Final shot of the whole film/)
+  assert.notEqual(resumo(x),hashes[id])
+  if(daMain) conferir(id,await rodar(c,daMain))
+  console.log(id,'OK',planos.length,'planos')
+}
+for (const c of casos) {
+  const id = c[0]
+  const x = await rodar(c)
+  conferir(id,x)
+  if (daMain) {
+    const antes = await rodar(c,daMain)
+    conferir(id,antes)
+    assert.equal(JSON.stringify(x),JSON.stringify(antes))
+  }
+  if (id==='1.4') assert.match(JSON.stringify(x.posts),/Depict this exact action/)
+  if (id==='pt60') assert.match(JSON.stringify(x.posts),/Every page is clean blank paper/)
+  if (['1.1','1.2','1.3'].includes(id)) assert.ok(x.reserva)
+  console.log(id, 'igual à base')
+}
+for (const [id,source] of [
+  ['1.1',mutar(rota,'kling4_reserva: gemini2511.kling4,','kling4_reserva: undefined,')],
+  ['romance',mutar(rota,'prompt: promptDaCenaKling4(s.prompt, styleAnchor, i) })) })','prompt: "Side angle, slow push in on Warm golden dusk settles over the quiet harbor pier." })) })')]
+]) {
+  const quebrado = await rodar(casos.find(c=>c[0]===id),source)
+  assert.throws(()=>conferir(id,quebrado),assert.AssertionError)
+}
+console.log('14 paridades, dois filmes e sete defeitos detectados nos cinco blocos.')

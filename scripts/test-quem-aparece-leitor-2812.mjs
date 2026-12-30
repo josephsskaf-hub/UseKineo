@@ -134,7 +134,7 @@ const guardas = [
   ['rede', piloto(), 'erro', 'erro'],
   ['prazo mesmo com corpo preso', piloto(), 'prazo', 'prazo'],
   ['JSON torto', piloto(), '{"cenas":', 'invalido'],
-  ['nome fora do elenco', piloto(), resposta(['Lia Mota', 'Malva'])],
+  ['nome fora do elenco', piloto(), resposta([], ['Lia Mota', 'Malva']), 'invalido'],
   ['bicho', historia('Rubi had vanished.', 'A keeper scans the field.', bicho), resposta([], []), 'sem_chamada'],
   ['criança', historia('Nina crossed the river.', 'A ferryman helps a small figure aboard.', menina), resposta([], ['Nina'])],
   ['dois personagens presentes', dois, resposta([lia.nome, ivo.nome])],
@@ -146,7 +146,6 @@ assert.equal(guardas.length, 16)
 for (const [rotulo, a, bruto, status = 'ok'] of guardas) {
   const r = await filme(a, bruto)
   assert.equal(r.l?.status ?? 'sem_chamada', status, rotulo)
-  if (rotulo === 'nome fora do elenco') same(r.l.cenas[0].nomes, [lia.nome])
   assert.equal(r.vetos.length, 0, rotulo)
   same(r.planos, r.antes.planos, rotulo)
   assert.ok(r.antes.planos[0].includes(a.elenco[0].canonica), rotulo + ' precisa ser uma contraprova real')
@@ -190,10 +189,10 @@ assert.equal(JSON.parse(misto.chamadas[0].messages[1].content).elenco.length, 1)
 const seletivo = await filme(dois, resposta([ivo.nome]))
 assert.ok(!seletivo.planos[0].includes(lia.canonica) && seletivo.planos[0].includes(ivo.canonica))
 same(seletivo.evento.tiraria, [[1, 1]])
-assert.equal(modoQuemAparece2812(true, false), 'vale')
+assert.equal(modoQuemAparece2812(true, false), 'off')
 assert.equal(modoQuemAparece2812(true, true), 'observa')
 assert.equal(modoQuemAparece2812(true, true, 'true'), 'observa')
-assert.equal(modoQuemAparece2812(true, true, true), 'vale')
+assert.equal(modoQuemAparece2812(true, true, true), 'off')
 assert.equal(modoQuemAparece2812(false, false, true), 'observa')
 
 // Os dois montadores reais. A leitura não aparece em nenhum texto que vai ao motor.
@@ -268,7 +267,6 @@ const avisos = []
 const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912, ...curto2912, setTimeout, console: { warn: (...x) => avisos.push(x.join(' ')) } },
   source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
     const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
-    const vaiEmBlocos2612 = false, humanos2912 = [] // nesta fatia de 15 s o alinhador não respondeu
     const imagens2912 = new Map(), fichaCortada1311 = { trechos: [] }
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
     const textosDoAutor3011 = () => a.textos, imagemDaCena2912 = () => null, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'

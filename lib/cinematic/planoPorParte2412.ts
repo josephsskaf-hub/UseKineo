@@ -26,7 +26,6 @@ const limpa = (s: unknown) => String(s ?? '').replace(/\s+/gu, ' ').trim()
 const contaPalavras = (s: string) => limpa(s).split(' ').filter(Boolean).length
 /** Marca com menos palavras que isto é termo de busca ("foggy forest"), não um plano escrito. */
 export const PALAVRAS_DE_PLANO_ESCRITO_2412 = 8
-export const deixaCompleta2912 = (s: string) => contaPalavras(s) >= PALAVRAS_DE_PLANO_ESCRITO_2412 || /[.!?…。！？]\s+[\p{L}\p{N}]/u.test(limpa(s))
 
 /** Quais partes a fala de cada cena junta, em ordem. null = as falas não batem com o roteiro, ou nenhuma cena juntou partes (`umaPorCena`, PARTE-DO-AUTOR-2612: também quando cada cena é uma parte). */
 export function partesPorCena2412(partes: ReadonlyArray<ParteDoRoteiro2412>, falas: ReadonlyArray<string | null | undefined>, umaPorCena = false): number[][] | null {
@@ -101,7 +100,7 @@ export function planosDasPartes2412(e: {
   casa?: boolean
 }): PlanoDaParte2412[] | null {
   const visual = limpa(e.visualDaCena), pronto = limpa(e.planoPronto), casa = e.casa === true, ligada = parteDoAutorLigada2612(casa)
-  const escrita = (k: number) => deixaCompleta2912(e.partes[k].pexelsQuery)
+  const escrita = (k: number) => contaPalavras(e.partes[k].pexelsQuery) >= PALAVRAS_DE_PLANO_ESCRITO_2412
   const falaDe = (g: number) => limpa(e.falas?.[g] ?? e.partes[e.grupo[g]].voiceover)
   const pedacos = e.grupo.map((k, g) => { const fala = falaDe(g), ultima = k === e.partes.length - 1; return e.segundos && segundoOlharLigado2612(casa, ultima) && !cameraDoAutor2612(e.partes[k].pexelsQuery) ? pedacosDaFala2612(fala, e.segundos, ultima) : [fala] })
   if (e.grupo.length < 2 && pedacos.every((p) => p.length < 2)) return null

@@ -76,7 +76,7 @@ export async function submitFalQueueOnce(
   // KINEO-FILTRO-NUDEZ-3011 — todo pedido pago à fal passa por aqui: termo explícito de nudez sai do `prompt` e a cena de risco
   // (estátua, deusa, banho, praia…) ganha a frase de roupa. Prompt limpo sem risco = o MESMO objeto (lib/safety/nudityPolicy).
   const vestido = vestirPedidoAoMotor(input, model) // KINEO-FILTRO-NUDEZ-3011 — só modelo que desenha (imagem/vídeo); voz e áudio passam intactos
-  if (vestido.relato) { input = vestido.input; console.warn(`[fal-queue] KINEO-FILTRO-NUDEZ-3011 model=${model} vestiu=${vestido.relato.vestiu} itens=${vestido.relato.itens ?? 0} vestidos=${vestido.relato.vestidos ?? Number(vestido.relato.vestiu)} tirou=${vestido.relato.tirou.length}`) } // KINEO-FILTRO-NUDEZ-3011
+  if (vestido.relato) { input = vestido.input; console.warn(`[fal-queue] KINEO-FILTRO-NUDEZ-3011 model=${model} vestiu=${vestido.relato.vestiu} tirou=${vestido.relato.tirou.length}`) } // KINEO-FILTRO-NUDEZ-3011
   const policy = FAL_SUBMIT_RATE_LIMIT
   let attempt = 0
   let response: Response

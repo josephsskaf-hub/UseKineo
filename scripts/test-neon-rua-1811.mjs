@@ -53,10 +53,8 @@ function problems(over) {
     'The officer gives a hand signal to the driver.', 'The teacher will assign homework to the class.', 'A design studio at night, warm lamps.',
     'A quiet empty road, no neon-lit streets, only moonlight.',
     'Uma rua molhada à noite, um carro passa devagar.', 'Una calle mojada de noche, un coche pasa despacio.', 'Eine nasse Straße bei Nacht, ein Auto fährt langsam vorbei.',
-    'Der Mann unterschreibt den Vertrag am Tisch.',
+    'Um homem assina o contrato na mesa.', 'Der Mann unterschreibt den Vertrag am Tisch.',
   ]) no(U.comSuperficieSemTexto(t) !== t, `(d) falso positivo: ${t} → …${U.comSuperficieSemTexto(t).slice(-60)}`)
-  const contrato = 'Um homem assina o contrato na mesa.'
-  no(U.comSuperficieSemTexto(contrato) !== contrato + ' Clean paper, blurry print lines.', '(d) contrato moderno deve receber só a proteção do papel')
   const plano = K.promptDaCenaKling4(real, S.deriveStyleAnchor('photorealistic, ultra-detailed'), 0, true)
   no(!/sign is a plain block of colour/i.test(plano), `(e) o plano do Kling 4 não recebeu a frase → ${plano.slice(-160)}`)
   return p

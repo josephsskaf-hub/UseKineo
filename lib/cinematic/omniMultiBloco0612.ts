@@ -1,4 +1,3 @@
-import { limitarPlano2912 } from '../safety/reservaDoPlano2912'
 import { nomeSoDeAssunto2812, outroAgeSemOPersonagem0312, pronomeDePresenca2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, repeatedMiddleBeat, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
@@ -40,6 +39,7 @@ import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // Q
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
+import { quemEstaNoPlano2612, type FichaDoPlano2612 } from './planoFiel2612'
 import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
@@ -127,14 +127,11 @@ export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?
   return { totalSegundos, blocos, videoUsd, folhaUsd, naoVideoUsd, totalUsd, creditosEscalaDono80, receitaCreatorMensalUsd, margemCreatorMensalPct }
 }
 
-interface PresencaDoPlano2912 {
-  humano2912?: boolean
+export interface CenaParaBlocoOmni0612 {
+  autor3012?: { partes: string[]; elenco: readonly FichaDoPlano2612[] }
   semFoto2812?: readonly string[]
   /** QUEM-NO-PLANO-CURTO-2912 — a leitura do filme viu gente nesta cena */
   gente2912?: boolean
-  presentes2912?: readonly string[]
-}
-export interface CenaParaBlocoOmni0612 extends PresencaDoPlano2912 {
   prompt: string
   voiceover: string
   seconds?: number
@@ -143,7 +140,7 @@ export interface CenaParaBlocoOmni0612 extends PresencaDoPlano2912 {
   inteiro?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala.
    *  PARTE-DO-AUTOR-2612 — `olhar` = mais um plano da parte anterior, que é longa: só entra se couber; `daCena` = o plano é o da própria cena. */
-  partes?: ReadonlyArray<PresencaDoPlano2912 & { prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true; /** QUEM-NO-PLANO-CURTO-2912 — quem não está nesta parte; presente (mesmo vazio), vale no lugar do da cena */ semFoto2812?: readonly string[]; gente2912?: boolean }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
   /** KINEO-HORA-DO-DIA-2712 — a hora do dia de cada frase da cena. Ausente = o cabeçalho não fala de hora, como antes. */
@@ -196,6 +193,7 @@ export interface PlanoCurtoDoBloco0612 {
 }
 
 export interface BlocoOmni0612 {
+  semProtagonista?: boolean
   cartoon?: { identity: string; references: string; names: string[] }
   indice: number
   totalBlocos: number
@@ -245,7 +243,7 @@ const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const palavras = (s: string) => limpaEspaco(s).split(/\s+/u).filter(Boolean)
 
 /** KINEO-CENA-COM-ACAO-1112 — o teto do plano: a ficha da frente encurta antes do corte pelo fim ('off' = cortaNoTeto puro). */
-const cabePlano1112 = (texto: string): string => limitarPlano2912(texto, OMNI_SHOT_MAX_CODEPOINTS) ?? (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
+const cabePlano1112 = (texto: string): string => (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
 
 function cortaNoTeto(texto: string, teto = OMNI_SHOT_MAX_CODEPOINTS): string {
   const limpo = limpaEspaco(texto)
@@ -355,14 +353,12 @@ const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in
 const vetoDaFoto2812 = (r: ReferenciaOmni0612, vetos?: readonly string[]) =>
   (r.doElenco2912 || (!r.identityOnly && (!r.tipo || r.tipo === 'humano'))) && !!vetos?.includes(nomePrincipalDaRef0612(r)?.completo ?? '')
 /** QUEM-NO-PLANO-CURTO-2912 — o que a leitura decidiu do plano: o da parte (`ordem` = a posição dela na cena), quando a cena virou mais de um; na cena mostrada inteira, só quem está fora de todas as partes. */
-const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): PresencaDoPlano2912 => {
+const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): { semFoto2812?: readonly string[]; gente2912?: boolean } => {
   const partes = cena?.partes
   if (!partes?.some((p) => p.semFoto2812)) return cena ?? {}
   if (ordem !== null) return partes[ordem]?.semFoto2812 ? partes[ordem] : cena!
   const [primeira, ...resto] = partes.map((p) => p.semFoto2812 ?? cena!.semFoto2812 ?? [])
-  const humanos = partes.map(p => p.semFoto2812 ? p.humano2912 : cena?.humano2912)
-  const humano2912 = humanos.includes(true) ? true : humanos.every(h => h === false) ? false : undefined
-  return { humano2912, semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
+  return { semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
 }
 /** A frase diz o nome de quem a leitura tirou do plano: feita imagem, ela o traria de volta. */
 const nomeiaQuemSaiu2912 = (frase: string | null | undefined, saiu: readonly string[] | undefined): boolean => !!frase && !!saiu?.some((nome) => nomeNoTexto2812(frase, { url: '', tipo: 'humano', descricao: nome }))
@@ -1164,9 +1160,21 @@ export function montarBlocosOmni0612(args: {
         || (idx === 0 && repeteFoto)
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const lido2912 = falado0912 ? lidos2912[idx] : leituraDoPlano2912(cenasValidas[g.indice], 'ordem' in g ? ordem : null)
-      const leitura2912 = lido2912.humano2912 !== undefined || lido2912.semFoto2812?.length || lido2912.presentes2912
-        ? { humano: lido2912.humano2912, fora: lido2912.semFoto2812 ?? [], gente: lido2912.gente2912 === true, presentes: lido2912.presentes2912 } : null
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(leitura2912 && { leitura2912 }) }
+      const autor = cenasValidas[g.indice]?.autor3012
+      const marca = autor?.partes[qual]
+      // Se duas partes viraram um plano só, não trocar as duas pela primeira.
+      if (autor && marca && (autor.partes.length === 1 || ('ordem' in g && partes?.length))) {
+        const quem = quemEstaNoPlano2612(marca, autor.elenco, [])
+        const ausentes = autor.elenco.map(f => f.nome).filter(n => !quem.nomes.includes(n))
+        const acao = /[.!?…]$/u.test(marca) ? marca : marca + '.'
+        const regra = quem.alguem ? 'Mouth closed, no speaking.' : 'No people, no human figures and no faces anywhere in this shot.'
+        const prompt = acao.includes(regra) ? acao : acao + ' ' + regra
+        if (prompt.length <= TETO_DO_PLANO_2612) {
+          return { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt, confirmedAction: true as const,
+            foraDaFoto: fora || !g.prompt.includes(marca) ? true as const : undefined, leitura2912: { fora: ausentes, gente: quem.alguem } }
+        }
+      }
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(lido2912.semFoto2812?.length ? { leitura2912: { fora: lido2912.semFoto2812, gente: lido2912.gente2912 === true } } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
@@ -1214,7 +1222,11 @@ export function montarBlocosOmni0612(args: {
       const ultima2712 = horas2712.at(-1) ?? null
       horaAnterior2712 = ultima2712 ? ultima2712.vira ?? ultima2712.hora : null
     }
-    if (b > 0 && ultimoPromptAnterior) {
+    // A continuidade é uma peça do cabeçalho. Não cortar o texto depois de juntar o fecho.
+    const protagonista = planosCurtos.map(p => cenasValidas[p.cenaIndice]?.autor3012?.elenco.find(f => f.protagonista)?.nome).find(Boolean)
+    const semProtagonista = !!protagonista && planosCurtos.every(p => p.leitura2912?.fora.includes(protagonista))
+    if (semProtagonista) cabecalhoPartes[0] = cabecalhoPartes[0].replace(' and character appearance from Part 1.', ' from Part 1.')
+    if (b > 0 && ultimoPromptAnterior && !semProtagonista) {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
         ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
         : '.'
@@ -1258,7 +1270,8 @@ export function montarBlocosOmni0612(args: {
     const cabecalhoFinal = aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — G2 fora do 'habilitarGuias0812' (que só a casa recebe)
     const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
     // KINEO-ESCRITA-EM-OBJETO-1112 — o texto que o plano manda escrever sai do pedido; objeto de escrita = escrita borrada; texto que a narração pede (até 4 palavras) fica legível
-    const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
+    const planoLongo = planosCurtos.some(p => p.prompt.length > OMNI_SHOT_MAX_CODEPOINTS && cenasValidas[p.cenaIndice]?.autor3012)
+    const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: planoLongo ? TETO_DO_PLANO_2612 : OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
     const cenaDoStill = planosCurtos[0]?.foraDaFoto ? null /* PARTE-DO-AUTOR-2612 — o bloco começa noutra parte da cena, que a foto não mostra: parte do texto */ : falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
@@ -1320,6 +1333,7 @@ export function montarBlocosOmni0612(args: {
         : { prompt: promptBloco, aspect_ratio: aspect, resolution: '720p', duration: duracao }
 
     blocos.push({
+      ...(semProtagonista && { semProtagonista }),
       ...(cast && { cartoon: cast }),
       indice: b,
       totalBlocos: duracoes.length,

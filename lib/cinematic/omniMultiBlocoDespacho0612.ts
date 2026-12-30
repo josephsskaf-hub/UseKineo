@@ -1,3 +1,4 @@
+import { vestirPrompt } from '@/lib/safety/nudityPolicy'
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import type { ForaDoPlano2912 } from './quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { comHoraNosPlanos2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
@@ -359,6 +360,12 @@ function fallbackBlocoSemRef0612(
   }
 }
 
+// A roupa só entra se couber inteira com todas as linhas do pedido.
+export function comRoupa3012(prompt: string): string | null {
+  const vestido = vestirPrompt(prompt, Infinity).prompt
+  return vestido.length <= OMNI_PROMPT_MAX_CHARS ? vestido : null
+}
+
 /**
  * Monta e despacha todos os blocos Gemini Omni (2..5 blocos <= 15 s) em paralelo.
  * Retorna null quando a chave está 'off', fora da casa exata ou fora do escopo (16..60 s, Standard).
@@ -367,6 +374,7 @@ function fallbackBlocoSemRef0612(
 export async function despacharOmniMultiBloco0612(args: {
   modo?: ModoOmniMultiBloco0612
   casaExata: boolean
+  manterPlanos2912?: boolean
   ehStandard: boolean
   estrelaAtiva: boolean
   segundosAlvo: number
@@ -401,7 +409,6 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  protagonistaHumano?: string
   revisarBlocos1112?: (e: { blocos: Array<{ semProtagonista?: boolean; prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
@@ -425,6 +432,11 @@ export async function despacharOmniMultiBloco0612(args: {
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     vozMedida: args.vozMedida ?? null, // CORTE-NA-FALA-LONGO-2612
   })
+  const voltar = (revisado: boolean) => despacharOmniMultiBloco0612({
+    ...args, manterPlanos2912: false, cenas: args.cenas.map(c => ({ ...c, autor3012: undefined })),
+    revisarBlocos1112: revisado ? undefined : args.revisarBlocos1112,
+  })
+  if (args.manterPlanos2912 && (!plano || plano.blocos.some(b => comRoupa3012(String(b.input.prompt)) === null))) return voltar(false)
   if (!plano || plano.blocos.length < 2) return null
   let verified: string[] | undefined
   if (args.manualShots === false && args.confirmsSequence && !args.privatePair && !args.referencias?.length &&
@@ -447,20 +459,11 @@ export async function despacharOmniMultiBloco0612(args: {
       const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
       const bound = args.manualShots === false ? reviewLines(plano,args.cenas) : undefined
-      const nome = args.protagonistaHumano
-      const ausente = plano.blocos.map((b) => !!nome && b.planosCurtos.length > 0 && b.planosCurtos.every((p) => p.leitura2912?.fora.includes(nome)))
-      // Um corte para outro personagem não deve pedir a aparência nem o último gesto do anterior.
-      plano.blocos.forEach((b, i) => {
-        if (ausente[i] && typeof b.input.prompt === 'string') {
-          b.input.prompt = b.input.prompt.replace(' and character appearance from Part 1.', ' from Part 1.')
-            .replace(/CONTINUING IMMEDIATELY AFTER: [^\n]*?(?=No dialogue\.|REFERENCES:|No on-screen text|\n|$)/u, '')
-        }
-      })
       const rev = await args.revisarBlocos1112({
         blocos: plano.blocos.map((b,i) => ({
           prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco,
+          ...(b.semProtagonista && { semProtagonista: true }),
           ...(bound ? { falasPorPlano: bound[i] } : {}),
-          ...(ausente[i] && { semProtagonista: true }),
         })),
         manualShots: args.manualShots, estiloVisual: args.estiloVisual ?? null, temReferencia,
         planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null,
@@ -479,14 +482,7 @@ export async function despacharOmniMultiBloco0612(args: {
         })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
-      const porStill = rev?.protagonista && !ausente[0] && !(nome && plano.blocos[0]?.planosCurtos[0]?.leitura2912?.fora.includes(nome)) ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
-      if (porStill) {
-        for (const i of porStill.trocados) if (ausente[i]) {
-          porStill.blocos[i] = porStill.originais[i]
-          delete porStill.originais[i]
-        }
-        porStill.trocados = porStill.trocados.filter((i) => !ausente[i])
-      }
+      const porStill = rev?.protagonista && !plano.blocos.some(b => b.semProtagonista) ? blocosComStillDoProtagonista1112(plano.blocos.map((b) => ({ model: b.model, input: b.input })), rev.protagonista, { casaExata: args.casaExata }) : null
       if (porStill) { plano.blocos.forEach((b, i) => { b.model = porStill.blocos[i].model; b.input = porStill.blocos[i].input }); stillComoReferencia1112 = porStill.trocados.length; originaisDoStill1112 = porStill.originais }
     } catch { /* o juiz nunca derruba o despacho */ }
   }
@@ -523,11 +519,21 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true), undefined, args.objetoSemElenco2912), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
+  // Conferir o pedido completo antes de enviar qualquer bloco. Sem espaço, refazer
+  // só a montagem local da base, sem cortar cabeçalho, ação ou timecode.
+  const vestir = (input: Record<string, unknown>) => {
+    if (!args.manterPlanos2912 || typeof input.prompt !== 'string') return input
+    const prompt = comRoupa3012(input.prompt) ?? input.prompt
+    return prompt === input.prompt ? input : { ...input, prompt }
+  }
+  const antesDasFotos = (bloco: PlanoOmniMultiBloco0612['blocos'][number]) =>
+    entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input, bloco), bloco)), bloco.model, hd)
+  if (args.manterPlanos2912 && plano.blocos.some(b => comRoupa3012(String(comReferencias2612(antesDasFotos(b), b).prompt)) === null)) return voltar(true)
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' && !bloco.planosCurtos[0]?.foraDaFoto /* PARTE-DO-AUTOR-2612 */ ? primeiraCena.stillUrl : null
-      const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco)), bloco.model, hd)
+      const deHoje2512 = () => antesDasFotos(bloco)
       try {
         posts++
         args.onPost?.()
@@ -537,7 +543,7 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
-        const enviado = comReferencias2612(deHoje2512(), bloco)
+        const enviado = vestir(comReferencias2612(deHoje2512(), bloco))
         // O pedido sem pessoas pode ter nascido de texto ou da foto de abertura. Na recusa, deHoje2512 repõe o pedido e o modelo originais.
         const soObjeto = args.objetoSemElenco2912 && !Array.isArray(bloco.input.image_urls) && Array.isArray(enviado.image_urls)
         const job = await args.submit(enviado, soObjeto ? GEMINI_OMNI_REF_MODEL_0212 : bloco.model)
@@ -546,7 +552,7 @@ export async function despacharOmniMultiBloco0612(args: {
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
         if (!pair && (args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {
-          const semFotos = deHoje2512()
+          const semFotos = vestir(deHoje2512())
           if (comReferencias2612(semFotos, bloco) !== semFotos) {
             try {
               posts++
@@ -574,7 +580,7 @@ export async function despacharOmniMultiBloco0612(args: {
             fallbacksSemRef++
             args.onPost?.()
             const audit = inspectFinalShots(auditado2512, auditLines?.[index], bloco.duration)
-            const enviado = entradaEm1080_2412(alt.input, alt.model, hd)
+            const enviado = vestir(entradaEm1080_2412(alt.input, alt.model, hd))
             const jobAlt = await args.submit(enviado, alt.model)
             return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: enviado }
           } catch (err2) {

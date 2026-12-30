@@ -224,14 +224,14 @@ function curtos(load) {
   })
 }
 /** O que não é ficha não muda: o cliente ('observa') recebe o filme de sempre, letra por letra; na casa, o plano da investigadora continua com a boca fechada e a roupa da época. */
-function emVolta(load, caso = CASO) {
-  const c = cenasDoFilme(load, caso), ler = leitor(HISTORIAS[0][2]), sem = blocosDoFilme(load, caso, c, { fotos: true }), observa = decidirQuemAparece(load, caso, c, ler, 'observa'), vale = decidirQuemAparece(load, caso, c, ler), com = blocosDoFilme(load, caso, vale, { fotos: true }), dela = com.flatMap((b) => b.linhas)[4], daCaixa = vale.evento
+function emVolta(load) {
+  const c = cenasDoFilme(load, CASO), ler = leitor(HISTORIAS[0][2]), sem = blocosDoFilme(load, CASO, c, { fotos: true }), observa = decidirQuemAparece(load, CASO, c, ler, 'observa'), vale = decidirQuemAparece(load, CASO, c, ler), com = blocosDoFilme(load, CASO, vale, { fotos: true }), dela = com.flatMap((b) => b.linhas)[4], daCaixa = vale.evento
   const [, h7, diz7] = DIVISA, c7 = cenasDoFilme(load, h7), [b7] = blocosDoFilme(load, h7, decidirQuemAparece(load, h7, c7, leitor(diz7)), { fotos: true })
   const { temGenteNaCamera2912 } = load(PASSE)
-  const outroJeito = decidirQuemAparece(load, caso, c, leitor((x) => { const d = HISTORIAS[0][2](x); return d[0] === 'nobody' ? ['an empty place in winter'] : d }))
-  return [...igual(JSON.stringify(blocosDoFilme(load, caso, observa, { fotos: true })), JSON.stringify(sem), 'observa muda o filme'),
+  const outroJeito = decidirQuemAparece(load, CASO, c, leitor((x) => { const d = HISTORIAS[0][2](x); return d[0] === 'nobody' ? ['an empty place in winter'] : d }))
+  return [...igual(JSON.stringify(blocosDoFilme(load, CASO, observa, { fotos: true })), JSON.stringify(sem), 'observa muda o filme'),
     ...igual(['an empty-handed man enters', 'a man in an empty street', 'an empty street', 'Nobody.', 'no one'].map(temGenteNaCamera2912).join(), 'true,true,false,false,false', 'quem a câmera vê'),
-    ...igual(JSON.stringify(blocosDoFilme(load, caso, outroJeito, { fotos: true })), JSON.stringify(com), 'o lugar vazio dito de outro jeito ("an empty place in winter") ganhou gente'),
+    ...igual(JSON.stringify(blocosDoFilme(load, CASO, outroJeito, { fotos: true })), JSON.stringify(com), 'o lugar vazio dito de outro jeito ("an empty place in winter") ganhou gente'),
     ...igual(donosDoPlano(sem.flatMap((b) => b.linhas)[4], c.elenco), 'Owen Pike', 'o caso tem de mostrar o defeito: sem a decisão, a investigadora leva a ficha do suspeito'),
     ...igual(JSON.stringify(daCaixa.tiraria), '[[2,2],[5,2]]', 'a cena que ainda não tem a ficha dele, e que a fala poria depois, também conta'),
     ...(!/clearly visible/.test(b7.linhas[0]) && /Owen Pike \([^)]*\) clearly visible/.test(b7.linhas[1]) && b7.fotos.length === 1 ? [] : [`a cena dividida: a foto dele é só da segunda parte\n     ${b7.linhas.join('\n     ')}`]),
@@ -271,8 +271,6 @@ const soAImagem = (load) => curtos(load).filter((x) => x.startsWith(DA_CASA))
 assert.deepEqual(soAImagem(carrega(SEM_LISTA)), [], 'a imagem escrita não basta')
 
 // ─── contraprovas ───
-const semVerboConhecido = { ...CASO, partes: CASO.partes.map(([v, p]) => [v, p.replace('coat examines', 'coat inspects')]) }
-assert.deepEqual(emVolta(carrega(), semVerboConhecido), [])
 const CONTRAPROVAS = [
   ['o corte pelo tamanho parte a ficha', corte, [CURTO, 'comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes', 'comoAntes']],
   ['a ficha inteira tira a ação da cena', corte, [CURTO, 'comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes', 'comAFicha']],
@@ -320,8 +318,7 @@ const CONTRAPROVAS = [
   ['a frase que fala dela não segura', curtos, [PASSE, '      if (falaDele) return null\n', '']],
   ['sem leitura, ninguém sai', curtos, [PASSE, "return lido ? 'leitor' : outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null", "return lido ? 'leitor' : null"]],
   ['sem leitura, sai na dúvida', curtos, [PASSE, "outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null", "'regra'"]],
-  // Sem a pista estrutural de “examines”, só a leitura da câmera garante a boca fechada.
-  ['a gente sem ficha perde a boca fechada', l => emVolta(l, semVerboConhecido), [FIEL, 'alguem: lido.alguem || a.leitura!.gente', 'alguem: lido.alguem']],
+  ['a gente sem ficha perde a boca fechada', emVolta, [FIEL, 'alguem: lido.alguem || a.leitura!.gente', 'alguem: lido.alguem']],
   ['a foto segue a cena, e não a parte', emVolta, [BLOCOS, 'parte.semFoto2812 ?? g.cena.semFoto2812', 'g.cena.semFoto2812']],
   ['a cena sem a ficha não conta', emVolta, [PASSE, 'if (x.nomes.includes(nome) || meus.some(', 'if (x.nomes.includes(nome) || !meus.length || meus.some(']],
   ['a conferência devolve quem saiu', conferencia, [FIEL, '(fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])', '[...nomes]']],

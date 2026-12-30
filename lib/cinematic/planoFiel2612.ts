@@ -2,11 +2,10 @@
 // época, a trava) e o resultado se contradizia: duas fichas da mesma mulher, "No people" junto de quem age, a ficha dela num plano que só tem uma porta. Aqui o plano é lido pelo que ele MOSTRA:
 //   quem está nele leva UMA ficha, a mesma em todo o filme; quem não está não leva; "No people" e "Mouth closed" só onde são verdade.
 // Só mexe nas cláusulas da casa. A ação, a câmera e o lugar passam letra por letra. Módulo puro.
-import { CLAUSULA_SEM_GENTE, cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/cinematic/personagemAjuste'
+import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/cinematic/personagemAjuste'
 import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
-import { semContradicao2912 } from './presencaHumana2912'
 import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
@@ -76,22 +75,15 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   const daFicha = (f: FichaDoPlano2612) => fichas.some((x) => temNome(x, f.nome) || x.includes(f.canonica))
   const antes = conhecidos.filter(daFicha).map((f) => f.nome), semNome = fichas.length > 0 && antes.length === 0 && conhecidos.length === 1 ? [conhecidos[0].nome] : antes
   const amarrados = vinculo ? conhecidos.filter((f) => (texto.match(vinculo) ?? []).some((m) => temNome(m, f.nome))).map((f) => f.nome) : [] // "Hands open a drawer.": alguém está ali sem nome, e a frase da folha diz quem
-  // A lista decide quem do ELENCO aparece, mesmo vazia. Figurante não entra na lista: se há mais alguém, responde a leitura ou, sem ela, o texto lido sem o elenco.
-  const leitura = a.leitura?.presentes === undefined || Array.isArray(a.leitura.presentes) ? a.leitura : null
-  const lista = leitura?.presentes
-  const fora = lista ? conhecidos.filter(f => !lista.includes(f.nome)).map(f => f.nome)
-    : leitura?.fora?.length ? conhecidos.map(f => f.nome).filter(n => leitura.fora.includes(n) && !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)) : []
+  const fora = a.leitura?.fora.length ? conhecidos.map((f) => f.nome).filter((n) => a.leitura!.fora.includes(n) && !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)) : [] // a imagem que diz o nome dele manda mais que a leitura
   const daqui = (nomes: readonly string[]) => (fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])
-  const nomes = lista && daqui(conhecidos.map(f => f.nome))
-  const maisGente = () => leitura?.humano ?? (leitura?.gente || quemEstaNoPlano2612(acao, [], []).alguem)
-  const lido = nomes ? { nomes, alguem: nomes.length > 0 || maisGente() } : quemEstaNoPlano2612(acao, conhecidos, daqui(semNome.length ? semNome : amarrados))
-  const quem = !lista && fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || a.leitura!.gente } : lido
+  const lido = quemEstaNoPlano2612(acao, conhecidos, daqui(semNome.length ? semNome : amarrados)), quem = fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || a.leitura!.gente } : lido
   let t = texto
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
   const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > fora.length /* ninguém do elenco está aqui: "Visible: the postman, …" é a ficha do carteiro, e fica */ && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
   t = trocarPessoas(t, doElenco, (m) => (minhas(m) ? ' \u0001' : quem.alguem ? m : ''))
   // o plano que já traz a pessoa em "Characters in this shot: …" não ganha uma segunda ficha dela
-  const noElenco = /Characters? in this shot:\s([^\n]*?)\s—/u.exec(t)?.[1] ?? '', presentes = quem.nomes.filter((n) => !temNome(noElenco, n)).map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, lista ? undefined : 2)
+  const noElenco = /Characters? in this shot:\s([^\n]*?)\s—/u.exec(t)?.[1] ?? '', presentes = quem.nomes.filter((n) => !temNome(noElenco, n)).map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
   const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + (a.naAbertura?.includes(f.nome) && !f.canonica.includes(DO_PEDIDO_2612) ? f.nome + ', exactly the same ' + (f.tipo === 'humano' ? 'person' : 'character') + ' as in the opening image' : f.canonica.replace(/[\s.]+$/u, '')) + '.').join('')
   if (t.includes('\u0001')) t = t.replace(' \u0001', () => frase).split(' \u0001').join('')
   else if (frase && !presentes.every((f) => t.includes(f.canonica))) t = a.foto ? t.replace(/(?=\s+(?:9:16|16:9) )|$/u, () => frase) : t.replace(/(?=\s+(?:no readable text|any writing on it|Mouth closed))|$/u, () => frase)
@@ -101,29 +93,21 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
     if (ficam.length === citados.length) return m
     return ' ' + (new RegExp(ficam[0].nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + DA_FOLHA, 'u').exec(m)?.[0] ?? ficam[0].nome) + ' clearly visible in the foreground.'
   })
-  if (lista ? quem.alguem : leitura?.humano ?? quem.alguem) t = t.replace(SEM_GENTE, '')
-  else if (lista && !t.includes(CLAUSULA_SEM_GENTE.trim())) t += CLAUSULA_SEM_GENTE
-  if (quem.alguem) { if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
+  if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
   return t === texto ? texto : t.replace(/([.!?])(?:\s*[,.;])+(?=\s|$)/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ').replace(/[^\S\n]+(?=[.,;])/gu, '')
 }
 
 const LINHA = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
 /** O pedido inteiro de um bloco: cada linha de plano por si; o cabeçalho não muda. Sem linhas de plano, o pedido é de um plano só. */
 export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, /** o filme nasce de UMA foto, o primeiro quadro do plano 1 */ comAbertura = false, amarra = false, /** QUEM-NO-PLANO-CURTO-2912 — um por linha de plano */ leituras?: readonly (ForaDoPlano2912 | null | undefined)[]): string {
-  if (modo !== 'public' || typeof prompt !== 'string' || (!elenco.length && !leituras?.some(l => l?.humano || Array.isArray(l?.presentes)))) return prompt
+  if (modo !== 'public' || !elenco.length || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
   if (!primeiro) return prompt
   // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
   const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2], elenco.map((f) => f.canonica)), elenco, []).nomes : []
   const valem = leituras?.length === planos.filter(Boolean).length ? leituras : null // outro número de linhas: não se sabe de quem é cada leitura
   let k = -1
-  return linhas.map((l, i) => {
-    const m = planos[i]
-    if (!m) return l
-    const leitura = valem?.[++k]
-    const plano = elenco.length || Array.isArray(leitura?.presentes) ? planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, leitura }) : semContradicao2912(m[2], leitura?.humano)
-    return m[1] + plano
-  }).join('\n')
+  return linhas.map((l, i) => { const m = planos[i]; if (!m) return l; k++; return m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, ...(valem?.[k] ? { leitura: valem[k] } : {}) }) }).join('\n')
 }
 /** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */
 export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, amarra = false): string {
