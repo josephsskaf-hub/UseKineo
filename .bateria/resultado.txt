@@ -1,0 +1,88 @@
+execucao 52751653488 · tipos success · montagem success
+
+## RESUMO
+total 167 · verdes 117 · novos 1 · vermelhos nos dois 49 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-por-segundo-2612.mjs
+
+## NOS_DOIS
+test-atores-ia-1310.mjs
+test-ads-parede-2026-10-06.mjs
+test-cartao-recusado-1510.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-kit-bf-contract-2810.mjs
+test-remix-paginas-3110.mjs
+test-checkout-clareza-1610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-ataque-checkout-3011.mts
+test-close-real-1910.mjs
+test-emails-regiao-1310.mjs
+test-events-identity-stamp.mjs
+test-pais-sem-gratis-1310.mjs
+test-regiao-filme-199-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-voz-conferida-2212.mts
+test-clipes-tres-2026-10-06.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-brasil-volta-2026-10-03.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-home-clips-first-2026-10-05.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-pais-na-visita-0312.mjs
+test-saida-regiao-2026-10-07.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-afiliado-por-post-1610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-planos-botao-no-topo-0712.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-black-friday-2026.mts
+test-equipe-business-2026-10-10.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-lote-1310.mjs
+test-afiliado-destino-1610.mjs
+test-oferta-3h-0411.mjs
+test-regiao-paga-1011.mjs
+test-tela-nova-1011.mjs
+test-versao-60s-1310.mjs
+test-clipes-2026-09-29.mjs
+test-em-alta-2610.mjs
+test-ads-amostra-data-2410.mjs
+test-cartoon-tracao.mjs
+test-kit-bf-venda-2010.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+FALHOU leitura: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: | + actual - expected | ... Skipped lines |  |   [ |     'app/(dashboard)/studio/create/page.tsx',
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+ok telas (15 contraprovas)
+1 problema(s)
+
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
+Warning: React.jsx: type is invalid -- expected a string (for built-in components) or a class/function (for composite components) but got: <Fragment />. Did you accidentally export a JSX literal instead of a component?
