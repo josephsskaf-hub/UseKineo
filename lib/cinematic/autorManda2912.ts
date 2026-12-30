@@ -5,7 +5,7 @@ import { vestirPrompt } from '@/lib/safety/nudityPolicy'
 import { CLAUSULA_ESCRITA_BORRADA_1112, escritaEmObjetoNoPlano1112 } from './escritaEmObjeto1112'
 import { partesNasCenas2612 } from './parteDoAutor2612'
 import { deixaCompleta2912, partesPorCena2412, type ParteDoRoteiro2412 } from './planoPorParte2412'
-import { fraseUnicaDeSuperficie, comSuperficieSemTexto, semTextoPedidoNaSuperficie } from './superficieSemTexto'
+import { frasesDeSuperficie, comSuperficieSemTexto, semTextoPedidoNaSuperficie } from './superficieSemTexto'
 
 // A tela da legenda não é um monitor na cena. Remover a instrução antes de
 // procurar superfícies, sem consumir a ação depois da vírgula ou da transição.
@@ -93,6 +93,7 @@ export function planoEscrito2912(deixa: string, anterior: string, teto = 450, ro
   const prefixo = protegido.startsWith(par) ? par : protegido // a moderação pode também ter retirado termos
   const { acao, protecoes } = separarPlano2912(prefixo)
   const acrescentado = protegido.slice(prefixo.length).replace(/^[. ]+/u, '')
-  const superficie = fraseUnicaDeSuperficie(base)
-  return reservarPlano2912(acao, [...protecoes, acrescentado, ...herdadas, superficie, cauda], teto, contexto, regra)
+  // Uma superfície por vez: quando falta espaço, cede uma, não o bloco inteiro.
+  const superficies = frasesDeSuperficie(base).map(f => f.charAt(0).toUpperCase() + f.slice(1) + '.')
+  return reservarPlano2912(acao, [...protecoes, acrescentado, ...herdadas, ...superficies, cauda], teto, contexto, regra)
 }

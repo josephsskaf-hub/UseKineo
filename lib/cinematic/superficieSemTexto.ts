@@ -159,6 +159,13 @@ export function comSuperficieNoPlano(plano: string, teto = 512): string {
   return Array.from(`${limpo}${cauda}`).length <= teto ? `${limpo}${cauda}` : p
 }
 
+/** Reconhece uma cláusula de superfície pela frase, não pelo objeto da cena. "The board is…" não traz a palavra que a pediu. */
+export function ehFraseDeSuperficie(texto: string): boolean {
+  const t = texto.trim().toLowerCase()
+  return [...SUPERFICIES.map((s) => s.frase), PAGINA_LIMPA_0412, FACHADA_LISA_0612, PLACA_ALERTA_ICONE_0612, EMBALAGEM_DO_MATERIAL_2612]
+    .some((f) => t.startsWith(f.toLowerCase()))
+}
+
 /** As frases das superfícies numa frase só ("The board is… Every screen…."); '' = nenhuma. */
 export function fraseUnicaDeSuperficie(prompt: string): string {
   const frases = frasesDeSuperficie(prompt)

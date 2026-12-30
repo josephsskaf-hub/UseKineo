@@ -2,7 +2,7 @@
 // antes de mexer na ação. A proteção nova é passada separadamente, sem precisar
 // que o compactador conheça o texto dela.
 import { encurtaFichasAteCaber1112 } from '../cinematic/cenaComAcao1112'
-import { frasesDeSuperficie } from '../cinematic/superficieSemTexto'
+import { ehFraseDeSuperficie, frasesDeSuperficie } from '../cinematic/superficieSemTexto'
 import { ROMANCE_ADULT_SUFFIX } from '../cinematic/romanceGuard'
 import { FRASE_CLOSE_SEM_MARCA_0112 } from '../cinematic/closeSemMarca0112'
 import { CLAUSULA_ESCRITA_BORRADA_1112 } from '../cinematic/escritaEmObjeto1112'
@@ -30,8 +30,7 @@ export function separarPlano2912(texto: string) {
 // Só as cláusulas de letra, superfície e boca fechada cedem, da última para a primeira, quando não sobra espaço para a
 // ação. Qualquer outra proteção fica, mesmo uma que este arquivo não conheça. Um filme nunca para por causa do texto.
 const ACAO_MINIMA = 80
-const cede = (p: string) => p === CLAUSULA_ESCRITA_BORRADA_1112 || /^(?:no readable text|no legible words|mouth closed)\b/iu.test(p) ||
-  frasesDeSuperficie(p).some(f => p.toLowerCase().startsWith(f.toLowerCase()))
+const cede = (p: string) => p === CLAUSULA_ESCRITA_BORRADA_1112 || /^(?:no readable text|no legible words|mouth closed)\b/iu.test(p) || ehFraseDeSuperficie(p)
 function semUma(protecoes: readonly string[]): string[] | null {
   for (let i = protecoes.length - 1; i >= 0; i--) if (cede(protecoes[i])) return protecoes.filter((_, k) => k !== i)
   return null

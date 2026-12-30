@@ -122,7 +122,9 @@ function empilhadas(carrega) {
   const { CLAUSULA_ESCRITA_BORRADA_1112: borrada } = carrega('lib/cinematic/escritaEmObjeto1112.ts')
   const gente = 'No people, no human figures and no faces anywhere in this shot.'
   const superficie = 'Every page shows only aged texture and faint decorative lines.'
-  const tudo = [roupa, adultos, marca, gente, borrada, superficie, 'No readable text, letters, numbers, labels or signage.', 'Mouth closed, no speaking.']
+  const lousa = 'The board is covered only in hand-drawn arrows, circles and simple diagrams.'
+  const tela = 'Every screen glows with soft abstract light and colour.'
+  const tudo = [roupa, adultos, marca, gente, borrada, superficie, lousa, tela, 'No readable text, letters, numbers, labels or signage.', 'Mouth closed, no speaking.']
   const regra = 'Natural animal anatomy, no human limbs, no human characters.'
   const acao = 'The old keeper climbs the spiral stairs with a brass lantern, stops at the narrow window and watches a small green boat turn toward the rocks below.'
   for (const teto of [260, 450, 512]) {
@@ -130,12 +132,27 @@ function empilhadas(carrega) {
     assert.ok(Array.from(p).length <= teto, String(teto))
     for (const c of [roupa, adultos, marca, gente]) assert.ok(p.includes(c), teto + ' ' + c)
     if (teto > 400) assert.ok(p.includes('The old keeper climbs the spiral stairs'), p)
+    assert.doesNotMatch(p, /The board is co$|material and $/)
   }
+  // A classroom with a board, a screen, a book, a sign, a bottle, a statue and a close-up: the action survives.
+  const { planoEscrito2912 } = carrega(autor)
+  const cena = 'Close-up of a chalkboard beside a phone, an old book, a shop sign and a glass bottle while a marble statue faces the couple by the window.'
+  const q = planoEscrito2912(cena, 'Realistic film. A classroom.', 450, romance)
+  assert.ok(Array.from(q).length <= 450, q)
+  assert.ok(q.includes('Close-up of a chalkboard beside a phone'), q)
+  for (const c of [roupa, 'no children, no teenagers']) assert.ok(q.includes(c), q)
+  // A long item that only carries the closed mouth keeps it.
+  const { vestirPedidoAoMotor } = carrega(seguranca)
+  const boca = 'Mouth closed, no speaking.', longo = 'The keeper walks along the shore. '.repeat(15) + boca
+  const item = vestirPedidoAoMotor({ multi_prompt: [{ prompt: longo, duration: 5 }] }, 'fal-ai/kling-video/v4/pro/image-to-video').input.multi_prompt[0].prompt
+  assert.ok(Array.from(item).length <= 512 && item.endsWith(boca), item)
 }
 empilhadas(load)
 for (const m of [
   troca(reserva, 'if (livre < Math.min(ACAO_MINIMA, tamanho(acao))) {', 'if (false) {'),
   troca(reserva, 'if (cede(protecoes[i])) return', 'if (true) return'),
+  troca('lib/cinematic/superficieSemTexto.ts', '.some((f) => t.startsWith(f.toLowerCase()))', '.some(() => false)'),
+  troca(seguranca, '?? reservarPlano2912(acao, protecoes, TETO_ITEM_2912)', '?? reservarPlano2912(vestido.prompt, [], TETO_ITEM_2912)'),
 ]) assert.throws(() => empilhadas(createOfflineLoader({ source: m })))
 for(const m of [
   troca(reserva,'const livre = teto - tamanho(montar(\'x\')) + 1','const livre = teto'),
