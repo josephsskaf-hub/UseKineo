@@ -123,7 +123,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => {
     const deFora = c.texto !== textoVisto.current && c.texto !== ultimoTexto.current
     textoVisto.current = c.texto
-    setErroLogin(false)
+    if (erroLogin) setErroLogin(false)
     if (deFora && c.texto.trim()) setEtapa('script')
     // A carta da frente é a cena da ideia escolhida, venha ela daqui ou de fora. Editar a ideia mantém a cena.
     const nossa = cenaDoTexto(c.texto), outra = prontaDoTexto(c.texto)
@@ -370,7 +370,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const linhaDaOferta = oferta && <p className="fa-suave" data-standard-film-15s="">{oferta}.</p>
   const antesDeGerar = <>
     {!c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
-    <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
+    {/* Ao chegar o saldo, substitua a lista inteira. Um tradutor pode ter refeito os itens enquanto a conta carregava. */}
+    <ul key={confianca === CAIXA_NOVA_CONFIANCA_GRATIS ? 'free' : 'standard'} className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
     {c.visitor && <LinhaDeJaneiro lugar="create_film" />}
   </>
   const rotulo = t(gratis ? (c.avisoDeVolta ? 'Generate' : 'First film free')
