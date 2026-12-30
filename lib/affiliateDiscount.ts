@@ -1,5 +1,6 @@
 import { planAcceptsPromotions } from '@/lib/checkoutPricing'
 
+export const AFFILIATE_COUPON_PERCENT = 50
 export const AFFILIATE_LINK_PROMO_SOURCE = 'affiliate_link_50'
 
 // KINEO-CUPOM-FICA-0411 [fundador 04/11 noite, depois de saber que os afiliados falam o código nos vídeos: "mantenha o cupom... do jeito que tá"] — o campo "Add promotion code" segue no Creator/Studio mensal, como sempre. Interruptor único. O que o

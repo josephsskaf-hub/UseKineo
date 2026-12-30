@@ -2,6 +2,7 @@
 
 // O plano da página de preços como um maço de cartas: uma carta por filme do mês, até o maço ficar cheio, trocando de lugar enquanto a pessoa olha.
 // Recebe as mesmas props do PlanValueCard: preço, oferta, moeda, rótulo e clique do botão já chegam decididos pela página.
+import { monthlyCredits, planTerms } from '@/lib/billing/planTerms'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import { Trecho } from '@/components/homeZero/Parede'
@@ -66,10 +67,11 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   </div>
 }
 
-export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean; envioNativo?: string }) {
+export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean; envioNativo?: string; renewal?: string; filmCost?: number }) {
   const naLingua = useNaLingua()
   const t = useTextoZero()
   const filmes = filmesPorTamanho(props.credits, props.segundos, useRegraDaCompra())
+  const terms = props.renewal && planTerms(props.name, props.amount, props.renewal)
   const preco = partesDoPreco(props.amount)
   // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
   const formulario = props.envioNativo ? props.cardId + '-post' : undefined
@@ -83,7 +85,10 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
     <p className="pc-conta" aria-live="polite"><b key={props.segundos}>{filmes}</b><span key={filmes + '/' + props.segundos}>{t(filmes === 1 ? 'film a month' : 'films a month')}
       <CadaFilme filmes={filmes} segundos={props.segundos} /></span></p>
     <Maco tier={props.tier} quantos={filmes} />
-    <div className="pc-linha">
+    {terms ? <div className="pc-subscription">
+      <h2 id={`${props.cardId}-nome`}>{terms.heading}</h2>
+      <div className="pc-preco"><strong key={props.amount}>{props.amount}</strong></div>
+    </div> : <div className="pc-linha">
       <div className="pc-preco">
         <strong key={props.amount}>{preco ? <><i>{preco.simbolo}</i>{preco.valor}</> : props.amount}</strong>
         {props.was ? <s>{props.was}</s> : null}
@@ -91,10 +96,10 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
       <div className="pc-quem">
         <h2 id={`${props.cardId}-nome`}>{props.name}</h2>
       </div>
-    </div>
+    </div>}
     <div className="pc-debaixo">
-      <p className="pc-per">{props.per}</p>
-      <p className="pc-creditos">{t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
+      <p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>
+      <p className="pc-creditos">{props.filmCost != null ? monthlyCredits(props.credits, props.filmCost) : t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
     </div>
     {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
     <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>

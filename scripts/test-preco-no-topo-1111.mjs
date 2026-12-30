@@ -81,7 +81,7 @@ const mutants = [
     return '<>' + note.trim() + match
   }).replace('{cartoes}</div>', '{cartoes}</div></>') }],
   ['aviso de moeda some', { [PRICING]: s(PRICING).replace(currencyNotice, '') }],
-  ['preço desce para baixo do botão', { [CARTAS]: s(CARTAS).replace('className="pc-preco"', 'className="pc-valor"').replace('{props.save ?', '<div className="pc-preco" />{props.save ?') }],
+  ['preço desce para baixo do botão', { [CARTAS]: s(CARTAS).replaceAll('className="pc-preco"', 'className="pc-valor"').replace('{props.save ?', '<div className="pc-preco" />{props.save ?') }],
 ]
 let bitten = 0
 for (const [name, o] of mutants) {

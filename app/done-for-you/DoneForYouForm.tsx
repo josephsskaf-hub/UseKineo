@@ -2,6 +2,7 @@
 // KINEO-PACOTE-3-FILMES-1610 — o formulário do pacote "3 filmes": tema + língua (16) + estilo opcional → "Pay US$19".
 // 1) POST /api/dfy-films/order salva o briefing (o tema nunca vai na URL); 2) o navegador vai para o checkout com o id
 // do pedido (GET, padrão iOS-safe da casa). Botão travado enquanto pede: um clique = um pedido.
+import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import { useState, type FormEvent } from 'react'
 
 const field = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 15 } as const
@@ -28,7 +29,7 @@ export default function DoneForYouForm({ price, languages, topicMax, styleMax }:
       const data = (await res.json().catch(() => ({}))) as { checkout?: string; error?: string; signin?: string }
       if (res.status === 401 && data.signin) { window.location.href = data.signin; return }
       if (!res.ok || !data.checkout) { setError(data.error ?? 'Something went wrong. Please try again.'); setBusy(false); return }
-      window.location.href = data.checkout
+      if (!submitCheckout1012(data.checkout)) window.location.href = data.checkout
     } catch {
       setError('Something went wrong. Please try again.')
       setBusy(false)

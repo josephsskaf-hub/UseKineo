@@ -158,10 +158,10 @@ async function verifyPricingPage(overrides = {}, india = false) {
   assert.equal(page.props.purchaseEntry, undefined, 'a signed-in member keeps the regular pricing cards')
   const PricingLayout = load(layout).default
   const tiers = ['starter', 'basic', 'pro']
-  const render = async () => {
+  const render = async (extra = {}) => {
     nextState = 0
     effects.length = 0
-    const tree = page.type(page.props)
+    const tree = page.type({ ...page.props, ...extra })
     const html = renderToStaticMarkup(await PricingLayout({ children: tree }))
     // KINEO-PRECOS-CARTAS-2312: the page has one card per plan; price, period, settlement and button live in it.
     const section = html.match(/<div id="plans" class="pc-tres"[\s\S]*?<\/article><\/div>/)?.[0]
@@ -206,6 +206,17 @@ async function verifyPricingPage(overrides = {}, india = false) {
       assert.equal(url.searchParams.get('billing'), 'monthly')
       assert.ok(!['price', 'amount', 'text', 'draft'].some(key => url.searchParams.has(key)))
     }
+    const order = '00000000-0000-4000-8000-000000000001'
+    const ordered = require('next/dist/compiled/node-html-parser').parse((await render({ pedidoDoFilme: order })).section)
+    const { cost } = load('lib/growth/filmCompleteCopy').filmCompleteStarterNumbers(load('lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE)
+    for (const tier of tiers) {
+      const item = ordered.querySelector('article[data-tier="' + tier + '"]')
+      const target = new URL(item.querySelector('form').getAttribute('action'), 'https://www.usekineo.com')
+      assert.equal(target.searchParams.get('film_complete'),tier === 'pro' ? null : order)
+      const previous = cards.querySelector('article[data-tier="' + tier + '"] .pc-creditos').text
+      assert.equal(item.querySelector('.pc-creditos').text, previous + (tier === 'pro' ? '' : ` This film uses ${cost} of them.`))
+    }
+    await render()
     const geoEffects = effects.filter(effect => effect.toString().includes("'/api/geo'"))
     assert.equal(geoEffects.length, 1, 'actual geography effect is mounted once')
     stopGeo = geoEffects[0]()
@@ -289,7 +300,7 @@ for (const [file, before, after, reason] of [
   [pricingClient, '        {gradeDePlanos}\n        <EmTodoPlano />\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', /real \/pricing page mounts its plan cards/],
   [pricingClient, 'formatCheckoutMoney(resolvedCurrency, monthly3h) : p.price}', "formatCheckoutMoney(resolvedCurrency, monthly3h) : displayCurrency ? p.price : '$1'}", /pending geography shows the catalog price/],
   [pricingClient, "useState<SettlementCurrency>('usd')", "useState<SettlementCurrency>('brl')", /pending card has no settlement amounts/],
-  [cardFile, '<p className="pc-per">{props.per}</p>', '<p className="pc-per">/month</p>', /whole annual charge is written/],
+  [cardFile, `<p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>`, '<p className="pc-per">/month</p>', /whole annual charge is written/],
   [cardFile, '{props.note ? <div className="pc-nota">{props.note}</div> : null}', '', /resolved geography shows BRL/],
   [pricingClient, "settlement_currency === 'brl' ? 'brl' : 'usd'", "'usd'", /resolved geography shows BRL/],
   [pricingClient, 'cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}', 'cardId={"broken-plan-card"}', /pricing link reaches real card/],

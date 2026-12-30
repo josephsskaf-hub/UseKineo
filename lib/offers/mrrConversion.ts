@@ -1,5 +1,5 @@
 import {
-  ANNUAL_DISCOUNT_PERCENT, ANNUAL_REFUND_POLICY, INTRO_CREDITS,
+  ANNUAL_DISCOUNT_PERCENT, ANNUAL_REFUND_POLICY, ANNUAL_WELCOME_PRICES, INTRO_CREDITS,
   PACK_ADVERTISED_SECONDS, PACK_CREDITS, formatCheckoutMoney,
   getAnnualPrice, getIntroPrice, getTierPrice, hasIntroOffer, packPriceLabel,
   type CheckoutCurrency, type PriceRegion,
@@ -34,16 +34,16 @@ export function annualSavingMinor(tier: ConversionTier, currency: CheckoutCurren
   return Math.max(0, getTierPrice(tier, currency, region) * 12 - getAnnualPrice(tier, currency, region))
 }
 
-export function conversionPlan(tier: ConversionTier, billing: ConversionBilling, currency: CheckoutCurrency, region: PriceRegion, regra: RegraDoCredito = 'filme') {
+export function conversionPlan(tier: ConversionTier, billing: ConversionBilling, currency: CheckoutCurrency, region: PriceRegion, regra: RegraDoCredito = 'filme', welcomeAnnual = false) {
   const monthly = getTierPrice(tier, currency, region)
-  const annual = getAnnualPrice(tier, currency, region)
+  const annual = welcomeAnnual ? ANNUAL_WELCOME_PRICES[tier][currency] : getAnnualPrice(tier, currency, region)
   const intro = billing === 'monthly' && tier !== 'pro' && hasIntroOffer(tier, currency, region)
   const firstCredits = intro ? INTRO_CREDITS[tier] : creditosDoPlano(tier, regra)
   return {
     price: formatCheckoutMoney(currency, billing === 'annual' ? annual : intro ? getIntroPrice(tier, currency, region) : monthly),
     period: billing === 'annual' ? '/year' : intro ? 'first month' : '/month',
     /** KINEO-DECISOES-PRECO-3110 — "$X" que o anual economiza contra 12 mensalidades; null no mensal ou sem economia. */
-    annualSaving: billing === 'annual' && annualSavingMinor(tier, currency, region) > 0 ? formatCheckoutMoney(currency, annualSavingMinor(tier, currency, region)) : null,
+    annualSaving: billing === 'annual' && (12 * monthly - annual) > 0 ? formatCheckoutMoney(currency, (12 * monthly - annual)) : null,
     capacity: `${conversionCapacityLabel(firstCredits, regra)} ${billing === 'annual' ? 'each month' : 'this month'}`,
     renewal: billing === 'annual'
       ? `${formatCheckoutMoney(currency, Math.round(annual / 12))}/mo equivalent. Full year charged now; allowance arrives monthly.`

@@ -99,7 +99,7 @@ const source = file => readFileSync(new URL('../' + file, import.meta.url), 'utf
 const card = source('components/pricing/PlanoEmCartas.tsx'), page = source('app/pricing/PricingClient.tsx')
 for (const [name, key, text, from, to] of [
   ['button without a purchase', 'card', card, '    props.onBuy()\n', ''],
-  ['price of another period', 'card', card, '<p className="pc-per">{props.per}</p>', '<p className="pc-per">/month</p>'],
+  ['price of another period', 'card', card, `<p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>`, '<p className="pc-per">/month</p>'],
   ['typed price', 'card', card, 'const preco = partesDoPreco(props.amount)', "const preco = partesDoPreco('$1')"],
   ['every card buys Creator', 'page', page, 'onBuy={() => handleBuy(tier)}', "onBuy={() => handleBuy('basic')}"],
   ['refund terms missing', 'page', page, '<p data-testid="pricing-refund-notice">{MONEY_BACK_GUARANTEE}</p>', ''],

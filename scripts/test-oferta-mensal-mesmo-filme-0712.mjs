@@ -53,7 +53,7 @@ async function readQuote(settings = {}, mutant) {
     mocks:{'@/lib/supabase/server':{createClient:()=>db},'@/lib/stripe':{stripe},'next/server':{NextResponse:{json:(body,opts)=>({body,opts})}}}})
   const result=await load('app/api/offers/annual-welcome/route.ts').GET(new Request('https://fixture.invalid'+(settings.url??scoped)))
   assert.equal(result.opts.headers['Cache-Control'],'private, no-store')
-  return {body:result.body,reads}
+  return {body:result.body,reads, direct:()=>load(quoteFile).sameFilmStarterQuote(db,user,true)}
 }
 
 async function verifyServer(mutant) {
@@ -65,7 +65,8 @@ async function verifyServer(mutant) {
   for(const settings of [{mode:'off'},{mode:'off',email:externalEmail},{mode:'internal',email:externalEmail},{url:path+'?surface=other'}]){
     const result=await readQuote(settings,mutant)
     assert.equal(JSON.stringify(result.body),JSON.stringify(generic.body),'Legacy API unchanged')
-    assert.equal(result.reads.length,1,'No extra read when disabled')
+    assert.deepEqual(result.reads,['has_paid','stripe_customer_id'],'Only the common monthly eligibility reads when disabled')
+    assert.deepEqual(result.reads,generic.reads)
   }
   const guest=await readQuote({guest:true},mutant)
   assert.equal(guest.body.starterQuote,undefined)
@@ -84,6 +85,9 @@ async function verifyServer(mutant) {
   const linked={stripe_customer_id:'cus_demo'}
   const old={status:'canceled',metadata:{}}
   assert.equal((await readQuote({profile:linked,subs:[old]},mutant)).body.starterQuote.eligible,true,'Unused account')
+  const used = await readQuote({profile:linked,subs:[{...old,metadata:{[monthly.MONTHLY_FIRST_MONTH_MARKER]:'1'}}]},mutant)
+  assert.equal(used.body.monthlyEndsAtMs,null,'Prior use closes the common window')
+  assert.equal((await used.direct()).eligible,false,'Usage already recorded')
   for(const [name,settings] of [
     ['Usage already recorded',{profile:linked,subs:[{...old,metadata:{[monthly.MONTHLY_FIRST_MONTH_MARKER]:'1'}}]}],
     ['Cannot establish ownership',{profile:linked,customerOwner:'another'}],
@@ -108,8 +112,10 @@ function checkCopy(mutant) {
       const within=policy.sameFilmCopy(lang,region,currency,1,'filme',first)
       const regular=policy.sameFilmCopy(lang,region,currency,0,'filme',first)
       assert(within.sub.includes(money(monthly.monthlyFirstMonthMinor(amount,first.percentOff))),'First invoice amount')
-      assert(within.welcome.terms.includes(money(amount))&&within.welcome.terms.includes(String(first.percentOff)),'Recurring amount and percentage')
-      if(lang==='en')assert.equal(within.welcome.terms,monthly.monthlyFirstMonthSubmitLine(money(amount),first.percentOff),'Stripe checkout wording')
+      if(lang==='en') {
+        assert.equal(within.priceLine,`Starter plan, monthly · ${money(monthly.monthlyFirstMonthMinor(amount,first.percentOff))} today, then ${money(amount)}/month`,'Recurring amount and percentage')
+        assert.equal(within.welcome.terms,first.percentOff+'% off your first month.','Recurring amount and percentage')
+      } else assert(within.welcome.terms.includes(money(amount))&&within.welcome.terms.includes(String(first.percentOff)),'Recurring amount and percentage')
       assert.equal(policy.sameFilmCopy(lang,region,currency,5000).welcome,undefined,'No percentage from the server, no offer')
       assert.equal(within.welcome.clock,annual.annualOfferClock(1000),'Clock remains nonzero while sellable')
       assert.equal(regular.welcome,undefined,'No promotional copy after expiry')
@@ -178,8 +184,8 @@ const mutants=[
   [quoteFile,'monthlyFirstMonthUsedBy(subs.data)','false',verifyServer,/Usage already recorded/],
   [quoteFile,'customer.metadata?.supabase_user_id !== user.id','false',verifyServer,/Cannot establish ownership/],
   [quoteFile,'monthlyFirstMonthCouponAccepts(coupon, MONTHLY_FIRST_MONTH_PERCENT_OFF)','true',verifyServer,/Coupon unavailable/],
-  [policyFile,'money(monthlyFirstMonthMinor(full, first.percentOff))','money(full)',checkCopy,/First invoice amount/],
-  [policyFile,'monthlyFirstMonthSubmitLine(money(full), first.percentOff)','money(full)',checkCopy,/Recurring amount and percentage/],
+  [policyFile,'starterTerms(money(monthlyFirstMonthMinor(full, first.percentOff))','starterTerms(money(full)',checkCopy,/First invoice amount/],
+  [policyFile,'first.percentOff + \'% off your first month.\'','money(full)',checkCopy,/Recurring amount and percentage/],
   [policyFile,'if (msLeft > 0 && ','if (msLeft >= 0 && ',checkCopy,/No promotional copy after expiry/],
   [hookFile,'monthlyFirstMonthAnswer(welcome)','monthlyFirstMonthAnswer({ ...welcome, monthlyEndsAtMs: welcome?.endsAtMs })',m=>checkClock(active,m),/Monthly server clock/],
   [hookFile,'Math.min(earliestDeadline, started + serverWindow.endsAtMs - serverWindow.nowMs)','started + serverWindow.endsAtMs - serverWindow.nowMs',m=>checkClock(active,m),/Reload cannot extend/],

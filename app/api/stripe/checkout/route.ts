@@ -4,6 +4,7 @@ import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } fro
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { CHECKOUT_POST_IGUAL_1012 } from '@/lib/growth/checkoutPostRelease1012'
+import { checkoutPlanQuote } from '@/lib/billing/checkoutPlanQuote'
 import { checkoutReadResponse, hasCheckoutNonce } from '@/lib/growth/checkoutRead1012'
 import { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'
 import { pricingTapMetadata } from '@/lib/growth/purchasePath0312'
@@ -4984,18 +4985,21 @@ async function buildDfyFilms3AndRedirect(req: NextRequest): Promise<NextResponse
 // costs 120 universal video_credits). ?pack=avatar* now returns a clean 410 in
 // the GET handler below instead of creating a Stripe session.
 
-// ─── GET handler (iOS Safari safe — server-side redirect) ────────────────────
-// Buttons set window.location.href = '/api/stripe/checkout?tier=basic' so
-// the browser navigates synchronously (no await / no gesture-chain break).
+async function readConfirmation(req: NextRequest, reason = 'confirmation') {
+  if (req.method === 'HEAD' || req.nextUrl.searchParams.has('pack')) return checkoutReadResponse(req, undefined, reason)
+  const quote = await checkoutPlanQuote(req, priorBrazilianCardFailure)
+  return checkoutReadResponse(req, quote, reason)
+}
+
 export async function POST(req: NextRequest) {
   if (!CHECKOUT_POST_IGUAL_1012) return continueCheckoutFromForm(req, GET)
   return continueCheckoutFromForm(req, async request => hasCheckoutNonce(request)
     ? startCheckout(request)
-    : checkoutReadResponse(request))
+    : readConfirmation(request, 'missing_nonce'))
 }
 
 export async function GET(req: NextRequest) {
-  if (CHECKOUT_POST_IGUAL_1012) return checkoutReadResponse(req)
+  if (CHECKOUT_POST_IGUAL_1012) return readConfirmation(req)
   return startCheckout(req)
 }
 
@@ -5106,7 +5110,7 @@ async function startCheckout(req: NextRequest) {
     // KINEO-CREDITO-POR-SEGUNDO-2612 — `cr` = a conta de créditos que a página mostrou. Sem essa prova nada é cobrado: a página de confirmação de sempre mostra o que o
     // plano dá hoje, e o botão dela segue com a conta que ela mostrou.
     const regraDoCredito = regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr'))
-    if (!regraDoCredito) return checkoutReadResponse(req)
+    if (!regraDoCredito) return readConfirmation(req, 'credit_rule')
     return await buildAndRedirect(req, tier, true, regraDoCredito, billing, promo, intro)
   } catch {
     // KINEO-CHECKOUT-SETUP-FAILURE-RETURN-V1-2026-09-01 — this terminal path

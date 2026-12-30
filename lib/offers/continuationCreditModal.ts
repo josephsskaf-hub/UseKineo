@@ -32,8 +32,8 @@ export function selectedEpisodeOffer(input: {
   const edited = studioWall && input.prompt !== sourceText
   const selected = readEpisodeChoice(input.actor, input.parent, sourceText)
   if (selected) return edited
-    ? { ...selected, editorText: input.prompt, episode: { title: selected.episode.title, script: input.prompt } }
-    : selected
+    ? { ...selected, cost: input.cost, editorText: input.prompt, episode: { title: selected.episode.title, script: input.prompt } }
+    : { ...selected, cost: input.cost }
   // Preview's existing CTA also records the chosen script and its owner.
   const draft = selectedPreviewDraft(input.actor)
   const row = input.films?.find(f => f.id === input.parent && f.status === 'completed')
@@ -41,6 +41,7 @@ export function selectedEpisodeOffer(input: {
   const script = previaResumeScript(draft)
   if (!script.trim() || script.trim() !== sourceText.trim()) return null
   return {
+    cost: input.cost,
     film: { id: row.id, owner: input.actor, video: row.video_url, poster: row.thumbnail_url, title: row.title },
     episode: { title: 'Next episode', script: edited ? input.prompt : script }, editorText: input.prompt, at: draft.t,
   }

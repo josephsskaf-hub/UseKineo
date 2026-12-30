@@ -156,6 +156,7 @@ for (const percent of [30,50]) checkPurchase(doorUI({discounted:percent}),[first
 for(const regra of ['filme','segundo']) {
   const cost = secs => creditCostForDuration('cinematic_ai',true,secs,regra)
   const enough = creditosDoPlano('starter',regra) >= cost(FILM_COMPLETE_TARGET_SECONDS)+cost(FILME_PADRAO_15S_SEGUNDOS_0212)
+  assert.ok(dialog(doorUI({regra})).includes(creditosDoPlano('starter',regra)+' credits every month. This film uses '+cost(FILM_COMPLETE_TARGET_SECONDS)+' of them.'))
   assert.equal(terms.portaOferta('usd','standard',0,regra).extra,enough)
 }
 const withRemaining = left => createOfflineLoader({mocks:{
@@ -314,7 +315,7 @@ for (const stage of ['save','head']) {
 async function wholeSeconds(seconds, source) {
   let asked = 0, written = 0
   const load = createOfflineLoader({source,mocks:{
-    react:{useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
+    react:{...React,useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
     './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},'@/components/pricing/usePrimeiroMes':{},
   },globals:{AbortController,setTimeout:()=>0,clearTimeout(){},fetch:async()=>{asked++;return {ok:false}}}})
   load('components/growth/ContinuacaoDoFilme.tsx').useContinuacao(videoId,seconds,true,actor)

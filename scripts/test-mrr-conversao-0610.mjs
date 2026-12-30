@@ -74,7 +74,7 @@ const mutants = [
   ['wrong clip duration', mutate('CONVERSION_CLIP_SECONDS = 5', 'CONVERSION_CLIP_SECONDS = 12')],
   ['sum alternatives', mutate('s OR ${clips}', 's AND ${clips}')],
   ['made up pass price', mutate('price: packPriceLabel()', "price: '$3.99'")],
-  ['monthly amount sold as annual', mutate('const annual = getAnnualPrice(tier, currency, region)', 'const annual = getTierPrice(tier, currency, region)')],
+  ['monthly amount sold as annual', mutate('const annual = welcomeAnnual ? ANNUAL_WELCOME_PRICES[tier][currency] : getAnnualPrice(tier, currency, region)', 'const annual = getTierPrice(tier, currency, region)')],
   ['annual labeled monthly', mutate("? '/year'", "? '/month'")],
   ['annual hides upfront charge', mutate('Full year charged now; allowance arrives monthly.', 'Pay each month.')],
   ['unknown payer accepted', mutate('profile.has_paid === false', 'profile.has_paid !== true')],

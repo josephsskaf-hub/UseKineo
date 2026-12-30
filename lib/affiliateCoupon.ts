@@ -1,10 +1,11 @@
+import { AFFILIATE_COUPON_PERCENT } from './affiliateDiscount'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 
 // KINEO-AFILIADO-50-2610 — founder decision 26/10: 50% on the first invoice.
 export const AFFILIATE_COUPON_ID = 'KINEO_AFFILIATE_50'
 export const LEGACY_AFFILIATE_COUPON_ID = 'KINEO_AFFILIATE_20'
-export const AFFILIATE_COUPON_PERCENT = 50
+export { AFFILIATE_COUPON_PERCENT }
 export const AFFILIATE_COUPON_NAME = 'Partner 50% first month'
 const MIGRATION_MARKER = 'kineo_affiliate_50_migration'
 

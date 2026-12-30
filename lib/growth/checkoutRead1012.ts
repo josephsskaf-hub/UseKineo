@@ -11,14 +11,19 @@ export function hasCheckoutNonce(request: CheckoutRequest): boolean {
 
 /** Establish the existing guest credential before creating a provider session.
  * Independent submissions of the same form then share the same buyer key. */
-export function checkoutReadResponse(request: CheckoutRequest): Response {
-  const head = request.method === 'HEAD'
-  const query = new URL(request.url).searchParams
-  const headers = new Headers(CHECKOUT_GATE_HEADERS)
+export function prepareCheckoutCookie(request: CheckoutRequest, headers: Headers) {
   if (!hasCheckoutNonce(request)) {
     const bytes = crypto.getRandomValues(new Uint8Array(32))
     const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     headers.append('Set-Cookie', `${GUEST_CHECKOUT_NONCE_COOKIE}=${nonce}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${GUEST_CHECKOUT_NONCE_MAX_AGE_SECONDS}${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`)
   }
-  return new Response(head ? null : checkoutGateHtml('confirmation', checkoutGatePlan(query), contaNaConfirmacao(query)), { status: 200, headers })
+}
+
+export function checkoutReadResponse(request: CheckoutRequest, quote?: string, reason = 'confirmation'): Response {
+  const head = request.method === 'HEAD'
+  const query = new URL(request.url).searchParams
+  const headers = new Headers(CHECKOUT_GATE_HEADERS)
+  prepareCheckoutCookie(request, headers)
+  const plan = checkoutGatePlan(query)
+  return new Response(head ? null : checkoutGateHtml(reason, quote && plan ? { ...plan, reference: quote } : plan, contaNaConfirmacao(query)), { status: 200, headers })
 }
