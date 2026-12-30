@@ -361,7 +361,9 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (!actor || !restored || busy || !reference || !saveCartoonReturn(reference, actor, editorDraft(script ? 'review' : 'idle'))) return null
     return reference
   }, ref => { creditReturn.current = ref }, !visitante)
-  useEffect(() => { setPlanChoice(null) }, [actor, reference, character, idea, ideaId, series, script, semPlano, visitante])
+  useEffect(() => {
+    if (planChoice !== null) setPlanChoice(null)
+  }, [actor, reference, character, idea, ideaId, series, script, semPlano, visitante])
   useEffect(() => {
     if (actor === undefined) return
     let active = true

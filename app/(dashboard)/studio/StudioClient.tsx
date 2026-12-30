@@ -1045,8 +1045,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
   useEffect(() => () => { if (clipPollRef.current) clearTimeout(clipPollRef.current) }, [])
   // KINEO-CLIPE-NO-STUDIO-0311 — o aviso de venda some quando ela muda o texto; o de filme fica até ela voltar ao modo clipe.
-  useEffect(() => { setClipDesvio((d) => (d === 'venda' ? null : d)) }, [prompt])
-  useEffect(() => { if (scriptMode === 'clip') setClipDesvio((d) => (d === 'filme' ? null : d)) }, [scriptMode])
+  useEffect(() => { if (clipDesvio === 'venda') setClipDesvio(null) }, [prompt])
+  useEffect(() => { if (scriptMode === 'clip' && clipDesvio === 'filme') setClipDesvio(null) }, [scriptMode])
   // VARREDURA-LIMITES-2026-09-23 — entrou no modo clipe com 4:5 escolhido: volta ao 9:16 VISÍVEL em vez de trocar escondido no servidor.
   useEffect(() => { if (scriptMode === 'clip' && !(CLIP_ASPECTS as readonly string[]).includes(aspect)) setAspect('9:16') }, [scriptMode, aspect])
 
