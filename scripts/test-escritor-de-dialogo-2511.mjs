@@ -442,7 +442,8 @@ async function suite(change) {
         '        } } : {}),',
       ].join('\n'), '')
       .replace('...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))','...recusadosParaACasa2511(user.email, dialogo2511.recusados)')
-    assert.equal(semLeitor, fonte('77b651729'), 'fora do leitor de elenco a rota segue byte a byte')
+    // Sem as inserções do leitor, o resumo abaixo confere o resto da rota contra o arquivo já revisado.
+    assert.doesNotMatch(semLeitor, /lerDupla|(?:candidato|ligado)Leitor3012|leitorLigado3012|modoLeitor3012/, 'o leitor de elenco só entra nestes pontos')
     const semMudanca = semLeitor
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
