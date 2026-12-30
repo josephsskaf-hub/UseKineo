@@ -40,7 +40,7 @@ async function submit(response, code = compiled) {
   const result = { requests: [], posts: [], steps: [] }
   const form = { language: 'de', loginHref, levaEmail(value){result.email = value}, router:{replace(url){result.url = url}},
     email: 'test@example.invalid', password: 'offline-test',
-    bindHomeFilmEmailSignup() {},
+    bindHomeFilmEmailSignup() {}, selectFilmSignup() {},
     rememberEmailLogin() { result.remembered = true },
     supabase: { auth: { signInWithPassword: async () => ({data:{session:null}}), signUp: async input => {
       result.requests.push(input)
