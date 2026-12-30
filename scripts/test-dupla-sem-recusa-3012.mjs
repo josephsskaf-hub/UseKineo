@@ -1,10 +1,15 @@
 // Somente respostas fixas, leitor e direção de voz locais. Nenhum serviço externo.
+// KINEO-DUPLA-3-3012: aqui vive a chamada ANTIGA, que virou a reserva (quando a ideia não deixa claro quem são os dois). O caminho do código tem o guardião dele: test-dupla-pelo-codigo-3012.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 function mundo(mutacao, base = false) {
   const load = createOfflineLoader({ evaluationTimeoutMs: 60000, source(p, s) {
+    if (p === 'lib/cinematic/elencoDaDupla3012.ts') {
+      assert.ok(s.includes("DUPLA_PELO_CODIGO_3012 = 'on'"))
+      return s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'")
+    }
     if (base && /^lib\/cinematic\/(escritorDeDialogo2511|quemFala2512|dialogoVira2412|bichoFala2412)\.ts$/.test(p))
       return execFileSync('git', ['show', '1eb43594f:' + p], { encoding: 'utf8' })
     if (!mutacao || !p.endsWith('/' + mutacao[0] + '.ts')) return s

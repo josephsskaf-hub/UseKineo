@@ -1,6 +1,7 @@
 // KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala: UM personagem por filme (bicho, criatura, máquina, objeto ou gente desenhada), para todos desde 24/12 (dono: "Pode abrir").
 // O que mora aqui: a chave própria, quem não é gente (com a espécie), a trava de filhote, a aparência e a voz de cada um. Puro: sem rede, sem banco.
 // A chave da folha do desenho (DESENHO_FICHA_ROTA_0312) deixou de abrir a fala: as duas abrem separadas.
+import { DUPLA_LEITOR_3012, especieExtra3012 } from '@/lib/cinematic/modoLeitor3012'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 export type ModoBichoFala2412 = 'off' | 'internal' | 'public'
@@ -107,9 +108,11 @@ export function adjetivosDaIdeia2412(ideia: string, trecho: string, papel: strin
 
 /** "Otter, an adult male otter with sleek brown fur and a red scarf": sem vírgula por dentro, a espécie por último, para o leitor do filme cortar no lugar certo.
  *  Sem aparência válida do modelo, um acessório fixo: a folha sempre recebe algo para repetir de um plano ao outro. */
-export function apostoDoBicho2412(rotulo: string, papel: string, a: { genero: 'man' | 'woman' | null; traje: string; adjetivos: readonly string[]; filhote?: boolean /* KINEO-QUEM-FALA-2512 */ }): string {
+export function apostoDoBicho2412(rotulo: string, papel: string, a: { genero: 'man' | 'woman' | null; traje: string; adjetivos: readonly string[]; duplaLeitor?: boolean; filhote?: boolean /* KINEO-QUEM-FALA-2512 */ }): string {
   const traje = a.traje.replace(/(?<![\p{L}])(?:little|small|tiny|teeny|wee)\s+/giu, '') // o tamanho do acessório não é idade
-  const ws = palavrasDe(papel.toLowerCase().split(/\s+(?:with|in|on|of|from|at)\s/)[0]), i = ws.map((w) => naoHumano2412(w) !== null).lastIndexOf(true), nh = naoHumano2412(ws[i] ?? '')
+  const ws = palavrasDe(papel.toLowerCase().split(/\s+(?:with|in|on|of|from|at)\s/)[0])
+  const extra = a.duplaLeitor ? especieExtra3012(papel) : null
+  const i = extra ? ws.length-1 : ws.map((w) => naoHumano2412(w) !== null).lastIndexOf(true), nh = extra ?? naoHumano2412(ws[i] ?? '')
   const especie = nh?.palavra ?? ws[ws.length - 1] ?? 'character'
   const outras = ws.filter((w, k) => k !== i && !adjetivo(w) && !dizFilhote2412(w)), adj = a.adjetivos.filter((w) => w !== especie)
   const adulto = a.filhote ? ['small'] : nh?.grupo === 'animal' && !adj.some((w) => IDOSO.test(w)) ? ['adult'] : [] // o filhote sai pequeno no desenho; a voz é sempre adulta
@@ -123,9 +126,10 @@ const cabecaDoAposto = (canonica: string): string => {
   return depois.split(/\s+(?:with|in|on|of|from|at|who|that|wearing|holding|named|called)(?![\p{L}])/iu)[0].trim()
 }
 /** A espécie de quem fala pela ficha, só pela ÚLTIMA palavra da cabeça ("a dog trainer" é gente) e nunca quando há idade de gente escrita. null = trate como gente. */
-export function especieDaFicha2412(canonica: string): { palavra: string; grupo: GrupoDeQuemFala2412; tipo: 'animal' | 'criatura' } | null {
+export function especieDaFicha2412(canonica: string, dupla = false): { palavra: string; grupo: GrupoDeQuemFala2412; tipo: 'animal' | 'criatura' } | null {
   if (!canonica.includes(',') || /(?<![\p{N}])\d{1,3}[\s-]*(?:years?|yrs?)(?![\p{L}])/iu.test(canonica)) return null
-  const nh = naoHumano2412(cabecaDoAposto(canonica).split(/\s+/).pop() ?? '')
+  const cabeca = cabecaDoAposto(canonica)
+  const nh = naoHumano2412(cabeca.split(/\s+/).pop() ?? '') ?? (dupla && DUPLA_LEITOR_3012 !== 'off' ? especieExtra3012(cabeca) : null)
   return nh ? { ...nh, tipo: nh.grupo === 'animal' ? 'animal' : 'criatura' } : null
 }
 // ── a voz de cada um: [timbre, jeito]. Nunca sotaque, nunca nome de pessoa ou de personagem conhecido.

@@ -13,6 +13,11 @@ import '@/components/fluxoA/planos.css'
 import '@/components/fluxoA/filmeEmAndamento.css'
 import '@/components/fluxoA/studioVivo.css'
 import '@/components/fluxoA/desenhoNumaTela.css'
+// Clip usa a moldura acima. Repete as duas folhas de AbaComChegada antes das regras do painel.
+import '@/app/recreate/studio-media.css'
+import '@/components/create/studio-panel.css'
+import '@/app/recreate/currentFlow.css'
+import '@/components/create/clip-workspace.css'
 
 // Uma rota atende todas as abas. O servidor renderiza a aba escolhida e só ela pede o editor.
 export const StudioNaMoldura = dynamic(() => import('@/components/create/StudioNaMoldura'), 'StudioNaMoldura', typeof window === 'undefined' ? () => require('@/components/create/StudioNaMoldura').default : undefined)
