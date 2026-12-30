@@ -5,7 +5,7 @@
 // guarda ideia + roteiro no navegador (lib/scenePreview PREVIA_RESUME_STORAGE_KEY) e leva aos planos. Depois de pagar, o
 // aviso ScenePreviewResumeBanner (layout) devolve a pessoa ao Studio com o roteiro, a 1 clique de Gerar.
 import { useCallback, useEffect, useState } from 'react'
-import { readFilmRequest } from '@/lib/create/pedidoNaAba2912'
+import { readFilmRequest, saveRequestPreview } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
@@ -73,8 +73,9 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
     if (!requestId || !ownerId) return
     const saved = readFilmRequest(ownerId, requestId)
     if (!saved) { window.location.replace('/create/film?checkout_return=' + requestId); return }
-    setPreview(null)
-    setIdea(saved.draft.text)
+    const previous = saved.preview
+    setPreview(previous ?? null)
+    setIdea(previous?.idea ?? saved.draft.text)
     setLoaded({ id: requestId, owner: ownerId, draft: saved.draft, language: saved.query.get('language') ?? 'en' })
   }, [ownerId, requestId])
 
@@ -104,7 +105,9 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
       const r = await fetch('/api/scene-preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idea: excerpt, language: local?.language ?? scriptLanguage }) })
       const j = await r.json().catch(() => null)
       if (!r.ok || !j?.script) { setError(typeof j?.error === 'string' ? j.error : copy.refused.busy); if (j?.reason === 'daily_limit' || j?.reason === 'total_limit' || j?.reason === 'global_limit') setLimite(true); return }
-      setPreview({ ...previaIdentityFields(j.previewId), script: j.script, scenes: j.scenes ?? [], idea, language: typeof j.language === 'string' ? j.language : scriptLanguage })
+      const result = { ...previaIdentityFields(j.previewId), script: j.script, scenes: j.scenes ?? [], idea, language: typeof j.language === 'string' ? j.language : scriptLanguage }
+      if (local) saveRequestPreview(local.owner, local.id, result)
+      setPreview(result)
       if (typeof j.left === 'number') setLeft(j.left)
     } catch {
       setError(copyPedido.failed)
@@ -158,6 +161,7 @@ export default function ScenePreviewClient({ requestId, initialIdea, from, aPedi
     }
     if (preview && (!local || preview.previewId)) savePreviewDraft(filmDraft(preview))
     void fetch('/api/scene-preview/cta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ placement, scenes: preview?.scenes.length ?? 0 }), keepalive: true }).catch(() => undefined)
+    if (local) saveRequestPreview(local.owner, local.id, null)
     window.location.href = plans
   }
 

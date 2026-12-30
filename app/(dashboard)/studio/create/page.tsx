@@ -105,8 +105,9 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   const hints = id ? routingOptions(cookies().get(routingKey(id))?.value) : null
   const editor = '/create/film?checkout_return=' + id
   if (id && !user) redirect('/login?redirect=' + encodeURIComponent(editor))
-  if (id && !hints) redirect(editor)
-  if (id && hints) searchParams = { ...hints, studio: '1', autoanalyze: '1', pedido: id }
+  // Only the initial handoff can choose a shorter film or route to a preview.
+  const returning = Boolean(id && (!hints || firstParam(searchParams, 'autoanalyze') !== '1'))
+  if (id) searchParams = { ...hints, studio: '1', ...(!returning ? { autoanalyze: '1' } : {}), pedido: id }
   let reducedFrom: string | undefined
   const filmLook = selectedFilmLook(searchParams?.look, authError ? null : user?.email, searchParams)
   const { voice_mode: initialVoiceMode } = voiceModeFields(searchParams?.voice_mode)
@@ -193,7 +194,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   // KINEO-TRIAL-ACTIVATION-SERVER-2026-08-07 — primeiro ponto SERVIDOR que
   // toda conta autenticada atravessa; ativação idempotente do trial (ver
   // racional completo no histórico deste arquivo em /generate).
-  try {
+  if (!returning) try {
     await maybeActivateReverseTrial({
       userId: user.id,
       email: user.email ?? null,
@@ -210,7 +211,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   // ativação do trial (é ela que grava o trial_status), para a prévia grátis das cenas com a mesma ideia. Só o despacho do
   // Studio (studio=1/autoanalyze=1) — link de e-mail, retomada de checkout e criação automática seguem iguais. Regra pura
   // em lib/scenePreview.ts shouldRouteGenerateToPreview; nada é gerado no desvio.
-  try {
+  if (!returning) try {
     const regra = await regraParaMostrar(supabase, user.id) // KINEO-CREDITO-POR-SEGUNDO-2612 — só decide a tela; quem cobra lê de novo no pedido
     const { data: prev } = await supabase.from('profiles').select('trial_status, has_paid, plan, video_credits, trial_ends_at, trial_credits_used, trial_credits_granted').eq('id', user.id).maybeSingle() // KINEO-PRIMEIRO-FILME-2026-10-13: + colunas do isTrialActive
     // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — o pedido de
@@ -362,7 +363,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   return (
     <Suspense fallback={null}>
       <GenerateClient
-        key={user.id + ':' + porta + (id ?? '')} id={id} reducedFrom={reducedFrom}
+        key={user.id + ':' + porta + (id ?? '')} id={id} reducedFrom={reducedFrom} returning={returning}
         paisConfirmado={Boolean(paisDaListaConfirmado(paisDoRequest(headers())))}
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
