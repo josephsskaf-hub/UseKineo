@@ -5,6 +5,7 @@
 //   · FilmsMadeProof — a prova social real (/api/stats/public, a régua única de lib/publicStats.ts), muda abaixo do piso ou em erro;
 //   · FilmsLikeThisNote — "≈ N more films like this a month on Starter · …" a partir do filme que a pessoa já fez;
 //   · PlanFinder — "Which plan fits me?": 3 perguntas → o plano mais barato que cobre, com a conta à vista.
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -84,7 +85,7 @@ export function PlanFinder() {
   const [engine, setEngine] = useState<PlanFinderEngine | null>(null)
   const sentKey = useRef<string | null>(null)
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const metade = useMetadeDeJaneiro(open)
+  const percent = usePlanPercent(useMetadeDeJaneiro(open), open)
   const result = perWeek !== null && seconds !== null && engine !== null ? recommendPlan({ perWeek, seconds, engine }, regra) : null
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export function PlanFinder() {
           </div>
           {result ? (
             <div className="vnc-out" aria-live="polite" data-tier={result.tier} data-covers={result.covers ? '1' : '0'}>
-              <p className="vnc-plan">{result.name} · {metade > 0 ? precoDoMes(result.tier, metade).label : formatCheckoutMoney('usd', result.monthlyUsdMinor)}/month</p>
+              <p className="vnc-plan">{result.name} · {percent(result.tier) > 0 ? precoDoMes(result.tier, percent(result.tier)).label : formatCheckoutMoney('usd', result.monthlyUsdMinor)}/month</p>
               <p className="vnc-verdict">{planFinderVerdictLine(result)}</p>
               <p className="vnc-math">{planFinderMathLine(result, regra)}. Credits come back if a render fails.</p>
               <button type="button" className="vnc-go" onClick={() => {

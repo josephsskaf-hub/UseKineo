@@ -107,9 +107,11 @@ for (const address of [basic,next]) {
     same(signal.aborted,true,'abort lock after '+stop)
     gate.resolve(await late())
     await b.advance(16000)
-    same(b.gets,['timeout','failed','throw'].includes(stop)?[url(address)]:[], 'confirmation only when appropriate')
-    same(b.posts.map(p=>p[0]),stop==='switch'?[url(address===basic?next:basic)]:[],'late lock cannot submit')
-    same(b.heads.length,b.posts.length,'no stale request')
+    const fallback = ['timeout','failed','throw'].includes(stop)
+    const target = stop==='switch' ? (address===basic?next:basic) : fallback ? address : null
+    same(b.gets,[], 'no GET after lock '+stop)
+    same(b.posts,target ? [[url(target),'post','checkout_confirm','1']] : [],'late lock cannot submit')
+    same(b.heads,stop==='switch' ? [[url(target),'HEAD']] : [],'no stale request')
   }
   // If form submission is blocked, do not lock the explicit retry.
   const blocked=browser(), retry=blocked.submit()
@@ -131,10 +133,10 @@ for (const address of [basic,next]) {
   await hang.advance(1)
   late.resolve({ok:true})
   await hang.advance(10000)
-  same([hang.posts,hang.gets],[[],[url(address)]],'late fetch cannot submit')
+  same([hang.posts,hang.gets],[[[url(address),'post','checkout_confirm','1']],[]],'timeout submits once, late fetch cannot submit')
   submit(address)
   await hang.advance(1)
-  same(hang.posts.length,1,'explicit retry available')
+  same(hang.posts.length,2,'explicit retry available')
 }
 const ignore=browser().submit()
 for (const bad of ['https://another.invalid'+basic,'/api/stripe/checkout/resume','/pricing','https://x:y@example.invalid'+next]) same(ignore(bad),false,'native navigation preserved')

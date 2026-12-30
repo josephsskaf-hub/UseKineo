@@ -1,10 +1,12 @@
 'use client'
 
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/HomePricingCheckoutLink'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LandingPlanPrice from '@/components/LandingPlanPrice'
-import { ANNUAL_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { annualOfferCoversTier } from '@/lib/billing/annualWelcomeOffer'
+import { ANNUAL_WELCOME_PRICES, ANNUAL_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
 import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'
 import { TAMANHO_DE_ENTRADA, filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
@@ -86,7 +88,8 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA)
   const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   // NATAL-NA-HOME-2512 — a mesma leitura da página de planos: sem a resposta do servidor para esta pessoa, vale o preço de lista.
-  const { deadlineMs, percentOff, january } = useWelcomeOffers().monthly, descontoDoMes = deadlineMs !== null ? percentOff : 0
+  const { monthly, annual } = useWelcomeOffers()
+  const { deadlineMs, percentOff, january } = monthly, percent = usePlanPercent(deadlineMs !== null ? percentOff : 0)
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
     <div className="hz-cab">
       <h2 id="hz-planos-titulo">{t('How many films a month?')}</h2>
@@ -98,6 +101,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
     </div>
     <HomePricingCheckoutGroup isSignedIn={signedIn}><div className="hz-tres">
       {PLANOS.map(({ tier, nome, para, botao, ritmo }, i) => {
+        const descontoDoMes = percent(tier)
         const quantos = filmesPorTamanho(TIER_CREDITS[tier], tamanho, regra)
         const primeiroMes = WELCOME20_SITE_OFFER_LIVE && tier !== 'starter'
         return <article key={tier} className="hz-plano" data-tier={tier}>
@@ -105,7 +109,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
             <CadaFilme filmes={quantos} segundos={tamanho} /></span></p>
           <Quadros key={quantos} quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
           <div className="hz-nome"><h3>{nome}</h3><strong key={`${anual}${descontoDoMes}`}>{anual
-            ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
+            ? <>{formatCheckoutMoney('usd', annual && annualOfferCoversTier(tier) ? ANNUAL_WELCOME_PRICES[tier].usd : ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
             : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes={descontoDoMes} />}</strong></div>
           <p key={`${anual}${descontoDoMes}`} className="hz-depois">{!anual && (primeiroMes || descontoDoMes > 0) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes={descontoDoMes} soEmJaneiro={january} /> : null}</p>
           <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}</p>

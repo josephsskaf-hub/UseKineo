@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 /** De onde sai o preço mensal de um plano. Não há outro lugar: número digitado numa tela tem guardião próprio. */
 const FONTE = /\b(?:TIER_PRICES\s*[.[]|getTierPrice\(|monthlyPriceMinor\(|getIntroPrice\(|INTRO_PRICES\s*[.[]|PLAN_FACTS\b|CITATION_PLANS\b|precoDoMes\(|PLANS\.(?:starter|basic|pro)\.price)/
 /** Passou pela regra do 1º mês: a resposta do servidor para esta pessoa, ou a conta dela. */
-const REGRA = /\b(?:useMetadeDeJaneiro|usePrimeiroMes|useOfertasDaVolta|useWelcomeOffers|useSameFilmQuote|januaryPercent|precoDoMes|janeiroParaVisitante|precoDaVolta2512|monthlyFirstMonth(?:Minor|Answer|Decision))\b/
+const REGRA = /\b(?:useLinhaDeJaneiro|useMetadeDeJaneiro|usePrimeiroMes|useOfertasDaVolta|useWelcomeOffers|useSameFilmQuote|januaryPercent|precoDoMes|janeiroParaVisitante|precoDaVolta2512|monthlyFirstMonth(?:Minor|Answer|Decision))\b/
 /** Abre o pagamento de um plano mensal. */
 const COMPRA = /\/api\/stripe\/checkout\?(?![^'"`]*billing=annual)[^'"`]*tier=/
 /** Bibliotecas que fazem a conta do preço para outras; quem as importa é que aparece aqui. */

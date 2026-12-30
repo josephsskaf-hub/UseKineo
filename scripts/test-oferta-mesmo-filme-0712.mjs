@@ -53,7 +53,7 @@ function rules(s){
   const purchaseUrl='/api/stripe/checkout?tier=starter&billing=monthly&return=wm&video_id='+film
   assert.equal(recovery('same_film_download',purchaseUrl).eligible,false,'Film-specific return cannot resume an unrelated subscription')
   assert.equal(recovery('done_screen',purchaseUrl).eligible,true,'Existing subscriptions keep recovery even with a film parameter')
-  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice,
+  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice, '@/lib/billing/planTerms':fromProduct('lib/billing/planTerms.ts'),
     '@/lib/credits/regraDoCredito2701':{creditosDoPlano:tier=>fakePrice.TIER_CREDITS[tier]}, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/billing/monthlyFirstMonthOffer':billing, '@/lib/billing/annualWelcomeOffer':fromProduct('lib/billing/annualWelcomeOffer.ts'),
     '@/lib/settlementCurrency':fromProduct('lib/settlementCurrency.ts')})

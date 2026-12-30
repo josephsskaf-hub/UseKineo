@@ -34,10 +34,10 @@ export async function voltou({ GENTE, fala }, { fontes = {}, so } = {}) {
   const perguntas = (srv) => srv.pedidos.filter((p) => p.startsWith('/api/offers/annual-welcome')).length
 
   await cena('o botão do plano vira na meia-noite', antiga(VIRA), VIRA - 5_000, async (c, srv) => {
-    const { a, le } = await botao(srv); assert.equal(le(), 1900); await c.anda(8_000, a.assenta); assert.equal(le(), 950, 'quem estava com a página aberta vê a metade')
+    const { a, le } = await botao(srv); assert.equal(le(), 1330); await c.anda(8_000, a.assenta); assert.equal(le(), 950, 'quem estava com a página aberta vê a metade')
     await c.anda(ACABA - c.agora() - 2_000, async () => {}); await a.assenta(); assert.equal(le(), 950); await c.anda(5_000, a.assenta); assert.equal(le(), 1900); await a.fecha()
   })
-  await cena('o botão vira também com a hora do celular errada', antiga(VIRA), VIRA - 5_000, async (c, srv) => { const { a, le } = await botao(srv); assert.equal(le(), 1900); await c.anda(8_000, a.assenta); assert.equal(le(), 950); await a.fecha() }, { aparelho: 3 * DIA })
+  await cena('o botão vira também com a hora do celular errada', antiga(VIRA), VIRA - 5_000, async (c, srv) => { const { a, le } = await botao(srv); assert.equal(le(), 1330); await c.anda(8_000, a.assenta); assert.equal(le(), 950); await a.fecha() }, { aparelho: 3 * DIA })
   for (const [nome, chega] of [['voltou para a aba depois do fim de janeiro', (a) => a.volta(['visibilitychange'])], ['a página voltou do histórico', (a) => a.volta(['pageshow'])], ['a janela ganhou o foco', (a) => a.volta(['focus'])], ['encostou o dedo antes de qualquer timer', (a) => a.encosta()]]) await cena(nome, antiga(ACABA), ACABA - HORA, async (c, srv) => {
     const { a, le } = await planos(srv), b = await botao(srv); assert.deepEqual([le().preco, b.le()], [950, 950])
     window.fetch = globalThis.fetch = () => new Promise(() => {}); c.dorme(6 * HORA); await chega(a); await chega(b.a) // nenhum timer tocou, e o servidor ainda não respondeu
@@ -69,7 +69,7 @@ export async function telasDaRevisao({ mostra, cobra, naHora, GENTE, fala }, { f
   for (const [t, r] of Object.entries(lidas)) {
     for (const p of PLANOS) if (r.textos[p]) { assert.equal(r[p], 50, t + ' · ' + nome + ': ' + r.textos[p].texto); assert.doesNotMatch(r.textos[p].todo ?? r.textos[p].texto, cheioSolto, t + ' · ' + nome + ': preço cheio solto'); assert.doesNotMatch(r.textos[p].todo ?? '', /same price every month/i, t + ': o mesmo preço todo mês deixou de ser verdade'); vistas++ }
     if (r.textos.business) assert.equal(r.textos.business.hoje, 8400, t + ': o Business não tem a metade')
-    if (t === 'versão completa, em reais') assert.match(r.textos.starter.linha, /^Starter R\$ 44,90\/month/, 'a mensalidade embaixo do botão, na mesma moeda')
+    if (t === 'versão completa, em reais') assert.match(r.textos.starter.texto, /then R\$ 44,90\/month/, 'a renovação em reais junto ao preço de hoje')
   } }
   const daConta = await mostra(A, MEIO, { fontes, telas: novas }), semMetade = await mostra(PAGOU, MEIO, { fontes, telas: novas })
   assert.deepEqual(novas.filter((t) => !daConta[t] && TELAS[t].soMoeda !== 'brl'), [], 'telas que não apareceram para quem nunca pagou')
@@ -236,7 +236,7 @@ export function contraprovasDaRevisao(ctx) {
   const GANCHO = 'components/pricing/AnnualOfferCountdown.tsx', MES = 'components/pricing/usePrimeiroMes.ts', ANTES = 'lib/billing/previousMonthlyOffer.ts', PRECO = 'lib/billing/precoDoMes3012.ts'
   const torto = (telas, casos, gente = [A]) => (fontes) => aparelho(ctx, { fontes, telas, casos, gente }), aberta = (so) => (fontes) => voltou(ctx, { fontes, so }), guardada = (so) => (fontes) => guardado(ctx, { fontes, so }), tela = (so) => (fontes) => telasDaRevisao(ctx, { fontes, so }), listas = (fontes) => lugares(ctx, { fontes, soListas: true })
   return [
-    ['a hora do celular diz se é janeiro', MES, 'const { monthly } = useWelcomeOffers(ativo && JANUARY_2027_LIVE)\n', "const { monthly } = useWelcomeOffers(ativo && JANUARY_2027_LIVE && Date.now() >= Date.parse('2027-01-01T05:00:00Z') && Date.now() < Date.parse('2027-02-01T05:00:00Z'))\n", torto(['botão das páginas de resposta'], [[MEIO, 30 * DIA]])],
+    ['a hora do celular diz se é janeiro', MES, 'return descontoDe(useWelcomeOffers(ativo).monthly)\n', "return descontoDe(useWelcomeOffers(ativo && Date.now() >= Date.parse('2027-01-01T05:00:00Z') && Date.now() < Date.parse('2027-02-01T05:00:00Z')).monthly)\n", torto(['botão das páginas de resposta'], [[MEIO, 30 * DIA]])],
     ['a hora do celular diz se é Natal, nos planos', GANCHO, 'holiday2026Open(m.nowMs)', 'holiday2026Open(Date.now())', torto(['planos (/pricing)'], [[VIRA - 2 * DIA, 10 * DIA]], [V])],
     ['a hora do celular diz se é Natal, na barra', 'components/AnnualWelcomeBar.tsx', 'const holiday = holiday2026Open(m.nowMs)', 'const holiday = holiday2026Open(Date.now())', torto(['barra do topo'], [[VIRA - 2 * DIA, 10 * DIA]], [N])],
     ['a hora do celular diz se é Natal, no filme', 'components/growth/useSameFilmQuote.ts', 'holiday2026Open(serverWindow.nowMs)', 'holiday2026Open(Date.now())', torto(['versão completa'], [[VIRA - 2 * DIA, 10 * DIA]])],
@@ -249,14 +249,14 @@ export function contraprovasDaRevisao(ctx) {
     ['o filme conta o tempo só pelo performance', 'components/growth/useSameFilmQuote.ts', 'Math.max(performance.now(), Date.now() - openedAt)', 'performance.now()', aberta('filme pronto num computador em que o performance dorme')],
     ['a biblioteca diz o preço cheio', 'app/(dashboard)/history/HistoryClient.tsx', "const starterPrice = precoDoMes('starter', metade)", "const starterPrice = precoDoMes('starter', 0)", tela('biblioteca: depois do 1º filme')],
     ['a frase ao lado do botão fica com o preço cheio', 'app/(dashboard)/history/HistoryClient.tsx', '<UiLabel> credits each month for </UiLabel>{starterPrice.label}', '<UiLabel> credits each month for </UiLabel>{starterPrice.full}', tela('biblioteca: depois do 1º filme')],
-    ['o anúncio diz o preço cheio', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx', 'monthlyFirstMonthCoversTier(tier) ? metade : 0', '0', tela('anúncio: planos depois da amostra')],
-    ['o Business ganha a metade no anúncio', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx', 'monthlyFirstMonthCoversTier(tier) ? metade : 0', 'metade', tela('anúncio: planos depois da amostra')],
-    ['a versão completa em reais fica no preço cheio', 'components/FilmReadyFullVersionUpsell.tsx', " || (quote.currency === 'brl' && quote.january)", '', (fontes) => telasDaRevisao(ctx, { fontes, so: 'versão completa, em reais' })],
-    ['a versão completa em turco fica no preço cheio', 'components/FilmReadyFullVersionUpsell.tsx', 'quote.january && quote.remaining() > 0 && !sameFilmSpeaks(language) ? quote.percentOff : 0', '0', tela('versão completa, em turco')],
+    ['o anúncio diz o preço cheio', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx', 'monthlyFirstMonthCoversTier(tier) ? percent(tier) : 0', '0', tela('anúncio: planos depois da amostra')],
+    ['o Business ganha a metade no anúncio', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx', 'monthlyFirstMonthCoversTier(tier) ? percent(tier) : 0', 'percent(tier)', tela('anúncio: planos depois da amostra')],
+    ['a versão completa em reais fica no preço cheio', 'components/FilmReadyFullVersionUpsell.tsx', "&& quote.currency && sameFilmSpeaks(language)", "&& quote.currency === 'usd' && sameFilmSpeaks(language)", (fontes) => telasDaRevisao(ctx, { fontes, so: 'versão completa, em reais' })],
+    ['a versão completa em turco fica no preço cheio', 'components/FilmReadyFullVersionUpsell.tsx', 'quote.remaining() > 0 && !sameFilmSpeaks(language) ? quote.percentOff : 0', '0', tela('versão completa, em turco')],
     ['o botão do filme pronto diz o preço cheio', 'app/(dashboard)/generate/GenerateClient.tsx', 'postVideoCurrency && metadeDeJaneiro > 0 ?', 'postVideoCurrency && false ?', tela('filme pronto: botões do Starter')],
     ['a volta com intro=1 cala a metade', 'app/checkout/cancelled/page.tsx', 'const introAntigo = intro && !(ofertas.janeiro === true && introPrice === null)', 'const introAntigo = intro', (fontes) => voltas(ctx, { fontes })],
     ['uma tela nova escreve o preço por conta própria', 'components/SoraReplacementTable.tsx', "export default function", "'use client'\nexport const x = TIER_PRICES.starter.usd, y = '/api/stripe/checkout?tier=starter'\nexport default function", listas],
-    ['uma tela da lista larga a regra', 'components/premiere/FirstFilmWaitOffer.tsx', "  const metade = useMetadeDeJaneiro()\n  const price = currency ? precoDoMes('starter', metade, currency, region).label : null\n", "  const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null\n", (fontes) => listas({ ...fontes, 'components/premiere/FirstFilmWaitOffer.tsx': fontes['components/premiere/FirstFilmWaitOffer.tsx'].replace(/import \{ (useMetadeDeJaneiro|precoDoMes) \}[^\n]*\n/g, '') })],
+    ['uma tela da lista larga a regra', 'components/premiere/FirstFilmWaitOffer.tsx', "  const metade = useMetadeDeJaneiro()\n  const price = currency ? precoDoMes('starter', metade, currency, region) : null\n", "  const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null\n", (fontes) => listas({ ...fontes, 'components/premiere/FirstFilmWaitOffer.tsx': fontes['components/premiere/FirstFilmWaitOffer.tsx'].replace(/import \{ (useMetadeDeJaneiro|precoDoMes) \}[^\n]*\n/g, '') })],
     ['os cartões de promoção voltam sem a regra', 'lib/growth/promoCards.ts', 'PROMO_CARDS_LIVE = false', 'PROMO_CARDS_LIVE = true', listas],
     ['uma tela faz a conta sozinha', PRECO, 'monthlyFirstMonthMinor(minor, percentOff)', 'Math.round(minor * (100 - percentOff) / 100)', (fontes) => lugares(ctx, { fontes })],
     ['o fato perde as datas', 'lib/billing/januaryOfferFact.ts', ', ${dates}. Then the regular price.`', '. Then the regular price.`', (fontes) => fatos(ctx, fontes)],

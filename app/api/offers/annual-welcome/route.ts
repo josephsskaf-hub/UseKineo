@@ -54,7 +54,7 @@ export async function GET(request?: Request) {
   let monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })
   // JANEIRO 2027 — a oferta é uma vez por conta. has_paid fecha quem pagou; aqui se confere, como o checkout, a conta que já levou o 1º mês com desconto e
   // perdeu essa marca: a tela não pode mostrar a metade que a cobrança vai recusar. Só lê a Stripe de quem já tem cliente nela.
-  if (monthly?.campaign === 'january' && conta) {
+  if (monthly && conta) {
     const { firstMonthAlreadyUsed } = await import('@/lib/billing/monthlyFirstMonthUsed')
     if (await firstMonthAlreadyUsed(conta.db, conta.id)) monthly = null
   }

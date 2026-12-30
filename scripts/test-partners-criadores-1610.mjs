@@ -34,7 +34,7 @@ const F = {
   adsServer: 'lib/ads/serverAccess.ts',
   cinematic: 'app/api/generate-video-cinematic/route.ts',
   me: 'app/api/affiliate/me/route.ts',
-  coupon: 'lib/affiliateCoupon.ts',
+  coupon: 'lib/affiliateCoupon.ts', discount: 'lib/affiliateDiscount.ts',
   apply: 'app/api/affiliate/apply/route.ts',
   partnerPost: 'app/api/affiliate/partner-post/route.ts',
   dashboard: 'app/(dashboard)/affiliate/page.tsx',
@@ -144,8 +144,8 @@ function problems(overrides = {}) {
     .split('\n').filter((l) => !l.includes("q: 'How does Kineo compare with other AI video affiliate programs?'")).join('\n')
   const typedPct = [...semComparacao.matchAll(/\b(\d{1,3}) ?%/g)].map((m) => m[1])
   const couponSource = S(F.coupon)
-  const coupon = couponSource.match(/^export const AFFILIATE_COUPON_PERCENT = (\d+)$/m)?.[1]
-  if (!coupon || !/duration: 'once'/.test(couponSource)) p.push('fonte do cupom (AFFILIATE_COUPON_PERCENT, once) não encontrada')
+  const coupon = S(F.discount).match(/^export const AFFILIATE_COUPON_PERCENT = (\d+)$/m)?.[1]
+  if (!coupon || !couponSource.includes("import { AFFILIATE_COUPON_PERCENT } from './affiliateDiscount'") || !/duration: 'once'/.test(couponSource)) p.push('fonte do cupom (AFFILIATE_COUPON_PERCENT, once) não encontrada')
   for (const n of typedPct) if (n !== coupon) p.push(`% digitado na página sem fonte: ${n}%`)
   if (!/50% off the first month of Creator or Studio monthly/.test(code) || coupon !== '50') p.push('cupom de 50% no 1º mês Creator/Studio mensal não bate com lib/affiliateCoupon.ts')
 
@@ -279,7 +279,7 @@ const mutants = [
   ['M6 JSON-LD de outra lista', F.page, 'mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>', 'mainEntity: [...faq.slice(1), ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>'],
   ['M6b JSON-LD perde a FAQ do pago por views', F.page, 'mainEntity: [...faq, ...(VIEWS_OFFER_OPEN ? viewsFaq : [])].map((f) =>', 'mainEntity: faq.map((f) =>'],
   ['M7 FAQ visível filtra pergunta (JSON-LD ≠ visível)', F.page, '{faq.map((f) => (', "{faq.filter((f) => f.q !== 'Who can join?').map((f) => ("],
-  ['M8 cupom muda na fonte e a página fica', F.coupon, 'export const AFFILIATE_COUPON_PERCENT = 50', 'export const AFFILIATE_COUPON_PERCENT = 25'],
+  ['M8 cupom muda na fonte e a página fica', F.discount, 'export const AFFILIATE_COUPON_PERCENT = 50', 'export const AFFILIATE_COUPON_PERCENT = 25'],
   ['M9 regra do selo de IA some', F.page, "{ t: 'Label it as AI', d: 'Everything Kineo makes is AI-generated. Use your platform’s AI label or say it in the caption.' },\n", ''],
   ['M10 ganho em dólar digitado', F.page, '<li>No follower minimum</li>', '<li>No follower minimum</li>\n            <li>Earn $500 a month</li>'],
   ['M11 CTA vai para backend novo', F.page, "const APPLY = '/affiliate?", "const APPLY = '/api/partners/apply?"],

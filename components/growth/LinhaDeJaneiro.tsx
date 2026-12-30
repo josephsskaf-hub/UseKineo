@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import Link from 'next/link'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useUiCopy } from '@/components/InterfaceLanguage'
-import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { useLinhaDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import { aoVoltar } from '@/lib/ui/aoVoltar3012'
 import { trackEvent } from '@/lib/analytics'
 import { JANUARY_2027_LIVE } from '@/lib/billing/monthlyFirstMonthOffer'
@@ -39,7 +39,7 @@ export default function LinhaDeJaneiro({ lugar, children = null }: { lugar: Luga
   const comConta = typeof actor === 'string'
   // Página pronta de antemão: pergunta ao servidor depois de carregar, e só mostra a quem ele confirmou que não tem conta.
   const pronta = daPagina === undefined
-  const lido = useMetadeDeJaneiro(pronta && !comConta), aberta = useAteOFim(daPagina)
+  const lido = useLinhaDeJaneiro(pronta && !comConta), aberta = useAteOFim(daPagina)
   const percentOff = pronta ? (actor === null ? lido : 0) : daPagina && aberta ? daPagina.percentOff : 0
   const t = useUiCopy()
   if (!JANUARY_2027_LIVE || comConta || (!pronta && !percentOff)) return <>{children}</>

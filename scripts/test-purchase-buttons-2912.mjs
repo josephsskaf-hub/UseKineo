@@ -36,8 +36,8 @@ function screen(name, state = [], extra = {}, props = {}) {
     '@/components/pricing/StudioCheckoutPlanStep1012':{useStudioCheckoutPlanStep:()=>({panel:null})},
     '@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en',useUiCopy:()=>s=>s,UiLabel:()=>null},
     '@/lib/credits/regraNaTela2701':{useRegraDaCompra:()=> 'filme'}, '@/lib/growth/useWelcome20Deadline':{useWelcome20OfferLive:()=>false},
-    '@/components/growth/useSameFilmQuote':{useSameFilmQuote:()=>({})}, '@/components/growth/ContinuacaoDoFilme':{useContinuacao:()=>({state:'none'})},
-    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 },
+    '@/components/growth/useSameFilmQuote':{useSameFilmQuote:()=>({remaining:()=>0, percentOff:0, january:false})}, '@/components/growth/ContinuacaoDoFilme':{useContinuacao:()=>({state:'none'})},
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0, usePlanPercent: regular => () => regular },
     '@/components/useCheckoutResumeFilm':{useCheckoutResumeFilm:()=>null}, '@/lib/growth/checkoutResumeSession':{withCheckoutSession:(_,fn)=>fn()},
     ...extra,
   })
@@ -159,7 +159,8 @@ test('1 + 3 real browser form posts once on two taps, retaining the order and cr
   assert.deepEqual(requests,['HEAD'])
   assert.deepEqual(submitted,[['post',origin+href+'&cr=segundo','checkout_confirm','1']])
   const code = read('app/api/stripe/checkout/route.ts')
-  assert.match(code,/export async function GET\(req: NextRequest\) \{\s+if \(CHECKOUT_POST_IGUAL_1012\) return checkoutReadResponse\(req\)\s+return startCheckout\(req\)\s+\}/)
+  assert.match(code,/const quote = await checkoutPlanQuote\(req, priorBrazilianCardFailure\)\s+return checkoutReadResponse\(req, quote, reason\)/)
+  assert.match(code,/export async function GET\(req: NextRequest\) \{\s+if \(CHECKOUT_POST_IGUAL_1012\) return readConfirmation\(req\)\s+return startCheckout\(req\)\s+\}/)
 })
 
 test('3 error and automatic completion notice cover the whole language catalogue',()=>{
