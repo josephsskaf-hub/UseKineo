@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "categoria": "historia_curiosa",
+    "topic": "How did a Roman bakery turn grain into bread? Follow the grain from a stone mill to the oven in Pompeii.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 2,
+    "categoria": "historia_curiosa",
+    "topic": "Why did a medieval scribe keep a knife beside the quill? End on the spot where the mistake used to be.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 3,
+    "categoria": "historia_curiosa",
+    "topic": "How could a sailor tell time at night before wristwatches? Follow one sandglass through a watch at sea.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 4,
+    "categoria": "historia_curiosa",
+    "topic": "Why did a photographer in the wet plate era need a dark tent on the road? Follow one glass plate.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 5,
+    "categoria": "personagem",
+    "topic": "Every dawn Mara bakes one more loaf than she sells. Follow her last loaf to the quiet doorstep where she once found food.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 6,
+    "categoria": "personagem",
+    "topic": "No one knew why Ivo kept a broken umbrella. Ivo stretches the yellow fabric over his tiny boat at the riverbank. End with the sail catching wind.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 7,
+    "categoria": "personagem",
+    "topic": "Nia has one train ticket and two minutes. She turns back for her violin. End with Nia playing on the platform as the train disappears.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 8,
+    "categoria": "anuncio",
+    "topic": "Show an invented lunch box with a floating soup bowl. Tip the closed box on a bicycle rack, then open it to reveal a dry napkin.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 9,
+    "categoria": "anuncio",
+    "topic": "Make a silent product demonstration with voiceover for an invented rain hat that folds into its own brass buckle. End with the buckle on a belt.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  },
+  {
+    "id": 10,
+    "categoria": "desenho",
+    "topic": "A tiny blue paper dragon sneezes out a spark that burns a hole in the moon. Show the dragon patching it with a silver scale.",
+    "language": "en",
+    "engine": "cinematic_ai",
+    "targetSeconds": 30
+  }
+]

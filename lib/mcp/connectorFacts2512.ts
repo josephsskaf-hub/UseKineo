@@ -12,10 +12,12 @@ import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { RENDER_TIME_MEDIDO, RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011'
 import {
   HOLIDAY_2026_ENDS_AT,
-  MONTHLY_FIRST_MONTH_PERCENT_OFF,
-  holiday2026Open,
+  JANUARY_2027_ENDS_AT,
+  monthlyFirstMonthCampaignAt,
   monthlyFirstMonthCoversTier,
   monthlyFirstMonthMinor,
+  monthlyFirstMonthPercentAt,
+  type MonthlyFirstMonthCampaign,
 } from '@/lib/billing/monthlyFirstMonthOffer'
 
 type Obj = Record<string, unknown>
@@ -49,20 +51,21 @@ export function creditsByLength(engineName: string): Record<string, number> {
 }
 
 /** O último minuto da oferta, no relógio em que ela foi anunciada. */
-const offerLastMinute = (): string =>
-  `${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', dateStyle: 'long', timeStyle: 'short' }).format(new Date(Date.parse(HOLIDAY_2026_ENDS_AT) - 60_000))}, New York time`
+const offerLastMinute = (campaign: MonthlyFirstMonthCampaign): string =>
+  `${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', dateStyle: 'long', timeStyle: 'short' }).format(new Date(Date.parse(campaign === 'january' ? JANUARY_2027_ENDS_AT : HOLIDAY_2026_ENDS_AT) - 60_000))}, New York time`
 const usd = (cents: number): string => `$${cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2)}`
 
 function plan(p: unknown, nowMs: number): Obj {
   const from = obj(p)
   const out: Obj = { ...pick(from, ['id', 'name', 'monthlyUsd', 'annualUsd', 'annualPerMonthUsd', 'creditsPerMonth']), includes: factLines(from.includes) }
   const cents = from.monthlyUsdCents
-  if (typeof cents === 'number' && typeof from.id === 'string' && holiday2026Open(nowMs) && monthlyFirstMonthCoversTier(from.id)) {
+  const campaign = monthlyFirstMonthCampaignAt(nowMs), percentOff = monthlyFirstMonthPercentAt(nowMs)
+  if (typeof cents === 'number' && typeof from.id === 'string' && campaign && monthlyFirstMonthCoversTier(from.id)) {
     out.firstMonthOffer = {
-      firstMonthUsd: usd(monthlyFirstMonthMinor(cents)),
-      percentOff: MONTHLY_FIRST_MONTH_PERCENT_OFF,
+      firstMonthUsd: usd(monthlyFirstMonthMinor(cents, percentOff)),
+      percentOff,
       appliesTo: 'Monthly plan, first month only, for customers who have never paid. The regular price applies from the second month.',
-      endsAt: offerLastMinute(),
+      endsAt: offerLastMinute(campaign),
     }
   }
   return out

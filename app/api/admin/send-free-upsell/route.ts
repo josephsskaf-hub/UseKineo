@@ -28,6 +28,7 @@ import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 // duplicada entre rotas, então o reprice teria de ser lembrado em cada uma.
 // Derivando da tabela, uma correção vale para todas.
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { samePriceEveryMonth } from '@/lib/billing/monthlyFirstMonthOffer'
 import { TIER_CREDITS, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 — a carta fala do plano que a pessoa levaria agora
 import { PAID_PLANS } from '../_shared/mrr'
 
@@ -110,7 +111,7 @@ function emailHtml(userId: string): string {
   <p style="margin:26px 0">
     <a href="https://usekineo.com/pricing?tier=starter&intent_campaign=free_upsell" style="background:#2997ff;color:#ffffff;padding:13px 24px;border-radius:10px;text-decoration:none;font-weight:bold">Unlock my clean video &rarr;</a>
   </p>
-  <p style="color:#475569;font-size:14px">Same price every month — cancel anytime with two clicks · 7-day money-back guarantee. Want to post daily? The Creator plan (${TIER_CREDITS.basic} credits ≈ ${CREATOR_AI_FILMS} AI films a month) is <a href="https://usekineo.com/pricing?tier=basic&intent_campaign=free_upsell" style="color:#2997ff">${CREATOR_PRICE}/month</a>.</p>
+  <p style="color:#475569;font-size:14px">${samePriceEveryMonth(Date.now()) ? 'Same price every month — cancel' : 'Cancel'} anytime with two clicks · 7-day money-back guarantee. Want to post daily? The Creator plan (${TIER_CREDITS.basic} credits ≈ ${CREATOR_AI_FILMS} AI films a month) is <a href="https://usekineo.com/pricing?tier=basic&intent_campaign=free_upsell" style="color:#2997ff">${CREATOR_PRICE}/month</a>.</p>
   <p>Stuck on anything — a niche, a topic, an export? Just reply to this email. It comes straight to me.</p>
   <p>— Joseph, founder<br/>Kineo · https://usekineo.com</p>
 </div>

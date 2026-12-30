@@ -1,3 +1,7 @@
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { cenaInteira3012, GUARDAR_CENAS_3012, preservarCenas3012, temCenas3012 } from '@/lib/roteiroComCena3012'
+import { reguaDoEscritorEmBlocos0912, vaiEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'
+import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { looksLikeModelRefusal, registrarRecusaDoModelo } from '@/lib/modelRefusal' // KINEO-RECUSA-IA-2011 — a recusa do modelo nunca vira roteiro nem prompt de vídeo
 import { writeServerEvent } from '@/lib/serverEvents' // KINEO-RECUSA-IA-2011 VOLTA 4 — o registro da guarda (model_refusal_blocked)
@@ -104,9 +108,9 @@ export async function POST(req: NextRequest) {
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
-    let body: { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number }
+    let body: { cena_inteira?: unknown; aspect?: string; aspect_ratio?: string; voice_mode?: string; script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number }
     try {
-      body = (await req.json()) as { script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number }
+      body = await req.json()
     } catch {
       return NextResponse.json({ error: 'invalid body' }, { status: 400 })
     }
@@ -280,13 +284,34 @@ Every sentence already in this script must survive untouched.
 SCRIPT:
 ${original}`
 
+    // A expansão é outra requisição. Só a comparação explícita de um roteiro marcado
+    // na mesma via do escritor pode alterar o contrato antigo.
+    const comCena3012 = await (async () => {
+      if (body.cena_inteira !== true || !isSeedance15(body.engine) || !temCenas3012(original)
+        || reguaDoEscritorEmBlocos0912(body.language) === null) return false
+      const casaExata = contaDaCasaExata(user.email)
+      if (!cenaInteira3012(body.cena_inteira, casaExata, target, true)) return false
+      try {
+        let paganteAtivo = false
+        if (!casaExata) {
+          const { isPayingPlan } = await import('@/app/api/admin/_shared/mrr')
+          const { data } = await supabase.from('profiles').select('plan').eq('id', user.id).maybeSingle()
+          paganteAtivo = isPayingPlan(String(data?.plan ?? 'free'))
+        }
+        const aspecto = body.aspect ?? body.aspect_ratio ?? '9:16'
+        const via = resolverViaMultiBloco0612({ casaExata, paganteAtivo, segundosAlvo: target, aspecto, ehStandard: true,
+          estrelaAtiva: false, modoVoz: body.voice_mode === 'characters' ? 'personagens' : 'narrador' })
+        return vaiEmBlocos0912({ viaAtiva: via.ativa, hollywoodPath: false, ehStandard: true, estrelaAtiva: false, segundos: target, aspecto, kling4Candidato: false })
+      } catch { return false }
+    })()
+
     const res = await openai.chat.completions.create(
       {
         model: 'gpt-4o',
         temperature: 0.5, // baixa: expandir fato pede precisão, não criatividade
-        max_tokens: 900,
+        max_tokens: comCena3012 ? 1180 : 900,
         messages: [
-          { role: 'system', content: SISTEMA },
+          { role: 'system', content: comCena3012 ? SISTEMA.replace(/ If you add a beat[^\n]+/, GUARDAR_CENAS_3012) : SISTEMA },
           { role: 'user', content: usuario },
         ],
       },
@@ -317,7 +342,9 @@ ${original}`
     // o HOOK ou o PAYOFF, o roteiro que ele devolveu não é o roteiro da pessoa:
     // reinserir o cabeçalho no fim faria o texto MENTIR sobre a própria forma.
     // Melhor devolver o problema com alternativas do que entregar isso.
-    const marcadoresPerdidos = lostMarkers(original, expandido)
+    const restaurado = comCena3012 ? preservarCenas3012(original, expandido) : expandido
+    if (restaurado) expandido = restaurado
+    const marcadoresPerdidos = restaurado === null ? ['Pexels'] : lostMarkers(original, expandido)
     if (marcadoresPerdidos.length > 0) {
       console.warn('[expand-script] recusado: estrutura perdida', marcadoresPerdidos)
       return NextResponse.json(
@@ -353,7 +380,9 @@ ${original}`
     // couber (ou o autor tiver sido reescrito) e que cai na recusa antiga.
     if (!withinGrowthLimit(speechBase, depois.speech) && depois.ok) {
       const orcamento = Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
-      const cortado = trimCandidateToBudget(expandido, falaOriginal, orcamento)
+      const corte = trimCandidateToBudget(expandido, falaOriginal, orcamento)
+      // Se a tesoura perdeu uma seção, o original não passa na prova de crescimento.
+      const cortado = comCena3012 ? preservarCenas3012(original, corte) ?? original : corte
       const falaCortada = parseUserScript(cortado).narration || cortado
       // ═══ KINEO-EXPANSOR-DEGRAU-2026-09-03 — A RÉGUA VIROU UMA SÓ ═════════
       // MEDIDO (03/09 22:08 BRT, 14d, externos): 32 pessoas com expansão
@@ -494,7 +523,7 @@ ${original}`
       const prova = authorPreserved(falaOriginal, falaExpandida)
       if (!prova.ok) {
         const reparo = restoreAuthorSentences(falaOriginal, expandido)
-        if (reparo) {
+        if (reparo && (!comCena3012 || preservarCenas3012(original, reparo.text) === reparo.text)) {
           const falaReparada = parseUserScript(reparo.text).narration || reparo.text
           if (authorPreserved(falaOriginal, falaReparada).ok) {
             expandido = reparo.text

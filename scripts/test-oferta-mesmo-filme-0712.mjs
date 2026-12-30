@@ -131,7 +131,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
   const doc={visibilityState:'visible',addEventListener:noOp,removeEventListener:noOp}
   const imports={'react':hooks,'react/jsx-runtime':jsx,'@/components/growth/DownloadUpsell':{DownloadUpsellCard:()=>null},
     '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
-    './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,remaining:()=>Math.max(0,(deadline??0)-now)})},
+    './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,percentOff:30,january:false,remaining:()=>Math.max(0,(deadline??0)-now)})},
     '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy, '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},

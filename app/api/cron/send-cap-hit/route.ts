@@ -7,6 +7,7 @@ import { LIFECYCLE_SKIP_STAMP } from '@/lib/lifecycle/skipStamp'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { TIER_PRICES, INTRO_PRICES, hasIntroOffer } from '@/lib/checkoutPricing'
+import { samePriceEveryMonth } from '@/lib/billing/monthlyFirstMonthOffer'
 import { TIER_CREDITS, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-CREDIT-STUCK-2026-08-08 — mesma pausa usada na política de 429.
@@ -116,10 +117,10 @@ function buildEmail(userId: string) {
   const hasIntro = hasIntroOffer('starter', 'usd')
   const offerLine = hasIntro
     ? `${credits} credits every month, clean exports with no watermark, and your first month is half off — ${intro}, then ${monthly}/month. Cancel anytime.`
-    : `${credits} credits every month, clean exports with no watermark — ${monthly}/month, the same price every month, worldwide. Cancel anytime.`
+    : `${credits} credits every month, clean exports with no watermark — ${monthly}/month, ${samePriceEveryMonth(Date.now()) ? 'the same price every month, ' : ''}worldwide. Cancel anytime.`
   const offerLineHtml = hasIntro
     ? `<strong>${credits} credits every month</strong>, clean exports with no watermark, and your first month is half off — <strong>${intro}</strong>, then ${monthly}/month. Cancel anytime.`
-    : `<strong>${credits} credits every month</strong>, clean exports with no watermark — <strong>${monthly}/month</strong>, the same price every month, worldwide. Cancel anytime.`
+    : `<strong>${credits} credits every month</strong>, clean exports with no watermark — <strong>${monthly}/month</strong>, ${samePriceEveryMonth(Date.now()) ? 'the same price every month, ' : ''}worldwide. Cancel anytime.`
 
   const text = `Hey,
 

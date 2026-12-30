@@ -52,8 +52,8 @@ function read(rel) {
   if (!sources.has(rel)) sources.set(rel, readFileSync(join(root, rel), 'utf8').split(CR).join(''))
   return sources.get(rel)
 }
-// Regular purchases only: the dated holiday discount has its own guards (test-natal-2312, test-affiliate-link-50).
-sources.set('lib/billing/monthlyFirstMonthOffer.ts', read('lib/billing/monthlyFirstMonthOffer.ts').replace('HOLIDAY_2026_LIVE = true', 'HOLIDAY_2026_LIVE = false'))
+// Regular purchases only: the dated holiday and January discounts have their own guards (test-natal-2312, test-affiliate-link-50, test-janeiro-50-3012).
+if (!process.argv.includes('--janeiro-50-3012')) sources.set('lib/billing/monthlyFirstMonthOffer.ts', read('lib/billing/monthlyFirstMonthOffer.ts').replace('HOLIDAY_2026_LIVE = true', 'HOLIDAY_2026_LIVE = false').replace('JANUARY_2027_LIVE = true', 'JANUARY_2027_LIVE = false'))
 // KINEO-BUSINESS-84-2026-10-09 — re-ancorado: KINEO-AUTOPILOT-FORA-2026-10-09 (fundador 09/10, Autopilot fora da vitrine)
 // fecha compra NOVA de autopilot/autopilot_lite no checkout (410 plan_unavailable). Este guardião prova a PARIDADE
 // convidado × logado para todo tier que o checkout sabe vender — inclusive a família Autopilot, que volta no dia em que
@@ -930,6 +930,11 @@ if (process.argv.includes('--episodio-1212')) {
 if (process.argv.includes('--credito-por-segundo-2612')) {
   const { testCreditoPorSegundo } = await import('./test-support/caixa-credito-2612.mjs')
   await testCreditoPorSegundo({ makeEnv, newBrowser, creates, lastCreate, deliver, checkoutGet, sessionIdFromLocation, guestPurchase, requestBrowser, fakeReq, ORIGIN })
+  process.exit(0)
+}
+if (process.argv.includes('--janeiro-50-3012')) {
+  const { testJaneiro } = await import('./test-support/janeiro-50-prova-3012.mjs')
+  await testJaneiro({ makeEnv, newBrowser, lastCreate, deliver, fakeReq, requestBrowser, ORIGIN, sources })
   process.exit(0)
 }
 if (process.argv.includes('--portao-igual-1012')) {

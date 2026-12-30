@@ -1,0 +1,34 @@
+/* JANEIRO-50-3012. Uma linha só, em qualquer língua e largura: quando as duas partes não cabem lado a lado, a do preço fica e a outra é cortada. */
+.linha-janeiro { position:relative; height:19px; margin:0; font-size:13px; line-height:19px; }
+.linha-janeiro[hidden] { display:none; }
+.linha-janeiro a { display:flex; flex-wrap:wrap-reverse; align-content:flex-end; column-gap:.3em; height:19px; overflow:hidden; white-space:nowrap; color:inherit; text-decoration:none; }
+.linha-janeiro b { font-weight:inherit; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
+/* O dedo acerta uma área maior que o texto, sem mexer no que está em volta. */
+.linha-janeiro a::after { content:""; position:absolute; inset:-4px 0; }
+@media (max-width:374px) { .linha-janeiro span { display:none; } .linha-janeiro b::first-letter { text-transform:uppercase; } }
+
+/* Home e páginas de resposta, ao lado do botão: a linha cabe no espaço que já existe embaixo da frase, e nada sai do lugar. */
+.hz .com-linha-janeiro { display:contents; }
+.hz .com-linha-janeiro:has(>.linha-janeiro:not([hidden])) { display:block; position:relative; }
+.hz .com-linha-janeiro>.linha-janeiro { position:absolute; top:100%; inset-inline:0; margin-top:1px; font-size:14px; color:var(--hz-texto); opacity:.82; }
+@media (max-width:860px) {
+  .hz .com-linha-janeiro:has(>.linha-janeiro:not([hidden])) { width:100%; }
+  .hz .com-linha-janeiro>.linha-janeiro { position:relative; top:auto; font-size:13px; }
+  .hz .com-linha-janeiro>.linha-janeiro a { justify-content:center; }
+  /* No celular o cartão cresce 15 px para baixo, sobre o respiro que havia: botão, abas e miniaturas ficam onde estavam. */
+  html .klp.edition-home .hz .hz-abre .hz-ideia:has(.linha-janeiro:not([hidden])) { padding-bottom:12px; margin-bottom:-15px; }
+}
+
+/* /create/film: do mesmo tom das frases que já estão ali. */
+.linha-janeiro[data-linha-janeiro=create_film] { font-size:15px; color:var(--soft); }
+@media (max-width:860px) { .linha-janeiro[data-linha-janeiro=create_film] { font-size:14px; } }
+
+/* Kineo in Claude: centrada como o resto da abertura. */
+.janeiro-no-claude .linha-janeiro { margin-top:12px; font-size:14px; }
+.janeiro-no-claude .linha-janeiro a { justify-content:center; }
+
+/* O fim das páginas de resposta: no respiro embaixo do botão. */
+.kpl [data-conv-end] .film-actions { position:relative; }
+.kpl [data-conv-end] .linha-janeiro { position:absolute; top:calc(100% + 12px); inset-inline-start:0; width:max-content; font-size:15px; color:#dfe4e7; }
+.kpl [data-conv-end] .film-actions .linha-janeiro a { line-height:19px; color:inherit; text-decoration:none; } /* a regra dos links ao lado do botão é de 44 px */
+@media (max-width:860px) { .kpl [data-conv-end] .linha-janeiro { width:100%; font-size:14px; } .kpl [data-conv-end] .linha-janeiro a { justify-content:center; } }

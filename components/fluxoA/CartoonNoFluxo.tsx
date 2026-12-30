@@ -4,6 +4,7 @@ import { useCampoDaAba } from '@/lib/create/useTextoPublico'
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react'
+import { useEarlyIdea } from '@/lib/create/useEarlyIdea'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
 import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
@@ -234,6 +235,15 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false, initialSample
 
   // A história pronta de um personagem começa pelo verbo; na caixa ela aparece com o nome dele.
   const naCaixa = UMA_TELA && caminho ? `${k.char.name} ${k.idea}` : ideia
+  const exemploNaCaixa = !revisando && !k.sequel && ideia && (pronta || sample.current === k.idea)
+  useEarlyIdea(campo, exemploNaCaixa ? naCaixa : undefined, text => {
+    const query = new URLSearchParams(window.location.search)
+    if (query.has('draft') && (query.get('resume') === '1' || query.get('volta') === '1')) {
+      sample.current = undefined
+      return
+    }
+    escrever(text)
+  })
   useAlturaDoCampo(campo, revisando ? k.script : naCaixa, tela)
 
   const legenda: Ajuste = { id: 'legenda', nome: k.t.captionsToggle, valor: t(k.captions ? 'Captions on' : 'No captions'), naLinha: true,
@@ -301,7 +311,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false, initialSample
   const escrita = <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={caixa ? 3 : 1} dir="auto" data-kids-story={revisando ? '1' : undefined}
     data-tam={caixa ? undefined : semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : naCaixa} disabled={!revisando && k.busy}
     aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : fala ? EXEMPLO_COM_FALA_2512 : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
-    data-idea-sample={!revisando && !k.sequel && ideia && (pronta || sample.current === k.idea) ? '' : undefined}
+    data-early-idea="" data-idea-sample={exemploNaCaixa ? '' : undefined}
     onPaste={colar} onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
     onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else pedir(e.currentTarget.value) } }} />
 

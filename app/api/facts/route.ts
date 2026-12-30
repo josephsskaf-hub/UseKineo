@@ -10,6 +10,7 @@
 // número.
 
 import { getKineoFacts } from '@/lib/kineoFacts'
+import { januaryOfferFact } from '@/lib/billing/januaryOfferFact'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
 // Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
 // revalidate=false, e `dynamic='force-dynamic'` NAO muda isso (so pula o proxy
@@ -47,7 +48,9 @@ const CORS_HEADERS = {
 }
 
 export function GET(): Response {
-  return new Response(JSON.stringify(getKineoFacts(), null, 2), {
+  // Um campo a mais enquanto a oferta de janeiro existir, com as datas dela; os outros não mudam. O preço de cada plano continua sendo o de sempre.
+  const januaryOffer = januaryOfferFact()
+  return new Response(JSON.stringify({ ...getKineoFacts(), ...(januaryOffer ? { januaryOffer } : {}) }, null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': CACHE_CONTROL,

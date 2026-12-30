@@ -5,6 +5,7 @@ import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { campoDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import { celular, useEmCena, useMovimento } from './emCena'
 
 const doTipo = (lista: readonly CenaZero[], tipo: ShowcaseKind) => lista.filter(c => c.tipo === tipo)
@@ -233,6 +234,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = f
   for (const [c, papel] of [[saindo, 'sai'], [cena, 'espera'], [espera, 'espera']] as const) if (c && !pilha.some(([p]) => p === c)) pilha.push([c, papel])
   const [carregou, setCarregou] = useState(false)
   useEffect(() => setCarregou(true), [])
+  const gratis = (daPagina?: PaginaDoPalco) => daPagina?.gratis !== false && SHOWCASE_FREE_FILM_LINE ? <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p> : null
   const desenha = ({ idea, changeIdea, submit, error, box, controls, pagina: daPagina }: CampoDoPalco): ReactNode => (
     <section ref={raiz} className="hz-abre" data-kind={cena.tipo} data-id={cena.nome} aria-labelledby={daPagina?.tituloId ?? 'hz-titulo'}>
       {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === inicial} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
@@ -259,7 +261,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = f
           {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
           <div className="hz-linha">
             <button className="hz-vai" type="submit" formAction={daPagina?.acao ? '/create/film' : undefined}>{daPagina?.submitLabel ?? t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
-            {!signedIn && daPagina?.gratis !== false && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p>}
+            {!signedIn && (home || fixed ? <LinhaDeJaneiro lugar={home ? 'home' : 'answer_top'}>{gratis(daPagina)}</LinhaDeJaneiro> : gratis(daPagina))}
             {controls}
           </div>
         </form>

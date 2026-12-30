@@ -1,9 +1,11 @@
 'use client'
 
 import { trackEvent } from '@/lib/analytics'
-import { formatCheckoutMoney, getTierPrice, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
 import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 const RELEASE: 'on' | 'off' = 'on'
 const CAMPAIGN = 'film_delivery_next_2511'
@@ -74,7 +76,8 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
   language?: string
 }) {
   const { root } = useMrrVisible('film_delivery_next_offer', CAMPAIGN)
-  const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null
+  const metade = useMetadeDeJaneiro(currency !== null)
+  const price = currency ? precoDoMes('starter', metade, currency, region).label : null
   const title = canContinue ? 'Make the next episode' : 'Make another film'
 
   return (

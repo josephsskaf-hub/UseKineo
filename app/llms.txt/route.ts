@@ -40,6 +40,7 @@ import {
   WELCOME_OFFER_FACT,
 } from '@/lib/kineoFacts'
 import { BULK_PACKS_PUBLIC } from '@/lib/bulkPacksPublic' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12
+import { januaryOfferFact } from '@/lib/billing/januaryOfferFact'
 import { GUEST_CHECKOUT_LIVE } from '@/lib/growth/guestCheckout' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — "compra sem conta" só com o interruptor
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { CITATION_PAID_VIDEO_ANSWER } from '@/lib/growth/citationAnswers'
@@ -488,7 +489,7 @@ ${plans}
 
 - Billing: ${PRODUCT.billing}. ${PRODUCT.moneyBackGuaranteeDays}-day money-back guarantee on every paid plan. ${PRODUCT.annualRefundPolicy}
 ${WELCOME_OFFER_FACT ? `- First-month offer: ${WELCOME_OFFER_FACT.percentOff}% off the first month of Creator or Studio on monthly billing (Creator ${WELCOME_OFFER_FACT.firstMonthUsd} instead of ${formatCheckoutMoney('usd', TIER_PRICES.basic.usd)}). ${WELCOME_OFFER_FACT.conditions} Direct link: ${BASE}/api/stripe/checkout?tier=basic&billing=monthly${GUEST_CHECKOUT_LIVE ? ' (checkout works without an account; the account is created after payment)' : ''}.\n` : ''}- Annual plans still release credits month by month (no 12-month lump sum).
-- Credits refresh each billing month and do **not** roll over.
+${januaryOfferFact() ? `- ${januaryOfferFact()!.summary}\n` : ''}- Credits refresh each billing month and do **not** roll over.
 - Published plan amounts are reference prices in USD. Customers in Brazil normally pay in BRL; check the checkout for the currency and amount.
 
 ## Choose the business path from the work you already have

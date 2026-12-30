@@ -3,6 +3,8 @@
 import { useMensagem } from '@/components/Maestro2912'
 
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { downgradePlanStepPrice } from '@/lib/growth/studioCheckoutPlanStep1012'
 
 // Nome e recibos históricos mantidos. A linha não captura foco nem bloqueia a página.
@@ -134,6 +136,7 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   const [eligible, setOpen] = useState(false)
   const [impression, setImpression] = useState<Record<string, unknown> | null>(null)
   const open = useMensagem('teste', !checked ? 'aguarde' : eligible)
+  const metade = useMetadeDeJaneiro(open)
   const [readyViewed, setReadyViewed] = useState<string | null | undefined>(undefined)
   const [granted, setGranted] = useState(0)
   const [used, setUsed] = useState(0)
@@ -467,7 +470,9 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   const introPrice =
     currency !== null && introEligible
       ? formatCheckoutMoney(currency, getIntroPrice(TRIAL_CTA_PRIMARY_TIER, currency, region))
-      : null
+      : currency !== null && metade > 0 // janeiro de 2027: o que este botão cobra hoje
+        ? formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region), metade))
+        : null
 
   // ═══ KINEO-PORTA-1DOLAR-NO-FIM-DO-TRIAL-2026-09-07 (fv-r9) ═══════════════
   // A porta de $1 no instante em que o trial morre. Duas observações que

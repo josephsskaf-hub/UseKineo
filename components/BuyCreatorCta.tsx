@@ -10,6 +10,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import {
   BOTAO_COMPRAR_PUBLICO_0812,
   BUY_CREATOR_PRICING_VERSION_0812,
@@ -57,10 +58,10 @@ export default function BuyCreatorCta({
   // KINEO-CHECKOUT-CLAREZA-1610 — prazo de 48 h vencido nesta conta = sem os 20% (o checkout já cobra o cheio).
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
   const copy = buyCreatorCopy(lang, welcomeLive, modo0812, interno0812, page)
-  const price = buyCreatorPrice(welcomeLive)
+  const price = buyCreatorPrice(welcomeLive, useMetadeDeJaneiro(!ativo0812)) // em janeiro de 2027, a metade que este botão cobra hoje
   const checkout = useCheckoutLaunch(`buy_creator_${page}`)
   const pending = checkout.pending !== null
-  const metadata = { version: BUY_CREATOR_VERSION, tier: 'basic', billing: 'monthly', intent_campaign: campaign, welcome20_shown: price.firstMonth !== null }
+  const metadata = { version: BUY_CREATOR_VERSION, tier: 'basic', billing: 'monthly', intent_campaign: campaign, welcome20_shown: welcomeLive && price.firstMonth !== null }
 
   if (ativo0812) {
     const hasSecondary = Boolean(secondary)

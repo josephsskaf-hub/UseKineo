@@ -95,6 +95,7 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       if(id==='@/components/video/useReadyBeacon')return load('components/video/useReadyBeacon.ts')
       if(id==='@/components/Kling4PaidNotice')return load('components/Kling4PaidNotice.tsx')
       if(id==='@/components/pricing/AnnualOfferCountdown')return load('components/pricing/AnnualOfferCountdown.tsx')
+      if(id==='@/components/pricing/usePrimeiroMes')return load('components/pricing/usePrimeiroMes.ts') // só ganchos, nenhuma peça: roda o de verdade, com os efeitos desligados
       if(file.startsWith('components/premiere/') && id.startsWith('.') && !id.endsWith('.css'))return load(path.posix.join(path.posix.dirname(file),id)+'.tsx')
       if(id==='@/components/AppearanceSettings')return load('components/AppearanceSettings.tsx')
       if(id==='@/components/CreditMinutesSummary')return load('components/CreditMinutesSummary.tsx')

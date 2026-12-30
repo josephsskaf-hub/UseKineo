@@ -212,6 +212,9 @@ import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/Download
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
 import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -1299,6 +1302,7 @@ export default function GenerateClient({
   // KINEO-CREDITO-POR-SEGUNDO-2612 — duas contas nesta tela: quanto um filme custa para esta conta (o número que o servidor cobra dela) e o que um plano
   // compra para quem assinar agora. As linhas de baixo chamam os nomes de sempre e recebem a conta certa.
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra()
+  const metadeDeJaneiro = useMetadeDeJaneiro() // o 1º mês que o botão do plano cobra em janeiro de 2027
   const creditCostForDuration = useCustoDoFilme(), TIER_CREDITS = useCreditosDosPlanos()
   const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra)
   const kling4DispatchAvailability = useKling4PaidAvailability()
@@ -14093,8 +14097,10 @@ export default function GenerateClient({
   const postVideoHasIntro = postVideoCurrency
     ? hasIntroOffer('starter', postVideoCurrency, postVideoRegion)
     : false
+  // Em janeiro de 2027, o que o botão do Starter cobra hoje desta conta (o servidor disse); null = o preço de sempre.
+  const postVideoJanuary = postVideoCurrency && metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro, postVideoCurrency, postVideoRegion) : null
   const postVideoIntroPrice = postVideoCurrency
-    ? formatCheckoutMoney(
+    ? postVideoJanuary?.first ?? formatCheckoutMoney(
         postVideoCurrency,
         postVideoHasIntro
           ? getIntroPrice('starter', postVideoCurrency, postVideoRegion)
@@ -14105,7 +14111,7 @@ export default function GenerateClient({
     ? formatCheckoutMoney(postVideoCurrency, getTierPrice('starter', postVideoCurrency, postVideoRegion))
     : null
   const postVideoPriceNote = postVideoIntroPrice && postVideoRenewalPrice
-    ? (postVideoHasIntro
+    ? (postVideoHasIntro || postVideoJanuary
         ? `${postVideoIntroPrice} today · then ${postVideoRenewalPrice}/month in 30 days · cancel anytime`
         : `${postVideoRenewalPrice}/month · same price every month · cancel anytime`)
     : null
@@ -14552,11 +14558,11 @@ export default function GenerateClient({
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o botão gêmeo. Um só nó, montado logo
   // abaixo do download nos DOIS ramos irmãos (caixa de export limpo e download
   // simples do trial) — eles nunca renderizam juntos, então o ref é um só.
-  const cleanDownloadTwinCopy = cleanDownloadTwinLabel(postVideoRenewalPrice, TIER_CREDITS.starter)
+  const cleanDownloadTwinCopy = cleanDownloadTwinLabel(postVideoJanuary?.label ?? postVideoRenewalPrice, TIER_CREDITS.starter)
   // KINEO-DOWNLOAD-OFERTA-2810 — o cartão do instante do download. Um nó por âncora (topo ou botão principal); quando
   // ele está aberto o gêmeo some (mesma oferta duas vezes na mesma tela é ruído).
   const downloadUpsellCopyNow = downloadUpsellCopy({
-    priceLabel: postVideoRenewalPrice,
+    priceLabel: postVideoJanuary?.label ?? postVideoRenewalPrice,
     monthlyCredits: TIER_CREDITS.starter,
     thisFilm: Boolean(lastFastRenderRef.current),
     // KINEO-AVULSO-GARANTIA-2810 — o avulso com o preço da fonte única (PACK_PRICE_MINOR via packPriceLabel, o mesmo
@@ -14576,6 +14582,8 @@ export default function GenerateClient({
   const cleanUpsellPrice = postVideoGeoConfirmed && postVideoCurrency
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
+  const cleanUpsellFirst = cleanUpsellPrice && postVideoCurrency && metadeDeJaneiro > 0
+    ? formatCheckoutMoney(postVideoCurrency, monthlyFirstMonthMinor(getTierPrice(cleanUpsell.tier, postVideoCurrency, postVideoRegion), metadeDeJaneiro)) : null
   const postFilmPlans = showPostFilmPlans({
     freeAccount: activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free' && !wmUnlocking,
     supportedCountry: paisDaListaConfirmado(resolvedCountryRef.current) !== null,
@@ -14592,7 +14600,7 @@ export default function GenerateClient({
       <CleanDownloadUpsellCard
         trigger={cleanReadyTrigger}
         afterDownload={offerAfterDownload}
-        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier })}
+        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier, firstMonthLabel: cleanUpsellFirst })}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
         videoId={publicVideoId}
         href={cleanUpsell.href}
@@ -19365,6 +19373,7 @@ export default function GenerateClient({
                     seconds={duration}
                     accountCohort={planFitSellableCohort}
                     currency={postVideoCurrency}
+                    januaryPercent={metadeDeJaneiro}
                     exposureKey={publicVideoId}
                     checkoutPending={planFitCheckout.pending}
                     checkoutError={planFitCheckout.error}
@@ -19439,7 +19448,7 @@ export default function GenerateClient({
                   download e do paywall de propósito: primeiro a pessoa resolve
                   o vídeo que ela veio fazer, aí a gente oferece o seguinte. */}
               {(!showTrialPostVideoOffer || showTrialRepeatEpisode) && (nextEpisode || nextEpisodeLoading) && (
-                <MrrEpisodeValue eligible={!useUnifiedDeliveryOffer && planFitFirstDelivery && commercialPlan === 'free' && Boolean(nextEpisode) && !thirdFilmDoor.visible} quality={planFitNormalizedQuality} seconds={duration}>
+                <MrrEpisodeValue eligible={!useUnifiedDeliveryOffer && planFitFirstDelivery && commercialPlan === 'free' && Boolean(nextEpisode) && !thirdFilmDoor.visible} quality={planFitNormalizedQuality} seconds={duration} januaryPercent={metadeDeJaneiro}>
                 <div
                   ref={showTrialRepeatEpisode ? trialPostVideoOfferRef : undefined}
                   data-trial-repeat={showTrialRepeatEpisode ? trialRepeatDecision.version : undefined}
@@ -19593,7 +19602,7 @@ export default function GenerateClient({
                                 cabeçalho. O número sai da fonte única; sem
                                 Starter em PLAN_LIST o texto volta ao antigo. */}
                             {STARTER_PLAN_FACTS
-                              ? <>Prefer clean exports now? Plans start at {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →</>
+                              ? <>Prefer clean exports now? Plans start at {metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro).label : STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →</>
                               : 'Prefer clean exports now? See paid plans →'}
                           </button>}
                         </>
@@ -19672,7 +19681,7 @@ export default function GenerateClient({
                         style={{ color: 'var(--accent)', background: 'transparent', border: 'none', cursor: 'pointer' }}
                       >
                         When the trial credits run out, plans start at{' '}
-                        {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →
+                        {metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro).label : STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →
                       </button>
                     )}
                   </div>

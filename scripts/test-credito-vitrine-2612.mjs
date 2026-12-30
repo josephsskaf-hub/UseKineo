@@ -220,6 +220,17 @@ const MUDAM_DE_FORMA = {
   'app/pricing/page.tsx': 'o Starter ganha a linha do anúncio: 60 créditos pagam um', 'app/pricing-preview/page.tsx': 'idem',
   'app/ai-ugc-ads/product-photo-ads/page.tsx': 'o Starter cobre os três níveis: sai o aviso de crédito que faltava', 'app/ads/for/[segment]/page.tsx': 'não há mais zero na tabela: sai a nota que explicava o zero',
 }
+/** JANEIRO-50-3012 — na mesma virada entra a linha discreta do preço de janeiro, só nas duas páginas que o servidor desenha a cada pedido. Ela é conferida à parte: um parágrafo à vista depois, nenhum antes, nenhum em outra página; e o resto da forma continua igual. */
+const GANHAM_A_LINHA = new Set(['app/page.tsx', 'app/create/[tab]/page.tsx {"tab":"film"}'])
+const LINHA_A_VISTA = /<p class="linha-janeiro" data-linha-janeiro="[a-z_]+">(?:(?!<p[ >]).)*?<\/p>/gs
+const semALinha = (p) => (p.desvio ? p : { ...p, html: p.html.replace(LINHA_A_VISTA, '') }), linhas = (p) => (p.html?.match(LINHA_A_VISTA) ?? []).length
+function mesmaForma(antes, depois) {
+  for (const [nome, p] of depois) {
+    assert.deepEqual([linhas(antes.get(nome)), linhas(p)], [0, GANHAM_A_LINHA.has(nome) ? 1 : 0], `${nome}: a linha do preço de janeiro`)
+    const [a, b] = [antes.get(nome), p].map((x) => peso(semALinha(x)).split(' '))
+    if (MUDAM_DE_FORMA[nome.split(' {')[0]]) assert.equal(b.at(-1), a.at(-1), nome); else assert.deepEqual(b, a, `${nome}: a virada tirou ou pôs um pedaço da página`)
+  }
+}
 /** O mapa do site num relógio, e a lista dos endereços que mudam na virada. */
 const doMapa = (quando, trocas = {}) => { const m = mundo({ quando, trocas }); return { mapa: m.noRelogio(() => m.carrega('app/sitemap.ts').default()), muda: m.carrega('lib/seo/viradaDoCredito2612').mudaNaVirada } }
 /** As datas de um grupo de páginas nos dois relógios, e a lista do mapa conferida contra o que o desenho mostra. */
@@ -241,7 +252,7 @@ parte('paginas', async (_troca, k = 0, n = 1) => {
     console.log(`   ${novas.size} páginas iguais às de ${base.base.slice(0, 9)} em 31/12/2026 23:59:59 (Nova York)`)
   } else console.log(`   comparação com a base: pulada (${base ? base.depois.length + ' arquivos mudaram depois desta entrega' : 'a entrega não está na história'})`)
   assert.deepEqual(sobras(novas, depois), [], 'frase com a conta antiga depois da virada')
-  for (const [nome, p] of depois) { const [a, b] = [novas.get(nome), p].map((x) => peso(x).split(' ')); if (MUDAM_DE_FORMA[nome.split(' {')[0]]) assert.equal(b.at(-1), a.at(-1), nome); else assert.deepEqual(b, a, `${nome}: a virada tirou ou pôs um pedaço da página`) }
+  mesmaForma(novas, depois)
   confereDatas(novas, depois, doMapa(DEPOIS))
   console.log(`   ${[...depois].filter(([nome, p]) => p.html !== novas.get(nome)?.html || p.dados !== novas.get(nome)?.dados).length} de ${depois.size} páginas mudam em 01/01/2027 00:00:00`)
 }, [], 4)
@@ -311,6 +322,14 @@ parte('mapa', (troca) => {
   ['todo o mapa é datado de novo', 'lib/seo/viradaDoCredito2612.ts', "SOLTAS.has(caminho || '/') ||", 'true ||'],
   ['o mapa esquece a virada', 'app/sitemap.ts', 'return carimbaVirada2612(mapaDatado())', 'return mapaDatado()'],
 ])
+// a linha do preço de janeiro só passa onde ela mora, uma vez, e não esconde outra mudança da página
+parte('linha', async () => {
+  const pg = (html) => ({ html, dados: '' }), l = '<p class="linha-janeiro" data-linha-janeiro="home"><a href="/pricing">$4.50</a></p>', guardada = '<p class="linha-janeiro" data-linha-janeiro="home" hidden=""></p>'
+  const dia = (nome, a, d) => mesmaForma(new Map([[nome, pg(a)]]), new Map([[nome, pg(d)]])), casa = 'app/page.tsx', outra = 'app/arena/page.tsx'
+  dia(casa, '<p>x</p>', '<p>x</p>' + l); dia(outra, '<p>x</p>' + guardada, '<p>x</p>' + guardada)
+  for (const [porque, ...caso] of [['a linha não entrou', casa, '<p>x</p>', '<p>x</p>'], ['entrou antes da hora', casa, '<p>x</p>' + l, '<p>x</p>' + l], ['entrou duas vezes', casa, '<p>x</p>', '<p>x</p>' + l + l], ['entrou em outra página', outra, '<p>x</p>', '<p>x</p>' + l],
+    ['outro parágrafo entrou junto', casa, '<p>x</p>', '<p>x</p><p>y</p>' + l], ['um parágrafo saiu no lugar dela', casa, '<p>x</p><p>y</p>', '<p>x</p>' + l]]) assert.throws(() => dia(...caso), assert.AssertionError, porque)
+})
 // a comparação acima enxerga uma palavra trocada e uma virada fora da hora
 parte('comparacao', async (troca) => {
   const base = daBase(), umaSo = async (trocas) => { const p = await mundo({ quando: ANTES, trocas }).pagina('app/arena/page.tsx'); return p.html + p.dados }

@@ -4,6 +4,9 @@ import { useMensagem } from '@/components/Maestro2912'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
+import { useEarlyIdea } from '@/lib/create/useEarlyIdea'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
@@ -32,6 +35,7 @@ import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import { Ideias, OfertaDaTemporada } from './DepoisDoToque'
 import PedidoParado from './PedidoParado'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
@@ -218,7 +222,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     if (temTexto) gerar()
     else { setFalta(true); c.caixa.current?.focus() }
   }
-  /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
+  /** Texto escrito sobre o exemplo antes da hidratação. */
+  const actor = useAccountActor()
+  const [comRascunho] = useState(() => c.initialSample && actor !== undefined && !!ideiaDaAba(actor, c.texto))
+  useEarlyIdea(c.caixa, c.initialSample && nossaIdeia && !comRascunho ? c.texto : undefined, text => {
+    origem.current = null
+    escrever(text)
+  })
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
@@ -323,7 +333,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
-    data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
+    data-early-idea={c.initialSample ? '' : undefined} data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
@@ -360,6 +370,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const antesDeGerar = <>
     {!c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
     <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
+    {c.visitor && <LinhaDeJaneiro lugar="create_film" />}
   </>
   const rotulo = t(gratis ? (c.avisoDeVolta ? 'Generate' : 'First film free')
     : c.avisoDeVolta ? 'Generate' : c.checkingAccount ? 'Checking credits…' : 'Generate video')

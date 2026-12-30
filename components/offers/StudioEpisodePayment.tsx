@@ -72,7 +72,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
           <div><h3>Starter · Monthly</h3>{quote && <small>{quote.firstCredits} credits this month</small>}</div>
           {quote && <div className="ep-today"><small>{promo ? 'Due today, up to' : 'Due today'}</small><strong>{promo || quote.regular}</strong></div>}
         </div>
-        {promo && <p className="ep-promo">{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month <span>· {annualOfferClock(remaining)} left</span></p>}
+        {promo && <p className="ep-promo">{quote?.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month <span>· {annualOfferClock(remaining)} left</span></p>}
         {quote ? <p className="ep-renew">Renews monthly at <strong>{quote.regular}/month</strong> ({quote.renewalCredits} credits/mo). Cancel anytime in Account → Billing.</p>
           : <p role="status">{unavailable ? 'Open plans to check the price for your account.' : 'Checking your billing currency…'}</p>}
         <details><summary>Refund terms</summary><p>Email us within {MONTHLY_REFUND_DAYS} days of your first monthly payment for a full refund. {refundOnFailure && FAILED_FILM_CREDIT_NOTICE}</p></details>
