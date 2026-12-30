@@ -170,7 +170,7 @@ async function failure(over) {
 function checkPairs() {
   const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(':memory:')
-  const sql = read('docs/semana-3/CHEGADA-3012.md').split('), sequencia AS (')[1].split('ORDER BY dia, chegadas DESC, origem;')[0]
+  const sql = read('scripts/test-support/chegada-3012.sql').split('), sequencia AS (')[1].split('ORDER BY dia, chegadas DESC, origem;')[0]
     .replace("(created_at AT TIME ZONE 'America/Sao_Paulo')::date", '1')
     .replace("interval '2 minutes'", '120')
   const data = [
