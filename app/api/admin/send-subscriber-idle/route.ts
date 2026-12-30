@@ -7,7 +7,13 @@ import { readAll } from '@/lib/supabase/readAll'
 // externo · credito para o filme mais curto da propria conta · SEM video completo ha >= 3
 // dias (ou nunca) · sem atividade nas ultimas 24h (pode estar num render)
 // · nao recebeu este e-mail nos ultimos 30 dias · nao recebeu a mensagem de
-// boas-vindas do Joseph nas ultimas 72h (ASSINANTE-VOLTA-3012).
+// boas-vindas do Joseph nas ultimas 72h, nem o proximo episodio nos ultimos 7 dias, com a chave dele em qualquer posicao
+// (ASSINANTE-VOLTA-3012).
+//
+// COM A CHAVE SUBSCRIBER_EPISODE_3012 EM 'all' (nasceu 'off'), quem ja tem filme recebe no lugar desta carta o proximo
+// episodio da propria historia, no maximo um por semana (lib/lifecycle/subscriberEpisode3012.ts); esta fica so para quem
+// nunca filmou. ?episodes=preview diz, com a chave em qualquer posicao, qual e-mail cada pessoa receberia hoje: le o tema
+// e escreve o episodio que falta (centavos), nao envia nada, e a resposta nao traz endereco nem texto da pessoa.
 //
 // GUARD RAILS: so admin logado · dry-run por padrao (?confirm=SEND envia) ·
 // lote de ate 20 (pacing 700ms) · stamp subscriber_idle_sent com plan/
@@ -28,6 +34,8 @@ import {
   buildEmail, cleanTitle, ideasFor, menorFilme, type IdleTarget,
 } from '@/lib/lifecycle/subscriberIdle'
 import { WELCOME_QUIET_HOURS, WELCOME_STAMP } from '@/lib/lifecycle/subscriberWelcome3012' // ASSINANTE-VOLTA-3012
+import { EPISODE_EVERY_DAYS, EPISODE_STAMP, SUBSCRIBER_EPISODE_3012 } from '@/lib/lifecycle/subscriberEpisode3012' // ASSINANTE-VOLTA-3012 (parte 2)
+import type { EpisodeMode } from '@/lib/lifecycle/subscriberEpisodeServer3012'
 
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
@@ -58,7 +66,8 @@ function autorizadoPorCron(req: NextRequest): boolean {
 
 // Carimbo literal = STAMP (o compilador confere): a cobertura da supressão lê o nome literal na rota. KINEO-ASSINANTE-DIA3-2026-10-13
 const STAMP_LITERAL: typeof STAMP = 'subscriber_idle_sent'
-void STAMP_LITERAL
+const EPISODE_LITERAL: typeof EPISODE_STAMP = 'subscriber_episode_sent' // ASSINANTE-VOLTA-3012 — gravado pela rodada do episodio, chamada daqui
+void STAMP_LITERAL; void EPISODE_LITERAL
 
 export async function GET(req: NextRequest) {
   const readAt = Date.now() // Same time boundary on every page of this request.
@@ -77,6 +86,13 @@ export async function GET(req: NextRequest) {
     const confirm = req.nextUrl.searchParams.get('confirm') === 'SEND'
     const limitParam = Number(req.nextUrl.searchParams.get('limit'))
     const batch = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, MAX_BATCH) : MAX_BATCH
+    const sentBy = porCron && !ADMIN_EMAILS.has(adminEmail) ? 'cron' : adminEmail
+
+    // ASSINANTE-VOLTA-3012 (parte 2) — primeiro o episodio de quem ja tem filme; o que sobra do lote fica para a carta de quem nunca filmou. Com a chave em 'off', nada disto e carregado.
+    const rodada = async (mode: EpisodeMode) => (await import('@/lib/lifecycle/subscriberEpisodeServer3012')).runSubscriberEpisodes({ admin, secret: svc, resendKey, mode, limit: Math.floor(batch), nowMs: readAt, sentBy: sentBy === 'cron' ? 'cron' : 'admin' })
+    if (req.nextUrl.searchParams.get('episodes') === 'preview') return NextResponse.json({ switch: SUBSCRIBER_EPISODE_3012, ...(await rodada('preview')).report })
+    const episodios = SUBSCRIBER_EPISODE_3012 === 'all' ? await rodada(confirm ? 'send' : 'dry') : null
+    const lote = episodios ? Math.max(0, batch - episodios.inBatch) : batch
 
     // 1) assinantes pagantes ativos, opt-in, externos — em paginas (regra anti-1000)
     const comPlano: Array<{ id: string; email: string; plan: string; credits: number }> = []
@@ -111,11 +127,12 @@ export async function GET(req: NextRequest) {
     const boasVindas = new Set<string>() // ASSINANTE-VOLTA-3012
     for (let i = 0; i < ids.length; i += 500) {
       const slice = ids.slice(i, i + 500)
-      const [{ data: v }, { data: s }, { data: q }, { data: b }] = await Promise.all([
+      const [{ data: v }, { data: s }, { data: q }, { data: b }, { data: e }] = await Promise.all([
         readAll(() => admin.from('videos').select('user_id, created_at, title, topic').eq('status', 'completed').in('user_id', slice).order('created_at', { ascending: false }), { route: '/api/admin/send-subscriber-idle', table: 'videos' }),
         readAll(() => admin.from('events').select('user_id').eq('name', STAMP).gte('created_at', new Date(readAt - RESEND_DAYS * 86400_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
         readAll(() => admin.from('events').select('user_id').gte('created_at', new Date(readAt - HOT_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
         readAll(() => admin.from('events').select('user_id').eq('name', WELCOME_STAMP).gte('created_at', new Date(readAt - WELCOME_QUIET_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
+        readAll(() => admin.from('events').select('user_id').eq('name', EPISODE_STAMP).gte('created_at', new Date(readAt - EPISODE_EVERY_DAYS * 86400_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
       ])
       for (const r of v ?? []) {
         const uid = r.user_id as string
@@ -123,12 +140,12 @@ export async function GET(req: NextRequest) {
         const prev = lastVideo.get(uid)
         if (!prev || at > prev.at) lastVideo.set(uid, { at, title: cleanTitle((r.title as string | null) ?? (r.topic as string | null)) })
       }
-      for (const r of s ?? []) jaAvisado.add(r.user_id as string)
+      for (const r of [...(s ?? []), ...(e ?? [])]) jaAvisado.add(r.user_id as string) // o episodio conta como aviso, mesmo que a pessoa apague o filme ou a chave volte para 'off'
       for (const r of q ?? []) quente.add(r.user_id as string)
       for (const r of b ?? []) boasVindas.add(r.user_id as string)
     }
     const alvosTodos: IdleTarget[] = subs
-      .filter((s) => !jaAvisado.has(s.id) && !quente.has(s.id) && !boasVindas.has(s.id))
+      .filter((s) => !jaAvisado.has(s.id) && !quente.has(s.id) && !boasVindas.has(s.id) && !episodios?.filmed.has(s.id))
       .map((s) => {
         const lv = lastVideo.get(s.id)
         const daysIdle = lv ? Math.floor((Date.now() - lv.at) / 86400_000) : null
@@ -145,18 +162,19 @@ export async function GET(req: NextRequest) {
     if (!confirm) {
       return NextResponse.json({
         mode: 'DRY_RUN',
-        cohort: `has_paid · plano pago com assinatura · opt-in · externo · credito para o filme mais curto da conta · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d · sem ${WELCOME_STAMP} em ${WELCOME_QUIET_HOURS}h`,
+        cohort: `has_paid · plano pago com assinatura · opt-in · externo · credito para o filme mais curto da conta · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d · sem ${WELCOME_STAMP} em ${WELCOME_QUIET_HOURS}h · sem ${EPISODE_STAMP} em ${EPISODE_EVERY_DAYS}d`,
         subscribers_scanned: subs.length,
         targets: alvos.length,
-        next_batch_size: Math.min(batch, alvos.length),
+        next_batch_size: Math.min(lote, alvos.length),
         sample: alvos.slice(0, 20).map((a) => ({ user: a.id.slice(0, 8), plan: a.plan, credits: a.credits, days_idle: a.daysIdle, own_story: Boolean(a.lastTitle), ideas: ideasFor(a).length })), // sem endereço nem texto da pessoa
         hint: `Append &confirm=SEND (optionally &limit=N, max ${MAX_BATCH}) to send the next batch. No credits, plans or subscriptions are touched.`,
+        ...(episodios ? { episodes: episodios.report } : {}),
       })
     }
 
     let sent = 0
     const results: Array<{ user: string; outcome: string }> = []
-    for (const a of alvos.slice(0, batch)) {
+    for (const a of alvos.slice(0, lote)) {
       const { subject, text, html } = buildEmail(a)
       try {
         const res = await fetch('https://api.resend.com/emails', {
@@ -167,7 +185,7 @@ export async function GET(req: NextRequest) {
         if (!res.ok) { results.push({ user: a.id.slice(0, 8), outcome: `resend ${res.status}` }); continue }
         await admin.from('events').insert({
           user_id: a.id, name: STAMP,
-          metadata: { campaign: 'subscriber_idle', plan: a.plan, credits: a.credits, days_idle: a.daysIdle, sequel: Boolean(a.lastTitle), sent_by: porCron && !ADMIN_EMAILS.has(adminEmail) ? 'cron' : adminEmail }, // KINEO-ASSINANTE-DIA3-2026-10-13
+          metadata: { campaign: 'subscriber_idle', plan: a.plan, credits: a.credits, days_idle: a.daysIdle, sequel: Boolean(a.lastTitle), sent_by: sentBy }, // KINEO-ASSINANTE-DIA3-2026-10-13
         })
         sent += 1
         results.push({ user: a.id.slice(0, 8), outcome: 'sent' })
@@ -176,7 +194,7 @@ export async function GET(req: NextRequest) {
         results.push({ user: a.id.slice(0, 8), outcome: `error ${e instanceof Error ? e.name : 'unknown'}` })
       }
     }
-    return NextResponse.json({ mode: 'SENT', sent, remaining_after: Math.max(0, alvos.length - batch), results })
+    return NextResponse.json({ mode: 'SENT', sent, remaining_after: Math.max(0, alvos.length - lote), results, ...(episodios ? { episodes: episodios.report } : {}) })
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
   }
