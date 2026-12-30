@@ -1,6 +1,7 @@
 // Relógio, conta, linha assinada e fila locais. Executa GET real, CAS e os dois adaptadores HTTP.
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
@@ -45,7 +46,7 @@ function nascimento(c, { gid = 'gem-1', extra = {}, job, fala } = {}) {
 
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorCaiu2912.ts'
 const url = id => 'https://v3.fal.media/' + id + '.mp4'
-function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false) {
+function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false, base = false) {
   const conta = { valor: 2355, fechada: false, indisponivel: false, aoEnviar: [] }
   dia.total += conta.valor
   assert.ok(dia.total <= 60000, 'admissão de ' + job)
@@ -102,6 +103,7 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false
     globals: { setTimeout, clearTimeout, Date: class extends Date { static now() { return agora } }, fetch, AbortSignal,
       console: { error(...args) { erros.push(args) }, warn(){}, log(){} } },
     source(f,s) {
+      if (base && (f === A || f === M)) s = execFileSync('git', ['show', '1eb43594f:' + f], {encoding:'utf8'})
       if (f === 'lib/cinematic/claim.ts') s += '\nexport const __teste = { withSignature, metadataForClaim }'
       if (mutante && f === mutante[0]) {
         assert.equal(s.split(mutante[1]).length, 2, 'alvo ' + mutante[1])
@@ -564,6 +566,56 @@ async function falaExigida(mutante) {
   assert.equal((await d.cron(31)).kind, 'fala_perdida')
   assert.equal(d.posts.length, 0)
 }
+async function relogios(mutante, apenas) {
+  for (const [prova, estado, consulta, limite] of [
+    ['P2-A','api504',361,715], ['P2-B','rede',360.5,719.999],
+    ['P2-C','fila',900,1255], ['P2-D','espera',361,null], ['P2-D','espera',1800,2155],
+  ]) {
+    if (apenas && prova !== apenas) continue
+    const a = mundo(mutante, false, undefined, GEN, true)
+    const envios = prova === 'P2-B' ? [[359.999]] : [[31],[72,82],[115,135],[315,355]]
+    for (const [i,instantes] of envios.entries()) {
+      a.estado['gem-' + (i+1)] = 'falhou504'
+      for (const s of instantes) await a.cron(s)
+    }
+    const id = 'gem-' + (envios.length+1)
+    a.estado[id] = estado
+    const r = await a.cron(consulta)
+    assert.equal(r.kind, 'pending', prova)
+    const motor = r.claim.response.kling4_trial.motor_2912
+    assert.equal(motor.desde, T0 + envios.at(-1).at(-1)*1000)
+    assert.equal(motor.reenviosFala, envios.length)
+    if (limite === null) {
+      a.estado[id] = 'pronto'
+      assert.equal((await a.cron(500)).url, url(id))
+    } else {
+      assert.equal((await a.cron(limite - 0.001)).kind, 'pending', prova)
+      assert.equal((await a.cron(limite)).kind, 'fala_perdida', prova)
+    }
+    assert.equal(a.posts.length, envios.length)
+  }
+}
+async function narrado(base, mutante) {
+  const a = mundo(mutante, false, {total:56417}, GEN, false, base)
+  a.estado['gem-1'] = 'falhou504'
+  const resultados = [await a.cron(31)]
+  a.estado['gem-2'] = 'api504'
+  resultados.push(await a.cron(150))
+  resultados.push(await a.cron(361))
+  return JSON.stringify([resultados,a.posts,a.eventos,a.movimentos,a.cancela])
+}
+await relogios()
+for (const [prova, quando] of [
+  ['P2-A', "c.erro?.includes('http_504')"], ['P2-B', "c.erro?.includes('rede')"],
+  ['P2-C', "c.status === 'pending'"], ['P2-D', "c.status === 'processing' && !c.apiFora"],
+]) {
+  const mutante = [A,'decisaoDoGemini(c, idadeDoPedido)',`decisaoDoGemini(c, ${quando} ? idade : idadeDoPedido)`]
+  await assert.rejects(relogios(mutante, prova), {code:'ERR_ASSERTION', message:new RegExp('^'+prova)})
+}
+const referencia = await narrado(true)
+assert.equal(await narrado(false), referencia)
+assert.notEqual(await narrado(false,[A,'const idadeDoPedido = falado &&','const idadeDoPedido =']), referencia)
+console.log('OK P2-A/B/C/D e narrado byte a byte vs 1eb43594f')
 await falaExigida()
 for (const [de, para] of [
   ['[0, 10_000, 20_000, 40_000]', '[0, 10_000, 20_000, 40_000, 0]'],

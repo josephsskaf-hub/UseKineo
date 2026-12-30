@@ -5,7 +5,7 @@
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
-import { semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { doisComBicho2412, dizFilhote2412, soaDeCrianca2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
@@ -128,7 +128,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   const dupla = permiteDupla && bicho?.estilizado && rotulos.length === 2
   if (bicho?.estilizado && rotulos.length > 1 && !dupla) return { motivo: 'muitos' }
   if (dupla && lidas.falas.some((l) => new Set(l.map((f) => f.ref)).size !== 1)) return { motivo: 'sem_falas' }
-  if (dupla && (formas.map(semTamanhoDeBicho2812).some(dizFilhote2412) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
+  if (dupla && (formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {
