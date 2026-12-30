@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ConsultaDoGemini } from './geminiNaEsteira2511'
+import { recusaDeConteudo } from './recusaDoMotor2812'
 
 export const MOTOR_CAIU_2912: 'public' | 'off' = 'public'
 export const MOTOR_BOM_DE_NOVO_3012: 'public' | 'off' = 'public'
@@ -16,8 +17,9 @@ export type Motor2912 = {
   falhaFala?: { erro: string; apos: number }
   falhaNarrada?: { erro: string; apos: number }
   segundaChance?: { apos: number } & (
-    | { estado: 'espera' | 'enviando' | 'incerto' | 'recusado' }
-    | { estado: 'aceito'; id: string }
+    | { estado: 'espera' | 'incerto' | 'recusado' | 'falhou' }
+    | { estado: 'enviando'; desde?: number }
+    | { estado: 'aceito'; id: string; klingFalhou?: boolean }
   )
   desde?: number
   kling?: string
@@ -58,7 +60,10 @@ export function erroFornecedor2912(c: ConsultaDoGemini): string | null {
 }
 
 // Uma resposta do fornecedor pode trazer 5xx no envelope e recusa no detalhe.
-export function erroNarrado3012(c: ConsultaDoGemini) {
+export function erroNarrado3012(c: ConsultaDoGemini, gratis = true) {
+  // erroDaFal separa HTTP, tipo e mensagem. "downstream_service_unavailable"
+  // no tipo não deve esconder a recusa explícita na mensagem.
+  if (gratis && c.erro?.split(' · ').some(message => recusaDeConteudo({ message }))) return null
   if (/\b4\d\d\b|modera|content[ _-]?(?:filter|block|reject|checker|violation)|nsfw|unsafe|policy[ _-]violation/i.test(c.erro ?? '')) return null
   return erroFornecedor2912(c)
 }

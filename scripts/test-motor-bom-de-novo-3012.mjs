@@ -10,6 +10,7 @@ const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorC
 const C = 'lib/cinematic/claim.ts', S = 'lib/kling4TrialAsyncStatus.ts'
 const base = '82920e47727bc452abb8ca6dcff34d9e6cb54cf1'
 const main = new Map([A,M].map(f => [f, execFileSync('git', ['show', base + ':' + f], { encoding:'utf8' })]))
+const anterior = new Map([A,M].map(f => [f, execFileSync('git', ['show', '16c3b8722:'+f], { encoding:'utf8' })]))
 const ler = f => readFileSync(f, 'utf8').replaceAll('\r\n','\n')
 const copia = x => JSON.parse(JSON.stringify(x))
 const t0 = Date.parse('2026-12-30T12:00:00Z'), iso = new Date(t0).toISOString()
@@ -44,8 +45,14 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
         select:()=>q, eq(k,v){ filtros.push([k,v]); return q }, update(p){ patch=p; return q },
         async maybeSingle() {
           await Promise.resolve()
+          if (!patch && estado.semLeitura && estado.tentativas>=2) return {error:{message:'sem leitura'}}
           if (!filtros.every(([k,v]) => (k==='metadata->>authority' ? row.metadata.authority : row[k]) === v)) return { data:null }
           if (patch) {
+            if (estado.semGravacao && patch.metadata.response.kling4_trial.motor_2912.kling==='k') {
+              estado.tentativas=(estado.tentativas??0)+1
+              if (estado.confirmacaoPerdida) row=copia({...row,...patch})
+              if (estado.tentativas<=estado.semGravacao) return {error:{message:'sem confirmação'}}
+            }
             if (patch.metadata.response.kling4_trial.motor_2912.reenvio==='enviando') tempo+=estado.latenciaClaim??0
             if (!row.metadata.authorized_completed_urls.some(Boolean) && patch.metadata.authorized_completed_urls.some(Boolean)) entregas++
             row = copia({...row,...patch})
@@ -84,6 +91,8 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
     if (op.method==='PUT') { cancelados.push(id); return resposta(estado.cancelarFalha?500:200,{}) }
     lidos.push(id)
     const st=estado[id]
+    if (st==='rede') throw Error('sem rede')
+    if (st==='falhou') return resposta(200,{request_id:id,status:'FAILED'})
     if (st==='travado') return new Promise(()=>{})
     if (st==='api') return resposta(504,{})
     if (u.endsWith('/status')) return resposta(200,{ request_id:id, status:st==='fila'?'IN_QUEUE':st==='rodando'?'IN_PROGRESS':'COMPLETED' })
@@ -100,6 +109,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
     source(f,s){
       if (f===C) return s+'\nexport const teste={withSignature,metadataForClaim}'
       if (modo==='main' && main.has(f)) return main.get(f)
+      if (modo==='anterior' && anterior.has(f)) return anterior.get(f)
       if (f===M) s=s.replace(/(const MOTOR_BOM_DE_NOVO_3012: 'public' \| 'off' = )'\w+'/, "$1'"+modo+"'")
       if (mutante && f===mutante[0]) s=s.replace(mutante[1],mutante[2])
       return s
@@ -121,6 +131,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
   const c=load(C)
   const marker={version:'kling4_trial_2810',engine_used:'kling4',motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
     original_request_id:'g1',submitted_at:iso,kling4_reserva:{model:kling,input:entrada},motor_2912:{primeiro:'g1',conta:true,...porta}}
+  if (porta?.assinante) marker.porta_0212='assinante'
   const response={generationId,quality:'cinematic_ai',duration:15,aspect:'9:16',fal_request_ids:['g1'],fal_model:gem,fal_models:[gem],
     scene_fal_inputs:[entrada],terminal_failed_jobs:[],kling4_trial:marker,...(fala?{fala_exigida_2412:{exigida:true}}:{})}
   const claim=c.teste.withSignature(secret,{id:c.cinematicClaimId(userId,generationId),userId,generationId,status:'settled',fingerprint:'a'.repeat(64),
@@ -160,6 +171,8 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
     return {row,posts,eventos,movimentos,cancelados,entregas,valor,reservas,lidos,ms:tempo-t0}
   }
   return {estado,posts,eventos,movimentos,cancelados,status,avancar,cronEm,vigia,conferir,
+    desligar:()=>{load(M).MOTOR_BOM_DE_NOVO_3012='off'},
+    dois:ms=>Promise.all([avancar(ms),avancar(ms)]),
     juntos:ms=>Promise.all([status(ms),status(ms),avancar(ms)])}
 }
 
@@ -244,7 +257,8 @@ async function recusas(mutante) {
   await b.avancar(100000)
   assert.deepEqual(b.posts.map(p=>p[0]),['g2','k'])
   assert.deepEqual(b.movimentos,[])
-  for (const id of ['g1','g2']) for (const erro of [400,422,'moderation','content_filter','HTTP 403']) {
+  for (const id of ['g1','g2']) for (const erro of [400,422,'moderation','content_filter','HTTP 403',
+    'prohibited explicit content','sensitive content','inappropriate content','flagged by']) {
     const a=mundo({mutante})
     if (id==='g2') { await a.avancar(30000); await a.avancar(55000) }
     if (typeof erro==='number') a.estado[id]=erro
@@ -311,8 +325,8 @@ async function prazo(mutante) {
     assert.equal(lento.conferir().valor,3584)
   }
 }
-async function bytes(modo,fala,st) {
-  const a=mundo({modo,fala})
+async function bytes(modo,fala,st,porta) {
+  const a=mundo({modo,fala,porta})
   a.estado.g1=st
   const chamadas=[]
   for(const ms of [30000,55000,85000,130000,150000,180000]) {
@@ -325,8 +339,12 @@ async function bytes(modo,fala,st) {
 for (const st of [504,503,422,'pronto','api','rodando','fila']) {
   assert.equal(await bytes('off',false,st),await bytes('main',false,st))
   assert.equal(await bytes('public',true,st),await bytes('main',true,st))
+  for(const porta of [{porta:true},{assinante:true}]) {
+    assert.equal(await bytes('public',false,st,porta),await bytes('anterior',false,st,porta))
+  }
 }
 console.log('off e fala: 14 comparações byte a byte contra',base)
+console.log('pago: 14 comparações byte a byte contra 16c3b8722')
 for(const prova of [corrida,limite,recusas,teto,klingGanha,prazo]) await prova()
 for(const ms of [54000,129999,157000,840000]) await varredura(ms)
 {
@@ -394,18 +412,162 @@ for(const ms of [54000,129999,157000,840000]) await varredura(ms)
   assert.equal(dia.total,59699)
 }
 
+// Três ordens do mesmo erro: primeiro a falha do Kling, no mesmo ciclo,
+// ou após já termos consultado o Omni. A chave desligada não abandona recibo.
+async function klingFalho(mutante) {
+  for (const ordem of ['antes','junto','depois']) {
+    for (const g3 of ['fila','rodando','rede','api','pronto','falhou',504,422]) {
+      const a=mundo({mutante})
+      await abrir(a)
+      await a.dois(130000)
+      if (ordem==='antes') {
+        a.estado.k='falhou'
+        await a.dois(131000)
+        assert.equal(a.conferir().reservas,0,'Omni vivo após FAILED')
+        a.estado.k='rede' // o FAILED já observado é definitivo
+        a.desligar()
+      }
+      a.estado.g3=g3
+      if (ordem==='depois') await a.dois(132000)
+      if (ordem!=='antes') a.estado.k='falhou'
+      await a.dois(133000)
+      const terminal=['falhou',504,422].includes(g3)
+      if (!terminal && g3!=='pronto') {
+        assert.deepEqual(a.movimentos,['reserve_race'])
+        assert.equal(a.conferir().reservas,0)
+        assert.equal(await a.cronEm(564999),pendente)
+        a.estado.g3='pronto'
+        await a.dois(565000) // na última leitura o resultado pronto ainda ganha
+      }
+      const {entregas,reservas,valor,row}=a.conferir()
+      assert.deepEqual([entregas,reservas],terminal?[0,1]:[1,0],ordem+' '+g3)
+      if (!terminal) assert.deepEqual(row.metadata.authorized_completed_urls,[url('g3')])
+      const semCusto=[504,422].includes(g3)
+      assert.equal(valor,semCusto?2355:3584)
+      assert.deepEqual(a.movimentos,['reserve_race',semCusto?'cancelled_omni':'both'])
+      assert.ok(!a.cancelados.includes('g3'),'não cancelar o Omni terminado')
+      assert.equal(a.posts.length,3)
+    }
+  }
+}
+async function prazoFalho(mutante) {
+  for (const [g3,semCancelamento,valor] of [['fila',false,2355],['fila',true,3584],['rodando',false,3584],['rede',false,3584]]) {
+    const a=mundo({mutante})
+    await abrir(a)
+    await a.avancar(130000)
+    Object.assign(a.estado,{k:'falhou',g3,cancelarFalha:semCancelamento})
+    await a.dois(140000)
+    a.desligar()
+    a.estado.k='rede'
+    await a.dois(564999)
+    assert.equal(a.conferir().reservas,0)
+    assert.deepEqual(a.cancelados,['g1'])
+    await a.dois(565000)
+    assert.equal(a.conferir().reservas,1)
+    assert.deepEqual(a.cancelados,['g1','g3'])
+    assert.equal(a.conferir().valor,valor)
+    assert.deepEqual(a.movimentos,['reserve_race',valor===2355?'cancelled_omni':'both'])
+  }
+}
+async function envioPendente(mutante) {
+  for (const caso of ['aceito','recusado','sumiu','prazo']) {
+    const a=mundo({mutante}), inicio=Promise.withResolvers(), fim=Promise.withResolvers()
+    await abrir(a)
+    if (caso==='recusado') a.estado.recusa='g3'
+    a.estado.bloquear=()=>{inicio.resolve();return fim.promise}
+    const envio=caso==='prazo'?564000:137000 // vigia atrasado: contar a partir do POST
+    const p=a.avancar(envio)
+    await inicio.promise
+    a.estado.k='falhou'
+    a.desligar()
+    try {
+      await a.dois(envio+19999)
+      assert.equal(a.conferir().reservas,0,'há um dono enviando')
+      assert.deepEqual(a.movimentos,['reserve_race'])
+      if (caso==='sumiu') {
+        await a.dois(envio+20000)
+        assert.equal(a.conferir().reservas,1)
+      }
+    } finally { fim.resolve(); await p }
+    if (caso!=='sumiu') {
+      if (caso==='aceito') a.estado.g3='pronto'
+      await a.dois(envio+20001)
+    }
+    const {entregas,reservas,valor}=a.conferir()
+    assert.deepEqual([entregas,reservas],caso==='aceito'?[1,0]:[0,1])
+    assert.equal(valor,caso==='recusado'?2355:3584)
+    assert.deepEqual(a.cancelados,['sumiu','prazo'].includes(caso)?['g1','g3']:['g1'])
+    assert.equal(a.movimentos.length,2)
+    assert.equal(a.posts.length,3)
+  }
+}
+async function semTerceiro() {
+  for (const caso of ['espera','recusado','incerto','desligado']) {
+    const a=mundo()
+    await abrir(a)
+    if (caso==='desligado') a.desligar()
+    if (caso==='recusado') a.estado.recusa='g3'
+    if (caso==='incerto') a.estado.incerto='g3'
+    if (caso!=='espera') await a.dois(130000)
+    a.estado.k='falhou'
+    await a.dois(caso==='espera'?129999:131000)
+    assert.equal(a.conferir().reservas,1)
+    assert.equal(a.posts.length,['espera','desligado'].includes(caso)?2:3)
+    assert.deepEqual(a.movimentos,['reserve_race',caso==='incerto'?'both':'cancelled_omni'])
+    assert.equal(a.conferir().valor,caso==='incerto'?3584:2355)
+  }
+}
+async function reciboKling(mutante) {
+  for (const [semGravacao,confirmacaoPerdida,semLeitura] of [[2,false],[1,false],[2,true],[2,false,true]]) {
+    const a=mundo({mutante})
+    Object.assign(a.estado,{semGravacao,confirmacaoPerdida,semLeitura})
+    await abrir(a)
+    // Banco fora também na leitura: ninguém prova que o Kling ficou sem dono.
+    const orfao=semGravacao===2 && !confirmacaoPerdida && !semLeitura
+    assert.deepEqual(a.cancelados,orfao?['g1','k']:['g1'])
+    assert.equal(a.estado.tentativas,confirmacaoPerdida?1:2)
+    assert.equal(a.posts.length,2)
+    assert.deepEqual(a.movimentos,orfao?['reserve_race','cancelled_omni']:['reserve_race'])
+    assert.equal(a.conferir().valor,orfao?2355:3584)
+  }
+}
+for (const g3 of ['fila','rodando','rede']) {
+  const a=mundo({modo:'anterior'})
+  await abrir(a)
+  await a.avancar(130000)
+  Object.assign(a.estado,{g3,k:'falhou'})
+  await a.avancar(131000)
+  assert.equal(a.conferir().reservas,1,'reprodução em 16c3b8722')
+  assert.deepEqual(a.cancelados,['g1'])
+}
+console.log('16c3b8722 reproduziu 3 abandonos em 3 casos')
+for(const prova of [klingFalho,prazoFalho,envioPendente,semTerceiro,reciboKling]) {
+  await prova()
+  console.log('OK',prova.name)
+}
+
 const mutantes=[
+  [klingFalho,A,'vigente && klingFalhou &&','false && klingFalhou &&'],
+  [prazoFalho,A,'vigente && klingFalhou &&','klingFalhou &&'],
+  [prazoFalho,A,'await cancelar(terceiro).catch','await Promise.resolve(false).catch'],
+  [prazoFalho,A,'omniNaFila && cancelado','cancelado'],
+  [envioPendente,A,"if (chance.estado === 'enviando' &&","if (false &&"],
+  [envioPendente,A,'chance.desde ?? chance.apos','chance.apos'],
+  [recusas,M,'gratis && c.erro?.split','false && c.erro?.split'],
+  [reciboKling,A,'await cancelarKling2912(kid).catch','await Promise.resolve(false).catch'],
+  [reciboKling,A,'if (salvo && (salvo.falRequestIds','if (false && (salvo.falRequestIds'],
+  [reciboKling,A,'if (salvo) {','if (true) {'],
   [corrida,M,'25_000','24_999'],[corrida,M,'45_000','44_999'],
   [corrida,A,'if (!dono?.ok) return pendente','if (!dono?.ok) await submitGeminiTrialVideo(original, {apiKey:"offline"}, claim.falModels[0]); if (!dono?.ok) return pendente'],
   [corrida,A,'aceitoEm + ESPERA_CORRIDA_MS','now + ESPERA_CORRIDA_MS'],
   [corrida,A,'chance.estado !== \'espera\' || now','false || now'],
-  [corrida,A,'cancelarKling2912(kid)','Promise.resolve(false)'],
+  [corrida,A,"pronto.motor === 'omni' ? cancelarKling2912(kid)","pronto.motor === 'omni' ? Promise.resolve(false)"],
   [corrida,A,"por: 'segunda_chance'","por: 'silencio'"],
   [corrida,A,'tentativa: 3','tentativa: 2'],
   [limite,A,'ESPERA_NARRADO_MS) <= 120_000','ESPERA_NARRADO_MS) <= 120_001'],
   [limite,A,'let semPedido = narrado','let semPedido = false'],
   [recusas,A,'semPedido = narrado && e instanceof','semPedido = false && e instanceof'],
-  [recusas,A,'narrado ? erroNarrado3012(c)','false ? erroNarrado3012(c)'],
+  [recusas,A,'narrado ? erroNarrado3012(c, usaTeto2912(marker))','false ? erroNarrado3012(c, usaTeto2912(marker))'],
   [teto,A,'usaTeto2912(marker) && !motor.semCorrida','!motor.semCorrida'],
   [teto,A,"segunda && await acertarTeto2912(args, 'reserve_race')","segunda"],
   [klingGanha,A,'naFila && cancelou','cancelou'],
