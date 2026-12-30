@@ -91,10 +91,15 @@ async function suite(change) {
   igual(indices(tem1), [1, 2, 3, 4], 'Elias: planos 1, 2 ("Elias standing behind her"), 3 e 4')
   igual(indices(tem2), [2, 4], 'Mara: planos 2 e 4')
   // o texto exato: plano com os dois leva as duas frases, na ordem @Image1, @Image2; plano só do Elias leva só a dele
-  igual(envio.input.multi_prompt.map(m => m.prompt), [comFrases(PROMPTS[0], F1), comFrases(PROMPTS[1], F1 + ' ' + F2), comFrases(PROMPTS[2], F1), comFrases(PROMPTS[3], F1 + ' ' + F2)])
+  const originais = [comFrases(PROMPTS[0], F1), comFrases(PROMPTS[1], F1 + ' ' + F2), comFrases(PROMPTS[2], F1), comFrases(PROMPTS[3], F1 + ' ' + F2)]
+  // A ficha cita pele nos quatro planos. Só no quarto a frase das letras cede espaço.
+  const vestidos = originais.map((p,i) => (i === 3 ? p.replace(' no readable text, letters, numbers, labels or signage','') : p)
+    .replace(BOCA, ' Every person, statue and figure shown is fully clothed.' + BOCA))
+  igual(envio.input.multi_prompt.map(m => m.prompt), vestidos)
   envio.input.multi_prompt.forEach(m => assert.ok(Array.from(m.prompt).length <= 512))
   const wire = api.buildKling4TrialInput(PROMPTS, [], { ...TIMING, referenciaUnica: ref })
-  assert.equal(JSON.stringify(wire.input), envio.body)
+  igual(wire.input.multi_prompt.map(m => m.prompt), originais)
+  assert.equal(JSON.stringify({...wire.input, multi_prompt: wire.input.multi_prompt.map((m,i)=>({...m,prompt:vestidos[i]}))}), envio.body)
   // o relato e o juiz: o claim conta os dois; o juiz lê o texto sem as NOSSAS frases (o mesmo do juiz de antes)
   const relato = JSON.parse(JSON.stringify(f.relatoReferenciaUnica({ referenciaUnica: ref }, wire)))
   igual([relato.planos_com_frase, relato.planos_com_segunda], [[1, 2, 3, 4], [2, 4]])
@@ -187,6 +192,7 @@ async function suite(change) {
 
 await suite(null)
 const mutants = [
+  [transport, 'vestirPedidoAoMotor(input, model).input', 'input'],
   [feature, "export const DUAS_REFERENCIAS_2411: ModoDuasReferencias2411 = 'internal'", "export const DUAS_REFERENCIAS_2411: ModoDuasReferencias2411 = 'off'"], // a casa perde
   [feature, "boolean =>\n  modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))\nexport const FRASE_SEGUNDA_PESSOA", "boolean =>\n  modo === 'public' || (modo === 'internal')\nexport const FRASE_SEGUNDA_PESSOA"], // todo e-mail vira casa (só aqui)
   [feature, 'comSegundaReferencia2411(r, snapshot, duasReferenciasLigadas(DUAS_REFERENCIAS_2411, email))', 'comSegundaReferencia2411(r, snapshot, true)'], // sem o interruptor

@@ -410,13 +410,18 @@ for (const [nome, mudar, prova] of MUTANTES) { await folga(); let viva = true; c
 const semImagemDireta = troca('const escritas2912 = parsedScript.hasMarkers', 'const escritas2912 = false')
 const controleLongo = await filme(NILO_LONGO, { ...NILO_NA_ROTA, mudar: { [ROTA]: t => SETE_CENAS(semImagemDireta(t)) } })
 assert.deepEqual(controleLongo.faltam, [])
+// Isole o corte de 26/12 da reposição da deixa inteira, como no controle longo.
+const controleMaquete = await filme(MAQUETE, { ...MAQUETE_NA_ROTA, mudar: { [ROTA]: semImagemDireta } })
+assert.deepEqual(controleMaquete.faltam, [])
+const semAnatomia = await filme(RAPOSA, { ...BICHOS_NA_ROTA, mudar: { [ROTA]: troca('so2612 ? planoSoDeBichos(protegido, KLING4_PROMPT_MAX) : protegido','protegido') } })
+assert.ok(semAnatomia.linhas.filter(l => /Natural animal anatomy/.test(l)).length < 6)
 const NA_ROTA = [
   ['como estava em 26/12: a cena reescrita perde a parte', NILO, { ...NILO_NA_ROTA, chaves: ['off'] }],
   ['a cena é dividida de 10 em 10 s', NILO_LONGO, { ...NILO_NA_ROTA, mudar: { [ROTA]: (t) => SETE_CENAS(troca("if (!(typeof emBlocosMarcado2612 !== 'undefined' && emBlocosMarcado2612) && !hollywoodPath", 'if (!hollywoodPath')(semImagemDireta(t))) } }],
   ['o nome só nas partes', NILO_COM_NOMES, { ...NILO_NA_ROTA, mudar: { [ROTA]: (t) => troca('daParte2612 ? partesNasCenas2612(parsedScript.segments.map((s) => s.voiceover), falas2612) : null', 'null')(semLimpar(t)) } }],
   ['o nome só nas partes, no cliente', NILO_COM_NOMES, { ...NOMES_NO_CLIENTE, mudar: { [ROTA]: semLimpar } }],
   ['só bichos fica de fora', RAPOSA, { ...BICHOS_NA_ROTA, mudar: { [ROTA]: troca('(daParte2612 || (!semGente0112 && !soBichos0112))', '!soBichos0112') } }],
-  ['sem gente, o corte tira a cena', MAQUETE, { ...MAQUETE_NA_ROTA, mudar: { [ROTA]: (t) => troca('if (semGente0112 && typeof semFraseSemGente2612', 'if (false && typeof semFraseSemGente2612')(troca(': semFraseSemGente2612(p.prompt)', ': p.prompt')(t)) } }],
+  ['sem gente, o corte tira a cena', MAQUETE, { ...MAQUETE_NA_ROTA, mudar: { [ROTA]: (t) => troca('if (semGente0112 && typeof semFraseSemGente2612', 'if (false && typeof semFraseSemGente2612')(troca(': semFraseSemGente2612(p.prompt)', ': p.prompt')(semImagemDireta(t))) } }],
   ['sem gente fica de fora', MAQUETE, { ...MAQUETE_NA_ROTA, mudar: { [ROTA]: troca('(daParte2612 || (!semGente0112 && !soBichos0112))', '!semGente0112') } }],
 ]
 for (const [nome, historia, opcoes] of NA_ROTA) { const r = await filme(historia, opcoes); assert.ok(r.faltam.length > 0, 'contraprova da rota sobreviveu: ' + nome); mortas++ }

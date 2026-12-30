@@ -392,9 +392,7 @@ export function buildKling4TrialInput(
       })
     }
   }
-  // Kling também faz POST direto, sem passar por falQueue. A reserva e o envio devem coincidir.
-  const vestido = vestirPedidoAoMotor(envio.input, envio.model)
-  return vestido.relato ? { ...envio, input: vestido.input as typeof envio.input } : envio
+  return envio
 }
 
 function montarKling4TrialInput(prompts: readonly string[], approvedStills: readonly (string | null)[], timing?: Kling4TrialTiming) {
@@ -453,7 +451,7 @@ export async function submitKling4TrialVideo(
   deps.onPost?.()
   const response = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
+    body: JSON.stringify(vestirPedidoAoMotor(input, model).input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
   if (deps.onRecusa && Math.floor(response.status / 100) === 4 && response.status !== 408) deps.onRecusa(response.status, await response.text().catch(() => ''), model)
   if (!response.ok) throw response.status >= 400 && response.status < 500 ? new Kling4TrialRefusedError(response.status) : new Error(`kling4_http_${response.status}`) // KINEO-K4-DEVOLUCAO-1111 — 5xx/timeout seguem ambíguos (a fal pode ter aceitado)

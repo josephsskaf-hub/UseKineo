@@ -9133,7 +9133,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const camera2612 = fiel2912 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(fiel2912, epocas2512.partes[p.parte] ?? '') : fiel2912 } : {}
           try {
             const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto
-            return { ...p, ...camera2612, prompt: inteira2912 ? planoEscrito2912(inteira2912, comElenco, 450, romanceAdulto, true) : so2612 ? planoSoDeBichos(comElenco, KLING4_PROMPT_MAX) : comElenco }
+            const protegido = inteira2912 ? planoEscrito2912(inteira2912, comElenco, 450, romanceAdulto, true) : comElenco
+            return { ...p, ...camera2612, prompt: so2612 ? planoSoDeBichos(protegido, KLING4_PROMPT_MAX) : protegido }
           } catch { return { ...p, prompt: curto } }
         }) ?? null
       }) ?? null
@@ -9506,6 +9507,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         pronto.prompts = pronto.prompts.map((p, i) => {
           const marca = indices2912 ? escritas2912[indices2912[i]]?.pexelsQuery : marcas2912[i]
           const cena = cenas2912?.[i] ?? i
+          // Sem deixa para repor nem par a corrigir, preserve o corte por seção.
+          // O close já foi tratado em kling4Prompts, antes das instruções de câmera.
+          if (!marca && !romanceAdulto.ativo && !romanceAdulto.semCrianca) return conferirPresenca2912(p, humanos2912[cena], cena)
           return conferirPresenca2912(planoEscrito2912(marca, p, marca ? 450 : KLING4_PROMPT_MAX, romanceAdulto, true), humanos2912[cena], cena)
         })
       }

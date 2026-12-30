@@ -62,21 +62,29 @@ function unidades(modulos) {
   const {planoEscrito2912}=modulos(autor)
   const {reservarPlano2912}=modulos(reserva)
   const extra='Keep the entire safety instruction at the end.'
-  assert.equal(reservarPlano2912('The boat turns, '+ 'soft light '.repeat(60),[extra],90),'The boat turns. '+extra)
+  assert.equal(reservarPlano2912('The boat turns, '+ 'soft light '.repeat(60),[extra],90),'The boat turns, soft light soft light soft. '+extra)
   const familia=reservarPlano2912('Visible: the child, wearing a yellow hat; '+ 'natural light '.repeat(30)+'. The child waters the roses.',[ROUPA_CLAUSULA],150)
   assert.ok(familia.includes('The child waters the roses.') && familia.endsWith(ROUPA_CLAUSULA))
   for (const n of [60,100,150,200]) {
     const s=preencher('An oak tree stands beside a quiet stream.',n)
-    const antigo='Photoreal film. Period setting: 2000 (2000s). '+s+' no readable text, letters, numbers, labels or signage. Mouth closed, no speaking.'
+    const antigo='Photoreal film. Period setting: 2000 (2000s). '+s+' Mouth closed, no speaking.'
     assert.equal(planoEscrito2912(s,'Photoreal film. Period setting: 2000 (2000s).'),antigo)
   }
+  assert.equal(planoEscrito2912('A pilot waves.', ''),'A pilot waves. Mouth closed, no speaking.')
+  assert.match(planoEscrito2912('The pilot reads the newspaper.', ''),/no readable text, letters, numbers, labels or signage\. Mouth closed, no speaking\.$/)
+  const justa = 'The pilot reads the newspaper. '+ 'Warm daylight. '.repeat(29).trim()
+  const limite = ncp(justa+' Mouth closed, no speaking.')
+  const ajustada = planoEscrito2912(justa,'',limite)
+  assert.doesNotMatch(ajustada,/no readable text/i)
+  assert.ok(ajustada.endsWith('Mouth closed, no speaking.'))
   const curta=planoEscrito2912('Two kids kiss by a gate while the sun goes down.','',450,romance)
   assert.doesNotMatch(curta,/\bkids\b/i)
   const sem='No people, no human figures and no faces anywhere in this shot.'
   for(const n of [100,357,450,700]){
     const plano=planoEscrito2912(preencher('A close-up of a watch in front of a statue.',n),'Photoreal film. '+sem,450,romance)
-    for(const p of [ROUPA_CLAUSULA,ROMANCE_ADULT_SUFFIX,FRASE_CLOSE_SEM_MARCA_0112,sem,'no readable text','Mouth closed, no speaking.'])assert.ok(plano.toLowerCase().includes(p.toLowerCase()),p+' em '+plano)
+    for(const p of [ROUPA_CLAUSULA,ROMANCE_ADULT_SUFFIX,FRASE_CLOSE_SEM_MARCA_0112,sem,'Mouth closed, no speaking.'])assert.ok(plano.toLowerCase().includes(p.toLowerCase()),p+' em '+plano)
     assert.ok(ncp(plano)<=450)
+    assert.ok(plano.endsWith('Mouth closed, no speaking.'))
     assert.doesNotMatch(plano,/war\. Every person/)
   }
 }
@@ -97,6 +105,13 @@ async function fila(source) {
   assert.equal(v.input.multi_prompt[2],item)
   assert.equal(vestirPedidoAoMotor(pedido,'elevenlabs/tts').input,pedido)
   assert.equal(vestirPedidoAoMotor(v.input,modelo).input,v.input)
+  const {submitKling4TrialVideo}=modulos('lib/kling4Trial.ts')
+  const boca='Mouth closed, no speaking.'
+  await submitKling4TrialVideo({prompts:['A nude statue. '+boca,'A pilot waves. '+boca]}, {apiKey:'offline'})
+  const direto=recebidos.at(-1).multi_prompt
+  assert.doesNotMatch(direto[0].prompt,/\bnude\b/i)
+  assert.ok(direto[0].prompt.endsWith(ROUPA_CLAUSULA+' '+boca),direto[0].prompt)
+  assert.equal(direto[1].prompt,'A pilot waves. '+boca)
   const {submitFalQueueOnce}=modulos('lib/falQueue.ts')
   for(const m of [modelo,'fal-ai/wan-test/text-to-video']){
     await submitFalQueueOnce(m,pedido)
@@ -130,10 +145,12 @@ function empilhadas(carrega) {
   for (const teto of [260, 450, 512]) {
     const p = reservarPlano2912(acao, tudo, teto, 'Watercolor film.', regra)
     assert.ok(Array.from(p).length <= teto, String(teto))
-    for (const c of [roupa, adultos, marca, gente]) assert.ok(p.includes(c), teto + ' ' + c)
+    for (const c of [roupa, adultos, marca, teto === 260 ? 'No people.' : gente, 'Mouth closed, no speaking.']) assert.ok(p.includes(c), teto + ' ' + c)
     if (teto > 400) assert.ok(p.includes('The old keeper climbs the spiral stairs'), p)
     assert.doesNotMatch(p, /The board is co$|material and $/)
   }
+  const menor = reservarPlano2912(acao,[roupa,adultos,marca,gente],260)
+  for(const c of [roupa,adultos,marca,gente]) assert.ok(menor.includes(c))
   // A classroom with a board, a screen, a book, a sign, a bottle, a statue and a close-up: the action survives.
   const { planoEscrito2912 } = carrega(autor)
   const cena = 'Close-up of a chalkboard beside a phone, an old book, a shop sign and a glass bottle while a marble statue faces the couple by the window.'
@@ -156,9 +173,11 @@ for (const m of [
 ]) assert.throws(() => empilhadas(createOfflineLoader({ source: m })))
 for(const m of [
   troca(reserva,'const livre = teto - tamanho(montar(\'x\')) + 1','const livre = teto'),
+  troca(autor,'frasesDeSuperficie(base).length ?', 'true ?'),
   troca(autor,'parDeAdultos2812(original, romance)','original'),
   troca(autor,'planoComCloseSemMarca0112(adulto)','adulto')
 ]) assert.throws(()=>unidades(createOfflineLoader({source:m})),assert.AssertionError)
+await assert.rejects(fila(troca('lib/kling4Trial.ts','vestirPedidoAoMotor(input, model).input','input')),assert.AssertionError)
 await assert.rejects(fila(troca(seguranca,'if (Array.isArray(input?.multi_prompt))','if (false)')),assert.AssertionError)
 console.log('Fila, curtas byte a byte, reserva e 4 mutantes OK')
 

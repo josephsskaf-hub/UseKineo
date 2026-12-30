@@ -74,7 +74,7 @@ const TELA_0412 = /\b(?:smartphones?|phones?|cellphones?|screens?|monitors?|lapt
 const PAGINA_ANTIGA_0412 = /\b(?:scrolls?|parchments?|manuscripts?|pergaminhos?|manuscritos?)\b/i
 const PAGINA_0412 = /\b(?:books?|page|pages|letter|diary|diaries|journals?|newspapers?|maps?|documents?|notebooks?|mapas?|cartas?|diários?|cadernos?|páginas?|(?:old|antique|vintage|aged|historical|victorian|yellowed) letters)\b/i
 // A idade da pessoa, do prédio ou uma década recente não envelhecem o documento.
-const PAPEL_VELHO_0412 = /\b(?:(?:old|ancient|antique|vintage|historical|aged|weathered|yellowed|period|victorian)(?:\s+\w+){0,2}\s+(?:maps?|letters?|diar(?:y|ies)|journals?)|(?:mapas?|cartas?|diários?)\s+(?:antig[oa]s?|de época)|medieval|victorian era|(?:Period setting:\s*\d{1,3}|1[0-8]\d\d|19[0-4]\d)s?(?![- ](?:year|page|word|dollar))|(?:[1-9]|1\d)(?:st|nd|rd|th)[- ]century)\b/i
+const PAPEL_VELHO_0412 = /\b(?:(?:old|ancient|antique|vintage|historical|aged|weathered|yellowed|period|victorian)(?:\s+\w+){0,2}\s+(?:maps?|letters?|diar(?:y|ies)|journals?)|(?:mapas?|cartas?|diários?)\s+(?:antig[oa]s?|de época)|weathered(?:\s+\w+){0,2}\s+(?:reports?|case files?)|medieval|victorian era|(?:Period setting:\s*\d{1,3}|1[0-8]\d\d|19[0-4]\d)s?(?![- ](?:year|page|word|dollar))|(?:[1-9]|1\d)(?:st|nd|rd|th)[- ]century)\b/i
 const escapa0412 = (f: string) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function frasesDoObjeto0412(p: string): string[] {
   const base = SUPERFICIES.flatMap((s) => {

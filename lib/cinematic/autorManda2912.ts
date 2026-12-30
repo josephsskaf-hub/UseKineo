@@ -1,4 +1,4 @@
-import { limitarPlano2912, reservarPlano2912, separarPlano2912 } from '../safety/reservaDoPlano2912'
+import { BOCA_2912, bocaPorUltimo2912, limitarPlano2912, reservarPlano2912, separarPlano2912 } from '../safety/reservaDoPlano2912'
 import { parDeAdultos2812, ROMANCE_ADULT_SUFFIX, type RomanceAdulto } from './romanceGuard'
 import { planoComCloseSemMarca0112 } from './closeSemMarca0112'
 import { vestirPrompt } from '@/lib/safety/nudityPolicy'
@@ -66,9 +66,9 @@ export function planoEscrito2912(deixa: string, anterior: string, teto = 450, ro
   const pronto = !deixa || (reutilizar && anterior.includes(deixa))
   const original = pronto ? anterior : deixa
   const par = romance?.semCrianca ? parDeAdultos2812(original, romance) : original
-  const vestido = vestirPrompt(par, Infinity).prompt
+  const vestido = deixa ? vestirPrompt(par, Infinity).prompt : par
   const adulto = romance?.ativo && !vestido.includes(ROMANCE_ADULT_SUFFIX) ? vestido + ROMANCE_ADULT_SUFFIX : vestido
-  const protegido = planoComCloseSemMarca0112(adulto)
+  const protegido = bocaPorUltimo2912(planoComCloseSemMarca0112(adulto))
   if (pronto && Array.from(protegido).length <= teto) return protegido
   if (!deixa) return limitarPlano2912(protegido, teto) ?? protegido
   if (pronto) return planoEscrito2912(deixa, anterior, teto, romance)
@@ -79,11 +79,10 @@ export function planoEscrito2912(deixa: string, anterior: string, teto = 450, ro
   const herdadas = separarPlano2912(anterior).protecoes.filter(p => !protegido.includes(p) && !/^(?:no readable text|Mouth closed)/iu.test(p))
   const base = [regra, contexto, protegido, ...herdadas].filter(Boolean).join(' ')
   const comFolha = comSuperficieSemTexto(base)
-  const fim = 'no readable text, letters, numbers, labels or signage. Mouth closed, no speaking.'
+  const fim = (frasesDeSuperficie(base).length ? 'no readable text, letters, numbers, labels or signage. ' : '') + BOCA_2912
   const inteiro = comFolha + (/[.!?…]$/u.test(comFolha) ? ' ' : '. ') + fim
   if (Array.from(inteiro).length <= teto) return inteiro
-  // Mesma proteção curta do adaptador quando só a formulação longa estouraria o teto.
-  const cauda = 'No readable text. Mouth closed, no speaking.'
+  const cauda = BOCA_2912
   const curto = inteiro.slice(0, -fim.length) + cauda
   if (Array.from(curto).length <= teto) return curto
 

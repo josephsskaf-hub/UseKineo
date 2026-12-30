@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { advanceKling4PaidStatus } from '../lib/kling4PaidAsyncStatus'
 import { KLING4_TRIAL_FALLBACK_AFTER_MS } from '../lib/kling4TrialAsyncStatus'
 import { accepted, failed, notAttempted } from '../lib/cinematic/sceneDisposition'
@@ -59,10 +60,14 @@ const claimDe = (minAgo: number, extra: Record<string, unknown> = {}) => ({
     chunk_scenes: [{ prompt: 'octopus reef', duration: 15 }], fallback_prompts: ['a', 'b', 'c'],
     fallback_budget_reserved: true, ...extra } },
 }) as never
-const run = async (minAgo: number, status: 'done' | 'processing' | 'pending' | 'failed', extra: Record<string, unknown> = {}) => {
+// A reserva de Seedance foi aposentada. O mutante reabre a reserva só em memória
+// para manter as duas provas originais de timeout e falha, além do veto atual.
+const semVeto = createOfflineLoader({ source: (f: string, t: string) => f === 'lib/kling4PaidAsyncStatus.ts'
+  ? t.replace('retiredVideoModel(KLING4_TRIAL_FALLBACK_MODEL)', 'false') : t })('lib/kling4PaidAsyncStatus.ts')
+const run = async (minAgo: number, status: 'done' | 'processing' | 'pending' | 'failed', extra: Record<string, unknown> = {}, advance = advanceKling4PaidStatus) => {
   let polls = 0, dbTouches = 0, submits = 0
   const db = new Proxy({}, { get: () => { dbTouches++; throw new Error('db offline in test') } })
-  const r = await advanceKling4PaidStatus({ db: db as never, secret: 's', userId: 'e92d81bf-0068-46c3-8de7-1f67e2006756',
+  const r = await advance({ db: db as never, secret: 's', userId: 'e92d81bf-0068-46c3-8de7-1f67e2006756',
     generationId: 'e306d742-9698-4d87-97ce-cd4c10f59ea9', claim: claimDe(minAgo, extra), now: NOW }, {
     poll: async () => { polls++; return { status, url: status === 'done' ? URL_K4 : null } },
     submit: async () => { submits++; return 'seedance-id' },
@@ -82,7 +87,9 @@ console.log('== 2. o pago tem janela própria (20 min), o grátis segue em 8 min
 { const x = await run(19.5, 'pending')
   ok(x.r.kind === 'pending' && !x.fallbackTried, '2 aos 19,5 min na fila: espera') }
 { const x = await run(21, 'processing')
-  ok(x.polls === 1 && x.fallbackTried, '2 aos 21 min sem clipe: consulta e só então vai à reserva (timeout)') }
+  ok(x.polls === 1 && x.r.kind === 'fallback_empty' && !x.fallbackTried, '2 reserva aposentada não recebe pedido após timeout')
+  const y = await run(21, 'processing', {}, semVeto.advanceKling4PaidStatus)
+  ok(y.polls === 1 && y.fallbackTried, '2 aos 21 min sem clipe: consulta e só então vai à reserva (timeout)') }
 { const x = await run(21, 'done')
   ok(x.r.kind === 'ready' && !x.fallbackTried, '2 aos 21 min com clipe pronto: o Kling 4 atrasado ainda vence a reserva') }
 ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS intocado (8 min)')
@@ -126,7 +133,9 @@ ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS i
 
 console.log('== 3. falha real e reserva já começada continuam como antes ==')
 { const x = await run(3, 'failed')
-  ok(x.polls === 1 && x.fallbackTried, '3 a fal disse FAILED aos 3 min: reserva imediata (provider_failed)') }
+  ok(x.polls === 1 && x.r.kind === 'fallback_empty' && !x.fallbackTried, '3 reserva aposentada não recebe pedido após falha')
+  const y = await run(3, 'failed', {}, semVeto.advanceKling4PaidStatus)
+  ok(y.polls === 1 && y.fallbackTried, '3 a fal disse FAILED aos 3 min: reserva imediata (provider_failed)') }
 { const x = await run(3, 'done', { fallback_started: true, fallback_reason: 'timeout' })
   ok(x.polls === 0 && x.fallbackTried, '3 reserva já começada: não reconsulta o Kling, termina a reserva congelada') }
 
@@ -155,6 +164,7 @@ console.log("== 5. KINEO-K4-DURACAO-PELA-VOZ-1311: régua pela voz para todos ('
   const exato = (t: string) => main !== null && deltaK4DuracaoPelaVoz1311Exato(t, main, f)
   ok(main !== null && (hoje.replace(/\r\n/g, '\n') === main.replace(/\r\n/g, '\n') || exato(hoje) || exactReferenceChange(f, main, hoje) || deltaK4Gratis20s1711Exato(hoje, main, f) || deltaReferenciaUnica2411Exato(hoje, main, f) || deltaFamosoForaDoTexto2511Exato(hoje, main, f) || deltaMotoresGuias0812Exato(hoje, main, f) || deltaCorte2712(hoje, main, f)), '5 lib/kling4Trial.ts = origin/main ou origin/main + o recibo exato desta entrega') // KINEO-K4-GRATIS-20S-1711: + o recibo do clipe de até 20 s · KINEO-REFERENCIA-UNICA-2411: + o recibo da referência única
   ok(!(main !== null && (deltaReferenciaUnica2411Exato(hoje + '\n// edição a mais\n', main, f) || deltaReferenciaUnica2411Exato(hoje.replace("if (timing?.referenciaUnica) {", "if (timing?.referenciaUnica || true) {"), main, f))), '5 mutante: edição a mais ou desvio sempre ligado sobre o recibo da referência única NÃO passa') // KINEO-REFERENCIA-UNICA-2411
+  ok(main !== null && !deltaCorte2712(hoje + '\n// edição extra', main, f), '5 recibo do corte rejeita edição extra')
   ok(!(main !== null && deltaK4Gratis20s1711Exato(hoje + '\n// edição a mais\n', main, f)), '5 mutante: edição a mais sobre o recibo do clipe de até 20 s NÃO passa') // KINEO-K4-GRATIS-20S-1711
   ok(!(main !== null && (deltaFamosoForaDoTexto2511Exato(hoje + '\n// edição a mais\n', main, f) || deltaFamosoForaDoTexto2511Exato(hoje.replace('if (limpo !== plano.prompt) plano.prompt = cabeComProtecao2611(limpo)', 'if (limpo !== plano.prompt) plano.prompt = limpo'), main, f))), '5 mutante: edição a mais ou o corte sem a proteção sobre o recibo do famoso NÃO passa') // KINEO-FAMOSO-FORA-DO-TEXTO-2511
   ok(!(main !== null && (deltaMotoresGuias0812Exato(hoje + '\n// edição a mais\n', main, f) || deltaMotoresGuias0812Exato(hoje.replace('if (timing?.casaExata0812 === true) {', 'if (timing?.casaExata0812 === true || true) {'), main, f))), '5 mutante: edição a mais ou guias sempre ligados (fora da casa) sobre o recibo dos guias NÃO passa') // KINEO-MOTORES-GUIAS-0812

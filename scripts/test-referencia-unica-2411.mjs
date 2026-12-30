@@ -23,6 +23,7 @@ const old = load((file, src) => file === transport ? original(file) : src)('@/' 
 const filme = id => dados.filmes.find(f => f.id === id)
 const SINTETICA = n => `https://example.org/offline/still-${n}.png` // imagem-chave do controle cuja URL não está nos dados (só a 1ª ou a ficha estão)
 
+const { vestirPedidoAoMotor } = load((file,src)=>src)('@/lib/safety/nudityPolicy.ts')
 async function post(api, args) {
   const requests = []
   await api.submitKling4TrialVideo(args, { apiKey: 'offline', fetchImpl: async (url, opts) => {
@@ -30,7 +31,17 @@ async function post(api, args) {
     return { ok: true, json: async () => ({ request_id: 'offline' }) }
   } })
   assert.equal(requests.length, 1)
-  return { url: requests[0].url, body: requests[0].body, input: JSON.parse(requests[0].body) }
+  // Duas comparações exatas. Os retratos históricos medem a decisão de referência
+  // antes do filtro. O POST real deve ser esse mesmo pedido com a proteção de saída.
+  const { input, model } = api.buildKling4TrialInput(args.prompts, args.approvedStills, args.timing)
+  const final = api === old || api === antes ? input : vestirPedidoAoMotor(input, model).input
+  assert.equal(requests[0].body, JSON.stringify(final))
+  final.multi_prompt.forEach((p,i)=>{
+    assert.deepEqual(p.prompt.match(/@Image\d+/g) ?? [], input.multi_prompt[i].prompt.match(/@Image\d+/g) ?? [])
+    assert.ok(Array.from(p.prompt).length <= 512)
+  })
+  const body = JSON.stringify(input)
+  return { url: requests[0].url, body, input: JSON.parse(body) }
 }
 
 // A régua pela voz (KINEO-K4-DURACAO-PELA-VOZ-1311) com 1 palavra por segundo e voz de 15 s devolve exatamente as durações do controle.
@@ -619,6 +630,7 @@ async function suiteHumano2411({ api, f, route }) {
 }
 
 const mutants = [
+  [transport, 'vestirPedidoAoMotor(input, model).input', 'input'],
   [transport, "duration !== 15 || ", ''],
   [transport, '  if (!comPersonagem.some(Boolean)) return null\n', ''],
   [transport, ': [ref.imageUrl], multi_prompt', ': [], multi_prompt'], // KINEO-DUAS-REFERENCIAS-2411: o texto do envio de uma referência

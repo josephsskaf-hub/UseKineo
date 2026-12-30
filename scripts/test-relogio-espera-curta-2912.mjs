@@ -139,21 +139,27 @@ const comece=trecho(rota,'const lerOrigem2912 =','const textoSujeito1311 =')
 const leia=trecho(rota,'const origemPedida =','const elencoBaseDoPedido')
 const sujeito=trecho(rota,'const pedidoClassico2912 =','const aberturaVagaClassica0412')
 const aplicar=trecho(rota,'const falasSujeitoClassico =','if (sujeitoClassico)')
-async function leituras(c,ativa,quebra='',lenta=''){
+async function leituras(c,ativa,quebra='',lenta='',inicio=sujeito){
   const chamadas=[]
   const ler=async (nome,s)=>{chamadas.push(nome);await c.esperar(lenta===nome?30:s);if(nome===quebra)throw Error(nome)}
   const loader=createOfflineLoader({globals:{...c.globals,fetch:async()=>{await ler('sujeito',3);return {ok:false,status:400}}}})
   const sm={...loader('lib/cinematic/sujeitoTodosMotores.ts'),...loader('lib/cinematic/sujeitoObrigatorio.ts')}
-  const ambiente={...sm,velocidade2912:{origem:ativa,sujeito:ativa},qualidadeHerdada:null,estrelaAtiva:false,tagFacelessPresente:false,desenhoInfantil:{ativo:false},
+  const ambiente={...sm,...loader('lib/cinematic/autorManda2912.ts'),escritas2912:[],velocidade2912:{origem:ativa,sujeito:ativa},qualidadeHerdada:null,estrelaAtiva:false,tagFacelessPresente:false,desenhoInfantil:{ativo:false},
     origemLigadaNoFilme:()=>true,pedirOrigemDoElenco:()=>ler('origem',1),prompt:'trem',body:{},elenco:()=>ler('elenco',4),alinhar:()=>ler('alinhamento',5),
     scenes:[{voiceover:'A train crosses the valley.',aiPrompt:'train'}],intake:{text:'trem'},ehIdeiaSolta:()=>false,romanceAdulto:{ativo:false},
     pedidoOriginalDoSujeito:()=>null,leituraPronta1311:()=>({apiKey:'local',tentativasExtras:0})}
-  await executar(comece+'\nawait elenco().catch(()=>null);'+leia+'\nawait origemPedida;'+sujeito+'\nawait alinhar().catch(()=>null);'+aplicar,ambiente)
+  await executar(comece+'\nawait elenco().catch(()=>null);'+leia+'\nawait origemPedida;'+inicio+'\nawait alinhar().catch(()=>null);'+aplicar,ambiente)
   assert.deepEqual(chamadas.sort(),['alinhamento','elenco','origem','sujeito'])
 }
 for(const servico of ['origem','elenco','sujeito','alinhamento'])for(const erro of [true,false]){
   const c=relogio()
   await c.rodar(leituras(c,true,erro?servico:'',erro?'':servico))
+}
+{
+  const c=relogio()
+  const duplicada=sujeito.replace('const marcas2912 =','await alinhar(); const marcas2912 =')
+  assert.notEqual(duplicada,sujeito)
+  await assert.rejects(c.rodar(leituras(c,true,'','',duplicada)),assert.AssertionError)
 }
 async function filme(ativa,planoLongo,envio,semMusica){
   const c=relogio(),s=c.esperar,marcos=[]

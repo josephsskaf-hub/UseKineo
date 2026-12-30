@@ -17,7 +17,7 @@
 import { decideSexualContentRefusal, EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ, nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { IMAGE_SEXUAL_SCORE, SEXUAL_SCORE } from './moderationPolicy'
 
-import { limitarPlano2912, reservarPlano2912, separarPlano2912, ROUPA_CLAUSULA, TETO_ITEM_2912 } from './reservaDoPlano2912'
+import { bocaPorUltimo2912, limitarPlano2912, reservarPlano2912, separarPlano2912, ROUPA_CLAUSULA, TETO_ITEM_2912 } from './reservaDoPlano2912'
 
 export const NUDEZ_VERSAO = 'filtro_nudez_3011_v1'
 
@@ -102,8 +102,10 @@ export function vestirPedidoAoMotor(input: Record<string, unknown>, model?: stri
     const planos = input.multi_prompt.map(item => {
       if (typeof item?.prompt !== 'string') return item
       const vestido = vestirPrompt(item.prompt, Infinity)
-      const { acao, protecoes } = separarPlano2912(vestido.prompt)
-      const prompt = limitarPlano2912(vestido.prompt, TETO_ITEM_2912) ?? reservarPlano2912(acao, protecoes, TETO_ITEM_2912)
+      const pronto = bocaPorUltimo2912(vestido.prompt)
+      const { acao, protecoes } = separarPlano2912(pronto)
+      const prompt = Array.from(pronto).length <= TETO_ITEM_2912 ? pronto
+        : limitarPlano2912(pronto, TETO_ITEM_2912) ?? reservarPlano2912(acao, protecoes, TETO_ITEM_2912)
       if (prompt === item.prompt) return item
       alterados.push({ ...vestido, prompt })
       return { ...item, prompt }
