@@ -305,6 +305,17 @@ test('1 + 2 reject an unowned row, invalid timestamp, explicit expiry and delive
   }
 })
 
+test('1 + 2 an order saved long ago can still be paid from the card, the plans and checkout',async()=>{
+  const data = await saved(), {ctx,row,order,service} = data
+  row.metadata.created_at = new Date(Date.now()-200*86400000).toISOString()
+  assert.equal(service.canCheckoutFilm(await service.loadFilmCompleteIntent(ctx.db,USER,order.id),USER),true)
+  assert.equal((await pricing(service)({film_complete:order.id})).props?.pedidoDoFilme,order.id)
+  const href = ctx.load('lib/growth/portaCheckout2912.ts').portaPlanCheckout(order.id,'starter','monthly','en')
+  assert.equal((await stripeGuard(data)(href))?.metadata.film_complete_id,order.id)
+  row.metadata.created_at = new Date(Date.now()+60000).toISOString() // another server's clock slightly ahead
+  assert.equal(service.canCheckoutFilm(await service.loadFilmCompleteIntent(ctx.db,USER,order.id),USER),true)
+})
+
 test('1 + 2 payment arrives in a different tab while preparing the checkout',async()=>{
   const data = await saved(), {ctx,order,service} = data
   const href = ctx.load('lib/growth/portaCheckout2912.ts').portaPlanCheckout(order.id,'starter','monthly','en')
@@ -319,7 +330,7 @@ test('1 + 2 kill owner, expiry and paid mutants independently at pricing, resume
   const original = read(file)
   for(const [guard,mutation,corrupt] of [
     ['intent.userId !== userId ||','',o=>o.userId=OTHER],
-    ['now < Math.min(created + ORDER_LIFETIME_MS, deadline)','true',o=>o.metadata.created_at=new Date(Date.now()-31*86400000).toISOString()],
+    ['now < Date.parse(text(m.expires_at))','true',o=>o.metadata.expires_at=new Date(Date.now()-1).toISOString()],
     ['m.paid_session_id != null ||','',o=>o.metadata.paid_session_id='cs_already_paid'],
   ]) {
     const changed = original.replace(guard,mutation)

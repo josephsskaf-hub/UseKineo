@@ -97,16 +97,16 @@ export async function loadFilmCompleteIntent(db: SupabaseClient, userId: string,
   return { id, userId, sourceVideoId: text(m.source_video_id), prompt: text(m.prompt), script: text(m.source_script), topic: text(m.source_topic), language: text(m.language) || 'en', generationId: text(m.generation_id), metadata: m }
 }
 
-// Use the same maximum age as checkout recovery, measured from the original
-// order. Never apply this to fulfillment of a payment already accepted.
-const ORDER_LIFETIME_MS = 30 * 24 * 60 * 60_000
+// A saved order has no age limit: the film it was made from is kept, so an old
+// order must still be payable. Only an explicit expiry closes it. Never apply
+// this to fulfillment of a payment already accepted.
+const CLOCK_SKEW_MS = 5 * 60_000
 export function canCheckoutFilm(intent: FilmCompleteIntent, userId: string, now = Date.now()): boolean {
   const m = intent.metadata
   if (intent.userId !== userId || m.state !== 'awaiting_payment' ||
       m.paid_session_id != null || m.paid_at != null || m.completed_at != null || m.delivered_at != null) return false
-  const created = Date.parse(text(m.created_at))
-  const deadline = m.expires_at == null ? created + ORDER_LIFETIME_MS : Date.parse(text(m.expires_at))
-  return created <= now && now < Math.min(created + ORDER_LIFETIME_MS, deadline)
+  return Date.parse(text(m.created_at)) <= now + CLOCK_SKEW_MS &&
+    (m.expires_at == null || now < Date.parse(text(m.expires_at)))
 }
 
 /**

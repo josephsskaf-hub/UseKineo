@@ -44,7 +44,7 @@ const checks = async edit => {
 }
 assert.deepEqual(await checks(s => s), Array(5).fill(true))
 let caught = 0
-for (const [from, to] of [['if (opening === href) return\n', '\n'], ['if (response.ok) url', 'url'], ["!url.startsWith('/api/stripe/checkout?')", 'false'], ['!submitCheckout1012(url, dismissed)', 'true'], ["return 'failed'", 'return window.location.assign(href)']]) {
+for (const [from, to] of [['if (opening === href) return\n', '\n'], ['if (response.ok) url', 'url'], ["typeof url === 'string' && url.startsWith('/api/stripe/checkout?')", 'true'], ['!submitCheckout1012(url, dismissed)', 'true'], ["return 'failed'", 'return window.location.assign(href)']]) {
   assert.ok(read(LIB).includes(from), from); assert.ok((await checks(s => s.replace(from, to))).includes(false), 'mutant: ' + from); caught++
 }
 

@@ -25,7 +25,9 @@ export async function openFilmCheckout(href: string, dismissed?: AbortSignal): P
     if (mine !== latest) return // the last choice wins: an earlier answer that arrives late opens nothing
     if (film) {
       if (typeof url === 'string' && url.startsWith('/film-complete?intent=')) window.location.assign(url)
-      else if (typeof url !== 'string' || !url.startsWith('/api/stripe/checkout?') || !submitCheckout1012(url, dismissed)) {
+      else if (typeof url === 'string' && url.startsWith('/api/stripe/checkout?')) {
+        if (!submitCheckout1012(url, dismissed)) window.location.assign(url)
+      } else {
         opening = null
         return 'failed'
       }
