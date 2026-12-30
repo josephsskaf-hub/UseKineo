@@ -1,0 +1,619 @@
+execucao 52800079558 · tipos success · montagem success
+
+## RESUMO
+total 319 · verdes 196 · novos 23 · vermelhos nos dois 100 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-india-b-0912.mjs
+test-porta-do-filme-2912.mjs
+test-purchase-buttons-2912.mjs
+test-credito-por-segundo-2612.mjs
+test-tela-logada-sem-laco-0411.mjs
+test-checkout-handoff-1812.mjs
+test-affiliate-coupon-50.mjs
+test-botao-comprar-0812.mjs
+test-cartao-filme-pronto-2312.mjs
+test-oferta-mesmo-filme-0712.mjs
+test-ads-produto-primeiro-0411.mjs
+test-barra-3h-mensal-1111.mjs
+test-partners-criadores-1610.mjs
+test-primeiro-mes-nas-telas-2512.mjs
+test-mrr-conversao-0610.mjs
+test-checkout-clareza-atual-2212.mjs
+test-checkout-robo-1510.mjs
+test-oferta-mensal-mesmo-filme-0712.mjs
+test-preco-no-topo-1111.mjs
+test-pricing-plan-entry-2311.mjs
+test-ads-formatos-escolha-2410.mjs
+test-fluxo2-0411.mjs
+test-janeiro-50-3012.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-motores-d1-2026-09-01.mjs
+test-oferta-3h-0411.mjs
+test-paginas-lote1-1210.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-vs-rivais-0311.mjs
+test-checkout-clareza-1610.mjs
+test-citacoes-c4-0612.mjs
+test-conta-trancada-2212.mjs
+test-engine-landing-intent.mjs
+test-paypal-canonical-catalog.mjs
+test-precos-limpeza-1510.mjs
+test-restauracao-2026-09-09.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-h3max-motor-2026-10-13.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-business-84-2026-10-09.mjs
+test-cartoon-tela-0411.mjs
+test-compra-sem-seedance-1111.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-site-novo-episodio-0712.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-afiliados-40-2026-10-06.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-compra-avulsa-ui-2410.mjs
+test-estreia-3110.mjs
+test-kit-bf-contract-2810.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-pricing-enxuta-1711.cjs
+test-remix-paginas-3110.mjs
+test-workspace-spanish.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-parede-2026-10-06.mjs
+test-agencias-destino-2711.mjs
+test-app-blue-layout.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-frente-0411.mjs
+test-kids-venda-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-parede-mensal-1111.mjs
+test-regiao-filme-199-1011.mjs
+test-welcome20-onde-anuncia.mjs
+test-decisoes-preco-3110.mjs
+test-affiliate-payment-chain.mjs
+test-ataque-checkout-3011.mts
+test-credit-minutes-ui.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-resgate-cupom-rico-0111.mts
+test-sistema-de-compra-2026-09-08.mjs
+test-achados-trem2-0712.mjs
+test-avatar-fora-2026-09-28.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-regiao-paga-1011.mjs
+test-works-with-claude-2026-09-30.mjs
+test-avulso-unico-3110.mjs
+test-abandono-rapido-1610.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-bf-so-starter-2311.mjs
+test-kids-sem-oferta-0411.mjs
+test-motores-saem-0511.mjs
+test-parede-episodio-0712.mjs
+test-pricing-confianca-3011.mts
+test-saida-regiao-2026-10-07.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-novo-3011.mts
+test-vitrine-paginas-1011.mjs
+test-black-friday-2026.mts
+test-consentimento-1610.mjs
+test-ads-simples-2810.mjs
+test-b2b-bulk-page.mjs
+test-bf-campaign-2810.mjs
+test-caixa-unica-0411.mjs
+test-login-modal-1410.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pais-sem-gratis-1310.mjs
+test-rodape-planos-2812.mjs
+test-watch-precos-1311.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-caminho-da-compra-0312.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-afiliado-por-post-1610.mjs
+test-b2b-auth-context.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-interface-language.mjs
+test-locale-readiness.mjs
+test-motores-limpos-0212.mjs
+test-paginas-que-vendem-1210.mjs
+test-pricing-monthly-campaign.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-paga-1011.mjs
+   Error: VARREDURA-# sem alvo único: import TwoProductsPricing from '@/components/pricing/TwoProductsPricing' // KINEO-PRECOS-D
+test-paginas-que-vendem-1210.mjs
+   ✗ os #% só aparecem pela fonte única
+
+## AUSENTES
+nenhum
+
+## test-india-b-0912.mjs
+original: VERMELHO
+  ✗ tela: o preço em ₹ no cartão de cada plano e na entrada da prévia
+mutantes mortos: 25/25
+
+## test-porta-do-filme-2912.mjs
+OK · preview deadline, fallback price, retry and late responses
+
+/home/runner/work/UseKineo/UseKineo/lib/credits/regraNaTela2701.ts:18
+const Regras = (0, react_1.createContext)({ conta: regraDaVitrine2612_1.REGRA_DA_VITRINE, compra: regraDaVitrine2612_1.REGRA_DA_VITRINE });
+                                         ^
+
+TypeError: (0 , react_1.createContext) is not a function
+    at /home/runner/work/UseKineo/UseKineo/lib/credits/regraNaTela2701.ts:18:42
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/components/premiere/FilmDeliveryPlanOffer.tsx:10:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+
+Node.js v24.24.0
+
+## test-purchase-buttons-2912.mjs
+    'import { JANUARY_2027_UNAVAILABLE_NOTICE, MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonth'... 274952 more characters
+  
+      at TestContext.<anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-purchase-buttons-2912.mjs:162:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "import { linkEpisodeAttempt } from '@/lib/growth/episodeAttemptServer1212'\nimport { linkEditorAttempt } from '@/lib/create/editorAttempt'\nimport { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'\nimport { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411\nimport { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411\nimport { CHECKOUT_POST_IGUAL_1012 } from '@/lib/growth/checkoutPostRelease1012'\nimport { checkoutPlanQuote } from '@/lib/billing/checkoutPlanQuote'\nimport { checkoutReadResponse, hasCheckoutNonce } from '@/lib/growth/checkoutRead1012'\nimport { continueCheckoutFromForm } from '@/lib/growth/checkoutConfirmation'\nimport { pricingTapMetadata } from '@/lib/growth/purchasePath0312'\n...",
+    expected: /export async function GET\(req: NextRequest\) \{\s+if \(CHECKOUT_POST_IGUAL_1012\) return checkoutReadResponse\(req\)\s+return startCheckout\(req\)\s+\}/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+ok leitura (14 contraprovas)
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+FALHOU telas: TypeError: percent is not a function |     at eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:124:47) |     at Array.map (<anonymous>) |     at Planos (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:123:987) |     at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5662:16) |     at renderIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5736:15)
+1 problema(s)
+
+## test-tela-logada-sem-laco-0411.mjs
+FALHA interna, sem pedido: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, planned, {}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, planned, {"kling4_promo":{"free":true,"reason":"ok"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, planned, {"kling4_promo":{"free":false,"reason":"not_subscribed"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, planned, {"sample":true}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, stills, {}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, stills, {"kling4_promo":{"free":true,"reason":"ok"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, stills, {"kling4_promo":{"free":false,"reason":"not_subscribed"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, stills, {"sample":true}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, choose, {}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, choose, {"kling4_promo":{"free":true,"reason":"ok"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA interna, choose, {"kling4_promo":{"free":false,"reason":"not_subscribed"},"engine_used":"kling4"}: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+  FALHA toda combinação de conta e etapa monta e assenta, sem chamar o servidor
+  FALHA mutante "efeito sem dependência grava objeto novo" fica vermelho
+  FALHA mutante "efeito depende do próprio objeto" fica vermelho
+  FALHA mutante "set durante o render" fica vermelho
+  ok  aviso: seis renovações da leitura = uma impressão
+  ok  aviso: mudar de estado (oferta → cota do dia) conta de novo
+  ok  mutante "aviso sem a trava" fica vermelho
+
+3 ok, 16 falha(s)
+
+## test-checkout-handoff-1812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: confirmation only when appropriate
++ actual - expected
+
++ []
+- [
+-   'https://example.invalid/api/stripe/checkout?tier=basic&billing=monthly&checkout_origin=pricing_page&cr=filme'
+- ]
+
+    at same (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-handoff-1812.mjs:7:51)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-handoff-1812.mjs:110:5 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [],
+  expected: [
+    'https://example.invalid/api/stripe/checkout?tier=basic&billing=monthly&checkout_origin=pricing_page&cr=filme'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-affiliate-coupon-50.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-affiliate-coupon-50.mjs:12
+  require(id) { if (id === '@/lib/stripe') return { stripe: {} }; throw new Error(`Unexpected import ${id}`) },
+                                                                  ^
+
+Error: Unexpected import ./affiliateDiscount
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-affiliate-coupon-50.mjs:12:73)
+    at evalmachine.<anonymous>:7:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-affiliate-coupon-50.mjs:8:4
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-botao-comprar-0812.mjs
+<anonymous_script>:32
+    const price = (0, buyCreatorOffer_1.buyCreatorPrice)(welcomeLive, (0, usePrimeiroMes_1.usePlanPercent)((0, usePrimeiroMes_2.useMetadeDeJaneiro)(!ativo0812), !ativo0812)('basic')); // em janeiro de 2027, a metade que este botão cobra hoje
+                                                                                                          ^
+
+TypeError: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+    at BuyCreatorCta (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-botao-comprar-0812.mjs:70:5), <anonymous>:32:107)
+    at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5662:16)
+    at renderIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5736:15)
+    at renderElement (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5961:7)
+    at renderNodeDestructiveImpl (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6119:11)
+    at renderNodeDestructive (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6091:14)
+    at retryTask (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6543:5)
+    at performWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6591:7)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6915:12
+    at scheduleWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:78:3)
+
+Node.js v24.24.0
+
+## test-cartao-filme-pronto-2312.mjs
+-   true,
+-   true
+  ]
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartao-filme-pronto-2312.mjs:63:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    false, true,  true,
+    false, false, true,
+    true,  true,  true
+  ],
+  expected: [
+    true, true, true,
+    true, true, true,
+    true, true, true
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected test dependency: @/lib/billing/planTerms
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:26:26)
+    at lib/growth/ofertaMesmoFilme0712.ts:7:21
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:25:6)
+    at rules (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:56:16)
+    at exercise (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:148:11)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:205:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ads-produto-primeiro-0411.mjs
+<anonymous_script>:118
+    const percent = (0, usePrimeiroMes_1.usePlanPercent)((0, usePrimeiroMes_2.useMetadeDeJaneiro)(showPlans), showPlans); // janeiro de 2027: o 1º mês que o botão do plano cobra
+                                                        ^
+
+TypeError: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+    at Object.AdsV2Escolha [as default] (eval at client (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:108:5), <anonymous>:118:57)
+    at Object.render (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:114:38)
+    at scenario (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ads-produto-primeiro-0411.mjs:30:102)
+    at runEscolhaUiProof (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:131:24)
+    at provaDaTela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ads-produto-primeiro-0411.mjs:24:9)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ads-produto-primeiro-0411.mjs:109:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-barra-3h-mensal-1111.mjs
+FAIL
+  o modal não lê a mesma fonte das 3 h do /pricing
+  o modal mostra os 30% fora do mensal/da janela/dos planos cobertos
+  o preço do 1º mês no modal não sai da conta da Stripe sobre o preço de lista
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-barra-3h-mensal-1111.mjs:93
+  if (!SRC[rel].includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from.slice(0, 80)}`)
+                                      ^
+
+Error: mutante sem âncora em components/offers/ConversionUpgrade.tsx: const firstMonth3hOpen = firstMonth.deadlineMs !== null
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-barra-3h-mensal-1111.mjs:93:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-barra-3h-mensal-1111.mjs:108:25
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-partners-criadores-1610.mjs
+  ok   mutante vermelho: M6 JSON-LD de outra lista
+  ok   mutante vermelho: M6b JSON-LD perde a FAQ do pago por views
+  ok   mutante vermelho: M7 FAQ visível filtra pergunta (JSON-LD ≠ visível)
+  FAIL M8 cupom muda na fonte e a página fica: âncora não encontrada (mutante não aplicou)
+  ok   mutante vermelho: M9 regra do selo de IA some
+  ok   mutante vermelho: M10 ganho em dólar digitado
+  ok   mutante vermelho: M11 CTA vai para backend novo
+  ok   mutante vermelho: M12 Studio Ads perde a porta do parceiro
+  ok   mutante vermelho: M13 inscrição passa a pedir seguidores
+  ok   mutante vermelho: M14 first touch cai para 30 dias
+  ok   mutante vermelho: M15 webhook perde a trava de auto-indicação
+  ok   mutante vermelho: M16 FAQ visível ganha pergunta escrita à mão
+  ok   mutante vermelho: M17 promete vitrine nos canais da Kineo
+  ok   mutante vermelho: M18 mídia digitada fora da lista
+  ok   mutante vermelho: M19 teto por vídeo sobe na fonte sem decisão
+  ok   mutante vermelho: M20 orçamento mensal some da FAQ
+  ok   mutante vermelho: M21 promete pagar adiantado
+  ok   mutante vermelho: M22 views digitadas na página
+  ok   mutante vermelho: M23 seção some
+  ok   mutante vermelho: M24 conta vídeo não aprovado
+  FAIL mutante verde: taxa da fonte 0.35 → a FAQ diz 35% sem tocar na página
+  FAIL mutante verde: pacote ligado na fonte → a FAQ volta a dizer 25 créditos sem tocar na página → fonte do cupom (AFFILIATE_COUPON_PERCENT, once) não encontrada | % digitado na página sem fonte: 50% | % digitado na página sem fonte: 50% | % digitado na página sem fonte: 50% | cupom de 50% no 1º mês Creator/Studio mensal não bate com lib/affiliateCoupon.ts
+  ok   marcador KINEO-PARTNERS-CRIADORES-1610 na página
+
+26 ok · 4 falhas
+
+## test-primeiro-mes-nas-telas-2512.mjs
+<anonymous_script>:32
+    const percent = (0, usePrimeiroMes_1.usePlanPercent)((0, usePrimeiroMes_2.usePrimeiroMes)());
+                                                        ^
+
+TypeError: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+    at CartoonPlanDialog (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:32:57)
+    at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5662:16)
+    at renderIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5736:15)
+    at renderElement (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5961:7)
+    at renderNodeDestructiveImpl (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6119:11)
+    at renderNodeDestructive (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6091:14)
+    at retryTask (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6543:5)
+    at performWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6591:7)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6915:12
+    at scheduleWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:78:3)
+
+Node.js v24.24.0
+
+## test-mrr-conversao-0610.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mutant target missing: const annual = getAnnualPrice(tier, currency, region)
+    at mutate (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mrr-conversao-0610.mjs:68:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-mrr-conversao-0610.mjs:77:37
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-checkout-clareza-atual-2212.mjs
+    at PlanoEmCartas (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:62:49)
+    at div
+    at div
+    at section
+    at div
+    at SiteNovoProvider (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:47:29)
+    at Fixture (/home/runner/work/UseKineo/UseKineo/docs/revisoes/pricing-enxuta-1711/preview.cjs:32:17)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: counterproof target: price of another period
+
+1 !== 2
+
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-checkout-clareza-atual-2212.mjs:107:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-checkout-robo-1510.mjs
+✗ C. middleware (ligado antes do login, só no caminho exato) — C7 GET ativo deve devolver o mesmo formulário para toda leitura | C7 GET ativo deve devolver o mesmo formulário para toda leitura | C7 GET ativo deve devolver o mesmo formulário para toda leitura | C7 GET ativo deve devolver o mesmo formulário para toda leitura | C7 GET ativo deve devolver o mesmo formulário para toda leitura | C7 GET ativo deve devolver o mesmo formulário para toda leitura
+  ✗ M21 middleware pula a leitura ativa: âncora 0x em middleware.ts: if (CHECKOUT_POST_IGUAL_1012 && (request.method
+
+23 ok, 2 FALHA(S) — test-checkout-robo-1510
+
+## test-oferta-mensal-mesmo-filme-0712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: No extra read when disabled
+
+2 !== 1
+
+    at verifyServer (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mensal-mesmo-filme-0712.mjs:68:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mensal-mesmo-filme-0712.mjs:176:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-preco-no-topo-1111.mjs
+    at PlanoEmCartas (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:62:49)
+    at div
+    at div
+    at section
+    at div
+    at SiteNovoProvider (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:47:29)
+    at Fixture (/home/runner/work/UseKineo/UseKineo/docs/revisoes/pricing-enxuta-1711/preview.cjs:32:17)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: MUTANTE SOBREVIVEU: preço desce para baixo do botão
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-preco-no-topo-1111.mjs:92:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-pricing-plan-entry-2311.mjs
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+[server-events] Supabase service role is not configured
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mutation must target a single statement
+
+1 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-pricing-plan-entry-2311.mjs:301:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ads-formatos-escolha-2410.mjs
+/home/runner/work/UseKineo/UseKineo/app/(dashboard)/ads/v2/AdsV2Escolha.tsx:119
+    const percent = (0, usePrimeiroMes_1.usePlanPercent)((0, usePrimeiroMes_2.useMetadeDeJaneiro)(showPlans), showPlans); // janeiro de 2027: o 1º mês que o botão do plano cobra
+                                                        ^
+
+TypeError: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+    at AdsV2Escolha (/home/runner/work/UseKineo/UseKineo/app/(dashboard)/ads/v2/AdsV2Escolha.tsx:119:57)
+    at render (/home/runner/work/UseKineo/UseKineo/scripts/test-ads-formatos-escolha-2410.mjs:75:70)
+    at uiProof (/home/runner/work/UseKineo/UseKineo/scripts/test-ads-formatos-escolha-2410.mjs:75:135)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-ads-formatos-escolha-2410.mjs:81:28)
+
+Node.js v24.24.0
+
+## test-fluxo2-0411.mjs
+<anonymous_script>:118
+    const percent = (0, usePrimeiroMes_1.usePlanPercent)((0, usePrimeiroMes_2.useMetadeDeJaneiro)(showPlans), showPlans); // janeiro de 2027: o 1º mês que o botão do plano cobra
+                                                        ^
+
+TypeError: (0 , usePrimeiroMes_1.usePlanPercent) is not a function
+    at Object.AdsV2Escolha [as default] (eval at client (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:108:5), <anonymous>:118:57)
+    at Object.render (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:114:38)
+    at scenario (/home/runner/work/UseKineo/UseKineo/scripts/test-fluxo2-0411.mjs:28:85)
+    at runEscolhaUiProof (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ads-escolha-ui-2310.mjs:131:24)
+    at provaDaTela (/home/runner/work/UseKineo/UseKineo/scripts/test-fluxo2-0411.mjs:24:9)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-fluxo2-0411.mjs:130:21)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-janeiro-50-3012.mjs
+ok · o pagamento guardado: 11 cenas (aberto às 23:50 e clicado às 00:10, em usd, aberto às 23:50 e clicado às 00:10, em brl, aberto com os 30% e clicado depois da virada, a recuperação da Stripe em 5 de janeiro, já está pela metade: segue o link, quem já pagou segue o link, quem usou a oferta e perdeu a marca segue o link, o plano anual segue o link, 1º de fevereiro volta a ser como hoje, o episódio, o filme completo)
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: desligado · conta de 1 h, nunca pagou · botão das páginas de resposta
+
+30 !== 0
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/janeiro-50-prova-3012.mjs:397:238
+    at async comFontes (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/janeiro-50-prova-3012.mjs:34:18)
+    at async desligado (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/janeiro-50-prova-3012.mjs:394:3)
+    at async tudo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/janeiro-50-prova-3012.mjs:141:26)
+    at async testJaneiro (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/janeiro-50-prova-3012.mjs:23:9)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-compra-sem-login-2026-10-06.mjs:937:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 30,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
