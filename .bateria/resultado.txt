@@ -1,0 +1,308 @@
+execucao 52700093746 · tipos success · montagem success
+
+## RESUMO
+total 366 · verdes 241 · novos 9 · vermelhos nos dois 116 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-render-morto.mjs
+test-topico-do-despacho-2026-09-16.mjs
+test-scene-planning-1812.mjs
+test-sem-inicio-automatico-0211.mts
+test-espera-pode-sair-2412.mjs
+test-pilula-render-fantasma.mjs
+test-season-strip.mjs
+test-film-short-edit-2112.mjs
+test-primeiro-filme-2026-09-16.mjs
+
+## NOS_DOIS
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parede-episodio-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-serie-memoria-2026-09-04.mjs
+test-temas-iguais-1811.mjs
+test-trial-best-activation.mjs
+test-verbatim-intocavel-2010.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-ads-consertos-1410.mjs
+test-espera-retorno-1312.mjs
+test-fluxo-leva1-3010.mts
+test-library-aba-b-0612.mjs
+test-local-business-ad-brief.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-saida-regiao-2026-10-07.mjs
+test-botao-35s-0411.mjs
+test-h3-turbo-abre-0511.mjs
+test-avatar-fora-2026-09-28.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-done-workspace.mjs
+test-estreia-3110.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-home-welcome-goal-router.mjs
+test-k4-sujeito-final-0111.mts
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-personagens-falam-tela-2511.mjs
+test-proximo-episodio-0111.mts
+test-recusa-botao-3110.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trial-balance-bridge.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-fluxo-leva2-3010.mts
+test-parceiro-eyebible-2-1410.mjs
+test-recarga-pagante-0111.mts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-desenho-nota9-2110.mjs
+test-contador-voz-2026-09-28.mjs
+test-bebe-que-fala-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-avulso-unico-3110.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-motores-saem-0511.mjs
+test-paid-upgrade-reason.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-private-file-share.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-restauracao-2026-09-09.mjs
+test-selo-filme15-0212.mjs
+test-site-novo-episodio-0712.mjs
+test-varredura-limites-2026-09-23.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-download-oferta-2810.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-script-preflight.mjs
+test-studio-na-moldura-1011.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-film-ready-reveal-notif-0912.mts
+test-motores-dia-2026-09-22.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-quadro-real-2026-09-02.mjs
+test-refazer-cena-2710.mjs
+test-studio-novo-3011.mts
+test-trial-repeat-before-checkout.mjs
+test-versao-60s-1310.mjs
+test-estilo-filme-ui-2511.mjs
+test-laco-viral-2026-09-17.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-pausados-2026-09-15.mjs
+test-oferta-3h-0411.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-prompt-limit.mjs
+test-trial-watermark.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-filme-rapido-1710.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-compra-avulsa-ui-2410.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-gpt-loja-2026-09-24.mjs
+test-last-setup-memory.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-v1-2026-09-23.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-regiao-paga-1011.mjs
+test-roteiro-curto-undo-2210.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-vitrine-filmes-2610.mjs
+test-estorno-narracao-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-render-morto.mjs
+  ok  render morto volta para o compositor
+  ok  o clique e medido como retry
+  ok  video pronto continua saindo pelo /history na mesma fonte
+  ok  o motivo real aparece no title
+  ok  ícone de falha distinto do pronto
+  ok  estado failed e dispensavel com o X
+  ok  poll de 15s so roda com render de verdade
+  ok  a pilula continua sem poller proprio de status
+  ok  a pilula continua suprimida no compositor
+  ok  o tipo completed manteve seriesSeed (entrega #3 desta sprint, em producao)
+  ok  o icone condicional ficou SO na pilula horizontal
+  ok  o cartao vertical da #15 continua intacto (Make it now + Next episode)
+  ok  render MORTO nunca cai no cartao "Your film is ready"
+  ok  o evento de exibicao continua saindo
+  ok  os dois eventos de clique continuam saindo
+  ok  a pilula nao encosta em "stripe" (pista do Codex)
+  ok  a pilula nao encosta em "checkout" (pista do Codex)
+  ok  a pilula nao encosta em "price" (pista do Codex)
+  ok  a pilula nao encosta em "credits" (pista do Codex)
+  ok  a pilula nao encosta em "trial" (pista do Codex)
+  ok  a pilula nao encosta em "upgrade" (pista do Codex)
+
+  RESULTADO: 2 verificacao(oes) FALHARAM.
+    - rota responde state failed
+    - os dois returns de rendering continuam existindo
+
+## test-topico-do-despacho-2026-09-16.mjs
+2 ok · 2 falhas
+  ✗ a fotografia existe (dispatchedPromptRef)
+  ✗ o compose e o registro de recuperação usam a fotografia, nunca a caixa viva (4 sítios)
+
+## test-scene-planning-1812.mjs
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+PASS 75 writer, suggestion and scene tests with reset, timeout, late response and success
+PASS 6 duration restore cases including old 90 s projects
+PASS 8 idea analysis waits with one shared deadline, one network retry and cancellation
+PASS 60 main script and optional shortening cases with real network retry logic
+PASS 254 isolated cases with no render transport
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: navigate
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:536:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-sem-inicio-automatico-0211.mts
+  ok  C20 só a conta que recebeu o pedido confirma
+  ok  C21 outra conta não confirma nem consome o pedido
+  ok  C22 uma confirmação com o motor, duração e custo do envio
+  ok  C23 o cartão antigo não é acionável
+  ok  C24 selo honesto: Kling 4.0 com o Kling 4 pago no ar, Kling 3 sem; mesma condição do despacho
+  ok  C25 modo legado 'cinematic' tem nome ("Cinematic", como o seletor), nunca some do resumo
+  ok  C26 despachoAceito: generating/idle/options/failed = não; fal_polling/avatar_polling/clips_ready/composing/done = sim
+== D. os outros caminhos ==
+  ok  D1 decisão de ativação idêntica a 176f205b6
+  ok  D2 despacho pós-análise idêntico a 176f205b6
+  XX  D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão
+  ok  D2c disparo no efeito e remoção da guarda são detectados
+  ok  D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)
+  ok  D4 /create?autostart=true só preenche o tema: o efeito não chama handleGenerate
+  ok  D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto
+  ok  D6 o 1 clique do Studio exige o token do clique com até 120 s
+  ok  D7 /checkout/success: cards de tema e OAuth automático desligados
+  ok  D8 /checkout/success: sem atalho de disparo, sem temas automáticos e com caixa vazia
+  ok  D9 links de retomada do resume não carregam create_intent/autostart
+  ok  D10 funil versão B conta card_entry_resume_confirmed e o card_entry_resume_autostart histórico
+  ok  D11 /admin/overview busca o evento novo
+
+67 ok, 1 falha(s)
+FALHAS:
+ - D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão
+
+## test-espera-pode-sair-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the screen passes the time on
+    at confere (file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-pode-sair-2412.mjs:77:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-pode-sair-2412.mjs:91:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-pilula-render-fantasma.mjs
+  ok  a sonda continua so lendo (nenhuma escrita nova)
+  XX  os dois returns de rendering continuam existindo
+  ok  o teto de 160 do id continua sendo cobrado
+
+  — cliente (a pilula obedece a uma unica decisao) —
+
+  ok  a pilula tem a marca da rodada
+  ok  a pilula importa a funcao pura
+  ok  o tipo Probe passou a carregar resumable
+  ok  a pilula le resumable da resposta e cruza com o id
+  ok  o destino do clique vem da funcao (nao ha ternario solto)
+  ok  o rotulo do botao vem da funcao
+  ok  o rotulo antigo, fixo, sumiu
+  ok  a acao medida vem da funcao
+  ok  o evento de clique passa a dizer se era religavel
+  ok  o evento de impressao passa a dizer se e religavel
+  ok  o render no motor ganha a frase honesta no title
+  ok  a pilula continua sem falar com /api/compose/status (um so poller)
+  ok  a pilula continua sem tocar em credito/plano/preco
+  ok  a pilula continua sondando so /api/compose/active
+  ok  a razao do conserto continua verdadeira: resumeServerActiveRender sai sem renderId
+
+  44 verificacoes ok, 1 falhas
+
+  FALHOU: os dois returns de rendering continuam existindo
+
+## test-season-strip.mjs
+season-strip: 50 passaram, 1 falharam
+FALHAS:
+  - a faixa so renderiza com phase done E finalVideoUrl
+
+## test-film-short-edit-2112.mjs
+24 offline Film editing cases passed.
+
+<anonymous_script>:3
+return mode === 'cinematic_ai' && (phase === 'generating' || (returningFilm && phase === 'fal_polling' && checkingSubmission)) && !avatarImageUrl
+                                                              ^
+
+ReferenceError: returningFilm is not defined
+    at eval (eval at <anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-short-edit-2112.mjs:112:17), <anonymous>:3:63)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-short-edit-2112.mjs:120:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-short-edit-2112.mjs:129:23
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-primeiro-filme-2026-09-16.mjs
+== (a) elegibilidade pura ==
+== (b) interruptor e janela ==
+== (c) teto diário ==
+== (d) rota: só lê, mesma função, falha fechada ==
+== (e) Studio: trava sem tocar no cobrador ==
+
+31 ok · 1 falhas
+  ✗ ensaio interno (maint=1) nunca trava
