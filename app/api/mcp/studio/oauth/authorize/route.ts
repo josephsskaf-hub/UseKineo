@@ -1,4 +1,5 @@
-import { inPluginReview } from '@/lib/mcp/pluginFilma'
+import { saveFilmCountry } from '@/lib/mcp/pluginCountry'
+import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
@@ -54,7 +55,7 @@ async function prepare(search: URLSearchParams, req: NextRequest): Promise<Prepa
   if (!db) return { ok: false, response: errorPage('server_error', 'Kineo Studio is not configured on this server.') }
   const mcpUrl = plugin ? pluginResource() : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
   const clientId = (search.get('client_id') ?? '').trim()
-  const client = matchesOauthClient(clientId, plugin, inPluginReview()) ? await getClient(db, clientId) : null
+  const client = matchesOauthClient(clientId, plugin, inPluginReview(), inPluginFilm()) ? await getClient(db, clientId) : null
   const v = validateAuthorizeParams(search, client, mcpUrl, plugin ? { redirect: PLUGIN_REDIRECT, scopes: PLUGIN_SCOPES } : undefined)
   if (!v.ok) return { ok: false, response: v.redirect ? redirectWithError(v, plugin) : errorPage(v.error, v.description) }
   const path = `${plugin ? pluginOauthPath() : STUDIO_OAUTH_BASE_PATH}/authorize`
@@ -159,6 +160,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!db) return fail('server_error', 'Kineo Studio is not configured on this server.')
   const code = await issueCode(db, { client_id: params.client_id, user_id: user.id, redirect_uri: params.redirect_uri, code_challenge: params.code_challenge, scope: params.scope, resource: params.resource })
   if (!code) return fail('server_error', 'Could not create the authorization code. Try again.')
+  if (inPluginFilm()) await saveFilmCountry(db, user.id, hashToken(code), req.headers)
   if (!plugin) await recordStudioEvent(STUDIO_AUTH_EVENT, user.id, { outcome: 'allowed', client_name: clientName, loopback: /^http:\/\//.test(params.redirect_uri) })
   const res = NextResponse.redirect(oauthRedirectUrl(params.redirect_uri, { code, state: params.state, iss: plugin ? pluginIssuer() : undefined }), 302)
   res.cookies.set(CONSENT_COOKIE, '', { httpOnly: true, sameSite: 'lax', path, maxAge: 0 })

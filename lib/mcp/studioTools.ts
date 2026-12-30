@@ -19,6 +19,7 @@ import { isTrialActive } from '@/lib/reverseTrial'
 import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { writeServerEvent } from '@/lib/serverEvents'
 import { mintUserSession } from '@/lib/mcp/studioSession'
+import { filmCountryHeaders } from '@/lib/mcp/pluginCountry'
 import { PLUGIN_QUOTE_HEADER, pluginQuoteProof } from '@/lib/mcp/pluginDispatch'
 import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
@@ -56,7 +57,7 @@ export const STUDIO_DISPATCH_TIMEOUT_MS = 170_000
 /** Depois disto sem desfecho, o sweep do servidor já estornou (CINEMATIC_ABANDON_CUTOFF_MS = 45 min). */
 export const STUDIO_JOB_GIVE_UP_MS = 50 * 60 * 1000
 
-export type StudioCtx = { db: SupabaseClient; userId: string; email: string | null; origin: string; publicOrigin: string; channel?: 'chatgpt_plugin' }
+export type StudioCtx = { db: SupabaseClient; userId: string; email: string | null; origin: string; publicOrigin: string; channel?: 'chatgpt_plugin'; filmGrant?: string | null; filmCountry?: string }
 
 // ═══ KINEO-MCP-STUDIO-AJUSTE-2010 — o que mudou depois do 1º filme real (Claude fa216362, ChatGPT 6ce0763f) ═══════
 // (1) O TÍTULO que a pessoa dá em kineo_create_video chega à biblioteca: o /api/compose/status deriva videos.title da
@@ -405,7 +406,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
         res = await io.fetch(`${ctx.origin}${STUDIO_GENERATE_PATH}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', cookie: minted.session.cookie, 'user-agent': STUDIO_USER_AGENT, 'x-kineo-mcp-studio': '1',
-            ...(proof ? { 'x-kineo-film-owner': ctx.userId, [PLUGIN_QUOTE_HEADER]: proof } : {}) },
+            ...(proof ? { 'x-kineo-film-owner': ctx.userId, [PLUGIN_QUOTE_HEADER]: proof, ...filmCountryHeaders(ctx.userId, generationId, ctx.filmCountry) } : {}) },
           body: JSON.stringify(body),
           ...(plugin ? { redirect: 'error' as const } : {}),
           cache: 'no-store',

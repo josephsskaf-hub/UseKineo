@@ -1,7 +1,7 @@
 // MCP Apps resources are cacheable. Keep the HTML independent of the account,
 // quote and film. Only the authenticated tool result supplies those via _meta.
 // https://developers.openai.com/plugins/build/chatgpt-ui
-import { pluginPath } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, pluginPath } from '@/lib/mcp/pluginFilma'
 
 export const PLUGIN_PLAYER_URI = 'ui://kineo/film-2912.html'
 export const PLUGIN_CONFIRM_URI = 'ui://kineo/confirm-2912.html'
@@ -284,6 +284,14 @@ footer>:first-child{color:Canvas;background:CanvasText}
     actions.replaceChildren()
     byId('long').hidden = true
     for (const key of ['detail', 'quote', 'job', 'note', 'full', 'reference']) text(key, '')
+    ${canConfirm && inPluginFilm() ? `if (data.status === 'opening_soon') {
+      text('heading', 'Filming inside ChatGPT is opening soon.')
+      note('You can make the film on Kineo now.')
+      const editor = 'https://www.usekineo.com/create/film'
+      const href = typeof data.editor_url === 'string' && data.editor_url.startsWith(editor + '?') ? data.editor_url : editor
+      link('Open in Kineo', href)
+      return
+    }` : ''}
     if (result?.isError || data.error) {
       if (data.information_url === 'https://www.usekineo.com${pluginPath()}/credits') {
         text('heading', 'Not enough credits for this film')
