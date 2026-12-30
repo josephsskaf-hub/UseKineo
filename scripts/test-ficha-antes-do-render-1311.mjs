@@ -7,6 +7,7 @@
 //   (D) a rota chama o juiz ANTES das imagens-chave e do 1º POST, só no Kling 4 grátis, atrás do interruptor, e grava o evento;
 //   (M) mutantes ficam vermelhos.
 import fs from 'node:fs'
+import { inicioEnsaioClassico } from './test-support/ensaio-classico-3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
@@ -139,10 +140,11 @@ const iBloco = rota.indexOf('if (kling4TrialCandidate && fichaAntesDoRenderLigad
 // trava o desenho e limita o Kling 2.5. O juiz roda depois de TODOS e antes do ensaio de $0.
 const ULTIMOS_TOQUES = ['classicScenePrompts[i] = relogioComPonteiros(classicScenePrompts[i])', 'const pessoa15 = elencoComPessoaDoPedido(pessoaPedida, elencoDoAjuste)', 'const travaEstiloDaCena = ', 'classicScenePrompts[i] = travarDesenhoInfantil(classicScenePrompts[i]', 'classicScenePrompts[i] = limitarPromptDoFilmeKling25(classicScenePrompts[i], i)']
 const iRelogio = Math.max(...ULTIMOS_TOQUES.map((t) => { const i = rota.indexOf(t); return i < 0 ? Infinity : i }))
-const iEnsaio = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport = classicDryRunReport({')
+const iEnsaio = inicioEnsaioClassico(rota)
 const iStills = rota.indexOf('const sceneStills: (string | null)[] = new Array(scenes.length).fill(null)')
+const iPedidoK4 = rota.indexOf('kling4Trial = await orchestrateKling4Trial({')
 const iPost = rota.indexOf('iniciarJuizDoPlano({ ...planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (kling4Trial?.job')
-checa('D o juiz roda depois de TODOS os toques no prompt e ANTES do ensaio de $0, das imagens-chave e do 1º POST', iRelogio > 0 && Number.isFinite(iRelogio) && iBloco > iRelogio && iEnsaio > iBloco && iStills > iEnsaio && iPost > iBloco)
+checa('D o juiz roda depois de TODOS os toques no prompt e ANTES do ensaio de $0, das imagens-chave e do 1º POST', iRelogio > 0 && Number.isFinite(iRelogio) && iBloco > iRelogio && iEnsaio > iBloco && iStills > iEnsaio && iPedidoK4 > iStills && iPost > iPedidoK4)
 checa('D um bloco só do juiz de antes (o interruptor e o filtro do Kling 4 grátis valem para tudo o que ele faz)', rota.split('fichaAntesDoRenderLigada()').length === 2 && rota.split('refazerPlanoDaFicha(').length === 2)
 const bloco = rota.slice(iBloco, rota.indexOf('} // KINEO-FICHA-ANTES-DO-RENDER-1311', iBloco))
 checa('D espera o veredito (teto do juiz), refaz pelo veredito com a pessoa da ideia e grava o evento', bloco.includes('await esperarJuizDoPlano(iniciarJuizDoPlano(') && bloco.includes('refazerPlanoDaFicha({ prompts: classicScenePrompts, veredito: vFicha, pessoaDaIdeia: ideiaNaFicha?.pessoa ?? null, sujeitoDoPedido: sujeitoDoPedido1311, cortarFicha: fichaPorPlanoLigada(FICHA_POR_PLANO_2011, isDryRunAccount(user.email)) })') /* [Div. 2 20/11] reancorado: + o corte por plano (KINEO-FICHA-POR-PLANO-2011, scripts/test-ficha-por-plano-2011.mjs) */ && bloco.includes('name: FICHA_ANTES_EVENTO'))

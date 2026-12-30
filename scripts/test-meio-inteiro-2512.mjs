@@ -151,7 +151,7 @@ const MUTANTES = [
   [ROTA, 'if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {', 'if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {'],
   [ROTA, 'if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) {', 'if (false) {'],
   [ROTA, 'const estrutura = faltaNoFilmeCurto(t).length === 0', "const estrutura = missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0"],
-  [ROTA, 'const prazoDaRetry = noTamanho || tresPartes2512 ?', 'const prazoDaRetry = noTamanho ?'],
+  [ROTA, 'noTamanho || tresPartes2512 ? prazoDaNovaTentativa(', 'noTamanho ? prazoDaNovaTentativa('],
   [ROTA, "      if (semSaida.cut !== 'none') corteDoFilmeCurto = semSaida.cut\n", ''],
   [ROTA, 'droppedBlocks: [...fimDoFilmeCurto.droppedBlocks, ...semSaida.droppedBlocks]', 'droppedBlocks: fimDoFilmeCurto.droppedBlocks'],
   [CORTE, '.filter(({ u }) => u !== fica)', ''],

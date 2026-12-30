@@ -322,9 +322,9 @@ async function verificacoes(over = {}) {
       const { sheetComOrigem } = load('@/lib/cinematic/origemDoElenco')
       const styleAnchor = deriveStyleAnchor('photoreal documentary')
       const { isStylizedLook } = load('@/lib/cinematic/visualPromptPolicy')
-      const aplicarFinal = carrega(`export async function aplicarFinal(ctx: any) {\n  const { plan, prompt, prepararQualidadeDoFilme, contextoDoFiltro, classicVisualMode, tagFacelessPresente, desenhoInfantil, styleAnchor, personagemElenco, qualidadeHerdada, qualitySnapshot, isStylizedLook, origemNasCenas, origemDoFilme, sheetComOrigem, visualTextForFilmLook, visualLookOverride, provaDeGente, conferenciaElenco, pedidoDoCliente, luzDoPedido, lugarDoPedidoDoCliente, comLugarDoPedido, comLuzDoPedido, comSuperficieSemTexto, relogioComPonteiros, ideiaNaFicha, comIdeiaNaCena, semMarcoAnacronico } = ctx\n${corpoQualidade}\n  return aplicarQualidadeHollywood()\n}`).aplicarFinal
+      const aplicarFinal = carrega(`export async function aplicarFinal(ctx: any) {\n  const { duration, plan, prompt, prepararQualidadeDoFilme, contextoDoFiltro, classicVisualMode, tagFacelessPresente, desenhoInfantil, styleAnchor, personagemElenco, qualidadeHerdada, qualitySnapshot, isStylizedLook, origemNasCenas, origemDoFilme, sheetComOrigem, visualTextForFilmLook, visualLookOverride, provaDeGente, conferenciaElenco, pedidoDoCliente, luzDoPedido, lugarDoPedidoDoCliente, comLugarDoPedido, comLuzDoPedido, comSuperficieSemTexto, relogioComPonteiros, ideiaNaFicha, comIdeiaNaCena, semMarcoAnacronico } = ctx\n${corpoQualidade}\n  return aplicarQualidadeHollywood()\n}`).aplicarFinal
       const falaETempo = JSON.stringify(plan.scenes.map(({ voiceover, seconds }) => ({ voiceover, seconds })))
-      await aplicarFinal({ plan, prompt: ROTEIRO_T, prepararQualidadeDoFilme: Q.prepararQualidadeDoFilme,
+      await aplicarFinal({ plan, duration: plan.scenes.reduce((s, c) => s + c.seconds, 0), prompt: ROTEIRO_T, prepararQualidadeDoFilme: Q.prepararQualidadeDoFilme,
         contextoDoFiltro: async (contexto) => contexto, classicVisualMode: 'documentary_faceless', tagFacelessPresente: false,
         desenhoInfantil: { ativo: false }, styleAnchor, personagemElenco: { elenco: [] }, qualidadeHerdada: null, qualitySnapshot: null, isStylizedLook,
         // Pedido documentário sem estilo explícito, origem ou ficha da ideia. A VM

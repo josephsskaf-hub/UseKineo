@@ -21,6 +21,7 @@
 // Mutantes (cada um precisa derrubar ao menos uma checagem): sem a regra do sem-protagonista, sem o pronome, sem a pessoa sem nome, sem a 1ª pessoa,
 // sem o aposto, sem o "it", sem o cego, ficha sempre fica, ficha nunca fica, sem a ficha da coisa, sem o acrescentarSer, rota sem o passe.
 import fs from 'node:fs'
+import { inicioEnsaioClassico } from './test-support/ensaio-classico-3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import * as C from './test-support/ficha-so-onde-cita-3011-casos.mjs'
 
@@ -87,9 +88,18 @@ function checagens({ L, K }, rota) {
   ok(/const fichaSoOndeCita3011 = fichaSoOndeCitaLigada\(FICHA_SO_ONDE_CITA_3011, isDryRunAccount\(user\.email\)\)/u.test(rota), 'F8 a rota não liga pelo interruptor + conta exata')
   ok(/if \(fichaSoOndeCita3011\) \{ try \{ const r3011 = fichaSoOndeCita\(\{ planos: classicScenePrompts,/u.test(rota), 'F8 a rota não passa nas cenas')
   ok(/if \(typeof fichaSoOndeCita3011 !== 'undefined' && fichaSoOndeCita3011\) \{ try \{ const t3011 = textosDoAutor3011\(q \? q\.grupos\.flat\(\) : null\);[^\n]*acrescentarSer: false/u.test(rota), 'F8 a rota não passa nos planos do Kling 4')
-  { const iCena = rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'), iDry = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport'), iDry2 = rota.indexOf('if (body.dry_run === true && isDryRunAccount(user.email)) {\r\n      const classicReport')
-    const d = iDry >= 0 ? iDry : iDry2
-    ok(iCena > 0 && d > iCena, 'F8 o passe das cenas precisa vir antes do dry-run e do still') }
+  {
+    const cena = rota.indexOf('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts')
+    const aplicado = rota.indexOf('classicScenePrompts[i] = r3011.planos[i]')
+    const ensaio = inicioEnsaioClassico(rota)
+    const fotos = rota.indexOf('const STILL_POOL = ')
+    const prompt = rota.indexOf('const scenePrompt = classicScenePrompts[idx]')
+    const still = rota.indexOf('const url = inheritedUrl ?? await generateCinematicSceneStill({')
+    ok(cena > 0 && aplicado > cena && ensaio > aplicado &&
+      fotos > ensaio && prompt > fotos && still > prompt &&
+      rota.slice(still, rota.indexOf('})', still)).includes('scenePrompt: visualParaImagemOuReserva(scenePrompt, idx)'),
+    'F8 o passe das cenas precisa vir antes do dry-run e do still')
+  }
   // F11
   for (const cs of C.REVISOR_GENTE) { const r = L.fichaSoOndeCita(cs), so = cs.nome.startsWith('the detective') || ['frase clivada', 'frase clivada com vírgula', 'posse do papel'].includes(cs.nome) ? '1:nao_citado' : ''; ok(r.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',') === so && r.relato.nao_humanos.length === 0 && r.relato.trechos_sem_folha.length === 0 && !r.relato.sem_protagonista, `F11 ${cs.nome}: ${JSON.stringify({ sem: r.relato.sem_ficha, nh: r.relato.nao_humanos })}`) } // o detetive: só o plano do lobo (que não o cita) sai
   { const p = C.REVISOR_GENTE.find((x) => x.nome.startsWith('Joana')); const sem = L.fichaSoOndeCita({ ...p, elenco: p.elenco.map((f) => ({ ...f, genero: null })) }); ok(!sem.relato.mudou, 'F11 sem gênero, o "Ela" vale para os dois já citados') }
@@ -160,6 +170,19 @@ for (const [nome, de, para] of [['rota sem o pedido explícito da casa', '(!isDr
   if (!checagens(carrega(null), m).length) { console.error('MUTANTE VIVO: ' + nome); vivos++ } else console.log('morto · ' + nome) }
 { const semPasso = rota.replace('if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,', 'if (false) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts,')
   if (!checagens(carrega(null), semPasso).length) { console.error('MUTANTE VIVO: rota sem o passe das cenas'); vivos++ } else console.log('morto · rota sem o passe das cenas') }
+// Mover o passe para dentro do ensaio ou antecipar o still precisa derrubar F8.
+const passe = rota.split('\n').find(l => l.includes('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'))
+const inicio = 'if (body.dry_run === true && isDryRunAccount(user.email)) {'
+const lote = rota.indexOf('for (let start = 0; start < anchorCount &&')
+const fimLote = rota.indexOf("if (typeof juizDoPedido2712 !== 'undefined' && juizDoPedido2712)", lote)
+if (lote < 0 || fimLote < lote) throw Error('F8 sem lote de imagens para a contraprova')
+const fotos = rota.slice(lote, fimLote)
+for (const m of [
+  rota.replace(passe, '').replace(inicio, () => inicio + '\n' + passe),
+  rota.replace(fotos, '').replace(passe, () => fotos + '\n' + passe),
+]) {
+  if (!checagens(carrega(null), m).some(x => x.startsWith('F8 o passe das cenas'))) vivos++
+}
 if (vivos) { console.error(`FAIL · ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`PASS · ${MUTANTES.length + 4} mutantes mortos`)
+console.log(`PASS · ${MUTANTES.length + 7} mutantes mortos`)
 process.exit(0)

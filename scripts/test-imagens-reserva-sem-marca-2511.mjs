@@ -22,7 +22,7 @@ if (archive) {
   const record = JSON.parse(readFileSync(archive,'utf8')).filmes.find(x=>x.gen==='ac9bb8f8')
   for(const k of ['hoje','novo','final']) samples.push({pedido:record.a2.pedido,plans:record.a2[k].planos,voices:record.a2.falas})
 }
-function borders(src) {
+function borders(src, historical = false) {
   const tree=ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true)
   const vars = new Map(), outputs = []
   const begin = src.indexOf('const criticarStillClassico =')
@@ -47,8 +47,11 @@ function borders(src) {
           if (call==='gerarStillComFolha' && ts.isShorthandPropertyAssignment(arg)) {
             let bloco=n.parent
             while (bloco && !ts.isBlock(bloco)) bloco=bloco.parent
-            const preparo=bloco.statements.filter(ts.isVariableStatement).map(s=>s.getText(tree)).join('\n')
-            outputs.push(emit(call,arg.name,preparo))
+            // Só declarações anteriores à chamada, sem executar o próprio pedido de imagem.
+            const locais=bloco.statements.filter(s=>ts.isVariableStatement(s) && s.end<=n.getStart(tree))
+            const abertura=ts.isArrowFunction(bloco.parent) && ts.isPropertyAssignment(bloco.parent.parent) &&
+              bloco.parent.parent.name.getText(tree)==='editarAbertura3012'
+            outputs.push(emit(abertura?'abertura-com-folha':call,arg.name,locais.map(s=>s.getText(tree)).join('\n')))
           } else outputs.push(emit(call,arg.initializer||arg.name))
         } else if(call==='buildFalInput') outputs.push(emit('reserva-imediata',n.arguments[1]))
       }
@@ -61,12 +64,13 @@ function borders(src) {
   visit(tree)
   assert.equal(outputs.filter(x=>x.key==='generateCinematicSceneStill').length,9) // 9ª = refoto sem folha. 7ª = a foto nova da cena reescrita (CENA-REESCRITA-2712), pela mesma limpeza de marca; 8ª = a segunda foto da abertura (DUAS-FOTOS-2812), idem
   assert.equal(outputs.filter(x=>x.key==='gerarStillComFolha').length,4) // 4ª = refoto com folha
+  if (!historical || src.includes('editarAbertura3012:')) assert.equal(outputs.filter(x=>x.key==='abertura-com-folha').length,1)
   for(const k of ['gerarStillsDaEstrela','reserva-imediata','fallback_scenes','fallback_scenes-final','retry-still']) assert.equal(outputs.filter(x=>x.key===k).length,1,k)
   assert.equal(outputs.filter(x=>x.key==='scene_prompts').length,2)
   return {vars,outputs}
 }
 function captures(b, mode, email, film) {
-  const scope = {...lib,horas2712:null,comHoraNaFoto2712:p=>p, // KINEO-HORA-DO-DIA-2712: aqui sem leitura da hora
+  const scope = {...lib,paraFotos3012:[],horas2712:null,comHoraNaFoto2712:p=>p, // KINEO-HORA-DO-DIA-2712: aqui sem leitura da hora
     LEITOR_DO_ELENCO_2411:mode,user:{email},kling4TrialCandidate:true,body:{original_idea:film.pedido},
     prompt:film.voices.join(' '),classicScenePrompts:film.plans,scenes:film.plans.map(()=>({clipSeconds:6})),kling4ApprovedStills:film.plans.map((_,i)=>'fixture:'+i)}
   scope.papelVisual2411=b.vars.get('papelVisual2411')?.run(scope)
@@ -77,8 +81,18 @@ function captures(b, mode, email, film) {
       const q={...scope,idx:i,folhasC:['https://fixture.invalid/folha'],scenePrompt:text,promptForAttempt:text,c:{indice:i},promptNovo:text,fichasDaCena:()=>[],
         folhaSemNome2511:true,epocaVisual:null,styleAnchor:{},instrucao:'',f:{},aspectRequested:'9:16',
         promptDaFolha:()=>text,aplicarEpocaVisual:p=>p,promptDoStillComFolhaAjuste:p=>'Identity: '+p,
-        estrelaPlanoClassico:[{protagonista:true,indice:i,prompt:text}]}
+        estrelaPlanoClassico:[{protagonista:true,indice:i,prompt:text}],
+        pessoas3012:[{ficha:{nome:'Ava'}}],qualitySnapshot:{characterReferences:[{nome:'Ava',url:'fixture:ava'}]},
+        bloco:{planosCurtos:[{prompt:text,cenaIndice:i}],input:{image_urls:['fixture:ava']}},
+        promptDaFotoComFolha2612:(p,fichas)=>'Identity '+fichas[0].nome+': '+p}
       const value=JSON.parse(JSON.stringify(run(q)))
+      if(key==='abertura-com-folha') {
+        q.bloco.planosCurtos[0].leitura2912={fora:['Ava']}
+        const depois=run(q)
+        assert.match(value,/^Identity Ava: /)
+        assert.match(depois,/Its subject appears later/)
+        return [value,depois]
+      }
       if(key!=='retry-still') return value
       const claim={cenas:[{cena:i+1,folhas:q.folhasC,prompt_still:value}]}
       const ref=bench('@/lib/cinematic/elencoTrava').referenciaDaCenaNoClaim(claim,i)
@@ -90,13 +104,16 @@ function captures(b, mode, email, film) {
 }
 const escapes = /\b(?:Sonic|Amy Rose)\b/i
 const tested=borders(source)
-const original=base && borders(execFileSync('git',['show',base+':'+file],{encoding:'utf8',maxBuffer:32e6}))
+const original=base && borders(execFileSync('git',['show',base+':'+file],{encoding:'utf8',maxBuffer:32e6}),true)
 for (const film of samples) {
   const off=captures(tested,'off',house,film)
   const outside=captures(tested,'internal','outside@example.invalid',film)
   const on=captures(tested,'internal',house,film)
   assert.deepEqual(outside,off)
-  if(original) assert.deepEqual(off,captures(original,'off',house,film))
+  if(original) {
+    const anterior=captures(original,'off',house,film)
+    assert.deepEqual(anterior.some(r=>r.key==='abertura-com-folha') ? off : off.filter(r=>r.key!=='abertura-com-folha'),anterior)
+  }
   for(const [i,row] of on.entries()) {
     assert.match(JSON.stringify(off[i].values),escapes,row.key+' must expose control')
     assert.doesNotMatch(JSON.stringify(row.values),escapes,row.key+' leaked protected name')
@@ -137,6 +154,7 @@ leak('generateCinematicSceneStill','scenePrompt: visualParaImagemOuReserva(scene
 leak('gerarStillComFolha','prompt: visualParaImagemOuReserva(promptNovo, c.indice), imageUrls','prompt: promptNovo, imageUrls')
 leak('generateCinematicSceneStill',"scenePrompt: visualParaImagemOuReserva(classicScenePrompts[idx], idx), styleSuffix: '',\n", "scenePrompt: classicScenePrompts[idx], styleSuffix: '',\n")
 leak('gerarStillComFolha','const prompt = visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), c.indice)', 'const prompt = classicScenePrompts[c.indice]')
+leak('abertura-com-folha','comHoraNaFoto2712(visualParaImagemOuReserva(visual), horas2712, plano.cenaIndice','comHoraNaFoto2712(visual, horas2712, plano.cenaIndice')
 leak('reserva-imediata','buildFalInput(m, visualParaImagemOuReserva(promptForAttempt),','buildFalInput(m, promptForAttempt,')
-console.log('PASS: '+tested.outputs.length+' final image/fallback expressions; '+samples.length+' input sets; OFF/external, role assignment, M5/M9 and seven leaking-sink mutants.')
+console.log('PASS: '+tested.outputs.length+' final image/fallback expressions; '+samples.length+' input sets; OFF/external, role assignment, M5/M9 and eight leaking-sink mutants.')
 

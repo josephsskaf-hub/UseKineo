@@ -4,6 +4,7 @@
 // ~33 s) e a70e1fd3/f40a5486 + b6513e02 (multibloco de 35 s). Sem texto de cliente: a história abaixo é reconstruída; só a
 // rubrica é a frase que a NOSSA IA escreveu. Zero rede, zero banco, zero gasto. Normaliza CRLF.
 import fs from 'node:fs'
+import { despachosOmni } from './test-support/despachos-omni-1112.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 let ok = 0
@@ -236,13 +237,10 @@ function bateriaG7(G, M, rota) {
     G4: JSON.stringify(semRef) === JSON.stringify(semRefAntes), // sem referência o G7 não diz nada (o caso f40a5486/b6513e02, ver recibo)
     G5: (() => {
       const iConst = rota.indexOf("const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'")
-      const iDespFala = rota.indexOf('despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({')
-      // Bound each search to the argument object, even when new fields precede the guides.
-      const trechoFala = rota.slice(iDespFala).split(/\n\s*\}\)/, 1)[0]
-      const iVia = rota.indexOf('modo: viaMultiBloco0612.modoDespacho,')
-      const trechoVia = rota.slice(iVia).split(/\n\s*\}\)/, 1)[0]
-      return iConst > 0 && iDespFala > iConst && trechoFala.includes('guias0812: guiasOmniMultiBloco1112,') && iVia > iConst && trechoVia.includes('guias0812: guiasOmniMultiBloco1112,') &&
-        !trechoVia.includes('guias0812: casaExata0212') && rota.includes("import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812'")
+      const envios = despachosOmni(rota)
+      return iConst > 0 && envios.length === 2 &&
+        envios.every(e => e.inicio > iConst && e.campo('guias0812') === 'guiasOmniMultiBloco1112') &&
+        rota.includes("import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812'")
     })(),
   }
 }

@@ -191,6 +191,10 @@ function rejeitaErroNaMontagem(j) {
   }
 }
 const atual=sala(), antes=sala(base), desligado=sala(off)
+// Sem o leitor do autor, a casa ainda pode ganhar elenco na etapa dos planos.
+// Preserve também o controle original, com as duas leituras desligadas.
+const semPlanos = muda('lib/cinematic/fichaPelosPlanos3012.ts', "'all' = 'internal'", "'all' = 'off'")
+const semLeituras = sala((f,t) => semPlanos(f,base(f,t)))
 function compara(a,b,id) {
   // Só os tempos medidos em milissegundos podem variar entre execuções.
   const bytes=x=>JSON.stringify([x.j,x.chamadas],(k,v)=>{
@@ -208,8 +212,15 @@ for (const [id,f] of Object.entries(roteiros)) for(const caso of Object.keys(res
   const a=await atual(f,visuais,caso), b=await antes(f,visuais,caso), d=await desligado(f,visuais,caso)
   conferir(a.j,caso)
   assert.equal(a.evento.status,['erro','prazo'].includes(caso)?'falhou':'ok')
-  if(id==='A' && caso==='semPapel') assert.equal(b.j.personagem.casting,'sem_elenco')
-  if(id==='B' && caso==='soRosa') assert.deepEqual(nomes(b.j.personagem.elenco),['Rosa'])
+  if ((id==='A' && caso==='semPapel') || (id==='B' && caso==='soRosa')) {
+    const anterior = (await semLeituras(f,visuais,caso)).j
+    assert.equal(anterior.ficha_pelos_planos_3012, undefined)
+    if (id==='A') assert.equal(anterior.personagem.casting,'sem_elenco')
+    else assert.deepEqual(nomes(anterior.personagem.elenco),['Rosa'])
+    assert.deepEqual(nomes(b.j.personagem.elenco),id==='A'?['Tomas']:['Rosa','Tomas'])
+    assert.deepEqual(nomes(b.j.ficha_pelos_planos_3012.elenco),['Tomas'])
+    assert.equal(a.j.ficha_pelos_planos_3012, undefined)
+  }
   if(id==='A' && caso==='vazio') rejeitaErroNaMontagem(a.j)
   assert.ok(a.chamadas.some(c=>JSON.stringify(c.messages).includes('return its CAST')))
   assert.ok(!a.chamadas.some(c=>JSON.stringify(c.messages).includes('You are the casting director')))

@@ -4,6 +4,7 @@
 // (nunca na narração), passa a reescrita pelo scrub de cenário e relata no evento e no dry-run; (c) o
 // roteirista visual ganhou a regra na fonte.
 import { readFileSync } from 'node:fs'
+import { inicioEnsaioClassico } from './test-support/ensaio-classico-3012.mjs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
@@ -46,11 +47,13 @@ checa('falha aberta: HTTP não-2xx → null; cena sem fala → null; sem chave �
 
 console.log('== (b) a rota clássica ==')
 const rt = rd('app/api/generate-video-cinematic/route.ts')
-const iAlign = rt.indexOf('const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({') // reancorado KINEO-RECUSA-IA-2011 VOLTA 3: a mesma chamada, agora com a saída que é recusa fora da lista (o plano de antes segue)
+// Há outra chamada na via Hollywood. Aqui o supervisor recebe todas as cenas clássicas.
+const iAlign = rt.search(/const alinhado = alinhamentoSemRecusa2011\(await alignShotsToSpeech\(\{\s*topic: prompt,\s*scenes: scenes\.map\(/)
 const iPrompts = rt.indexOf('const classicScenePrompts = scenes.map((scene, sceneIndex) => {')
-const iDry = rt.indexOf("if (body.dry_run === true && isDryRunAccount(user.email)) {\n      const classicReport = classicDryRunReport({")
-checa('o supervisor roda ANTES de montar os prompts clássicos, do dry-run e de qualquer still/POST pago', iAlign > 0 && iPrompts > iAlign && iDry > iPrompts && rt.indexOf('submitToFal(sPrompts[i]') !== -1)
-checa('só o plano visual muda (aiPrompt) e passa pelo scrub de cenário; a narração (voiceover) não é tocada no bloco', rt.includes('scenes[c.index].aiPrompt = historiaAlinhada === null ? c.shot : scrubInventedSetting(c.shot, historiaAlinhada).text') && !rt.slice(iAlign, iPrompts).includes('.voiceover =')) /* reancorado KINEO-META95-ASSUNTO-1910 — null (assunto em outra língua sem tradução) = plano reescrito sobe sem o scrub */
+const iDry = inicioEnsaioClassico(rt)
+const iStill = rt.indexOf('const sceneStills: (string | null)[] = new Array(scenes.length).fill(null)')
+checa('o supervisor roda ANTES de montar os prompts clássicos, do dry-run e de qualquer still/POST pago', iAlign > 0 && iPrompts > iAlign && iDry > iPrompts && iStill > iDry && rt.indexOf('await submitScene(scenes[idx]') > iStill && rt.indexOf('await submitScene(scenes[i]') > iStill && rt.indexOf('submitToFal(sPrompts[i]') !== -1)
+checa('só o plano visual muda (aiPrompt) e passa pelo scrub de cenário; a narração (voiceover) não é tocada no bloco', rt.slice(iAlign, iPrompts).includes('scenes[c.index].aiPrompt = historiaAlinhada === null ? c.shot : scrubInventedSetting(c.shot, historiaAlinhada).text') && !rt.slice(iAlign, iPrompts).includes('.voiceover =')) /* reancorado KINEO-META95-ASSUNTO-1910 — null (assunto em outra língua sem tradução) = plano reescrito sobe sem o scrub */
 checa('relato no evento scene_speech_alignment (versão, motor, cenas, reescritas, exemplos) e no dry-run (fala_x_imagem)', rt.includes('name: SPEECH_IMAGE_ALIGN_EVENT') && rt.includes('metadata: { version: SPEECH_IMAGE_ALIGN_VERSION, engine:') && rt.includes('fala_x_imagem: alinhamentoFalaImagem'))
 checa('falha aberta na rota: try/catch com aviso, planos originais seguem', rt.slice(iAlign - 400, iPrompts).includes("console.warn('[fala-x-imagem] falhou, planos originais seguem:'"))
 
