@@ -1,0 +1,92 @@
+execucao 52769725118 · tipos success · montagem success
+
+## RESUMO
+total 76 · verdes 46 · novos 2 · vermelhos nos dois 28 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-roteiro-com-cena-3012.mjs
+test-escritor-de-dialogo-2511.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-narracao-cabe-0111.mts
+test-primeiro-filme-1310.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-k4-pago-cabe-0211.mts
+test-llm-fallback-2026-09-28.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-k4-sujeito-final-0111.mts
+test-parser-voice-1510.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-fluxo-leva1-3010.mts
+test-meta95-ideia-1910.mjs
+test-personagens-falam-tela-2511.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-regua-35-60-90-1410.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-k4-faixa-teto-0511.mjs
+test-modelos-openai-inventario-1410.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-roteiro-no-tamanho-0111.mjs
+   FAIL mutante "sem o pedido de tamanho na #ª" aplicado e reprovado
+test-kineo1-juiz-honesto-2026-09-21.mjs
+   Error: desfaz-motor-#s-#: linha marcada inesperada:             const deNovo = await openai.chat.completions.create({ model: 'gpt-#o', temperature: #, max_tokens: comCena
+
+## AUSENTES
+nenhum
+
+## test-roteiro-com-cena-3012.mjs
+node:fs:487
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'docs/semana-3/ideias-cena-3012.json'
+    at Object.readFileSync (node:fs:487:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-com-cena-3012.mjs:51:30
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'docs/semana-3/ideias-cena-3012.json'
+}
+
+Node.js v24.24.0
+
+## test-escritor-de-dialogo-2511.mjs
+evisor)] — texto colado que o escritor condensa entra na faixa; acima do teto, uma apara\n" +
+    "import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação\n" +
+    "import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto\n" +
+    "import { resolveNarrationLanguage } from '@/lib/textLanguage' // VOZ-DE-VERDADE-2512\n" +
+    "import { linguaDoEscritor2612 } from '@/lib/linguaNaDuvida2612' // KINEO-LINGUA-DA-IDEIA-2612\n" +
+    "import { ROTEIRO_NOSSO_EVENTO_2212, impressaoDoRoteiro2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212\n" +
+    "import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também\n" +
+    "import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212\n" +
+    "import { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-GEMINI-15S-PUBLICO-0212\n" +
+    "import { contaDaCasaExata as contaDaCasaExata0212 } from '@/lib/internalAccounts' // KINEO-GEMINI-15S-PUBLICO-0212\n" +
+    "import { separarTela2812 } from '@/lib/telaDoFim2812'\n" +
+    "import { reguaDoMultiBloco0912, vaiEmBlocos0912, faixaDoRoteiroEmBlocos0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912\n" +
+    "import { condensarAoTetoNoEscritor0912, type RelatoDoTetoNoEscritor0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-ESCRITOR-TETO-BLOCOS-0912 — o teto conferido depois do GPT, com UMA condensação\n" +
+    "import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma porta do despacho em blocos\n" +
+    `import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"\n` +
+    "import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedid"... 115716 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
