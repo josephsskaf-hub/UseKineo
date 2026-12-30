@@ -89,7 +89,9 @@ for (const kind of ['film', 'cartoon', 'seo']) {
 
 // Repeat with React DOM's actual postMountWrapper and the same hook in Edge.
 const require = createRequire(import.meta.url)
-const { chromium } = require('playwright')
+// A máquina de teste não tem navegador: a parte do Edge roda no computador, a lógica acima roda em todo lugar.
+let chromium
+try { chromium = require('playwright').chromium } catch { console.log('SKIP Edge hydration (missing playwright)'); process.exit(0) }
 const browser = await chromium.launch({ channel: 'msedge' })
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, offline: true })
