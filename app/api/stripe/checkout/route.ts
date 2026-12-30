@@ -21,7 +21,7 @@ import { AFFILIATE_COUPON_PERCENT, ensureAffiliateBaseCoupon } from '@/lib/affil
 import { AFFILIATE_LINK_PROMO_SOURCE, affiliateDiscountEligible, partnerOfferBeatsWelcome, subscriptionAcceptsManualPromotions } from '@/lib/affiliateDiscount'
 import { resolveAffiliateLinkOffer, resolveAffiliateDisplayOffer, readAffiliateOfferById, type AffiliateLinkOffer } from '@/lib/affiliateLinkOffer'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
-import { filmCompleteAdmin, loadFilmCompleteIntent, filmCompleteCheckoutMetadata, type FilmCompleteIntent } from '@/lib/filmComplete/server'
+import { canCheckoutFilm, filmCompleteAdmin, loadFilmCompleteIntent, filmCompleteCheckoutMetadata, type FilmCompleteIntent } from '@/lib/filmComplete/server'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { portaStripeCopy, portaStripeFilm } from '@/lib/filmComplete/portaStripe2912'
@@ -1590,15 +1590,16 @@ async function buildAndRedirect(
   const filmCompleteRequested = req.nextUrl.searchParams.get('film_complete')
   if (filmCompleteRequested !== null) {
     // KINEO-VERSAO-COMPLETA-STARTER-1111 — Starter ou Creator mensal (o preço continua do servidor; nada vem da URL além do plano).
-    if (!FILM_COMPLETE_UUID.test(filmCompleteRequested) || !filmCompletePaidTier(tier) || billing !== 'monthly' || intro || wantsTrial || intentCampaign !== FILM_COMPLETE_CAMPAIGN) {
+    if (req.nextUrl.searchParams.getAll('film_complete').length !== 1 || !FILM_COMPLETE_UUID.test(filmCompleteRequested) || !filmCompletePaidTier(tier) || billing !== 'monthly' || intro || wantsTrial || intentCampaign !== FILM_COMPLETE_CAMPAIGN) {
       return jsonError('This saved film needs the Starter or Creator monthly checkout.', 400)
     }
     try {
       const filmDb = filmCompleteAdmin()
       filmCompleteIntent = filmDb ? await loadFilmCompleteIntent(filmDb, user.id, filmCompleteRequested) : null
-    } catch { return jsonError('Your saved film is temporarily unavailable. Please try again.', 503) }
-    if (!filmCompleteIntent) return jsonError('This saved film is unavailable in this account.', 404)
-    if (filmCompleteIntent.metadata.paid_session_id) return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteIntent.id}`)
+    } catch { return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteRequested}&cancelled=1`) }
+    if (!filmCompleteIntent || !canCheckoutFilm(filmCompleteIntent, user.id)) {
+      return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteRequested}`)
+    }
   }
   const profileLookup = await readCheckoutProfileWithRetry(async () => {
     const result = await supabase
@@ -3246,6 +3247,15 @@ async function buildAndRedirect(
     )
   }
 
+  if (filmCompleteIntent) {
+    // Customer and promotion checks can take long enough for a payment in
+    // another tab to arrive. Check the saved order again before issuing a link.
+    const db = filmCompleteAdmin()
+    const current = db && await loadFilmCompleteIntent(db, user.id, filmCompleteIntent.id).catch(() => null)
+    if (!current || !canCheckoutFilm(current, user.id)) {
+      return NextResponse.redirect(`${appUrl}/film-complete?intent=${filmCompleteIntent.id}&cancelled=1`)
+    }
+  }
   let session: Stripe.Checkout.Session
   try {
     session = await createCheckoutSessionFor(customerId)

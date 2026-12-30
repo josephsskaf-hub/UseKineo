@@ -147,7 +147,7 @@ function FilmCompleteContent() {
       : creating ? copy.creatingBody : currentStatus ? copy.pendingBody : ''
   // They tapped "make the longer film", saw the payment page and came back. Keep what made them tap (their next scenes, the first month's
   // price, one button) instead of saying goodbye with the free film. Without the account or the film, the page reads as before.
-  const oferta = saved && !resumeExperiment && currentStatus?.sourceVideoId && currentStatus.actor ? { videoId: currentStatus.sourceVideoId, actor: currentStatus.actor } : null
+  const oferta = saved && !resumeExperiment && currentStatus?.sourceVideoId && currentStatus.actor ? { videoId: currentStatus.sourceVideoId, actor: currentStatus.actor, intentId: currentStatus.intentId } : null
   const volta = voltaCopy(language)
   const rtl = interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   const buttonStyle = { display: 'block', width: '100%', padding: '13px 16px', borderRadius: 12, lineHeight: 1.45, textAlign: 'center' as const, fontSize: 15, fontWeight: 800, textDecoration: 'none', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', boxSizing: 'border-box' as const }
@@ -158,7 +158,7 @@ function FilmCompleteContent() {
       <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(1.35rem, 5vw, 1.75rem)', lineHeight: 1.25, textWrap: 'balance' }}>{volta.title}</h1>
       <FilmReadyFullVersionUpsell videoId={oferta.videoId} actor={oferta.actor} umaOferta freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />
       <p data-kineo="film-volta" style={{ margin: '18px 0 0', fontSize: 15, lineHeight: 1.55, color: 'var(--text)' }}>{volta.only}</p>
-      <a href="/pricing?from=post_film&intent_campaign=film15_after_payment#plans" data-kineo="film-volta-planos" style={{ display: 'inline-block', padding: '12px 0 4px', fontSize: 15, fontWeight: 750, color: 'var(--accent)' }}><UiLabel>View plans</UiLabel></a>
+      <a href={`/pricing?from=post_film&intent_campaign=film15_after_payment&billing=monthly&film_complete=${oferta.intentId}#plans`} data-kineo="film-volta-planos" style={{ display: 'inline-block', padding: '12px 0 4px', fontSize: 15, fontWeight: 750, color: 'var(--accent)' }}><UiLabel>View plans</UiLabel></a>
       <nav aria-label={copy.films} style={{ display: 'flex', gap: '12px 22px', flexWrap: 'wrap', marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)', fontSize: 14 }}>
         <a href={sourceUrl ? downloadHref(sourceUrl, 'kineo-free-film.mp4', 'film_complete') : '/library'} download={sourceUrl ? 'kineo-free-film.mp4' : undefined} style={{ color: 'var(--text)', fontWeight: 650 }}>{sourceUrl ? volta.download : <UiLabel>Library</UiLabel>}</a>
         {sourceUrl ? <Link href="/library" style={{ color: 'var(--muted2)' }}><UiLabel>Library</UiLabel></Link> : null}

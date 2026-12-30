@@ -455,7 +455,7 @@ async function problems(over: Over = {}): Promise<string[]> {
   if (!me.includes("          if (payUrl) payLinkUrl = renewalPayLinkUrl({ invoiceId: invoice.id, source: 'banner' })\n")) p.push('/api/me/subscription não entrega o link assinado do banner')
   if (!/starterOffer = starterRescueOffered\(/.test(me) || !me.includes('decline.category')) p.push('/api/me/subscription não decide a oferta pela regra com o motivo')
   const banner = src(BANNER)
-  if (!banner.includes('    if (payUrl && payLinkUrl) {\n      window.location.assign(payLinkUrl)\n')) p.push('banner não passa pela rota de clique')
+  if (!/if \(payUrl && payLinkUrl\) \{\s+window\.location\.assign\(payLinkUrl\)/.test(banner)) p.push('banner não passa pela rota de clique')
   if (!banner.includes('j.payLinkUrl.startsWith(`${RENEWAL_PAY_LINK_PATH}?`)')) p.push('banner aceita link de clique de qualquer lugar')
   if (!banner.includes('{starterOffer && (') || !banner.includes('{STARTER_RESCUE_BANNER_CTA}') || !banner.includes('STARTER_RESCUE_PAGE_PATH')) p.push('banner sem o 2º botão do Starter')
   const post = src(POST)

@@ -30,8 +30,7 @@ import { RegrasDoCredito } from './RegrasDosPlanos' // KINEO-CREDITO-POR-SEGUNDO
 import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { portaAberta2612 } from '@/lib/temporada2612/portasAbertas'
 import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
-import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
-import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { redirect } from 'next/navigation'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -97,10 +96,11 @@ export default function PricingPage({ searchParams = {} }: {
   const envio = { campanha: sanitizePricingIntentCampaign(query.get('intent_campaign')),
     promo: query.get('promo'), tentativa: query.has('draft') ? '' : editorAttemptId(query) }
   const usual = <PricingClient envio={envio} key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
-  const pedido = searchParams.door === '2912' && typeof searchParams.film_complete === 'string' &&
+  const pedido = typeof searchParams.film_complete === 'string' &&
     FILM_COMPLETE_UUID.test(searchParams.film_complete) ? searchParams.film_complete : undefined
-  const entry = visitorPlanEntry(searchParams)
-  const pagina = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE !== 'off' // KINEO-SITE-NOVO-TODOS-0812 — 'internal' e 'all' decidem a roupa no servidor (ViewerPlanEntry)
+  if (searchParams.film_complete !== undefined && !pedido) redirect('/film-complete')
+  const entry = pedido ? (searchParams.tier === 'basic' ? 'basic' : 'starter') : visitorPlanEntry(searchParams)
+  const pagina = pedido || (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE !== 'off' // KINEO-SITE-NOVO-TODOS-0812 — 'internal' e 'all' decidem a roupa no servidor (ViewerPlanEntry)
     ? <ViewerPlanEntry entry={entry} usual={usual} pedido={pedido} />
     : usual
   const plans = <PlanosNaRegra>{pagina}</PlanosNaRegra>
@@ -120,17 +120,18 @@ async function PlanosNaRegra({ children }: { children: React.ReactNode }) {
 
 // A URL alone cannot attach a film to a plan. Recheck the owner before the page makes a
 // promise, and return to the order if it is paid or cannot be read. Checkout checks again.
-async function PlanosDoFilme({ userId, pedido, pagina }: {
+async function PlanosDoFilme({ userId, pedido, pagina, entry = 'starter' }: {
+  entry?: 'starter' | 'basic'
   userId: string; pedido: string; pagina: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
-  const { filmCompleteAdmin, loadFilmCompleteIntent } = await import('@/lib/filmComplete/server')
+  const { filmCompleteAdmin, loadFilmCompleteIntent, canCheckoutFilm } = await import('@/lib/filmComplete/server')
   const db = filmCompleteAdmin()
   const order = db ? await loadFilmCompleteIntent(db, userId, pedido).catch(() => null) : null
-  if (!order || order.metadata.paid_session_id) {
+  if (!order || !canCheckoutFilm(order, userId)) {
     const { redirect } = await import('next/navigation')
     return redirect(`/film-complete?intent=${pedido}`)
   }
-  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, purchaseEntry: 'starter' })
+  return cloneElement(pagina, { key: pedido, pedidoDoFilme: order.id, purchaseEntry: entry })
 }
 
 async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
@@ -149,8 +150,9 @@ async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
     if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true, ...(pagina.props?.envio?.tentativa ? { donoInicial: data.user.id } : {}), ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
     const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
-    if (pedido && !error && data.user?.id && portaDoFilmeAtiva(contaDaCasaExata(data.user.email))) {
-      return <PlanosDoFilme userId={data.user.id} pedido={pedido} pagina={usualWithSiteNovo} />
+    if (pedido) {
+      if (error || !data.user?.id) throw new Error('film_owner_unavailable')
+      return <PlanosDoFilme userId={data.user.id} pedido={pedido} pagina={usualWithSiteNovo} entry={entry} />
     }
     if (CAMINHO_DA_COMPRA_0312 === 'on' && entry && confirmedVisitor(data.user, error)) {
       return <PricingClient {...usual.props} key={entry + ':' + usual.key} purchaseEntry={entry} siteNovoActive={siteNovoActive} />
@@ -173,6 +175,7 @@ async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
       return <PricingClient {...usual.props} key={'free:' + usual.key} purchaseEntry="basic" siteNovoActive={siteNovoActive} />
     }
   } catch (error) {
+    if (pedido) return redirect(`/film-complete?intent=${pedido}&cancelled=1`)
     if (profileOwner) {
       const missingColumn = error && typeof error === 'object' && 'code' in error &&
         (error.code === '42703' || error.code === 'PGRST204')

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { filmSaveError } from '@/lib/growth/filmSaveError'
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 import { trackEvent } from '@/lib/analytics'
 import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
@@ -35,6 +36,7 @@ const ofertaVista = new Set<string>()
 export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null, depoisDoPagamento = false }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null; depoisDoPagamento?: boolean }) {
   const volta = depoisDoPagamento ? { after_checkout: true } : {}
   const language = useInterfaceLanguage()
+  const [failedFilm, setFailedFilm] = useState<string | null>(null)
   const planStep = useStudioCheckoutPlanStep('film_ready')
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -109,6 +111,8 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
           // Plan, price and renewal are already on this card, so the tap goes straight to payment.
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
+          if (event.currentTarget?.getAttribute?.('aria-busy') === 'true') return
+          setFailedFilm(null)
           void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
             surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true, continuation: continuacao.state, ...volta,
@@ -117,7 +121,13 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
           const button = event.currentTarget as HTMLElement | undefined
           button?.setAttribute('aria-busy', 'true')
           button?.style.setProperty('opacity', '0.65')
-          void openFilmCheckout(primaryCheckout).finally(() => { window.setTimeout(() => { button?.removeAttribute('aria-busy'); button?.style.removeProperty('opacity') }, 2_500) })
+          const release = () => { button?.removeAttribute('aria-busy'); button?.style.removeProperty('opacity') }
+          void openFilmCheckout(primaryCheckout).then(result => {
+            if (result === 'failed') {
+              setFailedFilm(videoId)
+              release()
+            } else window.setTimeout(release, 2_500)
+          })
         }}
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
@@ -133,6 +143,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
       style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
       <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{historia ? historia.title : copy.title}</p>
       {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
+      {failedFilm === videoId && <p role="alert" style={{ color: 'var(--text)', fontSize: 14 }}>{filmSaveError[language]}</p>}
       {historia ? <>{botao}{primeiroMes}{corpo}</> : <>{corpo}{primeiroMes}{botao}</>}
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
