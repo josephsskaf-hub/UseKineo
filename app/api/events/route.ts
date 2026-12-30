@@ -597,6 +597,14 @@ export async function POST(req: NextRequest) {
       body.metadata = { seconds, duration, has_photo }
       body.path = '/create/film'
     }
+    if (name === 'dom_break_prevented') {
+      const { operacao } = body.metadata ?? {}
+      if (!['hidratar', 'tirar', 'inserir', 'atualizar'].includes(operacao))
+        return NextResponse.json({ ok: true, stored: false })
+      const { rotaAntiga } = await import('@/lib/telasAntigas2912')
+      body.metadata = { operacao }
+      body.path = rotaAntiga(typeof body.path === 'string' ? body.path : '')
+    }
     if (name === 'legacy_block_seen') {
       const { ehTelaAntiga, rotaAntiga } = await import('@/lib/telasAntigas2912')
       const { codigo, aparelho, novo } = body.metadata ?? {}
@@ -733,6 +741,10 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    if (name === 'dom_break_prevented') {
+      const saved = await admin.from('events').insert({ name, metadata: { operacao: metadata.operacao }, path })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
     // Falha técnica anônima. Não incluir conta, sessão, rota de origem ou
     // carimbos de atribuição, nem repetir a escrita sem os dois códigos.
     if (name === 'piece_load_failed') {

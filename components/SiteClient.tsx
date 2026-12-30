@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { iniciarProtecao3012 } from '@/lib/quebra2912'
 import type { FreeTierOffer } from '@/lib/freeTierOffer'
 import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
 import ReturnFilm from '@/components/video/ReturnFilm2912'
@@ -29,6 +30,7 @@ export { default as ConsentManager } from './ConsentManager'
 // Uma única referência de cliente no RSC para estes componentes já interativos.
 // A oferta e a árvore da página continuam vindo do servidor. A ordem dos efeitos é a mesma.
 export default function SiteClient({ offer, children }: { offer: FreeTierOffer; children: ReactNode }) {
+  useEffect(iniciarProtecao3012, [])
   return (
     <FreeTierOfferProvider offer={offer}>
       <VisitPageSignal />
