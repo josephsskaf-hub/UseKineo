@@ -42,7 +42,9 @@ const emitir = (campos = {}) => {
     generation_id:geracao, status:a.status, fingerprint:a.fingerprint, credit_cost:a.creditCost, quality:a.quality, engine:a.engine, fal_request_ids:a.falRequestIds, fal_models:a.falModels, authorized_completed_urls:[null], response:r, response_hash:a.responseHash, authority:claim.signCinematicClaim(ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY,a)
   } }
 }
-assert.equal(regra.OUVE_A_HISTORIA_2912,'casa')
+// Nasce aberto a todos; as provas de dono e de conta abaixo valem com a chave na casa.
+assert.equal(regra.OUVE_A_HISTORIA_2912,'public')
+regra.OUVE_A_HISTORIA_2912 = 'casa'
 emitir()
 const vazio = { fotos:[], fora:[] }
 assert.deepEqual(await ler(),vazio)

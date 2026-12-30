@@ -38,65 +38,29 @@ if (typeof prepararTemporada !== 'function') {
   process.exit(1)
 }
 
-const cinco = (pref = 'T') =>
-  Array.from({ length: 5 }, (_, i) => ({ title: `${pref}itulo ${i + 1}`, seed: `assunto ${i + 1}` }))
-
-check('1. cinco episodios validos viram temporada', prepararTemporada(cinco())?.episodes.length === 5)
-check('2. TOTAL_EPISODIOS e 5 (Ep2..Ep6)', TOTAL_EPISODIOS === 5)
-check(
-  '3. a numeracao comeca no episodio 2 e termina no 6',
-  JSON.stringify(prepararTemporada(cinco()).episodes.map((e) => e.n)) === '[2,3,4,5,6]',
-)
-check('4. aceita a forma {episodes:[...]} alem do array cru', prepararTemporada({ episodes: cinco() })?.episodes.length === 5)
-
-// ── OS MODOS DE FALHA REAIS DO MODELO ────────────────────────────────────
-check('5. lista curta (4 itens) NAO vira meia temporada — devolve null', prepararTemporada(cinco().slice(0, 4)) === null)
-const repetidos = cinco()
-repetidos[3] = { title: 'Titulo 1', seed: 'outro assunto' } // titulo repetido
-check(
-  '6. titulo repetido derruba a temporada em vez de duplicar linha',
-  prepararTemporada(repetidos) === null,
-)
-check(
-  '7. repeticao e case-insensitive (o modelo troca a caixa e acha que variou)',
-  prepararTemporada([...cinco().slice(0, 4), { title: 'TITULO 1', seed: 'x' }]) === null,
-)
-const semSeed = cinco()
-semSeed[2] = { title: 'Titulo 3' }
-check(
-  '8. item sem seed usa o proprio titulo como semente (nunca clique morto)',
-  prepararTemporada(semSeed)?.episodes[2].seed === 'Titulo 3',
-)
-check('9. prosa em vez de lista devolve null', prepararTemporada('Episode 2: something') === null)
-check('10. null/undefined/objeto vazio devolvem null', prepararTemporada(null) === null && prepararTemporada({}) === null)
-check(
-  '11. item vazio nao entra e derruba a contagem (nao ha episodio fantasma)',
-  prepararTemporada([...cinco().slice(0, 4), { title: '   ', seed: '  ' }]) === null,
-)
-check(
-  '12. sexto item excedente e descartado, nao vira Ep7',
-  prepararTemporada([...cinco(), { title: 'sobra', seed: 'sobra' }])?.episodes.length === 5,
-)
-
-// ── recortes ─────────────────────────────────────────────────────────────
-const longo = prepararTemporada([
-  { title: 'x'.repeat(400), seed: 'y'.repeat(400) },
-  ...cinco().slice(1),
-])
-check('13. titulo e semente sao recortados nos tetos declarados', longo.episodes[0].title.length === 120 && longo.episodes[0].seed.length === 180)
-check(
-  '14. aspas e espaco duplo saem do titulo (o modelo devolve "..." o tempo todo)',
-  prepararTemporada([{ title: '  "Titulo   A"  ', seed: 'a' }, ...cinco().slice(1)]).episodes[0].title === 'Titulo A',
-)
-
-// ── ida e volta pela memoria ─────────────────────────────────────────────
-const gravada = prepararTemporada(cinco(), 'O filme 1')
-check('15. o titulo do filme 1 viaja junto', gravada.fromTitle === 'O filme 1')
-check(
-  '16. ler de volta o que foi gravado devolve a MESMA temporada',
-  JSON.stringify(lerTemporada({ episodes: gravada.episodes, fromTitle: gravada.fromTitle })) === JSON.stringify(gravada),
-)
-check('17. metadata corrompida nao explode: devolve null', lerTemporada({ episodes: 'nada' }) === null && lerTemporada(null) === null)
+const cinco = () => Array.from({ length: 5 }, (_, i) => ({
+  title: 'Title ' + i, seed: 'A dog follows train number ' + i, anchor: 'dog'
+}))
+const preparar = episodes => prepararTemporada({ episodes, language: 'en' }, 'The train')
+const gravada = preparar(cinco())
+check('até cinco episódios numerados', TOTAL_EPISODIOS === 5 && gravada.episodes.map(e => e.n).join() === '2,3,4,5,6')
+check('três ou quatro bastam', [3,4].every(n => preparar(cinco().slice(0,n)).episodes.length === n))
+check('dois não bastam', preparar(cinco().slice(0,2)) === null)
+check('acima de cinco descarta excedente', preparar([...cinco(), { ...cinco()[0], title:'Another', seed:'A dog hears a sound' }]).episodes.length === 5)
+for (const [why, bad] of Object.entries({
+  repetido: { title: 'TITLE 1!' }, original: { title: 'The train' }, vazio: { title: '  ' },
+  semFrase: { seed: undefined }, semAncora: { anchor: '' }, fraseRepetida: { seed: cinco()[1].seed },
+  tituloLongo: { title:'x'.repeat(121) }, fraseLonga: { seed:'y'.repeat(181) },
+})) {
+  const lista = cinco()
+  Object.assign(lista[0], bad)
+  check(why + ' cai antes de numerar', preparar(lista)?.episodes[0].n === 2 && preparar(lista).episodes.length === 4 && preparar(lista.slice(0,3)) === null)
+}
+check('normaliza espaços e aspas', preparar([{ ...cinco()[0], title: '  "Titulo   A"  ' }, ...cinco().slice(1)]).episodes[0].title === 'Titulo A')
+check('prosa, nulo ou incompleto', ['Episode 2: something', null, undefined, {}].every(v => prepararTemporada(v) === null))
+check('título preservado', gravada.fromTitle === 'The train')
+check('ida e volta', JSON.stringify(lerTemporada({ ...gravada, version: lib.VERSAO_TEMPORADA })) === JSON.stringify(gravada))
+check('temporada antiga ou corrompida', lerTemporada(gravada) === null && lerTemporada({ episodes: 'nada' }) === null && lerTemporada(null) === null)
 
 // ── TTL ──────────────────────────────────────────────────────────────────
 const agora = Date.parse('2026-09-06T14:00:00Z')
@@ -125,31 +89,19 @@ check('24. o GET NAO grava nada', !/insert\(|guardarTemporada\(/.test(corpoGet))
 // afrouxada, e tres nasceram (25b, 27b/27c, 29b).
 const escritor = ler('lib/temporadaServer.ts')
 
-// A REDUNDANCIA QUE SALVA A TEMPORADA DE UM TITULO REPETIDO. O preparador
-// exige CINCO unicos; o modo de falha mais comum destes modelos e repetir
-// um titulo. Pedindo 6, a repeticao e descartada e ainda sobram 5. Provado
-// no comportamento (verificacoes 6 e 7) e amarrado aqui ao prompt real.
-// `includes` e nao regex de proposito: o texto procurado contem `${...}`, e
-// `$` dentro de regex e ancora de fim de linha — a primeira versao desta
-// verificacao reprovou por isso, com o codigo correto do outro lado.
-check(
-  '24b. o escritor pede UM episodio a mais do que precisa',
-  escritor.includes('Exactly ${TOTAL_EPISODIOS + 1} items') &&
-    escritor.includes('Write the next ${TOTAL_EPISODIOS + 1} episodes'),
-)
-
-check('25. o escritor chama gpt-4o-mini e so ele', /model: 'gpt-4o-mini'/.test(escritor) && (escritor.match(/api\.openai\.com/g) ?? []).length === 1)
+check('24b. o escritor pede uma continuação com arco até o episódio 5', escritor.includes('5 resolves it') && escritor.includes('AFTER the final event'))
+check('25. o escritor usa o mapa storyWriter', escritor.includes('model: AI_TEXT_MODELS.storyWriter') && (escritor.match(/api\.openai\.com/g) ?? []).length === 1)
 check('25b. a ROTA nao chama modelo por conta propria — so pelo escritor unico', !/api\.openai\.com|gpt-4o/.test(rota))
 check(
   '26. o escritor le a memoria ANTES de chamar o modelo',
-  escritor.indexOf('temporadaGravada(') > 0 && escritor.indexOf('temporadaGravada(') < escritor.indexOf('api.openai.com'),
+  escritor.indexOf('await memoria(') > 0 && escritor.indexOf('await memoria(') < escritor.indexOf('api.openai.com'),
 )
-check('27. memoria encontrada devolve sem gastar (return antes do fetch)', /const jaTem = await temporadaGravada\([\s\S]{0,120}?if \(jaTem\) return jaTem/.test(escritor))
+check('27. memoria encontrada devolve sem gastar (return antes do fetch)', /const jaTem = await memoria\([\s\S]{0,240}?if \(jaTem && jaTem !== 'antiga'\) return jaTem/.test(escritor))
 // A promessa da metade de leitura: o modo so-leitura corta o gasto ANTES de a
 // chave da OpenAI ser sequer lida.
 check(
   '27b. o modo so-leitura corta o caminho do modelo antes de tudo',
-  /if \(opts\?\.escrever === false\) return null/.test(escritor) &&
+  /if \(opts\?\.escrever === false\) return temporadaGravada\(admin, userId, videoId\)/.test(escritor) &&
     escritor.indexOf('opts?.escrever === false') < escritor.indexOf('OPENAI_API_KEY'),
 )
 check('27c. o GET da rota usa exatamente esse modo de leitura', /garantirTemporada\(admin, userId, alvo, \{ escrever: false \}\)/.test(corpoGet))
@@ -181,7 +133,7 @@ check('29b. nem a rota nem o escritor fazem UPDATE em nada', !/\.update\(/.test(
 // Fonte unica de custo e de entitlement (memoria `predicado-do-cobrador-nao-se-redigita`).
 check('30. o custo vem de creditCostForDuration, nao de numero digitado', /creditCostForDuration\(q, pago, seg, regra\)/.test(rota))
 check('31. free/pago vem de getEffectiveEntitlement().treatAsPaid', /getEffectiveEntitlement\(/.test(rota) && /ent\.treatAsPaid/.test(rota))
-check('32. `affordable` e posicional, derivado de custo, saldo e cota, nunca digitado', rota.includes('episodiosQueCabem({ custo, saldo: balance, cotaRestante, total: TOTAL_EPISODIOS })') && /affordable: cabem === null \? custo !== null : i < cabem/.test(rota))
+check('32. `affordable` e posicional, derivado de custo, saldo e cota, nunca digitado', rota.includes('episodiosQueCabem({ custo, saldo: balance, cotaRestante, total: t?.episodes.length ?? TOTAL_EPISODIOS })') && /affordable: cabem === null \? custo !== null : i < cabem/.test(rota))
 // Preco publico e do fundador: a rota nao pode conter cifrao nem nome de plano.
 check(
   '33. a rota nao escreve preco nem nome de plano',

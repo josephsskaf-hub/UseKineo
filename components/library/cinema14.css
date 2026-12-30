@@ -96,29 +96,29 @@
 .kc-story.kcs12 .kcs12-end {margin:0 0 15px}
 .kc-story .kd-heading {margin-bottom:0}
 .kc-story :is(.kd-options,.kcs12-choices) {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-.kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice) {
+.kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice) {
   position:relative;isolation:isolate;display:flex;align-items:center;flex-direction:row;justify-content:space-between;gap:5px;
   padding:12px 9px 12px 34%;min-height:99px;overflow:hidden;border-radius:15px;text-align:left;box-sizing:border-box;
   color:#fff9ed;background:#191b20;border:1px solid #ffffff10;cursor:pointer;transition:border-color .2s
 }
-.kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice):is(:hover,:focus-visible) {border-color:#ffc472}
-.kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice)>:is(img,svg) {
+.kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice):is(:hover,:focus-visible) {border-color:#ffc472}
+.kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice)>:is(img,svg) {
   position:absolute;inset:0 auto 0 0;width:45%;height:100%;object-fit:cover;object-position:50% 38%;z-index:-1;
   mask-image:linear-gradient(90deg,#000 50%,transparent);border-radius:0
 }
-.kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice)>span {padding:0}
+.kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice)>span {padding:0}
 .kc-story.kc-story :is(.kd-options strong,.kcs12-choice b) {display:block;font:400 clamp(24px,5cqw,35px)/1.05 var(--kc-serif);
   letter-spacing:-.015em;color:#fff9ed}
 .kc-story :is(.kd-options small,.kcs12-choice .kcs12-hint) {margin-top:5px;display:block;font:500 clamp(13px,2cqw,15px)/1.35 var(--font-manrope,Arial),sans-serif;color:#eee;opacity:1}
-.kc-story .kd-options a:after {content:"→";font-size:20px;color:var(--kc-amber)}
+.kc-story .kd-options :is(a,button):after {content:"→";font-size:20px;color:var(--kc-amber)}
 .kc-story .kc-custom {display:block;width:fit-content;margin:10px auto 0;padding:12px 3px;font-size:14px;color:#fff4e4;text-decoration:none;font-weight:700}
 .kc-story .kc-custom:hover {text-decoration:underline}
 @container (min-width:680px) {
  .kc-story :is(.kd-options,.kcs12-choices) {grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw}
  .kc-story .kc-custom {position:absolute;right:5%;top:7px;border-bottom:1px solid #fff5}
- .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice) {align-items:flex-end;padding:1.45cqw;min-height:clamp(194px,17cqw,285px);background:#111}
- .kc-story :is(.kd-options a,.kcs12-choices button.kcs12-choice)>:is(img,svg) {width:100%;mask-image:linear-gradient(#000 12%,#0009 53%,#0001)}
- .kc-story :is(.kd-options a:after,.kcs12-arrow) {flex:none;color:white;border:1px solid #ffffff45;border-radius:100%;width:36px;height:36px;display:grid;place-items:center;background:#ffffff15}
+ .kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice) {align-items:flex-end;padding:1.45cqw;min-height:clamp(194px,17cqw,285px);background:#111}
+ .kc-story :is(.kd-options :is(a,button),.kcs12-choices button.kcs12-choice)>:is(img,svg) {width:100%;mask-image:linear-gradient(#000 12%,#0009 53%,#0001)}
+ .kc-story :is(.kd-options :is(a,button):after,.kcs12-arrow) {flex:none;color:white;border:1px solid #ffffff45;border-radius:100%;width:36px;height:36px;display:grid;place-items:center;background:#ffffff15}
  .kc-story.kc-story :is(.kd-options strong,.kcs12-choice b) {font-size:clamp(24px,2.8cqw,39px)}
 }
 .klib0912-stage:has(.kc-hero) {display:block;background:#0e1013}

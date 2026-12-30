@@ -139,7 +139,7 @@ function provaC(st, te, rotulo, esperado) {
   r('C2 o tema escolhido volta para topicFinal (e-mail, pacote, push)', st.includes('if (result.topic) topicFinal = result.topic'))
   r('C3 a leitura da fala traz o tema do claim de carona', st.includes("if (!topicFromClaim && typeof nMd.topic === 'string') topicFromClaim = nMd.topic.slice(0, 1000)"))
   r('C4 o e-mail de vídeo pronto usa o tema conferido', st.includes("const safeTopic = (topicFinal || 'your topic')") && !st.includes("const safeTopic = (topic || 'your topic')"))
-  r('C5 a temporada nasce do tema conferido contra a fala (lê videos.script se não veio)', te.includes('const semente = normalizeSeriesSeed(temaDoFilme)') && te.includes(".select('script').eq('id', videoId)") && te.includes('prepararTemporada(parsed, tituloDaSerie)'))
+  r('C5 a temporada nasce da fala e do tema conferido (lê fala e referência de língua do dono)', te.includes('const semente = normalizeSeriesSeed(temaDoFilme)') && te.includes(".select('script,render_id').eq('id', videoId).eq('user_id', userId)") && te.includes('prepararTemporada(parsed, tituloDaSerie)') && te.includes('narration: falaDoFilme'))
 }
 console.log('== C. os servidores ==')
 await provaCExec(ST, LIB, 'atual', true)

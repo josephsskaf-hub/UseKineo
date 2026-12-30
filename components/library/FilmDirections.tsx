@@ -15,6 +15,7 @@ import { EpisodeArt } from '@/components/originals/EpisodeArt'
 import { artwork, filmStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
 
 import { useStoryStills } from './useStoryStills'
+import { chaveTitulo } from '@/lib/temporada'
 
 function Artwork({ index }: { index: number }) {
   const id = useId()
@@ -38,26 +39,35 @@ function Artwork({ index }: { index: number }) {
 /** `onPick`: shown inside another panel, which measures its own clicks. The page keeps the single "shown" measure. */
 type Props = { onPick?: (choice: number | 'custom') => void; settings?: EpisodeSettings; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ onPick, source, poster, videoId, title, surface, engine, duration, language, settings, episodios }: Props & { episodios?: readonly Episodio[] }) {
+type Continuacao = { aguardando: boolean; rascunho?: string; abrir: () => void; falhou: boolean }
+
+export default function FilmDirections({ onPick, source, poster, videoId, title, surface, engine, duration, language, settings, episodios, continuacao }: Props & { episodios?: readonly Episodio[]; continuacao?: Continuacao }) {
   const t = useUiCopy()
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
-  const art = ORIGINALS_PREVIEW ? artwork(filmStory(title)) : null
+  const art = ORIGINALS_PREVIEW && !continuacao ? artwork(filmStory(title)) : null
   const stills = useStoryStills(root, art ? undefined : source)
   const busy = useProximoEpisodioEmVoo()
   const [pick, setPick] = useState<FilmDirection>()
   const motor = settings?.engine ?? motorDoStudio(engine)
   const seconds = settings?.seconds ?? duration
-  const spoken = settings?.language ?? language
+  const spoken = episodios?.[0]?.language ?? settings?.language ?? language
   const heading = useId()
   const inside = Boolean(onPick)
-  // SERIE-NO-PRONTO-2512: com a série já escrita, as três fotos levam aos episódios de verdade; sem ela, às três direções de sempre.
-  const prontos = episodios && episodios.length >= 3 ? episodios.slice(0, 3) : null
+  const escrevendo = continuacao && (episodios === undefined || (episodios.length > 0 && continuacao.aguardando))
+  const rascunho = continuacao?.rascunho
+  let prontos = episodios && episodios.length >= 3 && !escrevendo ? episodios.slice(0, 3) : null
+  if (prontos && rascunho) {
+    // O rascunho substitui o episódio 2. Se o título já veio como 3 ou 4, usar as duas opções restantes.
+    const outras = prontos.filter(e => chaveTitulo(e.title) !== chaveTitulo(rascunho)).slice(-2)
+    prontos = outras.length < 2 ? null : prontos.map((slot, i) => i === 0 ? { ...slot, title: rascunho }
+      : { ...outras[i - 1], n: slot.n, rotulo: slot.rotulo })
+  }
   const temSerie = Boolean(prontos)
   const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId)
   useEffect(() => {
     const node = root.current
-    if (!node || inside || typeof IntersectionObserver === 'undefined') return
+    if (!node || inside || escrevendo || typeof IntersectionObserver === 'undefined') return
     let active = true
     const observer = new IntersectionObserver(entries => {
       if (!active || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= .5)) return
@@ -69,7 +79,7 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
     observe()
     document.addEventListener('visibilitychange', observe)
     return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
-  }, [videoId,surface,inside])
+  }, [videoId,surface,inside,escrevendo])
   useEffect(() => {
     const node = root.current
     if (!node || !temSerie || typeof IntersectionObserver === 'undefined') return
@@ -81,7 +91,7 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
     olho.observe(node)
     return () => olho.disconnect()
   }, [temSerie, inside, videoId])
-  if (!valid || !title.trim()) return null
+  if (!valid || !title.trim() || (continuacao && !escrevendo && !prontos)) return null
   // Preserve the verified setup even for a new tab, a custom story or a fallback link.
   const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
     language: spoken, look: settings?.look, aspect: settings?.aspect }
@@ -107,10 +117,22 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
       {[t('Next episode'), settings.seconds && settings.seconds + ' s', settings.aspect, settings.language?.toUpperCase(),
         settings.look === 'anime' ? t('Anime') : settings.look === 'animated3d' ? t('Cartoon') : settings.look === 'photoreal' ? t('Realistic') : null].filter(Boolean).join(' · ')}
     </p>}
-    <div className="kd-options" ref={root}>
+    <div className="kd-options" ref={root} aria-busy={escrevendo}>
       {options.map(({id,label,idea},i) => {
         const ep = prontos?.[i], hrefEp = ep && linkDoProximoEpisodio({ ...setup, prompt: ep.seed })
-        const foto = art ? <EpisodeArt art={art} index={i}/> : stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>
+        const quadro = stills[i] || poster || stills[0]
+        const foto = art ? <EpisodeArt art={art} index={i}/> : quadro ? <img alt="" src={quadro} /> : continuacao ? <div className="kd-frame"/> : <Artwork index={i}/>
+        if (escrevendo) return <a key={id} className="kd-writing" aria-disabled="true">
+          {foto}<span><strong>{t('Writing what happens next')}</strong></span>
+        </a>
+        if (i === 0 && rascunho && ep && continuacao) return <button key="draft" type="button" data-episodio-pronto={ep.n}
+          disabled={!!busy} onClick={() => {
+            onPick?.(1)
+            void trackEvent('season_episode_clicked', { episode: ep.n, placement: inside ? 'ready_window' : 'ready_page' })
+            continuacao.abrir()
+          }}>
+          {foto}<span><strong dir="auto">{rascunho}</strong><small>{continuacao.falhou ? t('Try again') : ep.rotulo}</small></span>
+        </button>
         if (ep && hrefEp) return <a key={'ep' + ep.n} href={hrefEp} data-episodio-pronto={ep.n} onClick={() => {
           onPick?.(i + 1)
           void trackEvent('season_episode_clicked', { episode: ep.n, placement: inside ? 'ready_window' : 'ready_page' })

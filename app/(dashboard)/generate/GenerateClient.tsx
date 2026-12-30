@@ -15705,6 +15705,24 @@ export default function GenerateClient({
   const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? fotosNaSala[0]?.url ?? null // FOTO-NA-ESPERA-2712
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
   const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+  const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
+    aguardando: nextEpisodeLoading && !editionNextStory,
+    rascunho: editionNextStory?.title,
+    falhou: continuationFailed === publicVideoId,
+    abrir: () => {
+      if (!editionNextStory || proximoEpisodioOcupado()) return
+      const editor = editorForDraft(initialUserId, {
+        text: editionNextStory.script, verbatim: true, dialogue: null, origem: { episodioDe: publicVideoId },
+        engine: episode2Engine || aiEngine, duration, aspect: aspectRequested, look: filmLook,
+        language: episodiosDoPronto?.[0]?.language || language,
+      })
+      if (!editor) { setContinuationFailed(publicVideoId); return }
+      void trackEvent('series_continue_clicked', { source: 'done_screen_top', video_id: publicVideoId, engine: episode2Engine })
+      router.push(editor)
+    },
+  } : undefined
+  const capaDaSerie = recentVideos?.find(video => video.id === publicVideoId)?.thumbnail_url ||
+    premiereItems.find(i => i.posterLimpo && i.posterUrl)?.posterUrl
 
   return naLingua(
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
@@ -15715,7 +15733,7 @@ export default function GenerateClient({
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {!escutandoNoPronto && !historia2912.escolheu && filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
-        next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} videoId={publicVideoId} title={episode2Seed}
+        next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} videoId={publicVideoId} title={episode2Seed}
           source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
           engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)}
           onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
@@ -18326,7 +18344,7 @@ export default function GenerateClient({
                 </div>
               )}
                 {mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
-                  <FilmDirections episodios={episodiosDoPronto} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
+                  <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
                     engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
                 )}
@@ -18359,11 +18377,11 @@ export default function GenerateClient({
                 <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', letterSpacing: '0.04em' }}>
                   {finalVideoSeconds ?? duration}s · MP4
                 </p>
-                {mostrarEpisodio && editionNextStory && <section className="episode-story" aria-label="Your next episode">
+                {mostrarEpisodio && editionNextStory && !(continuacao && episodiosDoPronto?.length) && <section className="episode-story" aria-label="Your next episode">
                   <p className="edition-kicker">Your next episode · Draft</p>
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
                   <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
-                    onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
+                    onClick={() => { if (continuacao) return continuacao.abrir(); const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
                     {proximoEpisodioEsperando ? ROTULO_ESPERANDO : continuationFailed && continuationFailed === publicVideoId ? 'Try again' : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}

@@ -39,6 +39,8 @@
 
 /** Nome do evento que guarda a temporada escrita. */
 export const TEMPORADA_EVENT = 'season_written'
+export const VERSAO_TEMPORADA = 2
+export const MIN_EPISODIOS = 3
 
 /** 14 dias — a mesma janela da memória do episódio 2, de propósito: as duas
  *  peças são lidas pelas MESMAS cartas de ciclo de vida, e memórias com
@@ -46,10 +48,7 @@ export const TEMPORADA_EVENT = 'season_written'
  *  sabe mais o nome do 3. */
 export const TEMPORADA_TTL_MS = 14 * 24 * 60 * 60 * 1000
 
-/** Do episódio 2 ao 6. Cinco é escolha de produto, não de engenharia: é o
- *  bastante para a pessoa VER uma temporada (um número menor lê como "mais um
- *  vídeo") e pouco o bastante para caber numa faixa sem rolagem e numa carta
- *  sem virar lista. */
+/** A história fecha no 5. Para assuntos, o teto continua sendo o episódio 6. */
 export const PRIMEIRO_EPISODIO = 2
 export const ULTIMO_EPISODIO = 6
 export const TOTAL_EPISODIOS = ULTIMO_EPISODIO - PRIMEIRO_EPISODIO + 1
@@ -62,6 +61,7 @@ export const MAX_TITULO_CHARS = 120
 export const MAX_SEMENTE_CHARS = 180
 
 export type EpisodioDaTemporada = {
+  anchor: string
   /** 2..6 */
   n: number
   title: string
@@ -70,6 +70,7 @@ export type EpisodioDaTemporada = {
 }
 
 export type TemporadaEscrita = {
+  language: string
   episodes: EpisodioDaTemporada[]
   /** o filme que originou a temporada — para a carta poder dizer "do seu X" */
   fromTitle: string | null
@@ -88,43 +89,32 @@ function texto(v: unknown, teto: number): string {
     .slice(0, teto)
 }
 
-/**
- * Recorta e valida o que vai ser GRAVADO.
- *
- * Devolve null quando não há temporada de verdade. A regra é deliberadamente
- * dura — **ou os cinco episódios, ou nenhum**: uma temporada com buracos vira,
- * na tela e na carta, "Ep2 · Ep4 · Ep6", que lê como defeito e não como
- * catálogo. Escrever de novo custa uma chamada de gpt-4o-mini; mostrar uma
- * temporada quebrada custa a impressão de que a casa não sabe o que fez.
- */
+export const chaveTitulo = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+
+/** Só entram frases completas. O servidor já conferiu cada âncora contra a fala antes de gravar. */
 export function prepararTemporada(bruto: unknown, fromTitle?: unknown): TemporadaEscrita | null {
-  const lista = Array.isArray(bruto)
-    ? bruto
-    : bruto && typeof bruto === 'object' && Array.isArray((bruto as { episodes?: unknown }).episodes)
-      ? ((bruto as { episodes: unknown[] }).episodes)
-      : null
-  if (!lista) return null
+  const { episodes: lista, language } = (bruto ?? {}) as { episodes?: unknown; language?: unknown }
+  if (!Array.isArray(lista) || typeof language !== 'string' || !/^[a-z]{2,3}$/.test(language)) return null
 
   const episodes: EpisodioDaTemporada[] = []
-  const vistos = new Set<string>()
+  const vistos = new Set([chaveTitulo(texto(fromTitle, MAX_TITULO_CHARS)), ''])
+  const frases = new Set<string>()
   for (let i = 0; i < lista.length && episodes.length < TOTAL_EPISODIOS; i++) {
-    const item = lista[i] as { title?: unknown; seed?: unknown; topic?: unknown } | null
+    const item = lista[i]
     if (!item || typeof item !== 'object') continue
     const title = texto(item.title, MAX_TITULO_CHARS)
-    // A semente cai para o título quando o modelo não manda uma. Título é
-    // sempre um assunto utilizável; deixar a semente vazia mataria o clique.
-    const seed = texto(item.seed ?? item.topic ?? item.title, MAX_SEMENTE_CHARS) || title
-    if (!title || !seed) continue
-    // Título repetido é o modo de falha mais comum destes modelos e o mais
-    // caro aqui: cinco linhas iguais destroem a ideia de temporada.
-    const chave = title.toLowerCase()
-    if (vistos.has(chave)) continue
+    const seed = texto(item.seed, MAX_SEMENTE_CHARS)
+    const anchor = texto(item.anchor, 80)
+    if (!anchor || seed.length < 12 || item.seed.length > MAX_SEMENTE_CHARS || item.title?.length > MAX_TITULO_CHARS) continue
+    const chave = chaveTitulo(title)
+    if (vistos.has(chave) || frases.has(chaveTitulo(seed))) continue
     vistos.add(chave)
-    episodes.push({ n: PRIMEIRO_EPISODIO + episodes.length, title, seed })
+    frases.add(chaveTitulo(seed))
+    episodes.push({ n: PRIMEIRO_EPISODIO + episodes.length, title, seed, anchor })
   }
 
-  if (episodes.length < TOTAL_EPISODIOS) return null
-  return { episodes, fromTitle: texto(fromTitle, MAX_TITULO_CHARS) || null }
+  if (episodes.length < MIN_EPISODIOS) return null
+  return { language, episodes, fromTitle: texto(fromTitle, MAX_TITULO_CHARS) || null }
 }
 
 /** Lê o que foi gravado. Falha SEMPRE aberta: qualquer coisa estranha devolve
@@ -133,8 +123,8 @@ export function prepararTemporada(bruto: unknown, fromTitle?: unknown): Temporad
  *  temporada custa a peça inteira. */
 export function lerTemporada(metadata: unknown): TemporadaEscrita | null {
   if (!metadata || typeof metadata !== 'object') return null
-  const m = metadata as { episodes?: unknown; fromTitle?: unknown }
-  return prepararTemporada(m.episodes, m.fromTitle)
+  const m = metadata as { version?: unknown; fromTitle?: unknown }
+  return m.version === VERSAO_TEMPORADA ? prepararTemporada(m, m.fromTitle) : null
 }
 
 /** A memória ainda vale? Mesma regra do episódio 2. Data ilegível = NÃO vale

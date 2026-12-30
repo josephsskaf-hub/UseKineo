@@ -38,6 +38,13 @@ async function rodar(fontes = {}) {
   for (const [nome, r] of [['sem série', { season: null }], ['resposta torta', { season: { episodes: [{ n: 2, title: '  ', seed: EPS[0].seed }, { n: 3, title: 'Short', seed: 'x' }, null, 7] } }], ['porta fechada', 401], ['rede fora', 'cai']])
     checa(nome + ': a parte não aparece e nada quebra', secao(await montar(r)).length === 0)
   checa('sem filme salvo não pede nada', (await montar({ season: { episodes: EPS } }, { videoId: null })).pedidos.length === 0)
+  const tituloVazio = { ...EPS[2], title: '  ' }
+  checa('um título vazio deixa só duas cartas válidas e esconde a faixa', secao(await montar({ season: { episodes: [EPS[0], EPS[1], tituloVazio] } })).length === 0)
+  for (const r of [{season:null}, {season:{episodes:EPS.slice(0,2)}}, {season:{fromVideoId:OUTRO,episodes:EPS}}, 401, 'cai']) {
+    let fim
+    await montar(r, { soBusca:true, aoChegar: v => { fim=v } })
+    checa('sem temporada válida, encerra a espera e mantém o rascunho', fim?.videoId === FILME && fim.episodios.length === 0)
+  }
 
   // um bloco só: a série chega às fotos do filme, na janela e na página
   let chegou = null

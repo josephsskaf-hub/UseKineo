@@ -78,8 +78,8 @@ check('manda o cookie da sessao (a rota e 401 sem ele)',
   fetchStrip !== null && /credentials:\s*'same-origin'/.test(fetchStrip[0]))
 check('a rota realmente tem GET com escrever:false',
   /export async function GET[\s\S]{0,600}?escrever:\s*false/.test(ROTA))
-check('a rota realmente tem POST que escreve',
-  /export async function POST[\s\S]{0,500}?garantirTemporada\(admin, userId, alvo\)/.test(ROTA))
+check('o POST escreve e pode renovar uma temporada antiga',
+  /export async function POST[\s\S]{0,500}?garantirTemporada\(admin, userId, alvo, \{ renovarAntiga: true \}\)/.test(ROTA))
 
 // Uma escrita por filme: sem o ref, cada re-render dispararia uma chamada de
 // modelo. Amarrado a variavel que guarda, nao ao texto do comentario.
