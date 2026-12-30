@@ -2610,6 +2610,7 @@ export default function GenerateClient({
       : null) // KINEO-PRIMEIRO-FILME-2026-10-13
   const duracaoConfirmadaRef = useRef<Duration | null>(null) // ROTEIRO-LONGO-2312 — a duração do clique no aviso vale mais que a do endereço, até o filme sair
   const [shortChoice, setShortChoice] = useState<string | null>(null)
+  const shortChoiceSeen = useRef<string | null>(null)
   const freeFilmDownshiftRef = useRef(false) // KINEO-PRIMEIRO-FILME-2026-10-13 — a guarda do autoanalyze desceu nesta montagem
   const [notaSubidaSegura, setNotaSubidaSegura] = useState<{ texto: string; para: number } | null>(null) // KINEO-MOTOR-15S-1510 — a nota do Studio quando o saldo segurou a duração colada/autofit
 
@@ -10223,6 +10224,10 @@ export default function GenerateClient({
       mode === 'cinematic_ai' && aiEngine === 'seedance' && duration === SEEDANCE_SHORT_SECONDS &&
       !roteiroCabeNoFilmeCurto(sp, SEEDANCE_SHORT_SECONDS, language)
     if (needsShortConsent) {
+      if (shortChoiceSeen.current !== sp) {
+        shortChoiceSeen.current = sp
+        void trackEvent('short_script_choice', { step: 'shown', words: sp.trim().split(/\s+/).length })
+      }
       setShortChoice(sp)
       return
     }
@@ -15523,6 +15528,7 @@ export default function GenerateClient({
       if (autoAnalyzeKeyRef.current === key) return
       consumirAutoanalyze(key)
       setShortChoice(null)
+      void trackEvent('short_script_choice', { step: short ? 'short' : 'full', words: key.split(/\s+/).length })
       if (short) {
         void handleAnalyze(shortChoice, { fromTopic: true, skipPreview: true, structureFirst: true, scriptModeOverride: 'ai', targetSeconds: SEEDANCE_SHORT_SECONDS, fixarDuracao: true })
       } else {
