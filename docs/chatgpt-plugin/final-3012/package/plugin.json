@@ -18,7 +18,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Kineo AI",
+        "displayName": "AI Video Generator by Kineo",
         "shortDescription": "Make narrated short videos",
         "longDescription": "Turn an idea or a script into a narrated short film. Choose a length, language and frame shape. Review the engine, duration and credit cost before you start. Check progress, play the finished film in supported conversations or open it in your Kineo library. You can also browse recent films. These features require signing in to Kineo. Rendering uses your existing Kineo credits. You can check script options and save an approved narration without signing in. Anyone with the saved script link can read it for seven days. Kineo does not post your film to social networks.",
         "developerName": "Joseph Skaf",
