@@ -15278,6 +15278,9 @@ export default function GenerateClient({
       }
     } catch { /* The on-screen alert and tab beacon remain available. */ }
   }
+  const falaLonga3012 = palavrasNaRevisao?.motivo === 'longo' ? falaColada3012(filmPlanSource) : ''
+  const limiteLongo3012 = falaLonga3012 && mode === 'cinematic_ai'
+    ? medirRoteiro(falaLonga3012, duration, palavrasNaRevisao?.fit.speech) : null
   const narracaoDoPlano = ideiaDoRoteiroRef.current?.pronta && ideiaDoRoteiroRef.current.roteiro === filmPlanSource ? ideiaDoRoteiroRef.current : null
   const fora = narracaoDoPlano?.fora
   const devolvida = fora && filmPlanEdit?.some(c => c.texto.includes(fora))
@@ -17503,13 +17506,14 @@ export default function GenerateClient({
               offerScriptCompletion(palavrasNaRevisao.fit.speech, palavrasNaRevisao.fit.missingWords, palavrasNaRevisao.ritmo.wordsPerSecond)
             }}>Keep {duration} s and let us add a few lines · {preco3012(duration)} credits</button>
           </> : palavrasNaRevisao?.motivo === 'longo' ? <>
-            <p className="w-full text-sm" role="status">Your words need more than {duration} s. Keep the ending by choosing a longer film or splitting the script.</p>
-            <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm" onClick={() => {
-              const fala = falaColada3012(filmPlanSource)
-              const limite = medirRoteiro(fala, duration, palavrasNaRevisao.fit.speech)
-              if (limite) abrirRoteiroLongo(limite, fala, 'studio_create', filmPlanSource)
-              else pararNaCaixa(fala)
-            }}>Review length options</button>
+            <p className="w-full text-sm" role="status">Your words need more than {duration} s. {limiteLongo3012
+              ? 'Keep the ending by choosing a longer film or splitting the script.'
+              : 'Go back to edit your script or change the duration.'}</p>
+            {limiteLongo3012
+              ? <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
+                  onClick={() => abrirRoteiroLongo(limiteLongo3012, falaLonga3012, 'studio_create', filmPlanSource)}>Review length options</button>
+              : <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
+                  onClick={() => pararNaCaixa(falaLonga3012)}>Edit my script</button>}
           </> : escolha ? <>
             {escolha.corte && <button type="button" className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm" onClick={() => escolha.escolher(true)}>{roteiroCopy('fazer', { s: 15 })}</button>}
             <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm" onClick={() => escolha.escolher(false)}>{roteiroCopy('fazer', { s: 30 })}</button>

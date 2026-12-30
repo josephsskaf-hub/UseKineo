@@ -523,7 +523,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const bordas3012 = alvoSegundos > 15 && !fastGratis3012 && body.forceAuthoring !== true &&
       !/kling|hollywood/i.test(String(body.engine)) && lerVoiceMode(body.voice_mode) !== 'characters'
       ? separarPostagem3012(topic) : null
-    const colado = detectPastedScript(bordas3012?.fala ?? topic)
+    const colado = detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 1 — a causa para cliente] — o Studio no modo "Let AI structure" (e o escritor do
     // servidor) pede o roteiro aqui; o piso era 3,1 × segundos (30 s = 93 palavras, 35 s = 109; teto real 83 e 96) e o roteiro MARCADO vai como literal
     // ao filme em blocos: a montagem não escala e cortava o fim. Quando a duração vai em blocos (a MESMA vaiEmBlocos0912 + reguaDoMultiBloco0912 da rota,
@@ -685,7 +685,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // pago (lib/kling4TrialScript faixaDoKling4PagoNoEscritor). Sem a medição da voz antes do POST, o teto da faixa é também o teto duro.
     // PALAVRAS-DA-PESSOA-3012. Never send these sentences to a writer.
     if (colado.pasted && alvoSegundos > 15 && bordas3012 && colado.reason === 'long_prose' &&
-        !falasRotuladas2512(bordas3012.fala)) {
+        (colado.listaRotulada || !falasRotuladas2512(bordas3012.fala))) {
       const { fala, postagem } = bordas3012
       const partes = partesInteiras3012(fala, language, alvoSegundos)
       let script = fala
@@ -913,7 +913,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       script = fimDoFilmeCurto.script
       versoesDoFilmeCurto.push(versaoDoFilmeCurto(script)) // KINEO-PONTAS-15S-IDIOMA: a 1ª versão, já fechada
     }
-    const faixaNossa = filmeCurto || colado.pasted ? null : {
+    const faixaNossa = filmeCurto || colado.pasted || /kling|hollywood/i.test(String(body.engine)) ? null : {
       min: alvoPalavras,
       max: faixaEmBlocos0912?.max ?? maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo),
     }
