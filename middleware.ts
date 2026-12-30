@@ -5,6 +5,7 @@ import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPu
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { registrarLeituraDeRoboIa } from '@/lib/seo/aiFetchLog' // KINEO-ROBO-IA-1011
+import { recordArrival } from '@/lib/growth/arrivalSeen'
 import { filmFormHeader, acceptFilmPost } from '@/lib/create/filmForm'
 import { updateSession } from '@/lib/supabase/middleware'
 import {
@@ -202,6 +203,9 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       return NextResponse.redirect(new URL(/^\/(?:create|recreate)(?:\/|\?|$)/.test(editor) ? editor : destinoEscreve, request.url), 307)
     }
   }
+
+  // CHEGADA-3012 — after redirect shortcuts. Never wait for analytics.
+  recordArrival(request, event, hostname)
 
   // KINEO-5-LINGUAS-0311 [TRAVA 8.2 — "vai" do fundador 03/11] — a versão de página numa língua fora das 5 (en/de/es/pt/fr) segue
   // no ar, mas pede ao Bing/Google para sair do índice e seguir os links. Regra e porquê: lib/seo/linguasPublicas0311.ts. Ramo

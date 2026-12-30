@@ -95,7 +95,8 @@ function suite(over = {}) {
   assert.equal(regra.BOT_REASON_POUSO_FRIO, id.BOT_REASON_POUSO_FRIO)
   assert.equal(regra.POUSO_FRIO_CADASTRO_1012, id.POUSO_FRIO_CADASTRO_1012, 'as duas chaves precisam andar juntas')
   assert.ok(!/^import /m.test(read(RULE)), 'lib/pousoFrioCadastro.ts precisa ficar sem import (módulo puro)')
-  assert.deepEqual([...read(ID).matchAll(/^import .* from '([^']+)'/gm)].map((x) => x[1]), ['crypto'], 'lib/requestIdentity.ts continua só com crypto')
+  assert.deepEqual([...read(ID).matchAll(/^import .* from '([^']+)'/gm)].map((x) => x[1]), ['crypto', './requestIdentityCore'], 'identidade restrita ao hash e ao núcleo puro')
+  assert.doesNotMatch(read('lib/requestIdentityCore.ts'), /^import /m)
 
   // 2) sink: a ordem da rota (motivo de CN/SG/HK primeiro, depois o pouso frio)
   const sink = (name, meta, path) => { id.marcarRoboSemOrigem(name, meta); id.marcarPousoFrioCadastro(name, meta, path); return meta }

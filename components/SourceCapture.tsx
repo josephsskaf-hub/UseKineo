@@ -28,6 +28,7 @@ import {
 } from '@/lib/acquisitionSource'
 import { shouldRecordLandingSession } from '@/lib/growth/landingSessionEligibility'
 import {
+  normalizedUtmSource,
   allowedLandingUtmCampaign,
   allowedLandingUtmMedium,
   CHATGPT_BUSINESS_AGENT_SOURCE,
@@ -65,12 +66,6 @@ import {
 // PRECEDÊNCIA: `referrer_host` vence o `utm_source`. O referrer é o que o
 // navegador atesta; o utm é o que alguém escreveu no link e pode ser colado por
 // terceiros. Quando os dois existem, o atestado ganha.
-
-/** Normaliza um `utm_source` de URL para rótulo curto e comparável. */
-function normalizedUtmSource(raw: string | null): string | null {
-  const token = (raw ?? '').trim().toLowerCase().slice(0, 80)
-  return token || null
-}
 
 export default function SourceCapture() {
   useEffect(() => {
