@@ -1,0 +1,54 @@
+execucao 52858055220 · tipos success · montagem success
+
+## RESUMO
+total 55 · verdes 45 · novos 1 · vermelhos nos dois 9 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-letra-perdida-3012.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-studio-na-moldura-1011.mjs
+test-frente-0411.mjs
+test-caixa-unica-0411.mjs
+test-library-aba-b-0612.mjs
+test-temporada-telas-2612.mjs
+test-caixa-nova-1511.mjs
+test-personagens-falam-tela-2511.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-letra-perdida-3012.mjs
+    'setFeitaCom(r.feitaCom);',
+    'setOrigem(r.origem ?? null);'
+  ]
+}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Series [{"i":2,"tecla":"y","commits":1,"sets":["setIdeia(r.ideia);","setE(semFoto(r.escolhas));","setTemporada(r.temporada);","setFeitaCom(r.feitaCom);","setOrigem(r.origem ?? null);"],"ok":true,"erro":""}]
+
+1 !== 0
+
+    at verificar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-letra-perdida-3012.mjs:163:10)
+    at executar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-letra-perdida-3012.mjs:200:7)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-letra-perdida-3012.mjs:222:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
