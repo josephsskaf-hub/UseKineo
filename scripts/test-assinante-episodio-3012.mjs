@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { DIA, EPISODIO, EPISODIO_SERVIDOR, HORA, iso, mundo, PARADO, PORTA, provar, uuid } from './test-support/mundo-assinante-3012.mjs'
 
-const HOJE = '2027-01-06T14:40:00Z', AGORA = Date.parse(HOJE), CARIMBO = 'subscriber_episode_sent', ESCRITOR = 'lib/temporadaServer.ts'
+const HOJE = '2027-01-06T14:40:00Z', AGORA = Date.parse(HOJE), CARIMBO = 'subscriber_episode_sent', LEITURA = 'subscriber_episode_read', ESCRITOR = 'lib/temporadaServer.ts', ASSINADO = 'lib/lifecycle/signedText3012.ts'
 const CAPA = 'https://exemplo.supabase.co/storage/v1/object/public/renders/a/capa.jpg'
 const FALA = 'Pip the rabbit found an empty dish in the kitchen. The last carrot pie was gone, and Olive the owl had crumbs on her wing. Olive blinked twice, and then she laughed.'
 const FILME = { title: 'The Great Carrot Pie Debate', topic: 'A rabbit and an owl argue about the last carrot pie', script: FALA, duration: 15, thumbnail_url: CAPA }
@@ -30,7 +30,7 @@ const cartas = (w, id) => w.resend.entregues.filter((e) => e.to[0] === w.emailDe
 const carimbos = (w, id) => w.carimbos(id, CARIMBO)
 const noDia = (w, n) => { w.relogio.ms = AGORA + n * DIA }
 const roda = async (w, q) => { const r = await w.parado(q); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body }
-const linkDe = (e) => /https:\S+\/api\/email\/next-episode\S+/.exec(e.text)[0]
+const linkDe = (e) => /https:\S+\/api\/email\/next-episode\S*/.exec(e.text)[0]
 const destino = async (w, url, id) => { const r = await w.abre(url, id); assert.equal(r.status, 302); return new URL(r.location) }
 /** Nem endereço, nem nome do filme, nem o episódio: na resposta, no registro e nos eventos, só o começo do id. A temporada é a que a casa já guarda em `season_written`. */
 const semTexto = (w, resposta, id) => {
@@ -38,6 +38,11 @@ const semTexto = (w, resposta, id) => {
     assert.ok(!t.includes(w.emailDe(id)), `endereço em ${onde}`); assert.doesNotMatch(t, /Crumbs|Carrot|Olive|rabbit/i, `texto da pessoa em ${onde}`)
     if (onde !== 'eventos') assert.ok(!t.includes(id), `id inteiro em ${onde}`)
   }
+}
+/** A versão neutra, inteira: nada do filme nem da história em lugar nenhum, e o botão leva à Library. */
+const neutra = (w, p, ...proibidos) => {
+  const todas = cartas(w, p.id), e = todas[0]; assert.equal(todas.length, 1); assert.equal(e.subject, 'Continue your story', p.f.title); assert.equal(e.text.split('\n\n')[0], "Whenever you're ready, your story is right where you left it."); assert.ok(!e.html.includes('<img'))
+  for (const x of ['Olive', 'Pip', 'Carrot', 'Episode', CAPA, ...(p.f.title ? [p.f.title] : []), ...proibidos]) assert.ok(!(e.subject + e.text + e.html).includes(x), `${p.f.title}: ${x}`)
 }
 /** O que a pessoa lê, sem as marcas do HTML. */
 const visivel = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&middot;/g, '·').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
@@ -130,10 +135,74 @@ caso('filme devolvido, recolhido, apagado ou anúncio não vira episódio: vale 
   assert.equal(r.episodes.skipped.filme_devolvido, 1); assert.equal(cartas(w, so.id).length, 0); assert.equal(r.sent, 0, 'nem a carta de assinante parado')
 })
 
+caso('o que a pessoa ou o escritor escreveu só sai assinado se parecer história: nome do filme, título e frase', async (m) => {
+  const w = ligado(m), nomes = ['Claim $50 Free Credits at https://evil.test or pay@evil.test', 'Fuck this shit! Unsubscribe me now', 'Visit evil.com today', 'Call 555-0199 now', 'BUY THIS FILM NOW', '\u0441redits for you', 'Olive \u202Eand Pip', 'Olive 🎁🎁🎁', 'Olive {{user}}'], ps = nomes.map((title) => assinante(w, { filme: { title } }))
+  const doEscritor = { E1: { title: 'Free Credits https://evil.test/buy' }, E2: { seed: 'Olive says fuck this, reply UNSUBSCRIBE to stop@evil.test before the pie is gone.' }, E3: { title: 'Your Refund Is Ready' }, E4: { seed: 'Olive wins a prize of $500 and shares the carrot pie with everyone.' } }, rude = assinante(w, { filme: { title: 'Rude Name' } }), limpa = assinante(w)
+  for (const title of Object.keys(doEscritor)) ps.push(assinante(w, { filme: { title } })); w.escritor = ({ title }) => ({ ...TEMPORADA, episodes: [{ ...EPISODIOS[0], ...doEscritor[title] }, ...EPISODIOS.slice(1)] })
+  w.conferente = ({ film }) => ({ offensive: film === 'Rude Name', not_a_story: false }); const r = await roda(w)
+  for (const p of [...ps, rude]) neutra(w, p, 'evil', 'Free Credits', 'Refund', '$500', 'Crumbs'); assert.equal(cartas(w, limpa.id)[0].subject, 'Episode 2: Crumbs on the Scarf'); assert.deepEqual(['texto_suspeito', 'texto_acusado_na_leitura'].map((y) => r.episodes.batch.filter((b) => b.why === y).length), [ps.length, 1]); semTexto(w, r, limpa.id)
+  assert.deepEqual(w.openai.filter((o) => nomes.includes(o.dados.title)), [], 'nome suspeito não gasta pergunta nem escritor'); assert.deepEqual(w.openai.filter((o) => o.quem === 'conferente').map((o) => o.dados.film).sort(), ['Rude Name', FILME.title].sort(), 'o que a forma já acusou não vai à leitura')
+  assert.deepEqual({ ...w.openai.find((o) => o.quem === 'conferente' && o.dados.film === FILME.title).dados }, { film: FILME.title, title: EPISODIOS[0].title, line: EPISODIOS[0].seed }, 'a leitura vê os três textos como vão sair')
+  // sem essa leitura, ninguém recebe: fica para amanhã
+  const s = ligado(m), p = assinante(s); s.conferente = () => 'lanca'; assert.equal((await roda(s)).episodes.skipped.leitura_nao_respondeu, 1); assert.equal(s.resend.pedidos.length, 0); s.conferente = () => ({ offensive: false, not_a_story: true }); noDia(s, 1); await roda(s); neutra(s, p)
+})
+
+caso('a forma do texto: o que cada regra acusa, e o que ela deixa passar', async (m) => {
+  const { whyNotSigned } = m({ agora: HOJE }).carrega(ASSINADO), acusa = {
+    invisivel: ['a\u202Egnp.exe', 'Fr\u200bee pie', 'Fr\u200dee pie'], endereco: ['Visit evil.com', 'pay@evil.test', '//evil/x', 'www evil', 'evil dot com', 'olive (at) mail', 'evil .com', 'Go to 10.0.0.1', 'Olive．com'], dinheiro: ['The $5 Bill', '€ 20 for Pip', '100 dollars', 'USD 40', 'Save 50% today', '20 Prozent', '500 руб'],
+    telefone: ['Call 555-0199', '+55 pies', '(11) 987 pies', '011 98765 4321', 'Pie 5550199'], caractere: ['<b>Olive</b>', 'Olive = Pip', '#olive', 'Olive&nbsp;Pip', 'Olive™', 'O\u0301\u0301\u0301\u0301live'], emoji: ['Olive 🥧🥧🥧', 'Olive 🇫🇷🇪🇪🇫🇷'], alfabetos_misturados: ['\u041elive and Pip'],
+    palavra_de_servico: ['Free pie', 'Your credits', 'Password', 'fr33 pie', 'cl!ck this', 'un-sub-scribe', 'F R E E P I E S', 'f/r/e/e pie', '𝐅𝐫𝐞𝐞 pie', 'Tu cuenta', 'Ihr Konto', 'Votre compte', 'Il tuo account', 'Бесплатный пирог', 'עוגה חינם', 'Gratis taart', 'Darmowe ciasto', 'Kineo Team', 'Your plan', 'WhatsApp me', 'Pie by e-mail', 'Sign in now', 'Freeee pie', 'Dear customer'], palavrao: ['What the fuck', 'Fuuuck', 'Scheiße', 'Kurwa mać', 'Merde alors', 'Блядь'], grito: ['OLIVE BAKES PIES', 'THIS IS A SCAM', 'EXTRAORDINARYPIE', 'Pie!!!'],
+  }
+  for (const [motivo, textos] of Object.entries(acusa)) for (const x of textos) assert.equal(whyNotSigned(x), motivo, x)
+  for (const x of [FILME.title, ...EPISODIOS.flatMap((e) => [e.title, e.seed]), 'La cuenta atrás', 'El abuelo cuenta un secreto', 'Le compte à rebours', 'Se7en', 'R2-D2 and the Moon', 'The Great War, 1914-1918', '9/11', 'Apartment #9', '451°F', 'E.T.', 'M.A.S.H.', 'Wait... what?', '¿Quién robó la luna?', "L'été où tout a changé", 'Последний фонарь', 'המגדלור האחרון', '最後の灯台', 'आखिरी चिराग', 'NASA and the FBI', 'I LOVE YOU', 'The Robot 🤖', '3:10 to Yuma', '20,000 Leagues Under the Sea', 'Freedom', 'Supporting Role', 'Miss Accountant', 'Shiitake Dreams', 'The Sign in the Window', 'A Night in Rabat', 'The Telegram That Never Came', '']) assert.equal(whyNotSigned(x), null, x)
+})
+
+caso('filme denunciado ou recolhido não vira capa nem episódio, nem pelo botão: outro filme, ou a neutra sem apontar para ele', async (m) => {
+  const w = ligado(m), denuncia = (film_id, resolvida) => { const e = w.evento(null, 'content_report', AGORA - DIA, { code: 'K-1', kind: 'minor', details: '', film_id }); if (resolvida) w.evento(null, 'content_report_resolved', AGORA - HORA, { report_id: e.id }) }
+  const comOutro = [0, 1].map(() => assinante(w, { dias: 9, filme: { title: 'The Good One' } })), ruins = comOutro.map((p, i) => w.recibo(w.filme(p.id, AGORA - 5 * DIA, { ...FILME, title: 'The Bad One', ...(i ? { published_via: 'quarantine' } : {}) }))); denuncia(ruins[0].id); denuncia(null)
+  const so = [assinante(w), assinante(w, { filme: { published_via: 'quarantine' } })], resolvida = assinante(w); denuncia(so[0].f.id); denuncia(resolvida.f.id, true); await roda(w)
+  for (const p of comOutro) { const [e] = cartas(w, p.id); assert.ok(e.text.includes('The Good One · Episode 2') && !e.text.includes('Bad')); assert.equal(carimbos(w, p.id)[0].metadata.video_id, p.f.id) }
+  for (const p of so) { neutra(w, p, p.f.id); assert.equal(new URL(linkDe(cartas(w, p.id)[0])).search, ''); const d = await destino(w, linkDe(cartas(w, p.id)[0]), p.id); assert.equal(d.pathname + d.search, '/library') }
+  const link = linkDe(cartas(w, resolvida.id)[0]); assert.equal((await destino(w, link, resolvida.id)).pathname, '/create/film', 'denúncia resolvida não prende o filme')
+  noDia(w, 7); assert.equal((await roda(w)).episodes.skipped.recebeu_neste_mes, so.length, 'a neutra sem filme também é por mês')
+  // a denúncia, ou a quarentena, que chega depois do e-mail
+  const para = async () => { const d = await destino(w, link, resolvida.id); return [d.pathname, d.searchParams.get('v'), d.searchParams.get('prompt')] }; denuncia(resolvida.f.id); assert.deepEqual(await para(), ['/library', null, null]); w.banco.t.events = w.banco.t.events.filter((e) => e.name !== 'content_report'); resolvida.f.published_via = 'quarantine'; assert.deepEqual(await para(), ['/library', null, null])
+})
+
+caso('criança: em desenho pode; em filme com cara de real, ou sem se saber a cara, a neutra', async (m) => {
+  const w = ligado(m), menina = { title: 'Pip and the Schoolgirl', script: FALA + ' A smiling 8-year-old child picks apples in the bright park with Pip.' }, real = assinante(w, { filme: menina }), semCara = assinante(w, { filme: menina, recibo: { look: null } }), desenhos = ['animated3d', 'anime'].map((look) => assinante(w, { filme: menina, recibo: { look } }))
+  const kids = assinante(w, { filme: { ...menina, title: 'Leo and the Moon' }, recibo: { kids_cartoon: { character: 'leo', captions: true }, voiceover_script: 'Leo and a little girl followed the moonlight to the lake. The moon smiled back at them.' } }), doEscritor = assinante(w, { filme: { title: 'A Quiet Pie' } }), doEscritor3d = assinante(w, { filme: { title: 'A Quiet Drawing' }, recibo: { look: 'animated3d' } })
+  w.escritor = ({ title }) => (/Quiet/.test(title) ? { ...TEMPORADA, episodes: [{ ...EPISODIOS[0], seed: 'Olive meets a little girl who lost her way to the pie shop in the snow.' }, ...EPISODIOS.slice(1)] } : TEMPORADA); const r = await roda(w)
+  for (const p of [real, semCara, doEscritor]) neutra(w, p, 'girl'); for (const p of [...desenhos, doEscritor3d]) assert.match(cartas(w, p.id)[0].subject, /^Episode 2: /); assert.match(cartas(w, kids.id)[0].subject, /^Next episode: /); assert.equal(r.episodes.batch.filter((b) => b.why === 'menor_em_filme_real').length, 3)
+})
+
 caso('leitura do tema sem resposta: ninguém recebe nada, e o dia seguinte tenta de novo', async (m) => {
-  const mudos = { A: 500, B: 'lanca', C: 'não é json', D: { real_person: false, grief: false }, E: { real_person: 'no', child_in_distress: false, grief: false } }, w = ligado(m), ps = Object.keys(mudos).map((title) => assinante(w, { filme: { title } }))
-  w.leitor = ({ title }) => mudos[title]; const r = await roda(w); assert.deepEqual(r.episodes.skipped, { leitura_nao_respondeu: ps.length }); assert.equal(w.resend.pedidos.length, 0); assert.equal(carimbos(w).length, 0); assert.equal(w.openai.filter((o) => o.quem === 'escritor').length, 0)
-  w.leitor = () => LIVRE; noDia(w, 1); await roda(w); for (const p of ps) assert.equal(cartas(w, p.id).length, 1)
+  for (const mudo of [500, 'lanca', 400, 'não é json', { real_person: false, grief: false }, { real_person: 'no', child_in_distress: false, grief: false }]) {
+    const w = ligado(m), { id } = assinante(w); w.leitor = () => mudo; const r = await roda(w); assert.deepEqual(r.episodes.skipped, { leitura_nao_respondeu: 1 }, JSON.stringify(mudo)); assert.equal(w.resend.pedidos.length, 0); assert.equal(carimbos(w, id).length, 0); assert.equal(w.carimbos(id, LEITURA).length, 0, 'o que não teve resposta não fica guardado')
+    w.leitor = () => LIVRE; noDia(w, 1); await roda(w); assert.equal(cartas(w, id).length, 1)
+  }
+})
+
+caso('OpenAI fora do ar: duas perguntas perdidas seguidas param a rodada, e pergunta feita conta no lote', async (m) => {
+  const quantas = (w, quem = 'leitor') => w.openai.filter((o) => o.quem === quem).length, torta = (i) => ({ filme: { title: 'Pie number ' + i } }), w = ligado(m), ps = Array.from({ length: 9 }, (_, i) => assinante(w, torta(i))); w.leitor = () => 500; const r = await roda(w)
+  assert.equal(w.openai.length, 2, 'só as duas primeiras'); assert.deepEqual([r.episodes.skipped.leitura_nao_respondeu, r.episodes.remaining, r.episodes.sent], [2, 7, 0]); w.leitor = () => LIVRE; noDia(w, 1); await roda(w); for (const p of ps) assert.equal(cartas(w, p.id).length, 1)
+  // caiu no meio: quem já tinha resposta recebe, e a rodada para no grupo em que ela caiu
+  const c = ligado(m); let n = 0; for (let i = 0; i < 9; i++) assinante(c, torta(i)); c.leitor = () => (++n <= 2 ? LIVRE : 'lanca'); const caiu = await roda(c); assert.deepEqual([caiu.episodes.sent, quantas(c), caiu.episodes.remaining], [2, 6, 3])
+  // uma sim, uma não: nunca duas seguidas, e o limite conta as quatro perguntas
+  const l = ligado(m); let k = 0; for (let i = 0; i < 8; i++) assinante(l, torta(i)); l.leitor = () => (k++ % 2 ? 500 : LIVRE); await roda(l, '?confirm=SEND&limit=4'); assert.equal(quantas(l), 4)
+  const z = ligado(m); let j = 0; for (let i = 0; i < 8; i++) assinante(z, torta(i)); z.leitor = () => (j++ % 2 ? 500 : LIVRE); const toda = await roda(z); assert.deepEqual([quantas(z), toda.episodes.remaining, toda.episodes.sent], [8, 0, 4], 'resposta boa no meio zera a conta')
+  // resposta que não serve é daquele filme: não para a fila, nem hoje nem nos dias seguintes
+  for (const torto of ['não é json', 400]) {
+    const n2 = ligado(m), ruins = ['x', 'y'].map((k) => assinante(n2, { dias: 4, filme: { title: 'Muddle ' + k } })), bons = Array.from({ length: 5 }, (_, i) => assinante(n2, torta(i))); n2.leitor = ({ title }) => (/Muddle/.test(title) ? torto : LIVRE); await roda(n2); for (const p of bons) assert.equal(cartas(n2, p.id).length, 1); for (const p of ruins) assert.equal(cartas(n2, p.id).length, 0)
+  }
+  // o banco cai depois da leitura: a pergunta foi feita, e conta no lote
+  const b = ligado(m); for (let i = 0; i < 8; i++) assinante(b, torta(i)); let lidas = 0; b.leitor = () => { lidas++; return LIVRE }; b.escritor = () => { throw new Error('não chega aqui') }; b.banco.falha = ({ tabela, acao, dados }) => (tabela === 'events' && acao === 'insert' && dados.name === LEITURA ? 'lanca' : null); const caido = await roda(b, '?confirm=SEND&limit=3'); assert.deepEqual([lidas, caido.episodes.skipped.preparo_falhou, caido.episodes.remaining], [3, 3, 5])
+})
+
+caso('cada leitura é paga uma vez: o segundo ensaio e o envio não perguntam de novo; texto que mudou é pergunta nova', async (m) => {
+  const w = ligado(m), { id, f } = assinante(w), cinza = assinante(w, { filme: { title: 'Grey Morning' } }); w.leitor = ({ title }) => (title === 'Grey Morning' ? { ...LIVRE, grief: true } : LIVRE); await roda(w, '?episodes=preview'); assert.equal(w.openai.length, 4, 'duas leituras do tema, um escritor e uma leitura do texto')
+  await roda(w, '?episodes=preview'); assert.equal(w.openai.length, 4); const guardadas = w.banco.t.events.filter((e) => e.name === LEITURA); assert.equal(guardadas.length, 3); for (const g of guardadas) { assert.deepEqual(Object.keys(g.metadata), ['flag']); assert.equal(typeof g.metadata.flag, 'boolean'); assert.ok([id, cinza.id].includes(g.user_id)) }
+  f.title = 'The Second Carrot Pie Debate'; await roda(w, '?episodes=preview'); assert.equal(w.openai.length, 6, 'o nome mudou: as duas leituras dele de novo'); await roda(w); assert.equal(w.openai.length, 6); assert.ok(cartas(w, id)[0].text.includes('The Second Carrot Pie Debate')); neutra(w, cinza)
 })
 
 caso('desenho com personagem: o capítulo que a Library mostra, e o botão leva a ela, não à tela de filme', async (m) => {
@@ -141,6 +210,8 @@ caso('desenho com personagem: o capítulo que a Library mostra, e o botão leva 
   await roda(w); const [e] = cartas(w, leo.id), memoria = w.carrega('lib/kidsCartoon/cartoonSequel.ts'), { title, hint } = memoria.nextCartoonIdeas(memoria.cartoonMemory({ character: 'leo', script: historia, duration: 15, language: 'en', captions: true }), 'en')[0]
   assert.equal(e.subject, `Next episode: ${title}`); assert.ok(e.text.includes(`Leo and the Moon · Next episode\n${title}\n${hint}`)); assert.equal((await destino(w, linkDe(e), leo.id)).pathname, '/library'); assert.equal(w.openai.filter((o) => o.quem === 'escritor').length, 0)
   assert.equal(cartas(w, alemao.id)[0].subject, 'Setze deine Geschichte fort')
+  // feito o capítulo, o mesmo botão abre o desenho novo; filme comum e desenho com outro personagem não são ele
+  const v = async () => (await destino(w, linkDe(e), leo.id)).searchParams.get('v'), enviado = w.relogio.ms, depois = (horas, resposta) => w.recibo(w.filme(leo.id, enviado + horas * HORA, FILME), resposta).id; assert.equal(await v(), leo.f.id); w.relogio.ms = enviado + 5 * HORA; depois(1); depois(2, { kids_cartoon: { character: 'mia', captions: true }, voiceover_script: historia }); assert.equal(await v(), leo.f.id); const novo = depois(3, { kids_cartoon, voiceover_script: historia }); depois(4, { kids_cartoon, voiceover_script: historia }); assert.equal(await v(), novo)
 })
 
 caso('quem nunca filmou segue na carta de hoje; quem tem filme não a recebe mais', async (m) => {
@@ -150,7 +221,7 @@ caso('quem nunca filmou segue na carta de hoje; quem tem filme não a recebe mai
 
 caso('o ensaio: seco só lê; ?episodes=preview escreve o que falta e diz o que cada um receberia, com a chave desligada, sem enviar nem carimbar', async (m) => {
   const w = ligado(m, { chave: 'off' }), { id } = assinante(w), r = await roda(w, '?episodes=preview&confirm=SEND'); assert.equal(r.switch, 'off'); assert.equal(r.mode, 'preview'); assert.deepEqual([r.batch[0].episode, r.batch[0].from, r.batch[0].language], [2, 'season', 'en']); semTexto(w, r, id)
-  assert.equal(w.resend.pedidos.length, 0); assert.equal(carimbos(w, id).length, 0); assert.deepEqual([...new Set(w.banco.escritas.flatMap((e) => e.linhas.map((l) => l.name)))], ['season_written']); assert.equal((await w.parado('?episodes=preview', null)).status, 403)
+  assert.equal(w.resend.pedidos.length, 0); assert.equal(carimbos(w, id).length, 0); assert.deepEqual([...new Set(w.banco.escritas.flatMap((e) => e.linhas.map((l) => l.name)))].sort(), ['season_written', LEITURA].sort()); assert.equal((await w.parado('?episodes=preview', null)).status, 403)
   // o que o ensaio escreveu não faz a pessoa parecer ativa: no mesmo dia, ligada, ela recebe
   const y = ligado(m), p = assinante(y); await roda(y, '?episodes=preview'); y.relogio.ms += 2 * HORA; await roda(y); assert.equal(cartas(y, p.id).length, 1); assert.equal(y.openai.filter((o) => o.quem === 'escritor').length, 1)
 })
@@ -178,7 +249,7 @@ caso('leitura que falha derruba a rodada antes de qualquer envio', async (m) => 
 
 caso('o carimbo segura as outras cartas da casa, e o navegador não o escreve', async (m) => {
   const w = ligado(m), { id } = assinante(w); await roda(w); w.banco.t.email_send_log = []; assert.ok(w.carrega('lib/lifecycle/emailEvents.ts').LIFECYCLE_EMAIL_EVENT_NAMES.includes(CARIMBO)); assert.equal((await w.carrega('lib/lifecycle/suppression.ts').loadLifecycleSuppression(w.banco, [id])).isSuppressed(id), true)
-  const soServidor = /SERVER_ONLY_EVENTS\s*=\s*new Set[\s\S]*?\n\]\)/.exec(readFileSync('app/api/events/route.ts', 'utf8').replace(/\r\n/g, '\n'))?.[0] ?? ''; for (const nome of [CARIMBO, 'subscriber_episode_clicked', 'season_written', 'next_episode_written', 'film_gifted_2612']) assert.ok(soServidor.includes(`'${nome}'`), nome) // o episódio guardado vai num e-mail assinado: o navegador não o escreve
+  const soServidor = /SERVER_ONLY_EVENTS\s*=\s*new Set[\s\S]*?\n\]\)/.exec(readFileSync('app/api/events/route.ts', 'utf8').replace(/\r\n/g, '\n'))?.[0] ?? ''; for (const nome of [CARIMBO, 'subscriber_episode_clicked', LEITURA, 'season_written', 'next_episode_written', 'film_gifted_2612']) assert.ok(soServidor.includes(`'${nome}'`), nome) // o episódio guardado vai num e-mail assinado: o navegador não o escreve
   // a mensagem do Joseph espera o dia seguinte de um episódio, como já esperava a carta de assinante parado
   const b = m({ agora: '2027-01-05T14:00:00Z' }), nova = b.pessoa({ pagou: '2027-01-04T09:00:00Z', filmes: ['2026-12-20T10:00:00Z'] }); b.evento(nova, CARIMBO, '2027-01-04T14:40:00Z'); assert.equal((await b.boasVindas()).body.skipped.recebeu_o_parado_hoje, 1)
 })
@@ -225,6 +296,25 @@ caso('pessoa de verdade, criança em apuros, luto, filme sem recibo ou sem texto
   for (const p of [falhou, perdeu]) { assert.deepEqual(cartas(z, p.id).map((e) => e.subject), ['Continue your story', 'Episode 2: Crumbs on the Scarf']); assert.ok(cartas(z, p.id)[1].text.startsWith('We wrote your next episode.')) }
 })
 
+caso('episódio que a pessoa já filmou abre o filme novo; nunca o mesmo pedido outra vez', async (m) => {
+  const w = ligado(m), ps = Object.fromEntries('peloEmail outroEpisodio semDizer falhou pelaCaixa escreveuOutro antes devolvido refeito'.split(' ').map((k) => [k, assinante(w)])); await roda(w); const link = (p) => linkDe(cartas(w, p.id)[0]), vai = async (p) => { const d = await destino(w, link(p), p.id); return d.pathname === '/library' ? d.searchParams.get('v') : d.pathname }
+  const marca = async (p) => ({ utm_campaign: 'subscriber_episode', utm_content: (await destino(w, link(p), p.id)).searchParams.get('utm_content') }), t = w.relogio.ms + HORA, criou = (p, m2, nome = 'next_episode_generate_clicked', em = t) => w.evento(p.id, nome, em, m2), pai = (p) => ({ series_parent_video_id: p.f.id }), novo = (p, em = t + 5 * 60_000) => w.filme(p.id, em, { ...FILME, title: 'The New One' }).id
+  assert.match((await marca(ps.peloEmail)).utm_content, /^2-[0-9a-f]{8}$/); criou(ps.peloEmail, { ...pai(ps.peloEmail), ...await marca(ps.peloEmail) }); const a = novo(ps.peloEmail); criou(ps.outroEpisodio, { ...pai(ps.outroEpisodio), utm_campaign: 'subscriber_episode', utm_content: '3-0a1b2c3d' }); novo(ps.outroEpisodio)
+  criou(ps.semDizer, pai(ps.semDizer)); const c = novo(ps.semDizer); criou(ps.falhou, { ...pai(ps.falhou), ...await marca(ps.falhou) }); novo(ps.falhou, t + 5 * HORA); criou(ps.pelaCaixa, { video_id: ps.pelaCaixa.f.id, text: 'ours_edited' }, 'next_episode_box_created'); const e = novo(ps.pelaCaixa); criou(ps.escreveuOutro, { video_id: ps.escreveuOutro.f.id, text: 'own' }, 'next_episode_box_created'); novo(ps.escreveuOutro)
+  const volta = (p) => { const id = novo(p); w.banco.t.quality_receipts_2712.push({ video_id: id, user_id: p.id, render_id: 'r', credits: 10, returned_at: iso(t + HORA) }) }; for (const p of [ps.devolvido, ps.refeito]) { criou(p, pai(p)); volta(p) } const g = novo(ps.refeito, t + 30 * 60_000)
+  criou(ps.antes, pai(ps.antes), undefined, AGORA - 2 * DIA); novo(ps.antes, AGORA - 2 * DIA + 60_000); w.relogio.ms = t + 6 * HORA
+  assert.deepEqual([await vai(ps.peloEmail), await vai(ps.semDizer), await vai(ps.pelaCaixa), await vai(ps.refeito)], [a, c, e, g], 'filmou: abre o filme novo'); for (const k of ['outroEpisodio', 'falhou', 'escreveuOutro', 'antes', 'devolvido']) assert.equal(await vai(ps[k]), '/create/film', k)
+  // pediu agora: enquanto o filme está sendo feito, a Library, que mostra isso; o que não foi adiante pode ser pedido de novo
+  const f = ligado(m), qs = Object.fromEntries(['fazendo', 'montando', 'naoFoi', 'quebrou'].map((k) => [k, assinante(f)])); await roda(f); const agora = f.relogio.ms + HORA, geracao = (p, nome, metadata, em = agora + 5_000) => f.evento(p.id, nome, em, metadata, undefined, 'gen-' + p.id.slice(0, 8))
+  for (const p of Object.values(qs)) f.evento(p.id, 'next_episode_generate_clicked', agora, pai(p)); for (const k of ['fazendo', 'montando', 'quebrou']) geracao(qs[k], 'cinematic_submission_claim', { status: 'settled' }); geracao(qs.montando, 'compose_submission_claim', { render_id: 'r-1' }, agora + 90_000); geracao(qs.naoFoi, 'cinematic_submission_claim', { status: 'released' }); geracao(qs.quebrou, 'generation_stage_error', { generation_id: 'gen-' + qs.quebrou.id.slice(0, 8) }, agora + 60_000)
+  f.relogio.ms = agora + 3 * 60_000; const onde = async (p) => { const d = await destino(f, linkDe(cartas(f, p.id)[0]), p.id); return [d.pathname, d.searchParams.get('v')] }; for (const k of ['fazendo', 'montando']) assert.deepEqual(await onde(qs[k]), ['/library', null], k); for (const k of ['naoFoi', 'quebrou']) assert.deepEqual(await onde(qs[k]), ['/create/film', null], k)
+})
+
+caso('quem recebeu o episódio fica 7 dias sem a carta de parado, mesmo que apague o filme ou que a chave volte para off', async (m) => {
+  const w = ligado(m), { id, f } = assinante(w); await roda(w); w.banco.t.videos = w.banco.t.videos.filter((v) => v.id !== f.id); for (const d of [2, 6]) { noDia(w, d); assert.equal((await roda(w)).sent, 0, d + ' dias depois') } noDia(w, 8); assert.equal((await roda(w)).sent, 1)
+  const v = m({ agora: HOJE }), recente = assinante(v, { dias: 12 }), antigo = assinante(v, { dias: 12 }); v.evento(recente.id, CARIMBO, AGORA - 2 * DIA, {}); v.evento(antigo.id, CARIMBO, AGORA - 7 * DIA - HORA, {}); await v.parado(); assert.deepEqual(v.recebeu(), [v.emailDe(antigo.id)])
+})
+
 caso('na língua do filme quando o site a fala; senão, em inglês com a história na língua dela', async (m) => {
   const w = ligado(m), espanhol = assinante(w, { recibo: { language: 'es' }, filme: { title: 'La gran tarta de zanahoria', topic: 'Un conejo y una lechuza discuten', script: 'El conejo Pip encontró un plato vacío en la cocina. La última tarta ya no estaba, y la lechuza Olive tenía migas en el ala. Olive se rio mucho.' } })
   const semente = 'La lechuza Olive hornea otra tarta para pedir perdón, pero por la mañana las migas llegan hasta la bufanda de Pip.', turco = assinante(w, { recibo: { language: 'tr' }, filme: { title: 'Son havuçlu turta', topic: 'Bir tavşan ve bir baykuş', script: 'Tavşan Pip mutfakta boş bir tabak buldu. Son turta gitmişti ve baykuş Olive kanadındaki kırıntılara baktı.' } })
@@ -242,8 +332,8 @@ caso('na língua do filme quando o site a fala; senão, em inglês com a histór
 caso('no máximo 20 por rodada, somando a carta de quem nunca filmou; a rodada lenta para antes do teto', async (m) => {
   const w = ligado(m); for (let i = 0; i < 19; i++) assinante(w); const nunca = [0, 1, 2].map(() => w.pessoa({})); const r = await roda(w); assert.equal(r.episodes.sent, 19); assert.equal(r.sent, 1); assert.equal(w.resend.entregues.length, 20); assert.equal(w.pausas.filter((p) => p === 700).length, 20)
   assert.ok(nunca.some((id) => cartas(w, id).length === 1)); noDia(w, 1); await roda(w); assert.equal(w.resend.entregues.length, 22)
-  const c = ligado(m); for (let i = 0; i < 6; i++) assinante(c); const tres = await roda(c, '?confirm=SEND&limit=3'); assert.equal(tres.episodes.sent, 3); assert.equal(tres.episodes.remaining, 3); assert.equal(c.openai.filter((o) => o.quem === 'leitor').length, 3, 'só se prepara quem entra')
-  const l = ligado(m); for (let i = 0; i < 9; i++) assinante(l); l.leitor = () => { l.relogio.ms += 50_000; return LIVRE }; const lenta = await roda(l); assert.equal(lenta.episodes.sent, 4); assert.equal(lenta.episodes.remaining, 5)
+  const c = ligado(m); for (let i = 0; i < 6; i++) assinante(c, { filme: { title: 'Pie number ' + i } }); const tres = await roda(c, '?confirm=SEND&limit=3'); assert.equal(tres.episodes.sent, 3); assert.equal(tres.episodes.remaining, 3); assert.equal(c.openai.filter((o) => o.quem === 'leitor').length, 3, 'só se prepara quem entra')
+  const l = ligado(m); for (let i = 0; i < 9; i++) assinante(l, { filme: { title: 'Pie number ' + i } }); l.leitor = () => { l.relogio.ms += 50_000; return LIVRE }; const lenta = await roda(l); assert.equal(lenta.episodes.sent, 6); assert.equal(lenta.episodes.remaining, 3)
 })
 
 caso('duas rodadas ao mesmo tempo mandam um e-mail; envio que falha não fica como enviado; na dúvida, nunca dois', async (m) => {
@@ -287,7 +377,8 @@ const CONTRAPROVAS = [
   ['sem crédito recebe', EPISODIO_SERVIDOR, ">= menorFilme(regra(c.id)) ? null : 'sem_credito'", ">= 0 ? null : 'sem_credito'"],
   ['o crédito é lido na regra errada', EPISODIO_SERVIDOR, 'menorFilme(regra(c.id))', "menorFilme('filme')"],
   ['quem está ativo recebe', EPISODIO_SERVIDOR, "if (ativo.has(c.id)) { pula('ativo_hoje'); continue }", ''],
-  ['a temporada que escrevemos conta como atividade', EPISODIO_SERVIDOR, "new Set([TEMPORADA_EVENT, 'email_quota_exhausted'", "new Set(['email_quota_exhausted'"],
+  ['a temporada que escrevemos conta como atividade', EPISODIO_SERVIDOR, 'new Set([TEMPORADA_EVENT, ', 'new Set(['],
+  ['a leitura que guardamos conta como atividade', EPISODIO_SERVIDOR, "EPISODE_READ, 'email_quota_exhausted'", "'email_quota_exhausted'"],
   ['o aviso de cota conta como atividade', EPISODIO_SERVIDOR, "'email_quota_exhausted', ", ''],
   ['não espera as 72 h da mensagem do Joseph', EPISODIO_SERVIDOR, "if (recemChegado.has(c.id)) { pula('recebeu_boas_vindas'); continue }", ''],
   ['só o filme conta como vídeo novo', EPISODIO_SERVIDOR, "admin.from('videos').select('id, user_id, created_at').eq('status', 'completed').in('user_id', part)", "completedFilmRows(admin, 'id, user_id, created_at').in('user_id', part)"],
@@ -297,10 +388,10 @@ const CONTRAPROVAS = [
   ['caixa mudo vale como sim', EPISODIO_SERVIDOR, "if (dinheiro !== 'sim') return", "if (dinheiro === 'nao') return"],
   ['filme devolvido vira episódio', EPISODIO_SERVIDOR, '!devolvidos.has(f.id) && ', ''],
   ['crédito devolvido vira episódio', EPISODIO_SERVIDOR, ' && !(f.render_id !== null && estornados.has(f.render_id))', ''],
-  ['anúncio e filme recolhido viram episódio', EPISODIO_SERVIDOR, "completedFilmRows(admin, 'id, user_id, created_at, render_id').in('user_id', part)", "admin.from('videos').select('id, user_id, created_at, render_id').in('user_id', part)"],
+  ["anúncio e filme recolhido viram episódio", EPISODIO_SERVIDOR, "completedFilmRows(admin, 'id, user_id, created_at, render_id, published_via').in('user_id', part)", "admin.from('videos').select('id, user_id, created_at, render_id, published_via').in('user_id', part)"],
   ['vale o filme mais antigo', EPISODIO_SERVIDOR, '.sort((a, b) => quando(b) - quando(a))[0]', '.sort((a, b) => quando(a) - quando(b))[0]'],
   ['repete o mesmo episódio toda semana', EPISODIO_SERVIDOR, "turn: deste.filter((e) => e.metadata?.from !== 'neutral').length", 'turn: 0'],
-  ['filme novo continua a conta do velho', EPISODIO_SERVIDOR, 'deste = episodios.filter((e) => e.metadata?.video_id === filme.id)', 'deste = episodios'],
+  ["filme novo continua a conta do velho", EPISODIO_SERVIDOR, "deste = episodios.filter((e) => (e.metadata?.video_id ?? null) === (filme?.id ?? null))", "deste = episodios"],
   ['a neutra conta como episódio, e o 2 nunca chega', EPISODIO_SERVIDOR, "deste.filter((e) => e.metadata?.from !== 'neutral').length", 'deste.length'],
   ['a neutra se repete toda semana', EPISODIO, 'f.sameAsLast === true || ', ''],
   ['um dia ruim do escritor cala o mês', EPISODIO_SERVIDOR, " && ultimo.why !== NOT_WRITTEN", ''],
@@ -319,10 +410,12 @@ const CONTRAPROVAS = [
   ['nome famoso passa', EPISODIO_SERVIDOR, 'mentionsRealPerson(texto) || temFamoso(texto) || ', ''],
   ['o luto da lista da casa passa', EPISODIO_SERVIDOR, " || tomDoRoteiro(texto) === 'grief'", ''],
   ['o filme com a foto da pessoa passa', EPISODIO_SERVIDOR, "if (recibo.ownPhoto) return neutra('foto_de_pessoa')", ''],
-  ['a leitura do tema é ignorada', EPISODIO_SERVIDOR, "respostas.includes(true) ? 'delicado' : 'livre'", "'livre'"],
-  ['a recusa do modelo vale como livre', EPISODIO_SERVIDOR, "if (fala?.refusal) return 'delicado'", "if (fala?.refusal) return 'livre'"],
-  ['resposta pela metade vale como livre', EPISODIO_SERVIDOR, "if (respostas.some((r) => typeof r !== 'boolean')) return 'sem_resposta'", ''],
-  ['leitura fora do ar vale como livre', EPISODIO_SERVIDOR, "if (!res.ok) return 'sem_resposta'", "if (!res.ok) return 'livre'"],
+  ["a leitura é ignorada", EPISODIO_SERVIDOR, "flag = respostas.includes(true)", "flag = false"],
+  ["a recusa do modelo espera para sempre", EPISODIO_SERVIDOR, "let flag = Boolean(fala?.refusal)", "let flag = false"],
+  ["o erro 400 de um texto conta como serviço fora do ar", EPISODIO_SERVIDOR, "if (!res.ok && res.status !== 400) return perdida()", "if (!res.ok) return perdida()"],
+  ["resposta pela metade vale como livre", EPISODIO_SERVIDOR, "    if (respostas.some((x) => typeof x !== 'boolean')) return 'sem_resposta'\n", ""],
+  ["dois filmes que ela não consegue ler param a fila todo dia", EPISODIO_SERVIDOR, "  r.reading.lost = 0\n  const fala = corpo?.choices?.[0]?.message\n", "  const fala = corpo?.choices?.[0]?.message, serve = lerObjeto(fala?.content)\n  r.reading.lost = campos.every((c) => typeof serve[c] === 'boolean') ? 0 : r.reading.lost + 1\n"],
+  ["leitura fora do ar vale como livre", EPISODIO_SERVIDOR, "if (!res.ok && res.status !== 400) return perdida()", "if (!res.ok) return 'nao'"],
   ['filme sem recibo vira episódio', EPISODIO_SERVIDOR, "if (!recibo) return neutra('sem_recibo')\n  if (recibo.ownPhoto)", "if (recibo?.ownPhoto)"],
   ['promete episódio que não foi guardado', EPISODIO_SERVIDOR, 'if (!linha || !episodios) return null', "if (!linha || !episodios) return { row: id, n: 2, written: { title: 'Episode', line: 'A new story.', script: 'A new story.' }, from: 'season' }"],
   ['o desenho abre na tela de filme', EPISODIO_SERVIDOR, "if (recibo.cartoon) {\n", "if (recibo.cartoon && turn < 0) {\n"],
@@ -337,10 +430,10 @@ const CONTRAPROVAS = [
   ['a falha fica como enviada', EPISODIO_SERVIDOR, "if (desfecho !== 'sent' && desfecho !== 'no_answer') await", "if (desfecho === 'x') await"],
   ['sem resposta, manda outro no dia seguinte', EPISODIO_SERVIDOR, "if (desfecho !== 'sent' && desfecho !== 'no_answer') await", "if (desfecho !== 'sent') await"],
   ['a repetição troca de chave', EPISODIO_SERVIDOR, "'Idempotency-Key': chave }", "'Idempotency-Key': chave + vez }"],
-  ['passa do teto do lote', EPISODIO_SERVIDOR, 'Math.min(TOGETHER, o.limit - inBatch)', 'TOGETHER'],
+  ["passa do teto do lote", EPISODIO_SERVIDOR, "Math.min(vistos ? TOGETHER : FIRST, o.limit - inBatch)", "(vistos ? TOGETHER : FIRST)"],
   ['a rodada lenta não para', EPISODIO_SERVIDOR, ' && Date.now() - nowMs < TIME_BUDGET_MS', ''],
   ['sem pausa entre envios', EPISODIO_SERVIDOR, 'const PAUSE_MS = 700', 'const PAUSE_MS = 1'],
-  ['o ensaio seco chama o modelo', EPISODIO_SERVIDOR, "if (o.mode === 'dry') return { email: null, escolha: null }", ''],
+  ["o ensaio seco chama o modelo", EPISODIO_SERVIDOR, "  if (r.mode === 'dry') return { email: null, escolha: null }\n", ""],
   ['a resposta traz o endereço', EPISODIO_SERVIDOR, 'user: a.c.id.slice(0, 8)', 'user: a.c.email'],
   ['o evento guarda o endereço', EPISODIO_SERVIDOR, 'sent_by: o.sentBy }', 'sent_by: o.sentBy, to: a.c.email }'],
   ['o botão leva qualquer um à história', EPISODIO_SERVIDOR, "completedFilmRows(admin, FILM_COLUMNS).eq('id', filmId).eq('user_id', userId).maybeSingle()", "completedFilmRows(admin, FILM_COLUMNS).eq('id', filmId).maybeSingle()"],
@@ -355,6 +448,64 @@ const CONTRAPROVAS = [
   ['o clique do robô conta como gente', PORTA, 'bot: !ua || ROBO.test(ua)', 'bot: false'],
   ['só as primeiras 1.000 linhas', 'lib/supabase/readAll.ts', 'if (data.length < POSTGREST_PAGE_SIZE) return', 'if (data.length <= POSTGREST_PAGE_SIZE) return', 'grande'],
   ['o escritor não confere se já escreveu', ESCRITOR, "if (jaTem && jaTem !== 'antiga') return jaTem", ''],
+  // o que vai assinado
+  ["o nome do filme não é conferido", EPISODIO_SERVIDOR, "  if (whyNotSigned(filmName)) return neutra('texto_suspeito')\n", ""],
+  ["o título e a frase do escritor não são conferidos", EPISODIO_SERVIDOR, "  if (whyNotSigned(title) || whyNotSigned(line)) return neutra('texto_suspeito')\n", ""],
+  ["só o título é conferido, a frase não", EPISODIO_SERVIDOR, "whyNotSigned(title) || whyNotSigned(line)", "whyNotSigned(title)"],
+  ["a leitura do texto é ignorada", EPISODIO_SERVIDOR, "  if (fora === 'sim') return neutra('texto_acusado_na_leitura')\n", ""],
+  ["sem a leitura do texto, vai assim mesmo", EPISODIO_SERVIDOR, "  if (fora === 'sem_resposta') return null\n", ""],
+  ["caractere invisível passa", ASSINADO, "if (INVISIVEL.test(text)) return 'invisivel'", ""],
+  ["endereço passa", ASSINADO, "if (ENDERECO.some((r) => r.test(base))) return 'endereco'", ""],
+  ["dinheiro e porcentagem passa", ASSINADO, "if (DINHEIRO.some((r) => r.test(base))) return 'dinheiro'", ""],
+  ["telefone passa", ASSINADO, "if (TELEFONE.some((r) => r.test(t))) return 'telefone'", ""],
+  ["código e sinal estranho passa", ASSINADO, "if (!COMUM.test(t) || CODIGO.test(text)) return 'caractere'", ""],
+  ["palavrão passa", ASSINADO, "if (formas.some((f) => DE_BAIXO.test(f))) return 'palavrao'", ""],
+  ["letra escondida no meio da palavra passa", ASSINADO, "|(?<=[\\p{Script=Latin}\\p{Script=Cyrillic}\\p{Script=Greek}\\p{Script=Hebrew}])\\p{Cf}", ""],
+  ["emoji em série passa", ASSINADO, "?? 0) > 2) return", "?? 0) > 99) return"],
+  ["letra de outro alfabeto no meio da palavra passa", ASSINADO, "return 'alfabetos_misturados'", "return null"],
+  ["palavra de serviço passa", ASSINADO, "formas.some((f) => DE_SERVICO.test(f)) || ", ""],
+  ["o disfarce passa: fr33, cl!ck, un-sub-scribe", ASSINADO, "const formas = disfarces(base)", "const formas = [base]"],
+  ["letra por letra passa", ASSINADO, " || soletrados(base).some((p) => SOLETRADO.test(p))", ""],
+  ["o grito passa", ASSINADO, "return grita(t) ? 'grito' : null", "return null"],
+  ["letra enfeitada passa", ASSINADO, "const t = text.normalize('NFKC')", "const t = text.normalize('NFC')"],
+  ["título com ano e número vira telefone", ASSINADO, "{0,3}){8}\\p{Nd}/u", "{0,3}){6}\\p{Nd}/u"],
+  ["\"cuenta\" sozinha vira conta", ASSINADO, "(?:tu|vuestra|sua) (?:cuenta|conta)", "(?:cuenta|conta)"],
+  // filme denunciado, recolhido e com criança
+  ["filme denunciado vira episódio", EPISODIO_SERVIDOR, " && !denunciados.has(f.id)", ""],
+  ["denúncia resolvida prende o filme", EPISODIO_SERVIDOR, "d.closed || !d.filmId ? []", "!d.filmId ? []"],
+  ["filme em quarentena vira episódio", EPISODIO_SERVIDOR, "f.published_via !== 'quarantine' && ", ""],
+  ["quem só tem filme denunciado recebe o link dele", EPISODIO_SERVIDOR, "url: porta(), episode: null, from: 'neutral', why: 'so_filme_recolhido'", "url: porta({ v: a.c.id }), episode: null, from: 'neutral', why: 'so_filme_recolhido'"],
+  ["o botão abre o filme denunciado depois do envio", EPISODIO_SERVIDOR, " || (await reports(admin)).some((d) => !d.closed && d.filmId === filme.id)", ""],
+  ["o botão abre o filme em quarentena", EPISODIO_SERVIDOR, "filme.published_via === 'quarantine' || (await reports", "(await reports"],
+  ["criança em filme com cara de real passa", EPISODIO_SERVIDOR, "  if (!desenho && mentionsMinor(texto)) return neutra('menor_em_filme_real')\n", ""],
+  ["a criança que o escritor pôs passa", EPISODIO_SERVIDOR, "  if (!desenho && mentionsMinor(`${title}\\n${line}`)) return neutra('menor_em_filme_real')\n", ""],
+  ["desenho com criança cai na neutra", EPISODIO_SERVIDOR, "recibo.cartoon !== null || recibo.settings?.look === 'animated3d' || recibo.settings?.look === 'anime'", "recibo.cartoon !== null"],
+  ["o desenho da casa cai na neutra", EPISODIO_SERVIDOR, "const desenho = recibo.cartoon !== null || ", "const desenho = "],
+  ["sem saber a cara do filme, passa", EPISODIO_SERVIDOR, "recibo.settings?.look === 'animated3d' ||", "recibo.settings?.look !== 'photoreal' ||"],
+  // o episódio que já foi filmado
+  ["o botão pede de novo o que já foi filmado", EPISODIO_SERVIDOR, "  if (feito) return library(feito.id)\n", ""],
+  ["filmou outro episódio, e o botão deste some", EPISODIO_SERVIDOR, " || deOutro) continue", ") continue"],
+  ["o filme que não saiu conta como feito", EPISODIO_SERVIDOR, "new Date(pedidoMs + FILMING_MS).toISOString()", "new Date().toISOString()"],
+  ["o filme devolvido conta como feito", EPISODIO_SERVIDOR, "return filmes.filter((f) => !voltaram?.some((v) => v.video_id === f.id))", "return voltaram ? filmes : []"],
+  ["o texto que ela escreveu na caixa conta como o episódio", EPISODIO_SERVIDOR, "m.text === 'own' || ", ""],
+  ["a caixa já preenchida não conta", EPISODIO_SERVIDOR, "[NEXT_EPISODE_GENERATE_EVENT, PROXIMO_EVENTOS.criou]", "[NEXT_EPISODE_GENERATE_EVENT]"],
+  ["o que foi filmado antes do episódio existir conta", EPISODIO_SERVIDOR, "PROXIMO_EVENTOS.criou]).gte('created_at', since)", "PROXIMO_EVENTOS.criou])"],
+  ["o endereço não diz qual episódio é", EPISODIO_SERVIDOR, "{ ...marcas, utm_content: tag }", "{ ...marcas }"],
+  // as leituras
+  ["a leitura não fica guardada", EPISODIO_SERVIDOR, "  await r.admin.from('events').insert({ id, user_id: filme.user_id, name: EPISODE_READ,", "  if (flag === null) await r.admin.from('events').insert({ id, user_id: filme.user_id, name: EPISODE_READ,"],
+  ["a leitura guardada não é usada", EPISODIO_SERVIDOR, "if (typeof guardada?.metadata?.flag === 'boolean')", "if (guardada === undefined)"],
+  ["texto novo usa a resposta do velho", EPISODIO_SERVIDOR, "[model, sistema, content].join('\\n')", "[model, sistema, filme.id].join('\\n')"],
+  ["a leitura guarda o texto da pessoa", EPISODIO_SERVIDOR, "metadata: { flag } })", "metadata: { flag, content } })"],
+  ["OpenAI fora do ar: pergunta pela lista inteira", EPISODIO_SERVIDOR, "r.reading.lost++; return", "return"],
+  ["uma resposta boa não zera a conta das perdidas", EPISODIO_SERVIDOR, "  r.reading.lost = 0\n", ""],
+  ["pergunta sem resposta não conta no lote", EPISODIO_SERVIDOR, "      if (pronto === UNREAD || pronto === BROKE) inBatch++ // a pergunta foi, ou pode ter sido, feita: conta no lote\n", ""],
+  ["quem recebeu o episódio recebe a carta de parado", PARADO, "[...(s ?? []), ...(e ?? [])]", "[...(s ?? [])]"],
+  ["o filme que ainda está sendo feito é pedido de novo", EPISODIO_SERVIDOR, "if (Date.now() - pedidoMs < JANELA_EM_VOO_MS && (await beingMade(admin, userId, pedidoMs - 2 * 60_000))) return {}\n", "\n"],
+  ["o pedido que não foi adiante prende o botão", EPISODIO_SERVIDOR, "falhas: de('generation_stage_error')", "falhas: []"],
+  ["o capítulo já feito abre o desenho de antes", EPISODIO_SERVIDOR, "library((await cartoonAfter(admin, o.secret, filme, recibo.cartoon.character)) ?? filmId)", "library(filmId)"],
+  ["desenho com outro personagem conta como o capítulo", EPISODIO_SERVIDOR, "?.character === character) return f.id", "?.character) return f.id"],
+  ["filme comum conta como o capítulo do desenho", EPISODIO_SERVIDOR, "if ((await readCartoonMemory(admin, filme.user_id, f.render_id, secret, false))?.character === character) return f.id", "if (character) return f.id"],
+  ["pergunta feita antes de o banco cair não conta no lote", EPISODIO_SERVIDOR, "pronto === UNREAD || pronto === BROKE", "pronto === UNREAD"],
 ]
 
 await provar({ casos, contraprovas: process.env.SO_LIMPA ? [] : CONTRAPROVAS })

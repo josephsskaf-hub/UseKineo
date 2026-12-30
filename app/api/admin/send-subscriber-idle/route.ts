@@ -7,7 +7,8 @@ import { readAll } from '@/lib/supabase/readAll'
 // externo · credito para o filme mais curto da propria conta · SEM video completo ha >= 3
 // dias (ou nunca) · sem atividade nas ultimas 24h (pode estar num render)
 // · nao recebeu este e-mail nos ultimos 30 dias · nao recebeu a mensagem de
-// boas-vindas do Joseph nas ultimas 72h (ASSINANTE-VOLTA-3012).
+// boas-vindas do Joseph nas ultimas 72h, nem o proximo episodio nos ultimos 7 dias, com a chave dele em qualquer posicao
+// (ASSINANTE-VOLTA-3012).
 //
 // COM A CHAVE SUBSCRIBER_EPISODE_3012 EM 'all' (nasceu 'off'), quem ja tem filme recebe no lugar desta carta o proximo
 // episodio da propria historia, no maximo um por semana (lib/lifecycle/subscriberEpisode3012.ts); esta fica so para quem
@@ -33,7 +34,7 @@ import {
   buildEmail, cleanTitle, ideasFor, menorFilme, type IdleTarget,
 } from '@/lib/lifecycle/subscriberIdle'
 import { WELCOME_QUIET_HOURS, WELCOME_STAMP } from '@/lib/lifecycle/subscriberWelcome3012' // ASSINANTE-VOLTA-3012
-import { EPISODE_STAMP, SUBSCRIBER_EPISODE_3012 } from '@/lib/lifecycle/subscriberEpisode3012' // ASSINANTE-VOLTA-3012 (parte 2)
+import { EPISODE_EVERY_DAYS, EPISODE_STAMP, SUBSCRIBER_EPISODE_3012 } from '@/lib/lifecycle/subscriberEpisode3012' // ASSINANTE-VOLTA-3012 (parte 2)
 import type { EpisodeMode } from '@/lib/lifecycle/subscriberEpisodeServer3012'
 
 export const maxDuration = 300
@@ -126,11 +127,12 @@ export async function GET(req: NextRequest) {
     const boasVindas = new Set<string>() // ASSINANTE-VOLTA-3012
     for (let i = 0; i < ids.length; i += 500) {
       const slice = ids.slice(i, i + 500)
-      const [{ data: v }, { data: s }, { data: q }, { data: b }] = await Promise.all([
+      const [{ data: v }, { data: s }, { data: q }, { data: b }, { data: e }] = await Promise.all([
         readAll(() => admin.from('videos').select('user_id, created_at, title, topic').eq('status', 'completed').in('user_id', slice).order('created_at', { ascending: false }), { route: '/api/admin/send-subscriber-idle', table: 'videos' }),
         readAll(() => admin.from('events').select('user_id').eq('name', STAMP).gte('created_at', new Date(readAt - RESEND_DAYS * 86400_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
         readAll(() => admin.from('events').select('user_id').gte('created_at', new Date(readAt - HOT_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
         readAll(() => admin.from('events').select('user_id').eq('name', WELCOME_STAMP).gte('created_at', new Date(readAt - WELCOME_QUIET_HOURS * 3600_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
+        readAll(() => admin.from('events').select('user_id').eq('name', EPISODE_STAMP).gte('created_at', new Date(readAt - EPISODE_EVERY_DAYS * 86400_000).toISOString()).in('user_id', slice), { route: '/api/admin/send-subscriber-idle', table: 'events' }),
       ])
       for (const r of v ?? []) {
         const uid = r.user_id as string
@@ -138,7 +140,7 @@ export async function GET(req: NextRequest) {
         const prev = lastVideo.get(uid)
         if (!prev || at > prev.at) lastVideo.set(uid, { at, title: cleanTitle((r.title as string | null) ?? (r.topic as string | null)) })
       }
-      for (const r of s ?? []) jaAvisado.add(r.user_id as string)
+      for (const r of [...(s ?? []), ...(e ?? [])]) jaAvisado.add(r.user_id as string) // o episodio conta como aviso, mesmo que a pessoa apague o filme ou a chave volte para 'off'
       for (const r of q ?? []) quente.add(r.user_id as string)
       for (const r of b ?? []) boasVindas.add(r.user_id as string)
     }
@@ -160,7 +162,7 @@ export async function GET(req: NextRequest) {
     if (!confirm) {
       return NextResponse.json({
         mode: 'DRY_RUN',
-        cohort: `has_paid · plano pago com assinatura · opt-in · externo · credito para o filme mais curto da conta · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d · sem ${WELCOME_STAMP} em ${WELCOME_QUIET_HOURS}h`,
+        cohort: `has_paid · plano pago com assinatura · opt-in · externo · credito para o filme mais curto da conta · sem video completo ha >=${IDLE_DAYS}d (ou nunca) · sem atividade ${HOT_HOURS}h · sem ${STAMP} em ${RESEND_DAYS}d · sem ${WELCOME_STAMP} em ${WELCOME_QUIET_HOURS}h · sem ${EPISODE_STAMP} em ${EPISODE_EVERY_DAYS}d`,
         subscribers_scanned: subs.length,
         targets: alvos.length,
         next_batch_size: Math.min(lote, alvos.length),

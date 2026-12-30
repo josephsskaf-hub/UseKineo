@@ -1,5 +1,5 @@
 // ASSINANTE-VOLTA-3012 (parte 2) — o botão do e-mail do próximo episódio: GET /api/email/next-episode?v=<filme>&s=<linha guardada>&e=<episódio>&n=<número>.
-// Conta o clique e leva à tela de filme com o episódio pronto, no tipo e na duração do filme anterior que o saldo paga. Só lê e só preenche: nada é filmado nem cobrado aqui.
+// Conta o clique e leva à tela de filme com o episódio pronto, no tipo e na duração do filme anterior que o saldo paga; episódio já filmado abre o filme novo. Só lê e só preenche.
 // Deslogado, a pessoa entra e volta para cá: o texto da história só aparece para a dona dela, e por isso não viaja no endereço do e-mail. Falha sempre aberta: na pior das hipóteses, a
 // Library com o filme.
 import { cookies } from 'next/headers'
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
 
   const vai = (destino: string) => NextResponse.redirect(`${origem}${normalizeInternalRedirect(destino) ?? '/create/film'}`, 302)
   if (!userId) return vai(`/login?redirect=${encodeURIComponent(`${EPISODE_DOOR}${req.nextUrl.search}`)}`)
-  if (!filmId) return vai('/create/film')
+  if (!filmId) return vai('/library') // a versão neutra de quem só tem filme denunciado ou recolhido
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !secret) return vai(`/library?v=${filmId}`)

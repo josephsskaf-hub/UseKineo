@@ -17,7 +17,7 @@ const PRAZO_MS = 5000
 export function mundo({ agora, troca, env = {}, sessao = null, chave = 'off' }) {
   const relogio = { ms: Date.parse(agora) }, hora = () => relogio.ms
   const banco = new BancoDeMentira3012(hora), resend = new ResendDeMentira3012(hora), pausas = [], stripe = new Map(), dodo = new Map(), perguntas = [], openai = [], registro = [], anota = (...a) => { registro.push(a.map(String).join(' ')) }
-  const w = { relogio, banco, resend, pausas, stripe, dodo, perguntas, openai, registro, sessao, prazosVencem: false, leitor: () => ({ real_person: false, child_in_distress: false, grief: false }), escritor: () => null }
+  const w = { relogio, banco, resend, pausas, stripe, dodo, perguntas, openai, registro, sessao, prazosVencem: false, leitor: () => ({ real_person: false, child_in_distress: false, grief: false }), conferente: () => ({ offensive: false, not_a_story: false }), escritor: () => null }
   class Relogio extends Date { constructor(...a) { super(...(a.length ? a : [relogio.ms])) } static now() { return relogio.ms } }
   const assinaturaNaStripe = (id, expandidos) => {
     const s = stripe.get(id) ?? {}
@@ -32,9 +32,9 @@ export function mundo({ agora, troca, env = {}, sessao = null, chave = 'off' }) 
     assert.equal(fonte.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única em ${arquivo}`)
     return fonte.replace(troca[2], () => troca[3])
   }
-  /** O escritor da casa e a leitura do tema falam com o mesmo endereço; quem pergunta se conhece pela primeira linha. Devolver número = erro HTTP; 'lanca' = rede caiu; 'mudo' = nunca responde. */
+  /** O escritor da casa, a leitura do tema (`leitor`) e a do texto que vai assinado (`conferente`) falam com o mesmo endereço; quem pergunta se conhece pela primeira linha. Devolver número = erro HTTP; 'lanca' = rede caiu; 'mudo' = nunca responde. */
   const responde = async (init) => {
-    const corpo = JSON.parse(init.body), sistema = corpo.messages[0].content, dados = JSON.parse(corpo.messages[1].content), quem = sistema.startsWith('You check the text') ? 'leitor' : 'escritor'
+    const corpo = JSON.parse(init.body), sistema = corpo.messages[0].content, dados = JSON.parse(corpo.messages[1].content), quem = sistema.startsWith('You check the text') ? 'leitor' : sistema.startsWith('You check three short texts') ? 'conferente' : 'escritor'
     openai.push({ quem, corpo, dados })
     await null
     const r = w[quem](dados)
@@ -82,10 +82,10 @@ export function mundo({ agora, troca, env = {}, sessao = null, chave = 'off' }) 
   }
   w.evento = (user_id, name, em, metadata = {}, id, session_id = null) => { const e = { id: id ?? uuid(500_000 + ++n), user_id, name, path: null, session_id, created_at: iso(quando(em)), metadata }; banco.t.events.push(e); return e }
   w.filme = (user_id, em, o = {}) => { const k = ++n, f = { id: uuid(900_000 + k), user_id, title: 'A film', topic: 'A film', status: 'completed', quality_mode: 'cinematic_ai', platform: null, video_url: 'https://exemplo.test/v.mp4', final_video_url: null, render_id: 'r' + k, created_at: iso(quando(em)), ...o }; banco.t.videos.push(f); return f }
-  /** O recibo assinado do filme, como a casa grava: o pedido de montagem que aponta para o nascimento, os dois com a assinatura do servidor. `resposta` muda o que o filme foi. */
-  w.recibo = (f, resposta = {}, custo = 10) => {
+  /** O recibo assinado do filme, como a casa grava: o pedido de montagem que aponta para o nascimento, os dois com a assinatura do servidor. `resposta` muda o que o filme foi; `look` é a cara dele. */
+  w.recibo = (f, { look = 'photoreal', ...resposta } = {}, custo = 10) => {
     const montagem = carrega('lib/composeClaim.ts'), nascimento = carrega('lib/cinematic/claim.ts'), userId = f.user_id, generationId = 'geracao-' + f.id, quality = f.quality_mode, em = f.created_at
-    const id = nascimento.cinematicClaimId(userId, generationId), response = { generationId, quality, fal_request_ids: ['p1'], fal_model: 'casa/filme', duration: 15, requested_duration: 15, language: 'en', aspect: '9:16', ...resposta }
+    const id = nascimento.cinematicClaimId(userId, generationId), response = { generationId, quality, fal_request_ids: ['p1'], fal_model: 'casa/filme', duration: 15, requested_duration: 15, language: 'en', aspect: '9:16', ...(look ? { quality_snapshot: { version: 'film_quality_2910_v1', sourceGenerationId: generationId, characters: [], style: { look, suffix: 's', lookPhrase: 'p' }, characterReferences: [], approvedStills: [], missing: [] } } : {}), ...resposta }
     const claim = { claimId: id, userId, generationId, status: 'settled', fingerprint: 'a'.repeat(64), creditCost: custo, quality, engine: 'casa/filme', falRequestIds: ['p1'], falModels: ['casa/filme'], authorizedCompletedUrls: ['https://exemplo.test/p1.mp4'], responseHash: nascimento.cinematicValueHash(response), resolutionReason: 'provider_submitted_and_debited', resolutionReference: 'cinematic-' + id }
     banco.t.events.push({ id, user_id: userId, name: nascimento.CINEMATIC_CLAIM_EVENT, path: nascimento.CINEMATIC_CLAIM_PATH, session_id: generationId, created_at: em, metadata: { generation_id: generationId, status: 'settled', fingerprint: claim.fingerprint, credit_cost: custo, quality, engine: claim.engine, fal_request_ids: claim.falRequestIds, fal_models: claim.falModels, authorized_completed_urls: claim.authorizedCompletedUrls, response, response_hash: claim.responseHash, resolution_reason: claim.resolutionReason, resolution_reference: claim.resolutionReference, authority: nascimento.signCinematicClaim(SEGREDO, claim) } })
     const composeId = montagem.composeClaimId(userId, generationId)

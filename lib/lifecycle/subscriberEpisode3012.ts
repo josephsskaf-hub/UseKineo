@@ -11,6 +11,8 @@ export const SUBSCRIBER_EPISODE_3012 = 'off' as 'off' | 'all'
 export const EPISODE_STAMP = 'subscriber_episode_sent'
 /** O botão do e-mail foi aberto (a porta grava, com a marca de robô). */
 export const EPISODE_CLICK = 'subscriber_episode_clicked'
+/** O que a leitura respondeu sobre um texto: só sim ou não, sob o resumo dele. */
+export const EPISODE_READ = 'subscriber_episode_read'
 export const EPISODE_CAMPAIGN = 'subscriber_episode'
 export const EPISODE_DOOR = '/api/email/next-episode'
 /** O que diz que a pessoa voltou ao site: só o navegador dela grava estes. O que o servidor escreve em nome dela não conta. */
