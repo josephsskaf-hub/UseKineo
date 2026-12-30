@@ -46,7 +46,7 @@ Respect all exclusions. No violence, visible text, collage, still photo or end c
 Use a name only when that person is on camera. Refer to others by role (rider, detective, scientists).
 Use 12 to 30 words per shot, up to 200 characters, describing place, people, action and time of day when known.`
 
-export async function imagens2912(pedido: string, fala: string, s: number, n: { direcao: string; language: string; plano: string | null }) {
+export async function imagens2912(pedido: string, fala: string, s: number, n: { direcao: string; language: string; plano: string | null }, direto = openaiDireto2512) {
   const inicio = Date.now(), controle = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined, usd: number | null = null
   const evento = (aplicadas: number) => ({ ms: Date.now() - inicio, usd, aplicadas })
@@ -61,7 +61,7 @@ export async function imagens2912(pedido: string, fala: string, s: number, n: { 
     const casadas = casarPistas2812(pedidos, partes)
     const dados = { pedido, imagens: pedidos, frases: partes.map((texto, i) => ({ n: i + 1, texto, ...(ingles && { required: casadas[i] }) })) }
     const resultado = await Promise.race([
-      openaiDireto2512().chat.completions.create({
+      direto().chat.completions.create({
         model: AI_TEXT_MODELS.utility, temperature: 0.1, max_tokens: 64 * partes.length + 32,
         messages: [{ role: 'system', content: regras }, { role: 'user', content: JSON.stringify(dados) }],
         response_format: { type: 'json_schema', json_schema: { name: 'imagens2912', strict: true, schema: {

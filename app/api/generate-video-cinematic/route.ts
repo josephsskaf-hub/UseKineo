@@ -216,7 +216,9 @@ import { alertarFundadorFalSemSaldo } from '@/lib/filaQuedaFalServer' // KINEO-F
 // guardadas (mesmo padrão do cinematic-clip-status).
 import { createHash } from 'crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { fantasma } from '@/lib/clienteFantasma/contexto'
 import { writeServerEvent } from '@/lib/serverEvents'
+const eventoDoSite = writeServerEvent
 import { agirNaFicha2612, comAsTrocas2612, type CorrecaoDaFicha2612, FICHA_CERTA_2612_VERSAO, FICHA_CERTA_EVENTO_2612, FICHA_CERTA_NOS_BLOCOS_2612, FICHA_CERTA_RELEITURA_MS } from '@/lib/cinematic/fichaCerta2612' // KINEO-FICHA-CERTA-2612
 import { fichaAntesDoRenderLigada, refazerPlanoDaFicha, juizLeuOMesmoTexto, FICHA_ANTES_EVENTO } from '@/lib/cinematic/fichaAntesDoRender1311' // KINEO-FICHA-ANTES-DO-RENDER-1311
 import { FICHA_POR_PLANO_2011, fichaPorPlanoLigada, novaFichaCortada, guardarFichaCortada, elencoSemFichaCortada } from '@/lib/cinematic/fichaAntesDoRender1311' // KINEO-FICHA-POR-PLANO-2011 · [rv21] o corte não volta pela trava nem pela folha
@@ -1777,11 +1779,14 @@ async function logCinematicRefusal(
 }
 
 export async function POST(req: NextRequest) {
+  // Este cabeçalho só pode RECUSAR. Sem a referência interna nunca cair no POST normal.
+  if (req.headers?.get?.('x-kineo-fantasma') && !fantasma(req)) return NextResponse.json({}, { status: 403 })
   // KINEO-353A — TODO o corpo roda dentro de um contexto proprio. Duas
   // requisicoes simultaneas na mesma instancia nao se enxergam mais.
   return despacho.run(novoContextoDeDespacho(), async () => {
     const ctx = ctxDespacho()
     const res = await manipularPost(req)
+    if (fantasma(req)) return res
     // A Response REAL — inclusive 402/409/503 vindos do publish/settlement.
     // Sucesso sem alerta: só falta o evento de despacho. Nenhuma publicação
     // de claim ou decisão de crédito fica para depois da resposta.
@@ -1796,6 +1801,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function manipularPost(req: NextRequest): Promise<NextResponse> {
+  const ensaio = fantasma(req)
+  const writeServerEvent: typeof eventoDoSite = ensaio ? async () => true : eventoDoSite
   const tempos2912 = medirRota2912()
   let activeBirthClaim: {
     db: SupabaseClient
@@ -1841,7 +1848,12 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const isServiceJob = !!process.env.CRON_SECRET && req.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}` && /^[0-9a-f-]{36}$/i.test(serviceUserHeader) // KINEO-FILA-QUEDA-FAL-2810
     let supabase: SupabaseClient // KINEO-FILA-QUEDA-FAL-2810
     let user: { id: string; email?: string | null; email_confirmed_at?: string | null } | null // KINEO-FILA-QUEDA-FAL-2810
-    if (isServiceJob) { // KINEO-FILA-QUEDA-FAL-2810
+    if (ensaio) {
+      if (!isServiceJob || serviceUserHeader !== ensaio.pessoa.id || !isDryRunAccount(ensaio.pessoa.email))
+        return NextResponse.json({}, { status: 403 })
+      supabase = ensaio.banco
+      user = { ...ensaio.pessoa }
+    } else if (isServiceJob) { // KINEO-FILA-QUEDA-FAL-2810
       const svcUrl = process.env.NEXT_PUBLIC_SUPABASE_URL // KINEO-FILA-QUEDA-FAL-2810
       const svcKey = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILA-QUEDA-FAL-2810
       if (!svcUrl || !svcKey) return NextResponse.json({ error: 'Service mode unavailable.' }, { status: 503 }) // KINEO-FILA-QUEDA-FAL-2810
@@ -1896,7 +1908,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       req = new NextRequest(req.url, { method: req.method, headers })
     }
     // KINEO-DESENHO-FALA-PUBLICO-2412 — `como_cliente` no dry_run da casa: o pedido anda com o e-mail neutro (nenhuma chave da casa) até o relatório do ensaio, que não gasta.
-    const contaDaCasaNoEnsaio2412 = ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null
+    if (ensaio && (body.dry_run !== true || body.como_cliente !== true || body.engine !== 'seedance'))
+      return NextResponse.json({}, { status: 403 })
+    const contaDaCasaNoEnsaio2412 = ensaio || ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null
     if (contaDaCasaNoEnsaio2412) user.email = EMAIL_DO_ENSAIO_2412
     // CENA-REESCRITA-2712 — no ensaio que só faz as fotos, o dono pode pedir o filme pelo número: o pedido é lido aqui, no banco, entra de novo por esta mesma porta como um ensaio comum, e daqui só saem números e códigos
     const filmeDoEnsaio2712 = ehPedidoDeStills(body.dry_run) && isConfirmedFounder(user) ? lerPedidoDoBanco((body as { banco_prova?: unknown }).banco_prova).filme ?? null : null // KINEO-BANCO-PROVA-2710
@@ -1940,9 +1954,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // A recuperação do roteiro consulta só a conta e a fala. Se a tela
     // de fim ou o tratamento de recusa mudar a fala, vale a consulta normal.
     const textoInicial2912 = body.prompt
-    const leituraInicial2912 = velocidade2912.rota && portaoDoSujeitoLigado(PORTAO_DO_SUJEITO_1911, isDryRunAccount(user.email))
+    const leituraInicial2912 = !ensaio && velocidade2912.rota && portaoDoSujeitoLigado(PORTAO_DO_SUJEITO_1911, isDryRunAccount(user.email))
       ? recuperarIdeiaDoEscritor(user.id, textoInicial2912).catch(() => null) : null
-    const pedidoComTela2812 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
+    const pedidoComTela2812 = ensaio ? body.original_idea ?? null : await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
     const tela2812 = prepararTela2812(body, pedidoComTela2812, contaDaCasaExata2511(user.email), gravada2812)
     const pedidoTodo2512 = tela2812 ? tela2812.inteiro : pedidoComTela2812
     if (tela2812) body = tela2812.limpo
@@ -1977,7 +1991,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // [CEO 19/11, prova paga, opção (a)] vale também no render REAL da conta exata do ensaio, só no modo ensaio (k4_gratis_ensaio): o MESMO roteiro do cliente,
     // com A1, A2 e o portão do sujeito, contra o filme do defeito. Revisor: é mudança de porta (só a conta exata; cliente continua sem o parâmetro).
     // [revisor 19/11, condição 6] em 'public' o portão leria `events` em TODO pedido da rota, sem prazo: 2 s, e passou = sem a ideia (o caminho de hoje)
-    const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) || (isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)) : false
+    const roteiroDoEscritor1911 = ensaio ? true : portaoDoSujeito1911 ? (Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) || (isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)) : false
     const explicitFilmLook = selectedFilmLook(body.look, user.email, body)
     const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook }) // KINEO-FILA-QUEDA-FAL-2810 — a cópia fechada do pedido, ANTES de a rota mexer no body (script_mode do monumento etc.); null = não estaciona
     if (pedidoEstacionado && tela2812?.linhas) pedidoEstacionado.pedido_com_tela_2812 = 'End card:\n「' + tela2812.linhas.join('\n') + '」'
@@ -2113,7 +2127,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
 
     // PEDIDO-FECHADO-2412 — a tela reconectou com um pedido que o servidor já fechou: a resposta é o motivo verdadeiro, antes de qualquer portão.
     tempos2912.fim('pedido_original')
-    const pedido2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
+    const pedido2412 = ensaio ? null : await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
     const responderFechado2412 = async (motivo: string, resposta?: CinematicClaim['response']) => { // PEDIDO-FECHADO-2412
       const c = ctxDespacho(); c.userId = user.id; c.generationId = generationId; c.claimId = cinematicClaimId(user.id, generationId) // PEDIDO-FECHADO-2412
       if (resposta?.motivo === 'conteudo') return NextResponse.json({ generationId, motivo: 'conteudo', refunded: true, ...MOTOR_RECUSOU_2912 }, { status: 422 })
@@ -2188,7 +2202,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // PORTA-DO-FILME-2912 — a reconexão com um filme que o servidor já aceitou não é julgada de novo: a pessoa perderia um filme já pago. O mesmo id com outro texto cai
     // no 409 da impressão digital, mais abaixo. O serviço que retoma e o pedido da casa em nome de quem já pagou também não passam pela régua nova.
     const reconexao2912 = !!pedido2412
-    const julgar2912 = !reconexao2912 && !isServiceJob && !pedidoDaCasa2912(req.headers.get(CABECALHO_DA_CASA_2912), user.id, generationId)
+    const julgar2912 = !reconexao2912 && (!!ensaio || !isServiceJob) && !pedidoDaCasa2912(req.headers.get(CABECALHO_DA_CASA_2912), user.id, generationId)
     if (pedidoSexual.refuse && !reconexao2912) { // KINEO-FILTRO-NUDEZ-3011
       await writeServerEvent({ name: 'content_moderation_blocked', userId: user.id, path: '/api/generate-video-cinematic',
         metadata: { surface: 'script', stage: 'input', reasons: [pedidoSexual.namedPerson ? 'sexual_deepfake' : 'sexual'] } })
@@ -2427,7 +2441,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     tempos2912.fim('regras')
     const revisado3012 = duration > 15 && !faladoPedido2511 && !body.allow_shorter_duration &&
       !/kling|hollywood/i.test(String(body.engine)) && (body.revisao_3012 === 'colado' || body.revisao_3012 === 'nosso')
-    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: revisado3012 ? 'verbatim' : body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: revisado3012 ? 'verbatim' : body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { if (ensaio) throw Error('roteiro_nao_reconhecido'); const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
     else if (julgar2912) { // PORTA-DO-FILME-2912 — a recusa pelo conteúdo chega à pessoa; antes a rota seguia com o texto cru
       const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)
@@ -3051,7 +3065,7 @@ ${prompt}`) } catch { return null } })()
         // do pedido. `events` é só do service role; sem ele (ou leitura falhou) a contagem vira null = não admite.
         const admUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
         const admKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-        const primeiraVez = admUrl && admKey
+        const primeiraVez = ensaio ? { data: [], error: null } : admUrl && admKey
           ? await createAdminClient(admUrl, admKey, { auth: { persistSession: false } }).from('events').select('metadata').eq('user_id', user.id).in('name', [...FREE_WEEKLY_FILM_COUNTRY_EVENTS]).order('created_at', { ascending: true }).limit(1)
           : { data: null, error: { message: 'service role missing' } }
         const primeiraMeta = Array.isArray(primeiraVez.data) && primeiraVez.data.length > 0 ? (primeiraVez.data[0] as { metadata?: Record<string, unknown> | null }).metadata ?? null : null
@@ -3176,6 +3190,17 @@ ${prompt}`) } catch { return null } })()
     // Só roda quando o saldo não paga E o crédito preso é EXATAMENTE o que
     // fecha a conta (mesma condição `heldExplainsGap` de sempre). Fora disso
     // não há consulta nova nenhuma: quem tem saldo não paga nada por isto.
+    // Antes de qualquer recuperação de saldo, claim, débito, planejamento pago ou envio.
+    if (ensaio) {
+      const falado = faladoPedido2511 && roteiroFaladoNoPortao2511({
+        voiceMode: 'characters', ligada: true, ingles: true,
+        secoes: parsedScript.segments.map(s => s.voiceover), piso: PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611,
+      })
+      return NextResponse.json({ dry_run: true, como_cliente: !!contaDaCasaNoEnsaio2412,
+        charged: false, credits: cost, duration, saldo: balance >= cost, falado,
+        gratis: !isPaidUser && (regionFreeFilmAdmitted || freeWeeklyAdmitted || trialActive),
+        fala: parsedScript.narration, language: narrationLanguage.language })
+    }
     let hold: UnsettledHold = EMPTY_HOLD
     let liveRelease: LiveHoldRelease = NO_LIVE_RELEASE
     // PEDIDO-FECHADO-2412 — o crédito DESTE pedido está voltando agora: o saldo lido é o de antes da volta. Espera, em vez de abrir os planos.
@@ -11933,6 +11958,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {
+    if (ensaio) return NextResponse.json({}, { status: 500 })
     // KINEO-353A.1 — REDACAO NO CATCH EXTERNO. Aqui ainda saia `error.message`
     // livre, e a mensagem de FalQueueSubmitError carrega o `detail` do
     // fornecedor (ate 300 chars do corpo). Fica so o nome da classe e, quando

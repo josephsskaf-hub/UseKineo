@@ -53,9 +53,10 @@ function trecho(path,from,to) {
 }
 const gate = Function('guardaDaFala3012','parsedScript','narrationRate','duration','classicPersona','body','supportedDurationsFor','NextResponse','aspectRequested',
   transpile('const revisado3012=true;\n'+trecho(V,'    const medida3012 = revisado3012','    const pronta2912 =')+'\nreturn medida3012'))
-const tela = Function('reguaDoServidorNaTela','guardaDaFala3012','falaColada3012','language','opcoesDeDuracao','filmPlanSource','duration',
+const {decisaoDaTela,medirNaTela}=load('lib/create/revisaoDaTela3012.ts')
+const tela = Function('decisaoDaTela','medirNaTela','reguaDoServidorNaTela','guardaDaFala3012','falaColada3012','language','opcoesDeDuracao','filmPlanSource','duration',
   transpile("const curtasOk=true, aiEngine='seedance',mode='cinematic_ai',aspectRequested='9:16',origemColada=true,filmPlanEdit=null;\n"+
-    trecho(C,'  function medirPalavras3012(','  function preco3012(')+'return {palavrasNaRevisao,curta3012}'))
+    trecho(C,'  function medirPalavras3012(','  function preco3012(')+'return {palavrasNaRevisao,curta3012}')).bind(null,decisaoDaTela,medirNaTela)
 function filmar(script,language,duration,origem='colado') {
   const parsed=parseUserScript(script)
   if(origem==='colado')parsed.narration=falaColada3012(script)

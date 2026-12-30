@@ -388,8 +388,9 @@ import {
   normalizarIdeia,
   type IdeiaNaFila,
 } from '@/lib/proximoEpisodioFila'
+import { temFaixaDoEscritor, decisaoDaTela, medirNaTela, esperaCinematico, esperaRoteiro } from '@/lib/create/revisaoDaTela3012'
 import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
-import { guardaDaFala3012, alarme3012 } from '@/lib/create/guardaDaFala3012'
+import { alarme3012 } from '@/lib/create/guardaDaFala3012'
 import { custoNoBotao } from '@/lib/create/motorOpcional'
 import { fitStats, fitsConfirmation, samePlan, savePendingFit, readPendingFit, type WrittenPlan, type ConfirmedPlan, type PendingFit } from '@/lib/scriptAutofit3012'
 import { narrationWordCount } from '@/lib/textLanguage'
@@ -861,7 +862,7 @@ const GENERATING_CINEMATIC_DEADLINE_MS = 45 * 60 * 1000
 // MÁXIMO 601,4s de estágio inteiro (plano de b-roll + dispatch + retries) —
 // nenhuma CHAMADA isolada pode passar do maxDuration da rota.
 const FAST_DISPATCH_TIMEOUT_MS = 150 * 1000
-const CINEMATIC_DISPATCH_TIMEOUT_MS = 90 * 1000
+const CINEMATIC_DISPATCH_TIMEOUT_MS = esperaCinematico
 
 // Achado da 2ª passada da revisão adversarial: `AbortSignal.timeout` só existe a
 // partir de Chrome 103 / Firefox 100 / Safari 16. Num navegador mais velho a
@@ -9704,7 +9705,7 @@ export default function GenerateClient({
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
           }),
-        }), 75_000)
+        }), esperaRoteiro)
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
@@ -9721,9 +9722,7 @@ export default function GenerateClient({
             // #362 — keep the marked script for submission; show clean text.
             const owner = currentUserIdRef.current
             writtenPlan.current = owner && generationAttemptRef.current && sgData.pastedScript === false &&
-              sgData.alreadyStructured === false && !sgData.narracaoPronta && scriptMode === 'ai' &&
-              (opts?.scriptModeOverride ?? scriptMode) === 'ai' && duracaoPedida > 15 && sgData.targetSeconds === duracaoPedida &&
-              Number.isInteger(sgData.minWords) && sgData.minWords > 0 && Number.isInteger(sgData.maxWords) && sgData.maxWords >= sgData.minWords
+              scriptMode === 'ai' && (opts?.scriptModeOverride ?? scriptMode) === 'ai' && temFaixaDoEscritor(sgData, duracaoPedida)
               ? { owner, attempt: generationAttemptRef.current, script: source, engine: planEngine(), seconds: duracaoPedida,
                   language, min: sgData.minWords, max: sgData.maxWords } : null
             structuredScriptRef.current = source
@@ -15227,14 +15226,12 @@ export default function GenerateClient({
     ? ideiaDoRoteiroRef.current : null
   function medirPalavras3012(script: string, segundos: number) {
     const engine = mode === 'cinematic_ai' ? aiEngine : 'fast'
-    const { rate, persona } = reguaDoServidorNaTela({ engine, script, language, seconds: segundos, curtas: curtasOk })
-    return guardaDaFala3012({ fala: falaColada3012(script), segundos, rate,
-      opcoes: opcoesDeDuracao.map(o => o.value), persona: persona?.defaultSpeed,
-      blocos: engine === 'seedance' && aspectRequested === '9:16' })
+    return medirNaTela(script, segundos, engine, language, curtasOk, aspectRequested, opcoesDeDuracao.map(o => o.value))
   }
-  const palavrasNaRevisao = origemColada && !filmPlanEdit && duration > 15 ? medirPalavras3012(filmPlanSource, duration) : null
-  const curta3012 = palavrasNaRevisao?.motivo === 'curto' ? opcoesDeDuracao.map(o => o.value)
-    .filter(s => s > 15 && s < duration).sort((a,b) => b-a).find(s => !medirPalavras3012(filmPlanSource, s).motivo) : undefined
+  const decisao3012 = origemColada && !filmPlanEdit && duration > 15
+    ? decisaoDaTela(duration, opcoesDeDuracao.map(o => o.value), s => medirPalavras3012(filmPlanSource, s)) : null
+  const palavrasNaRevisao = decisao3012?.medida ?? null
+  const curta3012 = decisao3012?.curta
   function preco3012(s: Duration) {
     if (mode !== 'cinematic_ai') return costForDurationOption(s)
     const base = custoNoBotao(aiEngine, s, kling4DispatchAvailability, regraDaConta)
@@ -17492,7 +17489,7 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {palavrasNaRevisao?.motivo === 'curto' ? <>
+          {decisao3012?.acao === 'completar' && palavrasNaRevisao ? <>
             <p className="w-full text-sm" role="status">Your words finish before {duration} s. Choose how to tell the story.</p>
             {curta3012 && <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
               onClick={() => confirmarPalavras3012(curta3012)}>Film your words as they are · {curta3012} s · {preco3012(curta3012)} credits</button>}
@@ -17502,7 +17499,7 @@ export default function GenerateClient({
               confirmedPlan.current = null
               offerScriptCompletion(palavrasNaRevisao.fit.speech, palavrasNaRevisao.fit.missingWords, palavrasNaRevisao.ritmo.wordsPerSecond)
             }}>Keep {duration} s and let us add a few lines · {preco3012(duration)} credits</button>
-          </> : palavrasNaRevisao?.motivo === 'longo' ? <>
+          </> : decisao3012?.acao === 'alongar_ou_dividir' && palavrasNaRevisao ? <>
             <p className="w-full text-sm" role="status">Your words need more than {duration} s. Keep the ending by choosing a longer film or splitting the script.</p>
             <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm" onClick={() => {
               const fala = falaColada3012(filmPlanSource)
