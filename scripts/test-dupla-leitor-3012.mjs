@@ -39,7 +39,7 @@ for (const [l,dados] of Object.entries({C,D})) {
   console.log(l,placar,{recusas,bloqueios})
   assert.equal(dados.length,60)
   assert.ok(placar.codigo+placar.leitor+placar.armadilhas>=56)
-  assert.ok(placar.roteiros>=45)
+  assert.ok(placar.roteiros>=(l==='C'?46:50))
 }
 
 // O adversário mente inclusive na contagem e nos campos booleanos.

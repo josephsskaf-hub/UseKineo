@@ -28,6 +28,6 @@ export function elencoCerto(m,pedido,dois) {
 export function roteiroCerto(m,pedido,r) {
   if (!r.script || r.relato.falantes !== 2) return false
   const texto = r.script+'\n'+pedido.ideia
-  const {elenco} = m.D.elencoDoDialogo2412(m.parser.parseUserScript(r.script).segments,texto,{estilizado:true},true)
-  return !!elenco && !m.S.recusaDaFolha2412(elenco,texto,true,true) && confere(elenco.map(f=>f.canonica),pedido)
+  const {elenco,textoIdade} = m.D.elencoDoDialogo2412(m.parser.parseUserScript(r.script).segments,texto,{estilizado:true},true,pedido.ideia)
+  return !!elenco && !m.S.recusaDaFolha2412(elenco,texto,true,true,textoIdade) && confere(elenco.map(f=>f.canonica),pedido)
 }
