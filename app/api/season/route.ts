@@ -22,7 +22,7 @@ import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension
 // tem temporada gravada). Duas implementações do mesmo texto divergiriam no
 // primeiro ajuste — memória `predicado-do-cobrador-nao-se-redigita`.
 //
-// NÃO COBRA CRÉDITO. NÃO CHAMA A FAL. NÃO RENDERIZA. Escreve cinco títulos.
+// NÃO COBRA CRÉDITO. NÃO CHAMA A FAL. NÃO RENDERIZA. Exige de três a cinco sugestões válidas.
 // O episódio só vira filme pelo fluxo normal, cobrado normalmente.
 //
 // NÃO ESCREVE OFERTA. A rota devolve o CUSTO de cada episódio vindo de
@@ -78,12 +78,13 @@ function resposta(
 ) {
   // A conta que decide o cadeado, nas DUAS moedas (#32). `null` = nao sei, e
   // nao-sei mantem a moldura calada — nunca vira zero.
-  const cabem = episodiosQueCabem({ custo, saldo: balance, cotaRestante, total: TOTAL_EPISODIOS })
+  const cabem = episodiosQueCabem({ custo, saldo: balance, cotaRestante, total: t?.episodes.length ?? TOTAL_EPISODIOS })
   return NextResponse.json({
     season: t
       ? {
           fromVideoId: typeof alvo?.id === 'string' ? alvo.id : null,
           fromTitle: t.fromTitle,
+          language: t.language,
           // `affordable` é derivado, não digitado: é a MESMA conta que o
           // cobrador faz. A carta e a tela leem daqui em vez de refazerem.
           // `affordable` e POSICIONAL e derivado de `cabem` (#32): com custo 0
@@ -248,6 +249,6 @@ export async function POST(req: NextRequest) {
   if (ctx.erro) return ctx.erro
   const { userId, admin, alvo, balance, pago, regra, cotaRestante } = ctx
   if (!alvo || !admin) return resposta(null, null, balance, null, cotaRestante)
-  const t = await garantirTemporada(admin, userId, alvo)
+  const t = await garantirTemporada(admin, userId, alvo, { renovarAntiga: true })
   return resposta(t, alvo, balance, custoDoEpisodio(alvo, pago, regra), cotaRestante)
 }

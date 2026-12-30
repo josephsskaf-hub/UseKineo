@@ -6,19 +6,25 @@ const id = '11111111-2222-4333-8444-555555555555'
 const roteiro = 'The keeper follows the sound and discovers a second lighthouse under the sea.'
 const ponto = "  if (entryView !== 'render') {"
 // Só antecipamos a entrega. Os botões, o player e os links são os da tela real.
-async function pronto(mais = '') {
+async function pronto(mais = '', estado = 'pronto') {
   const troca = ['entrega', GERADOR, ponto, `
     window.entregar = () => {
       setPhase('done')
       setPublicVideoId('${id}')
       setFinalVideoUrl('/teste.mp4')
       setAnalysis({ title: 'The keeper' })
-      setSerieDoPronto({ videoId: '${id}', episodios: [2,3,4].map(n => ({ n, title: 'Chapter ' + n, seed: 'A new voyage at sea ' + n })) })
       setNextEpisode({ title: 'Under the sea', script: '${roteiro}', parentId: '${id}' })
     }
     ${ponto}`]
   const p = await tela(pessoa(150), GERADOR, { initialUserId: 'u1', initialViralPrompt: 'The keeper', initialChipSeed: .5, fluxoA: true, seedance15: true, filmLook: 'anime' },
-    '/studio/create?engine=seedance&duration=60&aspect=16:9&language=pt' + mais, c => c === '/api/compose/active' ? [{ state: 'none' }] : null, troca)
+    '/studio/create?engine=seedance&duration=60&aspect=16:9&language=pt' + mais, c => {
+      if (c === '/api/compose/active') return [{ state: 'none' }]
+      if (c !== '/api/season') return null
+      if (estado === 'escrevendo') return new Promise(() => {})
+      return [{ season: estado === 'falha' ? null : { fromVideoId: id, language: 'en', episodes: [2,3,4].map(n => ({
+        n, title: n === 3 ? 'UNDER THE SEA!' : 'Chapter ' + n, seed: 'A new voyage at sea ' + n,
+      })) } }]
+    }, troca)
   globalThis.requestAnimationFrame = window.requestAnimationFrame
   const react = p.aba.m('react'), original = react.useRef
   const video = { controls: false, loop: true, muted: true, currentTime: 7, readyState: 1,
@@ -116,23 +122,41 @@ async function episodios() {
     assert.deepEqual([entrada.aspect, entrada.look], ['16:9', 'anime'])
     return entrada
   }
-  for (const a of escolhas) conferir(a.props.href)
+  for (const a of escolhas.filter(a => a.type === 'a')) conferir(a.props.href)
+  assert.equal(escolhas.filter(a => a.type === 'button').length, 2)
+  assert.equal(p.classe('episode-story'), undefined)
+  assert.equal(p.de('/api/season').length, 1)
+  for (const i of [0,4]) {
+    assert.match(p.texto(escolhas[i]), /Under the sea/)
+    assert.match(p.texto(escolhas[i+1]), /Chapter 2/)
+    assert.match(p.texto(escolhas[i+2]), /Chapter 4/)
+  }
   console.log('16 OK')
-  const edicao = '/api/next-episode/studio'
-  const resposta = globalThis.fetch
-  globalThis.fetch = (url, init) => url === edicao ? Promise.resolve({ ok: false, status: 503 }) : resposta(url, init)
-  await p.clica(p.botao(/Edit this continuation/))
+  const conferirRascunho = async (t, botao) => {
+    await t.clica(botao)
+    const link = new URL(t.aba.log.pushes.at(-1), 'https://example.test')
+    assert.equal(link.pathname, '/create/film')
+    assert.equal(link.searchParams.has('prompt'), false)
+    const draft = t.aba.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('u1', link.searchParams.get('checkout_return'))
+    assert.deepEqual([draft.text,draft.verbatim,draft.origem.episodioDe,draft.aspect,draft.look], [roteiro,true,id,'16:9','anime'])
+    assert.equal(t.de('/api/next-episode/studio').length, 0)
+  }
+  const gravar = window.sessionStorage.setItem
+  window.sessionStorage.setItem = () => { throw Error('sem espaço') }
+  await p.clica(escolhas[0])
   assert.deepEqual(p.aba.log.pushes, [])
-  assert.match(p.texto(p.classe('episode-story')), new RegExp(roteiro))
-  const destino = '/studio?prompt=' + encodeURIComponent(roteiro)
-  globalThis.fetch = (url, init) => url === edicao ? Promise.resolve({
-    ok: true, json: async () => ({ usedEpisode: true, studioHref: destino }),
-  }) : resposta(url, init)
-  await p.clica(p.botao(/^Try again$/))
-  assert.deepEqual(p.aba.log.pushes, [destino])
-  globalThis.fetch = resposta
+  window.sessionStorage.setItem = gravar
+  await conferirRascunho(p, p.botao(/Under the sea.*Try again/))
   console.log('18 OK')
   await p.aba.desmontar()
+  for (const estado of ['escrevendo','falha']) {
+    const { p: t } = await pronto('', estado)
+    assert.equal(t.acha(a => a['data-episodio-pronto']).length, 0)
+    assert.equal(t.acha(a => a.className === 'kd-writing').length, estado === 'escrevendo' ? 6 : 0)
+    assert.match(t.texto(t.classe('episode-story')), new RegExp(roteiro))
+    if (estado === 'falha') await conferirRascunho(t, t.botao(/Edit this continuation/))
+    await t.aba.desmontar()
+  }
   const { p: mais } = await pronto()
   await mais.clica(mais.botao(/Build the next episode/))
   const [link] = mais.aba.log.pushes

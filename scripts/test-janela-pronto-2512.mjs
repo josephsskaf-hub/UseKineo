@@ -66,6 +66,25 @@ function provaDaSerie(Peca) {
   for (const episodios of [undefined, [], EPS.slice(0, 2)]) { const semSerie = renderToStaticMarkup(com({ onPick() {}, episodios })); assert(!semSerie.includes('data-episodio-pronto')); assert.equal(semSerie.split('<strong>').length - 1, 3) }
 }
 await caso('com a série escrita, as fotos levam aos episódios', () => provaDaSerie(FilmDirections))
+await caso('filme pronto: espera sem títulos, três escolhas distintas ou nenhuma', () => {
+  const continuacao = { aguardando:false, rascunho:'TITLE 3!', abrir(){}, falhou:false }
+  for (const onPick of [undefined, () => {}]) {
+    const tela = props => renderToStaticMarkup(dentro({ onPick, continuacao, poster:'/boat.webp', ...props }))
+    for (const props of [{}, { episodios:EPS, continuacao:{...continuacao, aguardando:true} }]) {
+      const h = tela(props)
+      assert.equal(h.split('Writing what happens next').length - 1,3)
+      assert.equal(h.split('src="/boat.webp"').length - 1,3)
+      assert.doesNotMatch(h,/Title |TITLE|data-episodio-pronto/)
+    }
+    for (const episodios of [[],EPS.slice(0,2)]) assert.equal(tela({ episodios }), '')
+    const h = tela({ episodios:EPS })
+    assert.match(h, /<button[^>]*data-episodio-pronto="2"[^>]*>[\s\S]*TITLE 3!/)
+    assert.doesNotMatch(h,/Title 3/)
+    assert.match(h,/Title 2[\s\S]*Title 4/)
+    assert.equal(h.split('data-episodio-pronto=').length-1,3)
+    assert.equal(tela({episodios:EPS,continuacao:{...continuacao,rascunho:undefined}}).split('series_parent='+id).length-1,4)
+  }
+})
 await caso('o toque no episódio é contado na janela e na página', () => {
   for (const [onPick, lugar] of [[(c) => { assert.equal(c, 2) }, 'ready_window'], [undefined, 'ready_page']]) { eventos.length = 0; links(monta({ videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', episodios: EPS, onPick }).arvore)[1].props.onClick({}); assert.deepEqual(eventos, [['season_episode_clicked', { episode: 3, placement: lugar }]]) }
 })

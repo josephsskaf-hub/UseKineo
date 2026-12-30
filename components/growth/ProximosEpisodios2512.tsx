@@ -8,8 +8,8 @@ import { linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
 import './proximosEpisodios.css'
 
 export const EPISODIOS_NA_TELA = 3
-export type Episodio = { n: number; title: string; seed: string; /** "Episode 2", já na língua da pessoa */ rotulo?: string }
-type Resposta = { season?: { episodes?: unknown } | null; affordableEpisodes?: number | null }
+export type Episodio = { n: number; title: string; seed: string; language?: string; /** "Episode 2", já na língua da pessoa */ rotulo?: string }
+type Resposta = { season?: { episodes?: unknown; language?: string; fromVideoId?: string } | null; affordableEpisodes?: number | null }
 
 const episodiosDe = (r: Resposta | null): Episodio[] => (Array.isArray(r?.season?.episodes) ? r.season.episodes : [])
   .filter((e): e is Episodio => Boolean(e) && Number.isInteger(e.n) && typeof e.title === 'string' && Boolean(e.title.trim()) && typeof e.seed === 'string' && e.seed.trim().length >= 12)
@@ -20,22 +20,27 @@ export default function ProximosEpisodios({ videoId, engine, duration, language,
   const t = useFluxoCopy()
   const [lido, setLido] = useState<{ videoId: string; episodios: Episodio[] } | null>(null)
   const raiz = useRef<HTMLElement>(null)
-  const pedido = useRef<string | null>(null), visto = useRef<string | null>(null), entrega = useRef(aoChegar), rotulo = useRef((n: number) => String(n))
+  const pedido = useRef<{ id: string; result: Promise<Resposta | null> } | null>(null)
+  const visto = useRef<string | null>(null), entrega = useRef(aoChegar), rotulo = useRef((n: number) => String(n))
   entrega.current = aoChegar
   rotulo.current = n => t('Episode {n}').replace('{n}', String(n))
   useEffect(() => {
-    if (!videoId || pedido.current === videoId) return
-    pedido.current = videoId
+    if (!videoId) return
     let vivo = true
     // A mesma porta de sempre: escreve uma vez por filme e depois só devolve. Não cobra crédito. Falhou: a parte não aparece.
-    void fetch('/api/season?videoId=' + encodeURIComponent(videoId), { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }) })
-      .then(r => r.ok ? r.json() as Promise<Resposta> : null).catch(() => null).then(r => {
-        const episodios = episodiosDe(r)
-        if (!vivo || !episodios.length) return
-        setLido({ videoId, episodios })
-        entrega.current?.({ videoId, episodios: episodios.map(e => ({ ...e, rotulo: rotulo.current(e.n) })) })
-        void trackEvent('season_served', { episodes: episodios.length, affordable_episodes: r?.affordableEpisodes ?? null, asked_video_id: videoId, placement: 'ready_offer' })
-      })
+    if (pedido.current?.id !== videoId) {
+      const result = fetch('/api/season?videoId=' + encodeURIComponent(videoId), { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }), signal: AbortSignal.timeout?.(30_000) })
+        .then(r => r.ok ? r.json() as Promise<Resposta> : null)
+      pedido.current = { id: videoId, result }
+    }
+    void pedido.current.result.catch(() => null).then(r => {
+      if (!vivo) return
+      const lista = r?.season?.fromVideoId && r.season.fromVideoId !== videoId ? [] : episodiosDe(r)
+      const episodios = lista.length === EPISODIOS_NA_TELA ? lista : []
+      if (episodios.length) setLido({ videoId, episodios })
+      entrega.current?.({ videoId, episodios: episodios.map(e => ({ ...e, language: r?.season?.language, rotulo: rotulo.current(e.n) })) })
+      if (episodios.length) void trackEvent('season_served', { episodes: episodios.length, affordable_episodes: r?.affordableEpisodes ?? null, asked_video_id: videoId, placement: 'ready_offer' })
+    })
     return () => { vivo = false }
   }, [videoId])
 
