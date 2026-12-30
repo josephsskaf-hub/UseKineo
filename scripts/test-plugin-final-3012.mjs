@@ -92,12 +92,12 @@ const result=async (...a)=>{
 }
 const bytes=async res=>[res.status,[...res.headers],Buffer.from(await res.arrayBuffer())]
 const transport='app/'+path+'/route.ts'
-// The battery checks out two commits only. The byte comparison needs the base commit.
-const hasBase=spawnSync('git',['cat-file','-e',base+'^{commit}'],{cwd:root}).status===0
+// The battery checks out without old file contents. The byte comparison needs them.
+const hasBase=spawnSync('git',['cat-file','-e',base+':lib/mcp/pluginFilma.ts'],{cwd:root,env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}).status===0
 const live=await route(path), current=await route(film)
 const original=hasBase ? await route(path,'base') : live
 if (hasBase) assert.equal(source(transport),old(transport))
-else console.log('NOTE · base commit absent: public bytes compared only where the history exists')
+else console.log('NOTE · old file contents absent: public bytes compared only where the history exists')
 const cases=[rpc('initialize'),rpc('ping'),rpc('tools/list'),rpc('resources/list'),rpc('resources/read',{uri:'ui://kineo/film-2912.html'}),
   ...names.map(n=>tool(n,{idea,script:idea})),{jsonrpc:'2.0',method:'notifications/initialized'},null,[],{},'{','x'.repeat(33000)]
 for (const msg of cases) for (const bearer of [null,'kst_memory']) {
