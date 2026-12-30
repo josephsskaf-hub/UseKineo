@@ -95,6 +95,31 @@ export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   'trial_extended',
 ])
 
+/** Normaliza um `utm_source` de URL para rótulo curto e comparável. */
+export function normalizedUtmSource(raw: string | null): string | null {
+  const token = (raw ?? '').trim().toLowerCase().slice(0, 80)
+  return token || null
+}
+
+// The browser accepts free-form UTM labels. Validate the channel before using
+// its original landing spelling (e.g. chatgpt.com). A slug alone can be PII.
+const ARRIVAL_CHANNELS = new Set([
+  'chatgpt.com', 'chat.openai.com', 'theresanaiforthat.com', 'google.com', 'instagram.com',
+  'youtube.com', 'facebook.com', 'tiktok.com', 'claude.ai', 'perplexity.ai', 'gemini.google.com',
+  'chatgpt', 'openai', 'chatgpt_plugin', CHATGPT_BUSINESS_AGENT_SOURCE,
+  'claude', 'claude_connector', 'claude_studio_connector', 'perplexity', 'gemini', 'copilot',
+  'google', 'google-keep', 'gmail', 'bing', 'bing.com', 'microsoft', 'duckduckgo', 'yahoo',
+  'instagram', 'ig', 'facebook', 'fb', 'meta', 'tiktok', 'youtube', 'x', 'twitter', 'linkedin',
+  'reddit', 'pinterest', 'whatsapp', 'telegram', 'threads', 'taaft', 'producthunt', 'affiliate',
+  'claude_guide', 'generate_in_claude', 'partners', 'badge', 'widget', 'video_ready', 'winback_email',
+  'share', 'watermark', 'kineo_user', 'film_share', 'owner_share', 'email', 'lifecycle', 'newsletter',
+])
+
+export function allowedArrivalUtmSource(raw: string | null): string | null {
+  const token = normalizedUtmSource(raw)
+  return token && ARRIVAL_CHANNELS.has(token) ? token : null
+}
+
 export function allowedLandingUtmMedium(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const token = raw.trim().toLowerCase()

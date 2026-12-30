@@ -14,6 +14,7 @@ import ts from 'typescript'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ID_PATH = 'lib/requestIdentity.ts'
+const CORE_PATH = 'lib/requestIdentityCore.ts' // CHEGADA-3012: a regra do robô, comum ao servidor e à borda
 const ROUTE_PATH = 'app/api/events/route.ts'
 
 function resolveLocal(rel) {
@@ -56,6 +57,7 @@ function makeLoader(replacements = {}, mocks = {}) {
 
 const SRC = {
   [ID_PATH]: readFileSync(resolve(root, ID_PATH), 'utf8').replace(/\r\n/g, '\n'),
+  [CORE_PATH]: readFileSync(resolve(root, CORE_PATH), 'utf8').replace(/\r\n/g, '\n'),
   [ROUTE_PATH]: readFileSync(resolve(root, ROUTE_PATH), 'utf8').replace(/\r\n/g, '\n'),
 }
 
@@ -264,19 +266,19 @@ console.log('2) Executando 6 mutantes de produção (todos devem FALHAR)...')
 const mutants = [
   [
     'M1: alterar isLikelyBot para marcar Chrome como robô',
-    ID_PATH,
+    CORE_PATH,
     'return ROBO.test(ua)',
     'return ROBO.test(ua) || /Chrome\\/131/.test(ua)',
   ],
   [
     'M2: inverter ordem colocando googlebot antes de adsbot',
-    ID_PATH,
+    CORE_PATH,
     "  ['adsbot', /adsbot-google|mediapartners-google|apis-google|google-adwords|adsbot/i],\n  ['googlebot', /googlebot|google-inspectiontool|googleother|storebot-google|google-extended/i],",
     "  ['googlebot', /googlebot|google-inspectiontool|googleother|storebot-google|google-extended|google/i],\n  ['adsbot', /adsbot-google|mediapartners-google|apis-google|google-adwords|adsbot/i],",
   ],
   [
     'M3: vazar texto cru do User-Agent em botFamily',
-    ID_PATH,
+    CORE_PATH,
     "return isLikelyBot(ua) ? 'outro' : 'nenhum'",
     "return (ua as any)",
   ],

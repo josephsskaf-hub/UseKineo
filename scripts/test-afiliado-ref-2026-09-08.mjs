@@ -15,7 +15,7 @@ checa('middleware redireciona ?ref=CODE para /a/CODE', /dest\.pathname = '\/a\/'
 checa('só código de afiliado (8 caracteres A-Z0-9) — ?ref=producthunt passa intacto', /\/\^\[A-Z0-9\]\{8\}\$\/\.test\(ref\)/.test(mw))
 checa('só GET, nunca /a/, /v/ nem /api/', /request\.method === 'GET' && !\/\^\\\/\(\?:a\|v\|api\)\\\/\/\.test\(request\.nextUrl\.pathname\)/.test(mw)) // CONVITE-2512: o link de um filme abre o filme
 const i = mw.indexOf("searchParams.get('ref')")
-const j = mw.indexOf('return await updateSession(request)')
+const j = mw.indexOf('await updateSession(request)') // o primeiro uso da sessao, em qualquer ramo
 checa('o redirect vem antes da sessão (não depende de login)', i > 0 && j > i)
 checa('/a/CODE grava clique e cookies de 90 dias', /COOKIE_MAX_AGE = 90 \* 24 \* 60 \* 60/.test(a) && /from\('affiliate_clicks'\)/.test(a) && /res\.cookies\.set\(COOKIE_HINT/.test(a))
 checa('/a/CODE ignora robô de preview', /isAffiliatePreviewBot\(userAgent\)/.test(a))

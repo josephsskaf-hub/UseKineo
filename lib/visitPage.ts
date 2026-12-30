@@ -1,10 +1,13 @@
 // Only public route templates leave the browser. Dynamic segments can contain
 // customer names, draft identifiers or tokens.
+export const PUBLIC_ENTRY_PAGES: ReadonlySet<string> = new Set([
+  '/', '/pricing', '/login', '/signup', '/partners',
+  '/create/film', '/create/cartoon', '/create/clip', '/create/ads',
+])
 const known = new Set([
-  '/', '/create', '/studio', '/images', '/pricing', '/login', '/signup', '/account',
-  '/create/film', '/create/image', '/create/cartoon', '/create/clip', '/create/ads',
+  ...PUBLIC_ENTRY_PAGES, '/create', '/studio', '/images', '/account', '/create/image',
   '/cartoon', '/clips', '/ads', '/recreate', '/library', '/my-videos', '/history',
-  '/generate', '/dashboard', '/chatgpt', '/free', '/partners', '/checkout',
+  '/generate', '/dashboard', '/chatgpt', '/free', '/checkout',
   '/checkout/success', '/checkout/cancel', '/examples', '/watch',
 ])
 const sections = new Set(['guides', 'blog', 'v', 'library', 'recreate', 'cartoon', 'ads', 'free-ai-shorts', 'compare'])
