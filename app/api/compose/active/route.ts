@@ -376,6 +376,7 @@ export async function GET(req: Request) {
           render_id: null,
           resumable: false,
           stage: 'ai_scenes',
+          generation_id: validComposeGenerationId(activeCinematic.session_id) ? activeCinematic.session_id : null,
           started_at: activeCinematic.created_at,
           elapsed_ms: Math.max(0, Date.now() - cinematicAt),
           quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'cinematic_ai',

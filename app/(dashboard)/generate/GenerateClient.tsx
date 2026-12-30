@@ -48,7 +48,7 @@ import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/Episode
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
 import { episodeModalVariant, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
 import { linguaDaNarracao } from '@/lib/linguaPelaEscrita3011'
-import { duracaoDoStudio, filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
+import { filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -3276,9 +3276,9 @@ export default function GenerateClient({
                 : 'cinematic'
         const restoredInputs = normalizeFastRenderInputs(stored.unlockInputs)
         const restoredAttemptId = payloadGenerationId || avatarGenerationId || restoredInputs?.generation_id ||
-          (typeof stored.attemptId === 'string' && stored.attemptId.length <= 80 && stored.attemptId) || renderId
+          (typeof stored.attemptId === 'string' && stored.attemptId.length <= 80 && stored.attemptId) || ''
 
-        generationAttemptRef.current = restoredAttemptId
+        generationAttemptRef.current = restoredAttemptId && restoredAttemptId !== renderId ? restoredAttemptId : null
         composeStartedRef.current = storedStage !== 'avatar_submitting'
         resumedRenderRef.current = true
         composingPollErrorsRef.current = 0
@@ -8021,7 +8021,7 @@ export default function GenerateClient({
     resumedRenderRef.current = true
     composeStartedRef.current = true
     composingPollErrorsRef.current = 0
-    generationAttemptRef.current = probe.generationId ?? probe.renderId
+    generationAttemptRef.current = probe.generationId !== probe.renderId ? probe.generationId : null
     falUsedRef.current =
       probe.quality.startsWith('cinematic_') || probe.quality === 'avatar' || probe.quality === 'presenter'
     if (falUsedRef.current) {
@@ -8039,7 +8039,7 @@ export default function GenerateClient({
     )
     setDuration(probe.duration)
     setError(null)
-    relogio2912.current = retomarEspera2912(generationAttemptRef.current, probe.renderId)
+    relogio2912.current = generationAttemptRef.current ? retomarEspera2912(generationAttemptRef.current, probe.renderId) : null
     setRenderId(probe.renderId)
     setRenderProgress(5)
     setPhase('composing')
@@ -15729,8 +15729,8 @@ export default function GenerateClient({
       if (!text || proximoEpisodioOcupado()) return
       const editor = editorForDraft(initialUserId, {
         text, verbatim: duration !== 15, dialogue: null, origem: { episodioDe: publicVideoId },
-        engine: motorDoEpisodio, duration: duration === 15 ? 15 : Number(duracaoDoStudio(motorDoEpisodio, duration)),
-        aspect: aspectRequested, look: filmLook,
+        engine: motorDoEpisodio, duration,
+        aspect: normalizeAspect(aspectRequested), look: filmLook,
         language: episodiosDoPronto?.[0]?.language || language,
       })
       if (!editor) { setContinuationFailed(publicVideoId); return }

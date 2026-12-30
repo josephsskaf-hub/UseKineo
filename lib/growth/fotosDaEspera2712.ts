@@ -80,7 +80,7 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
     const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
     const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && o.historia && recebida !== g
     try {
-      const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': '1' } } : {}) }) : null
+      const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': '1' } } : {}) }) : null
       const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912 } : {}
       const lista = listaDeFotos2712(j.fotos), fora = Array.isArray(j.fora) ? j.fora.filter(endereco) : []
       if (g && !parar.signal.aborted && g === o.geracao()) {

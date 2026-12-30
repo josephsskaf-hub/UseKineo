@@ -617,8 +617,8 @@ export default function LibraryCinema0912({
       showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
       showPlans={!activeHasEpisodeHero || ep2Model?.needsPlan !== true} />
     return own ? <>
-      <ProximosEpisodios key={f.id} videoId={f.id} engine={f.quality_mode ?? 'seedance'} duration={f.duration ?? 0}
-        soBusca placement="library" aoChegar={setSerieLida} />
+      {aberta && activeFilm?.id === f.id && <ProximosEpisodios key={f.id} videoId={f.id} engine={f.quality_mode ?? 'seedance'} duration={f.duration ?? 0}
+        soBusca placement="library" aoChegar={setSerieLida} />}
       <FilmDirections episodios={serieLida?.videoId === f.id ? serieLida.episodios : undefined} settings={settings} source={src} poster={f.thumbnail_url} key={`serie-${f.id}`} videoId={f.id} title={f.title} surface="library"
         engine={f.quality_mode} duration={f.duration} />
     </> : null
