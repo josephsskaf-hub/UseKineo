@@ -1,5 +1,5 @@
 'use client'
-import { planTerms } from '@/lib/billing/planTerms'
+import { monthlyCredits, planTerms } from '@/lib/billing/planTerms'
 import { creditosDoPlano } from '@/lib/credits/regraDoCredito2701'
 import type { ReactNode } from 'react'
 import type { Quality } from '@/lib/credits/engineCost'
@@ -19,13 +19,14 @@ export default function MrrEpisodeValue({ children, eligible, quality, seconds, 
   const regra = useRegraDaCompra()
   const plan = enabled ? MRR_TIERS.map(t => mrrFilmCapacity(t, quality, seconds, regra)).find(p => p && p.films >= 1) : null
   if (!plan || !supportsPlanFitQuality(quality)) return <>{children}</>
+  const credits = creditosDoPlano(plan.tier, regra)
   const offer = precoDoMes(plan.tier, januaryPercent)
   return <div ref={root} data-mrr-episode-value style={{ width: '100%', maxWidth: 460, margin: '0 auto' }} onClickCapture={event => {
     if ((event.target as HTMLElement).closest('button,a')) gesture()
   }}>
     {children}
     <p style={{ fontSize: 12, lineHeight: 1.5, margin: '8px 0', color: 'var(--muted2)' }}>
-      {offer.first ? planTerms(planName(plan.tier), offer.first, offer.full, creditosDoPlano(plan.tier, regra)).line : `${planName(plan.tier)} · ${plan.price}/month.`}
+      {offer.first ? planTerms(planName(plan.tier), offer.first, offer.full, credits).line : `${planName(plan.tier)} · ${plan.price}/month. ${monthlyCredits(credits)}`}
       {' '}Up to {plan.films} {seconds}s {engineName(quality)} films/month.
       {' '}Uses the full monthly credit allowance for this engine and duration, without extras. Review the next episode before generating.
     </p>

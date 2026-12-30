@@ -59,7 +59,7 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
 
   const siteNovoActive = useSiteNovoActive()
   const promo = remaining > 0 ? quote?.promo : null
-  const terms = quote && starterTerms(promo || quote.regular, quote.regular, quote.renewalCredits)
+  const terms = quote && starterTerms(promo || quote.regular, quote.regular, quote.renewalCredits, choice.cost)
   const usePlans = !quote || Boolean(error) || draftError
   const editionWall = siteNovoActive && !PAREDE_EPISODIO_0712
 

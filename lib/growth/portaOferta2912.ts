@@ -12,7 +12,7 @@ export function portaOferta(currency: SettlementCurrency, region: PriceRegion, p
   const first = percentOff > 0 ? monthlyFirstMonthMinor(monthly, percentOff) : monthly
   const { credits, cost } = filmCompleteStarterNumbers(regra)
   const next = menorFilme(regra)
-  return { credits, today: portaMoney(currency, first), renewal: portaMoney(currency, monthly), first, monthly,
+  return { credits, cost, today: portaMoney(currency, first), renewal: portaMoney(currency, monthly), first, monthly,
     extra: cost > 0 && next > 0 && credits - cost >= next }
 }
 

@@ -21,6 +21,7 @@ import { sameFilmCopy, sameFilmSpeaks } from '@/lib/growth/ofertaMesmoFilme0712'
 import ContinuacaoDoFilme, { PortaDoFilme, useContinuacao } from '@/components/growth/ContinuacaoDoFilme'
 import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { CONTINUACAO_NA_TELA_2412 } from '@/lib/growth/continuacaoRelease2412'
+import { monthlyCredits } from '@/lib/billing/planTerms'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { formatSettlementMoney, planSettlementAmountMinor } from '@/lib/settlementCurrency'
 
@@ -49,10 +50,10 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   const copy = creatorPrimary ? filmCompleteCopy(language, welcomeLive, 'off', regra) : original
   const showStarterAlternative = creatorPrimary && original.tier === 'starter' && !umaOferta
   const precoCreator = buyCreatorPrice(welcomeLive)
-  const first = copy.tier === 'starter' && quote.currency && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining(), regra, quote) : null
+  const first = copy.tier === 'starter' && quote.currency && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining(), regra, quote, filmCompleteStarterNumbers(regra).cost) : null
   // a linha única em inglês (o site é em inglês): só quando o botão compra o Creator e sem o desconto do 1º mês (aí vale a frase de sempre)
   const linhaUnica = umaOferta && copy.tier === 'basic' && String(language ?? 'en').slice(0, 2) === 'en' && !precoCreator.firstMonth
-    ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers(regra).cost}. Cancel anytime.`
+    ? `Creator ${precoCreator.full}/month · ${monthlyCredits(TIER_CREDITS.basic, filmCompleteStarterNumbers(regra).cost)} Cancel anytime.`
     : first?.welcome && quote.currency === 'brl'
       ? copy.billing.replace(filmCompleteStarterNumbers(regra).starter, () => formatSettlementMoney('brl', planSettlementAmountMinor('starter', 'monthly', 'brl', 0)))
       : copy.billing
@@ -150,7 +151,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
       {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
       {failedFilm === videoId && <p role="alert" style={{ color: 'var(--text)', fontSize: 14 }}>{filmSaveError[language]}</p>}
       {historia ? <>{botao}{primeiroMes}{corpo}</> : <>{corpo}{primeiroMes}{botao}</>}
-      <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{first?.terms ? `This film uses ${filmCompleteStarterNumbers(regra).cost} credits. Cancel anytime.` : linhaUnica}</p>
+      <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{first?.terms ? 'Cancel anytime.' : linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (
         <a href={alternateStarterCheckout} data-kineo="film15-full-version-starter"

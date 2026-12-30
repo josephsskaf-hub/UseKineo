@@ -1,6 +1,6 @@
 'use client'
 
-import { starterTerms } from '@/lib/billing/planTerms'
+import { monthlyCredits, starterTerms } from '@/lib/billing/planTerms'
 import { useCreditosDosPlanos } from '@/lib/credits/regraNaTela2701'
 import { trackEvent } from '@/lib/analytics'
 import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
@@ -38,7 +38,7 @@ export default function FirstFilmWaitOffer({ currency, region }: { currency: Che
       <div>
         <p className="m-0 text-sm font-semibold" style={{ color: 'var(--text)' }}>Make longer films without a watermark</p>
         <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--muted2)' }}>
-          Your first film is still rendering.{price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month.</> : null}
+          Your first film is still rendering.{price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month. {monthlyCredits(credits)}</> : null}
         </p>
       </div>
       <a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`}

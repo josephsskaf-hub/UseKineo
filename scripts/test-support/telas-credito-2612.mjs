@@ -20,7 +20,7 @@ export function telasDoCredito(trocas = {}, busca = '', proprios = {}) {
     '@/lib/analytics': { __esModule: true, trackEvent: async () => true, trackClosedEvent: async () => true },
     '@/lib/supabase/client': { __esModule: true, createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) },
     '@/components/pricing/AnnualOfferCountdown': enfeite({ useWelcomeOffers: () => semOferta }),
-    '@/components/pricing/usePrimeiroMes': enfeite({ usePrimeiroMes: () => 0, useMetadeDeJaneiro: () => 0 }),
+    '@/components/pricing/usePrimeiroMes': enfeite({ usePrimeiroMes: () => 0, useMetadeDeJaneiro: () => 0, usePlanPercent: regular => () => regular }),
     // a casca do Studio só mostra o número que ela receberia para o botão
     '@/components/create/CaixaNovaDoFilme': enfeite({ default: ({ preco, c }) => React.createElement('p', null, `Generate ${preco} for ${c.duracao} s`) }),
     '@/components/conta/useContaCopy': enfeite({ useContaCopy: () => (en, v = {}) => en.replace(/\{(\w+)\}/g, (m, k) => String(v[k] ?? m)) }),

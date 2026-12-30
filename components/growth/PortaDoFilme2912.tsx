@@ -113,7 +113,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     })
   }
 
-  const terms = language === 'en' && confirmed ? starterTerms(price.today, price.renewal, price.credits) : null
+  const terms = language === 'en' && confirmed ? starterTerms(price.today, price.renewal, price.credits, price.cost) : null
   const billing = terms ? <div className="pf-price pf-subscription">
     <b>{terms.heading}</b><strong>{terms.amount}</strong><span>{terms.includes}</span>
   </div> : <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>

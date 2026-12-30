@@ -131,7 +131,7 @@ const copy = {
 export const sameFilmSpeaks = (language: string) => Object.hasOwn(copy, language)
 
 /** `first` = o desconto do 1º mês que o servidor respondeu para esta conta (useSameFilmQuote). Sem ele não há linha de oferta, mesmo com tempo sobrando: o preço cheio é o que sobra. */
-export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme', first: { percentOff: number; january: boolean; holiday?: boolean } = { percentOff: 0, january: false }) {
+export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme', first: { percentOff: number; january: boolean; holiday?: boolean } = { percentOff: 0, january: false }, filmCost?: number) {
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
   let terms: ReturnType<typeof starterTerms> | undefined
   let priceLine: string | null = null
@@ -143,7 +143,7 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
     if (msLeft > 0 && first.percentOff > 0) {
       priceLine = t.first.replace('{price}', money(monthlyFirstMonthMinor(full, first.percentOff)))
       if (t === copy.en) {
-        terms = starterTerms(money(monthlyFirstMonthMinor(full, first.percentOff)), money(full), creditosDoPlano('starter', regra))
+        terms = starterTerms(money(monthlyFirstMonthMinor(full, first.percentOff)), money(full), creditosDoPlano('starter', regra), filmCost)
         priceLine = terms.heading + ' · ' + terms.amount
       }
       welcome = {

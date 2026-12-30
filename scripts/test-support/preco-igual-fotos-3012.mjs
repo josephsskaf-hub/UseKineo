@@ -42,6 +42,32 @@ export async function fotos({ h, naHora, conta }) {
     })
   }
   let comparison = '<!doctype html><meta charset="utf-8"><title>Preço igual</title><style>body{font:16px system-ui;background:#eee;margin:2vw}section{display:flex;gap:2vw}figure{margin:0;width:46vw}img{width:100%}figcaption{padding:8px 0}</style>'
+  // Compare only the changed sentences. The screenshots below show the full card.
+  const termsFile = 'lib/billing/planTerms.ts'
+  const previous = servidor({fontes:{[termsFile]:execFileSync('git',['show','022931a27:'+termsFile],{encoding:'utf8'})}}).carrega('lib/billing/planTerms')
+  const current = servidor({}).carrega
+  const { monthlyCredits } = current('lib/billing/planTerms')
+  const { filmCompleteStarterNumbers } = current('lib/growth/filmCompleteCopy')
+  const { creditCostForDuration } = current('lib/credits/engineCost')
+  comparison += '<style>.copy{max-width:1080px;margin:auto;color:#192435}.copy section{gap:18px;flex-wrap:wrap}.copy figure{box-sizing:border-box;background:white;border-radius:14px;padding:16px;max-width:100%}.copy figcaption{font-weight:700}.copy p{border-top:1px solid #ddd;padding-top:12px}.copy small{display:block;font-weight:600;color:#516580;margin-bottom:4px}.copy h2{margin:24px 0 8px}</style><div class="copy"><h1>Créditos do Starter</h1><p>Trechos das ofertas em inglês, em colunas de celular e computador. Antes da segunda revisão em 022931a27 e depois. Episódio de exemplo de 30 s no modo Standard.</p>'
+  for (const rule of ['filme','segundo']) {
+    const { credits, cost } = filmCompleteStarterNumbers(rule)
+    const episode = creditCostForDuration('cinematic_ai',true,30,rule)
+    const rows = [['Porta do filme',cost],['Versão completa',cost],['Pedido em /pricing',cost],['Episódio',episode],['Espera do filme grátis'],['Entrega do filme grátis'],['Estimativa de episódios'],['Download sem marca']]
+    for (const width of [390,520]) {
+      comparison += '<h2>'+(rule==='filme'?'Regra anterior':'Crédito por segundo')+' · '+(width===390?'celular':'computador')+'</h2><section>'
+      for (const after of [false,true]) {
+        comparison += '<figure style="width:'+width+'px"><figcaption>'+(after?'Depois':'Antes')+'</figcaption>'
+        for(const [name,spent] of rows) {
+          const sentence = after ? monthlyCredits(credits,spent) : previous.starterTerms('','',credits).includes
+          comparison += '<p><small>'+name+'</small>'+sentence+'</p>'
+        }
+        comparison += '</figure>'
+      }
+      comparison += '</section>'
+    }
+  }
+  comparison += '</div><h2>Capturas da primeira base e da revisão atual</h2>'
   try {
     for(const screen of ['confirmacao','filme']) for(const width of [390,1440]) {
       comparison+='<h2>'+(screen==='filme'?'Depois do filme':'Confirmação')+' · '+width+' px</h2><section>'

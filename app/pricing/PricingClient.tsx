@@ -18,6 +18,7 @@ import {
   PricingCreditsBlock, Offer290RescueCard, RegionalFirstPack, OfertaBuscada,
   PlanValueCard, StudioFilmCounts,
 } from '@/components/pricing/ExtrasDosPlanos'
+import { filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
 import { REGRA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612'
 import ProximoFilmeNosPlanos from '@/components/pricing/ProximoFilmeNosPlanos' // SEGUNDO-FILME-2512
 import SeletorDeTamanho from '@/components/homeZero/TamanhoDoFilme'
@@ -1640,7 +1641,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                           )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
                           : indiaPlanNote0912(tier)}
                         renewal={!annual && (welcome !== null || monthly3h !== null) ? p.price : undefined}
-                        includesFilm={Boolean(pedidoDoFilme && tier !== 'pro')}
+                        filmCost={pedidoDoFilme && portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? filmCompleteStarterNumbers(regra).cost : undefined}
                         envioNativo={watchPricing || planSwitch.subscribed ? undefined : acaoNativa(tier)}
                         ctaLabel={buyLabel}
                         ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && purchasing !== null)))}

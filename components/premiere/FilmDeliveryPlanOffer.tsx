@@ -1,6 +1,6 @@
 'use client'
 
-import { starterTerms } from '@/lib/billing/planTerms'
+import { monthlyCredits, starterTerms } from '@/lib/billing/planTerms'
 import { useCreditosDosPlanos } from '@/lib/credits/regraNaTela2701'
 import { trackEvent } from '@/lib/analytics'
 import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
@@ -89,7 +89,7 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
       <h3 className={compact ? 'sr-only' : 'm-0 text-base font-semibold leading-snug'} style={{ color: 'var(--text)' }}>{title}</h3>
       <p className={compact ? 'sr-only' : 'm-0 mt-2 text-sm leading-relaxed'} style={{ color: 'var(--muted2)' }}>
         {canContinue ? 'Keep your series going with a paid plan.' : 'Create longer films without a watermark.'}
-        {price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month.</> : null}
+        {price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month. {monthlyCredits(credits)}</> : null}
       </p>
       <a href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""
         onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: CAMPAIGN, target: 'pricing', surface: 'film_ready' }) }}

@@ -2,7 +2,7 @@
 
 // O plano da página de preços como um maço de cartas: uma carta por filme do mês, até o maço ficar cheio, trocando de lugar enquanto a pessoa olha.
 // Recebe as mesmas props do PlanValueCard: preço, oferta, moeda, rótulo e clique do botão já chegam decididos pela página.
-import { planTerms } from '@/lib/billing/planTerms'
+import { monthlyCredits, planTerms } from '@/lib/billing/planTerms'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import { Trecho } from '@/components/homeZero/Parede'
@@ -67,11 +67,11 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   </div>
 }
 
-export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean; envioNativo?: string; renewal?: string; includesFilm?: boolean }) {
+export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean; envioNativo?: string; renewal?: string; filmCost?: number }) {
   const naLingua = useNaLingua()
   const t = useTextoZero()
   const filmes = filmesPorTamanho(props.credits, props.segundos, useRegraDaCompra())
-  const terms = props.renewal && planTerms(props.name, props.amount, props.renewal, props.includesFilm ? props.credits : undefined)
+  const terms = props.renewal && planTerms(props.name, props.amount, props.renewal)
   const preco = partesDoPreco(props.amount)
   // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
   const formulario = props.envioNativo ? props.cardId + '-post' : undefined
@@ -99,7 +99,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
     </div>}
     <div className="pc-debaixo">
       <p className="pc-per">{terms ? 'today, then ' + props.renewal + '/month' : props.per}</p>
-      <p className="pc-creditos">{(terms && terms.includes) || t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
+      <p className="pc-creditos">{props.filmCost != null ? monthlyCredits(props.credits, props.filmCost) : t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
     </div>
     {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
     <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>

@@ -112,7 +112,7 @@ function runSuite(overrides = {}) {
       useWelcome20OfferLive: (live) => live,
     },
     // Fora de janeiro de 2027 o botão mostra a mensalidade; a metade de janeiro é conferida em scripts/test-janeiro-50-3012.mjs.
-    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 },
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0, usePlanPercent: regular => () => regular },
   }
 
   const offer = loadModule(OFFER_REL, { overrides, stubs })

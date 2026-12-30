@@ -13027,7 +13027,7 @@ export default function GenerateClient({
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
       originalText: selectedInThisEditor.current ? originalEpisodeText.current : searchParams?.get('prompt'),
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
-      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos, regra: regraDaCompra,
+      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: custoNaCompra, balance: credits, films: recentVideos, regra: regraDaCompra,
     }) : null
     // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
     // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.

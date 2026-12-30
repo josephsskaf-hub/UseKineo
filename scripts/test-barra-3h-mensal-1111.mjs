@@ -71,9 +71,9 @@ function battery(src) {
   if (!bar.includes('percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF') || !bar.includes('const m = MODO === \'monthly\' ? monthlyFirstMonthAnswer(j) : null')) p.push('o percentual da barra não é o do servidor (o do 1º desenho e o de cada releitura)')
   // (5) modal da parede
   const up = src[UPGRADE]
-  if (!up.includes("import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'") || !up.includes('const firstMonth = useWelcomeOffers().monthly\n  const firstMonth3hOpen = firstMonth.deadlineMs !== null')) p.push('o modal não lê a mesma fonte das 3 h do /pricing')
-  if (!up.includes("{billing === 'monthly' && firstMonth3hOpen && currency && monthlyFirstMonthCoversTier(tier) ?")) p.push('o modal mostra os 30% fora do mensal/da janela/dos planos cobertos')
-  if (!up.includes('{firstMonth.percentOff}% off your first month · {formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), firstMonth.percentOff))} first month')) p.push('o preço do 1º mês no modal não sai da conta da Stripe sobre o preço de lista')
+  if (!up.includes("import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'") || !up.includes('const { monthly: firstMonth, annual } = useWelcomeOffers()\n  const percent = usePlanPercent(firstMonth.deadlineMs !== null ? firstMonth.percentOff : 0)')) p.push('o modal não lê a mesma fonte das 3 h do /pricing')
+  if (!up.includes("const terms = billing === 'monthly' && plan && percent(tier) > 0 && currency && monthlyFirstMonthCoversTier(tier)")) p.push('o modal mostra os 30% fora do mensal/da janela/dos planos cobertos')
+  if (!up.includes('{percent(tier)}% off your first month') || !up.includes('planTerms(CONVERSION_NAMES[tier], formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), percent(tier))), plan.price)') || !up.includes('{terms ? terms.line :')) p.push('o preço do 1º mês no modal não sai da conta da Stripe sobre o preço de lista')
   if (mensal.monthlyFirstMonthMinor(900, 30) !== 630) p.push('a conta do 1º mês mudou (900 → 630)')
   // (6) intocados
   if (!up.includes('useState<ConversionBilling>(paredeBillingInicial())') || !up.includes('Save {plan.annualSaving}/yr')) p.push('a parede no mensal / o Save $X/yr foram mexidos')
@@ -105,9 +105,9 @@ const MUTANTES = [
   ['barra sem texto do mensal', muta(BAR, "<>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in", '<>Your offer ends in')],
   ['barra com um 30 escrito à mão', muta(BAR, '{mensal.percentOff}% off the first month', '30% off the first month')],
   ['barra no link fixo', muta(BAR, 'href={barra3hHref(MODO, ANNUAL_WELCOME_BAR_HREF)}', 'href={ANNUAL_WELCOME_BAR_HREF}')],
-  ['modal sem a fonte', muta(UPGRADE, 'const firstMonth3hOpen = firstMonth.deadlineMs !== null', 'const firstMonth3hOpen = true')],
-  ['modal mostra no anual', muta(UPGRADE, "{billing === 'monthly' && firstMonth3hOpen", '{firstMonth3hOpen')],
-  ['modal com preço digitado', muta(UPGRADE, 'formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), firstMonth.percentOff))', "'$6.30'")],
+  ['modal sem a fonte', muta(UPGRADE, 'usePlanPercent(firstMonth.deadlineMs !== null', 'usePlanPercent(true')],
+  ['modal mostra no anual', muta(UPGRADE, "const terms = billing === 'monthly' && plan", 'const terms = plan')],
+  ['modal com preço digitado', muta(UPGRADE, 'formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), percent(tier)))', "'$6.30'")],
 ]
 let killed = 0
 for (const [nome, src] of MUTANTES) {

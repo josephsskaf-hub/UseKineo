@@ -52,8 +52,9 @@ export async function regras(ctx, preview) {
   const wording = async () => {
     const env = h.makeEnv({checkoutPostMode:'release'})
     const {starterTerms}=env.world.load(card)
+    assert.equal(starterTerms('A','B',42,13).includes,'42 credits every month. This film uses 13 of them.','terms')
     const text=starterTerms('A','B',42).line
-    assert.equal(text,'Starter plan, monthly · A today, then B/month · Includes this film and 42 credits every month.','terms')
+    assert.equal(text,'Starter plan, monthly · A today, then B/month · 42 credits every month.','terms')
   }
   const episode = async () => {
     for (const when of [VIRA-2*DIA,VIRA-DIA,VIRA,ACABA]) for (const age of [HORA,4*HORA]) {
@@ -61,16 +62,34 @@ export async function regras(ctx, preview) {
         const pessoa = ctx.conta(age)(when+HORA)
         const srv=servidor({pessoa}), price=await cobra({pessoa},'starter')
         const terms = await srv.env(()=>srv.carrega('lib/billing/episodeStarterQuote').episodeStarterQuote(srv.cliente,srv.user,'usd','standard'))
-        srv.rede=async url=>({ok:true,json:async()=>url.endsWith('?episode=1') ? terms : {}})
+        const rule = srv.carrega('lib/credits/regraDoCredito2701').regraDeQuemChega(when+HORA)
+        const original = srv.rede
+        srv.rede=async (url,...args)=>url.endsWith('?episode=1') ? {ok:true,json:async()=>terms} : original(url,...args)
         const tab=await aba(srv,{prepara:t=>{
+          // The hook renderer reads the context default. Supply the same HTML mark as app/layout.
+          if (rule === 'segundo') document.documentElement.dataset.creditRule = rule
           t.m('components/offers/ConversionDialog').default=({children})=>React.createElement('div',null,children)
           t.m('components/offers/EpisodeFilmPreview').default=()=>null
         }})
-        await tab.monta(React.createElement(tab.m('components/offers/StudioEpisodePayment').default,{choice:{film:{owner:srv.user.id},episode:{title:'Title',script:'Script'}}}))
+        assert.equal(tab.m('lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE,rule)
+        const cost = tab.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai',true,30,rule)
+        const credits = tab.m('lib/credits/regraDoCredito2701').creditosDoPlano('starter',rule)
+        assert.equal(terms.renewalCredits,credits)
+        const e = React.createElement
+        const free = ['premiere/FirstFilmWaitOffer','premiere/FilmDeliveryPlanOffer','growth/MrrEpisodeValue']
+        const props = {currency:'usd',region:'standard',canContinue:true,quality:'cinematic_ai',seconds:15,eligible:true,januaryPercent:terms.percentOff ?? 0}
+        await tab.monta(e(React.Fragment,null,
+          e(tab.m('components/offers/StudioEpisodePayment').default,{choice:{cost,film:{owner:srv.user.id},episode:{title:'Title',script:'Script'}}}),
+          ...free.map(name=>e('section',{key:name,'data-example':name},e(tab.m('components/'+name).default,props)))))
+        for (const name of free) {
+          const body=tab.texto(tab.achar(p=>p['data-example']===name)[0])
+          assert.ok(body.includes(credits+' credits every month.'),name+' '+body)
+          assert.doesNotMatch(body,/Includes this film|This film uses/i)
+        }
         const line=tab.texto(tab.achar(p=>p.className==='ep-offer')[0])
         await tab.fecha()
         assert.match(line,/Starter plan, monthly/)
-        assert.match(line,/Includes this film and \d+ credits every month/)
+        assert.ok(line.includes(credits+' credits every month. This film uses '+cost+' of them.'))
         assert.deepEqual(valores(line).slice(0,2),[price.hoje,price.cheio],'episode price')
       })
     }
@@ -89,7 +108,7 @@ export async function regras(ctx, preview) {
     [file,"q.get('promo') || ","",fallback],
     [gate,'sliderPriceUsdMinor(credits)','1',pack],
     [card,' plan, monthly','',wording],
-    [card,'Includes this film and','',wording],
+    [card,'This film uses ${cost}','This film uses ${credits}',wording],
     [card,'then ${renewal}','then ${today}',wording],
   ]
   await episode()

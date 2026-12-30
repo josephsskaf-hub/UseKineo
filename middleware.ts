@@ -18,6 +18,7 @@ import {
   checkoutGatePageReason,
   checkoutGateStatus,
   decideCheckoutGate,
+  isDeclaredPrefetch,
 } from '@/lib/growth/checkoutRobotGate' // KINEO-CHECKOUT-ROBO-1510
 import { caminhoForaDasLinguas } from '@/lib/seo/linguasPublicas0311' // KINEO-5-LINGUAS-0311
 import { createEntryForSignupHref } from '@/lib/create/entry'
@@ -158,7 +159,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
   // Only the route can quote the current account. HEAD needs just the cookie.
   if (request.nextUrl.pathname === '/api/stripe/checkout') {
-    if (CHECKOUT_POST_IGUAL_1012 && request.method === 'HEAD') return checkoutReadResponse(request)
+    if (CHECKOUT_POST_IGUAL_1012 && (request.method === 'HEAD' || (request.method === 'GET' && isDeclaredPrefetch(request.headers)))) return checkoutReadResponse(request)
     if (CHECKOUT_POST_IGUAL_1012 && request.method === 'GET') return NextResponse.next()
     const gate = decideCheckoutGate({
       method: request.method,
@@ -243,7 +244,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   }
   // The native plan form can be submitted before hydration, even without JS.
   const pricingDocument = request.method === 'GET' && request.nextUrl.pathname === '/pricing' &&
-    request.headers.get('accept')?.includes('text/html') && !request.headers.has('next-router-prefetch')
+    request.headers.get('accept')?.includes('text/html') && !request.headers.has('next-router-prefetch') && !isDeclaredPrefetch(request.headers)
   if (!mintedVisitorId && !mintedSiteNovoId && !pricingDocument) return await updateSession(request)
   if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
   if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)

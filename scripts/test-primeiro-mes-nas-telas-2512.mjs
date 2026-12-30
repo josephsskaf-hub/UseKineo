@@ -65,13 +65,13 @@ function check(overrides = {}, percent = 30) {
   }
   const { cartoonPlanCopy } = load(COPY), { menuLanguages } = load('lib/ui/interfaceLanguage'), en = cartoonPlanCopy('en')
   const dialog = (code, open) => text(renderToStaticMarkup(h(loader({
-    react: answered('loading', 'usd'), '@/components/pricing/usePrimeiroMes': { usePrimeiroMes: () => (open ? percent : 0) }, '@/components/InterfaceLanguage': { useInterfaceLanguage: () => code },
+    react: answered('loading', 'usd'), '@/components/pricing/usePrimeiroMes': { usePrimeiroMes: () => (open ? percent : 0), usePlanPercent: regular => () => regular }, '@/components/InterfaceLanguage': { useInterfaceLanguage: () => code },
     '@/components/AccountActorContext': { useAccountActor: () => 'a' }, '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, error: null, launch: async () => true }) },
   }, overrides)(DIALOG).default, { previousChoice: null, rememberChoice() {}, character: { id: 'x', name: 'Fox', portrait: '/a.webp' }, duration: 30, story: '', compareHref: '/pricing', freeFilm: null, prepare: () => true, dismiss() {}, onActivated() {}, onSessionExpired: () => true })))
   for (const { code } of menuLanguages()) {
     const t = cartoonPlanCopy(code), now = dialog(code, true)
     if (code !== 'en') assert.ok(t.firstMonth !== en.firstMonth && t.then !== en.then, code)
-    for (const tier of ['starter', 'basic', 'pro']) assert.ok(now.includes(`${first(tier)} / ${t.firstMonth}`.replace(' / ', ' /')) && now.includes(`${t.then} ${full(tier)}/${t.month}`), `${code} ${tier}`)
+    for (const tier of ['starter', 'basic', 'pro']) assert.ok(code === 'en' ? now.includes(`${first(tier)} today, then ${full(tier)}/month`) : now.includes(`${first(tier)} / ${t.firstMonth}`.replace(' / ', ' /')) && now.includes(`${t.then} ${full(tier)}/${t.month}`), `${code} ${tier}`)
     assert.ok(now.includes(`· ${first('basic')}/${t.firstMonth}`), code + ': the button says the same')
   }
   const listed = dialog('en', false); assert.ok(listed.includes(`· ${full('basic')}/mo`) && !listed.includes('first month'))
@@ -80,7 +80,7 @@ function check(overrides = {}, percent = 30) {
   assert.ok(src(ACCOUNT).includes("? c('Upgrade, from {price} the first month', { price: formatCheckoutMoney('usd', monthlyFirstMonthMinor(TIER_PRICES.starter.usd, primeiroMes)) })"))
   const said = JSON.parse(read('lib/ui/contaCopy.json'))
   for (const { code } of menuLanguages()) if (code !== 'en') assert.match(said[code]?.['Upgrade, from {price} the first month'] ?? '', /\{price\}/, code)
-  assert.match(src(HOOK), /const descontoDe = \(\{ deadlineMs, percentOff \}: MonthlyOfferState\): number => \(deadlineMs !== null \? percentOff : 0\)[\s\S]*return descontoDe\(useWelcomeOffers\(\)\.monthly\)/, 'the same reading as the home and the plans page')
+  assert.match(src(HOOK), /const descontoDe = \(\{ deadlineMs, percentOff \}: MonthlyOfferState\): number => \(deadlineMs !== null \? percentOff : 0\)[\s\S]*return descontoDe\(useWelcomeOffers\(ativo\)\.monthly\)/, 'the same reading as the home and the plans page')
 }
 for (const percent of [30, 50]) check({}, percent)
 
@@ -89,12 +89,12 @@ const mutants = [
   ['saved plan at list price', BACK, "primeiroMesAberto && billing === 'monthly' && !promo", 'false && !promo'],
   ['offer without the server', BACK, 'const primeiroMesAberto = ofertas.primeiroMes > 0', 'const primeiroMesAberto = true'],
   ['two offers at once', BACK, "&& !promo && !introAntigo && !cardTrial && !isAutopilotReturn", ''],
-  ['drawing plans keep the full price', DIALOG, 'currency ? firstMonth ? <>{plan.firstMonth}', 'currency ? false ? <>{plan.firstMonth}'],
-  ['button says another price', DIALOG, "firstMonth ? current.firstMonth + '/' + t.firstMonth : ", ''],
+  ['drawing plans keep the full price', DIALOG, 'percent(plan.tier) ? <>{plan.firstMonth}', 'false ? <>{plan.firstMonth}'],
+  ['button says another price', DIALOG, "percent(current.tier) ? current.firstMonth + '/' + t.firstMonth : ", ''],
   ['reais without the discount', PLANS, "formatSettlementMoney('brl', first(planSettlementAmountMinor(tier, 'monthly', currency, usd)))", "formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', currency, usd))"],
   ['price typed by hand', ACCOUNT, 'monthlyFirstMonthMinor(TIER_PRICES.starter.usd, primeiroMes)', '630'],
   ['the page keeps its own thirty', BACK, 'checkoutCurrency, priceRegion), ofertas.primeiroMes)', 'checkoutCurrency, priceRegion), 30)'],
-  ['the drawing plans keep their own thirty', PLANS, 'monthlyFirstMonthMinor(minor, percentOff)', 'monthlyFirstMonthMinor(minor, 30)'],
+  ['the drawing plans keep their own thirty', PLANS, "monthlyFirstMonthMinor(minor, typeof percentOff === 'function' ? percentOff(tier) : percentOff)", 'monthlyFirstMonthMinor(minor, 30)'],
   ['words missing', COPY, "firstMonth: 'erster Monat'", "firstMonth: 'first month'"],
 ]
 for (const [name, file, from, to] of mutants) {
