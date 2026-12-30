@@ -12,7 +12,8 @@ function aceitaDuracao(engine: string, duration: number) {
     ((duration === 30 || duration === 45) && duracoesDoMotor(engine, engine === 'hollywood').includes(duration))
 }
 
-export function ajustarEpisodio(draft: GuestFilmDraft) {
+/** Os três episódios abrem com os ajustes do filme. Se o editor não aceita a duração nesse motor, abrem no Standard, sem encurtar. */
+export function ajustarEpisodio<T extends Pick<GuestFilmDraft, 'origem' | 'dialogue' | 'engine' | 'duration'>>(draft: T): T {
   if (!draft?.origem?.episodioDe || draft.dialogue !== null || typeof draft.engine !== 'string' ||
       !Number.isFinite(draft.duration) || draft.duration <= 0 || aceitaDuracao(draft.engine, draft.duration)) return draft
   const opcoes = duracoesDoMotor(MOTOR_PADRAO)

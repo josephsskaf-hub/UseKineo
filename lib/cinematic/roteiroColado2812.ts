@@ -10,8 +10,8 @@ import { cortaInteiro, PLANO_DA_FALA_TETO, quemSemEstilo } from '@/lib/kling4Qua
 export const ROTEIRO_COLADO_2812_VERSAO = 'roteiro_colado_2812_v1'
 export const ROTEIRO_COLADO_2812_EVENTO = 'roteiro_colado_2812'
 export type ModoRoteiroColado2812 = 'off' | 'casa' | 'public'
-/** 'casa' = só a conta da casa, com decisão até 30/12/2026. Desligar = 'off': o corte e a imagem de antes, letra por letra. */
-export const ROTEIRO_COLADO_2812: ModoRoteiroColado2812 = 'casa'
+/** 'casa' = só a conta da casa. 'off' = o corte e a imagem de antes, letra por letra. Desligada em 30/12/2026, no fim do teste. */
+export const ROTEIRO_COLADO_2812: ModoRoteiroColado2812 = 'off'
 /** A casa desliga num pedido com `roteiro_colado_2812: false`. No pedido "como cliente", que não leva chave da casa, só pedindo com true. O cliente não liga nem desliga. */
 export function roteiroColadoLigado2812(o: { casa: boolean; comoCliente?: boolean; pedido?: unknown }, modo: ModoRoteiroColado2812 = ROTEIRO_COLADO_2812): boolean {
   if (modo === 'off') return false
