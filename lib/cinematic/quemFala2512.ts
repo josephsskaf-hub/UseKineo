@@ -3,7 +3,7 @@
 // Por quê: em 327 pedidos reais de desenho ou fala (60 dias), as travas de palavra lidas no pedido inteiro deixavam 5 chegarem ao escritor. Um nome próprio, "bedtime",
 // "for children" ou um número solto recusava o filme; marca e personagem conhecido eram 5 recusas.
 // Filhote de bicho fala, com voz adulta. Criança humana não fala. Puro: sem rede, sem banco.
-import { naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
+import { adjetivo, naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
 import { acaoDeGente2512 } from '@/lib/cinematic/conhecidoNoDesenho2412'
 
 export const QUEM_FALA_2512 = ['original', 'personagem_conhecido', 'marca', 'crianca', 'nao_sei'] as const
@@ -42,22 +42,37 @@ export const semFilhote2512 = (texto: string, por = ''): string => texto.replace
   }
   return m
 })
-/** Só para a lista de filhotes da dupla. Idades, nomes e as demais travas continuam lendo o original. */
-export function semTamanhoDeBicho2812(texto: string): string {
-  // Vocativo entre os dois interlocutores, não uma apresentação ("a little friend").
-  const semVocativo = texto.replace(/(^|[,:!?]\s*)little\s+friend(?=\s*[,!.?])/gimu, '$1friend')
-    .replace(/\b(tiny|little|small)\s+(?=(?:adult|grown-up|\d{2}-year-old)\s+)|(?<=\b(?:adult|grown-up|\d{2}-year-old)\s+)(?:tiny|little|small)\s+/gi, '')
-  // Predicativo de um objeto identificado ("your umbrella looks really small").
-  const semPredicado = semVocativo.replace(/\b([\p{L}]+)(\s+(?:looks?|seems?|is|are)\s+(?:(?:really|so|very|quite|too)\s+)?)(?:tiny|small|little)\b(?=\s*[,!.?]|$)/giu,
-    (m, sujeito: string, verbo: string) => naoHumano2412(sujeito) && !formaDeGente2512(sujeito) ? sujeito + verbo : m)
-  return semPredicado.replace(/(?<![\p{L}])(?:tiny|little|small)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,5}[\p{L}'’-]+))/giu, (m, frente: string) => {
-    const ws = frente.split(/\s+/)
-    for (const [i, w] of ws.entries()) {
-      if (formaDeGente2512(w) || nucleoDeGente2512(w)) break
-      if (naoHumano2412(w)) return nucleoDeGente2512(ws[i + 1] ?? '') ? m : ''
-      if (PARA_AQUI.test(w)) break
+/** Ofício ou idade inferida na ficha não substituem a marca de adulto junto do tamanho. */
+export const semTamanhoDeAdulto3012 = (texto: string): string => texto.replace(
+  /\b(?:tiny|little|small)\s+(?=(?:adult|grown-up|(?:1[89]|[2-9]\d)-year-old)\s+)|(?<=\b(?:adult|grown-up|(?:1[89]|[2-9]\d)-year-old)\s+)(?:tiny|little|small)\s+/gi, '')
+
+/** Só a linha de voz inteira, uma vez e na ordem do roteiro. A ideia anexada e as marcas ficam intactas. */
+export function semVocativoNasFalas3012(texto: string, vozes: readonly string[]): string {
+  let i = 0
+  return texto.split('\n').map(linha => {
+    if (linha.trim() !== vozes[i]) return linha
+    i++
+    return linha.replace(/([,:!?]\s*)little\s+friend(?=\s*[,!.?])/giu, '$1friend')
+  }).join('\n')
+}
+
+/** Só para a trava de filhotes da dupla. O substantivo final manda, não o primeiro bicho ou objeto.
+ * Um termo desconhecido, nome ou profissão não é prova de que o personagem é não humano. */
+const FIM_DO_GRUPO = /^(?:and|or|with|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|are|were|seems?|looks?|but|while|when|under|over|near|behind|beside|inside|outside|about|named|called|wearing|nodding)$/i
+const PARTE_DO_CORPO = /^(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)$/i
+export function semTamanhoDeBicho2812(texto: string, corpo = false): string {
+  const semPredicado = semTamanhoDeAdulto3012(texto).replace(/\b([\p{L}]+)(\s+(?:looks?|seems?|is|are)\s+(?:(?:really|so|very|quite|too)\s+)?)(?:tiny|small|little)\b(?=\s*[,!.?]|$)/giu,
+    (m, sujeito: string, verbo: string) => !/^\p{Lu}/u.test(sujeito) && naoHumano2412(sujeito) && !formaDeGente2512(sujeito) ? sujeito + verbo : m)
+  return semPredicado.replace(/(?<![\p{L}])(?:tiny|little|small)[ \t-]+(?=([\p{L}'’-]+(?:[ \t]+[\p{L}'’-]+)*))/giu, (m, frente: string) => {
+    let nucleo = ''
+    for (const w of frente.split(/\s+/)) {
+      if (FIM_DO_GRUPO.test(w) || (nucleo && /(?:s|ed|ing)$/i.test(w) && acaoDeGente2512(w))) break
+      if (formaDeGente2512(w) || /^\p{Lu}/u.test(w)) return m
+      if (!nucleo && (adjetivo(w) || /^(?:adult|male|female)$/i.test(w))) continue
+      if (!naoHumano2412(w) && !(corpo && PARTE_DO_CORPO.test(w))) return m
+      nucleo = w
     }
-    return m
+    return nucleo ? '' : m
   })
 }
 /** O que a ideia diz de quem fala, quando é GENTE: a frase do papel até ele ("A boy who works as a baker", "A 12-year-old working as a chef"), o que vem colado depois ("a dog trainer at age 15",

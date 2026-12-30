@@ -159,7 +159,10 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   } else {
     try { c = motor ? await ler() : await poll(gid) } catch { return pendente }
   }
-  let d = decisaoDoGemini(c, idade)
+  // O prazo para abrir outro pedido é do filme. Fila, processamento e consulta são do ID atual.
+  const idadeDoPedido = falado && motor?.reenvio === 'aceito' && typeof motor.desde === 'number'
+    ? now - motor.desde : idade
+  let d = decisaoDoGemini(c, idadeDoPedido)
   if (d.acao === 'entregar') {
     if (!motor) return { kind: 'kling_done', claim, url: d.url }
     const r = await transicaoMotor2912(args, { ...motor, vencedor: 'omni' }, { url: d.url }).catch(() => null)
@@ -191,8 +194,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
       }
       const { falhaFala: anterior, ...base } = motor
-      const envio = { ...base, ...(falado ? { reenviosFala: feitos + 1 } : {}), desde: falado ? agora() : now }
-      const ini = await transicaoMotor2912(args, { ...envio, reenvio: 'enviando' }).catch(() => null)
+      const envio = { ...base, ...(falado ? { reenviosFala: feitos + 1 } : {}), reenvio: 'enviando' as const, desde: falado ? agora() : now }
+      const ini = await transicaoMotor2912(args, envio).catch(() => null)
       if (!ini?.ok) return pendente
       // A própria transição pode atravessar o limite. A consulta seguinte fecha pela queda habitual.
       if (falado && agora() - enviado >= TETO_FALA_MS) return { kind: 'pending', claim: ini.claim }

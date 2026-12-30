@@ -1,15 +1,18 @@
 // Somente respostas fixas, leitor e direção de voz locais. Nenhum serviço externo.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-function mundo(mutacao) {
+function mundo(mutacao, base = false) {
   const load = createOfflineLoader({ evaluationTimeoutMs: 60000, source(p, s) {
+    if (base && /^lib\/cinematic\/(escritorDeDialogo2511|quemFala2512|dialogoVira2412|bichoFala2412)\.ts$/.test(p))
+      return execFileSync('git', ['show', '1eb43594f:' + p], { encoding: 'utf8' })
     if (!mutacao || !p.endsWith('/' + mutacao[0] + '.ts')) return s
     assert.equal(s.split(mutacao[1]).length, 2, 'alvo ' + mutacao[1])
     return s.replace(mutacao[1], () => mutacao[2])
   } })
   const mod = nome => load('@/lib/cinematic/' + nome)
-  return { E: mod('escritorDeDialogo2511'), D: mod('dialogoVira2412'), F: mod('falaDosPersonagens2511'),
+  return { Q: mod('quemFala2512'), E: mod('escritorDeDialogo2511'), D: mod('dialogoVira2412'), F: mod('falaDosPersonagens2511'),
     S: mod('desenhoFalado2412'), P: load('@/lib/scriptParser') }
 }
 const voz = (role, look = 'a green scarf', age = 30) => ({ role, look, age, name: '', gender: 'unknown', quem_fala: 'original' })
@@ -150,17 +153,143 @@ async function protecoes(m) {
   const curta = resposta([copo,bule],['A cub!', ...falas.slice(1)])
   assert.equal((await escrever(m,cafe,curta,resposta([copo,bule]))).relato.motivo,'menor')
 }
+const paresJ = [
+  'A little ship captain and a baker talk.', 'A little rocket pilot and a baker talk.',
+  'A tiny book clerk and a baker talk.', 'A small bike cop and a baker talk.',
+  'A little door guard and a baker talk.', 'A little horse jockey and a baker talk.',
+  'A little plane pilot and a baker talk.', 'A little star nurse and a baker talk.',
+]
+const cozinheiros = 'A baker and a chef talk.'
+const fichasJ = ['brown fur, little friend.', 'white apron, little friend.']
+const amigoJ = 'Little friend, come here! A baker and a chef talk.'
+const parHumano = () => resposta([voz('baker'), voz('chef')])
+async function menor(m, ideia, bruto) {
+  const r = await escrever(m, ideia, bruto)
+  assert.equal(r.relato.motivo, 'menor', ideia + ' / ' + bruto.speakers[0].look)
+  assert.equal(r.script, null)
+  assert.equal(r.pedidos.length, 1)
+}
+async function nucleos(m) {
+  for (const ideia of paresJ) {
+    const cargo = ideia.split(' ')[3]
+    await menor(m, ideia, resposta([voz(cargo), voz('baker')]))
+    assert.equal(m.E.quemFala2511(ideia, cargo, true, true), 'menor', ideia)
+  }
+  for (const papel of ['ship captain','star nurse','robot brother','horse cousin','rocket Rowan','ship guide','map unknown','elf','fairy','mermaid']) {
+    await menor(m, cozinheiros, resposta([voz('baker','a little ' + papel),voz('chef')]))
+  }
+  for (const trecho of ['Little Timmy saw cats.', 'Little Rose walks.', 'Tiny Rose.', 'Rose looks small.',
+    'A little ship captain and an adult baker talk.', 'A small ship captain with a rabbit.', 'A tiny blue ship pilot beside a frog.']) {
+    assert.match(m.Q.semTamanhoDeBicho2812(trecho), /little|tiny|small/i)
+  }
+}
+async function vocativos(m) {
+  for (const look of fichasJ) await menor(m, cozinheiros, resposta([voz('baker',look),voz('chef')]))
+  for (const apelido of ['little buddy', 'little pal', 'little dear']) {
+    await menor(m, cozinheiros, resposta([voz('baker','white apron, '+apelido+'.'),voz('chef')]))
+    await menor(m, apelido+', come here! '+cozinheiros, parHumano())
+  }
+  await menor(m, amigoJ, parHumano())
+  await menor(m, cozinheiros, resposta([voz('baker'),voz('chef')],['I saw a little friend at the shop.',...falas.slice(1)]))
+  const bruto = parHumano()
+  bruto.shots[0].cue = 'baker waves, little friend.'
+  await menor(m, cozinheiros, bruto)
+  const frase = 'Little friend, come here! Look at this cake.'
+  const r = await escrever(m, cozinheiros, resposta([voz('baker'),voz('chef')],[frase,...falas.slice(1)]))
+  conferir(m, cozinheiros, r, ['baker','chef'])
+  assert.ok(r.script.includes(frase))
+  const secoes = m.P.parseUserScript(r.script).segments
+  const ler = texto => m.D.elencoDoDialogo2412(secoes, texto, {estilizado:true}, true)
+  for (const ideia of [...paresJ,amigoJ,secoes[0].voiceover])
+    assert.equal(ler(r.script+'\n'+ideia).motivo, 'menor', ideia)
+  for (const look of fichasJ)
+    assert.equal(ler(r.script.replace('Pexels: ', 'Pexels: '+look+' ')).motivo, 'menor', look)
+}
+async function adultos(m) {
+  for (const papel of ['little adult baker','grown-up small baker','tiny 18-year-old baker','35-year-old little baker']) {
+    const ideia = 'A ' + papel + ' and a chef talk.'
+    conferir(m, ideia, await escrever(m, ideia, parHumano()), ['baker','chef'])
+  }
+  for (const idade of [10,17]) assert.match(m.Q.semTamanhoDeBicho2812('a tiny '+idade+'-year-old baker'), /tiny/)
+}
+async function comparacao(m) {
+  const base = mundo(undefined, true)
+  for (const ideia of paresJ) await menor(base, ideia, resposta([voz(ideia.split(' ')[3]),voz('baker')]))
+  await menor(base, amigoJ, parHumano())
+  for (const look of fichasJ) await menor(base, cozinheiros, resposta([voz('baker',look),voz('chef')]))
+  const ideias = new Set()
+  let recusadas = 0, novasLiberacoes = 0
+  for (const tamanho of ['little','tiny','small']) for (const grupo of [
+    'boat captain','train guard','rocket engineer','bike mechanic','ship pilot','clock maker',
+    'book seller','robot trainer','dog walker','cat sitter','horse rider','flower vendor',
+    'star judge','horse coach','door attendant','rocket astronaut','plane sheriff','ship mate',
+    'baker','chef','doctor','nurse','brother','sister','uncle','aunt','cousin','neighbor',
+    'visitor','guest','Rowan','Robin Morgan',
+  ]) {
+    const ideia = 'A '+tamanho+' '+grupo+' and a tailor talk about the weather.'
+    ideias.add(ideia)
+    const bruto = resposta([voz(grupo.split(' ').at(-1).toLowerCase()),voz('tailor')])
+    const antes = await escrever(base, ideia, bruto)
+    const depois = await escrever(m, ideia, bruto)
+    if (antes.relato.motivo === 'menor') {
+      recusadas++
+      if (depois.script) novasLiberacoes++
+      assert.equal(depois.relato.motivo,'menor',ideia)
+    }
+    assert.equal(depois.script, null, ideia)
+    assert.match(m.Q.semTamanhoDeBicho2812(ideia), /little|tiny|small/, ideia)
+  }
+  assert.ok(ideias.size >= 60 && recusadas >= 60)
+  console.log('1eb43594f', {frases:ideias.size, recusadas, novasLiberacoes})
+}
+// 12 situações da casa, duas respostas fixas distintas por ideia. Sem uso de produção.
+async function amostra(m) {
+  const ideias = new Set()
+  let conversas = 0
+  for (const [ideia, a, b, especies, look] of [
+    ['A tiny green turtle and a fox talk.', 'turtle','fox'],
+    ['A small frog and a turtle talk.', 'frog','turtle'],
+    ['A little mouse and a frog talk.', 'mouse','frog'],
+    ['A bear and a fox argue in the rain.', 'bear','fox',null,'huge gray body with tiny umbrella'],
+    ['A small white rabbit and a bear talk.', 'rabbit','bear',null,'white body, red scarf, small'],
+    ['A penguin and a polar bear argue at the airport.', 'penguin','polar bear',['penguin','bear'],'black and white body, small suitcase'],
+    [corvos,'crow','crow'], ['Two cats argue.', 'cat','cat'], ['Twin robots argue.', 'robot','robot'],
+    [taxi,'taxi driver','passenger',['snail','frog']], [cafe,'coffee cup','teapot',['cup','teapot']],
+    [cozinha,'robot vacuum cleaner','broom',['vacuum','broom']],
+  ]) for (const outra of [false,true]) {
+    const par = [voz(a,look),voz(b,outra ? 'a blue hat' : 'a red scarf')]
+    const frase = a === 'bear' ? 'Your tiny umbrella looks really small.' : a === 'penguin' ? "No, I really think that's my suitcase, little friend." : falas[0]
+    const bruto = resposta(par,[frase,'I was really hoping you could help me today.',falas[2],outra ? 'Let us try that plan today!' : 'That sounds like a great plan!'])
+    conferir(m, ideia, await escrever(m, ideia, bruto), especies ?? [a,b])
+    ideias.add(ideia)
+    conversas++
+  }
+  assert.equal(ideias.size,12)
+  assert.equal(conversas,24)
+  console.log('Respostas fixas', {ideias:ideias.size, conversas})
+}
 const atual = mundo()
 const erros = []
-for (const teste of [tamanhos,iguais,profissoes,objetos,acertos,protecoes]) {
+for (const teste of [nucleos,vocativos,adultos,comparacao,amostra,tamanhos,iguais,profissoes,objetos,acertos,protecoes]) {
   try { await teste(atual); console.log('OK',teste.name) }
   catch (e) { erros.push(teste.name + ' / ' + e.message) }
 }
 assert.deepEqual(erros, [])
 const E='escritorDeDialogo2511', Q='quemFala2512'
+let mortos = 0
 for (const [teste,mod,de,para] of [
-  [tamanhos,Q,'return semPredicado.replace','return semVocativo.replace'],
-  [tamanhos,Q,'const semPredicado = semVocativo.replace','const semPredicado = texto.replace'],
+  [tamanhos,Q,'return semPredicado.replace','return texto.replace'],
+  [tamanhos,Q,'return linha.replace','return linha || linha.replace'],
+  [nucleos,Q,'nucleo = w',"return ''"],
+  [nucleos,Q,' || /^\\p{Lu}/u.test(w)',''],
+  [nucleos,Q,'!/^\\p{Lu}/u.test(sujeito) && ',''],
+  [nucleos,Q,'formaDeGente2512(w) || /^','false || /^'],
+  [nucleos,E,'PEQUENO.test(dupla ? semTamanhoDeAdulto3012(trecho) : trecho)','false'],
+  [vocativos,Q,'return semPredicado.replace',"return semPredicado.replace(/little friend/gi, 'friend').replace"],
+  [vocativos,Q,'if (linha.trim() !== vozes[i])','if (false)'],
+  [vocativos,'dialogoVira2412','semVocativoNasFalas3012(textoDoFilme, vozes)','textoDoFilme'],
+  [adultos,Q,'grown-up|(?:1[89]|[2-9]\\d)-year-old)\\s+)|','grown-up|(?:1[0-9]|[2-9]\\d)-year-old)\\s+)|'],
+  [adultos,E,'PEQUENO.test(dupla ? semTamanhoDeAdulto3012(trecho) : trecho)','PEQUENO.test(trecho)'],
   [tamanhos,E,'Number(x.age) >= 18','false'],
   [iguais,E,'if (ambiguo) {','if (false) {'],
   [iguais,E,"rotulos.join(' and ')","rotulos[0]"],
@@ -182,5 +311,6 @@ for (const [teste,mod,de,para] of [
 ]) {
   const m = mundo([mod,de,para])
   await assert.rejects(teste(m), e => e.code === 'ERR_ASSERTION', 'sobreviveu ' + de)
+  mortos++
 }
-console.log('OK mutantes')
+console.log('OK mutantes', mortos)
