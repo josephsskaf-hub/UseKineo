@@ -9,12 +9,15 @@ import { noFormatoPedido, pedeAsFalas } from './test-support/dupla-formato-3012.
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
-const BASE = '0b54f63ca930ebf9d4db644ae83daed436b2c84a' // o antes desta obra
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-const mudaram = new Set(git('diff', '--name-only', BASE, '--', 'lib', 'app/api').split('\n').filter(Boolean))
-const daBase = new Map()
-const fonteDaBase = (p, s) => { if (!mudaram.has(p)) return s; if (!daBase.has(p)) daBase.set(p, git('show', BASE + ':' + p)); return daBase.get(p) }
-const ONDE = { L: 'lib/cinematic/elencoDaDupla3012.ts', F: 'lib/cinematic/falasDaDupla3012.ts', E: 'lib/cinematic/escritorDeDialogo2511.ts', H: 'lib/cinematic/duplaDesenho2812.ts' }
+const ONDE = { L: 'lib/cinematic/elencoDaDupla3012.ts', F: 'lib/cinematic/falasDaDupla3012.ts', E: 'lib/cinematic/escritorDeDialogo2511.ts' }
+// A BASE é o escritor de antes desta obra: o do commit anterior ao que criou o leitor (acha sozinho, também depois de um rebase). Quando outra obra mudar o escritor de propósito, a base passa a ser o
+// de hoje com a chave em 'off', e este teste não fica vermelho por mudança dos outros. BASE_3012=<sha> força a primeira.
+const criou = git('log', '--no-renames', '--diff-filter=A', '--format=%H', '--', ONDE.L).trim().split('\n').pop(), BASE = process.env.BASE_3012 || (criou ? criou + '^' : 'HEAD')
+const intacto = Boolean(process.env.BASE_3012) || !criou || !git('diff', '--no-renames', '--name-only', criou, '--', ...Object.values(ONDE)).trim()
+let escritorDeAntes = null
+const fonteDaBase = (p, s) => (p !== ONDE.E ? s : (escritorDeAntes ??= git('show', BASE + ':' + p)))
+const desligar = (p, s) => (p === ONDE.L ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s)
 function mundo(source = null) {
   const load = createOfflineLoader({ evaluationTimeoutMs: 60000, source }), m = (n) => load('@/lib/cinematic/' + n)
   return { L: source === fonteDaBase ? null : m('elencoDaDupla3012'), F: source === fonteDaBase ? null : m('falasDaDupla3012'), E: m('escritorDeDialogo2511'), B: m('bichoFala2412'), D: m('dialogoVira2412'), S: m('desenhoFalado2412'), V: m('falaDosPersonagens2511'),
@@ -378,7 +381,8 @@ async function comoAntes(m, base) {
   return n
 }
 async function reserva(m, base) {
-  const desligado = mundo((p, s) => (p === ONDE.L ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s))
+  const desligado = mundo(desligar)
+  assert.equal(desligado.L.DUPLA_PELO_CODIGO_3012, 'off')
   // sem certeza, a chamada antiga: o mesmo pedido, a mesma leitura e o mesmo roteiro da base, só com o caminho escrito no evento
   for (const [ideia, papeis] of [['A robot talks to an adult baker about fresh bread in a cartoon.', ['robot', 'baker']], ['A cat sees a mouse in the pantry and a spider on the wall.', ['cat', 'mouse']]]) {
     assert.equal(m.L.doisDaIdeia3012(ideia), null, ideia)
@@ -448,7 +452,8 @@ async function plantados(base) {
   return PLANTADOS.length
 }
 
-const m = mundo(), base = mundo(fonteDaBase)
+const m = mundo(), base = mundo(intacto ? fonteDaBase : desligar)
+console.log('base:', intacto ? 'o escritor de ' + git('rev-parse', '--short=9', BASE).trim() : "o de hoje com a chave em 'off'")
 const conta = quemFala(m); console.log('PASS quem fala · 12/12 da medida · 60/60 novas · cegas', JSON.stringify(conta.map(({ certas, caladas, fora }) => ({ certas, caladas, foraDoVocabulario: fora }))), '· gente 0 · três 0')
 console.log('PASS digitado de outros jeitos ·', digitado(m), 'leituras, nenhuma com outro par')
 fichas(m); console.log('PASS folhas')
