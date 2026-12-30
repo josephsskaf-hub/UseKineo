@@ -62,7 +62,7 @@ async function frame(resource, caps = capabilities) {
   }
 }
 
-export async function testPluginPlayer(player) {
+export async function testPluginPlayer(player, path = '/api/mcp/chatgpt') {
   const review = player.pluginConfirmContent()
   const film = player.pluginPlayerContent()
   const [origin] = film._meta.ui.csp.resourceDomains
@@ -77,7 +77,7 @@ export async function testPluginPlayer(player) {
   assert.doesNotMatch(film.text, /kineo_create_video/)
   const args = { script: 'A night train. <b>Not HTML</b>', duration: 15, engine: 'seedance', language: 'en', aspect: '9:16' }
   const q = { args, duration_seconds: 15, engine: 'Standard', credits: 10, reference: 'aa11bb22', confirmation: 'private-receipt' }
-  const confirm_url = 'https://www.usekineo.com/api/mcp/chatgpt/confirm?quote=demo.ab12'
+  const confirm_url = 'https://www.usekineo.com' + path + '/confirm?quote=demo.ab12'
   const quote = { structuredContent: { status: 'confirmation_required', confirm_url }, _meta: { kineoConfirm: q } }
   const click = (el, isTrusted = true) => el.emit('click', { isTrusted, preventDefault() {} })
   const cancelled = await frame(review)
@@ -169,7 +169,7 @@ export async function testPluginPlayer(player) {
   badLink.result({ ...quote, structuredContent: { confirm_url: confirm_url.replace('.com/', '.com.invalid/') } })
   assert.equal(badLink.actions().length, 0)
   const insufficient = await frame(review)
-  insufficient.result({ isError: true, structuredContent: { error: 'Insufficient', information_url: 'https://www.usekineo.com/api/mcp/chatgpt/credits' } })
+  insufficient.result({ isError: true, structuredContent: { error: 'Insufficient', information_url: 'https://www.usekineo.com' + path + '/credits' } })
   assert.deepEqual(insufficient.labels(), ['Credit information'])
-  assert.equal(insufficient.actions()[0].href, 'https://www.usekineo.com/api/mcp/chatgpt/credits')
+  assert.equal(insufficient.actions()[0].href, 'https://www.usekineo.com' + path + '/credits')
 }

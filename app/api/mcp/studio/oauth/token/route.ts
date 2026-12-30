@@ -1,7 +1,8 @@
+import { inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { STUDIO_MCP_PATH, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
-import { hashToken, isPluginClientId, pkceVerify, redirectUriMatches, resourceMatches, studioTokenScope, tokenResponse } from '@/lib/mcp/studioOauth'
-import { PLUGIN_OAUTH_PATH, PLUGIN_REDIRECT, PLUGIN_RESOURCE, pluginOauthEnabled, pluginTokenScope } from '@/lib/mcp/pluginOauth'
+import { hashToken, matchesOauthClient, pkceVerify, redirectUriMatches, resourceMatches, studioTokenScope, tokenResponse } from '@/lib/mcp/studioOauth'
+import { pluginOauthPath, PLUGIN_REDIRECT, pluginResource, reviewIdentity, pluginOauthEnabled, pluginTokenScope } from '@/lib/mcp/pluginOauth'
 import { pluginEvent } from '@/lib/mcp/pluginEvents'
 import { clientSecretOk, consumeCode, findByRefresh, getClient, issueTokens, revokeTokensOfCode, rotateRefresh, studioAdmin } from '@/lib/mcp/studioOauthStore'
 import { STUDIO_TOKEN_EVENT, recordStudioEvent } from '@/lib/mcp/studioTools'
@@ -58,7 +59,7 @@ function clientFrom(req: NextRequest, form: URLSearchParams): { id: string; secr
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const plugin = req.nextUrl.pathname.startsWith(PLUGIN_OAUTH_PATH + '/')
+  const plugin = req.nextUrl.pathname.startsWith(pluginOauthPath() + '/')
   if (plugin ? !pluginOauthEnabled(req.headers) : studioLiveMode() === 'off') return json({ error: 'not_found' }, 404)
   const form = await readForm(req)
   if (!form) return oauthError('invalid_request', 'Send application/x-www-form-urlencoded parameters.')
@@ -66,11 +67,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!db) return oauthError('server_error', 'Kineo Studio is not configured on this server.', 503)
   const grant = form.get('grant_type')
   const { id: clientId, secret } = clientFrom(req, form)
-  if (isPluginClientId(clientId) !== plugin) return oauthError('invalid_client', 'Unknown client_id.', 401)
+  if (!matchesOauthClient(clientId, plugin, inPluginReview())) return oauthError('invalid_client', 'Unknown client_id.', 401)
   const client = clientId ? await getClient(db, clientId) : null
   if (!client) return oauthError('invalid_client', 'Unknown client_id.', 401)
   if (!clientSecretOk(client, secret)) return oauthError('invalid_client', 'Client authentication failed.', 401)
-  const mcpUrl = plugin ? PLUGIN_RESOURCE : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
+  const mcpUrl = plugin ? pluginResource() : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
   const correctScope = plugin ? pluginTokenScope : studioTokenScope
   const resource = form.get('resource')
   if (plugin && (form.getAll('resource').length !== 1 || resource !== mcpUrl)) return oauthError('invalid_target', `resource must be ${mcpUrl}.`)
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (grant === 'authorization_code') {
     const code = (form.get('code') ?? '').trim()
     if (!code) return oauthError('invalid_request', 'code is required.')
-    const { row, replayed } = await consumeCode(db, code)
+    const { row, replayed } = await consumeCode(db, code, client.client_id)
     if (!row) {
       if (replayed) await revokeTokensOfCode(db, hashToken(code))
       return oauthError('invalid_grant', replayed ? 'This code was already used; its tokens were revoked.' : 'Unknown or expired code.')
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const redirectUri = form.get('redirect_uri')
     if (redirectUri !== null && !redirectUriMatches(row.redirect_uri, redirectUri)) return oauthError('invalid_grant', 'redirect_uri does not match the authorization request.')
     if (!pkceVerify(form.get('code_verifier'), row.code_challenge)) return oauthError('invalid_grant', 'PKCE verification failed (code_verifier).')
+    if (inPluginReview() && !await reviewIdentity(db, row.user_id)) return oauthError('invalid_grant', 'Review access denied.')
     const issued = await issueTokens(db, { client_id: client.client_id, user_id: row.user_id, scope: row.scope, code_hash: row.code_hash, withRefresh: true })
     if (!issued) return oauthError('server_error', 'Could not issue the token. Try again.', 500)
     if (plugin) await pluginEvent('logged_in', row.user_id)
@@ -106,6 +108,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (!row || row.revoked_at || !row.refresh_expires_at || Date.parse(row.refresh_expires_at) <= Date.now()) return oauthError('invalid_grant', 'The refresh token is invalid, expired or revoked. Sign in again.')
     if (row.client_id !== client.client_id) return oauthError('invalid_grant', 'This refresh token belongs to another client.')
     if (!correctScope(row.scope)) return oauthError('invalid_grant', 'The refresh token is for another resource.')
+    if (inPluginReview() && !await reviewIdentity(db, row.user_id)) return oauthError('invalid_grant', 'Review access denied.')
     const rotated = await rotateRefresh(db, row)
     if (!rotated) return oauthError('invalid_grant', 'The refresh token was already rotated. Sign in again.')
     if (!plugin) await recordStudioEvent(STUDIO_TOKEN_EVENT, row.user_id, { grant: 'refresh_token', client_name: client.client_name })
