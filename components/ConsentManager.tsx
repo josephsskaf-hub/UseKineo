@@ -86,6 +86,9 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 /** As telas de criar têm lugar próprio para o aviso, dentro da coluna: ele nunca cobre o texto nem o botão. */
 const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/create/series' || pathname === '/studio/create'
 
+// No servidor não há tela para medir: o mesmo efeito, sem o aviso do React.
+const useAntesDaPintura = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 /** No celular as telas de entrar guardam o aviso no fim da página: ele não cobre nem empurra um botão. */
 const CADASTRO = ['/signup', '/login', '/forgot-password', '/reset-password']
 const noCadastro = (pathname: string | null) => CADASTRO.includes(pathname ?? '')
@@ -156,7 +159,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
 
   // Antes da pintura: o aviso já nasce no lugar dele, sem passar pelo rodapé.
-  useLayoutEffect(() => {
+  useAntesDaPintura(() => {
     if (!bannerVisible || panelOpen) {
       setNoticeSlot(null)
       return
@@ -210,7 +213,8 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
       window.removeEventListener('resize', measure)
       root.style.removeProperty(property)
     }
-  }, [bannerVisible, panelOpen, inlineSlot])
+    // A home põe o aviso no alto; ao trocar de página ele desce sem mudar de tamanho, e a medida é refeita.
+  }, [bannerVisible, panelOpen, inlineSlot, pathname])
   const notice = showUi ? (
         <div
           ref={noticeRef}

@@ -28,7 +28,9 @@ function confere({ aviso, css, pagina, entrada, folha }) {
   assert.match(entrada, /\{children\}<div id="auth-cookie-slot" className="ap-cookies" \/>/, 'o lugar vem depois da tela inteira')
   assert.match(folha, /\.ap-cookies:empty\{display:none\}/, 'sem aviso não sobra espaço')
   assert.match(aviso, /pricingInline \|\| authInline \? \{ position: 'static' as const \}/, 'no lugar próprio ele não flutua')
-  assert.match(aviso, /useLayoutEffect\(\(\) => \{\n {4}if \(!bannerVisible \|\| panelOpen\)/, 'o lugar é escolhido antes da pintura')
+  assert.match(aviso, /useAntesDaPintura\(\(\) => \{\n {4}if \(!bannerVisible \|\| panelOpen\)/, 'o lugar é escolhido antes da pintura')
+  assert.match(aviso, /const useAntesDaPintura = typeof window === 'undefined' \? useEffect : useLayoutEffect/, 'no servidor o efeito não reclama')
+  assert.match(aviso, /\[bannerVisible, panelOpen, inlineSlot, pathname\]/, 'a reserva é medida de novo em cada página')
   assert.match(aviso, /if \(!element \|\| !bannerVisible \|\| panelOpen \|\| inlineSlot\) return/, 'fora do rodapé nada é reservado')
   for (const estreita of [true, false]) {
     assert.equal(lugar('/pricing', estreita, todos), 'pricing-cookie-slot', `preços, estreita=${estreita}`)
@@ -48,7 +50,8 @@ for (const [arquivo, de, para] of [
   ['aviso', 'pathname) && authMobile.matches ? document', 'pathname) && !authMobile.matches ? document'],
   ['aviso', "'/reset-password']", ']'],
   ['aviso', 'pricingInline || authInline ?', 'pricingInline ?'],
-  ['aviso', '  useLayoutEffect(() => {\n    if (!bannerVisible', '  useEffect(() => {\n    if (!bannerVisible'],
+  ['aviso', '  useAntesDaPintura(() => {\n    if (!bannerVisible', '  useEffect(() => {\n    if (!bannerVisible'],
+  ['aviso', 'panelOpen, inlineSlot, pathname]', 'panelOpen, inlineSlot]'],
   ['aviso', "matchMedia('(max-width: 860px)')", "matchMedia('(max-width: 760px)')"],
   ['entrada', '{children}<div id="auth-cookie-slot" className="ap-cookies" />', '<div id="auth-cookie-slot" className="ap-cookies" />{children}'],
   ['folha', '.ap-cookies:empty{display:none}', ''],
