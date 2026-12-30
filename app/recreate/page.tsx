@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { recreateSession } from '@/lib/recreate/server'
 import { RECREATE_RELEASE } from '@/lib/recreate/release'
 import RecreateClient from './RecreateClient'
+import '@/components/create/clip-workspace.css'
 import RecreateCatalogPublic from './RecreateCatalogPublic' // KINEO-MENU-RECREATE-1211
 import { publicRecreateCatalog } from '@/lib/recreate/catalogPublic' // KINEO-MENU-RECREATE-1211
 import { createShellVisible } from '@/lib/create/access' // KINEO-TELA-NOVA-1011 — as abas Film · Cartoon · Ads só para quem vê o /create
