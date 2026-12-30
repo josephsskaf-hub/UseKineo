@@ -126,10 +126,14 @@ export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?
   return { totalSegundos, blocos, videoUsd, folhaUsd, naoVideoUsd, totalUsd, creditosEscalaDono80, receitaCreatorMensalUsd, margemCreatorMensalPct }
 }
 
-export interface CenaParaBlocoOmni0612 {
+interface PresencaDoPlano2912 {
+  humano2912?: boolean
   semFoto2812?: readonly string[]
   /** QUEM-NO-PLANO-CURTO-2912 — a leitura do filme viu gente nesta cena */
   gente2912?: boolean
+  presentes2912?: readonly string[]
+}
+export interface CenaParaBlocoOmni0612 extends PresencaDoPlano2912 {
   prompt: string
   voiceover: string
   seconds?: number
@@ -138,7 +142,7 @@ export interface CenaParaBlocoOmni0612 {
   inteiro?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala.
    *  PARTE-DO-AUTOR-2612 — `olhar` = mais um plano da parte anterior, que é longa: só entra se couber; `daCena` = o plano é o da própria cena. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true; /** QUEM-NO-PLANO-CURTO-2912 — quem não está nesta parte; presente (mesmo vazio), vale no lugar do da cena */ semFoto2812?: readonly string[]; gente2912?: boolean }>
+  partes?: ReadonlyArray<PresencaDoPlano2912 & { prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
   /** KINEO-HORA-DO-DIA-2712 — a hora do dia de cada frase da cena. Ausente = o cabeçalho não fala de hora, como antes. */
@@ -350,12 +354,14 @@ const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in
 const vetoDaFoto2812 = (r: ReferenciaOmni0612, vetos?: readonly string[]) =>
   (r.doElenco2912 || (!r.identityOnly && (!r.tipo || r.tipo === 'humano'))) && !!vetos?.includes(nomePrincipalDaRef0612(r)?.completo ?? '')
 /** QUEM-NO-PLANO-CURTO-2912 — o que a leitura decidiu do plano: o da parte (`ordem` = a posição dela na cena), quando a cena virou mais de um; na cena mostrada inteira, só quem está fora de todas as partes. */
-const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): { semFoto2812?: readonly string[]; gente2912?: boolean } => {
+const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): PresencaDoPlano2912 => {
   const partes = cena?.partes
   if (!partes?.some((p) => p.semFoto2812)) return cena ?? {}
   if (ordem !== null) return partes[ordem]?.semFoto2812 ? partes[ordem] : cena!
   const [primeira, ...resto] = partes.map((p) => p.semFoto2812 ?? cena!.semFoto2812 ?? [])
-  return { semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
+  const humanos = partes.map(p => p.semFoto2812 ? p.humano2912 : cena?.humano2912)
+  const humano2912 = humanos.includes(true) ? true : humanos.every(h => h === false) ? false : undefined
+  return { humano2912, semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
 }
 /** A frase diz o nome de quem a leitura tirou do plano: feita imagem, ela o traria de volta. */
 const nomeiaQuemSaiu2912 = (frase: string | null | undefined, saiu: readonly string[] | undefined): boolean => !!frase && !!saiu?.some((nome) => nomeNoTexto2812(frase, { url: '', tipo: 'humano', descricao: nome }))
@@ -1157,7 +1163,9 @@ export function montarBlocosOmni0612(args: {
         || (idx === 0 && repeteFoto)
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const lido2912 = falado0912 ? lidos2912[idx] : leituraDoPlano2912(cenasValidas[g.indice], 'ordem' in g ? ordem : null)
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(lido2912.semFoto2812?.length ? { leitura2912: { fora: lido2912.semFoto2812, gente: lido2912.gente2912 === true } } : {}) }
+      const leitura2912 = lido2912.humano2912 !== undefined || lido2912.semFoto2812?.length || lido2912.presentes2912
+        ? { humano: lido2912.humano2912, fora: lido2912.semFoto2812 ?? [], gente: lido2912.gente2912 === true, presentes: lido2912.presentes2912 } : null
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(leitura2912 && { leitura2912 }) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)

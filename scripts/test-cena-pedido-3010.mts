@@ -69,7 +69,7 @@ ok((k4Perg.match(/Every page shows only aged texture/g) ?? []).length === 1, '(4
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
 ok(/const kling4Prompts = classicScenePrompts\.map\(\(p, i\) => promptDaCenaKling4\(p, styleAnchor, i\)\)/.test(rota), 'rota: 1º filme Kling 4 usa promptDaCenaKling4')
 ok(rota.includes("classicScenePrompts[i] = comSuperficieSemTexto(classicScenePrompts[i])"), 'rota: superfícies em positivo no vetor final de TODOS os motores (still e clipe)')
-ok(/scenes: paidScenes\.map\(\(s, i\) => \(\{ \.\.\.s, prompt: promptDaCenaKling4\(s\.prompt, styleAnchor, i\) \}\)\)/.test(rota), 'rota: filme pago Kling 4 usa promptDaCenaKling4')
+ok(/scenes: paidScenes\.map\(\(s, i\) => \(\{ \.\.\.s, prompt: semContradicao2912\(planoEscrito2912\(marcasPagas2912\[i\], promptDaCenaKling4\(s\.prompt, styleAnchor, i\)\)\) \}\)\)/.test(rota), 'rota: filme pago Kling 4 usa promptDaCenaKling4')
 const tela = readFileSync('app/(dashboard)/clips/ClipsClient.tsx', 'utf8')
 ok((tela.includes('{pareceRoteiroDeFilme(prompt) && (') || (tela.includes('{roteiroDeFilme && (') && tela.includes('const roteiroDeFilme = !withPhoto && pareceRoteiroDeFilme(prompt)'))) /* reancorado 30/10 KINEO-CLIPE-OU-FILME-3010 */ && tela.includes("t('longScript', { s: seconds })") && tela.includes('href={hrefDoFilmeComTexto(prompt)}') && tela.includes('prompt: promptDoClipeComEstilo(prompt)'), 'tela do Clipe: aviso, porta do Filme e estilo no envio')
 const langs = Object.keys(CLIP_COPY) as Array<keyof typeof CLIP_COPY>

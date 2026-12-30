@@ -42,9 +42,9 @@ for (const [i, b] of depois.video.entries()) {
   assert.match(b.prompt, i ? /Milo/i : /Nadia/i)
 }
 const falhou = await rodar(h, true, { falha: true })
-assert.equal(falhou.evento.tentativas, 2)
+assert.equal(falhou.evento.tentativas, 1)
 assert.equal(falhou.bytes, antes.bytes)
-console.log('3D, duas fotos: 2 + 2 → 1 + 1. Dupla falha mantém o pedido.')
+console.log('3D, duas fotos: 2 + 2 → 1 + 1. Falha sem nova consulta mantém o pedido.')
 
 // Sorteio repetível da cena, posição e cor. Só contam os planos efetivamente enviados.
 let semente = 2912
@@ -56,14 +56,17 @@ for (let i = 0; i < 10; i++) {
   const filme = { ...h, visuais, ideia: i % 2 ? h.ideia.replace('3D animated', 'photorealistic') : h.ideia }
   const a = await rodar(filme, false, op), b = await rodar(filme, true, op)
   if (!(i % 2)) assert.ok(b.fotos < 2, 'a recusa de uma folha não foi simulada')
-  assert.equal(b.evento?.modo, 'observa')
+  assert.equal(b.evento?.modo, 'vale')
   assert.equal(b.leituras.length, 1)
-  assert.equal(b.bytes, a.bytes, 'pedido completo mudou no sorteio ' + i)
+  assert.equal(b.planos, a.planos)
+  assert.equal(a.evento?.modo, 'observa')
+  assert.doesNotMatch(b.video[0].prompt, /Milo/i)
+  assert.doesNotMatch(b.video[1].prompt, /Nadia/i)
   total += b.planos
-  console.log(i + 1, op.look, b.fotos, b.planos, 'iguais')
+  console.log(i + 1, op.look, b.fotos, b.planos, 'com elenco por bloco')
 }
 assert.ok(total >= 60)
-console.log('Planos sorteados fora da abertura, pedidos completos iguais:', total)
+console.log('Planos sorteados, elenco por bloco:', total)
 
 const desenho = await rodar({ ...h, ideia: h.ideia.replace('3D animated', 'anime') }, true, { look: 'anime' })
 assert.equal(desenho.evento.modo, 'vale')

@@ -30,6 +30,18 @@ const leitura = (protagonist = null, ...supporting) => ({ protagonist, supportin
 const respostas = { vazio: leitura(), semPapel: leitura(pessoa('Rosa'), pessoa('Tomas')), soRosa: leitura(pessoa('Rosa','baker')), invertido: leitura(pessoa('Tomas'), pessoa('Rosa')), erro: null, prazo: null }
 const igual = (p,t) => t
 const retrato = 'lib/cinematic/retratoFiel2612.ts'
+const uid = '11111111-1111-4111-8111-111111111111'
+const nomes = elenco => puro(elenco.map(f=>f.nome))
+// Só a versão local, inclusive quando não há acesso ao histórico.
+if (process.argv.includes('--historia-a')) {
+  const local = sala()
+  for (const caso of Object.keys(respostas)) {
+    conferirAtual(await local(roteiros.A,visuais,caso),'A',caso)
+    console.log('A',caso,'OK')
+  }
+  await dupla(local)
+  process.exit(0)
+}
 // Contrafactual sem U. Só as duas bibliotecas exclusivas de U voltam ao pai
 // de 2d70a6a8f. A rota mantém T, V e W, exceto a chamada e o import de U.
 const original = f => execFileSync('git',['show','df6a75bfb:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r\n','\n')
@@ -50,7 +62,6 @@ const muda = (alvo, de, para) => (f,t) => {
 }
 const off = muda(autor,"'public' = 'casa'","'public' = 'off'")
 const publico = muda(autor,"'public' = 'casa'","'public' = 'public'")
-const uid = '11111111-1111-4111-8111-111111111111'
 function sala(transformar = igual) {
   let caso, rodada = 0
   const usuario = { id:uid, email:casa, email_confirmed_at:'2026-01-01', created_at:'2026-01-01' }
@@ -96,7 +107,6 @@ function sala(transformar = igual) {
 }
 
 // PROVAS
-const nomes = elenco => puro(elenco.map(f=>f.nome))
 const fichas = (pistas, ideia='', lugares=[], loader=load, interna=true) => loader(autor).lerElencoDoAutor2912({casa:interna,segmentos:pistas.map(pexelsQuery=>({pexelsQuery,voiceover:'Nina Luis Luz Luc Anne Zoé Lina Giulia Piero Bia Иван רות Pip Mia Theo Paris Monday Kineo ABC Ada Tom Vera Lia Mickey Taylor Swift Zeus Amaya Iris Rosa Tomas'})),ideia,lugares})
 const junta = (pistas, ideia='', lido=null, anterior=[], loader=load) => loader(sem).aplicarElencoSemantico(anterior,lido,pistas.join('\n'),{autor:fichas(pistas,ideia,lido?.places_and_orgs,loader)})
 const historias=[
@@ -204,15 +214,42 @@ function compara(a,b,id) {
     assert.fail(id+' índice '+i+' '+x.slice(i-65,i+100)+' ≠ '+y.slice(i-65,i+100))
   }
 }
-for (const [id,f] of Object.entries(roteiros)) for(const caso of Object.keys(respostas)){
-  const a=await atual(f,visuais,caso), b=await antes(f,visuais,caso), d=await desligado(f,visuais,caso)
+function conferirAtual(a,id,caso) {
   conferir(a.j,caso)
   assert.equal(a.evento.status,['erro','prazo'].includes(caso)?'falhou':'ok')
-  if(id==='A' && caso==='semPapel') assert.equal(b.j.personagem.casting,'sem_elenco')
-  if(id==='B' && caso==='soRosa') assert.deepEqual(nomes(b.j.personagem.elenco),['Rosa'])
   if(id==='A' && caso==='vazio') rejeitaErroNaMontagem(a.j)
   assert.ok(a.chamadas.some(c=>JSON.stringify(c.messages).includes('return its CAST')))
   assert.ok(!a.chamadas.some(c=>JSON.stringify(c.messages).includes('You are the casting director')))
+}
+async function dupla(rodar) {
+  const ambos = ['Rosa','Tomas']
+  for (const [imagem,esperados] of [
+    ['Tomas sits alone in his boat and repairs his old fishing net.', ['Tomas']],
+    ['Tomas lowers the rope as she steps onto the pier.', ambos],
+    ['Rosa and Tomas tie the little boat to the pier.', ambos],
+    ['The husband and wife walk together down the old pier.', ambos],
+    ['Tomas smiles and the two of them cross the wooden pier.', ambos],
+    ['Tomas welcomes his wife on the pier in the morning light.', ambos],
+    ['Tomas faces the camera while she stands with her back to it.', ambos],
+    ['Tomas reaches out to take her hand at the edge of the pier.', ambos],
+  ]) {
+    const imagens = [...visuais]
+    imagens[0] = imagens[0].replace('elderly baker','elderly wife')
+    imagens[3] = imagens[3].replace('old fisherman','old husband')
+    imagens[4] = imagem
+    const {j} = await rodar(falas,imagens,'invertido')
+    const plano = j.omni_multibloco_0612.blocos.flatMap(b=>b.prompt_completo.split('\n').slice(1))[4]
+    assert.ok(plano.includes(imagem),plano)
+    assert.deepEqual(ambos.filter(n=>plano.includes('Identity: '+n+',')),esperados,plano)
+    console.log('Dupla OK',imagem)
+  }
+}
+await dupla(atual)
+for (const [id,f] of Object.entries(roteiros)) for(const caso of Object.keys(respostas)){
+  const a=await atual(f,visuais,caso), b=await antes(f,visuais,caso), d=await desligado(f,visuais,caso)
+  conferirAtual(a,id,caso)
+  if(id==='A' && caso==='semPapel') assert.equal(b.j.personagem.casting,'sem_elenco')
+  if(id==='B' && caso==='soRosa') assert.deepEqual(nomes(b.j.personagem.elenco),['Rosa'])
   compara(d,b,'off '+id+caso)
   console.log(id,caso,a.evento?.status,b.j.personagem.casting,'→',nomes(a.j.personagem.elenco),a.j.omni_multibloco_0612.blocos.map(b=>b.planos_curtos.length))
 }

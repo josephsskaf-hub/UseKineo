@@ -34,7 +34,7 @@ export function juizMultiBlocoLigado1112(modo: ModoJuizMultiBloco1112 = JUIZ_MUL
 }
 
 export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | 'fecho' | 'estilo' | 'cena_sem_acao' // KINEO-CENA-COM-ACAO-1112
-export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string; falasPorPlano?: readonly string[] }
+export type BlocoParaJuiz1112 = { semProtagonista?: boolean; prompt: string; narracaoDoBloco: string; falasPorPlano?: readonly string[] }
 export type EntradaJuizMultiBloco1112 = {
   blocos: readonly BlocoParaJuiz1112[]
   /** Explicit visual directions can intentionally be short or differ from the voiceover. */
@@ -125,11 +125,13 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
       }
     }
     // personagem
-    if (e.temReferencia) {
-      if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
-    } else if (protagonista && !bloco.prompt.includes(MARCA_PROTAGONISTA_1112)) {
-      const marker = e.recurringSubject ? RECURRING_SUBJECT_MARKER : MARCA_PROTAGONISTA_1112
-      if (!bloco.prompt.includes(marker)) acrescenta('personagem', `${marker} ${protagonista}.`)
+    if (!bloco.semProtagonista) {
+      if (e.temReferencia) {
+        if (!/reference image|<IMAGE_REF_\d>|REFERENCES:/i.test(bloco.prompt)) acrescenta('personagem', 'Keep the same main character as the first reference image, with the exact same face, age and hair.')
+      } else if (protagonista && !bloco.prompt.includes(MARCA_PROTAGONISTA_1112)) {
+        const marker = e.recurringSubject || e.blocos.some((b) => b.semProtagonista) ? RECURRING_SUBJECT_MARKER : MARCA_PROTAGONISTA_1112
+        if (!bloco.prompt.includes(marker)) acrescenta('personagem', `${marker} ${protagonista}.`)
+      }
     }
     // fecho — o último bloco de um filme em 2+ blocos
     if (n > 1 && i === n - 1 && !/Final shot of the whole film/i.test(bloco.prompt)) acrescenta('fecho', OMNI_LONGO_CLAUSULA_DESFECHO_0912)
