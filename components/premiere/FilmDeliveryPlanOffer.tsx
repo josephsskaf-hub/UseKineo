@@ -76,7 +76,7 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
   language?: string
 }) {
   const { root } = useMrrVisible('film_delivery_next_offer', CAMPAIGN)
-  const metade = useMetadeDeJaneiro()
+  const metade = useMetadeDeJaneiro(currency !== null)
   const price = currency ? precoDoMes('starter', metade, currency, region).label : null
   const title = canContinue ? 'Make the next episode' : 'Make another film'
 
