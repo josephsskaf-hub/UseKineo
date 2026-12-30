@@ -24,10 +24,11 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  diasHa7Dias, dinheiroHa7Dias, funilHa7Dias,
+  diasHa7Dias, funilHa7Dias,
   caminhoDaCompra, caminhoDas24h, COMECOU_FILME, nomeDaPessoa, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
+import { dinheiroHa7Dias, planoRecorrente, type AvisoDeSaldo } from './dinheiro'
 import { MUDANCAS } from './mudancas'
 import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
 import { montarUltimas, ULTIMAS_MS, type PerfilDaUltima, type Ultimas, type UltimoFilme } from './ultimas'
@@ -35,7 +36,7 @@ import { contarDia, type DiaDoPublico, type PousoDoDia, type Publico, type Visit
 import { montarPrimeiros, SINAIS_DO_PRIMEIRO, type PrimeiroPago, type SinalDoCliente } from './primeiroPago'
 import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { deSaida2512, SAIDA_DESFEITA_2512, SAIDA_MARCADA_2512, type AvisoDeSaida } from '@/lib/billing/saidaMarcada2512'
-import { AVISOS_DE_DUAS_2612, COLUNAS_DE_DUAS_2612, comDuasAssinaturas2612, type AvisoDeDuas } from '@/lib/billing/duasAssinaturas2612'
+import { AVISOS_DE_DUAS_2612, COLUNAS_DE_DUAS_2612, comDuasAssinaturas2612 } from '@/lib/billing/duasAssinaturas2612'
 
 const route = '/api/admin/painel'
 const iso = (quando: number) => new Date(quando).toISOString()
@@ -162,13 +163,15 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
     readAll<AvisoDeSaida>(() => db.from('events').select('id,name,user_id,created_at,ref:metadata->>subscription_ref,stripe_em:metadata->>stripe_at,fim:metadata->>ends_at,motivo:metadata->>feedback,texto:metadata->>comment')
       .in('name', [SAIDA_MARCADA_2512, SAIDA_DESFEITA_2512]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
     // DUAS-ASSINATURAS-2612
-    readAll<AvisoDeDuas>(() => db.from('events').select(COLUNAS_DE_DUAS_2612).in('name', [...AVISOS_DE_DUAS_2612]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
+    readAll<AvisoDeSaldo>(() => db.from('events')
+      .select(`${COLUNAS_DE_DUAS_2612},payment_id:metadata->>payment_id,plan_dropped:metadata->>plan_dropped,environment:metadata->>environment,tier:metadata->>tier` as const)
+      .in('name', [...AVISOS_DE_DUAS_2612, 'apple_refund', 'alternative_payment_reversed']).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
     lerCasa(db), // mesma promessa de vendasNovas
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
   // Mesma regra de assinante do painel completo (computeCeoData): paga agora, não é piloto e não venceu.
-  const ativos = maskCourtesyPlans(perfis ?? [], cortesias).filter(p => !isInternalEmail(p.email) && isPayingPlan(p.plan) &&
-    !normalizePlan(p.plan).endsWith('_pilot') && (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora))
+  const ativos = maskCourtesyPlans(perfis ?? [], cortesias).filter(p => !isInternalEmail(p.email) && planoRecorrente(p.plan) &&
+    (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora))
   // VENDA-DA-APPLE-2812 — só a função do banco pode ler apple_sandbox_accounts. Sem leitura completa, mantemos a lista.
   const semPagamento = ativos.filter(p => !pagoPor.has(p.id))
   const testes = await emLotes(semPagamento, 3, p => contaDeTeste(db, p.id, { redeDaApple: false, ocupa: false }))
@@ -181,7 +184,13 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
   const nomeDe = new Map((perfis ?? []).map(p => [p.id, nomeDaPessoa(p.name)])), nomes = await nomesDoCadastro(db, deSaida.map(p => p.id)) // QUEM-COMPROU-2812
   const saindo = deSaida.map(p => ({ quem: p.id, nome: nomeDe.get(p.id) ?? nomes.get(p.id) ?? null, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
-  const antes = historico(() => dinheiroHa7Dias(agora, emDia.map(p => p.id), vendas, pares ?? [], recusas ?? [], pagos, pagoPor, casa))
+  const antes = historico(() => {
+    const elegiveis = new Set(assinantes.map(p => p.id))
+    const excluidos = new Set(casa)
+    for (const p of perfis ?? []) if (!elegiveis.has(p.id)) excluidos.add(p.id)
+    for (const c of cortesias) if (!elegiveis.has(c.user_id)) excluidos.add(c.user_id)
+    return dinheiroHa7Dias(agora, { assinantes, excluidos, pagos, recusas: recusas ?? [], saidas: pares ?? [] })
+  })
   return { mensal: soma(emDia), assinantes: emDia.length, antes, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
     duas: comDuasAssinaturas2612(pares ?? [], new Map((perfis ?? []).map(p => [p.id, p.stripe_subscription_id]))), ...vendasRecentes(agora, vendas) }
 }
