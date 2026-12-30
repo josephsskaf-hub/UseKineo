@@ -47,7 +47,8 @@ import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
 import { episodeModalVariant, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
-import { filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
+import { linguaDaNarracao } from '@/lib/linguaPelaEscrita3011'
+import { duracaoDoStudio, filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -880,6 +881,7 @@ const SERVER_ACTIVE_RENDER_WINDOW_MS = 15 * 60 * 1000
 type ServerActiveRenderProbe =
   | {
       state: 'rendering'
+      generationId: string | null
       renderId: string | null
       // KINEO-CREDIT-INTEGRITY-2026-08-05 — false for a cinematic job still
       // generating clips at fal: it is genuinely running (and already paid for)
@@ -3272,10 +3274,9 @@ export default function GenerateClient({
               : restoredQuality.startsWith('cinematic_')
                 ? 'cinematic_ai'
                 : 'cinematic'
-        const restoredAttemptId =
-          typeof stored.attemptId === 'string' && stored.attemptId.length <= 80
-            ? stored.attemptId
-            : newGenerationAttemptId()
+        const restoredInputs = normalizeFastRenderInputs(stored.unlockInputs)
+        const restoredAttemptId = payloadGenerationId || avatarGenerationId || restoredInputs?.generation_id ||
+          (typeof stored.attemptId === 'string' && stored.attemptId.length <= 80 && stored.attemptId) || renderId
 
         generationAttemptRef.current = restoredAttemptId
         composeStartedRef.current = storedStage !== 'avatar_submitting'
@@ -3285,7 +3286,7 @@ export default function GenerateClient({
         // The running render keeps its original snapshot and compose payload.
         setDuration(capNewFilmDuration(restoredDuration))
         setMode(restoredMode)
-        lastFastRenderRef.current = normalizeFastRenderInputs(stored.unlockInputs) ?? null
+        lastFastRenderRef.current = restoredInputs ?? null
         falUsedRef.current = restoredQuality.startsWith('cinematic_') || restoredQuality === 'avatar' || restoredQuality === 'presenter'
         if (restoredQuality === 'fast' || restoredQuality === 'basic' || restoredQuality === 'basic_ai' || restoredQuality === 'pro') {
           setQuality(restoredQuality)
@@ -7935,6 +7936,7 @@ export default function GenerateClient({
           typeof data.render_id === 'string' && data.render_id.trim() ? data.render_id.trim() : null
         probe = {
           state: 'rendering',
+          generationId: typeof data.generation_id === 'string' ? data.generation_id.trim() || null : null,
           renderId,
           resumable: data.resumable === false ? false : Boolean(renderId),
           startedAtMs: Number.isFinite(startedAtMs) ? startedAtMs : Date.now(),
@@ -8019,7 +8021,7 @@ export default function GenerateClient({
     resumedRenderRef.current = true
     composeStartedRef.current = true
     composingPollErrorsRef.current = 0
-    if (!generationAttemptRef.current) generationAttemptRef.current = newGenerationAttemptId()
+    generationAttemptRef.current = probe.generationId ?? probe.renderId
     falUsedRef.current =
       probe.quality.startsWith('cinematic_') || probe.quality === 'avatar' || probe.quality === 'presenter'
     if (falUsedRef.current) {
@@ -13729,11 +13731,13 @@ export default function GenerateClient({
   // que inventar o próximo tema com a empolgação já passando. Então a gente
   // entrega o episódio 2 escrito, em vez de pedir a próxima ideia.
   const [nextEpisode, setNextEpisode] = useState<{ title: string; script: string; parentId?: string | null } | null>(null)
+  // No fluxo novo a série salva identifica tanto a história quanto a língua da fala.
+  const seriePendente = fluxoA && !!publicVideoId && !showFilmNextSteps && !episodiosDoPronto
   const [nextEpisodeLoading, setNextEpisodeLoading] = useState(false)
   const nextEpisodeAskedForRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (phase !== 'done') return
+    if (phase !== 'done' || seriePendente) return
     // ⚠ NUNCA CAIR NO `prompt` CRU. Na volta da Stripe (`?wm_unlock=1`) isto é
     // um mount NOVO: `lastFastRenderRef` nasce vazio e `prompt` pode conter um
     // tópico ALEATÓRIO semeado de VIRAL_STARTER_TOPICS. O card ofereceria
@@ -13771,6 +13775,9 @@ export default function GenerateClient({
       setNextEpisode({ title: roteiroCopy('parte2'), script: segunda.text, parentId: videoId })
       return
     }
+    if (fluxoA && videoId && !showFilmNextSteps && (duration === 15 || !episodiosDoPronto?.length)) return
+    const linguaDoFilme = episodiosDoPronto?.[0]?.language ||
+      linguaDaNarracao(inputs?.language ?? language, narracao, true).language
     let cancelado = false
     setNextEpisodeLoading(true)
     // Instrumentação (o ponto cego de 30 dias): sem `requested`/`ready`/
@@ -13781,7 +13788,7 @@ export default function GenerateClient({
         const r = await fetch('/api/next-episode', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ previousTopic: base, fromVideoId: videoId ?? undefined, language }),
+          body: JSON.stringify({ previousTopic: base, fromVideoId: videoId ?? undefined, language: linguaDoFilme }),
         })
         if (cancelado) return
         if (!r.ok) {
@@ -13832,7 +13839,7 @@ export default function GenerateClient({
     // cancelaria um fetch em voo toda vez que o id mudasse e o `ref` já
     // preenchido bloquearia a segunda passada — cartão nunca mais apareceria.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase])
+  }, [phase, seriePendente])
 
 
   const editionNextStory = siteNovoActive && !showFilmNextSteps && nextEpisode?.parentId === publicVideoId &&
@@ -15408,11 +15415,11 @@ export default function GenerateClient({
     return vigiaDasFotos2712({ historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
   }, [esperandoFoto, historia2912.recebe]) // eslint-disable-line react-hooks/exhaustive-deps
   // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
-  // uma vez o mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+  // até encontrar a voz do mesmo pedido, sem persistir voz, texto ou posição de reprodução.
   useEffect(() => {
     if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
     return vigiaDasFotos2712({
-      geracao: () => generationAttemptRef.current, antes: 0, umaVez: true,
+      geracao: () => generationAttemptRef.current, antes: 0, ateOuvir: true,
       historia: historia2912.recebe,
       recebe: (fotos, pedido, fora) => setFotosDaEspera(a => juntaFotos2712(a, pedido, fotos, fora)),
     })
@@ -15698,7 +15705,7 @@ export default function GenerateClient({
     !cleanDownloadUpsell.visible && !downloadUpsell.visible && !fullVersionOfferEligible && deliveryOfferSlot === 'next_film'
   const shortPlansBelowPlayer = postFilmPlans && !showReadyOffer && !sameFilmRequested &&
     !cleanDownloadUpsell.visible && !downloadUpsell.visible
-  const mostrarEpisodio = destaque && !showReadyOffer && !shortPlansBelowPlayer && !sameFilmRequested &&
+  const mostrarEpisodio = (destaque || showReadyOffer || shortPlansBelowPlayer) && !sameFilmRequested &&
     !cleanDownloadUpsell.visible && !downloadUpsell.visible
   const showNextFilmBenefit = postVideoOfferDecision.chatgptContext || intentCampaign === 'push63_niche_cartoon'
   const pronto = pecasDoPronto({
@@ -15714,15 +15721,19 @@ export default function GenerateClient({
   const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? fotosNaSala[0]?.url ?? null // FOTO-NA-ESPERA-2712
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
   const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+  const motorDoEpisodio = episode2Engine === 'fast' || (quality === 'fast' && !falUsedRef.current) ? 'seedance' : aiEngine
+  const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
-    aguardando: nextEpisodeLoading && !editionNextStory,
-    rascunho: editionNextStory?.title,
+    aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
+    rascunho: ideiaCurta?.title ?? (duration === 15 ? undefined : editionNextStory?.title),
     falhou: continuationFailed === publicVideoId,
     abrir: () => {
-      if (!editionNextStory || proximoEpisodioOcupado()) return
+      const text = duration === 15 ? ideiaCurta?.seed : editionNextStory?.script
+      if (!text || proximoEpisodioOcupado()) return
       const editor = editorForDraft(initialUserId, {
-        text: editionNextStory.script, verbatim: true, dialogue: null, origem: { episodioDe: publicVideoId },
-        engine: episode2Engine || aiEngine, duration, aspect: aspectRequested, look: filmLook,
+        text, verbatim: duration !== 15, dialogue: null, origem: { episodioDe: publicVideoId },
+        engine: motorDoEpisodio, duration: duration === 15 ? 15 : Number(duracaoDoStudio(motorDoEpisodio, duration)),
+        aspect: aspectRequested, look: filmLook,
         language: episodiosDoPronto?.[0]?.language || language,
       })
       if (!editor) { setContinuationFailed(publicVideoId); return }
@@ -15742,9 +15753,9 @@ export default function GenerateClient({
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {!escutandoNoPronto && !historia2912.escolheu && filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
-        next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} videoId={publicVideoId} title={episode2Seed}
+        next={episode2Seed && continuacao && episodiosDoPronto?.length && !continuacao.aguardando ? <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} videoId={publicVideoId} title={episode2Seed}
           source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
-          engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)}
+          engine={motorDoEpisodio}
           onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
         onWatch={() => {
           watchFilmRef.current?.()
@@ -18355,7 +18366,7 @@ export default function GenerateClient({
                 {mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections episodios={episodiosDoPronto} continuacao={continuacao} poster={capaDaSerie} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
-                    engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
+                    engine={motorDoEpisodio} />
                 )}
               {/* PUSH #25 — make the real export decision explicit. The previous
                   layout placed a blue clean-export offer above a much louder green
@@ -18386,11 +18397,11 @@ export default function GenerateClient({
                 <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', letterSpacing: '0.04em' }}>
                   {finalVideoSeconds ?? duration}s · MP4
                 </p>
-                {mostrarEpisodio && editionNextStory && !(continuacao && episodiosDoPronto?.length) && <section className="episode-story" aria-label="Your next episode">
+                {mostrarEpisodio && editionNextStory && !continuacao && <section className="episode-story" aria-label="Your next episode">
                   <p className="edition-kicker">Your next episode · Draft</p>
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
                   <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
-                    onClick={() => { if (continuacao) return continuacao.abrir(); const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
+                    onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
                     {proximoEpisodioEsperando ? ROTULO_ESPERANDO : continuationFailed && continuationFailed === publicVideoId ? 'Try again' : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}

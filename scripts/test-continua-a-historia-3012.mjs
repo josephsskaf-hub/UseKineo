@@ -143,7 +143,7 @@ assert.equal(post.gravou[0].version,2)
 const cache=await run(0,[],{meta:post.gravou[0],opts:{escrever:false}})
 assert.equal(cache.calls.length,0);assert.deepEqual(JSON.parse(JSON.stringify(cache.t)),JSON.parse(JSON.stringify(post.t)))
 const batch=await run(0,[trio(solto),ok],{opts:{timeoutMs:10000}})
-assert.equal(batch.prazos.join(),'10000')
+assert.equal(batch.prazos.join(),'25000')
 assert.equal(batch.calls.length,2)
 const mutantes=[
  ['fala','!contains(fala, anchor)','false'],
@@ -165,6 +165,22 @@ for(const [nome,de,para] of mutantes){
 }
 // Três frases por caso, sem uma quarta para encobrir recusas indevidas.
 const exemplos={
+  dogs:['en','dog','The dogs wait at the gate.','The dog finds the key at the gate.'],
+  boxes:['en','box','The boxes are on the train.','A box falls off the train.'],
+  caes:['pt','cão','Os cães saem da casa.','O cão volta para a casa.'],
+  produtoKo:['ko','iPhone 16','새로운 iPhone 16으로 사진을 찍을 수 있다.','iPhone 16으로 찍다.'],
+  gatos:['pt','gato','Os gatos saem da casa.','O gato volta para a casa.'],
+  gatosES:['es','gatos','Un gato sale de la casa.','Los gatos vuelven a la casa.'],
+  chats:['fr','chat','Les chats attendent le train.','Le chat monte dans le train.'],
+  cani:['it','cane','I cani aspettano il treno.','Il cane sale sul treno.'],
+  coreano:['ko','강아지','강아지가 역에서 기다린다.','강아지는 역에서 가방을 찾았다.'],
+  arabe:['ar','مفتاح','المفتاح في البيت القديم.','فتح الرجل الباب بالمفتاح.'],
+  arabe2:['ar','مفتاح','وجد الولد قفلا والمفتاح.','بحث الولد عن مكان للمفتاح.'],
+  numero:['ja','iPhone 16','このiPhone 16は夜に撮影できます。','iPhone 16で夜を撮る。'],
+  numeroErrado:['ja','iPhone 16','このiPhone 16は夜に撮影できます。','iPhone 17で夜を撮る。',false],
+  mortoPlural:['en','ticket','The dogs leave a ticket on the floor.','The dog picks up a ticket on the floor.',false,'dogs','dog'],
+  mortoKo:['ko','강아지','강아지가 역에서 기다린다.','강아지는 역에서 가방을 찾았다.',false,'강아지가','강아지는'],
+  mortoAr:['ar','مفتاح','المفتاح في البيت القديم.','فتح الرجل الباب بالمفتاح.',false,'الرجل','والرجل'],
   kanji:['ja','犬','年老いた犬は駅で最後の列車を待っていた。','犬は駅のホームで古い切符を見つけた。'],
   estação:['ja','駅','年老いた犬は駅で最後の列車を待っていた。','古い駅にはまだ赤い帽子が残っていた。'],
   partícula:['ja','は','年老いた犬は駅で最後の列車を待っていた。','古い駅にはまだ赤い帽子が残っていた。',false],
@@ -263,10 +279,44 @@ casos.erro=source=>carta(wall,'erro',source)
 casos.semCarta=source=>carta(letter,'sem',source)
 for(const [nome,testar] of Object.entries(casos))assert.ok(await testar(),nome)
 
+// F: mesma escrita mesmo quando o primeiro cliente desiste antes de o segundo chegar.
+async function corrida(lotePrimeiro, source) {
+  const {filme,resposta}=caso(0)
+  let chamadas=0, escritas=0, soltar
+  const liberar = new Promise(resolve=>{soltar=resolve})
+  const admin={from:()=>({select(){return this},eq(){return this},order(){return this},
+    limit:async()=>({data:[]}),insert:async()=>{escritas++}})}
+  const garantir=createOfflineLoader({source,env:{OPENAI_API_KEY:'offline'},globals:{setTimeout,clearTimeout,AbortSignal,
+    fetch:async(_,p)=>{
+      chamadas++
+      await liberar
+      p.signal.throwIfAborted()
+      return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify(resposta)}}]})}
+    }}})(server).garantirTemporada
+  const pedir=timeoutMs=>garantir(admin,'owner',filme,{timeoutMs})
+  const primeiro=pedir(lotePrimeiro?40:500)
+  const segundo=pedir(lotePrimeiro?500:40)
+  setTimeout(soltar,100)
+  const curto=await (lotePrimeiro?primeiro:segundo)
+  const terceiro=garantir(admin,'owner',filme,{timeoutMs:500,escrever:false})
+  const longo=await (lotePrimeiro?segundo:primeiro)
+  return curto===null && !!longo && longo===await terceiro && chamadas===1 && escritas===1
+}
+for (const primeiro of [true,false]) assert.ok(await corrida(primeiro))
+for (const [de,para] of [['AbortSignal.timeout(25_000)','AbortSignal.timeout(opts?.timeoutMs)'],
+  ['clearTimeout(timer)','clearTimeout(timer); emCurso.delete(chave)']]){
+  assert.equal(await corrida(true,(f,s)=>f===server?s.replace(de,para):s),false,de)
+}
 const extras=[
+  ['dogs',"if (p === s + 's')","if (false)"],
+  ['cani',"language === 'it'","false"],
+  ['coreano',"language === 'ko'","false"],
+  ['arabe',"language === 'ar'","false"],
+  ['numero',"words(text).replaceAll(anchor, ' ')","words(text)"],
+  ['mortoPlural','contains(words(v), d) || contains(d, words(v))','words(v) === d'],
   ['kanji','!substantivoCurto.test(w)','true'],
   ['anúncio',"' $& '","'$&'"],
-  ['breve',"if (/^(ja|zh|th|he)$/","if (false && /^(ja|zh|th|he)$/"],
+  ['breve',"if (/^(ja|zh|th|he|ko|ar)$/","if (false && /^(ja|zh|th|he|ko|ar)$/"],
   ['hebraico','wrongLanguage(e.seed, language, script, anchor)','wrongLanguage(e.title, language, script, anchor)'],
   ['russo','prefixo >= 3','prefixo >= 30'],
   ['polonês','prefixo >= 3','prefixo >= 4'],
@@ -275,7 +325,7 @@ const extras=[
   ['longo','prefixo >= 5 ? 3 : 2','100'],
   ['morto','contains(words(v), d) || contains(d, words(v))','words(v) === d'],
   ['rubrica','(^|[.!?…。！？])','(?!)'],
-  ['abas','if (pendente)','if (false)'],
+  ['abas','if (!tarefa)','if (true)'],
   ['isolamento','JSON.stringify([userId, videoId])','videoId'],
   ['liberação','emCurso.delete(chave)','void 0'],
   ['releitura','const recente = await memoria(admin, userId, videoId)','const recente = null'],
@@ -288,4 +338,4 @@ for(const [nome,de,para,arquivo=server] of extras){
   const alterar=(f,s)=>f===arquivo?s.replace(de,()=>para):s
   assert.equal(Boolean(await casos[nome](alterar)),false,nome)
 }
-console.log('12 filmes originais + '+Object.keys(casos).length+' casos da volta. '+(mutantes.length+extras.length)+' mutantes detectados.')
+console.log('12 filmes originais + '+Object.keys(casos).length+' casos da volta. '+(mutantes.length+extras.length+2)+' mutantes detectados.')

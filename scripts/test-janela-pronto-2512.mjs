@@ -44,10 +44,11 @@ await caso('nada é dito do arquivo antes de ele responder', () => assert(!/\d+ 
 await caso('sem próximo passo, o bloco não existe', () => { assert(!janela().includes('film-ready-next')); assert(janela({ next: 'x' }).includes('film-ready-next')) })
 await caso('o nome comprido ou de fora do inglês não quebra a janela', () => { for (const title of ['A'.repeat(300), 'הסירה מנייר', 'छोटे कछुए को']) assert(janela({ title }).includes(title)) })
 
+const EPS = [2, 3, 4, 5].map(n => ({ n, title: `Title ${n}`, seed: `Episode ${n}: the boat drifts further out to sea at night.`, rotulo: `Episode ${n}` }))
 const dentro = (p = {}) => React.createElement(FilmDirections, { videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', ...p })
 await caso('dentro da janela saem três capítulos e o texto da pessoa, sem repetir nome e instrução', () => {
-  const h = renderToStaticMarkup(dentro({ onPick() {} })), pagina = renderToStaticMarkup(dentro())
-  assert.equal(h.split('<strong>').length - 1, 3); assert(h.includes('Write my own')); assert(!h.includes('kd-reel') && !h.includes('kd-intro')); assert(pagina.includes('kd-reel') && pagina.includes('kd-intro'))
+  const h = renderToStaticMarkup(dentro({ episodios: EPS, onPick() {} })), pagina = renderToStaticMarkup(dentro({ episodios: EPS }))
+  assert.equal(h.split('<strong dir="auto">').length - 1, 3); assert(h.includes('Write my own')); assert(!h.includes('kd-reel') && !h.includes('kd-intro')); assert(pagina.includes('kd-reel') && pagina.includes('kd-intro'))
 })
 /** Anda na árvore de elementos do componente sem navegador: hooks de mentira, efeitos na hora. */
 function monta(props) {
@@ -57,13 +58,12 @@ function monta(props) {
 }
 const links = (no, achados = []) => { if (Array.isArray(no)) no.forEach(n => links(n, achados)); else if (no && typeof no === 'object' && no.props) { if (no.type === 'a') achados.push(no); links(no.props.children, achados) } return achados }
 // SERIE-NO-PRONTO-2512: com a série já escrita, as três fotos levam aos episódios de verdade, na janela e na página.
-const EPS = [2, 3, 4, 5].map(n => ({ n, title: `Title ${n}`, seed: `Episode ${n}: the boat drifts further out to sea at night.`, rotulo: `Episode ${n}` }))
 function provaDaSerie(Peca) {
   const com = (p = {}) => React.createElement(Peca, { videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', ...p })
   const h = renderToStaticMarkup(com({ onPick() {}, episodios: EPS })), hrefs = [...h.matchAll(/<a[^>]*href="([^"]*)"[^>]*data-episodio-pronto="(\d)"/g)].map(m => [new URL(m[1].replaceAll('&amp;', '&'), 'https://x.test'), Number(m[2])])
   assert.deepEqual(hrefs.map(([, n]) => n), [2, 3, 4]); assert(h.includes('<strong dir="auto">Title 2</strong><small>Episode 2</small>')); assert(h.includes('Write my own'))
   assert.equal(hrefs[0][0].searchParams.get('prompt'), EPS[0].seed); assert.equal(hrefs[0][0].searchParams.get('series_parent'), id)
-  for (const episodios of [undefined, [], EPS.slice(0, 2)]) { const semSerie = renderToStaticMarkup(com({ onPick() {}, episodios })); assert(!semSerie.includes('data-episodio-pronto')); assert.equal(semSerie.split('<strong>').length - 1, 3) }
+  for (const episodios of [undefined, [], EPS.slice(0, 2)]) { const semSerie = renderToStaticMarkup(com({ onPick() {}, episodios })); assert(!semSerie.includes('data-episodio-pronto')); assert.equal(semSerie,'') }
 }
 await caso('com a série escrita, as fotos levam aos episódios', () => provaDaSerie(FilmDirections))
 await caso('filme pronto: espera sem títulos, três escolhas distintas ou nenhuma', () => {
@@ -72,9 +72,7 @@ await caso('filme pronto: espera sem títulos, três escolhas distintas ou nenhu
     const tela = props => renderToStaticMarkup(dentro({ onPick, continuacao, poster:'/boat.webp', ...props }))
     for (const props of [{}, { episodios:EPS, continuacao:{...continuacao, aguardando:true} }]) {
       const h = tela(props)
-      assert.equal(h.split('Writing what happens next').length - 1,3)
-      assert.equal(h.split('src="/boat.webp"').length - 1,3)
-      assert.doesNotMatch(h,/Title |TITLE|data-episodio-pronto/)
+      assert.equal(h, '')
     }
     for (const episodios of [[],EPS.slice(0,2)]) assert.equal(tela({ episodios }), '')
     const h = tela({ episodios:EPS })
@@ -91,18 +89,18 @@ await caso('o toque no episódio é contado na janela e na página', () => {
 for (const [nome, de, para] of [['ignora a série', 'if (ep && hrefEp) return', 'if (false && ep && hrefEp) return'], ['perde o filme de origem', '{ ...setup, prompt: ep.seed }', "{ ...setup, parentVideoId: '', prompt: ep.seed }"], ['buraco com série curta', 'episodios.length >= 3', 'episodios.length >= 1']])
   await caso('contraprova: ' + nome, () => { const ruim = tela('components/library/FilmDirections.tsx', (t) => { assert.equal(t.split(de).length, 2); return t.replace(de, () => para) }).default; assert.throws(() => provaDaSerie(ruim)) })
 await caso('a escolha é medida pela janela e abre o mesmo capítulo da página', () => {
-  const escolhas = [], { arvore } = monta({ videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', onPick: (c) => escolhas.push(c) }), as = links(arvore)
+  const escolhas = [], { arvore } = monta({ videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', episodios: EPS, onPick: (c) => escolhas.push(c) }), as = links(arvore)
   assert.equal(as.length, 4); eventos.length = 0; as[1].props.onClick({ preventDefault() {} }); as[3].props.onClick({ preventDefault() {} })
-  assert.deepEqual(escolhas, [2, 'custom']); assert.equal(eventos.filter(([n]) => n === 'abriu').length, 1); assert.equal(eventos.find(([n]) => n === 'abriu')[1].videoId, id); assert.equal(eventos.filter(([n]) => n === 'film_next_step_clicked').length, 2)
+  assert.deepEqual(escolhas, [2, 'custom']); assert.equal(eventos.filter(([n]) => n === 'season_episode_clicked').length, 1); assert.equal(eventos.filter(([n]) => n === 'film_next_step_clicked').length, 1)
 })
 await caso('a impressão "shown" continua sendo só da página', () => {
   const antes = globalThis.IntersectionObserver, doc = globalThis.document; let vigias = 0
   globalThis.IntersectionObserver = class { constructor() { vigias++ } observe() {} disconnect() {} }; globalThis.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
   try {
-    for (const f of monta({ videoId: id, title: 'T', surface: 'delivery', onPick() {} }).efeitos) f()
-    assert.equal(vigias, 0)
-    for (const f of monta({ videoId: id, title: 'T', surface: 'delivery' }).efeitos) f()
+    for (const f of monta({ videoId: id, title: 'T', surface: 'delivery', episodios:EPS, onPick() {} }).efeitos) f()
     assert.equal(vigias, 1)
+    for (const f of monta({ videoId: id, title: 'T', surface: 'delivery', episodios:EPS }).efeitos) f()
+    assert.equal(vigias, 3)
   } finally { globalThis.IntersectionObserver = antes; globalThis.document = doc }
 })
 
@@ -128,7 +126,11 @@ await caso('filmes diferentes não se misturam', () => { const p = palcoDosQuadr
 await caso('filme que falhou antes do primeiro quadro ganha outra chance', () => { const p = palcoDosQuadros(); p.usa('f.mp4'); p.videos[0].onerror(); p.usa('f.mp4'); assert.equal(p.videos.length, 2) })
 
 const pagina = readFileSync('app/(dashboard)/generate/GenerateClient.tsx', 'utf8').replace(/\r/g, ''), css = readFileSync('components/video/film-ready-notice-1112.css', 'utf8')
-await caso('a página entrega o nome e os capítulos dela', () => { assert.match(pagina, /<FilmReadyNotice\n\s+src=\{finalVideoUrl\} poster=\{null\} videoId=\{publicVideoId\} title=\{analysis\?\.title\}/); assert.match(pagina, /next=\{episode2Seed && !showFilmNextSteps \? <FilmDirections/); assert.match(pagina, /action: 'next', choice, video_id: publicVideoId/) })
+await caso('a página entrega o nome e os capítulos dela', () => { assert.match(pagina, /<FilmReadyNotice\n\s+src=\{finalVideoUrl\} poster=\{null\} videoId=\{publicVideoId\} title=\{analysis\?\.title\}/); assert.match(pagina, /next=\{episode2Seed && continuacao && episodiosDoPronto\?\.length && !continuacao\.aguardando \? <FilmDirections/); assert.match(pagina, /action: 'next', choice, video_id: publicVideoId/) })
 await caso('fechada, a janela não ocupa a tela; com movimento reduzido, não anima', () => { assert(css.includes('.film-ready-notice[open]{display:grid')); assert(!/\.film-ready-notice\{[^}]*display:/.test(css)); assert.match(css, /prefers-reduced-motion:reduce\)\{\.film-ready-notice\[open\]\{animation:none\}/) })
 await caso('a frase nova existe nas oito línguas', () => { for (const f of ['he.ts', ...['de', 'es', 'fr', 'it', 'nl', 'pl', 'ru'].map(l => `mais/${l}.ts`)]) assert.match(readFileSync('lib/ui/interface/' + f, 'utf8'), /'Saved in your Library': '[^']{8,}'/, f) })
+if (process.argv.includes('--fotos')) {
+  const { fotosDoPronto } = await import('./test-support/fotos-pronto-3012.mjs')
+  await fotosDoPronto({tela,janela,id,EPS,React,renderToStaticMarkup})
+}
 console.log(`JANELA-PRONTO-2512: ${casos} casos certos`)

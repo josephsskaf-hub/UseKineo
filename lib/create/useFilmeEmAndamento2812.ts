@@ -8,16 +8,15 @@ import { type Historia2912, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, li
 
 const le = (url: string, init?: RequestInit) => fetch(url, { cache: 'no-store', ...init }).then(r => r.ok ? r.json() : null).catch(() => null)
 
-/** Duas respostas seguidas "rendering" podem ser de filmes diferentes. Uma troca
- * de pedido, montagem ou aba invalida a leitura anterior antes da nova resposta. */
+/** Duas respostas seguidas "rendering" podem ser de filmes diferentes. Só a troca de pedido ou montagem
+ * invalida a resposta. Voltar à aba revalida mantendo o mesmo painel. */
 export function useGeracao2812(andando: boolean, montando: boolean, inicio?: number, render?: string | null): FilmeEmAndamento | null | undefined {
   const [volta, setVolta] = useState(0)
   const [resposta, setResposta] = useState<{ chave: string; filme: FilmeEmAndamento | null }>()
-  const chave = JSON.stringify([andando, montando, inicio, render, volta])
+  const chave = JSON.stringify([andando, montando, inicio, render])
   useEffect(() => {
     if (!andando) return
     const revalidar = () => {
-      setResposta(undefined)
       if (document.visibilityState !== 'hidden') setVolta(n => n + 1)
     }
     const voltou = (e: PageTransitionEvent) => { if (e.persisted) revalidar() }
@@ -29,14 +28,16 @@ export function useGeracao2812(andando: boolean, montando: boolean, inicio?: num
     }
   }, [andando])
   useEffect(() => {
-    if (!andando || document.visibilityState === 'hidden') { setResposta(undefined); return }
+    if (!andando) { setResposta(undefined); return }
+    if (document.visibilityState === 'hidden') return
     let vivo = true
     void le('/api/renders/in-flight').then(r => {
-      const lista = lerEmAndamento(r) ?? []
+      const lista = lerEmAndamento(r)
+      if (!lista) return
       if (vivo && document.visibilityState !== 'hidden') setResposta({ chave, filme: lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null })
     })
     return () => { vivo = false }
-  }, [andando, montando, chave])
+  }, [andando, montando, chave, volta])
   return resposta?.chave === chave ? resposta.filme : undefined
 }
 
