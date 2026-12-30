@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { mock } from 'node:test'
 import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import recreate from '../docs/recreate-0911/test-recreate.cjs'
 import { tela, le } from './test-support/pessoa-na-tela-2712.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -12,6 +14,7 @@ const ativo='app/api/compose/active/route.ts'
 const fotos='lib/growth/fotosDaEspera2712.ts'
 const editor='lib/create/libraryFilmDraft.ts'
 const ajustes='lib/create/validEditorFilmDraft.ts'
+const cartoes='components/library/FilmDirections.tsx'
 
 async function prova(nome,teste,...mudancas) {
   await teste()
@@ -35,7 +38,7 @@ async function parede(arquivo,novo) {
   } finally { t.fala(); await t.aba.desmontar() }
 }
 async function narracao(arquivo,novo) {
-  const el={pause(){},currentTime:1,paused:false,ended:false}
+  const el={pause(){this.paused=true},async play(){this.paused=false},currentTime:1,paused:false,ended:false}
   const t=abrir({fontes:arquivo?{[arquivo]:novo}:{},comoNoNavegador:true,elemento:()=>el})
   const {useHistoria2912}=t.m(audio.slice(0,-4))
   let h,pronta=false,visibilidade
@@ -44,10 +47,10 @@ async function narracao(arquivo,novo) {
   globalThis.cancelAnimationFrame=()=>{}
   const Tela=()=>{h=useHistoria2912(id,pronta,true);return h.painel([])}
   await t.montar(React.createElement(Tela))
-  h.recebe({geracao:id,cenas:[0],palavras:[],url:'https://example.invalid/audio.mp3'})
-  await t.assentar()
+  const chega=()=>{h.recebe({geracao:id,cenas:[0],palavras:[],url:'https://example.invalid/audio.mp3'});return t.assentar()}
+  await chega()
   const props=()=>t.um((_,tipo)=>tipo==='audio','voz').props
-  const play=()=>props().onPlaying({currentTarget:el})
+  const play=()=>{el.paused=false;props().onPlaying({currentTarget:el})}
   const ativa=async esperada=>{await t.assentar();assert.equal(h.aguarda,esperada)}
   mock.timers.enable({apis:['setTimeout']})
   try {
@@ -82,6 +85,43 @@ async function narracao(arquivo,novo) {
       if(acao==='erro') props().onError()
       await ativa(false)
     }
+    // Com o filme ainda sendo feito, a voz parada vira pausa e o botão retoma. Um avanço pequeno não recomeça a conta.
+    pronta=false
+    await t.montar(React.createElement(Tela))
+    await chega()
+    const botao=p=>p.className==='fa-ouve-tocar'
+    const ver=async(estado,parada,rotulo)=>{
+      await t.assentar()
+      assert.deepEqual([t.um(p=>p['data-estado'],'voz').props['data-estado'],el.paused,t.um(botao,'botão').props['aria-label']],[estado,parada,rotulo])
+    }
+    play()
+    props().onWaiting()
+    mock.timers.tick(500)
+    el.currentTime+=.2
+    mock.timers.tick(5499)
+    await ver('tocando',false,'Pause narration')
+    mock.timers.tick(1)
+    await ver('pausa',true,'Resume narration')
+    await t.clicar(botao,'botão')
+    assert.equal(el.paused,false)
+    play()
+    props().onWaiting()
+    el.currentTime+=3
+    mock.timers.tick(6000)
+    await ver('tocando',false,'Pause narration')
+    // Uma voz que ainda não começou continua chegando depois do toque.
+    await t.montar(React.createElement(Tela,{key:'nova'}))
+    await chega()
+    Object.assign(el,{currentTime:0,paused:true})
+    await t.clicar(botao,'botão')
+    props().onWaiting()
+    mock.timers.tick(9000)
+    await ver('convite',false,'Hear your story')
+    play()
+    await ver('tocando',false,'Pause narration')
+    props().onWaiting()
+    mock.timers.tick(6000)
+    await ver('pausa',true,'Resume narration')
   } finally { mock.timers.reset(); await t.desmontar() }
 }
 async function cenas(arquivo,novo){
@@ -122,6 +162,10 @@ async function rascunhos(arquivo,novo){
   const sessionStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)}
   const load=createOfflineLoader({source:alterar(arquivo,novo),globals:{window:{sessionStorage,location:{search:''}},crypto:globalThis.crypto}})
   const {editorForDraft,takeLibraryFilmDraft}=load(editor)
+  const Cartoes=recreate.loader({'@/components/InterfaceLanguage':{useUiCopy:()=>s=>s},'@/lib/analytics':{}},arquivo?{[arquivo]:novo}:{})(cartoes.slice(0,-4)).default
+  const episodios=[2,3,4].map(n=>({n,title:'Bento '+n,seed:'Bento segue o bilhete até o vagão '+n+'.'}))
+  const abrem=props=>[...renderToStaticMarkup(React.createElement(Cartoes,{videoId:id,title:'Bento',episodios,...props})).matchAll(/href="([^"]+)" data-episodio-pronto/g)]
+    .map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://example.invalid').searchParams).map(q=>q.get('engine')+' '+q.get('duration'))
   for(const engine of ['seedance','hollywood','kling','veo','sora','h3','h3max','omni','s25']) {
     for(const duration of [15,30,35,45,60,90,31,46]) {
       const draft={engine,duration,aspect:'16:9',language:'pt',verbatim:duration!==15,dialogue:null,origem:{episodioDe:id},text:'Bento segue o bilhete até o último trem.'}
@@ -133,11 +177,18 @@ async function rascunhos(arquivo,novo){
       const expected={...draft,engine:standard?'seedance':engine,duration:duration===31?35:duration===46?60:duration}
       assert.deepEqual(saved,expected)
       assert.deepEqual(JSON.parse(JSON.stringify(takeLibraryFilmDraft('u1',key))),expected)
+      assert.deepEqual(abrem({surface:'delivery',engine,duration}),Array(3).fill(expected.engine+' '+expected.duration))
     }
   }
+  // Na Library vale o alvo gravado. Sem ele, a medida do arquivo passa um pouco do alvo e o motor continua.
+  assert.deepEqual(abrem({surface:'library',engine:'cinematic_hollywood',duration:52,settings:{engine:'hollywood',seconds:45}}),Array(3).fill('seedance 45'))
+  assert.deepEqual(abrem({surface:'library',engine:'cinematic_hollywood',duration:78}),Array(3).fill('hollywood 60'))
 }
 await prova('Library',parede,[library,'aberta && activeFilm?.id === f.id && <ProximosEpisodios','<ProximosEpisodios'])
-await prova('Narração',narracao,[audio,'}, 6000)','}, 2000)'],[audio,'cancelarEspera(); aoOuvir(voz.geracao)','aoOuvir(voz.geracao)'])
+await prova('Narração',narracao,[audio,'}, 6000)','}, 2000)'],[audio,'- posicao >= 1','- posicao > 0'],[audio,'- posicao >= 1','- posicao >= 9'],
+  [audio,"audio.current?.pause(); mudar('pausa') }",'}'],[audio,"enviados.current.has('story_preview_played')",'true'],[audio,'cancelarEspera(); aoOuvir(voz.geracao)','aoOuvir(voz.geracao)'])
 await prova('Cenas',cenas,[ativo,'? activeCinematic.session_id : null','? null : null'],[ativo,".eq('user_id', user.id)\n        .eq('name', CINEMATIC_CLAIM_EVENT)",".eq('name', CINEMATIC_CLAIM_EVENT)"])
 await prova('Prévia',previa,[fotos,'g && /^[0-9a-f-]{16,64}$/i.test(g)','g'])
-await prova('Editor',rascunhos,[editor,'draft = ajustarEpisodio(draft)',''],[ajustes,'d >= draft.duration','d <= draft.duration'])
+await prova('Editor',rascunhos,[editor,'draft = ajustarEpisodio(draft)',''],[ajustes,'d >= draft.duration','d <= draft.duration'],
+  [cartoes,'...ajustarEpisodio({ origem: { episodioDe: videoId }, dialogue: null, engine: motor, duration: Number(alvo) })','engine: motor, duration: alvo'],
+  [cartoes,"surface === 'delivery' || isStandardDuration(settings?.seconds)",'false'],[cartoes,"surface === 'delivery' || isStandardDuration(settings?.seconds)",'true'],[cartoes,' ?? engine\n','\n'])
