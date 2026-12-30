@@ -45,7 +45,7 @@ function nascimento(c, { gid = 'gem-1', extra = {}, job } = {}) {
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorCaiu2912.ts'
 const url = id => 'https://v3.fal.media/' + id + '.mp4'
 function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
-  const conta = { valor: 2355, fechada: false, indisponivel: false }
+  const conta = { valor: 2355, fechada: false, indisponivel: false, aoEnviar: [] }
   dia.total += conta.valor
   assert.ok(dia.total <= 60000, 'admissão de ' + job)
   // A prova PostgreSQL em test-motor-caiu-sql-2912 cobre os bloqueios reais.
@@ -70,7 +70,9 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
   const resposta = (status, body) => ({ ok: status === 200, status, json: async () => body })
   const fetch = async (u, op = {}) => {
     if (op.method === 'POST') {
+      conta.aoEnviar.push(conta.valor)
       posts.push([u, JSON.parse(op.body)])
+      if (estado.semRecibo && u.endsWith(GEM)) throw Error('tempo esgotado depois do POST')
       if (estado.recusaKling && u.endsWith(K4R)) return resposta(estado.recusaKling, {})
       return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-2' : 'kling' })
     }
@@ -81,9 +83,16 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
       return resposta(200, {})
     }
     const st = estado[id]
+    if (estado.atrasarConsulta && u.endsWith('/status')) {
+      estado.atrasarConsulta=false
+      await new Promise(resolve=>setTimeout(resolve,1100))
+    }
     if (st === 'rede') throw Error('rede')
+    if (st === 'timeout') throw Object.assign(Error('tempo esgotado'),{name:'TimeoutError'})
     if (st === 'api') return resposta(503, {})
+    if (st === 'api504') return resposta(504, {})
     if (u.endsWith('/status')) return resposta(200, { request_id: id, status: st === 'fila' ? 'IN_QUEUE' : st === 'espera' ? 'IN_PROGRESS' : 'COMPLETED' })
+    if (st === 'falhou504') return resposta(504, {detail:[{type:'downstream_service_unavailable',msg:'Downstream service unavailable'}]})
     return st === 'pronto' ? resposta(200, { video: { url: url(id) } })
       : resposta(st, { detail: [{ type: st === 422 ? 'content_policy' : 'downstream_service_unavailable' }] })
   }
@@ -140,7 +149,7 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
   return { conta, movimentos, args, posts, cancela, eventos, estado, status, vigia, cron, db, inicio: n.claim, motor, load }
 }
 async function prova(mutante, alvo) {
-  for (const [s,erro] of [[31,504],[51,'rede'],[91,'api'],[119,504],[120,504],[121,504],[33,422]]) {
+  for (const [s,erro] of [[31,504],[51,503],[91,504],[119,504],[120,504],[121,504],[33,422]]) {
     if (alvo && alvo !== s) continue
     const a = mundo(mutante)
     const novo = s <= 120 && erro !== 422
@@ -301,7 +310,10 @@ async function dinheiro(mutante, alvo) {
     assert.equal(a.posts.length,0)
     assert.deepEqual(a.movimentos,['reserve_race'])
     a.estado['gem-1']=504
+    // Sem corrida, a leitura normal ainda deve ver a falha depois de 1 s.
+    a.estado.atrasarConsulta=true
     await a.status(166)
+    assert.equal(a.posts.length,1)
     assert.equal(a.posts[0][0],'https://queue.fal.run/'+K4R)
     a.estado.kling='pronto'
     assert.equal((await a.status(185)).clips[0].url,url('kling'))
@@ -384,6 +396,116 @@ async function dinheiro(mutante, alvo) {
     }
   }
 }
+async function leituraCedo(mutante) {
+  for (const falha of ['api','rede','timeout']) {
+    const a=mundo(mutante)
+    a.estado.cancelamentoFalha=true
+    a.estado['gem-1']=falha
+    await Promise.all([a.status(51),a.status(51),a.cron()])
+    assert.equal(a.posts.length,0,'leitura cedo não reenvia nem troca de motor')
+    assert.deepEqual(a.cancela,[])
+    assert.deepEqual(a.movimentos,[])
+    assert.equal(a.eventos.some(e=>e.name==='gemini_esteira_reenvio_2912'),false)
+    a.estado['gem-1']='pronto'
+    assert.equal((await a.status(65)).clips[0].url,url('gem-1'))
+    assert.deepEqual(a.movimentos,['omni'])
+    assert.equal(a.conta.valor,1229)
+  }
+}
+async function leituraAntesDaCorrida(mutante) {
+  for (const reenvio of [false,true]) {
+    const a=mundo(mutante)
+    if (reenvio) {
+      a.estado['gem-1']=504
+      await a.status(31)
+    }
+    const ativo=reenvio?'gem-2':'gem-1'
+    a.estado[ativo]='api'
+    await a.status(reenvio?51:121)
+    a.estado[ativo]='rede'
+    await a.status(149)
+    assert.equal(a.posts.length,Number(reenvio),'leitura não antecipa Kling')
+    assert.deepEqual(a.movimentos,[])
+    await Promise.all([a.status(150),a.cron()])
+    assert.deepEqual(a.movimentos,['reserve_race'])
+    assert.equal(a.posts.at(-1)[0],'https://queue.fal.run/'+K4R)
+    assert.equal(a.conta.aoEnviar.at(-1),3584)
+    a.estado.kling='pronto'
+    await a.status(170)
+    assert.deepEqual(a.movimentos,['reserve_race','both'])
+  }
+  // O cron atrasado pede o complemento uma vez. A consulta seguinte usa a queda normal.
+  const b=mundo(mutante,false,{total:56417})
+  b.estado['gem-1']='api504'
+  await b.cron(370)
+  assert.equal(b.posts.length,0)
+  await b.status(400)
+  assert.deepEqual(b.movimentos,['reserve_race'])
+  assert.deepEqual(b.conta.aoEnviar,[2355])
+}
+async function klingSozinho(a, segundo, erro) {
+  const antes=a.posts.length
+  await Promise.all([a.status(segundo),a.status(segundo),a.cron(segundo)])
+  assert.equal(a.posts.length,antes+1,'Kling sozinho aos '+segundo+' s')
+  assert.equal(a.posts.at(-1)[0],'https://queue.fal.run/'+K4R)
+  assert.deepEqual(a.cancela,['gem-1'])
+  await a.status(segundo+1)
+  await a.cron(segundo+2)
+  assert.equal(a.posts.length,antes+1)
+  assert.deepEqual(a.movimentos,['reserve_race'])
+  const quedas=a.eventos.filter(e=>e.name==='gemini_esteira_queda')
+  assert.equal(quedas.length,1)
+  if (erro) assert.equal(quedas[0].metadata.erro,erro)
+  assert.equal(a.eventos.some(e=>e.name==='corrida_dos_motores_2912'),false)
+  a.estado.kling='pronto'
+  assert.equal((await a.status(segundo+3)).clips[0].url,url('kling'))
+  assert.deepEqual(a.movimentos,['reserve_race','kling4'])
+  assert.equal(a.conta.valor,2355)
+}
+async function complementoNegado(mutante, estado='api504', prazo=360) {
+  const a=mundo(mutante,false,{total:56417})
+  a.estado['gem-1']=estado
+  for (const s of [51,149,150,151,240,prazo-1]) await a.status(s)
+  assert.deepEqual(a.posts,[])
+  assert.deepEqual(a.cancela,[])
+  assert.deepEqual(a.movimentos,['reserve_race'])
+  assert.equal(a.eventos.filter(e=>e.name==='gemini_esteira_queda').length,0)
+  await klingSozinho(a,prazo,estado==='api504'?'api_fora · http_504':null)
+}
+async function reenvioSemRecibo(mutante) {
+  for (const cabe of [true,false]) {
+    const a=mundo(mutante,false,{total:cabe?56416:56417})
+    a.estado['gem-1']='falhou504'
+    a.estado.semRecibo=true
+    await Promise.all([a.status(51),a.status(51),a.cron()])
+    assert.deepEqual(a.movimentos,['reserve_race'],'reenvio incerto exige complemento')
+    assert.equal(a.db.row.metadata.response.kling4_trial.motor_2912.reenvio,'incerto')
+    assert.equal(a.posts[0][0],'https://queue.fal.run/'+GEM)
+    if (!cabe) {
+      assert.deepEqual(a.conta.aoEnviar,[2355])
+      const consulta=await a.load('lib/cinematic/geminiNaEsteira2511.ts').pollGeminiTrialVideo('gem-1',{apiKey:'offline'})
+      assert.equal(consulta.erro,'http_504 · downstream_service_unavailable · Downstream service unavailable')
+      await klingSozinho(a,52,'http_504')
+      assert.deepEqual(a.conta.aoEnviar,[2355,2355])
+      continue
+    }
+    assert.deepEqual(a.conta.aoEnviar,[2355,3584])
+    assert.equal(a.posts[1][0],'https://queue.fal.run/'+K4R)
+    // A fila do primeiro ID não diz nada sobre o reenvio sem ID.
+    a.estado['gem-1']='fila'
+    a.estado.kling='pronto'
+    assert.equal((await a.status(90)).clips[0].url,url('kling'))
+    assert.deepEqual(a.movimentos,['reserve_race','both'])
+    assert.equal(a.conta.valor,3584)
+    assert.equal(a.conta.fechada,true)
+  }
+}
+await leituraCedo()
+await leituraAntesDaCorrida()
+await complementoNegado()
+await complementoNegado(undefined,'fila',900)
+await complementoNegado(undefined,'espera',1800)
+await reenvioSemRecibo()
 await prova()
 await dinheiro()
 console.log('OK rota, relógio, duas abas, cron, vigia, débito preservado, teto, off')
@@ -417,4 +539,18 @@ const custos = [
 for(const [i,[file,antes,depois,alvo]] of custos.entries()){
   await assert.rejects(dinheiro([file,antes,depois],alvo),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu custo '+(i+1))
   console.log('reprovado custo',i+1)
+}
+for (const [teste,arquivo,antes,depois] of [
+  [leituraCedo,M,"if (c.status !== 'failed') return null",''],
+  [leituraAntesDaCorrida,A,'if (erro) d =','if (erro || c.apiFora) d ='],
+  [reenvioSemRecibo,A,'semRecibo || (silencio','false || (silencio'],
+]) {
+  await assert.rejects(teste([arquivo,antes,depois]),e=>e.code==='ERR_ASSERTION' && !e.message.includes('alvo '),'sobreviveu '+teste.name)
+  console.log('reprovado',teste.name)
+}
+const preso=[A,'const corrida = !motor?.semCorrida &&',
+  "if (motor?.semCorrida && (semRecibo || (d.acao === 'queda' && c.status !== 'failed'))) return pendente\n  const corrida ="]
+for (const [teste,segundo] of [[complementoNegado,360],[reenvioSemRecibo,52]]) {
+  await assert.rejects(teste(preso),e=>e.code==='ERR_ASSERTION' && e.message.includes('Kling sozinho aos '+segundo+' s'))
+  console.log('reprovado filme preso',teste.name)
 }

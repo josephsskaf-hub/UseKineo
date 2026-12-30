@@ -38,13 +38,13 @@ export async function acertarTeto2912(
 }
 
 export function erroFornecedor2912(c: ConsultaDoGemini): string | null {
+  // Um 5xx da consulta deixa o pedido em aberto. Só repetir falha do trabalho.
+  if (c.status !== 'failed') return null
   const s = c.erro ?? ''
-  if (/422|recusa|moderation|content.policy|safety|invalid.request/i.test(s)) return null
+  if (/http_4\d\d|422|recusa|moderation|content.policy|safety|invalid.request/i.test(s)) return null
   const http = /\bhttp_5\d\d\b/i.exec(s)?.[0]
   if (http) return http.toLowerCase()
-  if (/downstream_service_unavailable/i.test(s)) return 'downstream_service_unavailable'
-  if (/\brede\b|network|fetch failed/i.test(s)) return 'rede'
-  return c.apiFora || /api_fora/i.test(s) ? 'api_fora' : null
+  return null
 }
 
 export async function cancelarKling2912(id: string) {

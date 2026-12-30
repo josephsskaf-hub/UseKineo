@@ -91,6 +91,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
   }
   if (motor?.reenvio === 'enviando' && now - (motor.desde ?? 0) < 20_000) return pendente
+  // Inclui o dono que sumiu depois do POST, antes de gravar o recibo.
+  const semRecibo = motor?.reenvio === 'incerto' || motor?.reenvio === 'enviando'
   const ler = async (): Promise<ConsultaDoGemini> => {
     try { return await poll(gid) } catch { return { status: 'processing', url: null, erro: 'rede', apiFora: true } }
   }
@@ -117,8 +119,10 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (!r?.ok) return pendente
       // Descontar apenas com IN_QUEUE observado antes do cancelamento aceito.
       // Consulta lenta, processamento ou empate mantêm os dois custos.
-      const naFila = pronto.motor === 'omni' ? klingNaFila : omniNaFila
-      const cancelou = await (pronto.motor === 'omni' ? cancelarKling2912(kid) : cancelar(gid)).catch(() => false)
+      // Sem o segundo ID, a fila e o cancelamento do primeiro não provam economia.
+      const naFila = !semRecibo && (pronto.motor === 'omni' ? klingNaFila : omniNaFila)
+      const cancelou = semRecibo && pronto.motor === 'kling4' ? false :
+        await (pronto.motor === 'omni' ? cancelarKling2912(kid) : cancelar(gid)).catch(() => false)
       if (usaTeto2912(marker)) {
         const resultado = naFila && cancelou
           ? (pronto.motor === 'omni' ? 'cancelled_kling4' : 'cancelled_omni') : 'both'
@@ -164,7 +168,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     }
     return { kind: 'kling_done', claim: r.claim, url: d.url }
   }
-  const erro = motor && !(silencio && c.status !== 'failed') && erroFornecedor2912(c)
+  const erro = motor && erroFornecedor2912(c)
   if (motor && erro && !motor.reenvio && !motor.semKling && idade >= 0 && idade <= 120_000) {
     const entrada = (claim.response?.scene_fal_inputs as EntradaDoGemini[] | undefined)?.[0]
     if (entrada?.duration === 15 && entrada.prompt) {
@@ -178,7 +182,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (!r?.ok) r = await gravar()
       await eventoReenvio
       if (!r?.ok) return pendente
-      if (!job) return avancarGemini2511({ ...args, claim: r.claim }, { ...deps, pollGemini: async () => ({ status: 'failed', apiFora: true, url: null, erro: 'api_fora' }) })
+      if (!job) return avancarGemini2511({ ...args, claim: r.claim }, { ...deps, pollGemini: async () => c })
       await Promise.all([cancelar(gid).catch(() => false), gravarSeloDoFilmeGratis2511(args.db, { userId: args.userId, jobId: args.generationId, marker: r.claim.response?.kling4_trial })])
       return { kind: 'pending', claim: r.claim }
     }
@@ -189,7 +193,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     const r = await transicaoMotor2912(args, motor, { reserva: motor.semKling }).catch(() => null)
     return r?.ok ? reserva(r.claim) : pendente
   }
-  const corrida = silencio && d.acao === 'esperar'
+  // Complemento negado: preservar a decisão normal de espera ou queda para Kling sozinho.
+  const corrida = !motor?.semCorrida && !claim.response?.fala_exigida_2412 && (semRecibo || (silencio && c.status !== 'failed'))
   if (corrida) d = { acao: 'queda', motivo: 'prazo', erro: 'silencio_2912' }
   if (d.acao === 'esperar') return pendente
   // a queda: UM servidor ganha a vez
