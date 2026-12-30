@@ -28,7 +28,7 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
 import { linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
-import { sendFilmRequest, saveFilmReturn, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
+import { sendFilmRequest, saveFilmReturn, saveFilmIdeas, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -2881,7 +2881,7 @@ export default function GenerateClient({
   // abandonada às 3:17" ficou em segundo plano, a pessoa digitou a próxima ideia ("5 morning habits Jeff Bezos")
   // na mesma caixa, e o compose gravou topic/título/pacote de publicação com o Bezos num filme de piscina.
   // O fundador viu "um vídeo do Bezos sem nada dele". O prompt vira fotografia no instante do despacho.
-  const dispatchedPromptRef = useRef<string | null>(submitted?.topic ?? null)
+  const dispatchedPromptRef = useRef<string | null>(null)
   const sceneSecondsRef = useRef<number[]>([])
   // KINEO-HOLLYWOOD-21-2026-07-10 (bug b) — the EXACT spoken line per dialogue
   // scene (null for the rest), parallel to the other scene refs. Rides to
@@ -3134,6 +3134,13 @@ export default function GenerateClient({
     }
   }, [])
 
+  function restoreFilmTitle(title: string) {
+    setAnalysis({
+      title, summary: '', niche: '', scenePlan: [], hook: '', voiceoverScript: '',
+      hashtags: [], youtubeDescription: '', cta: '', viralIntelligence: null,
+    })
+  }
+
   // Resume an accepted Creatomate job after a reload/navigation instead of
   // silently orphaning the render or starting a duplicate job.
   useEffect(() => {
@@ -3160,11 +3167,9 @@ export default function GenerateClient({
           resumedRenderRef.current = true
           composeStartedRef.current = true
           falUsedRef.current = true
+          dispatchedPromptRef.current = filmReturn.topic
           falQualityRef.current = filmReturn.engine === 'seedance' ? 'cinematic_ai' : 'cinematic_' + filmReturn.engine
-          if (filmReturn.title) setAnalysis({
-            title: filmReturn.title, summary: '', niche: '', scenePlan: [], hook: '', voiceoverScript: '',
-            hashtags: [], youtubeDescription: '', cta: '', viralIntelligence: null,
-          })
+          if (filmReturn.title) restoreFilmTitle(filmReturn.title)
           setGenerationId(filmReturn.generation)
           setMode('cinematic_ai')
           setQuality('cinematic_ai')
@@ -4292,7 +4297,8 @@ export default function GenerateClient({
   const [primeiroFilmeEntregue, setPrimeiroFilmeEntregue] = useState(false)
   const primeiroFilmeStartedRef = useRef(false)
   useEffect(() => {
-    if (filmReturn || searchParams?.get('maint') === '1') return
+    if (filmReturn) return
+    if (searchParams?.get('maint') === '1') return
     let cancelled = false
     ;(async () => {
       try {
@@ -5237,6 +5243,7 @@ export default function GenerateClient({
         offerRenderRef.current = job.render
         setRenderId(job.render)
         if (job.state === 'done') {
+          if (!submitted?.title && job.title) restoreFilmTitle(job.title)
           if (!initialPrompt && job.title) setPrompt(job.title)
           setRecoveredDelivery(job.delivery)
           setPublicVideoId(job.video)
@@ -11241,7 +11248,7 @@ export default function GenerateClient({
               saveFilmReturn(initialUserId, requestId, {
                 kind: 'submitted', generation: cinematicGenerationId, started: geracaoInicioRef.current ?? cinematicDispatchStartedAt,
                 duration, engine: aiEngine, language, scriptMode, voice: voiceMode, look: filmLook,
-                topic: dispatchedPromptRef.current ?? prompt, title: analysis?.title, reducedFrom: freeFilmFrom?.toString(),
+                topic: dispatchedPromptRef.current ?? trimmed, title: analysis?.title, reducedFrom: freeFilmFrom?.toString(),
               })
             }
             if (!reconnectAttempt) pedido2912?.pediu(language, duration)
@@ -14916,6 +14923,18 @@ export default function GenerateClient({
   }, [showScriptPreview, filmPlanSource, duration, mode, shortEditReview])
   const filmPlanLanguage = narrationLanguage(linguaDoPedido) ?? language
   const planCopy = planoCopy(capacityLocale)
+  const restoredReview = filmReturn?.kind === 'review' && filmReturn.script === filmPlanSource
+  useEffect(() => {
+    if (!requestId || !showScriptPreview || !filmPlanSource || filmPlanSaving || mode !== 'cinematic_ai') return
+    saveFilmReturn(initialUserId, requestId, {
+      kind: 'review', script: filmPlanSource, idea: ideiaDoPlanoRef.current ?? initialPrompt,
+      source: ideiaDoRoteiroRef.current, edits: filmPlanEdit, origin: filmPlanEditOrigin.current,
+      open: cenaAberta, translation: filmPlanTranslation, duration, engine: aiEngine,
+      language, scriptMode, voice: voiceMode, look: filmLook, reducedFrom: freeFilmFrom?.toString(),
+    })
+  }, [requestId, showScriptPreview, filmPlanSource, filmPlanSaving, mode, filmPlanEdit, cenaAberta, filmPlanTranslation,
+    duration, aiEngine, language, scriptMode, voiceMode, filmLook, freeFilmFrom, initialUserId, initialPrompt])
+
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
     naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
@@ -14929,17 +14948,6 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
-  const restoredReview = filmReturn?.kind === 'review' && filmReturn.script === filmPlanSource
-  useEffect(() => {
-    if (!requestId || !showScriptPreview || !filmPlanSource || filmPlanSaving || mode !== 'cinematic_ai') return
-    saveFilmReturn(initialUserId, requestId, {
-      kind: 'review', script: filmPlanSource, idea: ideiaDoPlanoRef.current ?? initialPrompt,
-      source: ideiaDoRoteiroRef.current, edits: filmPlanEdit, origin: filmPlanEditOrigin.current,
-      open: cenaAberta, translation: filmPlanTranslation, duration, engine: aiEngine,
-      language, scriptMode, voice: voiceMode, look: filmLook, reducedFrom: freeFilmFrom?.toString(),
-    })
-  }, [requestId, showScriptPreview, filmPlanSource, filmPlanSaving, mode, filmPlanEdit, cenaAberta, filmPlanTranslation,
-    duration, aiEngine, language, scriptMode, voiceMode, filmLook, freeFilmFrom, initialUserId, initialPrompt])
   useEffect(() => {
     const conta = currentUserIdRef.current
     if (restoredReview) return
@@ -15842,6 +15850,10 @@ export default function GenerateClient({
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
   const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
   const motorDoEpisodio = episode2Engine === 'fast' || (quality === 'fast' && !falUsedRef.current) ? 'seedance' : aiEngine
+  const savedIdeas = submitted?.ideas
+  const filmIdeas = !returningFilm ? undefined : savedIdeas && savedIdeas.video === publicVideoId
+    ? savedIdeas.list
+    : episodiosDoPronto?.map(ep => ({ title: ep.title, prompt: ep.seed, angle: ep.rotulo ?? '' })) ?? null
   const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
     aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
@@ -20531,7 +20543,7 @@ export default function GenerateClient({
               diz "faça outro", a faixa diz "o episódio 3 chama-se assim". Ver o
               cabeçalho de SeasonStrip para o número (season_written 11 /
               season_shown 0) e para as razões do POST. Falha calada. */}
-          {!returningFilm && phase === 'done' && finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (
             <SeasonStrip
               videoId={publicVideoId}
               onEvent={(name, meta) => { try { void trackEvent(name, { ...(meta ?? {}), placement: 'done_screen' }) } catch { /* ignore */ } }}
@@ -20545,9 +20557,11 @@ export default function GenerateClient({
             />
           )}
 
-          {!returningFilm && phase === 'done' && finalVideoUrl && !escutandoNoPronto && analysis && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && analysis && (
             <div ref={nextShortsAnchorRef}>
             <NextShortsSection
+              key={publicVideoId}
+              supplied={filmIdeas}
               onLoaded={(n) => setNextIdeasCount(n)}
               topic={prompt}
               title={analysis.title}
@@ -20568,6 +20582,11 @@ export default function GenerateClient({
                 try {
                   window.scrollTo({ top: 0, behavior: 'smooth' })
                 } catch { /* ignore */ }
+              }}
+              onIdeas={list => {
+                if (requestId && generationId && publicVideoId) {
+                  saveFilmIdeas(initialUserId, requestId, generationId, { video: publicVideoId, list })
+                }
               }}
             />
             </div>

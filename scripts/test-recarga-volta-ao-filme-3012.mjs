@@ -67,6 +67,19 @@ async function server(order, cookie, preview=false, owner=userId) {
   const el = await load(route).default({searchParams:{studio:'1',pedido:order.id}})
   return preview ? el.props : el.props.children.props
 }
+async function rehearsal() {
+  for (const maint of ['0','1']) {
+    const t = await tela(pessoa(150), GERADOR, {initialUserId:userId,fluxoA:true,seedance15:true},
+      '/studio/create?maint='+maint, p=>p==='/api/first-film'?[{eligible:true,capReached:false}]:null)
+    try {
+      await t.assenta()
+      assert.equal(t.de('/api/first-film').length,maint==='0'?1:0)
+      assert.equal(t.aba.log.events.some(([name])=>name==='first_film_locked_shown'),maint==='0')
+      assert.equal(t.de(FILMES).length,0)
+    } finally { await close(t) }
+  }
+  console.log('PASS first-film eligibility in normal Studio, no lock in rehearsal')
+}
 async function dispatch(o) {
   const t = await tela(pessoa(150),client,{id:o.id,initialUserId:userId,fluxoA:true,seedance15:true},o.url,(p,b)=>{
     if (p===ESCRITOR) return [{script,language:'en'}]
@@ -87,6 +100,13 @@ async function dispatch(o) {
     await t.ate(()=>t.de(FILMES).length,'dispatch')
     o.g = t.de(FILMES)[0].generationId
     o.sent = [...t.aba.log.sessao]
+    const {saveFilmIdeas}=t.aba.m('lib/create/pedidoNaAba2912')
+    const ideas = {video,list:[{title:'The keeper returns',prompt:'The keeper climbs the tower.',angle:'The keeper'}]}
+    saveFilmIdeas('other',o.id,o.g,ideas)
+    saveFilmIdeas(userId,o.id,'other-generation',ideas)
+    assert.equal(JSON.parse(t.sessao.getItem('kineo:film-request:'+o.id)).resume.ideas,undefined)
+    saveFilmIdeas(userId,o.id,o.g,ideas)
+    o.seen = [...t.aba.log.sessao]
     assert.equal(JSON.parse(t.sessao.getItem('kineo:film-request:'+o.id)).resume.generation,o.g)
   } finally { await close(t) }
 }
@@ -94,7 +114,7 @@ async function reload(o, point, cookie, mutant) {
   const review = point === 'review', paid = !['free','cartoon'].includes(point)
   const props = await server(o,cookie,false,point==='account'?'u2':userId)
   assert.equal(props.returning,true)
-  let session = new Map(review ? o.review : point==='empty'?o.memory:o.sent)
+  let session = new Map(review ? o.review : point==='empty'?o.memory:point==='seen'?o.seen:o.sent)
   const key = 'kineo:film-request:'+o.id
   const data = JSON.parse(session.get(key))
   if (!paid) Object.assign(data.resume,{duration:15,...(point==='cartoon'?{voice:'characters',look:'animated3d'}:{})})
@@ -177,6 +197,9 @@ async function reload(o, point, cookie, mutant) {
         await t.assenta(12)
       }
       ready(t)
+      const shelf=t.acha(p=>p['data-legacy-block']==='sugestoes')[0]
+      if (point==='noSeason') assert.equal(shelf,undefined)
+      else assert.match(t.texto(shelf),point==='seen'?/The keeper returns/:/Beacon 2/,'same film shelf '+point)
       if (point==='noSeason') assert.equal(t.acha(p=>p.className==='kd-options').length,0,'no unrelated suggestions')
       else assert.ok(t.acha(p=>p['data-episodio-pronto']).length>=3,'saved suggestions')
       if (point==='free') assert.ok(t.acha(p=>p['data-kineo']==='film15-full-version-upsell').length,'rest of film')
@@ -247,6 +270,7 @@ async function mutants(o){
   console.log('PASS signed generation; killed 3/3 mutants: owner, latest, network')
 }
 try {
+  await rehearsal()
   const o=order()
   await dispatch(o)
   await mutants(o)
@@ -259,7 +283,7 @@ try {
   o.sent.push(...second.sent.filter(([key])=>key.endsWith(second.id)))
   await reload(second,'done',false)
   await reload(second,'late',false)
-  for (const cookie of [true,false]) for (const point of ['review','5s','scenes','cut','1s','done','failed','refused','network','empty','missing','account','free','cartoon','kling','noSeason']) await reload(o,point,cookie)
+  for (const cookie of [true,false]) for (const point of ['review','5s','scenes','cut','1s','done','seen','failed','refused','network','empty','missing','account','free','cartoon','kling','noSeason']) await reload(o,point,cookie)
 } catch(e) { process.stderr.write(e.stack+'\n'); process.exitCode=1 }
 finally { Date.now=normal; globalThis.setTimeout=later }
 process.exit(process.exitCode??0)
