@@ -7,7 +7,8 @@ export const ENTRE_PERGUNTAS_MS = 4_000
 export const LIMITE_DAS_PERGUNTAS_MS = 180_000
 const MAXIMO = 4
 
-export const OUVE_A_HISTORIA_2912 = 'casa' as 'off' | 'casa' | 'public'
+// Aberto a todos em 30/12/2026 (decisão do dono, com a foto da tela real).
+export const OUVE_A_HISTORIA_2912 = 'public' as 'off' | 'casa' | 'public'
 export type Historia2912 = {
   geracao: string; inicio: number; url: string; duracao: number
   palavras: { word: string; start: number; end: number }[]
