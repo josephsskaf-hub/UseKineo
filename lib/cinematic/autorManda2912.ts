@@ -1,5 +1,5 @@
 import { BOCA_2912, bocaPorUltimo2912, limitarPlano2912, reservarPlano2912, separarPlano2912 } from '../safety/reservaDoPlano2912'
-import { parDeAdultos2812, ROMANCE_ADULT_SUFFIX, type RomanceAdulto } from './romanceGuard'
+import { aplicarRomanceAdulto, parDeAdultos2812, ROMANCE_ADULT_SUFFIX, type RomanceAdulto } from './romanceGuard'
 import { planoComCloseSemMarca0112 } from './closeSemMarca0112'
 import { vestirPrompt } from '@/lib/safety/nudityPolicy'
 import { CLAUSULA_ESCRITA_BORRADA_1112, escritaEmObjetoNoPlano1112 } from './escritaEmObjeto1112'
@@ -11,7 +11,11 @@ import { frasesDeSuperficie, comSuperficieSemTexto, semTextoPedidoNaSuperficie }
 // procurar superfícies, sem consumir a ação depois da vírgula ou da transição.
 const LETREIRO = /\b(?:(?:with|and|a|an|the|big|large|small|bold|bright|red|white|black|blue|yellow|golden|glowing|animated|overlay|on[- ]screen)\s+)*(?:text|words?|captions?|(?:sub)?titles?)\s+(?:on[- ](?:the\s+)?screen\s+)?(?:saying|reading|that\s+(?:says?|reads?)|says?|reads?)\s*[:=-]?\s*(?:"[^"]*"|“[^”]*”|'[^']*'|‘[^’]*’|[^,;.!?…\n]+?(?=\s+(?:transition to|while|as the|then)\b|[,;.!?…\n]|$))/giu
 export function semLetreiro2912(t: string): string {
-  const s = t.replace(LETREIRO, '')
+  const s = t.replace(LETREIRO, m => {
+    if (/["”'’]$/u.test(m)) return ''
+    // Um letreiro em maiúsculas pode terminar antes da conjunção, sem vírgula.
+    return /(?<=[A-Z0-9])\s+and\s+\p{Ll}.*$/u.exec(m)?.[0] ?? ''
+  })
   return t === s ? t : s.replace(/^[\s,;.!?…]+/u, '').replace(/[,;]\s*(?=[,;.!?…]|$)/gu, '').replace(/\s+([,;.!?…])/gu, '$1').replace(/\s{2,}/gu, ' ').trim()
 }
 
@@ -57,7 +61,8 @@ export function cameraKling2912(marcas: readonly string[], romance?: RomanceAdul
     const trecho = acao.split(/\bTransition to\s+/iu).at(-1)!.split(/(?<=[.!?…])\s+/u)[0]
     const detalhe = trecho.replace(/^(?:cinematic|realistic|a macro shot of|wide shot of|close-up of)\s+/iu, '').replace(/^close-up of\s+/iu, '')
     const angulo = repeticao % 2 ? 'Side angle, slow push in on' : 'High angle, detail shot of'
-    return planoEscrito2912(angulo + ' ' + detalhe.replace(/[.!?…]$/u, '') + ', keeping the same action and lighting.', plano, 450, romance)
+    const tomada = angulo + ' ' + detalhe.replace(/[.!?…]$/u, '') + ', keeping the same action and lighting.'
+    return planoEscrito2912(romance?.ativo ? aplicarRomanceAdulto(tomada, romance) : tomada, plano, 450, romance)
   }
 }
 

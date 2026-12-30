@@ -17,6 +17,8 @@
 import { decideSexualContentRefusal, EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ, nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { IMAGE_SEXUAL_SCORE, SEXUAL_SCORE } from './moderationPolicy'
 
+// Mesmo limite do despacho Omni, conferido por test-bloco-perdido-2612, sem importar o planejador na moderação.
+import { LETRAS_DO_BLOCO_2612 as OMNI_PROMPT_MAX_CHARS } from '../cinematic/blocoPerdido2612'
 import { bocaPorUltimo2912, limitarPlano2912, reservarPlano2912, separarPlano2912, ROUPA_CLAUSULA, TETO_ITEM_2912 } from './reservaDoPlano2912'
 
 export const NUDEZ_VERSAO = 'filtro_nudez_3011_v1'
@@ -95,7 +97,18 @@ export function modeloQueDesenha(model: string | null | undefined): boolean {
 export function vestirPedidoAoMotor(input: Record<string, unknown>, model?: string): { input: Record<string, unknown>; relato: (PedidoVestido & { itens?: number; vestidos?: number }) | null } {
   if (model !== undefined && !modeloQueDesenha(model)) return { input, relato: null }
   const p = input?.prompt
-  const v = typeof p === 'string' ? vestirPrompt(p) : null
+  const omni = /gemini-omni/i.test(model ?? '')
+  const v = typeof p === 'string' ? vestirPrompt(p, omni ? Infinity : ROUPA_TETO_PROMPT) : null
+  if (omni && v && v.prompt.length > OMNI_PROMPT_MAX_CHARS && v.prompt.includes(ROUPA_CLAUSULA)) {
+    // Preserve as quebras, tempos e cláusulas dos demais planos. Abra espaço na linha mais longa.
+    const linhas = v.prompt.split('\n')
+    const i = linhas.reduce((k, s, j) => s.length > linhas[k].length ? j : k, 0)
+    const { acao, protecoes } = separarPlano2912(linhas[i])
+    const limite = linhas[i].length - (v.prompt.length - OMNI_PROMPT_MAX_CHARS)
+    const unicode = linhas[i].length - Array.from(linhas[i]).length
+    linhas[i] = reservarPlano2912(acao, protecoes, limite - unicode)
+    v.prompt = linhas.join('\n')
+  }
   let saida = v && v.prompt !== p ? { ...input, prompt: v.prompt } : input
   const alterados: PedidoVestido[] = []
   if (Array.isArray(input?.multi_prompt)) {

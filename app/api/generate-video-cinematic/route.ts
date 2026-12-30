@@ -4886,7 +4886,7 @@ ${prompt}`) } catch { return null } })()
       ? parsedScript.segments.map(({ voiceover, pexelsQuery }) => {
           const marca = deixaSegura2912(pexelsQuery)
           const limpa = marca && semFamosoNoTextoDoMotor2511(marca, { contexto: prompt })
-          return { voiceover, pexelsQuery: romanceAdulto.ativo && limpa ? aplicarRomanceAdulto(limpa, romanceAdulto) : limpa }
+          return { voiceover, acao: limpa, pexelsQuery: romanceAdulto.ativo && limpa ? aplicarRomanceAdulto(limpa, romanceAdulto) : limpa }
         }) : []
     const longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration(duration) && !privatePair
       ? (desenhoInfantil.ativo
@@ -7188,7 +7188,13 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         const directedPaid = directNarratedShots(plan.scenes.map(s => s.prompt),
           plan.scenes.map(s => s.voiceover ?? ''), narration,
           manualShots || !!qualidadeHerdada || !!herancaPersonagem0612?.referencias.length || !!body.characterId || plan.scenes.some(s => s.type === 'dialogue' || !!s.dialogueLine))
-        const marcasPagas2912 = deixasPorCena2912(escritas2912, plan.scenes.map(s => s.dialogueLine ?? s.voiceover ?? ''), directedPaid.map(p => acaoDoPlano0312(p, personagemElenco.elenco)))
+        const falasPagas2912 = plan.scenes.map(s => s.dialogueLine ?? s.voiceover ?? '')
+        const planejadas2912 = directedPaid.map(p => acaoDoPlano0312(p, personagemElenco.elenco))
+        const marcasPagas2912 = deixasPorCena2912(escritas2912, falasPagas2912, planejadas2912)
+        // A cobertura escolhe o detalhe antes de acrescentar elenco, época e estilo.
+        const acoesPagas2912 = romanceAdulto.ativo
+          ? deixasPorCena2912(escritas2912.map(p => ({ ...p, pexelsQuery: p.acao })), falasPagas2912, planejadas2912)
+          : marcasPagas2912
         const paidScenes = plan.scenes.map((s, i) => ({ prompt: `${silenciarFalaNoPrompt(directedPaid[i])}${eraSuffix} Mouth closed, no speaking. ${plan.styleSheet ?? ''}`, seconds: s.seconds, approvedStillUrl: ancoraHerdadaDaCena(qualidadeHerdada, s.dialogueLine ?? s.voiceover ?? '', s.prompt, fichasDaQualidade(s.prompt, s.dialogueLine ?? s.voiceover ?? '')) }))
         paidScenes.forEach((s, i) => {
           const epoca = /Period setting:\s*[^.]+\./iu.exec(directedPaid[i])?.[0] ?? ''
@@ -7218,7 +7224,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         for (let i = 0; i < paidScenes.length; i++) {
           if (paidScenes[i].approvedStillUrl) registrarStillAprovado(paidScenes[i].approvedStillUrl!, paidScenes[i].prompt, plan.scenes[i].voiceover ?? '', fichasDaQualidade(paidScenes[i].prompt, plan.scenes[i].voiceover ?? '').map(f => f.nome))
         }
-        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(marcasPagas2912, romanceAdulto), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i), 450, romanceAdulto)) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
+        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(acoesPagas2912, romanceAdulto), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i), 450, romanceAdulto)) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
         const ids: (string | null)[] = chunks.map(() => null)
         const models = chunks.map(chunk => chunk.model)
         const submittedAt = new Date().toISOString()

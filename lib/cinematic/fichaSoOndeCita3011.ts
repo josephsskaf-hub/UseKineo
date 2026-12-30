@@ -707,34 +707,79 @@ const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>):
   const papeis = papeisDeOutros1012(imagem, proprias)
   return papeis.length > 0 && !PESSOA_SEM_NOME_RE.test(imagem) && papeis.every((x) => plural1012(/^[\p{L}-]+/u.exec(imagem.slice(x.pos))?.[0].toLowerCase() ?? '') || /(?:^|[^\p{L}])(?:an?|another|one|two|three|four|five|\d+)\s+(?:(?!(?:the|this|that|his|her|their|our|my)\s)[\p{L}-]+\s+){0,3}$/iu.test(imagem.slice(Math.max(0, x.pos - 50), x.pos)))
 }
-/** Só a deixa completa, sem a voz, as fichas herdadas ou o texto do planejador.
- * "Tomas ... his boat" não chama Rosa. "Tomas ... her hand" pode chamá-la. */
-function presentesNaDeixa2912(deixa: string, elenco: readonly PersonagemDaFicha[], l: Leitura2812 | null) {
+// Só a ocorrência que participa da ação conta. Uma referência indireta não apaga
+// outra ocorrência da mesma pessoa em uma oração diferente.
+// 'fora' = o texto diz que ela não está ali ("without Rosa", "after she has gone", "Rosa's empty chair"). 'duvida' = o verbo de saída
+// tem objeto: sozinha, a regra não a mostra; com a leitura dizendo que ela está, vale a leitura.
+// "Rosa left her chair", "when Rosa goes to hug him": o verbo tem objeto ou finalidade, e ela pode estar bem ali.
+const partidaComObjeto3012 = (depois: string): boolean => /^\s+(?:\p{L}+\s+){0,2}?(?:left|leaves|leaving|goes|saiu|partiu|salió)\s+(?:to\s+(?!the\b|her\b|his\b|work\b|bed\b|school\b)\p{L}+|(?:her|his|the|an?|their|some)\s+(?!(?:house|home|room|town|city|country|village|building|island|harbou?r|pier|scene)\b)\p{L}+)/iu.test(depois)
+function mencaoVisivel3012(antes: string, termo: string, depois: string): 'sim' | 'fora' | 'duvida' {
+  const contexto = antes.split(/[.!?;,\n]/u).at(-1)!
+  if (/(?:^|\s)(?:without|sem|sin|no sign of|nem sinal de|sin rastro de|(?:photos?|photographs?|pictures?|portraits?|letters?|voice|memories|memory|recording|foto|retrato|carta|voz|lembrança|recuerdo)\s+(?:of|from|de|da|do)|(?:think(?:s|ing)?|dream(?:s|ing)?)\s+(?:of|about)|remembers?|remembering|misses|missing|pensa(?:ndo)? (?:em|na|no)|piensa en|recordando|lembra d[aoe])\s+(?:(?:his|her|their|the|a|o|la|el)\s+)?$/iu.test(contexto)) return 'fora'
+  if (/^\s+(?:(?:has|had|is|was|has been|had been|was already)\s+)?(?:(?:long|already|just|finally|now)\s+)*(?:gone|absent|missing|departed|left|went away|passed away|died|saiu|partiu|foi embora|se fue|se ha ido|se marchó|salió|ya no está|não está)(?!\p{L})/iu.test(depois)) return partidaComObjeto3012(depois) ? 'duvida' : 'fora'
+  if (/(?:^|\s)(?:after|since|when|desde que|depois que|después de que|cuando|quando)\s*$/iu.test(contexto) && /^\s+(?:\p{L}+\s+){0,3}(?:leaves|leaving|goes|moved away|left|gone|departed|disappeared|saiu|partiu|se fue|salió)\b/iu.test(depois)) return partidaComObjeto3012(depois) ? 'duvida' : 'fora'
+  // Possuidor de uma coisa, em oposição à parte visível do corpo ou ao objeto direto de um verbo.
+  const posse = /['’]s?$/iu.test(termo) || /^(?:his|her|hers|dele|dela)$/iu.test(termo) ||
+    /(?:^|\s)(?:de|da|do)\s*$/iu.test(contexto)
+  if (!posse) return 'sim'
+  if (/^her$/iu.test(termo) && /^\s*(?:$|[.,;!?]|(?:and|as|by|from|in|at|on|with|to|into|while|near|beside|across|through|under|behind|before|after|again)\b)/iu.test(depois)) return 'sim'
+  const parte = /(?:^|\s)(?:de|da|do)\s*$/iu.test(contexto) ? contexto.split(/\s+/u).slice(-5).join(' ') : depois.split(/[.,;!?]|\b(?:and|but|with|while|on|at|in|by|from|near|beside)\b/iu)[0].trim().split(/\s+/u).slice(0,4).join(' ')
+  return (detalheDoCorpo2912(parte) || /\b(?:arms?|eyes?|face|head|hair|back|profile|smile|shoulders?|wrists?|cheeks?|rosto|cara|braços?|brazos?)\b/iu.test(parte)) ? 'sim' : 'fora'
+}
+
+function presentesNaDeixa2912(deixa: string, elenco: readonly PersonagemDaFicha[], l: Leitura2812 | null, leitura?: { nomes: readonly string[]; camera: string }) {
   const pessoas = elenco.filter(p => (p.tipo ?? 'humano') === 'humano')
-  if (pessoas.length < 2) return null
-  const nomes = pessoas.filter(p => temNomeProprio(p) && falaDizONome2912(deixa, p))
-  if (pessoas.length === 2 && (/\b(?:the two|both) of them\b/iu.test(deixa) || (nomes.length && /\b(?:they|themselves)\b/iu.test(deixa)))) return pessoas.map(p => p.nome)
+  if (!pessoas.length) return null
   const papeis = pessoas.map(p => papeisDele2912(p, l?.elenco.find(x => x.nome === p.nome)?.papel ?? ''))
   const sexos = pessoas.map(sexoDele2912)
-  const presentes = pessoas.filter((p, i) => {
-    if (nomes.includes(p)) return true
-    if (papeis[i].some(w => palavra(w).test(deixa) && !papeis.some((outros, j) => j !== i && outros.includes(w)))) return true
+  const negados = new Set<string>(), fora = new Set<string>(), duvida = new Set<string>()
+  const vistos = new Map<string, number>()
+  pessoas.forEach((p, i) => {
     const sexo = sexos[i]
-    return (sexo === 'woman' || sexo === 'man') && sexos.indexOf(sexo) === sexos.lastIndexOf(sexo) &&
-      (sexo === 'woman' ? FEMININO_RE : MASCULINO_RE).test(deixa)
-  }).map(p => p.nome)
-  // Sem nome, nunca excluir alguém pela deixa. Se ela identifica os dois, conservar ambos.
-  return nomes.length || presentes.length === pessoas.length ? presentes : null
+    const termos = papeis[i].filter(w => !papeis.some((outros, j) => j !== i && outros.includes(w)))
+    const fontes = termos.map(w => palavra(w).source)
+    if (temNomeProprio(p)) fontes.push(...chavesDoPersonagem(p).map(w => palavra(w).source))
+    if ((sexo === 'woman' || sexo === 'man') && sexos.indexOf(sexo) === sexos.lastIndexOf(sexo))
+      fontes.push((sexo === 'woman' ? FEMININO_RE : MASCULINO_RE).source)
+    if (!fontes.length) return
+    for (const m of deixa.matchAll(new RegExp(fontes.join('|'), 'giu'))) {
+      const j = m.index!
+      const como = mencaoVisivel3012(deixa.slice(0, j), m[0], deixa.slice(j + m[0].length))
+      if (como !== 'sim') {
+        negados.add(p.nome)
+        if (como === 'duvida') duvida.add(p.nome)
+        else if (!duvida.has(p.nome)) fora.add(p.nome) // "Rosa left her chair": o "her" é dela mesma
+      }
+      else { vistos.set(p.nome, j); break }
+    }
+  })
+  if (pessoas.length === 1 && !negados.size) return null
+  const sozinho = /\b(?:alone|sozinh[oa]|sol[oa])\b/iu.exec(deixa)
+  // "Alone on the pier, Tomas and Rosa watch": os dois estão sozinhos juntos
+  const ordem = [...vistos].sort((a, b) => a[1] - b[1]).map(([, pos]) => pos)
+  const lado = ordem.length > 1 && /^[^\s,.;:!?]+(?:\s+[^\s,.;:!?]+)?\s+(?:and|e|y|&)\s+$/iu.test(deixa.slice(ordem[0], ordem[1]))
+  if (sozinho && vistos.size && !lado) {
+    const sujeitos = [...vistos].filter(([, pos]) => pos < sozinho.index)
+    if (sujeitos.length <= 1) return [sujeitos[0]?.[0] ?? [...vistos].sort((a,b) => a[1] - b[1])[0][0]]
+  }
+  const dupla = pessoas.length === 2 && !negados.size && (/\b(?:the two|both) of them\b/iu.test(deixa) || (vistos.size && /\b(?:they|themselves)\b/iu.test(deixa)))
+  const nomes = pessoas.map(p => p.nome).filter(n => dupla || vistos.has(n))
+  const coerentes = pessoas.map(p => p.nome).filter(n => leitura?.nomes.includes(n) && (!fora.has(n) || vistos.has(n)) && (nomes.includes(n) || negados.has(n) || !nomes.length))
+  // A câmera plural com só um nome é uma leitura incompleta quando a ação
+  // identifica a dupla. Um objeto, uma lembrança ou uma partida não a completam.
+  const incompleta = nomes.length === 2 && coerentes.length === 1 && /\b(?:people|both|couple|two)\b/iu.test(leitura?.camera ?? '')
+  if (coerentes.length && !incompleta) return coerentes
+  return nomes.length || negados.size ? nomes : null
 }
 
 /** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
 export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[], deixas: readonly (string | undefined)[] = []): (ForaDoCurto2912 | null)[] {
-  const presentes = deixas.map(d => d ? presentesNaDeixa2912(d, elenco, l) : null)
   const imagens = curtos.map((c) => visual2912(imagemDoPlano2912(c.plano, elenco, c.imagem), c.marcador)), falas = curtos.map((c) => norm(c.fala))
   const veio = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
   // a imagem diz o nome de alguém, e a leitura não viu ninguém do elenco onde o nome está: ela não leu o filme, e vale a regra de quando não há leitura
   const comNome = elenco.filter(temNomeProprio).flatMap((p) => imagens.flatMap((im, i) => (falaDizONome2912(im, p) ? [{ i, nome: p.nome }] : [])))
   const lida = veio && (!comNome.length || comNome.some((x) => veio[x.i].nomes.includes(x.nome))) ? veio : null
+  const presentes = deixas.map((d, i) => d ? presentesNaDeixa2912(d, elenco, l, lida?.[i]) : null)
   const proprias = new Set(elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
   const saem = curtos.map((): ForaDoCurto2912['quem'] => []), donos = curtos.map((c) => trechosDaFichaDoPlano(c.plano, fichasDe2912(elenco)).flatMap((t) => donosDoTrecho(t, elenco)))
   elenco.forEach((p, k) => {
@@ -759,7 +804,7 @@ export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoC
   })
   return curtos.map((_c, i) => {
     if (!saem[i].length && !presentes[i]) return null
-    const gente = !!presentes[i] || (lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0)
+    const gente = !!presentes[i]?.length || (lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0)
     return { fora: saem[i].map(x => x.nome), quem: saem[i], gente, ...(presentes[i] && { presentes: presentes[i] }) }
   })
 }
