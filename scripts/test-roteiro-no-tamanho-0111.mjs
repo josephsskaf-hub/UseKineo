@@ -156,7 +156,7 @@ async function postar({ routeSrc = null, libSrc = null, body, gpt }) {
   const eventos = []
   const NextResponse = { json: (b, init) => ({ __res: true, body: b, status: init?.status ?? 200 }) }
   const load = createOfflineLoader({
-    globals: { Date: RelogioDoGuardiao },
+    globals: { Date: RelogioDoGuardiao, setTimeout, clearTimeout, AbortController },
     mocks: {
       'next/server': { NextResponse, NextRequest: class {} },
       '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u-guardiao' } } }) }, from: () => { throw new Error('banco fora do guardião') } }) },
@@ -173,7 +173,7 @@ async function postar({ routeSrc = null, libSrc = null, body, gpt }) {
         } } } },
       },
       // a régua do tamanho não depende de quem escreve: aqui o cliente é um só. O escritor de 30 a 60 s tem o guardião dele (test-escritor-do-filme-2512.mjs)
-      '@/lib/escritorDoFilme2512': { valeLongo2512: () => false, escritorDoFilme2512: (cliente) => ({ cliente, registro: null }) },
+      '@/lib/escritorDoFilme2512': { falasRotuladas2512: createOfflineLoader()('lib/escritorDoFilme2512.ts').falasRotuladas2512, valeLongo2512: () => false, escritorDoFilme2512: (cliente) => ({ cliente, registro: null }) },
       '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } },
       '@/lib/openaiAlert': { looksOpenAiQuotaDead: () => false, looksOpenAiHanging: () => false, alertOpenAiExhausted: async () => {}, openAiAlertKind: () => 'x', ENGINE_CAPACITY_MESSAGE: 'capacity' },
       '@/lib/safety/contentModeration': { moderateContent: async () => ({ ok: true }) },
@@ -191,7 +191,11 @@ const PEDIDO_RICK = { topic: IDEIA_RICK, language: 'en', targetSeconds: 60, engi
 
 console.log('R1 — o pedido do Rick: 89 palavras na 1ª, a 2ª leva a conta por bloco e volta no tamanho')
 ok(falaDe(ROTEIRO_RICK_89) === 89 && falaDe(ROTEIRO_RICK_LONGO) >= 186, `dublês: o roteiro real tem 89 palavras; o longo ${falaDe(ROTEIRO_RICK_LONGO)}`)
-const r1 = await postar({ body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })
+// 30/12: os exemplos de sucesso têm de respeitar também o teto. Os antigos 221 e 237 continuam como excesso.
+const cabe60 = ROTEIRO_RICK_LONGO.replace('His daughter installed it while he was out buying batteries for a radio from 1974. ', '')
+  .replace('He was absolutely convinced it was listening, learning, and plotting against him from behind the yogurt.', '')
+const cabe35 = ROTEIRO_RICK_89.replace('Mocking.', 'Mocking. Roland counted the flashing lights and checked the door again before unplugging the fridge.')
+const r1 = await postar({ body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : cabe60) })
 const plano1 = r1.chamadas[0]?.system.match(/THIS 60-SECOND FILM NEEDS (\d+) SPOKEN WORDS \(/)
 ok(r1.status === 200 && r1.escrito?.min_words === 169, `200 e o piso da régua do Kineo 1 a 60 s = 169 (min_words ${r1.escrito?.min_words})`)
 ok(!!plano1 && Number(plano1[1]) === 169 && /Aim right at this number/.test(r1.chamadas[0]?.system ?? ''), `a 1ª chamada leva o LENGTH PLAN no piso (${plano1?.[1]}), mirando nele`)
@@ -200,7 +204,7 @@ ok((r1.chamadas[0]?.max_tokens ?? 0) >= 700 && r1.chamadas[1]?.max_tokens === r1
 ok(r1.chamadas.length === 2, `exatamente UMA nova tentativa (${r1.chamadas.length} chamadas)`)
 ok(/LENGTH IS THE MAIN PROBLEM: your script has 89 spoken words/.test(r1.chamadas[1]?.user ?? ''), 'a 2ª chamada diz que o problema é o tamanho, com o número (89)')
 ok(/MICRO REWARD 1 \d+\/\d+/.test(r1.chamadas[1]?.user ?? '') && /the SAME story/.test(r1.chamadas[1]?.user ?? ''), 'a 2ª chamada leva a conta por bloco e pede a MESMA história')
-ok(r1.body?.script === ROTEIRO_RICK_LONGO && r1.escrito?.fits === true, 'sai a 2ª, no tamanho (fits:true) — o filme de 60 s não precisa mais encolher')
+ok(r1.body?.script === cabe60 && r1.escrito?.fits === true, 'sai a 2ª, no tamanho (fits:true) — o filme de 60 s não precisa mais encolher')
 ok(r1.escrito?.length_retry?.first_words === 89 && r1.escrito?.length_retry?.kept === 'retry' && r1.escrito?.still_short_after_retry === false, `rastro: length_retry ${JSON.stringify(r1.escrito?.length_retry)}, still_short_after_retry false`)
 ok(r1.escrito?.length_plan?.version === 'roteiro_no_tamanho_0111' && r1.escrito?.original_idea === IDEIA_RICK, 'rastro: length_plan com versão e a ideia original do Rick')
 const r1s = await postar({ body: { ...PEDIDO_RICK, engine: 'seedance' }, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })
@@ -217,7 +221,7 @@ const r2e = await postar({ body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO
 ok(r2e.status === 200 && r2e.body?.script === ROTEIRO_RICK_89 && r2e.escrito?.length_retry?.retry_words === null && r2e.escrito?.still_short_after_retry === true, '2ª com erro → fica a 1ª, retry_words null, still_short_after_retry true')
 
 console.log('C — controles')
-const c1 = await postar({ body: PEDIDO_RICK, gpt: () => ROTEIRO_RICK_LONGO })
+const c1 = await postar({ body: PEDIDO_RICK, gpt: () => cabe60 })
 ok(c1.chamadas.length === 1 && c1.escrito?.fits === true && c1.escrito?.length_retry === null && c1.escrito?.still_short_after_retry === false, 'C1 roteiro no tamanho certo na 1ª → UMA chamada, sem length_retry')
 const c2 = await postar({ body: { ...PEDIDO_RICK, topic: ROTEIRO_RICK_89 }, gpt: () => { throw new Error('não devia chamar') } })
 ok(c2.chamadas.length === 0 && c2.body?.script === ROTEIRO_RICK_89 && c2.body?.alreadyStructured === true, 'C2 texto marcado ("as is") volta INTACTO, zero chamadas, mesmo curto para 60 s')
@@ -226,8 +230,12 @@ ok(c2.chamadas.length === 0 && c2.body?.script === ROTEIRO_RICK_89 && c2.body?.a
   ok(ideiaLib.ehIdeiaSolta({ prompt: IDEIA_RICK, scriptMode: 'verbatim' }) === false && ideiaLib.ehIdeiaSolta({ prompt: IDEIA_RICK, scriptMode: 'ai' }) === true, 'C2 script_mode verbatim nunca é ideia solta (não passa pelo escritor); ai é')
 }
 const PROSA_COLADA = Array.from({ length: 12 }, (_, i) => `Roland checked the fridge again on day ${i + 1}, muttering that the machine had finally learned his name and his habits.`).join(' ')
-const c2b = await postar({ body: { ...PEDIDO_RICK, topic: PROSA_COLADA }, gpt: () => ROTEIRO_RICK_LONGO })
-ok(c2b.body?.pastedScript === true && !/LENGTH PLAN/.test(c2b.chamadas[0]?.system ?? 'LENGTH PLAN') && c2b.chamadas[0]?.max_tokens === 700, 'C2 roteiro colado (prosa longa): sem plano de tamanho, 700 tokens — o texto da pessoa não ganha enchimento')
+const semPerfil = await postar({ body: { ...PEDIDO_RICK, topic: PROSA_COLADA }, gpt: () => ROTEIRO_RICK_LONGO })
+ok(semPerfil.body?.pastedScript === true && semPerfil.chamadas[0]?.max_tokens === 700, 'C2 Fast sem perfil pago preserva o fluxo grátis')
+const c2b = await postar({ body: { ...PEDIDO_RICK, engine: 'cinematic_ai', topic: PROSA_COLADA }, gpt: () => ROTEIRO_RICK_LONGO })
+ok(c2b.body?.pastedScript === true && c2b.body?.palavras3012 === true && c2b.body?.script === PROSA_COLADA &&
+  !/LENGTH PLAN/.test(c2b.chamadas[0]?.system ?? 'LENGTH PLAN') && c2b.chamadas.length === 1,
+  'C2 prosa longa: a resposta fora do schema não troca a fala da pessoa pelo roteiro do modelo')
 const c3 = await postar({ body: { topic: IDEIA_RICK, language: 'en', targetSeconds: 15, engine: 'cinematic_ai' }, gpt: () => ROTEIRO_RICK_89 })
 ok(c3.chamadas.length >= 1 && c3.chamadas.every((c) => !/LENGTH PLAN/.test(c.system) && c.max_tokens === 700), 'C3 filme curto (15 s): sem plano, 700 tokens, como antes')
 
@@ -239,11 +247,11 @@ const PEDIDO_K90 = { ...PEDIDO_RICK, targetSeconds: 90 }
 const seedanceAceita = (p, palavras, seg) => palavras / taxaDa(p) >= seg * NF.minCoverageFor(seg) - 1e-9
 console.log('SR — o Rick (storyteller/fable) a 60 s, motores fast e seedance, na rota')
 for (const engine of ['fast', 'seedance']) {
-  const s60 = await postar({ body: { ...PEDIDO_RICK, engine }, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })
+  const s60 = await postar({ body: { ...PEDIDO_RICK, engine }, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : cabe60) })
   const pl = (s60.chamadas[0]?.system ?? '').match(/NEEDS (\d+) SPOKEN WORDS \(/)
   ok(!!pl && Number(pl[1]) === s60.escrito?.min_words && Number(pl[1]) >= 169 && s60.escrito?.length_plan?.floor_words === Number(pl[1]) && !/NEVER MORE THAN/.test(s60.chamadas[0]?.system ?? ''), `engine ${engine} a 60 s: a 1ª chamada leva o plano no piso (${pl?.[1]})`)
   ok(s60.chamadas.length === 2 && /LENGTH IS THE MAIN PROBLEM: your script has 89 spoken words/.test(s60.chamadas[1]?.user ?? ''), `engine ${engine} a 60 s: as 89 palavras pedem a nova tentativa por tamanho`)
-  ok(s60.body?.script === ROTEIRO_RICK_LONGO && s60.escrito?.fits === true && s60.escrito?.length_retry?.kept === 'retry' && s60.escrito?.still_short_after_retry === false && s60.escrito?.length_plan?.version === 'roteiro_no_tamanho_0111', `engine ${engine} a 60 s: sai a 2ª (${falaDe(ROTEIRO_RICK_LONGO)} palavras, fits:true)`)
+  ok(s60.body?.script === cabe60 && s60.escrito?.fits === true && s60.escrito?.length_retry?.kept === 'retry' && s60.escrito?.still_short_after_retry === false && s60.escrito?.length_plan?.version === 'roteiro_no_tamanho_0111', `engine ${engine} a 60 s: sai a 2ª (${falaDe(cabe60)} palavras, fits:true)`)
   ok(seedanceAceita(STORYTELLER, falaDe(s60.body?.script ?? ''), 60) && !seedanceAceita(STORYTELLER, 89, 60), `engine ${engine} a 60 s: 89 (o Seedance encurtava para 35 s) → ${falaDe(s60.body?.script ?? '')} palavras, aceitas na voz fable`)
   const fala60 = falaDe(s60.body?.script ?? '') / taxaDa(STORYTELLER)
   ok(fala60 < 90, `engine ${engine} a 60 s: ${fala60.toFixed(1)} s de fala na voz fable — abaixo do clamp de 90 s da montagem`)
@@ -251,18 +259,18 @@ for (const engine of ['fast', 'seedance']) {
 {
   const PIOR_60 = (() => { let n = 0, t = ROTEIRO_RICK_LONGO; while (falaDe(t) < 230 && n < 30) t = maisFrases(ROTEIRO_RICK_LONGO, ++n); return t })()
   const p = await postar({ body: PEDIDO_RICK, gpt: () => PIOR_60 })
-  ok(p.chamadas.length === 1 && p.body?.script === PIOR_60, `60 s, roteiro acima do piso (${falaDe(PIOR_60)} palavras): UMA chamada, o escritor não corta (como na base)`)
+  ok(p.chamadas.length === 2 && !!p.body?.script && p.body.words === falaDe(p.body.script) && p.body.words <= p.body.maxWords, `60 s, roteiro acima do piso (${falaDe(PIOR_60)} palavras): o escritor tenta condensar e respeita o teto`)
 }
 
 console.log('T35 — 35 s: o plano vale (régua clássica)')
 {
   const PEDIDO_35 = { ...PEDIDO_RICK, targetSeconds: 35 }
-  const t35 = await postar({ body: PEDIDO_35, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })
+  const t35 = await postar({ body: PEDIDO_35, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : cabe35) })
   const pl = (t35.chamadas[0]?.system ?? '').match(/THIS 35-SECOND FILM NEEDS (\d+) SPOKEN WORDS \(/)
   ok(t35.status === 200 && !!pl && Number(pl[1]) === t35.escrito?.min_words && t35.escrito?.length_plan?.floor_words === t35.escrito?.min_words, `35 s: plano ${pl?.[1]} no prompt e no rastro (min_words ${t35.escrito?.min_words})`)
   const curto35 = (t35.escrito?.min_words ?? 0) > 89
-  ok(curto35 ? (t35.chamadas.length === 2 && /LENGTH IS THE MAIN PROBLEM/.test(t35.chamadas[1]?.user ?? '') && t35.body?.script === ROTEIRO_RICK_LONGO) : (t35.chamadas.length >= 1), `35 s: ${curto35 ? '89 palavras abaixo do piso → nova tentativa por tamanho, sai a 2ª' : '89 palavras já no piso'}`)
-  const c35 = await postar({ body: PEDIDO_35, gpt: () => ROTEIRO_RICK_LONGO })
+  ok(curto35 ? (t35.chamadas.length === 2 && /LENGTH IS THE MAIN PROBLEM/.test(t35.chamadas[1]?.user ?? '') && t35.body?.script === cabe35) : (t35.chamadas.length >= 1), `35 s: ${curto35 ? '89 palavras abaixo do piso → nova tentativa por tamanho, sai a 2ª' : '89 palavras já no piso'}`)
+  const c35 = await postar({ body: PEDIDO_35, gpt: () => cabe35 })
   ok(c35.chamadas.length === 1 && c35.escrito?.length_retry === null && c35.escrito?.fits === true, '35 s: roteiro no tamanho na 1ª → UMA chamada, sem length_retry')
 }
 
@@ -279,7 +287,7 @@ const pisosVistos = []
 for (const tema of [TEMA_MISTERIO, TEMA_LUXO]) {
   for (const engine of ['fast', 'seedance', 'kling25', 'veo', 'h3']) {
     for (const seg of [30, 35, 60]) {
-      const v = await postar({ body: { topic: tema, language: 'en', targetSeconds: seg, engine }, gpt: () => ROTEIRO_RICK_LONGO })
+      const v = await postar({ body: { topic: tema, language: 'en', language_chosen: true, targetSeconds: seg, engine }, gpt: () => ROTEIRO_RICK_LONGO })
       const pl = (v.chamadas[0]?.system ?? '').match(new RegExp(`THIS ${seg}-SECOND FILM NEEDS (\\d+) SPOKEN WORDS \\(`))
       if (!pl) { ok(false, `${engine} ${seg} s: plano no prompt`); continue }
       const piso = Number(pl[1])
@@ -293,7 +301,7 @@ for (const tema of [TEMA_MISTERIO, TEMA_LUXO]) {
   const s60 = pisosVistos.find(([e, s]) => e === 'seedance' && s === 60)?.[2]
   ok(s60 === 186 && 186 * 1.1 / LENTA > 88.9, `Seedance 60 s: plano 186 (era 205 = ${(205 / LENTA).toFixed(1)} s na voz mais lenta, 2 palavras do corte)`)
   const libFolga = rd(LIB_REL).replace('const piso = Math.ceil(pisoDaRegua)', 'const piso = Math.round(pisoDaRegua * 1.1)')
-  const m = libFolga !== rd(LIB_REL) ? await postar({ libSrc: libFolga, body: { topic: TEMA_MISTERIO, language: 'en', targetSeconds: 60, engine: 'seedance' }, gpt: () => ROTEIRO_RICK_LONGO }) : null
+  const m = libFolga !== rd(LIB_REL) ? await postar({ libSrc: libFolga, body: { topic: TEMA_MISTERIO, language: 'en', language_chosen: true, targetSeconds: 60, engine: 'seedance' }, gpt: () => ROTEIRO_RICK_LONGO }) : null
   const pm = Number((m?.chamadas[0]?.system ?? '').match(/NEEDS (\d+) SPOKEN WORDS \(/)?.[1])
   ok(!!m && pm === 205 && (pm / LENTA) * FOLGA_MINIMA >= 90, `mutante "folga de 10 % de volta": plano ${pm} = ${(pm / LENTA).toFixed(1)} s → reprovado pelo V60`)
 }
@@ -308,7 +316,7 @@ console.log('T30 — 30 s (hollywood): o plano vale e cabe')
   ok(curto ? t30.chamadas.length === 2 && /LENGTH IS THE MAIN PROBLEM/.test(t30.chamadas[1]?.user ?? '') : t30.chamadas.length >= 1, `30 s h3: ${falaDe(ROTEIRO_RICK_70)} palavras ${curto ? 'abaixo do piso → nova tentativa por tamanho' : 'no piso'}`)
 }
 
-console.log('N90 — 90 s: o plano não se aplica; a rota é IGUAL à base (chamadas, roteiro, script_written)')
+console.log('N90 — 90 s: o plano não se aplica; a rota respeita prazo, teto e seleção mesmo sem plano por blocos')
 {
   let baseRota = null
   try { baseRota = lf(git('show', `${BASE_REF}:${ROUTE_REL}`)) } catch { baseRota = null }
@@ -332,18 +340,37 @@ console.log('N90 — 90 s: o plano não se aplica; a rota é IGUAL à base (cham
       const novoSemAno = await rodar(lf(semAnoInventado0211(lerSemLeva3(path.join(ROOT, ROUTE_REL), 'utf8'), ROUTE_REL))) // KINEO-ANO-INVENTADO-0211 — a base não tem a data real no prompt
       const semPlano = novo.chamadas.every((c) => !/LENGTH PLAN/.test(c.system) && !/LENGTH IS THE MAIN PROBLEM/.test(c.user) && c.max_tokens === 700) && !('length_plan' in (novo.escrito ?? {})) && !('length_retry' in (novo.escrito ?? {}))
       ok(semPlano, `${engine} 90 s · ${nome}: sem plano, sem pedido de tamanho, 700 tokens, sem length_plan no rastro`)
-      ok(!!velho && igual(novoSemAno.chamadas, velho.chamadas) && igual(novo.body, velho.body) && igual(Object.fromEntries(Object.entries(novo.escrito ?? {}).filter(([k]) => k !== 'min_words_long' && k !== 'pessoa_inventada')) /* KINEO-LEVA3-REVISOR-0311: campo novo só de rastro */ /* KINEO-SEM-PERSONAGEM-INVENTADO-1111: idem */, velho.escrito) && novo.status === velho.status, `${engine} 90 s · ${nome}: igual à base (${novo.chamadas.length} chamadas, timeouts ${novo.chamadas.map((c) => c.timeout).join('/')}, roteiro de ${falaDe(novo.body?.script ?? '')} palavras)`)
+    const final = novo.body?.script ?? ''
+    const first = gpt({ n: 1 })
+    const retry = gpt({ n: 2 })
+    const useSecond = !atraso && falaDe(first) < novo.body.minWords && typeof retry === 'string' &&
+      falaDe(retry) >= falaDe(first) && falaDe(retry) <= novo.body.maxWords
+    const esperado = useSecond ? retry : first
+    ok(!!velho && novo.status === 200 && novo.status === velho.status && novoSemAno.body?.script === final &&
+      novo.chamadas[0]?.max_tokens === velho.chamadas[0]?.max_tokens &&
+      novo.chamadas.length === (atraso || falaDe(first) >= novo.body.minWords ? 1 : 2) &&
+      final === esperado && novo.body.words === falaDe(final) && novo.body.words <= novo.body.maxWords &&
+      novo.body.fits === (novo.body.words >= novo.body.minWords) && novo.escrito?.fits === novo.body.fits,
+      `${engine} 90 s · ${nome}: prazo, melhor versão e contagem real`)
+
     }
   }
 }
 
-console.log('F — a rota do Kineo 1 (generate-video-fast) é a da origin/main: a mudança da 3ª revisão saiu')
+console.log('F — Fast permanece igual fora da revisão explícita de texto colado pago')
 {
   const FAST_REL = 'app/api/generate-video-fast/route.ts'
   let fastMain = null
   try { fastMain = lf(git('show', `origin/main:${FAST_REL}`)) } catch { fastMain = null }
   const fastAqui = rd(FAST_REL)
-  ok(!!fastMain && fastAqui === fastMain, 'generate-video-fast/route.ts idêntica à origin/main')
+  // Compare the whole route outside the new, opt-in preflight. Normalize
+  // both sides so the check still applies after integration into main.
+  const semRevisao = s => s
+    .replace(/^import \{ (guardaDaFala3012|falaColada3012) \} from '@\/lib\/create\/[^']+'\n/gm, '')
+    .replace('      revisao_3012?: unknown\n      segundos_3012?: unknown\n      custo_3012?: unknown\n', '')
+    .replace("    const revisao3012 = body.revisao_3012 === 'colado' && body.script_mode === 'verbatim' && duration > 15\n    if (revisao3012 && !marcadoresValidos) parsedScript.narration = falaColada3012(prompt)\n    const briefColado = !revisao3012 && ", '    const briefColado = ')
+    .replace(/    if \(revisao3012\) \{\n      const m = guardaDaFala3012[^]*?\n    \} else if \(ownScript\) \{/, '    if (ownScript) {')
+  ok(!!fastMain && semRevisao(fastAqui) === semRevisao(fastMain), 'Fast idêntico à origin/main fora da guarda do pedido revisado')
   ok(!fastAqui.includes('roteiroIaForaDoTamanho') && !fastAqui.includes(MARCA), 'sem roteiroIaForaDoTamanho nem a marca desta entrega na rota fast')
 }
 
@@ -380,8 +407,8 @@ try {
 console.log('RS — resgate da recusa: sem plano, 700 tokens, rastro honesto')
 const RECUSA = "I'm sorry, but I can't assist with that request."
 const rs = await postar({ body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? RECUSA : ROTEIRO_RICK_89) })
-ok(rs.status === 200 && rs.chamadas.length === 2 && /LENGTH PLAN/.test(rs.chamadas[0]?.system ?? '') && !/LENGTH PLAN/.test(rs.chamadas[1]?.system ?? 'LENGTH PLAN') && rs.chamadas[1]?.max_tokens === 700, 'o resgate (2ª chamada) vai sem o plano e com os 700 tokens de sempre — nada de roteiro longo cortado no meio')
-ok(rs.body?.script === ROTEIRO_RICK_89 && rs.escrito?.still_short_after_retry === true && rs.escrito?.length_retry_skipped === 'story_rescue', `rastro: curto depois do resgate → still_short_after_retry true, length_retry_skipped "${rs.escrito?.length_retry_skipped}" (antes: false)`)
+ok(rs.status === 200 && rs.chamadas.length === 3 && /HARD MAXIMUM/.test(rs.chamadas[2]?.user ?? '') && /LENGTH PLAN/.test(rs.chamadas[0]?.system ?? '') && !/LENGTH PLAN/.test(rs.chamadas[1]?.system ?? 'LENGTH PLAN') && rs.chamadas[1]?.max_tokens === 700, 'o resgate mantém 700 tokens e o primeiro roteiro utilizável curto recebe sua tentativa de tamanho')
+ok(rs.body?.script === ROTEIRO_RICK_89 && rs.escrito?.still_short_after_retry === true && rs.escrito?.length_retry_skipped === null && rs.escrito?.length_retry?.retry_words === 89, `rastro: curto depois do resgate → still_short_after_retry true, length_retry_skipped "${rs.escrito?.length_retry_skipped}" (antes: false)`)
 
 console.log(`B — a base (${BASE_REF})`)
 let base = null
@@ -396,16 +423,16 @@ const rota = rd(ROUTE_REL)
 const mutantes = [
   ['sem o plano no prompt', rota.replace('SYSTEM_PROMPT + (planoDoTamanho ? `\\n\\n${instrucaoDoPlano(planoDoTamanho, alvoSegundos)}` : \'\')', 'SYSTEM_PROMPT'), async (src) => /LENGTH PLAN/.test((await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })).chamadas[0]?.system ?? '')],
   ['plano a 90 s (sem o portão dos 60 s)', rota.replace('const noTamanho = planoValeNoFilme(alvoSegundos, language)', 'const noTamanho = true'), async (src) => !/LENGTH PLAN/.test((await postar({ routeSrc: src, body: PEDIDO_K90, gpt: ({ n }) => (n === 1 ? ROTEIRO_222 : ROTEIRO_260) })).chamadas[0]?.system ?? '')],
-  ['escolha entre versões a 90 s', rota.replace("const fica = !noTamanho ? 'segunda' : escolherVersao(", 'const fica = escolherVersao('), async (src) => (await postar({ routeSrc: src, body: PEDIDO_K90, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_70) })).body?.script === ROTEIRO_RICK_70],
-  ['prazo encolhido a 90 s', rota.replace('noTamanho || tresPartes2512 ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS', 'prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)'), async (src) => {
-    try { return (await postar({ routeSrc: src, body: PEDIDO_K90, gpt: ({ n }) => { if (n === 1) atrasoDoRelogio += 30000; return n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_70 } })).chamadas[1]?.timeout === 35000 } finally { atrasoDoRelogio = 0 }
+  ['escolha entre versões a 90 s', rota.replace("contarPiso(retryScript) < contarPiso(script)", 'false'), async (src) => (await postar({ routeSrc: src, body: PEDIDO_K90, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_70) })).body?.script === ROTEIRO_RICK_89],
+  ['prazo encolhido a 90 s', rota.replace('comCena3012 || faixaNossa ? prazoParaReescrever()', 'comCena3012 || faixaNossa ? OPENAI_SCRIPT_TIMEOUT_MS'), async (src) => {
+    try { return (await postar({ routeSrc: src, body: PEDIDO_K90, gpt: ({ n }) => { if (n === 1) atrasoDoRelogio += 30000; return n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_70 } })).chamadas[1]?.timeout === 27000 } finally { atrasoDoRelogio = 0 }
   }],
   ['sem a descrição na escolha', rota.replace(', leDescricao: leuADescricao(script) }', ' }').replace(', leDescricao: leuADescricao(retryScript) }', ' }'), async (src) => (await postar({ routeSrc: src, body: { topic: CRIANCA, language: 'en', targetSeconds: 60, engine: 'seedance' }, gpt: ({ n }) => (n === 1 ? DESC_LE : DESC_NAO) })).body?.script === DESC_NAO],
-  ['sem o prazo da 2ª chamada', rota.replace('noTamanho || tresPartes2512 ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS', 'OPENAI_SCRIPT_TIMEOUT_MS'), async (src) => {
+  ['sem o prazo da 2ª chamada', rota.replace('comCena3012 || faixaNossa ? prazoParaReescrever()', 'comCena3012 || faixaNossa ? OPENAI_SCRIPT_TIMEOUT_MS'), async (src) => {
     try { return (await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => { if (n === 1) atrasoDoRelogio += 50000; return ROTEIRO_RICK_89 } })).chamadas.length === 1 } finally { atrasoDoRelogio = 0 }
   }],
   ['resgate com o plano', rota.replace('SYSTEM_PROMPT + instrucaoDoResgate(', 'PROMPT_DO_ROTEIRO + instrucaoDoResgate('), async (src) => !/LENGTH PLAN/.test((await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? RECUSA : ROTEIRO_RICK_89) })).chamadas[1]?.system ?? 'LENGTH PLAN')],
-  ['sem o pedido de tamanho na 2ª', rota.replace('${pedidoDoTamanho} Respond with ONLY the script.', ' Respond with ONLY the script.'), async (src) => /LENGTH IS THE MAIN PROBLEM/.test((await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })).chamadas[1]?.user ?? '')],
+  ['sem o pedido de tamanho na 2ª', rota.replace('${pedidoDoTamanho}', ''), async (src) => /LENGTH IS THE MAIN PROBLEM/.test((await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_LONGO) })).chamadas[1]?.user ?? '')],
   ['sem a escolha entre versões', rota.replace("if (fica === 'segunda') script = retryScript", 'script = retryScript'), async (src) => (await postar({ routeSrc: src, body: PEDIDO_RICK, gpt: ({ n }) => (n === 1 ? ROTEIRO_RICK_89 : ROTEIRO_RICK_70) })).body?.script === ROTEIRO_RICK_89],
 ]
 for (const [nome, src, prova] of mutantes) {

@@ -132,9 +132,11 @@ ok(r1b.status === 200, `pedido de 222c5ce6 ("crie um vídeo em alta hoje", sem d
   const rb = await postar({ routeSrc: base, body: temaComum, gpt: recusaDepoisRoteiro })
   ok(rb.status === 422 && rb.body?.reason === 'model_refused_topic' && rb.chamadas.length === 1, `na base, o mesmo pedido de 15 s era 422 sem nova tentativa (status ${rb.status}, ${rb.chamadas.length} chamada)`)
 }
-// as durações longas seguem pelo mesmo caminho (o defeito não era da duração)
+// Acima de 15 s, a recusa não é um roteiro. Só depois do resgate há fala para medir.
 const r1c = await postar({ body: { ...temaComum, targetSeconds: 60 }, gpt: ({ n }) => (n === 1 ? RECUSA : ROTEIRO_15S.replace(/PAYOFF/, 'MICRO REWARD 3: [Pexels: x] Three.\n\nESCALATION: [Pexels: y] Higher.\n\nRHYTHM: [Pexels: z] Fast. Faster.\n\nPAYOFF')) })
-ok(r1c.status === 200 && r1c.chamadas.length === 2, '60 s: a mesma única nova tentativa (sem 3ª chamada)')
+ok(r1c.status === 200 && r1c.chamadas.length === 3 && /SECOND ATTEMPT/.test(r1c.chamadas[1]?.system) &&
+  /HARD MAXIMUM/.test(r1c.chamadas[2]?.user) && r1c.body?.fits === false && r1c.body.words < r1c.body.minWords,
+  '60 s: após uma recusa e um resgate curto, uma tentativa de tamanho e medida verdadeira')
 
 console.log('2 — A1: conteúdo proibido de verdade continua recusado')
 const r2 = await postar({ body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'blocked' } })

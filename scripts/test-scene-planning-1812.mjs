@@ -138,7 +138,7 @@ function world(duration=15) {
     handleAnalyze:v=>{state.applied=v},
     source:'private-idea',niche:'test',language:'pt',inglesEscolhido2612:{},duration,alvoAnalise:duration,opts:{},
     analysis:{niche:'test'},prompt:'reviewed draft',structuredScriptRef:ref('reviewed draft'),
-    capacityLocale:'pt',generationAttemptRef:ref('attempt'),scenePlanningRef:ref(null),
+    capacityLocale:'pt',writtenPlan:ref(null),automatic:null,generationAttemptRef:ref('attempt'),scenePlanningRef:ref(null),
     approvedCompletionRef:ref(true),activationAutoGenerateRef:ref(true),onboardingAutoGenerateRef:ref(true),
     studioAutoFirePendingRef:ref(true),filmeGratisDespachoRef:ref(true),recusaDespachoRef:ref(true),
     generationInFlightRef:ref(true),serverActiveRenderRef:ref({state:'rendering',renderId:'keep'}),

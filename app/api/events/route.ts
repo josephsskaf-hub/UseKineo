@@ -576,6 +576,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'roteiro_parou_o_filme') {
+      const { motivo, colado, palavras, piso, segundos, aba_escondida } = body.metadata ?? {}
+      if (!['curto', 'longo', 'preco', 'expansao'].includes(motivo) || typeof colado !== 'boolean' ||
+          typeof aba_escondida !== 'boolean' || ![palavras, piso, segundos].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 20000) ||
+          segundos <= 15 || segundos > 180) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { motivo, colado, palavras, piso, segundos, aba_escondida }
+      body.path = '/generate'
+      body.session_id = null
+    }
     if (name === 'film_voice_switched') {
       const { from, to, reason, surface } = body.metadata ?? {}
       if (from !== 'characters' || to !== 'narrator' || surface !== 'studio_simple' ||

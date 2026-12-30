@@ -427,12 +427,17 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
+    // ROTEIRO-NOSSO-NO-TAMANHO-3012 revisou o tamanho no narrado. Trave também o bloco do diálogo na base anterior.
+    const anterior = fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')
+    const ponto = anterior.indexOf('const dialogo2511 = await escreverDialogo2511(')
+    assert.equal(bloco, anterior.slice(anterior.lastIndexOf('\n    if (', ponto),
+      anterior.indexOf('    if (!forceAuthoring && hasViralMarkers(topic)) {', ponto)), 'diálogo intacto em 30/12')
     const semMudanca = local(ROTA)
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
     // CENA-PARA-TODOS-3012 só limita a escrita com cena. O diálogo mantém os prazos de f022e82d3. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
-    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '018ec587eca826c691efdfed695c33ea5ea157d02d8f5eb90c808085f81f8400', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '78baa4d7ed3942e4261ab7b88ee0403d8ea7aa491e9d195a94b3d617c057544e', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

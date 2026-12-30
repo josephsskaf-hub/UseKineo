@@ -52,7 +52,7 @@ function checa(over = {}) {
   req(co.includes('const nomeAntesDoNumero = !natural && next ? palavrasDoNomeAntesDoNumero(current, next.word) : 0') && co.includes('current = current.slice(-nomeAntesDoNumero)'), 'A2 o divisor da legenda usa o helper')
   const sc = over[F.script] ?? read(F.script)
   req(/min_words: filmeCurto \? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras/.test(sc), 'B min_words do filme curto = piso do filme curto (o longo fica em min_words_long)')
-  req(/fits: filmeCurto \? palavrasDoFilmeCurto\(script\) >= pisoFilmeCurto : scriptWordCount\(script\) >= alvoPalavras/.test(sc), 'B fits do filme curto mede pelo piso dele')
+  req(/fits: faixaNossa \? cabe : filmeCurto \? palavrasDoFilmeCurto\(script\) >= pisoFilmeCurto : scriptWordCount\(script\) >= alvoPalavras/.test(sc), 'B fits do filme curto mede pelo piso dele')
   return erros
 }
 const base = checa()
@@ -62,7 +62,7 @@ const sc = read(F.script)
 const MUTANTES = [
   ['"over" sai da lista', { [F.compose]: co.replace("  'over', 'under',", "  'under',") }],
   ['nome desce sem número', { [F.compose]: co.replace("if (!proximo || !LEGENDA_NUMERO_RE.test(proximo.trim())) return 0", 'if (!proximo) return 0') }],
-  ['fits volta ao piso longo', { [F.script]: sc.replace('fits: filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras', 'fits: scriptWordCount(script) >= alvoPalavras') }],
+  ['fits volta ao piso longo', { [F.script]: sc.replace('fits: faixaNossa ? cabe : filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras', 'fits: scriptWordCount(script) >= alvoPalavras') }],
 ]
 for (const [nome, over] of MUTANTES) {
   const changed = Object.entries(over).every(([k, v]) => v !== read(k))

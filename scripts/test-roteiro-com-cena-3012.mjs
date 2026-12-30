@@ -117,7 +117,21 @@ function mundo(fontes = modo("internal"), relogio = {}) {
     return {ms,perfis,chamadas,tetos,eventos,bytes:JSON.stringify({chamadas,res,perfis,ms,eventos}), ...res, prompts, avisos, tamanho}
   }
 }
-const original=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
+const historico=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
+// ROTEIRO-NOSSO-NO-TAMANHO-3012 muda pedidos, eventos e respostas acima de 15 s.
+// Isole a cena com a chave desligada e o adaptador anterior. Preserve a comparação
+// integral de 15 s e o primeiro pedido do narrador contra a base histórica.
+const semCena=mundo({...modo('off'),[W]:antigo[W]})
+const original=async (body, respostas, conta, rota=G, tempos) => {
+  const antes=await historico(body,respostas,conta,rota,tempos)
+  if(body.targetSeconds<=15) return antes
+  const agora=await semCena(body,respostas,conta,rota,tempos)
+  if(rota===G) {
+    assert.equal(JSON.stringify(agora.chamadas[0]),JSON.stringify(antes.chamadas[0]))
+    assert.equal(agora.status,antes.status)
+  }
+  return agora
+}
 const externo='test-externo@example.org'
 const regra = '12-22 words'
 for (const targetSeconds of [15,30,45,60]) {
