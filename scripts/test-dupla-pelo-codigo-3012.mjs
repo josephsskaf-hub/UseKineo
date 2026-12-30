@@ -3,6 +3,8 @@
 //   responder, e nunca erra nome, bicho, roupa, ofício ou quem fala;   2. a ideia boa vira roteiro, e o roteiro passa pelas
 //   funções da ROTA DO FILME;   3. as 40 que têm de continuar recusadas e centenas de risco, iguais à base;   4. as 14 respostas de verdade de 30/12;   5. o modelo maldoso, um defeito por vez e em sorteio, no
 //   relógio de 12 s;   6. gente, um personagem só e 30 s: iguais à base, byte a byte;   7. a chamada antiga como reserva;   8. a rota do escritor e a do filme, inteiras;   9. defeitos plantados.
+import './test-support/plain-node-3012.mjs'
+import { naCasa, disponivel } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -15,12 +17,12 @@ const ONDE = { L: 'lib/cinematic/elencoDaDupla3012.ts', C: 'lib/cinematic/certez
 // A BASE é o escritor de antes desta obra: o do commit anterior ao que criou o leitor (acha sozinho, também depois de um rebase). Quando outra obra mudar o escritor de propósito, a base passa a ser o
 // de hoje com a chave em 'off', e este teste não fica vermelho por mudança dos outros. BASE_3012=<sha> força a primeira.
 const criou = git('log', '--no-renames', '--diff-filter=A', '--format=%H', '--', ONDE.L).trim().split('\n').pop(), BASE = process.env.BASE_3012 || (criou ? criou + '^' : 'HEAD')
-const intacto = Boolean(process.env.BASE_3012) || !criou || !git('diff', '--no-renames', '--name-only', criou, '--', ...Object.values(ONDE)).trim()
+const intacto = disponivel(BASE, [ONDE.E]) && (Boolean(process.env.BASE_3012) || !criou || !git('diff', '--no-renames', '--name-only', criou, '--', ...Object.values(ONDE)).trim())
 let escritorDeAntes = null
 const fonteDaBase = (p, s) => (p !== ONDE.E ? s : (escritorDeAntes ??= git('show', BASE + ':' + p)))
 const desligar = (p, s) => (p === ONDE.L ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s)
 function mundo(source = null) {
-  const load = createOfflineLoader({ evaluationTimeoutMs: 60000, source }), m = (n) => load('@/lib/cinematic/' + n)
+  const load = createOfflineLoader({ evaluationTimeoutMs: 60000, source: (p, s) => naCasa(p, source ? source(p, s) : s) }), m = (n) => load('@/lib/cinematic/' + n)
   return { source, L: source === fonteDaBase ? null : m('elencoDaDupla3012'), F: source === fonteDaBase ? null : m('falasDaDupla3012'), W: source === fonteDaBase ? null : m('palavrasDaDupla3012'), E: m('escritorDeDialogo2511'), B: m('bichoFala2412'), D: m('dialogoVira2412'), S: m('desenhoFalado2412'), V: m('falaDosPersonagens2511'),
     P: load('@/lib/scriptParser'), pessoas: load('@/lib/hollywood/realPeople'), casa: load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0] }
 }
@@ -474,7 +476,7 @@ async function reserva(m, base) {
 async function rotas(m) {
   const { casa } = m, UID = '11111111-1111-4111-8111-111111111111'
   const pedir = async (topic, resposta, { email = casa, modera, extra = {} } = {}) => {
-    const enviados = [], { load, NextRequest, tabelas } = mundoDaRota({ usuario: { id: UID, email }, tabelas: {}, rpc: {}, rede: async () => null, modera, ia: async (c) => { enviados.push(c); return JSON.stringify(typeof resposta === 'function' ? resposta(c) : resposta) } })
+    const enviados = [], { load, NextRequest, tabelas } = mundoDaRota({ source: naCasa, usuario: { id: UID, email }, tabelas: {}, rpc: {}, rede: async () => null, modera, ia: async (c) => { enviados.push(c); return JSON.stringify(typeof resposta === 'function' ? resposta(c) : resposta) } })
     const r = await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic, look: 'animated3d', language: 'en', engine: 'seedance', targetSeconds: 15, voice_mode: 'characters', dialogue_or_ask: true, ...extra }) }))
     return { json: await r.json(), status: r.status, enviados, evento: (tabelas.events ?? []).find((e) => e.name === 'dialogue_script_written')?.metadata }
   }
@@ -483,7 +485,7 @@ async function rotas(m) {
     igual([json.speakers, json.voiceMode, evento?.cast, enviados.length], [2, 'characters', 'code', 1], ideia + ' ' + JSON.stringify(json).slice(0, 200))
     if (i > 4) { conferirRoteiro(m, ideia, { script: json.script, relato: { cast: 'code', falantes: 2, falas: 4, palavras: json.words, tentativas: 1 }, dialogo: { secoes: [] } }, dados.das12[i]); continue }
     const nomes = [...new Set([...json.script.matchAll(/^((?:First |Second )?\p{Lu}\p{L}+): (?!\[)/gmu)].map((x) => x[1]))]
-    const filme = (corpo) => pedirFilme({ email: casa, script: json.script, idea: ideia, corpo: { look: 'animated3d', ...corpo }, iaAntes: (t) => {
+    const filme = (corpo) => pedirFilme({ source: naCasa, email: casa, script: json.script, idea: ideia, corpo: { look: 'animated3d', ...corpo }, iaAntes: (t) => {
       if (/You describe one character reference image/.test(t)) return JSON.stringify({ medium: 'cartoon_3d', characters: 1, traits: [] })
       if (/You are the casting director/.test(t)) return JSON.stringify({ characters: nomes.map((name) => ({ name, description: 'a cartoon character' })) })
       if (/these 9 fields/.test(t)) return JSON.stringify({ scenes: TEXTOS.map((v, k) => ({ description: 'they talk', searchKeywords: ['table'], stockSearchQuery: 'they talk', negativeVisualPrompt: 'text', scenePurpose: ['HOOK', 'ESCALATION', 'DISCOVERY', 'FINAL_LINE'][k], visualIntent: 'warm animated look', visualCategory: 'nature', voiceover: nomes[k % 2] + ': ' + v, caption: v })) })

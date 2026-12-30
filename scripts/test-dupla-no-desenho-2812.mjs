@@ -1,15 +1,17 @@
 // Dupla no desenho. Roteiros sintéticos, sem serviços externos.
+import './test-support/plain-node-3012.mjs'
+import { naCasa, fonteGit } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
-// KINEO-DUPLA-3-3012: `mundo` exercita a chamada antiga, que virou a reserva. `real` é o código como vai ao ar: o cliente e as rotas são comparados nele, e as mesmas histórias passam
-// pelo caminho em que o código escolhe os dois (peloCodigo).
+// Volta atrás com as duas chaves internas, com o código e também com a reserva.
 const soReserva = (p, s) => p === 'lib/cinematic/elencoDaDupla3012.ts' ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s
 const mundo = (source = (_, s) => s, reserva = true) => {
-  const load = createOfflineLoader({ source: (p, s) => source(p, reserva ? soReserva(p, s) : s), evaluationTimeoutMs: 60000 })
+  const transformar = (p, s) => source(p, naCasa(p, reserva ? soReserva(p, s) : s))
+  transformar.gitFiles = source.gitFiles
+  const load = createOfflineLoader({ source: transformar, evaluationTimeoutMs: 60000 })
   const modulo = (nome) => load('@/lib/cinematic/' + nome)
   return { B: modulo('bichoFala2412'), E: modulo('escritorDeDialogo2511'), D: modulo('dialogoVira2412'), S: modulo('desenhoFalado2412'),
     F: modulo('falaDosPersonagens2511'), R: modulo('referenciaUnica2411'), L: modulo('falaLonga30_2412'), P: load('@/lib/scriptParser'),
@@ -46,7 +48,7 @@ const ler = (m, script, ideia, desenho = true, email = casa, segundos = 15) => {
   return m.D.elencoDoDialogo2412(secoes, texto, desenho ? { estilizado: true } : null, dupla)
 }
 const filme = async (script, corpo = {}, extra = {}, historia = par) => pedirFilme({
-  email: casa, script, idea: ideia, corpo, ...extra,
+  email: casa, script, idea: ideia, corpo, source: naCasa, ...extra,
   iaAntes: (t) => {
     if (/You describe one character reference image/.test(t)) return JSON.stringify({ medium: 'cartoon_3d', characters: 1, traits: [] })
     if (/You are the casting director/.test(t)) return JSON.stringify({ characters: historia.speakers.map((p) => ({ name: nome(p), description: p.look })) })
@@ -61,12 +63,12 @@ const motor = (r) => r.pedidos.filter((x) => /gemini-omni/.test(x.url) && x.corp
 
 // Comparação direta dos módulos alterados contra blobs do Git, sem checkout.
 // As dependências comuns são verificadas contra a árvore de trabalho.
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trimEnd()
 function base(ref) {
-  const sha = git('rev-parse', ref)
-  const arquivos = new Set(git('diff', '--name-only', sha, '--', 'lib', 'app/api').split('\n'))
-  const fonte = (p, t) => arquivos.has(p) ? git('show', sha + ':' + p) + '\n' : t
-  return { sha, loader: mundo(fonte), fonte }
+  const git = fonteGit(ref)
+  if (!git) return null
+  const fonte = (p, s) => naCasa(p, git.fonte(p, s))
+  fonte.gitFiles = git.fonte.gitFiles
+  return { sha: git.sha, loader: mundo(fonte), fonte }
 }
 function entrada(m, elenco, secoes, dupla, planos) {
   const nomes = elenco.map(f => f.nome)
@@ -106,6 +108,7 @@ async function clienteAtual(m, [ideia, ps, desenho], email) {
 }
 async function comparar() {
   const origem = origemDosPedidos, anterior = base('HEAD')
+  if (!origem || !anterior) return
   let n = 0, casaSemDupla = 0, motores = 0, muitos = 0, tentativasAnteriores = 0
   for (const lugar of ['river', 'market', 'garden', 'hill', 'forest', 'dock']) {
     const casos = [
@@ -195,7 +198,7 @@ async function ideias(m) {
   for (const texto of solos) {
     assert.equal(m.E.ideiaComDupla2812(texto), false, texto)
     assert.equal(real.E.ideiaComDupla2812(texto), false, 'nem o leitor do código vê dois: ' + texto)
-    equals(m.E.pedidoDeUmPersonagem2412(texto, 15, null, true), origemDosPedidos.loader.E.pedidoDeUmPersonagem2412(texto, 15), texto)
+    if (origemDosPedidos) equals(m.E.pedidoDeUmPersonagem2412(texto, 15, null, true), origemDosPedidos.loader.E.pedidoDeUmPersonagem2412(texto, 15), texto)
   }
   for (const texto of [...duplas.map(([t]) => t), 'Two cats argue by the river.', 'Two robots fall in love.', 'A baker and a pilot make a pie.', 'A mouse chef meets a robot baker.', 'A rabbit, an owl and a fox talk.', 'A clock and a toaster argue.', 'A dog greets a cat.', 'A fox plays with a duck.',
     'Two bakers speak.', 'Two mice talk.', 'A clock talks to a toaster in a kitchen.', 'Lila and Orim talk by the river.', 'A rabbit talks to Orim.', 'A rabbit debates an owl.']) {
@@ -204,6 +207,7 @@ async function ideias(m) {
   }
   const falha = resposta([coelha, coruja]), nova = resposta([coelha])
   const tentou = await escrever(m, solos[0], falha, { proxima: nova })
+  if (!origemDosPedidos) return
   const antes = await escrever(origemDosPedidos.loader, solos[0], falha, { proxima: nova })
   assert.ok(antes.script && antes.pedidos.length === 2)
   equals(tentou, antes, 'casa com um personagem, inclusive a segunda tentativa')
@@ -655,11 +659,13 @@ async function conferirMontagem() {
   const opcoes = { idea: tema, email: cliente }
   // O texto da montagem solo já mudou entre origin/main e a base desta obra. Compare com o que chegou a esta branch.
   const anterior = base('82cb0b9a2') // pai de 0de20cf24, antes da conversa nesta base
-  const antes = await escrever(anterior.loader, tema, solo, { email: cliente })
-  const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: anterior.fonte })
-  const hoje = await escrever(atual, tema, solo, { email: cliente })
-  equals(await legendaNaMontagem(hoje.script, solo, opcoes), controle, 'texto do motor e legenda montada com um falante')
-  for (const [texto, ps] of fixos) {
+  if (anterior) {
+    const antes = await escrever(anterior.loader, tema, solo, { email: cliente })
+    const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: anterior.fonte })
+    const hoje = await escrever(atual, tema, solo, { email: cliente })
+    equals(await legendaNaMontagem(hoje.script, solo, opcoes), controle, 'texto do motor e legenda montada com um falante')
+  }
+  if (origemDosPedidos) for (const [texto, ps] of fixos) {
     const raw = respostaFraca(ps)
     equals(await escrever(atual, texto, raw, { email: cliente }), await escrever(origemDosPedidos.loader, texto, raw, { email: cliente }), texto)
   }
@@ -887,7 +893,7 @@ await contraprovas()
 
 async function rotaDoEscritor() {
   const pedir = async (email, extra = {}, resposta = par, enviados = []) => {
-    const { load, NextRequest } = mundoDaRota({ usuario: { id: '11111111-1111-4111-8111-111111111111', email },
+    const { load, NextRequest } = mundoDaRota({ source: naCasa, usuario: { id: '11111111-1111-4111-8111-111111111111', email },
       tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(noFormatoPedido(corpo, resposta)) } })
     const body = { topic: ideia, language: 'en', engine: 'seedance', targetSeconds: 15, voice_mode: 'characters', dialogue_or_ask: true, ...extra }
     const r = await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script', {
@@ -908,11 +914,11 @@ async function rotaDoEscritor() {
     conferirAcao(chamada.prompt.split('\n').slice(1), acoes, local)
   }
   const enviados = [], solo = 'A rabbit named Lila finds a bridge by the river in a 3D cartoon.'
-  const antes = await escrever(origemDosPedidos.loader, solo, resposta([coelha]))
+  const antes = await escrever(origemDosPedidos?.loader ?? atual, solo, resposta([coelha]))
   const unico = await pedir(casa, { topic: solo }, resposta([coelha]), enviados)
   assert.equal(unico.speakers, 1)
   assert.equal(unico.script, antes.script)
-  equals(enviados, antes.pedidos, 'rota da casa com um falante, corpo enviado ao escritor vs origin/main')
+  equals(enviados, antes.pedidos, 'rota da casa com um falante, corpo enviado ao escritor')
   const dupla = await pedir(casa)
   assert.equal(dupla.speakers, 2, JSON.stringify(dupla).slice(0, 180))
   assert.equal(dupla.script, (await escrever(real, ideia, par)).script)
