@@ -1,0 +1,21 @@
+[
+ [
+  "test-assinante-episodio-3012.mjs",
+  "test-credito-vitrine-2612.mjs",
+  "test-emails-desliga-velhos-1012.mjs",
+  "test-events-identity-stamp.mjs",
+  "test-proximo-na-caixa-2612.mjs",
+  "test-server-only-events.mjs",
+  "test-supressao-events-2026-09-06.mjs"
+ ],
+ [
+  "test-assinante-volta-3012.mjs",
+  "test-email-parado-sem-motor-1211.mjs",
+  "test-ep2-painel-3110.mjs",
+  "test-modelos-openai-inventario-1410.mjs",
+  "test-regua-1o-filme-0112.mjs",
+  "test-subscriber-idle.mjs",
+  "test-data-cache-no-store.mjs",
+  "test-cobertura-supressao-2026-09-04.mjs"
+ ]
+]
