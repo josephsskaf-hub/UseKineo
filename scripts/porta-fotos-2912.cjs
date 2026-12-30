@@ -111,7 +111,9 @@ module.exports = async function fotosDaPorta() {
   ctx.user = null
   assert.deepEqual(await post(VIDEO, {}, {}, 401), none)
   ctx.user = { ...owner, email: 'test-stranger@fixture.invalid' }
+  load(gate).PORTA_DO_FILME_2912 = 'casa'
   assert.deepEqual(await post(VIDEO, { casa: true }), none, 'broad internal patterns cannot open casa')
+  load(gate).PORTA_DO_FILME_2912 = 'all'
   ctx.user = { ...owner, id: OTHER }
   assert.deepEqual(await post(VIDEO, { userId: USER }), none)
   ctx.user = owner
@@ -156,6 +158,13 @@ module.exports = async function fotosDaPorta() {
   assert.equal(read.photos[1], null, 'provider failure leaves narration only in that frame')
   assert.match(read.photos[2], /\/2\.jpg\?signed$/)
   assert.deepEqual(await post(VIDEO), read)
+  load(gate).PORTA_DO_FILME_2912 = 'all'
+  ctx.user = { ...owner, email: 'customer@fixture.invalid' }
+  assert.deepEqual(await post(VIDEO), read, 'a customer sees the scenes of their own film')
+  ctx.user = { id: OTHER, email: 'customer@fixture.invalid' }
+  assert.deepEqual(await post(VIDEO), none, 'another customer never sees them')
+  ctx.user = owner
+  load(gate).PORTA_DO_FILME_2912 = 'casa'
   assert.equal(jobs.length, 3)
   assert.equal(new Set(jobs.map(j => j.input.seed)).size, 1)
   jobs.forEach(({ model, input }, i) => {
