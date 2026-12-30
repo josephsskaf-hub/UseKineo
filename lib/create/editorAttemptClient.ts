@@ -113,7 +113,7 @@ export function freeFilmAfterCheckout(q: URLSearchParams, actor: string, seconds
     if (!draft) return base
     // Keep the paid draft intact. Only the free copy follows the trial duration and engine.
     return editorForDraft(actor, { ...draft, engine: 'seedance', duration: seconds,
-      hd1080: undefined, sugerida: undefined, dialogue: seconds === 15 ? draft.dialogue : null }, base) ?? base
+      hd1080: undefined, sugerida: undefined, dialogue: draft.dialogue }, base) ?? base
   } catch { return base }
 }
 

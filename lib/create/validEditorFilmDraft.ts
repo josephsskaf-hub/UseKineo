@@ -23,9 +23,10 @@ export function ajustarEpisodio<T extends Pick<GuestFilmDraft, 'origem' | 'dialo
 
 export function validEditorFilmDraft(draft: GuestFilmDraft | null): draft is GuestFilmDraft {
   const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
-    s && aceitaDuracao(s.engine, s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
+    s && typeof s.engine === 'string' && aceitaDuracao(s.engine, s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
   return Boolean(draft && settingsValid(ajustarEpisodio(draft)) && typeof draft.engine === 'string' && typeof draft.verbatim === 'boolean' &&
     typeof draft.text === 'string' && draft.text.length <= analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') &&
-    (draft.dialogue === null || (settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16')))
+    // O editor também reabre ajustes incompatíveis. A autorização para falar é conferida no pedido.
+    (draft.dialogue === null || settingsValid(draft.dialogue)))
 }
 

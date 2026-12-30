@@ -60,8 +60,23 @@ function setSeconds(tab, seconds) {
     (p.className === 'ksx-opt' && p.children[0] === seconds)), 'Length ' + seconds)
   if (tab.all(p => p.className === 'ksx-done').length) tab.click(p => p.className === 'ksx-done', 'Done')
 }
+function abaComConta(overrides) {
+  const tab = aba({ ...overrides, 'components/AccountActorContext.ts': "export const useAccountActor = () => 'teste'" })
+  Object.assign(window, { sessionStorage, location: { search: '', pathname: '/create/film', hash: '' } })
+  return tab
+}
+function pedidoDaAba(tab) {
+  const href = tab.log.pushes[0]
+  const { pathname, searchParams } = new URL(href, 'https://example.invalid')
+  const id = searchParams.get('pedido')
+  if (!id) return href // versões históricas levavam os campos no endereço
+  assert.equal(searchParams.has('prompt'), false)
+  const salvo = tab.m('lib/create/pedidoNaAba2912').readFilmRequest('teste', id)
+  assert.ok(salvo)
+  return pathname + '?' + salvo.query
+}
 function launch(file, props, overrides, selection) {
-  const tab = aba(overrides)
+  const tab = abaComConta(overrides)
   tab.mount(React.createElement(tab.m(file).default, { filmes: [], motor: 'seedance', campanha: 'voice_test', ideiaInicial: idea, ...props }))
   if (selection) {
     assert.deepEqual(picked(tab), ['Narrator'])
@@ -81,7 +96,7 @@ function launch(file, props, overrides, selection) {
       tab.click(charactersButton, 'Characters talk')
       setSeconds(tab, 35)
       assert.equal(Boolean(tab.one(charactersButton, '35s').props.disabled), !oneTap)
-      assert.deepEqual(picked(tab), ['Narrator'])
+      assert.deepEqual(picked(tab), [oneTap ? 'Narrator' : 'Characters talk'])
       setSeconds(tab, 15)
       if (oneTap) {
         assert.deepEqual(picked(tab), ['Narrator'], 'a compatible duration alone cannot reactivate dialogue')
@@ -93,7 +108,7 @@ function launch(file, props, overrides, selection) {
   const html = tab.html()
   tab.click(action, 'Generate')
   assert.equal(tab.log.pushes.length, 1)
-  return { html, url: tab.log.pushes[0] }
+  return { html, url: pedidoDaAba(tab) }
 }
 // Pin the released composer (new palette, photo controls and account header).
 // Compare the entire OFF markup and keep the older navigation and POST checks.
@@ -118,6 +133,8 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
   assert.equal(generator.length, 1)
   const context = {
     fetch: record, fetchResilienteSemDinheiro: record, voiceModeFields: fields, voiceMode, mode, filmLook: undefined, publicLookEntry: false,
+    CONTINUACAO_CEDO_2912: 'off', soEstilo2912: null, initialUserId: null,
+    inglesEscolhido2612: {}, duracoesDaNarracao2812: alvo => [alvo],
     myVoiceUrl: null, useClonedVoice: false, searchParams: null, signal: undefined,
     dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
     quality: 'cinematic_ai', cinematicGenerationId: 'sample-voice-2511', trimmed: idea, duration: 15, language: 'en',
@@ -173,7 +190,7 @@ for (const [file, props] of [
     assert.deepEqual(filmRequests(onFields, restored).map(body => body.voice_mode), [selection, selection, selection])
   }
 }
-assert.deepEqual(filmRequests(offFields, 'characters'), filmRequests(offFields, 'characters', fromBase(film)), 'OFF preserva os três corpos anteriores')
+assert.deepEqual(filmRequests(offFields, 'characters'), filmRequests(offFields, 'characters', fromBase(film, '3c97062fc')), 'OFF preserva os três corpos anteriores')
 assert.deepEqual(filmRequests(onFields, 'characters', read(film), 'fast').slice(0, 2).map(body => body.voice_mode), [undefined, undefined])
 const aligned = filmRequests(onFields, 'characters', read(film), 'cinematic_ai', { opts: undefined })
 assert.equal(aligned[1].align_short_plan, true)
@@ -187,7 +204,7 @@ assert.deepEqual(aligned.map(body => body.voice_mode), ['characters', 'character
   assert.deepEqual(picked(tab), ['Characters talk'], 'restored eligible preference')
   for (const style of ['Anime', 'Cartoon', 'Realistic']) {
     tab.click((p,t) => t === 'button' && p.children === style, style)
-    assert.deepEqual(picked(tab), [style === 'Realistic' ? 'Characters talk' : 'Narrator'], style)
+    assert.deepEqual(picked(tab), ['Characters talk'], style)
     assert.equal(Boolean(tab.one(charactersButton, style).props.disabled), style !== 'Realistic')
   }
 }
@@ -199,7 +216,7 @@ assert.deepEqual(aligned.map(body => body.voice_mode), ['characters', 'character
   const decideLook = live('@/lib/cinematic/filmLook2511Server').selectedFilmLook
   const selectable = (p,t) => t === 'select' && p.id === 'sm-lingua'
   for (const showFilmStyle of [false, true]) {
-    const tab = aba(active)
+    const tab = abaComConta(active)
     tab.mount(React.createElement(tab.m('components/create/StudioNaMoldura.tsx').default,
       { motor:'seedance',campanha:'voice_test',ideiaInicial:literal,showFilmStyle }))
     if (showFilmStyle) tab.click((p,t) => t === 'button' && p.children === 'Anime','choose Anime')
@@ -231,7 +248,7 @@ assert.deepEqual(aligned.map(body => body.voice_mode), ['characters', 'character
     tab.click(charactersButton,'final explicit choice')
     assert.equal(tab.log.pushes.length,0)
     tab.click(action,'Generate')
-    const query=Object.fromEntries(new URL(tab.log.pushes[0],'https://example.invalid').searchParams)
+    const query=Object.fromEntries(new URL(pedidoDaAba(tab),'https://example.invalid').searchParams)
     assert.deepEqual([query.prompt,query.language,query.duration,query.look,query.voice_mode],[literal,'en','15','photoreal','characters'])
     const filmLook=decideLook(query.look,external,query)
     assert.equal(filmLook,'photoreal')
@@ -348,7 +365,7 @@ assert.deepEqual(onResponse(503,{narrationTooShort:true,reason:'fala_curta_clien
 // Exercise the actual preview, both checkout buttons and the return banner, without a checkout.
 async function resumeEditedPreview(originalScript, treatment, expectedStyle, selectedVoice = 'characters') {
   const edited = 'Make a ' + treatment + ' about two adult cabinetmakers.'
-  const expectedVoice = expectedStyle ? 'narrator' : selectedVoice
+  const expectedVoice = selectedVoice
   const neutral = 'Mira and Rowan check the brass latch beneath the workshop window.'
   const previewId = '97ec3acf-10fd-45ae-abf4-7737fdfdfd11'
   const ownerId = 'account-a'
@@ -360,7 +377,8 @@ async function resumeEditedPreview(originalScript, treatment, expectedStyle, sel
     const tab = aba({ ...active, 'components/InterfaceLanguage.tsx': "export const useInterfaceLanguage = () => 'en'" })
     globalThis.localStorage = storage(disk)
     globalThis.sessionStorage = storage(session)
-    globalThis.window.location = {href:''}
+    // O teste acompanha os recibos. Não navega para o checkout.
+    Object.assign(globalThis.window, { location: { href: '', search: '', assign() {} }, sessionStorage, localStorage, setTimeout() {}, clearTimeout() {} })
     globalThis.fetch = async (url, options) => {
       const key = (options?.method ?? 'GET') + ' ' + url
       assert.ok(Object.hasOwn(responses, key), key)
@@ -384,7 +402,8 @@ async function resumeEditedPreview(originalScript, treatment, expectedStyle, sel
   for (const testId of ['region-preview-pricing-cta','region-film-199-cta']) {
     disk.set(key,saved)
     const pricing = await mount('components/PreviewPricingStrip.tsx', {}, {'GET /api/scene-preview/pricing-strip?surface=pricing':projection})
-    pricing.click(p=>p['data-testid']===testId,testId)
+    const link = pricing.one(p=>p['data-testid']===testId,testId).props
+    link.onClick({ preventDefault() {}, currentTarget: { getAttribute: key => link[key] } })
     const banner = await mount('components/ScenePreviewResumeBanner.tsx', {ownerId}, {})
     const query = new URL(banner.one((p,t)=>t==='a','resume').props.href,'https://example.invalid').searchParams
     const literal = originalScript ?? neutral
@@ -427,7 +446,7 @@ assert.equal(off('@/lib/cinematic/elencoTrava').textoDoLook(idea, 'film noir'), 
 for (const inputs of [
   {filmLook: 'anime'}, {trimmed: 'An anime film', rawSource: 'An anime film', ideia: 'An anime film'},
   {kidsCartoonId: 'test'}, {duration: 35, duracaoPedida: 35, alvo: {targetSeconds: 35}},
-]) assert.deepEqual(filmRequests(onFields, 'characters', read(film), 'cinematic_ai', inputs).map(r => r.voice_mode), ['narrator','narrator','narrator'])
+]) assert.deepEqual(filmRequests(onFields, 'characters', read(film), 'cinematic_ai', inputs).map(r => r.voice_mode), ['characters','characters','characters'])
 
 const route = 'app/api/generate-video-cinematic/route.ts'
 const writerRoute = 'app/api/generate-script/route.ts'
@@ -436,7 +455,7 @@ const writerSource = read(writerRoute)
 const start = routeSource.indexOf('    const faladoPedido2511 = ')
 const writerStart = routeSource.indexOf('    const ideiaNoEscritor = ', start)
 const gateStart = routeSource.indexOf('    const faladoNoPortao2511 = ', writerStart)
-const gateEnd = routeSource.indexOf('    if (verbatim && parsedScript.narration', gateStart)
+const gateEnd = routeSource.indexOf('    const desenhado2412 = ', gateStart)
 assert.ok(start > 0 && start < writerStart && writerStart < gateStart && gateStart < gateEnd)
 const eligibility = routeSource.slice(start, writerStart)
 const gateCode = routeSource.slice(gateStart, gateEnd)
@@ -462,6 +481,7 @@ for (const [label, duration, cartoon, look, original, words, expected] of [
   const released = [], forwarded = []
   let writerOptions
   const context = {
+    tempos2912: { fim() {} }, longaPedida2412: false, lerRecusaDoEscritor2912: () => null, escritaRecusada2912: null,
     ...ruler, ...voice, characterVoiceAvailable, textoDoLook, prompt, duration, styleSuffix: '', explicitFilmLook: look,
     body, desenhoInfantil: {ativo: cartoon}, narrationLanguage: {language: 'en'}, user: {email:'fixture@example.invalid'},
     parsedScript: parseUserScript(prompt), contaDaCasaExata2511: () => false,

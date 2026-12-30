@@ -180,7 +180,7 @@ const MUTANTES = [
   ['chegada do ChatGPT não é contada', 'chatgpt', TELA, "if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready'", "if (false) void trackEvent('chatgpt_quickstart_studio_ready'"],
   ['filme grátis perde os 15 s', 'gratis', TELA, 'const touched = useRef(Boolean(entry?.resumed) && sugerida === null)', 'const touched = useRef(Boolean(entry?.resumed))'],
   ['visitante do ChatGPT não vê o grátis', 'cadastro', TELA, '(!entry.resumed || sugerida !== null) ? 15', '!entry.resumed ? 15'],
-  ['o cadastro congela a duração', 'cadastro', TELA, 'touched.current = aberta === null', 'touched.current = true'],
+  ['o cadastro congela a duração', 'cadastro', TELA, 'touched.current = voiceTap.current !== null || aberta === null', 'touched.current = true'],
   ['o cadastro perde a origem', 'cadastro', TELA, 'if (saved.origem) setOrigem(saved.origem)', ''],
   ['sugestão do rascunho sem conferir', 'cadastro', 'lib/create/publicEditor.ts', ' && duracaoSugeridaPeloLink(origem, sugerida) ?', ' ?'],
   ['versão do filme abre cobrando', 'proximo', REGRA, ' || origem?.versaoDe) &&', ') &&'],

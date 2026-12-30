@@ -33,7 +33,7 @@ export async function GET(request: Request) {
         const verified = settingsFromDelivery(claim)
         if (!verified) return
         const { engine, seconds, language, aspect, look } = verified
-        settings = { engine, seconds, language, aspect, look }
+        settings = { engine, seconds, language, aspect, look, ...(verified.voiceMode === 'characters' ? { voiceMode: 'characters' } : {}) }
       } : undefined)
     // Reopen only the caller's own completed episode. Do not put media URLs in a draft.
     if (params.get('include') === 'playback') {

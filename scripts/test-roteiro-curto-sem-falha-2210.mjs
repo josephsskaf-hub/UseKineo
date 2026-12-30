@@ -93,10 +93,16 @@ async function checks() {
   const load = createOfflineLoader({ globals: { AbortController, setTimeout, clearTimeout } })
   const { readEditorJson, EditorTimeout } = load('lib/create/scenePlanning.ts')
   const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
-  const withInput = (extra = {}, sf = G) => setup({
-    ...INPUT, readEditorJson, EditorTimeout, isPublicFilmEngine, MAX_NEW_FILM_SECONDS,
-    reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), duracoesDaNarracao2812: (s) => [s], revisarNarracao2812: () => false, ...extra,
-  }, sf)
+  const travaDialogo = functionNode(G, 'pararDialogoIncompativel')
+  const withInput = (extra = {}, sf = G) => {
+    const world = setup({
+      voiceMode: 'narrator', ideiaDoRoteiroRef: { current: null },
+      ...INPUT, readEditorJson, EditorTimeout, isPublicFilmEngine, MAX_NEW_FILM_SECONDS,
+      reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), duracoesDaNarracao2812: (s) => [s], revisarNarracao2812: () => false, ...extra,
+    }, sf)
+    if (sf === G) compiledFunction(G, travaDialogo, world, 'pararDialogoIncompativel')
+    return world
+  }
 
   await group('URLs reais', async () => {
     const links = ['https://chatgpt.com/s/p_123', ' https://chatgpt.com/share/123\n', 'https://chat.openai.com/share/123', 'http://example.com/script', 'https://example.com/a?x=1#s', 'chatgpt.com/s/p_123', 'www.chatgpt.com/share/123', 'chat.openai.com/share/123', 'chatgpt.com/s/', 'chatgpt.com/share/', 'chat.openai.com/share/'] // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -149,6 +155,11 @@ async function checks() {
     await invoke(G, 'handleWriteFullScript', w, [{ speechSeconds: 2, targetSeconds: 60 }])
     check(w.log.requests.length === 1 && w.log.requests[0][0] === '/api/generate-script' && w.log.requests[0][1].forceAuthoring === true && w.log.requests[0][1].targetSeconds === 60, 'Autor executa request real de escrita com alvo e forceAuthoring')
     check(w.log.setters.some(([n, v]) => n === 'setAuthoredScript' && v === 'The complete approved story is ready.') && w.log.generates === 0 && w.log.analyzes.length === 0, 'Texto entregue fica disponível antes de qualquer análise/render')
+    const avisos = []
+    const conversa = withInput({ voiceMode: 'characters', language: 'fr', avisarSemDialogo: motivo => avisos.push(motivo),
+      fetchResilienteSemDinheiro: () => { throw new Error('Escritor chamado apesar da incompatibilidade') } })
+    await invoke(G, 'handleWriteFullScript', conversa, [{ speechSeconds: 2, targetSeconds: 15 }])
+    check(avisos.length === 1 && avisos[0] === 'language' && !conversa.log.events.some(e => e.name === 'script_authoring_requested'), 'Conversa incompatível para antes do escritor')
     const expansion = effectFor(G, 'script_expand_autostarted')
     for (const [seconds, authoring, expected] of [[2, false, 0], [20, true, 0], [20, false, 1]]) {
       const world = withInput({ scriptTooShort: { speechSeconds: seconds, targetSeconds: 60, missingWords: 100 }, authoring })
