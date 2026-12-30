@@ -32,9 +32,11 @@ export function useGeracao2812(andando: boolean, montando: boolean, inicio?: num
     if (document.visibilityState === 'hidden') return
     let vivo = true
     void le('/api/renders/in-flight').then(r => {
+      if (!vivo || document.visibilityState === 'hidden') return
       const lista = lerEmAndamento(r)
-      if (!lista) return
-      if (vivo && document.visibilityState !== 'hidden') setResposta({ chave, filme: lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null })
+      // Sem lista: fica o que já se sabia deste filme; na primeira vez, vale a hora da sonda.
+      if (!lista) setResposta(antes => antes?.chave === chave ? antes : { chave, filme: null })
+      else setResposta({ chave, filme: lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null })
     })
     return () => { vivo = false }
   }, [andando, montando, chave, volta])
