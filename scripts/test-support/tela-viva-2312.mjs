@@ -1,8 +1,8 @@
 import { dynamicSources } from './dynamic-offline.mjs'
 // ROTEIRO-LONGO-2312 — componentes reais, sem navegador e sem rede: hooks emulados com estado e efeitos vivos; roteador, eventos e armazenamento só anotam.
+import { loader } from './recreate-loader-2912.mjs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-import { loader } from './recreate-loader-2912.mjs'
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
@@ -24,7 +24,7 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
   g.sessionStorage = caixa(log.sessao); g.localStorage = caixa(log.local)
   g.history = { state: null, replaceState() {} }
   g.document = { cookie: 'sb-x-auth-token=1', body: {}, activeElement: null, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, removeEventListener() {} }
-  g.window = { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: f => f(), addEventListener() {}, removeEventListener() {}, location: { search: '', pathname: '/create/film', hash: '' }, history: g.history, sessionStorage: g.sessionStorage, localStorage: g.localStorage }
+  g.window = { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: f => f(), addEventListener() {}, removeEventListener() {}, location: { search: '', pathname: '/create/film', hash: '', assign: u => { log.pushes.push(u) } }, history: g.history, sessionStorage: g.sessionStorage, localStorage: g.localStorage }
   g.IntersectionObserver = class { observe() {} disconnect() {} }
   g.fetch = async url => ({ ok: String(url) === '/api/credits', status: 200, json: async () => credito ?? ({ credits: saldo, balance: saldo, plan: 'pro', hasPaid: true, has_paid: true }) })
   const analytics = { trackEvent: async (n, m) => { log.events.push([n, m]); return true }, trackClosedEvent: async () => 'stored', rememberSignupCampaign() {}, publicEditorSignup: (p, d) => '/signup?' + new URLSearchParams({ redirect: p + '?' + d }) }

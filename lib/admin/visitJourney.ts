@@ -13,6 +13,7 @@ export interface VisitEvent {
 export type VisitStep = { at: string; page: string; action: string }
 export type VisitJourney = { last: string; page: string; hidden: boolean; steps: VisitStep[] }
 const actions = new Map(Object.entries({
+  example_film_shown: 'Viu o filme de exemplo', example_film_sound: 'Ouviu o filme de exemplo',
   nav_item_clicked: 'Tocou no menu', visit_tab_hidden: 'Aba ficou oculta',
   image_result_seen: 'Recebeu uma imagem', image_downloaded: 'Pediu o download da imagem',
   image_to_video_clicked: 'Escolheu transformar imagem em vídeo',

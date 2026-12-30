@@ -111,7 +111,8 @@ for (const [nome, e] of Object.entries({ revisão: { ...etapa, revisao: true }, 
   assert.equal(cabecalhoDaEtapa({ ...e, podeComecarSozinho: true }).sub, '')
 })
 caso('as duas telas passam a regra ao alto', () => {
-  assert.equal(tela.split("escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar })").length, 2)
+  assert.ok(tela.includes("const starting = preparingScenes || phase === 'options'"))
+  assert.equal(tela.split("escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })").length, 2)
   assert.equal(tela.split('tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho })').length, 2)
   assert(tela.includes('const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true })'))
   assert.equal(tela.split('<p className="ff-sub">{e.sub}</p>').length, tela.split('{e.sub && <p className="ff-sub">{e.sub}</p>}').length)

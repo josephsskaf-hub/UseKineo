@@ -1,5 +1,6 @@
 // O que falta em interface/de.ts: planos, rodapé e home, em alemão. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'Szenen werden vorbereitet',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo erstellt keine Videos mit sexuellen Inhalten. Ersetze „{word}“ und drücke erneut auf Erstellen. Es wurde nichts berechnet.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Wir konnten Kineo nicht erreichen. Dein Film ist vielleicht schon in deiner Bibliothek verfügbar.',
   'Annual': 'Jährlich',
