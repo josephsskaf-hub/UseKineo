@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { UiLabel } from './InterfaceLanguage'
 import { useAccountActor } from './AccountActorContext'
@@ -96,7 +96,10 @@ export default function Maestro({ children }: { children: ReactNode }) {
   const rota = usePathname().replace(/\/$/, '')
   const conta = useAccountActor()
   const coordenar = telas.has(rota)
-  const inicial = useSyncExternalStore(assinar, cliente, servidor)
+  const html = useSyncExternalStore(assinar, cliente, servidor)
+  // TELA-PRETA-3012 — trocar o contexto enquanto o editor baixa jogaria fora a página pronta (React 421).
+  const adiado = useDeferredValue(html)
+  const inicial = rota === '/create/film' || rota === '/create/cartoon' ? adiado : html
   const [pedidos, atualizar] = useState(new Map<Token, Pedido>())
   const inscrever = useCallback((id: Token, pedido: Pedido) => {
     atualizar(antes => new Map(antes).set(id, pedido))
