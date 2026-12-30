@@ -378,7 +378,7 @@ async function suite(change) {
   const rodar = async (o = {}) => rodar0({ ...o, voice: 'voice' in o ? o.voice : 'characters' })
   const rodar0 = async ({ email = CASA, voice, language = 'en', alvo = 15, topic = 'A keeper and a radio operator save a ship in a storm.', resposta = JSON.stringify(BOM()), lanca = false, decorrido = 0, regra, chavesOff = false } = {}) => {
     const chamadas = [], eventos = [], provas = []
-    const escopo = { cartao2812: () => ({}), characterVoiceAvailable: load('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable, selectedFilmLook: load('@/lib/cinematic/filmLook2511Server').selectedFilmLook, body: { voice_mode: voice, engine: 'kling4', dialogue_rule: regra }, filmeCurto: alvo <= 20, language, topic, alvoSegundos: alvo, user: { id: 'u', email },
+    const escopo = { characterVoiceAvailable: load('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable, selectedFilmLook: load('@/lib/cinematic/filmLook2511Server').selectedFilmLook, body: { voice_mode: voice, engine: 'kling4', dialogue_rule: regra }, filmeCurto: alvo <= 20, language, topic, alvoSegundos: alvo, user: { id: 'u', email },
       lerVoiceMode: E.lerVoiceMode, DIALOGO_ESCRITO_EVENTO: E.DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO: E.ROTEIRO_ESCRITO_EVENTO, reguaDoDialogo2511: chavesOff ? (email, pedido) => E.reguaDoDialogo2511(email, pedido, { casa: 'off', cliente: 'off' }) : E.reguaDoDialogo2511, recusadosParaACasa2511: E.recusadosParaACasa2511, escreverDialogo2511: E.escreverDialogo2511,
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
@@ -571,7 +571,7 @@ const mutants = [
   [MOD, "  if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }\n", ''],
   [MOD, 'prazo >= MENOR_PRAZO_DO_DIALOGO_2511_MS ?', 'prazo > 0 ?'],
   [MOD, "if (figuraNoDialogo2511(args.ideia) ||", "if (false ||"],
-  [MOD, ": menorNoDialogo2511(args.ideia))) return", ": false)) return"],
+  [MOD, ": menorNoDialogo2511(textoDaHistoria))) return", ": false)) return"],
   [MOD, '    if (figuraNoDialogo2511(args.ideia, papeis', '    if (false && figuraNoDialogo2511(args.ideia, papeis'],
   [MOD, "if (menorNoDialogo2511(regua ===", "if (false && menorNoDialogo2511(regua ==="],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (figuraNaReferencia2511({}, texto)) return true'],
