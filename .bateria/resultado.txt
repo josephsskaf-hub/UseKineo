@@ -1,0 +1,40 @@
+execucao 52660371423 · tipos success · montagem success
+
+## RESUMO
+total 85 · verdes 63 · novos 0 · vermelhos nos dois 22 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-engine-landing-intent.mjs
+test-google-porta-1711.mjs
+test-remix-paginas-3110.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-novo-3011.mts
+test-versao-60s-1310.mjs
+test-abandono-rapido-1610.mjs
+test-primeiro-filme-1310.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-answer-engine-hook-workbench.mjs
+test-caixa-unica-0411.mjs
+test-home-resume-studio.mjs
+test-local-business-ad-brief.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-studio-series-review.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-archive-studio-review.mjs
+test-home-welcome-goal-router.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-ready-notice-studio-review.mjs
+test-trial-balance-bridge.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
