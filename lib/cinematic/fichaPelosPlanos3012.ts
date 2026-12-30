@@ -16,7 +16,7 @@ const papeis = new Set([...PESSOAS_DA_FOLHA.split('|'), ...(
   'fisherwoman courier messenger watchmaker clockmaker lighthouse-keeper diver conductor mechanic cobbler shoemaker ' +
   'glassblower apprentice healer musician violinist pianist gardener sculptor surgeon historian archaeologist ' +
   'shopkeeper worker mapmaker cartographer perfumer beekeeper locksmith jeweler jeweller printer navigator').split(' ')])
-const verbos = new Set(('places unrolls trims presses lifts scrapes brushes kneads rolls shapes slides sprinkles dusts scores cuts bakes ' +
+const verbos = new Set(('sketches whispers prays greets bows places unrolls trims presses lifts scrapes brushes kneads rolls shapes slides sprinkles dusts scores cuts bakes ' +
   'mixes puts sets breaks tears carries holds turns flips watches checks ties knots pulls pushes catches grabs grips raises lowers ' +
   'pours tilts dips coats exposes covers uncovers reveals develops wipes polishes rinses cleans washes opens closes shuts adjusts ' +
   'loads unloads inserts removes wraps unwraps passes hands gives takes picks folds unfolds drops spreads draws writes paints ' +
@@ -31,6 +31,12 @@ const naoHumano = /\b(?:paws?|tail|fur|feathers?|wings?|bark|kitten|puppy|beak|s
 const oficio = /^(?:an?|the)\s+((?:[\p{L}-]+\s+){0,4})([\p{L}-]+)$/iu
 const nome = /^\p{Lu}\p{Ll}{1,24}(?:[- ]\p{Lu}\p{Ll}{1,24})?$/u
 
+// Para um ofício desconhecido, movimento sozinho não basta. Exigir gesto deliberado,
+// ou roupa/traço humano no sujeito. O mesmo sujeito ainda precisa agir em outro bloco.
+function evidenciaHumana(sujeito: string, acao: string): boolean {
+  return traco.test(sujeito) || /^(?:unrolls|kneads|stitches|sews|writes|reads|sketches|carves|chisels|nods|kneels|smiles|whispers|prays|greets|bows|inspects)$/.test(acao)
+}
+
 function agente(frase: string) {
   if (/\b(?:often|usually|always|sometimes|every day|for a living|by trade|in general)\b/i.test(frase)) return null
   const acao = [...frase.matchAll(/\b[a-z]+\b/g)].find(m => verbos.has(m[0]))
@@ -40,11 +46,13 @@ function agente(frase: string) {
   const detalhe = sujeito.slice(cabeca.length)
   const papel = oficio.exec(cabeca)
   const chave = (papel?.[2] ?? cabeca).toLowerCase()
-  if (papel ? !papeis.has(chave) || papel[1].trim().split(/\s+/).some(w => papeis.has(w.toLowerCase())) : !nome.test(cabeca)) return null
+  const desconhecido = !!papel && !papeis.has(chave)
+  if (desconhecido && (/s$/.test(chave) || /\b(?:boat|ship|train|car|machine|camera|knife|clock|pen|crowd|team|group|flock|pair|herd|of)\b/i.test(cabeca))) return null
+  if (papel ? papel[1].trim().split(/\s+/).some(w => papeis.has(w.toLowerCase())) : !nome.test(cabeca)) return null
   if (naoHumano.test(sujeito) || /\b(?:hands?|fingers?|crowd|group|other|another|second|different|no|not|never|every|each|can|may|must|will|would|who|that|and then)\b/i.test(sujeito)) return null
   if (detalhe && !traco.test(sujeito) && !/,\s*(?:an? )?(?:man|woman)\b/i.test(detalhe)) return null
   const genero = papel ? (chave === 'woman' || chave === 'man' ? chave : null) : generoPeloNome(cabeca)
-  return { chave, sujeito, nome: papel ? chave : cabeca, genero, humano: !!papel || !!genero ||
+  return { chave, sujeito, nome: papel ? chave : cabeca, genero, humano: desconhecido ? evidenciaHumana(sujeito, acao[0]) : !!papel || !!genero ||
     /^(?:Mara|Nia|Ivo|Lina|Nora|Mira)$/.test(cabeca) || traco.test(sujeito) || /\b(man|woman)\b/i.test(sujeito),
     trecho: frase.slice(0, acao.index! + acao[0].length) }
 }

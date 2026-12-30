@@ -60,6 +60,7 @@ async function postar({ body, primeiro, condensada = null, email = CASA, routeSr
   } } } }
   const load = createOfflineLoader({
     evaluationTimeoutMs: 20000,
+    globals: { setTimeout, clearTimeout, AbortSignal, AbortController },
     mocks: {
       'next/server': { NextResponse, NextRequest: class {} },
       '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u-guardiao', email } } }) }, from: consulta }) },

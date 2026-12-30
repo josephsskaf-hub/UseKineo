@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.ts', L = 'lib/roteiroComCena3012.ts'
-const base = 'e20b29c49c71d25a362df12d57fa1eb9b01bd390'
+const base = '2b2208f7ef337a8a91746ef7337306668a959fa3'
 const antigo = Object.fromEntries([G,E,L].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
 const load = createOfflineLoader({})
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -61,27 +61,29 @@ const muda = (r, a, b) => {
   assert.equal(fonte(r).split(a).length, 2, 'alvo único ' + a)
   return { [r]: fonte(r).replace(a, () => b) }
 }
-const modo = m => muda(L, " = 'internal'\n", " = '" + m + "'\n")
+const chave = (s,m) => s.replace(/^(export const ROTEIRO_COM_CENA_3012: .* = )'[^']+'/m, "$1'"+m+"'")
+const modo = m => ({[L]:chave(fonte(L),m)})
 
-function mundo(fontes = {}) {
-  let email, fila, chamadas, avisos, tamanho
+function mundo(fontes = modo("internal"), relogio = {}) {
+  let email, fila, chamadas, avisos, tamanho, ms, perfis, plano
   const q = { select:()=>q, eq:()=>q, neq:()=>q, like:()=>q, is:()=>q, gte:()=>q, order:()=>q, limit:()=>q,
-    maybeSingle: async()=>({data:{plan:'pro', has_paid:true}}), then: ok => ok({count:0,data:[]}) }
+    maybeSingle: async()=>({data:{plan:plano, has_paid:plano==='pro'}}), then: ok => ok({count:0,data:[]}) }
   const ai = { chat:{ completions:{ create:async (req,op) => {
     const escritor = /world-class viral|You EXPAND/.test(req.messages[0].content)
     chamadas.push({req,op,escritor})
+    if (escritor) ms += Math.min(relogio.demora?.[chamadas.filter(c=>c.escritor).length-1] ?? 0,op.timeout)
     const content = escritor ? fila.shift() : '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
     if (content instanceof Error) throw content
     return {choices:[{message:{content:content ?? ''}}]}
   }}}}
   const local = createOfflineLoader({
     source: (r,s) => fontes[r] ?? s,
-    globals:{ console:{ log(){},warn(...a){avisos.push(a)},error(...a){console.error(...a)} },
-      Date: class extends Date { static now(){return 1798632000000} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
+    globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:relogio.signal??AbortSignal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){console.error(...a)} },
+      Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{
       'next/server':{ NextResponse:{ json:(body,o)=>({status:o?.status??200,body}) } },
-      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'offline', email}}})},from:()=>q})},
-      '@/app/api/admin/_shared/mrr':{isPayingPlan:()=>true},
+      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>relogio.parado?new Promise(()=>{}):({data:{user:{id:'offline', email}}})},from:t=>{if(t==='profiles')perfis++;return q}})},
+      '@/app/api/admin/_shared/mrr':{isPayingPlan:p=>p==='pro'},
       '@/lib/openai':{openai:ai,OPENAI_SCRIPT_TIMEOUT_MS:35000},
       '@/lib/openaiDireto2512':{openaiDireto2512:()=>ai},
       '@/lib/serverEvents':{writeServerEvent:async e=>{ if(e.metadata?.length_retry) tamanho=JSON.parse(JSON.stringify(e.metadata.length_retry)); return true }},
@@ -92,10 +94,10 @@ function mundo(fontes = {}) {
     }
   })
   return async (body=pedido, respostas=[cabe], conta=casa, rota=G) => {
-    email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
+    ms=0;perfis=0;plano=relogio.plan??'pro';email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
     const res=await local(rota).POST({json:async()=>body,headers:new Headers()})
     const prompts=chamadas.filter(x=>x.escritor).map(x=>x.req.messages)
-    return {bytes:JSON.stringify({chamadas,res}), ...res, prompts, avisos, tamanho}
+    return {ms,perfis,chamadas,bytes:JSON.stringify({chamadas,res,perfis}), ...res, prompts, avisos, tamanho}
   }
 }
 const original=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
@@ -166,7 +168,7 @@ const expandir = async (run,b=expande) => run(b,[expandida],casa,E)
 async function passagem(run,qual) {
   if(qual==='publico') {
     const pub = run
-    for (const b of [sem,{...sem,cena_inteira:false},...['es','fr','de','pt'].map(language=>({...sem,language}))]) {
+    for (const b of [sem,{...sem,cena_inteira:false}]) {
       const r=await pub(b,[cabe],externo)
       assert.ok(r.prompts[0][0].content.includes(regra))
       assert.equal(r.prompts[0][0].content.includes('HARD CEILING:'),b.language==='en')
@@ -244,7 +246,13 @@ function conferir(lib) {
   for (const n of [10,12,22,26]) assert.equal(lib.conferirPlano3012(limite(n)),null)
   assert.equal(lib.conferirPlano3012(limite(9)),'too short')
   assert.equal(lib.conferirPlano3012(limite(27)),'too long')
-  assert.equal(lib.conferirPlano3012('A quiet stone bakery in the soft morning light by the river.'),'no visible action verb')
+  assert.equal(lib.conferirPlano3012('A quiet stone bakery in the soft morning light by the river.'),null)
+  assert.equal(lib.conferirPlano3012(limite(10).padEnd(150)),null)
+  assert.equal(lib.conferirPlano3012(limite(10).padEnd(151)),'too long')
+  assert.ok(lib.problemasDeCena3012(cabe+' [Pexels: stray]').length)
+  assert.equal(lib.cenaInteira3012(true,true,30,true,'public',false),false)
+  assert.equal(lib.planosCheios3012(roteiro(82,planos.map(()=>limite(10)))),true)
+  assert.equal(lib.planosCheios3012(cabe.replace(planos[4],limite(9))),false)
   assert.equal(lib.conferirPlano3012(planos[0].toLowerCase().replace('.','!'),planos[0]),'repeated shot')
   for(const texto of ['on-screen text','subtitles','a sign reads SALE','readable words','a logo'])
     assert.equal(lib.conferirPlano3012('Mara lifts the lid in the empty bakery with '+texto),'readable text')
@@ -269,19 +277,95 @@ for(const ideia of ideias) {
   const r=await atual({...ideia,language_chosen:true,cena_inteira:true})
   assert.ok(r.prompts[0]?.[0].content.includes(regra),'ideia '+ideia.id+' ficou fora da via')
 }
-for(const marca of ['A quiet stone bakery in the soft morning light by the river.',
+for(const marca of ['a quiet bakery',
     'Mara lifts the lid in the empty bakery with on-screen text.', 'Mara lifts ' + 'a '.repeat(24) + 'box.']) {
   const r=await atual(pedido,[cabe.replace(planos[0],marca),cabe])
   assert.equal(r.prompts.length,2)
   assert.equal(r.body.script,cabe)
 }
+const rotulado = 'MARA: Where did my bread go?\nIVO: I took it down to the docks.'
+const colado = voz(cabe)+' The girl smiled and turned back to her family with her loaf.'
+const portas = [ {topic:colado}, {topic:cabe,forceAuthoring:false}, {topic:cabe,forceAuthoring:true},
+  {topic:'HOOK: [Pexels: warm kitchen] She opens the oven.'}, {topic:rotulado},{topic:rotulado.replace('\n',' ')}, {voice_mode:'characters'},
+  ...['pt','fr','de','es'].map(language=>({language})), {aspect:'16:9'}, {aspect:'1:1'} ]
+async function limites(run,q) {
+  if(q==='fora') {
+    for(const x of portas) {
+      const b={...pedido,...x}, respostas=[curto.split('\n\n').filter((_,i)=>i!==5).join('\n\n'),cabe.replace(planos[2],'bread dough')]
+      const a=await original({...b,cena_inteira:false},respostas), d=await run(b,respostas)
+      assert.equal(a.status,200,JSON.stringify(x))
+      assert.ok(a.bytes===d.bytes,'contrato antigo '+JSON.stringify(x))
+      if(x.topic===colado) assert.equal(voz(d.body.script),voz(cabe))
+    }
+  } else if(q==='legado') {
+    const antigo=roteiro(65,legado), extra=expandida.replace('HOOK (0-2s):','HOOK (0-2s): [Pexels: oven]')
+    for (const x of [{script:antigo},{script:curto.replace(planos[6],'bread dough')},{language:'pt'},{aspect:'16:9'},{voice_mode:'characters'}]) {
+      const b={...expande,...x}, respostas=[x.script?extra:maior]
+      const a=await original({...b,cena_inteira:false},respostas,externo,E), d=await run(b,respostas,externo,E)
+      assert.equal(a.status,200,JSON.stringify(a.body))
+      assert.ok(d.bytes===a.bytes,'expansão antiga '+JSON.stringify(x))
+    }
+  } else if(q==='secoes') {
+    const semRitmo=curto.split('\n\n').filter((_,i)=>i!==5).join('\n\n')
+    const cheia=cabe.replace(planos[3],'bread dough')
+    const r=await run(pedido,[semRitmo,cheia,new Error('tempo')])
+    assert.equal(r.body.script,cheia)
+    assert.equal(r.tamanho.kept,'retry')
+  } else if(q==='verbos') {
+    for (const v of 'whispers nods glances waits listens laughs weeps sighs gasps shivers exits speaks talks sings prays plays reads studies sips tastes smells gestures greets bows lifts kneads shapes slides wraps places pours'.split(' ')) {
+      const t=cabe.replace(planos[1],'Mara '+v+' beside the old copper kettle near the bakery window.')
+      const r=await run(pedido,[t])
+      assert.equal(r.body.script,t,v)
+      assert.equal(r.prompts.length,1,v)
+    }
+  } else if(q==='prazo') {
+    for(const language of ['pt','en']) for(const x of [{},{topic:colado},{engine:'cinematic_ai',forceAuthoring:true},{targetSeconds:35},{engine:'hollywood'}]) {
+      const r=await run({...pedido,...x,language},[curto,ruim,cabe])
+      assert.ok(r.ms<=45000 && r.prompts.length<=2 && r.status===200,JSON.stringify([x,language,r.ms,r.status,r.prompts.length]))
+    }
+  } else if(q==='semReparo') {
+    const r=await run(pedido,[curto.replace(planos[0],'bread dough').replace(planos[2],planos[1]),ruim,cabe])
+    assert.equal(r.prompts.length,2)
+    assert.equal(r.body.script,ruim)
+  }
+}
+const cenarios={prazo:{demora:[31000,30000,10000]},semReparo:{demora:[24000,14000,10000]}}
+async function travada(fontes) {
+  let teto
+  const signal={timeout(ms){teto=ms;const c=new AbortController();queueMicrotask(()=>c.abort());return c.signal}}
+  const r=await mundo(fontes,{signal,parado:true})()
+  assert.equal(r.status,504)
+  assert.equal(teto,48000)
+  assert.equal(r.chamadas.length,0)
+}
+for(const m of ['off','internal','public']) await travada(modo(m))
+await assert.rejects(travada(muda(G,'AbortSignal.timeout(48_000)','AbortSignal.timeout(58_000)')),{code:'ERR_ASSERTION'})
+for(const run of [atual,publico,off]) for(const q of ['fora','legado']) await limites(run,q)
+for(const q of ['secoes','verbos','prazo','semReparo']) await limites(mundo(modo('public'),cenarios[q]),q)
+for(const targetSeconds of [30,35,60]) {
+  const b={...sem,engine:'cinematic_ai',forceAuthoring:true,targetSeconds}
+  assert.ok((await publico(b,[cabe],externo)).prompts[0][0].content.includes(regra))
+  assert.ok(!(await mundo(modo('public'),{plan:'free'})(b,[cabe],externo)).prompts[0][0].content.includes(regra))
+}
 const mutantes=[
+  ['confere',L,'&& comRegua &&','&& true &&'],
+  ['confere',L,'plano.length > 150','plano.length > 151'],
+  ['confere',L,'palavrasDoPlano(p.plano).length >= 10','palavrasDoPlano(p.plano).length >= 9'],
+  ['confere',L,'length > secoes.length','length > secoes.length + 1'],
+  ['fora',G,'colado.pasted ? null : await (async','false ? null : await (async'],
+  ['fora',G,"lerVoiceMode(body.voice_mode) !== 'characters' &&\n          !falasRotuladas2512","true &&\n          !falasRotuladas2512"],
+  ['fora',G,'!falasRotuladas2512(topic) && !hasViralMarkers(topic)','true && !hasViralMarkers(topic)'],
+  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic)','true'],
+  ['legado',E,'!planosCheios3012(original)','false'],
+  ['legado',E,"body.voice_mode === 'characters' ||","false ||"],
+  ['secoes',L,'return tentativa ? novo : null','return null'],
+  ['verbos',L,"if (letras.test(plano)","if (plano.includes('whispers')) return 'verb'\n  if (letras.test(plano)"],
+  ['prazo',G,'ESCRITA_MS_3012 = 45_000','ESCRITA_MS_3012 = 57_000'],
+  ['semReparo',G,'const prazo = prazoParaReescrever()','const prazo = 35000'],
   ['publico',L,'!(casa && campo === false)','campo === true'],
   ['publico',L,'!(casa && campo === false)','true'],
   ['publico',L,'!(casa && campo === false)','campo !== false'],
-  ['publico',G,'alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012','alvoSegundos, ehMultiBloco && !!faixa, ROTEIRO_COM_CENA_3012'],
   ['publico',E,'if (!isSeedance15(body.engine)','if (body.cena_inteira !== true || !isSeedance15(body.engine)'],
-  ['tamanho',L,'if (tentativa && !problemasDeCena3012(novo).length)','if (false)'],
   ['tamanho',L,'const usar = boa ? b : a','const usar = a'],
   ['tamanho',L,'const usar = boa ? b : a','const usar = tentativa ? b : a'],
   ['tamanho',L,'texto.replace(antesDoTitulo, (_, plano, nome) => juntar(nome, plano))','texto'],
@@ -295,12 +379,11 @@ const mutantes=[
   ['confere',L,'&& emBlocos &&','&& true &&'],
   ['confere',L,'palavras.length < 10','palavras.length < 9'],
   ['confere',L,'palavras.length > 26','palavras.length > 27'],
-  ['confere',L,'if (!palavras.slice','if (false && !palavras.slice'],
   ['confere',L,'if (letras.test(plano)','if (false'],
   ['confere',L,"if (palavras.join(' ')","if (false && palavras.join(' ')"],
   ['confere',L,'p.nome !== depois[i].nome','false'],
   ['aumenta',G,'preservarCenas3012(script, reescrito, true)','reescrito'],
-  ['corta',G,'preservarCenas3012(atual, aparado)','aparado'],
+  ['corta',G,'preservarCenas3012(atual, aparado, true)','aparado'],
   ['expande',E,'preservarCenas3012(original, expandido)','expandido'],
   ['repara',G,'corrigirCenas3012(script, resposta) ?? script','resposta'],
   ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
@@ -309,8 +392,9 @@ const mutantes=[
 for(const [q,r,a,b] of mutantes) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
-  if (q==='publico') fontes[L]=(fontes[L]??fonte(L)).replace(" = 'internal'\n"," = 'public'\n")
-  await assert.rejects(async()=>q==='confere'?conferir(mutado):passagem(mundo(fontes),q),
+  const pub=['publico','fora','legado','secoes','verbos','prazo','semReparo'].includes(q)
+  fontes[L]=chave(fontes[L]??fonte(L),pub?'public':'internal')
+  await assert.rejects(async()=>q==='confere'?conferir(mutado):pub&&q!=='publico'?limites(mundo(fontes,cenarios[q]),q):passagem(mundo(fontes),q),
     e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)
 }
 console.log('OK · '+mutantes.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')

@@ -19,18 +19,31 @@ const NAO_E_DETALHE = ['June holds one headphone to her ear and slowly turns tow
 const DETALHE = ['a cracked pocket watch on a velvet cloth', 'two gold rings on a wooden table', 'his trembling hands', 'A single red petal on the snow', 'a brass key in an open palm', 'a torn photograph on the floor', 'wrinkled fingers hover above piano keys', 'a spoonful of dark red sauce', 'a silver ring resting in white sand.', 'A brass key rests on a table']
 const NAO_E_ABERTA = ['Marcus wipes the wet window of the train', 'Nils lights a huge lamp at the top of a lighthouse', 'a brass key on a kitchen table', 'The man reads in the park', 'a tall green door', 'Clara walks into the small kitchen.', 'A man runs across the cramped bedroom.', 'A guard steps into the prison cell.', 'Ida walks across a kitchen', 'Nils lights a huge lamp on the beach', 'Clara walks down a narrow street']
 
-const numeros = { linhas: 0, com: 0 }
+const O = 'lib/cinematic/omniMultiBloco0612.ts'
+const anterior = createOfflineLoader({ source:(f,t)=>f===O?t.replace('if (!eixo || !repetido) return','return'):t })
+const brutas = montadorDaLinhaFinal(anterior)
+const eixos = anterior('lib/cinematic/klingShots.ts').KLING25_SHOT_AXES.map((_,i)=>anterior(K).eixoCurtoKling4(i)+'. ')
+const numeros = { linhas: 0, com: 0, repetidas: 0 }
 function suite(f = {}) {
   const load = createOfflineLoader({ source: (rel, t) => (f[rel] ? f[rel](t.replace(/\r\n/g, '\n')) : t) }), linhas = montadorDaLinhaFinal(load), M = load(E)
-  numeros.linhas = 0; numeros.com = 0
+  numeros.linhas = 0; numeros.com = 0; numeros.repetidas = 0
   // L
   for (const h of HISTORIAS_2612) {
     const r = linhas(h), g = linhas({ ...h, juntas: Math.ceil(h.partes.length / 3) }, { gratis: true })
     assert.equal(r.linhas.length, h.partes.length, h.id + ': uma linha por parte')
+    const origem = brutas(h).linhas
+    let ultimo
+    for (const [i,l] of r.linhas.entries()) {
+      const eixo = eixos.find(e=>origem[i].includes(e))
+      const repetido = eixo && eixo===ultimo
+      assert.equal(l,repetido ? origem[i].replace(eixo,'') : origem[i],h.id+' plano '+i)
+      if(repetido) numeros.repetidas++
+      ultimo = repetido ? undefined : eixo
+    }
     for (const l of r.linhas) { numeros.linhas++; if (/ (?:shot|view|close-up)[ ,]/i.test(l.slice(0, 110).replace(/\(shot \d+, hard cut\)/, ''))) numeros.com++ }
     for (const [onde, x] of [['blocos', r.linhas], ['curtas', r.curtas], ['fotos', r.fotos], ['grátis', g.linhas], ['grátis curtas', g.curtas], ['grátis fotos', g.fotos]]) assert.deepEqual(brigas(h, x), [], `${h.id} · ${onde}`)
   }
-  assert.ok(numeros.com * 3 >= numeros.linhas, 'a câmera continua variando: pelo menos um terço das linhas leva enquadramento')
+  assert.ok(numeros.repetidas > 0 && (numeros.com + numeros.repetidas) * 3 >= numeros.linhas, 'a câmera cobre um terço antes do corte e só repetições adjacentes saem')
   // A
   for (const t of NAO_E_DETALHE) assert.equal(M.enquadramentoCabe2612(PERTO, t), false, 'não é detalhe: ' + t)
   for (const t of DETALHE) { assert.equal(M.enquadramentoCabe2612(PERTO, t), true, 'é detalhe: ' + t); assert.equal(M.enquadramentoCabe2612(LONGE, t), false, 'não é aberta: ' + t) }
@@ -70,6 +83,7 @@ for (const s of ['filmeComMaterial2612([...classicScenePrompts, ...parsedScript.
 // M
 const muda = (f, a, b) => { assert.equal(le(f).split(a).length, 2, 'alvo único: ' + a.slice(0, 80)); return { [f]: (t) => t.replace(a, () => b) } }
 const MUTANTES = [
+  muda(O, 'eixo === anterior','false'), muda(O, 'eixo === anterior','true'),
   muda(E, "ENQUADRAMENTO_CABE_2612: ModoEnquadramento2612 = 'public'", "ENQUADRAMENTO_CABE_2612: ModoEnquadramento2612 = 'off'"),
   muda(E, 'if (PLANO_DITO_2612.test(cena)) return false', ''), muda(E, 'if (PERTO.test(eixo)) return cenaDeDetalhe2612(cena)', ''), muda(E, 'if (ABERTO.test(eixo)) return cenaAberta(cena)', ''), muda(E, 'if (PELAS_COSTAS.test(eixo)) return ANDA.test(cena)', ''),
   muda(E, 'if (COMECA_COM_NOME.test(c)) return false', ''), muda(E, 'AMBIENTE.test(t) || ', ''), muda(E, ' || OUTRA_HISTORIA.test(depois)', ''), muda(E, 'return PARADA.test(depois) || ', 'return true || '), muda(E, 'if (GENTE.test(depois)) return false', ''), muda(E, ' || GENTE.test(cena) || COMECA_COM_NOME.test(cena)', ''), muda(E, '!TEM_COISA.test(cena) && ', ''),

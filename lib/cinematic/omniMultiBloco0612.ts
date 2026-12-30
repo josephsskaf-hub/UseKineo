@@ -40,7 +40,7 @@ import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // Q
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
-import { cameraDoAutor2612, parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
+import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
 import { cenaComAcaoLigada1112, encaixaComVinculo1112, cabeNoPlano1112, vinculoCurto1112 } from '@/lib/cinematic/cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
@@ -452,17 +452,13 @@ function camerasDosBlocos3012() {
     const eixo = eixos.find(e => plano.prompt.includes(e) || maior?.inteiro.includes(e))
     const repetido = eixo === anterior
     anterior = eixo
-    if (!eixo) return
-    const semEixo = (texto: string) => texto.replace(eixo, '')
-    const cena = semEixo(maior?.inteiro ?? plano.prompt)
-    const propria = cameraDoAutor2612(cena) || /\b(?:from\s+beside|over[- ](?:the|his|her|their)[- ]shoulder|looking (?:up|down) (?:at|on)|(?:tight|close|wide)[- ]framing)\b/i.test(cena)
-    const baixo = eixo.startsWith('Low-angle') && /\b(?:ground|floor|pavement|sidewalk|cobblestones?|road|dirt|sand|grass|mud|snow|doorstep|steps?|tiles?|table(?:top)?|desk|counter(?:top)?|bench|workbench|shelf|tray|plate|board|inside|into|within|beneath|under|in|box|bowl|jar|drawer|suitcase|pocket|basket|bag|container)\b/i.test(cena)
-    if (!repetido && !propria && !baixo) return
+    if (!eixo || !repetido) return
     anterior = undefined
+    const semEixo = (texto: string) => texto.replace(eixo, '')
     plano.prompt = semEixo(plano.prompt)
     if (maior) {
       maior.nasceu = plano.prompt
-      maior.inteiro = cena
+      maior.inteiro = semEixo(maior.inteiro)
     }
   }
 }

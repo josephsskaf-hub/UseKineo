@@ -64,7 +64,7 @@ const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length
 const MUTANTES = [
   muda(MOD, 'if (!ja.length || typeof', 'if (typeof'), muda(MOD, 'if (i < 0) return input', ''), muda(MOD, '/^https:', '/^https?:'), muda(MOD, ' && !ja.includes(url)', ''), muda(MOD, 'IMAGENS_MAX - ja.length', 'IMAGENS_MAX'), muda(MOD, 'if (!fotos.length) return input', ''), muda(MOD, '<IMAGE_REF_${ja.length + k}>', '<IMAGE_REF_${k}>'),
   muda(MOD, 'prompt.length + frase.length > PEDIDO_MAX ? input : ', ''), muda(MOD, 'image_urls: [...ja, ...fotos', 'image_urls: [...fotos'), muda(MOD, ', k + 1])', ', k])'), muda(MOD, '|| (linha >= 0 && z > linha) ', ''), muda(MOD, 'casa && pedido === true', 'casa'), muda(MOD, 'cenas[p.cenaIndice]', 'cenas[k]'),
-  muda(ENVIO, 'args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422)', 'false'), muda(ENVIO, '(http4xx === 400 || http4xx === 422)', 'http4xx !== null'), muda(ENVIO, '              http4xx = erroHttp4xx(err1)\n', '              http4xx = null\n'), muda(ROTA, '&& !desenhoInfantil.ativo && fotosDasCenasLigadas2512', '&& fotosDasCenasLigadas2512'),
+  muda(ENVIO, '(args.fotosDasCenas === true || aberturas.has(bloco)) && (http4xx === 400 || http4xx === 422)', 'false'), muda(ENVIO, '(http4xx === 400 || http4xx === 422)', 'http4xx !== null'), muda(ENVIO, '              http4xx = erroHttp4xx(err1)\n', '              http4xx = null\n'), muda(ROTA, '&& !desenhoInfantil.ativo && fotosDasCenasLigadas2512', '&& fotosDasCenasLigadas2512'),
   muda(ENVIO, 'args.fotosDasCenas === true ? ', 'args.casaExata !== undefined ? '), muda(ENVIO, 'comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input', 'input : input'),
 ]
 const vivos = []

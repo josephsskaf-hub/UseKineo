@@ -108,7 +108,8 @@ const executar = async post => {
 function trocar(s,a,b) { assert.equal(s.split(a).length,2,a); return s.replace(a,()=>b) }
 const dep = createOfflineLoader()
 const mocks = Object.fromEntries([...fonte.matchAll(/from '([^']+)'/g)].map(([,p])=>[p,dep(p.replace('./','lib/cinematic/')+'.ts')]))
-const ler = t => createOfflineLoader({ mocks,source:(f,s)=>f===leitor?t:s })(leitor)
+const ler = t => createOfflineLoader({ mocks,source:(f,s)=>f===leitor?t+'\nexport { papeis }':s })(leitor)
+const novos='archivist apothecary bookbinder botanist calligrapher curator dentist engraver florist geologist herbalist illustrator interpreter midwife optician pharmacist restorer silversmith translator vintner'.split(' ')
 function contrato(m) {
  assert.equal(m.ligada3012(false),false)
  assert.equal(m.ligada3012(true),true)
@@ -143,6 +144,18 @@ function contrato(m) {
  }
  for(const p of ['The scribe lifts a pen.','The scribe in a brown robe near the oak table.','The scribe calmly remembers the day of the battle.']) assert.equal(elenco([p,p]).length,0)
  assert.equal(elenco(mara).length,1)
+ for(const oficio of novos) {
+   assert.ok(!m.papeis.has(oficio),oficio)
+   const planos=['The '+oficio+' unrolls a long chart across the desk by the window.',
+     'The '+oficio+' lifts a corner of the chart in the morning light.']
+   assert.equal(elenco(planos)[0]?.ficha.nome,oficio)
+ }
+ for(const p of ['The boat drifts across the still lake in a thin mist.',
+   'The boat unrolls a long chart across the desk by the window.',
+   'The balloon rises over the edge of the hill at dawn.',
+   'The lantern swings across the empty room in the evening light.']) assert.equal(elenco([p,p]).length,0)
+ const roupa='The archivist in a blue apron lifts a book beside the open window.'
+ assert.equal(elenco([roupa,roupa]).length,1)
  assert.equal(elenco([mar[0],objeto[2],mar[5]])[0].cenas.has(1),false)
  assert.equal(elenco([mar[0],objeto[2],mar[5]])[0].partes.has(1),false)
 }
@@ -169,6 +182,9 @@ const mutacoes=[
  ["[a.plano.parte]","[1,a.plano.parte]"],
  ["verbos.has(m[0])","m[0] === 'remembers' || verbos.has(m[0])"],
  ["naoHumano.test(sujeito)","false"],
+ ["desconhecido ? evidenciaHumana(sujeito, acao[0])","desconhecido ? false"],
+ ["desconhecido ? evidenciaHumana(sujeito, acao[0])","desconhecido ? true"],
+ ["boat|ship","ship"],
  ["second|different|no","second|no"],
  ["!nome.test(cabeca)","true"],
  ["!papeis.has(chave)","false"],
@@ -240,10 +256,15 @@ assert.ok(ia.sistemas.some(s=>s.includes('12-22 words')))
 assert.deepEqual(ia.ficha_pelos_planos_3012.elenco,[{nome:'scribe',blocos:[1,2]}])
 assert.ok(ia.ficha_pelos_planos_3012.fotos.every(f=>f.folhas[0]==='scribe'))
 }
-async function envio(source,conta=email) {
- const script=imagens.map((p,i)=>titulos[i]+': [Pexels: '+p+'] '+falas[i]).join('\n\n')
+async function envio(source,conta=email,falha=false,visuais=imagens) {
+ const script=visuais.map((p,i)=>titulos[i]+': [Pexels: '+p+'] '+falas[i]).join('\n\n')
  const r=await pedirFilme({ source,email:conta, perfil:{video_credits:400,plan:'creator',has_paid:true,trial_status:null},script,idea:pedido,
    corpo:{duration:30,voice_mode:'narrator',dialogue_or_ask:undefined,dialogue_idea:undefined,script_mode:'verbatim',look:'photoreal',look_source:'create_film'}, segundosDaVoz:28.5,
+   redeAntes:async url=>{
+     if(!url.includes('nano-banana-pro/edit/requests/')) return
+     const data=url.endsWith('/status')?{status:falha?'FAILED':'COMPLETED'}:{images:[{url:'https://fal.media/edicao-'+url.split('/').at(-1)+'.png'}]}
+     return Response.json(data)
+   },
    iaAntes:t=>{
      if (/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
      if (/props master of a short film/.test(t)) return '{"object":null}'
@@ -258,7 +279,8 @@ async function envio(source,conta=email) {
  const folhas=pedidos.filter(p=>/Character reference sheet|studio photograph of one real/i.test(p?.prompt))
  const fotos=pedidos.filter(p=>/^Any person who appears/.test(p?.prompt))
  const blocos=pedidos.filter(p=>/\(Part \d+ of \d+/.test(p?.prompt))
- return {folhas,fotos,blocos}
+ const edicoes=pedidos.filter(p=>p.resolution==='1K' && p.image_urls?.length)
+ return {folhas,fotos,blocos,edicoes}
 }
 function conferirEnvio(e) {
  assert.equal(e.folhas.length,1,'folha única')
@@ -269,10 +291,19 @@ function conferirEnvio(e) {
    assert.equal(p.image_urls,undefined)
  }
  assert.equal(e.blocos.length,2)
- assert.equal(e.blocos[0].image_urls?.length,1)
+ assert.equal(e.edicoes.length,2,'uma edição por bloco')
+ assert.equal(e.blocos[0].image_urls?.length,2)
+ assert.notEqual(e.blocos[0].image_urls[1],e.blocos[1].image_urls[1])
+ for (const [i,p] of e.edicoes.entries()) {
+   assert.deepEqual(p.image_urls,[e.blocos[i].image_urls[0]])
+   assert.match(p.prompt,/character sheet/i)
+   assert.ok(p.prompt.includes(imagens.find(t=>e.blocos[i].prompt.split('\n')[1].includes(t.slice(0,-1)))?.slice(0,-1)),p.prompt)
+ }
  for (const b of e.blocos) {
    assert.match(b.prompt,/reference image shows scribe/i)
-   assert.deepEqual(b.image_urls,e.blocos[0].image_urls)
+   assert.equal(b.image_urls[0],e.blocos[0].image_urls[0])
+   assert.match(b.image_urls[1],/edicao-/)
+   assert.match(b.prompt,/IMAGE_REF_1> is how shot 1 looks/)
  }
 }
 const peloTexto = (t) => (f,s) => f===rota?t:s
@@ -281,12 +312,26 @@ conferirEnvio(e)
 const rotaAtual=readFileSync(rota,'utf8').replaceAll('\r','')
 for (const [de,para] of [
  ["paraFotos3012 = buscarPessoas3012(null)","paraFotos3012 = []"],
+ ["gerarStillComFolha({ prompt, imageUrls,","gerarStillComFolha({ prompt, imageUrls: [],"],
+ ["return { url: foto?.url ?? null }","return { url: null }"],
  ["qualitySnapshot.characterReferences.push({ nome: r.p.ficha.nome, url: r.url })","void r"],
  ["seed: generationSeed, pollWindowMs: resta()","seed: generationSeed + 1, pollWindowMs: resta()"]
 ]) {
  const alterado=await envio(peloTexto(trocar(rotaAtual,de,para)))
  assert.throws(()=>conferirEnvio(alterado),{code:'ERR_ASSERTION'},de)
 }
+for(const r of [await envio(undefined,email,true),await envio(peloTexto(trocar(rotaAtual,'const janela = 40_000','const janela = 0')))]) {
+ assert.equal(r.blocos.length,2)
+ for(const b of r.blocos) {
+   assert.equal(b.image_urls.length,2)
+   assert.match(b.image_urls[1],/img[0-9]+/)
+ }
+}
+const tardia=await envio(undefined,email,false,[objeto[0],...imagens.slice(1)])
+assert.equal(tardia.edicoes.length,2)
+assert.match(tardia.edicoes[0].prompt,/Its subject appears later/)
+assert.match(tardia.edicoes[0].prompt,/silver knife rests/)
+assert.doesNotMatch(tardia.edicoes[0].prompt,/brown robe/)
 const externa=await envio(undefined,'trial@example.invalid')
 assert.equal(externa.folhas.length,0)
 const aberta=await envio((f,s)=>f===leitor?trocar(fonte," = 'internal'\n"," = 'all'\n"):s,'trial@example.invalid')

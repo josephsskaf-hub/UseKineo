@@ -361,9 +361,30 @@ async function recusar(
   return NextResponse.json(body, { status: httpStatus })
 }
 
+// O relógio inclui autenticação, moderação e gravação. A fala tem prioridade sobre o reparo.
+const ESCRITA_MS_3012 = 45_000
 export async function POST(req: NextRequest) {
+  const inicio = Date.now()
+  const sinal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(48_000) : null
+  if (!sinal) return gerarRoteiro(req, inicio)
+  let expirar!: () => void
+  const limite = new Promise<NextResponse>(resolve => {
+    expirar = () => resolve(NextResponse.json({ error: 'Script timed out', retryable: true }, { status: 504 }))
+    sinal.addEventListener('abort', expirar, { once: true })
+  })
+  try { return await Promise.race([gerarRoteiro(req, inicio), limite]) }
+  finally { sinal.removeEventListener('abort', expirar) }
+}
+
+async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
   let openai = openaiDoSite // ESCRITOR-DE-JANEIRO-2512
-  const inicioDaRota = Date.now() // KINEO-FINAL-RESPOSTA-0111 v6 — o juiz do fim e a reescrita que ele pede só saem se couberem no maxDuration de 60 s
+  const restante = () => ESCRITA_MS_3012 - (Date.now() - inicioDaRota)
+  const teto = (ms: number) => {
+    const sobra = restante()
+    if (sobra <= 0) throw new Error('Script timeout')
+    return Math.min(ms, sobra)
+  }
+  const prazoParaReescrever = () => prazoDaNovaTentativa(Date.now() - inicioDaRota, Math.min(OPENAI_SCRIPT_TIMEOUT_MS, restante()))
   try {
     // Auth check — same pattern as other routes
     const supabase = await createClient()
@@ -484,9 +505,8 @@ export async function POST(req: NextRequest) {
     // servidor) pede o roteiro aqui; o piso era 3,1 × segundos (30 s = 93 palavras, 35 s = 109; teto real 83 e 96) e o roteiro MARCADO vai como literal
     // ao filme em blocos: a montagem não escala e cortava o fim. Quando a duração vai em blocos (a MESMA vaiEmBlocos0912 + reguaDoMultiBloco0912 da rota,
     // com o plano lido no servidor), o escritor mira [alvo, teto] da régua calibrada. Colado, 15 s, 90 s, outros motores e falha de leitura: nada muda.
-    // O idioma limita a régua da voz. A imagem depende da via do filme.
     let comCena3012 = false
-    const faixaEmBlocos0912 = colado.pasted && ROTEIRO_COM_CENA_3012 !== 'public' ? null : await (async () => {
+    const faixaEmBlocos0912 = colado.pasted ? null : await (async () => {
       try {
         const motor0912 = typeof body.engine === 'string' ? body.engine : null
         if (!isSeedance15(motor0912) || imagemUtilDoMultiBloco0912({ segundos: alvoSegundos }) == null) return null
@@ -501,8 +521,10 @@ export async function POST(req: NextRequest) {
         })
         const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })
         const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
-        comCena3012 = cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa && !colado.pasted)
-        return !colado.pasted && faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
+        comCena3012 = language === 'en' && aspecto === '9:16' && lerVoiceMode(body.voice_mode) !== 'characters' &&
+          !falasRotuladas2512(topic) && !hasViralMarkers(topic) && !/\[\s*pexels\s*:/i.test(topic) &&
+          cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa)
+        return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
       } catch { return null }
     })()
     if (faixaEmBlocos0912) console.log(`[generate-script] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${alvoSegundos}s em blocos → ${faixaEmBlocos0912.min}-${faixaEmBlocos0912.max} palavras (${faixaEmBlocos0912.palavrasPorSegundo} pal/s)`)
@@ -679,7 +701,7 @@ export async function POST(req: NextRequest) {
     }) ? faixaK4 : null
     // KINEO-TRES-PARTES-2512 — ideia escrita por nós para o filme de 15 s: 3 momentos, um por cena, em vez de 4
     const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic }, medir2512?.tres_partes === true ? 'public' : medir2512?.tres_partes === false ? 'off' : undefined) /* a casa compara com o molde antigo */
-    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
+    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, limiteMs: ESCRITA_MS_3012, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
     if (escritor2512) openai = escritor2512.cliente // KINEO-ESCRITOR-DO-FILME-2512
     const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
@@ -712,7 +734,7 @@ export async function POST(req: NextRequest) {
       // 35s, not the 20s client default: gpt-4o emitting a 700-token script
       // routinely takes 10–18s, so 20s would turn a slow-but-HEALTHY call into a
       // hard 503 plus a false "OpenAI is down" page to the founder.
-      { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
+      { timeout: teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0 },
     )
 
     // KINEO-MEIO-INTEIRO-2512 — com 3 partes, a versão que já nasce do tamanho certo vence; fora delas, a única resposta, como sempre
@@ -750,7 +772,7 @@ export async function POST(req: NextRequest) {
           conteudoBarrado = moderacao.reason === 'blocked' // KINEO-MOTOR-15S-1510
         } else { // KINEO-PRIMEIRO-FILME-2026-10-13
           try { // KINEO-PRIMEIRO-FILME-2026-10-13
-            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: comCena3012 ? tokensDoRoteiro : 700, messages: [{ role: 'system', content: SYSTEM_PROMPT + instrucaoDoResgate({ alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + novaTentativa.story }] }, { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
+            const deNovo = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: comCena3012 ? tokensDoRoteiro : 700, messages: [{ role: 'system', content: SYSTEM_PROMPT + instrucaoDoResgate({ alvoSegundos, piso: filmeCurto ? pisoFilmeCurto : null, teto: filmeCurto ? tetoFilmeCurto : null }) }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + novaTentativa.story }] }, { timeout: teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0 }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: o texto é o ASSUNTO; no curto, a faixa de palavras
             const roteiroDeNovo = deNovo.choices[0]?.message?.content?.trim() ?? '' // KINEO-PRIMEIRO-FILME-2026-10-13
             if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo // KINEO-PRIMEIRO-FILME-2026-10-13
             await rastroDaTentativa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'story_only_accepted' : roteiroDeNovo ? 'declined_again' : 'empty_completion', { modo: novaTentativa.modo }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: modo story_only | reframe
@@ -774,7 +796,7 @@ export async function POST(req: NextRequest) {
             await rastroCondensa('skipped', 'moderation_not_ok')
           } else {
             try {
-              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language }) }] }, { timeout: prazo, maxRetries: 0 })
+              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language }) }] }, { timeout: teto(prazo), maxRetries: 0 })
               const texto = condensado.choices[0]?.message?.content?.trim() ?? ''
               if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto
               await rastroCondensa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'condensed_accepted' : texto ? 'declined_again' : 'empty_completion')
@@ -901,7 +923,7 @@ export async function POST(req: NextRequest) {
       const pedidoDoTamanho = planoDoTamanho && curtoParaOAlvo(script) ? ' ' + pedidoDeTamanho({ roteiro: script, palavras: scriptWordCount(script), plano: planoDoTamanho, alvoSegundos, language }) : '' // KINEO-ROTEIRO-NO-TAMANHO-0111 — a conta por bloco vai junto
       const palavrasDaPrimeira = scriptWordCount(script) // KINEO-ROTEIRO-NO-TAMANHO-0111
       // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão) — a 2ª chamada só sai se couber no maxDuration de 60 s; o timeout encolhe ao que sobrou
-      const prazoDaRetry = noTamanho || tresPartes2512 ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS // KINEO-ROTEIRO-NO-TAMANHO-0111 — a 90 s, o timeout da base
+      const prazoDaRetry = prazoParaReescrever() // O mesmo orçamento vale para todas as durações.
       if (pedidoDoTamanho && prazoDaRetry !== null) tentativaDeTamanho = { first_words: palavrasDaPrimeira, retry_words: null, kept: 'first' } // KINEO-ROTEIRO-NO-TAMANHO-0111 — 2ª chamada vazia/com erro: fica a 1ª, e o rastro diz
       if (prazoDaRetry === null) { // KINEO-ROTEIRO-NO-TAMANHO-0111
         console.warn(`[generate-script] KINEO-ROTEIRO-NO-TAMANHO-0111 sem tempo para a nova tentativa (${Date.now() - inicioDaRota} ms gastos) — fica a 1ª versão`) // KINEO-ROTEIRO-NO-TAMANHO-0111
@@ -931,7 +953,7 @@ export async function POST(req: NextRequest) {
         // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão): o budget de 35 s da 1ª, encolhido ao que ainda cabe no maxDuration 60 (antes, 35 + 35 podiam passar de 60).
         { timeout: prazoDaRetry, maxRetries: 0 })
         const reescrito = melhorVersao2512(retry.choices)
-        const retryScript = comCena3012 && curtoParaOAlvo(script) ? preservarCenas3012(script, reescrito, true) : reescrito
+        const retryScript = comCena3012 ? preservarCenas3012(script, reescrito, true) : reescrito
         if (retryScript) {
           if (filmeCurto) {
             // KINEO-ROTEIRO-15S-FRASE-INTEIRA — a 2ª versão passa pelo MESMO fecho; fica a melhor das duas.
@@ -970,7 +992,7 @@ export async function POST(req: NextRequest) {
     if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) { // KINEO-MEIO-INTEIRO-2512: com 3 partes, a faixa do pago também encurta em vez de perder o meio
       const palavrasAntes = palavrasDoFilmeCurto(script)
       const inteiro = inteiroDoK4.get(script) ?? script // KINEO-K4-FAIXA-TETO-0511B — o pedido e a checagem de seção partem do texto ANTES do corte, não da versão já sem o bloco
-      const prazoDaApara = prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
+      const prazoDaApara = prazoParaReescrever()
       aparaDoK4 = { from: palavrasAntes, to: null, adopted: false, skipped_deadline: prazoDaApara === null }
       if (prazoDaApara !== null) try {
         const apara = await openai.chat.completions.create({
@@ -1026,7 +1048,7 @@ export async function POST(req: NextRequest) {
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: inteiro0212 },
             { role: 'user', content: pedido },
-          ] }, { timeout: prazo, maxRetries: 0, signal })
+          ] }, { timeout: teto(prazo), maxRetries: 0, signal })
           return (c.choices ?? []).map((ch) => ch?.message?.content?.trim() ?? '').filter(Boolean)
         },
         medir: (texto) => { const m = medir0212(texto); fins0212.set(m.script, m.fim); return m },
@@ -1051,16 +1073,16 @@ export async function POST(req: NextRequest) {
         teto: faixaEmBlocos0912.max,
         contar: palavrasDoFilmeCurto, // o teto conta pelo MAIOR (como a guarda do cinematic)
         contarPiso: (t) => Math.min(scriptWordCount(t), falaNaReguaDaGuarda(t)), // o piso conta pelo MENOR (como o portão de narração curta)
-        prazoMs: () => prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS),
+        prazoMs: () => prazoParaReescrever(),
         condensar: async (atual, palavras, prazo) => {
           const c = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.6, max_tokens: tokensDoRoteiro, messages: [
             { role: 'system', content: PROMPT_DO_ROTEIRO },
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: atual },
             { role: 'user', content: pedidoDeAparaDoKling4(atual, palavras, { min: faixaEmBlocos0912.min, max: faixaEmBlocos0912.max, language, voiceWordsPerSecond: null }) },
-          ] }, { timeout: prazo, maxRetries: 0 })
+          ] }, { timeout: teto(prazo), maxRetries: 0 })
           const aparado = c.choices[0]?.message?.content?.trim() ?? ''
-          return comCena3012 ? preservarCenas3012(atual, aparado) ?? '' : aparado
+          return comCena3012 ? preservarCenas3012(atual, aparado, true) ?? aparado : aparado
         },
         integra: (t) => !looksLikeModelRefusal(t) && missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0 && !payoffIsEmpty(t) && truncatedSentences(t).length === 0 && palavrasPorSecao(t).filter((s) => s.words > 0).length >= palavrasPorSecao(inteiro0912).filter((s) => s.words > 0).length && aparaGuardaARevelacao(inteiro0912, t) && !finalFracoDoRoteiro(t),
       })
@@ -1092,7 +1114,7 @@ export async function POST(req: NextRequest) {
     // Uma correção das marcas. Não adotar a narração devolvida pelo corretor.
     if (comCena3012) {
       const erros = problemasDeCena3012(script)
-      const prazo = prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
+      const prazo = prazoParaReescrever()
       if (erros.length && prazo !== null) {
         try {
           const ajuste = await openai.chat.completions.create({
@@ -1103,7 +1125,7 @@ export async function POST(req: NextRequest) {
               { role: 'assistant', content: script },
               { role: 'user', content: `Repair only the footage cues: ${erros.join('; ')}. Return the complete script with one [Pexels: ...] after each header. Keep every spoken word, the ending and all other cues unchanged.` },
             ],
-          }, { timeout: prazo, maxRetries: 0 })
+          }, { timeout: teto(prazo), maxRetries: 0 })
           const resposta = ajuste.choices[0]?.message?.content?.trim() ?? ''
           script = corrigirCenas3012(script, resposta) ?? script
         } catch { /* prazo ou falha do escritor: conservar a versão já conferida da fala */ }
@@ -1158,7 +1180,7 @@ export async function POST(req: NextRequest) {
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
     const prova2212 = provarRoteiro2212(script, coladoInteiro2212) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
-    await aguardarComLimite0212(limiteDoEscrito0212Ms, inicioDaRota, async () => { // KINEO-FALA-15S-GRATIS-0212 volta 3 — null (sempre, salvo quando a reescrita chamou o modelo) = o await de sempre
+    await aguardarComLimite0212(Math.min(limiteDoEscrito0212Ms ?? Infinity, 47_000), inicioDaRota, async () => {
     await writeServerEvent({ // await: `void` antes do return morre na Vercel (memória da casa)
       name: 'script_written',
       userId: user.id,

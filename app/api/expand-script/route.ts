@@ -1,5 +1,5 @@
 import { contaDaCasaExata } from '@/lib/internalAccounts'
-import { cenaInteira3012, GUARDAR_CENAS_3012, preservarCenas3012, temCenas3012 } from '@/lib/roteiroComCena3012'
+import { cenaInteira3012, GUARDAR_CENAS_3012, preservarCenas3012, planosCheios3012 } from '@/lib/roteiroComCena3012'
 import { reguaDoEscritorEmBlocos0912, vaiEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'
 import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
@@ -284,10 +284,10 @@ Every sentence already in this script must survive untouched.
 SCRIPT:
 ${original}`
 
-    // A expansão conserva os planos já escritos, inclusive fora da régua inglesa.
     const comCena3012 = await (async () => {
       const casaExata = contaDaCasaExata(user.email)
-      if (!isSeedance15(body.engine) || !temCenas3012(original) ||
+      if (!isSeedance15(body.engine) || body.language !== 'en' || body.voice_mode === 'characters' ||
+        (body.aspect ?? body.aspect_ratio ?? '9:16') !== '9:16' || !planosCheios3012(original) ||
         !cenaInteira3012(body.cena_inteira, casaExata, target, true, undefined, reguaDoEscritorEmBlocos0912(body.language) !== null)) return false
       try {
         let paganteAtivo = false

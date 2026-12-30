@@ -24,7 +24,7 @@ function prova(troca) {
   const linhas = rota.split('\n')
   const emenda = (x) => { const l = linhas.find((y) => y.includes(x)); assert.ok(l, 'linha da rota: ' + x); return l }
   const instrucao = (curta, tres) => {
-    const amb = { buildSystemPrompt: monta, comTresPartes2512: M.comTresPartes2512, tresPartes2512: tres, language: 'en', alvoSegundos: 15, regua: { wordsPerSecond: 2.5, coverage: 0.95 }, idiomaDoRitmo: undefined, faixaEmBlocos0912: null, shortPlan: curta ? faixa : null, storyOrder: '', colado: { pasted: false }, planoDoTamanho: null, faixaK4: faixa, instrucaoDoKling4NoEscritor: K.instrucaoDoKling4NoEscritor, instrucaoDoColadoNoKling4: () => '', PASTED_SCRIPT_RULE: '', PRODUCTION_BRIEF_RULE: '', SCENE_DESCRIPTION_RULE: '', instrucaoDoPlano: () => '' }
+    const amb = { buildSystemPrompt: monta, comTresPartes2512: M.comTresPartes2512, tresPartes2512: tres, language: 'en', alvoSegundos: 15, regua: { wordsPerSecond: 2.5, coverage: 0.95 }, idiomaDoRitmo: undefined, faixaEmBlocos0912: null, comCena3012: false, shortPlan: curta ? faixa : null, storyOrder: '', colado: { pasted: false }, planoDoTamanho: null, faixaK4: faixa, instrucaoDoKling4NoEscritor: K.instrucaoDoKling4NoEscritor, instrucaoDoColadoNoKling4: () => '', PASTED_SCRIPT_RULE: '', PRODUCTION_BRIEF_RULE: '', SCENE_DESCRIPTION_RULE: '', instrucaoDoPlano: () => '' }
     const a = linhas.findIndex((l) => l.includes('const SYSTEM_PROMPT = ')), b = linhas.findIndex((l) => l.includes('const temaDoEscritor = '))
     return new Function(...Object.keys(amb), `${ts.transpile(linhas.slice(a, b).join('\n'), { target: ts.ScriptTarget.ES2022 })};return PROMPT_DO_ROTEIRO`)(...Object.values(amb))
   }
@@ -73,7 +73,7 @@ const contra = [
   [MOD, "[/^Keep the two middle actions continuous\\. /gm, ''],", ''],
   [MOD, ' && !saida.includes(REGRA_DAS_TRES_PARTES_2512)', ' && false'],
   [ROTA, "      + (tresPartes2512 ? comTresPartes2512('', true, true, faixaK4) : '')", "      + ''"],
-  [ROTA, 'faixaEmBlocos0912, shortPlan), tresPartes2512, false)', 'faixaEmBlocos0912, shortPlan), false, false)'],
+  [ROTA, 'faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false)', 'faixaEmBlocos0912, shortPlan, comCena3012), false, false)'],
   [ROTA, 'comTresPartes2512(instrucaoDoKling4NoEscritor(faixaK4), tresPartes2512, false)', 'instrucaoDoKling4NoEscritor(faixaK4)'],
 ]
 for (const c of contra) { let passou = true; try { prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 80)) }

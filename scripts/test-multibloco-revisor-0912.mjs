@@ -50,10 +50,11 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   t('1g escritor: 15 s e 90 s não vão em blocos (null)', r.faixaDoRoteiroEmBlocos0912({ segundos: 15, palavrasPorSegundo: pps }) === null && r.faixaDoRoteiroEmBlocos0912({ segundos: 90, palavrasPorSegundo: pps }) === null)
   t('1h /api/generate-script decide pela MESMA porta da rota (isSeedance15 + vaiEmBlocos0912 + resolverViaMultiBloco0612 + reguaDoMultiBloco0912), com o plano lido no servidor',
     /const faixaEmBlocos0912 = colado\.pasted \? null : await \(async \(\) => \{[\s\S]{0,400}if \(!isSeedance15\(motor0912\) \|\| imagemUtilDoMultiBloco0912\(\{ segundos: alvoSegundos \}\) == null\) return null[\s\S]{0,300}from\('profiles'\)\.select\('plan'\)[\s\S]{0,250}const \{ isPayingPlan \} = await import\('@\/app\/api\/admin\/_shared\/mrr'\)\s*const paganteAtivo = isPayingPlan\([\s\S]{0,400}vaiEmBlocos0912\(\{\s*viaAtiva: resolverViaMultiBloco0612\(\{ casaExata: contaDaCasaExata0212\(user\.email\), paganteAtivo,[\s\S]{0,600}reguaDoMultiBloco0912\(\{ ehMultiBloco, family: 'classic'/.test(escr) && escr.includes('        const ehMultiBloco = vaiEmBlocos0912({'))
+  t('1h1 texto colado continua sem faixa mesmo com cena pública', escr.includes('const faixaEmBlocos0912 = colado.pasted ? null : await'))
   t('1h2 o escritor não importa o mrr no topo (ele puxa a Stripe; os guardiões offline do escritor carregam a rota sem ela)', !/^import [^\n]*admin\/_shared\/mrr/m.test(escr))
   t('1i o piso do escritor em blocos é o alvo calibrado', escr.includes(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,'))
   t('1j o prompt recebe a faixa e diz [alvo, teto] e o teto duro; sem ela, a conta de sempre',
-    escr.includes('buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan)')
+    escr.includes('buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012)')
     && escr.includes('const pisoDoPrompt0912 = emBlocos0912 ? emBlocos0912.min : minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)')
     && escr.includes('const tetoDoPrompt0912 = emBlocos0912 ? emBlocos0912.max : maxWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)')
     && escr.includes('- Total script: ${pisoDoPrompt0912}-${tetoDoPrompt0912} spoken words.')
@@ -143,8 +144,9 @@ const MUT_TXT = [
   ['montagem sem a rede (a)', 'mont', troca('scaledScript = rede0912.texto', 'void rede0912.texto')],
   ['montagem: rede (b) pula o texto literal', 'mont', troca('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
   ['montagem: rede (b) acelera do 1,0 e não da velocidade do áudio', 'mont', troca('await generateTTS(scaledScript, velocidadeDeAntes2612 * fator,', 'await generateTTS(scaledScript, fator,')],
+  ['texto colado herda a faixa', 'escr', troca('const faixaEmBlocos0912 = colado.pasted ?', 'const faixaEmBlocos0912 = false ?')],
   ['escritor sem a faixa no piso', 'escr', troca(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,', ': minWordsFor(alvoSegundos,')],
-  ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912, shortPlan)', 'idiomaDoRitmo, undefined, shortPlan)')],
+  ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012)', 'idiomaDoRitmo, undefined, shortPlan, comCena3012)')],
   ['montagem tenta refazer voz externa', 'mont', troca("hasUserVoice || avatarMode ? 'voz_externa' : null", 'null')],
   ['escritor sem a porta da rota', 'escr', troca('const ehMultiBloco = vaiEmBlocos0912({', 'const ehMultiBloco = true || vaiEmBlocos0912({')],
 ]
