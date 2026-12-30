@@ -138,7 +138,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
     // o aposto do nosso escritor não tem vírgula por dentro: o que vem depois da 1ª é a ação do plano
     const curta = /^[^,]+,\s*[^,]*(?<![\p{N}])\d{2}-year-old\s+[^,\s]+(?:\s+[^,\s]+){1,}/iu.exec(inteira)?.[0] ?? inteira
     const palavra = r.toLowerCase().split(/\s+/).pop() as string
-    const especie = bicho ? especieDaFicha2412(inteira) : null // KINEO-BICHO-FALA-2412: a espécie só pela ficha dele; com idade de gente escrita, é gente
+    const especie = bicho ? especieDaFicha2412(inteira, !!dupla) : null // KINEO-BICHO-FALA-2412: a espécie só pela ficha dele; com idade de gente escrita, é gente
     if (especie) {
       const ficha = fichaDoFilhote2512(/^[^,]+,\s*[^,]+/u.exec(inteira)?.[0].trim() ?? inteira)
       elenco.push({ nome: r, nucleo: especie.palavra, tipo: especie.tipo, canonica: ficha, origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(ficha) ? 'woman' : HOMEM.test(ficha) ? 'man' : null })

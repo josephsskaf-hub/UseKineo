@@ -36,7 +36,7 @@ const check = (label, cond) => {
 }
 
 const routeSrc = read(ROUTE_PATH)
-const helperSrc = read(HELPER_PATH)
+const helperSrc = read(join(root, 'lib/requestIdentityCore.ts'))
 
 function contract(src) {
   const code = stripComments(src)
@@ -94,7 +94,7 @@ for (const [name, ok] of contract(routeSrc)) check(name, ok)
 
 console.log('── a fonte unica cumpre o que a rota espera dela ──')
 check('hashIp nunca devolve o IP cru',
-  /createHash\('sha256'\)\.update\(`\$\{salt\}\|\$\{ip\}`\)/.test(helperSrc))
+  /sharedHashIp\(ip, value => createHash\('sha256'\)\.update\(value\)\.digest\('hex'\)\)/.test(read(HELPER_PATH)) && /sha256\(`\$\{salt\}\|\$\{ip\}`\)/.test(helperSrc))
 check('hashIp devolve null sem IP', /if \(!ip\) return null/.test(helperSrc))
 check('isLikelyBot trata ausencia de UA como robo', /if \(!ua\) return true/.test(helperSrc))
 check('clientIp descarta loopback',

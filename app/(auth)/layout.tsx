@@ -8,5 +8,6 @@ export const metadata: Metadata = {
 }
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return children
+  // No celular o aviso de cookies mora aqui, depois da tela: ele não cobre nem empurra os botões de entrar.
+  return <>{children}<div id="auth-cookie-slot" className="ap-cookies" /></>
 }

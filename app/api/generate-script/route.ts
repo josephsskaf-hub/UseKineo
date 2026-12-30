@@ -17,6 +17,8 @@ import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor
 import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
+import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
+import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { pedeUmPersonagem2412, ideiaComDupla2812 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
 import { PLANO_DE_30S_2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-FALA-LONGA-30-2412
 import { falaLongaPedida2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
@@ -625,11 +627,18 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (lerVoiceMode(body.voice_mode) === 'characters' && language === 'en' && characterVoiceAvailable(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? 15 : alvoSegundos, language, topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language }), Boolean(body.kids_cartoon), '', typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email)) && !hasViralMarkers(topic) && reguaDoDialogo2511(user.email, body.dialogue_rule) !== null) {
       // KINEO-BICHO-FALA-2412 — a chave da conta (só a casa) abre o desenho e o bicho, com UM personagem por filme; sem ela, o de sempre
       const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
-      const dupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos) && typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)
-      const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, ...(dupla ? { dupla } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511) => {
+      const permiteDupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos)
+      const lerDupla = permiteDupla && leitorLigado3012(casa2912)
+      const dupla = permiteDupla && ((typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
+      const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, ...(dupla ? { dupla } : {}),
+        ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
+          const direto = openaiDireto2512()
+          const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
+          return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
+        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511) => {
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0 }) as { choices?: Array<{ message?: { content?: string | null } }> }
         return c.choices?.[0]?.message?.content ?? null } })
-      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...recusadosParaACasa2511(user.email, dialogo2511.recusados), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
+      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script) {
         await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ...cartao2812(dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
         const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso
