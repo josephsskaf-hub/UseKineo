@@ -6021,9 +6021,9 @@ export default function GenerateClient({
   const recovered = recoveredDelivery?.video === publicVideoId && recoveredDelivery.render === renderId ? recoveredDelivery : null
   const offerOwner = !!initialUserId && episodeActor === initialUserId && (!recovered || recovered.owner === initialUserId)
     && (!checkingDelivery || checkingDelivery !== renderId)
-  const finalVideoTiming = recovered && offerOwner && finalVideoUrl
+  const finalVideoTiming = recovered && offerOwner && finalVideoUrl && playerTiming?.url !== finalVideoUrl
     ? { url: finalVideoUrl, seconds: recovered.seconds } : playerTiming
-  const finalVideoSeconds = finalVideoTiming?.seconds ?? null
+  const finalVideoSeconds = finalVideoTiming && finalVideoTiming.url === finalVideoUrl ? finalVideoTiming.seconds : null
   const legacyFullVersionOfferEligible = Boolean(publicVideoId) && film60UpsellEligible({
     plan: commercialPlan, hasPaid, quality: recovered?.quality ?? (falUsedRef.current ? falQualityRef.current : null),
     seconds: finalVideoSeconds ?? duration, delivered: phase === 'done' && Boolean(finalVideoUrl),
@@ -6032,7 +6032,7 @@ export default function GenerateClient({
     delivered: phase === 'done' && Boolean(finalVideoUrl),
     confirmedFree: offerOwner && activationAccountStatus === 'free' && notPaidProven,
     activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
-    finishedSeconds: finalVideoTiming && finalVideoTiming.url === finalVideoUrl ? finalVideoTiming.seconds : null,
+    finishedSeconds: finalVideoSeconds ?? duration,
     fullVersionEligible: legacyFullVersionOfferEligible,
   })
   const useUnifiedDeliveryOffer = deliveryOfferSlot === 'full_version' || deliveryOfferSlot === 'next_film'
@@ -15545,8 +15545,9 @@ export default function GenerateClient({
 
 
   if (phase === 'idle' && shortChoice && shortChoice === searchParams.get('prompt')) {
-    const fit = credits !== null ? medirRoteiro(shortChoice, SEEDANCE_SHORT_SECONDS) : null
-    const longer = fit?.tipo === 'sobe' ? fit : null
+    const paid = activationAccountStatus === 'paid' || hasPaid || isStarter || isCreator || isStudio
+    const fit = paid && credits !== null ? medirRoteiro(shortChoice, SEEDANCE_SHORT_SECONDS) : null
+    const longer = fit && fit.segundos > SEEDANCE_SHORT_SECONDS && fit.creditos <= (credits ?? 0) ? fit : null
     const choose = (choice: 'short' | 'full' | 'edit') => {
       const key = shortChoice.trim()
       if (autoAnalyzeKeyRef.current === key) return
@@ -15558,6 +15559,8 @@ export default function GenerateClient({
         voltarParaEditar(shortChoice, SEEDANCE_SHORT_SECONDS)
       } else if (choice === 'short') {
         void handleAnalyze(shortChoice, { fromTopic: true, skipPreview: true, structureFirst: true, scriptModeOverride: 'ai', targetSeconds: SEEDANCE_SHORT_SECONDS, fixarDuracao: true })
+      } else if (longer?.tipo === 'divide') {
+        abrirRoteiroLongo(longer, shortChoice, 'studio_create')
       } else if (longer) {
         filmarTextoEscolhido(shortChoice, longer.segundos as Duration)
       } else {

@@ -1,10 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { resolveCheckoutFilmProof0912 } from '@/lib/growth/checkoutFilmProof0912'
-import { portaFilmTitle, portaMoney } from '@/lib/growth/portaCheckout2912'
+import { portaFilmTitle, portaLanguage, portaMoney } from '@/lib/growth/portaCheckout2912'
 import { portaCopy } from '@/lib/growth/portaCopy2912'
 import type { SettlementCurrency } from '@/lib/settlementCurrency'
-import { preferredInterface } from '@/lib/ui/interfaceLanguage'
+import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 
 // Checkout's native form has no 'he' locale in this Stripe SDK. Keep the
 // browser default there, but still send the film and billing terms in Hebrew.
@@ -13,7 +13,7 @@ const locales = { en: 'en', es: 'es', de: 'de', fr: 'fr', it: 'it', ru: 'ru', he
 /** No fallback to a newer film. A missing or private image does not remove the title. */
 export async function portaStripeFilm(db: Pick<SupabaseClient, 'from'>, ownerId: string, videoId: string,
   uiLanguage: unknown, storageUrl: string | undefined) {
-  const language = preferredInterface(uiLanguage)
+  const language = portaLanguage(uiLanguage)
   const read = async () => {
     const { data, error } = await db.from('videos').select('id, user_id, title, thumbnail_url')
       .eq('id', videoId).eq('user_id', ownerId).eq('status', 'completed').maybeSingle()
@@ -40,7 +40,7 @@ export function portaStripeCopy(film: { language: string; title: string }, charg
       ? charge.promoFirst : charge.discounted ? null : charge.amount
   const price = (minor: number) => {
     const money = portaMoney(charge.currency, minor)
-    return film.language === 'he' ? '\u2066' + money + '\u2069' : money
+    return interfaceLanguageIsRtl(portaLanguage(film.language)) ? '\u2066' + money + '\u2069' : money
   }
   const today = first === null ? '' : t.today.replace('{price}', price(first))
   const renewal = t.then.replace('{price}', price(charge.amount))

@@ -1,4 +1,5 @@
 'use client'
+import { useRouter } from 'next/navigation'
 import LastUsed, { useLastLogin } from '@/components/auth/LastUsed'
 import { levaEmail, trouxeEmail } from '@/components/auth/trocaPorEmail'
 import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
@@ -155,6 +156,7 @@ export default function SignupPage() {
   const supabase = createClient()
   // KINEO-LOGIN-MODAL-1410 — fora do modal é sempre false: a página /signup fica exatamente como antes.
   const { inModal } = useAuthSurface()
+  const router = useRouter()
 
   const [email, setEmail] = useState(() => trouxeEmail() ?? '')
   const emailCorrection = suggestEmailDomainCorrection(email)
@@ -443,21 +445,15 @@ export default function SignupPage() {
       error: { message: 'We couldn’t reach Kineo. Check your connection and try again.' },
     }))
 
-    if (error) {
-      if ('code' in error && (error.code === 'user_already_exists' || error.code === 'email_exists')) {
-        setSuccess(true)
-      } else {
-        setError(error.message)
-      }
-      setLoading(false)
+    const identities = data?.user?.identities
+    if ((error && 'code' in error && (error.code === 'user_already_exists' || error.code === 'email_exists')) ||
+        (!error && !data?.session && Array.isArray(identities) && identities.length === 0)) {
+      levaEmail(email)
+      router.replace(loginHref + '&registered=1')
       return
     }
-
-    // Supabase returns a successful response with an empty identities array
-    // when the email is already registered.
-    const identities = data?.user?.identities
-    if (!data?.session && Array.isArray(identities) && identities.length === 0) {
-      setSuccess(true)
+    if (error) {
+      setError(error.message)
       setLoading(false)
       return
     }

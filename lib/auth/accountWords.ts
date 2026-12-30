@@ -5,6 +5,7 @@ const words = {
   play: ['Play','Reproduzir','Reproducir','Abspielen','Lire','Riproduci'],
   pause: ['Pause','Pausar','Pausar','Pause','Pause','Pausa'],
   oauth: ['Sign-in was interrupted. Try again or use email.','Entrada interrompida. Tente de novo ou use seu e-mail.','Se interrumpió el acceso. Inténtalo de nuevo o usa tu correo.','Anmeldung unterbrochen. Versuche es erneut oder per E-Mail.','Connexion interrompue. Réessayez ou utilisez votre e-mail.','Accesso interrotto. Riprova o usa l’email.'],
+  existingAccount: ['An account with this email already exists. Sign in to continue.', 'Já existe uma conta com este e-mail. Entre para continuar.', 'Ya existe una cuenta con este correo. Inicia sesión para continuar.', 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich an, um fortzufahren.', 'Un compte existe déjà avec cette adresse. Connectez-vous pour continuer.', 'Esiste già un account con questa email. Accedi per continuare.'],
   registered: ['You can also sign in.','Você também pode entrar.','También puedes iniciar sesión.','Du kannst dich auch anmelden.','Vous pouvez aussi vous connecter.','Puoi anche accedere.'],
   idea: ['Your idea','Sua ideia','Tu idea','Deine Idee','Votre idée','La tua idea'],
   script: ['Your script','Seu roteiro','Tu guion','Dein Drehbuch','Votre scénario','Il tuo copione'],
