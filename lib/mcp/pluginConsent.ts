@@ -1,4 +1,4 @@
-import { inPluginReview, pluginPath } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, inPluginReview, pluginPath } from '@/lib/mcp/pluginFilma'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CreateVideoInput } from '@/lib/mcp/studioMcp'
@@ -9,7 +9,7 @@ const APPROVAL = 'chatgpt_plugin_web_approval'
 function mac(...fields: unknown[]) {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!secret) throw new Error('Confirmation unavailable')
-  return createHmac('sha256', secret).update(JSON.stringify([inPluginReview() ? 'kineo:review:v1' : 'kineo:chatgpt:v1', ...fields])).digest('base64url')
+  return createHmac('sha256', secret).update(JSON.stringify([inPluginFilm() ? 'kineo:film:v1' : inPluginReview() ? 'kineo:review:v1' : 'kineo:chatgpt:v1', ...fields])).digest('base64url')
 }
 
 function equal(a: string, b: string) {

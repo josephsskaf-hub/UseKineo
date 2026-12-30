@@ -1,4 +1,4 @@
-import { inPluginReview } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { DCR_PER_HOUR_CAP, validateRegistration } from '@/lib/mcp/studioOauth'
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!db) return json({ error: 'server_error', error_description: 'Kineo Studio is not configured on this server.' }, 503)
   const recent = await countRecentRegistrations(db)
   if (recent === null || recent >= DCR_PER_HOUR_CAP) return json({ error: 'temporarily_unavailable', error_description: 'Too many registrations right now. Try again later.' }, 429)
-  const created = await registerClient(db, v.value, plugin, inPluginReview())
+  const created = await registerClient(db, v.value, plugin, inPluginReview(), inPluginFilm())
   if (!created) return json({ error: 'server_error', error_description: 'Could not register the client. Try again.' }, 500)
   return json(
     {

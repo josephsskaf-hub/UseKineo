@@ -1,9 +1,10 @@
 // KINEO-PLUGIN-FILMA-2912. No dia 05/11 o host do plugin anônimo descobria
 // o OAuth de outro recurso, o Studio. O plugin só anuncia sua própria
 // audiência quando ligado. A sessão do navegador continua em www.
+import { createHash } from 'node:crypto'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { inPluginReview, pluginPath, pluginFilmaEnabled, pluginFilmaMode } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, PLUGIN_FILME_ABERTO_3012, inPluginReview, pluginPath, pluginFilmaEnabled, pluginFilmaMode } from '@/lib/mcp/pluginFilma'
 import { STUDIO_CANONICAL_ORIGIN, STUDIO_SCOPE_OFFLINE } from '@/lib/mcp/studioLaunch'
 import { authorizationServerMetadata } from '@/lib/mcp/studioOauth'
 
@@ -16,7 +17,7 @@ export const PLUGIN_SCOPES = [PLUGIN_SCOPE, STUDIO_SCOPE_OFFLINE] as const
 // RFC 8414 inserts /.well-known/oauth-authorization-server before the
 // issuer path. The root issuer and root resource stay closed in public off.
 export const pluginResource = () => PLUGIN_ISSUER + pluginPath()
-export const pluginIssuer = () => inPluginReview() ? pluginResource() : PLUGIN_ISSUER
+export const pluginIssuer = () => inPluginReview() || inPluginFilm() ? pluginResource() : PLUGIN_ISSUER
 export const pluginOauthPath = () => pluginPath() + '/oauth'
 
 function requestHost(headers: Headers): string {
@@ -31,11 +32,23 @@ export function pluginOauthEnabled(headers: Headers): boolean {
   return pluginFilmaEnabled() && requestHost(headers) === 'www.usekineo.com'
 }
 
+const DEMO_SHA256 = 'c0da969bde8ebe1cf461f63717e916d61da9cbc3ef1013aa226483d658bb9da8'
+
+function demoAccount(userId: string): boolean {
+  return !!userId && createHash('sha256').update(userId.toLowerCase()).digest('hex') === DEMO_SHA256
+}
+
+// Use the authenticated identity, never profile fields supplied by the client.
+export function canFilm(email: string | null, userId: string): boolean {
+  return PLUGIN_FILME_ABERTO_3012 === 'all' ||
+    (PLUGIN_FILME_ABERTO_3012 === 'demo' && (demoAccount(userId) || contaDaCasaExata(email)))
+}
+
 export function pluginAllowsEmail(email: string | null, userId?: string): boolean {
   const mode = pluginFilmaMode()
   // A single provisioned demo identity. Never grant financial privileges
   // to a domain, an analytics pattern or a self-asserted profile address.
-  if (inPluginReview() && mode === 'internal' && userId && userId === process.env.PLUGIN_REVIEW_DEMO_USER_ID) return true
+  if (inPluginReview() && mode === 'internal' && userId && demoAccount(userId)) return true
   return mode === 'public' || (mode === 'internal' && contaDaCasaExata(email))
 }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { pluginOauthPath, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
-import { inPluginReview } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { matchesOauthClient } from '@/lib/mcp/studioOauth'
 import { findByAccess, findByRefresh, revokeToken, studioAdmin } from '@/lib/mcp/studioOauthStore'
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const db = studioAdmin()
   if (db) {
     const row = await findByAccess(db, token) ?? await findByRefresh(db, token)
-    if (row && matchesOauthClient(row.client_id, plugin, inPluginReview())) await revokeToken(db, token)
+    if (row && matchesOauthClient(row.client_id, plugin, inPluginReview(), inPluginFilm())) await revokeToken(db, token)
   }
   return new NextResponse(null, { status: 200, headers: HEADERS })
 }

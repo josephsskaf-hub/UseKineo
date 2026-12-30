@@ -1,4 +1,4 @@
-import { inPluginReview } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { STUDIO_MCP_PATH, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
 import { hashToken, matchesOauthClient, pkceVerify, redirectUriMatches, resourceMatches, studioTokenScope, tokenResponse } from '@/lib/mcp/studioOauth'
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!db) return oauthError('server_error', 'Kineo Studio is not configured on this server.', 503)
   const grant = form.get('grant_type')
   const { id: clientId, secret } = clientFrom(req, form)
-  if (!matchesOauthClient(clientId, plugin, inPluginReview())) return oauthError('invalid_client', 'Unknown client_id.', 401)
+  if (!matchesOauthClient(clientId, plugin, inPluginReview(), inPluginFilm())) return oauthError('invalid_client', 'Unknown client_id.', 401)
   const client = clientId ? await getClient(db, clientId) : null
   if (!client) return oauthError('invalid_client', 'Unknown client_id.', 401)
   if (!clientSecretOk(client, secret)) return oauthError('invalid_client', 'Client authentication failed.', 401)

@@ -396,6 +396,7 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { debitVideoCredits } from '@/lib/credits/debit'
+import { filmRequestHeaders } from '@/lib/mcp/pluginCountry'
 import { matchesPluginQuote, PLUGIN_QUOTE_HEADER } from '@/lib/mcp/pluginDispatch'
 import { debitarDaTemporada2612 } from '@/lib/credits/debit' // TEMPORADA-2612
 // KINEO-HOLLYWOOD-HOST-2026-07-13 — HOLLYWOOD HOST MODE v3.5: anchored
@@ -1885,6 +1886,12 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       body = await req.json()
     } catch {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
+    }
+    // A server-to-server render sees the server's IP, not the connecting browser.
+    if (req.headers.has('x-kineo-film-country')) {
+      const headers = filmRequestHeaders(req.headers, user.id, body.generationId)
+      if (!headers) return NextResponse.json({ error: 'Reconnect Kineo to confirm the region.' }, { status: 403 })
+      req = new NextRequest(req.url, { method: req.method, headers })
     }
     // KINEO-DESENHO-FALA-PUBLICO-2412 — `como_cliente` no dry_run da casa: o pedido anda com o e-mail neutro (nenhuma chave da casa) até o relatório do ensaio, que não gasta.
     const contaDaCasaNoEnsaio2412 = ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null

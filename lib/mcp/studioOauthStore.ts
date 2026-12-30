@@ -33,8 +33,8 @@ export async function countRecentRegistrations(db: SupabaseClient): Promise<numb
   return error || typeof count !== 'number' ? null : count
 }
 
-export async function registerClient(db: SupabaseClient, input: RegisteredClientInput, plugin = false, review = false): Promise<{ client_id: string; client_secret: string | null; created_at: string } | null> {
-  const client_id = newClientId(plugin, review)
+export async function registerClient(db: SupabaseClient, input: RegisteredClientInput, plugin = false, review = false, film = false): Promise<{ client_id: string; client_secret: string | null; created_at: string } | null> {
+  const client_id = newClientId(plugin, review, film)
   const secret = input.token_endpoint_auth_method === 'client_secret_post' ? newOpaqueToken('kss_') : null
   const { data, error } = await db
     .from('mcp_oauth_clients')
