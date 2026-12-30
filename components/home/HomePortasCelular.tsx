@@ -4,7 +4,8 @@ import { articleFilmHref } from '@/lib/growth/articleFilmHref'
 // KINEO-CELULAR-A-0611 [fundador 06/11: "Modelo A, fundo escuro"]: abaixo do carrossel, as 4 portas, o título da galeria e a caixa flutuante.
 // Só abaixo de 768 px; imagens com lazy não são baixadas no computador. Os destinos são os mesmos dos cartões da home.
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react' // KINEO-CAIXA-SAI-DA-FRENTE-1111
+import { useEffect, useRef, useState } from 'react'
+import { primeiraPosicao } from '@/lib/ui/primeiraPosicao' // KINEO-CAIXA-SAI-DA-FRENTE-1111
 import { usePathname } from 'next/navigation'
 import { hrefDaCaixa, ideiaDaPagina } from '@/lib/growth/ideiaDaPagina' // KINEO-CAIXA-COM-IDEIA-0611
 import { UiLabel } from '@/components/InterfaceLanguage'
@@ -49,15 +50,16 @@ function useCaixaFora(): boolean {
   const [fora, setFora] = useState(false)
   const ultimo = useRef(0)
   useEffect(() => {
+    const parar = primeiraPosicao(document.documentElement, r => { ultimo.current = -r.top })
     const rolou = () => {
+      parar()
       const y = window.scrollY
       const antes = ultimo.current // lido AQUI: dentro do setFora o React roda depois, com o ultimo já trocado
       ultimo.current = y
       setFora((f) => caixaForaDaFrente(antes, y, f))
     }
-    ultimo.current = window.scrollY
     window.addEventListener('scroll', rolou, { passive: true })
-    return () => window.removeEventListener('scroll', rolou)
+    return () => { parar(); window.removeEventListener('scroll', rolou) }
   }, [])
   return fora
 }

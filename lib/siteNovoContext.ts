@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, type ReactNode } from 'react'
+import React, { createContext, useContext, type ReactNode } from 'react'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 
@@ -18,13 +18,10 @@ export function SiteNovoProvider({
 }) {
   const effective = SITE_NOVO_SALVIA_0712 || TODOS || active
   if (typeof document !== 'undefined') {
-    if (effective) document.documentElement.dataset.siteNovo = '1'
-    else delete document.documentElement.dataset.siteNovo
+    const dados = document.documentElement.dataset
+    if (effective && dados.siteNovo !== '1') dados.siteNovo = '1'
+    else if (!effective && dados.siteNovo !== undefined) delete dados.siteNovo
   }
-  useEffect(() => {
-    if (effective) document.documentElement.dataset.siteNovo = '1'
-    else delete document.documentElement.dataset.siteNovo
-  }, [effective])
 
   return React.createElement(SiteNovoContext.Provider, { value: active }, children)
 }

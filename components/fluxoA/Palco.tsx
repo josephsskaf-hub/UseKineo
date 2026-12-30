@@ -247,23 +247,44 @@ export const tamanhoDoTexto = (texto: string) => texto.length <= 70 ? 'g' : text
 
 /** O campo cresce com o texto; passou do limite do CSS, rola por dentro. */
 export function useAlturaDoCampo(campo: RefObject<HTMLTextAreaElement>, ...quando: unknown[]) {
-  const mede = useCallback(() => {
+  antesDaTela(() => {
     const el = campo.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = el.scrollHeight + 'px'
-  }, [campo])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  antesDaTela(mede, [mede, ...quando])
-  useEffect(() => {
-    const el = campo.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    let largura = el.clientWidth
-    const olho = new ResizeObserver(() => { if (el.clientWidth !== largura) { largura = el.clientWidth; mede() } })
-    olho.observe(el)
-    void document.fonts?.ready.then(mede)
-    return () => olho.disconnect()
-  }, [campo, mede])
+    if (!el || el.hidden) return
+    // O navegador recalcula com o texto, a largura e a fonte, sem forçar layout.
+    if (typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content')) {
+      el.style.setProperty('field-sizing', 'content')
+      return () => { el.style.removeProperty('field-sizing') }
+    }
+    if (!el.value || typeof ResizeObserver !== 'function') return
+    // Navegadores sem field-sizing: o espelho usa a mesma classe e o mesmo
+    // limite de altura. A largura e a altura vêm prontas do observador.
+    const copia = document.createElement('div')
+    copia.className = el.className
+    copia.dir = el.dir
+    if (el.dataset.tam) copia.dataset.tam = el.dataset.tam
+    copia.setAttribute('aria-hidden', 'true')
+    Object.assign(copia.style, {
+      position: 'absolute', visibility: 'hidden', pointerEvents: 'none',
+      whiteSpace: 'pre-wrap', overflowWrap: 'break-word', top: '0', left: '0',
+    })
+    copia.textContent = el.value + '\u200b'
+    const olhar = new ResizeObserver(entradas => {
+      for (const e of entradas) {
+        const caixa = e.borderBoxSize?.[0]
+        if (e.target === el) {
+          const largura = (caixa?.inlineSize ?? e.contentRect.width) + 'px'
+          if (copia.style.width !== largura) copia.style.width = largura
+        } else {
+          el.style.height = Math.ceil(caixa?.blockSize ?? e.contentRect.height) + 'px'
+        }
+      }
+    })
+    el.after(copia)
+    olhar.observe(el)
+    olhar.observe(copia)
+    return () => { olhar.disconnect(); copia.remove(); el.style.removeProperty('height') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campo, ...quando])
 }
 
 export type Ajuste = Pick<ChipDaCaixa, 'id' | 'nome' | 'valor' | 'menu' | 'aoAbrir'> & { /** Fica na linha; os outros moram em More. */ naLinha?: boolean; disabled?: boolean; /** Um rosto pequeno antes do valor. */ rosto?: string }

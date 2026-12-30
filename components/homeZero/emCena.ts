@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { primeiraPosicao } from '@/lib/ui/primeiraPosicao'
 
 /** Verdadeiro enquanto o elemento está na tela (com folga opcional) e a aba está aberta. */
 export function useEmCena(alvo: RefObject<Element>, folga = '0px') {
@@ -32,40 +33,55 @@ export function useMovimento() {
   return livre
 }
 
-export const celular = () => window.innerWidth < 861
+export const celular = () => window.matchMedia('(max-width: 860px)').matches
 export const limita = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 /** Vai de 0 a 1 entre a e b, com entrada e saída suaves. */
 export const vao = (x: number, a: number, b: number) => { const t = limita((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 /** Quanto da seção presa já rolou, de 0 a 1. */
-export const andou = (el: Element) => { const r = el.getBoundingClientRect(); return limita(-r.top / Math.max(1, r.height - window.innerHeight)) }
+type Posicao = { top: number; height: number; tela: number }
+export const andou = (r: Posicao) => limita(-r.top / Math.max(1, r.height - r.tela))
 
 /** Chama `desenha` a cada quadro só enquanto `ativo`. `desenha` devolve false quando não há mais nada a mover: o relógio
  *  para e volta na próxima rolagem ou quando alguém chama o `acorda` devolvido. Abaixo de 768 px quem rola é o body, por
  *  isso a escuta é na captura. */
-export function useQuadros(ativo: boolean, desenha: (dt: number) => boolean) {
+export function useQuadros(secao: RefObject<Element>, ativo: boolean, desenha: (dt: number, posicao: Posicao) => boolean) {
   const atual = useRef(desenha)
   atual.current = desenha
   const chama = useRef(() => {})
   useEffect(() => {
-    if (!ativo) return
+    const el = secao.current
+    if (!ativo || !el) return
+    let posicao: Posicao | undefined, mudou = false
     let pedido = 0, antes = 0
     const passo = (agora: number) => {
-      const segue = atual.current(antes ? Math.min(60, agora - antes) : 16)
+      // A inércia e a rotação não mudam a posição da seção.
+      if (mudou) {
+        mudou = false
+        const { top, height } = el.getBoundingClientRect()
+        posicao = { top, height, tela: window.innerHeight }
+      }
+      if (!posicao) { pedido = 0; return }
+      const segue = atual.current(antes ? Math.min(60, agora - antes) : 16, posicao)
       antes = agora
       pedido = segue ? requestAnimationFrame(passo) : 0
       if (!segue) antes = 0
     }
     const acorda = () => { if (!pedido) pedido = requestAnimationFrame(passo) }
     chama.current = acorda
-    acorda()
-    window.addEventListener('scroll', acorda, { passive: true, capture: true })
-    window.addEventListener('resize', acorda)
+    const parar = primeiraPosicao(el, (r, tela) => {
+      posicao = { top: r.top, height: r.height, tela: tela.height }
+      acorda()
+    })
+    const atualizar = () => { parar(); mudou = true; acorda() }
+    window.addEventListener('scroll', atualizar, { passive: true, capture: true })
+    window.addEventListener('resize', atualizar)
     return () => {
+      parar()
       chama.current = () => {}
       cancelAnimationFrame(pedido)
-      window.removeEventListener('scroll', acorda, true)
-      window.removeEventListener('resize', acorda)
+      window.removeEventListener('scroll', atualizar, true)
+      window.removeEventListener('resize', atualizar)
     }
-  }, [ativo])
+  }, [ativo, secao])
   return chama
 }

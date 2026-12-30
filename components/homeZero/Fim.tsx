@@ -23,9 +23,9 @@ export default function Fim({ criar }: { criar: ReactNode }) {
     if (naTela && movimento) void video.current?.play().catch(() => {})
     else video.current?.pause()
   }, [naTela, movimento, fonte])
-  useQuadros(chegando && movimento, () => {
+  useQuadros(secao, chegando && movimento, (_, posicao) => {
     const el = secao.current
-    el?.style.setProperty('--abre', limita(1.08 - el.getBoundingClientRect().top / window.innerHeight).toFixed(4))
+    el?.style.setProperty('--abre', limita(1.08 - posicao.top / posicao.tela).toFixed(4))
     return false
   })
   useEffect(() => { if (!movimento) secao.current?.style.removeProperty('--abre') }, [movimento])

@@ -41,8 +41,10 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   }, [])
   useEffect(() => {
     // Metadata/accessibility follows the explicit preference; user-authored content stays untouched.
-    document.documentElement.lang = contentLanguage ?? language
-    document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
+    const root = document.documentElement
+    const dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
+    if (root.lang !== (contentLanguage ?? language)) document.documentElement.lang = contentLanguage ?? language
+    if ((root.dir || 'ltr') !== dir) document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   }, [contentLanguage, language])
   useEffect(() => {
     const p = loadInterfaceDictionary(language)

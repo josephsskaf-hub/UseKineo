@@ -185,20 +185,31 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     if (!element || !bannerVisible || panelOpen || inlineSlot) return
     const root = document.documentElement
     const property = '--kineo-fixed-cookie-reserve'
-    const measure = () => {
-      // Só reserva espaço embaixo quando o aviso está embaixo (na home ele fica no alto).
-      const top = element.getBoundingClientRect().top
-      const reserve = top < window.innerHeight / 3 ? 0 : Math.ceil(window.innerHeight - top) + 8
-      root.style.setProperty(property, `${reserve}px`)
+    if (typeof IntersectionObserver !== 'function') return
+    // A geometria vem do navegador, inclusive quando o aviso muda de altura.
+    let ativo = true
+    const observer = new IntersectionObserver(entries => {
+      if (!ativo) return
+      const { boundingClientRect: { top }, rootBounds } = entries[entries.length - 1]
+      if (!rootBounds) return
+      const reserve = top < rootBounds.height / 3 ? 0 : Math.ceil(rootBounds.height - top) + 8
+      const value = reserve > 0 ? reserve + 'px' : ''
+      if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value)
+    })
+    const refresh = () => {
+      observer.unobserve(element)
+      observer.observe(element)
     }
-    measure()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    observer?.observe(element)
-    window.addEventListener('resize', measure)
+    observer.observe(element)
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refresh) : null
+    resize?.observe(element)
+    window.addEventListener('resize', refresh)
     return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', measure)
-      root.style.removeProperty(property)
+      ativo = false
+      observer.disconnect()
+      resize?.disconnect()
+      window.removeEventListener('resize', refresh)
+      if (root.style.getPropertyValue(property)) root.style.removeProperty(property)
     }
   }, [bannerVisible, panelOpen, inlineSlot])
   const notice = showUi ? (

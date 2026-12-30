@@ -72,12 +72,12 @@ export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = 
     if (lista.length !== tocando.length || lista.some(id => !tocando.includes(id))) setTocando(lista)
   }
 
-  const acorda = useQuadros(montada && naTela, dt => {
+  const acorda = useQuadros(secao, montada && naTela, (dt, posicao) => {
     const s = secao.current, p = palco.current, e = g.current
     if (!s || !p) return false
     // Metade do que a câmera vê, mais um filme de folga.
     const aberto = celular() ? 24 : 46
-    const alvo = andou(s)
+    const alvo = andou(posicao)
     e.rola += (alvo - e.rola) * (1 - Math.exp(-dt / 90))
     if (e.dedo === null) { e.vel += ((movimento ? .0011 : 0) - e.vel) * .04; e.giro += e.vel * dt }
     ;[...p.children].forEach((fila, f) => {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { acompanharMenu } from '@/lib/ui/primeiraPosicao'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import type { ShowcaseExample, ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import Abertura from './Abertura'
@@ -26,21 +27,11 @@ export function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
     const zero = raiz.current
     const menu = zero?.closest('main')?.querySelector<HTMLElement>(':scope > nav')
     if (!zero || !menu) return
-    let antes = 0, pedido = 0
-    const mede = () => {
-      pedido = 0
-      const agora = -zero.getBoundingClientRect().top
-      if (agora < window.innerHeight * .5) delete menu.dataset.hz
-      else if (Math.abs(agora - antes) > 6) menu.dataset.hz = agora > antes ? 'desce' : 'volta'
-      if (Math.abs(agora - antes) > 6) antes = agora
-    }
-    const pede = () => { if (!pedido) pedido = requestAnimationFrame(mede) }
+    const parar = acompanharMenu(zero, menu)
     // O menu do celular é uma caixa de marcar: Esc desmarca e devolve o foco ao botão.
     const fecha = (e: KeyboardEvent) => { const aberto = menu.querySelector<HTMLInputElement>('.nav-toggle-input:checked'); if (e.key === 'Escape' && aberto) { aberto.checked = false; aberto.focus() } }
-    mede()
-    window.addEventListener('scroll', pede, { passive: true, capture: true })
     document.addEventListener('keydown', fecha)
-    return () => { cancelAnimationFrame(pedido); window.removeEventListener('scroll', pede, true); document.removeEventListener('keydown', fecha); delete menu.dataset.hz }
+    return () => { parar(); document.removeEventListener('keydown', fecha) }
   }, [raiz])
 }
 

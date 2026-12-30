@@ -5,4 +5,4 @@
 export const DEFAULT_APPEARANCE = 'dark'
 
 // Runs in the head before paint, for pages written outside the app layout.
-export const APPEARANCE_BOOT = `document.documentElement.dataset.theme='${DEFAULT_APPEARANCE}'`
+export const APPEARANCE_BOOT = `if(document.documentElement.dataset.theme!=='${DEFAULT_APPEARANCE}')document.documentElement.dataset.theme='${DEFAULT_APPEARANCE}'`

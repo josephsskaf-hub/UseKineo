@@ -134,7 +134,9 @@ async function check(overrides = {}) {
   // The component runs with its effects, outside a browser, until nothing changes.
   const run = (kind, { calm = false, saving = false, width = 1600 } = {}) => {
     const listen = { addEventListener() {}, removeEventListener() {} }
-    globalThis.window = { ...listen, innerWidth: width, matchMedia: () => ({ ...listen, matches: calm }) }
+    globalThis.window = { ...listen, innerWidth: width, matchMedia: query => ({
+      ...listen, matches: query === '(max-width: 860px)' ? width <= 860 : calm,
+    }) }
     globalThis.document = { ...listen, hidden: false }
     globalThis.IntersectionObserver = class { constructor(cb) { this.cb = cb } observe() { this.cb([{ isIntersecting: true }]) } disconnect() {} }
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { connection: { saveData: saving } } })

@@ -36,13 +36,24 @@ export default function Passos() {
   const legenda = ideia.replace(/[.!?]/g, '').toUpperCase().split(' ')
   const meio = Math.ceil(legenda.length / 2)
 
-  useQuadros(perto && movimento, dt => {
+  const altura = useRef(0)
+  useEffect(() => {
+    if (!perto || !movimento || !mesa.current || typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(([entry]) => {
+      altura.current = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height)
+      acorda.current()
+    })
+    observer.observe(mesa.current)
+    return () => observer.disconnect()
+  }, [perto, movimento])
+
+  const acorda = useQuadros(secao, perto && movimento, (dt, posicao) => {
     const s = secao.current, m = mesa.current, l = lista.current
     if (!s || !m || !l) return false
-    const k = 1 - Math.exp(-dt / 90), alvoE = limita(1 - s.getBoundingClientRect().top / window.innerHeight), alvoA = andou(s)
+    const k = 1 - Math.exp(-dt / 90), alvoE = limita(1 - posicao.top / posicao.tela), alvoA = andou(posicao)
     p.current.entra += (alvoE - p.current.entra) * k
     p.current.anda += (alvoA - p.current.anda) * k
-    const { entra, anda } = p.current, h = m.offsetHeight
+    const { entra, anda } = p.current, h = altura.current
     setFilme(antes => anda > .87 ? 2 : anda > .42 || antes ? 1 : 0)
     const abre = vao(anda, .2, .46) * (1 - vao(anda, .66, .86)), inclina = vao(entra, .3, 1) * (1 - vao(anda, .68, .9))
     m.style.transform = `translateY(${(1 - vao(entra, .1, 1)) * 34 + abre * (celular() ? 9 : 5)}%) rotateX(${inclina * 38}deg) rotateZ(${inclina * -24}deg) scale(${1 - inclina * .1 - abre * .05})`
