@@ -166,15 +166,20 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
   return outcome
 }
 
+const EDITOR_LINK_CHARS = 500
+
 async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: readonly string[], meta: Fields): Promise<Outcome> {
   if (inPluginFilm() && name === TOOL_CREATE && !canFilm(ctx.email, ctx.userId)) {
     const editor = new URL('/create/film', STUDIO_CANONICAL_ORIGIN)
     const script = typeof args.script === 'string' && args.script.trim() ? args.script : ''
     const idea = script || (typeof args.idea === 'string' ? args.idea : '')
-    if (idea) editor.searchParams.set('ideia', idea)
-    if (script) editor.searchParams.set('script_mode', 'verbatim')
+    // An address stays in history and access logs, so only a short text travels in one.
+    const fits = idea.length <= EDITOR_LINK_CHARS
+    if (idea && fits) editor.searchParams.set('ideia', idea)
+    if (script && fits) editor.searchParams.set('script_mode', 'verbatim')
     return answer({ status: 'opening_soon', editor_url: editor.href },
-      'Filming inside ChatGPT is opening soon. You can make the film on Kineo now. ' + editor.href)
+      'Filming inside ChatGPT is opening soon. You can make the film on Kineo now. ' + (fits ? '' :
+        'This text is too long for a link. Paste it in the editor, or save an approved narration with create_video_handoff and open that link. ') + editor.href)
   }
   const counts = await studioCounts(ctx, name === TOOL_CREATE)
   const limit = counts && limitDecision(name, counts)

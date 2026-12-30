@@ -1,5 +1,6 @@
 // Offline only. Node 24. Fake MCP client -> real HTTP handlers -> real Studio
 // reservation/quote + debit/refund wrappers -> memory RPCs. No provider or database.
+import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { registerHooks, stripTypeScriptTypes } from 'node:module'
