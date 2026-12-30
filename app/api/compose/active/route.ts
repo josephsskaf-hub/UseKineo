@@ -124,8 +124,15 @@ export async function GET(req: Request) {
           status: m.status, renderId: m.render_id, quality: m.quality, cost: m.cost }, m.authority)))) return incerto()
         if (m?.status !== 'done') {
           const birth = await loadVerifiedCinematicClaim({ db: admin, secret: serviceKey, userId, generationId })
-          if (!birth.ok || !birth.claim) return incerto()
-          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering' })
+          if (!birth.ok) return incerto()
+          if (!birth.claim) return m ? incerto() : NextResponse.json({ generation_id: generationId, state: 'none', missing: true })
+          if (m?.quality_rejection) {
+            const rejection = await readVerifiedQualityRejection({ db: admin, secret: serviceKey, userId, generationId })
+            if (rejection) return NextResponse.json({ generation_id: generationId, state: 'failed', refunded: rejection.refunded,
+              error: 'This video did not pass its quality check. It will not restart automatically.' })
+          }
+          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering',
+            starting: birth.claim.status !== 'settled', slow: birth.claim.falModels?.some(model => /kling/i.test(model)) })
           const refunded = birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)
           return NextResponse.json({ generation_id: generationId,
             ...(birth.claim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
@@ -134,9 +141,9 @@ export async function GET(req: Request) {
         renderId = m.render_id
       }
       if (!renderId || renderId.length > 200) return incerto()
-      const { data, error } = await admin.from('videos').select('id, video_url, quality_mode, duration').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
+      const { data, error } = await admin.from('videos').select('id, video_url, title, quality_mode, duration').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
       return error ? incerto() : NextResponse.json({ generation_id: generationId, render_id: renderId,
-        ...(data?.video_url ? { owner_id: userId, quality_mode: data.quality_mode, duration: data.duration } : {}),
+        ...(data?.video_url ? { owner_id: userId, title: data.title, quality_mode: data.quality_mode, duration: data.duration } : {}),
         state: data?.video_url ? 'completed' : 'none', video_id: data?.id != null ? String(data.id) : null, video_url: data?.video_url })
     }
 
