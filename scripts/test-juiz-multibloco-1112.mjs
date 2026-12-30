@@ -3,6 +3,7 @@
 // 1 referência), f40a5486 e b6513e02 (a70e1fd3: sem referência, o homem muda entre os blocos). Os blocos "antes" saem do
 // montador da base 78db61aeb (git show), como foram ao Gemini. Zero rede (o modelo do protagonista é um fetch falso), zero gasto.
 import fs from 'node:fs'
+import { despachosOmni } from './test-support/despachos-omni-1112.mjs'
 import { execSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -127,9 +128,9 @@ async function bateria(muts = {}) {
   r.D2_juiz_que_cai_nao_segura = lanca.res?.ok === true && JSON.stringify(lanca.enviados) === JSON.stringify(sem.enviados)
   // R — a rota: os dois despachos do multibloco recebem o juiz; o evento é gravado
   const iDef = rota.indexOf('const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => {') // reancorado KINEO-PROTAGONISTA-VOLTA-1112
-  const iFala = rota.indexOf('despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({')
-  const iVia = rota.indexOf('modo: viaMultiBloco0612.modoDespacho,')
-  r.R1_rota_liga_o_juiz = iDef > 0 && iFala > iDef && rota.slice(iFala, iFala + 600).includes('revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112') && iVia > iDef && rota.slice(iVia, iVia + 600).includes('revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112') &&
+  const envios = despachosOmni(rota)
+  r.R1_rota_liga_o_juiz = iDef > 0 && envios.length === 2 &&
+    envios.every(e => e.inicio > iDef && e.campo('revisarBlocos1112') === 'revisarBlocos1112') &&
     rota.includes('void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112,') && rota.includes("from '@/lib/cinematic/juizMultiBloco1112'")
   // L — a régua do look: "Roblox-style" e "low-poly" são desenho; "kids playing Roblox" continua história fotorreal
   r.L1_roblox_e_desenho = ['a Roblox-style short', 'Create a ninety-second Roblox-style animated short', 'blocky humanoid characters in a city', 'a low-poly 3D world', 'a voxel village'].every((t) => S.deriveStyleAnchor(t, '', undefined).look === 'animated3d') &&
@@ -154,6 +155,7 @@ const MUTANTES = {
   M10_despacho_ignora: troca(MOD_DESP, 'b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt, verified) }', 'void rev'), // Skip the reviewed visual prompt, leaving narration and all other guards intact.
   M11_despacho_sem_rede: troca(MOD_DESP, '    } catch { /* o juiz nunca derruba o despacho */ }', '    } finally { /* sem rede */ }'),
   M12_rota_fala_longa_sem_juiz: troca(MOD_ROUTE, '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112\n', '          guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo\n'),
+  M22_rota_principal_sem_juiz: troca(MOD_ROUTE, 'a chave \'internal\' só liga na casa\n          revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112\n', 'a chave \'internal\' só liga na casa\n'),
   M13_rota_sem_evento: troca(MOD_ROUTE, 'void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112,', 'void Promise.resolve({ name: JUIZ_MULTIBLOCO_EVENTO_1112,'),
   M16_camera_sai_do_plano: troca(MOD_JUIZ, '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f))\n', '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f) && !/^(?:close-?up|wide shot|tracking shot|cut|zoom)\\b/i.test(f))\n'),
   M17_fala_do_cliente_perde_frase: troca(MOD_JUIZ, '    const r = e.rubricaNaFala === false ? { texto: narracao, removidas: [] as string[] } : falaSemRubrica1112(narracao)', '    const r = falaSemRubrica1112(narracao)'),

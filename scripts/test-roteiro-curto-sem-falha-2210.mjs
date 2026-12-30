@@ -94,13 +94,17 @@ async function checks() {
   const { readEditorJson, EditorTimeout } = load('lib/create/scenePlanning.ts')
   const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
   const travaDialogo = functionNode(G, 'pararDialogoIncompativel')
+  const writer = nodes(G, n => ts.isVariableDeclaration(n) && n.name.getText(G) === 'writerEngine')[0]
   const withInput = (extra = {}, sf = G) => {
     const world = setup({
-      voiceMode: 'narrator', ideiaDoRoteiroRef: { current: null },
+      voiceMode: 'narrator', ideiaDoRoteiroRef: { current: null }, confirmouNaRevisaoRef: { current: 0 },
       ...INPUT, readEditorJson, EditorTimeout, isPublicFilmEngine, MAX_NEW_FILM_SECONDS,
       reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), duracoesDaNarracao2812: (s) => [s], revisarNarracao2812: () => false, ...extra,
     }, sf)
-    if (sf === G) compiledFunction(G, travaDialogo, world, 'pararDialogoIncompativel')
+    if (sf === G) {
+      executeStatements(G, [writer.parent.parent], world, 'writerEngine')
+      compiledFunction(G, travaDialogo, world, 'pararDialogoIncompativel')
+    }
     return world
   }
 
@@ -153,7 +157,7 @@ async function checks() {
     }
     const w = withInput({ fetchResilienteSemDinheiro: async (url, opts) => { w.log.requests.push([url, JSON.parse(opts.body)]); return { status: 200, ok: true, json: async () => ({ script: 'The complete approved story is ready.', stillShort: false, outcome: 'authored_ready', words: 7, minWords: 7, targetSeconds: 60 }) } } })
     await invoke(G, 'handleWriteFullScript', w, [{ speechSeconds: 2, targetSeconds: 60 }])
-    check(w.log.requests.length === 1 && w.log.requests[0][0] === '/api/generate-script' && w.log.requests[0][1].forceAuthoring === true && w.log.requests[0][1].targetSeconds === 60, 'Autor executa request real de escrita com alvo e forceAuthoring')
+    check(w.log.requests.length === 1 && w.log.requests[0][0] === '/api/generate-script' && w.log.requests[0][1].forceAuthoring === true && w.log.requests[0][1].targetSeconds === 60 && w.log.requests[0][1].engine === 'cinematic_ai', 'Autor executa request real de escrita com motor, alvo e forceAuthoring')
     check(w.log.setters.some(([n, v]) => n === 'setAuthoredScript' && v === 'The complete approved story is ready.') && w.log.generates === 0 && w.log.analyzes.length === 0, 'Texto entregue fica disponível antes de qualquer análise/render')
     const avisos = []
     const conversa = withInput({ voiceMode: 'characters', language: 'fr', avisarSemDialogo: motivo => avisos.push(motivo),

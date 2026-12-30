@@ -13,6 +13,7 @@ export const fetchCache = 'force-no-store'
 export async function GET(request?: Request) {
   const nowMs = Date.now()
   let quoteFor: { db: ReturnType<typeof createClient>; user: { id: string; email?: string } } | null = null
+  let conta: { db: ReturnType<typeof createClient>; id: string } | null = null
   let signedIn = false
   let accountCreatedAt: string | null = null
   let hasPaid: boolean | null = true // sem leitura confirmada, a janela fica fechada
@@ -23,6 +24,7 @@ export async function GET(request?: Request) {
     if (!user && (!authError || authError.name === 'AuthSessionMissingError')) hasPaid = null
     if (user) {
       signedIn = true
+      conta = { db: supabase, id: user.id }
       accountCreatedAt = user.created_at
       const { data, error } = await supabase.from('profiles').select('has_paid').eq('id', user.id).single()
       if (!error && data) hasPaid = (data as { has_paid?: boolean | null }).has_paid ?? null
@@ -49,17 +51,24 @@ export async function GET(request?: Request) {
   const welcomeOffer = creator?.kind === 'welcome_3h' ? creator : null
   // KINEO-MENSAL-3H-0911 [fundador 09/11: "vai para 30% nas 3 primeiras horas"] — os 30% do 1º mês no mensal: o MESMO relógio (created_at + 3 h) e a mesma
   // leitura de has_paid. Independe da Black Friday (que só mexe no anual). Quem cobra é o checkout, que confere de novo (parceiro, cupom, uso anterior).
-  const monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })
+  let monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })
+  // JANEIRO 2027 — a oferta é uma vez por conta. has_paid fecha quem pagou; aqui se confere, como o checkout, a conta que já levou o 1º mês com desconto e
+  // perdeu essa marca: a tela não pode mostrar a metade que a cobrança vai recusar. Só lê a Stripe de quem já tem cliente nela.
+  if (monthly && conta) {
+    const { firstMonthAlreadyUsed } = await import('@/lib/billing/monthlyFirstMonthUsed')
+    if (await firstMonthAlreadyUsed(conta.db, conta.id)) monthly = null
+  }
   let starterQuote: { actor: string; eligible: boolean } | null = null
   if (quoteFor) {
     const { sameFilmStarterQuote } = await import('@/lib/billing/sameFilmStarterQuote0712')
-    starterQuote = await sameFilmStarterQuote(quoteFor.db, quoteFor.user, hasPaid === false && monthly !== null)
+    starterQuote = await sameFilmStarterQuote(quoteFor.db, quoteFor.user, hasPaid === false && monthly !== null, monthly?.campaign === 'january')
   }
   return NextResponse.json(
     {
       nowMs, offer: offer?.kind ?? null, endsAtMs: offer?.endsAtMs ?? null,
       welcomeOffer: welcomeOffer ? welcomeOffer.kind : null, welcomeEndsAtMs: welcomeOffer?.endsAtMs ?? null, // KINEO-BF-SO-STARTER-2311
       monthlyOffer: monthly ? MONTHLY_FIRST_MONTH_OFFER_KIND : null, monthlyEndsAtMs: monthly?.endsAtMs ?? null,
+      ...(monthly?.campaign === 'january' ? { monthlyPercentOff: monthly.percentOff, monthlyCampaign: monthly.campaign } : {}), // só em janeiro: sem isto a tela usa o percentual de sempre (monthlyFirstMonthAnswer)
       ...(starterQuote ? { starterQuote } : {}),
     },
     { headers: { 'Cache-Control': 'private, no-store' } },

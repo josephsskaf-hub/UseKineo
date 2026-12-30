@@ -8,12 +8,12 @@
 // com await; (f) o portão C1 do roteiro PRÓPRIO continua onde estava (não reescrevemos o autor em silêncio).
 import { lerSemLeva3, deltaLeva3Revisor0311Exato } from './test-support/desfaz-leva3-revisor-0311.mjs' // KINEO-LEVA3-REVISOR-0311 — [TRAVA 8.2 — fundador 03/11, Canal do Revisor]: a camada mais nova (legenda e fits do 15 s) sai primeiro, pelo recibo exato
 const readFileSync = lerSemLeva3 // KINEO-LEVA3-REVISOR-0311
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { readFileSync as atual } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
-import { semMotor15s1510 } from './test-support/desfaz-motor-15s-1510.mjs' // reancorado KINEO-MOTOR-15S-1510
-import { semRegua35a90_1410 } from './test-support/desfaz-regua-35-60-90-1410.mjs' // reancorado KINEO-REGUA-35-60-90-1410
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
@@ -57,20 +57,34 @@ checa('o piso ANTIGO (2,3 × 0,95) NÃO passava no portão do Kineo 1 — é a c
 checa('teto = 1,2 × piso (folga sem convidar outro tamanho)', W.maxWordsFor(60, 2.8, 1) === Math.round(W.minWordsFor(60, 2.8, 1) * 1.2))
 
 console.log('== (d) o cliente manda duração e motor ==')
-const gc = rd('app/(dashboard)/generate/GenerateClient.tsx')
+const gc = atual(join(RAIZ, 'app/(dashboard)/generate/GenerateClient.tsx'), 'utf8').replaceAll('\r','')
 // Reancorado 29/09 (revisão da E2b, achado 1): a duração vem de duracaoPedida = override do chamador ?? estado da tela (o
 // onboarding fixava 15 s e o escritor lia o estado velho, 35). Sem override é exatamente a duração da tela, como antes.
-checa('chamada principal do estruturador leva targetSeconds e engine (fast | quality)', gc.includes("body: JSON.stringify({ topic: rawSource, language, targetSeconds: duracaoPedida, engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality }),") && gc.includes('    const duracaoPedida: Duration = opts?.targetSeconds ?? duration'))
+checa('as três chamadas preservam a qualidade do roteiro e a principal leva a duração do pedido',
+  gc.includes("const [quality, setQuality] = useState<Quality>(initialMode)") &&
+  gc.includes("const writerEngine = mode === 'fast' || mode === 'creator' ? 'fast' : quality") &&
+  /topic: ideia,[^}]*forceAuthoring: true,[\s\S]*?engine: writerEngine,/.test(gc) &&
+  gc.includes("targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words:") &&
+  /topic: rawSource,[^}]*targetSeconds: duracaoPedida,[^}]*engine: writerEngine,/.test(gc) &&
+  gc.includes('    const duracaoPedida: Duration = opts?.targetSeconds ?? duration'))
 
 console.log('== (e) a rota usa a régua ==')
 // Reancorado 29/09 (KINEO-RITMO-POR-IDIOMA-15S-2026-09-29, [TRAVA 8.2 — "vai conserta" do fundador]): alvo e prompt levam o 4º/5º
 // argumento idiomaDoRitmo (a língua do filme curto do Seedance; undefined fora dele = a régua de sempre).
 const rt = rd('app/api/generate-script/route.ts')
 checa('rota importa a régua da lib (route.ts não exporta função solta — quebraria o build)', rt.includes("import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'") && !/^export function (minWordsFor|maxWordsFor|writerRateFor)/m.test(rt))
-// reancorado KINEO-MOTOR-15S-1510: a régua passou por motorDoEscritor(body.engine, curto) — com motor, o próprio; sem motor a 15 s, o do 15 s (test-motor-15s-1510)
-// reancorado KINEO-REGUA-35-60-90-1410: sem motor a 35/60/90 s, a régua da voz real vem antes (reguaSemMotorLonga ?? …) — guardião próprio: test-regua-35-60-90-1410
-checa('alvo de palavras nasce da régua do motor pedido', semMotor15s1510(semRegua35a90_1410(rt), 'route').includes('const regua = writerRateFor(body.engine, topic, language)') && semRegua35a90_1410(rt).includes('    const regua = writerRateFor(motorDoEscritor(body.engine, isShortFilmTarget(alvoSegundos)), topic, language)') && rt.includes('    const regua = reguaSemMotorLonga(body.engine, isShortFilmTarget(alvoSegundos), language) ?? writerRateFor(motorDoEscritor(body.engine, isShortFilmTarget(alvoSegundos)), topic, language)') && rt.includes(': minWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo)') /* KINEO-ROTEIRO-COLADO-2026-09-18: ternário — roteiro colado usa a contagem da pessoa */)
-checa('o prompt fala na régua certa (palavras/s e piso) e não mais em 2,3 fixo', (rt.includes('const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo)') || rt.includes('const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912)')) && (rt.includes('at the measured narration rate of ${wordsPerSecond} words per second') || (rt.includes('at the measured narration rate of ${passoDoPrompt0912} words per second') && rt.includes('const passoDoPrompt0912 = emBlocos0912 ? emBlocos0912.palavrasPorSegundo : wordsPerSecond'))) /* reancorado KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: fora do filme em blocos, a régua de sempre (guardião test-multibloco-revisor-0912) */ && !rt.includes('at the measured narration rate of ${WORDS_PER_SECOND}'))
+// Verifica as duas decisões de motor da rota atual, inclusive no caminho sem motor explícito.
+const real = createOfflineLoader()
+const { motorDoEscritor } = real('lib/growth/motor15s.ts')
+const { reguaSemMotorLonga } = real('lib/growth/reguaSemMotor.ts')
+for (const curto of [true, false]) {
+  for (const motor of ['fast','cinematic_ai','seedance','hollywood']) {
+    checa('a régua respeita ' + motor, reguaSemMotorLonga(motor, curto, 'en') === null && motorDoEscritor(motor, curto) === motor)
+  }
+  checa('a régua mantém o padrão sem motor', curto ? motorDoEscritor(null, true) === 'cinematic_ai' : reguaSemMotorLonga(null, false, 'en')?.family === 'classic')
+}
+checa('alvo de palavras nasce da régua do motor pedido', rt.includes('    const regua = reguaSemMotorLonga(body.engine, isShortFilmTarget(alvoSegundos), language) ?? writerRateFor(motorDoEscritor(body.engine, isShortFilmTarget(alvoSegundos)), topic, language)') && rt.includes(': minWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo)') /* KINEO-ROTEIRO-COLADO-2026-09-18: ternário — roteiro colado usa a contagem da pessoa */)
+checa('o prompt fala na régua certa (palavras/s e piso) e não mais em 2,3 fixo', rt.includes('const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false) + storyOrder') && (rt.includes('at the measured narration rate of ${wordsPerSecond} words per second') || (rt.includes('at the measured narration rate of ${passoDoPrompt0912} words per second') && rt.includes('const passoDoPrompt0912 = emBlocos0912 ? emBlocos0912.palavrasPorSegundo : wordsPerSecond'))) /* reancorado KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: fora do filme em blocos, a régua de sempre (guardião test-multibloco-revisor-0912) */ && !rt.includes('at the measured narration rate of ${WORDS_PER_SECOND}'))
 checa('rastro script_written com AWAIT (void antes do return morre na Vercel), com régua, alvo e fits', rt.includes("await writeServerEvent({ // await: `void` antes do return morre na Vercel (memória da casa)\n      name: 'script_written',") && (rt.includes('fits: scriptWordCount(script) >= alvoPalavras') || rt.includes('fits: filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras'))) /* reancorado KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: com o generate-script editado a camada KINEO-LEVA3-REVISOR-0311 não se desfaz mais (hash exato); aceita o fits dela, que mede o filme curto pelo piso dele */
 checa('resposta devolve wordsPerSecond/family/minWords/words (medição no cliente e no dry-run)', rt.includes("return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })")) /* KINEO-ROTEIRO-COLADO-2026-09-18: +pastedScript */
 

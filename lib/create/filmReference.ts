@@ -3,7 +3,7 @@ import { featuredFilms } from '@/lib/home/stageFilms'
 import { SHOWCASE_FEATURED, SHOWCASE_FILMS } from '@/lib/home/twoDoorsShowcase'
 import { HOME_CARD_CAMPAIGN } from '@/lib/ui/homeThreeCards'
 
-export type FilmReference = { id: string; title: string; src: string; poster: string }
+export type FilmReference = { id: string; title: string; src: string; poster: string; fromExample?: true; originalPrompt?: boolean; full?: string }
 
 // The Radio used the same house film as SalviaOpening. The suggested ending is editable,
 // not the script of the preview. Never read media URLs or a film title from the query.
@@ -17,6 +17,7 @@ const radio = {
 export function filmReferenceFor(entry: FilmEntry | undefined, campaign: string, text = entry?.text): FilmReference | undefined {
   // Ready ideas arrive after the existing, owner-checked home handoff. Do not read storage again.
   if (!entry || !text || entry.draftId || entry.verbatim || (entry.text && text !== entry.text)) return
+  if (entry.exampleFilm) return entry.exampleFilm
   if (campaign === 'radio_1212' && entry.text === radioIdea) return radio
   if (campaign !== HOME_CARD_CAMPAIGN) return
   return [...featuredFilms, ...SHOWCASE_FILMS, ...SHOWCASE_FEATURED].find(item =>

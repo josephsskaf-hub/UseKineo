@@ -1,5 +1,7 @@
 'use client'
 
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
+import { planTerms } from '@/lib/billing/planTerms'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -33,10 +35,11 @@ type Props = {
 }
 
 export default function CartoonPlanDialog({ previousChoice, rememberChoice, character, duration, story, compareHref, freeFilm, prepare, dismiss, onActivated, onSessionExpired }: Props) {
-  const t = cartoonPlanCopy(useInterfaceLanguage('avisos'))
+  const language = useInterfaceLanguage('avisos')
+  const t = cartoonPlanCopy(language)
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const actor = useAccountActor()
-  const firstMonth = usePrimeiroMes()
+  const percent = usePlanPercent(usePrimeiroMes())
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
@@ -52,7 +55,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const signingIn = useRef(false)
   const [retryGuard, setRetryGuard] = useState(false)
   const currency = priceState === 'usd' || priceState === 'brl' ? priceState : null
-  const plans = cartoonPlans(duration, currency ?? 'usd', useRegraDaCompra())
+  const plans = cartoonPlans(duration, currency ?? 'usd', useRegraDaCompra(), percent)
   const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)
@@ -323,7 +326,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 }}>{item.count}</button>
             ))}
           </div>}
-          <p className={styles.info} role="status" aria-atomic="true">
+          <p key={tier + '/' + goal} className={styles.info} role="status" aria-atomic="true">
             {!current ? t.reselect : chosen ? <><strong>{current.name}</strong> · {chosen.count} × {duration} s · {chosen.spent} {t.credit} · {chosen.remaining} {t.remaining}</>
               : <>{duration} s · {current.cost} {t.credit} {t.per}</>}
           </p>
@@ -338,10 +341,10 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                     void trackEvent('pricing_plan_selected', { tier: plan.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN })
                   }} />
                 <span className={styles.meta}>
-                  <strong>{plan.name}</strong>
+                  <strong>{percent(plan.tier) > 0 && language === 'en' ? planTerms(plan.name, plan.firstMonth, plan.price).heading : plan.name}</strong>
                   <span>{plan.episodes !== 1 && t.upTo + ' '}{plan.episodes} {plan.episodes === 1 ? t.episode : t.episodes} · {plan.credits} {t.credit}</span>
                 </span>
-                <span className={styles.price}>{currency ? firstMonth ? <>{plan.firstMonth}<small>/{t.firstMonth}</small><small className={styles.then}>{t.then} {plan.price}/{t.month}</small></> : <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
+                <span key={`${currency}/${percent(plan.tier)}/${priceState}`} className={styles.price}>{currency ? percent(plan.tier) > 0 && language === 'en' ? <small className={styles.monthly}>{planTerms(plan.name, plan.firstMonth, plan.price).amount}</small> : percent(plan.tier) ? <>{plan.firstMonth}<small>/{t.firstMonth}</small><small className={styles.then}>{t.then} {plan.price}/{t.month}</small></> : <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
               </label>
             ))}
           </fieldset>
@@ -359,11 +362,11 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
               </>
             ) : (
-              <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
+              <button key={tier + '/' + pending + '/' + currency + '/' + (tier && percent(tier))} type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
                 disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
                 {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
-                {!pending && current && currency && <span> · {firstMonth ? current.firstMonth + '/' + t.firstMonth : current.price + '/' + t.month}</span>}
-                {!pending && current && currency && !firstMonth && <span aria-hidden="true"> →</span>}
+                {!pending && current && currency && <span> · {percent(current.tier) ? current.firstMonth + '/' + t.firstMonth : current.price + '/' + t.month}</span>}
+                {!pending && current && currency && !percent(current.tier) && <span aria-hidden="true"> →</span>}
               </button>
             )}
             {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}

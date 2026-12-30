@@ -24,6 +24,7 @@ import {
   type AssistantTab,
 } from '@/lib/generateInClaude'
 import { MCP_PALETTE as C, MONO } from '../claude-connector/palette'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_PLUGINS_URL, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 
 export type CreditRow = { seconds: number; from: number }
@@ -197,6 +198,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
         How to connect?
       </a>
     </div>
+    <div className="janeiro-no-claude" style={{ color: C.muted }}><LinhaDeJaneiro lugar={end ? 'answer_end' : 'answer_top'} /></div>
     {end === atEnd && status === 'copied' && (
       <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>
         {tab === 'claude' && !mobile

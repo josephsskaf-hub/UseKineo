@@ -1,5 +1,6 @@
 'use client'
 
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { KineoBoltText } from '@/components/KineoBolt'
 
 // Animate (13/06) — the focused image-to-video page (/animate).
@@ -31,6 +32,8 @@ import { downloadVideoFile, type DownloadSurface } from '@/lib/videoDownload'
 import { clipEffectByKey } from '@/lib/clips/clipEffects'
 import { isPhotoToVideoEffectKey, type PhotoToVideoEffectKey } from '@/lib/seo/photoToVideo1012'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 // KINEO-ESTREIA-3110 — o tipo DownloadSurface (lib/videoDownload.ts) ainda não lista 'animate'; o valor só rotula o evento.
 // Quando o tipo ganhar 'animate', trocar por 'animate' puro.
@@ -896,6 +899,7 @@ function AnimateOutOfCredits({
 }) {
   const ui = useUiCopy()
   const rows = animatePlanRows(useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
+  const percent = usePlanPercent(useMetadeDeJaneiro())
   return (
     <section
       className="card"
@@ -930,7 +934,9 @@ function AnimateOutOfCredits({
               <span style={{ color: 'var(--muted2, #86868b)' }}>
                 {r.credits} cr/mo = <b style={{ color: r.highlighted ? '#5cb3ff' : 'inherit' }}>{r.clips} clips</b>
               </span>
-              <span style={{ fontWeight: 800 }}>{r.price}<UiLabel>/mo</UiLabel></span>
+              {percent(r.tier) > 0
+                ? <span style={{ textAlign: 'right', lineHeight: 1.35, whiteSpace: 'nowrap' }}><b style={{ fontWeight: 800 }}>{precoDoMes(r.tier, percent(r.tier)).today}</b><br /><small style={{ color: 'var(--muted2, #86868b)' }}>then {r.price}<UiLabel>/mo</UiLabel></small></span>
+                : <span style={{ fontWeight: 800 }}>{r.price}<UiLabel>/mo</UiLabel></span>}
             </div>
           ))}
         </div>

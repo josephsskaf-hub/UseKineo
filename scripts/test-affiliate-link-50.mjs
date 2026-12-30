@@ -109,14 +109,14 @@ function yieldBlock(input = {}, route = read(ROUTE), source = read(POLICY)) {
   return vm.runInNewContext(compile(wrapper) + '\nrun', { Object, Boolean })(...Object.values(deps))
 }
 
-// The dated holiday discount runs in the same block, with its real rule and a fixed clock.
+// The dated holiday and January discounts run in the same block, with their real rule and a fixed clock.
 function holidayDeps(now) {
   const nowMs = Date.parse(now), clock = class extends Date { static now() { return nowMs } }
   const welcome = load('lib/billing/annualWelcomeOffer.ts', { '@/lib/checkoutPricing': { ANNUAL_WELCOME_DISCOUNT_PERCENT: 50 }, '@/lib/billing/blackFriday2026': {} })
   const rule = load('lib/billing/monthlyFirstMonthOffer.ts', { '@/lib/billing/annualWelcomeOffer': welcome })
   const { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthMinor } = rule
   return { Date: clock, MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthMinor,
-    annualOfferSessionRecovery: welcome.annualOfferSessionRecovery, ensureMonthlyFirstMonthCoupon: async () => 'KINEO_HOLIDAY_2026_30', checkoutWindow: Math.floor(nowMs / 1800_000), CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS: 1800,
+    annualOfferSessionRecovery: welcome.annualOfferSessionRecovery, ensureMonthlyFirstMonthCoupon: async (_client, campaign) => ({ january: 'KINEO_JANUARY_2027_50', holiday: 'KINEO_HOLIDAY_2026_30' })[campaign] ?? 'KINEO_MONTHLY_3H_30', checkoutWindow: Math.floor(nowMs / 1800_000), CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS: 1800,
     formatSettlementMoney: (c, n) => `${c} ${n}`, formatCheckoutMoney: (c, n) => `${c} ${n}` }
 }
 
@@ -273,7 +273,15 @@ async function verify() {
   check(h.params.success_url.endsWith('amount=1743'), 'holiday: amount is 30% off')
   check(h.params.metadata.monthly_first_month_3h === '1' && h.params.subscription_data.metadata.monthly_first_month_3h === '1' && h.guestFirstMonth.monthly_first_month_3h_applied === true, 'holiday: stamped and measured')
   check(h.params.custom_text.submit.message.includes("30% off your first month, then usd 2490/month."), 'holiday: Stripe names the discount and the renewal')
-  for (const input of [{ ...plain, now: '2027-01-01T05:00:00Z' }, { ctx: { affiliateOffer: null, tier: 'business' } }, { ctx: { affiliateOffer: null, isAnnual: true } }, { ctx: { affiliateOffer: null, welcomePromo: { kind: 'x' } } }]) {
+  // January 2027 starts the instant the holiday offer ends. The partner's discount still wins, and the visitor without one gets half off once.
+  for (const now of ['2027-01-01T05:00:00Z', '2027-01-20T15:00:00Z', '2027-02-01T04:59:59.999Z']) {
+    const j = await guest({ ctx: { affiliateOffer: null }, params: { expires_at: Date.parse('2027-03-01T00:00:00Z') / 1000 }, now })
+    equal([j.params.discounts, j.guestFirstMonth.monthly_first_month_3h_first_charge_minor], [[{ coupon: 'KINEO_JANUARY_2027_50' }], 1245], 'January: half off, one discount')
+    check(j.params.custom_text.submit.message.includes('50% off your first month, then usd 2490/month.') && j.params.success_url.endsWith('amount=1245'), 'January: Stripe names the same discount')
+    const p = await guest({ now })
+    equal([p.params.discounts, p.guestFirstMonth], [[{ coupon: 'KINEO_AFFILIATE_50' }], {}], 'January: the partner link still wins')
+  }
+  for (const now of ['2026-12-25T15:00:00Z', '2027-01-20T15:00:00Z']) for (const input of [{ ...plain, now: '2027-02-01T05:00:00Z' }, { now, ctx: { affiliateOffer: null, tier: 'business' } }, { now, ctx: { affiliateOffer: null, isAnnual: true } }, { now, ctx: { affiliateOffer: null, welcomePromo: { kind: 'x' } } }]) {
     const no = await guest(input)
     equal([no.params.discounts, no.guestFirstMonth], [undefined, {}], 'holiday: closed window, other plans and requested codes keep the regular price')
   }

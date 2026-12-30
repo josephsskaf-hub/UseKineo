@@ -1,5 +1,6 @@
 // O que falta em interface/nl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'Scènes worden voorbereid',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo maakt geen seksueel getinte video’s. Vervang ‘{word}’ en druk opnieuw op Maken. Er is niets in rekening gebracht.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'We konden Kineo niet bereiken. Je film staat misschien al klaar in je bibliotheek.',
   'Could not start the payment. Please try again.': 'De betaling kon niet worden gestart. Probeer het opnieuw.',
@@ -1080,6 +1081,12 @@ export const DICT: Record<string, string> = {
   'Make it': 'Nu maken',
   'Holiday offer: {1}% off the first month ends in {2}d {3}h': 'Feestdagenaanbieding: {1}% korting op de eerste maand. Eindigt over {2} d {3} u',
   'Holiday offer: {1}% off the first month ends in {2}:{3}:{4}': 'Feestdagenaanbieding: {1}% korting op de eerste maand. Eindigt over {2}:{3}:{4}',
+  'January offer: {1}% off the first month ends in {2}d {3}h': 'Januari-aanbieding: {1}% korting op de eerste maand. Eindigt over {2} d {3} u',
+  'January offer: {1}% off the first month ends in {2}:{3}:{4}': 'Januari-aanbieding: {1}% korting op de eerste maand. Eindigt over {2}:{3}:{4}',
+  'January only': 'alleen in januari',
+  'Or start with a plan:': 'Of begin met een abonnement:',
+  'first month from ${1}.{2} in January': 'eerste maand vanaf ${1}.{2} in januari',
+  'first month from ${1} in January': 'eerste maand vanaf ${1} in januari',
   'Your {1}% off the first month ends in {2}d {3}h': 'Je {1}% korting op de eerste maand eindigt over {2} d {3} u',
   'Your {1}% off the first month ends in {2}:{3}:{4}': 'Je {1}% korting op de eerste maand eindigt over {2}:{3}:{4}',
   'Your {1}% annual offer ends in {2}d {3}h': 'Je jaaraanbieding van {1}% eindigt over {2} d {3} u',

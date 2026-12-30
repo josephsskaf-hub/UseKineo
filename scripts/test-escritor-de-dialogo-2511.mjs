@@ -15,6 +15,7 @@
 //      ou chamada que falha = cai no caminho de hoje;
 //   6. byte a byte: o diff da rota contra a base só ACRESCENTA (o import e o bloco), nenhuma linha de hoje muda;
 //   7. mutantes.
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
@@ -446,7 +447,8 @@ async function suite(change) {
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
-    assert.equal(semMudanca, fonte('1eb43594f'), 'fora da narração pronta e da recusa explícita o escritor continua idêntico à base')
+    // CENA-PARA-TODOS-3012 só limita a escrita com cena. O diálogo mantém os prazos de f022e82d3. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '018ec587eca826c691efdfed695c33ea5ea157d02d8f5eb90c808085f81f8400', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

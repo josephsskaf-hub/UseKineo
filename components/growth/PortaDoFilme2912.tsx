@@ -1,5 +1,6 @@
 'use client'
 
+import { starterTerms } from '@/lib/billing/planTerms'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
@@ -39,7 +40,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const scenes = [story.next, story.then, story.end]
   const confirmed = quote.confirmed && !!quote.currency
   const discounted = confirmed && quote.remaining() > 0
-  const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted, regra)
+  const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted ? quote.percentOff : 0, regra)
   const isolate = (money: string) => rtl ? '\u2066' + money + '\u2069' : money
   const today = (confirmed ? t.today : t.reference).replace('{price}', isolate(price.today))
   const then = confirmed ? t.then.replace('{price}', isolate(price.renewal)) : t.final
@@ -112,7 +113,10 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     })
   }
 
-  const billing = <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
+  const terms = language === 'en' && confirmed ? starterTerms(price.today, price.renewal, price.credits, price.cost) : null
+  const billing = terms ? <div className="pf-price pf-subscription">
+    <b>{terms.heading}</b><strong>{terms.amount}</strong><span>{terms.includes}</span>
+  </div> : <div className="pf-price"><strong>{today}</strong> <span>{then}</span></div>
   const film = portaFilmTitle(cover?.title, language)
   return (
     <section className="pf-card" ref={pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
@@ -163,14 +167,14 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
             <div className="pf-details">
               <p className="pf-film">{t.film}</p>
               {price.extra && <p>{t.extra}</p>}
-              <div className="pf-terms" aria-live="polite"><bdi>{labels.plan}</bdi>{billing}</div>
+              <div className="pf-terms" aria-live="polite">{!terms && <bdi>{labels.plan}</bdi>}{billing}</div>
               <p className="pf-keep">{t.keep}</p>
               <p className="pf-refund">{t.refund}</p>
             </div>
             <div className="pf-actions">
               {saveFailed && <p role="alert">{filmSaveError[language]}</p>}
               <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
-                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : <>{t.pay} · {today}</>}
+                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${t.pay} · ${today}`}
               </button>
               <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{labels.plans}</a>
             </div>

@@ -47,6 +47,7 @@ import {
   type SettlementCurrency,
   type SettlementReason,
 } from '@/lib/settlementCurrency'
+import { MONTHLY_FIRST_MONTH_MARKER } from '@/lib/billing/monthlyFirstMonthOffer'
 import { attributeAffiliateForUser } from '@/lib/affiliateAttribution'
 import { recordResendResponse, recordEmailSend } from '@/lib/email/quota'
 import { signGuestReadyToken } from '@/lib/auth/guestAccess'
@@ -467,6 +468,8 @@ export type GuestCheckoutOwner = {
   welcomePromo: boolean
   /** 'paid_before' = desconto de boas-vindas numa conta que JÁ tinha pago: o webhook grava o evento e avisa o fundador. */
   welcomePromoReuse: GuestWelcomePromoReuse | null
+  /** O 1º mês com desconto (monthly_first_month_3h) numa conta que JÁ tinha pago. Sem login, ninguém pôde saber antes de cobrar. */
+  firstMonthReuse: GuestWelcomePromoReuse | null
 }
 
 export interface GuestOwnerDeps {
@@ -607,6 +610,7 @@ export async function resolveGuestCheckoutOwner(
   //     perfil de ANTES do grant (o mesmo que decide o conflito).
   const welcomePromoApplied = guestWelcomePromoApplied(session.metadata)
   const welcomePromoReuse = guestWelcomePromoReuse({ welcomePromoApplied, bornFromThisSession, profile, subscriptionId })
+  const firstMonthReuse = guestWelcomePromoReuse({ welcomePromoApplied: session.metadata?.[MONTHLY_FIRST_MONTH_MARKER] === '1', bornFromThisSession, profile, subscriptionId })
 
   // 4. Dono carimbado na Stripe. Customer e Assinatura são OBRIGATÓRIOS (renovação/updated/deleted e a própria
   //    checagem de identidade do Path B leem de lá); divergência é corrupção → lança e nunca adota.
@@ -690,6 +694,7 @@ export async function resolveGuestCheckoutOwner(
     affiliate,
     welcomePromo: welcomePromoApplied,
     welcomePromoReuse,
+    firstMonthReuse,
   }
 }
 

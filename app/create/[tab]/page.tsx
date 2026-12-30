@@ -13,6 +13,7 @@ import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/public
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
+import { exampleFilm } from '@/lib/create/exampleFilm'
 import type { Metadata } from 'next'
 import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
 import { notFound, redirect } from 'next/navigation'
@@ -39,11 +40,13 @@ import { voiceModeFields } from '@/lib/cinematic/filmVoice2511' // KINEO-STUDIO-
 import type { ReactElement } from 'react'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
+import { JaneiroNaPagina } from '@/components/growth/LinhaDeJaneiro'
+import { janeiroParaVisitante } from '@/lib/growth/linhaDeJaneiro3012'
 import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const wrapSiteNovo = async (email: string | null | undefined, node: ReactElement) => (
-  <RegrasDoCredito valor={await regrasNaTela()}><SiteNovoProvider active={isSiteNovoExposedForEmail(email)}>{node}</SiteNovoProvider></RegrasDoCredito>
+  <RegrasDoCredito valor={await regrasNaTela()}><SiteNovoProvider active={isSiteNovoExposedForEmail(email)}><JaneiroNaPagina valor={email ? null : janeiroParaVisitante(Date.now())}>{node}</JaneiroNaPagina></SiteNovoProvider></RegrasDoCredito>
 )
 
 export const dynamic = 'force-dynamic'
@@ -143,7 +146,17 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
       if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
-      entry.text = watchExampleText(entry.text, searchParams.example, 'film')
+      const initialText = watchExampleText(entry.text, searchParams.example, 'film')
+      if (initialText && initialText !== entry.text && !entry.draftId) entry.initialSample = true
+      entry.text = initialText
+      if (!entry.draftId && !entry.verbatim && (entry.initialSample || !entry.text)) {
+        const film = exampleFilm(searchParams.example, initialText)
+        if (film) {
+          entry.exampleFilm = film
+          entry.initialSample = true
+          entry.text = film.title
+        }
+      }
       if (chegada?.origem) entry.origem = chegada.origem
       // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
       if (user && loggedIn && entry.origem?.episodioDe && !entry.look) {

@@ -40,6 +40,7 @@ import {
   WELCOME_OFFER_FACT,
 } from '@/lib/kineoFacts'
 import { BULK_PACKS_PUBLIC } from '@/lib/bulkPacksPublic' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12
+import { januaryOfferFact } from '@/lib/billing/januaryOfferFact'
 import { GUEST_CHECKOUT_LIVE } from '@/lib/growth/guestCheckout' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — "compra sem conta" só com o interruptor
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { CITATION_PAID_VIDEO_ANSWER } from '@/lib/growth/citationAnswers'
@@ -85,7 +86,7 @@ import { EDITING_TOOLS, MAX_FILE_BYTES, MAX_CLIP_SECONDS } from '@/lib/videoEdit
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { ANNUAL_DISCOUNT_PERCENT as ANNUAL_DISCOUNT_PERCENT_FACT, ANNUAL_WELCOME_DISCOUNT_PERCENT, ANNUAL_WELCOME_PRICES, TIER_PRICES, TOPUPS_LIVE, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'
-import { VIEWS_OFFER_RULE } from '@/lib/affiliateViewsOffer' // KINEO-AFILIADO-VIEWS-0911
+import { VIEWS_OFFER_OPEN, VIEWS_OFFER_RULE } from '@/lib/affiliateViewsOffer' // KINEO-AFILIADO-VIEWS-0911
 import { AGENCIES_PAGE_PATH, AGENCY_OFFER } from '@/lib/growth/agencyProgram' // KINEO-AGENCIAS-2026-10-13
 import { ENGINE_PAUSE, PAUSED_ON_OFFER_KEYS, KINEO1_PUBLIC } from '@/lib/engineLaunch'
 import { creditCostForDuration, creditosDesde, DIA_DA_VIRADA, QUEM_JA_ASSINAVA, REGRA_DA_VITRINE, TIER_CREDITS, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
@@ -488,7 +489,7 @@ ${plans}
 
 - Billing: ${PRODUCT.billing}. ${PRODUCT.moneyBackGuaranteeDays}-day money-back guarantee on every paid plan. ${PRODUCT.annualRefundPolicy}
 ${WELCOME_OFFER_FACT ? `- First-month offer: ${WELCOME_OFFER_FACT.percentOff}% off the first month of Creator or Studio on monthly billing (Creator ${WELCOME_OFFER_FACT.firstMonthUsd} instead of ${formatCheckoutMoney('usd', TIER_PRICES.basic.usd)}). ${WELCOME_OFFER_FACT.conditions} Direct link: ${BASE}/api/stripe/checkout?tier=basic&billing=monthly${GUEST_CHECKOUT_LIVE ? ' (checkout works without an account; the account is created after payment)' : ''}.\n` : ''}- Annual plans still release credits month by month (no 12-month lump sum).
-- Credits refresh each billing month and do **not** roll over.
+${januaryOfferFact() ? `- ${januaryOfferFact()!.summary}\n` : ''}- Credits refresh each billing month and do **not** roll over.
 - Published plan amounts are reference prices in USD. Customers in Brazil normally pay in BRL; check the checkout for the currency and amount.
 
 ## Choose the business path from the work you already have
@@ -764,8 +765,7 @@ COPY of the person's own local file, which is never uploaded — not a generated
 ## Programs and free embeds
 
 - [Affiliate program](${BASE}/partners): ${AFFILIATE_COMMISSION_PCT} commission on every eligible payment from a customer you refer, including renewals for as long as they stay subscribed. First-touch tracking lasts ${AFFILIATE_FIRST_TOUCH_DAYS} days. Open to anyone with an account — you get your link immediately.
-- [Paid per views for partners](${BASE}/partners#paid-per-views): on top of the commission, ${VIEWS_OFFER_RULE}
-- [Referral program](${BASE}/referral): give ${REFERRAL_REWARD_CREDITS} credits, get ${REFERRAL_REWARD_CREDITS} credits. Both sides are credited once the invited person confirms their email and makes a first purchase, a plan or credits. A referrer is rewarded for up to ${REFERRAL_MAX_REWARDED_FRIENDS} friends; the invited person is always credited. Requires a Kineo account.
+${VIEWS_OFFER_OPEN ? `- [Paid per views for partners](${BASE}/partners#paid-per-views): on top of the commission, ${VIEWS_OFFER_RULE}\n` : ''}- [Referral program](${BASE}/referral): give ${REFERRAL_REWARD_CREDITS} credits, get ${REFERRAL_REWARD_CREDITS} credits. Both sides are credited once the invited person confirms their email and makes a first purchase, a plan or credits. A referrer is rewarded for up to ${REFERRAL_MAX_REWARDED_FRIENDS} friends; the invited person is always credited. Requires a Kineo account.
 - [Shorts Idea of the Day widget](${BASE}/widget): a free embeddable widget that shows a new AI-generated YouTube Shorts idea every day. One copy-paste iframe, no account and no cost, plus a "Made with Kineo" badge you can put on anything you built with Kineo. The widget itself is served at ${BASE}/widget/embed.
 
 ## Tools we hold verified pricing on, and every comparison each appears in

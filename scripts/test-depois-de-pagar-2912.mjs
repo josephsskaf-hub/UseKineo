@@ -2,12 +2,11 @@
 import { acervo } from './test-support/filmes-quarentena-2912.mjs'
 import assert from 'node:assert/strict'
 import React from 'react'
-import { createRequire } from 'node:module'
+import { loader } from './test-support/recreate-loader-2912.mjs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import { tela, pessoa, gerador, GERADOR, ESCRITOR, ANALISE, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
 
-const { loader } = createRequire(import.meta.url)('../docs/recreate-0911/test-recreate.cjs')
 const h = React.createElement, load = loader()
 const D = load('lib/growth/cardEntryResumeDraft'), P = load('lib/checkoutPricing'), S = load('lib/settlementCurrency')
 const { depoisDePagar } = load('lib/ui/interface/depoisDePagar')
@@ -277,9 +276,9 @@ async function suite() {
       await page.stop()
     }
   }
-  const sale = await checkout('cancelled', 'tier=basic&settle=brl', [{ reason: 'no_trial' }], [], { primeiroMes: true })
+  const sale = await checkout('cancelled', 'tier=basic&settle=brl', [{ reason: 'no_trial' }], [], { primeiroMes: 30 })
   const brl = S.planSettlementAmountMinor('basic', 'monthly', 'brl', 0)
-  for (const price of [brl, load('lib/billing/monthlyFirstMonthOffer').monthlyFirstMonthMinor(brl)]) assert.ok(sale.text().includes(S.formatSettlementMoney('brl', price)))
+  for (const price of [brl, load('lib/billing/monthlyFirstMonthOffer').monthlyFirstMonthMinor(brl, 30)]) assert.ok(sale.text().includes(S.formatSettlementMoney('brl', price)))
   await sale.stop()
   const inr = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=inr', [{ plan: 'free' }])
   assert.ok(inr.text().includes(P.formatInrMinor(P.INDIA_PRICES_INR_MINOR.basic)))

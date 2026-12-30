@@ -1,9 +1,13 @@
 'use client'
 
+import { monthlyCredits, starterTerms } from '@/lib/billing/planTerms'
+import { useCreditosDosPlanos } from '@/lib/credits/regraNaTela2701'
 import { trackEvent } from '@/lib/analytics'
-import { formatCheckoutMoney, getTierPrice, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import type { CheckoutCurrency, PriceRegion } from '@/lib/checkoutPricing'
 import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 const RELEASE: 'on' | 'off' = 'on'
 const CAMPAIGN = 'film_delivery_next_2511'
@@ -74,7 +78,9 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
   language?: string
 }) {
   const { root } = useMrrVisible('film_delivery_next_offer', CAMPAIGN)
-  const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null
+  const metade = useMetadeDeJaneiro(currency !== null)
+  const price = currency ? precoDoMes('starter', metade, currency, region) : null
+  const credits = useCreditosDosPlanos().starter
   const title = canContinue ? 'Make the next episode' : 'Make another film'
 
   return (
@@ -83,7 +89,7 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
       <h3 className={compact ? 'sr-only' : 'm-0 text-base font-semibold leading-snug'} style={{ color: 'var(--text)' }}>{title}</h3>
       <p className={compact ? 'sr-only' : 'm-0 mt-2 text-sm leading-relaxed'} style={{ color: 'var(--muted2)' }}>
         {canContinue ? 'Keep your series going with a paid plan.' : 'Create longer films without a watermark.'}
-        {price ? <> Plans from {price}/month.</> : null}
+        {price?.first ? <span style={{ display: 'block' }}>{starterTerms(price.first, price.full, credits).line}</span> : price ? <> Plans from {price.full}/month. {monthlyCredits(credits)}</> : null}
       </p>
       <a href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""
         onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: CAMPAIGN, target: 'pricing', surface: 'film_ready' }) }}

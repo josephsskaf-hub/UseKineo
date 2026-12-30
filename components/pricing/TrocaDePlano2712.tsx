@@ -96,8 +96,8 @@ function Pergunta({ caixa, ui }: { caixa: ReturnType<typeof caixaDaTroca>; ui: (
   if (!hoje || !creditos) return <div className="td-texto">{caixa.texto.map((p) => <p key={p} dir="auto">{p}</p>)}</div>
   return <>
     <p className="td-hoje">
-      <strong dir="ltr" aria-hidden="true">{hoje.partes ? <><i>{hoje.partes[0]}</i>{hoje.partes[1]}<small>{hoje.partes[2]}</small></> : hoje.valor}</strong>
-      <span className="td-fala">{hoje.valor}{' '}</span>
+      <strong key={hoje.valor} dir="ltr" aria-hidden="true">{hoje.partes ? <><i>{hoje.partes[0]}</i>{hoje.partes[1]}<small>{hoje.partes[2]}</small></> : hoje.valor}</strong>
+      <span className="td-fala">{hoje.valor + ' '}</span>
       <span>{ui(COPY.today)}<em>{hoje.aoLado}</em></span>
     </p>
     <dl className="td-conta">

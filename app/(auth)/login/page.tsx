@@ -17,6 +17,7 @@ import AppleSignInButton from '@/components/AppleSignInButton'
 import { trackSignupSource } from '@/lib/analytics'
 import { resolveAuthRedirect } from '@/lib/authRedirect'
 import { bindHomeFilmPasswordLogin } from '@/lib/create/publicEditor'
+import { cancelOnHistoryReturn, selectFilmSignup } from '@/lib/create/signupFilm3012'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio' // KINEO-IDEIA-POUSA-NO-STUDIO-2026-10-03
 import { trackCheckoutAuthStep } from '@/lib/authAnalytics'
 import {
@@ -126,6 +127,9 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => cancelOnHistoryReturn(), [])
+  const selectFilmLogin = () => selectFilmSignup(getRedirect())
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -147,6 +151,7 @@ export default function LoginPage() {
       if (data.session) {
         rememberEmailLogin()
         bindHomeFilmPasswordLogin(destination, data.session.user.id)
+        selectFilmSignup(destination, data.session.user.id)
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.'
@@ -239,17 +244,17 @@ export default function LoginPage() {
             )}
 
             <div className="ap-social">
-            <GoogleSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onError={(msg) => setError(msg)} />
+            <GoogleSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onSelect={selectFilmLogin} onError={(msg) => setError(msg)} />
 
             {/* KINEO-LOGIN-QUADRO-0411 — Apple e Microsoft aparecem quando o provedor estiver ativo (lib/authProviders.ts, docs/LOGIN-APPLE-MICROSOFT.md). */}
             {APPLE_LOGIN_LIVE && (
               <div className="mt-3">
-                <AppleSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onError={(msg) => setError(msg)} />
+                <AppleSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onSelect={selectFilmLogin} onError={(msg) => setError(msg)} />
               </div>
             )}
             {MICROSOFT_LOGIN_LIVE && (
               <div className="mt-3">
-                <MicrosoftSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onError={(msg) => setError(msg)} />
+                <MicrosoftSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onSelect={selectFilmLogin} onError={(msg) => setError(msg)} />
               </div>
             )}
             </div>

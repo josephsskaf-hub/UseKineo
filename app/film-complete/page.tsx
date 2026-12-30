@@ -1,5 +1,6 @@
 'use client'
 
+import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -11,6 +12,7 @@ import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import '@/components/growth/continuacao.css'
 import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
@@ -50,7 +52,7 @@ function FilmCompleteContent() {
   const resumeExperiment = cancelled && params.get('offer') === FILM_READY_CREATOR_VERSION
   const resumeCreator = resumeExperiment && params.get('plan') === 'creator'
   const resumeQuery = resumeExperiment ? `&surface=film_ready&offer=${FILM_READY_CREATOR_VERSION}&plan=${resumeCreator ? 'creator' : 'starter'}` : ''
-  const offer = filmCompleteCopy(language, welcomeLive, resumeCreator ? 'off' : undefined, useRegraDaCompra())
+  const offer = filmCompleteCopy(language, welcomeLive, resumeCreator ? 'off' : undefined, useRegraDaCompra(), useMetadeDeJaneiro(cancelled))
   const [status, setStatus] = useState<Status | null>(null)
   const [needsLogin, setNeedsLogin] = useState(false)
   const [networkError, setNetworkError] = useState(false)
@@ -182,7 +184,13 @@ function FilmCompleteContent() {
         {sourceUrl ? <video controls playsInline preload="none" src={sourceUrl} style={{ display: 'block', width: '100%', maxHeight: 340, borderRadius: 12, background: '#000', marginBottom: 16 }} /> : null}
         <a href={sourceUrl ? downloadHref(sourceUrl, 'kineo-free-film.mp4', 'film_complete') : '/library'} download={sourceUrl ? 'kineo-free-film.mp4' : undefined} style={buttonStyle}>{sourceUrl ? copy.source : copy.films}</a>
         <p lang={language} dir={interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'} style={{ margin: '18px 0 8px', color: 'var(--muted2)', fontSize: 13, lineHeight: 1.5 }}>{offer.billing}</p>
-        <a href={`/api/film-complete/checkout?intent=${encodeURIComponent(intentId!)}${resumeQuery}`} style={{ display: 'block', padding: '10px 0', color: 'var(--accent)', fontWeight: 750, fontSize: 14 }}>{copy.resume.replace('{plan}', offer.tier === 'basic' ? 'Creator' : 'Starter') /* KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano que o retorno abre */} →</a>
+        <a href={`/api/film-complete/checkout?intent=${encodeURIComponent(intentId!)}${resumeQuery}`} onClick={event => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          const href = event.currentTarget.getAttribute('href')
+          if (!href) return
+          event.preventDefault()
+          void openFilmCheckout(href).then(result => { if (result === 'failed') window.location.assign(href) })
+        }} style={{ display: 'block', padding: '10px 0', color: 'var(--accent)', fontWeight: 750, fontSize: 14 }}>{copy.resume.replace('{plan}', offer.tier === 'basic' ? 'Creator' : 'Starter') /* KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano que o retorno abre */} →</a>
       </> : null}
       {needsLogin ? <Link href={`/login?redirect=${encodeURIComponent(loginReturn)}`} style={buttonStyle}>{copy.login}</Link> : null}
       {networkError ? <p role="status" style={{ color: 'var(--muted2)', fontSize: 13, lineHeight: 1.5 }}>{copy.network}</p> : null}

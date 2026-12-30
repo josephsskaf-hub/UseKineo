@@ -119,7 +119,7 @@ async function checagens(troca, telas) {
   ok(telas.caixa.split('...(linguaTocada.current ? { linguaEscolhida: true as const } : {})').length === 3 && telas.caixa.includes('linguaTocada.current = saved.linguaEscolhida === true'), 'G a escolha não volta com o rascunho')
   ok(telas.studio.includes("else if (linguaTocadaRef.current) q.set('language_chosen', '1')"), 'G o Studio completo não diz que a pessoa escolheu inglês')
   ok(telas.gera.includes("searchParams.get('language_chosen') === '1' ? { language_chosen: true } : {}") && telas.gera.split('...inglesEscolhido2612,').length === 3, 'G a tela de criação não passa a escolha ao escritor')
-  ok(/body: JSON\.stringify\(\{ \.\.\.corpo, language_chosen: true/u.test(telas.filme), 'G a rota do filme deixa o escritor decidir outra língua')
+  ok(telas.filme.includes("body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true"), 'G a rota do filme deixa o escritor decidir outra língua')
   return f
 }
 const telas = { rota: fonte(ROTA), filme: fonte('app/api/generate-video-cinematic/route.ts'), caixa: fonte('components/studio/StudioSimples.tsx'), studio: fonte('app/(dashboard)/studio/StudioClient.tsx'), gera: fonte('app/(dashboard)/generate/GenerateClient.tsx') }
@@ -157,5 +157,7 @@ for (const [nome, de, para] of [['a rota ignora a escolha', ' && body.language_c
   const rota = telas.rota.replace(de, () => para)
   if (rota === telas.rota || !(await checagens(null, { ...telas, rota })).length) { vivos++; console.error('MUTANTE VIVO: ' + nome) }
 }
+const semEscolha = telas.filme.replace('language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612', 'language_chosen: false /* KINEO-LINGUA-DA-IDEIA-2612')
+if (!(await checagens(null, { ...telas, filme: semEscolha })).some(f => f.startsWith('G a rota do filme'))) throw Error('a escolha da língua se perdeu entre filme e roteiro')
 if (vivos) { console.error(`FALHOU: ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`ok: língua da ideia (${Object.values(FRASES).flat().length} frases em ${Object.keys(FRASES).length} línguas, ${INGLES.length} em inglês, ${MUTANTES.length + 3} contraprovas reprovadas)`)
+console.log(`ok: língua da ideia (${Object.values(FRASES).flat().length} frases em ${Object.keys(FRASES).length} línguas, ${INGLES.length} em inglês, ${MUTANTES.length + 4} contraprovas reprovadas)`)

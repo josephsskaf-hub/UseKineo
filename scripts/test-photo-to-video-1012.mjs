@@ -229,6 +229,7 @@ async function journey(effect, signed, changes = {}) {
     '@/components/KineoBolt':{KineoBoltText:stub}, '@/lib/videoDownload':{},
     '@/lib/create/useCreditReturn': {useCreditReturn:()=>({})},
     '@/lib/credits/regraNaTela2701':{useRegraDaCompra:stub},
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 }, // fora de janeiro: o preço de sempre
     react:{...React, useState(value){const i=cursor++; if(!(i in state)) state[i]=value; return [state[i],v=>{state[i]=v}]},
       useEffect(cb){mount.push(cb)},useRef:current=>({current})},
   }, changes)

@@ -1,5 +1,6 @@
 'use client'
 
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { useCampoDaAba } from '@/lib/create/useTextoPublico'
 
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -18,6 +19,8 @@ import { CENA_ESCOLHA_MARK, CENA_ESCOLHA_PRESENTERS, CENA_ESCOLHA_CATEGORY_LABEL
 import type { CenaCategory } from '@/lib/ads/cena/catalog'
 import { adsV2Credits } from '@/lib/ads/v2Tiers'
 import { monthlyPriceMinor, type CheckoutPlanTier } from '@/lib/checkoutPricing'
+import { monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import { useCreditosDosPlanos } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
 import { ONE_TIME_ITEMS_LIVE } from '@/lib/oneTimeItem' // KINEO-COMPRA-AVULSA-2410
@@ -100,6 +103,7 @@ export default function AdsV2Escolha({ moldura = false, onAskStartOver, guest = 
   const [choiceLocked, setChoiceLocked] = useState(false)
   const [sampleMode, setSampleMode] = useState(initialSample && sampleAvailable)
   const [showPlans, setShowPlans] = useState(false), [upgradeRequested, setUpgradeRequested] = useState(false)
+  const percent = usePlanPercent(useMetadeDeJaneiro(showPlans), showPlans) // janeiro de 2027: o 1º mês que o botão do plano cobra
   const [purchaseBalance, setPurchaseBalance] = useState<number | null>(null)
   const [fotosEmSeguida, setFotosEmSeguida] = useState(false) // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — o plano acabou de sair: as fotos seguem sozinhas, sem segundo clique
   const [errorNext, setErrorNext] = useState<AdsRefusalNext | 'credits' | null>(null) // KINEO-ADS-SIMPLES-2810 — o próximo passo da última recusa (planos / esperar / entrar…)
@@ -376,8 +380,10 @@ export default function AdsV2Escolha({ moldura = false, onAskStartOver, guest = 
   function irAoPassoAtual() { try { const passo = document.getElementById('ace-passo-atual'); passo?.scrollIntoView({ behavior: 'smooth', block: 'start' }); passo?.focus({ preventScroll: true }) } catch { /* Sem navegador: a tela segue igual. */ } } // KINEO-FLUXO2-A-0411
   const preview = <aside className="ace-stage" aria-label={t('Prévia da escolha', 'Choice preview')}><span className="ace-tag">{stage === 'choose' ? t('Escolha a sua foto', 'Choose your photo') : t('Como vai ficar', 'How it will look')}</span><h3>{person?.name ?? t('Escolha uma pessoa', 'Choose a person')}</h3><p>{scene?.label[pt ? 'pt' : 'en'] ?? t('O cenário segue a categoria do produto.', 'The scene follows your product category.')}</p><div className="ace-stage-media">{chosen ? <img src={chosen.url} alt={t('Foto selecionada para o vídeo', 'Selected photo for the video')} /> : scene ? <img className="ace-scene-illustration" src={escolhaPreviewDataUrl(scene.id, pt ? 'pt' : 'en')} alt={t('Ilustração do cenário, não é o resultado gerado', 'Scene illustration, not generated output')} /> : person ? <img className="ace-stage-portrait" src={person.portrait} alt={t(`${person.name}, a pessoa de IA escolhida`, `${person.name}, the chosen AI person`)} /> /* KINEO-ADS-PRODUTO-PRIMEIRO-0411 — sem cenário ainda: a pessoa, não uma caixa vazia */ : <span className="ace-stage-empty">{t(`Pessoa + produto + cenário. Antes de gerar vídeo, você escolhe uma das ${sampleMode ? 'duas' : 'quatro'} fotos.`, `Person + product + scene. Before generating video, you choose one of ${photoCount} photos.`)}</span>}{!chosen && person && scene ? <img className="ace-stage-person" src={person.portrait} alt={person.name} /> : null}<span className="ace-stage-label">{chosen ? t('O vídeo parte desta foto', 'The video starts from this photo') : t('Prévia ilustrativa · a foto final vem na próxima etapa', 'Illustrative preview · your photo comes next')}</span></div>{!sampleMode ? <><div className="ace-timeline" aria-label={t('As três cenas do vídeo', 'The three scenes of the video')}>{escolhaShotPreview(form.category || 'other', form.formato).map((take, i) => <span key={take.id}><b>{i + 1} · {take.seconds} s</b>{take[pt ? 'pt' : 'en']}</span>)}</div><p className="ace-sequence">{t('Três cenas, uma depois da outra, cada uma na tela inteira.', 'Three scenes, one after another, each filling the screen.')}</p><p>{t('A mesma pessoa e o mesmo cenário nas quatro fotos. O vídeo parte da foto que você escolher.', 'The same person and scene in all four photos. The video starts from the one you choose.')}</p></> : <p>{t('Duas fotos com a mesma pessoa e o cenário. Você escolhe uma para sua amostra de 8 s, com narração curta, música e marca usekineo.com.', 'Two photos with the same person and scene. Choose one for your 8 s sample, with a short voiceover, music and a usekineo.com watermark.')}</p>}</aside>
   if (!ready) return <p role="status">{t('Carregando seu pedido…', 'Loading your order…')}</p>
-  const samplePlans = showPlans && orderId ? <div className="ace-plans">{SAMPLE_PLANS.map(({ tier, name }) => <article className="ace-plan" key={tier}>
-        <strong>{name}</strong><b>{new Intl.NumberFormat(pt ? 'pt-BR' : 'en-US', { style: 'currency', currency: 'USD' }).format(monthlyPriceMinor(tier, 'usd') / 100)}{t('/mês', '/month')}</b>
+  const dolar = (minor: number) => new Intl.NumberFormat(pt ? 'pt-BR' : 'en-US', { style: 'currency', currency: 'USD' }).format(minor / 100)
+  const samplePlans = showPlans && orderId ? <div className="ace-plans">{SAMPLE_PLANS.map(({ tier, name }) => ({ tier, name, hoje: monthlyFirstMonthCoversTier(tier) ? percent(tier) : 0 })).map(({ tier, name, hoje }) => <article className="ace-plan" key={tier}>
+        <strong>{name}</strong><b>{dolar(hoje > 0 ? monthlyFirstMonthMinor(monthlyPriceMinor(tier, 'usd'), hoje) : monthlyPriceMinor(tier, 'usd'))}{hoje > 0 ? t(' no 1º mês', ' first month') : t('/mês', '/month')}</b>
+        {hoje > 0 ? <span>{t(`depois ${dolar(monthlyPriceMinor(tier, 'usd'))}/mês`, `then ${dolar(monthlyPriceMinor(tier, 'usd'))}/month`)}</span> : null}
         <span>{t(`${Math.floor(TIER_CREDITS[tier] / COMPLETE_CREDITS)} anúncios de 15 s/mês`, `${Math.floor(TIER_CREDITS[tier] / COMPLETE_CREDITS)} full 15 s ads/month`)}</span>
         <small>{t(`${TIER_CREDITS[tier]} créditos por mês; considerando todos usados neste tipo de anúncio.`, `${TIER_CREDITS[tier]} monthly credits; assuming all are used for this ad type.`)}</small>
         <a className="ace-buy" href={`/api/stripe/checkout?tier=${tier}&billing=monthly&currency=usd&ads_sample_order=${encodeURIComponent(orderId)}`}>{t('Escolher', 'Choose')} {name}</a>

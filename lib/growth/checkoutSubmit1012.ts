@@ -77,32 +77,29 @@ export function submitCheckout1012(raw: string, dismissed?: AbortSignal): boolea
   }
   const attempt = { href: url.href, cancel }
   preparing = attempt
-  function finish(verified: boolean) {
+  function finish() {
     if (preparing !== attempt) return
     cancel()
     if (window.location.pathname !== from) return
-    // GET only shows Kineo's confirmation page. A late lock or HEAD can
-    // never submit the form after timeout, navigation or a newer choice.
-    if (verified) {
-      const release = guardSubmittedLink(url.href)
-      try { submitForm(url); return } catch { release() }
-    }
+    // The server also checks the HttpOnly cookie on POST. A failed HEAD
+    // need not add a confirmation when the page already prepared it.
+    const release = guardSubmittedLink(url.href)
+    try { submitForm(url); return } catch { release() }
     try { window.location.assign(url.href) } catch { /* Shared navigation watchdog. */ }
   }
   // Include the cross-tab lock in the deadline, even if the browser never
   // delivers the abort rejection. Only the active attempt can navigate.
-  const timeout = window.setTimeout(() => finish(false), PREPARE_MS)
+  const timeout = window.setTimeout(finish, PREPARE_MS)
   window.addEventListener('pagehide', cancel)
   dismissed?.addEventListener('abort', cancel, { once: true })
   const prepare = async () => {
     if (signal.aborted) return false
-    const response = await fetch(url.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal })
-    return response.ok
+    await fetch(url.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal })
   }
   const handshake = async () => navigator.locks
     ? navigator.locks.request('kineo-checkout-prepare', { signal }, prepare)
     : prepare()
-  void handshake().then(finish, () => finish(false))
+  void handshake().then(finish, finish)
   return true
 }
 

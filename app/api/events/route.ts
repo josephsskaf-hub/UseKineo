@@ -122,7 +122,9 @@ const SERVER_ONLY_EVENTS = new Set([
   'volta_1211_claimed',
   // KINEO-BF-BASE-2311 — o selo da carta da Black Friday para a base (admin/send-bf-base-2311): só o servidor grava.
   'bf_base_2311_sent',
-  'subscriber_welcome_sent', 'subscriber_idle_sent', // ASSINANTE-VOLTA-3012 — os carimbos das mensagens a quem assina: forjados pelo navegador, calariam a carta
+  'subscriber_welcome_sent', 'subscriber_idle_sent', 'subscriber_episode_sent', // ASSINANTE-VOLTA-3012 — os carimbos das mensagens a quem assina: forjados pelo navegador, calariam a carta
+  'subscriber_episode_clicked', 'subscriber_episode_read', // o clique no e-mail do proximo episodio e a leitura do texto dele: quem grava e o servidor
+  'season_written', 'next_episode_written', 'film_gifted_2612', // o texto que entra num e-mail assinado pela casa so o servidor escreve
   // KINEO-EMAILS-REGIAO-2026-10-13 — reserva e carimbo da carta do 1º filme das contas 'region_paid_only'
   // (admin/send-region-first-film): um carimbo forjado tiraria a pessoa da coorte para sempre.
   'region_first_film_claimed',
@@ -446,6 +448,7 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-CUPOM-CONVIDADO-2026-10-07 — o webhook mede o desconto de boas-vindas que caiu numa conta que já pagou;
   // forjado pelo navegador, inventaria reuso que não houve.
   'guest_welcome_promo_reused',
+  'guest_first_month_returning_payer', // JANEIRO 2027 — a contagem de quem já pagou e voltou sem login; só o webhook grava
   // FIX-REVISAO-2 (KINEO-FAL-SALDO-ALERTA / PLANO-B-OPENAI / CENA-CLASSICA / KINEO1-IMAGEM-V2 — 2026-09-28) — os nove
   // nomes que as levas de 28/09 escrevem SÓ no servidor (writeServerEvent ou insert com a service role). Fora desta
   // lista, a 2ª revisão executou este POST anônimo com {event_name: fal_balance_exhausted, metadata: {alerted: true,
@@ -587,7 +590,7 @@ export async function POST(req: NextRequest) {
       if (typeof reloaded !== 'boolean' || ![
         'Idioma', 'Complemento', 'Reserva', 'Criacao',
         'Inicio', 'Frases', 'Series', 'Recarga', 'Ideias',
-        'OfertaDaTemporada', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
+        'OfertaDaTemporada', 'VideoQualityFailurePanel', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
         'AutopilotBreakEvenCalculator', 'PricingAdsBlock', 'PricingCreditsBlock', 'Offer290RescueCard',
         'RegionalFirstPack', 'PreviewPricingStrip', 'CartoonPricingReturn', 'OfertaBuscada',
         'PlanValueCard', 'StudioFilmCounts', 'PricingJourneyProof', 'OneTimeItemOffer',

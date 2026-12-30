@@ -1,8 +1,7 @@
 // Render the checkout and run the actual verification route. Only external services and the clock are simulated.
 import React from 'react'
-import { createRequire } from 'node:module'
+import { loader } from './recreate-loader-2912.mjs'
 import { abrir } from './tela-viva-2312.mjs'
-const { loader } = createRequire(import.meta.url)('../../docs/recreate-0911/test-recreate.cjs')
 const h=React.createElement, P=loader()('lib/checkoutPricing')
 const native = { setTimeout, clearTimeout }
 export const sessionId = 'cs_live_0123456789ABC'

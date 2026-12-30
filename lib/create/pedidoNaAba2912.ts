@@ -32,7 +32,7 @@ export type FilmReturn = {
   look?: FilmLook
   scriptMode: 'ai' | 'verbatim'
   reducedFrom?: string | null
-} & (FilmReview | { kind: 'submitted'; generation: string; started: number; topic: string; title?: string; ideas?: FilmIdeas })
+} & (FilmReview | { kind: 'submitted'; generation: string; started: number; topic: string; title?: string; excerpt?: string; ideas?: FilmIdeas })
 
 type RequestPreview = { script: string; scenes: { label: string; text: string; image: string }[]; idea: string; language: string; previewId?: string }
 export function saveRequestPreview(owner: string, id: string, preview: RequestPreview | null) {
@@ -91,6 +91,14 @@ export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
   saveRequest(owner, id, { resume })
 }
 
+// Só o recibo completo da aba pode guardar o trecho. O ponteiro duradouro continua sem texto.
+export function saveFilmExcerpt(owner: string, id: string, generation: string, excerpt: string) {
+  const resume = readFilmRequest(owner, id)?.resume
+  if (resume?.kind === 'submitted' && resume.generation === generation && resume.excerpt !== excerpt) {
+    saveRequest(owner, id, { resume: { ...resume, excerpt } })
+  }
+}
+
 export function saveFilmIdeas(owner: string, id: string, generation: string, ideas: FilmIdeas) {
   const resume = readFilmRequest(owner, id)?.resume
   if (resume?.kind === 'submitted' && resume.generation === generation && ideas.list.length) {
@@ -135,6 +143,7 @@ export function filmReturn(value: FilmReturn | undefined): FilmReturn | undefine
   if (!value || ![15, 30, 35, 45, 60, 90].includes(value.duration) || typeof value.engine !== 'string') return
   if (value.kind === 'submitted' && /^[\w-]{8,100}$/.test(value.generation) && Number.isFinite(value.started) &&
       typeof value.topic === 'string' && (!value.title || typeof value.title === 'string')) {
+    if (value.excerpt !== undefined && (typeof value.excerpt !== 'string' || value.excerpt.length > 120)) value = { ...value, excerpt: undefined }
     const ideas = value.ideas
     if (ideas && (!Array.isArray(ideas.list) || ideas.list.length > 3 || !ideas.list.every(i =>
       typeof i?.title === 'string' && typeof i.prompt === 'string' && typeof i.angle === 'string'))) {

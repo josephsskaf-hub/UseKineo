@@ -25,7 +25,7 @@ function ConfirmedTerms({ actor, lang, pending }: { actor: string; lang: string;
   const regra = useRegraDaCompra()
   if (!quote.ready || !quote.currency) return <p>{pending}</p>
   const ms = quote.remaining()
-  const copy = sameFilmCopy(lang, quote.region, quote.currency, ms, regra)
+  const copy = sameFilmCopy(lang, quote.region, quote.currency, ms, regra, quote)
   return <>
     {quote.deadline !== null && !ms && <p role="status">{copy.expired}</p>}
     <p style={{ fontWeight: 700, margin: 0 }}>Starter · {copy.sub}</p>

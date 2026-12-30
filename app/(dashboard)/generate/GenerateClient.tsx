@@ -28,7 +28,8 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
 import { linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
-import { rememberNarrator, sendFilmRequest, saveFilmReturn, saveFilmIdeas, forgetFilmOrder, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
+import { trechoDaEspera } from '@/lib/create/trechoDaEspera3012'
+import { saveFilmExcerpt, rememberNarrator, sendFilmRequest, saveFilmReturn, saveFilmIdeas, forgetFilmOrder, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -212,6 +213,9 @@ import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/Download
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
 import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -1299,12 +1303,14 @@ export default function GenerateClient({
   // KINEO-CREDITO-POR-SEGUNDO-2612 — duas contas nesta tela: quanto um filme custa para esta conta (o número que o servidor cobra dela) e o que um plano
   // compra para quem assinar agora. As linhas de baixo chamam os nomes de sempre e recebem a conta certa.
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra()
+  const metadeDeJaneiro = useMetadeDeJaneiro() // o 1º mês que o botão do plano cobra em janeiro de 2027
   const creditCostForDuration = useCustoDoFilme(), TIER_CREDITS = useCreditosDosPlanos()
   const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra)
   const kling4DispatchAvailability = useKling4PaidAvailability()
   const router = useRouter()
   const urlParams = useSearchParams()
   const searchParams = useMemo(() => localRequest ? new URLSearchParams(localRequest) : urlParams, [urlParams, localRequest])
+  const signupReview = Boolean(localRequest && searchParams?.get('signup_review') === '1')
   const legacyDurationNeedsReview = Number(searchParams?.get('duration')) > MAX_NEW_FILM_SECONDS
   // ═══ KINEO-ESTRELA-DO-FILME-2026-09-29 — a "Estrela do filme" escolhida no /studio ═══
   // A URL não carrega nada da estrela: os CAMINHOS das fotos (pasta da conta) e a autorização vêm da sessionStorage da mesma
@@ -1587,10 +1593,15 @@ export default function GenerateClient({
   const trialDoneAtRef = useRef<number | null>(null)
   // #404 — once we know the plan, default the mode/engine to that plan's engine.
   const planDefaultedRef = useRef<boolean>(false)
-  // #402 — which AI engine the user picked: 'seedance' (AI Generated, 30 cr, all
-  // plans) or 'kling' (Cinematic AI, 60 cr desde KINEO-KLING25-60CR-2026-09-29; era 50).
-  // KINEO-HOLLYWOOD-2026-07-09 — 'hollywood' engine added (per-scene routing).
-  const [aiEngine, setAiEngine] = useState<'seedance' | 'kling' | 'veo' | 'sora' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25'>('seedance') // KINEO-H3MAX-2026-10-13
+  // O pedido local já está em searchParams. A escolha explícita precede o padrão da conta.
+  const [initialEngine] = useState<'fast' | 'seedance' | 'hollywood'>(() => {
+    const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem) ?? ''
+    if (engine === 'fast') return engine
+    if (isPublicFilmEngine(engine) && (!enginePaused(engine) || searchParams.get('maint') === '1')) return engine
+    return kineo1NaMontagem ? 'fast' : 'seedance'
+  })
+  const initialMode = initialEngine === 'fast' ? 'fast' : 'cinematic_ai'
+  const [aiEngine, setAiEngine] = useState<'seedance' | 'kling' | 'veo' | 'sora' | 'hollywood' | 'h3' | 'h3max' | 'omni' | 's25'>(initialEngine === 'fast' ? 'seedance' : initialEngine) // KINEO-H3MAX-2026-10-13
   // KINEO-S25-LAUNCH-2026-09-01 — o 2.5 so aparece para quem s25Visible()
   // aprova (a casa hoje; todos apos S25_PUBLIC). Vem do /api/me/credits.
   // KINEO-H3MAX-2026-10-13 — o H3 Max aparece com o interruptor H3MAX_PUBLIC (já na montagem) ou, desligado, para a casa (flag `h3max` do /api/me/credits).
@@ -1606,26 +1617,6 @@ export default function GenerateClient({
     return () => { alive = false }
   }, [])
 
-  // KINEO-ENGINE-DEEPLINK-2026-08-15 — o "depois do clique" do padrao
-  // Higgsfield: os cards de motor da home aterrissam AQUI com o motor JA
-  // selecionado (?engine=fast|seedance|kling|veo|hollywood). Quem clicou em
-  // "Veo 3" entra criando com o Veo 3, nao numa pagina generica.
-  useEffect(() => {
-    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — ?engine=fast sem Kineo 1 na tela cai no Seedance (lib/growth/entradaSeedance15.ts).
-    const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem) ?? ''
-    if (!engine) return
-    if (engine === 'fast') {
-      setMode('fast')
-      return
-    }
-    if (isPublicFilmEngine(engine)) {
-      // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15 — motor pausado não entra pela URL: fica no padrão (o card mostra a manutenção).
-      if (enginePaused(engine) && searchParams.get('maint') !== '1') return // KINEO-MANUTENCAO-INTERNA: &maint=1 só entra aqui; o servidor recusa quem não é conta interna
-      setMode('cinematic_ai')
-      setAiEngine(engine)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   // KINEO-STUDIO-SCRIPTMODE-2026-08-17 — o Studio manda ?script_mode=
   // verbatim|ai ('Use my script as is' vs 'Let AI structure my text').
   useEffect(() => {
@@ -2039,14 +2030,9 @@ export default function GenerateClient({
   const filmeGratisDespachoRef = useRef<{ at: number; started: boolean; analisou: boolean; segundos: Duration; pedido: TextoDoFilmeGratis } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211 — o clique do filme grátis: analisa no próximo render e despacha UMA vez em 'options'
   const [filmeGratisTick, setFilmeGratisTick] = useState(0) // KINEO-FILME-GRATIS-COMECA-0211 — o render em que motor/duração/modo novos já valem
   const [duration, setDuration] = useState<Duration>(DEFAULT_DURATION)
-  const [quality, setQuality] = useState<Quality>(kineo1NaMontagem ? 'fast' : 'cinematic_ai') // KINEO-ENTRADA-SEEDANCE15: sem Kineo 1, a entrada é o Seedance
-  // Push #084 — Fast Mode (Pexels + TTS, 1 credit, ~30s) is the new default.
-  // Cinematic Mode keeps the Runway path. Quality tiers above only apply to
-  // Cinematic Mode; Fast Mode pins the effective quality to 'fast' on submit.
-  // PUSH #20 — Fast is the zero-friction acquisition path. Start every unknown
-  // session here; paid Creator/Studio accounts are defaulted to AI after their
-  // plan loads below.
-  const [mode, setMode] = useState<GenerationMode>(kineo1NaMontagem ? 'fast' : 'cinematic_ai') // KINEO-ENTRADA-SEEDANCE15-2026-09-29
+  const [quality, setQuality] = useState<Quality>(initialMode)
+  const [mode, setMode] = useState<GenerationMode>(initialMode) // KINEO-ENTRADA-SEEDANCE15-2026-09-29
+  const writerEngine = mode === 'fast' || mode === 'creator' ? 'fast' : quality
   // KINEO-SEEDANCE-15S-2026-09-29 — os botões de duração do motor escolhido (15 s só no Seedance, só com o interruptor).
   const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? KLING4_PAID_FILM_DURATIONS.map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
   useEffect(() => { if (mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive && !isKling4PaidFilmSeconds(duration)) setDuration(60) }, [mode, aiEngine, duration, kling4DispatchAvailability?.paidLive])
@@ -2216,7 +2202,6 @@ export default function GenerateClient({
   } | null>(null)
   // Push #315 — fal.ai polling state for Cinematic AI mode.
   const [falRequestIds, setFalRequestIds] = useState<(string | null)[]>([])
-  const [falClipsDone, setFalClipsDone] = useState<{ done: number; total: number }>({ done: 0, total: 0 })
   // KINEO-ESTREIA-3110 — o status de CADA cena que o poll já recebia e jogava fora: a sala ao vivo mostra a cena no segundo em que fica pronta.
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
@@ -3061,12 +3046,16 @@ export default function GenerateClient({
   // visivel na barra de abas sem trocar de tela. Complementa o sprint #11
   // (titulos estaticos por tela). O titulo original e capturado uma vez e
   // restaurado quando a tela volta ao repouso e no unmount.
+  const confirmouNaRevisaoRef = useRef(0) // KINEO-LOOKS-RIGHT-CRIA-0112 — hora do "Looks right — create my film" (0 = não confirmou)
+  const preparingScenes = confirmouNaRevisaoRef.current > 0 && (phase === 'analyzing' || phase === 'options' || phase === 'scripting')
   const baseTabTitleRef = useRef<string | null>(null)
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (baseTabTitleRef.current === null) baseTabTitleRef.current = document.title
     const base = baseTabTitleRef.current || 'Create a Video — Kineo'
-    if (phase === 'scripting' || phase === 'analyzing') {
+    if (preparingScenes) {
+      document.title = filmSubmissionNotice(capacityLocale, true).text + ' — Kineo'
+    } else if (phase === 'scripting' || phase === 'analyzing') {
       document.title = '\u270d\ufe0f Writing your script\u2026 — Kineo'
     } else if (isProcessingPhase(phase)) {
       document.title = '\u23f3 Rendering your Short\u2026 — Kineo'
@@ -3077,7 +3066,7 @@ export default function GenerateClient({
     } else {
       document.title = base
     }
-  }, [phase])
+  }, [phase, preparingScenes, capacityLocale])
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined' && baseTabTitleRef.current) {
@@ -5470,7 +5459,6 @@ export default function GenerateClient({
 
         const done = typeof data.done === 'number' ? data.done : 0
         const total = typeof data.total === 'number' ? data.total : falRequestIds.length
-        setFalClipsDone({ done, total })
         if (Array.isArray(data.clips)) setPremiereClips(data.clips.map((c: { status?: unknown; url?: unknown }) => ({ status: typeof c?.status === 'string' ? c.status : 'processing', url: typeof c?.url === 'string' ? c.url : null }))) // KINEO-ESTREIA-3110
         setGenerateProgress(total > 0 ? Math.round((done / total) * 85) : 0)
 
@@ -8570,7 +8558,7 @@ export default function GenerateClient({
           forceAuthoring: true,
           duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
-          engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
+          engine: writerEngine, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
         }),
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
@@ -9155,6 +9143,7 @@ export default function GenerateClient({
   ) {
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
     const abriu2912 = Date.now()
+    if (!opts?.skipPreview) confirmouNaRevisaoRef.current = 0
     if (isStandaloneHttpUrl(overridePrompt ?? structuredScriptRef.current ?? prompt)) {
       approvedCompletionRef.current = false
       setScriptLinkRejected(true)
@@ -9557,7 +9546,7 @@ export default function GenerateClient({
           body: JSON.stringify({
             topic: rawSource, language, ...inglesEscolhido2612, targetSeconds: duracaoPedida,
             duration_options: duracoesDaNarracao2812(duracaoPedida),
-            engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality,
+            engine: writerEngine,
             ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
@@ -9682,6 +9671,17 @@ export default function GenerateClient({
       setPrompt(cleanScriptPreview(rawSource))
     }
 
+    // A signup handoff always stops for review, even for raw scripts and writer fallbacks.
+    if (signupReview && phase !== 'script_preview' && !opts?.completionApproved) {
+      structuredScriptRef.current = source
+      ideiaDoPlanoRef.current = rawSource
+      planoVistoRef.current = false
+      setPrompt(cleanScriptPreview(source))
+      setFilmPlanEdit(null)
+      setFilmPlanSaveError(false)
+      setPhase('script_preview')
+      return
+    }
     setPhase('analyzing')
 
     // KINEO-FETCH-ARRANCADO-2026-08-15 — relógio do fetch, lido só no catch.
@@ -10458,7 +10458,6 @@ export default function GenerateClient({
   // clicou num botao que dizia o preco. handleGenerateGuarded mantem o modal
   // de sem-creditos como ultima guarda.
   const studioOneClickFiredRef = useRef(false)
-  const confirmouNaRevisaoRef = useRef(0) // KINEO-LOOKS-RIGHT-CRIA-0112 — hora do "Looks right — create my film" (0 = não confirmou)
   // KINEO-AUDIT-CORTINA-2026-08-18 (auditoria #1/#2): a cortina so pode cobrir
   // a fase 'options' enquanto um auto-fire REAL esta pendente. Sem token
   // (reload/back-forward) ou apos o fire (que pode abrir o paywall), ela abre
@@ -10996,7 +10995,6 @@ export default function GenerateClient({
     setTtsSpeed(null)
     narracaoVerbatimRef.current = false // KINEO-SEEDANCE-15S-2026-09-29
     setFalRequestIds([])
-    setFalClipsDone({ done: 0, total: 0 })
     setRenderId(null)
     setFinalVideoUrl(null)
     setActualEngineLabel(null); setActualEngineNote(null) /* KINEO-K4-NARRACAO-CABE-0111 — limpa o motivo (2) */
@@ -11632,7 +11630,6 @@ export default function GenerateClient({
         esquecerIdeiaDaAba() // o filme foi aceito: a próxima caixa abre limpa
         esquecerPedidoDaCaixa(initialUserId)
         setFalRequestIds(ids)
-        setFalClipsDone({ done: 0, total: ids.filter((id: string | null) => id !== null).length })
         // ═══ KINEO-PREAQUECER-VOZ-2026-08-28 ═════════════════════════════════
         // As cenas vão levar 2-4 min no fornecedor; a narração era sintetizada
         // só DEPOIS, no compose, somando 15-30s ao fim da espera. Aquecer o
@@ -13042,7 +13039,7 @@ export default function GenerateClient({
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
       originalText: selectedInThisEditor.current ? originalEpisodeText.current : searchParams?.get('prompt'),
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
-      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos, regra: regraDaCompra,
+      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: custoNaCompra, balance: credits, films: recentVideos, regra: regraDaCompra,
     }) : null
     // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
     // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.
@@ -14093,8 +14090,10 @@ export default function GenerateClient({
   const postVideoHasIntro = postVideoCurrency
     ? hasIntroOffer('starter', postVideoCurrency, postVideoRegion)
     : false
+  // Em janeiro de 2027, o que o botão do Starter cobra hoje desta conta (o servidor disse); null = o preço de sempre.
+  const postVideoJanuary = postVideoCurrency && metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro, postVideoCurrency, postVideoRegion) : null
   const postVideoIntroPrice = postVideoCurrency
-    ? formatCheckoutMoney(
+    ? postVideoJanuary?.first ?? formatCheckoutMoney(
         postVideoCurrency,
         postVideoHasIntro
           ? getIntroPrice('starter', postVideoCurrency, postVideoRegion)
@@ -14105,7 +14104,7 @@ export default function GenerateClient({
     ? formatCheckoutMoney(postVideoCurrency, getTierPrice('starter', postVideoCurrency, postVideoRegion))
     : null
   const postVideoPriceNote = postVideoIntroPrice && postVideoRenewalPrice
-    ? (postVideoHasIntro
+    ? (postVideoHasIntro || postVideoJanuary
         ? `${postVideoIntroPrice} today · then ${postVideoRenewalPrice}/month in 30 days · cancel anytime`
         : `${postVideoRenewalPrice}/month · same price every month · cancel anytime`)
     : null
@@ -14552,11 +14551,11 @@ export default function GenerateClient({
   // KINEO-VENDER-NO-DOWNLOAD-2026-09-18 — o botão gêmeo. Um só nó, montado logo
   // abaixo do download nos DOIS ramos irmãos (caixa de export limpo e download
   // simples do trial) — eles nunca renderizam juntos, então o ref é um só.
-  const cleanDownloadTwinCopy = cleanDownloadTwinLabel(postVideoRenewalPrice, TIER_CREDITS.starter)
+  const cleanDownloadTwinCopy = cleanDownloadTwinLabel(postVideoJanuary?.label ?? postVideoRenewalPrice, TIER_CREDITS.starter)
   // KINEO-DOWNLOAD-OFERTA-2810 — o cartão do instante do download. Um nó por âncora (topo ou botão principal); quando
   // ele está aberto o gêmeo some (mesma oferta duas vezes na mesma tela é ruído).
   const downloadUpsellCopyNow = downloadUpsellCopy({
-    priceLabel: postVideoRenewalPrice,
+    priceLabel: postVideoJanuary?.label ?? postVideoRenewalPrice,
     monthlyCredits: TIER_CREDITS.starter,
     thisFilm: Boolean(lastFastRenderRef.current),
     // KINEO-AVULSO-GARANTIA-2810 — o avulso com o preço da fonte única (PACK_PRICE_MINOR via packPriceLabel, o mesmo
@@ -14576,6 +14575,8 @@ export default function GenerateClient({
   const cleanUpsellPrice = postVideoGeoConfirmed && postVideoCurrency
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
     : null
+  const cleanUpsellFirst = cleanUpsellPrice && postVideoCurrency && metadeDeJaneiro > 0
+    ? formatCheckoutMoney(postVideoCurrency, monthlyFirstMonthMinor(getTierPrice(cleanUpsell.tier, postVideoCurrency, postVideoRegion), metadeDeJaneiro)) : null
   const postFilmPlans = showPostFilmPlans({
     freeAccount: activationAccountStatus === 'free' && notPaidProven && !hasPaid && planTier === 'free' && !wmUnlocking,
     supportedCountry: paisDaListaConfirmado(resolvedCountryRef.current) !== null,
@@ -14592,7 +14593,7 @@ export default function GenerateClient({
       <CleanDownloadUpsellCard
         trigger={cleanReadyTrigger}
         afterDownload={offerAfterDownload}
-        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier })}
+        copy={cleanDownloadUpsellCopy({ priceLabel: cleanUpsellPrice, films: cleanUpsell.films, guarantee: MONEY_BACK_GUARANTEE, tier: cleanUpsell.tier, firstMonthLabel: cleanUpsellFirst })}
         surface={anchor === 'top' ? 'done_screen_top' : 'done_screen_main'}
         videoId={publicVideoId}
         href={cleanUpsell.href}
@@ -15438,15 +15439,6 @@ export default function GenerateClient({
     switch (phase) {
       case 'generating':
         return 'Submitting to AI generator…'
-      case 'fal_polling':
-        // KINEO-PRAZO-HONESTO-2026-08-28 — a mediana REAL medida no banco em
-        // 28/08 (14 dias, claim→completed) é 2-3 min em TODOS os motores.
-        // Espera com prazo anunciado encolhe na cabeça de quem espera — e
-        // "about 3 minutes" é verdade estatística, não promessa de marketing:
-        // a cauda (resgates) existe e por isso o texto diz "typically".
-        return falClipsDone.total > 0
-          ? `🤖 Generating AI clips… ${falClipsDone.done}/${falClipsDone.total} done · typically ready in ~3 min`
-          : 'Generating AI clips…'
       case 'avatar_polling':
         return '🎭 Animating your avatar — lip-syncing the script… (this takes a few minutes)'
       case 'clips_ready':
@@ -15631,9 +15623,35 @@ export default function GenerateClient({
     if (typeof document === 'undefined' || !isProcessingPhase(phase)) return
     document.title = tituloDaEspera(pctDaAba)
   }, [phase, pctDaAba])
-  // KINEO-FILME-PRONTO-0912 [dono 09/12] — "e, se houver, os seus outros filmes que estão renderizando": a lista vem da sonda
-  // só-leitura /api/renders/in-flight, sem o filme do palco (generationId). Só consulta durante a espera.
-  const outrosEmVoo = useOutrosFilmesEmVoo(isProcessingPhase(phase), generationId)
+  // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
+  // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
+  const premiereMontando = phase === 'clips_ready' || phase === 'composing'
+  const premiereItems: PremiereItem[] = firstLook.withdrawn ? [] : premiereMontando
+    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: clipUrls.length === sceneAnchorsRef.current.length ? sceneAnchorsRef.current[i] ?? null : null, posterLimpo: clipUrls.length === sceneAnchorsRef.current.length && capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011 — com cena caída a capa trocaria de cena: sem capa, desfocado
+    : falRequestIds.map((_, i) => {
+        const c = premiereClips.length === falRequestIds.length ? premiereClips[i] : undefined
+        const pronta = c?.status === 'done' && Boolean(c.url)
+        return {
+          key: `s${i}`,
+          label: `Scene ${i + 1}`,
+          status: pronta ? 'ready' as const : c?.status === 'failed' ? 'failed' as const : phase === 'fal_polling' ? 'working' as const : 'waiting' as const,
+          url: pronta ? c!.url : null,
+          posterUrl: sceneAnchorsRef.current[i] ?? null,
+          posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true, // KINEO-CAPA-CONFERIDA-3011
+        }
+      })
+  const premiereProxima = premiereItems.findIndex((it) => it.status !== 'ready')
+  const sceneText = phase === 'fal_polling' && premiereProxima >= 0 ? (sceneNarrationsRef.current[premiereProxima] || fastCaptions?.[premiereProxima] || '').trim() : ''
+  const excerpt = useMemo(() => sceneText ? trechoDaEspera(sceneText, language) : '', [sceneText, language])
+  useEffect(() => {
+    if (requestId && generationId && phase === 'fal_polling' && !returningFilm && generationAttemptRef.current === generationId) {
+      saveFilmExcerpt(initialUserId, requestId, generationId, excerpt)
+    }
+  }, [requestId, generationId, phase, returningFilm, initialUserId, excerpt])
+  const premiereFala = returningFilm ? submitted?.excerpt : excerpt
+  // Enquanto o servidor responde, o ID já saiu no corpo do pedido.
+  const currentFilmId = phase === 'generating' ? generationAttemptRef.current : generationId ?? generationAttemptRef.current
+  const outrosEmVoo = useOutrosFilmesEmVoo(showRender && isProcessingPhase(phase) && Boolean(currentFilmId), currentFilmId)
 
   // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES do return antecipado abaixo: depois dele, a troca de entryView para render
   // muda a contagem de hooks e o React derruba a tela (erro 310) em todo filme. Nenhum hook pode vir depois daquele return.
@@ -15794,21 +15812,23 @@ export default function GenerateClient({
     !aindaNoForno && !dialogueEditHint && // SAIDA-DA-PAREDE-2712 — estes dois avisos também param a tela, e ficavam por baixo da cortina
     !semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
+    const starting = preparingScenes || phase === 'options'
+    const header = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })
+    const e = voltandoACaixa ? { ...header, titulo: 'Your text is saved', sub: '', semCobranca: null }
+      : preparingScenes ? { ...header, titulo: 'Preparing your scenes', sub: '' } : header // FICA-NA-ABA-3012 — o pedido só sai depois deste plano: até a confirmação, a tela pede para manter a aba aberta
+    const line = voltandoACaixa ? 'Taking you back to it…' : preparingScenes ? filmSubmissionNotice(capacityLocale, true).note
+      : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'
     return naLingua(
-      // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
-      // /create/film (era o título "Studio" num fundo vazio, na casca com a lateral antiga). Diz o que está acontecendo e que nada foi cobrado.
-      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? 'script' : undefined} data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
-        {fluxoA && <TopoDoFilme passo="Script" />}
+      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? (preparingScenes ? 'filming' : 'script') : undefined} data-fluxo-filme-etapa={starting ? 'comecando' : 'escrevendo'}>
+        {fluxoA && <TopoDoFilme passo={preparingScenes ? 'Filming' : 'Script'} />}
         <div className="ff-cortina" role="status" aria-live="polite">
-          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar }); if (voltandoACaixa) Object.assign(e, { titulo: 'Your text is saved', sub: '', semCobranca: null }); return (
-            <div className="ff-cabeca" style={{ margin: 0 }}>
-              <ReguaDoFilme passo={e.passo} />
-              <h1 className="ff-titulo">{e.titulo}</h1>
-              {e.sub && <p className="ff-sub">{e.sub}</p>}
-              {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
-            </div>
-          ) })()}
-          <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{voltandoACaixa ? 'Taking you back to it…' : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
+          <div className="ff-cabeca" style={{ margin: 0 }}>
+            <ReguaDoFilme passo={e.passo} />
+            <h1 className="ff-titulo">{e.titulo}</h1>
+            {e.sub && <p className="ff-sub">{e.sub}</p>}
+            {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
+          </div>
+          <p key={line} className="ff-linha"><span className="ff-giro" aria-hidden="true" />{line}</p>
           <CortinaSaida key={phase} />
           {phase === 'idle' && <NadaAndando parado={() => autoAnalyzeKeyRef.current !== null && !resumedRenderRef.current && !deSaidaRef.current} sair={() => { deSaidaRef.current = false; irParaACaixa(caixaDoPedidoRef.current ?? guardarParaACaixa(prompt)) }} />}{/* SAIDA-DA-PAREDE-2712 */}
         </div>
@@ -15844,31 +15864,12 @@ export default function GenerateClient({
   }
 
 
-  // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
-  // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
-  const premiereMontando = phase === 'clips_ready' || phase === 'composing'
-  const premiereItems: PremiereItem[] = firstLook.withdrawn ? [] : premiereMontando
-    ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: clipUrls.length === sceneAnchorsRef.current.length ? sceneAnchorsRef.current[i] ?? null : null, posterLimpo: clipUrls.length === sceneAnchorsRef.current.length && capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011 — com cena caída a capa trocaria de cena: sem capa, desfocado
-    : falRequestIds.map((_, i) => {
-        const c = premiereClips.length === falRequestIds.length ? premiereClips[i] : undefined
-        const pronta = c?.status === 'done' && Boolean(c.url)
-        return {
-          key: `s${i}`,
-          label: `Scene ${i + 1}`,
-          status: pronta ? 'ready' as const : c?.status === 'failed' ? 'failed' as const : phase === 'fal_polling' ? 'working' as const : 'waiting' as const,
-          url: pronta ? c!.url : null,
-          posterUrl: sceneAnchorsRef.current[i] ?? null,
-          posterLimpo: capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true, // KINEO-CAPA-CONFERIDA-3011
-        }
-      })
-  const premiereProxima = premiereItems.findIndex((it) => it.status !== 'ready')
-  const premiereFala = premiereProxima >= 0 ? (sceneNarrationsRef.current[premiereProxima] ?? fastCaptions?.[premiereProxima] ?? '').trim() : ''
   const pendingFilm = mode === 'cinematic_ai' && (phase === 'generating' || (returningFilm && phase === 'fal_polling' && checkingSubmission)) && !avatarImageUrl
     ? filmSubmissionNotice(capacityLocale, brollPlanLoading) : null
   // O Kling leva cerca do dobro do tempo medido: fica com a faixa larga de sempre. Antes do aceite só o motor pago é conhecido.
   const filmagemLenta = aiEngine === 'hollywood' || (returningFilm && slowSubmission) || (!pendingFilm && [falModelRef.current, ...falModelsRef.current].some((m) => /kling/i.test(m)))
   const premiereNow = phase === 'fal_polling' && premiereFala
-    ? { label: `Scene ${premiereProxima + 1} · the narrator says`, text: `“${premiereFala.length > 180 ? `${premiereFala.slice(0, 177)}…` : premiereFala}”` }
+    ? { label: premiereProxima >= 0 ? `Scene ${premiereProxima + 1} · the narrator says` : 'Now', text: `“${premiereFala}”` }
     : premiereMontando
       ? { label: 'Now', text: 'All scenes are filmed. Recording the voice, adding captions and music — your premiere is next.' }
       : statusMessage ? { label: 'Now', text: statusMessage.replace(/^\p{Extended_Pictographic}\s*/u, '') } : null
@@ -18085,7 +18086,7 @@ export default function GenerateClient({
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={escutandoNoPronto ? 'Your film is ready' : returningFilm && phase === 'fal_polling' && !checkingSubmission ? 'Filming your scenes' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
-                title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
+                title={trechoDaEspera(analysis?.title || (returningFilm && submitted?.topic) || prompt || 'Your film', language)}
                 historia={historia2912.painel(fotosNaSala, premiereItems, () => {
                   watchFilmRef.current?.()
                   videoRef.current?.focus({ preventScroll: true })
@@ -19365,6 +19366,7 @@ export default function GenerateClient({
                     seconds={duration}
                     accountCohort={planFitSellableCohort}
                     currency={postVideoCurrency}
+                    januaryPercent={metadeDeJaneiro}
                     exposureKey={publicVideoId}
                     checkoutPending={planFitCheckout.pending}
                     checkoutError={planFitCheckout.error}
@@ -19439,7 +19441,7 @@ export default function GenerateClient({
                   download e do paywall de propósito: primeiro a pessoa resolve
                   o vídeo que ela veio fazer, aí a gente oferece o seguinte. */}
               {(!showTrialPostVideoOffer || showTrialRepeatEpisode) && (nextEpisode || nextEpisodeLoading) && (
-                <MrrEpisodeValue eligible={!useUnifiedDeliveryOffer && planFitFirstDelivery && commercialPlan === 'free' && Boolean(nextEpisode) && !thirdFilmDoor.visible} quality={planFitNormalizedQuality} seconds={duration}>
+                <MrrEpisodeValue eligible={!useUnifiedDeliveryOffer && planFitFirstDelivery && commercialPlan === 'free' && Boolean(nextEpisode) && !thirdFilmDoor.visible} quality={planFitNormalizedQuality} seconds={duration} januaryPercent={metadeDeJaneiro}>
                 <div
                   ref={showTrialRepeatEpisode ? trialPostVideoOfferRef : undefined}
                   data-trial-repeat={showTrialRepeatEpisode ? trialRepeatDecision.version : undefined}
@@ -19593,7 +19595,7 @@ export default function GenerateClient({
                                 cabeçalho. O número sai da fonte única; sem
                                 Starter em PLAN_LIST o texto volta ao antigo. */}
                             {STARTER_PLAN_FACTS
-                              ? <>Prefer clean exports now? Plans start at {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →</>
+                              ? <>Prefer clean exports now? Plans start at {metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro).label : STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →</>
                               : 'Prefer clean exports now? See paid plans →'}
                           </button>}
                         </>
@@ -19672,7 +19674,7 @@ export default function GenerateClient({
                         style={{ color: 'var(--accent)', background: 'transparent', border: 'none', cursor: 'pointer' }}
                       >
                         When the trial credits run out, plans start at{' '}
-                        {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →
+                        {metadeDeJaneiro > 0 ? precoDoMes('starter', metadeDeJaneiro).label : STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →
                       </button>
                     )}
                   </div>

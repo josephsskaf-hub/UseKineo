@@ -1,6 +1,7 @@
 // Offline from the public Cartoon body to the actual per-block model inputs.
 // All jobs, reference URLs, narration and evaluator responses are synthetic.
 import assert from 'node:assert/strict'
+import { despachosOmni } from './test-support/despachos-omni-1112.mjs'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader({ globals:{ AbortController, setTimeout, clearTimeout } })
@@ -16,7 +17,12 @@ const { despacharOmniMultiBloco0612: send, extrairReferenciasMultiBloco0612: ref
 const { sceneLinesV2, scoreCoherenceV2, evidenceFromBirth } = load('lib/regua95/coherenceV2.ts')
 const route = readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
 assert.match(route, /longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration\(duration\) && !privatePair/)
-assert.equal(route.match(/cartoon: longCartoon/g)?.length, 2)
+// A conferência prévia das fichas também monta blocos. Não conte esse
+// campo como prova de que o ensaio ou o despacho recebeu o desenho.
+const preview = route.match(/const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612\(\{([\s\S]*?)\n      \}\)/)
+assert.match(preview?.[1] ?? '', /^        cartoon: longCartoon,/m)
+assert.equal(despachosOmni(route)[1]?.campo('cartoon'), 'longCartoon')
+assert.match(route, /fichasPelosPlanos3012\([^;]*?montarBlocosOmni0612\(\{[^}]*?cartoon: longCartoon,/)
 assert.match(route.slice(route.indexOf('const despachoMultiBloco0612:')), /cartoon: longCartoon,\s+referencias: portaCartoon0612/)
 const standard = publicFilmDurations(supportedDurationsFor('seedance'))
 assert.deepEqual([...standard], [15,30,35,45,60])

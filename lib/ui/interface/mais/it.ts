@@ -1,5 +1,6 @@
 // O que falta em interface/it.ts: planos, rodapé e home, em italiano. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'Preparazione delle scene',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo non crea video a contenuto sessuale. Sostituisci «{word}» e premi di nuovo Genera. Nessun addebito.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Non riusciamo a contattare Kineo. Il film potrebbe essere già pronto nella tua Libreria.',
   'Annual': 'Annuale',
@@ -525,6 +526,12 @@ export const DICT: Record<string, string> = {
   'Make it': 'Crea',
   'Holiday offer: {1}% off the first month ends in {2}d {3}h': 'Offerta delle feste: {1}% in meno sul primo mese. Termina tra {2} g {3} h',
   'Holiday offer: {1}% off the first month ends in {2}:{3}:{4}': 'Offerta delle feste: {1}% in meno sul primo mese. Termina tra {2}:{3}:{4}',
+  'January offer: {1}% off the first month ends in {2}d {3}h': 'Offerta di gennaio: {1}% in meno sul primo mese. Termina tra {2} g {3} h',
+  'January offer: {1}% off the first month ends in {2}:{3}:{4}': 'Offerta di gennaio: {1}% in meno sul primo mese. Termina tra {2}:{3}:{4}',
+  'January only': 'solo a gennaio',
+  'Or start with a plan:': 'Oppure inizia con un piano:',
+  'first month from ${1}.{2} in January': 'primo mese da ${1}.{2} a gennaio',
+  'first month from ${1} in January': 'primo mese da ${1} a gennaio',
   'Your {1}% off the first month ends in {2}d {3}h': 'Il tuo {1}% sul primo mese termina tra {2} g {3} h',
   'Your {1}% off the first month ends in {2}:{3}:{4}': 'Il tuo {1}% sul primo mese termina tra {2}:{3}:{4}',
   'Your {1}% annual offer ends in {2}d {3}h': 'La tua offerta annuale del {1}% termina tra {2} g {3} h',

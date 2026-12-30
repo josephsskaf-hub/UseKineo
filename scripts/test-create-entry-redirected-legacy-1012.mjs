@@ -78,6 +78,7 @@ function loadPage(files, { headersMap = {}, writeServerEventImpl } = {}) {
     },
     '@/lib/siteNovoServer': { isSiteNovoExposedForEmail: () => true },
     '@/lib/siteNovoContext': { SiteNovoProvider: ({ children }) => children },
+    '@/components/growth/LinhaDeJaneiro': { JaneiroNaPagina: ({ children }) => children },
     '@/lib/cinematic/filmLook2511Server': { filmLookAccount: () => false },
     '@/lib/create/publicEditorServer': { publicEditor: (tab) => tab === 'film' || tab === 'cartoon' || tab === 'ads' },
     '@/lib/create/publicFilmEditorServer': { publicFilmEditor: () => true },

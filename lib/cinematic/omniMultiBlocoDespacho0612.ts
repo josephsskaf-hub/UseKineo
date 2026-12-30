@@ -393,6 +393,8 @@ export async function despacharOmniMultiBloco0612(args: {
   conferirPlanos?: (prompt: string, /** QUEM-NO-PLANO-CURTO-2912 — quem a leitura tirou, um por linha de plano */ leituras?: readonly (ForaDoPlano2912 | null)[]) => string
   /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
   fotosDasCenas?: boolean
+  /** Ausente quando o bloco não usa a ficha. Sem URL, mantém a foto comum do plano. */
+  editarAbertura3012?: (bloco: PlanoOmniMultiBloco0612['blocos'][number]) => Promise<{ url: string | null } | null>
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — a foto do objeto da história sozinho: vai nos blocos que o mostram, depois das pessoas e antes das fotos das cenas. Ausente = o pedido de antes. */
   folhaDoObjeto?: string | null
   objetoSemElenco2912?: boolean
@@ -503,7 +505,21 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-HORA-DO-DIA-2712 — bloco com mais de uma hora: a de cada plano entra no fim da linha, depois da câmera. A conferência lê o pedido sem ela
   const naHora2712 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.etiquetasDaHora2712 ? { ...input, prompt: comHoraNosPlanos2712(input.prompt, bloco.etiquetasDaHora2712) } : input)
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
-  const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
+  // Uma abertura pertence ao corte final do bloco. Duas partes da mesma cena podem abrir blocos diferentes.
+  const aberturas = new Map<PlanoOmniMultiBloco0612['blocos'][number], string | null>()
+  if (args.editarAbertura3012) await Promise.all(plano.blocos.map(async bloco => {
+    if (!Array.isArray(bloco.input.image_urls) || !bloco.input.image_urls.length || !bloco.planosCurtos.length) return
+    const abertura = await args.editarAbertura3012!(bloco).catch(() => ({ url: null }))
+    if (abertura) aberturas.set(bloco, abertura.url)
+  }))
+  const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => {
+    if (!aberturas.has(bloco)) return args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input
+    const editada = aberturas.get(bloco)
+    const fotos = editada ? [...cenasDoPlano1112, { stillUrl: editada }] : cenasDoPlano1112
+    const planos = args.fotosDasCenas ? bloco.planosCurtos.slice() : bloco.planosCurtos.slice(0, 1)
+    if (editada) planos[0] = { ...planos[0], cenaIndice: fotos.length - 1, foraDaFoto: undefined }
+    return comFotosDasCenas2512(input, planos, fotos)
+  }
   const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true), undefined, args.objetoSemElenco2912), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
@@ -527,7 +543,7 @@ export async function despacharOmniMultiBloco0612(args: {
       } catch (err) {
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
-        if (!pair && (args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {
+        if (!pair && ((args.fotosDasCenas === true || aberturas.has(bloco)) && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {
           const semFotos = deHoje2512()
           if (comReferencias2612(semFotos, bloco) !== semFotos) {
             try {

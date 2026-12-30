@@ -31,11 +31,11 @@ export async function portaStripeFilm(db: Pick<SupabaseClient, 'from'>, ownerId:
 /** Receives only the final, server-side decision. A failed/expired coupon cannot
  * leave the first-month price on Checkout. An unfamiliar promotion keeps Stripe's own total. */
 export function portaStripeCopy(film: { language: string; title: string }, charge: {
-  currency: SettlementCurrency; amount: number; monthlyFirstMonth: boolean
+  currency: SettlementCurrency; amount: number; firstMonthPercentOff: number
   promoFirst: unknown; discounted: boolean
 }) {
   const t = portaCopy(film.language)
-  const first = charge.monthlyFirstMonth ? monthlyFirstMonthMinor(charge.amount)
+  const first = charge.firstMonthPercentOff > 0 ? monthlyFirstMonthMinor(charge.amount, charge.firstMonthPercentOff)
     : typeof charge.promoFirst === 'number' && Number.isSafeInteger(charge.promoFirst) && charge.promoFirst >= 0
       ? charge.promoFirst : charge.discounted ? null : charge.amount
   const price = (minor: number) => {

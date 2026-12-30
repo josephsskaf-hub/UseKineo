@@ -336,7 +336,18 @@ const aridoComVirgula = (t: string) => (lugarDaFalaLigado() ? LUGAR_ARIDO_VIRGUL
 // "house door". "bus stop" e "car park" são lugar de verdade e ficam.
 const MODIFICADOR_RE_1411 = /^\s+(?:trips?|rides?|journeys?|crash(?:es)?|accidents?|drivers?|engines?|windows?|doors?|keys?|owners?|seats?|horns?|tickets?|fares?|days?)(?![\p{L}])/iu
 const lugarDeModificador = (t: string, m: RegExpMatchArray) => lugarDaFalaLigado() && MODIFICADOR_RE_1411.test(t.slice((m.index ?? 0) + m[0].length))
-/** A frase do lugar: a 1ª que não é adjetivo de outra coisa (iv); sem ela, o árido com vírgula (iii). Desligado: a de sempre. */
+// A leitura original decide se existe lugar. Só depois dela podemos encurtar a frase.
+function apararLugar3012(lugar: string): string {
+  const corte = /\s+(?:as|while|when|until|before|where)\s+(?:an?|the|my|your|his|her|its|our|their)\s+\p{L}/iu.exec(lugar)
+  if (!corte) return lugar
+  const frente = lugar.slice(0, corte.index)
+  const trecho = 'in ' + frente
+  const reconhecido = fraseDoLugar(trecho)?.[1] === frente ||
+    (!DE_BRINQUEDO_2612.test(frente) && (passaPorOutroLugar2612([trecho], '') ||
+      PARTE_DO_LUGAR_RE_1411.test(' ' + frente.split(/\s+/).at(-1))))
+  return reconhecido ? frente : lugar
+}
+
 function fraseDoLugar(t: string): RegExpMatchArray | null {
   if (!lugarDaFalaLigado()) return new RegExp(lugarRe().source, 'iu').exec(t)
   for (const m of t.matchAll(new RegExp(lugarRe().source, 'giu'))) if (!lugarDeModificador(t, m)) return comParteDoLugar(t, m)
@@ -395,7 +406,7 @@ function subterraneoConta1811(nomes: ReadonlySet<string>): boolean {
 // ═══ fim KINEO-LUGAR-SUBTERRANEO-1811 ═══
 
 /** O lugar do pedido original ("a stylish Johannesburg coffee shop"), quando o pedido cita UM lugar só. null = nenhum, ou mais de um. */
-export function lugarDoPedido(ideiaOriginal: unknown): string | null {
+export function lugarDoPedido(ideiaOriginal: unknown, aparar = true): string | null {
   const pedido = textoDoPedidoOriginal(ideiaOriginal)
   if (!pedido) return null
   const semProibicao = pedido.split(/(?<=[.!?\n])/u).filter((f) => !/^\s*(?:no|not|never|without|don't|do not)\b/iu.test(f)).join(' ')
@@ -413,7 +424,7 @@ export function lugarDoPedido(ideiaOriginal: unknown): string | null {
   const m = fraseDoLugar(semProibicao) // KINEO-LUGAR-DO-ROTEIRO-1411 · KINEO-LUGAR-DA-FALA-1411 (iii, iv)
   if (!m) return null
   const lugar = m[1].trim().replace(/^the\s+/iu, 'the ')
-  return lugar.split(/\s+/u).length <= 7 ? lugar : null
+  return lugar.split(/\s+/u).length <= 7 ? (aparar ? apararLugar3012(lugar) : lugar) : null
 }
 
 // KINEO-LUGAR-DA-CENA-2612 — a lista de lugares não conhecia o farol: com duas cenas na praia e três no farol, o filme tinha "um lugar só", e "Place: a gray beach" ia aos planos de dentro do farol.
@@ -432,7 +443,7 @@ export const passaPorOutroLugar2612 = (acoes: readonly string[], lugar: string, 
 /** KINEO-LUGAR-UNICO-1111 [CEO 11/11, vigia do filme 4eb0c0c9: floresta → biblioteca → parque sem motivo] — quando o pedido não cita lugar,
  *  o lugar do FILME: se as cenas (a ação de cada uma) citam UM tipo de lugar só e alguma cena não cita nenhum, esse lugar vale para todas
  *  (a cena sem lugar deixava a imagem-chave inventar o seu). Nenhum lugar, dois tipos de lugar, ou toda cena já com o seu: null. */
-export function lugarDasCenas(acoes: readonly unknown[], roteiro: unknown = null): string | null { // KINEO-LUGAR-DA-FALA-1411 — roteiro: o texto colado, com a pontuação
+export function lugarDasCenas(acoes: readonly unknown[], roteiro: unknown = null, aparar = true): string | null { // KINEO-LUGAR-DA-FALA-1411 — roteiro: o texto colado, com a pontuação
   const textos = acoes.map((a) => String(a ?? '').split(/(?<=[.!?\n])/u).filter((f) => !/^\s*(?:no|not|never|without|don't|do not)\b/iu.test(f)).join(' '))
   const porCena = textos.map((t) => new Set([...t.matchAll(lugarSoRe())].filter((m) => !aridoComNomeProprio(t, m)).map((m) => tipoDoLugar(m[0])))) // KINEO-LUGAR-DO-ROTEIRO-1411 — era: LUGAR_SO_RE e o mapa de sempre
   const nomes = new Set(porCena.flatMap((s) => [...s]))
@@ -442,7 +453,7 @@ export function lugarDasCenas(acoes: readonly unknown[], roteiro: unknown = null
   for (const t of textos) {
     const tp = comPontuacaoDoRoteiro(t, roteiro) // KINEO-LUGAR-DA-FALA-1411 (i) — a frase do lugar para na pontuação do roteiro
     const m = fraseDoLugar(tp) // KINEO-LUGAR-DO-ROTEIRO-1411 · KINEO-LUGAR-DA-FALA-1411 (iii, iv)
-    if (m) { const lugar = m[1].trim(); return lugar.split(/\s+/u).length <= 7 ? lugar : null }
+    if (m) { const lugar = m[1].trim(); return lugar.split(/\s+/u).length <= 7 ? (aparar ? apararLugar3012(lugar) : lugar) : null }
   }
   return null
 }
@@ -461,9 +472,9 @@ function aridoComNomeProprio(t: string, m: RegExpMatchArray): boolean {
  * PLANOS (aiPrompt) dizem "the cracked lakebed". Esta é a 2ª leitura, só para o lugar ÁRIDO: os planos, com UM tipo de lugar e ele árido.
  * Qualquer outro lugar fica com a regra de sempre (ler os planos para todo lugar mudaria 189 dos 516 filmes de 30 dias, sem ensaio).
  */
-export function lugarAridoDosPlanos(planos: readonly unknown[]): string | null {
+export function lugarAridoDosPlanos(planos: readonly unknown[], aparar = true): string | null {
   if (!lugarDoRoteiroLigado()) return null
-  const lugar = lugarDasCenas(planos)
+  const lugar = lugarDasCenas(planos, null, aparar)
   // KINEO-LUGAR-DA-FALA-1411 (v) [revisor 14/11, item D]: deserto citado DE PASSAGEM num plano só ia a todas as cenas. No corpus, os certos (Racetrack,
   // Layla e Qais) citam o árido em 2 planos ou mais; os de passagem (8f5dc353, "the lake bed" debaixo d'água do a6b950a5), em 1.
   if (lugarDaFalaLigado() && lugar && ARIDO_FIM_RE_1411.test(lugar) && planos.filter((p) => { const t = String(p ?? ''); return [...t.matchAll(lugarSoRe())].some((m) => !aridoComNomeProprio(t, m) && tipoDoLugar(m[0]) === 'desert') }).length < 2) return null

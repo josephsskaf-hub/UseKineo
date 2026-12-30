@@ -1,5 +1,6 @@
 // O que falta em interface/ru.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'Готовим сцены',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo не создаёт видео сексуального характера. Замените «{word}» и снова нажмите «Создать». Ничего не списано.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Не удалось связаться с Kineo. Возможно, ваш фильм уже готов и доступен в библиотеке.',
   'Could not start the payment. Please try again.': 'Не удалось начать оплату. Попробуйте ещё раз.',
@@ -1082,6 +1083,12 @@ export const DICT: Record<string, string> = {
   'Make it': 'Создать',
   'Holiday offer: {1}% off the first month ends in {2}d {3}h': 'Праздничное предложение: −{1}% на первый месяц. Осталось {2} д {3} ч',
   'Holiday offer: {1}% off the first month ends in {2}:{3}:{4}': 'Праздничное предложение: −{1}% на первый месяц. Осталось {2}:{3}:{4}',
+  'January offer: {1}% off the first month ends in {2}d {3}h': 'Январское предложение: −{1}% на первый месяц. Осталось {2} д {3} ч',
+  'January offer: {1}% off the first month ends in {2}:{3}:{4}': 'Январское предложение: −{1}% на первый месяц. Осталось {2}:{3}:{4}',
+  'January only': 'только в январе',
+  'Or start with a plan:': 'Или начните с тарифа:',
+  'first month from ${1}.{2} in January': 'первый месяц от ${1}.{2} в январе',
+  'first month from ${1} in January': 'первый месяц от ${1} в январе',
   'Your {1}% off the first month ends in {2}d {3}h': 'Ваши −{1}% на первый месяц: осталось {2} д {3} ч',
   'Your {1}% off the first month ends in {2}:{3}:{4}': 'Ваши −{1}% на первый месяц: осталось {2}:{3}:{4}',
   'Your {1}% annual offer ends in {2}d {3}h': 'Ваша годовая скидка {1}%: осталось {2} д {3} ч',

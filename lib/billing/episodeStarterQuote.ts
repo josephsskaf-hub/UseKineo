@@ -11,6 +11,8 @@ import {
 export type EpisodeStarterQuote = {
   actor: string; regular: string; firstCredits: number; renewalCredits: number
   promo: string | null; nowMs: number; endsAtMs: number | null
+  /** The first month's discount behind `promo`. Sent only when there is one. */
+  percentOff?: number
 }
 
 // This fixed Starter monthly link carries no private, partner or card-trial code.
@@ -38,12 +40,13 @@ export async function episodeStarterQuote(db: Pick<SupabaseClient, 'from'>, user
           (s.status !== 'canceled' && s.status !== 'incomplete_expired'))) return null
       if (monthlyFirstMonthUsedBy(subs.data)) return quote
     }
-    const coupon = await stripe.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID)
+    // In January the checkout creates its own coupon on the first purchase and never opens without it: there is none to look up here.
+    const accepted = window.campaign === 'january' || monthlyFirstMonthCouponAccepts(await stripe.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID), window.percentOff)
     const nowMs = Date.now()
-    if (nowMs >= window.endsAtMs || !monthlyFirstMonthCouponAccepts(coupon)) return quote
-    const amount = monthlyFirstMonthMinor(terms.amount)
+    if (nowMs >= window.endsAtMs || !accepted) return quote
+    const amount = monthlyFirstMonthMinor(terms.amount, window.percentOff)
     return { ...quote, promo: currency === 'brl' ? formatSettlementMoney(currency, amount) : formatCheckoutMoney('usd', amount),
-      nowMs, endsAtMs: window.endsAtMs }
+      nowMs, endsAtMs: window.endsAtMs, ...(window.campaign === 'january' ? { percentOff: window.percentOff } : {}) }
   } catch {
     return quote
   }

@@ -4,13 +4,16 @@ import { useMensagem } from '@/components/Maestro2912'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
+import { useEarlyIdea } from '@/lib/create/useEarlyIdea'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
 import GoogleNoTopo, { destinoDoGoogleNoTopo } from '@/components/create/GoogleNoTopo'
 import { pendingHomeFilm, tagGuestEditor } from '@/lib/create/publicEditor'
-import { ATIVACAO_EVENTO_AVANCADO, ATIVACAO_EVENTO_CHIP, ATIVACAO_EVENTO_ORIGEM, chipsDoFilme, type OrigemDoTexto } from '@/components/create/CaixaNovaDoFilme'
+import { ATIVACAO_EVENTO_AVANCADO, ATIVACAO_EVENTO_CHIP, ATIVACAO_EVENTO_ORIGEM, chipsDoFilme, registrarExemplo, type OrigemDoTexto } from '@/components/create/CaixaNovaDoFilme'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { CREATE_EVENTS, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_PLACEHOLDER } from '@/lib/create/caixaNovaTexto'
@@ -26,12 +29,13 @@ import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
 import { capaZero, miniZero } from '@/lib/home/homeZeroCenas'
-import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { Ajustes, CaixaDaIdeia, Cartas, CartaDoExemplo, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { PERGUNTAS, cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import { Ideias, OfertaDaTemporada } from './DepoisDoToque'
 import PedidoParado from './PedidoParado'
+import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
@@ -93,6 +97,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => { if (c.firstFilmFree) setJaFoiGratis(true) }, [c.firstFilmFree])
   const modoGratis = (jaFoiGratis || Boolean(c.firstFilmFree) || Boolean(c.checkingAccount)) && !avancado && !usouAjustes
 
+  const veioDeExemplo = useRef(reference?.fromExample)
   const [isChatGpt, setIsChatGpt] = useState(false)
   // LINK-EDITOR-2912 · o link do assistente já traz o roteiro na caixa: o título não pede para colar.
   const [roteiroNoLink, setRoteiroNoLink] = useState(false)
@@ -100,7 +105,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     try {
       const p = new URLSearchParams(window.location?.search ?? '')
       const pelaUrl = p.get('source')?.toLowerCase() === 'chatgpt' || p.get('from')?.toLowerCase() === 'chatgpt' || p.get('chatgpt') === '1' ||
-        p.get('utm_source')?.toLowerCase().includes('chatgpt') || Boolean(p.get('chatgpt_quickstart'))
+        (!veioDeExemplo.current && p.get('utm_source')?.toLowerCase().includes('chatgpt')) || Boolean(p.get('chatgpt_quickstart'))
       let peloCadastro = false
       try { peloCadastro = !c.visitor && (sessionStorage.getItem('kineo_signup_source') === 'chatgpt' || sessionStorage.getItem('kineo_first_touch_chatgpt') === '1') } catch { /* sem storage, vale a URL */ }
       if (pelaUrl || peloCadastro) setIsChatGpt(true)
@@ -138,7 +143,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     c.escrever(v)
   }
   /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa ideia, e a cena dela sai da frente. */
+  const nossaIdeia = !c.proximo?.intacto && !editado.current && ultimoTexto.current === c.texto &&
+    (c.initialSample || origem.current === 'exemplo' || origem.current === 'chip')
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    // The ready episode is never selected by a tap, but pasting still replaces it.
+    if (!nossaIdeia && !c.proximo?.intacto) return
+    const f = e.currentTarget
+    if (f && f.selectionStart !== f.selectionEnd && f.selectionEnd - f.selectionStart < f.value.length) return
     const v = colarPorCima2512(Boolean(c.proximo?.intacto || (cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))), e.clipboardData?.getData('text/plain'))
     if (v === null) return
     e.preventDefault()
@@ -212,7 +223,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     if (temTexto) gerar()
     else { setFalta(true); c.caixa.current?.focus() }
   }
-  /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
+  /** Texto escrito sobre o exemplo antes da hidratação. */
+  const actor = useAccountActor()
+  const [comRascunho] = useState(() => c.initialSample && actor !== undefined && !!ideiaDaAba(actor, c.texto))
+  useEarlyIdea(c.caixa, c.initialSample && nossaIdeia && !comRascunho ? c.texto : undefined, text => {
+    origem.current = null
+    escrever(text)
+  })
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
@@ -271,7 +288,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const duracaoCom = (motor: string) => durationOnSwitch(c.duracao, duracoesDoMotor(motor, kling4AoVivo(c.kling4)))
   const linhaDoMotor = (motor: string, dica: string) => {
     const segundos = duracaoCom(motor), creditos = custoNoBotao(motor, segundos, c.kling4, regra)
-    return <small>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
+    return <small key={creditos + '/' + segundos}>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
   }
   const seletorDeQualidade: Ajuste[] = [{ id: 'qualidade', nome: 'Quality', valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO, naLinha: true, aoAbrir: c.abrirMotores,
     menu: f => <div className="cx-pilha" data-create-engine="">
@@ -317,6 +334,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
+    data-early-idea={c.initialSample ? '' : undefined} data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
@@ -353,6 +371,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const antesDeGerar = <>
     {!c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
     <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
+    {c.visitor && <LinhaDeJaneiro lugar="create_film" />}
   </>
   const rotulo = t(gratis ? (c.avisoDeVolta ? 'Generate' : 'First film free')
     : c.avisoDeVolta ? 'Generate' : c.checkingAccount ? 'Checking credits…' : 'Generate video')
@@ -362,8 +381,24 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   // A linha só diz um número quando o botão diz o dele. Sem preço no botão (outra duração escrita no texto, palavra por palavra) ou com a foto de uma pessoa, ela fica no que é certo: o texto está salvo.
   const parado = c.parado && (custo === null || advanced.starActive || advanced.surcharge ? { faltam: null } : c.parado)
 
+  const desenho = estilo === 'animated3d' || estilo === 'anime'
+  const exemplo = VIVO && !desenho && !pronto && !continua && reference?.fromExample ? reference : undefined
+  // A visita continua quando a carta sai por uma edição e volta com a mesma frase.
+  const vistos = useRef(new Set<string>())
+  const idExemplo = exemplo?.id
+  useEffect(() => {
+    if (!idExemplo) return
+    function registrar() {
+      if (!document.hidden && idExemplo) registrarExemplo(vistos.current, CREATE_EVENTS.exampleFilmShown, idExemplo)
+    }
+    registrar()
+    if (document.hidden) {
+      document.addEventListener('visibilitychange', registrar)
+      return () => document.removeEventListener('visibilitychange', registrar)
+    }
+  }, [idExemplo])
   if (VIVO) {
-    const desenho = estilo === 'animated3d' || estilo === 'anime', deitada = c.formato === '16:9'
+    const deitada = c.formato === '16:9'
     const trocarEstilo = propDoSeletor(c.filmStylePicker, 'onSelect') as ((look: FilmLook) => void) | undefined
     const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = [...doEstilo, ...(desenho ? [] : PERGUNTAS)].find(x => x.nome === cenaId) ?? doEstilo[0]
     const cenas = [daVez, ...doEstilo.filter(x => x !== daVez)]
@@ -380,7 +415,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
       dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '', 'data-episodio-pronto': pronto ? '' : undefined }}>
       <Topo produto="film" passo="Idea" visitante={c.visitor} aoEntrar={entrar} compra={{ ideia: c.texto }} />
-      <Cartas key={(desenho ? 'desenho' : 'filme') + chaveDasCartas} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
+      {exemplo ? <CartaDoExemplo key={exemplo.id} filme={exemplo} formato={c.formato} aoOuvir={() => registrarExemplo(vistos.current, CREATE_EVENTS.exampleFilmSound, exemplo.id)} /> :
+        <Cartas key={(desenho ? 'desenho' : 'filme') + chaveDasCartas} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />}
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
         <h1 id="fa-titulo" className="fa-pergunta">{pronto ? t('Episode {n} is ready').replace('{n}', String(pronto.numero)) : t(titulo)}</h1>

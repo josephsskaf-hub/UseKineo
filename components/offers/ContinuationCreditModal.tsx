@@ -54,7 +54,7 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
 
   const { film, episode } = choice
   const welcomeOpen = welcome.monthly.deadlineMs !== null && welcome.monthly.deadlineMs > Date.now()
-  const promoAmount = quote ? monthlyFirstMonthMinor(quote.terms.amount) : null
+  const promoAmount = quote ? monthlyFirstMonthMinor(quote.terms.amount, welcome.monthly.percentOff) : null
   const promo = quote && promoAmount !== null && welcomeOpen
     ? quote.currency === 'brl' ? formatSettlementMoney('brl', promoAmount) : formatCheckoutMoney('usd', promoAmount)
     : null

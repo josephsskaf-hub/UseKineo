@@ -118,7 +118,7 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
     return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
   }
   if (estado === 'aba') {
-    return naLingua(<span className={s.foot}>This tab will flash when your {noun} is ready.</span>)
+    return naLingua(<span key="aba" className={s.foot}>This tab will flash when your {noun} is ready.</span>)
   }
   if (estado === 'nada') return null
   return naLingua(
@@ -184,7 +184,7 @@ function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereIte
         <img className={s.poster} src={item.posterUrl} alt="" aria-hidden="true" />
       ) : null}
       {k !== 'audio' && (
-        <span className={s.badge} title={`${item.label} · ${word}`}><span className={`${s.dot} ${dot}`} aria-hidden="true" /><span className={s.badgeText}><span className={s.badgeFull}>{item.label}<span className={s.badgeWord}> · {word}</span></span><span className={s.badgeShort}>{item.label.match(/\d+$/)?.[0] ?? item.label}</span></span></span>
+        <span className={s.badge} title={`${item.label} · ${word}`}><span className={`${s.dot} ${dot}`} aria-hidden="true" /><span className={s.badgeText}><span className={s.badgeFull}>{item.label}<span className={s.badgeWord}>{' · ' + word}</span></span><span className={s.badgeShort}>{item.label.match(/\d+$/)?.[0] ?? item.label}</span></span></span>
       )}
     </div>
   )
@@ -297,7 +297,7 @@ export function PremiereStage(props: {
           <h2 className={s.title}>{props.title}</h2>
         </div>
         {total > 1 && (
-          <span className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>
+          <span key={ready} className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>
         )}
       </div>
       {props.afterTitle}

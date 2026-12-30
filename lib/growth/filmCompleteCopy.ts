@@ -1,10 +1,12 @@
 // KINEO-UPSELL-FILME15-2610 — public copy only. The server owns the film snapshot and payment.
+import { monthlyCredits } from '@/lib/billing/planTerms'
 import { buyCreatorPrice } from '@/lib/growth/buyCreatorOffer'
 import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { parseInterfaceLanguage, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { KINEO_VERSAO_COMPLETA_STARTER_1111, filmCompleteOfferTier } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing' // KINEO-VERSAO-COMPLETA-STARTER-1111
+import { precoDoMes, type PrecoDoMes } from '@/lib/billing/precoDoMes3012'
 import { creditosDoPlano, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-VERSAO-COMPLETA-STARTER-1111
 
@@ -13,7 +15,7 @@ import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-VERSAO
 // · {full} = o preço do Creator de buyCreatorPrice. A frase diz QUANTO do mês o filme usa — a verdade do pior caso.
 type StarterTemplate = { starter: string; more: string }
 const STARTER_COPY: Record<InterfaceLanguage, StarterTemplate> = {
-  en: { starter: 'Starter {starter}/month · this film uses {cost} of its {credits} monthly credits. Cancel anytime.', more: 'Want more films? Creator {full}/month' },
+  en: { starter: 'Starter {starter}/month · {allowance} Cancel anytime.', more: 'Want more films? Creator {full}/month' },
   pt: { starter: 'Starter {starter}/mês · este filme usa {cost} dos {credits} créditos do mês. Cancele quando quiser.', more: 'Quer mais filmes? Creator {full}/mês' },
   es: { starter: 'Starter {starter}/mes · esta película usa {cost} de sus {credits} créditos del mes. Cancela cuando quieras.', more: '¿Quieres más películas? Creator {full}/mes' },
   fr: { starter: 'Starter {starter}/mois · ce film utilise {cost} de ses {credits} crédits du mois. Résiliable à tout moment.', more: 'Plus de films ? Creator {full}/mois' },
@@ -60,17 +62,21 @@ const COPY: Record<InterfaceLanguage, Template> = {
   vi: { title: 'Phiên bản đầy đủ của phim bạn', body: 'Cùng kịch bản và chủ đề, mở rộng thành {s} giây. Không watermark. Tự động bắt đầu sau khi thanh toán.', button: 'Tạo bản đầy đủ — {s} giây, không watermark', monthly: 'Creator {full}/tháng. Hủy bất cứ lúc nào.', intro: 'Creator {first} tháng đầu, sau đó {full}/tháng. Hủy bất cứ lúc nào.' },
 }
 
-export function filmCompleteCopy(language: unknown = 'en', welcomeLive = WELCOME20_SITE_OFFER_LIVE, chave: 'on' | 'off' = KINEO_VERSAO_COMPLETA_STARTER_1111, regra?: RegraDoCredito) {
+export function filmCompleteCopy(language: unknown = 'en', welcomeLive = WELCOME20_SITE_OFFER_LIVE, chave: 'on' | 'off' = KINEO_VERSAO_COMPLETA_STARTER_1111, regra?: RegraDoCredito, januaryPercent = 0) {
   const lang = parseInterfaceLanguage(language)
   const template = COPY[lang]
   const price = buyCreatorPrice(welcomeLive)
   const starter = filmCompleteStarterNumbers(regra)
-  const vars: Record<string, string | number> = { s: FILM_COMPLETE_TARGET_SECONDS, full: price.full, first: price.firstMonth ?? price.full, starter: starter.starter, credits: starter.credits, cost: starter.cost }
+  const vars: Record<string, string | number> = { allowance: monthlyCredits(starter.credits, starter.cost), s: FILM_COMPLETE_TARGET_SECONDS, full: price.full, first: price.firstMonth ?? price.full, starter: starter.starter, credits: starter.credits, cost: starter.cost }
   const fill = (value: string) => value.replace(/\{(\w+)\}/g, (match, key: string) => String(vars[key] ?? match))
   const creatorBilling = fill(price.firstMonth ? template.intro : template.monthly)
   // KINEO-VERSAO-COMPLETA-STARTER-1111 — ligado: o botão principal é o Starter e a linha diz quanto do mês o filme usa; o
   // Creator vira a 2ª opção (`more`, com o preço CHEIO do mês — o 1º mês com desconto só vale no checkout do Creator).
   if (filmCompleteOfferTier(chave) === 'starter') {
+    // Janeiro de 2027: a frase do 1º mês que já existe nas 16 línguas, com o plano e os valores que cada botão cobra hoje.
+    const doMes = (plano: 'Starter' | 'Creator', p: PrecoDoMes) => p.first ? template.intro.replace('Creator', plano).replace('{first}', () => p.first!).replace('{full}', () => p.full) : null
+    const starterHoje = doMes('Starter', precoDoMes('starter', januaryPercent)), creatorHoje = doMes('Creator', precoDoMes('basic', januaryPercent))
+    if (starterHoje) return { title: fill(template.title), body: fill(template.body), button: fill(template.button), billing: lang === 'en' ? starterHoje + ' ' + vars.allowance : starterHoje, more: creatorHoje, tier: 'starter' as const }
     return { title: fill(template.title), body: fill(template.body), button: fill(template.button), billing: fill(STARTER_COPY[lang].starter), more: fill(STARTER_COPY[lang].more), tier: 'starter' as const }
   }
   return { title: fill(template.title), body: fill(template.body), button: fill(template.button), billing: creatorBilling, more: null, tier: 'basic' as const }

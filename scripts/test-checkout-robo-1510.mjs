@@ -353,7 +353,7 @@ async function provaMiddleware(overrides = {}) {
   class NextResponse {
     constructor(body, init = {}) { this.body = body; this.status = init.status ?? 200; this.headers = new Headers(init.headers ?? {}); this.cookies = { set() {} } }
     static redirect(url, status) { const r = new NextResponse(null, { status }); r.headers.set('location', String(url)); return r }
-    static next() { return new NextResponse(null, { status: 200 }) }
+    static next() { return Object.assign(new NextResponse(null, { status: 200 }), { next: true }) }
   }
   const stubs = {
     'next/server': { NextResponse },
@@ -378,20 +378,41 @@ async function provaMiddleware(overrides = {}) {
     }
   }
   const planUrl = '/api/stripe/checkout?tier=basic&billing=monthly&kc=1'
+  // Exercise the route's actual GET and confirmation branches without loading provider SDKs.
+  const route = 'app/api/stripe/checkout/route.ts'
+  const source = overrides[route] ?? read(route)
+  const branch = source.slice(source.indexOf('async function readConfirmation('),source.indexOf('async function startCheckout('))
+  const { checkoutReadResponse } = loadModule('lib/growth/checkoutRead1012.ts', { overrides })
+  let quotes = 0
+  const quote = async () => { quotes++; return 'fixture quote' }
+  const handlers = {}
+  const js = ts.transpileModule(branch,{ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022} }).outputText
+  new Function('exports','CHECKOUT_POST_IGUAL_1012','checkoutReadResponse','checkoutPlanQuote','priorBrazilianCardFailure','startCheckout',js)(
+    handlers,true,checkoutReadResponse,quote,()=>false,()=>{ throw Error('GET attempted payment') })
   let firstBody
   for (const agent of [CHROME, 'AdsBot-Google', 'AdsBot-Google-Mobile']) {
     for (const cookies of [{}, { 'sb-cqqukkvjjrguayiyjvhh-auth-token': 'x' }]) {
       const headers = { 'user-agent': agent, host: 'www.usekineo.com', 'sec-fetch-user': '?1' }
-      const view = await active.middleware(req(planUrl, { headers, cookies }))
-      const body = typeof view.text === 'function' ? await view.text() : String(view.body)
+      const request = req(planUrl, { headers, cookies })
+      const edge = await active.middleware(request)
+      if (!edge.next || edge.passou || edge.body !== null) p.push('C7 GET deve chegar à cotação sem updateSession')
+      const view = await handlers.GET(request)
+      const body = await view.text()
+      if (!body.includes('fixture quote') || !view.headers.get('cache-control')?.includes('no-store')) p.push('C7 cotação privada ausente')
+      for (const extra of [{purpose:'prefetch'},{'sec-purpose':'prerender'},{'x-moz':'prefetch'},{'next-router-prefetch':'1'}]) {
+        const preview = await active.middleware(req(planUrl,{ headers:{...headers,...extra}, cookies }))
+        if (preview.next || preview.passou || preview.status !== 200 || !preview.text || !(await preview.text()).includes('method="post"'))
+          p.push('C7 pré-carregamento chegou à cotação ou perdeu a confirmação')
+      }
       firstBody ??= body
       if (view.status !== 200 || view.passou || body !== firstBody || !body.includes('method="post"'))
         p.push('C7 GET ativo deve devolver o mesmo formulário para toda leitura')
       const head = await active.middleware(req(planUrl, { method: 'HEAD', headers, cookies }))
-      if (head.status !== 200 || head.passou || head.body !== null)
+      if (head.status !== 200 || head.passou || head.next || head.body !== null || !head.headers.get('set-cookie')?.includes('HttpOnly'))
         p.push('C7 HEAD ativo deve preparar a compra sem abrir sessão')
     }
   }
+  if (quotes !== 6) p.push('C7 uma cotação por visita')
   const robo = await mw.middleware(req('/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=buy_creator_niche_facts'))
   if (robo.passou || robo.status !== 200 || !/Continue to secure checkout/.test(String(robo.body))) p.push(`C1 robô chegou à rota (status ${robo.status}, passou=${Boolean(robo.passou)})`)
   if (sessoes !== 0) p.push('C1 o portão roda DEPOIS da leitura de login (robô custa uma chamada de auth)')
@@ -472,6 +493,8 @@ const MUTANTES = [
   ['M19 página expõe classificação privada', provaPortao, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
   ['M20 middleware recebe HTML distinto por UA', provaMiddleware, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))', "checkoutGateHtml(request.headers.get('user-agent') || '')")],
   ['M21 middleware pula a leitura ativa', provaMiddleware, troca(MW, "if (CHECKOUT_POST_IGUAL_1012 && (request.method", "if (false && (request.method")],
+  ['M22 pré-carregamento vai ao servidor', provaMiddleware, troca(MW, '&& isDeclaredPrefetch(request.headers)', '&& false')],
+  ['M23 GET sem cotação', provaMiddleware, troca('app/api/stripe/checkout/route.ts', 'return readConfirmation(req)', 'return checkoutReadResponse(req)')],
   ['M17 lançador navega sem a marca', provaLancador, troca(LAUNCH, '        url = withCheckoutClickMark(url)\n', '')],
 ]
 for (const [label, prova, mutar] of MUTANTES) {

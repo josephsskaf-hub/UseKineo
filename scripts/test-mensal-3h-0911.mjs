@@ -123,17 +123,20 @@ async function problemas(repl = {}) {
 
   // 2. o preço mostrado = o que a Stripe cobra com percent_off 30 (desconto arredondado ao centavo sobre o valor da sessão)
   const stripeCobra = (minor) => minor - Math.round(minor * 0.3)
+  // o percentual é o da decisão desta hora (em janeiro de 2027 é outro: scripts/test-janeiro-50-3012.mjs)
+  const pct = d().percentOff
+  checa('o percentual desta janela, aberta ou recém-fechada', pct === 30 && d({ nowMs: T0 + 3 * H + 1000 }).percentOff === 30 && d().campaign === null)
   const usdEsperado = { starter: 630, basic: 1330, pro: 2730 }
   const brlEsperado = { starter: 3143, basic: 6643, pro: 13643 }
   for (const t of TIERS) {
     const usd = Pr.TIER_PRICES[t].usd, brl = S.BRL_PLAN_PRICES_MINOR[t].monthly
-    checa(`${t}: 1º mês USD = ${usdEsperado[t]}`, R.monthlyFirstMonthMinor(usd) === usdEsperado[t] && R.monthlyFirstMonthMinor(usd) === stripeCobra(usd))
-    checa(`${t}: 1º mês BRL = ${brlEsperado[t]}`, R.monthlyFirstMonthMinor(brl) === brlEsperado[t] && R.monthlyFirstMonthMinor(brl) === stripeCobra(brl))
+    checa(`${t}: 1º mês USD = ${usdEsperado[t]}`, R.monthlyFirstMonthMinor(usd, pct) === usdEsperado[t] && R.monthlyFirstMonthMinor(usd, pct) === stripeCobra(usd))
+    checa(`${t}: 1º mês BRL = ${brlEsperado[t]}`, R.monthlyFirstMonthMinor(brl, pct) === brlEsperado[t] && R.monthlyFirstMonthMinor(brl, pct) === stripeCobra(brl))
     checa(`${t}: a cobrança em reais da sessão é a tabela (o cupom cai sobre ela)`, S.planSettlementAmountMinor(t, 'monthly', 'brl', usd) === brl)
   }
   checa('rótulos', Pr.formatCheckoutMoney('usd', 630) === '$6.30' && Pr.formatCheckoutMoney('usd', 1330) === '$13.30' && Pr.formatCheckoutMoney('usd', 2730) === '$27.30' && S.formatSettlementMoney('brl', 3143).includes('31,43'))
   checa('preço de lista intocado', Pr.TIER_PRICES.starter.usd === 900 && Pr.TIER_PRICES.basic.usd === 1900 && Pr.TIER_PRICES.pro.usd === 3900 && Pr.ANNUAL_PRICES.basic.usd === 16000 && Pr.ANNUAL_WELCOME_PRICES.basic.usd === 11400)
-  checa('frase da Stripe com o preço depois', R.monthlyFirstMonthSubmitLine('$19') === '30% off your first month, then $19/month.')
+  checa('frase da Stripe com o preço depois', R.monthlyFirstMonthSubmitLine('$19', pct) === '30% off your first month, then $19/month.')
 
   // 3. CRÉDITO — a lógica real do webhook com a sessão de um 1º mês a 30%
   let W
@@ -141,7 +144,7 @@ async function problemas(repl = {}) {
   if (W) {
     for (const t of TIERS) {
       for (const [cur, cheio] of [['usd', Pr.TIER_PRICES[t].usd], ['brl', S.BRL_PLAN_PRICES_MINOR[t].monthly]]) {
-        const primeira = R.monthlyFirstMonthMinor(cheio)
+        const primeira = R.monthlyFirstMonthMinor(cheio, pct)
         // a metadata é a que a rota grava: tier + o carimbo da oferta (e nada de intro — conferido no item 4)
         const session = {
           id: `cs_test_${t}_${cur}`, mode: 'subscription', payment_status: 'paid', currency: cur, amount_total: primeira, amount_subtotal: cheio,
@@ -158,7 +161,7 @@ async function problemas(repl = {}) {
   checa('a 1ª fatura (subscription_create) não passa pela régua do valor', /const billingReason = invoice\.billing_reason\n\s+if \(billingReason === 'subscription_create'\) break/.test(wh))
   checa('a renovação usa o preço cheio do plano (2ª fatura = grant cheio)', wh.includes('const { creditos: renewalCredits, preco: renewalPlanPrice } = cotaDaRenovacao(renewalTier, subscription)')) // RENOVACAO-PELO-PLANO-2612
   // por que o caminho importa: se o 1º mês fosse pela régua do valor, o desconto daria o grant legado
-  checa('(controle) a régua do valor dá outro grant para o valor com desconto em pelo menos um plano', TIERS.some((t) => Pr.renewalCreditsFor(t, R.monthlyFirstMonthMinor(Pr.TIER_PRICES[t].usd)) !== Pr.TIER_CREDITS[t]))
+  checa('(controle) a régua do valor dá outro grant para o valor com desconto em pelo menos um plano', TIERS.some((t) => Pr.renewalCreditsFor(t, R.monthlyFirstMonthMinor(Pr.TIER_PRICES[t].usd, pct)) !== Pr.TIER_CREDITS[t]))
   checa('o carimbo não tem intro', !Object.keys(R.monthlyFirstMonthStamp(T0)).some((k) => /intro|plan_credits/.test(k)))
 
   // 4. a rota
@@ -175,14 +178,15 @@ async function problemas(repl = {}) {
   checa('rota: nunca empilha', bloco.includes('otherDiscount: discountApplied || Boolean(sessionParams.discounts?.length),'))
   checa('rota: teste de cartão e link privado', bloco.includes('wantsTrial,') && bloco.includes('privatePromo: privatePackPromo,'))
   checa('rota: uma vez por conta (assinaturas da Stripe com o carimbo)', bloco.includes("stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 20 })") && bloco.includes('usedBefore = monthlyFirstMonthUsedBy(subs.data)') && bloco.includes("reason: 'used_before'"))
-  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
+  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, monthlyFirstMonth.campaign)') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
   checa('rota: carimbo na sessão e na assinatura', bloco.includes('Object.assign(sessionParams.metadata!, monthlyStamp)') && bloco.includes('Object.assign(sessionParams.subscription_data!.metadata!, monthlyStamp)'))
   checa('rota: o bloco não grava intro (o grant do 1º mês é o do plano)', !/intro|plan_credits/.test(bloco.replace(/\/\/[^\n]*/g, '')))
   checa('rota: o WELCOME20 automático não entra por cima', bloco.includes('autoWelcome20 = false'))
   checa('rota: cupom indisponível = preço cheio com o motivo', bloco.includes("reason: 'coupon_unavailable'") && bloco.includes("monthly_first_month_3h_failure = 'coupon_unavailable'"))
-  checa('rota: página da Stripe diz o 1º mês e o preço depois', bloco.includes("monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount))"))
-  checa('rota: volta do pagamento com o valor cobrado hoje', bloco.includes('amount: monthlyFirstMonthMinor(chargeAmount),'))
-  checa('rota: janela fechada entre a tela e o clique = preço cheio e aviso na Stripe', bloco.includes('} else if (monthlyFirstMonthJustEnded(monthlyFirstMonth, Date.now()) && !discountApplied) {') && bloco.includes('MONTHLY_FIRST_MONTH_ENDED_NOTICE'))
+  checa('rota: só em janeiro a falta do cupom fecha a compra (a tela mostrou a metade)', bloco.includes("      if (monthlyFirstMonth.campaign === 'january') return isGet ? redirectError(JANUARY_2027_UNAVAILABLE_NOTICE) : jsonError(JANUARY_2027_UNAVAILABLE_NOTICE, 503)\n"))
+  checa('rota: página da Stripe diz o 1º mês e o preço depois', bloco.includes("monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount), monthlyFirstMonth.percentOff)"))
+  checa('rota: volta do pagamento com o valor cobrado hoje', bloco.includes('amount: monthlyFirstMonthMinor(chargeAmount, monthlyFirstMonth.percentOff),'))
+  checa('rota: janela fechada entre a tela e o clique = preço cheio e aviso na Stripe', bloco.includes('} else if (monthlyFirstMonthJustEnded(monthlyFirstMonth, Date.now()) && !discountApplied) {') && bloco.includes('monthlyFirstMonthEndedNotice(monthlyFirstMonth.percentOff)'))
   checa('rota: sem recuperação da Stripe com o cupom', rota.includes('const monthlyRecovery = annualOfferSessionRecovery(monthlyFirstMonthApplied)\n  if (monthlyRecovery) sessionParams.after_expiration = monthlyRecovery'))
   checa('rota: recuperação decidida depois da regra normal', rota.indexOf('if (monthlyRecovery) sessionParams.after_expiration') > rota.indexOf('  sessionParams.after_expiration = {\n    recovery: {'))
   checa('rota: a página fecha no fim da janela', /if \(monthlyFirstMonthApplied && monthlyFirstMonth\.endsAtMs !== null\) \{\n\s+sessionParams\.expires_at = monthlyFirstMonthSessionExpiresAt\(/.test(rota) && rota.indexOf('sessionParams.expires_at = monthlyFirstMonthSessionExpiresAt(') > rota.indexOf('sessionParams.expires_at = recurringCheckoutExpiresAt(checkoutWindow)') && rota.indexOf('sessionParams.expires_at = monthlyFirstMonthSessionExpiresAt(') < rota.indexOf('const checkoutIdempotencyKeyFor'))
@@ -197,40 +201,40 @@ async function problemas(repl = {}) {
   // 5. o cupom nasce pelo código
   {
     const nova = stripeFalsa()
-    const id = await C.ensureMonthlyFirstMonthCoupon(nova, false)
+    const id = await C.ensureMonthlyFirstMonthCoupon(nova, null)
     const criado = nova.log.create[0]
     checa('cupom: ausente → criado com id fixo, 30%, uma vez', id === 'KINEO_MONTHLY_3H_30' && nova.log.create.length === 1 && criado.id === 'KINEO_MONTHLY_3H_30' && criado.percent_off === 30 && criado.duration === 'once' && !('amount_off' in criado) && !('currency' in criado))
-    const outra = await C.ensureMonthlyFirstMonthCoupon(nova, false)
+    const outra = await C.ensureMonthlyFirstMonthCoupon(nova, null)
     checa('cupom: 2ª chamada não cria de novo', outra === id && nova.log.create.length === 1)
     const existe = stripeFalsa({ existente: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null } })
-    checa('cupom: existente e certo → usa, não cria', (await C.ensureMonthlyFirstMonthCoupon(existe, false)) === 'KINEO_MONTHLY_3H_30' && existe.log.create.length === 0)
+    checa('cupom: existente e certo → usa, não cria', (await C.ensureMonthlyFirstMonthCoupon(existe, null)) === 'KINEO_MONTHLY_3H_30' && existe.log.create.length === 0)
     for (const [nome, ruim] of [['25%', { percent_off: 25 }], ['para sempre', { duration: 'forever' }], ['valor fixo', { amount_off: 100 }], ['restrito a produto', { applies_to: { products: ['prod_x'] } }], ['inválido', { valid: false }]]) {
       const x = stripeFalsa({ existente: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null, ...ruim } })
-      checa(`cupom ${nome} com o mesmo id: não usa (preço cheio)`, (await C.ensureMonthlyFirstMonthCoupon(x, false)) === null && x.log.create.length === 0)
+      checa(`cupom ${nome} com o mesmo id: não usa (preço cheio)`, (await C.ensureMonthlyFirstMonthCoupon(x, null)) === null && x.log.create.length === 0)
     }
     const corrida = stripeFalsa({ criaFalha: true, depoisDaCorrida: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null } })
-    checa('cupom: corrida na criação → lê o que a outra requisição criou', (await C.ensureMonthlyFirstMonthCoupon(corrida, false)) === 'KINEO_MONTHLY_3H_30')
+    checa('cupom: corrida na criação → lê o que a outra requisição criou', (await C.ensureMonthlyFirstMonthCoupon(corrida, null)) === 'KINEO_MONTHLY_3H_30')
   }
 
   // 6. telas
   const api = src(F.api)
-  checa('rota da oferta: mensal pelo mesmo relógio e a mesma leitura de has_paid', api.includes('const monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })') && api.includes('let hasPaid: boolean | null = true') && api.includes('accountCreatedAt = user.created_at'))
+  checa('rota da oferta: mensal pelo mesmo relógio e a mesma leitura de has_paid', api.includes('let monthly = monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })') && api.includes('let hasPaid: boolean | null = true') && api.includes('accountCreatedAt = user.created_at'))
   checa('rota da oferta: devolve monthlyOffer e monthlyEndsAtMs', api.includes('monthlyOffer: monthly ? MONTHLY_FIRST_MONTH_OFFER_KIND : null, monthlyEndsAtMs: monthly?.endsAtMs ?? null'))
   const hook = src(F.hook)
-  checa('relógio do mensal vem do servidor', hook.includes('const monthlyLeft = j.monthlyEndsAtMs - j.nowMs') && hook.includes('setMonthly({ deadlineMs: Date.now() + monthlyLeft, ended: false })') && !/localStorage|sessionStorage|WINDOW_MS/.test(hook))
-  checa('relógio do mensal some ao zerar e deixa o aviso', hook.includes('if (alive) setMonthly({ deadlineMs: null, ended: true })'))
+  checa('relógio do mensal vem do servidor', hook.includes('const deadlineMs = Date.now() + (m.endsAtMs - m.nowMs), oferta = { percentOff: m.percentOff, january: m.january, holiday: !m.january && holiday2026Open(m.nowMs) }') && hook.includes('setMonthly({ deadlineMs, ended: false, ...oferta })') && !/localStorage|sessionStorage|WINDOW_MS/.test(hook))
+  checa('relógio do mensal some ao zerar e deixa o aviso', hook.includes('        else setMonthly({ deadlineMs: null, ended: true, ...oferta })\n'))
   const pr = src(F.pricing)
   checa('/pricing: uma leitura para as duas ofertas', pr.includes('const welcomeOffers = useWelcomeOffers()') && !pr.includes('useAnnualOffer()'))
   checa('/pricing: só mensal, Starter/Creator/Studio, sem assinatura, sem cupom, parceiro e WELCOME20 vencem', pr.includes("monthlyOfferDeadline !== null && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) && !planSwitch.subscribed && !arrivedWithPromo && !affiliateOnCard(tier) && !welcomeOnCard(tier)"))
-  checa('/pricing: preço do 1º mês da fonte de preços', pr.includes('monthlyFirstMonthMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion))'))
+  checa('/pricing: preço do 1º mês da fonte de preços', pr.includes('monthlyFirstMonthMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion), monthlyOfferPercent)'))
   checa('/pricing: cheio riscado e "then $X/month"', pr.includes('(annual || welcome !== null || monthly3h !== null) && displayCurrency') && pr.includes("welcome !== null || monthly3h !== null ? `first month, then ${p.price}/month`"))
-  checa('/pricing: "30% off your first month" no cartão', pr.includes('<b>{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month</b>'))
-  checa('/pricing: reais com o mesmo cupom', pr.includes("monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))") && pr.includes('first month, then ${formatSettlementMoney(\'brl\', planSettlementAmountMinor(tier, \'monthly\', \'brl\', getTierPrice(tier, \'usd\')))}/mo'))
-  checa('/pricing: o mesmo relógio da oferta do anual', pr.includes('<AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF}'))
+  checa('/pricing: "30% off your first month" no cartão, com o percentual que o servidor respondeu', pr.includes('<b>{monthlyOfferPercent}% off your first month</b>') && pr.includes('percentOff: monthlyOfferPercent, january: januaryOffer, holiday: holidayOffer } = welcomeOffers.monthly') && !pr.includes('MONTHLY_FIRST_MONTH_PERCENT_OFF'))
+  checa('/pricing: reais com o mesmo cupom', pr.includes("monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')), monthlyOfferPercent)") && pr.includes('first month, then ${formatSettlementMoney(\'brl\', planSettlementAmountMinor(tier, \'monthly\', \'brl\', getTierPrice(tier, \'usd\')))}/mo'))
+  checa('/pricing: o mesmo relógio da oferta do anual', pr.includes('<AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={monthlyOfferPercent}'))
   checa('/pricing: o anual segue como estava', pr.includes("{billing === 'annual' && annualOfferLive && annualOffer?.kind === 'welcome_3h' ? <AnnualOfferCountdown deadlineMs={annualOffer.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} /> : null}") && pr.includes('annualOffer !== null && !planSwitch.subscribed'))
-  checa('/pricing: aviso de fim na tela', pr.includes('{MONTHLY_FIRST_MONTH_ENDED_NOTICE}') && pr.includes("welcomeOffers.monthly.ended && billing === 'monthly' && !planSwitch.subscribed"))
+  checa('/pricing: aviso de fim na tela', pr.includes('{monthlyFirstMonthEndedNotice(monthlyOfferPercent)}') && pr.includes("welcomeOffers.monthly.ended && billing === 'monthly' && !planSwitch.subscribed"))
   checa('sem card de promoção (PROMO_CARDS_LIVE segue false)', /export const PROMO_CARDS_LIVE = false/.test(lf('lib/growth/promoCards.ts')))
-  checa('copy honesta: sem "unlimited" nas frases novas', !/unlimited/i.test(R.monthlyFirstMonthSubmitLine('$9') + R.MONTHLY_FIRST_MONTH_ENDED_NOTICE + K.LINHA_DAS_DUAS_OFERTAS + K.LINHA_DO_MENSAL))
+  checa('copy honesta: sem "unlimited" nas frases novas', !/unlimited/i.test(R.monthlyFirstMonthSubmitLine('$9', pct) + R.monthlyFirstMonthEndedNotice(pct) + K.linhaDasDuasOfertas(pct) + K.linhaDoMensal(pct)))
   // caixa de presente
   const credits = { entitlementsResolved: true, hasPaid: false }
   const corpo = (o) => ({ nowMs: T0 + H, offer: null, endsAtMs: null, monthlyOffer: null, monthlyEndsAtMs: null, ...o })
@@ -262,14 +266,15 @@ const MUTANTES = [
   ['3:00:00 ainda aberta (relógio compartilhado)', muta(F.relogio, 'input.nowMs >= fim', 'input.nowMs > fim')],
   ['janela de 4 h (relógio compartilhado)', muta(F.relogio, 'ANNUAL_WELCOME_WINDOW_MS = 3 * 60 * 60 * 1000', 'ANNUAL_WELCOME_WINDOW_MS = 4 * 60 * 60 * 1000')],
   ['segundo relógio próprio', muta(F.regra, "export const MONTHLY_FIRST_MONTH_3H_LIVE", "const MEU_WINDOW_MS = 3 * 60 * 60 * 1000\nexport const MONTHLY_FIRST_MONTH_3H_LIVE")],
+  ['o cartão com um 30 escrito à mão', muta(F.pricing, '<b>{monthlyOfferPercent}% off your first month</b>', '<b>30% off your first month</b>')],
   ['conta paga entra', muta(F.regra, "  if (input.hasPaid === true) return nao('already_paid')\n", '')],
   ['quem já usou entra', muta(F.regra, "  if (input.usedBefore === true) return nao('used_before')\n", '')],
   ['parceiro perde para os 30%', muta(F.regra, "  if (input.affiliateOfferWins === true) return nao('affiliate_offer')\n", '')],
   ['empilha com outro desconto', muta(F.regra, "  if (input.otherDiscount === true) return nao('other_discount')\n", '')],
   ['anual ganha os 30%', muta(F.regra, 'input.isAnnual !== false || ', '')],
   ['Business ganha os 30%', muta(F.regra, "['starter', 'basic', 'pro']", "['starter', 'basic', 'pro', 'business']")],
-  ['convidado ganha', muta(F.regra, "  if (input.signedIn !== true && !holiday) return nao('signed_out')\n", '')],
-  ['preço arredondado errado', muta(F.regra, 'return cheio - Math.round((cheio * MONTHLY_FIRST_MONTH_PERCENT_OFF) / 100)', 'return Math.floor(cheio * 0.69)')],
+  ['convidado ganha', muta(F.regra, "  if (input.signedIn !== true && !comData) return nao('signed_out')\n", '')],
+  ['preço arredondado errado', muta(F.regra, 'return cheio - Math.round((cheio * percentOff) / 100)', 'return Math.floor(cheio * 0.69)')],
   ['carimbo com intro', muta(F.regra, "return { [MONTHLY_FIRST_MONTH_MARKER]: '1',", "return { intro: '1', [MONTHLY_FIRST_MONTH_MARKER]: '1',")],
   ['uso lido de outra chave', muta(F.regra, "s.metadata?.[MONTHLY_FIRST_MONTH_MARKER] === '1'", "s.metadata?.intro === '1'")],
   ['webhook dá o 1º mês pelo valor pago', muta(F.webhook, '        const firstMonthCredits = introApplied ? Math.floor(introCreditsRaw) : planCredits', '        const firstMonthCredits = introApplied ? Math.floor(introCreditsRaw) : renewalCreditsForInvoice(tier, session.amount_total, session.currency)')],
@@ -285,22 +290,22 @@ const MUTANTES = [
   ['rota: recuperação leva os 30%', muta(F.rota, '  if (monthlyRecovery) sessionParams.after_expiration = monthlyRecovery\n', '')],
   ['rota: página vive 24 h com os 30%', muta(F.rota, '    sessionParams.expires_at = monthlyFirstMonthSessionExpiresAt({', '    void ({')],
   ['rota: evento sem o campo', muta(F.rota, '      monthly_first_month_3h_applied: monthlyFirstMonthApplied,\n', '')],
-  ['rota: janela vencida sem aviso', muta(F.rota, '    sessionParams.custom_text!.submit = { message: `${MONTHLY_FIRST_MONTH_ENDED_NOTICE} ${checkoutValueContext.submitMessage}` }', '    void checkoutValueContext')],
-  ['rota: Stripe sem o preço depois', muta(F.rota, "${monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount))} ", '')],
+  ['rota: janela vencida sem aviso', muta(F.rota, '    sessionParams.custom_text!.submit = { message: `${monthlyFirstMonthEndedNotice(monthlyFirstMonth.percentOff)} ${checkoutValueContext.submitMessage}` }', '    void checkoutValueContext')],
+  ['rota: Stripe sem o preço depois', muta(F.rota, "${monthlyFirstMonthSubmitLine(chargeCurrency === 'brl' ? formatSettlementMoney('brl', chargeAmount) : formatCheckoutMoney('usd', chargeAmount), monthlyFirstMonth.percentOff)} ", '')],
   ['prazo sem piso da Stripe', muta(F.regra, 'const piso = input.bucketStartSec + 40 * 60', 'const piso = input.bucketStartSec')],
   ['cupom para sempre', muta(F.cupom, "      duration: 'once',\n", "      duration: 'forever',\n")],
   ['cupom aceita qualquer duração', muta(F.regra, "    coupon!.duration === 'once' && ", '    ')],
   ['cupom aceita valor fixo', muta(F.regra, ' && !coupon!.amount_off', '')],
   ['cupom sem corrida', muta(F.cupom, '      const corrida = await client.coupons.retrieve(id)\n', '      const corrida = null\n')],
   ['API: has_paid ignorado', muta(F.api, 'monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })', 'monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid: false, nowMs })')],
-  ['relógio inventado no /pricing', muta(F.hook, 'const monthlyLeft = j.monthlyEndsAtMs - j.nowMs', 'const monthlyLeft = 3 * 3600000')],
-  ['relógio não some', muta(F.hook, 'if (alive) setMonthly({ deadlineMs: null, ended: true })', 'void alive')],
+  ['relógio inventado no /pricing', muta(F.hook, 'const deadlineMs = Date.now() + (m.endsAtMs - m.nowMs)', 'const deadlineMs = Date.now() + 3 * 3600000')],
+  ['relógio não some', muta(F.hook, '        else setMonthly({ deadlineMs: null, ended: true, ...oferta })\n', '')],
   ['assinante vê os 30%', muta(F.pricing, " && monthlyFirstMonthCoversTier(tier) && !planSwitch.subscribed && ", ' && monthlyFirstMonthCoversTier(tier) && ')],
   ['parceiro some do cartão', muta(F.pricing, ' && !affiliateOnCard(tier) && !welcomeOnCard(tier)\n', ' && !welcomeOnCard(tier)\n')],
   ['cartão sem "then $X/month"', muta(F.pricing, "welcome !== null || monthly3h !== null ? `first month, then ${p.price}/month`", "welcome !== null ? `first month, then ${p.price}/month`")],
   ['cartão sem o cheio riscado', muta(F.pricing, '(annual || welcome !== null || monthly3h !== null) && displayCurrency', '(annual || welcome !== null) && displayCurrency')],
-  ['cartão sem o relógio', muta(F.pricing, '<AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF}', '<AnnualOfferCountdown deadlineMs={Date.now() + 10800000} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF}')],
-  ['caixa só fala do anual', muta(F.caixa, "  if (faltaAnual !== null && faltaMensal !== null) return { id: 'anual', titulo: LINHA_DAS_DUAS_OFERTAS,", "  if (faltaAnual !== null && faltaMensal !== null) return { id: 'anual', titulo: `Your ${ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer`,")],
+  ['cartão sem o relógio', muta(F.pricing, '<AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={monthlyOfferPercent}', '<AnnualOfferCountdown deadlineMs={Date.now() + 10800000} percentOff={monthlyOfferPercent}')],
+  ['caixa só fala do anual', muta(F.caixa, "  if (faltaAnual !== null && mensal && faltaMensal !== null) return { id: 'anual', titulo: linhaDasDuasOfertas(mensal.percentOff),", "  if (faltaAnual !== null && faltaMensal !== null) return { id: 'anual', titulo: `Your ${ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer`,")],
   ['caixa: mensal fora do /pricing', muta(F.caixa, "href: '/pricing?billing=monthly'", "href: '/studio'")],
   ['caixa: quem pagou vê', muta(F.caixa, '  if (!c || c.entitlementsResolved !== true || c.hasPaid !== false) return null\n  if (faltaAnual', '  if (faltaAnual')],
 ]

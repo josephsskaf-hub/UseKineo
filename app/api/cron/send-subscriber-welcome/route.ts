@@ -22,6 +22,7 @@ import {
 } from '@/lib/lifecycle/assinaturaEmDia3012'
 import { corridaAbortada, registrarCorrida } from '@/lib/lifecycle/campaignRun'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
+import { EPISODE_STAMP } from '@/lib/lifecycle/subscriberEpisode3012'
 import { FROM_EMAIL, REPLY_TO, STAMP as IDLE_STAMP } from '@/lib/lifecycle/subscriberIdle'
 import {
   decideWelcome, WELCOME_MAX_PER_RUN, WELCOME_SINCE_MS, WELCOME_STAMP, WELCOME_SUBJECT, WELCOME_TEXT, welcomeStampState,
@@ -79,10 +80,10 @@ async function rodada(req: NextRequest): Promise<NextResponse> {
     .gte('created_at', new Date(WELCOME_SINCE_MS).toISOString()), { route: ROUTE, table: 'events' })).data ?? []
   const compraram = [...new Set(recentes.filter(isSubscriptionStart).flatMap((e) => e.user_id ?? []))]
   const marcas = await readByUser<Marca>(compraram, { route: ROUTE, table: 'events' }, (part) => admin.from('events').select('id, user_id, name, created_at, metadata')
-    .in('name', [STAMP, IDLE_STAMP, 'apple_refund']).in('user_id', part))
+    .in('name', [STAMP, IDLE_STAMP, EPISODE_STAMP, 'apple_refund']).in('user_id', part))
   const carimbo = new Map<string, Marca>(), parado = new Map<string, number>(), devolveuNaApple = new Set<string>()
   for (const m of marcas) {
-    if (m.name === IDLE_STAMP) parado.set(m.user_id, Math.max(parado.get(m.user_id) ?? 0, Date.parse(m.created_at)))
+    if (m.name === IDLE_STAMP || m.name === EPISODE_STAMP) parado.set(m.user_id, Math.max(parado.get(m.user_id) ?? 0, Date.parse(m.created_at)))
     else if (m.name !== STAMP) { if (m.metadata?.environment !== 'Sandbox') devolveuNaApple.add(m.user_id) }
     // Com mais de uma linha (a casa pode anotar à mão quem já recebeu), vale a que está fechada.
     else if (welcomeStampState(m, agora) === 'fechado' || !carimbo.has(m.user_id)) carimbo.set(m.user_id, m)

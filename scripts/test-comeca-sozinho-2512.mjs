@@ -84,10 +84,16 @@ caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
   const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, showFilmPlan: true, isStarter: false, isCreator: false, isStudio: false, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
-    freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, ...muda }
+    freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, signupReview: false, ...muda }
   return new Function(...Object.keys(escopo), js(bloco) + '\nreturn comecaSozinho')(...Object.values(escopo))
 }
 caso('a conta de teste sem filme entra', () => assert.equal(naTela(), true))
+caso('a volta do cadastro segue a mesma regra depois de abrir o roteiro', () => {
+  assert.equal(naTela({ signupReview: true }), true)
+  for (const muda of [{ showScriptPreview: false }, { hasPaid: true }, { filmPlanEdit: [] }, { filmsDelivered: 1 }]) {
+    assert.equal(naTela({ ...muda, signupReview: true }), false)
+  }
+})
 caso('a narração pronta sempre espera a confirmação', () => assert.equal(naTela({ narracaoDoPlano: { pronta: true } }), false))
 caso('com um aviso na tela, quem decide é a pessoa', () => assert.equal(naTela({ error: 'We could not start this film.' }), false))
 caso('o filme grátis depois do teste entra', () => assert.equal(naTela({ trialActive: false, freeFilmFrom: 35 }), true))
@@ -105,7 +111,8 @@ for (const [nome, e] of Object.entries({ revisão: { ...etapa, revisao: true }, 
   assert.equal(cabecalhoDaEtapa({ ...e, podeComecarSozinho: true }).sub, '')
 })
 caso('as duas telas passam a regra ao alto', () => {
-  assert.equal(tela.split("escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar })").length, 2)
+  assert.ok(tela.includes("const starting = preparingScenes || phase === 'options'"))
+  assert.equal(tela.split("escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })").length, 2)
   assert.equal(tela.split('tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho })').length, 2)
   assert(tela.includes('const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true })'))
   assert.equal(tela.split('<p className="ff-sub">{e.sub}</p>').length, tela.split('{e.sub && <p className="ff-sub">{e.sub}</p>}').length)

@@ -1,6 +1,7 @@
 // Interface em hebraico: menus, home, criação, planos e séries. Frase fora daqui cai em inglês.
 // Nunca traduz roteiro, título, resultado ou erro de fornecedor.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'מכינים את הסצנות',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo לא יוצרת סרטונים בעלי תוכן מיני. החליפו את ״{word}״ ולחצו שוב על יצירה. לא חויבתם.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'לא הצלחנו להתחבר ל־Kineo. ייתכן שהסרט שלכם כבר מוכן בספרייה.',
   'Could not start the payment. Please try again.': 'לא ניתן היה להתחיל בתשלום. נסו שוב.',
@@ -1856,6 +1857,12 @@ export const DICT: Record<string, string> = {
   'Make it': 'ליצור',
   'Holiday offer: {1}% off the first month ends in {2}d {3}h': 'מבצע החגים: {1}% הנחה על החודש הראשון. נגמר בעוד {2} י׳ {3} ש׳',
   'Holiday offer: {1}% off the first month ends in {2}:{3}:{4}': 'מבצע החגים: {1}% הנחה על החודש הראשון. נגמר בעוד {2}:{3}:{4}',
+  'January offer: {1}% off the first month ends in {2}d {3}h': 'מבצע ינואר: {1}% הנחה על החודש הראשון. נגמר בעוד {2} י׳ {3} ש׳',
+  'January offer: {1}% off the first month ends in {2}:{3}:{4}': 'מבצע ינואר: {1}% הנחה על החודש הראשון. נגמר בעוד {2}:{3}:{4}',
+  'January only': 'רק בינואר',
+  'Or start with a plan:': 'או להתחיל עם תוכנית:',
+  'first month from ${1}.{2} in January': 'החודש הראשון מ-${1}.{2} בינואר',
+  'first month from ${1} in January': 'החודש הראשון מ-${1} בינואר',
   'Your {1}% off the first month ends in {2}d {3}h': '{1}% הנחה על החודש הראשון שלכם. נגמר בעוד {2} י׳ {3} ש׳',
   'Your {1}% off the first month ends in {2}:{3}:{4}': '{1}% הנחה על החודש הראשון שלכם. נגמר בעוד {2}:{3}:{4}',
   'Your {1}% annual offer ends in {2}d {3}h': 'ההצעה השנתית שלכם, {1}%. נגמרת בעוד {2} י׳ {3} ש׳',

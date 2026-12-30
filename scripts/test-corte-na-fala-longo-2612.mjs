@@ -255,7 +255,13 @@ async function provaDaRota(p, mod, { fontes }) {
     if (!igual(semVoz.blocos.map(b => b.planos_curtos), casa.blocos.map(b => b.planosCurtos))) p.push('(i) sem a voz, o ensaio da casa mostra outros cortes') }
   const r = fontes.rota ?? le(ROTA), tela = fontes.tela ?? le(TELA), onde = s => r.indexOf(s), vezes = s => r.split(s).length - 1
   for (const [v, quando] of [['vozMedida0712', "typeof vozDoLongo2612 !== 'undefined' ?"], ['vozMedida2612', "typeof vozDoLongo2612 !== 'undefined' && vaiEmBlocos2612 ?"]]) if (vezes(`const ${v} = ${quando} await vozDoLongo2612.esperar(narracaoDoFilme2612()) : null`) !== 1 || vezes(`{ vozMedida: ${v} }`) !== 1 || onde(`const ${v} = `) > onde(`{ vozMedida: ${v} }`)) p.push(`(i) um dos envios não espera pela voz: ${v}`)
-  if (!r.includes('vozMedida: casaExata0212 && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null')) p.push('(i) o ensaio não mede a voz')
+  const medir = 'await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS)'
+  const medida = onde('const medida3012 = lerPlanos3012 && casaExata0212 ? ' + medir + ' : null')
+  const ensaio = onde('const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({')
+  const voz = onde('vozMedida: lerPlanos3012 ? medida3012 : casaExata0212 && vaiEmBlocos2612 ? ' + medir + ' : null')
+  if (!(medida > 0 && medida < onde('juntar3012(buscarPessoas3012(medida3012))') &&
+    onde('juntar3012(buscarPessoas3012(medida3012))') < ensaio && ensaio < voz &&
+    voz < r.indexOf('\n      })', ensaio))) p.push('(i) o ensaio não mede a voz nas duas vias ou não reutiliza a medida dos planos')
   if (!(onde('if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())') > onde('dry_run: true,\n') && onde('if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())') < onde('const STILL_POOL = 3'))) p.push('(i) a voz não começa ao lado das fotos')
   // quem entra: a condição da rota, executada
   const ligada = /\n\s+ligada: (.+),\n\s+verbatim,/.exec(r)?.[1]?.replace(/\(body as \{[^}]*\}\)/g, 'body')
@@ -355,6 +361,8 @@ const MUTANTES = [
 const FONTES = [
   ['rota sem a voz no envio', { rota: t => t.replace('{ vozMedida: vozMedida2612 }', '{ vozMedida: null }') }],
   ['rota sem a voz na fala longa de 15 s', { rota: t => t.replace('{ vozMedida: vozMedida0712 }', '{ vozMedida: null }') }],
+  ['ensaio sem a voz na via antiga', { rota: t => t.replace('medida3012 : casaExata0212 && vaiEmBlocos2612 ?', 'medida3012 : false ?') }],
+  ['ensaio descarta a medida dos planos', { rota: t => t.replace('vozMedida: lerPlanos3012 ? medida3012', 'vozMedida: lerPlanos3012 ? null') }],
   ['ensaio sem a voz', { rota: t => t.replace('await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS)', 'null') }],
   ['rota começa depois das fotos', { rota: t => t.replace('    if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())', '') }],
   ['rota não assina a voz', { rota: t => t.replace('Object.assign(response, vozDoLongo2612.assinada() ?? {})', 'void 0') }],

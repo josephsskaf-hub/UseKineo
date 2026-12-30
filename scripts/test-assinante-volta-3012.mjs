@@ -7,15 +7,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { BancoDeMentira3012, ResendDeMentira3012 } from './test-support/postgrest-de-mentira-3012.mjs'
+import { BOAS_VINDAS, DIA, HORA, iso, mundo, PARADO, provar, uuid } from './test-support/mundo-assinante-3012.mjs'
 
-const HORA = 3600_000, DIA = 24 * HORA
-const BOAS_VINDAS = 'app/api/cron/send-subscriber-welcome/route.ts', PARADO = 'app/api/admin/send-subscriber-idle/route.ts'
 const REGRA = 'lib/lifecycle/subscriberWelcome3012.ts', EM_DIA = 'lib/lifecycle/assinaturaEmDia3012.ts', TEXTO = 'lib/lifecycle/subscriberIdle.ts', FUSO = 'lib/lifecycle/horaDoPais3012.ts'
 const CORTE = '2026-12-29T15:00:00Z'
-const iso = (ms) => new Date(ms).toISOString()
-const uuid = (n) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 // A cópia do texto aprovado, escrita aqui de novo de propósito: se alguém mexer numa letra lá, as duas deixam de ser iguais.
 const ASSUNTO_APROVADO = 'How was your first film?'
@@ -29,63 +24,6 @@ const TEXTO_APROVADO = [
   'Joseph',
 ].join('\n')
 
-/** Um mundo novo: relógio, banco, Resend, Stripe e Dodo de mentira, e as rotas de verdade (com uma linha estragada, na contraprova). */
-function mundo({ agora, troca, env = {}, sessao = null }) {
-  const relogio = { ms: Date.parse(agora) }, hora = () => relogio.ms
-  const banco = new BancoDeMentira3012(hora), resend = new ResendDeMentira3012(hora), pausas = [], stripe = new Map(), dodo = new Map(), perguntas = []
-  class Relogio extends Date { constructor(...a) { super(...(a.length ? a : [relogio.ms])) } static now() { return relogio.ms } }
-  const assinaturaNaStripe = (id, expandidos) => {
-    const s = stripe.get(id) ?? {}
-    if (s === 'fora_do_ar') throw new Error('stripe down')
-    const cobranca = { amount_refunded: 0, refunded: false, disputed: false, ...s.cobranca }
-    const inteiro = expandidos.includes('latest_invoice.payment_intent.latest_charge')
-    return { id, status: 'active', latest_invoice: inteiro ? { amount_paid: 990, payment_intent: { latest_charge: cobranca }, ...s.fatura } : 'in_x', ...s.assinatura }
-  }
-  const source = (arquivo, fonte) => {
-    if (!troca || troca[1] !== arquivo) return fonte
-    assert.equal(fonte.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única em ${arquivo}`)
-    return fonte.replace(troca[2], () => troca[3])
-  }
-  const carrega = createOfflineLoader({
-    source,
-    env: { CRON_SECRET: 'segredo-do-cron', RESEND_API_KEY: 're_x', NEXT_PUBLIC_SUPABASE_URL: 'https://exemplo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'x', STRIPE_SECRET_KEY: 'sk_test_x', DODO_API_KEY: 'd', DODO_API_KEY_TEST: 'd', ...env },
-    mocks: {
-      'next/server': { NextResponse: { json: (body, init) => ({ status: init?.status ?? 200, body: JSON.parse(JSON.stringify(body)) }) }, NextRequest: class {} },
-      '@supabase/supabase-js': { createClient: () => banco },
-      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: sessao } }) } }) },
-      '@/lib/stripe': { stripe: { subscriptions: { retrieve: async (id, o) => { perguntas.push(id); await null; return assinaturaNaStripe(id, o?.expand ?? []) } } } },
-    },
-    globals: {
-      Date: Relogio, Intl, AbortSignal, Headers, structuredClone,
-      setTimeout: (f, ms) => { pausas.push(ms); relogio.ms += ms; queueMicrotask(f); return 0 },
-      fetch: async (url, init) => {
-        const u = String(url)
-        if (u === 'https://api.resend.com/emails') return resend.envia(init)
-        const caminho = /^https:\/\/(?:live|test)\.dodopayments\.com(\/.+)$/.exec(u)?.[1]
-        if (!caminho) throw new Error('rede proibida no teste: ' + u)
-        const r = dodo.get(caminho)
-        return r === undefined ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, status: 200, json: async () => r }
-      },
-    },
-  })
-  const chama = (rota) => (query = '?confirm=SEND', secreto = 'segredo-do-cron') => carrega(rota).GET({ nextUrl: new URL('https://exemplo.test/' + query), headers: new Headers(secreto ? { authorization: 'Bearer ' + secreto } : {}) })
-  const w = { relogio, banco, resend, pausas, stripe, dodo, perguntas, carrega, boasVindas: chama(BOAS_VINDAS), parado: chama(PARADO) }
-  let n = 0
-  /** Uma pessoa: `pagou` e `filmes` são horas (ms ou texto); `perfil`, `compra` e `filme` mudam o que for preciso. */
-  w.pessoa = ({ pagou = null, filmes = [], perfil = {}, compra = {}, filme = {} } = {}) => {
-    const id = uuid(++n)
-    banco.t.profiles.push({ id, email: `pessoa${n}@exemplo.test`, plan: 'starter', is_pro: true, has_paid: true, email_opted_out: false, last_country: null, signup_country: null, video_credits: 40, credit_rule: null, stripe_subscription_id: 'sub_' + n, paypal_subscription_id: null, dodo_subscription_id: null, paddle_subscription_id: null, created_at: '2026-10-01T00:00:00.000Z', ...perfil })
-    if (pagou !== null) w.evento(id, compra.name ?? 'payment_success', pagou, { checkout_mode: 'subscription', tier: 'starter', card_trial: false, pack: null, kind: null, ...compra.metadata })
-    for (const f of filmes) w.filme(id, f, filme)
-    return id
-  }
-  w.evento = (user_id, name, em, metadata = {}, id) => { const e = { id: id ?? uuid(500_000 + ++n), user_id, name, path: null, session_id: null, created_at: iso(typeof em === 'string' ? Date.parse(em) : em), metadata }; banco.t.events.push(e); return e }
-  w.filme = (user_id, em, o = {}) => { const k = ++n, f = { id: uuid(900_000 + k), user_id, title: 'A film', topic: 'A film', status: 'completed', quality_mode: 'cinematic_ai', platform: null, video_url: 'https://exemplo.test/v.mp4', final_video_url: null, render_id: 'r' + k, created_at: iso(typeof em === 'string' ? Date.parse(em) : em), ...o }; banco.t.videos.push(f); return f }
-  w.carimbos = (id) => banco.t.events.filter((e) => e.name === 'subscriber_welcome_sent' && (!id || e.user_id === id))
-  w.recebeu = () => resend.entregues.map((m) => m.to[0]).sort()
-  w.emailDe = (id) => banco.t.profiles.find((p) => p.id === id).email
-  return w
-}
 const so = async (w, ids, quando = 'agora') => { const r = await w.boasVindas(); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(w.recebeu(), ids.map(w.emailDe).sort(), `quem recebeu (${quando}): ${JSON.stringify(r.body.skipped)}`); return r.body }
 
 const casos = []
@@ -359,12 +297,6 @@ caso('assinante parado: quem recebe não mudou no resto (3 dias, atividade, 30 d
   const r = await w.parado(); assert.equal(r.body.sent, 3); assert.deepEqual(w.recebeu(), sim.map(w.emailDe).sort()); assert.equal((await w.parado('?confirm=SEND', null)).status, 403)
 })
 
-/** `grande` = também os casos de mais de 1.000 linhas (a bateria limpa e as contraprovas marcadas com eles). */
-async function bateria(troca, grande) {
-  const m = Object.assign((o) => mundo({ ...o, troca }), { grande })
-  for (const [nome, fn, soGrande] of casos) { if (soGrande && !grande) continue; try { await fn(m) } catch (e) { e.caso = nome; throw e } }
-}
-
 const CONTRAPROVAS = [
   // parte 1
   ['uma palavra do texto muda', REGRA, 'Thank you for joining us.', 'Thanks for joining us.'],
@@ -428,15 +360,4 @@ const CONTRAPROVAS = [
   ['o de parado não olha a de boas-vindas', PARADO, ' && !boasVindas.has(s.id)', ''],
 ]
 
-const inicio = Date.now()
-await bateria(null, true)
-console.log(`PASS ${casos.length} casos, com as rotas de verdade`)
-let sobreviveram = 0
-for (const troca of CONTRAPROVAS) {
-  let acusou = null
-  try { await bateria(troca, troca[4] === 'grande') } catch (e) { acusou = e; if (/sem âncora única/.test(e.message)) throw e }
-  if (!acusou) { sobreviveram++; console.log('SOBREVIVEU: ' + troca[0]) } else if (process.env.MOSTRA) console.log(`pego: ${troca[0]}  ←  ${acusou.caso}: ${String(acusou.message).split('\n')[0].slice(0, 110)}`)
-}
-console.log(`contraprovas: ${CONTRAPROVAS.length - sobreviveram}/${CONTRAPROVAS.length} pegas · ${Math.round((Date.now() - inicio) / 100) / 10} s`)
-if (sobreviveram) process.exit(1)
-console.log('OK')
+await provar({ casos, contraprovas: CONTRAPROVAS })

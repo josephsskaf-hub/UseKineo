@@ -80,6 +80,16 @@ export async function testPluginPlayer(player, path = '/api/mcp/chatgpt') {
   const confirm_url = 'https://www.usekineo.com' + path + '/confirm?quote=demo.ab12'
   const quote = { structuredContent: { status: 'confirmation_required', confirm_url }, _meta: { kineoConfirm: q } }
   const click = (el, isTrusted = true) => el.emit('click', { isTrusted, preventDefault() {} })
+  if (path.endsWith('/film')) {
+    const editor = await frame(review)
+    const editor_url = 'https://www.usekineo.com/create/film?ideia=Blue+bicycle'
+    editor.result({ structuredContent: { status: 'opening_soon', editor_url } })
+    assert.equal(editor.nodes.heading.textContent, 'Filming inside ChatGPT is opening soon.')
+    assert.equal(editor.nodes.note.textContent, 'You can make the film on Kineo now.')
+    assert.deepEqual(editor.labels(), ['Open in Kineo'])
+    assert.equal(editor.actions()[0].href, editor_url)
+    assert.equal(editor.calls().length, 0)
+  }
   const cancelled = await frame(review)
   cancelled.result(quote)
   const [stale, cancel] = cancelled.actions()

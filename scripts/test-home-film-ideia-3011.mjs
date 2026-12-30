@@ -32,8 +32,9 @@ function config(url, visitor, country, saved = [], before = false, callbackOwner
   }
   const tab = aba(overrides)
   const loc = new URL(url, 'https://local.invalid')
+  loc.assign = href => { tab.log.assigned = href }
   global.window.location = loc
-  global.window.history = { state: {}, replaceState(_state, _title, next) { global.window.location = new URL(next, loc) } }
+  global.window.history = { state: {}, replaceState(_state, _title, next) { loc.href = new URL(next, loc).href } }
   for (const item of saved) tab.log.storage.set(...item)
   tab.m('@/lib/analytics').publicEditorSignup = tab.m('lib/analytics').publicEditorSignup
   const entry = tab.m('lib/create/publicEditor').filmEntry(Object.fromEntries(loc.searchParams), visitor, country)
@@ -92,7 +93,7 @@ const visitor = config(journey.next, true, true, journey.saved)
 assert.equal(visitor.mount(), idea)
 if (process.env.KINEO_HOME_FILM_ARTIFACT) writeFileSync(process.env.KINEO_HOME_FILM_ARTIFACT + '/depois.html', visitor.tab.html())
 visitor.tab.click(generate, 'Continue to signup')
-const signup = new URL(visitor.tab.log.pushes.at(-1), 'https://local.invalid')
+const signup = new URL(visitor.tab.log.assigned, 'https://local.invalid')
 assert.equal(signup.pathname, '/signup')
 assert.equal(signup.searchParams.get('intent_campaign'), 'nav_door')
 const accountUrl = signup.searchParams.get('redirect')
@@ -199,7 +200,7 @@ function loginHandler(source, context) {
 const passwordJourney = config(journey.next, true, true, journey.saved)
 assert.equal(passwordJourney.mount(), idea)
 passwordJourney.tab.click(generate, 'Generate before using an existing account')
-const signUpUrl = new URL(passwordJourney.tab.log.pushes.at(-1), 'https://local.invalid')
+const signUpUrl = new URL(passwordJourney.tab.log.assigned, 'https://local.invalid')
 const loginUrl = new URL('/login',signUpUrl)
 loginUrl.searchParams.set('redirect',signUpUrl.searchParams.get('redirect'))
 const target = loginUrl.searchParams.get('redirect')
@@ -219,6 +220,7 @@ async function passwordLogin(source, reply, storage, destination = target) {
     trackCheckoutAuthStep: name => result.tracked.push(name), trackSignupSource: () => result.tracked.push('first_touch'),
     destinoDaIdeia: passwordJourney.tab.m('lib/growth/ideiaPousaNoStudio').destinoDaIdeia,
     bindHomeFilmPasswordLogin: passwordReader.bindHomeFilmPasswordLogin,
+    selectFilmSignup: passwordJourney.tab.m('lib/create/signupFilm3012').selectFilmSignup,
     rememberEmailLogin: () => { result.rememberedEmail = true },
     email:'fixture@example.invalid',password:'synthetic-only',
     supabase:{auth:{signInWithPassword:async()=>{result.calls++;return reply()}}},
@@ -251,6 +253,7 @@ for (const [reply,error] of [
 }
 const existing = await passwordLogin(currentLogin,signIn('account-a'),originatingTab)
 assert.equal(existing.rememberedEmail,true)
+assert.equal(JSON.parse(originatingTab.getItem('kineo:signup-film:v1')).selected,true)
 assert.equal(homeFilmDraftFromPath(existing.arrival),passwordId)
 assert.equal(new URL(existing.arrival,'https://local.invalid').searchParams.get('intent_campaign'),'nav_door')
 assert.deepEqual(existing.tracked,['method_selected','first_touch','completed'])

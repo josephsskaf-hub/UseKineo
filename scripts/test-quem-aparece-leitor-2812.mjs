@@ -265,7 +265,9 @@ const trecho = (de, ate) => {
 }
 const avisos = []
 const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912, ...curto2912, setTimeout, console: { warn: (...x) => avisos.push(x.join(' ')) } },
-  source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
+  source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}, dosPlanos = []) {
+    ${trecho('let pessoas3012: Pessoa3012[] = []', 'const calcularPartes2412 =')}
+    pessoas3012 = dosPlanos
     const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
     const imagens2912 = new Map(), fichaCortada1311 = { trechos: [] }
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
@@ -288,6 +290,12 @@ same(viva.foto.semFoto2812, [lia.nome])
 same(viva.ref.presenca, [false, false, null])
 assert.equal(viva.ref.segundo.presenca, undefined)
 same(viva.evento.tiraria, [[1, 1]])
+// Nem o elenco novo pode recolocar na folha quem o leitor vetou.
+const comPlanos = await fatia.aplicar(Promise.resolve(seletivo.l), dois, seletivo.antes, null, 'vale', {}, [
+  { ficha: lia, cenas: new Set([0]) }, { ficha: ivo, cenas: new Set([1]) },
+])
+same(comPlanos.folha.nomes, [])
+same(comPlanos.foto.semFoto2812, [lia.nome, ivo.nome])
 const observa = await fatia.aplicar(Promise.resolve({ ...seletivo.l, modo: 'observa' }), dois, seletivo.antes, null, 'observa')
 same(observa.planos, seletivo.antes.planos)
 same(observa.critico, [lia.nome, ivo.nome])

@@ -184,7 +184,8 @@ async function visit(c = {}, overrides = {}) {
 async function filmProps(load,path) {
   const q = Object.fromEntries(new URL(path,origin).searchParams)
   const tree = await load('app/create/[tab]/page').default({ params:{tab:'film'},searchParams:q })
-  return tree.props.children.props.children.props.children.find(n=>n.type === 'editor').props
+  // por fora do editor: a regra do crédito, o site novo e o preço de janeiro
+  return tree.props.children.props.children.props.children.props.children.find(n=>n.type === 'editor').props
 }
 
 async function editor(c, result) {
@@ -219,7 +220,7 @@ async function editor(c, result) {
   const button = t.botao(/Generate video/i)
   assert.equal(Boolean(button.props.disabled),false)
   await t.clica(button)
-  const next = t.aba.log.pushes.at(-1)
+  const next = user ? t.aba.log.pushes.at(-1) : t.idas.at(-1)
   const u = next && new URL(next,origin)
   const choices = buttons()
   assert.ok(choices.includes(props.entry.duration+' s') || choices.includes('60 s') && c.long)

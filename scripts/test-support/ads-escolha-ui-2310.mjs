@@ -79,13 +79,14 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
       },
     }
     const purchaseModules = createOfflineLoader({ mocks: { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), '@/lib/analytics': { trackEvent: async () => true }, '@/lib/checkoutTelemetry': { useCheckoutLaunch() { throw new Error('checkout_launcher_not_exercised_offline') } } }, source: (file, text) => file.endsWith('.tsx') ? compilePurchase(source(text, file)) : source(text, file) }) // KINEO-COMPRA-AVULSA-2410 — execute actual purchase module/component exports; transport boundaries stay offline.
-    const textModules = createOfflineLoader({ mocks: { react: hooks, '@/components/AccountActorContext': { useAccountActor: () => null } } })
+    const textModules = createOfflineLoader({ mocks: { react: hooks, '@/components/pricing/AnnualOfferCountdown': { useWelcomeOffers: () => ({ monthly: { deadlineMs: null, percentOff: 0 } }) }, '@/components/AccountActorContext': { useAccountActor: () => null } } })
     const localRequire = id => id === 'react' ? hooks
       : id === '@/lib/create/useTextoPublico' ? textModules(id)
       : id === 'react-dom' ? { createPortal: value => value }
       : id === '@/components/Kling4PaidNotice' ? { __esModule: true, default: () => null, useKling4PaidAvailability: () => availability } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — offline = motor pago desligado, como o guardião do Black Friday
       : id === '@/lib/analytics' ? { trackEvent: async () => true }
       : id === '@/components/billing/BuyCreditsEntry' ? { __esModule: true, default: ({ fallback = null }) => fallback } // the shared credits entry has its own guards (test-saldo-telas-2812); offline there is no answer from the account
+      : id === '@/components/pricing/usePrimeiroMes' ? textModules(id) // Real hooks, no campaign while plans are closed.
       : id === '@/components/InterfaceLanguage' ? { UiLabel: ({ children }) => children, useInterfaceLanguage: () => 'en', useUiCopy: () => (s) => s }
       : id === '@/lib/create/useCreditReturn' ? creditReturn(hooks)
       : id === '@/lib/credits/regraNaTela2701' ? { useCreditosDosPlanos: () => pure('@/lib/checkoutPricing').TIER_CREDITS } // KINEO-CREDITO-VITRINE-2612

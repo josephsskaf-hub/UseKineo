@@ -1,5 +1,6 @@
 // O que falta em interface/pl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Preparing your scenes': 'Przygotowujemy sceny',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo nie tworzy filmów o treści seksualnej. Zmień „{word}” i ponownie naciśnij Generuj. Nie pobrano opłaty.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Nie udało się połączyć z Kineo. Twój film może już być gotowy w bibliotece.',
   'Could not start the payment. Please try again.': 'Nie udało się rozpocząć płatności. Spróbuj ponownie.',
@@ -1080,6 +1081,12 @@ export const DICT: Record<string, string> = {
   'Make it': 'Utwórz',
   'Holiday offer: {1}% off the first month ends in {2}d {3}h': 'Oferta świąteczna: {1}% zniżki na pierwszy miesiąc. Koniec za {2} dn. {3} godz.',
   'Holiday offer: {1}% off the first month ends in {2}:{3}:{4}': 'Oferta świąteczna: {1}% zniżki na pierwszy miesiąc. Koniec za {2}:{3}:{4}',
+  'January offer: {1}% off the first month ends in {2}d {3}h': 'Oferta styczniowa: {1}% zniżki na pierwszy miesiąc. Koniec za {2} dn. {3} godz.',
+  'January offer: {1}% off the first month ends in {2}:{3}:{4}': 'Oferta styczniowa: {1}% zniżki na pierwszy miesiąc. Koniec za {2}:{3}:{4}',
+  'January only': 'tylko w styczniu',
+  'Or start with a plan:': 'Albo zacznij od planu:',
+  'first month from ${1}.{2} in January': 'pierwszy miesiąc od ${1}.{2} w styczniu',
+  'first month from ${1} in January': 'pierwszy miesiąc od ${1} w styczniu',
   'Your {1}% off the first month ends in {2}d {3}h': 'Twoje {1}% zniżki na pierwszy miesiąc kończy się za {2} dn. {3} godz.',
   'Your {1}% off the first month ends in {2}:{3}:{4}': 'Twoje {1}% zniżki na pierwszy miesiąc kończy się za {2}:{3}:{4}',
   'Your {1}% annual offer ends in {2}d {3}h': 'Twoja oferta roczna {1}% kończy się za {2} dn. {3} godz.',

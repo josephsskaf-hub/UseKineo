@@ -1,5 +1,6 @@
 // Offline only. Node 24. Fake MCP client -> real HTTP handlers -> real Studio
 // reservation/quote + debit/refund wrappers -> memory RPCs. No provider or database.
+import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { registerHooks, stripTypeScriptTypes } from 'node:module'
@@ -26,6 +27,20 @@ Object.assign(process.env, {
   MCP_STUDIO_INTERNAL_ORIGIN: 'https://www.usekineo.com', MCP_STUDIO_LIVE: 'true',
 })
 globalThis.fetch = async () => { throw Error('Network forbidden') }
+// Preserve the historical restricted /review suite in memory. The real
+// route is permanently closed and tested without this hook in plugin-final.
+const reviewFixture = registerHooks({
+  load(url, ctx, next) {
+    const path = url.split('?')[0]
+    if (path === file('lib/mcp/pluginFilma.ts') || path === file('lib/mcp/pluginOauth.ts')) {
+      const source = readFileSync(fileURLToPath(path), 'utf8')
+        .replace("if (inPluginReview()) return PLUGIN_REVIEW_3012 ?", "if (inPluginReview()) return globalThis.reviewOpen ?")
+        .replace("userId && demoAccount(userId)", "userId && globalThis.reviewDemo === userId")
+      return { format:'module', source:stripTypeScriptTypes(source), shortCircuit:true }
+    }
+    return next(url, ctx)
+  },
+})
 await testPluginOauth()
 console.log('PASS · 05/11 discovery, fixed callback, login, PKCE, iss, scopes, refresh, revocation')
 const w = globalThis.__pluginWorld = pluginMemory()
@@ -141,7 +156,7 @@ async function send(body,bearer) {
 }
 const call = (name,args={},bearer=token,meta) => send(tool(name,args,meta),bearer)
 const bytes = async response => [response.status,[...response.headers],Buffer.from(await response.arrayBuffer())]
-process.env.PLUGIN_REVIEW_3012='internal'
+globalThis.reviewOpen=true
 const cases = [rpc('initialize'),rpc('tools/list'),rpc('resources/list'),rpc('resources/read',{uri:player.PLUGIN_PLAYER_URI}),
   rpc('ping'),tool('kineo_facts'),tool('create_video_handoff',{script:'Approved narration'}),tool(acct),tool(create,film),tool(status),tool(list),
   {jsonrpc:'2.0',method:'notifications/initialized'}, {id:4,method:'tools/list'}, [],null,'{','x'.repeat(33000)]
@@ -460,12 +475,12 @@ addToken(demo,owner,{client_id:'kineo-review_demo'})
 addToken('kst_review_other',other,{client_id:'kineo-review_demo'})
 assert.equal((await call(acct,{},demo)).isError,true)
 process.env.PLUGIN_FILMA_2912='off'
-delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+delete globalThis.reviewDemo
 for (const value of ['off','true','public','INTERNAL']) {
-  process.env.PLUGIN_REVIEW_3012=value
+  globalThis.reviewOpen=value==='internal'
   assert.equal((await reviewPost(rpc('tools/list'))).status,404)
 }
-process.env.PLUGIN_REVIEW_3012='internal'
+globalThis.reviewOpen=true
 assert.equal((await reviewPost(rpc('tools/list'),demo,'www.usekineo.com')).status,404)
 const challenge=await reviewPost(rpc('initialize'),null)
 assert.equal(challenge.status,401)
@@ -483,7 +498,7 @@ assert.equal((await reviewPost(tool(acct))).status,403)
 authUsers.get(owner).email=INTERNAL_EXACT_EMAILS[0]
 assert.equal((await resultOf(rpc('initialize'))).serverInfo.version,'1.3.0')
 authUsers.get(owner).email=w.profile(owner).email
-process.env.PLUGIN_REVIEW_DEMO_USER_ID=owner
+globalThis.reviewDemo=owner
 const [catalog,...responses]=await Promise.all([resultOf(rpc('tools/list')),...cases.map(m=>post(m,demo))])
 assert.deepEqual(catalog.tools.map(t=>t.name),tools.map(t=>t.name))
 for(const t of catalog.tools) assert.deepEqual(t.securitySchemes,[{type:'oauth2',scopes:['kineo:video']}])
@@ -540,7 +555,8 @@ const delivered=finish(reviewJob)
 const playing=await reviewCall(status,{job_id:reviewJob})
 assert.equal(playing._meta.kineoPlayer.video_url,delivered.video_url)
 assert.ok((await reviewCall(list)).structuredContent.count>0)
-delete process.env.PLUGIN_REVIEW_DEMO_USER_ID
+delete globalThis.reviewDemo
 assert.equal((await reviewPost(tool(acct))).status,403)
 console.log('PASS · 032ccee4c transport, public bytes during review, six restricted tools, denial, approval, one debit and playback')
+reviewFixture.deregister()
 console.log('PASS · test-plugin-filma-2912 · no database, provider or network')

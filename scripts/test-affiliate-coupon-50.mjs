@@ -1,18 +1,9 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
-
-const moduleBox = { exports: {} }
-vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/affiliateCoupon.ts', 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText, {
-  module: moduleBox, exports: moduleBox.exports,
-  require(id) { if (id === '@/lib/stripe') return { stripe: {} }; throw new Error(`Unexpected import ${id}`) },
-  process: { env: {} }, console: { warn() {} },
-})
-const { ensureAffiliateBaseCoupon, mintCouponIfMissing, AFFILIATE_COUPON_ID: id, LEGACY_AFFILIATE_COUPON_ID: oldId } = moduleBox.exports
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const load = createOfflineLoader({ mocks: { '@/lib/stripe': { stripe: {} } } })
+const { ensureAffiliateBaseCoupon, mintCouponIfMissing, AFFILIATE_COUPON_ID: id, LEGACY_AFFILIATE_COUPON_ID: oldId, AFFILIATE_COUPON_PERCENT } = load('lib/affiliateCoupon.ts')
+assert.equal(AFFILIATE_COUPON_PERCENT, 50)
 const clone = value => JSON.parse(JSON.stringify(value))
 const missing = () => Object.assign(new Error('missing'), { code: 'resource_missing' })
 const coupon = (couponId, percent = 50, other = {}) => ({ id: couponId, valid: true, percent_off: percent, duration: 'once', name: 'Partner 50% first month', ...other })

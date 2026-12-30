@@ -35,6 +35,8 @@ import { CARD_ENTRY_RESUME_CONFIRMED_EVENT, SEM_INICIO_AUTOMATICO_VERSION } from
 import { checkoutForEditor, forgetCheckoutDraft, leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { consumirParada } from '@/lib/create/paradaNoEditor2812'
 import { sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
+import { cancelOnHistoryReturn, forgetSignupFilm, matchesGenerate, rememberGenerate } from '@/lib/create/signupFilm3012'
+import FilmSignupStatus from './FilmSignupStatus'
 import { guardarPedidoDaCaixa, oQueParou } from '@/lib/create/saidaDaParede2712'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
@@ -156,6 +158,7 @@ export interface CaixaNaMoldura {
   /** KINEO-MOTOR-OPCIONAL-1011 — a leitura do Kling 4.0 pago (GET /api/kling4-paid/availability), feita junto com as flags; null = não lida. */
   kling4: unknown
   camera: string; setCamera: (value: string) => void; gerarComReferencias: (paths: string[], selectionIsCurrent: () => boolean) => void
+  initialSample?: boolean
   visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
   signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
@@ -242,7 +245,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [caixaLivre, setCaixaLivre] = useState<string | null>(null) // a conta cuja caixa abriu sem nada para voltar
   const antesDoProximo = useRef<{ duracao: number; formato: string; lingua: string; motor: string; estilo: typeof styleChoice; origem: typeof origem } | null>(null)
   const proximoVisto = useRef<{ dono: string; id: string } | null>(null), proximoPedido = useRef(false), limpou = useRef(false)
-  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? 60))
+  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? (entry && !entry.naCriacao && initialVoiceMode === 'characters' ? 15 : 60)))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
   const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook, false, '', cartoonTalk)
@@ -719,7 +722,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // Um clique, um pedido: enquanto a página troca, o segundo clique do mesmo texto não envia de novo. Se a troca não acontecer, em 6 s o botão volta a valer.
   const enviado = useRef({ em: 0, texto: '' })
   const currentOrder = useRef('')
-  const order = JSON.stringify([texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, effectiveVoice, camera])
+  const order = JSON.stringify([texto, motor, duracao, formato, lingua, linguaTocada.current, palavraPorPalavra, selectedLook, effectiveVoice, camera])
   currentOrder.current = order
   useEffect(() => () => { currentOrder.current = '' }, [])
   function dialogueDraft(): GuestFilmDraft['dialogue'] {
@@ -808,8 +811,72 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     window.requestAnimationFrame(() => caixa.current?.focus())
   }
   const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" conta={actor} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
+  const [signupStep, setSignupStep] = useState<'opening' | 'starting' | null>(null)
+  const continuing = useRef(false)
+  const canContinue = (id: string) => matchesGenerate(id, order, actor, entry?.homeDraftCallbackOwner)
+  useEffect(() => {
+    if (signupStep !== 'opening') return
+    const release = () => {
+      enviado.current = { em: 0, texto: '' }
+      setSignupStep(null)
+    }
+    const timer = setTimeout(() => {
+      forgetSignupFilm()
+      release()
+    }, 8_000)
+    // Leave the request for the next page, but don't cache a blocked editor.
+    const leaving = () => {
+      clearTimeout(timer)
+      release()
+    }
+    window.addEventListener('pagehide', leaving)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pagehide', leaving)
+    }
+  }, [signupStep])
+
+  useEffect(() => {
+    if (!entry || window.location.pathname !== '/create/film') return
+    return cancelOnHistoryReturn(() => {
+      continuing.current = false
+      enviado.current = { em: 0, texto: '' }
+      setSignupStep(null)
+    })
+  }, [entry?.draftId])
+
+  useEffect(() => {
+    const id = entry?.draftId
+    if (!id || entry.visitor || !actor || checkingAccount || continuing.current ||
+        restoredDraft.current !== id || window.location.pathname !== '/create/film') return
+    if (!texto && !typedInEditor.current) return
+    if (typedInEditor.current || deOutraConta || !canContinue(id) ||
+        (!firstFilmFree && (saldo === null || !Number.isFinite(saldo) || semPreco || saldo < preco))) {
+      forgetSignupFilm()
+      setSignupStep(null)
+      return
+    }
+    // Let the restored fields settle and show the transition before submitting.
+    setSignupStep('starting')
+    const timer = setTimeout(() => {
+      if (!canContinue(id) || typedInEditor.current || currentOrder.current !== order) {
+        setSignupStep(null)
+        forgetSignupFilm()
+        return
+      }
+      continuing.current = true
+      void gerarComReferencias([], () => true, id).finally(() => {
+        forgetSignupFilm()
+        continuing.current = false
+        setSignupStep(null)
+      })
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [entry?.draftId, entry?.homeDraftCallbackOwner, actor, checkingAccount, deOutraConta, order, saldo, preco, semPreco, firstFilmFree])
+
   function gerar() { return gerarComReferencias([], () => true) }
-  async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
+  async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean, signupId?: string) {
+    if (!signupId && (signupStep || continuing.current)) return
     setAvisoDeVolta('')
     if (deOutraConta) return // a caixa da conta anterior está saindo
     const idea = entry && palavraPorPalavra ? texto : texto.trim()
@@ -836,10 +903,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         const { draft, fromHome } = signupFilmDraft()
         const next = filmSignup(draft, fromHome)
         const ref = editorBackRef(next,'film')
-        if (ref) tagGuestEditor('film',ref)
+        if (!ref) throw new Error('Draft unavailable')
+        tagGuestEditor('film',ref)
+        rememberGenerate(ref, order)
         enviado.current = { em: Date.now(), texto: t }
-        router.push(next)
-      } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
+        setSignupStep('opening')
+        window.location.assign(next)
+      } catch {
+        forgetSignupFilm()
+        enviado.current = { em: 0, texto: '' }
+        setSignupStep(null)
+        recusar('Your browser could not save this draft. Allow session storage and try again.')
+      }
       return
     }
     // SEGUNDA-IDEIA-2812 — a mesma ideia, com o filme dela sendo feito: a tela diz isso e fica onde está. Só o servidor diz que está sendo feito; sem resposta, segue como sempre.
@@ -905,6 +980,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         setCheckingAccount(false)
       }
     }
+    if (signupId && (!canContinue(signupId) || typedInEditor.current || currentOrder.current !== order)) return
     if (!selectionIsCurrent()) return recusar('Photo selection changed. Review your photos and press Generate again.')
     try {
       if (paths.length) sessionStorage.setItem('kineo:studio:estrela:v1', JSON.stringify({ t: Date.now(), engine: motor, duration: duracao, prompt: t, paths, consent: true }))
@@ -943,10 +1019,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         mode: 'cinematic_ai', quality: 'cinematic_ai', cost: preco, stage: 'studio_submit', version: SEM_INICIO_AUTOMATICO_VERSION })
     }
     const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem)
-    const referencia = actor && sendFilmRequest(actor, signupFilmDraft().draft, destino)
+    const referencia = actor && sendFilmRequest(actor, signupFilmDraft().draft, signupId ? destino + '&signup_review=1' : destino)
     if (!referencia) {
       enviado.current = { em: 0, texto: '' }
       return recusar('Your browser could not save this draft. Allow session storage and try again.')
+    }
+    if (signupId) {
+      forgetSignupFilm()
+      void trackClosedEvent('signup_continues_film', {}, '/create/film')
+      window.location.replace(referencia)
+      return
     }
     // Na mesma rota, até o reenvio idêntico precisa de uma montagem limpa.
     if (entry?.naCriacao) window.location.assign(referencia)
@@ -999,7 +1081,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         void trackEvent('refusal_notice_action_clicked', { suggested_duration: alvo })
       }}>{naLinguaDaTela('Use {n} seconds').replace('{n}', String(alvo))}</button>
     ) : null
-    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
+    return <>{signupStep && <FilmSignupStatus ready={signupStep === 'starting'} />}{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias,
+      initialSample: entry?.initialSample && !typedInEditor.current && homeIdeaActor.current === undefined && texto === ideiaInicial,
+      avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
       recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('duration', 'Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('aspect', 'Narrator selected because dialogue needs vertical video.'); setFormato(f) },

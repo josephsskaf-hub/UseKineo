@@ -6,12 +6,13 @@ import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import { filmCompleteStarterNumbers } from './filmCompleteCopy'
 import { portaMoney } from './portaCheckout2912'
 
-export function portaOferta(currency: SettlementCurrency, region: PriceRegion, discounted: boolean, regra: RegraDoCredito) {
+/** `percentOff` = the first month discount the server confirmed for this account, 0 when there is none. */
+export function portaOferta(currency: SettlementCurrency, region: PriceRegion, percentOff: number, regra: RegraDoCredito) {
   const monthly = planSettlementAmountMinor('starter', 'monthly', currency, getTierPrice('starter', 'usd', region))
-  const first = discounted ? monthlyFirstMonthMinor(monthly) : monthly
+  const first = percentOff > 0 ? monthlyFirstMonthMinor(monthly, percentOff) : monthly
   const { credits, cost } = filmCompleteStarterNumbers(regra)
   const next = menorFilme(regra)
-  return { today: portaMoney(currency, first), renewal: portaMoney(currency, monthly), first, monthly,
+  return { credits, cost, today: portaMoney(currency, first), renewal: portaMoney(currency, monthly), first, monthly,
     extra: cost > 0 && next > 0 && credits - cost >= next }
 }
 

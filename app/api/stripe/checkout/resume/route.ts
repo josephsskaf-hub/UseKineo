@@ -27,6 +27,7 @@ import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // revisão da E2b: a m
 import { trialUiState } from '@/lib/reverseTrial'
 import { checkoutResumeUnavailablePath } from '@/lib/growth/checkoutResumeUnavailable'
 import { FILM_COMPLETE_CAMPAIGN, filmCompletePaidTier, filmCompletePaymentMetadata } from '@/lib/growth/filmComplete'
+import { savedPaymentChargesMore } from '@/lib/billing/pagamentoGuardado3012'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,6 +73,8 @@ type ResumeResolution = {
   renewalAmount: number
   planFit: CheckoutResumePlanFit | null
   filmComplete?: CheckoutResumeOffer['filmComplete']
+  /** January 2027: the link of this same session that today's price replaced. A card read before the turn still points to it. */
+  replaced?: Pick<ResumeResolution, 'destination' | 'destinationKind'>
 }
 
 // Compare two authenticated reads. This digest grants no access and never
@@ -444,11 +447,18 @@ async function competingCheckout(userId: string, selected: Stripe.Checkout.Sessi
   } catch { return true }
 }
 
+// The offer is once per account, and the checkout refuses it to an account that lost its paid mark. The same read here.
+async function firstMonthUsedBefore(userId: string): Promise<boolean> {
+  const { firstMonthAlreadyUsed } = await import('@/lib/billing/monthlyFirstMonthUsed')
+  return firstMonthAlreadyUsed(createClient(), userId)
+}
+
 async function resolveCandidate(
   req: NextRequest,
   sessionId: string,
   userId: string,
   profileCustomerId: string | null,
+  person: { accountCreatedAt: unknown; hasPaid: boolean | null | undefined },
 ): Promise<ResumeResolution | 'blocked' | 'finished' | null> {
   const session = await retrieveOwnedSubscriptionSession(sessionId, userId)
   if (session === 'unverified') return 'blocked'
@@ -489,6 +499,16 @@ async function resolveCandidate(
     }
   }
 
+  // In January a person who never paid is charged half of the first month. A link from before that asks for more
+  // goes to the plans instead, with the same choice, exactly as an expired one does. The checkout's own rule decides.
+  let replaced: ResumeResolution['replaced']
+  if (destination && destinationKind && destinationKind !== 'internal_retry' &&
+      savedPaymentChargesMore({ tier, billing: billingOf(session), ...amounts }, { ...person, nowMs: Date.now() }) && !(await firstMonthUsedBefore(userId))) {
+    replaced = { destination, destinationKind }
+    destination = reviewSelectionUrl(req, session)
+    destinationKind = destination ? 'internal_retry' : null
+  }
+
   if (!destination || !destinationKind) return null
   const conflict = await competingCheckout(userId, session)
   if (conflict === 'finished') return 'finished'
@@ -516,6 +536,7 @@ async function resolveCandidate(
   return {
     session,
     filmComplete,
+    ...(replaced ? { replaced } : {}),
     destination,
     destinationKind,
     planName: planName(tier),
@@ -659,11 +680,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return unavailableResponse(req, go, 'none', { clearSession: hadInvalidCookie })
   }
 
+  const person = { accountCreatedAt: user.created_at, hasPaid: (profile as { has_paid?: boolean | null }).has_paid }
   let resolution = await resolveCandidate(
     req,
     sessionId,
     user.id,
     typeof profile.stripe_customer_id === 'string' ? profile.stripe_customer_id : null,
+    person,
   )
 
   // A stale but syntactically valid cookie must not hide a newer abandoned
@@ -677,6 +700,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         fallbackSessionId,
         user.id,
         typeof profile.stripe_customer_id === 'string' ? profile.stripe_customer_id : null,
+        person,
       )
     }
   }
@@ -706,8 +730,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const choice = resumeChoice(resolution)
   if (go) {
     // A different tab can replace the cookie or finish payment while this
-    // card is visible. Never substitute the newly resolved checkout.
-    if (choices[0] !== choice) return unavailableResponse(req, true, 'selection_changed')
+    // card is visible. Never substitute the newly resolved checkout. The one exception is no checkout at all: a card read
+    // before January, for this same session, goes to the review of the same plan at today's price.
+    const before = resolution.replaced ? resumeChoice({ ...resolution, ...resolution.replaced }) : null
+    if (choices[0] !== choice && choices[0] !== before) return unavailableResponse(req, true, 'selection_changed')
     return noStore(NextResponse.redirect(resolution.destination))
   }
 

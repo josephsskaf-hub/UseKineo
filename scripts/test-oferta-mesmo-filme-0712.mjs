@@ -53,7 +53,7 @@ function rules(s){
   const purchaseUrl='/api/stripe/checkout?tier=starter&billing=monthly&return=wm&video_id='+film
   assert.equal(recovery('same_film_download',purchaseUrl).eligible,false,'Film-specific return cannot resume an unrelated subscription')
   assert.equal(recovery('done_screen',purchaseUrl).eligible,true,'Existing subscriptions keep recovery even with a film parameter')
-  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice,
+  const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice, '@/lib/billing/planTerms':fromProduct('lib/billing/planTerms.ts'),
     '@/lib/credits/regraDoCredito2701':{creditosDoPlano:tier=>fakePrice.TIER_CREDITS[tier]}, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/billing/monthlyFirstMonthOffer':billing, '@/lib/billing/annualWelcomeOffer':fromProduct('lib/billing/annualWelcomeOffer.ts'),
     '@/lib/settlementCurrency':fromProduct('lib/settlementCurrency.ts')})
@@ -131,7 +131,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
   const doc={visibilityState:'visible',addEventListener:noOp,removeEventListener:noOp}
   const imports={'react':hooks,'react/jsx-runtime':jsx,'@/components/growth/DownloadUpsell':{DownloadUpsellCard:()=>null},
     '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
-    './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,remaining:()=>Math.max(0,(deadline??0)-now)})},
+    './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,percentOff:30,january:false,remaining:()=>Math.max(0,(deadline??0)-now)})},
     '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy, '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},

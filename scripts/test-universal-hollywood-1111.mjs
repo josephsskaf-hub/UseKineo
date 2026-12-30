@@ -41,9 +41,9 @@ function problems(over) {
   try { const load = loader(over); P = load('lib/cinematic/pessoaDoPedido.ts'); Rl = load('lib/cinematic/relogioComPonteiros.ts'); Su = load('lib/cinematic/superficieSemTexto.ts') } catch (e) { return [`fonte não carrega: ${e.message}`] }
   const codigo = linhas(rota)
   if (!codigo) return ['a rota não tem a luz do pedido na estrada hollywood']
-  const rodar = (prompts, pedido, herdada = null) => {
+  const rodar = (prompts, pedido, herdada = null, duration = 30) => {
     const plan = { scenes: prompts.map(() => ({ prompt: '' })) }
-    new Function('plan', 'quality', 'qualidadeHerdada', 'pedidoDoCliente', 'luzDoPedido', 'comLuzDoPedido', 'relogioComPonteiros', 'comSuperficieSemTexto', 'lugarDoPedidoDoCliente', 'comLugarDoPedido', codigo)(plan, { prompts }, herdada, pedido, P.luzDoPedido, P.comLuzDoPedido, Rl.relogioComPonteiros, Su.comSuperficieSemTexto, P.lugarDoPedido, P.comLugarDoPedido)
+    new Function('plan', 'quality', 'qualidadeHerdada', 'pedidoDoCliente', 'luzDoPedido', 'comLuzDoPedido', 'relogioComPonteiros', 'comSuperficieSemTexto', 'lugarDoPedidoDoCliente', 'comLugarDoPedido', 'duration', codigo)(plan, { prompts }, herdada, pedido, P.luzDoPedido, P.comLuzDoPedido, Rl.relogioComPonteiros, Su.comSuperficieSemTexto, P.lugarDoPedido, P.comLugarDoPedido, duration)
     return plan.scenes.map((s) => s.prompt)
   }
   const PED = 'A quiet apartment in Milan. Natural sunlight enters through large glass windows.'
@@ -58,6 +58,12 @@ function problems(over) {
   no(/Lighting as the customer asked/.test(h1), '(c) qualidade herdada ganhou luz')
   const [s1] = rodar(['A man walks in the park.'], 'The history of Rome.')
   no(s1 !== 'A man walks in the park.', `(d) sem luz no pedido a cena mudou → ${s1}`)
+  const pedido = 'A woman waits on the platform as the train arrives.'
+  for (const segundos of [15, 30]) {
+    const plano = 'A passenger waits.'
+    const esperado = P.comLugarDoPedido(plano, P.lugarDoPedido(pedido, segundos > 15))
+    no(rodar([plano], pedido, null, segundos)[0] !== esperado, 'lugar errado em ' + segundos + ' s')
+  }
   return p
 }
 const atual = problems({})
@@ -66,6 +72,8 @@ let n = 1, falhas = 0
 console.log('ok  estado atual limpo (estrada hollywood: luz do pedido e relógio de ponteiros em toda cena, superfície sai primeiro no teto)')
 const rota = read(ROTA)
 const MUT = [
+  ['M4 lugar longo também em 15 s', { [ROTA]: rota.replace('lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15)', 'lugarDoPedidoDoCliente(pedidoDoCliente, true)') }],
+  ['M5 lugar curto também em 30 s', { [ROTA]: rota.replace('lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15)', 'lugarDoPedidoDoCliente(pedidoDoCliente, false)') }],
   ['M1 a hollywood sem a luz', { [ROTA]: rota.replace('const comSuperficie = comLuzDoPedido(comSuperficieSemTexto(base), luzHollywood)', 'const comSuperficie = comSuperficieSemTexto(base)') }],
   ['M2 a hollywood sem o relógio', { [ROTA]: rota.replace('const base = comLugarDoPedido(relogioComPonteiros(quality.prompts[i]), lugarHollywood)', 'const base = comLugarDoPedido(quality.prompts[i], lugarHollywood)') }],
   ['M3 no teto a luz cai junto', { [ROTA]: rota.replace(': comLuz.length <= 2500 ? comLuz : base })', ': base })') }],

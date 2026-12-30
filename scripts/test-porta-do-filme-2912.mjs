@@ -111,7 +111,7 @@ const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loa
     '@/components/pricing/StudioCheckoutPlanStep1012': {useStudioCheckoutPlanStep:()=>({panel:null})},
     '@/components/growth/useSameFilmQuote':{useSameFilmQuote:who=>{
       assert.equal(who,actor)
-      return { ready, confirmed, currency, region:'standard', remaining:()=>discounted?60000:0 }
+      return { ready, confirmed, currency, region:'standard', percentOff:discounted||0, january:discounted===50, remaining:()=>discounted?60000:0 }
     }},
   }
   const PortaDoFilme = ui(src,mocks).default
@@ -148,28 +148,30 @@ function checkPurchase(markup, expected) {
 }
 const usd = prices.getTierPrice('starter','usd','standard')
 const standard = portaMoney('usd',usd)
-const first = portaMoney('usd',monthlyFirstMonthMinor(usd))
+const first = percent => portaMoney('usd',monthlyFirstMonthMinor(usd,percent))
 const plain = doorUI()
 checkPurchase(plain,[...scenes,'Film the rest · '+standard+' today','then '+standard+'/month','Cancel anytime. You keep your films.',prices.MONTHLY_REFUND_DAYS+' days'])
-checkPurchase(doorUI({discounted:true}),[first+' today','then '+standard+'/month'])
+// The discount the server confirmed: thirty as usual, fifty in January 2027.
+for (const percent of [30,50]) checkPurchase(doorUI({discounted:percent}),[first(percent)+' today','then '+standard+'/month'])
 for(const regra of ['filme','segundo']) {
   const cost = secs => creditCostForDuration('cinematic_ai',true,secs,regra)
   const enough = creditosDoPlano('starter',regra) >= cost(FILM_COMPLETE_TARGET_SECONDS)+cost(FILME_PADRAO_15S_SEGUNDOS_0212)
-  assert.equal(terms.portaOferta('usd','standard',false,regra).extra,enough)
+  assert.ok(dialog(doorUI({regra})).includes(creditosDoPlano('starter',regra)+' credits every month. This film uses '+cost(FILM_COMPLETE_TARGET_SECONDS)+' of them.'))
+  assert.equal(terms.portaOferta('usd','standard',0,regra).extra,enough)
 }
 const withRemaining = left => createOfflineLoader({mocks:{
   '@/lib/checkoutPricing':{...prices,getTierPrice:()=>1234},
   './filmCompleteCopy':{filmCompleteStarterNumbers:()=>({credits:1+left,cost:1})},
 }})('lib/growth/portaOferta2912.ts')
 const override = withRemaining(0)
-assert.equal(override.portaOferta('usd','standard',true,'filme').first,monthlyFirstMonthMinor(1234))
-assert.equal(override.portaOferta('usd','standard',false,'filme').extra,false,'never offer a second film without credits')
+assert.equal(override.portaOferta('usd','standard',30,'filme').first,monthlyFirstMonthMinor(1234,30))
+assert.equal(override.portaOferta('usd','standard',0,'filme').extra,false,'never offer a second film without credits')
 // The real Starter fits both films under both rules. With only the old minimum left, the rules must diverge.
 const minimum = regra => creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212, regra)
 const boundary = withRemaining(minimum('filme'))
-assert.equal(boundary.portaOferta('usd','standard',false,'filme').extra,true)
-assert.equal(boundary.portaOferta('usd','standard',false,'segundo').extra,false)
-assert.equal(withRemaining(minimum('segundo')).portaOferta('usd','standard',false,'segundo').extra,true)
+assert.equal(boundary.portaOferta('usd','standard',0,'filme').extra,true)
+assert.equal(boundary.portaOferta('usd','standard',0,'segundo').extra,false)
+assert.equal(withRemaining(minimum('segundo')).portaOferta('usd','standard',0,'segundo').extra,true)
 assert.throws(()=>checkPurchase(plain.replace('class="pf-pay"','class="pf-pay"></button><button class="pf-pay"'),[]))
 assert.throws(()=>checkPurchase(plain.replaceAll(standard,'wrong'),[standard]))
 for(const loaded of [[null,null,null],[photos[0],null,photos[2]]]){
@@ -313,8 +315,8 @@ for (const stage of ['save','head']) {
 async function wholeSeconds(seconds, source) {
   let asked = 0, written = 0
   const load = createOfflineLoader({source,mocks:{
-    react:{useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
-    './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},
+    react:{...React,useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
+    './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},'@/components/pricing/usePrimeiroMes':{},
   },globals:{AbortController,setTimeout:()=>0,clearTimeout(){},fetch:async()=>{asked++;return {ok:false}}}})
   load('components/growth/ContinuacaoDoFilme.tsx').useContinuacao(videoId,seconds,true,actor)
   const server = world()
