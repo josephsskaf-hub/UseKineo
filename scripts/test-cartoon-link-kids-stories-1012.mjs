@@ -79,7 +79,7 @@ const mutants = [
   ],
   [
     'M2 muda destino do link para /pricing',
-    () => sub('href="/free-ai-shorts/cartoon"', 'href="/pricing"'),
+    () => sub('<Link href="/free-ai-shorts/cartoon" style=', '<Link href="/pricing" style='),
     'R1 kids-stories renders contextual link',
   ],
   [

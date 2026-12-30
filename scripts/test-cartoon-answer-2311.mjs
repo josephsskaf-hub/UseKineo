@@ -41,12 +41,13 @@ const FORA_DO_MAPA=new Set(['/ai-halloween-video',...make()('lib/seo/paginasUgc2
 const seguem=oldMap.filter(x=>!FORA_DO_MAPA.has(x.url))
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
- assert.equal(d.reviewedIso,'2026-12-21','real answer review day')
- assert.equal(d.reviewed,'December 21, 2026','human date agrees with ISO')
- assert.match(visible,/<time datetime="2026-12-21">December 21, 2026<\/time>/i,'machine date visible in reviewed label')
+ assert.equal(d.reviewedIso,'2026-12-30','real answer review day')
+ assert.equal(d.reviewed,'December 30, 2026','human date agrees with ISO')
+ assert.match(visible,/<time datetime="2026-12-30">December 30, 2026<\/time>/i,'machine date visible in reviewed label')
  assert.ok(clean(visible).includes(d.q)&&clean(visible).includes(d.a),'answer is visible without client JavaScript')
  const original=old(DATA).LOTE1_NICHES.cartoon
  const current=l(DATA).LOTE1_NICHES.cartoon
+ assert.ok(clean(visible).includes('How do I make a cartoon series with the same character?'))
  const retained=Array.from(original.sections).flatMap(section=>Array.from(section.paragraphs)).filter(p=>!p.startsWith('Keep the cast small. Generated scenes are rendered shot by shot,')&&!p.startsWith('If you already have the full narration'))
  assert.deepEqual(paragraphs(html).filter(p=>retained.includes(p)),retained,'all unaffected editorial paragraphs retained in order')
  assert.match(current.sections[0].paragraphs[1], /Repeat a short description/)
@@ -67,21 +68,21 @@ function verify(rep={}){
  const all=sitemap(rep),map=all.filter(x=>x.url!==GUIA2512),url='https://www.usekineo.com/free-ai-shorts/cartoon'
  assert.equal(all.filter(x=>x.url===GUIA2512).length,1,'the Claude guide is listed once')
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
- assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-21T12:00:00.000Z','cartoon carries its review date')
+ assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-30T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
- // HISTORIAS-2912: a página de histórias ganhou uma pergunta e um exemplo em 29/12; é a única outra data que anda
- const historias='https://www.usekineo.com/ai-video-generator/for/story-videos'
- const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-21T12:00:00.000Z' } : entry.url===historias ? { ...entry, lastModified: '2026-12-29T00:00:00.000Z' } : entry)
- assert.deepEqual(map, expected, 'only the reviewed Cartoon page may advance over 771cdac09')
+ // Review dates for the four pages changed on December 30.
+ const reviewed = new Set(['/ai-video-generator/for/story-videos','/kineo-in-claude','/ai-kids-cartoon-videos'].map(p=>'https://www.usekineo.com'+p))
+ const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-30T12:00:00.000Z' } : reviewed.has(entry.url) ? { ...entry, lastModified: '2026-12-30T00:00:00.000Z' } : entry)
+ assert.deepEqual(map, expected, 'only the four reviewed pages may advance over 771cdac09')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}
 const mutants=[
- ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-12-21'","CARTOON_ANSWER_REVIEWED_ISO = '2026-12-12'")],
+ ['old answer review day',()=>sub(PATHS,"CARTOON_ANSWER_REVIEWED_ISO = '2026-12-30'","CARTOON_ANSWER_REVIEWED_ISO = '2026-12-12'")],
  ['stale cartoon sitemap',()=>sub(MAP,'e.url === `${BASE}/free-ai-shorts/cartoon` ? new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','LOTE1_LAST_MODIFIED')],
  ['all niche dates refreshed',()=>sub(MAP,'CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
  ['machine date removed',()=>sub(PAGE,'<time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>','<span>{lote1.answer.reviewed}</span>')],

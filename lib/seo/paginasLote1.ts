@@ -111,7 +111,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     // KINEO-CITACOES-FLUXO-D10 — a página com mais pouso do ChatGPT (78 em 15–21/11) ganha a resposta citável. Valores lidos do código.
     answer: {
       q: 'Can AI make a 3D cartoon Short from a text prompt?',
-      a: 'Yes. Describe a character, a goal and one obstacle. Kineo turns the idea into a vertical 9:16 cartoon with narration and optional captions. In the Cartoon editor you can review the story before spending paid credits. For a series, reuse the same character description and start each episode with the previous ending.',
+      a: 'Yes. Ask for a 3D cartoon in Film to get a vertical 9:16 short with narration and optional captions. For a series, choose a recurring character in the paid Cartoon editor and review the story before generating.',
       reviewedIso: CARTOON_ANSWER_REVIEWED_ISO,
       reviewed: new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00Z`)),
       rows: [
@@ -160,8 +160,8 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
         a: `Standard narrated cartoons support ${new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))} seconds. One 35-second episode uses ${cartoonEpisodeCredits} paid credits. Four episodes at that length use ${4 * cartoonEpisodeCredits} credits, assuming one generation per episode. Compare that total with the credits left on your plan and check the cost in Cartoon before generating.`,
       },
       {
-        q: 'Which Kineo editor should I use for a recurring YouTube Shorts character?',
-        a: 'Use Cartoon to choose a character and review the next story before generating. For example, start episode two with Lumi, the orange fox in a green cape, carrying the lantern from episode one. Change one action and check the outfit and prop in each shot. Details can vary between episodes. For a single video, you can describe a cartoon look in Film.',
+        q: 'How do I make a cartoon series with the same character?',
+        a: 'Choose the same character in Cartoon for each episode. If Lumi finds a lantern in episode one, start episode two with Lumi carrying it home. Check her cape and lantern in each shot. Details can vary.',
       },
       {
         q: 'How long does one animated Short take?',

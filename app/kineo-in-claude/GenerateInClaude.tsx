@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Link from 'next/link'
 import { CONNECTOR_MODEL_LABEL } from '@/lib/ui/homeRemodela2010'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
+import { creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CLAUDE_ADD_CONNECTOR_URL, CLAUDE_CONNECT_EVENTS, CLAUDE_NEW_CHAT_URL, isMobileClient } from '@/lib/claudeConnect'
 import { CHATGPT_NEW_CHAT_URL, vemDoChatgpt } from '@/lib/seo/paginasIaClaras2110'
 import {
@@ -264,8 +265,8 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               {heroTitle(tab)}
             </h1>
             <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '12px auto 0', maxWidth: 700 }}>
-              {tab === 'claude' ? <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> : askForFilm} in plain words. Kineo makes it in your Kineo account, using your account&apos;s credits,
-              and {name} hands you the link when it is ready.
+              {tab === 'claude' ? <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> : askForFilm} through the Kineo Studio connector and get the video link in the chat.
+              Kineo makes the film in your account using your Kineo credits.
               {tab === 'chatgpt' && ' You can also open Film here without connecting ChatGPT.'}
             </p>
             {connect(false)}
@@ -391,6 +392,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
 
         <section aria-label="FAQ" style={{ marginTop: 84, maxWidth: 820, marginLeft: 'auto', marginRight: 'auto' }}>
           <h2 style={h2}>FAQ</h2>
+          <small>Connector guide reviewed <time dateTime="2026-12-30">December 30, 2026</time>{creditosDesde('2026-12-30')}</small>
           <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
             {faq(name, scriptsOnlyHref, credits.map((r) => r.seconds)).map(([q, a]) => (
               <details key={q} style={{ ...card, padding: '14px 18px' }}>
@@ -438,6 +440,8 @@ const CHATGPT_STEPS: readonly (readonly [string, string])[] = [
 
 function faq(name: string, scriptsOnlyHref: string, durations: readonly number[]): readonly (readonly [string, ReactNode])[] {
   return [
+    ['Can I turn my script into a film in Claude or ChatGPT?', 'Yes, with Kineo Studio connected. ChatGPT needs permission to run write actions in your workspace. The scripts-only connector can prepare a script but cannot make the video.'],
+    ['How do I download the finished film?', 'Ask the assistant to check the film’s status. When it is ready, open the library link and download the film from Kineo.'],
     ['Do I need a Kineo account?', 'Yes. The connector signs in to your own Kineo account and every film is made there, with that account’s credits. If you do not have one yet, create it at usekineo.com first, then connect.'],
     ['What can it make today?', <>Narrated films of {durations.join(', ')} seconds (the cost list above shows each length), vertical, widescreen, square or 4:5, narrated in many languages, from an idea or from your own script word for word. {STUDIO_ONLY_FORMATS_LINE}</>],
     ['How much does it cost?', 'The same credits as making the film in Kineo Studio. Kineo asks the assistant to confirm the cost with you before it starts, nothing is charged if your balance does not cover it, and a failed film gives its credits back.'],

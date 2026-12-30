@@ -85,6 +85,26 @@ for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoo
   assert.equal(hero.includes('>Use my script<'), ['cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
   if (ancora) assert.ok(hero.includes(`class="hz-ideia" id="${ancora}"`) && hero.includes('action="/api/citations/film-entry"') && hero.includes(`name="intent_campaign" value="${campanha}"`), `${name}: âncora, destino e origem de antes`)
 }
+// Toque antes da hidratação. A ideia só pode viajar no corpo do formulário.
+{
+  const form = abertura(cartoon).match(/<form\b[\s\S]*?<\/form>/)?.[0] ?? ''
+  assert.match(form, /^<form(?=[^>]* action="\/create\/film")(?=[^>]* method="post")(?=[^>]* enctype="multipart\/form-data")/i)
+  const field = form.match(/<textarea\b[^>]* name="([^"]+)"/)?.[1]
+  assert.equal(field, 'prompt')
+  const typed = 'Lumi finds a blue key.\nA ponte se abre 🌙'
+  const data = new FormData()
+  data.set(field, typed)
+  for (const [, name, value] of form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)) data.append(name, value)
+  const { acceptFilmPost, postedFilm } = loader()('lib/create/filmForm')
+  const req = new Request('https://kineo.test/create/film', {
+    method: 'POST', headers: { origin: 'https://kineo.test', host: 'kineo.test' }, body: data,
+  })
+  assert.equal(await acceptFilmPost(req), null)
+  const posted = postedFilm(req.headers)
+  assert.equal(posted.intent_campaign, 'push63_niche_cartoon')
+  const entry = load('lib/create/publicEditor.ts').filmEntry(posted, true, false)
+  assert.deepEqual([entry.text, entry.look, entry.duration, entry.verbatim], [typed, 'animated3d', load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS, false])
+}
 // Cada episódio é uma ideia inteira, com imagem nossa ou só texto, e sem promessa de ganho nem de série automática.
 for (const [nome, serie] of Object.entries(SERIES_DA_ABERTURA)) {
   assert.equal(new Set(serie.map(e => e.frase)).size, 3, nome)

@@ -68,8 +68,6 @@ html .kpl .cena-home[data-starter] .hz-campo textarea:placeholder-shown::placeho
 }
 @media (max-width:860px) {
   html .kpl .cena-home[data-starter] .hz .hz-abre { gap: 12px; padding-top: 80px }
-  /* The answer box is tall here. Lift the photo so the face stays above it. */
-  html .kpl .cena-home[data-starter] .hz .hz-capa :is(img,video) { height: 74% }
   html .kpl .cena-home[data-starter] .cena-lead { margin: 8px 0 12px!important }
   html .kpl .cena-home[data-starter] .hz .hz-linha { margin-top: 14px }
   .kpl [data-starter] .film-choice { padding-top: 12px }

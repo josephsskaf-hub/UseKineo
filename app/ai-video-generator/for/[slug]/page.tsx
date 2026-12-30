@@ -35,7 +35,7 @@ import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
-import { STORY_CONTINUITY, STORY_VIDEO_COPY } from '@/lib/growth/storyVideoPage'
+import { STORY_CONTINUITY, STORY_VIDEO_COPY, STORY_VIDEO_UPDATED } from '@/lib/growth/storyVideoPage'
 import StoryCharacterBuilder from '@/components/seo/StoryCharacterBuilder'
 import storyStyles from '@/components/seo/StoryCharacterBuilder.module.css'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
@@ -354,6 +354,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </p>
           {story && <>
             <StoryCharacterBuilder campaign={campaign} answer={STORY_CONTINUITY} />
+            <small>Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time></small>
             <CitationFilmFacts0312 />
             <PaginaClaraCards />
           </>}

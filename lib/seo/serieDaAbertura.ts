@@ -1,4 +1,4 @@
-import { CENAS_ZERO, type CenaZero } from '@/lib/home/homeZeroCenas'
+import { cenaZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
@@ -6,7 +6,7 @@ import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 export type EpisodioDaAbertura = { frase: string; cena: CenaZero; imagem?: string }
 export type NomeDaSerie = 'raposinha' | 'dinheiro' | 'reels' | 'nichos' | 'tiktok' | 'ia' | 'redes' | 'motores' | 'ferramentas' | 'estudo'
 
-const cena = (nome: string) => CENAS_ZERO.find(c => c.nome === nome)!
+const cena = (nome: string) => cenaZero(nome)!
 
 // Três ideias prontas por página, cada uma inteira sozinha: tocar numa carta põe a frase na caixa, e o episódio 1 abre a página.
 // O produto faz um filme por vez. Aqui não entra promessa de série automática, de postagem nem de ganho.
@@ -17,7 +17,7 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
     { frase: 'The little fox and the paper bird find the way home.', cena: cena('raposinha'), imagem: '/home-zero/serie/raposinha-3.webp' },
   ],
   dinheiro: [
-    { frase: 'Why cash in a drawer can buy less every year.', cena: cena('capitao') },
+    { frase: 'Why cash in a drawer can buy less every year.', cena: cena('baleia') },
     { frase: 'Why minimum payments can keep a card debt alive.', cena: cena('rancho') },
     { frase: 'How interest starts earning interest of its own.', cena: cena('carro') },
   ],
