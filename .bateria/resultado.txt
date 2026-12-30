@@ -1,0 +1,114 @@
+execucao 52837187968 · tipos success · montagem success
+
+## RESUMO
+total 160 · verdes 89 · novos 1 · vermelhos nos dois 70 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-letra-perdida-3012.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-entradas-tela-nova-1011.mjs
+test-s25-abre-2026-10-06.mjs
+test-studio-duracao-saldo-1510.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-prompt-limit.mjs
+test-trial-balance-bridge.mjs
+test-estilo-filme-ui-2511.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-multiformato-2026-09-02.mjs
+test-primeiro-filme-1310.mjs
+test-studio-cls-painel-1310.mjs
+test-studio-series-review.mjs
+test-varredura-limites-2026-09-23.mjs
+test-h3max-motor-2026-10-13.mjs
+test-avatar-fora-2026-09-28.mjs
+test-frente-0411.mjs
+test-personagens-falam-tela-2511.mjs
+test-recarga-pagante-0111.mts
+test-desenho-som-2110.mjs
+test-idiomas-15-2026-09-17.mjs
+test-library-a-2312.mjs
+test-parede-v1-2026-09-23.mjs
+test-pricing-confianca-3011.mts
+test-recarga-desenho-1211.mjs
+test-roteiro-curto-undo-2210.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-na-moldura-1011.mjs
+test-trending-1310.mjs
+test-app-blue-layout.mjs
+test-cartoon-tela-0411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-espera-retorno-1312.mjs
+test-idiomas-2410.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-proximo-episodio-0111.mts
+test-versao-60s-1310.mjs
+test-ads-fluxo-1310.mjs
+test-clips-tela-0511.mjs
+test-five-improvements.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-motores-pausados-2026-09-15.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-remix-paginas-3110.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-heroi-2026-09-30.mjs
+test-bebe-que-fala-2010.mjs
+test-ads-quadro-studio-1510.mjs
+test-caixa-unica-0411.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-engine-landing-intent.mjs
+test-estreia-3110.mjs
+test-home-welcome-goal-router.mjs
+test-locale-readiness.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-studio-hierarchy-runtime.mjs
+test-tela-nova-1011.mjs
+test-workspace-spanish.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-estreia-download-1911.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-motores-saem-0511.mjs
+test-preco-visivel-2026-09-02.mjs
+test-desenho-nota9-2110.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-letra-perdida-3012.mjs
+node:internal/modules/cjs/loader:1576
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'playwright-core'
+Require stack:
+- /home/runner/work/UseKineo/UseKineo/scripts/test-letra-perdida-3012.mjs
+    at node:internal/modules/cjs/loader:1576:15
+    at nextResolveSimple (/home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:1046)
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:22:4616
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:22:2934
+    at resolveTsPaths (/home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:798)
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:1287
+    at L._resolveFilename (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/register-BhlKhLvV.mjs:2:19343)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at defaultResolve (node:internal/modules/cjs/loader:1199:20) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/home/runner/work/UseKineo/UseKineo/scripts/test-letra-perdida-3012.mjs'
+  ]
+}
+
+Node.js v24.24.0
