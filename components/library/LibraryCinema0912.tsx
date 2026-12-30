@@ -54,6 +54,7 @@ import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmNextSteps from './FilmNextSteps'
 import CinemaHero from './CinemaHero'
 import FilmDirections from './FilmDirections'
+import ProximosEpisodios, { type Episodio } from '@/components/growth/ProximosEpisodios2512'
 import { Topo } from '@/components/fluxoA/Palco'
 import { useLuzDoFilme } from '@/components/fluxoA/luz'
 import { CartaMidia, useCartaViva, useFormato } from './cartaViva'
@@ -598,6 +599,7 @@ export default function LibraryCinema0912({
     )
   }
 
+  const [serieLida, setSerieLida] = useState<{ videoId: string; episodios: Episodio[] }>()
   /** What happens next?: o que vem depois de um filme pronto, cartoon ou não. */
   function eAgora(f: CinemaFilm, memoria: CartoonMemory | null | undefined, parte: number, temDepois: boolean, settings?: EpisodeSettings) {
     const src = filmPlayableUrl(f)
@@ -614,8 +616,12 @@ export default function LibraryCinema0912({
       engine={f.quality_mode} duration={f.duration}
       showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
       showPlans={!activeHasEpisodeHero || ep2Model?.needsPlan !== true} />
-    return own ? <FilmDirections settings={settings} source={src} poster={f.thumbnail_url} key={f.id} videoId={f.id} title={f.title} surface="library"
-      engine={f.quality_mode} duration={f.duration} /> : null
+    return own ? <>
+      <ProximosEpisodios key={f.id} videoId={f.id} engine={f.quality_mode ?? 'seedance'} duration={f.duration ?? 0}
+        soBusca placement="library" aoChegar={setSerieLida} />
+      <FilmDirections episodios={serieLida?.videoId === f.id ? serieLida.episodios : undefined} settings={settings} source={src} poster={f.thumbnail_url} key={`serie-${f.id}`} videoId={f.id} title={f.title} surface="library"
+        engine={f.quality_mode} duration={f.duration} />
+    </> : null
   }
 
   /** The same card as the finished-film screen, always after the film and its download. */

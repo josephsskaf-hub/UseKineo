@@ -63,6 +63,7 @@ const certo = await rodar()
 if (certo.length) { console.error('FALHOU', certo); process.exit(1) }
 const troca = (f, de, para) => { const t = ler(f); if (!t.includes(de)) throw new Error('sem alvo: ' + f + ' ' + de.slice(0, 70)); return { [f]: t.replace(de, () => para) } }
 const DEFEITOS = [
+  ['só lê e nunca escreve a primeira série', troca(PECA, "method: 'POST'", "method: 'GET'")],
   ['cinco de uma vez', troca(PECA, 'EPISODIOS_NA_TELA = 3', 'EPISODIOS_NA_TELA = 5')], ['perde o filme de origem', troca(PECA, 'parentVideoId: videoId, ', '')],
   ['título vazio na tela', troca(PECA, '&& Boolean(e.title.trim()) ', '')], ['a série do filme anterior aparece no novo', troca(PECA, 'lido && lido.videoId === videoId ? lido.episodios', 'lido ? lido.episodios')],
   ['rede fora derruba a tela', troca(PECA, '.catch(() => null).then(r => {', '.then(r => {')], ['sem saída para outra ideia', troca(PECA, 'data-outra-ideia=""', '')],

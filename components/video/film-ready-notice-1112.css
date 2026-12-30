@@ -18,10 +18,6 @@
 .film-ready-saved{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;color:var(--notice-soft);font-size:14px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--notice-text) 35%,transparent)}
 .film-ready-next{margin-top:8px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--notice-text) 14%,transparent)}
 .film-ready-next .k-direction{margin:0;max-width:none}
-.film-ready-next .k-direction .kd-options{grid-template-columns:minmax(0,1fr);gap:8px}
-.film-ready-next .k-direction .kd-options :is(a,button){flex-direction:row;align-items:center;min-height:72px}
-.film-ready-next .k-direction .kd-options :is(a,button) :is(img,svg){flex:none;width:72px;height:72px;object-fit:cover;object-position:50% 16%}
-.film-ready-next .k-direction .kd-options :is(a,button) span{padding:10px 14px}
 .film-ready-next .k-direction .kc-custom{display:inline-flex;align-items:center;min-height:44px;margin:8px 0 0}
 .film-ready-notice :is(button,a):focus-visible{outline:2px solid var(--notice-action);outline-offset:3px}
 @media (min-width:760px){

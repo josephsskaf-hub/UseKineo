@@ -152,9 +152,8 @@ async function episodios() {
   for (const estado of ['escrevendo','falha']) {
     const { p: t } = await pronto('', estado)
     assert.equal(t.acha(a => a['data-episodio-pronto']).length, 0)
-    assert.equal(t.acha(a => a.className === 'kd-writing').length, estado === 'escrevendo' ? 6 : 0)
-    assert.match(t.texto(t.classe('episode-story')), new RegExp(roteiro))
-    if (estado === 'falha') await conferirRascunho(t, t.botao(/Edit this continuation/))
+    assert.equal(t.acha(a => a.className === 'kd-writing' || a.className === 'film-ready-next').length, 0)
+    assert.equal(t.classe('episode-story'), undefined)
     await t.aba.desmontar()
   }
   const { p: mais } = await pronto()

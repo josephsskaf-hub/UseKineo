@@ -16,6 +16,38 @@
 .kc-story.k-direction .kd-intro{font:500 14px/1.45 var(--font-manrope,Arial),sans-serif;color:#dadce1;margin:-4px 0 15px}
 .kc-story.k-direction .kd-options :is(a,button):focus-visible,.kc-story.k-direction .kc-custom:focus-visible{outline:2px solid #ffbc6c;outline-offset:2px}
 .k-direction .kd-options button{font:inherit;text-align:start;padding:0;cursor:pointer}
-.k-direction .kd-frame{background:var(--card,#20262a);min-height:72px;min-width:72px}
-.k-direction .kd-options .kd-writing[aria-disabled=true]{opacity:1}
 .k-direction .kd-options strong{overflow-wrap:anywhere}
+
+/* O aviso fica dentro do próprio palco. As miniaturas nunca usam o recorte do fundo dele. */
+.film-ready-next .k-direction, .klib0912-stage-info .k-direction {
+  --ep-columns: minmax(0,1fr);
+  --ep-height: 72px;
+  --ep-width: 72px;
+  --ep-font: 17px;
+}
+@media (max-width:860px) {
+  .k-direction {
+    --ep-columns: minmax(0,1fr);
+    --ep-height: 72px;
+    --ep-width: 72px;
+    --ep-font: 17px;
+  }
+}
+.k-direction.kc-story .kd-options:has([data-episodio-pronto]) {
+  grid-template-columns:var(--ep-columns,repeat(3,minmax(0,1fr))); gap:10px;
+}
+.k-direction.kc-story .kd-options :is(a,button)[data-episodio-pronto] {
+  flex-direction:row; align-items:center;
+  justify-content:flex-start; min-height:60px; gap:0; padding:0;
+  color:#fff9ed; background:#14191e; text-align:start;
+}
+.k-direction.kc-story .kd-options [data-episodio-pronto]::after {content:none}
+.k-direction.kc-story .kd-options [data-episodio-pronto]>img {
+  position:static; width:var(--ep-width,104px); height:var(--ep-height,132px);
+  object-fit:contain; object-position:center; flex:none; mask-image:none; z-index:auto;
+}
+.k-direction.kc-story .kd-options [data-episodio-pronto]>span {padding:10px 14px;min-width:0}
+.k-direction.kc-story .kd-options [data-episodio-pronto] strong {
+  font:600 var(--ep-font,20px)/1.22 Manrope,Arial,sans-serif; letter-spacing:-.02em;
+}
+.k-direction.kc-story .kd-options [data-episodio-pronto] small {margin-top:4px;font:500 14px/1.3 Manrope,Arial,sans-serif}

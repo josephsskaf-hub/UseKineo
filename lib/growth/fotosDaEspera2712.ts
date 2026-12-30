@@ -71,7 +71,7 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
 }
 
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; umaVez?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; ateOuvir?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
   let recebida: string | undefined
   let relogio: ReturnType<typeof setTimeout>
@@ -91,7 +91,7 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
         }
       }
     } catch { /* sem foto, a sala segue como estava */ }
-    if (!o.umaVez && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
+    if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
   }
   relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
   return () => { parar.abort(); clearTimeout(relogio) }

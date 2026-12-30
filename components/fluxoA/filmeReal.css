@@ -131,8 +131,6 @@ main[data-fluxo-a-filme=ready] .ff-mais[open] { align-items:stretch; }
   main[data-fluxo-a-filme=ready] :is(.kc-hero .kc-overlay,.kc-delivery > :not(.kc-hero)) { grid-column:1; grid-row:auto; }
   main[data-fluxo-a-filme=ready] .kc-hero .kc-overlay .kc-name { font-size:clamp(32px,9.4vw,46px); margin-bottom:18px; }
   main[data-fluxo-a-filme=ready] .kc-hero .kc-actions>a.done-download-primary { flex:1 1 100%; width:100%!important; }
-  main[data-fluxo-a-filme=ready] .kc-story .kd-options { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:62vw; margin-inline:-20px; padding-inline:20px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
-  main[data-fluxo-a-filme=ready] .kc-story .kd-options :is(a,button) { scroll-snap-align:center; min-height:210px; }
 }
 @media (prefers-reduced-motion:reduce) { main[data-fluxo-a-filme] * { animation:none!important; } }
 
