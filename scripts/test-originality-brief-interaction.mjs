@@ -28,7 +28,7 @@ globalThis.window = { location: { pathname: '/can-you-monetize-ai-videos', assig
 globalThis.sessionStorage = { getItem: key => tab.get(key), setItem: (k,v) => tab.set(k,v), removeItem: k => tab.delete(k) }
 const field = loader({
   react: { useState: initial => { const i = cursor++; return [state[i] ?? initial, v => { state[i] = v }] },
-    useRef: value => state[cursor++] ??= {current:value}, useEffect() {} },
+    useRef: value => state[cursor++] ??= {current:value}, useLayoutEffect() {}, useEffect() {} },
   '@/components/AccountActorContext': {useAccountActor: () => null},
 })
 const Component = load('app/can-you-monetize-ai-videos/OriginalityRecipeBuilder.tsx', {

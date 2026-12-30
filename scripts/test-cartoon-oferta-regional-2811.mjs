@@ -63,7 +63,7 @@ async function mount(response, overrides = {}, { failStorage = false, delayedAct
         if (!Object.hasOwn(states, index)) states[index] = init
         return [states[index], value => { states[index] = value }]
       },
-      useEffect: effect => { if (!didMount) effects.push(effect) },
+      useLayoutEffect: effect => { if (!didMount) effects.push(effect) }, useEffect: effect => { if (!didMount) effects.push(effect) },
     },
     [analytics]: { editorSignupAttribution: () => new URLSearchParams(tracking), trackEvent: (...args) => events.push(args), trackClosedEvent: (...args) => events.push(args) },
     [actor]: { useAccountActor: () => account },

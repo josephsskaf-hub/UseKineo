@@ -160,7 +160,7 @@ try {
       return [state[id], update => { state[id] = typeof update === 'function' ? update(state[id]) : update }]
     },
     useRef(initial) { const id = index++; if (first) state[id] = { current: initial }; return state[id] },
-    useEffect(fn) { if (first) effects.push(fn) },
+    useLayoutEffect(fn) { if (first) effects.push(fn) }, useEffect(fn) { if (first) effects.push(fn) },
   }
   const local = loader({
     react,

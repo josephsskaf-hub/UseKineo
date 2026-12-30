@@ -267,7 +267,7 @@ const MUTANTES = [
   ['a caixa da outra conta fica', 'conta', troca(TELA, "teveTexto.current = false; typedInEditor.current = false\n      setTexto('')\n", 'teveTexto.current = false; typedInEditor.current = false\n')],
   ['guarda para a conta nova', 'conta', troca(TELA, 'const proximo = sugestao && !deOutraConta ? sugestao.p : null', 'const proximo = sugestao ? sugestao.p : null')],
   ['a caixa vazia apaga o rascunho de outra conta', 'conta', troca('lib/create/ideiaDaAba2512.ts', 'if (minha(dono)) sessionStorage', 'sessionStorage'), troca(TELA, '      teveTexto.current = false;', '     ')],
-  ['o texto que sai é guardado para quem entra', 'conta', troca(TELA, '    if (deOutraConta) return // o texto que está saindo', '    //')],
+  ['o texto que sai é guardado para quem entra', 'conta', troca(TELA, '    if (accountChanged || deOutraConta) return // o texto que está saindo', '    //')],
   ['o texto digitado não tem dono', 'conta', troca(TELA, "    if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor", '    ')],
   ['visitante perde o texto ao entrar', 'conta', troca(TELA, 'if (actor && texto.trim() && texto !== ideiaInicial', 'if (texto.trim() && texto !== ideiaInicial')],
   ['voltou e a edição não aparece', 'conta', troca(TELA, 'teveTexto.current = false; typedInEditor.current = false', 'teveTexto.current = false')],

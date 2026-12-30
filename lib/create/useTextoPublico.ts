@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { campoDaAba, guardarCampoDaAba, guardarIdeiaDaAba, ideiaDaAba, reativarCampoDaAba } from './ideiaDaAba2512'
 
@@ -29,7 +29,10 @@ export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => 
     else if (name) guardarCampoDaAba(owner, name, next, film?.(next), entryTTL)
   }
 
-  useEffect(() => {
+  // Bind the pending value to its owner before the next keystroke. A passive
+  // restore could otherwise replay the preceding value over that keystroke.
+  const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+  useBeforePaint(() => {
     if (owner === undefined || !name) return
     function restore() {
       if (owner === undefined) return

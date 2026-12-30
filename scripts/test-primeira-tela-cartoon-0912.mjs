@@ -54,7 +54,7 @@ async function mount(geoResponse, overrides = {}) {
         if (!Object.hasOwn(states, i)) states[i] = init
         return [states[i], v => { states[i] = v }]
       },
-      useEffect: fn => { if (!didMount) effects.push(fn) },
+      useLayoutEffect: fn => { if (!didMount) effects.push(fn) }, useEffect: fn => { if (!didMount) effects.push(fn) },
     },
     '@/lib/analytics': { editorSignupAttribution: () => new URLSearchParams('utm_source=chatgpt'), trackEvent() {} },
     '@/components/AccountActorContext': { useAccountActor: () => null },

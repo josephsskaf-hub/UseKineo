@@ -1,5 +1,7 @@
 'use client'
 
+import { useEarlyEditor } from './earlyEditor'
+
 import { useCampoDaAba } from '@/lib/create/useTextoPublico'
 
 import Link from 'next/link'
@@ -52,7 +54,7 @@ const UMA_TELA = DESENHO_NUMA_TELA_2512 === 'public'
 // O aviso de cookies entra na coluna, como no Film. Sem isto ele cobriria a ideia e o botão.
 
 /** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
-export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean; falaNoDesenho?: boolean }) {
+export default function CartoonNoFluxo({ k, falaNoDesenho = false, initialSample }: { k: CartoonNaCaixa; initialSample?: string; showRecreate: boolean; showClip: boolean; falaNoDesenho?: boolean }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const celular = useCelular()
@@ -76,6 +78,8 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'cartoon', box: 'caixa_nova' }) }, [])
 
   // Ideia que chega de fora (home, rascunho, volta do cadastro) já abre o elenco. O que a pessoa digita aqui não pula de tela.
+  // A URL or a restored draft can contain the exact words of a suggestion.
+  const sample = useRef(initialSample)
   const daqui = useRef(ideia)
   useEffect(() => {
     if (!UMA_TELA && ideia !== daqui.current && ideia.trim()) setEtapa('cast')
@@ -108,11 +112,11 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
     void trackEvent('film_voice_selected', { voice_mode: sim ? 'characters' : 'narrator', was: fala ? 'characters' : 'narrator', surface: 'cartoon' })
     setFalta(false); setAvisoDaFala(null); setIdeias(false)
     const nossa = Boolean(k.ideaId || caminho || CENAS.some(x => mesmaIdeia(x.frase, k.idea)) || HISTORIAS_PRONTAS.some(h => mesmaIdeia(h.ideia, k.idea)))
-    if (sim && nossa) { antesDaFala.current = { idea: k.idea, ideaId: k.ideaId }; escrever(EXEMPLO_COM_FALA_2512) }
+    if (sim && nossa) { antesDaFala.current = { idea: k.idea, ideaId: k.ideaId }; escrever(EXEMPLO_COM_FALA_2512, true) }
     if (!sim) {
       const era = antesDaFala.current
       antesDaFala.current = null
-      if (era && k.idea.trim() === EXEMPLO_COM_FALA_2512) { daqui.current = era.idea; k.setIdea(era.idea); k.setIdeaId(era.ideaId) }
+      if (era && k.idea.trim() === EXEMPLO_COM_FALA_2512) { sample.current = era.idea; daqui.current = era.idea; k.setIdea(era.idea); k.setIdeaId(era.ideaId) }
     }
     setFalando(sim)
   }
@@ -132,13 +136,17 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
     const novo = worldFor(id)
     k.setCharacter(id)
     // Só a nossa sugestão muda com o personagem. O texto da pessoa e a ideia pronta ficam.
-    if (!k.ideaId && (caminho || !k.idea.trim())) k.setIdea(novo?.paths[0].idea ?? '')
+    if (!k.ideaId && (caminho || !k.idea.trim())) {
+      sample.current = novo?.paths[0].idea
+      k.setIdea(sample.current ?? '')
+    }
     if (!novo) setAntes(null)
   }
   function escolherCaminho(idea: string) {
     if (k.busy || k.idea === idea) return
     if (!caminho && (k.idea.trim() || k.ideaId)) setAntes({ idea: k.idea, ideaId: k.ideaId })
     k.setIdeaId(null)
+    sample.current = idea
     k.setIdea(idea)
   }
   function restaurar() {
@@ -147,7 +155,8 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
     k.setIdeaId(antes.ideaId)
     setAntes(null)
   }
-  function escrever(v: string) {
+  function escrever(v: string, exemplo = false) {
+    sample.current = exemplo ? v : undefined
     setAntes(null)
     setFalta(false)
     const texto = v.slice(0, CARTOON_IDEA_MAX_CHARS)
@@ -157,6 +166,9 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   }
   /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa sugestão, e não atrás dela. */
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    if (sample.current !== k.idea) return
+    const f = e.currentTarget
+    if (f && f.selectionStart !== f.selectionEnd && f.selectionEnd - f.selectionStart < f.value.length) return
     const nossa = !revisando && !k.sequel && ((UMA_TELA && Boolean(caminho)) || CENAS.some(x => mesmaIdeia(x.frase, k.idea)))
     const v = colarPorCima2512(nossa, e.clipboardData?.getData('text/plain'))
     if (v === null) return
@@ -168,7 +180,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
     if (!nova || k.busy) return
     setCenaId(nome)
     if (isKidsCharacterId(nova.personagem ?? '', false)) k.setCharacter(nova.personagem as KidsCharacterId)
-    if (!ideia.trim() || (UMA_TELA && caminho) || CENAS.some(x => ideiaDe(x.frase) === k.idea)) escrever(ideiaDe(nova.frase))
+    if (!ideia.trim() || (UMA_TELA && caminho) || CENAS.some(x => ideiaDe(x.frase) === k.idea)) escrever(ideiaDe(nova.frase), true)
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: nome, box: 'caixa_nova' })
   }
   function usarIdeia(id: KidsIdeaId, posicao: number) {
@@ -219,8 +231,10 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   }
   const aIdeia = () => { setEtapa('idea'); window.requestAnimationFrame(() => campo.current?.focus({ preventScroll: true })) }
 
+  const durationReady = !podeGratis || k.duracaoRestaurada || k.duration === TRIAL_FREE_FILM_SECONDS
+  const captured = useEarlyEditor(campo, escrever, !!k.restored && durationReady && !k.busy)
   // Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda.
-  useEffect(() => { const noCampo = campo.current?.value ?? ''; if (UMA_TELA && !ideia && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
+  useEffect(() => { if (captured.current) return; const noCampo = campo.current?.value ?? ''; if (UMA_TELA && !ideia && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   // A história pronta de um personagem começa pelo verbo; na caixa ela aparece com o nome dele.
   const naCaixa = UMA_TELA && caminho ? `${k.char.name} ${k.idea}` : ideia
@@ -291,6 +305,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   const escrita = <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={caixa ? 3 : 1} dir="auto" data-kids-story={revisando ? '1' : undefined}
     data-tam={caixa ? undefined : semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : naCaixa} disabled={!revisando && k.busy}
     aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : fala ? EXEMPLO_COM_FALA_2512 : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
+    data-idea-sample={!revisando && !k.sequel && ideia && (pronta || sample.current === k.idea) ? '' : undefined}
     onPaste={colar} onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
     onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else pedir(e.currentTarget.value) } }} />
 

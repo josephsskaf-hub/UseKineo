@@ -131,7 +131,7 @@ const naTela = (nome, pronto = true) => { const cena = CENAS_ZERO.find(c => c.no
 function monta(arquivo, props, { ligado = true } = {}) {
   const estados = [], efeitos = [], eventos = [], idas = [], guarda = new Map()
   let n = 0, montou = false
-  const react = { ...React, useRef: v => ({ current: v }), useEffect: f => { if (!montou) efeitos.push(f) },
+  const react = { ...React, useRef: v => ({ current: v }), useLayoutEffect: f => { if (!montou) efeitos.push(f) }, useEffect: f => { if (!montou) efeitos.push(f) },
     useState: v => { const k = n++; if (!(k in estados)) estados[k] = v; return [estados[k], x => { estados[k] = typeof x === 'function' ? x(estados[k]) : x }] } }
   globalThis.sessionStorage = globalThis.localStorage = { getItem: k => guarda.get(k) ?? null, setItem: (k, v) => guarda.set(k, v), removeItem: k => guarda.delete(k) }
   globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/tool', assign: u => idas.push(new URL(u, 'https://example.invalid')) } }

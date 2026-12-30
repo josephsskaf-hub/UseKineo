@@ -263,6 +263,7 @@ export default function CalculatorClient({ campaign = 'acq5_money_calculator' }:
           <label style={{ color: '#fff', fontWeight: 700, fontSize: '1.08rem' }}>
             Your first Short
             <textarea name="prompt" data-calc-film-idea required rows={4} value={story}
+              data-idea-sample={story === niche.topicSeed ? '' : undefined}
               maxLength={analyzePromptMaxChars('ai')}
               onChange={event => {
                 setStory(event.currentTarget.value)

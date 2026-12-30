@@ -89,6 +89,7 @@ export default function SaaSHubBridgeClient({ isSignedIn }: { isSignedIn: boolea
           minLength={3}
           maxLength={1000}
           value={prompt}
+          data-idea-sample={EXAMPLES.some(e => e === prompt) ? '' : undefined}
           onChange={(event) => setPrompt(event.target.value)}
           placeholder="Type one topic — e.g. the island nobody is allowed to visit"
           className="block min-h-32 w-full resize-y rounded-2xl border border-white/15 bg-black/70 px-4 py-4 text-base leading-6 text-white outline-none transition placeholder:text-white/35 focus:border-blue-300/70"

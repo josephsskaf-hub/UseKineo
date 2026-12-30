@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { keptEarlyText } from '@/components/fluxoA/earlyEditor'
+import { useLayoutEffect, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { usePalco } from '@/components/homeZero/Palco'
@@ -16,8 +17,8 @@ type EarlyForm = HTMLFormElement & { stopEarly?: () => void; earlyIdea?: { text:
 const earlyInput = `(function(f){
 var t=f.querySelector('textarea'),s=f.querySelector('select'),u=f.querySelector('[data-undo]'),c=new AbortController(),o={signal:c.signal},a={};
 function preview(){var p=document.getElementById(f.parentNode.id+'-selection');if(p)p.firstChild.textContent=t.value}
-function set(v,typed,undo){if(t.value!==v)t.value=v;f.earlyIdea=a={text:v,typed:typed,undo:undo};if(s){s.value=v;if(s.selectedIndex<0)s.value='';u.hidden=!undo}preview()}
-t.addEventListener('input',function(){set(t.value,true)},o);
+function set(v,typed,undo){if(t.value!==v)t.value=v;t.defaultValue=typed?'':v;f.earlyIdea=a={text:v,typed:typed,undo:undo};if(s){s.value=v;if(s.selectedIndex<0)s.value='';u.hidden=!undo}preview()}
+window.addEventListener('input',function(e){if(e.target===t){set(t.value,true);e.stopPropagation()}},{capture:true,signal:c.signal});
 if(s){
 s.addEventListener('change',function(){set(s.value,false,a.typed&&t.value.trim()?t.value:a.undo)},o);
 u.addEventListener('click',function(){set(a.undo,true)},o)
@@ -92,7 +93,8 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
   }, [actor])
   const muda = useRef(minha.muda)
   muda.current = minha.muda
-  useEffect(() => {
+  const beforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+  beforePaint(() => {
     // O que a pessoa escreveu antes de a página acordar continua na caixa.
     const field = box.current?.querySelector('textarea')
     const form = field?.form as EarlyForm | null
@@ -101,6 +103,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     if (form) delete form.stopEarly
     if (early) {
       muda.current(early.text)
+      if (typeof location !== 'undefined') keptEarlyText()
       if (early.undo) setUndo({ owner: actor, text: early.undo })
       delete form?.earlyIdea
     } else if (field && (starter ? field.value !== minha.texto : !!field.value)) muda.current(field.value)
@@ -112,7 +115,9 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     }
     setPronto(true)
   }, [])
-  return <div className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined}>
+  const sample = starter && (starter.niches?.some(n => n.idea === minha.texto)
+    || (serie && SERIES_DA_ABERTURA[serie].some(e => e.frase === minha.texto)))
+  return <div className="cena-home klp edition-home vit" data-cena="home" data-starter={starter ? '' : undefined} data-idea-sample={sample ? '' : undefined}>
     {selection && createPortal(<span className="film-current">{minha.aviso ?? minha.texto}</span>, selection)}
     <div className="hz">
       {desenha({
