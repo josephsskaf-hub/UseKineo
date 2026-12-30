@@ -33,8 +33,8 @@ export function ideiaDaVolta2512(marca: string | null, guardado: string | null, 
   return lerProximoFilme2512('?from=next_film', guardado, agora, dono)
 }
 
-/** `primeiroMes` = quanto sai do 1º mês, em % (0 = nada). */
-export interface OfertasDaVolta2512 { primeiroMes: number; anual: AnnualOfferKind | null; parceiro: boolean; estado: 'lendo' | 'lido' | 'sem_resposta' }
+/** `primeiroMes` = quanto sai do 1º mês, em % (0 = nada); `janeiro` = esse desconto é o de janeiro de 2027. */
+export interface OfertasDaVolta2512 { primeiroMes: number; janeiro?: boolean; anual: AnnualOfferKind | null; parceiro: boolean; estado: 'lendo' | 'lido' | 'sem_resposta' }
 export interface PrecoDaVolta2512 { hoje: number; depois: number | null; oferta: 'partner' | 'first_month' | 'annual_offer' | 'none' }
 /** O que a cobrança pede hoje, na unidade mínima da moeda de cobrança, na mesma ordem dela: o parceiro (metade do 1º mês no Creator e no Studio) vence o desconto do 1º mês; o anual com
  *  oferta tem tabela própria e renova pelo mesmo valor. Guardião: scripts/test-volta-dos-planos-2512.mjs. */

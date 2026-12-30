@@ -1,8 +1,10 @@
 // JANEIRO-50-3012 — as telas de verdade, com os efeitos vivos, sobre as rotas de verdade. Só a conta, a Stripe, o relógio e a rede são de mentira.
 // Quem usa: scripts/test-janeiro-50-3012.mjs (a tabela situação × hora, a virada com a página aberta e as contraprovas).
 import React from 'react'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createRequire } from 'node:module'
 import { abrir } from './tela-viva-2312.mjs'
+import { maisTelas } from './janeiro-50-telas-3012.mjs'
 const { loader } = createRequire(import.meta.url)('../../docs/recreate-0911/test-recreate.cjs')
 const h = React.createElement
 
@@ -11,13 +13,17 @@ export const VIRA = Date.parse('2027-01-01T05:00:00.000Z'), ACABA = Date.parse('
 const DateReal = globalThis.Date, nativos = { setTimeout, clearTimeout, setInterval, clearInterval, fetch: globalThis.fetch }
 const ADMIN = { NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-only' }
 
-/** O relógio do mundo: Date, performance.now e os timers andam juntos, só quando o teste manda. `dorme` = o computador fechado: a hora passa e nenhum timer toca. */
-export function relogio(agora) {
-  let t = agora, seq = 0
+/** Quem está aqui dentro é o servidor: lê a hora certa, mesmo com o aparelho da pessoa errado. */
+const casa = new AsyncLocalStorage(), noServidor = (f) => casa.run(true, f)
+/** O relógio do mundo: Date, performance.now e os timers andam juntos, só quando o teste manda. `aparelho` = quanto o relógio do celular está errado, em ms (o do servidor está sempre certo).
+ *  `dorme` = o computador fechado: a hora passa e nenhum timer toca; `parado`: nem o performance.now anda, como em alguns computadores. */
+export function relogio(agora, { aparelho = 0 } = {}) {
+  let t = agora, seq = 0, dormido = 0
+  const hora = () => t + (casa.getStore() ? 0 : aparelho)
   const nasceu = agora, fila = new Map(), perf = globalThis.performance, now = perf.now
   const arma = (repete) => (fn, ms = 0) => { const id = ++seq; fila.set(id, { fn, quando: t + Math.max(0, Number(ms) || 0), cada: repete ? Math.max(1, Number(ms) || 1) : 0 }); return id }
-  globalThis.Date = class extends DateReal { constructor(...a) { if (a.length) super(...a); else super(t) } static now() { return t } }
-  perf.now = () => t - nasceu
+  globalThis.Date = class extends DateReal { constructor(...a) { if (a.length) super(...a); else super(hora()) } static now() { return hora() } }
+  perf.now = () => t - nasceu - dormido
   Object.assign(globalThis, { setTimeout: arma(false), setInterval: arma(true), clearTimeout: (id) => { fila.delete(id) }, clearInterval: (id) => { fila.delete(id) } })
   return {
     agora: () => t,
@@ -33,7 +39,9 @@ export function relogio(agora) {
       }
       t = Math.max(t, ate); await entre()
     },
-    dorme(ms) { t += ms; for (const x of fila.values()) x.quando += ms },
+    /** Toca já os timers que faltavam até `ms`, sem a hora passar: a tela que espera alguns segundos para perguntar algo. */
+    async toca(ms, entre = async () => {}) { for (const [id, x] of [...fila]) if (!x.cada && x.quando - t <= ms) { fila.delete(id); x.fn(); await entre() } },
+    dorme(ms, { parado = false } = {}) { t += ms; if (parado) dormido += ms; for (const x of fila.values()) x.quando += ms },
     para() { globalThis.Date = DateReal; perf.now = now; Object.assign(globalThis, nativos) },
   }
 }
@@ -42,7 +50,7 @@ export const REGRA = 'lib/billing/monthlyFirstMonthOffer.ts'
 const missing = { name: 'AuthSessionMissingError', message: 'Auth session missing!' }
 
 /** As rotas de verdade que as telas leem. `pessoa` = null (visitante) ou { id, criada, perfil, assinaturas }. */
-export function servidor({ pessoa = null, parceiro = false, moeda = 'usd', upi = false, fontes = {}, rede: pane = null }) {
+export function servidor({ pessoa = null, parceiro = false, moeda = 'usd', upi = false, india = null, fontes = {}, rede: pane = null }) {
   const user = pessoa && { id: pessoa.id, email: 'pessoa@exemplo.test', created_at: pessoa.criada, app_metadata: {}, user_metadata: {} }
   const perfil = { plan: 'free', has_paid: false, is_pro: false, stripe_customer_id: null, stripe_subscription_id: null, paypal_subscription_id: null, paddle_subscription_id: null, trial_status: 'region_paid_only', video_credits: 0, signup_country: null, last_country: null, ...pessoa?.perfil }
   const cenas = [{ label: 'HOOK', text: 'A boat at night', image: ADMIN.NEXT_PUBLIC_SUPABASE_URL + '/storage/v1/object/public/x/1.jpg' }]
@@ -66,7 +74,7 @@ export function servidor({ pessoa = null, parceiro = false, moeda = 'usd', upi =
     '@/lib/supabase/server': { createClient: () => cliente }, '@supabase/supabase-js': { createClient: () => cliente }, '@/lib/stripe': { stripe },
     '@/lib/serverEvents': { writeServerEvent: async () => true }, '@/lib/internalAccounts': { contaDaCasaExata: () => false, isInternalEmail: () => false, INTERNAL_EXACT_EMAILS: [] },
   }, fontes)
-  const env = async (f) => { const antes = process.env; process.env = { ...antes, ...ADMIN }; try { return await f() } finally { process.env = antes } }
+  const env = (f) => noServidor(async () => { const antes = process.env; process.env = { ...antes, ...ADMIN }; try { return await f() } finally { process.env = antes } })
   const oferta = (url = '/api/offers/annual-welcome') => env(() => carrega('app/api/offers/annual-welcome/route').GET(new Request(new URL(url, 'https://www.usekineo.com'))))
   const achou = (corpo) => Resposta.json(corpo), nada = Resposta.json({}, { status: 404 })
   async function rede(url) {
@@ -76,7 +84,7 @@ export function servidor({ pessoa = null, parceiro = false, moeda = 'usd', upi =
     if (falha) return falha === 'cai' ? Promise.reject(new TypeError('offline')) : falha
     if (url.startsWith('/api/offers/annual-welcome')) return oferta(url)
     if (url === '/api/affiliate/offer') return achou({ offer: parceiro ? { code: 'ABCDEFGH', partnerName: 'Ana' } : null })
-    if (url === '/api/geo') return achou({ country: moeda === 'brl' ? 'BR' : upi ? 'IN' : 'US', currency: 'USD', region: 'standard', local_method: upi ? 'upi' : null, settlement_currency: moeda, first_film_country_eligible: !upi, india_offer: null })
+    if (url === '/api/geo') return achou({ country: moeda === 'brl' ? 'BR' : upi ? 'IN' : 'US', currency: 'USD', region: 'standard', local_method: upi ? 'upi' : null, settlement_currency: moeda, first_film_country_eligible: !upi, india_offer: india })
     if (url === '/api/library/offer-currency') return user ? achou({ settlement_currency: moeda, region: 'standard' }) : nada
     if (url === '/api/credits') return user ? achou({ credits: 0, plan: 'free', hasPaid: perfil.has_paid, entitlementsResolved: true, isStarter: false, isCreator: false, isStudio: false, trialActive: false, trial: { showDowngradeModal: true, creditsGranted: 15, creditsUsedForDisplay: 15, phase: 'ended' } }) : nada
     if (url.startsWith('/api/videos?view=trial-ready-view')) return achou({ owner: user?.id, historyReliable: true, completedCount: 1, readyFilmId: filme })
@@ -90,9 +98,9 @@ export function servidor({ pessoa = null, parceiro = false, moeda = 'usd', upi =
 
 /** Uma aba do navegador com a página montada, os efeitos vivos e a rede ligada ao servidor acima. */
 export async function aba(srv, { fontes = {}, caminho = '/pricing', busca = '', sessao, prepara = () => {} } = {}) {
-  const no = (tipo) => ({ tipo, open: false, showModal() { this.open = true }, close() { this.open = false }, focus() {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 10, left: 0, right: 10, width: 10, height: 10 }), setAttribute() {}, style: {}, scrollIntoView() {}, addEventListener() {}, removeEventListener() {} })
+  const no = (tipo) => ({ tipo, open: false, showModal() { this.open = true }, close() { this.open = false }, focus() {}, pause() {}, load() {}, play: async () => {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ top: 0, bottom: 10, left: 0, right: 10, width: 10, height: 10 }), setAttribute() {}, style: {}, scrollIntoView() {}, addEventListener() {}, removeEventListener() {} })
   const tab = abrir({ caminho, fontes, conta: () => srv.user?.id ?? null, comoNoNavegador: true, elemento: no, sessao })
-  const ouvintes = new Map(), ouve = { addEventListener: (n, f) => ouvintes.set(f, n), removeEventListener: (_n, f) => ouvintes.delete(f) }
+  const ouvintes = new Map(), ouve = { addEventListener: (n, f) => (ouvintes.get(f) ?? ouvintes.set(f, new Set()).get(f)).add(n), removeEventListener: (n, f) => { ouvintes.get(f)?.delete(n) } }
   Object.assign(document, ouve, { visibilityState: 'visible', getElementById: () => null, body: { style: {}, appendChild() {} }, documentElement: { style: {}, lang: 'en', dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, removeAttribute() {}, getAttribute: () => null }, activeElement: null })
   Object.assign(window, ouve, { location: { search: busca, pathname: caminho, hash: '', origin: 'https://www.usekineo.com', href: 'https://www.usekineo.com' + caminho + busca, assign() {}, reload() {} }, innerHeight: 800, innerWidth: 390, setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval, dispatchEvent() {} })
   globalThis.HTMLElement ??= class {}
@@ -111,16 +119,21 @@ export async function aba(srv, { fontes = {}, caminho = '/pricing', busca = '', 
     texto: escrito,
     achar: tab.achar,
     /** A pessoa voltou para a aba. */
-    async volta() { for (const [f, n] of [...ouvintes]) if (n === 'visibilitychange' || n === 'pageshow') f({ persisted: false }); await assenta() },
+    async volta(como = ['visibilitychange', 'pageshow']) { for (const [f, ns] of [...ouvintes]) for (const n of [...ns]) if (como.includes(n)) f({ persisted: false }); await assenta() },
+    /** O começo de um toque na página, antes de ele chegar a qualquer botão. */
+    async encosta() { for (const [f, ns] of [...ouvintes]) if (ns.has('pointerdown')) f({ type: 'pointerdown' }); await assenta() },
     async fecha() { srv.desenhos.push(serie(tab.achar((p) => p['data-raiz'] === 1)[0])); await tab.desmontar() },
   }
 }
 
 /** O que o servidor escreve no HTML da home e do /create/film nesta hora: a mesma função e a mesma peça que as duas páginas usam (app/page.tsx e app/create/[tab]/page.tsx). */
 export async function linhaNoServidor(fontes = {}, { comConta = false, lugar = 'home', children } = {}) {
-  const { renderToStaticMarkup } = await import('react-dom/server'), link = ({ children: c, prefetch, ...p }) => h('a', p, c)
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  return noServidor(() => {
+  const link = ({ children: c, prefetch, ...p }) => h('a', p, c)
   const l = loader({ 'next/link': { __esModule: true, default: link }, '@/components/InterfaceLanguage': { useUiCopy: () => (en) => en }, '@/lib/analytics': { trackEvent() { throw new Error('evento sem clique') } } }, fontes), L = l('components/growth/LinhaDeJaneiro')
   return renderToStaticMarkup(h(L.JaneiroNaPagina, { valor: comConta ? null : l('lib/growth/linhaDeJaneiro3012').janeiroParaVisitante(Date.now()) }, h(L.default, { lugar }, children)))
+  })
 }
 
 const nada = () => null
@@ -274,11 +287,13 @@ export const TELAS = {
     return a.fecha().then(() => (t ? { starter: { hoje: valores(t)[0], fala: null, texto: t } } : null))
   } },
   'resposta do Claude e do ChatGPT': { so: 'visita', async le(srv, o) {
-    const l = loader({}, o.fontes), F = l('lib/mcp/connectorFacts2512').connectorFacts(l('lib/kineoFacts').getKineoFacts(), Date.now()), r = {}
+    const l = loader({}, o.fontes), F = noServidor(() => l('lib/mcp/connectorFacts2512').connectorFacts(l('lib/kineoFacts').getKineoFacts(), Date.now())), r = {}
     for (const p of F.plans) if (PLANOS.includes(p.id)) r[p.id] = { hoje: Math.round(Number(String(p.firstMonthOffer?.firstMonthUsd ?? p.monthlyUsd).replace(/[^\d.]/g, '')) * 100), fala: p.firstMonthOffer?.percentOff ?? null, texto: p.firstMonthOffer?.endsAt ?? '' }
     return r
   } },
 }
+
+Object.assign(TELAS, maisTelas({ aba, h, limpo, valores, dentro, filme, PLANOS }))
 
 /** Dentro de um nó já desenhado. */
 export function dentro(no, pred, fora = []) {

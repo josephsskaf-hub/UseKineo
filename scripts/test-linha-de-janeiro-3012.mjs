@@ -40,9 +40,9 @@ async function prova(t = {}) {
     assert.equal(await noServidor(agora, t, { children: gratis, comConta: true }), soGratis, 'conta não vê'); assert.equal(limpo(await noServidor(agora, t, { lugar: 'create_film' })), tem ? FRASE : '')
   }
   const { TIER_PRICES } = servidor({ fontes: t }).carrega('lib/checkoutPricing'); assert.ok(['basic', 'pro'].every((x) => TIER_PRICES[x].usd > TIER_PRICES.starter.usd), 'o "from" é o plano mais barato')
-  // 2. página pronta de antemão: em janeiro pergunta uma vez e só escreve com o sim do servidor; fora de janeiro nem pergunta
+  // 2. página pronta de antemão: pergunta uma vez e só escreve com o sim do servidor. Fora de janeiro também pergunta: quem sabe se é janeiro é ele, não a hora do celular
   let r = await pronta(MEIO, { fontes: t }); assert.deepEqual([r.texto, r.escondida, r.frase, r.script, r.pedidos], [FRASE, false, 1, 1, 1])
-  for (const agora of [VIRA - 1, ACABA, ACABA + 5 * DIA]) { r = await pronta(agora, { fontes: t }); assert.deepEqual([r.texto, r.escondida, r.frase, r.pedidos], ['', true, 1, 0]) }
+  for (const agora of [VIRA - 1, ACABA, ACABA + 5 * DIA]) { r = await pronta(agora, { fontes: t }); assert.deepEqual([r.texto, r.escondida, r.frase, r.pedidos], ['', true, 1, 1]) }
   r = await pronta(MEIO, { fontes: t, rede: () => 'cai' }); assert.deepEqual([r.texto, r.frase], ['', 1], 'sem resposta, sem preço')
   for (const quem of [conta({ has_paid: true, plan: 'pro' }), conta({ has_paid: false })]) { r = await pronta(MEIO, { fontes: t, quem }); assert.deepEqual([r.texto, r.escondida, r.frase, r.script, r.pedidos], ['', null, 1, 0, 0], 'quem tem conta não vê nem pergunta') }
   // 3. o lugar guardado antes do primeiro desenho: só em janeiro, só sem sessão neste navegador

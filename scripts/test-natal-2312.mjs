@@ -107,7 +107,7 @@ for (const part of ['signedIn: false, accountCreatedAt: null, hasPaid: null, now
   'delete params.allow_promotion_codes', 'annualOfferSessionRecovery(true)', 'monthlyFirstMonthSessionExpiresAt(', 'Object.assign(params.subscription_data!.metadata!, stamp)', 'amount: monthlyFirstMonthMinor(settlement.chargeAmount, guestDecision.percentOff)']) assert.ok(guest.includes(part), part)
 assert.ok(route.indexOf('  const guestDecision =') > route.indexOf('      affiliateDiscountApplied = true\n      const partnerMetadata'), 'after the partner discount')
 assert.ok(route.indexOf('  const guestDecision =') < route.indexOf('() => stripe.checkout.sessions.create(params, {'), 'before the session')
-assert.match(read('app/pricing/PricingClient.tsx'), /holiday2026Open\(Date\.now\(\)\) \? 'Holiday offer: ' : 'Your '/)
+assert.match(read('app/pricing/PricingClient.tsx'), /holidayOffer \? 'Holiday offer: ' : 'Your '/) // the name comes from the server's clock, through the same answer as the price
 assert.match(read('components/FilmReadyFullVersionUpsell.tsx'), /\{first\.welcome\.holiday \?/)
 
 let caught = 0

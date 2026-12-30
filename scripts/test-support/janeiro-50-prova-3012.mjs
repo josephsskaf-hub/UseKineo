@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import React from 'react'
 import { ACABA, DIA, HORA, PLANOS, REGRA, TELAS, VIRA, aba, dentro, relogio, servidor, valores } from './janeiro-50-3012.mjs'
+import { aparelho, contraprovasDaRevisao, detalhes, fatos, guarda, guardado, lugares, pedeRetomada, quemJaPagou, telasDaRevisao, voltas, voltou } from './janeiro-50-revisao-3012.mjs'
 
 const ROTA = 'app/api/stripe/checkout/route.ts', CUPOM = 'lib/billing/monthlyFirstMonthCoupon.ts', API = 'app/api/offers/annual-welcome/route.ts', PLANOS_TSX = 'app/pricing/PricingClient.tsx', GANCHO = 'components/pricing/AnnualOfferCountdown.tsx'
 const NOME = { starter: 'Starter', basic: 'Creator', pro: 'Studio', business: 'Business' }
@@ -34,11 +35,13 @@ async function tudo(h, fala) {
   }
 
   /** O caixa de verdade: o navegador desta pessoa aperta o botão do plano agora. Devolve o que a Stripe cobraria hoje. */
-  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe }, tier, { anual = false, promo = null, mais = '' } = {}) {
+  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe, conta: preparaConta }, tier, { anual = false, promo = null, mais = '' } = {}) {
     const env = h.makeEnv({ live: true, welcomeLive: true, checkoutPostMode: 'release' }), b = h.newBrowser(), DateMundo = globalThis.Date, agora = DateMundo.now()
     env.stripe.seedWelcome()
     const codigos = env.stripe.promotionCodes.list // a Stripe de verdade filtra pelo cupom pedido; a de mentira devolvia todos
     env.stripe.promotionCodes.list = async (p) => { const r = await codigos(p); return p?.coupon ? { data: r.data.filter((x) => x.coupon?.id === p.coupon) } : r }
+    const consulta = env.db.from('events').constructor.prototype // o banco de verdade tem estas duas; o de mentira não tinha
+    consulta.abortSignal ??= function () { return this }; consulta.not ??= function (campo, op, v) { this.filters.push((r) => (op === 'is' ? (r[campo] ?? null) !== v : true)); return this }
     mexe?.(env)
     if (parceiro) {
       env.db.rows('affiliates').push({ id: 'af1', code: 'ABCDEFGH', name: 'Ana', user_id: 'dono', status: 'active', commission_rate: 0.4, coupon_code: null })
@@ -48,17 +51,18 @@ async function tudo(h, fala) {
     if (pessoa) {
       const u = env.db.seedUser({ email: 'pessoa@exemplo.test', createdAt: pessoa.criada, profile: { ...pessoa.perfil } })
       b.userId = u.id
+      mais += preparaConta?.(env, u) ?? '' // o que esta conta já tinha guardado, e o que isso põe no link
       if (pessoa.perfil?.stripe_customer_id) {
         env.stripe.customerStore.set(pessoa.perfil.stripe_customer_id, { id: pessoa.perfil.stripe_customer_id, object: 'customer', email: u.email, metadata: { supabase_user_id: u.id } })
         for (const [i, s] of (pessoa.assinaturas ?? []).entries()) env.stripe.subscriptionStore.set('sub_' + i, { id: 'sub_' + i, object: 'subscription', customer: pessoa.perfil.stripe_customer_id, items: { data: [] }, ...s })
       }
     }
     const q = `tier=${tier}&billing=${anual ? 'annual' : 'monthly'}${promo ? '&promo=' + promo : ''}&cr=${agora >= VIRA ? 'segundo' : 'filme'}&kc=1${mais}`
-    const r = await aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US')
-    const sessao = h.lastCreate(env)?.params ?? null, vai = r.headers.get('location') ?? ''
-    if (!sessao) return { sessao: null, vai, env, percent: null, /** a mesma pessoa aperta o mesmo botão, no mesmo servidor */ deNovo: () => aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US') }
-    const cheio = sessao.line_items[0].price_data.unit_amount, criada = [...env.stripe.sessionStore.values()].at(-1), d = sessao.discounts?.[0]
-    return { sessao, vai, env, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
+    const deNovo = () => aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US'), r = await deNovo()
+    const sessao = h.lastCreate(env)?.params ?? null, vai = r.headers.get('location') ?? '', criada = [...env.stripe.sessionStore.values()].at(-1)
+    if (!sessao || !criada) return { sessao: null, vai, env, percent: null, /** a mesma pessoa aperta o mesmo botão, no mesmo servidor */ deNovo }
+    const cheio = sessao.line_items[0].price_data.unit_amount, d = sessao.discounts?.[0]
+    return { sessao, vai, env, deNovo, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
       cupom: d ? d.coupon ?? env.stripe.promoStore.find((p) => p.id === d.promotion_code)?.code : null, texto: sessao.custom_text?.submit?.message ?? '', volta: new URL(sessao.success_url.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams, criou: env.stripe.calls.filter((c) => c.op === 'coupons.create').map((c) => c.params) }
   }
 
@@ -74,7 +78,7 @@ async function tudo(h, fala) {
     'já usou a oferta': { quem: conta(20 * DIA, { perfil: { has_paid: true, stripe_customer_id: 'cus_1' }, assinaturas: [carimbada] }), nunca: true },
     'usou e perdeu a marca de pago': { quem: conta(20 * DIA, { perfil: { has_paid: false, stripe_customer_id: 'cus_1' }, assinaturas: [carimbada] }), nunca: true, soJaneiro: true },
     'link de parceiro': { quem: () => null, parceiro: true, telas: ['planos (/pricing)', 'volta do pagamento'] },
-    'paga em reais (Brasil)': { quem: conta(60 * DIA), moeda: 'brl', telas: ['planos (/pricing)', 'volta do pagamento', 'planos do desenho', 'volta com o filme', 'porta do filme pronto', 'baixar sem marca'] },
+    'paga em reais (Brasil)': { quem: conta(60 * DIA), moeda: 'brl', telas: ['planos (/pricing)', 'volta do pagamento', 'planos do desenho', 'volta com o filme', 'porta do filme pronto', 'baixar sem marca', 'versão completa, em reais'] },
   }
   function esperado(nome, tier, agora) {
     const g = GENTE[nome]
@@ -89,14 +93,14 @@ async function tudo(h, fala) {
   const lista = (tier, moeda) => (moeda === 'brl' ? planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')) : getTierPrice(tier, 'usd'))
 
   /** O que cada tela mostra a esta pessoa agora: { tela: { plano: percentual } }. Quem escreve preço e percentual tem de concordar consigo. */
-  async function mostra(nome, agora, { fontes = {}, telas = Object.keys(TELAS), promo, anual, guarda } = {}) {
+  async function mostra(nome, agora, { fontes = {}, telas = Object.keys(TELAS), promo, anual, guarda, aparelho = 0 } = {}) {
     const g = GENTE[nome], fora = {}
     for (const t of telas) {
       const tela = TELAS[t]
-      if ((tela.so === 'conta' && !g.quem(agora)) || (tela.so === 'visita' && g.quem(agora)) || (g.moeda === 'brl' && g.telas && !g.telas.includes(t))) continue
-      const c = relogio(agora)
+      if ((tela.so === 'conta' && !g.quem(agora)) || (tela.so === 'visita' && g.quem(agora)) || (g.moeda === 'brl' && g.telas && !g.telas.includes(t)) || (tela.soMoeda && tela.soMoeda !== (g.moeda ?? 'usd'))) continue
+      const c = relogio(agora, { aparelho })
       try {
-        const srv = servidor({ pessoa: g.quem(agora), parceiro: g.parceiro, moeda: g.moeda, fontes }), r = await tela.le(srv, { fontes, promo, anual, moeda: g.moeda })
+        const srv = servidor({ pessoa: g.quem(agora), parceiro: g.parceiro, moeda: g.moeda, fontes }), r = await tela.le(srv, { fontes, promo, anual, moeda: g.moeda, relogio: c })
         guarda?.(t, srv, r)
         if (!r) continue
         fora[t] = { textos: r }
@@ -124,6 +128,14 @@ async function tudo(h, fala) {
   if (quer('virada')) await virada(ctx)
   if (quer('caixa')) await cenasDoCaixa(ctx)
   if (quer('app')) await foraDoApp(ctx)
+  if (quer('aparelho')) await aparelho(ctx)
+  if (quer('voltou')) await voltou(ctx)
+  if (quer('revisao')) { await telasDaRevisao(ctx); await voltas(ctx) }
+  if (quer('lugares')) await lugares(ctx)
+  if (quer('fatos')) await fatos(ctx)
+  if (quer('ja-pagou')) await quemJaPagou(ctx)
+  if (quer('detalhes')) await detalhes(ctx)
+  if (quer('guardado')) await guardado(ctx)
   if (quer('desligado')) await desligado(ctx)
   if (quer('contraprovas')) await contraprovas(ctx)
 }
@@ -307,17 +319,29 @@ async function cenasDoCaixa({ caixa, cobra, naHora, conta, h, GENTE, fala }, so)
     // sem cupom de janeiro, nada abre a preço cheio no lugar da metade
     for (const pessoa of [antiga, null]) {
       const c = await com(quebra([JAN]), { pessoa }), nome = pessoa ? 'com conta' : 'sem conta'
-      assert.equal(c.sessao, null, nome + ': abriu a ' + c.hoje); if (pessoa) assert.match(new URL(c.vai).searchParams.get('checkout_error') ?? '', /could not apply the January offer right now\. You have not been charged/)
-      else { assert.match(c.vai, /\/signup\?reason=checkout/); assert.equal(c.env.db.events('guest_checkout_fallback')[0]?.metadata.guest_fallback, 'first_month_unavailable') }
+      // com ou sem conta: de volta aos planos, com o porquê. Criar conta não resolveria a falta do cupom
+      assert.equal(c.sessao, null, nome + ': abriu a ' + c.hoje); assert.equal(new URL(c.vai).pathname, '/pricing', nome); assert.match(new URL(c.vai).searchParams.get('checkout_error') ?? '', /could not apply the January offer right now\. You have not been charged/)
+      assert.deepEqual(c.env.db.events('checkout_failed').map((e) => e.metadata.monthly_first_month_3h_failure), ['coupon_unavailable'], nome); if (!pessoa) assert.equal(c.env.db.events('guest_checkout_fallback')[0]?.metadata.guest_fallback, 'first_month_unavailable')
     }
-    // dez compras seguidas com a Stripe sem entregar o cupom: nenhuma sessão, nenhuma cobrança, dez falhas gravadas com o motivo; na 11ª, com ela de volta, a metade
-    const dez = await naHora(agora, async () => {
-      let fora = true; const c = await cobra({ pessoa: antiga, stripe: (env) => { const { retrieve, create } = env.stripe.coupons; Object.assign(env.stripe.coupons, { retrieve: async (id) => { if (fora) throw new Error('down'); return retrieve(id) }, create: async (p) => { if (fora) throw new Error('down'); return create(p) } }) } }, 'starter')
+    // dez compras seguidas com a Stripe sem entregar o cupom: nenhuma sessão, nenhuma cobrança, dez falhas gravadas com o motivo, e a Stripe ouve só a primeira; 20 s depois, com ela de volta, a metade
+    const dez = await naHora(agora, async (relogioDaVez) => {
+      let fora = true, chamadas = 0; const c = await cobra({ pessoa: antiga, stripe: (env) => { const { retrieve, create } = env.stripe.coupons; Object.assign(env.stripe.coupons, { retrieve: async (id) => { if (fora) { chamadas++; throw Object.assign(new Error('No such coupon: ' + id), { code: 'resource_missing' }) } return retrieve(id) }, create: async (p) => { if (fora) { chamadas++; throw new Error('down') } return create(p) } }) } }, 'starter')
       for (let i = 0; i < 9; i++) await c.deNovo()
+      const ouvidas = chamadas; await relogioDaVez.anda(21_000)
       const abertas = env => env.stripe.sessionStore.size, antes = abertas(c.env), falhas = c.env.db.events('checkout_failed').map((e) => e.metadata.monthly_first_month_3h_failure); fora = false; await c.deNovo()
-      return { antes, falhas, depois: h.lastCreate(c.env)?.params.discounts }
+      return { antes, ouvidas, falhas, depois: h.lastCreate(c.env)?.params.discounts }
     })
-    assert.deepEqual(dez, { antes: 0, falhas: Array(10).fill('coupon_unavailable'), depois: [{ coupon: JAN }] })
+    assert.deepEqual(dez, { antes: 0, ouvidas: 6, falhas: Array(10).fill('coupon_unavailable'), depois: [{ coupon: JAN }] })
+    // apagado à mão depois de conferido: a sessão ouve "No such coupon", o cupom nasce de novo e a compra abre na segunda tentativa, com outra chave. Se nem assim, de volta aos planos
+    for (const pessoa of [antiga, null]) for (const volta of [true, false]) {
+      const chaves = [], c = await com((env) => {
+        const abre = env.stripe.checkout.sessions.create; let vezes = 0
+        env.stripe.checkout.sessions.create = async (p, o) => { chaves.push(o.idempotencyKey); if (++vezes === 1 || !volta) { env.stripe.couponStore.delete(JAN); throw Object.assign(new Error("No such coupon: '" + p.discounts[0].coupon + "'"), { code: 'resource_missing', param: 'discounts[0][coupon]', type: 'StripeInvalidRequestError', statusCode: 400 }) } return abre(p, o) }
+      }, { pessoa }), nome = (pessoa ? 'com' : 'sem') + ' conta, ' + (volta ? 'a segunda abre' : 'nem a segunda')
+      assert.equal(chaves.length, 2, nome); assert.notEqual(chaves[0], chaves[1], nome)
+      if (volta) { assert.ok(c.sessao, nome + ': não abriu'); assert.deepEqual([c.percent, c.cupom, c.criou.length], [50, JAN, 2], nome) }
+      else { assert.equal(c.sessao, null, nome); assert.equal(new URL(c.vai).pathname, '/pricing', nome); assert.match(new URL(c.vai).searchParams.get('checkout_error') ?? '', /January offer/, nome) }
+    }
     const antes = await com(quebra([FIM, TRES]), { agora: VIRA - DIA, pessoa: GENTE['conta antiga, nunca pagou'].quem(VIRA - DIA) }); assert.deepEqual([antes.percent, antes.cupom], [0, null], 'em dezembro continua como hoje')
   }
   if (quero('fim')) {
@@ -343,8 +367,8 @@ async function cenasDoCaixa({ caixa, cobra, naHora, conta, h, GENTE, fala }, so)
 
 // ═══ 5. fora do alcance da oferta: o app do iPhone, os textos e as línguas ═══
 async function foraDoApp({ naHora, fala }, fontes = {}) {
-  // o app lê /api/me/credits e /api/facts, nunca /api/offers: os preços dele são os da Apple
-  for (const f of ['app/api/me/credits/route.ts', 'app/api/facts/route.ts', 'lib/kineoFacts.ts', 'app/llms.txt/route.ts']) assert.doesNotMatch(fontes[f] ?? ler(f), /monthlyFirstMonth|JANUARY_2027|annual-welcome/, f)
+  // o app lê /api/me/credits e /api/facts, nunca /api/offers: os preços dele são os da Apple. Em /api/facts a oferta é um campo a mais, com as datas (parte `fatos`); os que ele já lia não mudam
+  for (const f of ['app/api/me/credits/route.ts', 'lib/kineoFacts.ts']) assert.doesNotMatch(fontes[f] ?? ler(f), /monthlyFirstMonth|JANUARY_2027|annual-welcome/, f)
   const { APPLE_MONTHLY_PRICES_USD_MINOR: apple } = servidor({}).carrega('lib/checkoutPricing') ?? {}
   if (apple) assert.deepEqual({ ...apple }, { starter: 999, basic: 1999, pro: 3999 })
   // nenhuma tela escreve 30 por conta própria: a constante só vale como resposta que veio sem percentual
@@ -357,7 +381,7 @@ async function foraDoApp({ naHora, fala }, fontes = {}) {
   assert.equal(nomes.size, 10)
   // "same price every month" não sai em janeiro, e volta em fevereiro
   const { samePriceEveryMonth: igual } = servidor({ fontes }).carrega(REGRA.slice(0, -3)); assert.deepEqual([VIRA - 1, VIRA, ACABA - 1, ACABA].map(igual), [true, false, false, true])
-  for (const f of ['app/api/cron/send-reminders/route.ts', 'app/api/cron/send-cap-hit/route.ts', 'app/api/admin/send-free-upsell/route.ts', 'app/(dashboard)/generate/GenerateClient.tsx']) for (const linha of (fontes[f] ?? ler(f)).split('\n').filter((x) => /same price every month/i.test(x) && !/^\s*(\/\/|\*)/.test(x))) assert.match(linha, /samePriceEveryMonth\(Date\.now\(\)\) \?/, f)
+  for (const f of ['app/api/cron/send-reminders/route.ts', 'app/api/cron/send-cap-hit/route.ts', 'app/api/admin/send-free-upsell/route.ts']) for (const linha of (fontes[f] ?? ler(f)).split('\n').filter((x) => /same price every month/i.test(x) && !/^\s*(\/\/|\*)/.test(x))) assert.match(linha, /samePriceEveryMonth\(Date\.now\(\)\) \?/, f)
   fala?.('ok · o app do iPhone e as páginas fixas não falam da oferta; nenhum 30 solto nas telas; as frases de janeiro nas oito línguas; "same price every month" cala em janeiro')
 }
 
@@ -402,7 +426,14 @@ async function contraprovas(ctx) {
     ['o cupom de 30% no lugar do de janeiro', CUPOM, "if (campaign === 'january') {", "if (campaign === 'january' && false) {", casas([A, 'pro', meio, [P]])],
     ['o cupom de janeiro com 30%', CUPOM, '      percent_off: percentOff,\n', '      percent_off: MONTHLY_FIRST_MONTH_PERCENT_OFF,\n', casas([A, 'pro', meio])],
     ['cupom que vale para sempre', CUPOM, "      duration: 'once',\n", "      duration: 'forever',\n", caixa('cupom')],
-    ['sem cupom, abre a preço cheio (com conta)', ROTA, "      if (monthlyFirstMonth.campaign === 'january') {\n", "      if (monthlyFirstMonth.campaign === 'january' && false) {\n", caixa('sem cupom')],
+    ['sem cupom, abre a preço cheio (com conta)', ROTA, "      if (monthlyFirstMonth.campaign === 'january') return isGet", "      if (false) return isGet", caixa('sem cupom')],
+    ['sem cupom, o visitante vai criar conta à toa', ROTA, "if (guestFailure?.reason === 'first_month_unavailable') {", 'if (false) {', caixa('sem cupom')],
+    ['dez cliques viram sessenta chamadas', CUPOM, 'semCupomAte.set(client, id ? 0 : Date.now() + COUPON_FAILED_MS)', 'semCupomAte.set(client, 0)', caixa('sem cupom')],
+    ['a falha de janeiro fica guardada para sempre', CUPOM, 'COUPON_FAILED_MS = 20_000', 'COUPON_FAILED_MS = 20_000_000', caixa('sem cupom')],
+    ['cupom apagado, e a compra não tenta de novo (com conta)', ROTA, 'const coupon = monthlyFirstMonthApplied && firstMonthCouponGone(error) ?', 'const coupon = false ?', caixa('sem cupom')],
+    ['cupom apagado, e a compra não tenta de novo (sem conta)', ROTA, 'const coupon = firstMonthApplied && firstMonthCouponGone(error) ?', 'const coupon = false ?', caixa('sem cupom')],
+    ['tenta de novo com a mesma chave', ROTA, "couponRetry = ':coupon'", "couponRetry = ''", caixa('sem cupom')],
+    ['tenta de novo acreditando na memória', ROTA, 'monthlyFirstMonth.campaign, { recheck: true })', 'monthlyFirstMonth.campaign)', caixa('sem cupom')],
     ['sem cupom, abre a preço cheio (sem conta)', ROTA, "    if (!coupon && guestDecision.campaign === 'january') return", "    if (!coupon && false) return", caixa('sem cupom')],
     ['a página da Stripe diz 30%', ROTA, "formatCheckoutMoney('usd', chargeAmount), monthlyFirstMonth.percentOff)", "formatCheckoutMoney('usd', chargeAmount), 30)", casas([A, 'basic', meio])],
     ['a volta do pagamento informa outro valor', ROTA, 'amount: monthlyFirstMonthMinor(settlement.chargeAmount, guestDecision.percentOff),', 'amount: monthlyFirstMonthMinor(settlement.chargeAmount, 30),', casas([V, 'basic', meio])],
@@ -425,14 +456,16 @@ async function contraprovas(ctx) {
     ['o aviso de fim fala do outro percentual', REGRA, 'nowMs >= endsAtMs ? endsAtMs - 1 : nowMs', 'nowMs', pura],
     ['desligado continua ligado', REGRA, 'return live === true && nowMs >= Date.parse(JANUARY_2027_STARTS_AT)', 'return nowMs >= Date.parse(JANUARY_2027_STARTS_AT)', (fontes) => desligado({ ...ctx, fala: undefined }, DESLIGA(fontes[REGRA]))],
     ['o lembrete diário diz "same price every month"', 'app/api/cron/send-reminders/route.ts', "${samePriceEveryMonth(Date.now()) ? 'same price every month, ' : ''}", 'same price every month, ', (fontes) => foraDoApp({}, fontes)],
+    ...contraprovasDaRevisao(ctx),
   ]
-  const passaram = []
+  const passaram = [], comecou = Date.now(), so = process.env.SO_CONTRAPROVA
   for (const [nome, arquivo, de, para, exame] of lista) {
+    if (so && !nome.includes(so)) continue
     const fonte = ler(arquivo); assert.equal(fonte.split(de).length, 2, 'contraprova "' + nome + '" sem âncora única em ' + arquivo)
     let acusou = null
     try { await exame({ [arquivo]: fonte.replace(de, () => para) }) } catch (e) { if (e.code !== 'ERR_ASSERTION') throw new Error('contraprova "' + nome + '" quebrou em vez de ser acusada: ' + e.stack); acusou = e.message.split('\n')[0] }
     if (!acusou) passaram.push(nome)
-    if (process.env.VER_CONTRAPROVAS) fala((acusou ? '  acusada · ' : '  PASSOU · ') + nome + (acusou ? ' → ' + acusou.slice(0, 170) : ''))
+    if (process.env.VER_CONTRAPROVAS) fala(((Date.now() - comecou) / 1000).toFixed(0) + ' s '+ (acusou ? '  acusada · ' : '  PASSOU · ') + nome + (acusou ? ' → ' + acusou.slice(0, 170) : ''))
   }
   assert.deepEqual(passaram, [], 'contraprovas que a prova não acusou')
   fala('ok · contraprovas: ' + lista.length + ' defeitos plantados, ' + lista.length + ' acusados (VER_CONTRAPROVAS=1 diz o que acusou cada um)')
@@ -454,6 +487,8 @@ async function base(ctx, commit) {
     fora['resposta da oferta'] = semSorte(resposta.corpo)
     await mostra(nome, agora, { fontes, telas: Object.keys(TELAS).filter((t) => !TELAS[t].nova), guarda: (t, srv, r) => { fora['tela · ' + t] = semSorte([srv.desenhos, r]) } })
     await comFontes(fontes, () => naHora(agora, async () => { for (const [tier, o] of [['starter', {}], ['basic', {}], ['pro', {}], ['basic', { anual: true }], ['basic', { promo: 'WELCOME20' }], ['business', {}]]) { const c = await cobra({ pessoa: g.quem(agora), parceiro: g.parceiro, moeda: g.moeda }, tier, o); fora['caixa · ' + tier + (o.anual ? ' anual' : o.promo ? ' ' + o.promo : '')] = semSorte([c.sessao, c.vai, c.criou, c.env.db.rows('events').map((e) => [e.name, e.metadata])]) } }))
+    // o pagamento guardado: a página ainda aberta a preço cheio, e a recuperação de 30 dias
+    if (g.quem(agora)) for (const [como, muda] of [['aberto', {}], ['recuperação', { status: 'expired', url: null, expires_at: Math.floor(agora / 1000) - 60, after_expiration: { recovery: { enabled: true, url: 'https://checkout.stripe.com/c/pay/r', expires_at: Math.floor(agora / 1000) + 86400 } } }]]) await comFontes(fontes, () => naHora(agora, async () => { const c = await cobra({ pessoa: g.quem(agora), moeda: g.moeda }, 'starter'); guarda(c, { amount_total: c.cheio, ...muda, metadata: { ...c.sessao.metadata, monthly_first_month_3h: undefined, monthly_first_month_3h_ends_at: undefined }, total_details: { amount_discount: 0 } }); const j = await pedeRetomada(ctx.h, c); fora['pagamento guardado · ' + como] = semSorte([j, j.available ? await pedeRetomada(ctx.h, c, j.resumeUrl) : null]) }))
     return fora
   }
   const HORAS_B = [...HORAS, ['23/12 à noite', Date.parse('2026-12-24T01:00:00Z')], ['31/12 à tarde', VIRA - 8 * HORA], ['1/1 05:30Z', VIRA + HORA / 2], ['1/1 08:00Z', VIRA + 3 * HORA], ['1/2 05:30Z', ACABA + HORA / 2]]

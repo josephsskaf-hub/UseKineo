@@ -37,6 +37,7 @@ function screen(name, state = [], extra = {}, props = {}) {
     '@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en',useUiCopy:()=>s=>s,UiLabel:()=>null},
     '@/lib/credits/regraNaTela2701':{useRegraDaCompra:()=> 'filme'}, '@/lib/growth/useWelcome20Deadline':{useWelcome20OfferLive:()=>false},
     '@/components/growth/useSameFilmQuote':{useSameFilmQuote:()=>({})}, '@/components/growth/ContinuacaoDoFilme':{useContinuacao:()=>({state:'none'})},
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 },
     '@/components/useCheckoutResumeFilm':{useCheckoutResumeFilm:()=>null}, '@/lib/growth/checkoutResumeSession':{withCheckoutSession:(_,fn)=>fn()},
     ...extra,
   })

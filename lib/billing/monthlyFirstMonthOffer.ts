@@ -60,6 +60,8 @@ export const JANUARY_2027_PERCENT_OFF = 50
 /** Cupom próprio. O de 30% nunca entra no lugar dele: seria cobrar mais do que a tela mostrou. */
 export const JANUARY_2027_COUPON_ID = 'KINEO_JANUARY_2027_50'
 export const JANUARY_2027_COUPON_NAME = 'January offer: 50% off first month'
+/** Sem o cupom de janeiro a compra não abre a preço cheio: com ou sem conta, a pessoa volta aos planos e lê isto. */
+export const JANUARY_2027_UNAVAILABLE_NOTICE = 'We could not apply the January offer right now. You have not been charged. Please try again.'
 export function january2027Open(nowMs: number, live: boolean = JANUARY_2027_LIVE): boolean {
   return live === true && nowMs >= Date.parse(JANUARY_2027_STARTS_AT) && nowMs < Date.parse(JANUARY_2027_ENDS_AT)
 }

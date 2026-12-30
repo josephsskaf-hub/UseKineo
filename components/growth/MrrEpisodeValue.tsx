@@ -5,10 +5,12 @@ import { mrrFilmCapacity, MRR_EPISODE_VALUE_ENABLED, MRR_EPISODE_VERSION, MRR_TI
 import { engineName, planName, supportsPlanFitQuality } from '@/lib/growth/planFit'
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 /** Enhances the existing written-episode card; keeps its generation/checkout buttons and ownership intact. */
-export default function MrrEpisodeValue({ children, eligible, quality, seconds }: {
-  children: ReactNode; eligible: boolean; quality: Quality; seconds: number
+/** `januaryPercent` = quanto sai do 1º mês desta pessoa em janeiro de 2027, dito pelo servidor; 0 = o preço de sempre. */
+export default function MrrEpisodeValue({ children, eligible, quality, seconds, januaryPercent = 0 }: {
+  children: ReactNode; eligible: boolean; quality: Quality; seconds: number; januaryPercent?: number
 }) {
   const enabled = MRR_EPISODE_VALUE_ENABLED && eligible && supportsPlanFitQuality(quality)
   const { root, gesture } = useMrrVisible('mrr_episode_value', MRR_EPISODE_VERSION, enabled)
@@ -20,7 +22,7 @@ export default function MrrEpisodeValue({ children, eligible, quality, seconds }
   }}>
     {children}
     <p style={{ fontSize: 12, lineHeight: 1.5, margin: '8px 0', color: 'var(--muted2)' }}>
-      {planName(plan.tier)}: up to {plan.films} {seconds}s {engineName(quality)} films/month · {plan.price}/month.
+      {planName(plan.tier)}: up to {plan.films} {seconds}s {engineName(quality)} films/month · {januaryPercent > 0 ? precoDoMes(plan.tier, januaryPercent).label : plan.price}/month.
       {' '}Uses the full monthly credit allowance for this engine and duration, without extras. Review the next episode before generating.
     </p>
   </div>

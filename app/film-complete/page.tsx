@@ -11,6 +11,7 @@ import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import '@/components/growth/continuacao.css'
 import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
@@ -50,7 +51,7 @@ function FilmCompleteContent() {
   const resumeExperiment = cancelled && params.get('offer') === FILM_READY_CREATOR_VERSION
   const resumeCreator = resumeExperiment && params.get('plan') === 'creator'
   const resumeQuery = resumeExperiment ? `&surface=film_ready&offer=${FILM_READY_CREATOR_VERSION}&plan=${resumeCreator ? 'creator' : 'starter'}` : ''
-  const offer = filmCompleteCopy(language, welcomeLive, resumeCreator ? 'off' : undefined, useRegraDaCompra())
+  const offer = filmCompleteCopy(language, welcomeLive, resumeCreator ? 'off' : undefined, useRegraDaCompra(), useMetadeDeJaneiro(cancelled))
   const [status, setStatus] = useState<Status | null>(null)
   const [needsLogin, setNeedsLogin] = useState(false)
   const [networkError, setNetworkError] = useState(false)

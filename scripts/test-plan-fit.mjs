@@ -536,7 +536,7 @@ check('advanced-open event is deduped per mounted card', component.includes('adv
 check('valid recommendation exposes a lower-cost comparison path', component.includes('data-plan-fit-lower-cost-path'))
 check('lower-cost path preserves engine and duration explicitly', component.includes('Keep {plannedMotor} and {seconds}s'))
 check('lower-cost path changes frequency before checkout', component.includes("'lower_plan_capacity'"))
-check('lower-cost path derives price from canonical formatter', component.includes('priceLabel(result.lowerCostAlternative.plan.tier, currency)'))
+check('lower-cost path derives price from canonical formatter', component.includes('precoDoMes(result.lowerCostAlternative.plan.tier, januaryPercent, currency).label'))
 check('pending disables checkout', component.includes('disabled={checkoutBusy}'))
 check('checkout error is visible', component.includes('role="alert"'))
 check('checkout revalidates before protected launch', component.indexOf('await verifyEligibilityShared()', component.indexOf('async function startCheckout')) < component.indexOf('onCheckout(tier, metadata)'))

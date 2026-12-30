@@ -1,6 +1,6 @@
 import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, MONTHLY_REFUND_DAYS, type PriceRegion } from '@/lib/checkoutPricing'
 import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { holiday2026Open, MONTHLY_FIRST_MONTH_MARKER, monthlyFirstMonthMinor, monthlyFirstMonthSubmitLine } from '@/lib/billing/monthlyFirstMonthOffer'
+import { MONTHLY_FIRST_MONTH_MARKER, monthlyFirstMonthMinor, monthlyFirstMonthSubmitLine } from '@/lib/billing/monthlyFirstMonthOffer'
 import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
@@ -130,7 +130,7 @@ const copy = {
 export const sameFilmSpeaks = (language: string) => Object.hasOwn(copy, language)
 
 /** `first` = o desconto do 1º mês que o servidor respondeu para esta conta (useSameFilmQuote). Sem ele não há linha de oferta, mesmo com tempo sobrando: o preço cheio é o que sobra. */
-export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme', first: { percentOff: number; january: boolean } = { percentOff: 0, january: false }) {
+export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme', first: { percentOff: number; january: boolean; holiday?: boolean } = { percentOff: 0, january: false }) {
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
   let priceLine: string | null = null
   let welcome: { terms: string; ends: string; clock: string; holiday?: string } | undefined
@@ -143,7 +143,7 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
       welcome = {
         terms: t === copy.en ? monthlyFirstMonthSubmitLine(money(full), first.percentOff) : t.terms.replace('{percent}', String(first.percentOff)).replace('{price}', money(full)),
         ends: t.ends, clock: annualOfferClock(Math.ceil(msLeft / 1000) * 1000),
-        ...(first.january ? { holiday: t.january } : holiday2026Open(Date.now()) ? { holiday: t.holiday } : {}), // o nome da oferta com data
+        ...(first.january ? { holiday: t.january } : first.holiday ? { holiday: t.holiday } : {}), // o nome da oferta com data, pela hora do servidor
       }
     }
   }

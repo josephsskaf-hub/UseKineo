@@ -2,6 +2,8 @@
 
 import { useAccountActor } from '@/components/AccountActorContext'
 import { trackEvent } from '@/lib/analytics'
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 import {
   PHOTO_TO_VIDEO_ANIMATE_ENGINE,
   PHOTO_TO_VIDEO_CAMPAIGN,
@@ -29,6 +31,7 @@ const CSS = `
 `
 
 export default function PhotoToVideoHeroCta({ summary }: Props) {
+  const metade = useMetadeDeJaneiro()
   const actor = useAccountActor()
   const signedIn = Boolean(actor)
 
@@ -55,7 +58,7 @@ export default function PhotoToVideoHeroCta({ summary }: Props) {
         <strong>{PHOTO_TO_VIDEO_ANIMATE_ENGINE}</strong>. Costs{' '}
         <strong>{summary.animateCost} credits per clip</strong> on paid credit balances — plans start at{' '}
         <strong>
-          Starter {summary.starterPrice}/month ({summary.starterCredits} credits · {summary.starterClips} clips)
+          Starter {metade > 0 ? precoDoMes('starter', metade).label : summary.starterPrice}/month ({summary.starterCredits} credits · {summary.starterClips} clips)
         </strong>
         .
       </p>
@@ -80,7 +83,7 @@ export default function PhotoToVideoHeroCta({ summary }: Props) {
           href="/pricing?intent_campaign=ai_photo_to_video_1012#plans"
           onClick={() => onClickCta('hero_pricing')}
         >
-          See plans ({summary.starterPrice}/mo) →
+          See plans ({metade > 0 ? precoDoMes('starter', metade).today : `${summary.starterPrice}/mo`}) →
         </a>
       </div>
       <p className="ptv-meta">

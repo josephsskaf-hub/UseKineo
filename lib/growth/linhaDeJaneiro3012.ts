@@ -20,5 +20,6 @@ export function precoDaLinha(percentOff: number): string {
   return formatCheckoutMoney('usd', monthlyFirstMonthMinor(TIER_PRICES.starter.usd, percentOff))
 }
 
-/** Página pronta de antemão (o mesmo HTML para todos): em janeiro, sem sessão neste navegador, guarda o lugar da linha antes do primeiro desenho. O texto só entra com a resposta do servidor. */
+/** Página pronta de antemão (o mesmo HTML para todos): em janeiro, sem sessão neste navegador, guarda o lugar da linha antes do primeiro desenho. O texto só entra com a resposta do servidor.
+ *  É o único ponto que olha a hora do aparelho, porque a do servidor ainda não chegou, e ele só decide um espaço vazio: com a hora errada, a linha entra sem o lugar guardado, ou o lugar some. Preço, nunca. */
 export const GUARDA_O_LUGAR = `(function(p){var d=Date.now();if(d>=${Date.parse(JANUARY_2027_STARTS_AT)}&&d<${Date.parse(JANUARY_2027_ENDS_AT)}&&!/(^|; )sb-[^=]*auth-token/.test(document.cookie))p.hidden=false})(document.currentScript.previousElementSibling)`

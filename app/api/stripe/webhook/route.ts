@@ -2158,6 +2158,25 @@ export async function POST(req: NextRequest) {
             console.error('[stripe webhook] guest payment_success tracking threw:', trackingError)
           }
 
+          // JANEIRO 2027 — o 1º mês com desconto de quem já tinha pago e comprou sem entrar na conta: aceito (é cliente voltando). Fica só a contagem, sem conta, e-mail nem
+          // sessão; o id sai da sessão, embaralhado, para a reentrega não contar duas vezes. Se a gravação falhar, o plano segue: isto nunca segura uma compra paga.
+          if (guestOwner.firstMonthReuse) {
+            const { error: returningError } = await supabase.from('events').insert({
+              id: deterministicEventUuid(GUEST_CHECKOUT_EVENTS.firstMonthReturningPayer, session.id),
+              name: GUEST_CHECKOUT_EVENTS.firstMonthReturningPayer,
+              user_id: null,
+              path: '/api/stripe/webhook',
+              metadata: {
+                source: 'stripe_webhook',
+                tier: session.metadata?.tier ?? null,
+                currency: session.currency ?? null,
+                amount_total: session.amount_total ?? null,
+                plan_active: guestOwner.conflict !== null,
+              },
+            })
+            if (returningError && returningError.code !== '23505') console.error('[stripe webhook] returning payer count not recorded:', returningError.message)
+          }
+
           // ═══ KINEO-CUPOM-CONVIDADO-2026-10-07 — desconto de boas-vindas numa conta que JÁ tinha pago ═══════════════
           // Sem conta, ninguém pôde checar "um desconto de boas-vindas por cliente" antes de cobrar, e a Stripe não checa
           // por e-mail (sessão sem `customer` conta como primeira transação: docs.stripe.com/payments/checkout/discounts).

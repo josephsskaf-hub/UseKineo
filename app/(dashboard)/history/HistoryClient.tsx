@@ -77,7 +77,8 @@ import { resolveHistoryMilestoneMode } from '@/lib/growth/historyMilestone'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
-import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
+import { MONEY_BACK_GUARANTEE, PACK_CREDITS, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
 import {
   HISTORY_REFERRAL_MISSION_VARIANT,
   historyReferralMissionCopy,
@@ -94,7 +95,6 @@ import {
 } from '@/lib/growth/historyFirstVideoOfferHumanView'
 import FreeRedoFilmButton from '@/components/video/FreeRedoFilmButton' // KINEO-META95-REFAZER-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — "Refazer uma cena (grátis, 1×)"
 
-const STARTER_PRICE_USD = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 
 interface Video {
   id: string
@@ -387,6 +387,7 @@ interface VideoSummary {
 export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor }: Props) {
   const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const metade = useMetadeDeJaneiro() // janeiro de 2027: o 1º mês que o botão do plano cobra
+  const starterPrice = precoDoMes('starter', metade)
   const ui = useUiCopy()
   // The server and first browser render must use the same clock and calendar.
   // Refresh display-only age after hydration; never change a stored job status.
@@ -1442,12 +1443,12 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
             </h2>
             <p className="text-[12px] leading-relaxed" style={{ color: 'var(--muted2)', margin: 0, maxWidth: 620 }}>
               {subscriptionIsPrimary
-                ? `Starter includes ${TIER_CREDITS.starter} credits each month and clean exports for new videos. ${STARTER_PRICE_USD}/month. Cancel anytime.`
+                ? `Starter includes ${TIER_CREDITS.starter} credits each month and clean exports for new videos. ${starterPrice.label}/month. Cancel anytime.`
                 : 'Continue from your latest Short with a fresh hook, new facts and a new payoff. Review the brief and settings before rendering.'}
             </p>
             {milestoneMode === 'episode_primary' ? (
               <p className="text-[12px] leading-relaxed mt-2" style={{ color: 'var(--muted)', marginBottom: 0 }}><UiLabel>
-                Prefer clean exports now? Starter includes </UiLabel>{TIER_CREDITS.starter}<UiLabel> credits each month for </UiLabel>{STARTER_PRICE_USD}<UiLabel>/month. Cancel anytime.
+                Prefer clean exports now? Starter includes </UiLabel>{TIER_CREDITS.starter}<UiLabel> credits each month for </UiLabel>{starterPrice.label}<UiLabel>/month. Cancel anytime.
               </UiLabel></p>
             ) : subscriptionIsPrimary ? (
               <p className="text-[12px] leading-relaxed mt-2" style={{ color: 'var(--muted)', marginBottom: 0 }}><UiLabel>
@@ -1505,8 +1506,8 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                 {checkout.pending === (firstVideoSubscriptionRecovery ? 'history_first_video_offer' : 'history_repeat_offer')
                   ? 'Loading…'
                   : subscriptionIsPrimary
-                    ? `Continue with Starter · ${STARTER_PRICE_USD} →`
-                    : `See Starter · ${STARTER_PRICE_USD}/month`}
+                    ? `Continue with Starter · ${starterPrice.today} →`
+                    : `See Starter · ${starterPrice.label}/month`}
               </button>
             )}
             {showSubscriptionOffer && checkout.error && (
@@ -2413,11 +2414,11 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                     <span><UiLabel>Loading…</UiLabel></span>
                   ) : (
                     <>
-                      <span><UiLabel>Unlock clean exports — Start Starter for </UiLabel>{STARTER_PRICE_USD}</span>
+                      <span><UiLabel>Unlock clean exports — Start Starter for </UiLabel>{starterPrice.today}</span>
                       {/* KINEO-PRICING-V6-2026-08-19 — "then $X/month" insinuava
                           um preço de entrada diferente do de renovação. Não há
                           intro em nenhum plano: é o MESMO valor todo mês. */}
-                      <span style={{ fontSize: '12px', fontWeight: 700, opacity: 0.9 }}><UiLabel>For new videos · </UiLabel>{STARTER_PRICE_USD}<UiLabel>/month · cancel anytime</UiLabel></span>
+                      <span style={{ fontSize: '12px', fontWeight: 700, opacity: 0.9 }}><UiLabel>For new videos · </UiLabel>{starterPrice.label}<UiLabel>/month · cancel anytime</UiLabel></span>
                     </>
                   )}
                 </button>

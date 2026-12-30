@@ -42,7 +42,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
   const [gone, setGone] = useState(false)
   const deadlineRef = useRef<number | null>(null)
   // O percentual e o nome da oferta do mensal: do servidor no 1º desenho e de cada leitura depois. Sem percentual na resposta, o de sempre.
-  const [mensal, setMensal] = useState({ percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF, january: initial.january === true })
+  const [mensal, setMensal] = useState({ percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF, january: initial.january === true, holiday: holiday2026Open(initial.serverNowMs) })
   // No começo e no fim de janeiro a oferta troca de percentual: a barra espera a leitura daquele instante, parada em 0:00:00, em vez de sumir e voltar.
   const trocaRef = useRef(MODO === 'monthly' && monthlyFirstMonthChangesAt(initial.endsAtMs))
 
@@ -68,7 +68,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
           const falta = janela.endsAtMs - janela.nowMs
           deadlineRef.current = Date.now() + falta
           const m = MODO === 'monthly' ? monthlyFirstMonthAnswer(j) : null
-          if (m) setMensal((antes) => antes.percentOff === m.percentOff && antes.january === m.january ? antes : { percentOff: m.percentOff, january: m.january })
+          if (m) setMensal((antes) => { const holiday = holiday2026Open(m.nowMs); return antes.percentOff === m.percentOff && antes.january === m.january && antes.holiday === holiday ? antes : { percentOff: m.percentOff, january: m.january, holiday } })
           trocaRef.current = MODO === 'monthly' && monthlyFirstMonthChangesAt(janela.endsAtMs)
           clearTimeout(naTroca)
           if (trocaRef.current && falta < REREAD_MS) naTroca = setTimeout(read, Math.max(0, falta))
@@ -111,7 +111,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
         onClick={() => { void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA }) }}
       >
         {MODO === 'monthly'
-          ? <>{mensal.january ? 'January offer:' : holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>
+          ? <>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>
           : <>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>}
       </Link>
       <button

@@ -86,6 +86,7 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
       : id === '@/components/Kling4PaidNotice' ? { __esModule: true, default: () => null, useKling4PaidAvailability: () => availability } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — offline = motor pago desligado, como o guardião do Black Friday
       : id === '@/lib/analytics' ? { trackEvent: async () => true }
       : id === '@/components/billing/BuyCreditsEntry' ? { __esModule: true, default: ({ fallback = null }) => fallback } // the shared credits entry has its own guards (test-saldo-telas-2812); offline there is no answer from the account
+      : id === '@/components/pricing/usePrimeiroMes' ? { useMetadeDeJaneiro: () => 0 } // JANEIRO-50-3012 — fora de janeiro: os planos dizem a mensalidade
       : id === '@/components/InterfaceLanguage' ? { UiLabel: ({ children }) => children, useInterfaceLanguage: () => 'en', useUiCopy: () => (s) => s }
       : id === '@/lib/create/useCreditReturn' ? creditReturn(hooks)
       : id === '@/lib/credits/regraNaTela2701' ? { useCreditosDosPlanos: () => pure('@/lib/checkoutPricing').TIER_CREDITS } // KINEO-CREDITO-VITRINE-2612

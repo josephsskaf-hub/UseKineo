@@ -65,7 +65,7 @@ function battery(src) {
   const bar = src[BAR]
   if (!bar.includes('void trackEvent(ANNUAL_WELCOME_BAR_SHOWN_EVENT, { placement, surface: pathname, ...MEDIDA })') || !bar.includes('void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA })')) p.push('shown/clicked não gravam a oferta')
   if (!bar.includes('href={barra3hHref(MODO, ANNUAL_WELCOME_BAR_HREF)}')) p.push('a barra não usa o link do modo')
-  if (!bar.includes("<>{mensal.january ? 'January offer:' : holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>")) p.push('falta o texto do mensal na barra')
+  if (!bar.includes("<>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>")) p.push('falta o texto do mensal na barra')
   if (!bar.includes('<>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>')) p.push("'off' perdeu o texto do anual")
   if (!bar.includes('const janela = barra3hJanela(MODO, j)')) p.push('a releitura da barra não segue a oferta anunciada')
   if (!bar.includes('percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF') || !bar.includes('const m = MODO === \'monthly\' ? monthlyFirstMonthAnswer(j) : null')) p.push('o percentual da barra não é o do servidor (o do 1º desenho e o de cada releitura)')
@@ -102,7 +102,7 @@ const MUTANTES = [
   ['releitura do mensal pela janela anual', muta(LIB, "{ nowMs: j.nowMs, endsAtMs: j.monthlyEndsAtMs } : null", "{ nowMs: j.nowMs, endsAtMs: Number(j.endsAtMs) } : null")],
   ['mensal fechada não some', muta(LIB, 'return j.monthlyOffer === MONTHLY_FIRST_MONTH_OFFER_KIND && typeof j.monthlyEndsAtMs', 'return true && typeof j.monthlyEndsAtMs')],
   ['medida sem oferta', muta(BAR, '{ placement, surface: pathname, ...MEDIDA })', '{ placement, surface: pathname })')],
-  ['barra sem texto do mensal', muta(BAR, "<>{mensal.january ? 'January offer:' : holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in", '<>Your offer ends in')],
+  ['barra sem texto do mensal', muta(BAR, "<>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in", '<>Your offer ends in')],
   ['barra com um 30 escrito à mão', muta(BAR, '{mensal.percentOff}% off the first month', '30% off the first month')],
   ['barra no link fixo', muta(BAR, 'href={barra3hHref(MODO, ANNUAL_WELCOME_BAR_HREF)}', 'href={ANNUAL_WELCOME_BAR_HREF}')],
   ['modal sem a fonte', muta(UPGRADE, 'const firstMonth3hOpen = firstMonth.deadlineMs !== null', 'const firstMonth3hOpen = true')],

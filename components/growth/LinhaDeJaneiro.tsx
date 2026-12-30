@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { aoVoltar } from '@/lib/ui/aoVoltar3012'
 import { trackEvent } from '@/lib/analytics'
 import { JANUARY_2027_LIVE } from '@/lib/billing/monthlyFirstMonthOffer'
 import { GUARDA_O_LUGAR, LINHA_DE_JANEIRO_CLIQUE, LINHA_DE_JANEIRO_DESTINO, precoDaLinha, type JaneiroDaPagina, type LugarDaLinha } from '@/lib/growth/linhaDeJaneiro3012'
@@ -23,10 +24,10 @@ function useAteOFim(daPagina: JaneiroDaPagina | undefined): boolean {
   useEffect(() => {
     if (!daPagina) return
     const fim = Date.now() + daPagina.msLeft
-    let timer: ReturnType<typeof setTimeout>
-    const confere = () => { const falta = fim - Date.now(); if (falta <= 0) setAcabou(true); else timer = setTimeout(confere, Math.min(falta, 60_000)) }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const confere = () => { clearTimeout(timer); const falta = fim - Date.now(); if (falta <= 0) setAcabou(true); else timer = setTimeout(confere, Math.min(falta, 60_000)) }
     confere()
-    return () => clearTimeout(timer)
+    return aoVoltar(confere, () => clearTimeout(timer))
   }, [daPagina])
   return !acabou
 }

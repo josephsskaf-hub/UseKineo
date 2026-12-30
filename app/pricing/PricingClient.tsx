@@ -89,7 +89,7 @@ import { FIRST_FILM_GUARANTEE } from '@/lib/growth/firstFilmGuarantee' // KINEO-
 import { PricingAudienceTabs, PricingTeamsBlock } from '@/components/pricing/PricingAudience' // KINEO-PLANOS-ABAS-0411
 import { audienciaDoEndereco, type PricingAudience } from '@/lib/pricingAudience' // KINEO-PLANOS-ABAS-0411
 import { AnnualOfferCountdown, useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown' // KINEO-OFERTA-3H-0411 · KINEO-MENSAL-3H-0911 (uma leitura para as duas ofertas das 3 h)
-import { holiday2026Open, monthlyFirstMonthCoversTier, monthlyFirstMonthEndedNotice, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { monthlyFirstMonthCoversTier, monthlyFirstMonthEndedNotice, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -632,7 +632,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           onClick={(e) => { e.stopPropagation(); void trackEvent('india_price_clicked', { surface: 'pricing_plan', tier: plan.tier, plan: plan.tier, country: 'IN', price_campaign: indiaOffer?.campaign ?? null }) }}
           style={{ display: 'block', marginTop: 4, textDecoration: 'underline', color: 'var(--pv-accent, var(--accent))' }}
         >
-          Pay {plan.priceLabel}/month with UPI →
+          Pay {plan.priceLabel}/month with UPI{januaryOffer && monthlyOfferShown ? ' at the regular price' : ''} →
         </a>
       </span>
     )
@@ -812,7 +812,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   // Só quando o servidor disse que a janela DESTA conta está aberta (useWelcomeOffers: created_at + 3 h, nunca pagou), no mensal, Starter/Creator/Studio,
   // para quem não assina, sem cupom na URL. O parceiro (50%) e o WELCOME20 do cartão vencem onde valem — o checkout faz igual. Ao zerar o relógio, some.
   // O percentual vem na mesma resposta (em janeiro de 2027 é 50%, para todo mundo que nunca pagou): nenhum número daqui.
-  const { deadlineMs: monthlyOfferDeadline, percentOff: monthlyOfferPercent, january: januaryOffer } = welcomeOffers.monthly
+  const { deadlineMs: monthlyOfferDeadline, percentOff: monthlyOfferPercent, january: januaryOffer, holiday: holidayOffer } = welcomeOffers.monthly
   const monthlyOfferOnCard = (tier: string): boolean =>
     monthlyOfferDeadline !== null && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) && !planSwitch.subscribed && !arrivedWithPromo && !affiliateOnCard(tier) && !welcomeOnCard(tier)
   const monthlyOfferShown = monthlyOfferOnCard('starter') || monthlyOfferOnCard('basic') || monthlyOfferOnCard('pro')
@@ -2038,7 +2038,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
         {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
         {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
-        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={monthlyOfferPercent} what={`${januaryOffer ? 'January offer: ' : holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${monthlyOfferPercent}% off the first month`} testId="monthly-first-month-countdown" /> : null}
+        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={monthlyOfferPercent} what={`${januaryOffer ? 'January offer: ' : holidayOffer ? 'Holiday offer: ' : 'Your '}${monthlyOfferPercent}% off the first month`} testId="monthly-first-month-countdown" /> : null}
         </>) : null}
   </>
   const fimDoBoasVindas = <>

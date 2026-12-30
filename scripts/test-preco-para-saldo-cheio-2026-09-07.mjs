@@ -87,7 +87,7 @@ t('C1 o clique de assinatura do repeat está DENTRO do degrau',
 t('C2 o destino é /pricing com a campanha desta peça',
   degrau.includes("/pricing?intent_campaign=trial_repeat_secondary_v1#plans"))
 t('C3 o texto visível promete plano e preço, condicionado a STARTER_PLAN_FACTS',
-  /\{STARTER_PLAN_FACTS\s*\n?\s*\? <>Prefer clean exports now\? Plans start at \{STARTER_PLAN_FACTS\.priceLabel\}\/month for \{TIER_CREDITS\.starter\} credits\. See plans →<\/>/.test(degrau))
+  /\{STARTER_PLAN_FACTS\s*\n?\s*\? <>Prefer clean exports now\? Plans start at \{metadeDeJaneiro > 0 \? precoDoMes\('starter', metadeDeJaneiro\)\.label : STARTER_PLAN_FACTS\.priceLabel\}\/month for \{TIER_CREDITS\.starter\} credits\. See plans →<\/>/.test(degrau))
 t('C4 sem Starter o texto volta ao antigo (link sem número), não some o link',
   degrau.includes(": 'Prefer clean exports now? See paid plans →'"))
 const ocorrenciasNoArquivo = (gc.match(/trial_repeat_subscription_clicked/g) || []).length

@@ -315,7 +315,7 @@ async function wholeSeconds(seconds, source) {
   let asked = 0, written = 0
   const load = createOfflineLoader({source,mocks:{
     react:{useState:value=>[value,()=>{}],useEffect:fn=>{fn()}},'react/jsx-runtime':require('react/jsx-runtime'),
-    './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},
+    './PortaDaConta2912':{usePortaDaConta:()=>true},'./PortaDoFilme2912':{},'@/lib/analytics':{},'@/lib/growth/useMrrVisible':{},'@/components/pricing/usePrimeiroMes':{},
   },globals:{AbortController,setTimeout:()=>0,clearTimeout(){},fetch:async()=>{asked++;return {ok:false}}}})
   load('components/growth/ContinuacaoDoFilme.tsx').useContinuacao(videoId,seconds,true,actor)
   const server = world()

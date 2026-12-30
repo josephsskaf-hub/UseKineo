@@ -257,7 +257,7 @@ try {
   includes(facts, 'Existing accounts may have a different balance', 'legacy balances remain distinct from the current grant')
   includes(facts, 'the engine and duration are selected only when actual access, balance and availability permit it', 'public facts preserve the bounded router')
   includes(facts, 'startHere: START_HERE_FACT', '/api/facts payload includes start-here')
-  includes(factsRoute, 'JSON.stringify(getKineoFacts()', '/api/facts serializes the shared payload')
+  includes(factsRoute, 'JSON.stringify({ ...getKineoFacts(), ...(januaryOffer ? { januaryOffer } : {}) }', '/api/facts serializes the shared payload, plus the dated January offer')
   includes(llms, 'START_HERE_FACT', '/llms.txt imports the shared record')
   includes(llms, '## Start here if you already have a ChatGPT script', '/llms.txt labels the route as start-here')
   includes(llms, '/gerador-de-shorts-gratis#roteiro-chatgpt', '/llms.txt exposes the Portuguese launcher directly')

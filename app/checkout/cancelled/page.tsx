@@ -283,8 +283,13 @@ function StripeReturn() {
   // O 1º mês com desconto que o pagamento vai cobrar: só com o sim do servidor para esta pessoa, e nunca junto de outra oferta que voltou no link.
   const ofertas = useOfertasDaVolta()
   const primeiroMesAberto = ofertas.primeiroMes > 0
-  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion), ofertas.primeiroMes))
-  const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
+  // Em janeiro, quem paga em reais lê também o valor que o cartão vai mostrar.
+  const emReais = ofertas.janeiro === true && searchParams.get('settle') === 'brl'
+  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion), ofertas.primeiroMes)) +
+    (emReais ? ` (${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(t, 'monthly', 'brl', 0), ofertas.primeiroMes))})` : '')
+  // O nosso próprio link de volta traz intro=1 no Starter e no Creator, de uma oferta que não existe mais: ele só cala o 1º mês onde ela ainda exista. Em janeiro o pagamento cobra a metade.
+  const introAntigo = intro && !(ofertas.janeiro === true && introPrice === null)
+  const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !introAntigo && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
     ? primeiroMesDe(tier as CheckoutTier)
     : null
   const todayPrice = cardTrial

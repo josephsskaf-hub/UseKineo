@@ -13,12 +13,12 @@ const root = process.cwd()
 const read = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const film = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222'
 
-function render({ left = 0, currency = 'usd', language = 'en', edit = s => s } = {}) {
+function render({ left = 0, currency = 'usd', language = 'en', january = false, edit = s => s } = {}) {
   const cache = new Map(), asked = []
   const mocks = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => language },
-    '@/components/growth/useSameFilmQuote': { useSameFilmQuote: who => { asked.push(who); return { ready: true, currency, region: 'standard', deadline: left || null, percentOff: left ? 30 : 0, january: false, remaining: () => left } } },
+    '@/components/growth/useSameFilmQuote': { useSameFilmQuote: who => { asked.push(who); return { ready: true, currency, region: 'standard', deadline: left || null, percentOff: left ? (january ? 50 : 30) : 0, january: january && left > 0, remaining: () => left } } },
     '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({ follow() {}, panel: null }) },
     '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
     '@/lib/analytics': { trackEvent() {} },
@@ -53,15 +53,17 @@ const checks = r => [
   r({ left: 2 * 3600_000 }).html.includes(`then ${money(full)}/month`),
   !r().html.includes(line),
   !r({ left: 3600_000, currency: 'brl' }).html.includes(line),
+  // janeiro de 2027: quem paga em reais lê a metade em reais, e a mensalidade embaixo do botão na mesma moeda
+  r({ left: 3600_000, currency: 'brl', january: true }).html.includes('R$ 22,45 first payment') && !r({ left: 3600_000, currency: 'brl', january: true }).html.includes(money(full)),
   !r({ left: 3600_000, language: 'hi' }).html.includes(line),
   r({ left: 3600_000, language: 'de' }).html.includes('Erste Zahlung'),
   r().html.includes(`/api/film-complete/checkout?v=${film}`),
   r().asked[0] === actor,
 ]
-assert.deepEqual(checks(render), Array(8).fill(true))
+assert.deepEqual(checks(render), Array(9).fill(true))
 const mutants = [
   s => s.replace('= first?.welcome ? (', '= true ? ('), s => s.replace(" && sameFilmSpeaks(language)", ''),
-  s => s.replace("quote.currency === 'usd' && ", ''), s => s.replace('useSameFilmQuote(actor)', "useSameFilmQuote('')"),
+  s => s.replace(" && (quote.currency === 'usd' || (quote.currency === 'brl' && quote.january))", ''), s => s.replace(" || (quote.currency === 'brl' && quote.january)", ''), s => s.replace('useSameFilmQuote(actor)', "useSameFilmQuote('')"),
   s => s.replace('>{first.welcome.terms}<', '><'),
 ]
 for (const edit of mutants) {
@@ -73,4 +75,4 @@ const generate = read('app/(dashboard)/generate/GenerateClient.tsx')
 assert.match(generate, /READY_CARD_2312 === 'same_film' && sameFilmEligible && fullVersionOfferEligible/)
 assert.match(read('lib/growth/telaPronta2212.ts'), /READY_CARD_2312: 'full_version' \| 'same_film' = 'full_version'/)
 assert.match(read('app/(dashboard)/studio/film-ready/page.tsx'), /<FilmReadyReveal film=\{film\} actor=\{user\.id\}/)
-console.log('ok · ready card: full version first, first month price only inside the window · 5 mutants caught')
+console.log('ok · ready card: full version first, first month price only inside the window · 6 mutants caught')

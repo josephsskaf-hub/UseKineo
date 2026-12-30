@@ -84,7 +84,7 @@ const sha256 = (s) => createHash('sha256').update(s).digest('hex')
 
 // JANEIRO-50-3012 [dono 30/12: metade do 1º mês em janeiro] — o percentual, a conta do 1º mês e o nome da oferta passam a vir da resposta do servidor. Preço de lista, checkout e
 // ordem dos planos não mudam (scripts/test-janeiro-50-3012.mjs compara a tela inteira com a de antes). Mesma exceção por conteúdo exato: só esta main, só esta versão.
-const PRICING_JANEIRO_3012 = { base: '4ed6403008f7ad2dfab631165ed382e0d844b29327b376e181b64aa3e0484b19', revisada: 'f4ba4ce797130aef87ecc727224d06cc8267a5e002c04109b44e1408fe2d9705' }
+const PRICING_JANEIRO_3012 = { base: '4ed6403008f7ad2dfab631165ed382e0d844b29327b376e181b64aa3e0484b19', revisada: '878c64add35d6aa83bd1b8b245f10ccb4ba2be518add521559111fa37f1eed3a' }
 const PRICING_TEMPORADA_2612 = { base: '1faaede94c34b8ecd70c8176e02ac5861e53cad1de011403efd043267a93de8d', revisada: '8e67f0fb8be3c3918db749161b9f4c02af427564a84684188907ab16045b686d' }
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false

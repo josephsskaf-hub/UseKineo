@@ -124,7 +124,7 @@ function checkCopy(mutant) {
 function browserClock(welcome, mutant) {
   let time=30, actor=owner, index=0, currency='usd', payload=welcome, next=0
   const timers=new Map(),slots=[],effects=[],calls=[],listeners=new Map()
-  const events={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
+  const events={addEventListener:(name,fn)=>(listeners.get(name)??listeners.set(name,new Set()).get(name)).add(fn),removeEventListener:(name,fn)=>{listeners.get(name)?.delete(fn)}}
   const doc={...events,visibilityState:'visible'}
   const hooks={
     useState(initial){const key=index++; if(!(key in slots))slots[key]=initial;return [slots[key],v=>{slots[key]=typeof v==='function'?v(slots[key]):v}]},
@@ -132,7 +132,7 @@ function browserClock(welcome, mutant) {
   }
   const schedule=(fn,delay)=>{const id=++next;timers.set(id,{at:time+delay,fn});return id}
   const load=loader('public',mutant,{mocks:{react:hooks},globals:{
-    document:doc,window:events,performance:{now:()=>time},AbortController,
+    document:doc,window:events,performance:{now:()=>time},Date:class extends Date{constructor(...a){super(...(a.length?a:[1e12+time]))}static now(){return 1e12+time}},AbortController,
     setTimeout:schedule,clearTimeout:id=>timers.delete(id),setInterval:()=>++next,clearInterval(){},
     fetch:async(url,opts)=>{assert.equal(opts.credentials,'same-origin');assert.equal(opts.cache,'no-store');calls.push(url)
       const response=url===scoped?payload:{settlement_currency:currency,region:'standard'}
@@ -141,7 +141,7 @@ function browserClock(welcome, mutant) {
   const {useSameFilmQuote}=load(hookFile)
   const render=()=>{index=0;const value=useSameFilmQuote(actor);for(const fn of effects.splice(0))fn();return value}
   return {render,calls,done:async()=>{await new Promise(r=>setImmediate(r));return render()},
-    refresh(value){payload=value;listeners.get('pageshow')?.()},setActor(value){actor=value},setCurrency(value){currency=value},
+    refresh(value){payload=value;for(const fn of [...(listeners.get('pageshow')??[])])fn()},setActor(value){actor=value},setCurrency(value){currency=value},
     advance(ms){time+=ms;for(const [id,timer] of [...timers])if(timer.at<=time){timers.delete(id);timer.fn()}},
   }
 }

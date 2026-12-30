@@ -23,6 +23,8 @@ import {
   type OutOfCreditsProduct,
 } from '@/lib/credits/outOfCreditsPlans'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
+import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
+import { precoDoMes } from '@/lib/billing/precoDoMes3012'
 
 export default function OutOfCreditsPlansModal({
   product,
@@ -40,6 +42,7 @@ export default function OutOfCreditsPlansModal({
   onClose: () => void
 }) {
   const rows = planRowsForUnit(unitCost, useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
+  const metade = useMetadeDeJaneiro()
   const href = outOfCreditsPricingHref(product)
   const trackedRef = useRef(false)
 
@@ -111,7 +114,9 @@ export default function OutOfCreditsPlansModal({
               <span style={{ color: 'var(--muted)' }}>
                 {r.credits} cr/mo = <b style={{ color: r.highlighted ? 'var(--accent)' : 'inherit' }}>{planRowLabel(product, r).split(' = ')[1]}</b>
               </span>
-              <span style={{ fontWeight: 800 }}>{r.price}/mo</span>
+              {metade > 0
+                ? <span style={{ textAlign: 'right', lineHeight: 1.35, whiteSpace: 'nowrap' }}><b style={{ fontWeight: 800 }}>{precoDoMes(r.tier, metade).today}</b><br /><small style={{ color: 'var(--muted)' }}>then {r.price}/mo</small></span>
+                : <span style={{ fontWeight: 800 }}>{r.price}/mo</span>}
             </div>
           ))}
         </div>

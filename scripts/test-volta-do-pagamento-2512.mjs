@@ -24,6 +24,7 @@ function pagina(f, { estado, busca = `intent=${PEDIDO}&cancelled=1`, lingua = 'e
     react: { ...React, useState: (v) => (fila.length ? [fila.shift(), () => {}] : React.useState(v)) }, 'react/jsx-runtime': require('react/jsx-runtime'),
     'next/link': { __esModule: true, default: ({ children, ...p }) => React.createElement('a', p, children) }, 'next/navigation': { useSearchParams: () => new URLSearchParams(busca) },
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lingua, UiLabel: ({ children }) => children }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
+    '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 }, // fora de janeiro: a mensalidade
     '@/components/FilmReadyFullVersionUpsell': { __esModule: true, default: (p) => { cartoes.push(p); return React.createElement('div', { 'data-cartao': '' }) } }, '@/lib/growth/voltaDoPagamento2512': texto,
   })
   return { html: renderToStaticMarkup(React.createElement(m.default)), cartoes }

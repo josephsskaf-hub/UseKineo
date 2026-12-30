@@ -88,7 +88,7 @@ const mutants = [
   ['smaller plan at list price', BACK, 'primeiroMesAberto ? primeiroMesDe(cheaperTier) : null', 'null'],
   ['saved plan at list price', BACK, "primeiroMesAberto && billing === 'monthly' && !promo", 'false && !promo'],
   ['offer without the server', BACK, 'const primeiroMesAberto = ofertas.primeiroMes > 0', 'const primeiroMesAberto = true'],
-  ['two offers at once', BACK, "&& !promo && !intro && !cardTrial && !isAutopilotReturn", ''],
+  ['two offers at once', BACK, "&& !promo && !introAntigo && !cardTrial && !isAutopilotReturn", ''],
   ['drawing plans keep the full price', DIALOG, 'currency ? firstMonth ? <>{plan.firstMonth}', 'currency ? false ? <>{plan.firstMonth}'],
   ['button says another price', DIALOG, "firstMonth ? current.firstMonth + '/' + t.firstMonth : ", ''],
   ['reais without the discount', PLANS, "formatSettlementMoney('brl', first(planSettlementAmountMinor(tier, 'monthly', currency, usd)))", "formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', currency, usd))"],

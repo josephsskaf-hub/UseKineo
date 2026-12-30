@@ -124,8 +124,8 @@ import { PACOTE_DA_TEMPORADA } from '@/lib/temporada2612/compra' // TEMPORADA-26
 import { annualEarlyOfferPriceMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010 — "2 meses grátis no anual" até 21/11 (o MAIOR desconto, sem somar)
 import { BF2026_CAMPAIGN, BF2026_ENDS_AT, BF2026_EVENTS, BF2026_PROMO_SOURCE, bf2026CheckoutEligible, isBf2026PromoCode } from '@/lib/billing/blackFriday2026' // KINEO-BLACK-FRIDAY-2026 · KINEO-OFERTA-3H-0411 — o anual pelo preço de boas-vindas, para todos, de 24/11 a 01/12 (America/New_York)
 import { ANNUAL_WELCOME_APPLIED_EVENT, annualOfferSessionRecovery, resolveAnnualOffer } from '@/lib/billing/annualWelcomeOffer' // KINEO-OFERTA-3H-0411
-import { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthEndedNotice, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
-import { ensureMonthlyFirstMonthCoupon } from '@/lib/billing/monthlyFirstMonthCoupon' // KINEO-MENSAL-3H-0911
+import { JANUARY_2027_UNAVAILABLE_NOTICE, MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthEndedNotice, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { ensureMonthlyFirstMonthCoupon, firstMonthCouponGone } from '@/lib/billing/monthlyFirstMonthCoupon' // KINEO-MENSAL-3H-0911
 import {
   attributeAffiliateForUser,
   normalizeAffiliateClickId,
@@ -1583,6 +1583,11 @@ async function buildAndRedirect(
         browserSessionId ?? undefined,
       )
     }
+    // JANEIRO 2027 — faltou o cupom, não a conta: criar uma conta não resolve. A pessoa volta aos planos, lê o porquê e tenta de novo.
+    if (guestFailure?.reason === 'first_month_unavailable') {
+      failureContext = { ...checkoutMetadata, guest_checkout: true, monthly_first_month_3h_failure: 'coupon_unavailable' }
+      return isGet ? redirectError(JANUARY_2027_UNAVAILABLE_NOTICE) : jsonError(JANUARY_2027_UNAVAILABLE_NOTICE, 503)
+    }
     await recordCheckoutEvent('checkout_auth_required', null, checkoutMetadata, browserSessionId ?? undefined)
     // KINEO-PAINEL-QUE-NAO-MENTE-2026-09-03 — era console.ERROR, e por isso
     // aparecia no painel da Vercel como falha de produção. Não é: o caso está
@@ -2990,10 +2995,7 @@ async function buildAndRedirect(
       checkoutMetadata.monthly_first_month_3h_failure = 'coupon_unavailable'
       failureContext = { ...checkoutMetadata }
       // Em janeiro a tela mostrou a metade. Sem o cupom, a compra não abre a preço cheio no lugar dela: a pessoa lê o porquê e tenta de novo.
-      if (monthlyFirstMonth.campaign === 'january') {
-        const message = 'We could not apply the January offer right now. You have not been charged. Please try again.'
-        return isGet ? redirectError(message) : jsonError(message, 503)
-      }
+      if (monthlyFirstMonth.campaign === 'january') return isGet ? redirectError(JANUARY_2027_UNAVAILABLE_NOTICE) : jsonError(JANUARY_2027_UNAVAILABLE_NOTICE, 503)
     }
   } else if (monthlyFirstMonthJustEnded(monthlyFirstMonth, Date.now()) && !discountApplied) {
     // A janela fechou entre a tela e o clique: preço cheio, e a página da Stripe diz por quê.
@@ -3270,16 +3272,27 @@ async function buildAndRedirect(
     })
     return `kineo-sub-v6:${createHash('sha256').update(checkoutSignature).digest('hex')}`
   }
-  const createCheckoutSessionFor = (finalCustomerId: string) => {
+  let couponRetry = ''
+  const issueSessionFor = (finalCustomerId: string) => {
     sessionParams.customer = finalCustomerId
     return createCheckoutWithPublicPromoTruth(
       promisedPublicPromo,
       promisedPublicPromoVerified,
       () => stripe.checkout.sessions.create(
         sessionParams,
-        { idempotencyKey: checkoutIdempotencyKeyFor(finalCustomerId) },
+        { idempotencyKey: checkoutIdempotencyKeyFor(finalCustomerId) + couponRetry },
       ),
     )
+  }
+  const createCheckoutSessionFor = (finalCustomerId: string) => {
+    return issueSessionFor(finalCustomerId).catch(async (error: unknown) => {
+      // O cupom do 1º mês foi apagado na Stripe depois de conferido aqui: confere agora e tenta uma vez. A chave muda porque a Stripe devolve de novo o erro da primeira.
+      const coupon = monthlyFirstMonthApplied && firstMonthCouponGone(error) ? await ensureMonthlyFirstMonthCoupon(undefined, monthlyFirstMonth.campaign, { recheck: true }) : null
+      if (!coupon) throw error
+      sessionParams.discounts = [{ coupon }]
+      couponRetry = ':coupon'
+      return issueSessionFor(finalCustomerId)
+    })
   }
 
   async function checkFilmBeforeIssue(order: FilmCompleteIntent, owner: string) {
@@ -3299,6 +3312,10 @@ async function buildAndRedirect(
     session = await createCheckoutSessionFor(customerId)
   } catch (sessionErr) {
     const stripeErr = sessionErr as { message?: string; code?: string }
+    if (monthlyFirstMonthApplied && monthlyFirstMonth.campaign === 'january' && firstMonthCouponGone(sessionErr)) {
+      failureContext = { ...checkoutMetadata, monthly_first_month_3h_failure: 'coupon_unavailable' }
+      return isGet ? redirectError(JANUARY_2027_UNAVAILABLE_NOTICE) : jsonError(JANUARY_2027_UNAVAILABLE_NOTICE, 503)
+    }
     const isCurrencyMismatch =
       typeof stripeErr?.message === 'string' &&
       stripeErr.message.toLowerCase().includes('cannot combine currencies')
@@ -3633,7 +3650,7 @@ async function buildGuestSubscriptionAndRedirect(
   })
   if (guestDecision.apply && guestDecision.endsAtMs !== null) {
     const coupon = await ensureMonthlyFirstMonthCoupon(undefined, guestDecision.campaign)
-    // In January the page showed half price: without the coupon this never becomes a full-price purchase. The caller sends the visitor to sign up, and the checkout tries again from there.
+    // In January the page showed half price: without the coupon this never becomes a full-price purchase. The caller sends the visitor back to the plans, with the reason.
     if (!coupon && guestDecision.campaign === 'january') return { ok: false, failure: { reason: 'first_month_unavailable', detail: {} } }
     if (coupon) {
       params.discounts = [{ coupon }]
@@ -3681,22 +3698,33 @@ async function buildGuestSubscriptionAndRedirect(
   }
 
   let session: Stripe.Checkout.Session
+  // A mesma última trava do caminho logado: oferta prometida e não verificada nunca vira sessão (sem oferta, só cria).
+  const openGuestSession = (retry = '') => createCheckoutWithPublicPromoTruth(
+    welcome?.kind ?? null,
+    welcome !== null,
+    () => stripe.checkout.sessions.create(params, {
+      idempotencyKey: guestCheckoutIdempotencyKey(params, {
+        nonceHash,
+        window: checkoutWindow,
+        unitAmount: ctx.unitAmount,
+        listCurrency: ctx.currency,
+        introRequested: ctx.intro,
+      }) + retry,
+    }),
+  )
+  const firstMonthApplied = guestFirstMonth.monthly_first_month_3h_applied === true
   try {
-    // A mesma última trava do caminho logado: oferta prometida e não verificada nunca vira sessão (sem oferta, só cria).
-    session = await createCheckoutWithPublicPromoTruth(
-      welcome?.kind ?? null,
-      welcome !== null,
-      () => stripe.checkout.sessions.create(params, {
-        idempotencyKey: guestCheckoutIdempotencyKey(params, {
-          nonceHash,
-          window: checkoutWindow,
-          unitAmount: ctx.unitAmount,
-          listCurrency: ctx.currency,
-          introRequested: ctx.intro,
-        }),
-      }),
-    )
+    try {
+      session = await openGuestSession()
+    } catch (error) {
+      // As when signed in: the first month coupon was deleted in Stripe after this server checked it. Check again and try once.
+      const coupon = firstMonthApplied && firstMonthCouponGone(error) ? await ensureMonthlyFirstMonthCoupon(undefined, guestDecision.campaign, { recheck: true }) : null
+      if (!coupon) throw error
+      params.discounts = [{ coupon }]
+      session = await openGuestSession(':coupon')
+    }
   } catch (sessionErr) {
+    if (firstMonthApplied && guestDecision.campaign === 'january' && firstMonthCouponGone(sessionErr)) return { ok: false, failure: { reason: 'first_month_unavailable', detail: guestStripeErrorShape(sessionErr) } }
     // Nunca pior que hoje: quem chama devolve o visitante ao cadastro (o caminho de hoje). Sem a mensagem crua da
     // Stripe no evento (pode ecoar e-mail ou ids); só tipo, código e status.
     console.error('[stripe/checkout] guest Session creation error — falling back to sign-up first')
