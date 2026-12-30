@@ -3,7 +3,11 @@ import type { StudioCtx } from '@/lib/mcp/studioTools'
 
 // Only the dedicated Next routes enter this context. Never override process.env
 // or derive the mode from user input. Concurrent public requests see no store.
-export const pluginReview = new AsyncLocalStorage<{ account?: StudioCtx }>()
+// One store per process. A second copy of this module (another bundle, a test
+// loader) would otherwise never see the request that opened the review.
+type Review = AsyncLocalStorage<{ account?: StudioCtx }>
+const shared = globalThis as typeof globalThis & { __kineoPluginReview?: Review }
+export const pluginReview: Review = (shared.__kineoPluginReview ??= new AsyncLocalStorage())
 export function inPluginReview(): boolean {
   return pluginReview.getStore() !== undefined
 }
