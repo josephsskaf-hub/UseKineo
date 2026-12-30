@@ -115,13 +115,7 @@ const { seriesContinuationHrefOrNull } = load('lib/seriesContinuation.ts')
 const { readCreationHandoff } = load('lib/creationHandoff.ts')
 const abrir = compila([
   'function executar(searchParams, kineo1NaMontagem) {',
-  'let mode, motor',
-  'const setMode = value => { mode = value }, setAiEngine = value => { motor = value }',
-  'function aplicar() {',
-  bloco(tela, "const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem)", '// eslint-disable-next-line react-hooks/exhaustive-deps'),
-  '}',
-  'aplicar()',
-  "return mode === 'fast' ? 'fast' : mode === 'cinematic_ai' ? motor : null",
+  bloco(tela, "const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem)", '\n  })'),
   '}',
 ].join('\n'), { motorDaUrl, isPublicFilmEngine, enginePaused })
 const ativas = ['seedance', 'hollywood', 'fast']
