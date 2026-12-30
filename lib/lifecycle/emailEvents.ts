@@ -52,6 +52,8 @@ export const LIFECYCLE_EMAIL_EVENT_NAMES = [
   // ASSINANTE-VOLTA-3012 — a mensagem do Joseph a cada novo assinante (cron/send-subscriber-welcome). O carimbo e reservado segundos antes do envio e some se
   // o envio falhar. Entra aqui no MESMO commit em que nasce: nenhuma outra carta nossa nas 24 h seguintes a ela.
   'subscriber_welcome_sent',
+  // ASSINANTE-VOLTA-3012 — o proximo episodio da historia de quem assina (admin/send-subscriber-idle, com a chave em 'all'). Gravado segundos antes do envio.
+  'subscriber_episode_sent',
   'checkout_recovery_emailed_v1',
   // KINEO-RESGATE-PAGAMENTO-2026-10-08 — a carta QUENTE do checkout (admin/send-checkout-hot-nudge, 30 min depois do
   // clique de comprar). Nasceu em 07/09 FORA desta lista e ficou invisivel para a supressao de 24h: em 30 dias, 8 das

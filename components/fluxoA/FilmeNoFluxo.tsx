@@ -139,7 +139,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     c.escrever(v)
   }
   /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa ideia, e a cena dela sai da frente. */
+  const nossaIdeia = !c.proximo?.intacto && !editado.current && ultimoTexto.current === c.texto &&
+    (c.initialSample || origem.current === 'exemplo' || origem.current === 'chip')
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    // The ready episode is never selected by a tap, but pasting still replaces it.
+    if (!nossaIdeia && !c.proximo?.intacto) return
+    const f = e.currentTarget
+    if (f && f.selectionStart !== f.selectionEnd && f.selectionEnd - f.selectionStart < f.value.length) return
     const v = colarPorCima2512(Boolean(c.proximo?.intacto || (cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))), e.clipboardData?.getData('text/plain'))
     if (v === null) return
     e.preventDefault()
@@ -259,7 +265,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const chips = chipsDoFilme(c, advanced, t)
   const chip = (id: string) => chips.find(x => x.id === id)!
   const usa = (a: Ajuste): Ajuste => ({ ...a, aoAbrir: () => { setUsouAjustes(true); a.aoAbrir?.() } })
-  const voz = propDoSeletor(c.filmVoicePicker, 'value') === 'characters' && propDoSeletor(c.filmVoicePicker, 'available') !== false ? 'Characters talk' : 'Narrator'
+  const voz = propDoSeletor(c.filmVoicePicker, 'value') === 'characters' ? 'Characters talk' : 'Narrator'
   const estilo = String(propDoSeletor(c.filmStylePicker, 'look') ?? '')
   const seletorDeVoz: Ajuste[] = c.filmVoicePicker ? [{ id: 'voz', nome: 'Voice', valor: t(voz), menu: () => c.filmVoicePicker, naLinha: true }] : []
   // Na tela única, Film e Cartoon são as cartas do topo; o Anime segue em Film style, dentro de More.
@@ -318,6 +324,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
+    data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 

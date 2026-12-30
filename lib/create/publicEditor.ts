@@ -30,7 +30,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry> & { episodioCasa?: string; naCriacao?: { aviso: string; recuperar?: import('react').ReactNode; falhou?: boolean; sugerida?: number; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
+export type FilmEntry = ReturnType<typeof filmEntry> & { initialSample?: boolean; episodioCasa?: string; naCriacao?: { aviso: string; recuperar?: import('react').ReactNode; falhou?: boolean; sugerida?: number; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
 export type GuestFilmDraft = {
   episodioEditado?: true
   retomadaPaga?: true
@@ -38,6 +38,8 @@ export type GuestFilmDraft = {
   origem?: OrigemDoFilme; sugerida?: number
   /** KINEO-LINGUA-DA-IDEIA-2612 — a língua foi tocada no seletor: inglês escolhido não vira a língua do texto */
   linguaEscolhida?: true
+  /** A voz escrita no link que abriu a tela quando isto foi guardado. Um link novo com outra voz vale mais que o rascunho. */
+  vozDoLink?: 'narrator' | 'characters'
   /** SAIDA-DA-PAREDE-2712 — a imagem em 1080p que a pessoa escolheu volta com o rascunho */
   hd1080?: true
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook

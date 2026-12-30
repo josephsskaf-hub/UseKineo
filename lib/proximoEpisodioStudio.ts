@@ -19,6 +19,7 @@
 //   · `ideiaDoProximoEpisodio` — o texto que entra na caixa do Studio (modo "Let AI structure"): episódio N, ficha, história
 //     até aqui, o gancho novo, e a ordem de não repetir. Sem preço, sem crédito, sem promessa de recurso.
 import { assuntoDoFilme, fichaRotulada, mesmoSer, type FichaAplicada } from '@/lib/episodeContinuity'
+import { CAST, STORY, SUBJECT } from '@/lib/growth/episodeInstructions'
 import { IDEIA_MAX_CHARS } from '@/lib/proximoEpisodioLink'
 
 /** No máximo 2 personagens (o mesmo teto da folha). */
@@ -262,6 +263,11 @@ export function ideiaDoProximoEpisodio(e: EntradaDaIdeia): IdeiaDoEpisodio {
   // "Main character: …" é o mesmo rótulo que lib/cinematic/sceneStyle deriveExplicitCharacter reconhece como ficha do autor.
   if (fichas[0]) linhas.push(`Main character: ${fichas[0].replace(/[.\s]+$/, '')}.`)
   if (fichas[1]) linhas.push(`Also in the story: ${fichas[1].replace(/[.\s]+$/, '')}.`)
+  // Os rótulos de fala podem parecer nomes próprios. Preserve também os papéis escritos pelo autor.
+  if (e.pedido && !MOLDURA_DA_SERIE.test(e.pedido) && /^(?:[\p{L}'’-]+ ){0,2}[\p{L}'’-]+: /mu.test(e.narracao ?? '')) {
+    const original = assuntoDoFilme(e.pedido)
+    if (original && original !== assunto) linhas.push('Original idea: ' + original)
+  }
   if (assunto) linhas.push(`Story so far: ${assunto.replace(/\s+$/, '')}`)
   if (temEpisodio && noAssunto) {
     const tituloEp = limpa(e.episodio!.title ?? '').replace(/^episode\s+\d+\s*[:\-–—]?\s*/i, '')
@@ -272,10 +278,10 @@ export function ideiaDoProximoEpisodio(e: EntradaDaIdeia): IdeiaDoEpisodio {
   // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — "mesmos personagens" só com ficha (do autor ou da leitura: nome + ser que age).
   // História sem ninguém nomeado fica no meio-termo; filme factual (ou leitura que falhou) mantém "Stay on the same subject".
   linhas.push((modo === 'autor' || modo === 'modelo') && fichas.length
-    ? 'Keep the same characters (same names, same species, same look) in the same world and tone. A new hook, new events and a fresh payoff; do not repeat what already happened.'
+    ? CAST
     : modo === 'historia_sem_ficha'
-      ? 'Stay on the same subject: if it is a story, keep the same characters in the same world; if it is factual, take the next angle. A new hook and a fresh payoff; do not repeat what episode 1 already said.'
-      : 'Stay on the same subject and take the next angle of it. A new hook, new facts and a fresh payoff; do not repeat what episode 1 already said.')
+      ? STORY
+      : SUBJECT)
   let ideia = linhas.join('\n')
   if (ideia.length > IDEIA_MAX_CHARS) ideia = ideia.slice(0, IDEIA_MAX_CHARS)
   return { ideia, fichas, assunto, usouEpisodio: temEpisodio && noAssunto, episodioFora: temEpisodio && !noAssunto, numero: n, modo }

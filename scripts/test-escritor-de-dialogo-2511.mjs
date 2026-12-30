@@ -426,7 +426,11 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
-    assert.equal(local(ROTA), fonte('1eb43594f'), 'esta obra preserva a rota byte a byte')
+    const semMudanca = local(ROTA)
+      .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
+      .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
+        "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
+    assert.equal(semMudanca, fonte('1eb43594f'), 'fora da narração pronta e da recusa explícita o escritor continua idêntico à base')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))
@@ -567,7 +571,7 @@ const mutants = [
   [MOD, "  if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }\n", ''],
   [MOD, 'prazo >= MENOR_PRAZO_DO_DIALOGO_2511_MS ?', 'prazo > 0 ?'],
   [MOD, "if (figuraNoDialogo2511(args.ideia) ||", "if (false ||"],
-  [MOD, ": menorNoDialogo2511(args.ideia))) return", ": false)) return"],
+  [MOD, ": menorNoDialogo2511(textoDaHistoria))) return", ": false)) return"],
   [MOD, '    if (figuraNoDialogo2511(args.ideia, papeis', '    if (false && figuraNoDialogo2511(args.ideia, papeis'],
   [MOD, "if (menorNoDialogo2511(regua ===", "if (false && menorNoDialogo2511(regua ==="],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (figuraNaReferencia2511({}, texto)) return true'],

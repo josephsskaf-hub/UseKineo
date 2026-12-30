@@ -5,6 +5,7 @@ import type { EpisodeReviewChoice, EpisodeReviewSetup } from './episodeReview121
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
 export type EpisodeSettings = Partial<Pick<EpisodeReviewSetup,'engine'|'seconds'|'language'|'aspect'>> & {
+  voiceMode?: 'characters'
   look?: FilmLook
   provider?: string
 }
@@ -24,7 +25,7 @@ export function episodeSetup(settings?: EpisodeSettings): EpisodeReviewSetup | u
   if (!engine || !settings || !supportsEpisode(engine,settings.seconds)) return
   const aspect = normalizeAspect(settings.aspect)
   if (engine === 'hollywood' && aspect !== '9:16') return
-  return { engine, seconds: settings.seconds, aspect, scriptMode:'ai', language:narrationLanguage(settings.language) ?? 'en' }
+  return { ...(settings.voiceMode === 'characters' ? { voiceMode: 'characters' } : {}), engine, seconds: settings.seconds, aspect, scriptMode:'ai', language:narrationLanguage(settings.language) ?? 'en' }
 }
 
 export function episodeRecommendation(speech: number, previous: number | null, available: readonly number[], chosen?: number) {

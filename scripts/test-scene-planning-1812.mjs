@@ -33,7 +33,7 @@ const lock = dispatch.slice(dispatch.indexOf('if (generationInFlightRef.current 
 assert.ok(lock.includes('generationInFlightRef.current = true'))
 const code = [
   span('const cancelScenePlanning = useCallback','  // Clear the guard once'),
-  ...['returnToScriptAfterPlanTimeout','handleApproveVisualDirector','handleRegenerateAllScenes','refreshServerActiveRender','handleWriteFullScript','handleSceneUpdateInDirector','handleApplySuggestion'].map(real),
+  ...['returnToScriptAfterPlanTimeout','handleApproveVisualDirector','handleRegenerateAllScenes','refreshServerActiveRender','pararDialogoIncompativel','handleWriteFullScript','handleSceneUpdateInDirector','handleApplySuggestion'].map(real),
   'async function begin(mode) { if (duration === 15 && !semPlano) aiEngine = "kling"; cancelScenePlanning(); setBrollPlanLoading(true); setBrollPlan(null);',
   span("const review = mode === 'creator' && !opts?.completionApproved",'    } catch (err) {'),'}',
   'async function cinematic() {',
@@ -127,7 +127,7 @@ function world(duration=15) {
     // KINEO-FILME-15S-SEM-PLANO-2512 — the automatic 15 s film on the standard engine no longer asks for a plan (checked right below).
     // The life of a plan at 15 s keeps being exercised on another engine: begin() switches it, unless the case says otherwise.
     semPlano:false,planSkippedRef:ref(false),trimmed:'reviewed draft',
-    scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),duracoesDaNarracao2812:(s)=>[s],revisarNarracao2812:()=>false,
+    voiceMode:'narrator',scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),duracoesDaNarracao2812:(s)=>[s],revisarNarracao2812:()=>false,
     telaFinal2812:false,originalComTela2812,ideiaDoPlanoRef:ref(null),
     ideiaDoRoteiroRef:ref(null),expandBaseRef:ref(null),setPrompt:v=>{state.prompt=v},cleanScriptPreview:v=>v,
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
@@ -329,6 +329,17 @@ for(const key of ['stalled','reader','503','error','degraded','malformed','array
   verify()
 }
 console.log('PASS 12 previous-job checks with terminal, malformed, unresponsive and active results')
+{
+  const {h,s,requests,boundary,verify}=world(15)
+  const avisos=[]
+  s.voiceMode='characters'
+  s.avisarSemDialogo=motivo=>avisos.push(motivo)
+  await h.handleWriteFullScript({speechSeconds:2,targetSeconds:15})
+  assert.deepEqual(avisos,['language'])
+  assert.equal(requests.length,0)
+  assert.equal(boundary.length,0)
+  verify()
+}
 const previous=tests
 for (const duration of [15,30,35,45,60]) {
   for (const target of ['writer','scene','suggestion']) for (const type of ['stalled','reader','late','changed','success']) {

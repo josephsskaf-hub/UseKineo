@@ -38,7 +38,7 @@ export function guardarPedidoDaCaixa(dono: string, pedido: string, rascunho: Gue
 
 /** O pedido parou por falta de crédito. Devolve o endereço da caixa, que abre com tudo de volta. `daqui` = o pedido como o gerador o vê, para quem não passou pela caixa. null = a caixa não saberia abrir. */
 export function pedidoParou(dono: string, pedido: string, daqui: GuestFilmDraft, saldo: number | null): string | null {
-  const g = ler(dono), base = g?.pedido === pedido.trim() ? g : { dono, pedido: pedido.trim(), busca: '', rascunho: daqui }
+  const g = ler(dono), base = g?.pedido === pedido.trim() ? { ...g, rascunho: { ...g.rascunho, dialogue: daqui.dialogue } } : { dono, pedido: pedido.trim(), busca: '', rascunho: daqui }
   if (!validEditorFilmDraft(base.rascunho)) return null
   try {
     window.sessionStorage.setItem(CHAVE, JSON.stringify({ ...base, em: Date.now(), parou: { saldo } }))

@@ -320,6 +320,9 @@ function casos(src) {
 
 function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
   const efeito = trecho(src,'useLayoutEffect(() => {', '// eslint-disable-line react-hooks/exhaustive-deps',src.indexOf('function irParaACaixa'))
+  // O retorno agora reúne o texto integral e a última voz em duas funções do editor.
+  const edicao = trecho(src,'function rascunhoDaqui(', 'function voltarComRascunho(')
+    + trecho(src,'function pedidoParaEditar(', '/** SAIDA-DA-PAREDE-2712')
   const valida = t.aba.m('lib/create/fluxoDoFilme')
   const opcoes = {text:INTEIRO,engine:'seedance',duration:15,verbatim:true,aspect:'9:16',language:'en',look:'animated3d',hd1080:true,dialogue:{engine:'seedance',duration:35,aspect:'16:9',language:'es'}}
   const salvo=t.aba.m('lib/create/saidaDaParede2712')
@@ -348,7 +351,8 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
       roteiroCopy:k=>t.aba.m('lib/ui/roteiroLongoCopy.json').en[k],avisoDeste:'x',semGuardaAvisadoRef:ref(null),
       trackGenerationFailure:(_,reason,info)=>{estado.sinalDaFalha={reason,httpStatus:info?.httpStatus ?? null}},setBrollPlanLoading:nada, cancelScenePlanning:nada,
       searchParams:new URLSearchParams({studio:'1',prompt:ROTEIRO,autoanalyze:'1',duration:'15'}),
-      rascunhoDoPedido:salvo.rascunhoDoPedido, pedidoParaEditar:()=>({...opcoes,text:ROTEIRO}),
+      rascunhoDoPedido:salvo.rascunhoDoPedido, voiceMode:'characters', hd1080NoFilme:()=>false,
+      chegadaNaTelaNova:t.aba.m('lib/create/chegadaNaTelaNova2412').chegadaNaTelaNova,
       irParaACaixa:x=>idas.push(x),useLayoutEffect:f=>f(),...op,
     }
     for (const k of ['generationInFlight','duracaoConfirmada','activationAutoGenerate','onboardingAutoGenerate','studioAutoFirePending','approvedCompletion','filmeGratisDespacho','recusaDespacho']) ctx[k+'Ref']=ref(true)
@@ -356,7 +360,7 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
     if (['semGuarda','analyze_empty_prompt','generate_empty_prompt'].includes(motivo)) estado.phase='idle'
     try { executar(parar+trechoReal,ctx) } catch (err) { err.message += " · "+motivo; throw err }
     assert.equal(estado.phase,'idle',motivo)
-    const rodar=mais=>executar(efeito,{...ctx,...estado,...mais})
+    const rodar=mais=>executar(edicao+efeito,{...ctx,...estado,...mais})
     for (const bloqueio of [{editorNovo:false},{phase:'generating'},{showUpgradeModal:true},{engineFit:{}},{roteiroLongo:{}},{falaGratis:{}},{scriptTooShort:{}},{semDialogo:{}},{aindaNoForno:{}},{resumedRenderRef:ref(true)},{serverActiveRenderRef:ref({state:'rendering'})},{currentUserIdRef:ref('outra')},{activeRenderGateBlockedRef:ref(true)}]) {
       rodar(bloqueio)
       assert.equal(idas.length,0, motivo+' não pode encobrir '+Object.keys(bloqueio))
@@ -399,6 +403,10 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
     const valor=JSON.parse(window.sessionStorage.getItem(CHAVE))
     assert.equal(valor.motivo,motivo)
     assert.deepEqual(valor.rascunho,opcoes)
+    // Uma escolha de narrador posterior ao recibo mantém até o último caractere, sem reativar o diálogo.
+    window.sessionStorage.removeItem(CHAVE)
+    rodar({voiceMode:'narrator'})
+    assert.deepEqual(JSON.parse(window.sessionStorage.getItem(CHAVE)).rascunho,{...opcoes,dialogue:null})
     assert.equal(valor.aviso,esperado ?? (estado.dialogueEditHint || estado.error))
     if (op.capacityLocale==='es') assert.match(valor.aviso,/tardó demasiado/)
     assert.equal(ctx.studioAutoFirePendingRef.current,false)
@@ -532,7 +540,7 @@ async function unidades() {
   derruba("setPhase('script_preview'); return }", "structuredScriptRef.current = null; setPhase('script_preview'); return }",ramos)
   derruba('if (!tecnica && guardarParada(', 'if (guardarParada(',ramos)
   derruba('(sinalDaFalha?.httpStatus ?? 0) >= 500','false',ramos)
-  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false",""],['const original = pedidoOriginal.current ||','const original ='],['rascunhoDoPedido(initialUserId, original, true) ??',''],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = '/create/film?prompt=' + encodeURIComponent(original)"]]) derruba(a,b,ramos)
+  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false",""],['const original = pedidoOriginal.current ||','const original ='],['rascunhoDoPedido(initialUserId, texto, true)','null'],['dialogue: falado ? salvo?.dialogue','dialogue: true ? salvo?.dialogue'],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = '/create/film?prompt=' + encodeURIComponent(original)"]]) derruba(a,b,ramos)
   await fechar(t)
   console.log('OK · '+n+' saídas executadas, bloqueios e '+mortas+' contraprovas')
 }

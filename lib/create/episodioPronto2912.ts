@@ -1,12 +1,8 @@
 import { IDEIA_MAX_CHARS } from '@/lib/proximoEpisodioLink'
 import { directionFromLine } from '@/lib/growth/filmDirections'
+import { CAST, STORY_ENDINGS } from '@/lib/growth/episodeInstructions' // as terminações de ideiaDoProximoEpisodio, as de hoje e as dos links antigos
 
 export const EPISODIO_PRONTO_2912 = 'public' as 'off' | 'casa' | 'public'
-
-// As três terminações de ideiaDoProximoEpisodio. Não importar o escritor no navegador.
-const PERSONAGENS = 'Keep the same characters (same names, same species, same look) in the same world and tone. A new hook, new events and a fresh payoff; do not repeat what already happened.'
-const HISTORIA = 'Stay on the same subject: if it is a story, keep the same characters in the same world; if it is factual, take the next angle. A new hook and a fresh payoff; do not repeat what episode 1 already said.'
-const FATOS = 'Stay on the same subject and take the next angle of it. A new hook, new facts and a fresh payoff; do not repeat what episode 1 already said.'
 
 const ABREVIADO = /(?:^|[\s(])(?:Mrs?|Ms|Mx|Drs?|Dra|Sr|Sra|Jr|St|Prof|Capt|Lt|Sgt|Col|Gen|Rev|Mme|Mlle)$|^(?:\p{Lu}\. ?)*\p{Lu}$/u
 
@@ -25,10 +21,10 @@ export function lerEpisodioPronto(texto: string, original = texto) {
     if (/^Previous ending: .{1,180}$/.test(linhas[linhas.length - 1] ?? '')) linhas.pop()
   }
   const fim = linhas.pop()
-  if (fim === PERSONAGENS) {
+  if (fim === CAST) {
     if (!/^Main character: .{1,240}\.$/.test(linhas.shift() ?? '')) return null
     if (/^Also in the story: .{1,240}\.$/.test(linhas[0])) linhas.shift()
-  } else if (fim !== HISTORIA && fim !== FATOS) return null
+  } else if (!STORY_ENDINGS.has(fim ?? '')) return null
   if (/^Story so far: .{1,280}$/.test(linhas[0])) linhas.shift()
   if (direcao) return linhas.length ? null : { numero: Number(inicio[1]), serie, titulo: direcao.label, gancho: direcao.idea, daCasa: true as const }
   if (linhas.length !== 1 || !linhas[0].startsWith('This episode: ')) return null

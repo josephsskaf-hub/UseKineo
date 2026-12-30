@@ -264,7 +264,8 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
       create_intent: firstParam(searchParams, 'create_intent'),
       resume: firstParam(searchParams, 'resume'),
     }
-    if (porta === 'pedido' && shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS, regra) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
+    // A prévia genérica escreve narração. Diálogo passa pelo saldo normal e pelo escritor que sabe perguntar.
+    if (initialVoiceMode !== 'characters' && porta === 'pedido' && shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS, regra) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
       await writeServerEvent({ name: 'scene_preview_routed', userId: user.id, path: '/studio/create', metadata: { engine: engineParam, seconds: Number.isFinite(seconds) ? seconds : null, film_cost: filmCost } })
       if (id) redirect('/studio/previa?pedido=' + id)
       redirect(previaPath({ parentVideoId: origemDoEpisodioNaPagina(searchParams), prompt: params.prompt ?? '', engine: engineParam, duration: firstParam(searchParams, 'duration'), language: firstParam(searchParams, 'language'), look: filmLook, publicLookEntry: searchParams?.look_source === 'create_film', ...(initialVoiceMode ? { voiceMode: initialVoiceMode, scriptMode: firstParam(searchParams, 'script_mode') } : {}) }))
