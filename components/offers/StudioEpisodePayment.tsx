@@ -1,5 +1,6 @@
 'use client'
 
+import { starterTerms } from '@/lib/billing/planTerms'
 import { useEffect, useState } from 'react'
 import { FAILED_FILM_CREDIT_NOTICE, MONTHLY_REFUND_DAYS } from '@/lib/checkoutPricing'
 import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
@@ -24,9 +25,9 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
   const [remaining, setRemaining] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    const sent = performance.now()
     let clock: number | undefined
     async function readQuote() {
+      const sent = performance.now()
       const response = await fetch('/api/library/offer-currency?episode=1', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
       const data: EpisodeStarterQuote | null = response.ok ? await response.json() : null
       if (controller.signal.aborted) return
@@ -37,10 +38,15 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
       if (data.promo && data.endsAtMs !== null && Number.isFinite(data.endsAtMs) && Number.isFinite(data.nowMs)) {
         // Subtract time in transit. Changing the browser's wall clock cannot extend the offer.
         const deadline = sent + (data.endsAtMs - data.nowMs)
+        if (deadline <= performance.now()) { setUnavailable(true); return }
         const tick = () => {
           const left = Math.max(0, deadline - performance.now())
           setRemaining(left)
-          if (left === 0) window.clearInterval(clock)
+          if (left === 0) {
+            window.clearInterval(clock)
+            setQuote(null)
+            void readQuote().catch(() => { if (!controller.signal.aborted) setUnavailable(true) })
+          }
         }
         clock = window.setInterval(tick, 250)
         tick()
@@ -52,7 +58,8 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
   }, [film.owner])
 
   const siteNovoActive = useSiteNovoActive()
-  const promo = remaining >= 1000 ? quote?.promo : null
+  const promo = remaining > 0 ? quote?.promo : null
+  const terms = quote && starterTerms(promo || quote.regular, quote.regular, quote.renewalCredits, choice.cost)
   const usePlans = !quote || Boolean(error) || draftError
   const editionWall = siteNovoActive && !PAREDE_EPISODIO_0712
 
@@ -68,12 +75,10 @@ export default function StudioEpisodePayment({ choice, refundOnFailure, loading,
         <p tabIndex={0} aria-label="Selected script">{episode.script}</p>
       </section>
       <section className="ep-offer" aria-label="Starter monthly subscription">
-        <div className="ep-prices">
-          <div><h3>Starter · Monthly</h3>{quote && <small>{quote.firstCredits} credits this month</small>}</div>
-          {quote && <div className="ep-today"><small>{promo ? 'Due today, up to' : 'Due today'}</small><strong>{promo || quote.regular}</strong></div>}
-        </div>
+        <h3>{terms?.heading ?? 'Starter plan, monthly'}</h3>
+        {terms && <><strong className="ep-terms">{terms.amount}</strong><p>{terms.includes}</p></>}
         {promo && <p className="ep-promo">{quote?.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month <span key={annualOfferClock(remaining)}>· {annualOfferClock(remaining)} left</span></p>}
-        {quote ? <p className="ep-renew">Renews monthly at <strong>{quote.regular}/month</strong> ({quote.renewalCredits} credits/mo). Cancel anytime in Account → Billing.</p>
+        {quote ? <p className="ep-renew">Cancel anytime in Account → Billing.</p>
           : <p role="status">{unavailable ? 'Open plans to check the price for your account.' : 'Checking your billing currency…'}</p>}
         <details><summary>Refund terms</summary><p>Email us within {MONTHLY_REFUND_DAYS} days of your first monthly payment for a full refund. {refundOnFailure && FAILED_FILM_CREDIT_NOTICE}</p></details>
         {error && <p role="alert">Open plans to continue with Starter.</p>}

@@ -13,6 +13,7 @@ export type CompletedParent = { id: string; owner: string; title: string; video:
 export type EpisodeChoice = {
   film: CompletedParent
   episode: { title: string; script: string }
+  cost?: number
   editorText: string
   at: number
 }

@@ -111,6 +111,8 @@ html[dir=rtl] .pc-leque { direction:ltr; }
 .pc-pausa svg { width:20px; fill:currentColor; }
 
 .pc-linha { position:relative; z-index:1; display:flex; align-items:flex-end; justify-content:space-between; gap:14px; }
+.pc-subscription h2 { font-size:clamp(19px,1.5vw,24px); line-height:1.2; margin-bottom:14px; }
+.pc-subscription .pc-preco strong { font-size:clamp(46px,4.8vw,74px); }
 .pc-preco { display:flex; align-items:baseline; gap:10px; min-width:0; }
 .pc-preco strong { font-size:clamp(60px,5.4vw,104px); font-weight:600; line-height:.86; letter-spacing:-.065em; font-variant-numeric:lining-nums; white-space:nowrap; }
 .pc-preco i { font-style:normal; font-size:.56em; font-weight:500; letter-spacing:0; vertical-align:.52em; margin-inline-end:.06em; color:var(--pc-suave); }

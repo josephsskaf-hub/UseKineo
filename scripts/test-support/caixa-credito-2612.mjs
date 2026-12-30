@@ -289,7 +289,14 @@ export async function testCreditoPorSegundo(h) {
     // a porta de verdade: ver o link só mostra a confirmação, e quem abre a Stripe é o envio dela. Link de e-mail, navegador sem JavaScript, aba de antes e botão de agora
     porta: async () => {
       const env = novo({ checkoutPostMode: 'release' }), G = env.world.load(PORTAO), plano = env.world.load('lib/growth/checkoutGatePlan0312.ts').checkoutGatePlan, pede = naPorta(env)
-      const deSempre = (q) => G.checkoutGateHtml('confirmation', plano(new URLSearchParams(q))), CARRINHO = 'pack=season_2612&cart=1&visto=2900&versao=1'
+      const deSempre = (q) => {
+        const query = new URLSearchParams(q), p = plano(query)
+        if (query.has('pack')) return G.checkoutGateHtml('confirmation', p)
+        const price = env.world.load('lib/checkoutPricing.ts')
+        const amount = price.formatCheckoutMoney('usd', price.getTierPrice(query.get('tier'),'usd','standard'))
+        return G.checkoutGateHtml('confirmation', { ...p, reference: amount+' today, then '+amount+'/month.' })
+      }
+      const CARRINHO = 'pack=season_2612&cart=1&visto=2900&versao=1'
       // antes da virada, a página de confirmação é a de sempre, byte a byte, com ou sem marca
       await naVersao(VIRADA - DIA, VIRADA + HORA, async () => { for (const q of ['tier=starter&billing=monthly', 'tier=starter&billing=monthly' + '&cr=filme', 'tier=starter&billing=monthly' + '&cr=segundo', 'tier=basic', CARRINHO]) assert.equal(await (await pede(newBrowser(), 'GET', q)).text(), deSempre(q), q); assert.equal((await pede(newBrowser({ kineo_guest_checkout: 'n'.repeat(43) }), 'POST', 'tier=starter&billing=monthly')).status, 303) })
       const porta = (depois, f) => naVersao(VIRADA, VIRADA + depois, f), abriu = (r, carimbos, nome) => { assert.equal(r.status, 303, nome); assert.ok(sessionIdFromLocation(r), nome); assert.deepEqual(doisCarimbos(env), carimbos, nome) }
@@ -374,6 +381,7 @@ export async function testCreditoPorSegundo(h) {
     },
   }
 
+  if (process.argv.includes('--porta')) { await cenas.porta(); console.log('OK · porta e regra de crédito'); return }
   const fatia = process.argv.find((a) => a.startsWith('--contraprovas='))?.slice(15) ?? 'tudo'
   assert.match(fatia, /^(tudo|0|[1-9]\/[1-9])$/)
   if (fatia === 'tudo' || fatia === '0') for (const [nome, cena] of Object.entries(cenas)) { try { await cena() } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } }
@@ -386,7 +394,7 @@ export async function testCreditoPorSegundo(h) {
     ['a versão de antes já vende pela conta nova', 'versao', REGRA, ' && !montadaAntesDaVirada()', ''],
     ['a versão de antes pede a prova', 'versao', REGRA, "  if (regraDeQuemChega(agoraMs) === 'filme') return 'filme'\n", ''],
     ['a regra não nasce no caixa', 'depois', CK, 'tier, true, regraDoCredito, billing', "tier, true, 'filme', billing"],
-    ['sem a prova, o caixa cobra', 'prova', CK, '    if (!regraDoCredito) return checkoutReadResponse(req)\n    return await buildAndRedirect(req, tier, true, regraDoCredito,', "    return await buildAndRedirect(req, tier, true, regraDoCredito ?? 'segundo',"],
+    ['sem a prova, o caixa cobra', 'prova', CK, '    if (!regraDoCredito) return readConfirmation(req, \'credit_rule\')\n    return await buildAndRedirect(req, tier, true, regraDoCredito,', "    return await buildAndRedirect(req, tier, true, regraDoCredito ?? 'segundo',"],
     ['a aba de antes compra pela conta nova', 'prova', REGRA, "  return marca === 'filme' && agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS ? 'filme' : null", "  return marca === 'filme' ? 'segundo' : null"],
     ['a aba de antes vale para sempre', 'prova', REGRA, "marca === 'filme' && agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS ?", "marca === 'filme' ?"],
     ['qualquer marca serve de prova', 'prova', REGRA, "  if (marca === 'segundo') return 'segundo'", "  if (marca && marca !== 'filme') return 'segundo'"],

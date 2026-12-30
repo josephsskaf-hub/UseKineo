@@ -176,7 +176,7 @@ export const TELAS = {
     }
     return a.fecha().then(() => r)
   } },
-  'botão das páginas de resposta': { soJaneiro: true, async le(srv, o) {
+  'botão das páginas de resposta': { async le(srv, o) {
     const a = await aba(srv, { ...o, caminho: '/text-to-video-shorts' }); await a.monta(h(a.m('components/BuyCreatorCta').default, { page: 'x' }))
     const t = limpo(a.texto(a.achar((p) => p['data-kineo'] === 'buy-creator-cta')[0])), v = valores(t)
     return a.fecha().then(() => ({ basic: { hoje: /for the first month/.test(t) ? v[1] : v[0], fala: null, texto: t } }))
@@ -251,24 +251,24 @@ export const TELAS = {
     const a = await aba(srv, { ...o, caminho: '/studio/create', prepara: (tab) => { tab.m('components/checkout/ValorNoCheckout').FilmsMadeProof = nada; tab.m('components/offers/ConversionDialog').default = ({ children }) => h('div', null, children) } })
     await a.monta(h(a.m('components/offers/ConversionUpgrade').default, { currency: 'usd', region: 'standard', onClose() {}, onUpgrade() {}, onFilmPass: null, loading: false, error: null }))
     const r = {}
-    a.achar((p, x) => x === 'button' && p['aria-pressed'] === undefined && /^(Starter|Creator|Studio) · /.test(limpo(a.texto(p.children)))).forEach((b, i) => {
-      const t = limpo(a.texto(b)), m = /(\d+)% off your first month · (\$[\d.]+) first month/.exec(t)
-      r[PLANOS[i]] = { hoje: m ? valores(m[2])[0] : valores(t)[0], fala: m ? Number(m[1]) : null, texto: t.slice(0, 160) }
+    a.achar((p, x) => x === 'button' && p['aria-pressed'] === undefined && /^(Starter|Creator|Studio)( plan, monthly)? · /.test(limpo(a.texto(p.children)))).forEach((b, i) => {
+      const t = limpo(a.texto(b)), m = /(\d+)% off your first month/.exec(t)
+      r[PLANOS[i]] = { hoje: valores(t)[0], fala: m ? Number(m[1]) : null, texto: t.slice(0, 160) }
     })
     return a.fecha().then(() => r)
   } },
-  'fim do teste': { so: 'conta', soJaneiro: true, async le(srv, o) {
+  'fim do teste': { so: 'conta', async le(srv, o) {
     const a = await aba(srv, { ...o, caminho: '/library', prepara: (tab) => { tab.m('components/Maestro2912').useMensagem = (_n, v) => v === true; tab.m('lib/growth/umaSuperficie0912').podeMostrarAgora0912 = () => true } })
     await a.monta(h(a.m('components/TrialDowngradeModal').default, { userKey: 'k', actor: srv.user.id }))
     const b = a.achar((p) => 'data-trial-line' in p)[0], t = limpo(a.texto(b ?? ''))
     return a.fecha().then(() => (b ? { starter: { hoje: valores(t)[0], fala: null, texto: t } } : null))
   } },
-  'faixa da prévia': { so: 'conta', soJaneiro: true, async le(srv, o) {
+  'faixa da prévia': { so: 'conta', async le(srv, o) {
     const a = await aba(srv, { ...o, caminho: '/pricing', busca: '?from=scene_preview' }); await a.monta(h(a.m('components/PreviewPricingStrip').default, {}))
     const b = a.achar((p) => p['data-testid'] === 'region-preview-pricing-cta')[0], todo = limpo(a.texto(a.achar((p) => p['data-kineo'] === 'region-preview-pricing')[0] ?? '')), t = limpo(a.texto(b ?? ''))
     return a.fecha().then(() => (b ? { starter: { hoje: valores(t)[0], fala: null, texto: t, todo } } : null))
   } },
-  'cartão depois de baixar': { so: 'conta', soJaneiro: true, async le(srv, o) {
+  'cartão depois de baixar': { so: 'conta', async le(srv, o) {
     // HistoryClient e GenerateClient: o mesmo gancho e a mesma frase; o preço de cada um é conferido no texto deles, em test-janeiro-50-3012.
     const a = await aba(srv, { ...o, caminho: '/library' }), { useMetadeDeJaneiro = () => 0 } = a.m('components/pricing/usePrimeiroMes'), // o código de antes não tinha o gancho
       { cleanDownloadUpsellCopy } = a.m('lib/growth/downloadUpsell'), P = a.m('lib/checkoutPricing'), { monthlyFirstMonthMinor } = a.m(REGRA.slice(0, -3))

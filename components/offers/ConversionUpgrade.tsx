@@ -1,5 +1,8 @@
 'use client'
 
+import { annualOfferCoversTier } from '@/lib/billing/annualWelcomeOffer'
+import { planTerms } from '@/lib/billing/planTerms'
+import { usePlanPercent } from '@/components/pricing/usePrimeiroMes'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConversionDialog, { button, panel, ConversionPayButton } from './ConversionDialog'
 import { trackEvent } from '@/lib/analytics'
@@ -63,13 +66,13 @@ export function useOfferObservation(surface: ConversionSurface, offer: string, e
   return { root, gesture }
 }
 
-export function ConversionPlanCapacity({ tier, billing, currency, region, surface }: {
-  tier: ConversionTier; billing: ConversionBilling; currency: CheckoutCurrency | null; region: PriceRegion; surface: ConversionSurface
+export function ConversionPlanCapacity({ tier, billing, currency, region, surface, welcomeAnnual }: {
+  tier: ConversionTier; billing: ConversionBilling; currency: CheckoutCurrency | null; region: PriceRegion; surface: ConversionSurface; welcomeAnnual?: boolean
 }) {
   const observation = useOfferObservation(surface, `${tier}_${billing}`, MRR_CONVERSION_ENABLED && currency !== null)
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   if (!MRR_CONVERSION_ENABLED || !currency) return null
-  const plan = conversionPlan(tier, billing, currency, region, regra)
+  const plan = conversionPlan(tier, billing, currency, region, regra, welcomeAnnual)
   return <div ref={observation.root} data-conversion-plan={`${tier}_${billing}`} style={{ marginTop: 10 }}>
     <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{plan.capacity}</span>
     <span style={{ display: 'block', fontSize: 12, lineHeight: 1.5, color: 'var(--muted)', marginTop: 6 }}>{plan.renewal}</span>
@@ -216,8 +219,8 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   // KINEO-BARRA-3H-MENSAL-1111 — a conta nas 3 h vê o desconto do 1º mês já no modal (antes só aparecia na Stripe). Mesma fonte do /pricing:
   // /api/offers/annual-welcome (created_at + 3 h, nunca pagou), lida por useWelcomeOffers, com o percentual dela. Quem cobra continua sendo o checkout.
-  const firstMonth = useWelcomeOffers().monthly
-  const firstMonth3hOpen = firstMonth.deadlineMs !== null
+  const { monthly: firstMonth, annual } = useWelcomeOffers()
+  const percent = usePlanPercent(firstMonth.deadlineMs !== null ? firstMonth.percentOff : 0)
   return <ConversionDialog root={observation.root} version={MRR_CONVERSION_VERSION} labelledBy="conversion-upgrade-title" onClose={onClose}
     onClickCapture={e => { const control = (e.target as HTMLElement).closest('button,video'); if (control && !control.matches('[aria-label="Close upgrade"]')) observation.gesture(control.tagName === 'VIDEO' ? 'play_proof' : 'choose_offer') }}>
       {leadFree && filmFirst && <FreeFilmFirstCard variant={leadFree.variant} seconds={leadFree.seconds} idea={filmFirst.idea} onStart={filmFirst.onStart} /> /* KINEO-PAYWALL-FILME-PRIMEIRO-1510 */}
@@ -238,13 +241,17 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
         </button>)}
       </div>
       {CONVERSION_TIERS.map(tier => {
-        const plan = currency ? conversionPlan(tier, billing, currency, region, regra) : null
+        const welcomeAnnual = billing === 'annual' && !!annual && annualOfferCoversTier(tier)
+        const plan = currency ? conversionPlan(tier, billing, currency, region, regra, welcomeAnnual) : null
+        const terms = billing === 'monthly' && plan && percent(tier) > 0 && currency && monthlyFirstMonthCoversTier(tier)
+          ? planTerms(CONVERSION_NAMES[tier], formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), percent(tier))), plan.price)
+          : null
         return <button type="button" key={tier} disabled={loading || !plan} onClick={() => onUpgrade(tier, billing)}
           style={{ ...button, display: 'block', width: '100%', textAlign: 'left', marginBottom: 10, opacity: loading ? 0.6 : 1 }}>
-          <strong>{CONVERSION_NAMES[tier]} · {plan ? `${plan.price} ${plan.period}` : 'Loading price…'}</strong>
+          <strong>{terms ? terms.line : <>{CONVERSION_NAMES[tier]} · {plan ? `${plan.price} ${plan.period}` : 'Loading price…'}</>}</strong>
           {plan?.annualSaving ? <span data-kineo="upgrade-annual-saving" style={{ marginLeft: 8, fontSize: 12, fontWeight: 800, color: 'var(--accent)' }}>Save {plan.annualSaving}/yr</span> : null}
-          {billing === 'monthly' && firstMonth3hOpen && currency && monthlyFirstMonthCoversTier(tier) ? <span data-kineo="upgrade-first-month-3h" style={{ display: 'block', marginTop: 4, fontSize: 12, fontWeight: 800, color: 'var(--accent)' }}>{firstMonth.percentOff}% off your first month · {formatCheckoutMoney(currency, monthlyFirstMonthMinor(getTierPrice(tier, currency, region), firstMonth.percentOff))} first month</span> : null /* KINEO-BARRA-3H-MENSAL-1111 */}{/* KINEO-DECISOES-PRECO-3110 — a economia do anual em dinheiro, como InVideo/Runway/HeyGen */}
-          <ConversionPlanCapacity key={`${tier}_${billing}`} tier={tier} billing={billing} currency={currency} region={region} surface="upgrade" />
+          {terms ? <span data-kineo="upgrade-first-month-3h" style={{ display: 'block', marginTop: 4, fontSize: 12, fontWeight: 800, color: 'var(--accent)' }}>{percent(tier)}% off your first month</span> : null /* KINEO-BARRA-3H-MENSAL-1111 */}{/* KINEO-DECISOES-PRECO-3110 — a economia do anual em dinheiro, como InVideo/Runway/HeyGen */}
+          <ConversionPlanCapacity welcomeAnnual={welcomeAnnual} key={`${tier}_${billing}`} tier={tier} billing={billing} currency={currency} region={region} surface="upgrade" />
         </button>
       })}
       <p style={{ color: 'var(--muted)', fontSize: 12, lineHeight: 1.5 }}>Capacity counts standard films, with the entire allowance used for one format, without extras. Films and clips are alternatives, not added together.</p>

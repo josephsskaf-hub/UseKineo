@@ -10,7 +10,7 @@ export const CARTOON_PLAN_CAMPAIGN = 'cartoon_series'
 const tiers: readonly CheckoutTier[] = ['starter', 'basic', 'pro']
 
 /** One monthly allowance spent only on Standard cartoons of the selected duration. `percentOff` = this account's first month discount, as the server answered (0 = none). */
-export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementCurrency, regra: RegraDoCredito = 'filme', percentOff = 0) {
+export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementCurrency, regra: RegraDoCredito = 'filme', percentOff: number | ((tier: CheckoutTier) => number) = 0) {
   const cost = creditCostForDuration('cinematic_ai', true, seconds, regra)
   return tiers.map(tier => {
     const credits = creditosDoPlano(tier, regra)
@@ -20,7 +20,7 @@ export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementC
       : formatCheckoutMoney('usd', first(usd))
     const price = label(minor => minor)
     /** The discounted first month. Paint it only with the server's yes for this account. */
-    const firstMonth = label(minor => monthlyFirstMonthMinor(minor, percentOff))
+    const firstMonth = label(minor => monthlyFirstMonthMinor(minor, typeof percentOff === 'function' ? percentOff(tier) : percentOff))
     const episodes = Number.isSafeInteger(cost) && cost > 0 ? Math.floor(credits / cost) : 0
     return { tier, name: INDIVIDUAL_PLAN_NAMES[tier], credits, cost, episodes, price, firstMonth }
   })

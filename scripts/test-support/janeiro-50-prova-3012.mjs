@@ -35,7 +35,7 @@ async function tudo(h, fala) {
   }
 
   /** O caixa de verdade: o navegador desta pessoa aperta o botão do plano agora. Devolve o que a Stripe cobraria hoje. */
-  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe, conta: preparaConta }, tier, { anual = false, promo = null, mais = '' } = {}) {
+  async function cobra({ pessoa, parceiro, moeda = 'usd', stripe: mexe, conta: preparaConta }, tier, { anual = false, promo = null, mais = '', antesDePagar } = {}) {
     const env = h.makeEnv({ live: true, welcomeLive: true, checkoutPostMode: 'release' }), b = h.newBrowser(), DateMundo = globalThis.Date, agora = DateMundo.now()
     env.stripe.seedWelcome()
     const codigos = env.stripe.promotionCodes.list // a Stripe de verdade filtra pelo cupom pedido; a de mentira devolvia todos
@@ -58,11 +58,12 @@ async function tudo(h, fala) {
       }
     }
     const q = `tier=${tier}&billing=${anual ? 'annual' : 'monthly'}${promo ? '&promo=' + promo : ''}&cr=${agora >= VIRA ? 'segundo' : 'filme'}&kc=1${mais}`
+    await antesDePagar?.(env, b, q)
     const deNovo = () => aperta(h, env, b, q, moeda === 'brl' ? 'BR' : 'US'), r = await deNovo()
     const sessao = h.lastCreate(env)?.params ?? null, vai = r.headers.get('location') ?? '', criada = [...env.stripe.sessionStore.values()].at(-1)
     if (!sessao || !criada) return { sessao: null, vai, env, percent: null, /** a mesma pessoa aperta o mesmo botão, no mesmo servidor */ deNovo }
     const cheio = sessao.line_items[0].price_data.unit_amount, d = sessao.discounts?.[0]
-    return { sessao, vai, env, deNovo, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
+    return { sessao, vai, env, deNovo, q, navegador: b, id: criada.id, cheio, hoje: criada.amount_total, moeda: criada.currency, percent: Math.round((1 - criada.amount_total / cheio) * 1000) / 10,
       cupom: d ? d.coupon ?? env.stripe.promoStore.find((p) => p.id === d.promotion_code)?.code : null, texto: sessao.custom_text?.submit?.message ?? '', volta: new URL(sessao.success_url.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams, criou: env.stripe.calls.filter((c) => c.op === 'coupons.create').map((c) => c.params) }
   }
 
@@ -76,7 +77,7 @@ async function tudo(h, fala) {
     'conta antiga, nunca pagou': { quem: conta(60 * DIA) },
     'já pagou uma vez': { quem: conta(60 * DIA, { perfil: { has_paid: true, stripe_customer_id: 'cus_1' }, assinaturas: [{ status: 'canceled', metadata: {} }] }), nunca: true },
     'já usou a oferta': { quem: conta(20 * DIA, { perfil: { has_paid: true, stripe_customer_id: 'cus_1' }, assinaturas: [carimbada] }), nunca: true },
-    'usou e perdeu a marca de pago': { quem: conta(20 * DIA, { perfil: { has_paid: false, stripe_customer_id: 'cus_1' }, assinaturas: [carimbada] }), nunca: true, soJaneiro: true },
+    'usou e perdeu a marca de pago': { quem: conta(20 * DIA, { perfil: { has_paid: false, stripe_customer_id: 'cus_1' }, assinaturas: [carimbada] }), nunca: true },
     'link de parceiro': { quem: () => null, parceiro: true, telas: ['planos (/pricing)', 'volta do pagamento'] },
     'paga em reais (Brasil)': { quem: conta(60 * DIA), moeda: 'brl', telas: ['planos (/pricing)', 'volta do pagamento', 'planos do desenho', 'volta com o filme', 'porta do filme pronto', 'baixar sem marca', 'versão completa, em reais'] },
   }
@@ -122,6 +123,7 @@ async function tudo(h, fala) {
   const curto = { [JAN]: 'jan50', [FIM]: 'fim30', [TRES]: '3h30', [PARCEIRO]: 'parc50', WELCOME20: 'wel20' }
   const ctx = { h, fala, comFontes, cobra, caixa, mostra, naHora, GENTE, esperado, lista, conta, curto, formatCheckoutMoney }
 
+  if (so === 'preco-igual') return (await import('./preco-igual-3012.mjs')).prova(ctx, args.slice(1))
   if (args.includes('--base')) return base(ctx, args[args.indexOf('--base') + 1])
   if (quer('tabela')) await tabela(ctx)
   if (quer('regra')) { regra(); fala('ok · a regra: horas, quem entra, prazo e percentual do aviso') }
@@ -171,10 +173,8 @@ async function tabela({ fala, mostra, caixa, GENTE, esperado, lista, curto, form
       for (const [tela, r] of Object.entries(vistas)) {
         if (r[tier] === undefined) continue
         telas++
-        const calada = !jan && TELAS[tela].soJaneiro && r[tier] === 0, base = !jan && g.soJaneiro // como já é hoje: só a mensalidade cheia, ou a conta que perdeu a marca
-        if (!calada && !base) assert.equal(r[tier], percent, onde + ' · ' + tela + ': a tela mostra ' + r[tier] + '% e o caixa cobra ' + percent + '%')
-        if (jan) assert.equal(r[tier], percent, onde + ' · ' + tela)
-        vis.push(calada ? null : r[tier]);
+        assert.equal(r[tier], percent, onde + ' · ' + tela + ': a tela mostra ' + r[tier] + '% e o caixa cobra ' + percent + '%')
+        vis.push(r[tier]);
         ((porTela[tela] ??= {})[nome] ??= {})[hora] = r[tier]
       }
       const ditos = [...new Set(vis.filter((x) => x !== null))]
@@ -392,7 +392,7 @@ async function desligado({ comFontes, cobra, mostra, naHora, GENTE, fala }, font
   await comFontes(fontes, async () => {
     for (const [nome, percent, cupom] of [['visitante sem conta', 0, null], ['conta antiga, nunca pagou', 0, null], ['conta de 1 h, nunca pagou', 30, TRES]]) {
       const c = await naHora(agora, () => cobra({ pessoa: GENTE[nome].quem(agora) }, 'starter')); assert.deepEqual([c.percent, c.cupom], [percent, cupom], 'desligado · ' + nome)
-      const telas = await mostra(nome, agora, { fontes, telas: ['planos (/pricing)', 'botão das páginas de resposta', 'fim do teste'] }); for (const [t, r] of Object.entries(telas)) for (const p of PLANOS) if (r[p] !== undefined) assert.equal(r[p], TELAS[t].soJaneiro ? 0 : percent, 'desligado · ' + nome + ' · ' + t)
+      const telas = await mostra(nome, agora, { fontes, telas: ['planos (/pricing)', 'botão das páginas de resposta', 'fim do teste'] }); for (const [t, r] of Object.entries(telas)) for (const p of PLANOS) if (r[p] !== undefined) assert.equal(r[p], percent, 'desligado · ' + nome + ' · ' + t)
       const corpo = (await naHora(agora, () => servidor({ pessoa: GENTE[nome].quem(agora), fontes }).oferta())).corpo; assert.deepEqual(Object.keys(corpo).sort(), ['endsAtMs', 'monthlyEndsAtMs', 'monthlyOffer', 'nowMs', 'offer', 'welcomeEndsAtMs', 'welcomeOffer'], 'desligado: a resposta de sempre, sem campo novo')
     }
   })
@@ -443,7 +443,7 @@ async function contraprovas(ctx) {
     ['o cartão escreve 30% por conta própria', PLANOS_TSX, '<b>{monthlyOfferPercent}% off your first month</b>', '<b>30% off your first month</b>', casas([V, 'basic', meio, [P]])],
     ['o cartão calcula com 30%', PLANOS_TSX, 'getTierPrice(tier, resolvedCurrency, resolvedRegion), monthlyOfferPercent)', 'getTierPrice(tier, resolvedCurrency, resolvedRegion), 30)', casas([V, 'basic', meio, [P]])],
     ['em reais, a tela calcula com 30%', PLANOS_TSX, "getTierPrice(tier, 'usd')), monthlyOfferPercent)", "getTierPrice(tier, 'usd')), 30)", casas(['paga em reais (Brasil)', 'basic', meio, [P]])],
-    ['a home mostra o preço cheio', 'components/homeZero/Planos.tsx', 'descontoDoMes = deadlineMs !== null ? percentOff : 0', 'descontoDoMes = 0', casas([V, 'basic', meio, ['planos da home']])],
+    ['a home mostra o preço cheio', 'components/homeZero/Planos.tsx', 'descontoDoMes = percent(tier)', 'descontoDoMes = 0', casas([V, 'basic', meio, ['planos da home']])],
     ['a porta do filme com 30%', 'components/growth/PortaDoFilme2912.tsx', 'discounted ? quote.percentOff : 0', 'discounted ? 30 : 0', casas([A, 'starter', meio, ['porta do filme pronto']])],
     ['a barra do topo com 30%', 'components/AnnualWelcomeBar.tsx', '{mensal.percentOff}% off the first month', '{30}% off the first month', casas([N, 'basic', meio, ['barra do topo']])],
     ['o primeiro desenho da barra com 30%', 'lib/billing/annualWelcomeBarServer.ts', 'percentOff: monthly.percentOff, january: true as const', 'january: true as const', casas([N, 'basic', meio, ['barra do topo']])],
