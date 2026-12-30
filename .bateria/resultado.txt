@@ -1,0 +1,74 @@
+execucao 52747336773 · tipos success · montagem success
+
+## RESUMO
+total 21 · verdes 19 · novos 2 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-presenca-humana-2912.mjs
+test-quem-aparece-rota-2912.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-presenca-humana-2912.mjs
+fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at git (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/base-autor-manda-3012.mjs:10:26)
+    at daMain (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/base-autor-manda-3012.mjs:12:67)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:48:38)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-presenca-humana-2912.mjs:121:19) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    '',
+    'fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts\n'
+  ],
+  pid: 9176,
+  stdout: '',
+  stderr: 'fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts\n'
+}
+
+Node.js v24.24.0
+
+## test-quem-aparece-rota-2912.mjs
+fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at git (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/base-autor-manda-3012.mjs:10:26)
+    at daMain (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/base-autor-manda-3012.mjs:12:67)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:48:38)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-rota-2912.mjs:21:19) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    '',
+    'fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts\n'
+  ],
+  pid: 13773,
+  stdout: '',
+  stderr: 'fatal: bad object 82920e47727bc452abb8ca6dcff34d9e6cb54cf1:app/api/generate-video-cinematic/route.ts\n'
+}
+
+Node.js v24.24.0
