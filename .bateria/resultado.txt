@@ -1,0 +1,167 @@
+execucao 52700205952 · tipos success · montagem success
+
+## RESUMO
+total 222 · verdes 127 · novos 2 · vermelhos nos dois 93 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-credito-vitrine-2612.mjs
+test-textos-ficam-2912.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-home-remodela-2010.mjs
+test-paginas-lote1-1210.mjs
+test-rodape-seedance-0212.mts
+test-selo-editorial-residuos-0312.mjs
+test-trending-1310.mjs
+test-vs-rivais-0311.mjs
+test-engine-landing-intent.mjs
+test-google-porta-1711.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ia-claras-2110.mjs
+test-selo-citacoes-0212.mjs
+test-trafego-undo-2310.mjs
+test-home-cards-claros-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-bf-so-starter-2311.mjs
+test-cartoon-tracao.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-formatos-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-editorial-selo-15s-0312.mjs
+test-five-improvements.mjs
+test-google-brand-1012.mjs
+test-kids-venda-2010.mjs
+test-paginas-ia-0111.mts
+test-remix-paginas-3110.mjs
+test-showcase-2026-10-02.mjs
+test-trafego-pages-2310.mjs
+test-afiliados-40-2026-10-06.mjs
+test-consentimento-1610.mjs
+test-achados-trem2-0712.mjs
+test-agency-appearance.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-citacoes-filme-2411.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-frente-0411.mjs
+test-home-cards-botoes-2010.mjs
+test-kids-sem-oferta-0411.mjs
+test-locale-readiness.mjs
+test-mcp-studio-2010.mjs
+test-paginas-citaveis-1011.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-trafego-index-2310.mjs
+test-vitrine-paginas-1011.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-bebe-que-fala-2010.mjs
+test-galeria-home-2710.mjs
+test-bing-seo-1510.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-lastmod-0911.mjs
+test-ctr-titulos-1012.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-paginas-motor-1610.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-tela-nova-1011.mjs
+test-watch-home-1311.mjs
+test-topo-3-piores-0712.mjs
+test-ads-simples-2810.mjs
+test-black-friday-page-2810.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-h3-turbo-localized-0811.mjs
+test-motores-geo-2026-10-06.mjs
+test-preco-visivel-2026-09-02.mjs
+test-runway-alternative-1011.mjs
+test-trust-center.mjs
+test-watch-precos-1311.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-compradores-2111.mjs
+test-compra-sem-seedance-1111.mjs
+test-demo-sob-medida-1510.mjs
+test-h3-turbo-public-page-0711.mjs
+test-llms-paginas-citadas.mjs
+test-motores-limpos-0212.mjs
+test-paginas-citadas-0511.mjs
+test-paginas-ugc-2010.mjs
+test-s25-abre-2026-10-06.mjs
+test-works-with-claude-2026-09-30.mjs
+test-b2b-bulk-page.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-home-3-cards-1910.mjs
+test-interface-language.mjs
+test-motores-saem-0511.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-desenho-som-2110.mjs
+test-clipes-2026-09-29.mjs
+test-geo-rodada2-2026-10-08.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-google-porta-1711.mjs
+   AssertionError [ERR_ASSERTION]: Exact independently approved film caller; no prose/table exception
+
+## AUSENTES
+nenhum
+
+## test-credito-vitrine-2612.mjs
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+✗ parou em paginas 2/4
+   560 endereços; 343 levam 1º de janeiro, 217 ficam com a data deles
+✓ mapa · 4 contraprova(s) · 7.9 s · 668 MB
+   comparação com a base: pulada (a entrega não está na história)
+   121 de 176 páginas mudam em 01/01/2027 00:00:00
+✓ paginas 3/4 · 0 contraprova(s) · 14.1 s · 773 MB
+✓ datas · 15 contraprova(s) · 10.7 s · 679 MB
+✓ comparacao · 2 contraprova(s) · 0.4 s · 216 MB
+   a entrega não está na história: pulado
+✓ modulos · 0 contraprova(s) · 0.2 s · 217 MB
+✓ telas · 5 contraprova(s) · 2.4 s · 430 MB
+✓ assistentes · 10 contraprova(s) · 5.4 s · 543 MB
+✓ frases · 10 contraprova(s) · 8.2 s · 680 MB
+✓ emails · 16 contraprova(s) · 2.1 s · 441 MB
+✓ cartas · 8 contraprova(s) · 3.0 s · 491 MB
+✓ presente · 5 contraprova(s) · 1.2 s · 335 MB
+✓ rotas · 4 contraprova(s) · 1.2 s · 351 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 218 MB
+18 partes · 1 com erro · 45 s
+
+## test-textos-ficam-2912.mjs
+    "  const nested = new URLSearchParams(q.get('redirect')?.split('?')[1])\n" +
+    "  const text = nested.get('prompt') ?? q.get('ideia') ?? q.get('prompt')\n" +
+    '  if (!text) return { href }\n' +
+    '  const safe = new URLSearchParams()\n' +
+    '  for (const [key, value] of [...nested, ...q]) {\n' +
+    '    if (setting.test(key)) safe.set(key, value)\n' +
+    '  }\n' +
+    '  return {\n' +
+    "    href: '/create/film?' + safe,\n" +
+    '    onClickCapture: (event: { currentTarget?: Element; preventDefault(): void }) => {\n' +
+    '      const ready = comContaDoTexto(event.currentTarget, owner, text, safe, (actor, delayed) => {\n' +
+    '        if (!prepare(actor, text)) post(text, safe)\n' +
+    "        else if (delayed) window.location.assign(destination + '?' + safe)\n" +
+    '        else return true\n' +
+    '      })\n' +
+    '      if (!ready) event.preventDefault()\n' +
+    '      return ready\n' +
+    '    },\n' +
+    '  }\n' +
+    '}',
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
