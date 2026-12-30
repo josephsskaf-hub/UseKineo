@@ -22,6 +22,7 @@ type FilmReview = {
   origin: { language: string; visuals: string[] } | null
   translation: { source: string; language: string; cues: string[] | null } | null
 }
+type FilmIdeas = { video: string; list: { title: string; prompt: string; angle: string }[] }
 export type FilmReturn = {
   duration: 15 | 30 | 35 | 45 | 60 | 90
   engine: string
@@ -30,7 +31,7 @@ export type FilmReturn = {
   look?: FilmLook
   scriptMode: 'ai' | 'verbatim'
   reducedFrom?: string | null
-} & (FilmReview | { kind: 'submitted'; generation: string; started: number; topic: string; title?: string })
+} & (FilmReview | { kind: 'submitted'; generation: string; started: number; topic: string; title?: string; ideas?: FilmIdeas })
 
 type RequestPreview = { script: string; scenes: { label: string; text: string; image: string }[]; idea: string; language: string; previewId?: string }
 export function saveRequestPreview(owner: string, id: string, preview: RequestPreview | null) {
@@ -49,6 +50,13 @@ export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
     } catch { /* The full receipt below is also usable. */ }
   }
   saveRequest(owner, id, { resume })
+}
+
+export function saveFilmIdeas(owner: string, id: string, generation: string, ideas: FilmIdeas) {
+  const resume = readFilmRequest(owner, id)?.resume
+  if (resume?.kind === 'submitted' && resume.generation === generation && ideas.list.length) {
+    saveRequest(owner, id, { resume: { ...resume, ideas } })
+  }
 }
 
 export function submittedRequest(owner: string, id: string) {
@@ -72,7 +80,14 @@ function saveRequest(owner: string, id: string, update: { resume: FilmReturn } |
 function filmReturn(value: FilmReturn | undefined): FilmReturn | undefined {
   if (!value || ![15, 30, 35, 45, 60, 90].includes(value.duration) || typeof value.engine !== 'string') return
   if (value.kind === 'submitted' && /^[\w-]{8,100}$/.test(value.generation) && Number.isFinite(value.started) &&
-      typeof value.topic === 'string' && (!value.title || typeof value.title === 'string')) return value
+      typeof value.topic === 'string' && (!value.title || typeof value.title === 'string')) {
+    const ideas = value.ideas
+    if (ideas && (!Array.isArray(ideas.list) || ideas.list.length > 3 || !ideas.list.every(i =>
+      typeof i?.title === 'string' && typeof i.prompt === 'string' && typeof i.angle === 'string'))) {
+      return { ...value, ideas: undefined }
+    }
+    return value
+  }
   if (value.kind === 'review' && typeof value.script === 'string' && value.script.trim() && typeof value.idea === 'string' &&
       (!value.edits || (Array.isArray(value.edits) && Array.isArray(value.origin?.visuals) &&
         value.edits.every(e => typeof e?.texto === 'string' && typeof e.visual === 'string')))) return value

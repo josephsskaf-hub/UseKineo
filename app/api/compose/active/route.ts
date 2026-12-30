@@ -128,11 +128,11 @@ export async function GET(req: Request) {
           if (!birth.claim) return m ? incerto() : NextResponse.json({ generation_id: generationId, state: 'none', missing: true })
           if (m?.quality_rejection) {
             const rejection = await readVerifiedQualityRejection({ db: admin, secret: serviceKey, userId, generationId })
-            if (rejection) return NextResponse.json({ generation_id: generationId, state: 'failed', refunded: rejection.refunded,
-              error: 'This video did not pass its quality check. It will not restart automatically.' })
+            if (rejection) return NextResponse.json({ generation_id: generationId, refunded: rejection.refunded,
+              error: 'This video did not pass its quality check. It will not restart automatically.', state: 'failed' })
           }
-          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering',
-            starting: birth.claim.status !== 'settled', slow: birth.claim.falModels?.some(model => /kling/i.test(model)) })
+          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, starting: birth.claim.status !== 'settled',
+            slow: birth.claim.falModels?.some(model => /kling/i.test(model)), state: 'rendering' })
           const refunded = birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)
           return NextResponse.json({ generation_id: generationId,
             ...(birth.claim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
