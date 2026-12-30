@@ -101,7 +101,7 @@ check('27. memoria encontrada devolve sem gastar (return antes do fetch)', /cons
 // chave da OpenAI ser sequer lida.
 check(
   '27b. o modo so-leitura corta o caminho do modelo antes de tudo',
-  /if \(opts\?\.escrever === false\) return null/.test(escritor) &&
+  /if \(opts\?\.escrever === false\) return temporadaGravada\(admin, userId, videoId\)/.test(escritor) &&
     escritor.indexOf('opts?.escrever === false') < escritor.indexOf('OPENAI_API_KEY'),
 )
 check('27c. o GET da rota usa exatamente esse modo de leitura', /garantirTemporada\(admin, userId, alvo, \{ escrever: false \}\)/.test(corpoGet))

@@ -47,7 +47,7 @@ export type FilmeDaTemporada = {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Admin = SupabaseClient<any, any, any>
 
-/** Diferencia ausência de erro de leitura e de versão antiga. Só a tela pode substituir a antiga. */
+/** Só a tela e os envios reais substituem uma versão antiga. */
 async function memoria(
   admin: Admin,
   userId: string,
@@ -102,17 +102,49 @@ const SISTEMA = [
   'TOPIC: five distinct useful angles on the EXACT same subject. Use the main entity in every seed and as its anchor.',
   'Return JSON only: {"kind":"story","language":"film language code","dead":[],"episodes":[{"title":"...","seed":"...","anchor":"...","actors":[]}]}',
   'kind is story or topic. Each title unique, no numbering, max 70 characters. Seed: one specific self-contained sentence, 12–160 characters, for the editor.',
-  'Anchor: meaningful name, role, object or place copied exactly from BOTH narration and seed in identical grammatical form. Never a function word.',
+  'Anchor: a noun (name, role, object or place) from BOTH narration and seed. Natural case endings are fine. A single kanji noun is enough. Never a function word.',
   'Actors: names or roles of characters acting in this episode using the original terms. Use [] for topics.',
 ].join('\n')
 
-const words = (v: string) => v.normalize('NFKC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? ''
-const contains = (s: string, term: string) => /[\p{Script=Han}\p{Script=Thai}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(term)
-  ? s.includes(term) : (' ' + s + ' ').includes(' ' + term + ' ')
+// A mudança de escrita também separa palavras: このiPhoneは, הiPhone.
+const words = (v: string) => v.normalize('NFKC').toLowerCase()
+  .replace(/[\p{Script=Hebrew}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]+/gu, ' $& ')
+  .match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? ''
+const semEspacos = /[\p{Script=Han}\p{Script=Thai}\p{Script=Hiragana}\p{Script=Katakana}]/u
+const substantivoCurto = /^[\p{Script=Han}\p{Script=Thai}]$/u
+const declina = new Set(['ru', 'uk', 'pl', 'cs', 'tr', 'de'])
+
+// Mesma comparação para a âncora e para quem pode agir. Nunca encurte "mar" até "mark".
+function mesmoRadical(a: string, b: string, language: string) {
+  if (a === b) return true
+  if (language === 'he' && /^[א-ת]+$/u.test(a) && /^[א-ת]+$/u.test(b)) {
+    const semPrefixo = (s: string) => s.length >= 4 ? s.replace(/^[בכלמהוש]/u, '') : s
+    return semPrefixo(a) === b || semPrefixo(b) === a || semPrefixo(a) === semPrefixo(b)
+  }
+  if (!declina.has(language) || Math.min(a.length, b.length) < 4 || !/^\p{L}+$/u.test(a + b)) return false
+  let prefixo = 0
+  while (prefixo < a.length && a[prefixo] === b[prefixo]) prefixo++
+  const sobra = prefixo >= 5 ? 3 : 2
+  return prefixo >= 3 && Math.max(a.length, b.length) - prefixo <= sobra
+}
+
+function contemTermo(texto: string, termo: string, language: string) {
+  if (!termo) return false
+  if (semEspacos.test(termo)) return texto.includes(termo)
+  const partes = termo.split(' ')
+  return texto.split(' ').some((_, i, lista) => i + partes.length <= lista.length &&
+    partes.every((parte, j) => mesmoRadical(lista[i + j], parte, language)))
+}
 const generic = new Set('the a an is was that this and of for his her with from then their they she who after when into there one he it el la los las una un del que en por con para de su le les des une et dans du sur son der die das und ein eine mit von den dem auf ist как это она его они что для или של את הוא היא על עם היה uma um da do dos das com seu sua'.split(' '))
 const returnsAlive = /(?:\b(?:revives?|resurrect\w*|risen|alive again|still alive|(?:back|returns?|comes?) (?:back )?(?:to life|from the (?:dead|grave))|vuelve a la vida|resucita|revient à la vie|ressuscite|wieder lebendig|kehrt ins leben zurück)\b|воскрес|ожива|חוזר לחיים|קם לתחייה|volta à vida)/iu
 
-function wrongLanguage(text: string, language: string, script: ReturnType<typeof dominantScript>) {
+function wrongLanguage(text: string, language: string, script: ReturnType<typeof dominantScript>, anchor: string) {
+  // A marca pode ocupar metade de uma frase curta. Julgue o restante da frase.
+  if (/^(ja|zh|th|he)$/.test(language) && /^\p{Script=Latin}+$/u.test(anchor)) {
+    const semMarca = words(text).split(' ').filter(w => w !== anchor).join(' ')
+    const esperado = language === 'he' ? 'hebrew' : language === 'th' ? 'thai' : 'cjk'
+    return dominantScript(semMarca)?.name !== esperado
+  }
   if (dominantScript(text) !== script) return true
   if (script) return false
   const result = lerLingua2612(text)
@@ -124,33 +156,52 @@ function conferir(raw: unknown, narration: string, language: string) {
   if (r?.language !== language || (r.kind !== 'story' && r.kind !== 'topic') ||
       !Array.isArray(r.episodes) || !Array.isArray(r.dead)) return null
   const fala = words(narration), script = dominantScript(narration)
+  const contains = (text: string, term: string) => contemTermo(text, term, language)
   const dead = r.dead.filter((v): v is string => typeof v === 'string').map(words).filter(Boolean)
   const episodes = r.episodes.slice(0, r.kind === 'story' ? 4 : 5).filter(e => {
     if (typeof e?.title !== 'string' || typeof e.seed !== 'string' || typeof e.anchor !== 'string' ||
         e.anchor.length > 80 || !Array.isArray(e.actors)) return false
     const anchor = words(e.anchor)
-    if (!/\p{L}/u.test(anchor) || anchor.split(' ').every(w => generic.has(w) || w.length < 2)) return false
+    if (!/\p{L}/u.test(anchor) || anchor.split(' ').every(w => generic.has(w) || (w.length < 2 && !substantivoCurto.test(w)))) return false
     if (!contains(fala, anchor) || !contains(words(e.seed), anchor)) return false
-    if (wrongLanguage(e.seed, language, script) || wrongLanguage(e.title, language, script)) return false
+    if (wrongLanguage(e.seed, language, script, anchor)) return false
     if (r.kind === 'story' && returnsAlive.test(e.title + ' ' + e.seed)) return false
     return !e.actors.some((v: unknown) => typeof v !== 'string' || dead.some(d => contains(words(v), d) || contains(d, words(v))))
   })
   return { episodes, language }
 }
 
-export async function garantirTemporada(
-  admin: Admin, userId: string, filme: FilmeDaTemporada,
-  opts?: { escrever?: boolean; timeoutMs?: number; renovarAntiga?: boolean },
-): Promise<TemporadaEscrita | null> {
+type Opcoes = { escrever?: boolean; timeoutMs?: number; renovarAntiga?: boolean }
+type Escrita = Promise<TemporadaEscrita | null>
+// Rotas diferentes podem carregar cópias deste módulo no mesmo processo.
+const servidor = globalThis as typeof globalThis & { kineoTemporadas?: Map<string, Escrita> }
+const emCurso = servidor.kineoTemporadas ??= new Map<string, Escrita>()
+
+export async function garantirTemporada(admin: Admin, userId: string, filme: FilmeDaTemporada, opts?: Opcoes): Escrita {
   const videoId = typeof filme.id === 'string' ? filme.id : null
   if (!videoId) return null
+  if (opts?.escrever === false) return temporadaGravada(admin, userId, videoId)
+  const chave = JSON.stringify([userId, videoId])
+  const prazo = typeof opts?.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : 25_000
+  const pendente = emCurso.get(chave)
+  if (pendente) {
+    // O lote não herda os 25 s da tela e não cancela a escrita dela.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), prazo) })
+    try { return await Promise.race([pendente, limite]) } finally { clearTimeout(timer) }
+  }
+  const tarefa = escreverTemporada(admin, userId, videoId, filme, prazo, opts)
+  emCurso.set(chave, tarefa)
+  try { return await tarefa } finally { emCurso.delete(chave) }
+}
+
+async function escreverTemporada(admin: Admin, userId: string, videoId: string, filme: FilmeDaTemporada, prazo: number, opts?: Opcoes): Escrita {
   const jaTem = await memoria(admin, userId, videoId)
   if (jaTem === 'erro' || (jaTem === 'antiga' && !opts?.renovarAntiga)) return null
   if (jaTem && jaTem !== 'antiga') return jaTem
-  if (opts?.escrever === false) return null
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return null
-  const signal = AbortSignal.timeout(typeof opts?.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : 25_000)
+  const signal = AbortSignal.timeout(prazo)
   let falaDoFilme = typeof filme.script === 'string' ? filme.script.trim() : ''
   let original = narrationLanguage(filme.language)
   if (!falaDoFilme) {
@@ -164,7 +215,9 @@ export async function garantirTemporada(
       }
     } catch { return null }
   }
-  falaDoFilme = falaSemMarcadores(falaDoFilme)
+  // Só aqui: a função compartilhada junta linhas antes de podermos distinguir rubricas de apartes.
+  falaDoFilme = falaDoFilme.replace(/\[[^\]]*\]/gu, ' ').split(/\r?\n/u).map(linha => falaSemMarcadores(linha)
+    .replace(/(^|[.!?…。！？])(?:\s*\([^()]*\))+/gu, '$1')).join(' ').replace(/\s+/gu, ' ').trim()
   if (!falaDoFilme) return null
   const request = typeof filme.topic === 'string' ? filme.topic : ''
   const title = typeof filme.title === 'string' ? filme.title.trim() : ''
@@ -194,6 +247,9 @@ export async function garantirTemporada(
       const parsed = conferir(raw, falaDoFilme, language)
       const t = prepararTemporada(parsed, tituloDaSerie)
       if (!t || signal.aborted) continue
+      const recente = await memoria(admin, userId, videoId)
+      if (recente === 'erro' || signal.aborted) return null
+      if (recente && recente !== 'antiga') return recente
       await guardar(admin, userId, videoId, t)
       return t
     } catch { return null }

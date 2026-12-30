@@ -569,17 +569,13 @@ export async function GET(req: NextRequest) {
     for (const d of batch) {
       try {
         // ═══ sprint-assinaturas #23 ═══════════════════════════════════════
-        // Sem escrita no dry-run. Se a escrita falhar, não enviar nem carimbar.
+        // A temporada é opcional. Sem ela, a carta original continua saindo.
         let temporada = null
         if (d.filmeRaw) {
           try {
-            temporada = await garantirTemporada(admin, d.id, d.filmeRaw, { timeoutMs: 10_000 })
+            temporada = await garantirTemporada(admin, d.id, d.filmeRaw, { timeoutMs: 10_000, renovarAntiga: true })
           } catch (e) {
             console.warn('[send-next-episode-wall] temporada falhou:', e instanceof Error ? e.message : String(e))
-          }
-          if (!temporada) {
-            resultados.push({ email: d.email, outcome: 'skipped: sem temporada' })
-            continue
           }
         }
         const res = await fetch('https://api.resend.com/emails', {
