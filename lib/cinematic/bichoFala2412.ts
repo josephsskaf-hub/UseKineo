@@ -14,7 +14,7 @@ export const bichoNoFilme2412 = (email: string | null | undefined, desenhado: bo
   bichoFalaLigado2412(email, modo) && (desenhado || contaDaCasaExata(email))
 /** Diálogo desenhado em um único filme curto. Sem contexto de desenho, a foto conserva a regra anterior. */
 export type ModoDoisComBicho2412 = ModoBichoFala2412
-export const DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'internal'
+export const DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'
 export const doisComBicho2412 = (email?: string | null, desenho = false, segundos = 0, modo: ModoDoisComBicho2412 = DOIS_COM_BICHO_2412): boolean =>
   desenho && segundos === 15 && bichoFalaLigado2412(email, modo)
 
