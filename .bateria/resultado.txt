@@ -1,0 +1,27 @@
+execucao 52739974593 · tipos success · montagem success
+
+## RESUMO
+total 7 · verdes 6 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-motor-caiu-2912.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-motor-caiu-2912.mjs
+ias Ward, kept the lighthouse alone for thirty years, exactly as the author wrote; appearance anchors: 60-70, gray, facial hair: gray beard, light skin. Elias Ward, a gray-bearded lighthouse keeper in a navy coat, climbs a spiral staircase at night during a storm. no readable text, letters, numbers, labels or signage anywhere in the frame Keep the face and outfit of <IMAGE_REF_0>. Mouth closed, no speaking.\\n3-7 s (shot 2, hard cut): Photoreal film. Identity: Mara Quinn, exactly as the author wrote: \\"young red-haired radio operator in a green sweater\\". Mara Quinn, a young red-haired woman in a green sweater, listens intently to a faint call on the radio. no readable text, letters, numbers, labels or signage Keep the face and outfit of <IMAGE_REF_1>. Mouth closed, no speaking.\\n7-10 s (shot 3, hard cut): Photoreal film. Identity: Elias Ward, kept the lighthouse alone for thirty years, exactly as the author wrote; appearance anchors: 60-70, gray, facial hair: gray beard, light skin. Elias Ward turns a massive lighthouse lamp, its beam slicing through the stormy night toward the sea. no readable text, letters, numbers, labels or signage anywhere in the frame Keep the face and outfit of <IMAGE_REF_0>. Mouth closed, no speaking.\\n10-15 s (shot 4, hard cut): Photoreal film. Wide shot. Identity: Elias Ward, kept the lighthouse alone for thirty years, exactly as the author wrote; appearance anchors: 60-70, gray, facial hair: gray beard, light skin. Elias and Mara watch a small fishing boat safely reaching the harbor as dawn light breaks over the horizon. no readable text, letters, numbers, labels or signage anywhere in the frame Keep the face and outfit of <IMAGE_REF_0>. Mouth closed, no speaking.","image_urls":["https://v3b.fal.media/files/b/0ab3d531/hceF35nALFgYRRrVm7J7A.jpg","https://v3b.fal.media/files/b/0ab3d531/7zjTYzXVR-RBbOMjCKCpB.jpg"],"duration":15,"resolution":"720p","aspect_ratio":"9:16"}],"terminal_failed_jobs":[],"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","cost_usd":2.355,"country":"BR","original_request_id":"gem-2","submitted_at":"2026-11-25T12:00:00.000Z","fallback_scenes":[{"prompt":"Scene 0","duration":6},{"prompt":"Scene 1","duration":6},{"prompt":"Scene 2","duration":6}],"fallback_response":{"scenes":["a","b","c"],"scene_captions":["","",""],"scene_prompts":["a","b","c"],"clip_seconds":[6,6,6],"clip_word_starts":[0,0,0]},"motor_do_clipe":"gemini_omni_flash","kling4_reserva":{"model":"kling/v4/reference-to-video","input":{"duration":15,"image_urls":["https://v3b.fal.media/files/b/0ab3d531/hceF35nALFgYRRrVm7J7A.jpg","https://v3b.fal.media/files/b/0ab3d531/7zjTYzXVR-RBbOMjCKCpB.jpg"],"resolution":"720p","aspect_ratio":"9:16","multi_prompt":[{"prompt":"Photoreal film. Identity: Elias Ward, kept the lighthouse alone for thirty years, exactly as the author wrote; appearance anchors: 60-70, gray, facial hair: gray beard'... 13076 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
