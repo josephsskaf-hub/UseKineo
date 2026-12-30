@@ -8,14 +8,15 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import type { LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { useTextosCriacao } from '@/lib/ui/useTextosCriacao'
+import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import ingles from '@/lib/ui/criacao/en.json'
 
 type Chave = keyof typeof ingles.roteiro
 export type Superficie = 'film' | 'studio' | 'studio_create' | 'server_refusal'
 
-export function useRoteiroCopy() {
+export function useRoteiroCopy(idioma?: MenuLanguage) {
   const lingua = useInterfaceLanguage('avisos') // com 'avisos', o hebraico do menu também vale aqui
-  const dicionario = useTextosCriacao(lingua)?.roteiro ?? ingles.roteiro
+  const dicionario = useTextosCriacao(idioma ?? lingua)?.roteiro ?? ingles.roteiro
   return (chave: Chave, valores: Record<string, string | number> = {}) =>
     dicionario[chave].replace(/\{(\w+)\}/g, (inteiro, k: string) => String(valores[k] ?? inteiro))
 }

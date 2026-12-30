@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { observarTelasAntigas } from '@/lib/alarmeTelasAntigas2912'
+import { contarContencao3012 } from '@/lib/quebra2912'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { trackClosedEvent, observeVisitDocument } from '@/lib/analytics'
@@ -11,6 +12,7 @@ export default function VisitPageSignal() {
   const pathname = usePathname()
   // Shared layout elements can stay mounted across two distinct pages.
   useEffect(observarTelasAntigas, [pathname])
+  useEffect(contarContencao3012, [])
   const [actor, setActor] = useState<string | null>(null)
   useEffect(() => {
     const { data } = createClient().auth.onAuthStateChange((_event, session) => setActor(session?.user.id ?? null))

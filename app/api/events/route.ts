@@ -610,6 +610,14 @@ export async function POST(req: NextRequest) {
       body.metadata = { seconds, duration, has_photo }
       body.path = '/create/film'
     }
+    if (name === 'dom_trocado_contido') {
+      const { rotaAntiga } = await import('@/lib/telasAntigas2912')
+      const { tipo, traduzida } = body.metadata ?? {}
+      if ((tipo !== 'removeChild' && tipo !== 'insertBefore') || typeof traduzida !== 'boolean')
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { tipo, traduzida }
+      body.path = rotaAntiga(typeof body.path === 'string' ? body.path : '')
+    }
     if (name === 'legacy_block_seen') {
       const { ehTelaAntiga, rotaAntiga } = await import('@/lib/telasAntigas2912')
       const { codigo, aparelho, novo } = body.metadata ?? {}
