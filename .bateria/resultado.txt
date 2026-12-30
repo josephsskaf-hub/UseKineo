@@ -1,0 +1,207 @@
+execucao 52660805884 · tipos success · montagem success
+
+## RESUMO
+total 460 · verdes 289 · novos 1 · vermelhos nos dois 170 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-filme15-gate-integration-2610.mjs
+
+## NOS_DOIS
+test-fluxo-leva2-3010.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-parceiro-eyebible-1410.mjs
+test-precos-clipes-kling25-1610.mjs
+test-quadro-real-2026-09-02.mjs
+test-sem-legenda-2026-10-06.mjs
+test-verbatim-intocavel-2010.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-botao-35s-0411.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-compra-avulsa-ui-2410.mjs
+test-estreia-download-1911.mjs
+test-filme-recibo-motor-1811.mjs
+test-home-welcome-goal-router.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling-duracao-2026-09-15.mjs
+test-legenda-rtl-2710.mjs
+test-local-business-ad-brief.mjs
+test-meta95-refazer-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-oferta-3h-0411.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-serie-memoria-2026-09-04.mjs
+test-versao-60s-1310.mjs
+test-voz-conferida-2212.mts
+test-filmes-f1-virgula-1910.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-mao-juiz-1610.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-estreia-3110.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-escrita-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-s25-abre-2026-10-06.mjs
+test-script-preflight.mjs
+test-varredura-limites-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-espera-retorno-1312.mjs
+test-fluxo-leva1-3010.mts
+test-gratis-refaz-imagem-0311.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-refazer-cena-2710.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-filme-rapido-1710.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-done-workspace.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-motores-pausados-2026-09-15.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-studio-novo-3011.mts
+test-video-ready-footer.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fim-inteiro-1112.mjs
+test-bebe-que-fala-2010.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-film-ready-reveal-notif-0912.mts
+test-k4-sujeito-final-0111.mts
+test-laco-viral-2026-09-17.mjs
+test-leva-rebase-2610.mjs
+test-motores-saem-0511.mjs
+test-narracao-degrau.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-recarga-pagante-0111.mts
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-trial-balance-bridge.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-data-cache-no-store.mjs
+test-avatar-preso-2010.mjs
+test-gancho-1q-2026-10-03.mjs
+test-k4-narracao-cabe-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-motores-dia-2026-09-22.mjs
+test-parede-episodio-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-velocidade-3011.mjs
+test-desenho-som-2110.mjs
+test-estorno-narracao-1310.mjs
+test-filmes-f1f4-1910.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-download-oferta-2810.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-private-file-share.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-restauracao-2026-09-09.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-studio-prompt-limit.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-h3-turbo-abre-0511.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-avulso-unico-3110.mjs
+test-avatar-fora-2026-09-28.mjs
+test-cartoon-tela-0411.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-gratis-refaz-cena-0311.mjs
+test-legenda-bengali-2010.mjs
+test-mcp-studio-2010.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vitrine-filmes-2610.mjs
+test-desenho-nota9-2110.mjs
+test-estilo-filme-ui-2511.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kids-venda-2010.mjs
+test-last-setup-memory.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-paid-upgrade-reason.mjs
+test-parede-v1-2026-09-23.mjs
+test-proximo-episodio-0111.mts
+test-recusa-botao-3110.mjs
+test-remix-paginas-3110.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-selo-filme15-0212.mjs
+test-site-novo-episodio-0712.mjs
+test-trial-best-activation.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-filme15-gate-integration-2610.mjs
+PASS adapter signs the full state and reads only the owner/render event
+PASS CAS precedes judging; exact context survives; terminal URL waits for next poll
+PASS failed gate withholds URL until real ledger confirms idempotent refund and event
+PASS actual provider poll preserves 13.96 seconds even while legacy display rounds to 14
+
+evalmachine.<anonymous>:29
+            const watching = req.nextUrl.searchParams.get('first_look') === '1' && firstLookEnabled(contaDaCasaExata(user.email));
+                             ^
+
+ReferenceError: req is not defined
+    at evalmachine.<anonymous>:29:30
+    at async statusGate (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:126:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:130:19
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:52:37)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:129:1
+
+Node.js v24.24.0
