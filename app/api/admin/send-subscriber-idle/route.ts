@@ -149,13 +149,13 @@ export async function GET(req: NextRequest) {
         subscribers_scanned: subs.length,
         targets: alvos.length,
         next_batch_size: Math.min(batch, alvos.length),
-        sample: alvos.slice(0, 20).map((a) => ({ email: a.email, plan: a.plan, credits: a.credits, days_idle: a.daysIdle, last_title: a.lastTitle, ideas: ideasFor(a).map((i) => i.label) })),
+        sample: alvos.slice(0, 20).map((a) => ({ user: a.id.slice(0, 8), plan: a.plan, credits: a.credits, days_idle: a.daysIdle, own_story: Boolean(a.lastTitle), ideas: ideasFor(a).length })), // sem endereço nem texto da pessoa
         hint: `Append &confirm=SEND (optionally &limit=N, max ${MAX_BATCH}) to send the next batch. No credits, plans or subscriptions are touched.`,
       })
     }
 
     let sent = 0
-    const results: Array<{ email: string; outcome: string }> = []
+    const results: Array<{ user: string; outcome: string }> = []
     for (const a of alvos.slice(0, batch)) {
       const { subject, text, html } = buildEmail(a)
       try {
@@ -164,16 +164,16 @@ export async function GET(req: NextRequest) {
           headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: FROM_EMAIL, to: [a.email], reply_to: REPLY_TO, subject, text, html, headers: unsubscribeHeaders(a.id) }),
         })
-        if (!res.ok) { results.push({ email: a.email, outcome: `resend ${res.status}` }); continue }
+        if (!res.ok) { results.push({ user: a.id.slice(0, 8), outcome: `resend ${res.status}` }); continue }
         await admin.from('events').insert({
           user_id: a.id, name: STAMP,
           metadata: { campaign: 'subscriber_idle', plan: a.plan, credits: a.credits, days_idle: a.daysIdle, sequel: Boolean(a.lastTitle), sent_by: porCron && !ADMIN_EMAILS.has(adminEmail) ? 'cron' : adminEmail }, // KINEO-ASSINANTE-DIA3-2026-10-13
         })
         sent += 1
-        results.push({ email: a.email, outcome: 'sent' })
+        results.push({ user: a.id.slice(0, 8), outcome: 'sent' })
         await new Promise((r) => setTimeout(r, 700))
       } catch (e) {
-        results.push({ email: a.email, outcome: `error ${e instanceof Error ? e.message : String(e)}` })
+        results.push({ user: a.id.slice(0, 8), outcome: `error ${e instanceof Error ? e.name : 'unknown'}` })
       }
     }
     return NextResponse.json({ mode: 'SENT', sent, remaining_after: Math.max(0, alvos.length - batch), results })

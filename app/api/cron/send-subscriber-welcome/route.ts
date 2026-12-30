@@ -4,7 +4,7 @@
 //   · Sem ?confirm=SEND é só leitura: responde quem receberia agora e por que os outros esperam. Nada é gravado nem enviado.
 //   · Entra o cron (Authorization: Bearer CRON_SECRET) ou a casa logada. Sem CRON_SECRET, o cron não entra.
 //   · Uma vez por pessoa, para sempre. O carimbo `subscriber_welcome_sent` tem id fixo por conta e é reservado ANTES do envio: duas rodadas ao mesmo tempo disputam a mesma linha, e uma
-//     ganha. Envio que falha solta a reserva, e a hora seguinte tenta de novo. Rodada que morre no meio deixa a reserva, e a hora seguinte a retoma com a mesma chave de idempotência,
+//     ganha. Só uma recusa certa da Resend solta a reserva. Tempo esgotado ou erro do lado dela pode ter saído: a reserva fica, e segura também o e-mail de parado. Rodada que morre no meio deixa a reserva, e a hora seguinte a retoma com a mesma chave de idempotência,
 //     que na Resend vale 24 h: se a mensagem já tinha saído, ela não sai outra vez.
 //   · Leitura que falha derruba a rodada inteira antes de qualquer envio.
 //   · O evento guarda só o plano, os dias desde a compra e qual das duas situações (enquanto é reserva, também a hora dela). Nunca o endereço nem o que a pessoa escreveu. A resposta
@@ -129,7 +129,7 @@ async function rodada(req: NextRequest): Promise<NextResponse> {
     alvos.push({ p, situation: d.situation, days: d.days, dueAtMs: d.dueAtMs, purchases, apple: { alive: apple.has(id), refunded: devolveuNaApple.has(id) }, stamp: carimbo.get(id) ?? null })
   }
   alvos.sort((a, b) => a.dueAtMs - b.dueAtMs)
-  const trancadas = await readBlockedUserIds(admin as unknown as Parameters<typeof readBlockedUserIds>[0], alvos.map((a) => a.p.id))
+  const trancadas = await readBlockedUserIds(admin as unknown as Parameters<typeof readBlockedUserIds>[0], alvos.map((a) => a.p.id), agora, true) // sem resposta do cadastro, ninguém recebe nesta hora
   const livres = alvos.filter((a) => !trancadas.has(a.p.id))
   if (livres.length < alvos.length) pulados.conta_trancada = alvos.length - livres.length
   const limite = Number(req.nextUrl.searchParams.get('limit'))
@@ -155,6 +155,8 @@ async function rodada(req: NextRequest): Promise<NextResponse> {
       enviadas++
       // Se esta gravação falhar, a reserva fica, e a hora seguinte repete com a mesma chave: a Resend responde que já enviou, e a linha fecha.
       await admin.from('events').update({ metadata: dados }).eq('id', reserva.id)
+    } else if (!naoSaiu(desfecho)) {
+      falhas++ // pode ter saído: a hora seguinte repete com a mesma chave, e a Resend não manda outra vez
     } else {
       falhas++
       await admin.from('events').delete().eq('id', reserva.id).eq('metadata->>claimed_at', reserva.claimedAt)
@@ -182,6 +184,9 @@ async function reservar(admin: SupabaseClient, a: Alvo, dados: Record<string, un
   const { error } = await admin.from('events').insert({ id, user_id: a.p.id, name: STAMP, path: ROUTE, metadata })
   return !error ? { id, claimedAt } : error.code === '23505' ? 'de_outra' : 'falhou'
 }
+
+/** Só isto prova que nada saiu: a Resend respondeu que recusou. Tempo esgotado, conflito e erro do servidor dela não provam. */
+const naoSaiu = (desfecho: string): boolean => /^resend_4\d\d$/.test(desfecho) && !/^resend_4(?:08|09)$/.test(desfecho)
 
 async function mandar(admin: SupabaseClient, p: SubscriberRow, resendKey: string): Promise<string> {
   try {
