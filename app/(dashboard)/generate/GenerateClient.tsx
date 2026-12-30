@@ -10219,7 +10219,8 @@ export default function GenerateClient({
     }
     // Both the server and the local balance check can reduce the duration.
     // Do not consume the request until the author chooses what to do.
-    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' &&
+    // An old free-film address reopened by a paying account never asks this.
+    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' && activationAccountStatus !== 'paid' &&
       (freeFilmFrom !== null || activationAccountStatus === 'free') &&
       mode === 'cinematic_ai' && aiEngine === 'seedance' && duration === SEEDANCE_SHORT_SECONDS &&
       !roteiroCabeNoFilmeCurto(sp, SEEDANCE_SHORT_SECONDS, language)
@@ -10231,7 +10232,8 @@ export default function GenerateClient({
       setShortChoice(sp)
       return
     }
-    consumirAutoanalyze(key)
+    consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
+    if (process.env.NODE_ENV === 'development') console.log(`[ux1] autoanalyze-effect -> handleAnalyze() key="${key.slice(0,40)}" phase=${phase} @${Date.now()}`)
     // Revisão da E2b (achado 5): a 15 s no Seedance, roteiro pronto longo demais (Viral Now, ~110 palavras) iria sem
     // estruturar e a guarda do cinematic recusaria (422) — vira o teaser de 15 s em modo IA, a régua do filme curto.
     // KINEO-PONTAS-15S-IDIOMA-2026-09-29 — o teto da guarda na língua da fala (tr 45, de 47, en/pt/es 56).

@@ -35,7 +35,7 @@ function render({ enabled, signedIn, text = '', publicFilm = true, source = comp
       if (!(n in state)) state[n] = n === 0 ? text : typeof initial === 'function' ? initial() : initial
       return [state[n], v => { state[n] = v }]
     },
-    useRef: initial => ({ current: initial ?? {} }), useEffect: fn => effects.push(fn),
+    useRef: initial => ({ current: initial ?? {} }), useEffect: fn => effects.push(fn), useLayoutEffect: fn => effects.push(fn),
   }
   const modules = {
     'react/jsx-runtime': jsx, react: fakeReact,

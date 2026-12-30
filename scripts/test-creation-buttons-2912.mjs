@@ -23,7 +23,7 @@ function photo(t, name) {
   assert.ok(main)
   fs.writeFileSync('scripts/.obra-local/b2-'+process.env.B2_PHOTOS+'-'+name+'.html',renderToStaticMarkup(dom(main)))
 }
-async function generate({change, plans=false, server=true, text=LONGA, verbatim=true, paid=false, seconds=35}={}) {
+async function generate({change, plans=false, server=true, text=LONGA, verbatim=true, paid=false, stale=false, seconds=35}={}) {
   const memory = new Map()
   const storage = {getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
   Object.assign(globalThis,{sessionStorage:storage,document:{},window:{sessionStorage:storage,location:new URL('/create/film',origin)}})
@@ -31,7 +31,7 @@ async function generate({change, plans=false, server=true, text=LONGA, verbatim=
   const url = load('lib/create/pedidoNaAba2912').sendFilmRequest('u1',{...draft,text,verbatim,duration:seconds},destination)
   assert.ok(url && !decodeURIComponent(url).includes(text.slice(0,10)))
   const id = new URL(url,origin).searchParams.get('pedido')
-  const props = {id,reducedFrom:server&&!paid?String(seconds):undefined,initialViralPrompt:'',initialUserId:'u1',initialChipSeed:.5,refusalNotice:null,kineo1Visible:null,fluxoA:true,seedance15:true}
+  const props = {id,reducedFrom:server&&(!paid||stale)?String(seconds):undefined,initialViralPrompt:'',initialUserId:'u1',initialChipSeed:.5,refusalNotice:null,kineo1Visible:null,fluxoA:true,seedance15:true}
   const account = {credits:10,balance:10,plan:'free',hasPaid:false,isStarter:false,isCreator:false,isStudio:false,entitlementsResolved:true,entitlementTier:'free',filmsDelivered:0,trialActive:true,seedance15:true,kineo1:false}
   const t = await tela(pessoa(paid?150:10),path,props,url,p=>{
     if (!paid && p.endsWith('/credits')) return [account]
@@ -45,7 +45,8 @@ async function generate({change, plans=false, server=true, text=LONGA, verbatim=
     const short=()=>t.botao(/Make the 15-second version/)
     if (!verbatim || paid || text===IDEIA) {
       assert.ok(!short())
-      assert.equal(actions()[0]?.[0],verbatim?ANALISE:ESCRITOR,'no extra step')
+      if (stale) assert.ok(actions().length>=1,'a paying account is never asked')
+      else assert.equal(actions()[0]?.[0],verbatim?ANALISE:ESCRITOR,'no extra step')
       return
     }
     if (server && !plans && !change) photo(t,'film')
@@ -108,6 +109,8 @@ if(!process.exitCode) {
   await generate({server:false})
   await generate({verbatim:false})
   await generate({paid:true})
+  await generate({paid:true,stale:true})
+  await assert.rejects(generate({paid:true,stale:true,change:['ask paying accounts',GERADOR," && activationAccountStatus !== 'paid' &&", ' &&']}))
   await generate({text:IDEIA})
   await watch(undefined,'leo')
   await watch(undefined,'otto',true)
