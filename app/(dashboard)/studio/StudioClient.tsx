@@ -470,6 +470,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     if (!draft) return
     const selection = draft.setup ?? draft.choice
     setScriptMode(selection?.scriptMode ?? 'ai')
+    if (draft.setup?.voiceMode) setVoiceMode(draft.setup.voiceMode)
     setAspect(draft.setup?.aspect ?? '9:16')
     linguaTocadaRef.current = !!draft.setup
     setLanguage(draft.setup?.language ?? 'en')
@@ -836,7 +837,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const reviewSelection = review?.setup ?? reviewChoice
   const reviewEngineName = engine === 'seedance' ? 'Standard' : engineName
   const liveReviewSetup: EpisodeReviewSetup | null = isPublicFilmEngine(engine) && scriptMode !== 'clip'
-    ? { engine, seconds: duration, scriptMode, aspect, language } : null
+    ? { engine, seconds: duration, scriptMode, aspect, language, ...(voiceMode ? { voiceMode } : {}) } : null
   const reviewConfirmed = !!reviewChoice && reviewChoice.engine === engine && reviewChoice.seconds === duration &&
     !!liveReviewSetup && sameEpisodeReviewSetup(review?.setup, liveReviewSetup) && review?.script === prompt &&
     review?.confirmedEngine === reviewEngineName &&
@@ -1097,7 +1098,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const seguirComRef = useRef<{ texto: string; duracao: number } | null>(null)
   const medirRoteiro = (): LimiteDoRoteiro | null => {
     if (scriptMode !== 'verbatim' || !isPublicFilmEngine(engine) || (engine === 'hollywood' && (!kling4Availability || kling4Availability.paidLive))) return null // Kling 4.0 tem régua própria no servidor
-    if (voiceMode === 'characters' && voiceAvailable) return null
+    if (voiceMode === 'characters') return null
     return limiteDoRoteiro({
       script: prompt, engine, duration, saldo: balance,
       language: linguaDoRoteiro({ hint: language, explicita: linguaTocadaRef.current, texto: finalPrompt, motor: engine }).language,
@@ -1166,7 +1167,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine, prompt: finalPrompt, language }))
     } catch {}
     const q = new URLSearchParams({ engine, prompt: finalPrompt, duration: String(duration), script_mode: scriptMode, autoanalyze: '1', studio: '1', intent_campaign: campaignRef.current })
-    const { voice_mode } = voiceModeFields(voiceMode && (voiceAvailable ? voiceMode : 'narrator'))
+    const { voice_mode } = voiceModeFields(voiceMode)
     if (restoredStyle) q.set('preview_style', restoredStyle)
     if (voice_mode) q.set('voice_mode', voice_mode)
     if (filmLook) {
@@ -1431,7 +1432,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
 
             {reviewStorageError && <p role="alert">{t('Your draft could not be saved in this tab. Copy your text before leaving.')}</p>}
             {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
-            {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} {...(cartoonTalk && drawnFilm2412(finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook) ? { drawn: true } : {})} />}
+            {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={v => { setVoiceMode(v); editReview({ voiceMode: v }) }} available={voiceAvailable} {...(cartoonTalk && drawnFilm2412(finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook) ? { drawn: true } : {})} />}
             {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
               setFilmLook(next)
               if (next !== filmLook) setFilmLookChanged(true)

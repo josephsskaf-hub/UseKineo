@@ -9,9 +9,10 @@ export const languageAllowed = (value: unknown) => value === 'auto' || NARRATION
 
 export function validEditorFilmDraft(draft: GuestFilmDraft | null): draft is GuestFilmDraft {
   const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
-    s && (legacyDurations.includes(s.duration) || ((s.duration === 30 || s.duration === 45) && duracoesDoMotor(s.engine, s.engine === 'hollywood').includes(s.duration))) && languageAllowed(s.language) && aspects.includes(s.aspect)
+    s && typeof s.engine === 'string' && (legacyDurations.includes(s.duration) || ((s.duration === 30 || s.duration === 45) && duracoesDoMotor(s.engine, s.engine === 'hollywood').includes(s.duration))) && languageAllowed(s.language) && aspects.includes(s.aspect)
   return Boolean(draft && settingsValid(draft) && typeof draft.engine === 'string' && typeof draft.verbatim === 'boolean' &&
     typeof draft.text === 'string' && draft.text.length <= analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') &&
-    (draft.dialogue === null || (settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16')))
+    // O editor também reabre ajustes incompatíveis. A autorização para falar é conferida no pedido.
+    (draft.dialogue === null || settingsValid(draft.dialogue)))
 }
 

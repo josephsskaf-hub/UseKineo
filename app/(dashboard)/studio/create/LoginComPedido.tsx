@@ -27,7 +27,7 @@ export default function LoginComPedido({ path, query }: { path: string; query: s
       if (input.voice_mode === 'characters') {
         const { duration, language, aspect, engine, look } = draft
         draft.dialogue = { duration, language, aspect, engine, look }
-        Object.assign(draft, { duration: 15, language: 'en', aspect: '9:16' })
+        if (!entry.duration) draft.duration = 15
       }
       if (!validEditorFilmDraft(draft)) { setFailed(true); return }
       const ref = saveGuestFilmDraft(draft, sessionStorage)

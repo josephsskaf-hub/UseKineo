@@ -15,7 +15,7 @@
 /** Interruptor em código (env da Vercel nos dá 403). Nasce ligado por ordem do fundador (03/10). */
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
-import { characterVoiceAvailable, previewStyleFromIdea } from '@/lib/cinematic/characterVoiceAvailable'
+import { previewStyleFromIdea } from '@/lib/cinematic/characterVoiceAvailable'
 
 export const PREVIA_CENAS_PUBLIC = true
 
@@ -371,8 +371,7 @@ export function previaVoiceFields(r: PreviaResume, seconds = PREVIA_TARGET_SECON
   if (!voice.voice_mode) return {}
   const idea = r.preview_idea ?? r.idea
   const style = previewStyleFromIdea(idea)
-  const available = characterVoiceAvailable(seconds, r.language, idea + '\n' + previaResumeScript(r), r.look)
-  return { ...voiceModeFields(available ? voice.voice_mode : 'narrator'), ...(style ? { preview_style: style } : {}) }
+  return { ...voice, ...(style ? { preview_style: style } : {}) }
 }
 
 /** Link do Studio com o roteiro aprovado na prévia e as escolhas do pedido. */

@@ -149,7 +149,7 @@ async function suite(change) {
 
   // ── E. a tela só muda com o campo ──
   const sim = muda(SIMPLES, ler(SIMPLES))
-  assert.ok(sim.includes("const drawnLook = cartoonTalk && showFilmStyle") && sim.includes("if (next !== 'photoreal' && !cartoonTalk) switchToNarrator(") && sim.includes("d?.cartoonTalk === true) setCartoonTalk(true)") && sim.includes("dialoguePreset ? drawnLook ?? 'photoreal' :"), 'a caixa mantém o desenho só com o campo')
+  assert.ok(sim.includes("const drawnLook = (cartoonTalk || beforeDialogue) && showFilmStyle") && sim.includes("if (next !== 'photoreal' && !cartoonTalk) switchToNarrator(") && sim.includes("d?.cartoonTalk === true) setCartoonTalk(true)") && sim.includes("dialoguePreset ? drawnLook ?? 'photoreal' :"), 'a caixa mantém o desenho só com o campo')
   assert.ok(muda(GER, ler(GER)).includes("cartoonTalk = false,") && muda(STU, ler(STU)).includes("d?.cartoonTalk === true) setCartoonTalk(true)"), 'fechado por padrão')
   assert.ok(muda(PICK, ler(PICK)).includes('drawn = false }'), 'o texto de sempre é o padrão')
 

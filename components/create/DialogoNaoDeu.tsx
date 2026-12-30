@@ -8,7 +8,8 @@ import { trackEvent } from '@/lib/analytics'
 import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
 import type { EstornoDaFala2412, RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel'
 
-const FRASE = { language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
+const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMotor', account: 'falaConta',
+  language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
   lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', blocked: 'falaBarrada', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<RazaoDaTela2412, string>
 
 export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {

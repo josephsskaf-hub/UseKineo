@@ -19,7 +19,8 @@ export default function PedidoLocal({ id, reducedFrom, ...props }: ComponentProp
       return
     }
     const q = saved.query
-    if (reducedFrom && reducedFrom === q.get('duration')) {
+    if (saved.draft.dialogue) q.set('voice_mode', 'characters')
+    if (q.get('voice_mode') !== 'characters' && reducedFrom && reducedFrom === q.get('duration')) {
       q.set('duration', String(SEEDANCE_SHORT_SECONDS))
       q.set(DESCIDA_FILME_GRATIS_PARAM, reducedFrom)
     }
@@ -28,5 +29,7 @@ export default function PedidoLocal({ id, reducedFrom, ...props }: ComponentProp
     setQuery(q.toString())
   }, [props.initialUserId, id, reducedFrom])
   if (!id) return <GenerateClient {...props} />
-  return query ? <GenerateClient {...props} localRequest={query} /> : null
+  if (!query) return null
+  const voice = new URLSearchParams(query).get('voice_mode')
+  return <GenerateClient {...props} initialVoiceMode={voice === 'characters' || voice === 'narrator' ? voice : props.initialVoiceMode} localRequest={query} />
 }

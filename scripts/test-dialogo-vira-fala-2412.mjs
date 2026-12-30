@@ -105,7 +105,7 @@ async function suite(change) {
   assert.ok(solta < rota.indexOf("releaseBirthClaim('upfront_debit_rejected')") && rota.split('await debitVideoCredits(').length === 2, 'e antes do débito do filme')
   assert.ok(rota.includes('personagemElenco.elenco = falantes2412.map(') && rota.includes('if (typeof falantes2412 !== \'undefined\' && falantes2412 && elencoFilme15) elencoFilme15.elenco = personagemElenco.elenco'), 'o elenco do filme é quem fala, até o fim')
   const antes = rot.indexOf('if (dupla || body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })')
-  assert.ok(antes > 0 && antes < rot.indexOf('} else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === \'characters\' && !hasViralMarkers(topic)) {'), 'a rota do escritor responde o motivo no lugar do narrado, só para quem pediu')
+  assert.ok(antes > 0 && antes < rot.indexOf('} else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === \'characters\') {'), 'a rota do escritor responde o motivo no lugar do narrado, só para quem pediu')
 
   const motor = rota.indexOf("releaseBirthClaim('dialogue_no_engine_no_charge')"); assert.ok(motor > solta && motor < rota.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)'), 'sem o motor que fala, pergunta antes do débito')
 
@@ -180,9 +180,10 @@ async function suite(change) {
   // ── E. a tela ──
   assert.ok(tela.includes("const devolvido = data.refunded === true") && tela.includes('if (generationAttemptRef.current !== cinematicGenerationId) return\n          }\n          const nosso'), 'o saldo volta à tela, e a resposta atrasada não mexe na tentativa nova')
   assert.ok(tela.includes("const direto = etapa === 'film' && modo === 'verbatim'") && tela.includes('void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })'), 'roteiro novo do narrador passa pela tela do plano antes do crédito')
-  { const PE = load('@/lib/create/publicEditor.ts'); assert.ok(tela.includes("dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' }"), 'mudar a ideia mantém a fala')
+  { const PE = load('@/lib/create/publicEditor.ts'); assert.ok(tela.includes("dialogue: falado ? salvo?.dialogue ?? { engine, duration, aspect, language: base.language, look }"), 'mudar a ideia mantém a fala')
     assert.ok(PE.validEditorFilmDraft({ text: 'x', engine: 'seedance', verbatim: false, duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: 'seedance', duration: 15, aspect: '9:16', language: 'en' } }), 'e o rascunho falado é aceito pela caixa') }
-  assert.equal(tela.split('{ dialogue_or_ask: true').length, 3, 'os dois pedidos da tela sabem perguntar')
+  assert.equal(tela.split('dialogue_or_ask: true').length, 3, 'o escritor e o filme sabem perguntar')
+  assert.equal(tela.split('writerVoiceFields(').length, 4, 'as duas chamadas usam o mesmo contrato do escritor')
   assert.ok(tela.includes('!semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro'), 'a cortina não cobre o aviso')
   assert.ok(/if \(!p \|\| voiceMode !== 'narrator'\) return/.test(tela), 'o filme narrado só sai depois que a troca valeu')
 }
@@ -208,7 +209,7 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   await t.montar(React.createElement(P, { value: 'narrator', available: true, onSelect: (m) => feito.push(m) }))
   t.achar((p, tipo) => tipo === 'button')[1].props.onClick(); igual([feito, t.log.events.map(([n, m]) => [n, m.voice_mode])], [['characters'], [['film_voice_shown', 'narrator'], ['film_voice_selected', 'characters']]], 'a medida do seletor')
   const parado = abrir(); await parado.montar(React.createElement(parado.m('components/studio/FilmVoicePicker').default, {})); igual(parado.log.events, [], 'o seletor parado não conta') }
-{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 18)
+{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 22)
   assert.ok(Object.values(copy).every((d) => k.every((x) => typeof d[x] === 'string' && d[x].trim())), 'as nove línguas'); assert.ok(!k.some((x) => copy.pl[x] === copy.en[x]), 'traduzidas') }
 
 const mutantes = [
