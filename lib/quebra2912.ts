@@ -11,7 +11,7 @@ export function codigoDaQuebra2912(erro: Erro): { tipo: string; codigo: string; 
   const mensagem = texto(erro?.message), tipo = TIPOS.find((t) => t === erro?.name) ?? 'outro'
   const react = /Minified React error #(\d{1,4})\b/.exec(mensagem)?.[1]
   const codigo = react ? 'react_' + react
-    : /'(?:removeChild|insertBefore)' on 'Node'/.test(mensagem) ? 'dom_trocado'
+    : /'(?:removeChild|insertBefore)' on 'Node'|(?:Node\.)?(?:removeChild|insertBefore): (?:The )?(?:node|child)|The object can ?not be found here\.?$|Node was not found\.?$/i.test(mensagem) ? 'dom_trocado'
       : tipo === 'ChunkLoadError' || /Loading (?:CSS )?chunk\b/.test(mensagem) ? 'pedaco_nao_veio'
         : /hydrat/i.test(mensagem) ? 'hidratacao'
           : /^Cannot read propert/.test(mensagem) || /^(?:undefined|null) is not an object/.test(mensagem) ? 'campo_vazio'
@@ -21,6 +21,26 @@ export function codigoDaQuebra2912(erro: Erro): { tipo: string; codigo: string; 
 }
 
 const contadas = new Set<string>()
+// A marca sobrevive ao reload. Sem armazenamento verificável, fica a tentativa manual.
+// Uma tentativa por aba, mesmo se o erro passar de uma fronteira para a outra.
+export function recuperarDom3012(erro: Erro) {
+  try {
+    if (codigoDaQuebra2912(erro).codigo !== 'dom_trocado') return
+    const chave = 'kineo.dom.reload.3012'
+    if (sessionStorage.getItem(chave)) return
+    sessionStorage.setItem(chave, '1')
+    if (sessionStorage.getItem(chave) === '1') location.reload()
+  } catch { /* PageRecovery continua disponível */ }
+}
+
+export function iniciarProtecao3012() {
+  const pagina = window as Window & { __kineoHidratou?: (avisar: (op: string) => void) => void }
+  pagina.__kineoHidratou?.(operacao => {
+    if (!['hidratar', 'tirar', 'inserir', 'atualizar'].includes(operacao)) return
+    void trackClosedEvent('dom_break_prevented', { operacao }, rotaAntiga(location.pathname))
+  })
+}
+
 export function contarQuebra2912(tela: 'pagina' | 'geral', erro: Erro): void {
   try {
     const rota = rotaAntiga(location.pathname), q = codigoDaQuebra2912(erro), chave = [tela, rota, q.tipo, q.codigo, q.onde].join('|')
