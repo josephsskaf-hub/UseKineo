@@ -379,9 +379,9 @@ function servidor(fonte) {
   }
 }
 function local(fonte) {
-  const bloco = fonte.slice(fonte.indexOf('    const q = saved.query'), fonte.indexOf('    if (!new URLSearchParams(window'))
+  const bloco = fonte.slice(fonte.indexOf('      const q = saved?.query'), fonte.indexOf('      if (saved) guardarPedidoDaCaixa('))
   const query = new URLSearchParams('duration=35&voice_mode=characters')
-  executar(bloco, { saved: { query, draft: volta }, reducedFrom: '35', SEEDANCE_SHORT_SECONDS: 15, DESCIDA_FILME_GRATIS_PARAM: 'from' })
+  executar(bloco, { saved: { query, draft: volta }, resume: undefined, reducedFrom: '35', SEEDANCE_SHORT_SECONDS: 15, DESCIDA_FILME_GRATIS_PARAM: 'from' })
   assert.equal(query.get('duration'), '15')
   assert.equal(query.get('voice_mode'), 'characters')
 }

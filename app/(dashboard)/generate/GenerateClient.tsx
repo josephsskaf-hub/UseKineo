@@ -27,7 +27,8 @@ import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from 
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
-import { rememberNarrator, sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
+import { linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
+import { rememberNarrator, sendFilmRequest, saveFilmReturn, saveFilmIdeas, forgetFilmOrder, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -1243,7 +1244,7 @@ function removeCreateIntentFromCurrentUrl(): void {
 /** O texto que a pessoa pode colar na caixa. O roteiro enviado ao motor tem outro teto, menor. */
 const CAIXA_INTEIRA_2812 = 20_000
 export default function GenerateClient({
-  localRequest,
+  localRequest, requestId, filmReturn,
   initialViralPrompt = '',
   initialUserId,
   paisConfirmado = false,
@@ -1260,6 +1261,8 @@ export default function GenerateClient({
   fluxoA = false,
 }: {
   localRequest?: string
+  requestId?: string
+  filmReturn?: FilmReturn
   initialViralPrompt?: string
   initialUserId: string
   paisConfirmado?: boolean
@@ -1357,7 +1360,7 @@ export default function GenerateClient({
   // net, but standardise every current entry point on `prompt`. The homepage
   // previously submitted `topic` while this screen read only `prompt`, so the
   // visitor's exact idea disappeared at the highest-intent first step.
-  const porta = portaDoFilme(searchParams)
+  const porta = filmReturn ? 'pedido' : portaDoFilme(searchParams)
   const frase45 = useFluxoCopy()
   const avancado = porta === 'avancado'
   const editorNovo = !avancado && Boolean(initialUserId)
@@ -1910,7 +1913,10 @@ export default function GenerateClient({
   // #384 — freeAiUsed is loaded from /api/credits (server-side, cookie auth —
   // reliable), set inside the credits effect below.
 
-  const [phase, setPhase] = useState<Phase>('idle')
+  const submitted = filmReturn?.kind === 'submitted' ? filmReturn : null
+  const [checkingSubmission, setCheckingSubmission] = useState(Boolean(submitted))
+  const [slowSubmission, setSlowSubmission] = useState(false)
+  const [phase, setPhase] = useState<Phase>(submitted ? 'fal_polling' : 'idle')
   // KINEO-SPRINT-V1V4-2026-08-31 (#14) — a ideia que a pessoa guardou DURANTE a
   // espera do render. Vive no localStorage (lib/proximoEpisodioFila) para
   // sobreviver a troca de aba, que e exatamente o que a telemetria da #6 mostrou
@@ -1924,7 +1930,7 @@ export default function GenerateClient({
   // generating -> analyzing). String log so it is fully readable in console capture.
   const prevPhaseRef = useRef<Phase>('idle')
   const relogio2912 = useRef<ReturnType<typeof espera2912>>(null)
-  const generationAttemptRef = useRef<string | null>(null)
+  const generationAttemptRef = useRef<string | null>(submitted?.generation ?? null)
   const preserveGenerationAttemptRef = useRef(false)
   const lastFailedAttemptRef = useRef<string | null>(null)
   // sprint-v1v4 #12 — a ÚNICA coisa que faltava para os dois emissores de
@@ -2077,6 +2083,7 @@ export default function GenerateClient({
   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
+  const returningFilm = Boolean(submitted && submitted.generation === generationId)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
   const qualityFailureRef = useRef<VideoQualityFailure | null>(null)
   const [shortEditReview, setShortEditReview] = useState<{ script: string; failure: VideoQualityFailure } | null>(null)
@@ -2605,7 +2612,7 @@ export default function GenerateClient({
   // KINEO-STUDIO-FANTASMA-1510 (3) — erro do NAVEGADOR com o filme ainda no forno do servidor: aviso honesto em vez de "falhou".
   const [aindaNoForno, setAindaNoForno] = useState<{ desde: number; motivo: string } | null>(null) // KINEO-STUDIO-FANTASMA-1510
   const renderJobAbertoRef = useRef<string | null>(null) // KINEO-STUDIO-FANTASMA-1510 — attempt_id do Kineo 1 que o servidor gravou (render_job_opened ok)
-  const geracaoInicioRef = useRef<number | null>(null) // KINEO-STUDIO-FANTASMA-1510 — relógio do clique que despachou: filme "completed" mais novo que isto é DESTE pedido
+  const geracaoInicioRef = useRef<number | null>(submitted?.started ?? null) // KINEO-STUDIO-FANTASMA-1510 — relógio do clique que despachou: filme "completed" mais novo que isto é DESTE pedido
   // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — a duração
   // PEDIDA quando o pedido desceu para o filme grátis de 15 s (lib/growth/descidaFilmeGratis.ts): vem da URL (o /studio/create
   // e o /studio já descem antes de chegar aqui: free_film_from=<pedido> com duration=15&engine=seedance) ou da guarda do
@@ -3085,7 +3092,7 @@ export default function GenerateClient({
     // Uncertain credit/claim state must retain the exact resumable snapshot.
     if (qualityFailureRef.current) return
     resumedRenderRef.current = false
-    try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
+    if (!returningFilm) try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
     // KINEO-RESUME-RENDER-2026-08-04 — this render just settled in THIS tab;
     // a stale 'rendering' probe must not block the next generation or show a
     // resume card for a job whose result is already on screen.
@@ -3101,6 +3108,7 @@ export default function GenerateClient({
   const outroPedidoRef = useRef(false)
   const [consultouFilme, setConsultouFilme] = useState(false)
   useEffect(() => {
+    if (filmReturn) { setConsultouFilme(true); return }
     const limite = setTimeout(() => setConsultouFilme(true), 4000)
     void refreshServerActiveRender().finally(() => { clearTimeout(limite); setConsultouFilme(true) })
     return () => clearTimeout(limite)
@@ -3150,9 +3158,50 @@ export default function GenerateClient({
     }
   }, [])
 
+  function restoreFilmTitle(title: string) {
+    setAnalysis({
+      title, summary: '', niche: '', scenePlan: [], hook: '', voiceoverScript: '',
+      hashtags: [], youtubeDescription: '', cta: '', viralIntelligence: null,
+    })
+  }
+
   // Resume an accepted Creatomate job after a reload/navigation instead of
   // silently orphaning the render or starting a duplicate job.
   useEffect(() => {
+    // A local order has its own restore path, never the account-wide compose payload.
+    if (requestId) {
+      activeRenderRestoreCheckedRef.current = true
+      activeRenderRestoreResolvedRef.current = true
+      if (filmReturn) {
+        autoAnalyzeKeyRef.current = initialPrompt.trim()
+        escolhaRestauradaRef.current = true
+        setDuration(filmReturn.duration)
+        setLanguage(filmReturn.language)
+        if (filmReturn.kind === 'review') {
+          structuredScriptRef.current = filmReturn.script
+          ideiaDoPlanoRef.current = filmReturn.idea
+          ideiaDoRoteiroRef.current = filmReturn.source
+          filmPlanEditOrigin.current = filmReturn.origin
+          setFilmPlanEdit(filmReturn.edits)
+          setCenaAberta(filmReturn.open)
+          setFilmPlanTranslation(filmReturn.translation)
+          setPrompt(cleanScriptPreview(filmReturn.script))
+          setPhase('script_preview')
+        } else {
+          resumedRenderRef.current = true
+          composeStartedRef.current = true
+          falUsedRef.current = true
+          dispatchedPromptRef.current = filmReturn.topic
+          falQualityRef.current = filmReturn.engine === 'seedance' ? 'cinematic_ai' : 'cinematic_' + filmReturn.engine
+          if (filmReturn.title) restoreFilmTitle(filmReturn.title)
+          setGenerationId(filmReturn.generation)
+          setMode('cinematic_ai')
+          setQuality('cinematic_ai')
+        }
+      }
+      setActiveRenderRestoreResolved(true)
+      return
+    }
     if (activeRenderRestoreCheckedRef.current) {
       activeRenderRestoreResolvedRef.current = true
       setActiveRenderRestoreResolved(true)
@@ -4272,6 +4321,7 @@ export default function GenerateClient({
   const [primeiroFilmeEntregue, setPrimeiroFilmeEntregue] = useState(false)
   const primeiroFilmeStartedRef = useRef(false)
   useEffect(() => {
+    if (filmReturn) return
     if (searchParams?.get('maint') === '1') return
     let cancelled = false
     ;(async () => {
@@ -5202,6 +5252,55 @@ export default function GenerateClient({
     setPhase('failed')
   }
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
+  // Only the server can advance this generation to a verified cut.
+  useEffect(() => {
+    if (!submitted || !requestId || generationId !== submitted.generation ||
+        phase !== 'fal_polling') return
+    const { generation: id, started } = submitted
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout>
+    async function check() {
+      const job = await submittedFilm(id, initialUserId)
+      if (stopped || generationAttemptRef.current !== id || currentUserIdRef.current !== initialUserId ||
+          (liveActor.current !== undefined && liveActor.current !== initialUserId)) return
+      if (job?.state === 'done' || job?.state === 'composing') {
+        offerRenderRef.current = job.render
+        setRenderId(job.render)
+        if (job.state === 'done') {
+          if (!submitted?.title && job.title) restoreFilmTitle(job.title)
+          if (!initialPrompt && job.title) setPrompt(job.title)
+          setRecoveredDelivery(job.delivery)
+          setPublicVideoId(job.video)
+          setFinalVideoUrl(job.src)
+          setRenderProgress(100)
+        }
+        setPhase(job.state)
+        return
+      }
+      if (job?.state === 'failed') {
+        resumedRenderRef.current = false
+        if (job.content) mostrarRecusaDoMotor(phase, id)
+        else {
+          setFalhaDoPoll(true)
+          setError(typeof job.error === 'string' ? job.error : GENERIC_ERROR)
+          setPhase('failed')
+        }
+        return
+      }
+      if (job?.state === 'removed' || (job?.state === 'missing' && Date.now() - started >= 30_000)) {
+        window.location.replace('/create/film?checkout_return=' + requestId)
+        return
+      }
+      if (job?.state === 'waiting') {
+        setCheckingSubmission(job.starting)
+        setSlowSubmission(job.slow)
+      }
+      timer = setTimeout(check, 5000)
+    }
+    void check()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [submitted, requestId, initialUserId, generationId, phase])
+
   // A consulta exata suspende os dois polls, mas não reinicia a espera do mesmo filme.
   const iniciarEspera = () => ({ phase, generationId, renderId, inicio: Date.now(), proxima: 0, consultas: 0 })
   const esperaDoFilme = useRef(iniciarEspera())
@@ -7291,7 +7390,7 @@ export default function GenerateClient({
           setFinalVideoUrl(url)
           setLinkParaTrocar(data.asset_pending === true ? (renderId as string) : null) // KINEO-FILME-RAPIDO-1710
           if (typeof data.video_id === 'string' && data.video_id) setPublicVideoId(data.video_id)
-          try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
+          if (!returningFilm) try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
           setPhase('done')
           // Push #060 / #061 — fire-and-forget event tracking.
           const completionMetadata = {
@@ -11038,6 +11137,7 @@ export default function GenerateClient({
           ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
           ...(voiceForFilm(duration, trimmed) === 'characters' && filmVoiceEnabled() ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
+          ...(requestId ? { studio_order: requestId, reduced_from: freeFilmFrom?.toString() } : {}),
           prompt: trimmed,
           duration,
           language,
@@ -11136,7 +11236,7 @@ export default function GenerateClient({
             if (!recent) return false
             id = recent
             // The account list already confirmed the job, even if the next GET drops.
-            job = await submittedFilm(id) ?? { state: 'waiting' }
+            job = await submittedFilm(id) ?? { state: 'waiting', starting: false, slow: false }
           }
           if (stale()) return true
           if (!job || job.state === 'failed') return false
@@ -11157,6 +11257,10 @@ export default function GenerateClient({
               }
               if (job.state === 'composing') offerRenderRef.current = job.render
               setPhase(job.state)
+              return true
+            }
+            if (job?.state === 'removed') {
+              window.location.replace(requestId ? '/create/film?checkout_return=' + requestId : '/create/film')
               return true
             }
             if (job?.state === 'failed') {
@@ -11194,6 +11298,13 @@ export default function GenerateClient({
           }
           try {
             if (!leavingPage && !reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
+            if (!reconnectAttempt && requestId && dispatchOwner === initialUserId) {
+              saveFilmReturn(initialUserId, requestId, {
+                kind: 'submitted', generation: cinematicGenerationId, started: geracaoInicioRef.current ?? cinematicDispatchStartedAt,
+                duration, engine: aiEngine, language, scriptMode, voice: voiceMode, look: filmLook,
+                topic: dispatchedPromptRef.current ?? trimmed, title: analysis?.title, reducedFrom: freeFilmFrom?.toString(),
+              })
+            }
             if (!reconnectAttempt) pedido2912?.pediu(language, duration)
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
@@ -12736,7 +12847,15 @@ export default function GenerateClient({
     deductedRef.current = false
     resumedRenderRef.current = false
     generationAttemptRef.current = null
-    try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
+    setGenerationId(null)
+    dispatchedPromptRef.current = null
+    if (requestId) {
+      forgetFilmOrder(initialUserId, requestId)
+      esquecerPedidoDaCaixa(initialUserId)
+      esquecerIdeiaDaAba()
+      try { window.history.replaceState(window.history.state, '', '/create/film') } catch { window.location.replace('/create/film') }
+    }
+    if (!returningFilm) try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
     setPhase('idle')
     setAnalysis(null)
     setScenes([])
@@ -13786,6 +13905,7 @@ export default function GenerateClient({
   const nextEpisodeAskedForRef = useRef<string | null>(null)
 
   useEffect(() => {
+    if (returningFilm) return
     if (phase !== 'done' || seriePendente) return
     // ⚠ NUNCA CAIR NO `prompt` CRU. Na volta da Stripe (`?wm_unlock=1`) isto é
     // um mount NOVO: `lastFastRenderRef` nasce vazio e `prompt` pode conter um
@@ -14865,6 +14985,18 @@ export default function GenerateClient({
   }, [showScriptPreview, filmPlanSource, duration, mode, shortEditReview])
   const filmPlanLanguage = narrationLanguage(linguaDoPedido) ?? language
   const planCopy = planoCopy(capacityLocale)
+  const restoredReview = filmReturn?.kind === 'review' && filmReturn.script === filmPlanSource
+  useEffect(() => {
+    if (!requestId || !showScriptPreview || !filmPlanSource || filmPlanSaving || mode !== 'cinematic_ai') return
+    saveFilmReturn(initialUserId, requestId, {
+      kind: 'review', script: filmPlanSource, idea: ideiaDoPlanoRef.current ?? initialPrompt,
+      source: ideiaDoRoteiroRef.current, edits: filmPlanEdit, origin: filmPlanEditOrigin.current,
+      open: cenaAberta, translation: filmPlanTranslation, duration, engine: aiEngine,
+      language, scriptMode, voice: voiceMode, look: filmLook, reducedFrom: freeFilmFrom?.toString(),
+    })
+  }, [requestId, showScriptPreview, filmPlanSource, filmPlanSaving, mode, filmPlanEdit, cenaAberta, filmPlanTranslation,
+    duration, aiEngine, language, scriptMode, voiceMode, filmLook, freeFilmFrom, initialUserId, initialPrompt])
+
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
     naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
@@ -14880,6 +15012,7 @@ export default function GenerateClient({
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
   useEffect(() => {
     const conta = currentUserIdRef.current
+    if (restoredReview) return
     if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
         filmPlanSource.trim().length > analyzePromptMaxChars(scriptMode) || showDialoguePlan) return
     const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode })
@@ -14902,8 +15035,8 @@ export default function GenerateClient({
     return vigiarSaida(relogioDaPagina(document), (foraMs) => comecarSozinhoRef.current(foraMs))
   }, [comecaSozinho, filmPlanSource])
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
-  const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null
-  const displayVisual = (index: number) => filmPlanLanguage === 'en' ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
+  const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null && !restoredReview
+  const displayVisual = (index: number) => filmPlanLanguage === 'en' || (restoredReview && !localization) ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
   const filmPlanLimit = analyzePromptMaxChars(scriptMode)
   const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
   const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
@@ -14911,7 +15044,7 @@ export default function GenerateClient({
     filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
 
   useEffect(() => {
-    if (!showFilmPlan || filmPlanLanguage === 'en') return
+    if (!showFilmPlan || filmPlanLanguage === 'en' || restoredReview) return
     const controller = new AbortController()
     void translateFilmPlanVisuals(filmPlan.map(scene => scene.visual), filmPlanLanguage, controller.signal).then(cues => {
       if (!controller.signal.aborted) setFilmPlanTranslation({ source: filmPlanSource, language: filmPlanLanguage, cues })
@@ -15345,6 +15478,14 @@ export default function GenerateClient({
   // quando o alvo esta parado, avanca de leve ate um teto honesto (alvo+8,
   // nunca >95) — o usuario sente movimento sem a barra mentir a fase. Se um
   // novo render comeca (alvo despenca), encaixa no alvo real na hora.
+  const [waitNow, setWaitNow] = useState(Date.now)
+  const timingOrder = Boolean(requestId && mode === 'cinematic_ai' && geracaoInicioRef.current && isProcessingPhase(phase))
+  useEffect(() => {
+    if (!timingOrder) return
+    setWaitNow(Date.now())
+    const timer = setInterval(() => setWaitNow(Date.now()), 10_000)
+    return () => clearInterval(timer)
+  }, [timingOrder])
   const [displayProgress, setDisplayProgress] = useState(0)
   useEffect(() => {
     if (phase === 'idle') {
@@ -15722,10 +15863,10 @@ export default function GenerateClient({
       })
   const premiereProxima = premiereItems.findIndex((it) => it.status !== 'ready')
   const premiereFala = premiereProxima >= 0 ? (sceneNarrationsRef.current[premiereProxima] ?? fastCaptions?.[premiereProxima] ?? '').trim() : ''
-  const pendingFilm = mode === 'cinematic_ai' && phase === 'generating' && !avatarImageUrl
+  const pendingFilm = mode === 'cinematic_ai' && (phase === 'generating' || (returningFilm && phase === 'fal_polling' && checkingSubmission)) && !avatarImageUrl
     ? filmSubmissionNotice(capacityLocale, brollPlanLoading) : null
   // O Kling leva cerca do dobro do tempo medido: fica com a faixa larga de sempre. Antes do aceite só o motor pago é conhecido.
-  const filmagemLenta = aiEngine === 'hollywood' || (!pendingFilm && [falModelRef.current, ...falModelsRef.current].some((m) => /kling/i.test(m)))
+  const filmagemLenta = aiEngine === 'hollywood' || (returningFilm && slowSubmission) || (!pendingFilm && [falModelRef.current, ...falModelsRef.current].some((m) => /kling/i.test(m)))
   const premiereNow = phase === 'fal_polling' && premiereFala
     ? { label: `Scene ${premiereProxima + 1} · the narrator says`, text: `“${premiereFala.length > 180 ? `${premiereFala.slice(0, 177)}…` : premiereFala}”` }
     : premiereMontando
@@ -15775,6 +15916,10 @@ export default function GenerateClient({
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
   const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
   const motorDoEpisodio = episode2Engine === 'fast' || (quality === 'fast' && !falUsedRef.current) ? 'seedance' : aiEngine
+  const savedIdeas = submitted?.ideas
+  const filmIdeas = !returningFilm ? undefined : savedIdeas && savedIdeas.video === publicVideoId
+    ? savedIdeas.list
+    : episodiosDoPronto?.map(ep => ({ title: ep.title, prompt: ep.seed, angle: ep.rotulo ?? '' })) ?? null
   const ideiaCurta = duration === 15 ? episodiosDoPronto?.[0] : undefined
   const continuacao = mostrarEpisodio && telaDoFluxo === 'ready' && !showFilmNextSteps && publicVideoId ? {
     aguardando: !ideiaCurta && nextEpisodeLoading && !editionNextStory,
@@ -17935,10 +18080,11 @@ export default function GenerateClient({
                 pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
-                wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
+                wait={timingOrder ? linhaDoFilme2812({ comecouEm: geracaoInicioRef.current!, agora: waitNow, segundos: duration,
+                  motor: filmagemLenta || aiEngine !== 'seedance' ? null : 'cinematic_ai' }) : pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
-                status={escutandoNoPronto ? 'Your film is ready' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
+                status={escutandoNoPronto ? 'Your film is ready' : returningFilm && phase === 'fal_polling' && !checkingSubmission ? 'Filming your scenes' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 historia={historia2912.painel(fotosNaSala, premiereItems, () => {
                   watchFilmRef.current?.()
@@ -20480,6 +20626,8 @@ export default function GenerateClient({
           {phase === 'done' && finalVideoUrl && !escutandoNoPronto && analysis && (
             <div ref={nextShortsAnchorRef}>
             <NextShortsSection
+              key={publicVideoId}
+              supplied={filmIdeas}
               onLoaded={(n) => setNextIdeasCount(n)}
               topic={prompt}
               title={analysis.title}
@@ -20500,6 +20648,11 @@ export default function GenerateClient({
                 try {
                   window.scrollTo({ top: 0, behavior: 'smooth' })
                 } catch { /* ignore */ }
+              }}
+              onIdeas={list => {
+                if (requestId && generationId && publicVideoId) {
+                  saveFilmIdeas(initialUserId, requestId, generationId, { video: publicVideoId, list })
+                }
               }}
             />
             </div>
@@ -20637,7 +20790,10 @@ export default function GenerateClient({
                     type="button"
                     onClick={() => {
                       void trackEvent('done_footer_start_new_clicked', { video_id: publicVideoId ?? null })
-                      if (anotherRoutedRef.current) handleAnotherShort()
+                      if (requestId) {
+                        handleReset()
+                        window.location.replace('/create/film')
+                      } else if (anotherRoutedRef.current) handleAnotherShort()
                       else handleReset()
                     }}
                     className="rounded-xl px-5 py-2.5 text-sm font-bold"

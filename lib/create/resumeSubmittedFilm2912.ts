@@ -24,15 +24,18 @@ export async function readStoredDelivery(render: string) {
 }
 
 /** Only the authenticated, verified generation probe can identify a finished film. */
-export async function submittedFilm(id: string) {
+export async function submittedFilm(id: string, owner?: string) {
   const d = await read('/api/compose/active?generationId=' + encodeURIComponent(id))
   if (d?.generation_id !== id) return null
-  if (d.state === 'rendering') return { state: 'waiting' } as const
+  if (d.state === 'removed' || (owner && d.state === 'none' && d.render_id)) return { state: 'removed' } as const
+  if (owner && d.state === 'none' && d.missing === true) return { state: 'missing' } as const
+  if (d.state === 'rendering') return { state: 'waiting', starting: d.starting === true, slow: d.slow === true } as const
   if (d.state === 'failed') return { state: 'failed', content: d.motivo === 'conteudo', error: d.refunded === true ? d.error : null } as const
   if (typeof d.render_id !== 'string' || !d.render_id.trim()) return null
   if (d.state === 'none') return { state: 'composing', render: d.render_id } as const
   if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
-    return { state: 'done', delivery: storedDelivery(d), render: d.render_id, src: d.video_url, video: typeof d.video_id === 'string' ? d.video_id : null } as const
+    if (owner && d.owner_id !== owner) return null
+    return { state: 'done', title: typeof d.title === 'string' ? d.title.trim() : '', delivery: storedDelivery(d), render: d.render_id, src: d.video_url, video: typeof d.video_id === 'string' ? d.video_id : null } as const
   }
   return null
 }

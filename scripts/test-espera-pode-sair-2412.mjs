@@ -14,7 +14,7 @@ const roda = (s, usa = {}) => {
 }
 const fontes = {
   tela: le('app/(dashboard)/generate/GenerateClient.tsx'), espera: le('components/fluxoA/Espera.tsx'), palco: le('components/premiere/Premiere.tsx'),
-  copia: le('components/fluxoA/useFluxoCopy.ts'), tempo: le('lib/renderWaitCopy.ts'), textos: le('lib/ui/fluxoACopy.json'), aviso: le('app/api/cron/finish-stranded-renders/route.ts'),
+  copia: le('components/fluxoA/useFluxoCopy.ts'), tempo: le('lib/renderWaitCopy.ts'), relogio: le('lib/create/filmeEmAndamento2812.ts'), textos: le('lib/ui/fluxoACopy.json'), aviso: le('app/api/cron/finish-stranded-renders/route.ts'),
 }
 const TITULO = 'Stay and watch it start right here'
 
@@ -73,14 +73,22 @@ function confere(a) {
   for (const l of linguas) { const x = monta(l, false, segura, prazo).falas; assert.ok(x[1] !== prazo && x[1].match(/\d+/g).join() === '3,5', l) }
 
   // The time while the request is still being sent, and the slower engine with the wider range.
-  const conta = a.tela.match(/wait=\{([^\n]+)\}\n/)?.[1], lenta = a.tela.match(/const filmagemLenta = ([^\n]+)\n/)?.[1]
+  const conta = a.tela.match(/wait=\{([\s\S]*?)\}\n\s*canLeave=/)?.[1], lenta = a.tela.match(/const filmagemLenta = ([^\n]+)\n/)?.[1]
   assert.ok(conta && lenta && a.palco.includes('tempo={props.wait}'), 'the screen passes the time on')
-  const tempoDe = v => new Function('pendingFilm', 'filmagemLenta', 'duration', 'renderWaitTimeOnly', 'renderWaitStageFootnoteForDuration', `return ${conta}`)(v.p ?? { note: 'x' }, Boolean(v.lenta), v.d ?? 15, renderWaitTimeOnly, nota)
+  const { linhaDoFilme2812 } = roda(a.relogio, { '@/lib/renderWaitCopy': roda(a.tempo) })
+  const { tempo } = roda(`export const tempo = (pendingFilm, filmagemLenta, duration, renderWaitTimeOnly, renderWaitStageFootnoteForDuration,
+    timingOrder, linhaDoFilme2812, geracaoInicioRef, waitNow, aiEngine) => (${conta})`)
+  const tempoDe = v => tempo(v.p ?? { note: 'x' }, Boolean(v.lenta), v.d ?? 15, renderWaitTimeOnly, nota,
+    v.elapsed !== undefined, linhaDoFilme2812, { current: 60000 }, 60000 + (v.elapsed ?? 0), 'seedance')
+  assert.match(tempoDe({ elapsed: 120000, p: false }), /1–3 min left/)
+  assert.match(tempoDe({ elapsed: 120000, lenta: true }), /3–8 min left/)
   assert.equal(tempoDe({}), prazo)
   assert.equal(tempoDe({ d: 60 }), 'Usually ready in 5–10 minutes.')
   assert.equal(tempoDe({ lenta: true }), 'Usually ready in 5–10 minutes.')
   assert.equal(tempoDe({ p: false }), null)
-  const eLenta = (motor, pendente, um = '', varios = []) => new Function('aiEngine', 'pendingFilm', 'falModelRef', 'falModelsRef', `return ${lenta}`)(motor, pendente, { current: um }, { current: varios })
+  const eLenta = (motor, pendente, um = '', varios = [], volta = false, lento = false) => new Function('aiEngine', 'pendingFilm', 'falModelRef', 'falModelsRef', 'returningFilm', 'slowSubmission', `return ${lenta}`)(motor, pendente, { current: um }, { current: varios }, volta, lento)
+  assert.equal(eLenta('seedance', null, '', [], true, true), true)
+  assert.equal(eLenta('seedance', null, '', [], false, true), false)
   assert.equal(eLenta('seedance', { note: 'x' }, 'fal-ai/kling/v4'), false, 'a previous film does not decide this one')
   assert.equal(eLenta('seedance', null, 'google/gemini-omni'), false)
   assert.equal(eLenta('seedance', null, 'fal-ai/kling/v4'), true)
@@ -98,7 +106,9 @@ const estraga = [
   ['the invite twice', troca('espera', '{!podeSair && <div className="fa-acoes">', '{<div className="fa-acoes">')],
   ['asks to stay and to leave at once', troca('espera', 'nota = podeSair ? null : rodape', 'nota = rodape')],
   ['the time goes back under the questions', a => { const b = a.espera.match(/ {6}\{\(prazo \|\| nota\)[\s\S]*?<\/div>\}\n/)[0]; return { ...a, espera: a.espera.replace(b, '').replace('      <LugarDoAviso />', () => b + '      <LugarDoAviso />') } }],
-  ['no time while the request is being sent', troca('tela', 'wait={pendingFilm ? ', 'wait={!pendingFilm ? ')],
+  ['no time while the request is being sent', troca('tela', ': pendingFilm ? renderWaitTimeOnly(', ': !pendingFilm ? renderWaitTimeOnly(')],
+  ['the wait resets on return', troca('tela', 'agora: waitNow', 'agora: geracaoInicioRef.current!')],
+  ['the returned engine is ignored', troca('tela', 'returningFilm && slowSubmission', 'false')],
   ['the slower engine promises the short time', troca('tela', "const filmagemLenta = aiEngine === 'hollywood' || ", 'const filmagemLenta = ')],
   ['the slower engine is not seen after acceptance', troca('tela', '/kling/i.test(m)', 'false')],
   ['the stage loses the time', troca('palco', ' tempo={props.wait}', '')],

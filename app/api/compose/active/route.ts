@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
+import { awaitingVideoRow, recentFilm } from '@/lib/create/filmReturnTiming3012'
 import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, composeClaimId, validComposeGenerationId, verifyComposeClaim } from '@/lib/composeClaim'
-import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH, loadVerifiedCinematicClaim, CINEMATIC_DELIVERABLE_REFUND_REASONS } from '@/lib/cinematic/claim'
+import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH, verifyCinematicClaimRow, loadVerifiedCinematicClaim, CINEMATIC_DELIVERABLE_REFUND_REASONS } from '@/lib/cinematic/claim'
 import { readVerifiedQualityRejection } from '@/lib/cinematic/qualityRejection'
 import { readVerifiedSceneRetryHold } from '@/lib/cinematic/sceneRetry'
 import { activeRenderDuration } from '@/lib/standardDurations'
@@ -110,10 +112,34 @@ export async function GET(req: Request) {
 
     // A aba pode voltar horas depois. Nunca substituir o pedido dela pelo último filme da conta.
     const busca = req?.url ? new URL(req.url).searchParams : null
-    if (busca?.has('generationId') || busca?.has('renderId')) {
-      const generationId = busca.get('generationId'), userId = user.id
+    if (busca?.has('generationId') || busca?.has('renderId') || busca?.has('pedido')) {
+      const userId = user.id, order = busca.get('pedido')
+      let generationId = busca.get('generationId')
+      let completedAt: unknown
+      let orderBirth: Awaited<ReturnType<typeof loadVerifiedCinematicClaim>> | undefined
       let renderId = busca.get('renderId')
       const incerto = () => NextResponse.json({ state: 'none', degraded: true })
+      const absent = () => NextResponse.json({ state: 'none', missing: true })
+      let recovery: { owner_id: string; pedido: string; resume: Record<string, unknown> } | undefined
+      if (order !== null) {
+        if (!validFilmDraftId(order) || generationId !== null || renderId !== null) return absent()
+        const rows = await admin.from('events').select('id,name,user_id,path,session_id,metadata,created_at')
+          .eq('user_id', userId).eq('name', CINEMATIC_CLAIM_EVENT).eq('path', CINEMATIC_CLAIM_PATH)
+          .eq('metadata->studio_order->>id', order).in('metadata->>status', ['pending', 'done', 'settled']).limit(2)
+        if (rows.error) return incerto()
+        if (rows.data?.length !== 1 || !validComposeGenerationId(rows.data[0].session_id)) return absent()
+        const id = rows.data[0].session_id as string
+        const verified = verifyCinematicClaimRow({ row: rows.data[0], secret: serviceKey, userId, generationId: id })
+        if (!verified.ok) return absent()
+        const film = verified.claim
+        if (!film || film.userId !== userId || film.generationId !== id || film.studioOrder?.id !== order || film.status === 'released') return absent()
+        orderBirth = verified
+        generationId = id
+        recovery = { owner_id: userId, pedido: order, resume: {
+          ...film.studioOrder, generation: id, started: Date.parse(film.startedAt),
+          engine: film.engine.startsWith('kling4-') ? 'hollywood' : film.engine,
+        } }
+      }
       if (generationId !== null) {
         if (!validComposeGenerationId(generationId) || renderId !== null) return incerto()
         const claimId = composeClaimId(userId, generationId)
@@ -123,20 +149,43 @@ export async function GET(req: Request) {
         if (error || (m && (m.generation_id !== generationId || !verifyComposeClaim(serviceKey, { claimId, userId, generationId,
           status: m.status, renderId: m.render_id, quality: m.quality, cost: m.cost }, m.authority)))) return incerto()
         if (m?.status !== 'done') {
-          const birth = await loadVerifiedCinematicClaim({ db: admin, secret: serviceKey, userId, generationId })
-          if (!birth.ok || !birth.claim) return incerto()
-          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering' })
+          const birth = orderBirth ?? await loadVerifiedCinematicClaim({ db: admin, secret: serviceKey, userId, generationId })
+          if (!birth.ok) return incerto()
+          if (!birth.claim) return m ? incerto() : NextResponse.json({ generation_id: generationId, state: 'none', missing: true })
+          if (m?.quality_rejection) {
+            const rejection = await readVerifiedQualityRejection({ db: admin, secret: serviceKey, userId, generationId })
+            if (rejection) return NextResponse.json({ generation_id: generationId, refunded: rejection.refunded,
+              error: 'This video did not pass its quality check. It will not restart automatically.', state: 'failed' })
+          }
+          if (recovery && !recentFilm(birth.claim.startedAt)) return absent()
+          if (birth.claim.status !== 'released') return NextResponse.json({ ...recovery, generation_id: generationId, starting: birth.claim.status !== 'settled',
+            slow: birth.claim.falModels?.some(model => /kling/i.test(model)), state: 'rendering' })
           const refunded = birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)
           return NextResponse.json({ generation_id: generationId,
             ...(birth.claim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
             refunded, error: refunded ? 'This cinematic generation was closed and its credits were refunded.' : undefined, state: 'failed' })
         }
+        completedAt = m.completed_at
         renderId = m.render_id
       }
       if (!renderId || renderId.length > 200) return incerto()
-      const { data, error } = await admin.from('videos').select('id, video_url, quality_mode, duration').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
-      return error ? incerto() : NextResponse.json({ generation_id: generationId, render_id: renderId,
-        ...(data?.video_url ? { owner_id: userId, quality_mode: data.quality_mode, duration: data.duration } : {}),
+      const { data, error } = await admin.from('videos').select('id, video_url, title, quality_mode, duration, created_at, published_via')
+        .eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed')
+        .or('published_via.is.null,published_via.neq.quarantine').maybeSingle()
+      if (error) return incerto()
+      if (data?.published_via === 'quarantine' || (generationId && !data?.video_url)) {
+        if (!data && awaitingVideoRow(completedAt)) {
+          const hidden = await admin.from('videos').select('id').eq('user_id', userId)
+            .eq('render_id', renderId).eq('published_via', 'quarantine').maybeSingle()
+          if (hidden.error) return incerto()
+          if (hidden.data) return NextResponse.json({ generation_id: generationId, state: 'removed' })
+          return NextResponse.json({ ...recovery, generation_id: generationId, assembling: true, state: 'rendering' })
+        }
+        return NextResponse.json({ generation_id: generationId, state: 'removed' })
+      }
+      if (recovery && !recentFilm(data?.created_at)) return absent()
+      return NextResponse.json({ ...recovery, generation_id: generationId, render_id: renderId,
+        ...(data?.video_url ? { owner_id: userId, title: data.title, quality_mode: data.quality_mode, duration: data.duration } : {}),
         state: data?.video_url ? 'completed' : 'none', video_id: data?.id != null ? String(data.id) : null, video_url: data?.video_url })
     }
 
@@ -157,6 +206,7 @@ export async function GET(req: Request) {
         .select('id, video_url, thumbnail_url, title, topic, render_id, created_at, quality_mode, duration')
         .eq('user_id', user.id)
         .eq('status', 'completed')
+        .or('published_via.is.null,published_via.neq.quarantine')
         // KINEO-ADS-CONSERTOS-1410 — o anúncio do Studio Ads (videos.platform = 'Studio Ads') não é episódio: a pílula
         // KINEO-ADS-CONSERTOS-1410 — "Your video is ready / Next episode →" nunca nasce dele. Um .neq sozinho jogaria fora as
         // KINEO-ADS-CONSERTOS-1410 — linhas com platform nulo (NULL <> x é nulo no SQL); por isso o OR com is.null.
