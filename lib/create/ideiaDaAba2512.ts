@@ -120,6 +120,25 @@ export function ideiaDaAba(dono: string | null, base = '', retomada?: string): I
   } catch { return null }
 }
 
+// Vincula a caixa ao pedido sem renovar o prazo. A próxima edição grava uma ideia
+// sem esse vínculo, mesmo que a pessoa digite de novo o mesmo texto.
+export function vincularPedidoDaAba(dono: string, texto: string, pedido: string) {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CHAVE) ?? 'null')
+    if (v?.dono !== dono || v.tela !== 'film' || expirou(v) || v.texto !== texto || v.ajustes?.text !== texto) return
+    sessionStorage.setItem(CHAVE, JSON.stringify({ ...v, pedido }))
+  } catch { /* O pedido continua disponível na revisão. */ }
+}
+
+export function narradorNaAba(dono: string, pedido: string) {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CHAVE) ?? 'null')
+    if (v?.dono !== dono || v.pedido !== pedido || expirou(v) || !v.ajustes?.dialogue) return
+    v.ajustes.dialogue = null
+    sessionStorage.setItem(CHAVE, JSON.stringify(v))
+  } catch { /* A escolha fica também no pedido. */ }
+}
+
 /** A pessoa escreveu outra coisa nesta aba depois daquele instante? A ideia mais nova vence o rascunho guardado antes de pagar. */
 export function ideiaMaisNova2912(dono: string | null, textos: string[], desde: unknown): boolean {
   const v = ideiaDaAba(dono)

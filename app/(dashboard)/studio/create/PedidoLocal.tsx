@@ -45,6 +45,7 @@ export default function PedidoLocal({ id, reducedFrom, returning, ...props }: Co
       if (!resume && saved?.draft.dialogue) q.set('voice_mode', 'characters')
       if (resume) {
         q.delete('autoanalyze')
+        q.set('voice_mode', resume.voice)
         q.set('duration', String(resume.duration))
         q.set('engine', resume.engine)
         q.set('language', resume.language)

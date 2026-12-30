@@ -1,5 +1,6 @@
 import { validFilmDraftId, type GuestFilmDraft } from './publicEditor'
-import { editorForDraft, peekFilmDraft, forgetCheckoutDraft, leaveFilmForLibrary } from './libraryFilmDraft'
+import { editorForDraft, peekFilmDraft, forgetCheckoutDraft, leaveFilmForLibrary, updateCheckoutVoice } from './libraryFilmDraft'
+import { vincularPedidoDaAba, narradorNaAba } from './ideiaDaAba2512'
 import type { EdicaoDeCena } from '@/lib/growth/planoDoFilme'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import type { FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -51,6 +52,12 @@ export function forgetFilmOrder(owner: string, id: string) {
   } catch { /* optional tab storage */ }
 }
 
+function dialogueForReview(review: FilmReturn, draft?: GuestFilmDraft): GuestFilmDraft['dialogue'] {
+  if (review.voice !== 'characters') return null
+  const { duration, engine, language, look } = review
+  return draft?.dialogue ?? { duration, engine, language, look, aspect: '9:16' }
+}
+
 export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
   if (!owner || !validFilmDraftId(id)) return
   if (resume.kind === 'review') {
@@ -63,10 +70,11 @@ export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
         // A new edit can start after the original checkout draft has expired.
         if ((saved && saved.owner !== owner) || storage.getItem(pointer(id)) || !resume.idea.trim() ||
             new URLSearchParams(window.location.search).get('pedido') !== id) return
+        if (saved?.narratorChosen === true) resume = { ...resume, voice: 'narrator' }
         if (!leaveFilmForLibrary(owner, { text: resume.idea, duration: resume.duration, engine: resume.engine,
-          language: resume.language, aspect: '9:16', verbatim: resume.scriptMode === 'verbatim', dialogue: null }, id)) return
-        const query = new URLSearchParams({ studio: '1', prompt: resume.idea }).toString()
-        storage.setItem(key(id), JSON.stringify({ owner, id, at: Date.now(), query, resume }))
+          language: resume.language, look: resume.look, aspect: '9:16', verbatim: resume.scriptMode === 'verbatim', dialogue: dialogueForReview(resume) }, id)) return
+        const query = new URLSearchParams({ studio: '1', prompt: resume.idea, voice_mode: resume.voice }).toString()
+        storage.setItem(key(id), JSON.stringify({ owner, id, at: Date.now(), query, resume, narratorChosen: saved?.narratorChosen }))
         return
       }
     } catch { return }
@@ -107,7 +115,18 @@ function saveRequest(owner: string, id: string, update: { resume: FilmReturn } |
   try {
     const storage = window.sessionStorage
     const saved = JSON.parse(storage.getItem(key(id)) ?? 'null')
-    if (!saved || !peekFilmDraft(owner, id)) return
+    const draft = peekFilmDraft(owner, id)
+    if (!saved || !draft) return
+    if ('resume' in update && update.resume.kind === 'review') {
+      // Uma gravação atrasada da revisão não desfaz o clique no aviso deste pedido.
+      const review = saved.narratorChosen === true ? { ...update.resume, voice: 'narrator' as const } : update.resume
+      update = { resume: review }
+      const q = new URLSearchParams(saved.query)
+      q.set('voice_mode', review.voice)
+      saved.query = q.toString()
+      const dialogue = dialogueForReview(review, draft)
+      if (Boolean(dialogue) !== Boolean(draft.dialogue)) updateCheckoutVoice(owner, id, dialogue)
+    }
     storage.setItem(key(id), JSON.stringify({ ...saved, owner, id, ...update }))
   } catch { /* The request can still proceed without session storage. */ }
 }
@@ -168,17 +187,24 @@ export function sendFilmRequest(owner: string, draft: GuestFilmDraft, destinatio
     if (storage.getItem(key(id)) !== raw) return null
     document.cookie = routingKey(id) + '=' + encodeURIComponent(routing.toString()) +
       '; Max-Age=180; Path=/studio; SameSite=Lax; Secure'
+    if (window.location?.pathname === '/create/film') vincularPedidoDaAba(owner, draft.text, id)
     return '/studio/create?studio=1&autoanalyze=1&pedido=' + id
   } catch { return null }
 }
 
 // A escolha no aviso ocorre depois da criação do pedido. Preserve o prazo e confira o dono.
 export function rememberNarrator(owner: string, id: string | null) {
-  if (!id || !readFilmRequest(owner, id)) return
+  if (!id) return
+  const request = readFilmRequest(owner, id)
+  if (!request) return
   try {
     const storage = window.sessionStorage
     const stored = JSON.parse(storage.getItem(key(id))!)
-    storage.setItem(key(id), JSON.stringify({ ...stored, narratorChosen: true }))
+    request.query.set('voice_mode', 'narrator')
+    const resume = request.resume?.kind === 'review' ? { ...request.resume, voice: 'narrator' } : request.resume
+    storage.setItem(key(id), JSON.stringify({ ...stored, query: request.query.toString(), narratorChosen: true, resume }))
+    updateCheckoutVoice(owner, id, null)
+    narradorNaAba(owner, id)
   } catch { /* A voz escolhida continua valendo nesta tela. */ }
 }
 
@@ -195,7 +221,13 @@ export function readFilmRequest(owner: string, id: string) {
     const preview: RequestPreview | undefined = own && typeof stored.preview?.script === 'string' &&
       typeof stored.preview.idea === 'string' && Array.isArray(stored.preview.scenes) ? stored.preview : undefined
     if (!query.get('prompt')?.trim()) return null
-    if (stored.narratorChosen === true) {
+    // O recibo de um filme enviado descreve o que foi enviado. Uma revisão ainda é editável.
+    if (resume?.kind === 'review') {
+      const review = stored.narratorChosen === true ? { ...resume, voice: 'narrator' as const } : resume
+      query.set('voice_mode', review.voice)
+      return { query, draft: { ...draft, dialogue: dialogueForReview(review, draft) }, resume: review, preview }
+    }
+    if (stored.narratorChosen === true && !resume) {
       query.set('voice_mode', 'narrator')
       return { query, draft: { ...draft, dialogue: null }, resume, preview }
     }
