@@ -6,6 +6,26 @@ const days = MONTHLY_REFUND_DAYS
 const full = FILM_COMPLETE_TARGET_SECONDS
 const extra = FILME_PADRAO_15S_SEGUNDOS_0212
 
+const retryScenes: Record<string, string> = {
+  'en': 'Try loading the scenes again',
+  'es': 'Volver a cargar las escenas',
+  'pt': 'Tentar carregar as cenas novamente',
+  'hi': 'दृश्यों को फिर से लोड करने की कोशिश करें',
+  'fr': 'Réessayer de charger les scènes',
+  'de': 'Szenen erneut laden',
+  'it': 'Prova a ricaricare le scene',
+  'nl': 'Scènes opnieuw laden',
+  'pl': 'Spróbuj ponownie wczytać sceny',
+  'tr': 'Sahneleri tekrar yüklemeyi dene',
+  'ru': 'Загрузить сцены ещё раз',
+  'uk': 'Спробувати завантажити сцени ще раз',
+  'ar': 'إعادة محاولة تحميل المشاهد',
+  'ur': 'مناظر دوبارہ لوڈ کرنے کی کوشش کریں',
+  'id': 'Coba muat adegan lagi',
+  'vi': 'Thử tải lại các cảnh',
+  'he': 'ניסיון נוסף לטעון את הסצנות'
+}
+
 const copy = {
   en: {
     done: 'done', film: `Full film · ${full} s · No watermark`, extra: `Plus one more ${extra} s Standard film this month.`,
@@ -73,5 +93,6 @@ const copy = {
 }
 
 export function portaCopy(language: string) {
-  return Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
+  const labels = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
+  return { ...labels, retryScenes: retryScenes[language] ?? retryScenes.en }
 }

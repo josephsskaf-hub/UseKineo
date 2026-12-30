@@ -97,7 +97,8 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   // VOZ-NO-DESENHO-2512 — com a fala ligada a tela só MOSTRA 15 s, English e "From your idea": o tamanho, a língua, a legenda e o personagem que a pessoa escolheu ficam guardados no
   // editor, então voltar ao narrador (ou recarregar a página) devolve tudo. Só a ideia nossa que estava na caixa dá lugar ao exemplo com fala, e ela também volta.
   const podeFalar = UMA_TELA && falaNoDesenho && filmVoiceEnabled() && !revisando && !k.renderView && !k.sequel
-  const [falando, setFalando] = useCampoDaAba('cartoon-voice', false)
+  // A new character link starts with its cast. Only a reload of this entry can recover speech.
+  const [falando, setFalando] = useCampoDaAba('cartoon-voice', false, undefined, 24 * 3600_000)
   const fala = podeFalar && falando
   const antesDaFala = useRef<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
   const [avisoDaFala, setAvisoDaFala] = useState<string | null>(null)
@@ -207,12 +208,11 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   }
   // DESENHO-GRATIS-2512 [auditoria de 25/12: a home promete o 1º filme grátis e o desenho terminava em "See plans"] — quem ainda tem o filme grátis faz o
   // desenho dele de graça: a ideia vai para Films, com estilo de desenho e 15 s. Tamanho maior ou sem legenda é dos planos, e o botão muda.
-  const [tamanhoMexido, setTamanhoMexido] = useState(false)
   const podeGratis = UMA_TELA && !revisando && !k.renderView && !k.sequel && (k.visitante ? k.gratisNoPais : k.semPlano && k.filmeGratis)
   const gratis = podeGratis && k.duration === TRIAL_FREE_FILM_SECONDS && k.captions
   const precoDaFala = fala && signedIn && !podeGratis ? creditCostForDuration('cinematic_ai', true, VOZ_DO_DESENHO_SEGUNDOS_2512) : null
   // Até a pessoa escolher outro tamanho aqui, vale o do filme grátis. O rascunho da home e o de antes chegam com 35 s.
-  useEffect(() => { if (podeGratis && !tamanhoMexido && !k.duracaoRestaurada && k.duration !== TRIAL_FREE_FILM_SECONDS) k.setDuration(TRIAL_FREE_FILM_SECONDS) }, [podeGratis, tamanhoMexido, k])
+  useEffect(() => { if (podeGratis && !k.duracaoRestaurada && k.duration !== TRIAL_FREE_FILM_SECONDS) k.setDuration(TRIAL_FREE_FILM_SECONDS, false) }, [podeGratis, k])
   function irGratis() {
     void trackEvent('kids_cartoon_free_film_clicked', { surface: 'box', visitor: k.visitante, character: k.character })
     k.openFreeFilm({ button: 0, preventDefault() {} } as MouseEvent)
@@ -234,7 +234,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   // Na revisão a história já nasceu para este personagem, língua e duração: só a legenda ainda muda.
   const ajustes: Ajuste[] = revisando ? [legenda] : [
     { id: 'duracao', nome: k.t.duration, valor: `${k.duration} s`, naLinha: true, disabled: k.busy,
-      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { setTamanhoMexido(true); k.setDuration(d); f() }}><b>{t(`${d} s`)}</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{t(`${d} s`)}</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'narracao', nome: k.t.language, valor: k.languageLabel, naLinha: true, disabled: k.busy,
       menu: () => <div className="cx-pilha">
         <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>

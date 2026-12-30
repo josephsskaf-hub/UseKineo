@@ -52,7 +52,13 @@ function dismissedOnDevice(key: string) {
   return false
 }
 
-function comparePlansHref({ tier, billing }: CheckoutResumeOffer) {
+function comparePlansHref({ tier, billing, filmComplete }: CheckoutResumeOffer) {
+  if (filmComplete) {
+    const params = new URLSearchParams({
+      intent_campaign: 'checkout_resume_smaller_v1', billing: 'monthly', tier, film_complete: filmComplete.id,
+    })
+    return '/pricing?' + params + '#plans'
+  }
   const period = tier !== 'autopilot' && billing === 'annual' ? 'annual' : 'monthly'
   return '/pricing?intent_campaign=checkout_resume_smaller_v1&billing=' + period + '#plans'
 }
@@ -86,10 +92,8 @@ export default function CheckoutResumeBanner() {
   const viewedKey = useRef<string | null>(null)
   const dismissedChoice = useRef<string | null>(null)
   const deliverySuppressedKey = useRef<string | null>(null)
-  // A render can finish without navigation. Fetch the owner's latest film
-  // when the delivery guard clears, not while the last clip is still pending.
-  const latestFilm = useCheckoutResumeFilm(offer !== null && deliveryState === 'clear')
-  const film = offer?.reviewFilm ? null : latestFilm
+  // Only the authenticated order identifies this checkout's source film.
+  const film = useCheckoutResumeFilm(deliveryState === 'clear' ? offer?.filmComplete?.sourceVideoId : undefined)
   const [showPreview, setShowPreview] = useState(false)
   // CSS hides the video on narrow screens or for reduced motion. Avoid
   // downloading it and counting a loaded preview behind that hidden slot.
@@ -519,9 +523,9 @@ export default function CheckoutResumeBanner() {
       ) : !film ? <span aria-hidden="true" className={styles.mark}>✦</span> : null}
       </div>
       <div className={styles.copy} style={{ minWidth: 0, flex: 1 }}>
-        <div className={styles.label}>{offer.planName} · <CheckoutText>{film ? 'Your latest film is ready' : 'Saved checkout'}</CheckoutText></div>
+        <div className={styles.label}>{offer.planName} · <CheckoutText>Saved checkout</CheckoutText></div>
         <div className={styles.heading}>
-          <CheckoutText>{offer.reviewFilm ? 'Your film' : film ? 'Make your next episode without a watermark' : 'Create a narrated film from an idea'}</CheckoutText>
+          <CheckoutText>{offer.reviewFilm || offer.filmComplete ? 'Your film' : 'Create a narrated film from an idea'}</CheckoutText>
         </div>
         {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
 

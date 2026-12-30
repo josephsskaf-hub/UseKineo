@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
+import { campoDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { celular, useEmCena, useMovimento } from './emCena'
 
@@ -138,12 +138,16 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   }
   // Restore the selection and text in the same paint. A known scene identifies
   // both the tab and its cast. Older drafts only have the example sentence.
-  const [guardada, setGuardada] = useState<ReturnType<typeof ideiaDaAba>>(null)
+  const [guardada, setGuardada] = useState<{ texto: string; scene?: unknown } | null>(null)
   useBeforePaint(() => {
     if (donoDaHome === undefined) return
-    setGuardada(ideiaDaAba(donoDaHome))
+    const draft = ideiaDaAba(donoDaHome)
+    if (!draft) { setGuardada(null); return }
+    const scene = draft.tela === 'home' ? (draft.ajustes as { scene?: unknown } | undefined)?.scene
+      : draft.tela === 'cartoon' || draft.tela === 'film' ? campoDaAba(donoDaHome, 'home-scene', '') : undefined
+    setGuardada({ texto: draft.texto, scene })
   }, [donoDaHome])
-  const savedScene = guardada?.tela === 'home' && (guardada.ajustes as { scene?: unknown } | undefined)?.scene
+  const savedScene = guardada?.scene
   const salva = guardada && (lista.find(c => c.nome === savedScene) ??
     lista.find(c => c.frase === guardada.texto || t(c.frase) === guardada.texto))
   useBeforePaint(() => {

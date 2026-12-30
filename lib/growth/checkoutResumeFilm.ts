@@ -21,9 +21,9 @@ function secureUrl(value: unknown): string | null {
 }
 
 function safeTitle(value: unknown): string {
-  if (typeof value !== 'string') return 'Your latest film'
+  if (typeof value !== 'string') return 'Your film'
   const compact = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
-  return compact ? compact.slice(0, 72) : 'Your latest film'
+  return compact ? compact.slice(0, 72) : 'Your film'
 }
 
 function durationSeconds(value: unknown): number | null {
@@ -37,12 +37,13 @@ function createdAtMs(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-export function selectCheckoutResumeFilm(input: unknown): CheckoutResumeFilmProof | null {
+export function selectCheckoutResumeFilm(input: unknown, sourceVideoId?: string): CheckoutResumeFilmProof | null {
   if (!Array.isArray(input)) return null
   return input
     .map((candidate): CheckoutResumeFilmProof | null => {
       if (!candidate || typeof candidate !== 'object') return null
       const row = candidate as UnknownVideo
+      if (sourceVideoId !== undefined && row.id !== sourceVideoId) return null
       if (row.status !== 'completed') return null
       const playbackUrl = secureUrl(row.enhanced_url) ?? secureUrl(row.video_url)
       if (!playbackUrl) return null

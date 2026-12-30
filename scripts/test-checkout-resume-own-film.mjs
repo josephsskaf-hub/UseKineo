@@ -54,13 +54,15 @@ ok(client.includes('checkoutResumeFilmTelemetry'), 'live events use closed metad
 ok(client.includes('poster={film.posterUrl ?? undefined}'), 'live preview uses selected poster')
 ok(client.includes('src={film.playbackUrl}'), 'live preview uses selected playback URL')
 ok(client.includes('film && showPreview') && client.includes('(min-width: 376px) and (prefers-reduced-motion: no-preference)'), 'do not load an invisible preview')
-ok(client.includes('Your latest film is ready'), 'film variant leads with delivered value')
+ok(!client.includes('Your latest film is ready'), 'the source need not be the latest film')
 ok(client.includes('Finish secure checkout'), 'film variant names next action')
-ok(client.includes("useCheckoutResumeFilm(offer !== null && deliveryState === 'clear')"), 'wait for the completed render before loading owner proof')
-ok(client.includes("film ? 'Make your next episode without a watermark' : 'Create a narrated film from an idea'"), 'no retroactive change promised to the existing film')
+ok(client.includes("useCheckoutResumeFilm(deliveryState === 'clear' ? offer?.filmComplete?.sourceVideoId : undefined)"), 'wait for the completed render and use the order source')
+equal(policy.selectCheckoutResumeFilm([older,newer], older.id), cleaned, 'an unrelated newer film cannot displace the order')
+equal(policy.selectCheckoutResumeFilm([newer], older.id), null, 'missing order source leaves the banner without proof')
+ok(!client.includes('Make your next episode without a watermark'), 'no unrelated episode promised')
 const labels = JSON.parse(readFileSync(join(root, 'lib/ui/seriesCopy.json'), 'utf8'))
 for (const locale of ['pt','es','de','fr','it']) {
-  for (const key of ['Make your next episode without a watermark', 'Create a narrated film from an idea']) {
+  for (const key of ['Your film', 'Saved checkout', 'Create a narrated film from an idea']) {
     ok(Boolean(labels[locale][key]), 'localized checkout benefit ' + locale)
   }
 }

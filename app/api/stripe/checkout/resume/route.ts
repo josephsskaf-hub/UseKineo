@@ -20,6 +20,7 @@ import {
   shouldReleaseDismissalAfterDelivery,
   shouldResolveDismissalAgainstDelivery,
   type CheckoutResumePlanFit,
+  type CheckoutResumeOffer,
 } from '@/lib/checkoutResumeSurface'
 import { decideTrialFirstDelivery } from '@/lib/growth/trialBalanceBridge'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // revisão da E2b: a mesma entrada que o banner do trial usa
@@ -70,6 +71,7 @@ type ResumeResolution = {
   firstChargeAmount: number
   renewalAmount: number
   planFit: CheckoutResumePlanFit | null
+  filmComplete?: CheckoutResumeOffer['filmComplete']
 }
 
 // Compare two authenticated reads. This digest grants no access and never
@@ -494,6 +496,7 @@ async function resolveCandidate(
   // Repeat on both the banner read and the click. An expired Stripe link can
   // be reviewed, but it cannot extend the life of the underlying film order.
   const meta = session.metadata
+  let filmComplete: ResumeResolution['filmComplete']
   if (meta?.film_complete_id != null || meta?.film_complete_version != null || meta?.film_complete_source_video_id != null) {
     const film = filmCompletePaymentMetadata(meta)
     if (!film.film_complete_id || !filmCompletePaidTier(tier) || meta.billing !== 'monthly' ||
@@ -503,7 +506,8 @@ async function resolveCandidate(
       const { filmCompleteAdmin, loadFilmCompleteIntent, canCheckoutFilm } = await import('@/lib/filmComplete/server')
       const db = filmCompleteAdmin()
       const order = db && await loadFilmCompleteIntent(db, userId, film.film_complete_id)
-      if (!order || order.sourceVideoId !== film.film_complete_source_video_id || !canCheckoutFilm(order, userId)) return 'blocked'
+      if (!order || order.id !== film.film_complete_id || order.sourceVideoId !== film.film_complete_source_video_id || !canCheckoutFilm(order, userId)) return 'blocked'
+      filmComplete = { id: order.id, sourceVideoId: order.sourceVideoId }
     } catch { return 'blocked' }
   }
   const planFitReturn = amounts.currency === 'usd'
@@ -511,6 +515,7 @@ async function resolveCandidate(
     : null
   return {
     session,
+    filmComplete,
     destination,
     destinationKind,
     planName: planName(tier),
@@ -727,8 +732,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // `?go=1` manda este mesmo usuário para esta mesma URL num 3xx. Devolvê-la
     // em JSON para o dono autenticado não concede nada novo.
     //
-    // Internal review has no payment URL or current quote.
-    directUrl: resolution.destinationKind === 'internal_retry' ? null : resolution.destination,
+    // A film order can be paid from a different tab after this probe. Even
+    // the stalled-checkout rescue must go through the fresh order check.
+    directUrl: review || resolution.filmComplete ? null : resolution.destination,
+    filmComplete: resolution.filmComplete,
     destinationKind: resolution.destinationKind,
     // Server-relative interval. No reliance on the device's clock or timezone.
     quoteLifetimeMs: remaining,

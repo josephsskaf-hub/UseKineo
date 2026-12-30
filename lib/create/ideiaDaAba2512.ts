@@ -97,6 +97,7 @@ export function guardarIdeiaDaAba(dono: string | null, ideia: IdeiaDaAba): void 
     const mesmaOrigem = ideia.tela === 'publica' && antes?.campo?.startsWith(campos + window.location.pathname + ':')
     const campo = ideia.campo ?? (mesmaOrigem || antes?.texto === ideia.texto ? antes?.campo : undefined)
     if (!ideia.texto.trim() && !ideia.campo && antes?.campo?.startsWith(campos)) sessionStorage.removeItem(antes.campo)
+    if (!ideia.texto.trim() && antes) sessionStorage.removeItem(campos + '/:home-scene')
     if (!ideia.texto.trim()) { if (minha(dono)) sessionStorage.removeItem(CHAVE); return }
     sessionStorage.removeItem(campos + '/create/cartoon:cartoon-choice')
     sessionStorage.setItem(CHAVE, JSON.stringify({ ...ideia, campo, dono, em: Date.now() }))
@@ -131,5 +132,6 @@ export function esquecerIdeiaDaAba(): void {
     if (typeof current?.campo === 'string' && current.campo.startsWith(campos)) sessionStorage.removeItem(current.campo)
     sessionStorage.removeItem(campos + '/create/cartoon:cartoon-choice')
     sessionStorage.removeItem(campos + '/create/cartoon:cartoon-voice')
+    sessionStorage.removeItem(campos + '/:home-scene')
   } catch { /* sem armazenamento, nada foi guardado */ }
 }

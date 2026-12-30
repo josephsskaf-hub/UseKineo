@@ -6,38 +6,60 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { portaPlansHref } from '@/lib/growth/portaCheckout2912'
 import { preferredInterface } from '@/lib/ui/interfaceLanguage'
-import { canCheckoutFilm, createFilmCompleteIntent, filmCompleteAdmin, loadFilmCompleteIntent } from '@/lib/filmComplete/server'
-import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_OFFER_VERSION, FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION, FILM_READY_CREATOR_VERSION, filmCompleteRequestedTier } from '@/lib/growth/filmComplete'
+import { canCheckoutFilm, createFilmCompleteIntent, filmCompleteAdmin, filmCompleteId, loadFilmCompleteIntent } from '@/lib/filmComplete/server'
+import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_OFFER_VERSION, FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_UUID, FILM_COMPLETE_VERSION, FILM_READY_CREATOR_VERSION, filmCompleteRequestedTier } from '@/lib/growth/filmComplete'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
 function noStore(response: NextResponse): NextResponse { response.headers.set('Cache-Control', 'private, no-store'); return response }
 
+// Only carry the film reference and known choices through authentication.
+// The return is a browser navigation, never another JSON response.
+function loginForFilm(query: URLSearchParams) {
+  const key = query.has('intent') ? 'intent' : 'v'
+  const id = query.get(key)
+  if (!id || !FILM_COMPLETE_UUID.test(id)) return '/login?redirect=%2Flibrary'
+  const back = new URLSearchParams({ [key]: id })
+  const surface = query.get('surface')
+  if (surface === 'film_ready' || surface === 'email') back.set('surface', surface)
+  if (query.get('plan') === 'creator') back.set('plan', 'creator')
+  if (query.get('offer') === FILM_READY_CREATOR_VERSION) back.set('offer', FILM_READY_CREATOR_VERSION)
+  if (query.get('door') === '2912') {
+    back.set('door', '2912')
+    back.set('ui_lang', preferredInterface(query.get('ui_lang')))
+    if (query.get('plans') === '1') back.set('plans', '1')
+  }
+  return '/login?redirect=' + encodeURIComponent('/api/film-complete/checkout?' + back)
+}
+
 export async function GET(req: NextRequest) {
   // Browsers and mail previews must not create purchase intents speculatively.
   if ([req.headers.get('purpose'), req.headers.get('sec-purpose'), req.headers.get('x-purpose')].some(value => /prefetch|prerender/i.test(value ?? '')) || req.headers.get('next-router-prefetch') === '1') return noStore(new NextResponse(null, { status: 204 }))
   const navigation = req.headers.get('sec-fetch-mode') === 'navigate' || req.headers.get('accept')?.includes('text/html')
-  const failure = (error: string, status: number) => noStore(navigation
-    ? NextResponse.redirect(new URL('/film-complete', req.url))
-    : NextResponse.json({ error }, { status }))
+  const direct = !navigation && req.nextUrl.searchParams.get('respond') === 'json'
   const { data: { user }, error } = await createClient().auth.getUser()
   if (error || !user) {
-    const back = new URL(req.url)
-    back.searchParams.delete('respond')
-    const redirect = back.pathname + back.search
-    return noStore(NextResponse.redirect(new URL(`/login?redirect=${encodeURIComponent(redirect)}`, req.url)))
+    const url = loginForFilm(req.nextUrl.searchParams)
+    return noStore(direct ? NextResponse.json({ url }, { status: 401 }) : NextResponse.redirect(new URL(url, req.url)))
   }
-  const db = filmCompleteAdmin()
-  if (!db) return failure('Your saved film is temporarily unavailable.', 503)
+  const savedId = req.nextUrl.searchParams.get('intent')
+  const videoId = req.nextUrl.searchParams.get('v') ?? ''
+  const backToOrder = () => {
+    const id = savedId ?? (FILM_COMPLETE_UUID.test(videoId) ? filmCompleteId(user.id, videoId) : '')
+    return FILM_COMPLETE_UUID.test(id) ? `/film-complete?intent=${id}&cancelled=1` : '/film-complete'
+  }
+  const failure = (error: string, status: number) => noStore(navigation
+    ? NextResponse.redirect(new URL(status === 503 ? backToOrder() : '/film-complete', req.url))
+    : NextResponse.json({ error }, { status }))
   try {
-    const savedId = req.nextUrl.searchParams.get('intent')
+    const db = filmCompleteAdmin()
+    if (!db) return failure('Your saved film is temporarily unavailable.', 503)
     const intent = savedId !== null
       ? await loadFilmCompleteIntent(db, user.id, savedId)
-      : await createFilmCompleteIntent(db, user.id, req.nextUrl.searchParams.get('v') ?? '', req.nextUrl.searchParams.get('surface') ?? 'film_ready')
+      : await createFilmCompleteIntent(db, user.id, videoId, req.nextUrl.searchParams.get('surface') ?? 'film_ready')
     if (!intent) return failure('This completed free film is unavailable in this account.', 404)
     // The card asks for the address so it can open payment itself, as every other purchase button does; a plain link still redirects.
-    const direct = !navigation && req.nextUrl.searchParams.get('respond') === 'json'
     if (!canCheckoutFilm(intent, user.id)) {
       const url = `/film-complete?intent=${intent.id}`
       return noStore(direct ? NextResponse.json({ url }) : NextResponse.redirect(new URL(url, req.url)))
@@ -45,7 +67,7 @@ export async function GET(req: NextRequest) {
     const door = req.nextUrl.searchParams.get('door') === '2912' && portaDoFilmeAtiva(contaDaCasaExata(user.email))
     // Comparing plans saves the same order but does not start Checkout or count as a payment click.
     if (req.nextUrl.searchParams.get('plans') === '1' && req.nextUrl.searchParams.get('door') === '2912') {
-      return noStore(NextResponse.redirect(new URL(door ? portaPlansHref(intent.id) : '/pricing', req.url)))
+      return noStore(NextResponse.redirect(new URL(portaPlansHref(intent.id), req.url)))
     }
     // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano vem do interruptor (Starter); `plan=creator` é a 2ª opção. O clique grava o plano.
     const tier = filmCompleteRequestedTier(req.nextUrl.searchParams.get('plan'))

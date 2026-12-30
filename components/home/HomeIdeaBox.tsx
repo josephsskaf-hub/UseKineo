@@ -11,7 +11,7 @@ import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } fr
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
-import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
+import { guardarCampoDaAba, guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { isKidsCartoonLanguage, isKidsCharacterId, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import SalviaOpening, { type OpeningStage } from '@/components/siteNovo/SalviaOpening'
@@ -92,7 +92,11 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   function escrever(value: string, scene = stage?.active.id) {
     escreveu.current = true
     setIdea(value); setError('')
-    if (openingOwner !== undefined) guardarIdeiaDaAba(openingOwner, { tela: 'home', texto: value, ajustes: { scene } })
+    if (openingOwner !== undefined) {
+      guardarIdeiaDaAba(openingOwner, { tela: 'home', texto: value, ajustes: { scene } })
+      // The active draft changes in the editor. Keep the home selection in its own field.
+      guardarCampoDaAba(openingOwner, 'home-scene', value.trim() ? scene : '')
+    }
   }
   if (siteNovoActive && openingOwner === undefined) return null
 
@@ -114,7 +118,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
           const ref = crypto.randomUUID()
           const saved = saveCartoonReturn(ref, openingOwner, {
             character, idea: texto, ideaId: null, language: isKidsCartoonLanguage(language) ? language : 'en',
-            duration: KIDS_CARTOON_DEFAULT_DURATION, captions: true, stage: 'idle', script: '', caption: '',
+            duration: KIDS_CARTOON_DEFAULT_DURATION, homeDefaultDuration: true, captions: true, stage: 'idle', script: '', caption: '',
           })
           if (!saved || readCartoonReturn(ref, openingOwner)?.idea !== texto) throw new Error()
           const url = new URL(href, location.origin)

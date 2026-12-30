@@ -146,6 +146,9 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
           </header>
 
           {texto.state === 'writing' && <p role="status" className="pf-writing">{story.writing}…</p>}
+          {texto.state === 'none' && texto.retry && <div role="status">
+            <button type="button" className="pf-retry" onClick={texto.retry}>{t.retryScenes}</button>
+          </div>}
           {texto.state === 'ready' && <ol className="pf-scenes">
             {texto.scenes.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
               {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => pictures.onError(i)} />}
