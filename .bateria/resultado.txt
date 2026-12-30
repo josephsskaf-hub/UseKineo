@@ -1,0 +1,21 @@
+execucao 52822420722 · tipos success · montagem success
+
+## RESUMO
+total 26 · verdes 23 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-tela-nova-1011.mjs
+test-temas-iguais-1811.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
