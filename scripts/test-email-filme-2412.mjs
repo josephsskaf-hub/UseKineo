@@ -96,7 +96,7 @@ async function confere(a) {
   assert.equal(createHash('sha256').update(modelo(semCreditoVitrine2612(a.rota, 'app/api/compose/status/[renderId]/route.ts'))).digest('hex'), HOJE) // KINEO-CREDITO-VITRINE-2612 — o presente por opinião pela regra da conta; a carta que sai é provada em test-credito-vitrine-2612
   assert.match(a.rota, /const novo2412 = emailFilme2412Ligado\(user\.email\) \? emailFilme2412\(\{[\s\S]{0,420}frameUrl: finalThumbUrl[\s\S]{0,120}depois: depoisDoBotaoDeHoje\(html, filmeBotao\.secondaryHtml\)/)
   assert.match(a.rota, /from: FROM_EMAIL,\n\s+to: \[user\.email\],\n\s+\.\.\.\(novo2412 \?\? \{ subject: '⚡ Your Short is ready to download!', html \}\),\n/)
-  assert.match(a.rota, /resend_id: resendId,\n\s+email_version: novo2412 \? EMAIL_FILME_2412_VERSAO : null,/)
+  assert.match(a.rota, /resend_id: resendId,\n\s+video_id: shareVideoId,\n\s+email_version: chave \? VOLTA_EMAIL_3012 : novo2412 \? EMAIL_FILME_2412_VERSAO : null,/)
   // O cron: as duas reservas, com o de hoje quando desligado.
   assert.match(a.cron, /if \(!emailFilme2412Ligado\(email\)\) return null/)
   assert.equal(a.cron.split('{ db: admin, renderId }, novo2412)').length, 3)
@@ -114,7 +114,7 @@ const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return {
 const estraga = [
   ['desligado sem querer', troca('novo', "EmailFilme2412Modo = 'all'\n", "EmailFilme2412Modo = 'off'\n")],
   ['a casa vira todo mundo', troca('novo', "(modo === 'internal' && contaDaCasaExata(email))", "modo === 'internal'")],
-  ['assunto sem o nome', troca('novo', 'subject: nome ? `Your film is ready: ${nome}`', 'subject: nome ? `Your film is ready`')],
+  ['assunto sem o nome', troca('novo', 'const subject = nome ? `Your film is ready: ${nome}`', 'const subject = nome ? `Your film is ready`')],
   ['título da pessoa sem escapar', troca('novo', "color:#eef1f3;\">${html(titulo)}</h1>", "color:#eef1f3;\">${titulo}</h1>")],
   ['endereço qualquer', troca('novo', '/^https:\\/\\/[^\\s"\'<>]+$/.test(raw)', 'true')],
   ['some a oferta de hoje', troca('novo', '${input.depois}', '')],
