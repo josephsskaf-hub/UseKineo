@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const start = performance.now()
-const edge = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const edge = [process.env.EDGE_PATH, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p))
+if (!edge) { console.log('SKIP cards: no Chromium browser on this machine'); process.exit(0) }
 const fotos = process.argv.includes('--fotos')
 const widths = [320,390,768,1024,1280,1440,1920]
 const telas = ['pronto','r5','larga','aviso','sala','convite']
@@ -30,7 +31,7 @@ function styles(before=false) {
 }
 const css = styles(), rows = [], shots = []
 const dir = mkdtempSync(join(process.cwd(),'scripts','kineo-cartoes-'))
-const child = spawn(edge,['--headless=new',...(process.argv.includes('--isolado')?['--no-sandbox']:[]),'--disable-gpu','--disable-background-networking','--disable-sync','--no-first-run',
+const child = spawn(edge,['--headless=new',...(process.argv.includes('--isolado')||process.platform==='linux'?['--no-sandbox']:[]),'--disable-gpu','--disable-background-networking','--disable-sync','--no-first-run',
   '--disable-extensions','--user-data-dir='+dir,'--remote-debugging-port=0','about:blank'],{windowsHide:true,stdio:'ignore'})
 let socket
 const ready = [0,1,2,3,4], library = [2,1,5,6]

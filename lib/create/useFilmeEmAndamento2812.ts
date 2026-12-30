@@ -17,6 +17,8 @@ export function useGeracao2812(andando: boolean, montando: boolean, inicio?: num
   useEffect(() => {
     if (!andando) return
     const revalidar = () => {
+      // Only an identified cut can keep its pictures through revalidation.
+      if (!render) setResposta(undefined)
       if (document.visibilityState !== 'hidden') setVolta(n => n + 1)
     }
     const voltou = (e: PageTransitionEvent) => { if (e.persisted) revalidar() }
@@ -26,7 +28,7 @@ export function useGeracao2812(andando: boolean, montando: boolean, inicio?: num
       document.removeEventListener('visibilitychange', revalidar)
       window.removeEventListener('pageshow', voltou)
     }
-  }, [andando])
+  }, [andando, render])
   useEffect(() => {
     if (!andando) { setResposta(undefined); return }
     if (document.visibilityState === 'hidden') return
