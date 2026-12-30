@@ -41,7 +41,7 @@ async function caixa(conta, { url = '/create/film', sessao = [], entry = {}, tro
       if (o.camera) { await toca(um('data-cx-chip', 'mais'), 'More'); const s = um('data-film-camera', ''); await muda(s, t.acha((p, tipo) => tipo === 'option', null).map((n) => n.props.value).find((v) => v && s.props.children.flat(9).some((x) => x?.props?.value === v)), 'a câmera'); await fecha() }
       if (o.hd) { await abre('qualidade'); await toca(um('data-studio-hd', '1080'), '1080p') }
     },
-    gera: async () => { const n = t.aba.log.pushes.length; await toca(um('data-testid', 'studio-simple-generate'), 'gerar'); await t.ate(() => t.aba.log.pushes.length > n, 'o pedido saiu'); const url = new URL(t.aba.log.pushes.at(-1), 'https://x')
+    gera: async () => { const n = t.aba.log.pushes.length, m = t.idas.length; await toca(um('data-testid', 'studio-simple-generate'), 'gerar'); await t.ate(() => t.aba.log.pushes.length > n || t.idas.length > m, 'o pedido saiu'); const url = new URL(t.idas.length > m ? t.idas.at(-1) : t.aba.log.pushes.at(-1), 'https://x')
       assert.equal(url.searchParams.has('prompt'), false)
       if (url.pathname === '/signup') return url.pathname + url.search
       const result = t.aba.m('lib/create/pedidoNaAba2912').readFilmRequest('u1', url.searchParams.get('pedido'))

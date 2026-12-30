@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 export function comSessaoDoEditor(t, path = '/create/film') {
   t.m('components/AccountActorContext').useAccountActor = () => 'conta-de-teste'
   window.sessionStorage = globalThis.sessionStorage
-  window.location = new URL(path, 'https://x.test')
+  window.location = Object.assign(new URL(path, 'https://x.test'), { assign: u => { t.log.pushes.push(u) } })
   return t
 }
 
