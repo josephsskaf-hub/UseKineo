@@ -123,7 +123,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => {
     const deFora = c.texto !== textoVisto.current && c.texto !== ultimoTexto.current
     textoVisto.current = c.texto
-    setErroLogin(false)
+    if (erroLogin) setErroLogin(false)
     if (deFora && c.texto.trim()) setEtapa('script')
     // A carta da frente é a cena da ideia escolhida, venha ela daqui ou de fora. Editar a ideia mantém a cena.
     const nossa = cenaDoTexto(c.texto), outra = prontaDoTexto(c.texto)
