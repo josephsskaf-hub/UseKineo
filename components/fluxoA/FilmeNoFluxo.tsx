@@ -4,6 +4,9 @@ import { useMensagem } from '@/components/Maestro2912'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
+import { useEarlyIdea } from '@/lib/create/useEarlyIdea'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
@@ -218,7 +221,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     if (temTexto) gerar()
     else { setFalta(true); c.caixa.current?.focus() }
   }
-  /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
+  /** Texto escrito sobre o exemplo antes da hidratação. */
+  const actor = useAccountActor()
+  const [comRascunho] = useState(() => c.initialSample && actor !== undefined && !!ideiaDaAba(actor, c.texto))
+  useEarlyIdea(c.caixa, c.initialSample && nossaIdeia && !comRascunho ? c.texto : undefined, text => {
+    origem.current = null
+    escrever(text)
+  })
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
@@ -323,7 +332,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
-    data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
+    data-early-idea={c.initialSample ? '' : undefined} data-idea-sample={c.texto && nossaIdeia ? '' : undefined}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
