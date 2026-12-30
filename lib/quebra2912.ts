@@ -33,7 +33,7 @@ function paginaTraduzida() {
 
 // O head retém a primeira ocorrência até o cliente carregar. A visita acompanha a aba, inclusive em navegações completas.
 export function contarContencao3012() {
-  const aviso = window.__kineoTradutor
+  const aviso = typeof window === 'undefined' ? undefined : window.__kineoTradutor
   if (!aviso || aviso.enviar) return
   const enviar = () => {
     const { tipo, rota } = aviso
