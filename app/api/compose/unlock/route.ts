@@ -25,6 +25,7 @@ import { normalizeAspect } from '@/lib/aspect' // LOTE2-EXPORT-LIMPO-FIEL-2026-0
 import { salvageScriptNarration, stripScriptMarkers } from '@/lib/scriptParser'
 import { selectMusicForScript } from '@/lib/musicScore'
 import { grafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
+import { legendaDoRoteiro3012 } from '@/lib/legendaDoRoteiro3012'
 import { escritaDivergente } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
 import { transcreverNaEscritaDoRoteiro } from '@/lib/whisperNaEscrita' // KINEO-META95-ESCRITA-2010 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
 // KINEO-CREDIT-INTENT-2026-07-11 — record the engine + intended cost for the
@@ -608,6 +609,7 @@ export async function POST(req: NextRequest) {
     }
 
     let source: Record<string, unknown>
+    const captionWords = legendaDoRoteiro3012(whisperWords, scaledScript, realAudioDuration, language, whisperWords)
     try {
       setActiveCaptionFont(language) // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23 — a mesma fonte por língua do /api/compose
       source = buildCreatomateSource({
@@ -627,6 +629,7 @@ export async function POST(req: NextRequest) {
         // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — o export limpo PAGO mostra a marca como o roteiro escreve, igual à
         // prévia do /api/compose (o TTS daqui sempre lê scaledScript). Sem isto a versão paga voltaria com a marca errada.
         whisperWords: whisperWords ? grafiaDoRoteiro(whisperWords, scaledScript) : whisperWords,
+        captionWords,
         musicUrl,
         // Paid means a genuinely clean MP4: no watermark and no promotional
         // end card. This matches the public pricing promise.
@@ -640,7 +643,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Could not assemble the render: ${msg}` }, { status: 500 })
     }
     const faceless15 = resolverFaceless15({ interna: isInternalEmail(user.email), pedido: (body as { formatFlags?: unknown }).formatFlags ?? (body as { format_flags?: unknown }).format_flags, quality: rebuildQuality, duration, aspect, avatar: false, studioAds: false }) // KINEO-FILMES-F1-VIRGULA-1910 — a mesma decisão do /api/compose: só Seedance 1.5 de 15 s em 9:16; conta interna vem do servidor; cliente que manda formatFlags é ignorado
-    const faceless15Relato = aplicarFaceless15(source, faceless15, { captionLanguage: language, whisperWords: whisperWords ? grafiaDoRoteiro(whisperWords, scaledScript) : null, clipSeconds: null, font: captionFontFor(language) }) // KINEO-FILMES-F1-VIRGULA-1910 — F1/F3/F4 em cima do source montado, SÍNCRONO, antes de qualquer espera (mesmo Whisper com a grafia do roteiro que o builder recebeu); desligado = source intacto, byte a byte
+    const faceless15Relato = aplicarFaceless15(source, faceless15, { captionLanguage: language, whisperWords: whisperWords ? grafiaDoRoteiro(whisperWords, scaledScript) : null, clipSeconds: null, captionWords, font: captionFontFor(language) }) // KINEO-FILMES-F1-VIRGULA-1910 — F1/F3/F4 em cima do source montado, SÍNCRONO, antes de qualquer espera (mesmo Whisper com a grafia do roteiro que o builder recebeu); desligado = source intacto, byte a byte
     if (faceless15.ativo) console.log(`[compose/unlock] KINEO-FILMES-F1-VIRGULA-1910 fases=${faceless15.fases.join(',')} ${JSON.stringify(faceless15Relato)}`) // KINEO-FILMES-F1-VIRGULA-1910
     // KINEO-LOGO-DA-MARCA-2026-10-01 — a versão limpa mantém o logo da empresa, igual ao filme original.
     withBrandLogo(source, await findBrandLogoUrl(user.id, admin)) // KINEO-LOGO-DA-MARCA-2026-10-01

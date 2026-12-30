@@ -395,6 +395,8 @@ export interface ComposeInputs {
    * "sixty three percent") caused captions to desync from the narrator's voice.
    */
   whisperWords?: WhisperWord[]
+  /** Apenas legenda. A régua dos cortes e do gancho continua em whisperWords. */
+  captionWords?: WhisperWord[]
   /**
    * Push #293 — Optional background music URL (Pixabay phonk/motivational).
    * When present, added as track 8 at MUSIC_VOLUME volume, looping under the
@@ -1013,6 +1015,7 @@ export interface WhisperWord {
   sentenceEnd?: boolean
   /** KINEO-LEGENDA-FIM-DE-FRASE-2312 — fim de frase do ROTEIRO; só o agrupamento da legenda lê (corte de cena e gancho seguem em sentenceEnd). */
   quebraLegenda?: boolean
+  doRoteiro?: boolean
 }
 
 /**
@@ -1517,7 +1520,7 @@ export function buildCaptionsFromWhisperWords(
     const doTexto = maxWords > 2 && (prevGroup?.[prevGroup.length - 1]?.sentenceEnd === true || /[.!?…؟。！？][\s"'”’»)\]]*$/u.test(prevLast.trim()))
     if (
       chunkWords.length > 1 &&
-      prevNorm !== '' && !doTexto &&
+      prevNorm !== '' && !doTexto && !chunk[0].doRoteiro &&
       prevNorm === normalizeCaptionWord(chunkWords[0])
     ) {
       chunkWords = chunkWords.slice(1)
@@ -2565,6 +2568,7 @@ export function buildCreatomateSource({
   volumeDaFala = null, // KINEO-VOLUME-DA-FALA-2612
   whisperTimings,
   whisperWords,
+  captionWords,
   musicUrl,
   watermark = false,
   avatarUrl = null,
@@ -3438,7 +3442,7 @@ export function buildCreatomateSource({
     // Aqui a janela é o filme (15 s). Fora do falado, a de sempre, byte a byte.
     const janelaDaLegenda2611 = falaDoMotorAtiva ? totalDuration : Math.min(masterDuration, totalDuration)
     const directCaps = buildCaptionsFromWhisperWords(
-      whisperWords,
+      captionWords ?? whisperWords,
       janelaDaLegenda2611,
       0,
       // PUSH #94 — one word per chunk (was the literal 3). Every caption is now

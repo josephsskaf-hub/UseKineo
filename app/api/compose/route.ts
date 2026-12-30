@@ -82,6 +82,7 @@ import { letras2812, linhasDaTela2812, telaLigada2812 } from '@/lib/telaDoFim281
 import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo — tempo por etapa da montagem (linha própria)
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
+import { legendaDoRoteiro3012 } from '@/lib/legendaDoRoteiro3012'
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
 import { marcarFimDeFraseDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-FIM-DE-FRASE-2312
 import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
@@ -2849,6 +2850,7 @@ export async function POST(req: NextRequest) {
             words: restaurarNumerosNaLegenda(m.words, m.text, language), // KINEO-NUMEROS-FALADOS-0311 — "nineteen eighty-three" do Whisper volta a "1983" na legenda (tempo medido)
           }
           if (duration === 15) block.words = captionWordsForNarrated15(block.words, block.text, block.audioDuration)
+          block.words = legendaDoRoteiro3012(m.words, m.text, Math.min(m.dur, (block.endCap ?? Infinity) - time), language, block.words) ?? block.words
           narrationBlocks.push(block)
         }
       }
@@ -3923,6 +3925,8 @@ export async function POST(req: NextRequest) {
         kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response),
         kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), // KINEO-K4-GRATIS-20S-1711 — 15 quando o claim não traz o campo (todo filme de hoje)
         whisperWords: legendaWords, // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — tempo do Whisper, grafia do roteiro
+        captionWords: legendaPelaGrafiaDoRoteiro && !filmeFalado2612 && captionEvidence.status !== 'mismatch'
+          ? legendaDoRoteiro3012(whisperWords, scaledScript, realAudioDuration, language, legendaWords) : undefined,
         musicUrl,
         avatarUrl: avatarMode ? avatarUrlBody : null,
         // Hook Avatar (12/06) — validated: only meaningful in avatar mode and
@@ -3983,7 +3987,7 @@ export async function POST(req: NextRequest) {
           return !error && contaDaCasaExata(data?.user?.email)
         } : undefined)
       : undefined
-    const faceless15Relato = aplicarFaceless15(source, faceless15, { idiomaDeSentido, whisperWords: legendaWords ?? null, captionLanguage: language, clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, font: captionFontFor(language) }) // KINEO-FILMES-F1-F4-1910 — F1/F3/F4 em cima do source montado (lib/compose intocada), SÍNCRONO, antes de qualquer espera assíncrona (quadro/fonte da mesma montagem); fase desligada = source intacto, byte a byte
+    const faceless15Relato = aplicarFaceless15(source, faceless15, { idiomaDeSentido, whisperWords: legendaWords ?? null, captionLanguage: language, captionWords: composeInputs.captionWords, clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, font: captionFontFor(language) }) // KINEO-FILMES-F1-F4-1910 — F1/F3/F4 em cima do source montado (lib/compose intocada), SÍNCRONO, antes de qualquer espera assíncrona (quadro/fonte da mesma montagem); fase desligada = source intacto, byte a byte
     // FREE15-CAPTION-TEXT-2610: rebuild only caption text with measured audio duration.
     // Preserve the original assembled film, including ASR-guided cuts, music and voice.
     // KINEO-FALA-DOS-PERSONAGENS-2511 — no filme falado a legenda é a da fala do motor: as duas reconstruções pela narração (TTS) abaixo não rodam

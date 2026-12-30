@@ -345,7 +345,7 @@ export function agruparLegendaFaceless15(whisperWords: ReadonlyArray<WhisperWord
 }
 
 /** A legenda da receita, em cima do source montado. Devolve os elementos novos (nunca muda os recebidos). */
-export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFaceless15, whisperWords?: ReadonlyArray<WhisperWord> | null, idiomaDeSentido?: IdiomaDeSentido, captionLanguage?: string): { els: El[]; relato: RelatoF1 } {
+export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFaceless15, whisperWords?: ReadonlyArray<WhisperWord> | null, idiomaDeSentido?: IdiomaDeSentido, captionLanguage?: string, captionWords?: readonly WhisperWord[]): { els: El[]; relato: RelatoF1 } {
   const idx = els.findIndex((e) => ehTexto(e, 5))
   const semLegenda = els.filter((e) => !ehTexto(e, 5))
   const antigas = els.filter((e) => ehTexto(e, 5))
@@ -365,7 +365,7 @@ export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFacele
   if (Array.isArray(whisperWords) && whisperWords.length > 0) {
     chunker = 'whisper'
     const fimJanela = r3(Math.min(quadro.falaFim, quadro.total))
-    const caps = agruparLegendaFaceless15(whisperWords, fimJanela, undefined, idiomaDeSentido) // KINEO-FILMES-F1F3-AJUSTE-1910 — era o corte cego de lib/compose (≤5 sem olhar a frase): órfãs
+    const caps = agruparLegendaFaceless15(captionWords ?? whisperWords, fimJanela, undefined, idiomaDeSentido)
     const primeiraFraseAcaba = (() => {
       const w = whisperWords.find((x) => x.sentenceEnd === true)
       return w && Number.isFinite(w.end) ? Math.min(6, Math.max(JANELA_GANCHO_S, w.end)) : JANELA_GANCHO_S
@@ -702,6 +702,7 @@ export interface ContextoFaceless15 {
   captionLanguage?: string
   idiomaDeSentido?: IdiomaDeSentido
   whisperWords?: ReadonlyArray<WhisperWord> | null
+  captionWords?: readonly WhisperWord[]
   /** Segundos REAIS de cada clipe (claim assinado, via /api/compose), alinhados à ordem dos clipes. */
   clipSeconds?: ReadonlyArray<number> | null
   /** Fonte da legenda para a língua (captionFontFor). */
@@ -748,7 +749,7 @@ export function aplicarFaceless15(source: Record<string, unknown>, decisao: Face
   }
   if (fases.has('f1')) {
     try {
-      const r = aplicarF1Faceless15(els, quadroDe(els), ctx.whisperWords, ctx.idiomaDeSentido, ctx.captionLanguage)
+      const r = aplicarF1Faceless15(els, quadroDe(els), ctx.whisperWords, ctx.idiomaDeSentido, ctx.captionLanguage, ctx.captionWords)
       els = r.els
       relato.f1 = r.relato
     } catch (err) { erros.push(`f1:${err instanceof Error ? err.message : String(err)}`) }
