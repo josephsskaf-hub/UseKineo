@@ -44,7 +44,8 @@ export function chaveValida(id: string, owner: string, key: string, now = Date.n
 // Never expose the storage path (contains the owner id) or follow redirects.
 function source(raw: unknown, base: string, owner: string, render: string) {
   if (typeof raw !== 'string' || typeof render !== 'string' || !/^[\w-]{1,128}$/.test(render)) return null
-  const url = new URL(raw)
+  let url: URL
+  try { url = new URL(raw) } catch { return null }
   if (url.protocol !== 'https:' || url.username || url.password) return null
   if (url.origin === new URL(base).origin &&
       url.pathname === '/storage/v1/object/public/renders/' + owner + '/' + render + '.mp4') return url.href
@@ -55,7 +56,7 @@ function source(raw: unknown, base: string, owner: string, render: string) {
 
 // Recheck the current row and Auth ban at click, page render, playback and watch.
 // No user session, editable metadata, transcript, account ID or URL sent to React.
-export async function filmePorEmail(id: string, key: string | undefined) {
+export async function filmePorEmail(id: string, key: string | undefined, viewerId?: string) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!base || !secret || !key || !UUID.test(id) || !expiration(key, Date.now())) return null
@@ -70,7 +71,8 @@ export async function filmePorEmail(id: string, key: string | undefined) {
     if (error || !film || film.id !== id || film.status !== 'completed' ||
         film.published_via === undefined || ['quarantine', 'blocked', 'deleted'].includes(film.published_via) ||
         !chaveValida(id, film.user_id, key)) return null
-    const url = source(film.video_url || film.final_video_url, base, film.user_id, film.render_id)
+    const url = source(film.final_video_url, base, film.user_id, film.render_id)
+      ?? source(film.video_url, base, film.user_id, film.render_id)
     if (!url) return null
     const [account, blocked] = await Promise.all([
       admin.auth.admin.getUserById(film.user_id),
@@ -85,7 +87,7 @@ export async function filmePorEmail(id: string, key: string | undefined) {
     if (!expiration(key, Date.now())) return null
     const name = nomeDoFilme({ title: film.title ?? '' })
     const title = name && !/\S+@\S+/.test(name) ? name : 'Your film'
-    return { title, url, expires: Number(key.slice(0, 13)) }
+    return { title, url, expires: Number(key.slice(0, 13)), otherAccount: !!viewerId && viewerId !== film.user_id }
   } catch {
     return null
   }

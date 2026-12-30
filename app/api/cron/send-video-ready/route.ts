@@ -498,8 +498,8 @@ export async function GET(req: NextRequest) {
     }
 
     const prof: ReadyProfileRow = { has_paid: u.has_paid as boolean | null, plan: u.plan as string | null, video_credits: u.video_credits as number | null }
-    // A supressão por horário não cobre uma reserva sem recibo. Com render,
-    // esta última tentativa também disputa a mesma chave da entrega imediata.
+    // Só o aviso simples disputa a reserva da entrega. O lembrete do
+    // assinante é uma segunda mensagem, sujeita ao intervalo acima.
     const simple = Boolean(video.renderId) && !isSubscriberProfile(prof)
     const chave = simple && video.id ? chaveDoFilme(video.id, u.id) : null
     const notice = chave ? emailFilme2412({
@@ -580,7 +580,7 @@ export async function GET(req: NextRequest) {
           }),
         }),
       })
-      const res = video.renderId ? await sendReadyOnce(admin, u.id, video.renderId, post) : await post()
+      const res = simple && video.renderId ? await sendReadyOnce(admin, u.id, video.renderId, post) : await post()
       if (!res) { skipped++; continue }
 
       if (res.ok) {

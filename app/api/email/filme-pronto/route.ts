@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   // A chave fica só na entrada do e-mail. A página e os rastreadores veem apenas o id.
   const keys = req.nextUrl.searchParams.getAll('k')
   const key = keys.length === 1 && !deOnde && videoId ? keys[0] : null
-  const access = key ? await import('@/lib/growth/filmePorEmail3012') : null
+  const access = keys.length ? await import('@/lib/growth/filmePorEmail3012') : null
   const film = access && videoId && key ? await access.filmePorEmail(videoId, key) : null
   const destino = (videoId ? (para === 'library' ? normalizeInternalRedirect(emailFilmeNaLibrary(videoId)) : normalizeInternalRedirect(emailFilmeDestino(videoId, deOnde))) : null) ?? '/history'
 

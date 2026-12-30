@@ -187,31 +187,25 @@ function breadcrumbJsonLd(v: PublicVideo, vertical: string | null) {
 export default async function PublicVideoPage({ params, searchParams }: FilmPage) {
   if (searchParams?.ready === '1') {
     // Public renders don't need the private reader or its Auth dependencies.
-    const [{ cookies }, { FILM_COOKIE, filmePorEmail }] = await Promise.all([
-      import('next/headers'), import('@/lib/growth/filmePorEmail3012'),
+    const [{ cookies }, { FILM_COOKIE, filmePorEmail }, { createClient }] = await Promise.all([
+      import('next/headers'), import('@/lib/growth/filmePorEmail3012'), import('@/lib/supabase/server'),
     ])
-    const film = await filmePorEmail(params.id, cookies().get(FILM_COOKIE)?.value)
+    const { data: { user } } = await createClient().auth.getUser()
+    const film = await filmePorEmail(params.id, cookies().get(FILM_COOKIE)?.value, user?.id)
     const library = '/login?redirect=' + encodeURIComponent(emailFilmeNaLibrary(params.id))
     if (!film) redirect(library)
-    const episode = linkDoProximoEpisodio({ prompt: ideiaDeReserva(film.title), parentVideoId: params.id })
-    const src = '/v/' + params.id + '/play'
+    const episode = film.otherAccount ? null : linkDoProximoEpisodio({
+      prompt: ideiaDeReserva(film.title), parentVideoId: params.id,
+    })
+    const next = film.otherAccount
+      ? '/create/film?' + new URLSearchParams({ prompt: film.title })
+      : episode && '/login?redirect=' + encodeURIComponent(episode)
     return (
       <main className="kc-public" style={{ minHeight: '100svh', color: '#fff9ef' }}>
         <div>
           <nav aria-label="Breadcrumb"><a href="/" style={{ textDecoration: 'none', fontWeight: 800 }}>Kineo</a></nav>
-          <div className="kc-projection">
-            <CinemaHero title={film.title} label="Your film is ready" publicFilm watch="Play with sound">
-              <EmailPlayer key={params.id} src={src} />
-            </CinemaHero>
-          </div>
-          <div style={{ display: 'grid', justifyItems: 'center', gap: 18, marginTop: 22 }}>
-            {episode && <a href={'/login?redirect=' + encodeURIComponent(episode)}
-              style={{ background: '#ffb65b', color: '#17120d', textDecoration: 'none', fontWeight: 700, padding: '15px 26px', borderRadius: 99 }}>
-              See what happens next
-            </a>}
-            <a style={{ color: '#fff9ef' }} href={library}>Save it to your library</a>
-            <a style={{ color: '#c6c6ca', fontSize: 14 }} href={src + '?download=1'} download="kineo-film.mp4">Download the file</a>
-          </div>
+          <EmailPlayer key={params.id} id={params.id} title={film.title} next={next}
+            library={film.otherAccount ? null : library} />
         </div>
       </main>
     )
