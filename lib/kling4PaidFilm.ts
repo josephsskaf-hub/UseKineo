@@ -12,6 +12,8 @@ export type Kling4PaidChunk = {
 /** No text is discarded. Each chunk owns a disjoint slice of the original spoken words. */
 export function prepareKling4PaidFilm(args: {
   seconds: number; narration: string; scenes: readonly Kling4PaidScene[]
+  /** A mesma cena pode atravessar o corte de 15 s. Escolher a câmera depois do corte. */
+  camera?: (indice: number, prompt: string) => string
 }): Kling4PaidChunk[] {
   if (!isKling4PaidFilmSeconds(args.seconds)) throw new Error('kling4_paid_duration_not_offered')
   if (!args.scenes.length || args.scenes.length > 60 || args.scenes.some(scene =>
@@ -23,16 +25,16 @@ export function prepareKling4PaidFilm(args: {
   const total = args.scenes.reduce((sum, scene) => sum + scene.seconds, 0)
   if (!Number.isFinite(total) || total <= 0) throw new Error('kling4_paid_invalid_plan')
   let cursor = 0
-  const timeline = args.scenes.map(scene => {
+  const timeline = args.scenes.map((scene, indice) => {
     const start = cursor
     cursor += scene.seconds * args.seconds / total
-    return { ...scene, start, end: cursor }
+    return { ...scene, indice, start, end: cursor }
   })
   return Array.from({ length: count }, (_, index) => {
     const start = index * 15
     const shots = timeline.filter(scene => scene.end > start + 0.000001 && scene.start < start + 15 - 0.000001)
     if (!shots.length || shots.length > 15) throw new Error('kling4_paid_invalid_chunk')
-    const prompts = shots.map(scene => scene.prompt.trim())
+    const prompts = shots.map(scene => args.camera?.(scene.indice, scene.prompt.trim()) ?? scene.prompt.trim())
     const approvedStills = shots.map(scene => scene.approvedStillUrl || null)
     const narration = words.slice(Math.round(index * words.length / count), Math.round((index + 1) * words.length / count)).join(' ')
     const built = buildKling4TrialInput(prompts, approvedStills)

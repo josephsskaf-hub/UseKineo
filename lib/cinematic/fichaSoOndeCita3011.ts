@@ -569,6 +569,18 @@ const CORPO_2912 = /(?<![\p{L}\p{N}])(?:hands?|fingers?|arms?|feet|face|eyes?|pe
 // Um capacete explicitamente pousado, por si só, é objeto.
 const corpoEmDuvida2912 = (imagem: string) => /\b(?:bod(?:y|ies)|torso|full[-‐‑ ]face|helmet|capacete|corpo)\b/iu.test(
   imagem.replace(/\b(?:full[-‐‑ ]face\s+)?helmet\s+(?:rests?|sits?|lies?)\s+on\b/giu, ' '))
+// A câmera pode mostrar só uma parte de quem a voz acompanha. Calçado ou roupa
+// pousados, sozinhos, não bastam. A pessoa nomeada ou com outro ofício tem precedência.
+export function detalheDoCorpo2912(im: string): boolean {
+  const parte = /(?<![\p{L}-])(?:from behind|back to (?:the )?camera|silhouettes?|hands?|fingers?|feet|foot|de costas|de espaldas|de dos|von hinten|siluetas?|silhuetas?|mãos?|manos?|mains?|Hände|pés?|pies|pieds|Füße)(?![\p{L}-])/iu
+  const vesteEmMovimento = /\b(?:boots?|sneakers?|shoes?|heels?|sandals?|coats?|jackets?|skirts?|dresses|dress|sleeves?|trousers|jeans|hoodie|shirt|garments?|clothes|sapatos|botas|tênis|zapatos|chaussures|Schuhe|Stiefel)\s+(?:(?:are|is|\p{L}+ly)\s+){0,2}(?:stepping|steps?|walk(?:s|ing)?|running|runs?|moving|striding|crossing|swinging|swirling|fluttering|swaying|splashing|dancing|andando|caminhando|caminando|corriendo|marchant|laufen)\b/iu
+  const visivel = im.replace(/\b(?:(?:clock|watch)\s+hands?|hands? of (?:a|the) (?:clock|watch))\b/giu, ' ')
+  return (parte.test(visivel) || vesteEmMovimento.test(visivel)) && !papeisDeOutros1012(im, new Set()).length
+}
+function detalheDaPessoa2912(im: string, fala: string, p: PersonagemDaFicha, elenco: readonly PersonagemDaFicha[]) {
+  return detalheDoCorpo2912(im) && (falaDizONome2912(fala, p) || pronomeDele2912(fala, p)) &&
+    !elenco.some(q => q !== p && falaDizONome2912(im, q))
+}
 const semNomeNaImagem2912 = (imagem: string, p: PersonagemDaFicha): boolean => {
   if (corpoEmDuvida2912(imagem)) return true
   const sexo = sexoDele2912(p)
@@ -653,6 +665,7 @@ export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], texto
         const meus = trechos[i].filter((t) => t.donos.includes(p))
         if (x.nomes.includes(nome) || meus.some(({ donos }) => donos.length !== 1)) return // sem ficha no plano também vale: a fala a poria depois, na foto e no pedido
         const acao = imagemDoPlano2912(planos[i], elenco, textos[i].imagem), visual = visual2912(acao, textos[i].marcador)
+        if (detalheDaPessoa2912(visual, norm(textos[i].fala), p, elenco)) return
         if (citado ? !acao || (!meus.length && !falaDizONome2912(norm(textos[i].fala), p)) : !acao || !falaDizONome2912(norm(textos[i].fala), p) || imagemOMostra2912(p, papel, visual)
           || [PRIMEIRA_RE, SEGUNDA_RE, TERCEIRA_RE].some((re) => citaPorPronome(visual.replace(/['’]/gu, ' '), re) && (re !== TERCEIRA_RE || !pronomeDoPapel2912(visual, p, papel))) || ELES_2812_RE.test(visual)
           || segundoNaImagem2912(visual, p, elenco, x.nomes)
@@ -731,6 +744,7 @@ export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoC
     const por = curtos.map((_c, i): 'leitor' | 'regra' | null => {
       const imagem = imagens[i], fala = falas[i]
       if (humano && presentes[i]) return presentes[i].includes(p.nome) ? null : 'regra'
+      if (humano && detalheDaPessoa2912(imagem, fala, p, elenco)) return null
       if (citado) return imagem ? 'leitor' : null
       if (!imagem || imagemOMostra2912(p, papel, imagem) || (pronomeDele2912(imagem, p) && !(vistoNoFilme && pronomeDoPapel2912(imagem, p, papel))) || primeiraPessoa(imagem) || SEGUNDA_RE.test(imagem) || ELES_2812_RE.test(imagem) || lida?.[i].nomes.includes(p.nome)) return null
       if (segundoNaImagem2912(imagem, p, elenco, lida?.[i].nomes)) return null

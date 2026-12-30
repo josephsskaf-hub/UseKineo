@@ -6,6 +6,7 @@ import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/
 import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
+import { detalheDoCorpo2912 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
@@ -61,7 +62,7 @@ function semCoisaDela(acao: string, elenco: readonly FichaDoPlano2612[]): string
 export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2612[], antes: readonly string[]): { nomes: string[]; alguem: boolean } {
   const lista = elenco as readonly FichaDePersonagem[], v = semGenteNegada(semCoisaDela(acao, elenco).replace(FALA_NO_PLANO, (_m, _ini: string, fala: string) => fala.replace(POSSESSIVO, 'the ')).replace(NAO_E_GENTE, (m) => (elenco.some((f) => temNome(m, f.nome)) && /photo|portrait/iu.test(m) ? m : ' ')))
   const nomes = cenasDoElenco([v], [''], lista)[0]?.nomes ?? []
-  const alguem = nomes.length > 0 || visualMostraAlguem(v) || visualTemGenteDePapel(v) || PARTE_DO_CORPO.test(v)
+  const alguem = nomes.length > 0 || visualMostraAlguem(v) || visualTemGenteDePapel(v) || PARTE_DO_CORPO.test(v) || (antes.length === 1 && detalheDoCorpo2912(v))
   if (nomes.length || !alguem) return { nomes, alguem }
   // o plano mostra alguém sem dizer o nome ("her hands", "a woman"): vale quem a casa já tinha posto ali
   return { nomes: antes.length === 1 ? [...antes] : [], alguem }

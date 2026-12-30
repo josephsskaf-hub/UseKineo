@@ -62,7 +62,12 @@ function conferir({inputs,cenas,texto,leituras}, kling) {
   assert.doesNotMatch(texto, /judge|jury|No people, no human figures/)
   assert.match(cenas.at(-1),limpo)
   assert.doesNotMatch(texto,idade)
-  if (!kling) {
+  if (kling) {
+    const planos = inputs.flatMap(b=>b.multi_prompt.map(m=>m.prompt))
+    for (const p of planos) assert.ok(p.includes('Period setting: 2000 (2000s).'),p)
+    for (const marca of quatro) assert.equal(planos.filter(p=>p.includes(marca)).length,1,marca)
+    assert.match(planos.at(-1),/Side angle.*blue paint flakes against a dark background/)
+  } else {
     assert.equal(leituras.length,1)
     assert.match(inputs[0].prompt,/Mara|green sweatshirt/)
     assert.match(inputs[1].prompt,/Mara|green sweatshirt/)
@@ -109,7 +114,7 @@ for (const [marca,tipo] of casos) {
   assert.equal(ajuste.semContradicao2912(bruto),tipo==='gente'?marca:bruto,marca)
 }
 if (isMainThread) {
-  for (const lote of ['filmes','inicio','fim','mutantes']) await new Promise((resolve,reject)=>{
+  for (const lote of ['filmes','variacoes','mutantes']) await new Promise((resolve,reject)=>{
     const worker = new Worker(new URL(import.meta.url), {workerData:lote})
     worker.on('error',reject)
     worker.on('exit',code=>code ? reject(new Error(lote+' terminou com '+code)) : resolve())
@@ -124,18 +129,34 @@ if(workerData==='filmes') for(const kling of [false,true]) {
 }
 const curta = { ideia:'A visual study of a quiet morning.', elenco:{protagonist:null,supporting:[]},
   falas:['The first light revealed a detail everyone had missed yesterday.', 'Its shadow moved slowly as the early morning mist cleared.', 'By the end of the day the mystery was solved.'] }
-if (workerData==='inicio'||workerData==='fim') for (const [marca,tipo] of (workerData==='inicio'?casos.slice(0,10):casos.slice(10))) {
-  const h = {...curta,visuais:[marca,'Sunrise. Clouds part.','A single leaf floats softly downstream in the morning light.'], ...(tipo==='bicho' && {look:'animated3d'})}
+// Usar os três planos de cada filme. Uma dupla animada e seis trios fotográficos.
+if (workerData==='variacoes') {
+const fotos = casos.filter(([,t])=>t!=='bicho')
+const lotes = [casos.filter(([,t])=>t==='bicho')]
+for(let i=0;i<fotos.length;i+=3) lotes.push(fotos.slice(i,i+3))
+assert.equal(lotes.flat().length,20)
+for (const lote of lotes) {
+  const h = {...curta,visuais:lote.map(([marca])=>marca), ...(lote.length===2 && {look:'animated3d'})}
+  if (lote.length===2) h.visuais.push('Sunrise. Clouds part.')
   for(const kling of [false,true]) {
     const {texto}=await rodar(h,kling,15)
-    assert.ok(texto.includes(marca),marca+'\n'+texto)
-    assert.ok(texto.includes(h.visuais[1]),texto)
     assert.doesNotMatch(texto,/judge|jury/)
-    if(tipo==='gente') assert.ok(!texto.split('\n').find(p=>p.includes(marca)).includes(semGente))
-    if(tipo==='antigo') assert.match(texto,idade)
-    if(tipo==='novo') {assert.match(texto,limpo);assert.doesNotMatch(texto,idade)}
+    for (const marca of h.visuais) assert.ok(texto.includes(marca),marca+'\n'+texto)
+    for (const [marca,tipo] of lote) {
+      const plano=texto.split('\n').find(p=>p.includes(marca))
+      if(tipo==='gente') assert.ok(!plano.includes(semGente),plano)
+      if(tipo==='antigo') assert.match(plano,idade)
+      if(tipo==='novo') {assert.match(plano,limpo);assert.doesNotMatch(plano,idade)}
+    }
   }
-  console.log('Ambos',marca)
+  console.log('Ambos',h.visuais)
+}
+const overlay = 'An empty courtroom with polished wooden benches at dawn, big bold red text on screen saying GUILTY VERDICT 2003. Transition to a blue lake.'
+for (const k of [false,true]) {
+  const {texto}=await rodar({...curta,visuais:[overlay,'Sunrise. Clouds part.','A single leaf floats softly downstream in the morning light.']},k,15)
+  assert.match(texto,/wooden benches at dawn\. Transition to a blue lake/)
+  assert.doesNotMatch(texto,/GUILTY|VERDICT|Every screen glows|text on screen/i)
+}
 }
 
 if (workerData==='filmes') {

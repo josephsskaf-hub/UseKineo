@@ -15,7 +15,13 @@ const load = createOfflineLoader({ globals: { AbortSignal } })
 function runner(source) {
   const world = { ts, load, read(file) { assert.equal(file, routeFile); return source } }
   const borders = frontieres(world)
-  return (film, mode, internal) => capture(world, borders, film, aplicar, mode, internal)
+  // A captura antiga não declara o encaixe da narração. Estes roteiros já cabem,
+  // como na prova de pista longa abaixo. Respeitar o valor se a captura o fornecer.
+  const comEncaixe = args => {
+    const r = aplicar(args)
+    return { ...r, scope: { kling4Encaixe: { r: null }, ...r.scope } }
+  }
+  return (film, mode, internal) => capture(world, borders, film, comEncaixe, mode, internal)
 }
 
 function dispatches(run) {

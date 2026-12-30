@@ -24,7 +24,7 @@ import { semFraseSemGente2612 } from '@/lib/cinematic/elencoCanonico0112' // PAR
 import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido
 import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento sem marca nem letra
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
-import { deixaSegura2912, deixasPorCena2912, planoEscrito2912 } from '@/lib/cinematic/autorManda2912'
+import { cameraKling2912, deixaSegura2912, deixasPorCena2912, planoEscrito2912, semLetreiro2912 } from '@/lib/cinematic/autorManda2912'
 import { semContradicao2912 } from '@/lib/cinematic/personagemAjuste'
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
 import { COM_VOZ_NA_CENA_2612, semSomNaCena2612 } from '@/lib/cinematic/somNaCena2612' // KINEO-SOM-NA-CENA-2612
@@ -7182,7 +7182,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         const marcasPagas2912 = deixasPorCena2912(escritas2912, plan.scenes.map(s => s.dialogueLine ?? s.voiceover ?? ''), directedPaid.map(p => acaoDoPlano0312(p, personagemElenco.elenco)))
         const paidScenes = plan.scenes.map((s, i) => ({ prompt: `${silenciarFalaNoPrompt(directedPaid[i])}${eraSuffix} Mouth closed, no speaking. ${plan.styleSheet ?? ''}`, seconds: s.seconds, approvedStillUrl: ancoraHerdadaDaCena(qualidadeHerdada, s.dialogueLine ?? s.voiceover ?? '', s.prompt, fichasDaQualidade(s.prompt, s.dialogueLine ?? s.voiceover ?? '')) }))
         paidScenes.forEach((s, i) => {
-          if (marcasPagas2912[i]) s.prompt = comSuperficieSemTexto(marcasPagas2912[i] + eraSuffix) + ' Mouth closed, no speaking.'
+          const epoca = /Period setting:\s*[^.]+\./iu.exec(directedPaid[i])?.[0] ?? ''
+          if (marcasPagas2912[i]) s.prompt = comSuperficieSemTexto((epoca ? epoca + ' ' : '') + marcasPagas2912[i] + eraSuffix) + ' Mouth closed, no speaking.'
         })
         if (cost === 0 && !await ensureKling4PromoBudgetToday(cinematicAdmin, { userId: user.id, jobId: generationId })) {
           await releaseBirthClaim('promo_current_day_budget_unavailable')
@@ -7208,7 +7209,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         for (let i = 0; i < paidScenes.length; i++) {
           if (paidScenes[i].approvedStillUrl) registrarStillAprovado(paidScenes[i].approvedStillUrl!, paidScenes[i].prompt, plan.scenes[i].voiceover ?? '', fichasDaQualidade(paidScenes[i].prompt, plan.scenes[i].voiceover ?? '').map(f => f.nome))
         }
-        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i))) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
+        const chunks = prepareKling4PaidFilm({ seconds: duration, narration, camera: cameraKling2912(marcasPagas2912), scenes: paidScenes.map((s, i) => ({ ...s, prompt: semContradicao2912(planoEscrito2912(marcasPagas2912[i], promptDaCenaKling4(s.prompt, styleAnchor, i))) })) }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 · KINEO-CENA-PEDIDO-3010 — sem a moldura que não é cena + eixo de câmera por cena
         const ids: (string | null)[] = chunks.map(() => null)
         const models = chunks.map(chunk => chunk.model)
         const submittedAt = new Date().toISOString()
@@ -9077,6 +9078,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const limparParte2912 = (v: string) => {
       const escrita = deixaSegura2912(v)
       if (escrita) v = romanceAdulto.ativo ? aplicarRomanceAdulto(escrita, romanceAdulto) : escrita
+      v = semLetreiro2912(v)
       const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
       const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
       return classicVisualMode === 'documentary_faceless' ? sujeitoSemRosto(semNome) : semNome

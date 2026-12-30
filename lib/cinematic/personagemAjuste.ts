@@ -29,7 +29,7 @@ import {
   elencoDeterministico, cenasComPersonagem, promptDoStillComFolha, mensagensDoCasting, lerCasting, ensaioDoPersonagem, custoDoPersonagemUsd, PERSONAGEM_MAX_STILLS,
   PERSONAGEM_CASTING_MODELO, PERSONAGEM_CASTING_PRAZO_MS, type FichaDePersonagem,
   PERSONAGEM_MAX_PERSONAGENS, // KINEO-JUIZ-REFAZ-2810
-  semGenteNegada, MARCA_SEM_GENTE_1411, quemEstaNaCenaLigado, // KINEO-QUEM-ESTA-NA-CENA-1411
+  semGenteNegada, MARCA_SEM_GENTE_1411, quemEstaNaCenaLigado, ESPECIES_DA_FOLHA, // KINEO-QUEM-ESTA-NA-CENA-1411
 } from '@/lib/cinematic/folhaDePersonagem'
 import { figuraFiel, figuraFielNoTexto, figurasCompostasNoTexto } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — a tabela única de figuras conhecidas, consultada depois da tabela da casa
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
@@ -273,15 +273,21 @@ const PAPEL_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PAPEL_DE_GENTE}|${COMPOSTOS
 const PAPEL_ABSTRATO_RE = /^(?:mechanics|dynamics)$/iu
 /** O papel citado só como referência: a palavra logo antes (sem artigo nem número) é homenagem, exibição ou destino. */
 const REFERENCIA_ANTES_RE = /(?:^|[^\p{L}])(?:honou?ring|showing|depicting|displaying|remembering|commemorating|for|about|to|like)\s+(?:(?:a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+)?$/iu
-// A ação pode identificar um participante mesmo sem conhecer sua profissão.
-// Remova negações e representações antes de procurar o sujeito.
-const SUJEITO_2912 = /(?<![\p{L}-])([\p{L}'’-]+)\s+(?:(?:is|are|was|were|[\p{L}]+ly)\s+){0,2}(?:dancing|celebrating|examining|investigating|applauding|testifying|cheering|protesting|danc(?:es?|ed)|celebrates?|examines?|dançando|comemorando|examinando)\b/giu
-const NAO_SUJEITO_2912 = new RegExp('^(?:' + BICHOS + '|eagle|flame|shadow|light|leaf|leave|wave|spark|lantern|flag|reflection|tree|snowflake|of|with|the|by|without|no|empty)s?$', 'iu')
+// Limitar a representação ao seu complemento. Quem olha a estátua continua em cena.
+const REPRESENTACAO_2912 = /(?<!\p{L})(?:statues?|sculptures?|portraits?|paintings?|busts?|photos?|photographs?|posters?|dolls?|mannequins?|figurines?|estátuas?|esculturas?|retratos?|fotos?|pinturas?|estatuas?|Statuen?|Skulpturen?|Gemälde)\s+(?:(?:of|depicting|showing|de|do|da|del|du|des|eines|einer|von)\s+|d['’])(?:(?!(?:beside|alongside|near|behind|next|while|as|watched|surrounded|with|above|before|among|by|outside|opposite|perto|junto|près|neben)\b)[\p{L}’'-]+\s*)+/giu
+// Preservar as posições para ler o contexto de cada papel no texto original.
+const ocultar2912 = (trecho: string) => ' '.repeat(trecho.length)
+const semRepresentacao2912 = (v: string) => v.replace(REPRESENTACAO_2912, ocultar2912)
+  .replace(/\b[\p{L}-]+\s+(?:statues?|sculptures?|portraits?|busts?|photos?|posters?|dolls?|mannequins?|figurines?)\b/giu, ocultar2912)
+const ANIMAL_2912 = new RegExp('(?<!\\p{L})(?:' + BICHOS + '|' + ESPECIES_DA_FOLHA.animais + ')s?(?!\\p{L})', 'iu')
+// Ação e "present" não são evidência sozinhos. Exigir papel, nome próprio em ação
+// ou pronome sujeito sem um antecedente no quadro.
 function haParticipante2912(v: string): boolean {
-  if (/\b(?:she|he|ela|ele)\s+[\p{L}]+/iu.test(v)) return true
-  if (/\bwith\s+(?:an?|the)\s+(?:[\p{L}-]+\s+){1,6}present\b/iu.test(v)) return true
-  for (const m of v.matchAll(SUJEITO_2912)) if (!NAO_SUJEITO_2912.test(m[1])) return true
-  return false
+  if (/(?<!\p{L})(?:magistrates?|aides?|newcomers?|invitad[oa]s?|jueces|juges?|femmes?|hommes?|enfants?|invités?|Richter(?:in|innen)?|Frau(?:en)?|Männer|Kinder|Gäste)(?!\p{L})/iu.test(v)) return true
+  const acao = v.replace(/^(?:[^.]{1,60} film\. |Period setting: [^.]+\. )+/iu, '').trim()
+  if (/^(?:she|he|ela|ele|ella|él|il|elle|er|sie)\s+\p{L}/iu.test(acao)) return !ANIMAL_2912.test(acao)
+  const sujeito = /(?<![\p{L}-])(\p{Lu}\p{Ll}{2,})\s+(?:(?:is|was|\p{L}+ly)\s+){0,2}(?:celebrating|examining|investigating|applauding|testifying|cheering|protesting|celebrates|examines|comemorando|examinando)\b/u.exec(acao)
+  return !!sujeito && !ANIMAL_2912.test(sujeito[1])
 }
 
 /** KINEO-CENA-SEM-GENTE-1411 (C) — o visual cita gente de PAPEL ("fourteen young airmen", "scientists on a boat")? A negação de gente vence. Pura. */
@@ -289,7 +295,7 @@ export function visualTemGenteDePapel(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(String(visual ?? '')) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) — "no other objects or people": a palavra negada não é gente no plano
   if (!v.trim() || (!quemEstaNaCenaLigado() && SEM_GENTE_RE.test(v))) return false // KINEO-QUEM-ESTA-NA-CENA-1411 — ligada: a gente negada já saiu; "deserted street" não apaga quem o plano mostra
-  const cena = v.replace(/\b(?:statue|sculpture|portrait|painting|bust)\s+of\s+(?:an? |the )?(?:ancient |young |old )?[\p{L}-]+|\b(?:no|without|empty of)\s+(?:any |other |young )?(?:adults|guests?|jurors?|judges?|jury|friends?)\b|\b(?:guest rooms?|jury box|judge['’]s bench)\b/giu, (s) => ' '.repeat(s.length))
+  const cena = semRepresentacao2912(v).replace(/\b(?:no|without|empty of)\s+(?:any |other |young )?(?:adults|guests?|jurors?|judges?|jury|friends?)\b|\b(?:guest rooms?|jury box|judge['’]s bench)\b/giu, ocultar2912)
   if (haParticipante2912(cena)) return true
   for (const m of cena.matchAll(PAPEL_RE)) {
     if (PAPEL_ABSTRATO_RE.test(m[0]) && /^\s+of\s/iu.test(v.slice((m.index ?? 0) + m[0].length)) && !/^\s+of\s+(?:the\s+)?(?:[\p{L}-]+\s+)?(?:force|army|navy|crew|team|squad|regiment|corps|company|unit|fleet|brigade|battalion|militia|police|guard|garage|workshop|base|squadron)s?(?![\p{L}])(?!\s+(?:doors?|openers?|gates?|locks?|windows?|roofs?|floors?|lifts?|walls?|lights?|shelf|shelves|tools?|machines?|engines?)(?![\p{L}]))/iu.test(v.slice((m.index ?? 0) + m[0].length))) continue // "the mechanics of a watch"; "Mechanics of the air force" é gente
@@ -312,14 +318,16 @@ const marcadoSemGente1411 = (visual: string) => quemEstaNaCenaLigado() && String
 export function visualMostraAlguem(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
-  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (FIGURA_RE.test(v) || GENTE_PT_ES_RE.test(v)) // KINEO-PROTAGONISTA-SEEDANCE-0111 — + gente em PT/ES (rodada 16)
+  const cena = semRepresentacao2912(v)
+  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (FIGURA_RE.test(cena) || GENTE_PT_ES_RE.test(cena)) // KINEO-PROTAGONISTA-SEEDANCE-0111 — + gente em PT/ES (rodada 16)
 }
 
 /** KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 16) — o visual mostra uma PESSOA (bicho, pronome e parte do corpo não contam)? A negação de gente vence. */
 export function visualMostraPessoa(visual: string): boolean {
   if (marcadoSemGente1411(visual)) return false // KINEO-QUEM-ESTA-NA-CENA-1411
   const v = semGenteNegada(semClausulaHipotetica0412(String(visual ?? ''))) // KINEO-QUEM-ESTA-NA-CENA-1411 (i) // KINEO-HIPOTETICO-SEM-GENTE-0412
-  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (PESSOA_RE.test(v) || GENTE_PT_ES_RE.test(v))
+  const cena = semRepresentacao2912(v)
+  return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v)) && (PESSOA_RE.test(cena) || GENTE_PT_ES_RE.test(cena))
 }
 
 // KINEO-PRONOME-COM-SEGUNDO-0412 [CEO 04/12, Margaret/Tom "Beside her, young Tom Reyes holds his breath"]:
@@ -425,7 +433,7 @@ export const CLAUSULA_PERFORMANCE = ', characters act naturally within the scene
 export function semContradicao2912(plano: string): string {
   if (!plano.includes(MARCA_SEM_GENTE_1411)) return plano
   const sem = plano.replaceAll(MARCA_SEM_GENTE_1411, '').replace(/ {2,}/g, ' ').trim()
-  const visual = sem.replace(/People in the shot wear [^.]*\.|The main person, if one is shown[^.]*\.|every person, building, street[^.]*\.|(?:statue|portrait|bust) of (?:an? |the )?\w+/giu, ' ')
+  const visual = sem.replace(/People in the shot wear [^.]*\.|The main person, if one is shown[^.]*\.|every person, building, street[^.]*\.|Any person (?:the shot describes|who appears) wears? [^.]*\./giu, ' ')
   return visualMostraPessoa(visual) || visualTemGenteDePapel(visual) ? sem : plano
 }
 
