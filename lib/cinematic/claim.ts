@@ -60,7 +60,18 @@ export type CinematicCompletedUrl = string | null
 export type CinematicRequestId = string | null
 export type CinematicTerminalFailure = { requestId: string; model: string }
 
+type StudioOrder = {
+  id: string
+  duration: number
+  language: string
+  voice: 'characters' | 'narrator'
+  look?: string
+  scriptMode: 'ai' | 'verbatim'
+  reducedFrom: string | null
+}
+
 export interface CinematicClaimAuthority {
+  studioOrder?: StudioOrder
   claimId: string
   userId: string
   generationId: string
@@ -78,6 +89,7 @@ export interface CinematicClaimAuthority {
 }
 
 export interface CinematicClaim {
+  studioOrder?: StudioOrder
   id: string
   userId: string
   generationId: string
@@ -118,7 +130,7 @@ export type CinematicClaimLoad =
   | { ok: false; error: string }
 
 export type CinematicRenderClaimLoad =
-  | { ok: true; claim: CinematicClaim | null }
+  | { ok: true; claim: CinematicClaim | null; composeDoneAt?: string }
   | { ok: false; error: string }
 
 export type CinematicClaimAcquire =
@@ -186,6 +198,7 @@ function authorityPayload(input: CinematicClaimAuthority): string {
     input.resolutionReason ?? '',
     input.resolutionReference ?? '',
     CINEMATIC_CLAIM_PATH,
+    ...(input.studioOrder ? [input.studioOrder] : []),
   ])
 }
 
@@ -255,6 +268,7 @@ function stringValue(value: unknown): string {
 
 function claimAuthority(claim: CinematicClaim): CinematicClaimAuthority {
   return {
+    ...(claim.studioOrder ? { studioOrder: claim.studioOrder } : {}),
     claimId: claim.id,
     userId: claim.userId,
     generationId: claim.generationId,
@@ -418,6 +432,7 @@ export function verifyCinematicClaimRow(args: {
   }
 
   const claim: CinematicClaim = {
+    ...(metadata.studio_order ? { studioOrder: metadata.studio_order as StudioOrder } : {}),
     id: expectedId,
     userId: args.userId,
     generationId: args.generationId,
@@ -572,7 +587,7 @@ export async function loadSettledCinematicClaimForRender(args: {
       composeDuration: typeof metadata.duration === 'number' ? metadata.duration : null,
     })
   }
-  return { ok: true, claim: birth.claim }
+  return { ok: true, claim: birth.claim, composeDoneAt: stringValue(metadata.completed_at) }
 }
 
 /**
@@ -626,6 +641,7 @@ async function recordCinematicCostDrift(args: {
 
 function metadataForClaim(claim: CinematicClaim): Record<string, unknown> {
   return {
+    ...(claim.studioOrder ? { studio_order: claim.studioOrder } : {}),
     generation_id: claim.generationId,
     status: claim.status,
     fingerprint: claim.fingerprint,
@@ -659,6 +675,7 @@ function sameIntent(
 }
 
 export async function acquireCinematicClaim(args: {
+  studioOrder?: StudioOrder
   db: SupabaseClient
   secret: string
   userId: string
@@ -695,6 +712,7 @@ export async function acquireCinematicClaim(args: {
 
   const now = new Date().toISOString()
   const claim = withSignature(args.secret, {
+    ...(args.studioOrder ? { studioOrder: args.studioOrder } : {}),
     id: cinematicClaimId(args.userId, args.generationId),
     userId: args.userId,
     generationId: args.generationId,

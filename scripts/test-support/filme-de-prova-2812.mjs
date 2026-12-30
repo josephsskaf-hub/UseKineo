@@ -3,6 +3,9 @@ import fs from 'node:fs'
 import { createOfflineLoader } from './offline-ts-loader.mjs'
 import { pedirFilme } from './rota-do-filme-2412.mjs'
 export const ROTA = 'app/api/generate-video-cinematic/route.ts', PLANOS = 'lib/kling4QuatroPlanos.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), puro = (x) => JSON.parse(JSON.stringify(x)), fonte = (f) => (r, t) => f[r] ?? t.replace(/\r\n/g, '\n'), carrega = (f = {}, globals = {}) => createOfflineLoader({ source: fonte(f), globals: { Intl, ...globals } })
+/** A peça do roteiro colado está desligada no site. Estes testes a ligam na casa, para ela seguir provada enquanto o código existir. */
+const COLADO = 'lib/cinematic/roteiroColado2812.ts', NASCE = "ROTEIRO_COLADO_2812: ModoRoteiroColado2812 = 'off'"
+export const COLADO_NA_CASA = { [COLADO]: lf(COLADO).replace(NASCE, NASCE.replace("'off'", "'casa'")) }
 export const CASA = 'josephsskaf@gmail.com', PAGO = { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }
 /** `forte(n, fala, vez)` = o que o escritor forte escreve de cada parte (texto, null, 'erro' ou 'nunca'); `fraco(n)` = o de sempre; `nomes(texto)` = os nomes de terceiros que o conferente acha; `quem` = o personagem que a leitura do pedido encontra; `supervisor` = o que ele reescreve; `demora` = quantos ms o escritor forte leva. */
 export async function filme(f, { email = CASA, texto, pedido = null, corpo = {}, forte = (n) => `The scene number ${n} of the story happens in full view, exactly here.`, fraco = (n) => `A plain view number ${n} of an ordinary place, quiet and empty.`, nomes = () => [], quem = null, supervisor = { scenes: [] }, demora = 0, folha } = {}) {

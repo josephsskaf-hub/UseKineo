@@ -2,6 +2,7 @@ import { HANDOFF_TTL_DAYS } from '@/lib/gptHandoff'
 import { CHATGPT_LISTING_PAUSED_ENGINES, chatgptTools } from '@/lib/mcp/chatgptContract'
 import { buildTools } from '@/lib/mcp/kineoMcp'
 import { buildStudioTools, TOOL_ACCOUNT, TOOL_CREATE, TOOL_LIST, TOOL_STATUS } from '@/lib/mcp/studioMcp'
+import { inPluginReview } from '@/lib/mcp/pluginFilma'
 import { PLUGIN_SCOPE } from '@/lib/mcp/pluginOauth'
 import { PLUGIN_CONFIRM_TOOL_META, PLUGIN_PLAYER_TOOL_META } from '@/lib/mcp/pluginPlayer'
 
@@ -32,7 +33,7 @@ export function pluginTools() {
   const privateTools = buildStudioTools({ pausedEngines: ['kling'] })
   return [...publicTools, ...privateTools].map(tool => {
     const { name } = tool
-    const secured = privateTools.some(t => t.name === name)
+    const secured = inPluginReview() || privateTools.some(t => t.name === name)
     const securitySchemes = secured ? [{ type: 'oauth2', scopes: [PLUGIN_SCOPE] }] : [{ type: 'noauth' }]
     const title = name === TOOL_ACCOUNT ? 'Check my Kineo credits' : name === TOOL_CREATE ? 'Review and create my film' : tool.title
     const ui = name === TOOL_CREATE ? PLUGIN_CONFIRM_TOOL_META : name === TOOL_STATUS ? PLUGIN_PLAYER_TOOL_META : { ui: { visibility: ['model'] } }

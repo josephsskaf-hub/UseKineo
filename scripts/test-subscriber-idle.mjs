@@ -6,7 +6,7 @@ import { semMotoresSaem0511 } from './test-support/desfaz-motores-saem-0511.mjs'
 import { readFileSync } from 'node:fs'
 const lib = semMotoresSaem0511(readFileSync(new URL('../lib/lifecycle/subscriberIdle.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), 'lib/lifecycle/subscriberIdle.ts')
 const route = readFileSync(new URL('../app/api/admin/send-subscriber-idle/route.ts', import.meta.url), 'utf8')
-const studio = readFileSync(new URL('../app/(dashboard)/studio/StudioClient.tsx', import.meta.url), 'utf8')
+const tela = readFileSync(new URL('../lib/create/publicEditor.ts', import.meta.url), 'utf8') // ASSINANTE-VOLTA-3012 — o link abre /create/film: quem lê os parâmetros é o filmEntry
 let n = 0, bad = 0
 const ok = (cond, msg) => { n++; if (!cond) { bad++; console.log('  FAIL', msg) } else console.log('  ok  ', msg) }
 
@@ -42,20 +42,21 @@ const libCopy = lib.split('\n').filter((l) => !l.trim().startsWith('//')).join('
 ok(!/\$\d+(\.\d+)?\b/.test(libCopy), 'copy sem preco (preco publico e pista do Codex)')
 ok(!/discount|coupon|% off/i.test(lib), 'sem desconto/cupom')
 ok(!/priority queue|1080p|premium voice|12 characters|forever storage/i.test(lib), 'sem promessa da lista de copy-que-mente')
-ok(lib.includes('Lyria 3') && lib.includes('MiniMax 2.8 HD') && lib.includes('Kling 3') && lib.includes('Omni Flash') && lib.includes('Nano Banana Pro'), 'novidades = os motores que estao no ar (CLAUDE.md 01/09)')
+ok(!/What changed|Lyria|MiniMax|Kling|Omni|Nano Banana|\bminutes?\b/i.test(libCopy), 'sem lista de novidades e sem promessa de minutos (ASSINANTE-VOLTA-3012: motor, voz e prazo mudam, e a carta ficava velha)')
 ok(lib.includes('hit reply'), 'convite a responder (SLA: responder em <=48h)')
 ok(lib.includes('emailFooterHtml(t.id)') && lib.includes('emailFooterText(t.id)'), 'rodape com unsubscribe')
 ok(lib.includes("you haven't made a video yet"), 'variante para quem nunca fez video (Emilio)')
 ok(lib.includes('Part 2 of "'), '1a ideia = continuacao do proprio ultimo video')
 ok(lib.includes('.slice(0, 3)'), 'sempre 3 ideias')
 
-console.log('URL de 1 clique bate com o que o /studio le')
+console.log('URL de 1 clique bate com o que a tela de filme le')
+ok(lib.includes('/create/film?') && !libCopy.includes('/studio'), 'o link abre a tela de filme de hoje, nao o Studio antigo')
 for (const p of ['engine', 'prompt', 'script_mode', 'duration']) {
-  ok(studio.includes(`sp.get('${p}')`) && lib.includes(`${p}:`) || (p === 'prompt' && lib.includes('prompt,')), `/studio le ?${p}=`)
+  ok(tela.includes(`query.${p}`) && (lib.includes(`${p}:`) || (p === 'prompt' && lib.includes('prompt,'))), `/create/film le ?${p}=`)
 }
-ok(/requestedDuration === 60/.test(studio) && lib.includes("duration: '60'"), 'duration=60 e um valor aceito')
-ok(/requestedScriptMode === 'ai'/.test(studio) && lib.includes("script_mode: 'ai'"), "script_mode=ai e aceito (ideia de 1 linha = 'Let AI structure')")
-ok(/x\.key === e/.test(studio) && studio.includes("key: 'seedance'") && lib.includes("engine: 'seedance'"), 'engine=seedance existe no seletor')
+ok(lib.includes('duration: String(duration)') && lib.includes('duracaoQueCabe(t.credits, t.regra)'), 'duration = a maior que o saldo paga (executado em test-assinante-volta-3012.mjs)')
+ok(/query\.script_mode === 'verbatim'/.test(tela) && lib.includes("script_mode: 'ai'"), "script_mode=ai e aceito (ideia de 1 linha = 'Let AI structure')")
+ok(readFileSync(new URL('../lib/create/duracoesDaCaixa.ts', import.meta.url), 'utf8').includes("MOTOR_PADRAO = 'seedance'") && lib.includes("engine: 'seedance'"), 'engine=seedance e o motor padrao da tela')
 ok(lib.includes('utm_campaign: \'subscriber_idle\''), 'utm_campaign=subscriber_idle para medir cliques')
 
 console.log(`\n${n - bad}/${n} verificacoes${bad ? ' — FALHOU' : ''}`)

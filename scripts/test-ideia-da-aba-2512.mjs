@@ -104,10 +104,10 @@ const troca = (f, de, para) => { const t = ler(f); if (!t.includes(de)) throw ne
 const MUTANTES = [
   ['nada é guardado', 'films', troca(ABA, "sessionStorage.setItem(CHAVE, JSON.stringify", "void (JSON.stringify")],
   ['qualquer conta lê', 'films', troca(ABA, 'v.dono !== dono || ', '')],
-  ['volta sem os ajustes', 'films', troca(FILMS, "daAba?.tela === 'film' && validEditorFilmDraft", "daAba?.tela === 'nunca' && validEditorFilmDraft")],
+  ['volta sem os ajustes', 'films', troca(FILMS, "daAba?.tela === 'film' ? daAba.ajustes", "daAba?.tela === 'nunca' ? daAba.ajustes")],
   ['apagar não apaga', 'films', troca(ABA, "if (!ideia.texto.trim()) { if (minha(dono)) sessionStorage.removeItem(CHAVE); return }", "if (!ideia.texto.trim()) return")],
   ['o link novo perde para o texto velho', 'link', troca(ABA, "if (base.trim() && (v.base ?? '').trim() !== base.trim()) return null\n", '\n')],
-  ['o texto editado se perde no mesmo link', 'link', troca(FILMS, "texto, base: ideiaInicial, ajustes", "texto, ajustes")],
+  ['o texto editado se perde no mesmo link', 'link', troca(FILMS, "!checkoutId ? '' : texto, base: ideiaInicial,", "!checkoutId ? '' : texto,")],
   ['a home não guarda', 'telas', troca(HOME, "if (openingOwner !== undefined) {\n      guardarIdeiaDaAba(", "if (false) {\n      guardarIdeiaDaAba(")],
   ['a home não devolve', 'telas', troca(HOME, "if (daAba) setIdea(", "if (false && daAba) setIdea(")],
   ['Cartoons não devolve', 'telas', troca(DESENHO, '      } else voltaDaAba()\n', '      }\n')],

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
-import { PLUGIN_OAUTH_PATH, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
-import { revokeToken, studioAdmin } from '@/lib/mcp/studioOauthStore'
+import { pluginOauthPath, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
+import { inPluginReview } from '@/lib/mcp/pluginFilma'
+import { matchesOauthClient } from '@/lib/mcp/studioOauth'
+import { findByAccess, findByRefresh, revokeToken, studioAdmin } from '@/lib/mcp/studioOauthStore'
 
 // ═══ KINEO-MCP-STUDIO-2010 — revogação (RFC 7009) do conector "Kineo Studio" ═════════════════════════════════
 // `token` = access ou refresh; o par inteiro morre. Token desconhecido responde 200 do mesmo jeito (a RFC manda).
@@ -17,7 +19,7 @@ export function OPTIONS(): NextResponse {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const plugin = req.nextUrl.pathname.startsWith(PLUGIN_OAUTH_PATH + '/')
+  const plugin = req.nextUrl.pathname.startsWith(pluginOauthPath() + '/')
   if (plugin ? !pluginOauthEnabled(req.headers) : studioLiveMode() === 'off') return NextResponse.json({ error: 'not_found' }, { status: 404, headers: HEADERS })
   const raw = await req.text()
   if (Buffer.byteLength(raw, 'utf8') > 8 * 1024) return NextResponse.json({ error: 'invalid_request' }, { status: 413, headers: HEADERS })
@@ -25,6 +27,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const token = (form.get('token') ?? '').trim()
   if (!token) return NextResponse.json({ error: 'invalid_request', error_description: 'token is required.' }, { status: 400, headers: HEADERS })
   const db = studioAdmin()
-  if (db) await revokeToken(db, token)
+  if (db) {
+    const row = await findByAccess(db, token) ?? await findByRefresh(db, token)
+    if (row && matchesOauthClient(row.client_id, plugin, inPluginReview())) await revokeToken(db, token)
+  }
   return new NextResponse(null, { status: 200, headers: HEADERS })
 }

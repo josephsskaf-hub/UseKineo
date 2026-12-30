@@ -156,11 +156,20 @@ function trocas(fonte) {
   for (const reason of ['duration', 'language', 'aspect', 'engine', 'style']) {
     assert.ok(fonte.includes("switchToNarrator('" + reason + "'"))
     for (const voiceMode of ['characters', 'narrator']) {
-      executar(fn + "\nswitchToNarrator(reason, 'mensagem')", { voiceMode, reason, moldura: true, trackClosedEvent: (...a) => eventos.push(a),
+      const voiceTap = { current: voiceMode }
+      executar(fn + "\nswitchToNarrator(reason, 'mensagem')", { voiceMode, voiceTap, reason, moldura: true, trackClosedEvent: (...a) => eventos.push(a),
         setVoiceMode() {}, setBeforeDialogue() {}, setVoiceNotice() {} })
+      assert.equal(voiceTap.current, 'narrator')
     }
     assert.deepEqual(eventos.splice(0), [['film_voice_switched', { from: 'characters', to: 'narrator', reason, surface: 'studio_simple' }]])
   }
+  const voiceTap = { current: 'characters' }
+  executar(funcoes(fonte, ['undoDialogue']) + '\nundoDialogue()', {
+    voiceTap, beforeDialogue: { voice: 'narrator' }, voiceMode: 'characters', trackClosedEvent() {},
+    setDuracao() {}, setLingua() {}, setFormato() {}, setEscolhido() {}, setStyleChoice() {},
+    setVoiceMode() {}, setBeforeDialogue() {}, setVoiceNotice() {},
+  })
+  assert.equal(voiceTap.current, 'narrator')
   assert.doesNotMatch(funcoes(fonte, ['selectVoice']), /film_voice_switched/)
 }
 function rota(fonte) {
@@ -302,7 +311,7 @@ function restauracao(fonte) {
     assert.equal(voz, dialogue ? 'characters' : 'narrator')
   }
   const ajustes = executar('return ' + fonte.match(/const ajustes = (\{ \.\.\.proximo\.ajustes.*)/)[1],
-    { proximo: { ajustes: { voiceMode: 'characters' } }, voiceMode: 'narrator', duracao: 35, selectedLook: null })
+    { proximo: { ajustes: { voiceMode: 'characters' } }, voiceMode: 'narrator', duracao: 35, selectedLook: null, initialVoiceMode: undefined })
   assert.equal(ajustes.voiceMode, 'narrator')
   assert.match(fonte, /voiceMode: anterior\.ajustes\.voiceMode \?\? p\.ajustes\.voiceMode/)
   assert.match(fonte, /sugestao, deOutraConta, voiceMode, duracao/)
@@ -322,6 +331,11 @@ function escolhaNoAviso(fonte) {
   rememberNarrator('outra', id)
   assert.equal(readFilmRequest('teste', id).query.get('voice_mode'), 'characters')
   rememberNarrator('teste', id)
+  // Recibo legado: a escolha ficou só na marca, antes da sincronização da consulta e da revisão.
+  const k = 'kineo:film-request:' + id
+  const stored = JSON.parse(sessionStorage.getItem(k))
+  assert.equal(stored.narratorChosen, true)
+  sessionStorage.setItem(k, JSON.stringify({ ...stored, query: 'voice_mode=characters&prompt=Map' }))
   const r = readFilmRequest('teste', id)
   assert.equal(r.query.get('voice_mode'), 'narrator')
   assert.equal(r.draft.dialogue, null)
@@ -380,9 +394,9 @@ function servidor(fonte) {
   }
 }
 function local(fonte) {
-  const bloco = fonte.slice(fonte.indexOf('    const q = saved.query'), fonte.indexOf('    if (!new URLSearchParams(window'))
+  const bloco = fonte.slice(fonte.indexOf('      const q = saved?.query'), fonte.indexOf('      if (saved) guardarPedidoDaCaixa('))
   const query = new URLSearchParams('duration=35&voice_mode=characters')
-  executar(bloco, { saved: { query, draft: volta }, reducedFrom: '35', SEEDANCE_SHORT_SECONDS: 15, DESCIDA_FILME_GRATIS_PARAM: 'from' })
+  executar(bloco, { saved: { query, draft: volta }, resume: undefined, reducedFrom: '35', SEEDANCE_SHORT_SECONDS: 15, DESCIDA_FILME_GRATIS_PARAM: 'from' })
   assert.equal(query.get('duration'), '15')
   assert.equal(query.get('voice_mode'), 'characters')
 }
@@ -421,7 +435,7 @@ const mutantes = [
   [s, 'anterior.ajustes.voiceMode ?? p.ajustes.voiceMode', 'p.ajustes.voiceMode', restauracao],
   [s, 'setVoiceMode(a.voiceMode)', "setVoiceMode('characters')", restauracao],
   [s, "antes && !touched.current && voiceMode !== 'characters'", 'antes && !touched.current', restauracao],
-  [aba, 'stored.narratorChosen === true', 'false', escolhaNoAviso],
+  [aba, 'stored.narratorChosen === true && !resume', 'false', escolhaNoAviso],
   [g, 'dialogo && !validEditorFilmDraft({ ...base', 'false && !validEditorFilmDraft({ ...base', pagamento],
   [g, 'if (descida?.descer && descida.para !== null)', "if (voiceMode !== 'characters' && descida?.descer && descida.para !== null)", gratuito],
   [pagina, 'const descida = porta', "const descida = initialVoiceMode !== 'characters' && porta", servidor],
@@ -447,6 +461,8 @@ const mutantes = [
   [d, "=> objetoAnterior(s, frases[i - 1] ?? '', sujeitos)", '=> s', cenas],
   [s, 'const effectiveVoice = voiceMode', "const effectiveVoice = voiceAvailable ? voiceMode : 'narrator'", f => caixa(f, volta, false)],
   [s, 'if (!beforeDialogue) return { engine: motor', 'if (!beforeDialogue) return null; if (!beforeDialogue) return { engine: motor', f => caixa(f, volta)],
+  [s, "voiceTap.current = 'narrator'", "", trocas],
+  [s, 'voiceTap.current = beforeDialogue.voice', '', trocas],
   [s, "from: 'characters', to: 'narrator', reason: code", "from: 'characters', to: 'narrator', reason", trocas],
   [api, "body.voice_mode === 'characters' ? null : lerNarracao2812", 'false ? null : lerNarracao2812', rota],
 ]
