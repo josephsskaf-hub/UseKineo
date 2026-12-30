@@ -63,7 +63,7 @@ function Exemplo({ frase, escreve, texto, apagada }: { frase: string; escreve: b
     const relogio = setInterval(() => { i += 1; setN(i); if (i >= frase.length) clearInterval(relogio) }, 26)
     return () => clearInterval(relogio)
   }, [frase, escreve])
-  return <span className={apagada ? 'hz-exemplo apagada' : 'hz-exemplo'} aria-hidden="true">
+  return <span key={texto ? 'texto' : n} className={apagada ? 'hz-exemplo apagada' : 'hz-exemplo'} aria-hidden="true">
     {texto ? <i>{texto + '\u200b'}</i> : <>{frase.slice(0, n)}<i>{frase.slice(n)}</i></>}
   </span>
 }
