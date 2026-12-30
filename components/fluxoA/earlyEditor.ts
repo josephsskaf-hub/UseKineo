@@ -5,6 +5,8 @@ import { trackClosedEvent } from '@/lib/analytics'
 // Capture above React's root. While a Suspense boundary is pending React can
 // stop an input before it reaches the field. After a real edit remove the
 // server default so React 18 won't write it back (and move the caret) on mount.
+// A tab link with nothing to carry just opens. With text it waits for the editor,
+// but never longer than 10 seconds.
 export const earlyEditor = `(function(m){
 var c=new AbortController(),o={capture:true,signal:c.signal},a=m.earlyEditor={stop:function(){c.abort()}};
 function field(e){return e.target.id==='cx-ideia'&&m.contains(e.target)}
@@ -18,10 +20,14 @@ window.addEventListener('click',function(e){
  if(!m.contains(e.target))return;
  var b=e.target.closest('[data-sv-tipo],.fa-carta,[data-cx-exemplo],[data-cx-chip],.fa-mais-ideias,.fa-vai,[data-create-tab]');
  if(!b||b.disabled||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+ if(b.href&&a.text===undefined&&!a.style&&!a.scene&&!a.menu)return;
  e.preventDefault();e.stopImmediatePropagation();
  if(b.matches('[data-sv-tipo]'))a.style=b;
  else if(b.matches('.fa-carta,[data-cx-exemplo]'))a.scene=b;
- else if(b.matches('.fa-vai,[data-create-tab]')){a.action=b;delete a.menu}
+ else if(b.matches('.fa-vai,[data-create-tab]')){
+  a.action=b;delete a.menu;
+  if(b.href)setTimeout(function(){if(m.earlyEditor===a&&a.action===b)location.assign(b.href)},10000)
+ }
  else a.menu=b
 },o);
 window.addEventListener('pagehide',function(){delete a.action},o)

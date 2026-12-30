@@ -292,7 +292,11 @@ async function mutations() {
     ['delete a.scene','void a.scene','latest'],
     ['else a.menu=b','else a.menu=null','voice'],
     ['a.action=b','a.action=null','generate'],
-    ['delete a.menu}', 'void a.menu}', 'last'],
+    ['a.action=b;delete a.menu;', 'a.action=b;void a.menu;', 'last'],
+    ['if(b.href&&a.text===undefined','if(false&&a.text===undefined','free'],
+    ['&&a.text===undefined&&!a.style&&!a.scene&&!a.menu)return',')return','carry'],
+    ['if(m.earlyEditor===a&&a.action===b)location','if(false)location','limit'],
+    ['if(m.earlyEditor===a&&a.action===b)location','location','awake'],
     ['e.preventDefault()','void 0','link'],
     ['e.stopImmediatePropagation()','void 0','once'],
     ['delete a.action','void a.action','back'],
@@ -305,11 +309,15 @@ async function mutations() {
       document.body.appendChild(iframe)
       const w=iframe.contentWindow,d=w.document
       d.open()
-      d.write('<main><textarea id="cx-ideia">Example</textarea><button data-sv-tipo="animated3d"></button><button class="fa-carta"></button><button data-cx-chip="voz"></button><button class="fa-vai"></button><a data-create-tab="cartoon"></a><script>'+script+'</script></main>')
+      d.write('<main><textarea id="cx-ideia">Example</textarea><button data-sv-tipo="animated3d"></button><button class="fa-carta"></button><button data-cx-chip="voz"></button><button class="fa-vai"></button><a data-create-tab="cartoon"></a><a data-create-tab="ads" href="#ads"></a><script>'+script+'</script></main>')
       d.close()
       const root=d.querySelector('main'),f=d.querySelector('textarea'),a=root.earlyEditor
-      const [style,scene,voice,go,link]=d.querySelectorAll('button,a')
-      const checks={}
+      const [style,scene,voice,go,link,tab]=d.querySelectorAll('button,a')
+      const checks={},timers=[],tap=b=>b.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}))
+      w.setTimeout=(fn,ms)=>{timers.push([fn,ms]);return 0}
+      // Nothing to carry: the link opens by itself. With text it waits, at most 10 seconds.
+      checks.free=tap(tab)&&!a.action
+      w.location.hash=''
       style.click()
       checks.style=a.style===style
       scene.click()
@@ -325,6 +333,19 @@ async function mutations() {
       checks.latest=!a.scene
       change('')
       checks.erase=a.text===''
+      change('Carried idea')
+      checks.carry=!tap(tab)&&a.action===tab&&timers.length===1&&timers[0][1]===10000
+      timers.pop()?.[0]()
+      checks.limit=w.location.hash==='#ads'
+      w.location.hash=''
+      tap(tab)
+      const kept=root.earlyEditor
+      delete root.earlyEditor
+      timers.pop()?.[0]()
+      checks.awake=w.location.hash===''
+      root.earlyEditor=kept
+      w.location.hash=''
+      change('')
       voice.click()
       checks.voice=a.menu===voice
       let calls=0
