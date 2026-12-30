@@ -357,10 +357,16 @@ async function inventory(s) {
     ...s.load('lib/seo/paginasLote1Paths').LOTE1_NICHE_SLUG_LIST, ...s.load('lib/seo/paginasIa0111Paths').PAGINAS_IA_0111_NICHE_SLUGS]))
   const { INTENT_SLUGS, intentPagePath } = s.load('lib/seo/intentPages')
   const languages = s.load('lib/seo/freeShortsGeneratorLangs').FREE_SHORTS_LANGS
+  // The noindex branch (languages outside the five we sell in) stays byte for byte as it was: it never counts.
+  const { caminhoForaDasLinguas } = s.load('lib/seo/linguasPublicas0311')
+  let outside = 0
   for (const path of [...niches.map(slug => '/free-ai-shorts/' + slug), ...INTENT_SLUGS.map(intentPagePath),
     ...languages.map(l => '/free-shorts-generator/' + l.code)]) {
-    assert.equal((await hits(s, path + signal)).length, 1, path)
+    const out = caminhoForaDasLinguas(path)
+    if (out) outside++
+    assert.equal((await hits(s, path + signal)).length, out ? 0 : 1, path)
   }
+  assert.ok(outside > 0)
   console.log('Catálogos conferidos:', accepted, 'entradas exatas,', niches.length, 'nichos,', INTENT_SLUGS.length, 'intenções,', languages.length, 'idiomas.')
 }
 async function disabled(s) {
@@ -394,13 +400,14 @@ async function privacy(s) {
 const call = 'if (response.ok) recordArrival(request, event, hostname, hadVisitor)'
 const baseline = server({}, { env: { ARRIVAL_SEEN_LOG: 'off' } })
 async function responseProof(s) {
+  const { caminhoForaDasLinguas } = s.load('lib/seo/linguasPublicas0311')
   for (const path of fixtures) {
     for (const changes of [{}, { 'user-agent': 'Googlebot' }, { 'sec-fetch-dest': null, 'user-agent': 'Mozilla/5.0 Desktop' }]) {
       const input = path + signal + '&fbclid=fake-private'
       const before = await baseline.run(input, changes)
       const after = await s.run(input, changes)
       assert.deepEqual(after.bytes, before.bytes)
-      assert.equal((await after.done()).length, changes['user-agent'] === 'Googlebot' ? 0 : 1)
+      assert.equal((await after.done()).length, changes['user-agent'] === 'Googlebot' || caminhoForaDasLinguas(path) ? 0 : 1)
     }
   }
 }

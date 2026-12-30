@@ -217,7 +217,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   if (caminhoForaDasLinguas(request.nextUrl.pathname)) {
     const linguaResponse = await updateSession(request)
     linguaResponse.headers.set('X-Robots-Tag', 'noindex, follow')
-    return finish(linguaResponse)
+    return linguaResponse
   }
 
   // KINEO-HOME-CLIPS-FIRST-2026-10-05 — id first-party do visitante para o A/B da home (lib/growth/homeClipsFirst.ts).
