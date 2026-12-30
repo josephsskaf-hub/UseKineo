@@ -347,6 +347,8 @@ async function routeProof(o, mutant) {
   assert.equal((await get(o.g)).state,'removed','missing timestamp')
   meta.completed_at=ago(119000)
   assert.equal((await get(o.g)).assembling,true,'wait for row')
+  meta.completed_at=ago(-700)
+  assert.equal((await get(o.g)).state,'rendering','clock ahead by a moment')
   meta.completed_at=ago(480000)
   assert.equal((await get(o.g)).state,'rendering','slow final cut is still coming')
   meta.completed_at=ago(1801000)
@@ -412,6 +414,7 @@ async function mutants(o){
     [route,'if (!data && awaitingVideoRow(completedAt))','if (!data)',/missing timestamp/],
     ['lib/create/filmReturnTiming3012.ts','age <= 1_800_000','age <= 5_400_000',/deleted after grace/],
     ['lib/create/filmReturnTiming3012.ts','age <= 1_800_000','age <= 120_000',/slow final cut/],
+    ['lib/create/filmReturnTiming3012.ts','CLOCK_SKEW_MS = 60_000','CLOCK_SKEW_MS = 0',/clock ahead/],
     [route,/\.or\('published_via.is.null,published_via.neq.quarantine'\)|data\?\.published_via === 'quarantine' \|\| /g,'',/quarantine/],
     [route,'if (hidden.data) return','if (false) return',/quarantine during grace/],
     [route,'if (!verified.ok) return absent()','',/invalid order signature/],
