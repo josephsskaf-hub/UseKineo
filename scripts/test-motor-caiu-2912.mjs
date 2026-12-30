@@ -29,13 +29,14 @@ function bancoFalso(row) {
 
 const GEN = '3f1c2d3e-4b5a-4978-8a9b-0c1d2e3f4a5b', USER = '00000000-0000-0000-0000-00000000a0a0', SEGREDO = 'segredo-de-teste'
 const T0 = Date.parse('2026-11-25T12:00:00.000Z'), MIN = 60_000
-function nascimento(c, { gid = 'gem-1', extra = {}, job } = {}) {
+function nascimento(c, { gid = 'gem-1', extra = {}, job, fala } = {}) {
   const GEN = job
   const gem = c.m.geminiDoKling4(FIX.kling4_input, FIX.nomes)
   const marker = { version: 'kling4_trial_2810', engine_used: 'kling4', cost_usd: 2.355, country: 'BR', original_request_id: gid, submitted_at: new Date(T0).toISOString(),
     fallback_scenes: [0, 1, 2].map((i) => ({ prompt: 'Scene ' + i, duration: 6 })), fallback_response: { scenes: ['a', 'b', 'c'], scene_captions: ['', '', ''], scene_prompts: ['a', 'b', 'c'], clip_seconds: [6, 6, 6], clip_word_starts: [0, 0, 0] },
     motor_do_clipe: 'gemini_omni_flash', kling4_reserva: { model: K4R, input: FIX.kling4_input }, ...extra }
   const response = { generationId: GEN, quality: 'cinematic_ai', duration: 15, aspect: '9:16', fal_request_ids: [gid], fal_model: GEM, fal_models: [GEM], scene_fal_inputs: [gem], terminal_failed_jobs: [], kling4_trial: marker }
+  if (fala) response.fala_exigida_2412 = { exigida: true }
   const claim = c.claim.__teste.withSignature(SEGREDO, { id: c.claim.cinematicClaimId(USER, GEN), userId: USER, generationId: GEN, status: 'settled', fingerprint: 'a'.repeat(64), creditCost: 1, quality: 'cinematic_ai', engine: 'seedance',
     falRequestIds: [gid], falModels: [GEM], authorizedCompletedUrls: [null], response, responseHash: c.claim.cinematicValueHash(response), resolutionReason: 'provider_submitted_and_debited', resolutionReference: '', startedAt: new Date(T0).toISOString(), completedAt: new Date(T0).toISOString(), resolvedAt: new Date(T0).toISOString() })
   const row = { id: claim.id, name: c.claim.CINEMATIC_CLAIM_EVENT, user_id: USER, path: c.claim.CINEMATIC_CLAIM_PATH, session_id: GEN, metadata: c.claim.__teste.metadataForClaim(claim), created_at: new Date(T0).toISOString() }
@@ -44,7 +45,7 @@ function nascimento(c, { gid = 'gem-1', extra = {}, job } = {}) {
 
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts', M = 'lib/cinematic/motorCaiu2912.ts'
 const url = id => 'https://v3.fal.media/' + id + '.mp4'
-function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
+function mundo(mutante, off = false, dia = { total: 0 }, job = GEN, fala = false) {
   const conta = { valor: 2355, fechada: false, indisponivel: false, aoEnviar: [] }
   dia.total += conta.valor
   assert.ok(dia.total <= 60000, 'admissão de ' + job)
@@ -74,7 +75,7 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
       posts.push([u, JSON.parse(op.body)])
       if (estado.semRecibo && u.endsWith(GEM)) throw Error('tempo esgotado depois do POST')
       if (estado.recusaKling && u.endsWith(K4R)) return resposta(estado.recusaKling, {})
-      return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-2' : 'kling' })
+      return resposta(200, { request_id: u.endsWith(GEM) ? 'gem-' + (posts.length + 1) : 'kling' })
     }
     const id = u.split('/requests/')[1].split('/')[0]
     if (op.method === 'PUT') {
@@ -124,7 +125,7 @@ function mundo(mutante, off = false, dia = { total: 0 }, job = GEN) {
   })
   const claim = load('lib/cinematic/claim.ts'), motor = load(M)
   const extra = motor.MOTOR_CAIU_2912 === 'public' ? { motor_2912: { primeiro: 'gem-1', conta: true }, gemini_est_usd: 1.2285 } : {}
-  const n = nascimento({ claim, m: load('lib/cinematic/geminiNaEsteira2511.ts') }, { extra, job })
+  const n = nascimento({ claim, m: load('lib/cinematic/geminiNaEsteira2511.ts') }, { extra, job, fala })
   db = n.db
   db.rpc = liquidar
   const args = { db, secret: SEGREDO, userId: USER, generationId: job }
@@ -500,6 +501,81 @@ async function reenvioSemRecibo(mutante) {
     assert.equal(a.conta.fechada,true)
   }
 }
+async function falaExigida(mutante) {
+  const novo = () => mundo(mutante, false, undefined, GEN, true)
+  const a = novo()
+  const simultaneas = s => Promise.all([a.cron(s), a.cron(s), a.cron(s)])
+  for (const [i, [fim, envio]] of [[31,31],[72,82],[115,135],[190,230]].entries()) {
+    const id = 'gem-' + (i + 1)
+    for (const estado of ['fila','espera','api504','rede']) {
+      a.estado[id] = estado
+      assert.equal((await a.cron(fim - 1)).kind, 'pending')
+      assert.equal(a.posts.length, i)
+    }
+    a.estado[id] = 'falhou504'
+    await simultaneas(fim)
+    if (envio > fim) {
+      await simultaneas(envio - 0.001)
+      assert.equal(a.posts.length, i, 'intervalo desde a falha')
+      await simultaneas(envio)
+    }
+    assert.equal(a.posts.length, i + 1, 'um vencedor por reenvio')
+    assert.deepEqual(a.posts[i], ['https://queue.fal.run/' + GEM, copia(a.inicio.response.scene_fal_inputs[0])])
+    const ev = a.eventos.filter(e => e.name === 'gemini_esteira_reenvio_2912')
+    assert.equal(ev.length, i + 1)
+    assert.equal(ev[i].metadata.reenvio, i + 1)
+    assert.equal(ev[i].metadata.segundos, envio)
+  }
+  a.estado['gem-5'] = 'falhou504'
+  await simultaneas(260)
+  assert.equal((await a.cron(261)).kind, 'fala_perdida')
+  assert.equal(a.posts.length, 4)
+  const recuperado = novo()
+  recuperado.estado['gem-1'] = recuperado.estado['gem-2'] = 'falhou504'
+  await recuperado.cron(31)
+  await recuperado.cron(72)
+  await recuperado.cron(82)
+  recuperado.estado['gem-3'] = 'pronto'
+  assert.equal((await recuperado.cron(120)).url, url('gem-3'))
+  assert.equal(recuperado.posts.length, 2)
+  assert.deepEqual(recuperado.movimentos, ['omni'])
+  for (const [segundo, esperado] of [[359.999, 1], [360, 0], [361, 0]]) {
+    const b = novo()
+    b.estado['gem-1'] = 'falhou504'
+    await b.cron(segundo)
+    assert.equal(b.posts.length, esperado)
+    b.estado['gem-2'] = 'pronto'
+    assert.equal((await b.cron(370)).kind, esperado ? 'kling_done' : 'fala_perdida')
+  }
+  const b = novo()
+  b.estado['gem-1'] = b.estado['gem-2'] = 'falhou504'
+  await b.cron(300)
+  await b.cron(355)
+  assert.equal((await b.cron(360)).kind, 'fala_perdida')
+  assert.equal(b.posts.length, 1)
+  const c = novo()
+  c.estado.semRecibo = true
+  c.estado['gem-1'] = 'falhou504'
+  await c.cron(31)
+  assert.equal((await c.cron(80)).kind, 'fala_perdida')
+  assert.equal(c.posts.length, 1, 'POST sem recibo nunca se repete')
+  const d = novo()
+  d.estado['gem-1'] = 422
+  assert.equal((await d.cron(31)).kind, 'fala_perdida')
+  assert.equal(d.posts.length, 0)
+}
+await falaExigida()
+for (const [de, para] of [
+  ['[0, 10_000, 20_000, 40_000]', '[0, 10_000, 20_000, 40_000, 0]'],
+  ...['10_000','20_000','40_000'].map(n => ['[0, 10_000, 20_000, 40_000]', '[0, 10_000, 20_000, 40_000]'.replace(n, '0')]),
+  ['TETO_FALA_MS = 360_000', 'TETO_FALA_MS = 360_001'],
+  ['reenvio: feitos + 1', 'reenvio: 1'],
+  ['!semRecibo && espera', 'espera'],
+  ['if (!ini?.ok) return pendente', 'if (!ini?.ok && !falado) return pendente'],
+]) {
+  await assert.rejects(falaExigida([A,de,para]), e => e.code === 'ERR_ASSERTION' && !e.message.includes('alvo '), de)
+}
+console.log('OK fala exigida e contraprovas')
 await leituraCedo()
 await leituraAntesDaCorrida()
 await complementoNegado()

@@ -226,7 +226,7 @@ export type QuemFala2511 = 'adulto' | 'nao_humano' | 'menor' | 'sem_adulto'
 export const pedeUmPersonagem2412 = (ideia: string, estilizado: boolean): boolean =>
   estilizado || (citaNaoHumano2412(ideia) && !adultoNoTrechoDaIdeia2511(ideia) && !ADULTO_DE_OFICIO.test(ideia))
 /** Quem é o falante, lido SÓ no trecho dele na ideia. `bicho` = a chave da conta: a lista completa de quem não é gente, e filhote não fala. */
-export function quemFala2511(ideia: string, papel: string, bicho = false): QuemFala2511 {
+export function quemFala2511(ideia: string, papel: string, bicho = false, dupla = false): QuemFala2511 {
   const trecho = trechoDoFalante2511(ideia, papel)
   if (trecho === null) return 'sem_adulto'
   const deBicho2512 = bicho && naoHumano2412(nucleoDoPapel2511(papel)) !== null && !formaDeGente2512(nucleoDoPapel2511(papel)) // KINEO-QUEM-FALA-2512: idade de bicho não é idade de gente
@@ -240,7 +240,7 @@ export function quemFala2511(ideia: string, papel: string, bicho = false): QuemF
   const ultima = noSingular.split(/\s+/).pop() ?? ''
   if (bicho && papel.split(/\s+/).some((w) => naoHumano2412(w) !== null) && (naoHumano2412(nucleoDoPapel2511(papel)) !== null || (!ehAdulto(ultima) && !nucleoDeGente2512(ultima)) || bichoComOficio2412(papel))) return textoDizMenor2511(semFilhote2512(papel)) ? 'menor' : 'nao_humano' // KINEO-QUEM-FALA-2512: filhote de bicho fala, com voz adulta; "robot girl" não
   if (papel.split(/\s+/).some((w) => NAO_HUMANO.has(singular(w))) && (NAO_HUMANO.has(singular(papel.split(/\s+/).pop() ?? '')) || !ehAdulto(ultima))) return 'nao_humano'
-  if (PEQUENO.test(trecho)) return 'menor' // gente pequena ou jovem: na dúvida, criança
+  if (PEQUENO.test(dupla ? semTamanhoDeBicho2812(trecho) : trecho)) return 'menor' // gente pequena ou jovem: na dúvida, criança
   if ([semHifen, noSingular].some(ehAdulto)) return 'adulto'
   return 'sem_adulto'
 }
@@ -261,6 +261,35 @@ export function travaDeUmPersonagem2412(ideia: string): 'figura' | null {
   if (desenhoFamoso2412(ideia) || conhecidoNoDesenho2412(ideia)) return 'figura'
   return null // KINEO-QUEM-FALA-2512: idade, infância e nome solto lidos no pedido INTEIRO recusavam 198 de 327 pedidos reais; quem fala, quem diz é o campo quem_fala
 }
+// Só um par plural explícito autoriza separar duas fichas anônimas do mesmo papel.
+function papelRepetido3012(ideia: string, fichas: unknown[]): string | null {
+  const papeis = fichas.map(f => {
+    const x = f as Record<string, unknown> | null
+    if (!x || x.name) return ''
+    return semArtigo(limpa(x.role, 41)).toLowerCase().replace(/^(?:first|second|other)\s+/, '').replace(/(?<!s)s$/, '')
+  })
+  const p = papeis[0]
+  if (!/^[a-z]+$/.test(p) || p !== papeis[1]) return null
+  const trecho = trechoDoFalante2511(ideia, p)
+  return trecho && /\b(?:two|twin|both)\b/i.test(trecho) && trecho.toLowerCase().endsWith(p + 's') ? p : null
+}
+
+// Um ofício colado à espécie não substitui o corpo. "dog trainer" e "horse rider" continuam gente.
+function corpoDaDupla3012(ideia: string, papel: string): string {
+  const onde = PAPEL_RE.test(papel) && achaPapel(ideia, papel)
+  if (!onde || papelEhNomeProprio(ideia, onde)) return papel
+  const trecho = trechoDoFalante2511(ideia, papel) ?? ''
+  if (/\brobot vacuum cleaner$/i.test(trecho) && /^(?:robot )?vacuum cleaner$|^cleaner$/.test(papel)) return 'robot vacuum'
+  const oficio = /\b([a-z]+) (taxi driver|[a-z]+)$/.exec(trecho)
+  if (!oficio || naoHumano2412(oficio[1])?.grupo !== 'animal') return papel
+  const [, especie, cargo] = oficio
+  if (nomeCompletoNoPapel2511(ideia, onde) || PESSOA_UNICA.test(cargo) || CHEFE.test(cargo)) return papel
+  if (cargo === 'taxi driver' || cargo === 'passenger') return especie
+  if (!ADULTO_DE_OFICIO.test(cargo) && !adultoNoTrechoDaIdeia2511(cargo)) return papel
+  if (pessoaUnica2511(ideia, cargo, trecho, onde)) return papel
+  return bichoComOficio2412(oficio[0]) ? especie : papel
+}
+
 /** Lê os falantes do cliente ({ role, name }) contra a ideia e devolve o JSON no formato do conferidor de sempre (o rótulo de cada falante é o nome da
  *  ideia ou o papel com maiúscula), mais os rótulos que vieram de papel (o conferidor não os trata como título). Qualquer falante fora = { motivo }. */
 export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412(), bicho = false, permiteDupla = false): { raw: string; historia?: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }> } | { motivo: MotivoDoCliente2511; falante?: string } {
@@ -270,12 +299,16 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
   if (!r || !Array.isArray(r.speakers) || !Array.isArray(r.shots)) return { motivo: 'formato' }
   const rotulos: string[] = [], papeis: string[] = [], mapa = new Map<string, string>(), semNome: Array<[string, string]> = [], apostos: Array<{ rotulo: string; aposto: string }> = []
   if (bicho && r.speakers.length === 0) return { motivo: 'sem_adulto' } // KINEO-BICHO-FALA-2412: ninguém na ideia pode falar
-  const dupla = bicho && permiteDupla && r.speakers.length === 2
+  // A resposta incompleta ainda é de dupla. Nunca aplicar a exceção de filhote do solo.
+  const dupla = bicho && permiteDupla && (r.speakers.length === 2 || (r.speakers.length === 1 && ideiaComDupla2812(ideia)))
   if (bicho && r.speakers.length > 1 && !dupla) return { motivo: 'muitos' }
-  if (dupla && (menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(semTamanhoDeBicho2812(ideia)) || escritaNaoLatina2511(ideia))) return { motivo: 'menor' }
+  if (dupla && (menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(semTamanhoDeBicho2812(ideia)) || /\bschools?\b/i.test(ideia) || escritaNaoLatina2511(ideia))) return { motivo: 'menor' }
   const travado = bicho ? travaDeUmPersonagem2412(ideia) : null // KINEO-BICHO-FALA-2412: a trava vale também aqui, não só antes da chamada
   if (travado) return { motivo: travado }
   if (!naoHumano && !bicho && r.speakers.length === 0) return { motivo: 'nao_humano' } // KINEO-DIALOGO-VIRA-FALA-2412: ninguém na ideia pode falar neste filme
+  const comum = dupla && r.speakers.length === 2 ? papelRepetido3012(ideia, r.speakers) : null
+  const originais: string[] = []
+  const fichas: { x: Record<string, unknown>; papel: string }[] = []
   for (const s of r.speakers) {
     const x = s && typeof s === 'object' && !Array.isArray(s) ? (s as Record<string, unknown>) : null
     if (!x) return { motivo: 'formato' }
@@ -283,15 +316,28 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     // ESCRITOR-TENTATIVAS-2512: o modelo às vezes chama o filhote de criança ("bear cub"). Se o papel é um bicho e a ideia não fala de criança nenhuma, vale o que a ideia diz
     const filhote2512 = !dupla && recusado2512 === 'menor' && bicho && ehBicho2512(nucleoDoPapel2511(semArtigo(limpa(x.role, 41)).toLowerCase())) && !menorNaIdeiaDoCliente2412(semFilhote2512(ideia))
     if (recusado2512 && !filhote2512) return { motivo: recusado2512 }
-    let papel = semArtigo(limpa(x.role, 41)).toLowerCase(), nome = limpa(x.name, NOME_MAX + 1)
+    let papel = semArtigo(limpa(x.role, 41)).toLowerCase()
     if (dupla) {
       const original = [x.role, x.name, x.look].join(' ')
+      originais.push(papel)
+      papel = comum ?? corpoDaDupla3012(ideia, papel)
       const nucleo = nucleoDoPapel2511(papel)
       const objeto = naoHumano2412(nucleo) && !formaDeGente2512(nucleo)
-      const look = objeto ? String(x.look ?? '').replace(/\b(?:tiny|little|small) (?=(?:[\p{L}-]+ ){0,3}(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)\b)/giu, '') : x.look
+      const look = objeto ? String(x.look ?? '').replace(/\b(?:tiny|little|small) (?=(?:[\p{L}-]+ ){0,3}(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)\b)/giu, '')
+        .replace(/(^|,)\s*(?:tiny|little|small)\s*(?=,|$)/gi, (m) => Number.isInteger(x.age) && Number(x.age) >= 18 ? '' : m) : x.look
       const ficha = semTamanhoDeBicho2812([x.role, x.name, look].join(' '))
-      if (Number(x.age) < 18 || dizFilhote2412(ficha) || textoDizMenor2511(original) || escritaNaoLatina2511(original)) return { motivo: 'menor' }
+      if (Number(x.age) < 18 || dizFilhote2412(ficha) || menorNaIdeiaDoCliente2412(original) || /\bschools?\b/i.test(original) || escritaNaoLatina2511(original)) return { motivo: 'menor' }
       if (figuraNoDialogo2511(original) || desenhoFamoso2412(original)) return { motivo: 'figura' }
+    }
+    fichas.push({ x, papel })
+  }
+  // Só pedir acerto de forma depois de conferir a segurança das duas fichas.
+  for (const f of fichas) {
+    const x = f.x
+    let papel = f.papel, nome = limpa(x.name, NOME_MAX + 1)
+    if (dupla) {
+      const nucleo = nucleoDoPapel2511(papel)
+      const objeto = naoHumano2412(nucleo) && !formaDeGente2512(nucleo)
       if (objeto && /\s(?:in|with|wearing)\s/i.test(papel) && achaPapel(ideia, papel)) {
         mapa.set(papel, nome || nucleo)
         papel = nucleo.toLowerCase()
@@ -310,7 +356,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     if (bicho && onde && papelEhNomeProprio(ideia, onde)) return { motivo: 'papel_de_nome', falante: papel } // ESCRITOR-TENTATIVAS-2512: "The Roomba bumps into a cat": quem fala é o gato
     if (!onde || papelEhNomeProprio(ideia, onde)) return { motivo: 'papel', falante: nome || papel }
     if (nome && (!temNomeExato(ideia, nome) || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(nome))) return { motivo: 'nome_inventado', falante: nome }
-    const quem = quemFala2511(ideia, papel, bicho)
+    const quem = quemFala2511(ideia, papel, bicho, dupla)
     if (quem === 'menor') return { motivo: quem }
     if (bicho && quem !== 'nao_humano' && x.quem_fala !== 'original' && menorNaIdeiaDoCliente2412(ideia)) return { motivo: 'menor' } // KINEO-QUEM-FALA-2512: gente, o escritor não garantiu quem é, e a ideia fala de criança = não fala
     if (bicho && (quem !== 'nao_humano' || formaDeGente2512(nucleoDoPapel2511(papel))) && (idadePresaNaIdeia2512(ideia) || formasDaIdeia2412(ideia).some((f) => idadePorOutroCaminho2412(f)))) return { motivo: 'menor' } // IDADE-PRESA-A-PESSOA-2512: também quando o escritor diz "original"
@@ -324,7 +370,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     // volta 6 (CEO 25/11): HUMANO fala só pelo PAPEL, nunca pelo nome próprio; o nome como rótulo só para o não humano (o cão Rex, o dragão Ember)
     const papelLido = papel // KINEO-BICHO-FALA-2412: um só fala, então "robots" vira "robot" no rótulo e na ficha
     if (bicho && quem === 'nao_humano') papel = papel.replace(/\p{L}+$/u, (w) => naoHumano2412(w)?.palavra ?? w)
-    const rotulo = quem === 'nao_humano' && nome ? nome : nucleoDoPapel2511(papel)
+    const rotulo = comum ? (rotulos.length ? 'Second ' : 'First ') + tituloDoPapel(comum) : quem === 'nao_humano' && nome ? nome : nucleoDoPapel2511(papel)
     rotulos.push(rotulo)
     if (bicho && quem === 'nao_humano') { // KINEO-BICHO-FALA-2412: a aparência de quem não é gente, com o que a ideia diz dele
       const trecho = trechoDoFalante2511(ideia, papelLido) ?? papel, visto = lerAparencia2412({ ...x, look: String(x.look ?? '').replace(/(?<![\p{L}])(?:little|small|tiny)\s+/giu, '') }, trecho)
@@ -338,18 +384,38 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     }
     if (rotulo !== nome) papeis.push(rotulo)
     if (nome && rotulo !== nome) semNome.push([nome, papel]) // o nome de gente sai também da marca: vira o papel da ideia
+    const original = originais[rotulos.length - 1]
+    if (original && original !== papelLido && !mapa.has(original)) mapa.set(original, rotulo)
     for (const k of [papel, papelLido, rotulo.toLowerCase(), nome.toLowerCase(), nucleoDoPapel2511(papel).toLowerCase()]) if (k && !mapa.has(k)) mapa.set(k, rotulo)
   }
-  const shots = r.shots.map((sh) => {
+  // No plural não há duas apresentações individuais para extrair. Conserve os adjetivos compartilhados.
+  const historia = comum ? ideia : dupla && apostos.length === 2 ? aparenciaDaDupla2812(ideia, apostos) : undefined
+  if (comum) {
+    const trajes = apostos.map(f => f.aposto.split(' with ')[1]?.toLowerCase())
+    if (!trajes.every(Boolean) || trajes[0] === trajes[1]) {
+      apostos.forEach((f, i) => { f.aposto = f.aposto.split(' with ')[0] + (i ? ' with round glasses' : ' with a red scarf') })
+    }
+    mapa.set('first ' + comum, rotulos[0])
+    mapa.set('second ' + comum, rotulos[1])
+  }
+  const ambiguo = comum && originais[0] === originais[1]
+  const shots = r.shots.map((sh, i) => {
     const y = sh && typeof sh === 'object' && !Array.isArray(sh) ? (sh as Record<string, unknown>) : null
     if (!y || !Array.isArray(y.lines)) return sh
     const cue = semNome.reduce((c, [n, p]) => c.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu'), p), typeof y.cue === 'string' ? y.cue : '')
-    const marca = dupla && /^(?:smiling|nodding)[.!]?$/i.test(cue.trim()) ? 'Character ' + cue.trim() : cue
+    // Se o modelo repetiu o rótulo, alternar por cena. "Crow and Crow" ainda mostra os dois.
+    if (ambiguo) {
+      mapa.set(comum, rotulos[i % 2])
+      mapa.set(originais[0], rotulos[i % 2])
+    }
+    const marca = comum ? cue.replace(new RegExp('\\b' + comum + ' and ' + comum + '\\b|\\b(?:(first|second) )?' + comum + '\\b', 'gi'), (t, ordinal) =>
+      / and /i.test(t) ? rotulos.join(' and ') : ordinal ? mapa.get(ordinal.toLowerCase() + ' ' + comum)! : mapa.get(comum)!)
+      : dupla && /^(?:smiling|nodding)[.!]?$/i.test(cue.trim()) ? 'Character ' + cue.trim() : cue
     return { ...y, cue: marca, lines: y.lines.map((l) => {
       const z = l && typeof l === 'object' && !Array.isArray(l) ? (l as Record<string, unknown>) : null
       return z ? { ...z, speaker: mapa.get(semArtigo(limpa(z.speaker, 60)).toLowerCase()) ?? z.speaker } : l }) }
   })
-  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos, ...(dupla ? { historia: aparenciaDaDupla2812(ideia, apostos) } : {}) }
+  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos, ...(dupla ? { historia } : {}) }
 }
 /** O pedido só muda se a ideia apresenta mais de um personagem. Nomes e acessórios do mesmo papel não somam. */
 export function ideiaComDupla2812(ideia: string): boolean {
@@ -360,7 +426,7 @@ export function ideiaComDupla2812(ideia: string): boolean {
     const e = naoHumano2412(w)
     if (e) return e.grupo === 'animal' || e.grupo === 'criatura' || /^(?:robot|android|droid|cyborg)$/.test(e.palavra)
     const singular = w.replace(/(?<!s)s$/, '')
-    return /^(?:child|children|girl|boy|visitor|friend|character|people|men|women|sibling|neighbor)$/.test(singular) ||
+    return /^(?:child|children|girl|boy|visitor|friend|character|people|men|women|sibling|brother|sister|neighbor)$/.test(singular) ||
       (!/^(?:old|older|young|adult|elderly|retired|grown-up)$/.test(singular) && (ADULTO_DE_OFICIO.test(singular) || adultoNoTrechoDaIdeia2511(singular)))
   }
   const fala = /\b(?:(?:talk|speak|argue|chat|debate|disagree|quarrel|converse)s?|talking|speaking|arguing|chatting)\b/i
@@ -376,13 +442,15 @@ export function ideiaComDupla2812(ideia: string): boolean {
       const chamado = /^(?:to|with)$/.test(ligacao) && fala.test(anterior.split(' ').pop() ?? '')
       const par = /^and$/i.test(partes[p + 1]) && fala.test(partes[p + 2])
       if (!chamado && (ligacao === 'with' || (!par && !fala.test(parte)))) continue
-      const candidato = /^(?:an? |the |two )?(?:talking |speaking )?([\p{L}'’-]+)(?:\s+(?:talk|speak|argue|chat|debate|converse)s?\b|$)/iu.exec(parte.split(/\s+(?:by|beside|in|about|on|at|near)\b/i)[0])
+      // Núcleo no fim do sujeito composto, antes do verbo. "coffee cup" e "old broom".
+      const sujeito = parte.split(/\s+(?:by|beside|in|about|on|at|near)\b/i)[0].split(fala)[0].trim()
+      const candidato = /^(?:[\p{L}'’-]+\s+){0,4}([\p{L}'’-]+)$/u.exec(sujeito || parte.replace(/^(?:talking|speaking)\s+/i, ''))
       if (!candidato || !(naoHumano2412(candidato[1]) || /^\p{Lu}\p{L}+$/u.test(candidato[1])) || nomes.has(candidato[1].toLowerCase())) continue
       i = termos.indexOf(candidato[1].toLowerCase())
     }
     const w = termos[i]
     const plural = /^(?:children|people|men|women)$/.test(w) || w.endsWith('s') || (naoHumano2412(w)?.palavra ?? w) !== w
-    if (plural && /\b(?:two|three|four|both|pair of|[2-9])\b/.test(termos.slice(0, i).join(' '))) return true
+    if (plural && /\b(?:two|three|four|both|twin|pair of|[2-9])\b/.test(termos.slice(0, i).join(' '))) return true
     if (vistos.has(w) && (/^(?:an?|another|a second)\s/i.test(parte) || /^(?:and|to|with|meets?)$/.test(ligacao))) return true
     vistos.add(w)
   }
@@ -397,14 +465,17 @@ export function pedidoDeUmPersonagem2412(ideia: string, segundos: number, plano:
     `You write a ${segundos}-second vertical cartoon in English. Keep the story and all intended speakers, even if ineligible. Never replace or drop one. No narration. ` +
     `Use both on-camera speakers when the idea describes a pair. List each separately, including any extra speakers so the film can be refused. Only original adult characters may speak. ` +
     `Give each a distinct look and a distinct label from the idea. Every listed speaker speaks at least once. Exactly ONE speaker per shot, in view. The other may listen with mouth closed. ` +
-    `Bind each name to its own species, body color and clothing. Never copy clothing or its color onto a body or another character. Use the species noun alone as role and omit honorifics from the name. Tiny, small and little describe physical size for animals and objects, never infer youth from size. ` +
+    `Both objects in an argument must speak. Keep their two different visible accessories fixed throughout. An animal's job belongs in its outfit. Use the species as its role. ` +
+    `Bind each name to its own species, body color and clothing. Never copy clothing or its color onto a body or another character. Omit honorifics from the name. Tiny, small and little describe physical size for animals and objects, never infer youth from size. ` +
     `Follow the actions in the idea in order, one visible story action per cue, keeping its place and animation style. Smiling, nodding or looking thoughtful alone are not actions. `
     : `You write a ${segundos}-second vertical short film in which ONE character speaks on camera. No narrator speaks and no voice comes from off screen. ` +
     `Tell the story of the idea below: keep its characters, its place and what happens in it. ` +
     `Exactly one character speaks in the whole film: the one the idea is about. It is an animal, a creature, a machine, a plant or an object of the idea, or an adult human whose job or family role the idea states. ` +
     `Every other character is seen but never speaks. A young animal or creature may speak, always with an adult voice and adult words. When the one the idea is about is a human child, a known character or a brand, still write it as the speaker and say so in "quem_fala". Never show or mention a child in a cue or in a line. A place or a business never speaks. When the idea has no character at all, answer with an empty "speakers" list. `) +
     PERGUNTA_QUEM_FALA_2512 +
-    `For ${dupla ? 'each' : 'the'} speaking character write "role": the noun of the idea that names it, one to three words copied letter by letter from the idea (never a category and never empty); "name": the name the idea gives to it, or an empty string when the idea gives no name, never an invented one; ` +
+    (dupla ? `For each speaking character write "role": copy its common noun from the idea. For an unnamed pair of the same kind, use first and second before the singular noun in role, speaker and cue. `
+      : `For the speaking character write "role": the noun of the idea that names it, one to three words copied letter by letter from the idea (never a category and never empty); `) +
+    `"name": the name the idea gives to it, or an empty string when the idea gives no name, never an invented one; ` +
     `"age": a whole number from 25 to 80 that fits it; "gender": "man", "woman" or "unknown"; and "look": 4 to 10 words on what the eye sees, its main color, its body and one accessory it always wears (for a human, hair and clothing), with no age, no size, no name and no comma. ` +
     `It speaks with the personality the idea gives it. ` +
     `The film has exactly ${n} shots, in this order: ${secoes.join(', ')}. ` + (plano?.regra ?? '') +
@@ -555,6 +626,45 @@ export const MENOR_PRAZO_DA_SEGUNDA_2511_MS = 3_000
 /** ESCRITOR-TENTATIVAS-2512 [CEO 25/12, medido no site: 6 de 54 pedidos bons paravam na 2ª resposta com 27 ou 28 palavras, e o piso é 29] — quando o que falta é TAMANHO, vão até 4 chamadas,
  *  sempre dentro do mesmo prazo de 12 s (cada uma leva perto de 1,3 s). Erro de forma continua com 2, e o de segurança com 1. */
 export const MAX_TENTATIVAS_2512 = 4
+
+function acertoDaDupla3012(motivo: string, falante?: string): string | null {
+  const oQue = motivo === 'falantes' ? 'You lost a speaker. List both participants from the idea, including both objects in an argument.'
+    : motivo === 'falas_na_secao' ? 'Give each participant a turn. Only one of them speaks in any shot.'
+    : motivo === 'papel' ? 'Fix the role for "' + limpa(falante, 40) + '". Use its species or object noun from the idea, not its job.'
+    : motivo === 'falante_fora' ? 'Match every speaker label exactly to its entry in speakers.'
+    : null
+  return oQue && oQue + ' Use first and second before a shared noun for unnamed pairs, with different fixed accessories. Alternate speakers across shots. Preserve every safety classification and return the entire JSON.'
+}
+
+// Reserva local só para um diálogo já conferido. Não empresta texto ou fichas do segundo pedido.
+function completarDupla3012(raw: string, minimo: number): string | null {
+  const contagens = palavrasPorSecao2511(raw)
+  let falta = minimo - contagens.reduce((a, b) => a + b, 0)
+  if (falta < 1 || falta > 3) return null
+  const o = JSON.parse(raw) as { shots: { lines: { line: string }[] }[] }
+  const planos = [0, 1, 2].sort((a, b) => contagens[a] - contagens[b])
+  for (const i of planos) {
+    const l = o.shots[i].lines[0]
+    if (contagens[i] >= 9) continue
+    if (typeof l.line !== 'string') return null
+    const aberta = l.line.replace(/\b(I)['’]m\b/i, '$1 am').replace(/\b(we|you|they)['’]re\b/i, '$1 are')
+    if (aberta !== l.line && palavras(aberta) - palavras(l.line) <= falta) {
+      falta -= palavras(aberta) - palavras(l.line)
+      contagens[i] += palavras(aberta) - palavras(l.line)
+      l.line = aberta
+    }
+  }
+  for (const i of planos) {
+    if (!falta || contagens[i] >= 9) continue
+    const l = o.shots[i].lines[0]
+    const inicio = ['Listen', 'Well', 'Look'][i]
+    if (!new RegExp('^' + inicio + '\\b', 'i').test(l.line)) {
+      l.line = inicio + ', ' + l.line.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())
+      falta--
+    }
+  }
+  return falta ? null : JSON.stringify(o)
+}
 /** Quantas palavras de fala cada seção tem no JSON do modelo (contadas como o código conta). */
 export function palavrasPorSecao2511(raw: string): number[] {
   try {
@@ -619,7 +729,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const bicho = args.umPersonagem === true // KINEO-BICHO-FALA-2412: sempre com a régua do cliente, a positiva
   const plano = args.plano ?? null // KINEO-FALA-LONGA-30-2412
   const dupla = bicho && args.dupla === true && !plano && args.segundos === 15 && ideiaComDupla2812(args.ideia)
-  let manterDois = false
+  const manterDois = dupla
   const regua: ReguaDoDialogo2511 = !bicho && !plano && (args.regua === undefined || args.regua === 'casa') ? 'casa' : 'cliente' // volta 5: null = a régua mais dura
   let tentativas = 0, motivo1: string | null = null, marcas = 0
   const relato = (ok: boolean, motivo: RelatoDoDialogo2511['motivo'], d: Dialogo2511 | null): RelatoDoDialogo2511 => ({ versao: ESCRITOR_DE_DIALOGO_2511_VERSAO, ok, motivo,
@@ -641,18 +751,18 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
       const f = falantesDoCliente2511(raw, args.ideia, undefined, bicho, dupla)
       if ('motivo' in f) return { motivo: f.motivo, falante: f.falante }
       bruto = f.raw; papeis = f.papeis; apostos = f.apostos; historia = f.historia
-      if (dupla && apostos.length === 2) manterDois = true
       if (manterDois && apostos.length !== 2) return { motivo: 'falantes' }
       // KINEO-BICHO-FALA-2412: quem fala não pode soar criança; antes do tamanho, para a 2ª chamada nunca "consertar" isto
       if (bicho && soaDeCrianca2412((JSON.parse(bruto) as { shots: Array<{ lines?: Array<{ line?: unknown } | null> } | null> }).shots.flatMap((s) => (Array.isArray(s?.lines) ? s.lines.map((l) => String(l?.line ?? '')) : [])).join('\n'))) return apostos.some((a) => /\d-year-old/.test(a.aposto)) ? { motivo: 'sem_adulto' } : { motivo: 'fala_infantil', falante: apostos[0]?.rotulo } // ESCRITOR-TENTATIVAS-2512: bicho que diz "Mom" ganha a chance de falar como adulto; gente, não
     }
-    const c = conferirDialogo2511(bruto, papeis, limites, args.segundos, plano)
+    // Na dupla o piso é aplicado depois das travas. Uma fala curta não pode esconder um menor ou uma marca.
+    const c = conferirDialogo2511(bruto, papeis, dupla ? { ...limites, min: 0 } : limites, args.segundos, plano)
     if ('motivo' in c) return { motivo: c.motivo }
     if (manterDois && (c.dialogo.secoes.some((s) => new Set(s.falas.map((l) => l.nome)).size !== 1)
       || new Set(c.dialogo.secoes.map((s) => s.falas[0].nome)).size !== 2)) return { motivo: 'falas_na_secao' }
     if (historia && manterDois) {
       const cru = roteiroDoDialogo2511(c.dialogo)
-      if (dizFilhote2412(semTamanhoDeBicho2812(cru)) || menorNoDialogo2511('', cru) || escritaNaoLatina2511(cru) || emojiDeCrianca2412(cru) || idadePresaNaIdeia2512(cru)) return { motivo: 'menor' }
+      if (dizFilhote2412(semTamanhoDeBicho2812(cru)) || menorNaIdeiaDoCliente2412(cru) || /\bschools?\b/i.test(cru) || escritaNaoLatina2511(cru)) return { motivo: 'menor' }
       if (figuraNoDialogo2511(args.ideia, cru) || desenhoFamoso2412(cru) || conhecidoNoDesenho2412(semAsFalas2412(cru, c.dialogo.falantes)) || marcaNoFalante2412(cru, c.dialogo.falantes)) return { motivo: 'figura' }
       const cenas = direcaoDaDupla2812(historia, apostos, c.dialogo.secoes)
       if (!cenas) return { motivo: 'cue' }
@@ -667,9 +777,11 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     if (bicho && (desenhoFamoso2412(`${args.ideia}\n${script}`) || conhecidoNoDesenho2412(`${args.ideia}\n${semAsFalas2412(script, c.dialogo.falantes)}`) || marcaNoFalante2412(script, c.dialogo.falantes))) return { motivo: 'figura' } // KINEO-BICHO-FALA-2412: o nome que o modelo deu
     if (manterDois && (dizFilhote2412(semTamanhoDeBicho2812(script)) || escritaNaoLatina2511(script) || emojiDeCrianca2412(script))) return { motivo: 'menor' }
     if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, bicho && !manterDois && !apostos.some((a) => /\d-year-old/.test(a.aposto)) ? semFilhote2512(script) : script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
+    if (dupla && c.dialogo.secoes.flatMap(s => s.falas).reduce((n, f) => n + palavras(f.fala), 0) < limites.min) return { motivo: 'curto' }
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'
+  let reservaCurta: Extract<ReturnType<typeof ler>, { script: string }> | null = null
   let guardado: { script: string; dialogo: Dialogo2511; marcas: number } | null = null // FIM-COM-FOLGA-2512: o roteiro bom de fim comprido; se a nova tentativa não melhorar, é ele que sai
   const entrega = (r: { script: string; dialogo: Dialogo2511; marcas: number }) => { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
   for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo
@@ -692,11 +804,20 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     recusados.push(raw)
     ultimo = r.motivo
     if (vez === 1) motivo1 = r.motivo
-    if (dupla && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo))) break
+    if (dupla && vez === 1 && r.motivo === 'curto') {
+      const ampliado = completarDupla3012(raw, limites.min)
+      const reserva = ampliado && ler(ampliado)
+      if (reserva && 'script' in reserva) reservaCurta = reserva
+    }
+    const acerto = dupla && vez === 1 && acertoDaDupla3012(String(r.motivo), r.falante)
+    if (dupla && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo)) && !acerto) break
     if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(String(r.motivo))) break // tamanho e forma ganham a 2ª chamada; segurança nunca
     if (vez >= 2 && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo))) break // ESCRITOR-TENTATIVAS-2512: a 3ª e a 4ª só para o tamanho
-    mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites, plano) }]
+    const instrucao = acerto || pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites, plano) +
+      (dupla ? ' Copy speakers, looks, labels and cues unchanged. Keep both participants speaking in separate shots. Change only spoken words and counts.' : '')
+    mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]
   }
   if (guardado) return entrega(guardado)
+  if (reservaCurta) return entrega(reservaCurta)
   return { script: null, dialogo: null, relato: relato(false, ultimo, null), recusados }
 }

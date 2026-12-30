@@ -373,10 +373,14 @@ async function recusas(m) {
   const negar = async (motivo, alterar, texto = ideia) => {
     const raw = structuredClone(par)
     alterar(raw)
-    const r = await escrever(m, texto, raw, { proxima: resposta([coelha]) })
+    const turnos = motivo === 'falas_na_secao'
+    const r = await escrever(m, texto, raw, { proxima: turnos ? raw : resposta([coelha]) })
     assert.equal(r.script, null, motivo)
     assert.equal(r.relato.motivo, motivo, texto + ' ' + String(alterar))
-    assert.ok(r.pedidos.length <= 1)
+    if (turnos) {
+      assert.equal(r.pedidos.length, 2)
+      assert.match(r.pedidos[1].messages.at(-1).content, /Only one of them speaks/)
+    } else assert.ok(r.pedidos.length <= 1)
   }
   for (const i of [0, 1]) {
     for (const [quem, motivo] of [['crianca', 'menor'], ['marca', 'figura'], ['personagem_conhecido', 'figura']]) {
