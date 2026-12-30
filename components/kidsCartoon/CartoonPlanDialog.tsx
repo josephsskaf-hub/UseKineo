@@ -323,7 +323,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 }}>{item.count}</button>
             ))}
           </div>}
-          <p className={styles.info} role="status" aria-atomic="true">
+          <p key={tier + '/' + goal} className={styles.info} role="status" aria-atomic="true">
             {!current ? t.reselect : chosen ? <><strong>{current.name}</strong> · {chosen.count} × {duration} s · {chosen.spent} {t.credit} · {chosen.remaining} {t.remaining}</>
               : <>{duration} s · {current.cost} {t.credit} {t.per}</>}
           </p>
@@ -359,7 +359,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
               </>
             ) : (
-              <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
+              <button key={tier + '/' + pending + '/' + currency} type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
                 disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
                 {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
                 {!pending && current && currency && <span> · {firstMonth ? current.firstMonth + '/' + t.firstMonth : current.price + '/' + t.month}</span>}

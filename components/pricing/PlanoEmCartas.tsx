@@ -80,12 +80,12 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
   }
   return naLingua(<article className="pc-plano" id={props.cardId} data-tier={props.tier} data-destaque={props.destaque || undefined} data-atual={props.atual || undefined}
     data-requested={props.requested ? 'true' : undefined} aria-labelledby={`${props.cardId}-nome`}>
-    <p className="pc-conta" aria-live="polite"><b key={props.segundos}>{filmes}</b><span>{t(filmes === 1 ? 'film a month' : 'films a month')}
+    <p className="pc-conta" aria-live="polite"><b key={props.segundos}>{filmes}</b><span key={filmes + '/' + props.segundos}>{t(filmes === 1 ? 'film a month' : 'films a month')}
       <CadaFilme filmes={filmes} segundos={props.segundos} /></span></p>
     <Maco tier={props.tier} quantos={filmes} />
     <div className="pc-linha">
       <div className="pc-preco">
-        <strong>{preco ? <><i>{preco.simbolo}</i>{preco.valor}</> : props.amount}</strong>
+        <strong key={props.amount}>{preco ? <><i>{preco.simbolo}</i>{preco.valor}</> : props.amount}</strong>
         {props.was ? <s>{props.was}</s> : null}
       </div>
       <div className="pc-quem">
@@ -98,7 +98,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
     </div>
     {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
     <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
-    {props.save ? <p className="pc-economia">{props.save}</p> : null}
+    {props.save ? <p key={props.amount + (props.was ?? '')} className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
     {props.extra ? <div className="pc-extra">{props.extra}</div> : null}
     <p className="pc-para">{PLAN_VALUE_TAGLINES[props.tier]}</p>

@@ -101,13 +101,13 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
         const quantos = filmesPorTamanho(TIER_CREDITS[tier], tamanho, regra)
         const primeiroMes = WELCOME20_SITE_OFFER_LIVE && tier !== 'starter'
         return <article key={tier} className="hz-plano" data-tier={tier}>
-          <p className="hz-conta" aria-live="polite"><b key={tamanho}>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}
+          <p className="hz-conta" aria-live="polite"><b key={tamanho}>{quantos}</b><span key={quantos + '/' + tamanho}>{t(quantos === 1 ? 'film a month' : 'films a month')}
             <CadaFilme filmes={quantos} segundos={tamanho} /></span></p>
           <Quadros key={quantos} quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
-          <div className="hz-nome"><h3>{nome}</h3><strong>{anual
+          <div className="hz-nome"><h3>{nome}</h3><strong key={`${anual}${mesCom30}`}>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
             : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes30={mesCom30} />}</strong></div>
-          <p className="hz-depois">{!anual && (primeiroMes || mesCom30) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes30={mesCom30} /> : null}</p>
+          <p key={`${anual}${mesCom30}`} className="hz-depois">{!anual && (primeiroMes || mesCom30) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes30={mesCom30} /> : null}</p>
           <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}</p>
           <HomePricingCheckoutLink href={anual ? links[tier].anual : links[tier].mensal} tier={tier}>{t(botao)}</HomePricingCheckoutLink>
           {incluido[tier]}

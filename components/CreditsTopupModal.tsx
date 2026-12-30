@@ -228,12 +228,12 @@ function CreditsTopupModalVenda({
               <div className="credit-topup-amount">
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <span style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.02em' }}>+{amount.toLocaleString('en-US')}</span>
+                    <span style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.02em' }}>{'+' + amount.toLocaleString('en-US')}</span>
                     <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--muted)', marginLeft: 6 }}>credits</span>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span style={{ display: 'block', fontSize: '1.6rem', fontWeight: 900, color: 'var(--accent)' }}>{price}</span>
-                    <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{perCredit} per credit · one-time</span>
+                    <span key={perCredit} style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{perCredit} per credit · one-time</span>
                   </div>
                 </div>
                 <input
