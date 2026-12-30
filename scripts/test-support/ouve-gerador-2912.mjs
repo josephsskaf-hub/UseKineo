@@ -21,7 +21,8 @@ export async function geradorComHistoria(historia) {
   }
 ${alvo}`]
   const fotos = '/api/film-preview/first'
-  const servidor = (c,_,url) => c === fotos ? [{ fotos:[], fora:[], historia: url.endsWith('=pausada') ? {...historia,geracao:'pausada'} : historia }] : c === '/api/cinematic-clip-status' ? [{allDone:false,clips:[]}] : null
+  const pausada = 'aaaaaaaa-bbbb-4444-8555-dddddddddddd'
+  const servidor = (c,_,url) => c === fotos ? [{ fotos:[], fora:[], historia: url.endsWith('='+pausada) ? {...historia,geracao:pausada} : historia }] : c === '/api/cinematic-clip-status' ? [{allDone:false,clips:[]}] : null
   const t = await tela(pessoa(150),GERADOR,{initialUserId:'u1',initialViralPrompt:'The last train', initialChipSeed:.5, fluxoA:true, seedance15:true},
     '/studio/create?engine=seedance&duration=15', servidor,entrada)
   const audio = () => t.acha((p,tipo)=>tipo==='audio' && p.src===historia.url)
@@ -56,7 +57,7 @@ ${alvo}`]
     await t.clica(t.botao(/^Watch it$/))
     assert.equal(audio().length,0)
     assert.equal(video().length,1)
-    window.entrarNaEspera('pausada','composing')
+    window.entrarNaEspera(pausada,'composing')
     await t.assenta()
     await t.ate(()=>audio().length===1,'voz da outra montagem')
     await t.clica(t.botao(/^Hear your story$/))

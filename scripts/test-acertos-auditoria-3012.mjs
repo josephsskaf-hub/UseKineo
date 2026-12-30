@@ -31,14 +31,14 @@ const alterar=(de,para)=>{
 }
 const geracao='22222222-3333-4444-8555-666666666666'
 async function ensaio(codigo,modo='gratis') {
-  const gratis=modo==='gratis', retomada=modo==='retomada'
+  const gratis=modo==='gratis', retomada=modo==='retomada'||modo==='semGeracao'
   codigo=codigo.replace('  const showNextFilmBenefit =', '  window.oferta = {showReadyOffer,shortPlansBelowPlayer,isPaidAccount,fullVersionOfferEligible,planTier,deliveryOfferSlot,cleanReadySlot,currentResultHasWatermark,activationAccountStatus}; const showNextFilmBenefit =')
   const troca=['entrega',GERADOR,fonte,codigo.replace(ponto,()=>preparar+ponto)]
   const previews=[]
   let ativo=false
   const p=await tela(pessoa(gratis?0:150),GERADOR,{initialUserId:'u1',initialViralPrompt:'The Old Dog at the Station',
     initialChipSeed:.5,fluxoA:true,seedance15:true},'/studio/create?engine=seedance&duration=15&language=en',(c,b,url)=>{
-      if(c==='/api/compose/active')return [ativo?{state:'rendering',render_id:'render-901',generation_id:geracao,
+      if(c==='/api/compose/active')return [ativo?{state:'rendering',render_id:id,generation_id:modo==='semGeracao'?null:geracao,
         resumable:true,quality:'cinematic_seedance',duration:15,started_at:new Date().toISOString()}:{state:'none'}]
       if(c==='/api/film-preview/first'){previews.push(url);return [{fotos:[],fora:[]}]}
       if(gratis && c==='/api/me/plan')return [{plan:'free'}]
@@ -55,12 +55,12 @@ async function ensaio(codigo,modo='gratis') {
       await window.retomar()
       await p.assenta()
       await new Promise(r=>setTimeout(r,40))
-      assert.equal(previews[0],'/api/film-preview/first?g='+geracao,'C')
+      assert.deepEqual(previews,modo==='semGeracao'?[]:['/api/film-preview/first?g='+geracao],'C')
       return
     }
     const aviso=p.aba.m('components/video/FilmReadyNotice1112'),reveal=aviso.useFilmReadyReveal
     aviso.useFilmReadyReveal=props=>({...reveal(props),visible:true})
-    for(const [motor,segundos,esperado] of gratis?[['fast',15,15]]:[['fast',30,30],['fast',45,45],['hollywood',45,35]]){
+    for(const [motor,segundos] of gratis?[['fast',15]]:[['fast',30],['fast',45],['hollywood',45],['h3',30],['h3max',30],['omni',30],['s25',30]]){
       window.entrega(motor,segundos)
       await p.assenta()
       const cards=p.acha(a=>a['data-episodio-pronto'])
@@ -80,7 +80,7 @@ async function ensaio(codigo,modo='gratis') {
         const link=new URL(p.aba.log.pushes.at(-1),'https://teste.invalid')
         const draft=p.aba.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('u1',link.searchParams.get('checkout_return'))
         assert.deepEqual([draft.text,draft.verbatim,draft.duration,draft.engine,draft.language,draft.origem.episodioDe],
-          [gratis?episodes[0].seed:script,!gratis,esperado,motor==='fast'?'seedance':motor,'pt',id],'A')
+          [gratis?episodes[0].seed:script,!gratis,segundos,'seedance','pt',id],'A')
       }
     }
   }finally{p.fala();await p.aba.desmontar()}
@@ -102,13 +102,14 @@ async function aba(mutante=false){
 }
 await aba()
 await assert.rejects(aba(true),/aba/)
-for(const modo of ['gratis','pago','retomada']){await ensaio(fonte,modo);console.log(modo,'OK')}
+for(const modo of ['gratis','pago','retomada','semGeracao']){await ensaio(fonte,modo);console.log(modo,'OK')}
 for(const [modo,de,para,erro] of [
   ['gratis','verbatim: duration !== 15','verbatim: true',/^A\b/],
   ['gratis','(destaque || showReadyOffer || shortPlansBelowPlayer)','(destaque && !showReadyOffer && !shortPlansBelowPlayer)',/^B2\b/],
-  ['pago','Number(duracaoDoStudio(motorDoEpisodio, duration))','duration',/^A\b/],
+  ['pago','engine: motorDoEpisodio, duration,','engine: motorDoEpisodio, duration: 35,',/^A\b/],
   ['pago','language: linguaDoFilme }','language }',/^língua/],
-  ['retomada','probe.generationId ?? probe.renderId','newGenerationAttemptId()',/^C\b/],
+  ['retomada','probe.generationId !== probe.renderId ? probe.generationId : null','probe.renderId',/^C\b/],
+  ['semGeracao','probe.generationId !== probe.renderId ? probe.generationId : null','probe.generationId ?? probe.renderId',/^C\b/],
 ]){
   await assert.rejects(ensaio(alterar(de,para),modo),e=>e.code==='ERR_ASSERTION'&&erro.test(e.message),de)
   console.log('mutante detectado',de)

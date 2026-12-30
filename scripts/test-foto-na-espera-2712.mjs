@@ -57,7 +57,8 @@ async function confere(a) {
 
   // ── As perguntas ao servidor.
   const relogio = () => { let agora = 0, id = 0; const fila = new Map(); return { agora: () => agora, set: (f, ms) => { fila.set(++id, { f, em: agora + ms }); return id }, limpa: i => fila.delete(i), async anda(ms) { const fim = agora + ms; for (;;) { const p = [...fila].filter(([, x]) => x.em <= fim).sort((x, y) => x[1].em - y[1].em)[0]; if (!p) break; fila.delete(p[0]); agora = p[1].em; p[1].f(); for (let k = 0; k < 12; k++) await null } agora = fim }, vazia: () => fila.size === 0 } }
-  const vigia = async ({ antes, escondida, geracao = () => 'g1', responde = async () => ({ ok: true, json: async () => ({ fotos: [{ cena: 1, url: U('a') }] }) }), passos }) => {
+  const geracaoDoFilme = '11111111-2222-4333-8444-555555555555'
+  const vigia = async ({ antes, escondida, geracao = () => geracaoDoFilme, responde = async () => ({ ok: true, json: async () => ({ fotos: [{ cena: 1, url: U('a') }] }) }), passos }) => {
     const r = relogio(), pedidos = [], veio = []
     const V = carrega(a.regra, {}, { setTimeout: r.set, clearTimeout: r.limpa, Date: { now: r.agora } })
     const para = V.vigiaDasFotos2712({ geracao, recebe: (f, p, fora) => { veio.push(f); veio.pedido = p; veio.fora = fora }, antes, escondida, busca: async (u, o) => { pedidos.push({ u, em: r.agora(), sinal: o.signal, cache: o.cache }); return responde(pedidos.length) } })
@@ -67,9 +68,9 @@ async function confere(a) {
   const comum = await vigia({ passos: async (r, para) => { await r.anda(19_900); await r.anda(20_000); para(); await r.anda(60_000) } })
   assert.equal(comum.pedidos[0].em, 20_000, 'antes disso a foto nem existe')
   assert.ok(comum.pedidos.length >= 4 && comum.pedidos.length <= 6 && comum.r.vazia(), 'para quando mandam parar')
-  assert.equal(comum.pedidos[0].u, '/api/film-preview/first?g=g1')
+  assert.equal(comum.pedidos[0].u, '/api/film-preview/first?g='+geracaoDoFilme)
   assert.ok(comum.pedidos[0].cache === 'no-store' && comum.pedidos[0].sinal.aborted)
-  assert.deepEqual([comum.veio[0], comum.veio.pedido], [[{ cena: 1, url: U('a') }], 'g1'])
+  assert.deepEqual([comum.veio[0], comum.veio.pedido], [[{ cena: 1, url: U('a') }], geracaoDoFilme])
   const soSaiu = await vigia({ responde: async () => ({ ok: true, json: async () => ({ fotos: [], fora: [U('a'), 'javascript:1', 7] }) }), passos: async (r, para) => { await r.anda(21_000); para() } })
   assert.deepEqual([soSaiu.veio[0], soSaiu.veio.fora], [[], [U('a')]], 'lista vazia com foto que saiu também chega à tela')
   let oculta = true
@@ -83,7 +84,7 @@ async function confere(a) {
     const x = await vigia({ responde, passos: async (r, para) => { await r.anda(33_000); para() } })
     assert.ok(x.veio.length === 0 && x.pedidos.length >= 3, 'falha não derruba nem para')
   }
-  let g = 'g1'
+  let g = geracaoDoFilme
   assert.equal((await vigia({ geracao: () => g, responde: async () => { g = 'g2'; return { ok: true, json: async () => ({ fotos: [{ cena: 1, url: U('a') }] }) } }, passos: async (r, para) => { await r.anda(21_000); para() } })).veio.length, 0, 'foto do pedido anterior não entra no novo')
 
   // ── A rota: só quem fez o pedido lê, e só leitura.
