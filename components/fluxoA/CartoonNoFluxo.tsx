@@ -248,7 +248,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false, initialSample
 
   const legenda: Ajuste = { id: 'legenda', nome: k.t.captionsToggle, valor: t(k.captions ? 'Captions on' : 'No captions'), naLinha: true,
     menu: () => <div className="cx-pilha">
-      <label className="cx-marcar" data-kids-captions="1"><input type="checkbox" checked={k.captions} onChange={e => k.setCaptions(e.target.checked)} />{k.t.captionsToggle}</label>
+      <label key={k.t.captionsToggle} className="cx-marcar" data-kids-captions="1"><input type="checkbox" checked={k.captions} onChange={e => k.setCaptions(e.target.checked)} />{k.t.captionsToggle}</label>
       <p className="cx-nota-menu">{k.t.captionsHint}</p>
     </div> }
   // Na revisão a história já nasceu para este personagem, língua e duração: só a legenda ainda muda.

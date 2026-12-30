@@ -6,7 +6,7 @@
 import { emailFooterHtml, emailFooterText } from '@/lib/emailSuppression'
 import { menuLanguages, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
 
-export const SUBSCRIBER_EPISODE_3012 = 'off' as 'off' | 'all'
+export const SUBSCRIBER_EPISODE_3012 = 'all' as 'off' | 'all'
 /** O carimbo em events: uma linha por envio, com id fixo por pessoa e por número de envio. */
 export const EPISODE_STAMP = 'subscriber_episode_sent'
 /** O botão do e-mail foi aberto (a porta grava, com a marca de robô). */

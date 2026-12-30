@@ -15816,7 +15816,7 @@ export default function GenerateClient({
               {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
             </div>
           ) })()}
-          <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{voltandoACaixa ? 'Taking you back to it…' : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
+          <p key={phase} className="ff-linha"><span className="ff-giro" aria-hidden="true" />{voltandoACaixa ? 'Taking you back to it…' : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
           <CortinaSaida key={phase} />
           {phase === 'idle' && <NadaAndando parado={() => autoAnalyzeKeyRef.current !== null && !resumedRenderRef.current && !deSaidaRef.current} sair={() => { deSaidaRef.current = false; irParaACaixa(caixaDoPedidoRef.current ?? guardarParaACaixa(prompt)) }} />}{/* SAIDA-DA-PAREDE-2712 */}
         </div>

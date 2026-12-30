@@ -111,8 +111,8 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
         onClick={() => { void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA }) }}
       >
         {MODO === 'monthly'
-          ? <>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>
-          : <>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>}
+          ? <>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in <span key={annualOfferClock(msLeft)}>{annualOfferClock(msLeft)}</span> →</>
+          : <>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in <span key={annualOfferClock(msLeft)}>{annualOfferClock(msLeft)}</span> →</>}
       </Link>
       <button
         type="button"

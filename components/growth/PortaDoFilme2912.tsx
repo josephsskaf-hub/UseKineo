@@ -170,7 +170,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
             <div className="pf-actions">
               {saveFailed && <p role="alert">{filmSaveError[language]}</p>}
               <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
-                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : <>{t.pay} · {today}</>}
+                {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${t.pay} · ${today}`}
               </button>
               <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{labels.plans}</a>
             </div>

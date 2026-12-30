@@ -2294,7 +2294,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
               }`}
             >
               {pricingText('Annual')}
-              <small className={watchPricing ? 'rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-black text-[var(--accent)]' : undefined}>
+              <small key={String(annualOfferLive)} className={watchPricing ? 'rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-black text-[var(--accent)]' : undefined}>
                 {annualOfferLive ? <>Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%</> : <>Save {ANNUAL_DISCOUNT_PERCENT}%</>}
               </small>
             </button>

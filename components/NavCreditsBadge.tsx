@@ -114,13 +114,13 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
     {credits !== null && <span data-saldo-curto="" hidden aria-hidden="true">{credits}</span>}
   </AccountMenuTrigger>
 
-  if (labelOnly) return credits === null ? <>Credits</> : <span><KineoBolt /> {credits} credit{credits === 1 ? '' : 's'}</span>
+  if (labelOnly) return credits === null ? <>Credits</> : <span key={credits}><KineoBolt /> {credits} credit{credits === 1 ? '' : 's'}</span>
   if (credits === null) return null
 
   const isZero = credits <= 0
 
   return (
-    <Link
+    <Link key={credits}
       // KINEO-BUY-DOOR-2026-08-17 — o badge de creditos e a porta permanente
       // da loja (padrao ElevenLabs/Leonardo): clicou, ve pacotes — com saldo
       // ou sem.

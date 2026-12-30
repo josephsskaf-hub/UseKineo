@@ -133,7 +133,7 @@ export function AnnualOfferCountdown({ deadlineMs, percentOff, what, testId = 'a
   }, [deadlineMs])
   if (msLeft <= 0) return null
   return naLingua(
-    <p data-testid={testId} className="-mt-4 mb-7 text-center text-[12.5px] font-semibold tabular-nums text-[var(--muted2)]">
+    <p key={annualOfferClock(msLeft)} data-testid={testId} className="-mt-4 mb-7 text-center text-[12.5px] font-semibold tabular-nums text-[var(--muted2)]">
       {what ?? `Your ${percentOff}%`} ends in {annualOfferClock(msLeft)}
     </p>
   )

@@ -65,8 +65,8 @@ function battery(src) {
   const bar = src[BAR]
   if (!bar.includes('void trackEvent(ANNUAL_WELCOME_BAR_SHOWN_EVENT, { placement, surface: pathname, ...MEDIDA })') || !bar.includes('void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA })')) p.push('shown/clicked não gravam a oferta')
   if (!bar.includes('href={barra3hHref(MODO, ANNUAL_WELCOME_BAR_HREF)}')) p.push('a barra não usa o link do modo')
-  if (!bar.includes("<>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in {annualOfferClock(msLeft)} →</>")) p.push('falta o texto do mensal na barra')
-  if (!bar.includes('<>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>')) p.push("'off' perdeu o texto do anual")
+  if (!bar.includes("<>{mensal.january ? 'January offer:' : mensal.holiday ? 'Holiday offer:' : 'Your'} {mensal.percentOff}% off the first month ends in <span key={annualOfferClock(msLeft)}>{annualOfferClock(msLeft)}</span> →</>")) p.push('falta o texto do mensal na barra')
+  if (!bar.includes('<>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in <span key={annualOfferClock(msLeft)}>{annualOfferClock(msLeft)}</span> →</>')) p.push("'off' perdeu o texto do anual")
   if (!bar.includes('const janela = barra3hJanela(MODO, j)')) p.push('a releitura da barra não segue a oferta anunciada')
   if (!bar.includes('percentOff: initial.percentOff ?? MONTHLY_FIRST_MONTH_PERCENT_OFF') || !bar.includes('const m = MODO === \'monthly\' ? monthlyFirstMonthAnswer(j) : null')) p.push('o percentual da barra não é o do servidor (o do 1º desenho e o de cada releitura)')
   // (5) modal da parede

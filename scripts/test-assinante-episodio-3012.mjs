@@ -275,7 +275,8 @@ caso('com a chave desligada, sai a carta de hoje, byte a byte, para as mesmas pe
   await w.parado(); const tudo = JSON.stringify([w.resend.pedidos.map((p) => [p.corpo, p.headers]), w.banco.t.events.map(({ user_id, name, metadata }) => [user_id, name, metadata])])
   // O resumo do que a rota mandava e gravava antes desta parte existir, com a mesma cena. Mudou a carta de propósito? Confira a diferença e troque o número.
   assert.equal(w.resend.entregues.length, 3); assert.equal(createHash('sha256').update(tudo).digest('hex'), '93903b4f33a3495eed288e280008e6f556fae0fa99fe6bbfadfd7101e56bbf38'); assert.equal(w.openai.length, 0)
-  assert.equal(w.carrega(EPISODIO).SUBSCRIBER_EPISODE_3012, 'off', 'nasce desligada')
+  assert.equal(w.carrega(EPISODIO).SUBSCRIBER_EPISODE_3012, 'off', 'o teste ainda sabe desligar')
+  assert.match(readFileSync(EPISODIO, 'utf8'), /SUBSCRIBER_EPISODE_3012 = 'all' as/, 'ligada em 30/12 com o sim do dono')
 })
 
 caso('cada envio leva o episódio seguinte; o que já está guardado é usado antes de escrever outro', async (m) => {
