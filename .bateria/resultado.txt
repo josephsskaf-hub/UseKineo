@@ -1,0 +1,72 @@
+execucao 52736595473 · tipos success · montagem success
+
+## RESUMO
+total 146 · verdes 122 · novos 3 · vermelhos nos dois 21 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-proximo-na-caixa-2612.mjs
+test-ideia-da-aba-2512.mjs
+test-tela-antiga-sai-2412.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-frente-0411.mjs
+test-studio-novo-3011.mts
+test-versao-60s-1310.mjs
+test-entradas-tela-nova-1011.mjs
+test-studio-na-moldura-1011.mjs
+test-estilo-filme-ui-2511.mjs
+test-ads-moldura-1311.cjs
+test-cartoon-tela-0411.mjs
+test-modelos-openai-inventario-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-topo-3-piores-0712.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-caixa-unica-0411.mjs
+test-citacoes-filme-2411.mjs
+test-desenho-fala-publico-2412.mjs
+test-editores-visitante-2611.mjs
+test-library-aba-b-0612.mjs
+test-studio-film-more-consent-2711.mjs
+test-caixa-nova-1511.mjs
+test-home-limpa-1410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: requestId is not defined
+test-desenho-fala-publico-2412.mjs
+   FALHA A# país sem teste: a porta de sempre, antes de tudo; quem assina lá recebe o filme falado
+test-editores-visitante-2611.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+
+## AUSENTES
+nenhum
+
+## test-proximo-na-caixa-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-proximo-na-caixa-2612.mjs:242
+const troca = (f, de, para) => { const t = ler(f); if (t.split(de).length !== 2) throw new Error('sem alvo único: ' + f + ' ' + de.slice(0, 80)); return { [f]: t.replace(de, () => para) } }
+                                                                                       ^
+
+Error: sem alvo único: components/studio/StudioSimples.tsx texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base
+    at troca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-proximo-na-caixa-2612.mjs:242:88)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-proximo-na-caixa-2612.mjs:247:45
+
+Node.js v24.24.0
+
+## test-ideia-da-aba-2512.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-ideia-da-aba-2512.mjs:103
+const troca = (f, de, para) => { const t = ler(f); if (!t.includes(de)) throw new Error('sem alvo: ' + f + ' ' + de.slice(0, 70)); return { [f]: t.replace(de, () => para) } }
+                                                                              ^
+
+Error: sem alvo: components/studio/StudioSimples.tsx daAba?.tela === 'film' && validEditorFilmDraft
+    at troca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ideia-da-aba-2512.mjs:103:79)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ideia-da-aba-2512.mjs:107:37
+
+Node.js v24.24.0
+
+## test-tela-antiga-sai-2412.mjs
+test-tela-antiga-sai-2412: FALHOU · 23/24 defeitos pegos
+  ✗ mutante sem alvo único: o cadastro congela a duração
