@@ -159,6 +159,10 @@ module.exports = async function fotosDaPorta() {
   assert.equal(read.photos[1], null, 'provider failure leaves narration only in that frame')
   assert.match(read.photos[2], /\/2\.jpg\?signed$/)
   assert.deepEqual(await post(VIDEO), read)
+  for (const [duration, expected] of [[34.4, read], [34.6, none], [29, read]]) {
+    tables.videos[0].duration = duration
+    assert.deepEqual(await post(VIDEO), expected, 'the whole second decides, as on the page')
+  }
   load(gate).PORTA_DO_FILME_2912 = 'all'
   ctx.user = { ...owner, email: 'customer@fixture.invalid' }
   assert.deepEqual(await post(VIDEO), read, 'a customer sees the scenes of their own film')

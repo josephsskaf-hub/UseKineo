@@ -54,7 +54,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const heading = useId()
 
   useEffect(() => {
-    const returned = () => setPaying(false)
+    const returned = (event: PageTransitionEvent) => { if (event.persisted) stopCheckout() }
     window.addEventListener('pageshow', returned)
     return () => { window.removeEventListener('pageshow', returned); clearTimeout(reset.current); request.current?.abort() }
   }, [])
@@ -96,7 +96,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   }
   function pay() {
     // A tab can wake up between the deadline and the hook's next tick.
-    if (paying || opened.current === null) return
+    if (request.current || opened.current === null) return
     if (discounted && quote.remaining() <= 0) { quote.retry(); return }
     const launch = new AbortController()
     request.current = launch
@@ -107,8 +107,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
       if (launch.signal.aborted) return
       if (result === 'failed') {
         setSaveFailed(true)
-        setPaying(false)
-      } else reset.current = setTimeout(() => setPaying(false), 5500)
+        stopCheckout()
+      } else reset.current = setTimeout(stopCheckout, 5500) // Until then, closing can still call off the form.
     })
   }
 
