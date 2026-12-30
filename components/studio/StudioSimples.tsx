@@ -839,7 +839,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         const ref = editorBackRef(next,'film')
         if (ref) tagGuestEditor('film',ref)
         enviado.current = { em: Date.now(), texto: t }
-        router.push(next)
+        window.location.assign(next) // FICA-NA-ABA-3012 — troca de página de verdade: pelo roteador, um em cada dez visitantes tinha de apertar de novo
       } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
       return
     }
