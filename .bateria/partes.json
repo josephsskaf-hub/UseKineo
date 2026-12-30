@@ -1,0 +1,15 @@
+[
+ [
+  "test-assinante-episodio-3012.mjs",
+  "test-email-parado-sem-motor-1211.mjs",
+  "test-subscriber-idle.mjs"
+ ],
+ [
+  "test-assinante-volta-3012.mjs",
+  "test-emails-desliga-velhos-1012.mjs"
+ ],
+ [
+  "test-credito-por-segundo-2612.mjs",
+  "test-server-only-events.mjs"
+ ]
+]
