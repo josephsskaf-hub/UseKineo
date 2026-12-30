@@ -163,9 +163,10 @@ try {
     await linha.fim()
   }
   for(const [de,para] of [['owner !== actor','false'],['iframe[src*="stripe" i]','iframe[src*="x" i]'],['lastEdit.current = Date.now()','lastEdit.current = 0']]){
-    const real=readFileSync(arquivo,'utf8')
+    const alvo = de.startsWith('lastEdit.') ? arquivo : 'components/video/ReturnFilmVisit2912.tsx'
+    const real=readFileSync(alvo,'utf8')
     assert.ok(real.includes(de))
-    await assert.rejects(prova({[arquivo]:real.replace(de,para)}),assert.AssertionError)
+    await assert.rejects(prova({[alvo]:real.replace(de,para)}),assert.AssertionError)
   }
   console.log('OK · seis destinos, prévia, reprodução, tempo, Escape, foco, consentimento, conta, Stripe, editor, nove línguas, sem o novo português e três mutações')
 } finally { Date.now=relogio; globalThis.setTimeout=agenda; globalThis.clearTimeout=cancela }

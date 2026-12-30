@@ -25,7 +25,7 @@ const ARQUIVOS = {
   rodape: 'components/Footer.tsx', studioAvancado: 'app/(dashboard)/studio/StudioClient.tsx', posCompra: 'app/checkout/success/page.tsx',
   dfy: 'components/DfyOfferCard.tsx', library: 'app/(dashboard)/library/LibraryClient.tsx', conector: 'app/claude-connector/ShowcaseGrid.tsx',
   exemplos: 'app/examples/BusinessAdExamples.tsx', grade: 'components/home/HomeMosaic.tsx', celular: 'components/MobileNav.tsx', studio: 'components/studio/StudioSimples.tsx',
-  watch: 'components/home/WatchVisitorHome.tsx', conectorPagina: 'app/claude-connector/page.tsx', precos: 'components/pricing/PricingBusinessBlock.tsx',
+  watch: 'components/home/WatchVisitorHomeView.tsx', conectorPagina: 'app/claude-connector/page.tsx', precos: 'components/pricing/PricingBusinessBlock.tsx',
 } as const
 type Chave = keyof typeof ARQUIVOS
 const ROTAS = ['app/create/[tab]/page.tsx', 'app/ads/page.tsx', 'app/(dashboard)/ads/new/page.tsx', 'app/(dashboard)/ads/v2/page.tsx', 'app/ads/for/[segment]/page.tsx']

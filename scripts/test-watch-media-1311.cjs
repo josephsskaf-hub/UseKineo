@@ -417,7 +417,7 @@ async function scenario(name, run) { await run(); scenarios++; process.stdout.wr
   } }
   const Link = ({ children, ...props }) => React.createElement('a', props, children)
   const featured = poster.CLIPES_NOVOS.filter(item => item.produto === 'film').slice(0, 2).map(item => ({ ...item, videoUrl: poster.clipeNovoVideo(item), posterUrl: poster.clipeNovoPoster(item) }))
-  const Home = evaluate(compile(read('components/home/WatchVisitorHome.tsx'), 'WatchVisitorHome.tsx'), {
+  const Home = evaluate(compile(read('components/home/WatchVisitorHomeView.tsx'), 'WatchVisitorHome.tsx'), {
     react: reactHooks, 'react/jsx-runtime': dependency('react/jsx-runtime'),
     'next/link': { __esModule: true, default: Link },
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, InterfaceLanguageSelect: () => null },

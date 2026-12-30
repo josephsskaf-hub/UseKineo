@@ -22,7 +22,7 @@ const { renderToString } = require('react-dom/server')
 const lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const CIT = 'components/seo/TrafficCitation2310.tsx'
 const VIRAL = 'app/viral-score/ViralScoreClient.tsx'
-const WATCH = 'components/home/WatchVisitorHome.tsx'
+const WATCH = 'components/home/WatchVisitorHomeView.tsx'
 
 // Carregador mínimo: transpila .ts/.tsx, resolve '@/…' e relativos; os overrides trocam o texto de um arquivo (mutantes).
 function carregador(over) {

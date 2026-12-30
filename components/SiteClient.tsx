@@ -2,15 +2,15 @@
 
 import type { ReactNode } from 'react'
 import type { FreeTierOffer } from '@/lib/freeTierOffer'
+import VisitPageSignal from '@/components/VisitPageSignal'
+import VisitStaySignal from '@/components/VisitStaySignal' // KINEO-FICOU-NA-PAGINA-2512
+import SourceCapture from '@/components/SourceCapture'
+// KINEO-FLUXO-NOVO-2026-09-25 — ouvinte único do nav_item_clicked (lê só data-nav-*; ver lib/navTelemetry.ts).
+import NavClickTelemetry from '@/components/NavClickTelemetry'
 import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
 import ReturnFilm from '@/components/video/ReturnFilm2912'
 import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
-import SourceCapture from '@/components/SourceCapture'
-import VisitPageSignal from '@/components/VisitPageSignal'
-import VisitStaySignal from '@/components/VisitStaySignal' // KINEO-FICOU-NA-PAGINA-2512
-// KINEO-FLUXO-NOVO-2026-09-25 — ouvinte único do nav_item_clicked (lê só data-nav-*; ver lib/navTelemetry.ts).
-import NavClickTelemetry from '@/components/NavClickTelemetry'
-import CheckoutResumeBanner from '@/components/CheckoutResumeBanner'
+import { CheckoutResumeBanner, CreditBalanceNotice } from './AvisosDaEntrada'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011 — a pergunta a quem volta da Stripe sem pagar (só com checkout aberto e não pago)
 import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'
 // KINEO-CHECKOUT-REDIRECT-2026-08-08 — montado UMA vez, aqui, de propósito:
@@ -18,7 +18,6 @@ import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'
 // todas. Uma superfície esquecida seria exatamente a que perderia a venda.
 import CheckoutStalledCta from '@/components/CheckoutStalledCta'
 import InstallAppBanner from '@/components/InstallAppBanner'
-import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
 import Maestro from './Maestro2912'
 import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
 

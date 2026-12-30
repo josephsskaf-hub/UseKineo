@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { campoDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
-import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { SHOWCASE_FREE_FILM_LINE } from '@/lib/home/showcaseFreeLine'
+import type { ShowcaseExample, ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
 import { celular, useEmCena, useMovimento } from './emCena'
 

@@ -4,6 +4,7 @@
 // As referências SSR são congeladas: main com Clip/Recreate ocultos e Home B aprovada em 30/11.
 // Filhos fora da área tocada recebem stubs explícitos; Citation*, FAQ e Footer são reais.
 import fs from 'node:fs'
+import { resolveDynamic } from './test-support/dynamic-offline.mjs'
 import path from 'node:path'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
@@ -142,7 +143,7 @@ function world({ overrides = {}, user = null, flag, baseline = false } = {}) {
       if (/\/supabase\//.test(target)) throw new Error(`Acesso de produção proibido: ${target}`)
       return load(target)
     }
-    const code = source(rel)
+    const code = rel === WATCH && !baseline ? resolveDynamic(source(rel)) : source(rel)
     const key = rel + '\0' + code
     if (!compiled.has(key)) compiled.set(key, ts.transpileModule(code, { fileName: rel, compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)
     const js = compiled.get(key)
@@ -179,6 +180,7 @@ function element(html, attribute) {
   throw new Error(`HTML sem fechamento: ${attribute}`)
 }
 const WATCH = 'components/home/WatchVisitorHome.tsx'
+const WATCH_VIEW = 'components/home/WatchVisitorHomeView.tsx'
 const MEDIA = 'components/home/WatchMedia.tsx'
 const RELEASE = 'lib/home/watchRelease.ts'
 const ACTION_RELEASE = 'lib/recreate/seuVideoRelease.ts'
@@ -377,7 +379,7 @@ async function problems(overrides = {}) {
     check(V.events.length===before+1&&V.events[before]?.metadata.clip_id===id&&V.events[before]?.metadata.href===a.href,'evento de filme curado preserva id')
   }
 
-  const watchSrc = W.source(WATCH)
+  const watchSrc = W.source(WATCH_VIEW)
   const viewport = W.load('lib/home/watchTelemetry.ts').watchViewportMetadata
   check(viewport(390).ui_layout==='mobile'&&viewport(760).ui_layout==='mobile'&&viewport(761).ui_layout==='desktop'&&viewport(1920).viewport_width===1920&&viewport('390').ui_layout==='unknown','coorte de layout acompanha 760px sem adivinhar dispositivo')
   check(W.source('components/LandingViewTracker.tsx').includes("variant==='watch'?watchViewportMetadata(window.innerWidth):{}"),'denominador WATCH informa layout sem mudar a home antiga')
@@ -444,21 +446,21 @@ const mutations = [
   ['resposta citável retirada', () => replacement(LANDING, '<CitationDirectAnswer page="home" />', ''), 'SEO resposta direta preservada e faceless visível'],
   ['tabelas citáveis retiradas', () => replacement(LANDING, '<CitationDetails page="home" />', ''), 'SEO bloco citável: duas tabelas, cinco respostas e data preservados'],
   ['FAQ perde pergunta', () => replacement(LANDING, 'Can I use my own script?', 'Question removed'), 'SEO FAQ completo: quinze respostas preservadas'],
-  ['id do clique retirado', () => replacement(WATCH, 'clip_id:c.id', 'clip_family:c.id'), `evento com id e destino reais: ${topIds[0]}`],
-  ['id do card retirado', () => replacement(WATCH, 'data-watch-card={c.id}', 'data-watch-card={undefined}'), 'catálogo completo: uma ocorrência por CLIPES_NOVOS'],
-  ['id de filme curado retirado',()=>replacement(WATCH,"clip_id:'home-'+film.id","clip_id:undefined"),'evento de filme curado preserva id'],
-  ['layout do clique retirado',()=>replacement(WATCH,"...watchViewportMetadata(typeof window==='undefined'?undefined:window.innerWidth),card:family",'card:family'),'evento informa layout responsivo'],
+  ['id do clique retirado', () => replacement(WATCH_VIEW, 'clip_id:c.id', 'clip_family:c.id'), `evento com id e destino reais: ${topIds[0]}`],
+  ['id do card retirado', () => replacement(WATCH_VIEW, 'data-watch-card={c.id}', 'data-watch-card={undefined}'), 'catálogo completo: uma ocorrência por CLIPES_NOVOS'],
+  ['id de filme curado retirado',()=>replacement(WATCH_VIEW,"clip_id:'home-'+film.id","clip_id:undefined"),'evento de filme curado preserva id'],
+  ['layout do clique retirado',()=>replacement(WATCH_VIEW,"...watchViewportMetadata(typeof window==='undefined'?undefined:window.innerWidth),card:family",'card:family'),'evento informa layout responsivo'],
   ['coorte mobile quebrada',()=>replacement('lib/home/watchTelemetry.ts','width<=760','width<390'),'coorte de layout acompanha 760px sem adivinhar dispositivo'],
-  ['ordem do topo invertida', () => replacement(WATCH, 'top.map((c,i)=>card(c,i+1))', '[...top].reverse().map((c,i)=>card(c,i+1))'), 'topo: seis clipes na ordem CLIPES_NO_TOPO'],
-  ['navegação móvel perde Films', () => replacement(WATCH, '{PRODUCTS.map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><b', '{PRODUCTS.slice(1).map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><b'), 'navegação: quatro produtos com duas entradas Ads, mesmos destinos desktop/mobile'],
-  ['card de filme promete Recreate', () => replacement(WATCH, '<UiLabel>{label}</UiLabel>', '<UiLabel>Recreate</UiLabel>'), `rótulo aprovado de troca/efeito: ${clips.CLIPES_NOVOS.find(c => c.produto === 'film').id}`],
+  ['ordem do topo invertida', () => replacement(WATCH_VIEW, 'top.map((c,i)=>card(c,i+1))', '[...top].reverse().map((c,i)=>card(c,i+1))'), 'topo: seis clipes na ordem CLIPES_NO_TOPO'],
+  ['navegação móvel perde Films', () => replacement(WATCH_VIEW, '{PRODUCTS.map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><b', '{PRODUCTS.slice(1).map(p=><Link key={p.item} href={p.href} prefetch={false} data-nav-item={p.item}><b'), 'navegação: quatro produtos com duas entradas Ads, mesmos destinos desktop/mobile'],
+  ['card de filme promete Recreate', () => replacement(WATCH_VIEW, '<UiLabel>{label}</UiLabel>', '<UiLabel>Recreate</UiLabel>'), `rótulo aprovado de troca/efeito: ${clips.CLIPES_NOVOS.find(c => c.produto === 'film').id}`],
   ['referência perde id na URL', () => replacement('lib/home/watchEntry.ts', 'new URLSearchParams({ example: id })', 'new URLSearchParams({})'), 'referência abre editor antes da conta com id exato: selfie-confete'],
   ['visitante volta ao cadastro antes do editor', () => replacement('lib/home/watchEntry.ts', 'if (recreate) return recreate', 'if (recreate) return viaSignup(recreate, signedIn)'), 'referência abre editor antes da conta com id exato: selfie-confete'],
-  ['fotos voltam a cortar', () => replacement(WATCH, 'object-fit:contain', 'object-fit:cover'), 'enquadramento: card 5:6 e foto/vídeo contain'],
-  ['fonte 11 reaparece', () => replacement(WATCH, '.watch-intro h1{font-size:14px', '.watch-intro h1{font-size:11px'), 'acessibilidade: fonte explícita mínima12 e ações44'],
+  ['fotos voltam a cortar', () => replacement(WATCH_VIEW, 'object-fit:contain', 'object-fit:cover'), 'enquadramento: card 5:6 e foto/vídeo contain'],
+  ['fonte 11 reaparece', () => replacement(WATCH_VIEW, '.watch-intro h1{font-size:14px', '.watch-intro h1{font-size:11px'), 'acessibilidade: fonte explícita mínima12 e ações44'],
   ['noindex desligado', () => replacement(PREVIEW, 'robots: { index:false', 'robots: { index:true'), 'prévia: noindex explícito no metadata real'],
   ['prévia listada no sitemap', () => ({ 'app/sitemap.ts': read('app/sitemap.ts') + '\nexport const leakedPreview = "/watch-preview"\n' }), 'prévia fora de índice e llms: app/sitemap.ts'],
-  ['parede recebe função de geração', () => replacement(WATCH, '  const [menu,setMenu]=useState(false)', "  const [menu,setMenu]=useState(false)\n  const autoGenerate=()=>fetch('/api/generate')"), 'segurança: parede sem API nem geração automática'],
+  ['parede recebe função de geração', () => replacement(WATCH_VIEW, '  const [menu,setMenu]=useState(false)', "  const [menu,setMenu]=useState(false)\n  const autoGenerate=()=>fetch('/api/generate')"), 'segurança: parede sem API nem geração automática'],
 ]
 for (const [name, mutate, expected] of mutations) {
   const errors = await problems(mutate())

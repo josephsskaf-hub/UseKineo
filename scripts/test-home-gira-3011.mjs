@@ -14,6 +14,7 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 
 const COMP = 'components/home/HomeTwoFormatShowcase.tsx'
+const FREE_LINE = 'lib/home/showcaseFreeLine.ts'
 const DATA = 'lib/home/twoDoorsShowcase.ts'
 const CSS = 'components/home/home-two-format-showcase.css'
 const read = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
@@ -171,7 +172,7 @@ function verify(overrides = {}) {
     assert.equal(SHOWCASE_FREE_FILM_LINE, `1st ${TRIAL_FREE_FILM_SECONDS} s film free${FREE_FILM_COUNTRY_CLAUSE} · No credit card`)
     assert.match(SHOWCASE_FREE_FILM_LINE, / in supported countries · No credit card$/)
     const code = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
-    for (const s of [src.comp, src.data]) assert.doesNotMatch(code(s), /referrer|userAgent|user-agent|x-vercel-ip-country|headers\(\)|navigator\.language|\bcountry\b\s*[=:]/i)
+    for (const s of [src.comp, src.data, overrides[FREE_LINE] ?? read(FREE_LINE)]) assert.doesNotMatch(code(s), /referrer|userAgent|user-agent|x-vercel-ip-country|headers\(\)|navigator\.language|\bcountry\b\s*[=:]/i)
     assert.doesNotMatch(SHOWCASE_FREE_FILM_LINE, /~?\d+\s*min/)
   })
 
@@ -291,7 +292,7 @@ const MUTANTS = {
   'ideia presa no primeiro': troca(COMP, '{children(item)}', '{children(items[0])}'),
   'ponto não para o giro': troca(COMP, 'setHeld(true)\n', '\n'),
   'fim do vídeo ignorado': troca(COMP, "onEnded={() => { if (i === index) setDue(true) }}", "onEnded={() => {}}"),
-  'linha sem a cláusula do país': troca(DATA, 'film free${FREE_FILM_COUNTRY_CLAUSE} ·', 'film free ·'),
+  'linha sem a cláusula do país': troca(FREE_LINE, 'film free${FREE_FILM_COUNTRY_CLAUSE} ·', 'film free ·'),
   'linha para logado': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "kind === 'film' && SHOWCASE_FREE_FILM_LINE"),
   'linha no desenho': troca(COMP, "kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE", "!signedIn && SHOWCASE_FREE_FILM_LINE"),
   'volta o Open editor': troca(COMP, "editorLink(kind, 'hfc-action hfc-open-shelf', CREATE_LABEL[kind], position)", "editorLink(kind, 'hfc-action hfc-open-shelf', 'Open editor', position)"),
