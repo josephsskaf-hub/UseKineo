@@ -1,0 +1,46 @@
+execucao 52767728650 · tipos success · montagem success
+
+## RESUMO
+total 20 · verdes 18 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-texto-cedo-preenchido-3012.mjs
+
+## NOS_DOIS
+test-cartoon-tracao.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-texto-cedo-preenchido-3012.mjs
+
+node:internal/modules/cjs/loader:1576
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'playwright'
+Require stack:
+- /home/runner/work/UseKineo/UseKineo/scripts/test-texto-cedo-preenchido-3012.mjs
+    at node:internal/modules/cjs/loader:1576:15
+    at nextResolveSimple (/home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:1046)
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:22:4616
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:22:2934
+    at resolveTsPaths (/home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:798)
+    at /home/runner/work/_temp/extra/node_modules/tsx/dist/register-DMa41sX9.cjs:23:1287
+    at L._resolveFilename (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/register-BhlKhLvV.mjs:2:19343)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at defaultResolve (node:internal/modules/cjs/loader:1199:20) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/home/runner/work/UseKineo/UseKineo/scripts/test-texto-cedo-preenchido-3012.mjs'
+  ]
+}
+
+Node.js v24.24.0
