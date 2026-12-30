@@ -8,11 +8,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
 if (!process.env.EM_PARTES && !process.env.SO && !process.env.CASOS && !process.env.SO_MUT && !process.env.SO_A_SUITE) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ SO: 'K,C,T,G' }, { SO: 'R', CASOS: 'a,b,c' }, { SO: 'R', CASOS: 'd' }, { SO: 'R', CASOS: 'e,f,g,h,i,j' }, { SO: 'R', CASOS: 's,t,u' }, { SO_MUT: '0-36' }, { SO_MUT: '37-41' }, { SO_MUT: '42-99' }]); console.log('ok: todas as levas'); process.exit(0) }
-const { ROTA, CASA, lf, puro, carrega, filme } = await import('./test-support/filme-de-prova-2812.mjs'), { COLADOS, DO_REVISOR } = await import('./test-support/roteiros-colados-2812.mjs')
+const { ROTA, CASA, COLADO_NA_CASA, lf, puro, carrega, filme } = await import('./test-support/filme-de-prova-2812.mjs'), { COLADOS, DO_REVISOR } = await import('./test-support/roteiros-colados-2812.mjs')
 const LIB = 'lib/cinematic/roteiroColado2812.ts', CLIENTE = 'a@example.org', DESLIGADO = { roteiro_colado_2812: false }, LIGADO = { roteiro_colado_2812: true }
 
 function K(f) {
-  const { roteiroColadoLigado2812: liga, ROTEIRO_COLADO_2812: nasce } = carrega(f)(LIB), q = (o, m) => liga({ casa: true, ...o }, m); assert.equal(nasce, 'casa')
+  const { roteiroColadoLigado2812: liga, ROTEIRO_COLADO_2812: ligada } = carrega(f)(LIB), q = (o, m) => liga({ casa: true, ...o }, m), site = carrega()(LIB); assert.equal(site.ROTEIRO_COLADO_2812, 'off'); assert.equal(ligada, 'casa')
+  assert.deepEqual([{ casa: true }, { casa: true, comoCliente: true, pedido: true }, { casa: false, pedido: true }].map((o) => site.roteiroColadoLigado2812(o)), [false, false, false], 'no site, ninguém')
   assert.deepEqual([q({}), q({ pedido: false }), q({ comoCliente: true }), q({ comoCliente: true, pedido: true }), q({ comoCliente: true, pedido: 'x' }), q({ casa: false }), q({ casa: false, pedido: true })], [true, false, false, true, false, false, false], 'na casa; como cliente, só pedindo; o cliente, nunca')
   assert.deepEqual([q({ casa: false }, 'public'), q({ casa: false, pedido: false }, 'public'), q({ pedido: false }, 'public'), q({}, 'off'), q({ comoCliente: true, pedido: true }, 'off')], [true, true, false, false, false])
 }
@@ -93,7 +94,7 @@ const tudo = (r) => ({ status: r.status, saldo: r.saldo, narracao: r.narracao, e
 const PRESSA = (f) => ({ ...f, [LIB]: (f[LIB] ?? lf(LIB)).replace(/COLADO_TETO_MS = [\d_]+/, 'COLADO_TETO_MS = 700') })
 const CASOS = {
   // a · o cliente: com ou sem o campo no pedido, colado ou com etiquetas que o filtro esvazia, com e sem personagem, o filme é o mesmo de antes da peça, letra por letra, e a porta nem existe para ele
-  a: async (f) => { const antes = { ...f, [LIB]: lf(LIB).replace("ROTEIRO_COLADO_2812: ModoRoteiroColado2812 = 'casa'", "ROTEIRO_COLADO_2812: ModoRoteiroColado2812 = 'off'") }; assert.notEqual(antes[LIB], lf(LIB)); const anime = OTTO.split(/(?<=\.) /).map((x) => '[Pexels: anime] ' + x).join('\n\n')
+  a: async (f) => { const antes = { ...f, [LIB]: lf(LIB) }; assert.notEqual(antes[LIB], f[LIB]); const anime = OTTO.split(/(?<=\.) /).map((x) => '[Pexels: anime] ' + x).join('\n\n')
     for (const o of [{ texto: COLADOS[0].texto }, { texto: OTTO, quem: BARQUEIRO }, { texto: anime, quem: BARQUEIRO }]) { const a = await filme(antes, { email: CLIENTE, forte: cena, ...o }), b = await filme(f, { email: CLIENTE, forte: cena, corpo: LIGADO, ...o }); assert.equal(a.status, 200, JSON.stringify(a.json).slice(0, 200)); assert.deepEqual([tudo(b), b.forte.map((x) => x.u), evento(b)], [tudo(a), a.forte.map((x) => x.u), null]) } },
   // b · a casa: cada parte ganha a sua imagem, na ordem; o escritor forte lê o pedido inteiro; o de sempre não é chamado; a voz, a narração e o preço são os de antes
   b: async (f) => {
@@ -134,9 +135,9 @@ const CASOS = {
 async function R(f) { for (const [n, g] of Object.entries(CASOS)) if (!process.env.CASOS || process.env.CASOS.split(',').includes(n)) await g(f).catch((e) => { e.message = `[${n}] ${e.message}`; throw e }) }
 
 const SUITE = { K, C, T, G, R }, so = process.env.SO?.split(','), MUT = process.env.SO_MUT
-if (!MUT) { for (const [n, g] of Object.entries(SUITE)) if (!so || so.includes(n)) await Promise.resolve(g({})).catch((e) => { e.message = `[${n}] ${e.message}`; throw e }); console.log('suíte ok') }
+if (!MUT) { for (const [n, g] of Object.entries(SUITE)) if (!so || so.includes(n)) await Promise.resolve(g(COLADO_NA_CASA)).catch((e) => { e.message = `[${n}] ${e.message}`; throw e }); console.log('suíte ok') }
 if (so || process.env.CASOS || process.env.SO_A_SUITE) process.exit(0)
-const muda = (g, arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo: ' + de.slice(0, 90)); return [g, { [arq]: t.replace(de, () => para) }, de] }
+const muda = (g, arq, de, para) => { const t = COLADO_NA_CASA[arq] ?? lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo: ' + de.slice(0, 90)); return [g, { ...COLADO_NA_CASA, [arq]: t.replace(de, () => para) }, de] }
 const NA = (c) => (f) => CASOS[c](f)
 const MUTANTES = [
   muda(K, LIB, "return modo === 'public' || (o.casa && (!o.comoCliente || o.pedido === true))", 'return true'), muda(K, LIB, '(!o.comoCliente || o.pedido === true)', 'true'), muda(K, LIB, "ModoRoteiroColado2812 = 'casa'\n", "ModoRoteiroColado2812 = 'public'\n"), muda(K, LIB, 'if (o.casa && o.pedido === false) return false', ''),

@@ -43,13 +43,15 @@ function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {
     espera.current = null
   }
   const liberar = () => { cancelarEspera(); aoOuvir(null) }
+  // Seis segundos quase parada viram pausa: a pessoa retoma no botão. Antes do primeiro som, a voz segue chegando.
   const aguardarRede = () => {
     if (espera.current !== null) return
-    const posicao = audio.current?.currentTime
+    const posicao = audio.current?.currentTime ?? 0
     espera.current = setTimeout(() => {
       espera.current = null
-      if (audio.current?.currentTime === posicao) aoOuvir(null)
-      else aguardarRede()
+      if ((audio.current?.currentTime ?? 0) - posicao >= 1) { aguardarRede(); return }
+      if (enviados.current.has('story_preview_played')) { audio.current?.pause(); mudar('pausa') }
+      aoOuvir(null)
     }, 6000)
   }
   const [estado, mudar] = useState<'convite' | 'tocando' | 'pausa' | 'fim'>('convite')

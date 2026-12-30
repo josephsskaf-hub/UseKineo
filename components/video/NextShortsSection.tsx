@@ -83,9 +83,14 @@ interface Props {
    * is non-empty; never on failure (this surface fails invisibly by design).
    */
   onLoaded?: (count: number) => void
+  onIdeas?: (list: NextShortIdea[]) => void
+  /** An existing list, or null while this film's season is loading. */
+  supplied?: NextShortIdea[] | null
 }
 
-export default function NextShortsSection({ topic, title, niche, hook, onPick, onEvent, onLoaded }: Props) {
+export default function NextShortsSection(props: Props) {
+  const { topic, title, niche, hook, onPick, onEvent, onLoaded } = props
+  const { supplied, onIdeas } = props
   const [ideas, setIdeas] = useState<NextShortIdea[]>([])
   const [loading, setLoading] = useState(true)
   // One fetch per finished render. The generate screen is force-dynamic and
@@ -97,26 +102,31 @@ export default function NextShortsSection({ topic, title, niche, hook, onPick, o
   const seenRef = useRef(false)
   const loadedAtRef = useRef(0)
 
+  const waitingForSeason = supplied === null
   useEffect(() => {
-    if (requestedRef.current) return
+    if (waitingForSeason || requestedRef.current) return
     requestedRef.current = true
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch('/api/next-shorts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ topic, title, niche, hook }),
-        })
-        const data = (await res.json()) as { ideas?: NextShortIdea[] }
-        if (cancelled) return
-        const list = Array.isArray(data.ideas) ? data.ideas.slice(0, 3) : []
+        let list = supplied
+        if (!list) {
+          const res = await fetch('/api/next-shorts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic, title, niche, hook }),
+          })
+          const data = (await res.json()) as { ideas?: NextShortIdea[] }
+          if (cancelled) return
+          list = Array.isArray(data.ideas) ? data.ideas.slice(0, 3) : []
+        }
         setIdeas(list)
         if (list.length > 0) {
           loadedAtRef.current = Date.now()
           onEvent?.('next_shorts_shown', { count: list.length })
           // Never let telemetry or a parent bug break the success screen.
           try { onLoaded?.(list.length) } catch { /* ignore */ }
+          if (!supplied) onIdeas?.(list)
         }
       } catch {
         if (!cancelled) setIdeas([])
@@ -128,7 +138,7 @@ export default function NextShortsSection({ topic, title, niche, hook, onPick, o
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [waitingForSeason])
 
   // Did a human ever get here? `next_shorts_shown` above only proves the API
   // answered. This fires once, when at least a third of the card is really on
@@ -181,6 +191,7 @@ export default function NextShortsSection({ topic, title, niche, hook, onPick, o
   }, [ideas.length])
 
   // Nothing to show and nothing to apologise for.
+  if (waitingForSeason) return null
   if (!loading && ideas.length === 0) return null
 
   return (

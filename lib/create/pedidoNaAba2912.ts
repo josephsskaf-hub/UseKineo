@@ -1,5 +1,9 @@
 import { validFilmDraftId, type GuestFilmDraft } from './publicEditor'
-import { editorForDraft, peekFilmDraft } from './libraryFilmDraft'
+import { editorForDraft, peekFilmDraft, forgetCheckoutDraft, leaveFilmForLibrary } from './libraryFilmDraft'
+import type { EdicaoDeCena } from '@/lib/growth/planoDoFilme'
+import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+import type { FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
+import type { NarrationLanguage } from '@/lib/textLanguage'
 
 // Only bounded routing hints reach the Studio server, which still decides
 // eligibility for preview and the shorter free film. Never send the script,
@@ -7,6 +11,122 @@ import { editorForDraft, peekFilmDraft } from './libraryFilmDraft'
 const hints = ['engine', 'duration', 'look', 'look_source', 'voice_mode', 'script_mode', 'series_parent', 'series', 'continuation_source']
 export const routingKey = (id: string) => 'kineo_route_' + id
 const key = (id: string) => 'kineo:film-request:' + id
+
+type FilmReview = {
+  kind: 'review'
+  script: string
+  idea: string
+  source: { ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; fora?: string; look?: FilmLook } | null
+  edits: EdicaoDeCena[] | null
+  open: number | null
+  origin: { language: string; visuals: string[] } | null
+  translation: { source: string; language: string; cues: string[] | null } | null
+}
+type FilmIdeas = { video: string; list: { title: string; prompt: string; angle: string }[] }
+export type FilmReturn = {
+  duration: 15 | 30 | 35 | 45 | 60 | 90
+  engine: string
+  language: NarrationLanguage
+  voice: FilmVoiceMode
+  look?: FilmLook
+  scriptMode: 'ai' | 'verbatim'
+  reducedFrom?: string | null
+} & (FilmReview | { kind: 'submitted'; generation: string; started: number; topic: string; title?: string; ideas?: FilmIdeas })
+
+type RequestPreview = { script: string; scenes: { label: string; text: string; image: string }[]; idea: string; language: string; previewId?: string }
+export function saveRequestPreview(owner: string, id: string, preview: RequestPreview | null) {
+  saveRequest(owner, id, { preview })
+}
+
+const pointer = (id: string) => 'kineo:submitted:' + id
+const day = 24 * 60 * 60_000
+
+export function forgetFilmOrder(owner: string, id: string) {
+  forgetCheckoutDraft(owner, id)
+  try {
+    const storage = window.sessionStorage
+    for (const name of [pointer(id), key(id)]) {
+      if (JSON.parse(storage.getItem(name) ?? 'null')?.owner === owner) storage.removeItem(name)
+    }
+  } catch { /* optional tab storage */ }
+}
+
+export function saveFilmReturn(owner: string, id: string, resume: FilmReturn) {
+  if (!owner || !validFilmDraftId(id)) return
+  if (resume.kind === 'review') {
+    try {
+      const storage = window.sessionStorage
+      const previous = JSON.parse(storage.getItem(pointer(id)) ?? 'null')
+      if (previous?.owner === owner) storage.removeItem(pointer(id))
+      const saved = JSON.parse(storage.getItem(key(id)) ?? 'null')
+      if (!saved || !peekFilmDraft(owner, id)) {
+        // A new edit can start after the original checkout draft has expired.
+        if ((saved && saved.owner !== owner) || storage.getItem(pointer(id)) || !resume.idea.trim() ||
+            new URLSearchParams(window.location.search).get('pedido') !== id) return
+        if (!leaveFilmForLibrary(owner, { text: resume.idea, duration: resume.duration, engine: resume.engine,
+          language: resume.language, aspect: '9:16', verbatim: resume.scriptMode === 'verbatim', dialogue: null }, id)) return
+        const query = new URLSearchParams({ studio: '1', prompt: resume.idea }).toString()
+        storage.setItem(key(id), JSON.stringify({ owner, id, at: Date.now(), query, resume }))
+        return
+      }
+    } catch { return }
+  } else {
+    // A completed film can outlive its editable draft. Keep only its pointer
+    // and playback settings in this tab for up to a day.
+    try {
+      const { generation, started, duration, engine, language, voice, look, scriptMode } = resume
+      window.sessionStorage.setItem(pointer(id), JSON.stringify({
+        id, owner, kind: 'submitted', generation, started, duration, engine, language, voice, look, scriptMode, reducedFrom: resume.reducedFrom,
+      }))
+    } catch { /* The full receipt below is also usable. */ }
+  }
+  saveRequest(owner, id, { resume })
+}
+
+export function saveFilmIdeas(owner: string, id: string, generation: string, ideas: FilmIdeas) {
+  const resume = readFilmRequest(owner, id)?.resume
+  if (resume?.kind === 'submitted' && resume.generation === generation && ideas.list.length) {
+    saveRequest(owner, id, { resume: { ...resume, ideas } })
+  }
+}
+
+export function submittedRequest(owner: string, id: string) {
+  try {
+    if (!validFilmDraftId(id)) return
+    const item = JSON.parse(window.sessionStorage.getItem(pointer(id)) ?? 'null')
+    if (item?.owner !== owner || item.id !== id || item.kind !== 'submitted') return
+    if (!Number.isFinite(item.started) || Date.now() - item.started > day) {
+      window.sessionStorage.removeItem(pointer(id))
+      return
+    }
+    return filmReturn({ ...item, topic: '' })
+  } catch { return }
+}
+
+function saveRequest(owner: string, id: string, update: { resume: FilmReturn } | { preview: RequestPreview | null }) {
+  try {
+    const storage = window.sessionStorage
+    const saved = JSON.parse(storage.getItem(key(id)) ?? 'null')
+    if (!saved || !peekFilmDraft(owner, id)) return
+    storage.setItem(key(id), JSON.stringify({ ...saved, owner, id, ...update }))
+  } catch { /* The request can still proceed without session storage. */ }
+}
+
+export function filmReturn(value: FilmReturn | undefined): FilmReturn | undefined {
+  if (!value || ![15, 30, 35, 45, 60, 90].includes(value.duration) || typeof value.engine !== 'string') return
+  if (value.kind === 'submitted' && /^[\w-]{8,100}$/.test(value.generation) && Number.isFinite(value.started) &&
+      typeof value.topic === 'string' && (!value.title || typeof value.title === 'string')) {
+    const ideas = value.ideas
+    if (ideas && (!Array.isArray(ideas.list) || ideas.list.length > 3 || !ideas.list.every(i =>
+      typeof i?.title === 'string' && typeof i.prompt === 'string' && typeof i.angle === 'string'))) {
+      return { ...value, ideas: undefined }
+    }
+    return value
+  }
+  if (value.kind === 'review' && typeof value.script === 'string' && value.script.trim() && typeof value.idea === 'string' &&
+      (!value.edits || (Array.isArray(value.edits) && Array.isArray(value.origin?.visuals) &&
+        value.edits.every(e => typeof e?.texto === 'string' && typeof e.visual === 'string')))) return value
+}
 
 export function routingOptions(value?: string) {
   try {
@@ -22,6 +142,16 @@ export function routingOptions(value?: string) {
 
 export function sendFilmRequest(owner: string, draft: GuestFilmDraft, destination: string) {
   try {
+    const storage = window.sessionStorage
+    for (const k of Object.keys(storage)) {
+      const submitted = k.startsWith(pointer(''))
+      if (!submitted && !k.startsWith(key(''))) continue
+      try {
+        const item = JSON.parse(storage.getItem(k)!)
+        const time = submitted ? item.started : item.at
+        if (!Number.isFinite(time) || (submitted ? Date.now() - time > day : Date.now() - time >= 45 * 60_000)) storage.removeItem(k)
+      } catch { storage.removeItem(k) }
+    }
     const edit = editorForDraft(owner, draft)
     if (!edit) return null
     const id = edit.split('checkout_return=')[1]
@@ -33,15 +163,7 @@ export function sendFilmRequest(owner: string, draft: GuestFilmDraft, destinatio
       const v = request.get(k)
       if (v) routing.set(k, v)
     }
-    // The full request stays in this tab. Remove abandoned copies when the draft expires.
-    const storage = window.sessionStorage
-    for (const k of Object.keys(storage)) {
-      if (!k.startsWith(key(''))) continue
-      try {
-        if (Date.now() - JSON.parse(storage.getItem(k)!).at >= 45 * 60_000) storage.removeItem(k)
-      } catch { storage.removeItem(k) }
-    }
-    const raw = JSON.stringify({ query: request.toString(), at: Date.now() })
+    const raw = JSON.stringify({ owner, id, query: request.toString(), at: Date.now() })
     storage.setItem(key(id), raw)
     if (storage.getItem(key(id)) !== raw) return null
     document.cookie = routingKey(id) + '=' + encodeURIComponent(routing.toString()) +
@@ -58,6 +180,10 @@ export function readFilmRequest(owner: string, id: string) {
     const stored = JSON.parse(window.sessionStorage.getItem(key(id)) ?? 'null')
     if (typeof stored?.query !== 'string') return null
     const query = new URLSearchParams(stored.query)
-    return query.get('prompt')?.trim() ? { query, draft } : null
+    const own = stored.owner === owner && stored.id === id
+    const resume = own ? filmReturn(stored.resume) : undefined
+    const preview: RequestPreview | undefined = own && typeof stored.preview?.script === 'string' &&
+      typeof stored.preview.idea === 'string' && Array.isArray(stored.preview.scenes) ? stored.preview : undefined
+    return query.get('prompt')?.trim() ? { query, draft, resume, preview } : null
   } catch { return null }
 }

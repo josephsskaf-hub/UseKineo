@@ -43,7 +43,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
   const routing=product('lib/create/pedidoNaAba2912.ts')
   const PedidoLocal=module(s[local],local,{
     'react':React,'react/jsx-runtime':jsx,'../../generate/GenerateClient':clientModule(Generate),
-    '@/lib/create/pedidoNaAba2912':routing,'@/lib/create/saidaDaParede2712':{},
+    '@/lib/create/pedidoNaAba2912':routing,'@/lib/create/scenePlanning':product('lib/create/scenePlanning.ts'),'@/lib/create/saidaDaParede2712':{},
     '@/lib/durationByEngine':{},'@/lib/growth/descidaFilmeGratis':{},
   }).default
   const q={data:null};for(const method of ['select','eq','order','limit','maybeSingle','single'])q[method]=()=>q

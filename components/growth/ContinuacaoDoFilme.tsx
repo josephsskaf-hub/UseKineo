@@ -12,7 +12,7 @@ const NADA: EstadoDaContinuacao = { state: 'none', scenes: [] }
 /** The next scenes of this film, already saved for the paid version. 'none' keeps the card exactly as it was. */
 export function useContinuacao(videoId: string | null, freeSeconds: number | null, enabled: boolean, actor: string) {
   const porta = usePortaDaConta(actor)
-  const curto = enabled && typeof freeSeconds === 'number' && freeSeconds > 0 && freeSeconds < FILM_COMPLETE_TARGET_SECONDS
+  const segundos = Math.round(freeSeconds ?? 0), curto = enabled && segundos > 0 && segundos < FILM_COMPLETE_TARGET_SECONDS
   const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null; actor?: string }>({ ...NADA, videoId: null })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {

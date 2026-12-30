@@ -112,6 +112,9 @@ function world(duration=15) {
     // fixture has no earlier editor draft or part two and never calls a real API.
     segundaNarracao2912:()=>false,
     pedidoParaEditar:text=>({text,duration:state.duration,engine:state.aiEngine}),
+    requestId: 'studio-order', voiceMode:'narration', freeFilmFrom:null, receipts:[],
+    saveFilmReturn:(owner,order,job)=>state.receipts.push({owner,order,generation:job.generation,
+      kind:job.kind,posts:requests.filter(r=>r.url==='/api/generate-video-cinematic').length}),
     drafts:[], guardarPedidoDaGeracao:(owner,id,draft)=>state.drafts.push({owner,id,draft}),
     isProcessingPhase:()=>false,process:{env:{}},selectedFootageIds:[],footageItems:[],filmLook:null,
     myVoiceUrl:null,useClonedVoice:false,aspectRequested:'9:16',kidsCartoonId:null,searchParams:null,
@@ -528,6 +531,7 @@ for (const seconds of [15,30,35,45,60]) {
       // awaiting the handler, so a regression fails for the right reason.
       assert.equal(r.length,1,action)
       await send
+      assert.equal(s.receipts.length,0,action+' never submitted')
       assert.equal(r.length,1,action)
       assert.equal(listeners.size+timers.size,0)
       continue
@@ -538,6 +542,7 @@ for (const seconds of [15,30,35,45,60]) {
     assert.equal(last.options.method,'POST')
     const payload=JSON.parse(last.options.body)
     assert.equal(payload.generationId,'attempt')
+    assert.deepEqual(s.receipts,[{owner:'a',order:'studio-order',generation:payload.generationId,kind:'submitted',posts:0}],action+' bound before POST')
     assert.deepEqual(s.drafts,[{owner:'a',id:payload.generationId,draft:{text:s.prompt,duration:seconds,engine:s.aiEngine}}],action+' saved the dispatched request once')
     assert.equal(last.options.headers['x-kineo-film-owner'],'a')
     assert.equal(payload.prompt,s.prompt)

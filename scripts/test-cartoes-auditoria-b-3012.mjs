@@ -72,6 +72,27 @@ function measure(tela,ratio,tipo) {
       inteira:i.width===72&&i.height===72&&cs.maskImage==='none'&&cs.objectFit==='contain'&&inside(i)&&cs.visibility==='visible'&&cs.opacity!=='0'}
   })
 }
+// Navegador sem :has() e sem @container: a regra some inteira e a lista tolerante fica vazia.
+function antigo() {
+  const limpar=dono=>{for(let i=dono.cssRules.length; i--;) {
+    const r=dono.cssRules[i]
+    if(r.selectorText) r.selectorText=r.selectorText.replaceAll(':where(:not(:has([data-episodio-pronto])))','.nunca')
+    if(r instanceof CSSContainerRule || /:has\(/.test(r.selectorText)) {dono.deleteRule(i);continue}
+    for(const p of [...r.style??[]]) if(/\dcq/.test(r.style.getPropertyValue(p))) r.style.removeProperty(p)
+    if(r.cssRules) limpar(r)
+  }}
+  limpar(document.querySelectorAll('style')[1].sheet)
+}
+// Sem foto, o número do episódio fica embaixo do título, na mesma borda.
+function semFoto(tela,tipo) {
+  window.render(tela,'9:16',tipo)
+  for(const img of document.querySelectorAll('.kd-options img')) img.remove()
+  const lado=document.documentElement.dir==='rtl'?'right':'left'
+  return [...document.querySelector('.kd-options').children].every(card=>{
+    const [c,t,s]=[card,...card.querySelectorAll('strong,small')].map(el=>el.getBoundingClientRect())
+    return Math.abs(t[lado]-s[lado])<1 && Math.abs(t[lado]-c[lado])<20 && t.width>c.width*.8 && s.top>=t.bottom && s.bottom<c.bottom
+  })
+}
 function ok(r) {
   return !r.rolagem && !r.corte && r.inteira && r.linhas<=3 && r.linhas>0 && r.colunas===(r.bloco>=1240?3:1)
 }
@@ -101,7 +122,7 @@ try {
   await cdp('Network.setBlockedURLs',{urls:['http://*','https://*']})
   await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
   await run('document.open();document.write(\'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style></style><style></style><body></body>\');document.close()')
-  await run('document.querySelector("style").textContent='+JSON.stringify(base)+'; window.photo='+JSON.stringify(photo)+'; window.titles='+JSON.stringify(titulos)+'; window.render='+render+'; window.measure='+measure+'; window.im=new Image(); im.src=photo; Promise.all([im.decode(),document.fonts.load("600 16px Manrope")]).then(()=>true)')
+  await run('document.querySelector("style").textContent='+JSON.stringify(base)+'; window.photo='+JSON.stringify(photo)+'; window.titles='+JSON.stringify(titulos)+'; window.render='+render+'; window.measure='+measure+'; window.antigo='+antigo+'; window.semFoto='+semFoto+'; window.im=new Image(); im.src=photo; Promise.all([im.decode(),document.fonts.load("600 16px Manrope")]).then(()=>true)')
   const size=width=>cdp('Emulation.setDeviceMetricsOverride',{width,height:({320:640,390:844,768:1024,1024:768,1280:800,1440:900,1920:1080})[width],deviceScaleFactor:1,mobile:width<500})
   const style=(parts,ids)=>run('document.querySelectorAll("style")[1].textContent='+JSON.stringify(ids.map(i=>parts[i]).join('\n'))+';true')
   for(const grupo of [ready,library]) for(const ordem of ['real','inversa']) {
@@ -132,6 +153,25 @@ try {
   assert.ok(!(await run('measure("pronto","16:9","longo")')).every(ok))
   await style(css.map(s=>s.replace('width:72px; height:72px','width:104px; height:132px')),ready)
   assert.ok(!(await run('measure("pronto","16:9","curto")')).every(ok))
+  const naLista=async parts=>{
+    for(const grupo of [ready,library]) for(const ids of [grupo,[...grupo.filter(i=>i!==1),1]]) for(const width of [320,390,1280]) {
+      await size(width)
+      await style(parts,ids)
+      const m=await run('antigo();'+JSON.stringify(grupo===ready?telas.slice(0,4):telas.slice(4))+'.flatMap(t=>["curto","longo"].flatMap(k=>measure(t,"9:16",k)))')
+      if(!m.every(r=>r.colunas===1 && r.inteira && !r.corte && !r.rolagem && r.linhas<=8)) return false
+    }
+    return true
+  }
+  assert.ok(await naLista(css))
+  assert.ok(!await naLista(css.map(s=>s.replace('.k-direction.kc-story .kd-options {','.k-direction.kc-story .kd-options:has([data-episodio-pronto]) {'))))
+  const alinhados=async parts=>{
+    await size(320)
+    await style(parts,ready)
+    return run('["pronto","aviso"].every(t=>["longo","ar"].every(k=>semFoto(t,k)))')
+  }
+  assert.ok(await alinhados(css))
+  for(const [de,para] of [['auto minmax(0,1fr)','72px minmax(0,1fr)'],['>:is(img,svg)+span','>span']])
+    assert.ok(!await alinhados(css.map(s=>s.replaceAll(de,para))),de)
   if(fotos) {
     const old=styles(true)
     for(const width of [390,1280,1920]) for(const tela of ['pronto','sala']) {
@@ -153,5 +193,5 @@ try {
   for(let i=0; i<40&&child.exitCode===null; i++) await wait(100)
   socket?.close()
   if(child.exitCode===null) child.kill()
-  rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200})
+  for(let i=0; ; i++) try { rmSync(dir,{recursive:true,force:true}); break } catch(e) { if(i===40) throw e; await wait(250) }
 }
