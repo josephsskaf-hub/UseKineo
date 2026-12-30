@@ -122,9 +122,15 @@ function checksFonte(G, CINEMATIC) {
   const destino = corpoFuncao(G, '  function enderecoDoPedido(texto: string) {')
   c(/consumirAutoanalyze\(key, false\)[\s\S]*?return\n\s+\} \/\/ KINEO-STUDIO-FANTASMA-1510/.test(ja) && !ja.includes('handleAnalyze(') &&
     /const voltar = enderecoDoPedido\(key\)\s+if \(voltar\) window\.location\.replace\(voltar\)\s+else \{[^}]*consumirAutoanalyze\(key, false\); setCaixaDoRoteiro\(true\) \}\s+return/.test(ja) &&
-    destino.includes("return editorForDraft(initialUserId, salvo ?? pedidoParaEditar(texto), rotaDeMudarIdeia(searchParams, ''))"),
+    destino.includes("const pedido = salvo ?? pedidoParaEditar(texto)") &&
+    destino.includes("const destino = new URLSearchParams(searchParams.toString())") &&
+    destino.includes("destino.set('voice_mode', pedido.dialogue ? 'characters' : 'narrator')") &&
+    destino.includes("return editorForDraft(initialUserId, pedido, rotaDeMudarIdeia(destino, ''))"),
     '(1) recarga preserva o pedido da conta por referência, ou abre a caixa local, sem nova geração nem análise')
-  c((eff.match(/consumirAutoanalyze\(key\)/g) || []).length === 3 && eff.includes('pergunta.saiu = true\n        consumirAutoanalyze(key)'), '(1) consome o gatilho em cada saída (espera do filme, parede e análise)')
+  const aviso = "if (voiceMode === 'characters' && pararDialogoIncompativel(sp, duration, scriptMode)) {\n        consumirAutoanalyze(key)\n        return\n      }"
+  c(eff.indexOf(aviso) > eff.indexOf('setDuration(descida.para') && eff.indexOf(aviso) > iGuarda &&
+    (eff.replace(aviso, '').match(/consumirAutoanalyze\(key\)/g) || []).length === 3 && eff.includes('pergunta.saiu = true\n        consumirAutoanalyze(key)'),
+    '(1) o aviso encerra o pedido após a descida e as três outras saídas continuam consumindo uma vez')
   c(!/autoAnalyzeKeyRef\.current = key\n/.test(eff), '(1) nenhum desfecho marca só a chave da montagem (sem marca de aba e sem limpar a URL)')
   const iConsAnalise = eff.lastIndexOf('consumirAutoanalyze(key)')
   c(iConsAnalise > 0 && iConsAnalise < iAnalisa, '(1) a URL perde o gatilho ANTES do roteiro começar')
@@ -232,6 +238,8 @@ const mutFonte = [
   ['download volta só para baixo do player', (s) => mut(s, 'data-testid="done-download-top"', 'data-testid="done-download-top-x"')],
   ['download sem texto', (s) => mut(s, "{readyLabels?.download ?? 'Download'} MP4", '')],
   ['sem trava de clique', (s) => mut(s, 'if (!tokenValido && !confirmouNaRevisao)', 'if (false)')],
+  ['recarga inverte a voz', s => mut(s, "destino.set('voice_mode', pedido.dialogue ?", "destino.set('voice_mode', !pedido.dialogue ?")],
+  ['aviso deixa o pedido armado', s => mut(s, 'pararDialogoIncompativel(sp, duration, scriptMode)) {\n        consumirAutoanalyze(key)', 'pararDialogoIncompativel(sp, duration, scriptMode)) {')],
   ['recarga perde a ideia', (s) => mut(s, 'if (voltar) window.location.replace(voltar)', 'if (voltar) window.location.replace("/")')],
   ['recarga entrega um pedido vazio', (s) => mut(s, 'const voltar = enderecoDoPedido(key)', "const voltar = enderecoDoPedido('')")],
   ['sem memória a cortina continua fechada', (s) => mut(s, 'else { deSaidaRef.current = false; consumirAutoanalyze(key, false); setCaixaDoRoteiro(true) }', 'else { deSaidaRef.current = false; consumirAutoanalyze(key, false) }')],
