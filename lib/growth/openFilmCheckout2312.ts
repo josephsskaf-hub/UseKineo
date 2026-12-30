@@ -4,13 +4,13 @@ const WAIT_MS = 6_000
 let opening: string | null = null
 let latest = 0
 
-/** Opens payment for a saved film in one tap. The server saves the film and answers with the checkout address; on any
- *  doubt the original link opens, so the person always reaches a purchase page. A second tap while it opens does nothing. */
-export async function openFilmCheckout(href: string, dismissed?: AbortSignal): Promise<void> {
+/** A failed film save stays on the card. Other callers have their own HTML fallback. */
+export async function openFilmCheckout(href: string, dismissed?: AbortSignal): Promise<'failed' | void> {
   if (dismissed?.aborted) return
   if (opening === href) return
   opening = href
   const mine = ++latest
+  const film = href.startsWith('/api/film-complete/checkout?')
   const controller = new AbortController()
   const stop = () => { controller.abort(); if (mine === latest) opening = null }
   dismissed?.addEventListener('abort', stop, { once: true })
@@ -20,10 +20,16 @@ export async function openFilmCheckout(href: string, dismissed?: AbortSignal): P
     try {
       const response = await fetch(`${href}&respond=json`, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
       if (response.ok) url = (await response.json())?.url
-    } catch { /* the original link below */ } finally { window.clearTimeout(timer) }
+    } catch { /* No confirmed destination. */ } finally { window.clearTimeout(timer) }
     if (dismissed?.aborted) return
     if (mine !== latest) return // the last choice wins: an earlier answer that arrives late opens nothing
-    if (typeof url === 'string' && /^\/(?![/\\])/.test(url)) {
+    if (film) {
+      if (typeof url === 'string' && url.startsWith('/film-complete?intent=')) window.location.assign(url)
+      else if (typeof url !== 'string' || !url.startsWith('/api/stripe/checkout?') || !submitCheckout1012(url, dismissed)) {
+        opening = null
+        return 'failed'
+      }
+    } else if (typeof url === 'string' && /^\/(?![/\\])/.test(url)) {
       if (dismissed) {
         if (!submitCheckout1012(url, dismissed)) window.location.assign(url)
       } else if (!submitCheckout1012(url)) window.location.assign(url)

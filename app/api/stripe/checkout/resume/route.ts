@@ -25,6 +25,7 @@ import { decideTrialFirstDelivery } from '@/lib/growth/trialBalanceBridge'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // revisão da E2b: a mesma entrada que o banner do trial usa
 import { trialUiState } from '@/lib/reverseTrial'
 import { checkoutResumeUnavailablePath } from '@/lib/growth/checkoutResumeUnavailable'
+import { FILM_COMPLETE_CAMPAIGN, filmCompletePaidTier, filmCompletePaymentMetadata } from '@/lib/growth/filmComplete'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,6 +81,7 @@ function resumeChoice(value: ResumeResolution): string {
     firstChargeAmount, renewalAmount, destinationKind, destination, session.expires_at,
     session.success_url, session.cancel_url, session.metadata?.intent_campaign,
     session.metadata?.checkout_origin, session.metadata?.clean_copy_render_id, value.planFit,
+    ...(session.metadata?.film_complete_id ? [session.metadata.film_complete_id] : []),
   ])).digest('hex')
 }
 
@@ -264,6 +266,10 @@ function reviewSelectionUrl(req: NextRequest, session: Stripe.Checkout.Session):
   const intentCampaign = (session.metadata?.intent_campaign ?? '').trim()
   if (/^[A-Za-z0-9._~-]{1,100}$/.test(intentCampaign)) {
     params.set('intent_campaign', intentCampaign)
+  }
+  if (session.metadata?.film_complete_id) {
+    params.set('film_complete', session.metadata.film_complete_id)
+    return new URL(`/pricing?${params}#plans`, req.url).toString()
   }
   if (session.metadata?.checkout_origin === 'post_video_clean_export' && tier === 'starter' && billing === 'monthly') {
     // Only restore a signed film belonging to this same Stripe owner. The
@@ -468,7 +474,7 @@ async function resolveCandidate(
   } else if (session.status === 'expired') {
     const recovery = session.after_expiration?.recovery
     if (
-      !hasConditionalTerms(session) &&
+      !session.metadata?.film_complete_id && !hasConditionalTerms(session) &&
       recovery?.enabled &&
       recovery.url &&
       typeof recovery.expires_at === 'number' && recovery.expires_at > now
@@ -485,6 +491,21 @@ async function resolveCandidate(
   const conflict = await competingCheckout(userId, session)
   if (conflict === 'finished') return 'finished'
   if (conflict) return 'blocked'
+  // Repeat on both the banner read and the click. An expired Stripe link can
+  // be reviewed, but it cannot extend the life of the underlying film order.
+  const meta = session.metadata
+  if (meta?.film_complete_id != null || meta?.film_complete_version != null || meta?.film_complete_source_video_id != null) {
+    const film = filmCompletePaymentMetadata(meta)
+    if (!film.film_complete_id || !filmCompletePaidTier(tier) || meta.billing !== 'monthly' ||
+        meta.intent_campaign !== FILM_COMPLETE_CAMPAIGN || meta.intro === '1' || meta.card_trial === '1' ||
+        session.payment_status !== 'unpaid') return 'blocked'
+    try {
+      const { filmCompleteAdmin, loadFilmCompleteIntent, canCheckoutFilm } = await import('@/lib/filmComplete/server')
+      const db = filmCompleteAdmin()
+      const order = db && await loadFilmCompleteIntent(db, userId, film.film_complete_id)
+      if (!order || order.sourceVideoId !== film.film_complete_source_video_id || !canCheckoutFilm(order, userId)) return 'blocked'
+    } catch { return 'blocked' }
+  }
   const planFitReturn = amounts.currency === 'usd'
     ? readPlanFitCheckoutReturnFromMetadata(session.metadata, tier, 'usd')
     : null
@@ -689,6 +710,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const response = NextResponse.json({
     available: true,
     resumeUrl: resumePath(choice),
+    // Stable when the same session changes from open to review. Never expose its id.
+    dismissalKey: createHash('sha256').update(JSON.stringify([
+      'dismiss', user.id, resolution.session.id, resolution.tier, resolution.billing, resolution.session.metadata?.film_complete_id,
+    ])).digest('hex'),
     // A regular checkout probe cannot establish the return path of a
     // different attempt, even for the same plan and billing cycle.
     requiresMatchingChoice: requiresMatchingChoice(resolution),

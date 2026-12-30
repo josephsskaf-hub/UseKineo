@@ -15,6 +15,7 @@ export type CheckoutResumePlanFit = {
 export type CheckoutResumeOffer = {
   available: true
   resumeUrl: string
+  dismissalKey?: string
   quoteLifetimeMs?: number | null
   destinationKind: 'open_session' | 'stripe_recovery' | 'internal_retry'
   planName: string

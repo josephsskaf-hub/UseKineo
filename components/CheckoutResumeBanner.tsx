@@ -39,6 +39,19 @@ import {
 } from '@/lib/growth/checkoutResumeDeliveryGuard'
 
 
+function dismissalKey(offer: CheckoutResumeOffer) {
+  return 'kineo:checkout-dismissed:' + (offer.dismissalKey ?? offer.resumeUrl)
+}
+
+function dismissedOnDevice(key: string) {
+  try {
+    const until = window.localStorage.getItem(key)
+    if (until && Number(until) > Date.now()) return true
+    if (until) window.localStorage.removeItem(key)
+  } catch { /* Storage may be disabled. */ }
+  return false
+}
+
 function comparePlansHref({ tier, billing }: CheckoutResumeOffer) {
   const period = tier !== 'autopilot' && billing === 'annual' ? 'annual' : 'monthly'
   return '/pricing?intent_campaign=checkout_resume_smaller_v1&billing=' + period + '#plans'
@@ -158,7 +171,8 @@ export default function CheckoutResumeBanner() {
         }
         // The dismiss POST can still be in flight when a navigation or
         // cached page restore finishes its GET. Respect the local choice.
-        if (dismissedChoice.current === result.resumeUrl && !result.reopenedAfterDeliveryDismissal) {
+        const key = dismissalKey(result)
+        if (!result.reopenedAfterDeliveryDismissal && (dismissedChoice.current === key || dismissedOnDevice(key))) {
           setOffer(null)
           return
         }
@@ -443,7 +457,10 @@ export default function CheckoutResumeBanner() {
   }
 
   const dismiss = () => {
-    dismissedChoice.current = offer.resumeUrl
+    const key = dismissalKey(offer)
+    dismissedChoice.current = key
+    // Save before sending so a reload during the request also respects the X.
+    try { window.localStorage.setItem(key, String(Date.now() + 7 * 86_400_000)) } catch { /* In memory only. */ }
     humanViewStopRef.current?.()
     setOffer(null)
     void trackEvent('checkout_resume_banner_dismissed', eventMetadata)
@@ -451,9 +468,9 @@ export default function CheckoutResumeBanner() {
       method: 'POST',
       credentials: 'same-origin',
       keepalive: true,
-    }).catch(() => {
-      // The in-memory dismissal still prevents a disruptive retry loop.
-    })
+    }).then(async response => {
+      if (response.ok && (await response.json()).ok === true) window.localStorage.removeItem(key)
+    }).catch(() => { /* Keep the local dismissal on a failed or interrupted POST. */ })
   }
 
   return (
