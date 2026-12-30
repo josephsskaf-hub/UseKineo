@@ -89,7 +89,7 @@ import { FIRST_FILM_GUARANTEE } from '@/lib/growth/firstFilmGuarantee' // KINEO-
 import { PricingAudienceTabs, PricingTeamsBlock } from '@/components/pricing/PricingAudience' // KINEO-PLANOS-ABAS-0411
 import { audienciaDoEndereco, type PricingAudience } from '@/lib/pricingAudience' // KINEO-PLANOS-ABAS-0411
 import { AnnualOfferCountdown, useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown' // KINEO-OFERTA-3H-0411 · KINEO-MENSAL-3H-0911 (uma leitura para as duas ofertas das 3 h)
-import { holiday2026Open, MONTHLY_FIRST_MONTH_ENDED_NOTICE, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { holiday2026Open, monthlyFirstMonthCoversTier, monthlyFirstMonthEndedNotice, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -811,7 +811,8 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   // ═══ KINEO-MENSAL-3H-0911 [fundador 09/11: "vai para 30% nas 3 primeiras horas. É isso daí."] — o 1º mês com 30% no cartão mensal ═══
   // Só quando o servidor disse que a janela DESTA conta está aberta (useWelcomeOffers: created_at + 3 h, nunca pagou), no mensal, Starter/Creator/Studio,
   // para quem não assina, sem cupom na URL. O parceiro (50%) e o WELCOME20 do cartão vencem onde valem — o checkout faz igual. Ao zerar o relógio, some.
-  const monthlyOfferDeadline = welcomeOffers.monthly.deadlineMs
+  // O percentual vem na mesma resposta (em janeiro de 2027 é 50%, para todo mundo que nunca pagou): nenhum número daqui.
+  const { deadlineMs: monthlyOfferDeadline, percentOff: monthlyOfferPercent, january: januaryOffer } = welcomeOffers.monthly
   const monthlyOfferOnCard = (tier: string): boolean =>
     monthlyOfferDeadline !== null && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) && !planSwitch.subscribed && !arrivedWithPromo && !affiliateOnCard(tier) && !welcomeOnCard(tier)
   const monthlyOfferShown = monthlyOfferOnCard('starter') || monthlyOfferOnCard('basic') || monthlyOfferOnCard('pro')
@@ -1603,9 +1604,9 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     const savingWords = annualSavingWords(menuLanguage)
                     // KINEO-WELCOME20-NO-CARTAO-2026-10-09 — mensal do Creator/Studio: o 1º mês com 20%, o preço cheio riscado ao lado.
                     const welcome = (affiliateOnCard(tier) || welcomeOnCard(tier)) && displayCurrency ? welcomeFirstMonthMinor(tier as 'basic' | 'pro') : null
-                    // KINEO-MENSAL-3H-0911 — o 1º mês com 30%, calculado do preço de lista (como a Stripe calcula o cupom); o cheio riscado ao lado.
-                    const monthly3h = welcome === null && monthlyOfferOnCard(tier) && displayCurrency ? monthlyFirstMonthMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion)) : null
-                    const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))
+                    // KINEO-MENSAL-3H-0911 — o 1º mês com o desconto, calculado do preço de lista (como a Stripe calcula o cupom); o cheio riscado ao lado.
+                    const monthly3h = welcome === null && monthlyOfferOnCard(tier) && displayCurrency ? monthlyFirstMonthMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion), monthlyOfferPercent) : null
+                    const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')), monthlyOfferPercent)
                     return (
                       <Cartao
                         directBuy={Boolean(purchaseEntry)}
@@ -1627,7 +1628,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                         per={annual ? `/month, ${displayCurrency ? annualPrices[tier].total : '—'} billed yearly` : welcome !== null || monthly3h !== null ? `first month, then ${p.price}/month` : '/month'}
                         note={settlementCurrency === 'brl'
                           ? !annual && monthly3h !== null
-                            // KINEO-MENSAL-3H-0911 — em reais, o mesmo cupom de 30% sobre o mensal da tabela, depois o mensal cheio.
+                            // KINEO-MENSAL-3H-0911 — em reais, o mesmo cupom sobre o mensal da tabela, depois o mensal cheio.
                             ? `Charged in BRL: ${formatSettlementMoney('brl', monthly3hBrl)} first month, then ${formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))}/mo`
                             : welcome !== null
                             // KINEO-WELCOME20-NO-CARTAO-2026-10-09 — em reais, o cupom vale igual: 1º mês com 20%, depois o mensal da tabela.
@@ -1652,7 +1653,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                               ? affiliateOfferCopy(interfaceLanguage, affiliateOffer.partnerName)
                               : <>Save <b>{formatCheckoutMoney(resolvedCurrency, getTierPrice(tier, resolvedCurrency, resolvedRegion) - welcome)}</b> on your first month{welcomeDeadline.label ? <> · <b>{welcomeDeadline.label}</b></> : null /* KINEO-CHECKOUT-CLAREZA-1610 */}</>
                             : monthly3h !== null
-                              ? <span data-testid={`monthly-first-month-${tier}`}><b>{MONTHLY_FIRST_MONTH_PERCENT_OFF}% off your first month</b> · save {formatCheckoutMoney(resolvedCurrency, getTierPrice(tier, resolvedCurrency, resolvedRegion) - monthly3h)}{/* KINEO-MENSAL-3H-0911 */}</span>
+                              ? <span data-testid={`monthly-first-month-${tier}`}><b>{monthlyOfferPercent}% off your first month</b> · save {formatCheckoutMoney(resolvedCurrency, getTierPrice(tier, resolvedCurrency, resolvedRegion) - monthly3h)}{/* KINEO-MENSAL-3H-0911 */}</span>
                               : undefined}
                         extra={localMethod === 'upi' && billing === 'monthly' && !planSwitch.subscribed && !affiliateOnCard(p.tier) && dodoVendeOPlano0812(p.tier) ? (
                           <a
@@ -1661,7 +1662,8 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                             onClick={() => { void trackEvent('local_method_clicked', { surface: 'pricing_plan', method: 'upi', tier: p.tier, billing: 'monthly' }) }}
                             style={{ display: 'block', textAlign: 'center', fontSize: 12.5, fontWeight: 700, color: 'var(--pv-muted)' }}
                           >
-                            Pay monthly with UPI / RuPay →
+                            {/* O UPI cobra o preço cheio (outro caixa, sem o cupom): em janeiro, ao lado da metade, o botão diz isso. */}
+                            {januaryOffer && monthly3h !== null ? 'Pay monthly with UPI / RuPay at the regular price →' : 'Pay monthly with UPI / RuPay →'}
                           </a>
                         ) : undefined}
                         alternatives={alternativasDoPlano(TIER_CREDITS[tier], regra)}
@@ -2036,13 +2038,13 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
         {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
         {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
-        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`${holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
+        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={monthlyOfferPercent} what={`${januaryOffer ? 'January offer: ' : holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${monthlyOfferPercent}% off the first month`} testId="monthly-first-month-countdown" /> : null}
         </>) : null}
   </>
   const fimDoBoasVindas = <>
         {monthlyOfferEndedNotice ? (
           <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
-            {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
+            {monthlyFirstMonthEndedNotice(monthlyOfferPercent)}
           </p>
         ) : null}
         {welcomeEndedNotice ? (

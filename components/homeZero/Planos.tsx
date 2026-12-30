@@ -86,7 +86,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA)
   const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   // NATAL-NA-HOME-2512 — a mesma leitura da página de planos: sem a resposta do servidor para esta pessoa, vale o preço de lista.
-  const mesCom30 = useWelcomeOffers().monthly.deadlineMs !== null
+  const { deadlineMs, percentOff, january } = useWelcomeOffers().monthly, descontoDoMes = deadlineMs !== null ? percentOff : 0
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
     <div className="hz-cab">
       <h2 id="hz-planos-titulo">{t('How many films a month?')}</h2>
@@ -106,8 +106,8 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
           <Quadros key={quantos} quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
           <div className="hz-nome"><h3>{nome}</h3><strong>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
-            : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes30={mesCom30} />}</strong></div>
-          <p className="hz-depois">{!anual && (primeiroMes || mesCom30) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes30={mesCom30} /> : null}</p>
+            : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes={descontoDoMes} />}</strong></div>
+          <p className="hz-depois">{!anual && (primeiroMes || descontoDoMes > 0) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes={descontoDoMes} soEmJaneiro={january} /> : null}</p>
           <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}</p>
           <HomePricingCheckoutLink href={anual ? links[tier].anual : links[tier].mensal} tier={tier}>{t(botao)}</HomePricingCheckoutLink>
           {incluido[tier]}

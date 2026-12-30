@@ -32,7 +32,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const text = sameFilmCopy(language, quote.region, quote.currency, msLeft, regra)
+  const text = sameFilmCopy(language, quote.region, quote.currency, msLeft, regra, quote)
   const episode = placement === 'ready' ? readyEpisodeCopy(language, episodeTitle, undefined, undefined, undefined, regra) : null
   const layout = episode ? NEXT_EPISODE_LAYOUT : CLEAN_COPY_LAYOUT
   // Never leave a confirmation for a different currency or first payment open.

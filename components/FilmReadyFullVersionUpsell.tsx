@@ -50,7 +50,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
     : copy.billing
   // The first month's price for a new account, read from the server. Checkout applies the same discount and nothing shows once the window closes.
   const quote = useSameFilmQuote(actor)
-  const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining(), regra) : null
+  const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining(), regra, quote) : null
   // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
   const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds, regra) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'

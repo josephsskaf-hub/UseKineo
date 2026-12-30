@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ANNUAL_WELCOME_WINDOW_MS } from './annualWelcomeOffer'
-import { MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCoversTier, type MonthlyFirstMonthDecision } from './monthlyFirstMonthOffer'
+import { MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS, monthlyFirstMonthCoversTier, type MonthlyFirstMonthDecision } from './monthlyFirstMonthOffer'
 
 // A later return to the very same plan. An informational line only, never a
 // price or a reason to reuse an expired Checkout session.
@@ -31,7 +31,7 @@ export async function previousMonthlyOffer(input: {
     if (error || !data?.length) return null
   } catch { return null }
 
-  const pct = MONTHLY_FIRST_MONTH_PERCENT_OFF
+  const pct = decision.percentOff
   switch (input.locale.toLowerCase().split(/[-_,;]/)[0]) {
     case 'it': return `Lo sconto del ${pct}% sul primo mese è scaduto dopo 3 ore. Ora si applica il prezzo mensile normale.`
     case 'pt': return `Seu desconto de ${pct}% no primeiro mês terminou após 3 horas. Agora vale o preço mensal normal.`

@@ -212,6 +212,7 @@ export type GuestCheckoutFailureReason =
   | 'stripe_session_without_url'
   | 'guest_session_threw'
   | 'welcome_promo_unavailable'
+  | 'first_month_unavailable'
 
 /**
  * Compra de convidado com o desconto de boas-vindas numa conta que JÁ tinha pago: 'paid_before'. null = primeira vez

@@ -95,6 +95,9 @@ async function verifyServer(mutant) {
   return active.body
 }
 
+// The discount is what the server answered for this account. In January 2027 it is another one: scripts/test-janeiro-50-3012.mjs.
+const first = { percentOff: monthly.monthlyFirstMonthPercentAt(now), january: false }
+assert.equal(first.percentOff, 30)
 function checkCopy(mutant) {
   const policy=loader('off',mutant)(policyFile)
   for(const currency of ['usd','brl']){
@@ -102,16 +105,17 @@ function checkCopy(mutant) {
     const amount=settlement.planSettlementAmountMinor('starter','monthly',currency,tariff.getTierPrice('starter','usd',region))
     const money=n=>currency==='brl'?settlement.formatSettlementMoney('brl',n):tariff.formatCheckoutMoney('usd',n)
     for(const lang of ['en','de','fr','es']){
-      const within=policy.sameFilmCopy(lang,region,currency,1)
-      const regular=policy.sameFilmCopy(lang,region,currency,0)
-      assert(within.sub.includes(money(monthly.monthlyFirstMonthMinor(amount))),'First invoice amount')
-      assert(within.welcome.terms.includes(money(amount))&&within.welcome.terms.includes(String(monthly.MONTHLY_FIRST_MONTH_PERCENT_OFF)),'Recurring amount and percentage')
-      if(lang==='en')assert.equal(within.welcome.terms,monthly.monthlyFirstMonthSubmitLine(money(amount)),'Stripe checkout wording')
+      const within=policy.sameFilmCopy(lang,region,currency,1,'filme',first)
+      const regular=policy.sameFilmCopy(lang,region,currency,0,'filme',first)
+      assert(within.sub.includes(money(monthly.monthlyFirstMonthMinor(amount,first.percentOff))),'First invoice amount')
+      assert(within.welcome.terms.includes(money(amount))&&within.welcome.terms.includes(String(first.percentOff)),'Recurring amount and percentage')
+      if(lang==='en')assert.equal(within.welcome.terms,monthly.monthlyFirstMonthSubmitLine(money(amount),first.percentOff),'Stripe checkout wording')
+      assert.equal(policy.sameFilmCopy(lang,region,currency,5000).welcome,undefined,'No percentage from the server, no offer')
       assert.equal(within.welcome.clock,annual.annualOfferClock(1000),'Clock remains nonzero while sellable')
       assert.equal(regular.welcome,undefined,'No promotional copy after expiry')
       assert(regular.sub.includes(money(amount)),'Regular monthly charge after expiry')
       assert.equal(regular.button,within.button);assert.equal(regular.guarantee,within.guarantee)
-      assert.equal(policy.sameFilmCopy(lang,region,null,5000).welcome,undefined,'Currency not confirmed')
+      assert.equal(policy.sameFilmCopy(lang,region,null,5000,'filme',first).welcome,undefined,'Currency not confirmed')
     }
   }
 }
@@ -148,6 +152,7 @@ async function checkClock(server,mutant) {
   assert.equal(clock.render().ready,false)
   let quote=await clock.done()
   assert.equal(quote.remaining(),2100,'Monthly server clock')
+  assert.deepEqual([quote.percentOff,quote.january],[30,false],'The usual percentage when the server names none')
   clock.advance(600);quote=clock.render();assert.equal(quote.remaining(),1500)
   clock.refresh(initial); quote=await clock.done()
   assert.equal(quote.remaining(),1500,'Reload cannot extend the same deadline')
@@ -172,11 +177,11 @@ const active=await verifyServer();checkCopy();await checkClock(active)
 const mutants=[
   [quoteFile,'monthlyFirstMonthUsedBy(subs.data)','false',verifyServer,/Usage already recorded/],
   [quoteFile,'customer.metadata?.supabase_user_id !== user.id','false',verifyServer,/Cannot establish ownership/],
-  [quoteFile,'monthlyFirstMonthCouponAccepts(coupon)','true',verifyServer,/Coupon unavailable/],
-  [policyFile,'money(monthlyFirstMonthMinor(full))','money(full)',checkCopy,/First invoice amount/],
-  [policyFile,'monthlyFirstMonthSubmitLine(money(full))','money(full)',checkCopy,/Recurring amount and percentage/],
-  [policyFile,'if (msLeft > 0)','if (msLeft >= 0)',checkCopy,/No promotional copy after expiry/],
-  [hookFile,"barra3hJanela('monthly', welcome)","barra3hJanela('annual', welcome)",m=>checkClock(active,m),/Monthly server clock/],
+  [quoteFile,'monthlyFirstMonthCouponAccepts(coupon, MONTHLY_FIRST_MONTH_PERCENT_OFF)','true',verifyServer,/Coupon unavailable/],
+  [policyFile,'money(monthlyFirstMonthMinor(full, first.percentOff))','money(full)',checkCopy,/First invoice amount/],
+  [policyFile,'monthlyFirstMonthSubmitLine(money(full), first.percentOff)','money(full)',checkCopy,/Recurring amount and percentage/],
+  [policyFile,'if (msLeft > 0 && ','if (msLeft >= 0 && ',checkCopy,/No promotional copy after expiry/],
+  [hookFile,'monthlyFirstMonthAnswer(welcome)','monthlyFirstMonthAnswer({ ...welcome, monthlyEndsAtMs: welcome?.endsAtMs })',m=>checkClock(active,m),/Monthly server clock/],
   [hookFile,'Math.min(earliestDeadline, started + serverWindow.endsAtMs - serverWindow.nowMs)','started + serverWindow.endsAtMs - serverWindow.nowMs',m=>checkClock(active,m),/Reload cannot extend/],
   [hookFile,'welcome?.starterQuote?.actor === actor','true',m=>checkClock(active,m),/Reject other owner/],
   [hookFile,'lastRead?.actor === actor ? lastRead : null','lastRead',m=>checkClock(active,m),/No cached quote/],

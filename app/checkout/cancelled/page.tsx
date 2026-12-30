@@ -282,8 +282,8 @@ function StripeReturn() {
       : null
   // O 1º mês com desconto que o pagamento vai cobrar: só com o sim do servidor para esta pessoa, e nunca junto de outra oferta que voltou no link.
   const ofertas = useOfertasDaVolta()
-  const primeiroMesAberto = ofertas.primeiroMes
-  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion)))
+  const primeiroMesAberto = ofertas.primeiroMes > 0
+  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion), ofertas.primeiroMes))
   const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
     ? primeiroMesDe(tier as CheckoutTier)
     : null
@@ -324,7 +324,7 @@ function StripeReturn() {
       : planSettlementAmountMinor(tier as CheckoutTier, billing === 'annual' ? 'annual' : 'monthly', 'brl', 0))
     : null
   const settleBrlFirst = settleBrl && primeiroMes
-    ? `${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(tier as CheckoutTier, 'monthly', 'brl', 0)))} for your first month, then `
+    ? `${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(tier as CheckoutTier, 'monthly', 'brl', 0), ofertas.primeiroMes))} for your first month, then `
     : ''
   const renewalCopy = settleBrlLabel
     ? `${renewalCopyBase} Your card is charged in Brazilian reais: ${settleBrlFirst}${settleBrlLabel}/${billing === 'annual' ? 'year' : 'month'}.`

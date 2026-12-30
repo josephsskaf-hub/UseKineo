@@ -18,7 +18,7 @@ function render({ left = 0, currency = 'usd', language = 'en', edit = s => s } =
   const mocks = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => language },
-    '@/components/growth/useSameFilmQuote': { useSameFilmQuote: who => { asked.push(who); return { ready: true, currency, region: 'standard', deadline: left || null, remaining: () => left } } },
+    '@/components/growth/useSameFilmQuote': { useSameFilmQuote: who => { asked.push(who); return { ready: true, currency, region: 'standard', deadline: left || null, percentOff: left ? 30 : 0, january: false, remaining: () => left } } },
     '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({ follow() {}, panel: null }) },
     '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
     '@/lib/analytics': { trackEvent() {} },
@@ -49,7 +49,7 @@ const { monthlyFirstMonthMinor } = open.load('lib/billing/monthlyFirstMonthOffer
 const full = prices.getTierPrice('starter', 'usd', 'standard'), money = n => prices.formatCheckoutMoney('usd', n)
 
 const checks = r => [
-  r({ left: 2 * 3600_000 }).html.includes(line) && r({ left: 2 * 3600_000 }).html.includes(money(monthlyFirstMonthMinor(full)) + ' first payment'),
+  r({ left: 2 * 3600_000 }).html.includes(line) && r({ left: 2 * 3600_000 }).html.includes(money(monthlyFirstMonthMinor(full, 30)) + ' first payment'),
   r({ left: 2 * 3600_000 }).html.includes(`then ${money(full)}/month`),
   !r().html.includes(line),
   !r({ left: 3600_000, currency: 'brl' }).html.includes(line),

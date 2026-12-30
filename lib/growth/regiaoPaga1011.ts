@@ -120,7 +120,8 @@ export function regiaoPagaFilms(planCredits: number, filmCredits: number): numbe
 // (creditCostForDuration('cinematic_ai', true, 15)) — conferido no relatório; o Seedance não é motor só-Studio
 // (lib/enginePlanGate.ts). A frase "faz ESTE filme" saiu: a rota do filme pode recusar (sem cobrar) roteiro que não cabe em 15 s.
 // "your idea and script stay saved — one click away after you pay" é a MESMA promessa que a tela da prévia já faz (toFilmHint).
-export interface RegiaoPagaCopy { title: string; body: string; cta: string; other: string; seeAll: string; qa: string }
+/** `first` e `firstThen` só em janeiro de 2027 (o servidor manda `firstMonth`): o que o botão cobra hoje, e o que vem depois. */
+export interface RegiaoPagaCopy { title: string; body: string; cta: string; other: string; seeAll: string; qa: string; first: string; firstThen: string }
 export const REGIAO_PAGA_COPY: { en: RegiaoPagaCopy; pt: RegiaoPagaCopy; es: RegiaoPagaCopy } = {
   en: {
     title: 'Your film is saved — one step left',
@@ -129,6 +130,8 @@ export const REGIAO_PAGA_COPY: { en: RegiaoPagaCopy; pt: RegiaoPagaCopy; es: Reg
     other: 'Or compare all plans below.',
     seeAll: 'See all plans',
     qa: 'QA sample — only the Kineo team sees this',
+    first: '{first} first month',
+    firstThen: '{first} first month, then {price}',
   },
   pt: {
     title: 'Seu filme está guardado — falta um passo',
@@ -137,6 +140,8 @@ export const REGIAO_PAGA_COPY: { en: RegiaoPagaCopy; pt: RegiaoPagaCopy; es: Reg
     other: 'Ou compare todos os planos abaixo.',
     seeAll: 'Ver todos os planos',
     qa: 'Amostra de conferência — só a equipe da Kineo vê',
+    first: '{first} no 1º mês',
+    firstThen: '{first} no 1º mês, depois {price}',
   },
   es: {
     title: 'Tu película está guardada — falta un paso',
@@ -145,6 +150,8 @@ export const REGIAO_PAGA_COPY: { en: RegiaoPagaCopy; pt: RegiaoPagaCopy; es: Reg
     other: 'O compara todos los planes abajo.',
     seeAll: 'Ver todos los planes',
     qa: 'Muestra de control — solo el equipo de Kineo la ve',
+    first: '{first} el primer mes',
+    firstThen: '{first} el primer mes, después {price}',
   },
 }
 

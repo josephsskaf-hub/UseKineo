@@ -52,7 +52,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const signingIn = useRef(false)
   const [retryGuard, setRetryGuard] = useState(false)
   const currency = priceState === 'usd' || priceState === 'brl' ? priceState : null
-  const plans = cartoonPlans(duration, currency ?? 'usd', useRegraDaCompra())
+  const plans = cartoonPlans(duration, currency ?? 'usd', useRegraDaCompra(), firstMonth)
   const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)

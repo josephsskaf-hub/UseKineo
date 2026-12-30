@@ -67,9 +67,12 @@ async function prova(trocar = null) {
   const comOferta = (t) => F.connectorFacts(reais, t).plans.filter((x) => x.firstMonthOffer)
   const ultimo = comOferta(FIM - 1)
   ok(ultimo.map((x) => x.id).join() === 'starter,basic,pro', `D planos com oferta: ${ultimo.map((x) => x.id).join()}`)
-  ok(ultimo.every((x) => { const cents = reais.plans.find((y) => y.id === x.id).monthlyUsdCents, m = oferta.monthlyFirstMonthMinor(cents); return x.firstMonthOffer.firstMonthUsd === `$${(m / 100).toFixed(2)}` && x.firstMonthOffer.percentOff === oferta.MONTHLY_FIRST_MONTH_PERCENT_OFF }), 'D o valor do primeiro mês')
+  ok(ultimo.every((x) => { const cents = reais.plans.find((y) => y.id === x.id).monthlyUsdCents, m = oferta.monthlyFirstMonthMinor(cents, 30); return x.firstMonthOffer.firstMonthUsd === `$${(m / 100).toFixed(2)}` && x.firstMonthOffer.percentOff === 30 }), 'D o valor do primeiro mês')
   ok(ultimo.every((x) => /^December 31, 2026 at 11:59 PM, New York time$/.test(x.firstMonthOffer.endsAt.replace(/\s/g, ' ')) && /never paid/.test(x.firstMonthOffer.appliesTo)), 'D até quando e para quem')
-  ok(comOferta(FIM).length === 0, 'D some no minuto seguinte')
+  // no minuto seguinte começa a de janeiro, com o percentual, o preço e o fim dela; e essa também some sozinha
+  const janeiro = comOferta(FIM), FIM_DE_JANEIRO = Date.parse('2027-02-01T05:00:00.000Z')
+  ok(janeiro.length === 3 && janeiro.every((x) => { const cents = reais.plans.find((y) => y.id === x.id).monthlyUsdCents; return x.firstMonthOffer.percentOff === 50 && x.firstMonthOffer.firstMonthUsd === `$${(cents / 200).toFixed(2)}` && /^January 31, 2027 at 11:59 PM, New York time$/.test(x.firstMonthOffer.endsAt.replace(/\s/g, ' ')) }), 'D janeiro: metade, até o fim do mês')
+  ok(comOferta(FIM_DE_JANEIRO - 1).length === 3 && comOferta(FIM_DE_JANEIRO).length === 0, 'D some no minuto seguinte')
 
   // E
   const deps = { facts: () => F.connectorFacts(K.getKineoFacts(), MEIO), createHandoff: async () => ({ ok: false, error: 'x' }), pausedEngines: [] }
@@ -91,9 +94,9 @@ const MUTANTES = [
   ['volta a quantidade fixa de episódios', troca("pick(season, ['what', 'cost'])", "pick(season, ['what', 'episodes', 'cost'])")],
   ['a frase que orienta passa', troca('!NOT_A_FACT.test(sentence)', 'true')],
   ['a lista fechada abre', troca('for (const k of keys) if (from[k] !== undefined && from[k] !== null) out[k] = from[k]', 'Object.assign(out, from)')],
-  ['a oferta não termina', troca('holiday2026Open(nowMs) && ', '')],
+  ['a oferta não termina', troca(' && campaign && ', ' && ')],
   ['a oferta entra no Business', troca(' && monthlyFirstMonthCoversTier(from.id)', '')],
-  ['a oferta mostra o preço cheio', troca('usd(monthlyFirstMonthMinor(cents))', 'usd(cents)')],
+  ['a oferta mostra o preço cheio', troca('usd(monthlyFirstMonthMinor(cents, percentOff))', 'usd(cents)')],
   ['a data fica parada', troca('new Date(nowMs).toISOString().slice(0, 10)', "'2026-07-26'")],
   ['só o preço de 60 s', troca('STANDARD_DURATIONS.map((s)', '[60].map((s)')],
   ['o link de pagamento volta', troca("pick(from, ['name', 'revisions', 'detail'])", "pick(from, ['name', 'revisions', 'detail', 'paymentUrl'])")],

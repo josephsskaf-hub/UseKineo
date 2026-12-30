@@ -43,7 +43,7 @@ const texto = html => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").repl
 function telas(trocas, desconto) {
   const m = loader({ 'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
-    '@/components/pricing/AnnualOfferCountdown': { useWelcomeOffers: () => ({ checked: true, monthly: { deadlineMs: desconto ? 1 : null, ended: false } }) },
+    '@/components/pricing/AnnualOfferCountdown': { useWelcomeOffers: () => ({ checked: true, monthly: { deadlineMs: desconto ? 1 : null, ended: false, percentOff: desconto || 30, january: desconto === 50 } }) },
     '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => true }, '@/lib/analytics': { trackEvent() {} } }, trocas)
   const links = Object.fromEntries(['starter', 'basic', 'pro'].map(p => [p, { mensal: '/m/' + p, anual: '/a/' + p }]))
   return { m, planos: () => texto(renderToStaticMarkup(React.createElement(m(PLANOS.replace('.tsx', '')).default, { signedIn: false, links, incluido: {} }))),
@@ -65,15 +65,17 @@ async function provar(trocas = {}, so = null) {
     checa('código de ninguém segue para a página de sempre', !ninguem.para.includes('convite'))
   }
   if (caso('natal')) {
-    const com = telas(trocas, true), sem = telas(trocas, false)
+    const com = telas(trocas, 30), sem = telas(trocas, false), janeiro = telas(trocas, 50).planos()
     const { monthlyFirstMonthMinor } = com.m('lib/billing/monthlyFirstMonthOffer'), { TIER_PRICES, formatCheckoutMoney } = com.m('lib/checkoutPricing')
     const aberta = com.planos(), fechada = sem.planos()
     for (const plano of ['starter', 'basic', 'pro']) {
-      const cheio = TIER_PRICES[plano].usd, primeiro = formatCheckoutMoney('usd', monthlyFirstMonthMinor(cheio))
+      const cheio = TIER_PRICES[plano].usd, primeiro = formatCheckoutMoney('usd', monthlyFirstMonthMinor(cheio, 30))
       checa(`com o desconto, o primeiro mês aparece no ${plano}`, aberta.includes(primeiro) && aberta.includes(`30% off your first month · then ${formatCheckoutMoney('usd', cheio)}`))
+      checa(`em janeiro, a metade no ${plano}, e só neste mês`, janeiro.includes(formatCheckoutMoney('usd', monthlyFirstMonthMinor(cheio, 50))) && janeiro.includes(`50% off your first month · January only · then ${formatCheckoutMoney('usd', cheio)}`))
       checa(`sem a resposta do servidor, o ${plano} mostra o preço de lista`, !fechada.includes(primeiro) && fechada.includes(formatCheckoutMoney('usd', cheio)))
     }
     checa('sem a resposta do servidor, nenhum 30%', !fechada.includes('30%'))
+    checa('fora de janeiro, nada diz que é só este mês', !aberta.includes('January') && !fechada.includes('January') && !janeiro.includes('30%'))
   }
   if (caso('library')) {
     const t = telas(trocas, false), dentro = t.topo(true), fora = t.topo(false), conta = h => h.split('href="/library"').length - 1
@@ -93,10 +95,11 @@ const DEFEITOS = [
   ['o convite some', 'convite', troca(ROTA, 'if (amigo) return', 'if (false) return')],
   ['todo código vira convite', 'convite', troca(ROTA, 'if (amigo) return', 'if (true) return')],
   ['o convite perde o código', 'convite', troca(ROTA, "{ ref: code, convite: '1' }", "{ convite: '1' }")],
-  ['desconto para todo mundo', 'natal', troca(PLANOS, 'useWelcomeOffers().monthly.deadlineMs !== null', 'true')],
-  ['desconto escondido', 'natal', troca(PLANOS, 'useWelcomeOffers().monthly.deadlineMs !== null', 'false')],
-  ['sem o preço de depois', 'natal', troca(PLANOS, '!anual && (primeiroMes || mesCom30)', '!anual && primeiroMes')],
-  ['o Starter fica de fora', 'natal', troca(PRECO, 'primeiroMes30 && monthlyFirstMonthCoversTier(tier)', "primeiroMes30 && tier !== 'starter'")],
+  ['desconto para todo mundo', 'natal', troca(PLANOS, 'deadlineMs !== null ? percentOff : 0', 'percentOff')],
+  ['desconto escondido', 'natal', troca(PLANOS, 'deadlineMs !== null ? percentOff : 0', '0')],
+  ['sem o preço de depois', 'natal', troca(PLANOS, '!anual && (primeiroMes || descontoDoMes > 0)', '!anual && primeiroMes')],
+  ['o Starter fica de fora', 'natal', troca(PRECO, 'primeiroMes > 0 && monthlyFirstMonthCoversTier(tier)', "primeiroMes > 0 && tier !== 'starter'")],
+  ['a home com um 30 escrito à mão', 'natal', troca(PRECO, '`${primeiroMes}% off your first month`', "'30% off your first month'")],
   ['Library para visitante', 'library', { [TOPO]: ler(TOPO).split('{signedIn && <Link href="/library"').join('{<Link href="/library"') }],
   ['Library só no computador', 'library', { [TOPO]: ler(TOPO).split('          {signedIn && <Link href="/library" data-nav-item="library" prefetch={false}><UiLabel>Library</UiLabel></Link>}\n').join('') }],
 ]
