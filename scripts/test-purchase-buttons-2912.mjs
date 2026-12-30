@@ -241,7 +241,7 @@ function stripeGuard({service,ctx}) {
     const sessionParams = {metadata:{}, subscription_data:{metadata:{}}}
     ${between('let filmCompleteIntent:', 'const profileLookup =')}
     ${between('if (filmCompleteIntent) {','// #481')}
-    ${between('if (filmCompleteIntent) {\n    // Customer', 'let session: Stripe.Checkout.Session')}
+    ${between('async function checkFilmBeforeIssue(', 'let session: Stripe.Checkout.Session')}
     return sessionParams
   }`
   const scope = {...service,...ctx.load('lib/growth/filmComplete.ts'),user:{id:USER},

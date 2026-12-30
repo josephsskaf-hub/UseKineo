@@ -55,7 +55,7 @@ async function server(query, { paid = null, user = { id: 'u' }, intent = true, e
     '@/lib/consent': consent,
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) } }) },
     '@/lib/filmComplete/server': { canCheckoutFilm: order => !order.metadata.paid_session_id, filmCompleteAdmin: () => ({ from: () => ({ insert: async r => { rows.push(r); return {} } }) }), createFilmCompleteIntent: async () => intent && { id: 'i1', sourceVideoId: 'v', metadata: { paid_session_id: paid } } },
-    '@/lib/growth/filmComplete': { filmCompleteRequestedTier: () => 'starter', FILM_COMPLETE_CAMPAIGN: 'c' } }
+    '@/lib/growth/filmComplete': { filmCompleteRequestedTier: () => 'starter', FILM_COMPLETE_CAMPAIGN: 'c', FILM_COMPLETE_UUID: /^film$/ } }
   vm.runInNewContext(js(edit(read(ROUTE))), { exports, URL, URLSearchParams, require: id => mocks[id] ?? {} })
   const nextUrl = new URL('https://www.usekineo.com' + href + query)
   return { ...await exports.GET({ nextUrl, url: nextUrl.href, headers: new Headers(headers) }), rows }
@@ -68,7 +68,10 @@ for (const headers of [{ 'sec-gpc': '1' }, { cookie: 'kineo_consent=v1.denied' }
   assert.equal(privateTap.rows.length, 0)
 }
 assert.equal((await server('&respond=json', { paid: 's' })).body.url, '/film-complete?intent=i1'); assert.equal((await server('', { paid: 's' })).to, '/film-complete?intent=i1')
-assert.equal((await server('&respond=json', { user: null })).kind, 'redirect'); assert.equal((await server('&respond=json', { intent: null })).status, 404)
+const expired = await server('&respond=json', { user: null })
+assert.equal(expired.kind, 'json'); assert.equal(expired.status, 401)
+assert.equal(expired.body.url, (await server('', { user: null })).to)
+assert.equal((await server('&respond=json', { intent: null })).status, 404)
 const card = read('components/FilmReadyFullVersionUpsell.tsx')
 assert.equal((await server('', {intent:null,headers:{'sec-fetch-mode':'navigate'}})).to,'/film-complete')
 assert.match(card, /data-cta-primario="" onClick=\{event => \{[\s\S]{0,1500}openFilmCheckout\(primaryCheckout\)/); assert.match(card, /<a href=\{primaryCheckout\}/)

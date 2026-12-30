@@ -31,21 +31,24 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
 
   useEffect(() => {
     if (portal !== 'busy') return
-    const release = () => {
-      opening.current?.abort()
+    const request = opening.current
+    const finish = (state: 'idle' | 'error') => {
+      if (!request || opening.current !== request) return
+      request.abort()
       opening.current = null
-      setPortal('idle')
+      setPortal(state)
     }
+    const release = () => finish('idle')
     const visible = () => { if (document.visibilityState === 'visible') release() }
-    const timeout = window.setTimeout(release, 12_000)
+    const timeout = window.setTimeout(() => finish('error'), 12_000)
     window.addEventListener('pageshow', release)
     document.addEventListener('visibilitychange', visible)
     return () => {
       window.clearTimeout(timeout)
       window.removeEventListener('pageshow', release)
       document.removeEventListener('visibilitychange', visible)
-      opening.current?.abort()
-      opening.current = null
+      request?.abort()
+      if (opening.current === request) opening.current = null
     }
   }, [portal])
 

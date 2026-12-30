@@ -17,14 +17,17 @@ export async function openFilmCheckout(href: string, dismissed?: AbortSignal): P
   try {
     const timer = window.setTimeout(() => controller.abort(), WAIT_MS)
     let url: unknown = null
+    let login: unknown = null
     try {
       const response = await fetch(`${href}&respond=json`, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
       if (response.ok) url = (await response.json())?.url
+      else if (film && response.status === 401) login = (await response.json())?.url
     } catch { /* No confirmed destination. */ } finally { window.clearTimeout(timer) }
     if (dismissed?.aborted) return
     if (mine !== latest) return // the last choice wins: an earlier answer that arrives late opens nothing
     if (film) {
-      if (typeof url === 'string' && url.startsWith('/film-complete?intent=')) window.location.assign(url)
+      if (typeof login === 'string' && login.startsWith('/login?redirect=' + encodeURIComponent('/api/film-complete/checkout?'))) window.location.assign(login)
+      else if (typeof url === 'string' && url.startsWith('/film-complete?intent=')) window.location.assign(url)
       else if (typeof url === 'string' && url.startsWith('/api/stripe/checkout?')) {
         if (!submitCheckout1012(url, dismissed)) window.location.assign(url)
       } else {

@@ -5,7 +5,7 @@ import type { ContinuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { usePortaDaConta } from './PortaDaConta2912'
 export { default as PortaDoFilme } from './PortaDoFilme2912'
 
-export type EstadoDaContinuacao = { state: 'none' | 'writing' | 'ready'; scenes: string[] }
+export type EstadoDaContinuacao = { state: 'none' | 'writing' | 'ready'; scenes: string[]; retry?: () => void }
 const NADA: EstadoDaContinuacao = { state: 'none', scenes: [] }
 /** Longer free films leave too little to add; the server applies the same limit. */
 export const FILME_CURTO_MAX_S = 20
@@ -15,25 +15,42 @@ export function useContinuacao(videoId: string | null, freeSeconds: number | nul
   const porta = usePortaDaConta(actor)
   const curto = enabled && typeof freeSeconds === 'number' && freeSeconds > 0 && Math.round(freeSeconds) <= FILME_CURTO_MAX_S
   const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null; actor?: string }>({ ...NADA, videoId: null })
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!videoId || !curto) return
     const inicio = Date.now()
+    const controller = new AbortController()
     let vivo = true, pedidos = 0, espera: ReturnType<typeof setTimeout> | undefined
     setLido({ state: 'writing', scenes: [], videoId, actor })
+    // One deadline for the request, reading its body and any subsequent polls.
+    const stop = () => {
+      vivo = false
+      clearTimeout(espera)
+      clearTimeout(deadline)
+      controller.abort()
+    }
+    const failed = () => {
+      stop()
+      setLido({ ...NADA, videoId, actor, retry: () => setAttempt(n => n + 1) })
+    }
+    const deadline = setTimeout(failed, 12_000)
     const pedir = async () => {
       pedidos++
-      const r = await fetch('/api/film-complete/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId, ...(pedidos > 1 ? { waitMs: Date.now() - inicio } : {}) }) })
-        .then(x => x.ok ? x.json() : null).catch(() => null) as { state?: string; scenes?: unknown; retryUntilLeaseEnds?: boolean } | null
+      const r = await fetch('/api/film-complete/preview', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId, ...(pedidos > 1 ? { waitMs: Date.now() - inicio } : {}) }) })
+        .then(x => x.ok ? x.json() : null).catch(() => null) as { state?: string; scenes?: unknown } | null
       if (!vivo) return
       const scenes = Array.isArray(r?.scenes) ? r.scenes.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []
-      if (r?.state === 'ready' && scenes.length === 3) return setLido({ state: 'ready', scenes, videoId, actor })
+      if (r?.state === 'ready' && scenes.length === 3) {
+        stop()
+        return setLido({ state: 'ready', scenes, videoId, actor })
+      }
       // Another tab is writing this same film: ask again instead of writing twice.
-      if (r?.state === 'writing' && pedidos < (r.retryUntilLeaseEnds ? 16 : 11)) { espera = setTimeout(() => { void pedir() }, 5_000); return }
-      setLido({ ...NADA, videoId, actor })
+      if (r?.state === 'writing') { espera = setTimeout(() => { void pedir() }, 5_000); return }
+      failed()
     }
     void pedir()
-    return () => { vivo = false; if (espera) clearTimeout(espera) }
-  }, [videoId, curto, actor])
+    return stop
+  }, [videoId, curto, actor, attempt])
   const texto = lido.videoId === videoId && lido.actor === actor && curto ? lido : NADA
   return { ...texto, porta }
 }
