@@ -23,7 +23,7 @@ function Shelf({owner,kind,value,onOpen,coraAllowed}: Props & {owner:string}) {
   const generation = useRef(0)
   const url = '/api/story-shelf?kind=' + kind
   const itemVersion = JSON.stringify(value)
-  useEffect(() => { show('') }, [itemVersion])
+  useEffect(() => { if (message) show('') }, [itemVersion])
 
   useEffect(() => {
     let active = true
