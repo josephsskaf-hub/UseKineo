@@ -6,7 +6,8 @@ export const SUBJECT = 'Stay on the same subject and take the next angle of it. 
 export const FALLBACK = 'Keep the same characters (same names, same look), the same world and the same tone. A new hook and new events; do not repeat what already happened.'
 
 // Há links anteriores à correção. Reconheça só as duas linhas inteiras, nunca um trecho livre.
-const endings = new Set([CAST, STORY, SUBJECT, ...[STORY, SUBJECT].map(line => line.replace('the previous episode', 'episode 1'))])
+export const STORY_ENDINGS: ReadonlySet<string> = new Set([STORY, SUBJECT, ...[STORY, SUBJECT].map(line => line.replace('the previous episode', 'episode 1'))])
+const endings = new Set([CAST, ...STORY_ENDINGS])
 
 // Só a moldura literal do Studio. Título, ficha, falas, desfecho e qualquer edição continuam na história.
 export function episodeStory(idea: string): string {
