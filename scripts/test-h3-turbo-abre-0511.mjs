@@ -79,7 +79,7 @@ ok(!/\bSeedance 1\.5\b/.test(lf('lib/estrelaCopy.ts')), 'estrela do filme: nome 
 ok(lf('app/facts/page.tsx').includes(`const SEEDANCE = engine('${N}')`), '/facts busca pelo nome de ENGINE_FACTS: nome velho aqui derruba o build, e o tsc não vê')
 ok(lf('lib/growth/paidVideoCitationGuidance.ts').includes(`const destinations = ['${N}', 'MiniMax H3',`), 'a resposta a quem pergunta o que comprar segue achando o motor')
 ok(lf('lib/gptHandoff.ts').includes("  seedance: 'Seedance 1.5',\n"), 'o contrato do conector fica byte a byte igual ao enviado à OpenAI')
-ok(lf('app/go/[token]/page.tsx').includes(`engine === 'seedance' ? '${N}' : ENGINE_LABELS[engine]`), 'a tela do link do conector diz o motor real')
+ok(!/ENGINE_LABELS|H3 Turbo|Paid Standard|Gemini Omni/.test(lf('app/go/[token]/HandoffNotice.tsx')), 'o link abre sem anunciar um motor')
 
 // ── preço ───────────────────────────────────────────────────────────────────────────────────────────────────
 ok(St.includes('creditsUsed: free15GateFailure ? 0 : cost'), 'a cobrança não muda de lugar')

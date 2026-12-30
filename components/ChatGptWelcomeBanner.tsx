@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // ═══ KINEO-CHATGPT-WELCOME-2026-08-22 ══════════════════════════════════════
 //
 // O PÚBLICO, medido antes de escrever uma linha (22/08):
@@ -93,6 +95,7 @@ export default function ChatGptWelcomeBanner() {
   const pathname = usePathname()
   const filmOwnsRoute = filmBeingMadeOwnsRoute(pathname)
 
+  const visivel = useMensagem('chatgpt', show && !trialOwnsRoute && !filmOwnsRoute && !pluginArrival)
   useEffect(() => {
     let dismissed = false
     let shownAlready = false
@@ -109,19 +112,19 @@ export default function ChatGptWelcomeBanner() {
       shownAlready,
     })
     setShow(decision.visible)
-    if (!decision.recordShown) return
+    if (!visivel || !decision.recordShown) return
 
     try {
       sessionStorage.setItem(SHOWN_EVENT_KEY, '1')
     } catch { /* analytics best effort */ }
     void trackEvent('chatgpt_welcome_banner_shown', { variant: CHATGPT_QUICKSTART_VARIANT })
-  }, [intentCampaign, pathname])
+  }, [intentCampaign, pathname, visivel])
 
   // Query-only client navigation can reuse the dashboard layout. Keep this
   // render guard synchronous so the Quickstart never flashes over a reserved
   // first-delivery route while the effect catches up.
   // KINEO-PLUGIN-SEM-PROMO-2026-10-05 — quem chega pelo app do ChatGPT já tem o roteiro no Studio: sem o card de oferta.
-  if (trialOwnsRoute || filmOwnsRoute || !show || pluginArrival) return null
+  if (trialOwnsRoute || filmOwnsRoute || !show || pluginArrival || !visivel) return null
 
   return (
     <ChatGptWelcomeCard

@@ -125,7 +125,7 @@ console.log('\n(4b) public/gpt/openapi.json')
 // ═══ (5) /go: missing é notFound(), unavailable/expired continuam 200 ═══════
 console.log('\n(5) app/go/[token]/page.tsx')
 {
-  ok(/import \{ notFound, redirect \} from 'next\/navigation'/.test(page), '(5a) importa notFound de next/navigation')
+  ok(page.includes("import { notFound } from 'next/navigation'"), '(5a) importa notFound de next/navigation')
   ok(/if \(!isHandoffToken\(token\)\) notFound\(\)/.test(page), '(5b) token fora do padrão → notFound() (sem tocar o banco)')
   ok(/if \(found\.status === 'missing'\) notFound\(\)/.test(page), '(5c) linha inexistente → notFound()')
   ok(!/<Expired reason="missing"/.test(page), '(5d) a página NÃO renderiza mais <Expired reason="missing" /> (isso é do not-found.tsx)')
@@ -133,16 +133,16 @@ console.log('\n(5) app/go/[token]/page.tsx')
   ok(/if \(found\.expired\) return <Expired reason="expired" \/>/.test(page), '(5f) link vencido → 200 com o botão do Studio (link real de pessoa real)')
   const unavailableLine = (page.match(/^.*found\.status === 'unavailable'.*$/m) || [''])[0]
   ok(unavailableLine.length > 0 && !/notFound/.test(unavailableLine), '(5g) o ramo unavailable NÃO chama notFound')
-  const fit = s => s.includes('const needsDurationReview = row.duration_sec > MAX_NEW_FILM_SECONDS') &&
-    /const fitLine = needsDurationReview\s+\? '[^']+up to 60 seconds\.'\s+: describeOutcome\(handoffOutcome\(row\.script, duration, engine\)\)/.test(s) && s.includes('{fitLine}')
-  ok(fit(page) && !fit(page.replace('handoffOutcome(row.script, duration', 'handoffOutcome(row.script, 15')), '(5h) o texto salvo e a duração real decidem se é necessário revisar')
+  const fit = s => s.includes('row.duration_sec > MAX_NEW_FILM_SECONDS || exceedsFilm(draft)') &&
+    s.includes('limiteDoRoteiro({ script: draft.text') && s.includes('text: row.script')
+  ok(fit(page) && !fit(page.replace('row.duration_sec >', '15 >')), '(5h) texto e duração reais decidem a revisão')
   const maxSeconds = Number(read('lib/create/publicFilmControls1112.ts').match(/export const MAX_NEW_FILM_SECONDS = (\d+)/)?.[1])
   const advertised = JSON.parse(read('public/gpt/openapi.json')).components.schemas.HandoffRequest.properties.durationSec.enum
   const supported = durations => durations.every(n => n <= maxSeconds)
   ok(!supported([maxSeconds + 1]), '(5h-neg) detecta duração acima do teto do Studio')
   ok(supported(advertised), '(5h-limite) nova encomenda GPT oferece apenas o que o Studio pode entregar. Oferecido ' + advertised.join('/') + ', máximo ' + maxSeconds)
   ok(!/describeFit/.test(page) && !/row\.fit,? *seconds/.test(page), '(5i) a página não usa mais describeFit nem o fit gravado para a frase')
-  ok(/import \{ BUTTON, Expired, MUTED, SOFT, Shell, Wordmark \} from '\.\/HandoffNotice'/.test(page), '(5j) Shell/Wordmark/BUTTON/Expired vêm de ./HandoffNotice (sem duplicar estilo)')
+  ok(page.includes("import { Expired, HandoffNotice } from './HandoffNotice'"), '(5j) avisos compartilham a apresentação')
   ok(!/^function Shell\(|^function Expired\(|^const BUTTON/m.test(page), '(5k) page.tsx não redefine Shell/Expired/BUTTON')
 }
 
@@ -154,9 +154,9 @@ console.log('\n(6) app/go/[token]/not-found.tsx')
   const notice = exists(NOTICE) ? read(NOTICE) : ''
   ok(/import \{ Expired \} from '\.\/HandoffNotice'/.test(nf) && /return <Expired reason="missing" \/>/.test(nf), '(6b) renderiza <Expired reason="missing" /> do HandoffNotice')
   ok(/export default function/.test(nf) && !/'use client'/.test(nf), '(6c) é server component com export default')
-  ok(/does not match any script/.test(notice) && /Open the Studio/.test(notice) && /\/studio\?utm_source=chatgpt_gpt&intent_campaign=kineo_gpt_store_expired/.test(notice), '(6d) o texto "does not match any script" e o botão "Open the Studio" (mesmo link) estão no visual compartilhado')
-  ok(/export function Shell\(/.test(notice) && /export function Wordmark\(/.test(notice) && /export const BUTTON: React\.CSSProperties/.test(notice) && /export function Expired\(/.test(notice), '(6e) HandoffNotice exporta Shell, Wordmark, BUTTON, Expired')
-  ok(/export const BLUE = '#0A5CFF'/.test(notice) && /export const MUTED = '#5A5F67'/.test(notice) && /export const SOFT = '#2E333B'/.test(notice), '(6f) paleta clara da marca (KINEO-GO-BRANCO-2026-10-05, decisão do fundador)')
+  ok(notice.includes('This link isn’t available') && notice.includes('Open the editor') && notice.includes("'/create/film'"), '(6d) caminho ativo mesmo no 404')
+  ok(notice.includes('function Shell(') && notice.includes('export function Expired(') && notice.includes('export function HandoffNotice('), '(6e) visual único')
+  ok(notice.includes('STUDIO_PALETTE') && notice.includes('var(--set-night-base)'), '(6f) paleta escura do editor')
 }
 
 // ═══ (7) unavailable continua 200 — provado de novo pelo texto inteiro ══════
@@ -166,7 +166,7 @@ console.log('\n(7) 200 preservado onde deve')
   // Só linhas de CÓDIGO: o comentário da página também cita notFound().
   const nfLines = page.split('\n').filter((l) => /notFound\(\)/.test(l) && !/^\s*\/\//.test(l))
   ok(nfLines.length === 2 && nfLines.every((l) => /isHandoffToken\(token\)|status === 'missing'/.test(l)), `(7a) notFound() aparece exatamente 2× e só nos ramos missing/token inválido (${nfLines.length} linhas)`)
-  ok(/CONTINUAM 200/.test(page) && /transitória/.test(page), '(7b) o comentário explica por que unavailable/expired ficam 200')
+  ok(['unavailable','expired'].every(reason => page.includes('return <Expired reason="'+reason+'"')), '(7b) indisponível e vencido preservam 200')
 }
 
 // ═══ (8) Aritmética do cobrador, lida do texto ══════════════════════════════

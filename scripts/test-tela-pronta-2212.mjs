@@ -62,16 +62,18 @@ const generator = read('app/(dashboard)/generate/GenerateClient.tsx')
 const from = generator.indexOf('const readyEpisode ='), to = generator.indexOf('// Aguarde a recuperação do filme em curso e o saldo do pacote.')
 assert.ok(from > 0 && to > from)
 const eligibleRule = generator.match(/const sameFilmEligible = ([\s\S]+?)\n  const /)[1]
-function slot({ nextEpisode = episode, card = 'same_film', ...account } = {}) {
+function slot({ prioridadeLivre = true, nextEpisode = episode, card = 'same_film', ...account } = {}) {
   const scope = { sameFilmOfferEnabled: true, episodeActor: actor, initialUserId: actor, phase: 'done', publicVideoId: film,
     finalVideoUrl: 'file', serverWatermark: true, wmUnlocking: false, activationAccountStatus: 'free', notPaidProven: true, hasPaid: false, planTier: 'free', ...account }
   const exports = {}
-  vm.runInNewContext(transpile(generator.slice(from, to) + '\nexport const out = readyOfferForFilm("ordinary")', 'slot.tsx'), {
-    ...scope, READY_CARD_2312: card, exports, require: () => jsx, SameFilmDownloadOffer: 'offer', readyEpisodeTitle: rules.readyEpisodeTitle, nextEpisode,
+  vm.runInNewContext(transpile(generator.match(/const destaque = useMensagem\([^\n]+/)[0] + '\n' + generator.slice(from, to) + '\nexport const out = readyOfferForFilm("ordinary")', 'slot.tsx'), {
+    ...scope, useMensagem: (tipo, ativo) => tipo === 'entrega' && ativo && prioridadeLivre, READY_CARD_2312: card, exports, require: () => jsx, SameFilmDownloadOffer: 'offer', readyEpisodeTitle: rules.readyEpisodeTitle, nextEpisode,
     sameFilmEligible: vm.runInNewContext(eligibleRule, scope), fullVersionOfferEligible: true, playerFailed: false, capacityLocale: 'en',
     intentCampaign: null, sameFilmImpression: { current: null }, postFilmPlans: true, sameFilmRequested: false })
   return exports.out
 }
+assert.equal(slot({ prioridadeLivre: false }), null, 'aviso financeiro toma o lugar da oferta')
+assert.equal(slot({ phase: 'failed' }), null)
 assert.equal(slot().props.episodeTitle, episode.title)
 assert.equal(slot().props.fallback, 'ordinary')
 assert.equal(rules.READY_CARD_2312, 'full_version')

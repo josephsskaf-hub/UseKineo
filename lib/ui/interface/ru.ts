@@ -210,6 +210,7 @@ export const DICT: Record<string, string> = {
   '😊 Person comes alive': '😊 Человек оживает',
   'Type your idea first': 'Сначала напишите идею',
   '📖 True Story': '📖 Реальная история',
+  'Your script is ready': 'Ваш сценарий готов',
   'Paste your ChatGPT script': 'Вставьте сценарий из ChatGPT',
   'First Short complete': 'Первый Short готов',
   'Keep your show moving': 'Держите своё шоу в движении',

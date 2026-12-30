@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
@@ -92,6 +94,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const modoGratis = (jaFoiGratis || Boolean(c.firstFilmFree) || Boolean(c.checkingAccount)) && !avancado && !usouAjustes
 
   const [isChatGpt, setIsChatGpt] = useState(false)
+  // LINK-EDITOR-2912 · o link do assistente já traz o roteiro na caixa: o título não pede para colar.
+  const [roteiroNoLink, setRoteiroNoLink] = useState(false)
   useEffect(() => {
     try {
       const p = new URLSearchParams(window.location?.search ?? '')
@@ -100,6 +104,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
       let peloCadastro = false
       try { peloCadastro = !c.visitor && (sessionStorage.getItem('kineo_signup_source') === 'chatgpt' || sessionStorage.getItem('kineo_first_touch_chatgpt') === '1') } catch { /* sem storage, vale a URL */ }
       if (pelaUrl || peloCadastro) setIsChatGpt(true)
+      if (/^kineo_(?:gpt_store|assistant_link|paste_page|claude_connector|chatgpt_plugin)$/.test(p.get('intent_campaign') ?? '') && (p.has('draft') || p.has('prompt'))) setRoteiroNoLink(true)
     } catch { /* a recepção é só texto */ }
   }, [c.visitor])
 
@@ -211,7 +216,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const historias = useHistorias(VIVO && !c.visitor)
-  const pronto = VIVO ? c.pronto : undefined
+  useMensagem('dinheiro', !!c.avisoDeVolta)
+  const destacar = useMensagem('episodio', !!(VIVO && c.pronto || c.proximo || c.origem?.episodioDe || c.origem?.serieDe))
+  const pronto = destacar && VIVO ? c.pronto : undefined
   const [capaFalhou, setCapaFalhou] = useState<string | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const resumo = pronto && aberto !== pronto.video_id
@@ -297,7 +304,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const oferta = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const custo = c.checkingAccount || gratis || preco === null ? null : hdLigado && hd ? hd.preco : preco + advanced.surcharge
   const confianca = c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA
-  const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
+  const titulo = roteiroNoLink && c.texto.trim() ? 'Your script is ready' : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
   // O cartão de continuação é texto nosso: aparece na língua da tela. O episódio escrito fica na língua do filme.
   const nomeDoPronto = pronto && (pronto.daCasa ? t(pronto.titulo) : pronto.titulo), ganchoDoPronto = pronto && (pronto.daCasa ? t(pronto.gancho) : pronto.gancho)
@@ -379,8 +386,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <h1 id="fa-titulo" className="fa-pergunta">{pronto ? t('Episode {n} is ready').replace('{n}', String(pronto.numero)) : t(titulo)}</h1>
         {!c.visitor && <FilmeEmAndamento />}
         {!pronto && <>
-        {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
-        {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
+        {destacar && c.proximo && <EtiquetaDoProximo {...c.proximo} />}
+        {destacar && episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
         </>}
         {c.avisoDeVolta && <p className="fa-aviso" role="alert">{t(c.avisoDeVolta)}</p>}
         {c.recuperar}
@@ -390,7 +397,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         </>}>{campo}{opcoes}</CaixaDaIdeia>
         {parado && <PedidoParado c={c} parado={parado} />}
         {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}
-        {c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
+        {destacar && !pronto && c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
         {avisos}
         {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}</p>}
         {mudou}

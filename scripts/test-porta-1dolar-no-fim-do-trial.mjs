@@ -91,7 +91,7 @@ check('a mensalidade entregue ao nucleo e o fullPrice ja formatado', /monthlyLab
 console.log('── 4. O plano continua visivel (ordem do fundador) ──')
 check('a nota de preco do nucleo diz a mensalidade', /then \$\{input\.monthlyLabel\}\/month from day/.test(CORE))
 check('o modal imprime a priceNote do nucleo', MODAL.includes('trialDoor.priceNote'))
-check('o botao cai para Continue on <plano principal> quando a porta nao aparece', MODAL.includes("|| `Continue on ${primaryName}`"))
+check('sem a porta, o botao nomeia o plano com preco resolvido ou Continue on durante a leitura', MODAL.includes("|| (price ? `${primaryName} · ${price}` : `Continue on ${primaryName}`)"))
 
 console.log('── 5. A promessa so sai para quem o cobrador aceita ──')
 check('o modal so abre com has_paid provado FALSO', MODAL.includes('if (data?.hasPaid !== false) return'))
@@ -128,9 +128,9 @@ const mutants = [
   },
   {
     label: 'a queda honesta para Continue on <plano principal>',
-    from: "|| `Continue on ${primaryName}`",
+    from: "|| (price ? `${primaryName} · ${price}` : `Continue on ${primaryName}`)",
     to: "|| ''",
-    breaks: (m) => !m.includes("|| `Continue on ${primaryName}`"),
+    breaks: (m) => !m.includes("|| (price ? `${primaryName} · ${price}` : `Continue on ${primaryName}`)"),
   },
 ]
 for (const mutant of mutants) {

@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
@@ -92,6 +94,11 @@ export default function CheckoutResumeBanner() {
   const humanViewStopRef = useRef<(() => void) | null>(null)
   const checkout = useCheckoutLaunch('checkout_resume_banner')
   const [returns, setReturns] = useState(0)
+  const [checked, check] = useState('')
+  const stalled = useStalledCheckout()
+  const coordinated = useTelaCoordenada()
+  const visible = useMensagem('retomada', shouldHide(pathname) || stalled ? false :
+    checked !== pathname || (offer && deliveryState === 'checking') ? 'aguarde' : !!offer && deliveryState === 'clear')
   useEffect(() => {
     if (!offer || shouldHide(pathname)) return
     return onSavedCheckoutRestore(() => {
@@ -105,7 +112,6 @@ export default function CheckoutResumeBanner() {
   // Enquanto o CTA de resgate (checkout travado agora, sessão viva) está no ar,
   // este banner ("seu checkout está salvo") sai da frente: são dois pedidos
   // concorrentes no instante mais sensível da jornada, e o urgente é o outro.
-  const stalled = useStalledCheckout()
   const humanViewStateRef = useRef<{
     offerKey: string | null
     pathname: string
@@ -160,50 +166,12 @@ export default function CheckoutResumeBanner() {
         setOffer(current)
         if (!current) return
         dismissedChoice.current = null
-        const key = [
-          CHECKOUT_RESUME_CHOICE_VERSION,
-          result.tier,
-          result.billing,
-          result.currency,
-          result.firstChargeAmount,
-          result.renewalAmount,
-          result.destinationKind,
-          result.planFit?.engine ?? 'standard',
-          result.planFit?.monthlyVideos ?? '',
-          result.planFit?.seconds ?? '',
-          result.planFit?.selectedTierMatches ?? '',
-        ].join(':')
-        if (viewedKey.current !== key) {
-          viewedKey.current = key
-          void trackEvent('checkout_resume_banner_viewed', {
-            resume_choice_version: CHECKOUT_RESUME_CHOICE_VERSION,
-            tier: result.tier,
-            billing: result.billing,
-            currency: result.currency,
-            first_charge_amount: result.firstChargeAmount,
-            renewal_amount: result.renewalAmount,
-            destination_kind: result.destinationKind,
-            checkout_origin: result.planFit ? 'plan_fit_first_delivery' : 'standard',
-            plan_fit_engine: result.planFit?.engine ?? null,
-            plan_fit_monthly_videos: result.planFit?.monthlyVideos ?? null,
-            plan_fit_seconds: result.planFit?.seconds ?? null,
-            plan_fit_selected_tier_matches: result.planFit?.selectedTierMatches ?? null,
-            reopened_after_delivery_dismissal: result.reopenedAfterDeliveryDismissal,
-          })
-          if (result.reopenedAfterDeliveryDismissal) {
-            void trackEvent('checkout_resume_reopened_after_delivery', {
-              resume_choice_version: CHECKOUT_RESUME_CHOICE_VERSION,
-              tier: result.tier,
-              billing: result.billing,
-              destination_kind: result.destinationKind,
-            })
-          }
-        }
       })
       .catch(() => {
         // Checkout recovery is optional and must never disturb the page.
       })
 
+      .finally(() => { if (!controller.signal.aborted) check(pathname) })
     return () => controller.abort()
   }, [pathname, returns])
 
@@ -284,7 +252,7 @@ export default function CheckoutResumeBanner() {
   // second in a visible tab, while no urgent stalled-checkout card covered it.
   useEffect(() => {
     if (
-      !offer
+      !visible || !offer
       || shouldHide(pathname)
       || stalled
       || checkout.pending !== null
@@ -404,9 +372,53 @@ export default function CheckoutResumeBanner() {
     document.addEventListener('visibilitychange', handleVisibility)
 
     return () => stop()
-  }, [checkout.pending, deliveryState, film, offer, pathname, stalled])
+  }, [checkout.pending, deliveryState, film, offer, pathname, stalled, visible])
 
-  if (!offer || shouldHide(pathname) || stalled || deliveryState !== 'clear') return null
+  useEffect(() => {
+    if (!visible || !offer) return
+    const result = offer
+    const key = [
+      CHECKOUT_RESUME_CHOICE_VERSION,
+      result.tier,
+      result.billing,
+      result.currency,
+      result.firstChargeAmount,
+      result.renewalAmount,
+      result.destinationKind,
+      result.planFit?.engine ?? 'standard',
+      result.planFit?.monthlyVideos ?? '',
+      result.planFit?.seconds ?? '',
+      result.planFit?.selectedTierMatches ?? '',
+    ].join(':')
+    if (viewedKey.current !== key) {
+      viewedKey.current = key
+      void trackEvent('checkout_resume_banner_viewed', {
+        resume_choice_version: CHECKOUT_RESUME_CHOICE_VERSION,
+        tier: result.tier,
+        billing: result.billing,
+        currency: result.currency,
+        first_charge_amount: result.firstChargeAmount,
+        renewal_amount: result.renewalAmount,
+        destination_kind: result.destinationKind,
+        checkout_origin: result.planFit ? 'plan_fit_first_delivery' : 'standard',
+        plan_fit_engine: result.planFit?.engine ?? null,
+        plan_fit_monthly_videos: result.planFit?.monthlyVideos ?? null,
+        plan_fit_seconds: result.planFit?.seconds ?? null,
+        plan_fit_selected_tier_matches: result.planFit?.selectedTierMatches ?? null,
+        reopened_after_delivery_dismissal: result.reopenedAfterDeliveryDismissal,
+      })
+      if (result.reopenedAfterDeliveryDismissal) {
+        void trackEvent('checkout_resume_reopened_after_delivery', {
+          resume_choice_version: CHECKOUT_RESUME_CHOICE_VERSION,
+          tier: result.tier,
+          billing: result.billing,
+          destination_kind: result.destinationKind,
+        })
+      }
+    }
+  }, [visible, offer])
+
+  if (!visible || !offer || shouldHide(pathname) || stalled || deliveryState !== 'clear') return null
 
   const review = offer.destinationKind === 'internal_retry'
   const firstCharge = offer.firstChargeAmount == null ? null : formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
@@ -451,10 +463,10 @@ export default function CheckoutResumeBanner() {
       aria-label="Resume secure checkout"
       aria-live="polite"
       style={{
-        position: 'fixed',
+        position: coordinated ? 'relative' : 'fixed',
         zIndex: 10050,
         left: '50%',
-        bottom: 16,
+        bottom: coordinated ? undefined : 16,
         transform: 'translateX(-50%)',
         width: 'min(680px, calc(100vw - 24px))',
         display: 'flex',

@@ -213,6 +213,8 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   const espera = movimento && !parado && naTela && tocou === cena.nome && proxima.pronto && proxima !== saindo && proxima !== naFrente ? proxima : null
   const pilha: [CenaZero, Papel][] = [[naFrente, 'atual']]
   for (const [c, papel] of [[saindo, 'sai'], [cena, 'espera'], [espera, 'espera']] as const) if (c && !pilha.some(([p]) => p === c)) pilha.push([c, papel])
+  const [carregou, setCarregou] = useState(false)
+  useEffect(() => setCarregou(true), [])
   const desenha = ({ idea, changeIdea, submit, error, box, controls, pagina: daPagina }: CampoDoPalco): ReactNode => (
     <section ref={raiz} className="hz-abre" data-kind={cena.tipo} data-id={cena.nome} aria-labelledby={daPagina?.tituloId ?? 'hz-titulo'}>
       {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === inicial} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
@@ -221,17 +223,19 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}
         onPointerEnter={home ? () => pausaHome('caixa') : undefined} onPointerLeave={home ? () => pausaHome(null) : undefined}>
         {daPagina?.topo}
-        <form action={daPagina?.acao} method={daPagina?.acao ? 'post' : undefined} encType={daPagina?.acao ? 'multipart/form-data' : undefined} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
+        <form action={daPagina ? daPagina.acao : '/create/film'} method={daPagina && !daPagina.acao ? undefined : 'post'} encType={daPagina && !daPagina.acao ? undefined : 'multipart/form-data'} noValidate={!daPagina && carregou} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
           <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
           <div className="hz-campo" data-longo={idea.length > 420 ? '' : undefined} style={{ '--f': tamanho(idea.length) } as CSSProperties}>
             <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
-            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina?.nome} required={daPagina?.exige} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
+            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina ? daPagina.nome : 'prompt'} required={daPagina ? daPagina.exige : true} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
               aria-describedby={error ? 'hz-erro' : undefined}
               onFocus={() => { setFoco(true); setParado(true) }} onBlur={() => setFoco(false)}
               onChange={e => { changeIdea(e.target.value); setParado(true) }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} />
           </div>
-          {daPagina?.escondidos}
+          {daPagina ? daPagina.escondidos : <>{/* PORTA-DA-HOME-2912 · quem aperta antes de a página carregar também chega ao editor com o texto */}
+            <input type="hidden" name="intent_campaign" value="home_card" />
+            {cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}</>}
           {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
           <div className="hz-linha">
             <button className="hz-vai" type="submit" formAction={daPagina?.acao ? '/create/film' : undefined}>{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>

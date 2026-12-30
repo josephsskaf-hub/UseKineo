@@ -242,7 +242,7 @@ if (certo.length) { console.error('FALHOU', certo); process.exit(1) }
 const troca = (f, de, para) => { const t = ler(f); if (t.split(de).length !== 2) throw new Error('sem alvo único: ' + f + ' ' + de.slice(0, 80)); return { [f]: t.replace(de, () => para) } }
 const MUTANTES = [
   ['não preenche', 'abre', troca(TELA, '      setTexto(p.texto)\n', '')],
-  ['sem etiqueta', 'abre', troca(FILME, '        {c.proximo && <EtiquetaDoProximo {...c.proximo} />}\n        {episodio', '        {episodio')],
+  ['sem etiqueta', 'abre', troca(FILME, '        {destacar && c.proximo && <EtiquetaDoProximo {...c.proximo} />}\n', '')],
   ['abre em 60 s', 'abre', troca(TELA, 'if (a.seconds && !entry?.duration) setDuracao', 'if (false && a.seconds) setDuracao')],
   ['o nosso texto vira ideia dela', 'abre', troca(TELA, "texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base", 'texto, base')],
   ['não conta', 'abre', troca(TELA, 'void trackEvent(PROXIMO_EVENTOS.preencheu', 'void (PROXIMO_EVENTOS.preencheu')],

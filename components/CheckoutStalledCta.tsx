@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 // KINEO-CHECKOUT-REDIRECT-2026-08-08 — o botão que a venda de 07/08 não teve.
 //
 // Contexto curto (o longo está em lib/checkoutTelemetry.ts e em
@@ -91,6 +93,8 @@ export default function CheckoutStalledCta() {
     }
   }, [stalled, hideCheckout])
 
+  const coordenada = useTelaCoordenada()
+  useMensagem('dinheiro', !!stalled && !hideCheckout)
   if (!stalled || hideCheckout) return null
 
   const copy = checkoutFallbackCopy({
@@ -106,13 +110,13 @@ export default function CheckoutStalledCta() {
       aria-label={copy.regionAriaLabel}
       aria-live="assertive"
       style={{
-        position: 'fixed',
+        position: coordenada ? 'relative' : 'fixed',
         // Acima do CheckoutResumeBanner (10050), que se esconde sozinho
         // enquanto isto está no ar — dois cards no mesmo canto seriam dois
         // pedidos concorrentes na hora mais sensível da jornada.
         zIndex: 10060,
         left: '50%',
-        bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+        bottom: coordenada ? undefined : 'calc(12px + env(safe-area-inset-bottom, 0px))',
         transform: 'translateX(-50%)',
         width: 'min(736px, calc(100vw - 24px))',
         boxSizing: 'border-box',

@@ -56,17 +56,16 @@ try {
   delete process.env[measurementFlag]
   const previous = fixture()
   const before = await previous.render()
-  assert.match(before, /Open in Kineo Studio/)
+  assert.match(before, /Open the editor/)
   assert.doesNotMatch(before, /Create a Kineo account/)
   assert.equal((await previous.redirect(`${click}&account=signup`)).pathname, '/login')
 
   process.env[flag] = 'true'
   const anonymous = fixture({ priorSession: true })
   const after = await anonymous.render()
-  assert.ok(after.includes(`href="${click}&amp;account=signup"`))
-  assert.ok(after.includes(`href="${click}"`))
-  assert.match(after, /Create a Kineo account/)
-  assert.match(after, />Sign in</)
+  assert.equal(after, before, 'legacy signup flag cannot put a wall in front of Film')
+  assert.ok(after.includes(script) && after.includes(`action="${click}"`))
+  assert.doesNotMatch(after, /Sign in|Create a Kineo account|\/signup|\/login|pricing|payment|credits/i)
 
   for (const [path, auth] of [[`${click}&account=signup`, '/signup'], [click, '/login'], [`${click}&account=other`, '/login']]) {
     const target = await anonymous.redirect(path)
@@ -77,13 +76,13 @@ try {
   }
 
   const returned = fixture({ signedIn: true })
-  await assert.rejects(returned.render(), { location: click })
+  assert.ok((await returned.render()).includes(script))
   const destination = await returned.redirect(`${click}&account=signup`)
   assert.equal(destination.pathname, '/studio')
   for (const [key, value] of Object.entries({ prompt: script, language: 'es', duration: '35', aspect: '16:9', engine: 'h3', script_mode: 'verbatim' })) {
     assert.equal(destination.searchParams.get(key), value, key)
   }
-  assert.ok(returned.mutations.includes('gpt_landing_auto_forwarded'))
+  assert.ok(!returned.mutations.includes('gpt_landing_auto_forwarded'), 'SSR alone never counts the navigation')
 
   const bot = fixture({ bot: true })
   assert.doesNotMatch(await bot.render(), /Create a Kineo account/)
@@ -91,7 +90,7 @@ try {
   assert.ok(!bot.mutations.includes('clicked'))
 
   const anotherChannel = fixture({ channel: 'claude_connector', priorSession: true })
-  assert.match(await anotherChannel.render(), /Make this video/)
+  assert.match(await anotherChannel.render(), /Open the editor/)
   assert.equal((await anotherChannel.redirect(`${click}&account=signup`)).pathname, '/login')
   const expired = fixture({ expired: true })
   assert.doesNotMatch(await expired.render(), /Create a Kineo account/)
@@ -109,8 +108,9 @@ try {
   assert.equal(withoutActivation.events.at(-1).metadata.browser_user_activation, 'unknown')
   for (const requestHeaders of [{ 'sec-purpose': 'prefetch;prerender' }, { purpose: 'prefetch' }]) {
     const prefetched = fixture({ requestHeaders })
-    assert.equal((await prefetched.redirect(`${click}&account=signup`)).pathname, '/signup')
-    assert.deepEqual(prefetched.mutations, ['clicked', 'gpt_landing_clicked'])
+    assert.equal((await prefetched.redirect(`${click}&account=signup`)).pathname, '/login')
+    assert.deepEqual(prefetched.mutations, ['gpt_landing_clicked'])
+    assert.equal(prefetched.events[0].metadata.bot, true)
   }
   for (const [context, path] of [[{}, click], [{ signedIn: true }, `${click}&account=signup`], [{ bot: true }, `${click}&account=signup`], [{ channel: 'claude_connector' }, `${click}&account=signup`]]) {
     const excluded = fixture(context)
