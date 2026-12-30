@@ -18,6 +18,8 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const guardado = createOfflineLoader()('lib/billing/pagamentoGuardado3012.ts')
 
 const repo = new URL('../', import.meta.url)
 const load = path => readFileSync(new URL(path, repo), 'utf8').replace(/\r\n/g, '\n')
@@ -197,6 +199,7 @@ async function runBatch(src, rows, options = {}) {
     '@/lib/email/quota': { claimEmailSlot: async () => ({ allowed: true, degraded: false }), recordResendResponse: async () => {} },
     '@/lib/internalAccounts': { isInternalEmail: () => false },
     '@/lib/stripe': { stripe },
+    '@/lib/billing/pagamentoGuardado3012': guardado, // JANEIRO-50-3012 — a regra de verdade: em janeiro, o link que cobra mais que a metade não vai na carta
     '@/lib/serverEvents': { writeServerEvent: async e => { events.push(e); return true } },
     '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ degraded: false, isSuppressed: () => !!options.suppressed }) },
     './checkoutReminder2611': options.core ?? core,
@@ -328,6 +331,18 @@ const cases = {
     const stale = await runBatch(src.server, [opening(93, 2, { ...active, live, stamp:{monthly_first_month_3h:'1'} })], { core })
     assert.ok(stale.sent[0].text.includes('/pricing?'))
   },
+  // JANEIRO-50-3012 — a carta de 1º de janeiro sobre um pagamento aberto em dezembro.
+  'em janeiro, o pagamento guardado que cobra mais que a metade leva aos planos': async (src, core) => {
+    const OPEN = 'https://checkout.stripe.com/c/pay/cs_live_december_fixture'
+    const letter = async (now, live) => (await runBatch(src.server, [opening(95, 2, { at: now - 2 * hour, status: 'open', openUrl: OPEN, openExpiresIn: 20 * hour, live })], { core, now })).sent[0].text
+    const january = Date.parse('2027-01-01T05:30:00Z'), usd = amount_total => ({ currency: 'usd', amount_total })
+    for (const live of [usd(900), usd(630), { currency: 'brl', amount_total: 4490 }]) {
+      const text = await letter(january, live)
+      assert.ok(text.includes('https://www.usekineo.com/pricing?') && !text.includes('stripe.com'), JSON.stringify(live))
+      assert.doesNotMatch(text, /same plan and price/)
+    }
+    for (const [now, live] of [[january, usd(450)], [january, { currency: 'brl', amount_total: 2245 }], [january - hour, usd(900)], [Date.parse('2027-02-01T05:30:00Z'), usd(900)]]) assert.ok((await letter(now, live)).includes(OPEN), new Date(now).toISOString() + JSON.stringify(live))
+  },
   // O lembrete preserva a sessão aberta quando há tempo para usá-la.
   'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto': async (src, core) => {
     const OPEN = 'https://checkout.stripe.com/c/pay/cs_live_open_fixture'
@@ -399,6 +414,8 @@ for (const [label, test] of Object.entries(cases)) {
 
 // [label, target, [[before, after], ...], case]
 const mutants = [
+  ['em janeiro a carta leva ao preço de dezembro', 'server', [['if (live.currency && typeof live.amount_total ===', 'if (false && typeof live.amount_total ===']], 'em janeiro, o pagamento guardado que cobra mais que a metade leva aos planos'],
+  ['a carta some com o link que já é da metade', 'server', [['firstChargeAmount: live.amount_total }', 'firstChargeAmount: live.amount_total * 2 }']], 'em janeiro, o pagamento guardado que cobra mais que a metade leva aos planos'],
   ['retoma sem prova', 'server', [['!await hadCompetingNotice(admin, candidate.userId, start, Date.now())', 'false']], 'nova janela exige aviso concorrente e preserva as travas'],
   ['permite silêncio curto', 'server', [['now - CHECKOUT_REMINDER_MAX_AGE)', 'now)']], 'nova janela exige aviso concorrente e preserva as travas'],
   ['sessão aberta ignorada (1 h)', 'server', [["  if (session.status === 'open') {", '  if (false) {']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],

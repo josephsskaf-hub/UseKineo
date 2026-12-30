@@ -13,6 +13,7 @@ import {
   CHECKOUT_REMINDER_DELAY, reminderBilling, reminderTier, stripeRecoveryUrl,
   runCheckoutReminder, type ReminderCandidate, type ReminderFacts, type ReminderPorts,
 } from './checkoutReminder2611'
+import { savedPaymentChargesMore } from '@/lib/billing/pagamentoGuardado3012'
 
 const KIND = 'checkout_reminder_24h_2611'
 const FAMILY_CAP = 3
@@ -132,6 +133,11 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
   if ([session, live].some(s => s.metadata?.monthly_first_month_3h === '1' || s.metadata?.annual_offer_ends_at)) {
     return { recoveryUrl: null }
   }
+  // January 2027: nobody here has ever paid (no subscription and no payment above), so they pay half of the first month today.
+  // A saved payment that asks for more sends them to the plans, by the checkout's own rule.
+  if (live.currency && typeof live.amount_total === 'number' && savedPaymentChargesMore(
+    { tier: String(local.tier), billing: local.billing === 'annual' ? 'annual' : 'monthly', currency: live.currency, firstChargeAmount: live.amount_total },
+    { accountCreatedAt: null, hasPaid: false, nowMs: Date.now() })) return { recoveryUrl: null }
   return { recoveryUrl: liveCheckoutUrl(live, Date.now()) }
 }
 
