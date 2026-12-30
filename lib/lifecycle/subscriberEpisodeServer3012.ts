@@ -518,7 +518,7 @@ export async function episodeDestination(o: { admin: SupabaseClient; secret: str
   const ideia = o.number ? ideiaDoProximoEpisodio({ titulo: filme.title, pedido: filme.topic, narracao: filme.script, episodio: { title: ep.title, script: ep.script }, episodeNumber: o.number, ficha: { formato: 'story', fichas: [], origem: 'modelo' } }) : null
   const link = linkDoProximoEpisodio({
     prompt: ideia?.usouEpisodio ? ideia.ideia : `${ep.title}. ${ep.line}`, engine: medida.engine, duration: medida.seconds,
-    language: narrationLanguage(s?.language) ?? linguaDaNarracao(undefined, filme.script ?? ep.line, true).language, parentVideoId: filme.id, look: s?.look, aspect: s?.aspect,
+    language: narrationLanguage(s?.language) ?? linguaDaNarracao(undefined, filme.script ?? ep.line, true).language, parentVideoId: filme.id, look: s?.look, aspect: s?.aspect, voiceMode: s?.voiceMode,
   })
   return link ? `/create/film${link.slice(link.indexOf('?'))}&${new URLSearchParams({ ...marcas, utm_content: tag })}` : library(filmId)
 }

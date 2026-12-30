@@ -69,7 +69,7 @@ caso('o e-mail: o episódio da história da pessoa, a capa do filme dela e um bo
 caso('o botão: abre o episódio pronto na tela de filme, ligado ao filme de origem, só para a dona dele, sem gastar nada', async (m) => {
   const w = ligado(m), { id, f } = assinante(w), outra = assinante(w, { dias: 1 }); await roda(w); const url = linkDe(cartas(w, id)[0]), escritas = w.banco.escritas.length
   assert.ok(!url.includes('Crumbs') && !decodeURIComponent(url).includes('Olive'), 'a história não viaja no endereço')
-  const d = await destino(w, url, id), q = d.searchParams; assert.equal(d.pathname, '/create/film'); assert.deepEqual([q.get('engine'), q.get('duration'), q.get('language'), q.get('aspect'), q.get('script_mode')], ['seedance', '15', 'en', '9:16', 'ai'])
+  const d = await destino(w, url, id), q = d.searchParams; assert.equal(d.pathname, '/create/film'); assert.equal(q.get('voice_mode'), null); assert.deepEqual([q.get('engine'), q.get('duration'), q.get('language'), q.get('aspect'), q.get('script_mode')], ['seedance', '15', 'en', '9:16', 'ai'])
   assert.deepEqual([q.get('utm_source'), q.get('utm_medium'), q.get('utm_campaign')], ['lifecycle', 'email', 'subscriber_episode'])
   const { chegadaNaTelaNova } = w.carrega('lib/create/chegadaNaTelaNova2412.ts'), { filmParamsSupported } = w.carrega('lib/create/entry.ts'), { limpos, origem } = chegadaNaTelaNova(Object.fromEntries(q))
   assert.equal(origem.episodioDe, f.id); assert.equal(filmParamsSupported(limpos, { arrival: true }), true, 'a tela nova aceita o endereço inteiro')
@@ -85,6 +85,11 @@ caso('o botão: abre o episódio pronto na tela de filme, ligado ao filme de ori
   await w.abre(url, null, 'GoogleImageProxy'); assert.equal(w.banco.t.events.at(-1).metadata.bot, true)
   for (const ruim of ['', '?v=x', "?v=<script>&s=1", `?v=${uuid(77)}&s=${uuid(78)}&e=2`, `?v=${f.id}&s=${uuid(78)}&e=99999`]) { const r = await destino(w, 'https://www.usekineo.com/api/email/next-episode' + ruim, id); assert.ok(['/create/film', '/library'].includes(r.pathname) && !r.searchParams.get('prompt'), ruim) }
   w.banco.falha = ({ tabela }) => (tabela === 'videos' ? 'lanca' : null); assert.equal((await destino(w, url, id)).pathname, '/library', 'banco fora do ar: a Library')
+})
+
+caso('o filme falado continua falado: o botão leva a conversa junto', async (m) => {
+  const w = ligado(m);
+  const { FALA_DOS_PERSONAGENS_2511_VERSAO: versao } = w.carrega('lib/cinematic/falaDosPersonagens2511.ts'), falado = assinante(w, { filme: { title: 'The Talking Pie' }, recibo: { modelo: 'google/gemini-omni-flash/v1.2/reference-to-video', kling4_trial: { motor_do_clipe: 'gemini_omni_flash', fala_2511: { versao, modo: 'falado', falas: [[{ quem: 'Pip', fala: 'I love pie.' }]] } } } }); await roda(w); assert.equal((await destino(w, linkDe(cartas(w, falado.id)[0]), falado.id)).searchParams.get('voice_mode'), 'characters')
 })
 
 caso('quem recebe: assinante em dia, de fora, na lista, com crédito para um filme e sem filmar há 3 dias', async (m) => {
@@ -439,6 +444,7 @@ const CONTRAPROVAS = [
   ['o botão leva qualquer um à história', EPISODIO_SERVIDOR, "completedFilmRows(admin, FILM_COLUMNS).eq('id', filmId).eq('user_id', userId).maybeSingle()", "completedFilmRows(admin, FILM_COLUMNS).eq('id', filmId).maybeSingle()"],
   ['a linha guardada de outro filme abre', EPISODIO_SERVIDOR, ".eq('user_id', userId).eq('session_id', filmId).maybeSingle()", '.maybeSingle()'],
   ['o episódio abre solto, sem o filme de origem', EPISODIO_SERVIDOR, 'parentVideoId: filme.id, ', ''],
+  ['o episódio do filme falado abre narrado', EPISODIO_SERVIDOR, ', voiceMode: s?.voiceMode', ''],
   ['abre na tela antiga', EPISODIO_SERVIDOR, "`/create/film${link.slice(link.indexOf('?'))}&", "`/studio${link.slice(link.indexOf('?'))}&"],
   ['abre um filme que o saldo não paga', EPISODIO_SERVIDOR, 's <= alvo && custo(motor, s) <= credits', 's <= alvo'],
   ['abre um filme maior que o de antes', EPISODIO_SERVIDOR, 's <= alvo && custo(motor, s) <= credits', 'custo(motor, s) <= credits'],
