@@ -90,8 +90,10 @@ check('15. nenhum "episode N" digitado', !literalEpisodeN, literalEpisodeN ? `ac
 const wordNumber = body.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(episodes?|credits?|films?|videos?)\b/i)
 check('16. nenhum número por extenso com unidade pública', !wordNumber, wordNumber ? `achado "${wordNumber[0]}"` : undefined)
 check(
-  '17. o número de episódios vem de AFTER_THE_FILM_FACT.season',
-  /const SEASON = AFTER_THE_FILM_FACT\.season/.test(body) && /\{SEASON\.episodes\}|SEASON\.episodes\}/.test(body),
+  '17. FAQ e página explicam a escolha de uma ideia sem prometer uma quantidade fixa',
+  /const SEASON = AFTER_THE_FILM_FACT\.season/.test(body) &&
+    /a:\s*SEASON\.what,/.test(body) && /\{SEASON\.what\}/.test(jsx) &&
+    !/SEASON\.(episodes|firstEpisode|lastEpisode)|EPISODE_RANGE/.test(body),
 )
 check(
   '18. planos e motores vêm de PLAN_FACTS / ENGINE_FACTS',

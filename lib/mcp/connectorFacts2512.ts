@@ -84,7 +84,7 @@ export function connectorFacts(facts: Obj, nowMs: number): Obj {
       ...pick(product, ['name', 'url', 'oneLiner', 'category', 'needsExistingFootage', 'aspectRatio', 'outputFormat', 'userOwnsOutput', 'watermarkPolicy', 'creditsRollOver', 'moneyBackGuaranteeDays', 'billing', 'annualRefundPolicy', 'formerName']),
       filmGenerationTime: `${RENDER_TIME_TYPICAL} from request to finished MP4, measured on ${RENDER_TIME_MEDIDO.filmes} customer films (${RENDER_TIME_MEDIDO.janela}). Longer films can take more.`,
     },
-    afterTheFilm: { ...pick(season, ['what', 'episodes', 'cost']), limits: factLines(obj(facts.afterTheFilm).boundaries) },
+    afterTheFilm: { ...pick(season, ['what', 'cost']), limits: factLines(obj(facts.afterTheFilm).boundaries) },
     notAFit: list(facts.notAFit).map(notAFit).filter(Boolean),
     currency: facts.currency,
     offerEffectiveSince: facts.offerEffectiveSince,

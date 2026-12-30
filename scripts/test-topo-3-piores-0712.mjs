@@ -20,13 +20,13 @@ const PAGES = [
   {
     key: 'howMuchDoYoutubeShortsPay',
     file: 'app/how-much-do-youtube-shorts-pay/page.tsx',
-    campaign: 'starter_shorts_pay',
+    campaign: 'conv3012_how-much-do-youtube-shorts-pay',
     citedSnippet: 'YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000',
   },
   {
     key: 'howMuchDoInstagramReelsPay',
     file: 'app/how-much-do-instagram-reels-pay/page.tsx',
-    campaign: 'starter_reels_pay',
+    campaign: 'conv3012_how-much-do-instagram-reels-pay',
     citedSnippet: 'Instagram does not publish a pay rate per 1,000 Reels views',
   },
 ]

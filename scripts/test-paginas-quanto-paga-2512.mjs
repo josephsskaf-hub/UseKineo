@@ -4,18 +4,19 @@ import assert from 'node:assert/strict'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 
 const PAGES = [
-  ['how-much-do-instagram-reels-pay', 'How Much Do Instagram Reels Pay Per 1,000 Views? (2026)', 'reels', 'starter_reels_pay', 'reels-start-a-short'],
-  ['youtube-shorts-rpm-by-niche', 'YouTube Shorts RPM by Niche (2026)', 'nichos', 'starter_rpm_by_niche', 'rpm-start-a-short'],
+  ['how-much-do-instagram-reels-pay', 'How Much Do Instagram Reels Pay Per 1,000 Views? (2026)', 'reels', 'conv3012_how-much-do-instagram-reels-pay', 'reels-start-a-short'],
+  ['youtube-shorts-rpm-by-niche', 'YouTube Shorts RPM by Niche (2026)', 'nichos', 'conv3012_youtube-shorts-rpm-by-niche', 'rpm-start-a-short'],
   ['how-much-does-tiktok-pay', 'How Much Does TikTok Pay Per 1,000 Views in 2026?', 'tiktok', 'starter_tiktok_pay', 'tiktok-pay-start-a-video'],
   ['can-you-monetize-ai-videos', 'Does YouTube Pay for AI-Generated Videos? (2026)', 'ia', 'starter_monetize_ai_videos', 'monetize-start-a-short'],
   ['tiktok-vs-youtube-shorts-monetization', 'TikTok vs YouTube Shorts: Which Pays More in 2026?', 'redes', 'starter_tiktok_vs_shorts', 'compare-start-a-short'],
-  ['seedance-vs-veo-vs-kling', 'Seedance vs Veo vs Kling for Shorts (2026): measured on 910 real renders', 'motores', 'starter_engines_compared', 'engines-start-a-short'],
-  ['best-ai-shorts-generators', '13 Best AI Tools for YouTube Shorts (2026)', 'ferramentas', 'starter_best_generators', 'roundup-start-a-short'],
+  ['seedance-vs-veo-vs-kling', 'Seedance vs Veo vs Kling for Shorts (2026): measured on 910 real renders', 'motores', 'conv3012_seedance-vs-veo-vs-kling', 'engines-start-a-short'],
+  ['best-ai-shorts-generators', '13 Best AI Tools for YouTube Shorts (2026)', 'ferramentas', 'conv3012_best-ai-shorts-generators', 'roundup-start-a-short'],
   ['state-of-ai-shorts-2026', 'State of AI Shorts 2026', 'estudo', 'starter_state_of_ai_shorts', 'study-start-a-short'],
 ]
 // Leitura do banco de mentira para a página de motores: a resposta curta tem de usar estes números.
 const linha = (qualityMode, films) => ({ qualityMode, films, people: films, medianSeconds: 45 })
 const LEITURA = { rows: [linha('fast', 300), linha('cinematic_ai', 590), linha('cinematic_veo', 7), linha('cinematic_kling', 13), linha('cinematic_hollywood', 0), linha('cinematic_h3', 0), linha('cinematic_omni', 0)], totalFilms: 910, windowDays: 90, measuredOn: '2026-12-25', measured: true }
+const NICHES = 'lib/seo/shortsNiches.ts'
 const RPM = 'app/youtube-shorts-rpm-by-niche/page.tsx', BOTAO = 'components/seo/MakeThisShort.tsx'
 const solta = s => s.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replaceAll('&amp;', '&').replaceAll('’', "'")
 const PROMESSA = /\$|\d|earn (?:money|more)|make money|income|profit|views|auto|schedul|every day/i
@@ -67,18 +68,18 @@ async function prova(trocas = {}) {
     assert.equal(links[0][2], SERIES_DA_ABERTURA.nichos[0].frase, 'a primeira linha é o episódio 1 da abertura')
     assert.ok(html.indexOf('RPM table below') < html.indexOf('class="cena-nicho"'), 'o cartão que diz "table below" fica acima da tabela')
   }
-  const botao = load(BOTAO).default({ idea: 'Why an octopus has three hearts.', campaign: 'starter_rpm_by_niche', row: 26 })
+  const botao = load(BOTAO).default({ idea: 'Why an octopus has three hearts.', campaign: 'conv3012_youtube-shorts-rpm-by-niche', row: 26 })
   eventos.length = 0
   botao.props.onClick()
-  assert.deepEqual(eventos.map(([n, d]) => [n, d.source, d.placement, d.example_index]), [['organic_topic_submitted', 'starter_rpm_by_niche', 'niche_row', 26], ['organic_cta_clicked', 'starter_rpm_by_niche', 'niche_row', 26]], 'os dois eventos que a casa já lê')
+  assert.deepEqual(eventos.map(([n, d]) => [n, d.source, d.placement, d.example_index]), [['organic_topic_submitted', 'conv3012_youtube-shorts-rpm-by-niche', 'niche_row', 26], ['organic_cta_clicked', 'conv3012_youtube-shorts-rpm-by-niche', 'niche_row', 26]], 'os dois eventos que a casa já lê')
   assert.equal(eventos[1][1].mirrors, 'organic_topic_submitted')
 }
 
 await prova()
 const troca = (arquivo, de, para) => { const s = source(arquivo); assert.ok(s.includes(de), `âncora: ${de}`); return { [arquivo]: s.replace(de, () => para) } }
 const defeitos = {
-  'ideia repetida': troca(RPM, 'Why honey almost never goes bad.', 'Why an octopus has three hearts.'),
-  'promessa de ganho': troca(RPM, 'Why cutting an onion makes you cry.', 'How to make money with an onion.'),
+  'ideia repetida': troca(NICHES, 'Why honey almost never goes bad.', 'Why an octopus has three hearts.'),
+  'promessa de ganho': troca(NICHES, 'Why cutting an onion makes you cry.', 'How to make money with an onion.'),
   'linha sem botão': troca(RPM, '<MakeThisShort idea={n.idea} campaign={CAMPAIGN} row={i + 1} />', '{i < 26 && <MakeThisShort idea={n.idea} campaign={CAMPAIGN} row={i + 1} />}'),
   'link sem a ideia': troca(BOTAO, 'prompt: idea', "prompt: 'A film'"),
   'clique sem medição': troca(BOTAO, "void trackEvent('organic_cta_clicked'", "void (0 as any)?.('organic_cta_clicked'"),

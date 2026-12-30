@@ -1,7 +1,7 @@
 import { ROUNDUP_TEXT_RELEASE, ROUNDUP_TEXT_REVIEWED } from '@/lib/seo/roundupText0612'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { TRIAL_SEEDANCE15_FILMS, creditosDesde, dataDoPreco, dataPorExtenso, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_SEEDANCE15_FILMS, creditosDesde, dataDoPreco, dataPorExtenso, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefinition'
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
@@ -25,8 +25,10 @@ import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 // app/alternatives/[competitor]/page.tsx). Static + FAQPage + BreadcrumbList
 // + ItemList JSON-LD so Google and answer engines can lift the ranking.
 
+import { SERIES_DA_ABERTURA } from '@/lib/seo/serieDaAbertura'
+import FilmEnding from '@/components/seo/FilmEnding'
 import type { Metadata } from 'next'
-import { activeFreeFirstFilmOfferSentence, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
@@ -187,7 +189,7 @@ const TOOLS: Tool[] = [
       `Kineo turns a single typed topic into a finished faceless Short — script, AI voiceover, matched visuals and captions — with no footage, no camera and no timeline. Measured on Kineo’s own renders, a film is ready ${PRODUCT_TIME.inMedian}, and you can also paste your own script${AVATAR_PUBLIC ? ', choose among several video engines or add a talking AI Presenter' : ' or choose among several video engines. It does not offer an AI presenter or avatar today — if you need a face on screen, an avatar tool like HeyGen fits better'}. It is narrow on purpose: it does one job, idea-to-postable-Short, and does not try to be a general editor.`,
     bestFor: 'Faceless creators starting from just an idea, with no source video to work from.',
     fromScratch: 'Yes',
-    freeTier: `${ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)}, no card`,
+    freeTier: trial ?? 'Check eligibility in Film',
     startingPrice: STARTER_MO,
   },
   {
@@ -339,7 +341,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Are there free AI Shorts generators?',
-    a: `Most tools here have a limited free plan or trial, usually with a watermark or a monthly cap. ${ft(OFFER, 'Kineo lets a new account create, download and share up to 3 watermarked Fast videos every 24 hours with no credit card.', OFFER.copy.sentence)} Paid plans remove the watermark and add credits — Kineo Starter is ${STARTER_MONTH} as a USD reference price. Customers in Brazil normally pay in BRL (reais); check the checkout for the amount.`,
+    a: `Most tools here have a limited free plan or trial, usually with a watermark or a monthly cap. ${trial ?? 'Check eligibility in Film.'} Paid plans remove the watermark and add credits — Kineo Starter is ${STARTER_MONTH} as a USD reference price. Customers in Brazil normally pay in BRL (reais); check the checkout for the amount.`,
   },
   {
     q: 'How should I choose an AI Shorts generator?',
@@ -353,8 +355,9 @@ const PAGE_BG = PAGINA_CLARA_FUNDO // KINEO-PAGINAS-IA-CLARAS-2110 — era '#000
 const CARD = { background: '#FFFFFF', border: '1px solid #E4E4E0', borderRadius: 14 }
 const ACCENT = '#0A5CFF'
 const MUTED = '#5A5F67'
+const CAMPAIGN = 'conv3012_best-ai-shorts-generators'
 const CTA_URL =
-  '/free-ai-shorts-generator?utm_source=best-roundup&utm_medium=seo&utm_campaign=seo-sprint'
+  '/free-ai-shorts-generator?utm_source=best-roundup&utm_medium=seo&utm_campaign=seo-sprint&intent_campaign=' + CAMPAIGN
 
 export default function BestAiShortsGeneratorsPage() {
   const best = bestGeneratorAnswer() // KINEO-GEO-RODADA3-2026-10-08
@@ -468,12 +471,13 @@ export default function BestAiShortsGeneratorsPage() {
         }
       `}</style>
 
-      <PaginaClaraTopo conta />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <PaginaClaraTopo filmCampaign={CAMPAIGN} conta />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <AberturaComSerie
         titulo={PAGE_HEADING}
         resposta="Use a generator for a Short from an idea, or a clipper for footage you already have."
         serie="ferramentas"
-        campanha="starter_best_generators"
+        starter={{ label: 'Try Kineo with one topic', submit: 'Start my Short' }}
+        campanha={CAMPAIGN}
         ancora="roundup-start-a-short"
         variante="citation_film_top_2411"
       />
@@ -499,7 +503,7 @@ export default function BestAiShortsGeneratorsPage() {
         {best ? <p data-kineo="geo-r3-answer" style={{ color: '#0E1116', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 14px' }}>{currentFilmLabel2011(best.lead)}</p> : null}
 
         {thisEdition && <CitationFilmSlot active><CitationFilmShortAnswer>{legacyAnswer}</CitationFilmShortAnswer></CitationFilmSlot>}
-        <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
+        <PaginaClaraCards filmCampaign={CAMPAIGN} />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           The best AI tools for YouTube Shorts are not doing the same job. Some generate a
           whole video from an idea, some re-clip
@@ -593,7 +597,7 @@ export default function BestAiShortsGeneratorsPage() {
           </div>
         </section>
 
-        {best ? <GeoRodada3Section answer={best} /> : null}
+        {best ? <GeoRodada3Section answer={best} filmCampaign={CAMPAIGN} /> : null}
 
         {/* How to choose */}
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 12px' }}>
@@ -801,8 +805,7 @@ export default function BestAiShortsGeneratorsPage() {
             Many tools here assume you already have something — a long video to clip, a script to
             narrate, a clip to caption, or an avatar to render. Kineo starts from nothing but a
             topic and hands you a finished, ready-to-post 9:16 Short: hook-first script, AI
-            voiceover, matched visuals and captions, {PRODUCT_TIME.inMedian}. Test
-            it free — {ft(OFFER, 'up to 3 watermarked Fast videos every 24 hours, no credit card.', `every new account${GRANT_COUNTRY_CLAUSE} gets ${TRIAL_GRANT_CREDITS_COPY} free credits — ${TRIAL_FIRST_FILM_PHRASE}, no card — films come out watermarked until you upgrade.`)}
+            voiceover, matched visuals and captions, {PRODUCT_TIME.inMedian}. {trial}
           </p>
           {/* KINEO-STARTER-EM-ARTIGO-2026-08-15 — aqui havia um `<a href={CTA_URL}>`
               CRU para `/free-ai-shorts-generator`: nenhum `organic_cta_clicked`
@@ -819,7 +822,7 @@ export default function BestAiShortsGeneratorsPage() {
               one-click starters da home = 278 pessoas / 68% de ativação. Mesmo
               componente da home/#70, nunca uma cópia. `CTA_URL` continua vivo no
               bloco "Keep reading" — lá ele é leitura, não é a oferta. */}
-          <p><OrganicCtaLink href="#roundup-start-a-short" source="starter_best_generators" placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="roundup-start-a-short" className="cena-vai">Try it with one topic</OrganicCtaLink></p>
+          <p><OrganicCtaLink href="#roundup-start-a-short" source={CAMPAIGN} placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="roundup-start-a-short" className="cena-vai">Try it with one topic</OrganicCtaLink></p>
         </section>
 
         {/* FAQ */}
@@ -873,7 +876,7 @@ export default function BestAiShortsGeneratorsPage() {
             <a href={CTA_URL} style={{ color: ACCENT, textDecoration: 'none' }}>
               Free AI Shorts generator
             </a>{' '}
-            — make your first faceless Short now, no card.
+            — start your first faceless Short from one idea.
           </li>
         </ul>
 
@@ -883,6 +886,10 @@ export default function BestAiShortsGeneratorsPage() {
           {competitorCheckedLabel()}; verify pricing and features on their official sites, as they change over time.
         </p>
       </div>
+      <FilmEnding idea={SERIES_DA_ABERTURA.ferramentas[0].frase} anchor="roundup-start-a-short" submit="Start my Short">
+        <h2>Compare the same idea across tools</h2>
+        <p>Open your topic in Film. Compare the script, voice and captions with what another generator makes from the same words.</p>
+      </FilmEnding>
     </main></CitationFilmExperiment>
   )
 }
