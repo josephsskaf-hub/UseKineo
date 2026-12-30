@@ -88,25 +88,37 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
 }
 
 export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number; conversoes?: number }
-export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas; origens?: OrigemDasContas[] }
+export type Caminho = { agora: Periodo; antes: Periodo; ha7Dias?: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas; origens?: OrigemDasContas[] }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
 export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
   const corte = inicioDaJanela(agora, 30), comeco = inicioDaJanela(agora, 30, 1)
-  const periodo = (de: number, ate: number): Periodo => {
-    const ids = contas.filter(c => paisQueCompra(c.signup_country) && ms(c.created_at) >= de && ms(c.created_at) < ate).map(c => c.id)
-    const porConta = passosPorConta(ids, filmes, eventos, pagos)
-    const passos = [...porConta.values()]
+  // Os passos dependem da pessoa. Monte o índice uma só vez para as duas coortes.
+  const atuais = new Set<string>(), anteriores = new Set<string>()
+  for (const c of contas) {
+    const em = ms(c.created_at)
+    if (paisQueCompra(c.signup_country) && em >= comeco && em <= agora) (em >= corte ? atuais : anteriores).add(c.id)
+  }
+  const porConta = passosPorConta([...atuais, ...anteriores], filmes, eventos, pagos)
+  const periodo = (ids: Set<string>): Periodo => {
+    const passos = [...ids].map(id => porConta.get(id)!)
     const quantos = (quais: (p: Passos) => boolean) => passos.filter(quais).length
     // VENDA-DA-APPLE-2812 — no período misto, uma venda do site sem abertura não cobre a desistência de outra conta.
-    const temApp = pagos.some(p => p.peloApp && porConta.has(p.user_id))
+    const temApp = pagos.some(p => p.peloApp && ids.has(p.user_id))
     return {
       contas: passos.length, filme: quantos(p => p.filme), oferta: quantos(p => p.oferta), pagamento: quantos(p => p.pagamento),
       depoisDaOferta: quantos(p => p.pagamentoDepoisDaOferta), pagou: quantos(p => p.pagou),
       ...(temApp ? { conversoes: quantos(p => p.pagamento && p.pagou) } : {}),
     }
   }
-  return { agora: periodo(corte, agora + 1), antes: periodo(comeco, corte) }
+  return { agora: periodo(atuais), antes: periodo(anteriores) }
+}
+
+/** A coorte usa a data da conta. Os passos também precisam parar no relógio daquela semana. */
+export function funilHa7Dias(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Periodo {
+  const corte = agora - 7 * DIA_MS
+  const ate = (e: { created_at: string }) => ms(e.created_at) <= corte
+  return caminhoDaCompra(corte, contas, filmes.filter(ate), eventos.filter(ate), pagos.filter(ate)).agora
 }
 
 // ── Estamos crescendo? ────────────────────────────────────────────────────────
@@ -217,6 +229,14 @@ export function quadroDasSemanas(caminho: Semana[] | undefined, gerais: SemanaGe
   ] }
 }
 
+/** Mesma régua para a contagem de altas e os selos, inclusive quando a diferença some ao arredondar. */
+export function variacao(agora: number, antes: number, pontos = false) {
+  const novo = !pontos && antes === 0 && agora > 0
+  const dif = pontos ? agora - antes : antes === 0 ? 0 : (agora - antes) / antes * 100
+  const valor = Math.round(Math.abs(dif))
+  return { novo, valor, sobe: novo || (valor > 0 && dif > 0) }
+}
+
 /** Quanto mudou de uma semana para a outra, já no arredondamento da tela: diferença que some na tela é "igual". */
 export function mudou(agora: number | null, antes: number | null | undefined, tipo: LinhaDaSemana['tipo']): number | null {
   if (agora === null || antes === null || antes === undefined) return null
@@ -245,7 +265,8 @@ export function maiorPerda(p: Periodo): string | null {
 export type DeSaida = { quem: string; nome?: string | null; plano: string; mensal: number; fim: string | null; motivo: string | null; texto: string | null }
 /** `assinantes` e `mensal` são de quem está em dia. `recusados`: tem plano, mas a última renovação foi recusada pelo cartão. `saindo` está dentro dos em dia.
  *  DUAS-ASSINATURAS-2612 — `duas`: contas com duas assinaturas cobrando ao mesmo tempo, desde quando. Só uma vale na conta. */
-export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number; vendas30?: number; vendas30Antes?: number }
+type Saldo = { mensal: number; assinantes: number }
+export type Dinheiro = Saldo & { antes?: Saldo; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number; vendas7Antes?: number; vendas30?: number; vendas30Ha7?: number }
 
 /** CARTAO-RECUSADO-2512 — a recusa vale enquanto não vier um pagamento depois dela. */
 export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at?: string | null }[], pagos: readonly { user_id: string | null; created_at?: string | null }[]): Set<string> {
@@ -258,13 +279,43 @@ export function comCartaoRecusado(recusas: readonly { user_id: string | null; cr
   return new Set([...ultimo(recusas)].filter(([id, quando]) => quando > (pagou.get(id) ?? 0)).map(([id]) => id))
 }
 
-export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7' | 'vendas30' | 'vendas30Antes'> {
+type Registro = { user_id: string | null; created_at?: string | null }
+
+/** Desfaz as mudanças por pessoa, inclusive quando a recusa virou saída ou a conta entrou e saiu na mesma semana. */
+export function dinheiroHa7Dias(agora: number, emDia: string[], vendas: Pagamento[], saidas: Evento[], recusas: Registro[],
+  pagos: Registro[], pagoPor: ReadonlyMap<string, { usd: number }>, casa: ReadonlySet<string>): Saldo | undefined {
+  const corte = agora - 7 * DIA_MS
+  const ate = (fim: number) => (e: Registro) => !!e.created_at && ms(e.created_at) <= fim
+  const antes = new Set(emDia)
+  const jaRecusados = comCartaoRecusado(recusas.filter(ate(corte)), pagos.filter(ate(corte)))
+  const recusados = comCartaoRecusado(recusas.filter(ate(agora)), pagos.filter(ate(agora)))
+  for (const id of recusados) antes.add(id)
+  for (const e of saidas) {
+    if (e.name === 'subscription_ended' && e.user_id && ms(e.created_at) > corte && ms(e.created_at) <= agora) antes.add(e.user_id)
+  }
+  for (const id of jaRecusados) antes.delete(id)
+  for (const v of vendas) if (ms(v.created_at) > corte && ms(v.created_at) <= agora) antes.delete(v.user_id)
+  let centavos = 0
+  for (const id of new Set([...emDia, ...antes])) {
+    if (casa.has(id)) { antes.delete(id); continue }
+    const usd = pagoPor.get(id)?.usd
+    if (usd === undefined || !Number.isFinite(usd) || usd <= 0) return undefined
+    if (antes.has(id)) centavos += Math.round(usd * 100)
+  }
+  return { mensal: centavos / 100, assinantes: antes.size }
+}
+
+export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7' | 'vendas7Antes' | 'vendas30' | 'vendas30Ha7'> {
   const datas = pagos.map(p => ms(p.created_at)).filter(q => q <= agora)
   const ultima = datas.length ? Math.max(...datas) : null
-  const mes = inicioDaJanela(agora, 30), entre = (de: number, ate = Infinity) => datas.filter(q => q >= de && q < ate).length
+  const corte = agora - 7 * DIA_MS
+  const entre = (dias: number, fim: number) => {
+    const de = inicioDaJanela(fim, dias)
+    return datas.filter(q => q >= de && q <= fim).length
+  }
   return {
     ultimaVenda: ultima === null ? null : new Date(ultima).toISOString(),
-    vendas7: entre(inicioDaJanela(agora, 7)), vendas30: entre(mes), vendas30Antes: entre(inicioDaJanela(agora, 30, 1), mes),
+    vendas7: entre(7, agora), vendas7Antes: entre(7, corte), vendas30: entre(30, agora), vendas30Ha7: entre(30, corte),
   }
 }
 
@@ -276,11 +327,11 @@ function tempoDesde(agora: number, quando: string): string {
 }
 
 /** As vendas de 30 dias saem da mesma lista da barra de 7 dias: toda venda nova. */
-export function fraseDaUltimaVenda(agora: number, { ultimaVenda, vendas30, vendas30Antes }: Pick<Dinheiro, 'ultimaVenda' | 'vendas30' | 'vendas30Antes'>): string {
+export function fraseDaUltimaVenda(agora: number, { ultimaVenda, vendas30 }: Pick<Dinheiro, 'ultimaVenda' | 'vendas30'>): string {
   if (!ultimaVenda) return 'Nenhuma venda ainda.'
   const ultima = `Última venda há ${tempoDesde(agora, ultimaVenda)}.`
-  if (vendas30 === undefined || vendas30Antes === undefined) return ultima // cópia guardada de antes desta conta existir
-  return `${ultima} Em 30 dias ${vendas30 === 0 ? 'não houve nenhuma' : vendas30 === 1 ? 'foi 1' : `foram ${vendas30}`}, nos 30 anteriores ${vendas30Antes || 'nenhuma'}.`
+  if (vendas30 === undefined) return ultima
+  return `${ultima} Em 30 dias ${vendas30 === 0 ? 'não houve nenhuma' : vendas30 === 1 ? 'foi 1' : `foram ${vendas30}`}.`
 }
 
 // ── Dia a dia ─────────────────────────────────────────────────────────────────
@@ -291,12 +342,14 @@ export type Dia = {
 
 export function diaADia(agora: number, contas: Conta[], filmes: Filme[], notas: Nota[], eventos: Evento[], pagos: Pagamento[], dias = 30): Dia[] {
   const inicio = inicioDaJanela(agora, dias)
-  const linhas = new Map<string, Dia>()
-  for (let i = 0; i < dias; i++) {
-    const dia = diaDe(inicio + i * DIA_MS)
-    linhas.set(dia, { dia, contas: 0, compra: 0, filmes: 0, soma: 0, notas: 0, boas: 0, pagamento: 0, vendas: 0 })
+  // Índice pelo dia de Brasília, sem formatar uma data para cada evento das duas janelas.
+  const linhas = Array.from({ length: dias }, (_, i): Dia => ({
+    dia: diaDe(inicio + i * DIA_MS), contas: 0, compra: 0, filmes: 0, soma: 0, notas: 0, boas: 0, pagamento: 0, vendas: 0,
+  }))
+  const linha = (quando: string) => {
+    const em = ms(quando)
+    return em >= inicio && em <= agora ? linhas[Math.floor((em - inicio) / DIA_MS)] : undefined
   }
-  const linha = (quando: string) => (ms(quando) <= agora ? linhas.get(diaDe(quando)) : undefined)
   for (const c of contas) { const l = linha(c.created_at); if (l) { l.contas++; if (paisQueCompra(c.signup_country)) l.compra++ } }
   for (const f of filmes) { const l = linha(f.created_at); if (l) l.filmes++ }
   for (const n of notas) {
@@ -305,16 +358,39 @@ export function diaADia(agora: number, contas: Conta[], filmes: Filme[], notas: 
   }
   const abriram = new Set<string>()
   for (const e of eventos) {
-    const l = linha(e.created_at), chave = diaDe(e.created_at) + e.user_id
-    if (l && e.user_id && ehPagamentoAberto(e) && !abriram.has(chave)) { abriram.add(chave); l.pagamento++ }
+    const l = linha(e.created_at)
+    if (!l || !e.user_id || !ehPagamentoAberto(e)) continue
+    const chave = l.dia + e.user_id
+    if (!abriram.has(chave)) { abriram.add(chave); l.pagamento++ }
   }
   for (const p of pagos) { const l = linha(p.created_at); if (l) l.vendas++ }
-  return [...linhas.values()]
+  return linhas
 }
 
 export function mediaDasNotas(dias: Pick<Dia, 'soma' | 'notas'>[]): number | null {
   const n = dias.reduce((t, d) => t + d.notas, 0)
   return n ? dias.reduce((t, d) => t + d.soma, 0) / n : null
+}
+
+/** Só as contas cobrem os 37 dias. Para os outros gráficos há 30 dias lidos, suficientes para 7 e 14. */
+export function diasHa7Dias(agora: number, contas: Conta[], filmes: Filme[], notas: Nota[], eventos: Evento[], pagos: Pagamento[], total: number | null) {
+  const corte = agora - 7 * DIA_MS
+  const dias = diaADia(corte, contas, filmes, notas, eventos, pagos, 14)
+  const resumo = (janela: Dia[]) => ({
+    nota: mediaDasNotas(janela),
+    contas: janela.reduce((t, d) => t + d.contas, 0),
+    filmes: janela.reduce((t, d) => t + d.filmes, 0),
+    pagamento: janela.reduce((t, d) => t + d.pagamento, 0),
+  })
+  const inicio = inicioDaJanela(corte, 30)
+  let mes = 0, novas = 0
+  for (const c of contas) {
+    const em = ms(c.created_at)
+    if (em > corte && em <= agora) novas++
+    if (em >= inicio && em <= corte) mes++
+  }
+  const graficos = { 7: resumo(dias.slice(-7)), 14: resumo(dias) }
+  return { total: total !== null && total >= novas ? total - novas : null, mes, hoje: dias[dias.length - 1], nota7: graficos[7].nota, graficos }
 }
 
 /** ULTIMAS-24H-2812 — as notas das últimas 24 horas, para ficar ao lado da semana. */
@@ -327,7 +403,7 @@ export function notasDas24h(agora: number, notas: Nota[]): Pick<Dia, 'soma' | 'n
 /** MOTORES-2812 — um filme entregue. `motor`: o nome público de quem o entregou. `minutos`: do pedido até ficar pronto; null quando não dá para ligar os dois. */
 export type FilmeDoMotor = { em: string; segundos: number; motor: string; nota: number | null; minutos: number | null }
 /** `boas`: de cada 100 filmes com nota, quantos chegaram à meta. `semana`: a nota dos últimos 7 dias contra a dos 7 anteriores. */
-export type LinhaDoMotor = { motor: string; filmes: number; comNota: number; nota: number | null; boas: number | null; minutos: number | null; semana: number | null }
+export type LinhaDoMotor = { motor: string; filmes: number; comNota: number; nota: number | null; boas: number | null; minutos: number | null; semana: number | null; notaSemana?: number | null; notaAntes?: number | null }
 export type TamanhoDoFilme = { nome: string; motores: LinhaDoMotor[] }
 export const DIAS_DOS_MOTORES = 14
 /** Com menos filmes com nota do que isto, a média ainda não diz nada. */
@@ -341,11 +417,12 @@ export function resumoDosMotores(agora: number, filmes: FilmeDoMotor[]): Tamanho
   const mediana = (v: number[]) => { const o = [...v].sort((a, b) => a - b), m = Math.floor(o.length / 2); return !o.length ? null : o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2 }
   const linha = (motor: string, lista: FilmeDoMotor[]): LinhaDoMotor => {
     const corte = agora - 7 * DIA_MS, notas = notasDe(lista), novas = notasDe(lista.filter(f => ms(f.em) >= corte)), velhas = notasDe(lista.filter(f => ms(f.em) < corte))
+    const semana = Math.min(novas.length, velhas.length) < POUCOS_FILMES ? null : mudou(media(novas), media(velhas), 'nota')
     return {
       motor, filmes: lista.length, comNota: notas.length, nota: media(notas),
       boas: notas.length ? Math.round(100 * notas.filter(v => v >= META_NOTA).length / notas.length) : null,
       minutos: mediana(lista.flatMap(f => (f.minutos === null ? [] : [f.minutos]))),
-      semana: Math.min(novas.length, velhas.length) < POUCOS_FILMES ? null : mudou(media(novas), media(velhas), 'nota'),
+      semana, ...(semana === null ? {} : { notaSemana: media(novas), notaAntes: media(velhas) }),
     }
   }
   const daJanela = filmes.filter(f => f.segundos > 0 && ms(f.em) >= agora - DIAS_DOS_MOTORES * DIA_MS && ms(f.em) <= agora)

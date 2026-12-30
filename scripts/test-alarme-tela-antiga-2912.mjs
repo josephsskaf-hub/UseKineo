@@ -372,7 +372,7 @@ function banco() {
     db.tabelas.falha = falha
     const parcial = await lerPainel()
     assert.equal(parcial.visitasDisponiveis, false)
-    assert.match(exibir(parcial), /1 pessoa.*— sem login.*Visitas sem login indisponíveis/)
+    assert.match(exibir(parcial), /1 pessoa.*N\/D sem login.*Visitas sem login indisponíveis/)
     assert.deepEqual(parcial.telas.map(t => [t.codigo, t.pessoas, t.pagam, t.semLogin]), [['abrir', 1, 1, null]])
   }
   db.tabelas.falha = 'visitas'

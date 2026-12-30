@@ -1,9 +1,9 @@
 'use client'
 // KINEO-SINAIS-2712 — "O que vem pela frente": o primeiro bloco do /admin, no computador e no celular. Só desenha; as contas moram em lib/admin/painel/sinais2712.ts.
 import type { Sinal, Veredito } from '@/lib/admin/painel/sinais2712'
+import { Comparacao } from './Comparacao'
 
 const n = (v: number, casas = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
-const rumo = (dif: number | null) => (dif === null ? undefined : dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce' : 'pn-igual')
 
 export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; veredito: Veredito | null; lendo: boolean }) {
   const semana = sinais[0]?.dias.at(-1)
@@ -14,11 +14,10 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
       const casas = s.tipo === 'nota' ? 1 : 0, cheios = s.serie.flatMap(v => (v === null ? [] : [v])), maior = Math.max(1, ...cheios)
       // A nota mora entre 6 e 10: com a barra começando no zero, a mudança sumiria.
       const altura = (v: number) => (s.tipo === 'nota' ? Math.max(4, 100 * (v - 6) / 4) : 100 * v / maior)
-      return <div key={s.id} data-sinal={s.id} className={rumo(s.dif)}>
+      return <div key={s.id} data-sinal={s.id}>
         <span>{s.forte && <em className="pn-forte" aria-label="sinal mais forte:">★</em>}{s.nome}</span>
-        <p><b>{s.valor === null ? (lendo ? <span className="pn-esq" style={{ height: 40, width: 72 }} aria-hidden="true" /> : '—') : n(s.valor, casas)}</b>
-          {s.dif !== null && <em className="pn-dif">{s.dif === 0 ? 'igual' : `${s.dif > 0 ? '▲' : '▼'} ${n(Math.abs(s.dif), casas)}`}</em>}</p>
-        <small className="pn-antes">{s.antes === null ? ' ' : `semana anterior: ${n(s.antes, casas)}`}</small>
+        <p><b>{s.valor === null ? (lendo ? <span className="pn-esq" style={{ height: 40, width: 72 }} aria-hidden="true" /> : 'N/D') : n(s.valor, casas)}</b>
+          <Comparacao agora={s.valor} antes={s.antes} formato={s.tipo} /></p>
         {s.frase && <small className="pn-porque">{s.frase}</small>}
         {s.ultimas24h && <small className={s.melhor ? 'pn-melhor' : undefined}>{s.ultimas24h}</small>}
         <div className="pn-mini" role="img" aria-label={`Semanas: ${s.serie.map(v => (v === null ? 'sem leitura' : n(v, casas))).join(', ')}`}>

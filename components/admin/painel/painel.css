@@ -24,11 +24,11 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-ok { color:var(--soft); font-size:14px; white-space:nowrap }
 .pn-ok i { display:inline-block; width:8px; height:8px; border-radius:9px; background:var(--bom); margin-right:8px }
 .pn-ok i.pn-parado { background:var(--soft) }
-.pn-hero { display:grid; grid-template-columns:1.15fr 1fr; gap:56px; padding:34px 0 46px; align-items:start }
+.pn-hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:56px; padding:34px 0 46px; align-items:start }
 .pn h1 { font-size:clamp(38px,5vw,76px); line-height:1; letter-spacing:-.045em; font-weight:700; text-wrap:balance; color:var(--ink) }
 .pn-sub { color:var(--soft); margin-top:16px!important; font-size:17px; max-width:46ch }
-.pn-nums { display:grid; grid-template-columns:repeat(3,auto); gap:36px; justify-content:space-between }
-.pn-nums b { display:block; font-size:38px; line-height:1.1; letter-spacing:-.035em; font-weight:700 }
+.pn-nums { display:grid; grid-template-columns:repeat(3,minmax(0,auto)); gap:20px; justify-content:space-between }
+.pn-nums b { display:block; font-size:clamp(26px,2.4vw,38px); line-height:1.1; letter-spacing:-.035em; font-weight:700 }
 .pn-nums span { color:var(--soft); font-size:14px }
 .pn-total { justify-content:start; gap:clamp(28px,7vw,110px); margin-top:20px }
 .pn-geral { margin-top:16px }
@@ -37,7 +37,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-meta p b { color:var(--ink) }
 .pn-trilho { height:8px; border-radius:9px; background:rgba(255,255,255,.09); overflow:hidden }
 .pn-trilho i { display:block; height:100%; border-radius:9px; background:var(--luz) }
-.pn-meta .pn-trilho+p { margin:12px 0 0 }
+.pn-meta .pn-trilho+p, .pn-meta .pn-comparacao+p { margin:12px 0 0 }
 /* MOTORES-2812: a nota de cada motor, por tamanho do filme */
 .pn-motores { list-style:none; padding:0; margin-top:14px!important }
 .pn-motores>li { display:grid; grid-template-columns:92px minmax(0,1fr); gap:0 20px; padding:18px 0; border-top:1px solid var(--fio) }
@@ -101,7 +101,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn .pn-legenda { margin-top:18px!important; font-size:13px }
 @media(max-width:1320px) { .pn-seis { grid-template-columns:repeat(3,minmax(0,1fr)) } }
 .pn-sinais span { font-size:14.5px; font-weight:600 }
-.pn-sinais p { display:flex; align-items:baseline; gap:10px; margin-top:4px }
+.pn-sinais p { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin-top:4px }
 .pn-sinais p b { font-size:clamp(30px,3vw,44px); line-height:1.05; letter-spacing:-.04em; font-weight:700 }
 .pn-sinais small { color:var(--soft) }
 /* sobe em verde, desce em vermelho, sempre com a seta ao lado */
@@ -148,7 +148,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-resumo { margin-top:16px!important; color:var(--soft); font-size:15.5px }
 .pn-resumo b { color:var(--ink) }
 .pn-selos { display:flex; flex-wrap:wrap; gap:6px; margin:5px 0 6px!important }
-.pn-selos span { padding:1px 10px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--soft); font-size:12.5px; font-weight:600; line-height:21px }
+.pn-selos span { padding:1px 10px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--soft); font-size:13px; font-weight:600; line-height:21px }
 .pn-selos [data-tom=assina] { background:var(--luz); color:#061216; font-weight:700 }
 .pn-selos [data-tom=pagou] { background:none; box-shadow:inset 0 0 0 1px var(--luz); color:var(--luz) }
 .pn-filme { display:grid; grid-template-columns:44px minmax(0,1fr); gap:14px; align-items:center }
@@ -168,7 +168,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-passos [data-tom=bom] { color:var(--bom) }
 .pn-passos [data-tom=ruim] { color:var(--ruim) }
 .pn-passos [data-tom=luz] { color:var(--luz) }
-.pn-passos time { font-size:12.5px; font-weight:500 }
+.pn-passos time { font-size:13px; font-weight:500 }
 .pn-quatro { grid-template-columns:repeat(4,auto); gap:22px }
 .pn-gente .pn-semcad>i { background:none; box-shadow:inset 0 0 0 2px var(--bom) }
 .pn-semcad small { white-space:normal }
@@ -197,7 +197,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-semanas td { white-space:nowrap }
 .pn-semanas td b { font-size:17px; font-weight:600; margin-right:8px; color:var(--soft) }
 .pn-semanas td:nth-child(2) b { font-size:21px; font-weight:700; color:var(--ink) }
-.pn-semanas td:not(:nth-child(2)) .pn-dif { font-size:12.5px; padding:1px 7px }
+.pn-semanas td:not(:nth-child(2)) .pn-dif { font-size:13px; padding:1px 7px }
 .pn-av { list-style:none; padding:0; margin-top:14px!important }
 .pn-av li { display:grid; grid-template-columns:22px 1fr; gap:12px; padding:15px 0; border-top:1px solid var(--fio) }
 .pn-av li:first-child, .pn-mu li:first-child { border:0 }
@@ -208,7 +208,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-cab strong { font-size:32px; letter-spacing:-.035em; line-height:1; white-space:nowrap }
 .pn-gr { width:100%; height:210px; display:block; margin-top:18px; touch-action:pan-y }
 .pn-gr.pn-baixo { height:184px }
-.pn-gr text { fill:var(--soft); font:500 12px Manrope,Arial,sans-serif }
+.pn-gr text { fill:var(--soft); font:500 13px Manrope,Arial,sans-serif }
 .pn-per { display:flex; justify-content:space-between; align-items:center; margin-top:52px; gap:20px; scroll-margin-top:20px }
 .pn-per h2 { font-size:28px }
 .pn-sw { display:flex; background:rgba(255,255,255,.07); border-radius:99px; padding:4px }
@@ -226,7 +226,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn table { width:100%; border-collapse:collapse; margin-top:14px }
 .pn th { text-align:left; color:var(--soft); font-weight:500; font-size:13px; padding:8px 10px 8px 0 }
 .pn td { padding:13px 10px 13px 0; border-top:1px solid var(--fio) }
-.pn td small { color:var(--soft) }
+.pn td small { color:var(--soft); font-size:13px }
 .pn tbody tr { position:relative; transform:translate(0) }
 .pn tbody tr:hover { background:rgba(255,255,255,.03) }
 .pn-pessoa { text-decoration:none; font-weight:600 }
@@ -238,6 +238,18 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-ps i { width:26px; height:6px; flex:none; border-radius:4px; background:rgba(255,255,255,.12) }
 .pn-ps i.pn-s { background:var(--luz) }
 .pn-ps span { margin-left:8px; color:var(--soft); font-size:13.5px }
+/* Comparações. A linha anterior pode quebrar mesmo quando o selo fica ao lado do número. */
+.pn .pn-comparacao { display:block; margin-top:5px; line-height:1.4 }
+.pn .pn-antes { display:block; color:var(--soft); font-size:13px; margin-top:3px; font-weight:500 }
+.pn .pn-igual .pn-dif { color:var(--soft) }
+.pn .pn-sinais .pn-comparacao, .pn .pn-motor-semana .pn-comparacao { display:contents }
+.pn-sinais .pn-antes, .pn-motor-semana .pn-antes { flex-basis:100% }
+.pn-motor-semana { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin-top:6px; font-size:14px }
+.pn-origens .pn-comparacao, .pn-resumo { text-align:right }
+.pn-resumo { flex:none }
+.pn .pn-semanas .pn-comparacao { display:inline-block; margin:0 }
+.pn-nums>div { min-width:0; overflow-wrap:anywhere }
+.pn-hero .pn-nums+.pn-nota { margin-top:12px }
 .pn-so, .pn-cel { display:none }
 .pn-mu { list-style:none; padding:0; margin-top:12px!important }
 .pn-mu li { padding:13px 0; border-top:1px solid var(--fio); display:grid; grid-template-columns:62px 1fr; gap:12px }
@@ -252,7 +264,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-oculto { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 @media(max-width:900px) {
   .pn-w { padding:0 18px 40px }
-  .pn-topo { flex-wrap:wrap; gap:6px 14px; padding:14px 0 6px }
+  .pn-topo { flex-wrap:wrap; gap:6px 14px; padding:14px 18px 6px; margin:0 -18px }
   .pn-logo { flex:1; min-height:44px }
   .pn-nav { order:3; flex:0 0 calc(100% + 36px); overflow-x:auto; scrollbar-width:none; margin:0 -18px; padding:0 14px }
   .pn-nav::-webkit-scrollbar { display:none }
@@ -267,14 +279,23 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-sub { margin-top:8px!important; font-size:15px; line-height:1.4 }
   .pn-meta { margin-top:18px }
   .pn-nums { gap:14px }
+  .pn .pn-dif { font-size:13px; padding:2px 7px }
+  .pn-cab { gap:8px }
+  .pn-cab>div:first-child { min-width:0 }
+  .pn-resumo { max-width:46% }
+  .pn-valor { gap:6px }
+  .pn-et .pn-comparacao { grid-column:2 }
+  .pn-nums>div>span:first-of-type { min-height:2.9em }
+  .pn .pn-nums:not(.pn-total) { grid-template-columns:1.35fr 1fr 1fr }
+  .pn-total { grid-template-columns:1.2fr 1fr 1fr }
   .pn-nums b { font-size:27px }
   .pn-nums span { font-size:13px; display:block }
   .pn-g2, .pn-g3 { grid-template-columns:minmax(0,1fr) }
   .pn-bl { padding:22px 18px; border-radius:22px }
   .pn-funil { display:block; margin-top:14px }
   .pn-fx { display:none }
-  .pn-et { display:grid; grid-template-columns:64px 1fr; gap:2px 10px; padding:11px 0 13px }
-  .pn-et b { font-size:27px; grid-row:span 2 }
+  .pn-et { display:grid; grid-template-columns:minmax(64px,max-content) minmax(0,1fr); gap:2px 10px; padding:11px 0 13px }
+  .pn-et b { font-size:27px; grid-row:span 3 }
   .pn-et :is(span,small) { margin:0 }
   .pn-et::after { content:''; position:absolute; left:0; bottom:0; height:4px; border-radius:4px; background:var(--serie); width:var(--p) }
   .pn-et+.pn-et { margin-top:6px }
@@ -290,9 +311,14 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-w>* { order:5 }
   .pn-w>:is(.pn-topo,.pn-frente,.pn-hero) { order:0 }
   .pn-cel { order:1; display:grid; grid-template-columns:1fr 1fr; gap:10px }
-  .pn-cel a { display:block; padding:14px 16px; border-radius:20px; background:var(--folha); text-decoration:none }
+  .pn-cel a { display:flex; align-items:center; flex-wrap:wrap; gap:0 5px; min-height:103px; padding:8px 10px; border-radius:20px; background:var(--folha); text-decoration:none }
   .pn-cel span, .pn-cel small { display:block; color:var(--soft); font-size:13px }
-  .pn-cel b { display:block; margin:3px 0 1px; font-size:30px; line-height:1.1; letter-spacing:-.035em; font-weight:700 }
+  .pn-cel a>span:first-child { flex-basis:100% }
+  .pn .pn-cel .pn-comparacao { display:contents }
+  .pn .pn-cel .pn-antes { flex-basis:100%; line-height:1.2; margin:0; text-wrap:balance }
+  .pn-cel small:not(.pn-antes) { max-width:46px; line-height:1.2 }
+  .pn-cel .pn-dif { margin-left:auto }
+  .pn-cel b { display:block; margin:0; font-size:30px; line-height:1.1; letter-spacing:-.035em; font-weight:700 }
   .pn-agora { order:1; margin:14px 0 0 }
   .pn-ag { grid-template-columns:minmax(0,1fr); grid-template-rows:none; margin-top:16px }
   .pn-ag>div:nth-child(2) { grid-column:auto; grid-row:auto }
@@ -318,7 +344,6 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-frente { margin-top:6px }
   .pn-frente .pn-rumo { font-size:21px }
   .pn-seis .pn-mini { height:44px; padding-top:8px }
-  .pn-seis .pn-antes { display:none }
   .pn-venda, .pn-fim { display:contents }
   .pn-w .pn-venda>*, .pn-w .pn-fim>* { margin-top:14px }
   .pn-w .pn-atencao { order:2 }

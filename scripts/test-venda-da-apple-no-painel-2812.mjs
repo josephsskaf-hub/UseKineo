@@ -1,7 +1,6 @@
 // VENDA-DA-APPLE-2812 — compras fictícias, sem banco nem rede.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import ts from 'typescript'
 import * as jsx from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -13,7 +12,7 @@ const puro = valor => JSON.parse(JSON.stringify(valor))
 function carregar(fontes = {}) {
   return createOfflineLoader({
     source: (arquivo, original) => fontes[arquivo] ?? original,
-    mocks: { stripe: { __esModule: true, default: class {} }, '@/lib/stripe': { stripe: {} }, '../serverEvents': { writeServerEvent: async () => {} } },
+    mocks: { 'react/jsx-runtime': jsx, stripe: { __esModule: true, default: class {} }, '@/lib/stripe': { stripe: {} }, '../serverEvents': { writeServerEvent: async () => {} } },
     globals: { performance },
   })
 }
@@ -83,17 +82,20 @@ function banco(profiles, events, videos = [], rpc) {
 }
 
 // VENDA-DA-APPLE-2812 — confere a porcentagem que a tela escreve.
-function funil(caminho, maiorPerda, fontes) {
+function funil(caminho, fontes) {
   const tela = fontes?.[TELA] ?? ler(TELA)
-  const trecho = tela.slice(tela.indexOf('function Funil('), tela.indexOf('const rumoDe'))
-  const js = ts.transpileModule(trecho, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-  const Funil = new Function('require', 'exports', 'Rio', 'maiorPerda', 'n', js + '\nreturn Funil')(() => jsx, {}, () => null, maiorPerda, String)
+  const trecho = tela.slice(tela.indexOf('function Funil('), tela.indexOf('const escreve'))
+  const { Funil } = carregar({ ...fontes, [TELA]: `
+    import { Comparacao } from './Comparacao'
+    import { maiorPerda } from '@/lib/admin/painel/contas'
+    const Rio = () => null, n = String
+    export ${trecho}` })(TELA)
   return renderToStaticMarkup(Funil({ caminho }))
 }
 
 async function provaFunil(fontes) {
   const { maiorPerda } = carregar(fontes)(CONTAS)
-  const contas = [conta('Lia'), conta('Beto'), conta('Cida', '2026-12-01')]
+  const contas = [conta('Lia'), conta('Beto'), conta('Cida', '2026-12-05')]
   const filmes = contas.slice(0, 2).map(c => ({ user_id: c.id, created_at: '2027-01-04T09:00Z', status: 'completed' }))
   const passos = filmes.flatMap(f => ['pricing_view', 'checkout_started', 'checkout_started'].map((name, i) =>
     ({ user_id: f.user_id, name, created_at: '2027-01-04T' + (10 + i) + ':00Z' })))
@@ -101,15 +103,16 @@ async function provaFunil(fontes) {
   const caminho = async (pessoas, eventos, videos) => {
     const { lerCaminho } = carregar(fontes)(LEITURA)
     const lido = await lerCaminho(banco(pessoas, eventos, videos), agora)
-    return puro({ agora: lido.agora, antes: lido.antes })
+    return puro({ agora: lido.agora, antes: lido.antes, ha7Dias: lido.ha7Dias })
   }
-  const tela = c => funil(c, maiorPerda, fontes)
+  const tela = c => funil(c, fontes)
   const perda = '1 pessoa abriu o pagamento e não pagou.'
   // VENDA-DA-APPLE-2812 — mesmos dados e resultado do site antes da alteração, inclusive a venda antiga sem abertura.
   const soSite = await caminho(contas, [...passos, ...site], filmes)
   assert.deepEqual(soSite, {
     agora: { contas: 2, filme: 2, oferta: 2, pagamento: 2, depoisDaOferta: 2, pagou: 1 },
     antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 },
+    ha7Dias: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 },
   })
   assert.ok(tela(soSite).includes('Pagaram</span><small>50% da etapa anterior') && tela(soSite).includes(perda))
   const venda = apple('Lia', '2027-01-05')
@@ -117,6 +120,7 @@ async function provaFunil(fontes) {
   const misto = await caminho(contas, [...abriu, venda, venda, apple('Cida', '2026-12-05')], filmes)
   assert.deepEqual([misto.agora.pagamento, misto.agora.pagou, misto.agora.depoisDaOferta], [2, 1, 2], 'a venda no iPhone prova a abertura')
   assert.deepEqual([misto.antes.pagamento, misto.antes.pagou], [1, 1])
+  assert.deepEqual([misto.ha7Dias.pagamento, misto.ha7Dias.pagou], [1, 1], 'a venda da Apple também comprova a abertura no recorte de sete dias atrás')
   assert.equal(maiorPerda(misto.agora), perda)
   assert.match(tela(misto), /Pagaram<\/span><small>50% da etapa anterior/)
   const ambas = await caminho(contas, [...abriu, venda, apple('Beto', '2027-01-05')], filmes)
@@ -168,6 +172,7 @@ async function provaDinheiro(fontes) {
   const tabela = subscriberMrr('basic', undefined).usd
   const resultado = await ler()
   assert.deepEqual([resultado.assinantes, resultado.mensal], [3, Number((19.99 + 19 + tabela).toFixed(2))], 'só o plano de teste sai da receita')
+  assert.equal(resultado.antes, undefined, 'sem o valor pago por Cida, mantém o atual e omite a comparação')
   assert.deepEqual(puro(leituras), ['Cida', 'Dora'].map(p_user => ['apple_sandbox_account_2712', { p_user, p_apple_network: false, p_take: false }]))
   for (const falha of ['erro', 'excecao']) {
     const preservado = await ler(falha)
