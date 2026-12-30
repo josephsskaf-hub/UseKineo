@@ -1,0 +1,109 @@
+execucao 52833412730 · tipos success · montagem success
+
+## RESUMO
+total 200 · verdes 140 · novos 3 · vermelhos nos dois 57 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-5-linguas-0311.mjs
+test-robo-ia-1011.mjs
+test-afiliado-ref-2026-09-08.mjs
+
+## NOS_DOIS
+test-brasil-volta-2026-10-03.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-kit-bf-venda-2010.mjs
+test-pais-sem-gratis-1310.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-atores-ia-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-ataque-checkout-3011.mts
+test-emails-regiao-1310.mjs
+test-oferta-3h-0411.mjs
+test-remix-paginas-3110.mjs
+test-versao-60s-1310.mjs
+test-clipes-2026-09-29.mjs
+test-em-alta-2610.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-frente-0411.mjs
+test-kit-bf-contract-2810.mjs
+test-pais-na-visita-0312.mjs
+test-saida-regiao-2026-10-07.mjs
+test-tela-nova-1011.mjs
+test-clipes-tres-2026-10-06.mjs
+test-ads-lote-1310.mjs
+test-agencias-destino-2711.mjs
+test-close-real-1910.mjs
+test-voz-conferida-2212.mts
+test-imagem-para-video-2026-09-25.mjs
+test-ads-amostra-2026-10-09.mjs
+test-caixa-unica-0411.mjs
+test-planos-botao-no-topo-0712.mjs
+test-regiao-paga-1011.mjs
+test-afiliados-40-2026-10-06.mjs
+test-black-friday-2026.mts
+test-equipe-business-2026-10-10.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-parede-2026-10-06.mjs
+test-google-landing-0111.mts
+test-next-shorts-placement-2026-09-01.mjs
+test-regiao-filme-199-1011.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-home-clips-first-2026-10-05.mjs
+test-library-aba-b-0612.mjs
+test-reserva-com-imagem-2011.mjs
+test-events-identity-stamp.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-destino-1610.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-por-post-1610.mjs
+test-engine-landing-intent.mjs
+test-origem-gemini-1012.mjs
+test-checkout-clareza-1610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-login-modal-1410.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-5-linguas-0311.mjs
+FALHA todas as provas verdes (1 erro(s)): C middleware: ramo próprio com noindex, follow (a sessão é renovada como sempre)
+  ok   mutante "italiano volta para o índice" fica vermelho (5 erro(s))
+  ok   mutante "francês sai do índice" fica vermelho (6 erro(s))
+  ok   mutante "qualquer 2 letras no fim vira língua" fica vermelho (2 erro(s))
+  ok   mutante "/for/urdu fica" fica vermelho (5 erro(s))
+  ok   mutante "alternate de fora sobrevive" fica vermelho (3 erro(s))
+  ok   mutante "middleware sem noindex" fica vermelho (1 erro(s))
+
+6 ok, 1 falha(s)
+
+## test-robo-ia-1011.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: trecho TRAVA 8.2 encontrado
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-robo-ia-1011.mjs:17:8) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-afiliado-ref-2026-09-08.mjs
+verificacoes: 10 · falhas: 1
+  ✗ o redirect vem antes da sessão (não depende de login)
