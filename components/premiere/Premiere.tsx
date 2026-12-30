@@ -191,6 +191,7 @@ function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereIte
 }
 
 export function PremiereStage(props: {
+  firstLook?: ReactNode
   surface: PremiereSurface
   title: string
   kicker?: string
@@ -238,10 +239,11 @@ export function PremiereStage(props: {
   useOnce(() => void trackEvent('premiere_first_picture', { surface, seconds: Math.round((Date.now() - shownAt.current) / 1000), pictures: fotos.length, from: fotos.length ? 'early' : comCapa ? 'cover' : 'clip' }), fotos.length > 0 || comCapa || (ready > 0 && !props.desfocarPrevia))
   const pct = props.progress == null ? null : Math.max(3, Math.min(100, Math.round(props.progress)))
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
-  if (props.layout === 'fluxo') return <EsperaNoFluxo rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
+  if (props.layout === 'fluxo') return <EsperaNoFluxo firstLook={props.firstLook} rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
     itens={items} prontas={ready} limpa={i => Boolean(i.posterLimpo && i.posterUrl)} proteger={Boolean(props.desfocarPrevia)} aviso={props.notify !== false ? <PremiereNotify surface={surface} /> : null}
     depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} pronto={props.pronto} historia={props.historia} podeSair={props.canLeave} fotos={fotos}>{props.children}</EsperaNoFluxo>
   if (props.layout === 'palco') {
+    if (props.firstLook) return <>{props.firstLook}</>
     // a cena grande: a que a pessoa tocou na fileira; senão a mais recente pronta; senão a que está sendo filmada agora
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')
     const grande = items.find((i) => i.key === escolhida) ?? ultimaPronta ?? items.find((i) => i.status === 'working') ?? items[0]

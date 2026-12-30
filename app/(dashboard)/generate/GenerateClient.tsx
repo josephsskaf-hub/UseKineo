@@ -388,6 +388,8 @@ import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
+import { useFirstLook } from '@/components/premiere/FirstLook2912'
+import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
 import PublishEarnCta from '@/components/PublishEarnCta' // KINEO-PUBLICAR-GANHAR-3110 — "Publish your film — get 10 credits each time someone makes their own version"
 import useWaitAbandon from '@/components/video/useWaitAbandon'
@@ -2207,6 +2209,7 @@ export default function GenerateClient({
   // KINEO-ESTREIA-3110 — o status de CADA cena que o poll já recebia e jogava fora: a sala ao vivo mostra a cena no segundo em que fica pronta.
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
+  const firstLook = useFirstLook(renderId, phase)
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
   const [brollPlanLoading, setBrollPlanLoading] = useState(false)
@@ -5202,6 +5205,11 @@ export default function GenerateClient({
       if (!res.ok || !id || (cenas ? d?.generation_id : d?.render_id) !== id) d = { state: 'none' }
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
+        if (firstLook.active) {
+          await firstLook.waitForEnd()
+          if (saiu) return
+          firstLook.delivered()
+        }
         setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
         relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
         setRecoveredDelivery(storedDelivery(d))
@@ -5433,6 +5441,7 @@ export default function GenerateClient({
           }
 
           if (relogio2912.current?.id === generationId) relogio2912.current?.filmado()
+          if (ESTREIA_NA_HORA_2912 !== 'off' && urls.length === 1) firstLook.clipAt.current = Date.now()
           setClipUrls(urls)
           setGenerateProgress(100)
           setPhase('clips_ready')
@@ -6982,7 +6991,9 @@ export default function GenerateClient({
           try {
             res = await fetch('/api/compose', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json',
+                ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1
+                  ? { 'x-kineo-first-look': '1' } : {}) },
               body: JSON.stringify(composePayload),
             })
             data = await res.json().catch(() => null) as Record<string, unknown> | null
@@ -7097,6 +7108,7 @@ export default function GenerateClient({
         }
 
         montagem2912?.montado(id, data?.espera2912)
+        if (data?.first_look) firstLook.start(id, data.first_look)
         const persistedQuality =
           typeof data?.quality === 'string'
             ? data.quality
@@ -7185,12 +7197,15 @@ export default function GenerateClient({
         const ytDesc = (analysis?.youtubeDescription ?? '').trim()
         if (ytDesc) params.set('ytdesc', ytDesc.slice(0, 600))
         const inicioGet2912 = Date.now()
+        if (firstLook.active) params.set('first_look', '1')
         const res = await fetch(
           `/api/compose/status/${encodeURIComponent(renderId as string)}?${params.toString()}`,
           { cache: 'no-store', signal: dispatchTimeoutSignal(60000) }
         )
         const data = await res.json()
         if (cancelled) return
+        const lookAction = firstLook.active ? firstLook.status(data) : undefined
+        if (firstLook.active && (!res.ok || data.reconcile || data.free15_gate_failed)) firstLook.remove()
         if (!res.ok) {
           if (res.status === 401) {
             // Keep the user-bound snapshot intact across authentication so the
@@ -7220,6 +7235,11 @@ export default function GenerateClient({
           if (!url) {
             consultar({ ausente: true, motivo: 'compose_done_without_video_url' })
             return
+          }
+          if (lookAction === 'deliver' && !data.free15_gate_failed) {
+            await firstLook.waitForEnd()
+            if (cancelled) return
+            firstLook.delivered()
           }
           setTextoEncurtadoK4(data.engine_note === 'narration_shortened') // KINEO-K4-SEMPRE-0511
           if (!deductedRef.current && data.creditsDeducted) {
@@ -7291,6 +7311,7 @@ export default function GenerateClient({
       } catch (err) {
         if (cancelled) return
         console.error('[generate] composing poll error:', err)
+        if (firstLook.active) firstLook.remove()
         const retry = ++composingPollErrorsRef.current
         if (retry <= MAX_TRANSIENT_POLL_ERRORS) {
           trackEvent('generation_poll_retry', {
@@ -15579,7 +15600,7 @@ export default function GenerateClient({
   // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
   const premiereMontando = phase === 'clips_ready' || phase === 'composing'
-  const premiereItems: PremiereItem[] = premiereMontando
+  const premiereItems: PremiereItem[] = firstLook.withdrawn ? [] : premiereMontando
     ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: clipUrls.length === sceneAnchorsRef.current.length ? sceneAnchorsRef.current[i] ?? null : null, posterLimpo: clipUrls.length === sceneAnchorsRef.current.length && capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011 — com cena caída a capa trocaria de cena: sem capa, desfocado
     : falRequestIds.map((_, i) => {
         const c = premiereClips.length === falRequestIds.length ? premiereClips[i] : undefined
@@ -17782,6 +17803,7 @@ export default function GenerateClient({
                 <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
+                firstLook={firstLook.panel}
                 pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
