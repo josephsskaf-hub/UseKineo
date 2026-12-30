@@ -433,6 +433,7 @@ import {
 import type { RefusalNotice } from '@/lib/entrega/refusalNotice'
 import { classificarEsperaDaGeracao } from '@/lib/entrega/generationWaitNotice'
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { ShortScriptChoice } from '@/components/fluxoA/ShortScriptChoice'
 import { useNaLingua } from '@/components/NaLingua'
 import RecusaBotao from '@/components/RecusaBotao' // KINEO-RECUSA-BOTAO-3110
 import { RECUSA_BOTAO_VERSION, fixDaRecusa, resolverBotoesDaRecusa, textoDoConserto, trocarDuracaoNoTexto, type RefusalFix, MURO_PRIMEIRO_FILME_VERSION, consertoAutomaticoDoPrimeiroFilme } from '@/lib/recusaBotao' // KINEO-RECUSA-BOTAO-3110 — a recusa vira botão · KINEO-MURO-PRIMEIRO-FILME-0311 — no 1º filme ela se aperta sozinha
@@ -2608,6 +2609,7 @@ export default function GenerateClient({
       ? lerDescidaDaUrl(searchParams?.get(DESCIDA_FILME_GRATIS_PARAM), SEEDANCE_SHORT_SECONDS)
       : null) // KINEO-PRIMEIRO-FILME-2026-10-13
   const duracaoConfirmadaRef = useRef<Duration | null>(null) // ROTEIRO-LONGO-2312 — a duração do clique no aviso vale mais que a do endereço, até o filme sair
+  const [shortChoice, setShortChoice] = useState<string | null>(null)
   const freeFilmDownshiftRef = useRef(false) // KINEO-PRIMEIRO-FILME-2026-10-13 — a guarda do autoanalyze desceu nesta montagem
   const [notaSubidaSegura, setNotaSubidaSegura] = useState<{ texto: string; para: number } | null>(null) // KINEO-MOTOR-15S-1510 — a nota do Studio quando o saldo segurou a duração colada/autofit
 
@@ -10214,8 +10216,17 @@ export default function GenerateClient({
       openOutOfCreditsModal()
       return
     }
-    consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
-    if (process.env.NODE_ENV === 'development') console.log(`[ux1] autoanalyze-effect -> handleAnalyze() key="${key.slice(0,40)}" phase=${phase} @${Date.now()}`)
+    // Both the server and the local balance check can reduce the duration.
+    // Do not consume the request until the author chooses what to do.
+    const needsShortConsent = searchParams.get('script_mode') === 'verbatim' &&
+      (freeFilmFrom !== null || activationAccountStatus === 'free') &&
+      mode === 'cinematic_ai' && aiEngine === 'seedance' && duration === SEEDANCE_SHORT_SECONDS &&
+      !roteiroCabeNoFilmeCurto(sp, SEEDANCE_SHORT_SECONDS, language)
+    if (needsShortConsent) {
+      setShortChoice(sp)
+      return
+    }
+    consumirAutoanalyze(key)
     // Revisão da E2b (achado 5): a 15 s no Seedance, roteiro pronto longo demais (Viral Now, ~110 palavras) iria sem
     // estruturar e a guarda do cinematic recusaria (422) — vira o teaser de 15 s em modo IA, a régua do filme curto.
     // KINEO-PONTAS-15S-IDIOMA-2026-09-29 — o teto da guarda na língua da fala (tr 45, de 47, en/pt/es 56).
@@ -15506,6 +15517,24 @@ export default function GenerateClient({
     : espera(CREDITS_READ_FAILED_COPY, () => { setCreditsLoading(true); tentarLerSaldoDeNovo() })
 
 
+  if (phase === 'idle' && shortChoice && shortChoice === searchParams.get('prompt')) {
+    const choose = (short: boolean) => {
+      const key = shortChoice.trim()
+      if (autoAnalyzeKeyRef.current === key) return
+      consumirAutoanalyze(key)
+      setShortChoice(null)
+      if (short) {
+        void handleAnalyze(shortChoice, { fromTopic: true, skipPreview: true, structureFirst: true, scriptModeOverride: 'ai', targetSeconds: SEEDANCE_SHORT_SECONDS, fixarDuracao: true })
+      } else {
+        pedidoParadoRef.current = key
+        openOutOfCreditsModal()
+      }
+    }
+    return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="script">
+      <TopoDoFilme passo="Script" />
+      <ShortScriptChoice onChoose={choose} />
+    </main>)
+  }
   if (editorNovo && voltandoACaixa && phase === 'idle') {
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="script"><TopoDoFilme passo="Script" /><p className="ff-linha" role="status">Taking you back to it…</p></main>)
   }

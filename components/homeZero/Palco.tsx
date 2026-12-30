@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
@@ -8,6 +8,7 @@ import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from
 import { celular, useEmCena, useMovimento } from './emCena'
 
 const doTipo = (lista: readonly CenaZero[], tipo: ShowcaseKind) => lista.filter(c => c.tipo === tipo)
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 const comecaEm = (cenas: CenaZero[], nome?: string) => { const i = cenas.findIndex(c => c.nome === nome); return i > 0 ? [...cenas.slice(i), ...cenas.slice(0, i)] : cenas }
 
@@ -96,7 +97,7 @@ export type EpisodioDoPalco = { frase: string; cena: CenaZero; imagem?: string }
 
 export type CampoDoPalco = {
   idea: string
-  changeIdea: (value: string) => void
+  changeIdea: (value: string, scene?: string) => void
   submit: () => void
   error: ReactNode
   box: RefObject<HTMLDivElement>
@@ -135,10 +136,25 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
     pausa.current = motivo
     setPausado(motivo !== null)
   }
-  const [guardada, setGuardada] = useState('')
+  // Restore the selection and text in the same paint. A known scene identifies
+  // both the tab and its cast. Older drafts only have the example sentence.
+  const [guardada, setGuardada] = useState<ReturnType<typeof ideiaDaAba>>(null)
+  useBeforePaint(() => {
+    if (donoDaHome === undefined) return
+    setGuardada(ideiaDaAba(donoDaHome))
+  }, [donoDaHome])
+  const savedScene = guardada?.tela === 'home' && (guardada.ajustes as { scene?: unknown } | undefined)?.scene
+  const salva = guardada && (lista.find(c => c.nome === savedScene) ??
+    lista.find(c => c.frase === guardada.texto || t(c.frase) === guardada.texto))
+  useBeforePaint(() => {
+    if (!salva) return
+    setTipo(salva.tipo)
+    setVez(doTipo(lista, salva.tipo).indexOf(salva))
+    setParado(true)
+    setGuardada(null)
+  }, [salva, lista])
   useEffect(() => {
     if (donoDaHome === undefined) return
-    setGuardada(ideiaDaAba(donoDaHome)?.texto ?? '')
     const parar = () => pausaHome('fim')
     window.addEventListener('touchstart', parar, { passive: true, capture: true })
     window.addEventListener('scroll', parar, { passive: true, capture: true })
@@ -147,14 +163,6 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       window.removeEventListener('scroll', parar, true)
     }
   }, [donoDaHome])
-  const salva = guardada && lista.find(c => c.frase === guardada || t(c.frase) === guardada)
-  useEffect(() => {
-    if (!salva) return
-    setTipo(salva.tipo)
-    setVez(doTipo(lista, salva.tipo).indexOf(salva))
-    setParado(true)
-    setGuardada('')
-  }, [salva, lista])
   const [foco, setFoco] = useState(false)
   const [saindo, setSaindo] = useState<CenaZero | null>(null)
   // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
@@ -246,7 +254,13 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       </div>
       <div className="hz-escolhe">
         <div className="hz-abas" role="group" aria-label={t('Choose a scene')}>
-          {(['film', 'cartoon'] as const).map(k => <button type="button" key={k} data-kind={k} aria-pressed={tipo === k} onClick={() => { if (k !== tipo) { setParado(false); mostra(k, 0) } }}>{t(k === 'film' ? 'Realistic' : 'Cartoon')}</button>)}
+          {(['film', 'cartoon'] as const).map(k => <button type="button" key={k} data-kind={k} aria-pressed={tipo === k} onClick={() => {
+            if (k === tipo) return
+            const keep = home && !!idea.trim()
+            if (keep) changeIdea(idea, daAba(k)[0].nome)
+            setParado(keep)
+            mostra(k, 0)
+          }}>{t(k === 'film' ? 'Realistic' : 'Cartoon')}</button>)}
           {cena.pronto && (!serie || serie[vez].frase === cena.frase) && <button type="button" className="hz-ver" data-showcase-play={cena.nome} aria-label={t('Watch') + ' · ' + frase} onClick={e => play(ativo, tipo === 'film' ? 1 : 2, e.currentTarget)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>{t('Watch')}</button>}
         </div>
@@ -257,7 +271,11 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
             <span><small>Episode {i + 1}</small>{e.frase}</span>
             {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
           </button>)}
-          {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
+          {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => {
+            if (home && idea.trim()) changeIdea(idea, c.nome)
+            setParado(true)
+            mostra(tipo, i)
+          }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
             <img src={miniZero(c.nome)} width={640} height={360} alt="" loading="lazy" decoding="async" fetchPriority="low" />
             {i === vez && <i aria-hidden="true" onAnimationEnd={avanca} />}

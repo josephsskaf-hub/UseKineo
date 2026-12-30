@@ -6,7 +6,7 @@
 // só para visitante) e a faixa de quem chega do ChatGPT.
 // REGRA DA FAXINA DE CLOAKING (10/11): nada aqui lê país, referrer nem navegador. A faixa do ChatGPT depende SÓ do utm_source do
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
@@ -25,13 +25,15 @@ export const HOME_IDEA_EVENT = 'home_idea_box'
 /** As 3 ideias prontas: os 3 primeiros filmes da casa da grade que têm ideia. */
 export const HOME_IDEA_CHIPS: readonly ShowcaseExample[] = SHOWCASE_FILMS.filter((f) => Boolean(f.idea)).slice(0, 3)
 
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 export function veioDoChatGpt(search: string): boolean {
   return /^chatgpt/i.test(new URLSearchParams(search).get('utm_source') ?? '')
 }
 
 export type HomeIdeaOpening = (field: {
   idea: string
-  changeIdea: (value: string) => void
+  changeIdea: (value: string, scene?: string) => void
   submit: () => void
   error: string
   box: RefObject<HTMLDivElement>
@@ -82,15 +84,15 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
 
   // IDEIA-DA-ABA-2512 — quem volta do editor ou recarrega acha a ideia na caixa.
   const escreveu = useRef(false)
-  useEffect(() => {
+  useBeforePaint(() => {
     if (openingOwner === undefined || escreveu.current) return
     const daAba = ideiaDaAba(openingOwner)
     if (daAba) setIdea(atual => atual || daAba.texto)
   }, [openingOwner])
-  function escrever(value: string) {
+  function escrever(value: string, scene = stage?.active.id) {
     escreveu.current = true
     setIdea(value); setError('')
-    if (openingOwner !== undefined) guardarIdeiaDaAba(openingOwner, { tela: 'home', texto: value })
+    if (openingOwner !== undefined) guardarIdeiaDaAba(openingOwner, { tela: 'home', texto: value, ajustes: { scene } })
   }
   if (siteNovoActive && openingOwner === undefined) return null
 

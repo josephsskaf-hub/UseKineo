@@ -1,0 +1,117 @@
+// Local only. Real editor components with in-memory accounts. Stop at the first API request.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { tela, pessoa, LONGA, IDEIA, GERADOR, EDITOR, DESENHO, ESCRITOR, ANALISE, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
+import { loader } from './test-support/recreate-loader-2912.mjs'
+
+const load = loader()
+const path = 'app/(dashboard)/studio/create/PedidoLocal.tsx'
+const draft = {text:LONGA,engine:'seedance',duration:35,verbatim:true,aspect:'16:9',language:'en',dialogue:null}
+const origin = 'https://example.test'
+function photo(t, name) {
+  if (!process.env.B2_PHOTOS) return
+  const dom = n => {
+    if (Array.isArray(n)) return n.map(dom)
+    if (!n || typeof n !== 'object') return n
+    if (typeof n.type !== 'string') return dom(n.props?.children)
+    const {fetchPriority,children,...props}=n.props
+    return React.createElement(n.type,{...props,ref:undefined,children:dom(children)})
+  }
+  const main = t.acha((_,tag)=>tag==='main')[0]
+  assert.ok(main)
+  fs.writeFileSync('scripts/.obra-local/b2-'+process.env.B2_PHOTOS+'-'+name+'.html',renderToStaticMarkup(dom(main)))
+}
+async function generate({change, plans=false, server=true, text=LONGA, verbatim=true, paid=false, seconds=35}={}) {
+  const memory = new Map()
+  const storage = {getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
+  Object.assign(globalThis,{sessionStorage:storage,document:{},window:{sessionStorage:storage,location:new URL('/create/film',origin)}})
+  const destination = load('lib/growth/studioSimples').pedidoDoStudioSimples({motor:'seedance',texto:text,duracao:seconds,formato:draft.aspect,lingua:'en',palavraPorPalavra:verbatim,campanha:'kineo_chatgpt_plugin',publicFilm:true})
+  const url = load('lib/create/pedidoNaAba2912').sendFilmRequest('u1',{...draft,text,verbatim,duration:seconds},destination)
+  assert.ok(url && !decodeURIComponent(url).includes(text.slice(0,10)))
+  const id = new URL(url,origin).searchParams.get('pedido')
+  const props = {id,reducedFrom:server&&!paid?String(seconds):undefined,initialViralPrompt:'',initialUserId:'u1',initialChipSeed:.5,refusalNotice:null,kineo1Visible:null,fluxoA:true,seedance15:true}
+  const account = {credits:10,balance:10,plan:'free',hasPaid:false,isStarter:false,isCreator:false,isStudio:false,entitlementsResolved:true,entitlementTier:'free',filmsDelivered:0,trialActive:true,seedance15:true,kineo1:false}
+  const t = await tela(pessoa(paid?150:10),path,props,url,p=>{
+    if (!paid && p.endsWith('/credits')) return [account]
+    if (!paid && p==='/api/me/plan') return [{plan:'free'}]
+    if (p==='/api/compose/active') return [{state:'none'}]
+    if ([ESCRITOR,ANALISE,FILMES].includes(p)) return [{error:'Offline test stop'},422]
+  },change,memory)
+  t.fala()
+  try {
+    const actions=()=>t.pedidos.filter(([p])=>[ESCRITOR,ANALISE,FILMES].includes(p))
+    const short=()=>t.botao(/Make the 15-second version/)
+    if (!verbatim || paid || text===IDEIA) {
+      assert.ok(!short())
+      assert.equal(actions()[0]?.[0],verbatim?ANALISE:ESCRITOR,'no extra step')
+      return
+    }
+    if (server && !plans && !change) photo(t,'film')
+    assert.equal(actions().length,0,'no rewriting before consent')
+    assert.ok(short(),'short version option')
+    assert.match(t.texto(t.acha((_,tag)=>tag==='main')[0]),/rewrite/i)
+    const full=t.botao(/See plans for the full script/)
+    assert.ok(full)
+    if (plans) {
+      await t.clica(full)
+      assert.equal(actions().length,0)
+      const dest=new URL(t.idas.at(-1),origin)
+      assert.equal(dest.pathname,'/pricing')
+      assert.ok(!decodeURIComponent(dest.href).includes('lighthouse'))
+      const back=load('lib/create/editorAttemptClient').purchasedEditorHref(dest.searchParams,'u1')
+      const ref=new URL(back,origin).searchParams.get('checkout_return')
+      const saved=load('lib/create/libraryFilmDraft').peekFilmDraft('u1',ref)
+      assert.deepEqual([saved?.text,saved?.duration,saved?.verbatim,saved?.aspect],[LONGA,seconds,true,draft.aspect])
+    } else {
+      const action=short()
+      await t.clica(action)
+      await t.clica(action)
+      assert.equal(t.de(ESCRITOR).length,1)
+      assert.equal(t.de(ESCRITOR)[0].targetSeconds,15)
+      assert.equal(t.de(ESCRITOR)[0].topic,LONGA)
+    }
+  } finally { await t.aba.desmontar() }
+}
+
+const old = {character:'nori',idea:'My wolf follows a yellow kite over the hills.',ideaId:null,language:'en',duration:35,captions:true}
+async function watch(change,character='otto',tabOnly=false) {
+  const href=load('lib/home/twoDoorsShowcase').showcaseEditorHref('cartoon',true,{character})
+  const session=tabOnly
+    ? [['kineo:ideia-da-aba',JSON.stringify({tela:'cartoon',texto:old.idea,ajustes:old,dono:'u1',em:Date.now()})]]
+    : [['kineo:visitante:desenho:v1:u1',JSON.stringify({t:Date.now(),dados:old})]]
+  const open=(url,data)=>tela(pessoa(150),DESENHO,{accountId:'u1',fluxoA:true,personagemInicial:new URL(url,origin).searchParams.get('character')??undefined},url,p=>p==='/api/kids-venda/status'?[{cartoon_plan:true}]:null,change,data)
+  const t=await open(href,session)
+  t.fala()
+  try {
+    const field=()=>t.acha((_,type)=>type==='textarea')[0]?.props.value
+    assert.ok(!field()?.includes(old.idea),'selected character wins')
+    assert.ok(t.texto(t.acha((_,tag)=>tag==='main')[0]).includes(character==='otto'?'Otto':'Leo'),'selected cast')
+    if(!change && character==='otto' && !tabOnly)photo(t,'cartoon')
+    const restore=t.botao(/Restore previous draft/)
+    assert.ok(restore,'one-tap return')
+    assert.equal(sessionStorage.getItem(session[0][0]),session[0][1])
+    await t.clica(restore)
+    assert.equal(field(),old.idea,'previous text')
+    assert.ok(t.texto(t.acha((_,tag)=>tag==='main')[0]).includes('Nori'),'previous character')
+    assert.ok(!t.botao(/Restore previous draft/))
+  } finally {await t.aba.desmontar()}
+}
+for (const [item,check] of [[5,generate],[9,()=>watch()]]) {
+  try { await check(); console.log('PASS',item) }
+  catch(e) {console.error(item,e);process.exitCode=1}
+}
+if(!process.exitCode) {
+  await generate({plans:true})
+  await generate({plans:true,seconds:60})
+  await generate({server:false})
+  await generate({verbatim:false})
+  await generate({paid:true})
+  await generate({text:IDEIA})
+  await watch(undefined,'leo')
+  await watch(undefined,'otto',true)
+  await assert.rejects(generate({change:['skip consent',GERADOR,'if (needsShortConsent)', 'if (false)']}),/no rewriting before consent/)
+  await assert.rejects(watch(['ignore explicit cast',EDITOR,'if (explicitHomeCast)', 'if (false)'],'leo'),/selected character wins/)
+  console.log('PASS shortcuts, plans, explicit choice, mutants 5 and 9')
+}

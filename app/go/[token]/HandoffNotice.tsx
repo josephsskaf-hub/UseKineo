@@ -52,7 +52,7 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
     utm_source: source, intent_campaign: campaign,
   }
   function openFilm(automatic: boolean) {
-    if (bot || sent.current || ('prerendering' in document && document.prerendering)) return
+    if (sent.current || (automatic && (bot || ('prerendering' in document && document.prerendering)))) return
     sent.current = true
     const query = new URLSearchParams(fields)
     query.set('go', token)
@@ -61,11 +61,11 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
     try {
       saveGuestFilmDraft(draft, sessionStorage, false, owner).forEach((value, key) => query.set(key, value))
     } catch {
-      // Keep the full script visible. The button can still POST the form.
+      // A manual submit can still POST this same form, even on its first tap.
       setBlocked(true)
-      return
+      return false
     }
-    if (!repeat) void fetch('/api/gpt/handoff/go', {
+    if (!repeat && !bot) void fetch('/api/gpt/handoff/go', {
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, automatic }),
     }).catch(() => {})
@@ -79,7 +79,7 @@ export function HandoffNotice({ token, owner, draft, bot, long, source, campaign
     detail={long ? 'Keep the full text below. In the editor, shorten it to 60 seconds or split it into episodes.' : 'Your full script is here. Open the editor to turn it into a film.'}>
     <pre tabIndex={0}>{draft.text}</pre>
     <form method="post" encType="multipart/form-data" action={bot || repeat ? '/create/film' : `/api/gpt/handoff/go?token=${encodeURIComponent(token)}`}
-      onSubmit={event => { if (!blocked) { event.preventDefault(); openFilm(false) } }}>
+      onSubmit={event => { if (!blocked && openFilm(false) !== false) event.preventDefault() }}>
       <input type="hidden" name="script" value={draft.text} />
       {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <button className="go-action" type="submit">{long ? 'Edit my script' : 'Open the editor'} <span aria-hidden="true">→</span></button>
