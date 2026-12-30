@@ -1,0 +1,21 @@
+execucao 52862276048 · tipos success · montagem success
+
+## RESUMO
+total 10 · verdes 7 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kineo-partners-2026-10-03.mjs
+test-afiliados-40-2026-10-06.mjs
+test-afiliado-por-post-1610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
