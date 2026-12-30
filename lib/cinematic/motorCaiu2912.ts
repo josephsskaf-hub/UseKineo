@@ -2,15 +2,23 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ConsultaDoGemini } from './geminiNaEsteira2511'
 
 export const MOTOR_CAIU_2912: 'public' | 'off' = 'public'
+export const MOTOR_BOM_DE_NOVO_3012: 'public' | 'off' = 'public'
+export const ESPERA_NARRADO_MS = 25_000
+export const ESPERA_CORRIDA_MS = 45_000
 export const SILENCIO_2912 = 150_000
 export type Motor2912 = {
   primeiro: string
   conta?: boolean
   semCorrida?: boolean
   porta?: boolean
-  reenvio?: 'enviando' | 'aceito' | 'incerto'
+  reenvio?: 'enviando' | 'aceito' | 'incerto' | 'sem_pedido'
   reenviosFala?: number
   falhaFala?: { erro: string; apos: number }
+  falhaNarrada?: { erro: string; apos: number }
+  segundaChance?: { apos: number } & (
+    | { estado: 'espera' | 'enviando' | 'incerto' | 'recusado' }
+    | { estado: 'aceito'; id: string }
+  )
   desde?: number
   kling?: string
   inicioKling?: number
@@ -47,6 +55,12 @@ export function erroFornecedor2912(c: ConsultaDoGemini): string | null {
   const http = /\bhttp_5\d\d\b/i.exec(s)?.[0]
   if (http) return http.toLowerCase()
   return null
+}
+
+// Uma resposta do fornecedor pode trazer 5xx no envelope e recusa no detalhe.
+export function erroNarrado3012(c: ConsultaDoGemini) {
+  if (/\b4\d\d\b|modera|content[ _-]?(?:filter|block|reject|checker|violation)|nsfw|unsafe|policy[ _-]violation/i.test(c.erro ?? '')) return null
+  return erroFornecedor2912(c)
 }
 
 export async function cancelarKling2912(id: string) {
