@@ -115,7 +115,8 @@ assert.equal(rota.split('{ partes: partesDaCena2412(i)! }').length, 3)
 assert.match(rota, /parsedScript\.hasMarkers && planoPorParteLigado2412\([^\n]+partesPorCena2412\(/)
 assert.match(rota, /aiPrompt: certas2412\.descricoes\[i\]/)
 // o ensaio seco usa o mesmo cálculo do envio, e o texto dele traz a imagem de cada parte juntada
-assert.equal(rota.split('calcularPartes2412()').length, 4) // + a leitura de quem aparece em cada plano curto (QUEM-NO-PLANO-CURTO-2912), com o mesmo cálculo
+assert.equal(rota.split('calcularPartes2412()').length, 5)
+assert.match(rota, /const buscarPessoas3012 =[\s\S]*?const partes = calcularPartes2412\(\)[\s\S]*?partes: partes\(i\)/)
 assert.ok(rota.indexOf('const calcularPartes2412 = () => {') < rota.indexOf('const partesDoEnsaio2512 ='))
 const ensaio = (troca, extra = {}) => { const E = carrega('lib/cinematic/omniMultiBlocoRota0612.ts', troca); return E.montarEnsaioOmniMultiBloco0612({ modo: 'public', casaExata: true, segundosAlvo: 35, aspecto: '9:16', narracaoCompleta: FALAS.join(' '), estiloVisual: 'photorealistic', manualShots: true, guias0812: true,
   cenas: FALAS.map((voiceover, i) => ({ prompt: DESCRICOES[i], voiceover, seconds: 8, ...(CENAS[i].length > 1 ? { partes: CENAS[i].map((k) => ({ prompt: PARTES[k].pexelsQuery, voiceover: PARTES[k].voiceover })) } : {}) })), ...extra }) }
