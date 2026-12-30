@@ -460,14 +460,14 @@ const aosOlhos = (p: Personagem3012): string => [p.papel, ...p.adjetivos.filter(
 export type Ficha3012 = { rotulo: string; aposto: string /* a folha, na marca do roteiro */; apresentacao: string /* o que o modelo lê */; semNome: boolean; palavras: readonly string[] /* como uma ação pode chamá-lo: "old broom", "snail driver" */ }
 export type Elenco3012 = { fichas: readonly [Ficha3012, Ficha3012]; historia: string /* a ideia com cada um pelo rótulo, para a direção de cena */ }
 
-export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia3012): Elenco3012 {
+export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia3012, duplaLeitor = false): Elenco3012 {
   const numerados = iguais && !(a.nome && b.nome), roupas = [roupaDe(a), roupaDe(b)] as const
   const trajes = iguais && roupas[0] === roupas[1] && aosOlhos(a) === aosOlhos(b) ? diferentes(roupas[0]) : roupas
   const ficha = (p: Personagem3012, i: 0 | 1): Ficha3012 => {
     const especie = maiuscula(p.especie), rotulo = p.nome ?? (numerados ? (i ? 'Second ' : 'First ') + especie : especie), traje = trajes[i], oficio = p.oficio
     const adjetivos = formaDeGente2512(p.especie) && !p.adjetivos.some((x) => /^(?:old|ancient|elderly)$/.test(x)) ? [...p.adjetivos, 'adult'] : p.adjetivos // bruxa, fada e elfo saem adultos no desenho
     const papel = (oficio && !p.papel.includes(oficio) ? oficio + ' ' : '') + p.papel
-    const inteiro = apostoDoBicho2412(rotulo, p.papel, { genero: p.genero, traje: traje || 'x', adjetivos }).replace(new RegExp(p.papel + '(?= with )'), papel)
+    const inteiro = apostoDoBicho2412(rotulo, p.papel, { genero: p.genero, traje: traje || 'x', adjetivos, duplaLeitor }).replace(new RegExp(p.papel + '(?= with )'), papel)
     const aposto = (traje ? inteiro : inteiro.split(' with ')[0]).replace(p.papel.split(' ').some((x) => DE_BRINQUEDO.has(x)) || p.adjetivos.some((x) => DE_BRINQUEDO.has(x)) ? / adult(?= )/ : /$^/, '')
     const um = (x: string): string => (/(?:scissors|pliers|tweezers|pants|jeans|glasses|headphones)$/.test(x) ? 'a pair of ' : artigo(x) + ' ') + x, visto = um([...p.adjetivos, p.papel].join(' ')) + (oficio ? ' who is ' + um(oficio) : '') + (traje ? ', with ' + traje : '')
     const palavras = [rotulo, p.nome ?? '', p.especie, p.papel, p.oficio, ...p.adjetivos, p.especie === 'vacuum' ? 'cleaner' : ''].join(' ').toLowerCase().split(/\s+/).filter(Boolean)

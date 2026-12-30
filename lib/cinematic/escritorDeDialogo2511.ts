@@ -8,6 +8,8 @@
 // (secaoDoDialogo2511), para acompanhar o parser dele.
 import { aparenciaDaDupla2812, direcaoDaDupla2812 } from '@/lib/cinematic/duplaDesenho2812'
 import { doisDaIdeia3012, DUPLA_PELO_CODIGO_3012, elencoDosDois3012, type Elenco3012 } from '@/lib/cinematic/elencoDaDupla3012' // KINEO-DUPLA-3-3012
+import { candidatoLeitor3012, impedimento3012, lerElenco3012, type ChamarLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
+import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
@@ -748,22 +750,26 @@ export const recusadosParaACasa2511 = (email: string | null | undefined, recusad
   contaDaCasaExata(email) && recusados.length ? { rejected_text: recusados.map((x) => x.slice(0, 3000)) } : {}
 
 /** O relato (rastro e resposta): só números e códigos, nunca a fala. */
-export type RelatoDoDialogo2511 = { versao: string; ok: boolean; cast?: 'code' | 'model' /* KINEO-DUPLA-3-3012: só na conversa de dois do desenho */; motivos?: string[] /* o que barrou cada tentativa, no caminho do código */; motivo: MotivoDoDialogo | MotivoDoCliente2511 | MotivoDasFalas3012 | 'chamada' | 'sem_tempo' | 'figura' | 'menor' | 'lingua' | null; falantes: number; falas: number; palavras: number; ms: number; prazo_ms: number | null; regua: ReguaDoDialogo2511; tentativas: number; motivo_1a: string | null; marcas_montadas: number }
+export type RelatoDoDialogo2511 = { versao: string; ok: boolean; caminho?: 'codigo' | 'leitor' | 'antiga'; leitor_ms?: number; recusa_leitor?: string; cast?: 'code' | 'model' | 'reader' /* KINEO-DUPLA-3-3012: só na conversa de dois do desenho */; motivos?: string[] /* o que barrou cada tentativa, no caminho do código */; motivo: MotivoDoDialogo | MotivoDoCliente2511 | MotivoDasFalas3012 | 'chamada' | 'sem_tempo' | 'figura' | 'menor' | 'lingua' | null; falantes: number; falas: number; palavras: number; ms: number; prazo_ms: number | null; regua: ReguaDoDialogo2511; tentativas: number; motivo_1a: string | null; marcas_montadas: number }
 export type ChamarModelo = (corpo: { model: string; temperature: number; max_tokens: number; response_format: unknown; messages: unknown[] }, prazoMs: number) => Promise<string | null>
 /** UMA chamada ao escritor (o modelo do escritor de hoje), com o prazo curto (prazoMs: ausente = 12 s; null = sem tempo, nem chama). Nunca lança: falhou,
  *  demorou ou saiu da régua = { script: null } e o motivo (a rota segue narrada). */
-export async function escreverDialogo2511(args: { ideia: string; segundos: number; chamar: ChamarModelo; agora?: () => number; prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean /* KINEO-BICHO-FALA-2412 */; dupla?: boolean; plano?: PlanoDoEscritor2412 | null /* KINEO-FALA-LONGA-30-2412: sempre com a régua do cliente, a positiva */ }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
+export async function escreverDialogo2511(args: { ideia: string; segundos: number; chamar: ChamarModelo; leitor?: ChamarLeitor3012; casa?: boolean; agora?: () => number; prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean /* KINEO-BICHO-FALA-2412 */; dupla?: boolean; plano?: PlanoDoEscritor2412 | null /* KINEO-FALA-LONGA-30-2412: sempre com a régua do cliente, a positiva */ }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
   const agora = args.agora ?? Date.now, t0 = agora()
   const prazo = args.prazoMs === undefined ? PRAZO_DO_DIALOGO_2511_MS : args.prazoMs
   const bicho = args.umPersonagem === true // KINEO-BICHO-FALA-2412: sempre com a régua do cliente, a positiva
   const plano = args.plano ?? null // KINEO-FALA-LONGA-30-2412
-  const dupla = bicho && args.dupla === true && !plano && args.segundos === 15 && ideiaComDupla2812(args.ideia)
-  const manterDois = dupla
+  const permite = bicho && args.dupla === true && !plano && args.segundos === 15
+  const leitor = permite && DUPLA_PELO_CODIGO_3012 === 'on' && leitorLigado3012(args.casa === true) ? args.leitor : undefined
+  const duplaOriginal = permite && ideiaComDupla2812(args.ideia)
+  let dupla = duplaOriginal || (!!leitor && candidatoLeitor3012(args.ideia))
+  let leituraMs = 0, recusaLeitor: string | undefined, consultou = false
   const regua: ReguaDoDialogo2511 = !bicho && !plano && (args.regua === undefined || args.regua === 'casa') ? 'casa' : 'cliente' // volta 5: null = a régua mais dura
   let tentativas = 0, motivo1: string | null = null, marcas = 0
-  let cast: 'code' | 'model' | null = null, elenco: Elenco3012 | null = null // KINEO-DUPLA-3-3012: quem escolheu os dois (null = a ideia foi recusada antes disso) e, quando foi o código, quem são
+  let cast: 'code' | 'model' | 'reader' | null = null, elenco: Elenco3012 | null = null // KINEO-DUPLA-3-3012: quem escolheu os dois (null = a ideia foi recusada antes disso) e, quando foi o código, quem são
   const motivos: string[] = []
-  const relato = (ok: boolean, motivo: RelatoDoDialogo2511['motivo'], d: Dialogo2511 | null): RelatoDoDialogo2511 => ({ versao: ESCRITOR_DE_DIALOGO_2511_VERSAO, ok, motivo, ...(cast ? { cast } : {}), ...(motivos.length ? { motivos } : {}),
+  const relato = (ok: boolean, motivo: RelatoDoDialogo2511['motivo'], d: Dialogo2511 | null): RelatoDoDialogo2511 => ({ versao: ESCRITOR_DE_DIALOGO_2511_VERSAO, ok, motivo, ...(cast ? { cast } : {}),
+    ...(leitor && cast ? { caminho: cast === 'reader' ? 'leitor' : cast === 'code' ? 'codigo' : 'antiga', leitor_ms: leituraMs, ...(recusaLeitor ? { recusa_leitor: recusaLeitor } : {}) } : {}), ...(motivos.length ? { motivos } : {}),
     falantes: d?.falantes.length ?? 0, falas: d ? d.secoes.reduce((n, s) => n + s.falas.length, 0) : 0, palavras: d ? d.secoes.reduce((n, s) => n + s.falas.reduce((m, f) => m + palavras(f.fala), 0), 0) : 0, ms: Math.max(0, agora() - t0), prazo_ms: prazo, regua, tentativas, motivo_1a: motivo1, marcas_montadas: marcas })
   const recusados: string[] = []
   if (regua === 'cliente' && !(bicho ? desenhoEmIngles2512(args.ideia) : ideiaEmIngles2511(args.ideia))) return { script: null, dialogo: null, relato: relato(false, 'lingua', null), recusados } // volta 5: só inglês
@@ -773,14 +779,36 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const travado = bicho ? travaDeUmPersonagem2412(textoDaHistoria) : null // KINEO-BICHO-FALA-2412: desenho famoso, idade de 1 a 17, cena de infância e nome solto, só neste modo
   if (travado) return { script: null, dialogo: null, relato: relato(false, travado, null), recusados }
   // KINEO-DUPLA-3-3012 — os dois saem da ideia. Com eles na mão, a trava da ideia vem antes da chamada; sem certeza de quem são, a chamada antiga lê a ideia, com as réguas dela.
-  const lidos = dupla && DUPLA_PELO_CODIGO_3012 === 'on' ? doisDaIdeia3012(textoDaHistoria) : null
+  let lidos = dupla && DUPLA_PELO_CODIGO_3012 === 'on' ? doisDaIdeia3012(textoDaHistoria) : null
+  if (leitor && dupla && !lidos) {
+    cast = 'model'
+    recusaLeitor = impedimento3012(args.ideia) ?? undefined
+    const bloqueio = travaDeUmPersonagem2412(args.ideia) ?? (ideiaDaDuplaBarrada3012(args.ideia) ? 'menor' : null)
+    if (!recusaLeitor && bloqueio) {
+      recusaLeitor = bloqueio
+      return { script: null, dialogo: null, relato: relato(false, bloqueio, null), recusados }
+    }
+    const sobra = (prazo ?? 0) - (agora() - t0) - MENOR_PRAZO_DA_SEGUNDA_2511_MS
+    if (!recusaLeitor && sobra > 0) {
+      const inicio = agora()
+      consultou = true
+      const resposta = await lerElenco3012(textoDaHistoria, leitor, agora, sobra)
+      leituraMs = Math.max(0, agora() - inicio)
+      if ('dois' in resposta) { lidos = resposta.dois; cast = 'reader' }
+      else recusaLeitor = resposta.motivo
+    } else recusaLeitor ??= 'sem_tempo'
+    // A reserva não pode transformar em par quem a ideia excluiu de forma explícita.
+    if (!lidos) dupla = duplaOriginal && !['um', 'muitos', 'gente', 'instrucao'].includes(recusaLeitor ?? '')
+  }
   if (lidos) {
-    cast = 'code'
-    const barrada = ideiaDaDuplaBarrada3012(textoDaHistoria) || (lidos !== 'muitos' && [lidos.a, lidos.b].some((p) => filhoteNaIdeia2412(semTamanhoDeBicho2812(textoDaHistoria), '', p.especie))) // as duas travas que a leitura da resposta antiga fazia por personagem
+    cast ??= 'code'
+    const ideiaInteira = leitor ? args.ideia : textoDaHistoria
+    const barrada = ideiaDaDuplaBarrada3012(ideiaInteira) || (lidos !== 'muitos' && [lidos.a, lidos.b].some((p) => filhoteNaIdeia2412(semTamanhoDeBicho2812(ideiaInteira), '', p.especie))) // as duas travas que a leitura da resposta antiga fazia por personagem
     if (barrada || lidos === 'muitos') return { script: null, dialogo: null, relato: relato(false, barrada ? 'menor' : 'muitos', null), recusados }
-    elenco = elencoDosDois3012(textoDaHistoria, lidos)
+    elenco = elencoDosDois3012(textoDaHistoria, lidos, cast === 'reader')
   }
   if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }
+  const manterDois = dupla
   const pedido = (bicho ? pedidoDeUmPersonagem2412(args.ideia, args.segundos, plano, dupla) : regua === 'cliente' ? pedidoDoDialogoDoCliente2511(args.ideia, args.segundos, plano) : pedidoDoDialogo2511(args.ideia, args.segundos)).messages
   const formato = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
@@ -832,6 +860,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const prova = elenco && ler(falasDeProva3012(elenco), elenco)
   if (prova && 'motivo' in prova) {
     if (/^(?:menor|figura|conhecida)$/.test(String(prova.motivo))) return { script: null, dialogo: null, relato: relato(false, prova.motivo === 'menor' ? 'menor' : 'figura', null), recusados }
+    if (cast === 'reader') recusaLeitor = 'prova_' + prova.motivo
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
   }
   if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
@@ -843,6 +872,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
       const resta = sobraDoPrazo()
+      if (consultou && resta <= 0) break
       if (vez > 1 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
       tentativas = vez
       let raw: string | null = null
@@ -869,7 +899,8 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     return saida ? entrega(saida) : { script: null, dialogo: null, relato: relato(false, fimDaLinha, null), recusados }
   }
   for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo. KINEO-DUPLA-3-3012: na conversa de dois, o teto é 4 ao todo
-    const resta = vez === 1 ? prazo : sobraDoPrazo() // a 2ª só com o que sobrou do MESMO prazo (o T3 não muda)
+    const resta = vez === 1 && !consultou ? prazo : sobraDoPrazo()
+    if (consultou && resta <= 0) break // orçamento da rota esgotado
     if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
     tentativas = vez
     let raw: string | null = null

@@ -133,6 +133,7 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
   assert.equal(generator.length, 1)
   const context = {
     fetch: record, fetchResilienteSemDinheiro: record, voiceModeFields: fields, voiceMode, mode, filmLook: undefined, publicLookEntry: false,
+    requestId: null, freeFilmFrom: null, // Sem retomada de um pedido anterior do Studio.
     CONTINUACAO_CEDO_2912: 'off', soEstilo2912: null, initialUserId: null,
     inglesEscolhido2612: {}, duracoesDaNarracao2812: alvo => [alvo],
     myVoiceUrl: null, useClonedVoice: false, searchParams: null, signal: undefined,
