@@ -27,6 +27,16 @@ export function separarPlano2912(texto: string) {
   return { acao: acao.trim().replace(/ +/gu, ' '), protecoes }
 }
 
+// Só as cláusulas de letra, superfície e boca fechada cedem, da última para a primeira, quando não sobra espaço para a
+// ação. Qualquer outra proteção fica, mesmo uma que este arquivo não conheça. Um filme nunca para por causa do texto.
+const ACAO_MINIMA = 80
+const cede = (p: string) => p === CLAUSULA_ESCRITA_BORRADA_1112 || /^(?:no readable text|no legible words|mouth closed)\b/iu.test(p) ||
+  frasesDeSuperficie(p).some(f => p.toLowerCase().startsWith(f.toLowerCase()))
+function semUma(protecoes: readonly string[]): string[] | null {
+  for (let i = protecoes.length - 1; i >= 0; i--) if (cede(protecoes[i])) return protecoes.filter((_, k) => k !== i)
+  return null
+}
+
 /** Só a ação é recortável. O estilo e a época cedem primeiro. */
 export function reservarPlano2912(acao: string, protecoes: readonly string[], teto: number, estilo = '', regra = ''): string {
   const fim = [...new Set(protecoes.filter(Boolean))].join(' ').replace(/ ,/gu, ',')
@@ -41,7 +51,12 @@ export function reservarPlano2912(acao: string, protecoes: readonly string[], te
   const simples = montar(acao)
   if (tamanho(simples) <= teto) return simples
   const livre = teto - tamanho(montar('x')) + 1
-  if (livre < 1) throw new Error('protecoes_excedem_teto_do_plano')
+  if (livre < Math.min(ACAO_MINIMA, tamanho(acao))) {
+    const menos = semUma(protecoes)
+    if (menos) return reservarPlano2912(acao, menos, teto, '', regra)
+    if (regra) return reservarPlano2912(acao, protecoes, teto)
+    if (livre < 1) return Array.from(fim).slice(0, teto).join('')
+  }
   // Uma ficha longa antes da ação não pode ocupar sozinha o espaço da imagem.
   // No Kling a ficha Visible chega antes de virar Identity no Omni. O trecho
   // após o ponto e vírgula é a instrução de estilo, não a ação seguinte.

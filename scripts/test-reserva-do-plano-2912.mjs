@@ -114,6 +114,29 @@ async function fila(source) {
 }
 unidades(load)
 await fila()
+// Every clause at once: the film goes on, the safety clauses stay and the action still has room.
+function empilhadas(carrega) {
+  const { reservarPlano2912, ROUPA_CLAUSULA: roupa } = carrega('lib/safety/reservaDoPlano2912.ts')
+  const { ROMANCE_ADULT_SUFFIX: adultos } = carrega('lib/cinematic/romanceGuard.ts')
+  const { FRASE_CLOSE_SEM_MARCA_0112: marca } = carrega('lib/cinematic/closeSemMarca0112.ts')
+  const { CLAUSULA_ESCRITA_BORRADA_1112: borrada } = carrega('lib/cinematic/escritaEmObjeto1112.ts')
+  const gente = 'No people, no human figures and no faces anywhere in this shot.'
+  const superficie = 'Every page shows only aged texture and faint decorative lines.'
+  const tudo = [roupa, adultos, marca, gente, borrada, superficie, 'No readable text, letters, numbers, labels or signage.', 'Mouth closed, no speaking.']
+  const regra = 'Natural animal anatomy, no human limbs, no human characters.'
+  const acao = 'The old keeper climbs the spiral stairs with a brass lantern, stops at the narrow window and watches a small green boat turn toward the rocks below.'
+  for (const teto of [260, 450, 512]) {
+    const p = reservarPlano2912(acao, tudo, teto, 'Watercolor film.', regra)
+    assert.ok(Array.from(p).length <= teto, String(teto))
+    for (const c of [roupa, adultos, marca, gente]) assert.ok(p.includes(c), teto + ' ' + c)
+    if (teto > 400) assert.ok(p.includes('The old keeper climbs the spiral stairs'), p)
+  }
+}
+empilhadas(load)
+for (const m of [
+  troca(reserva, 'if (livre < Math.min(ACAO_MINIMA, tamanho(acao))) {', 'if (false) {'),
+  troca(reserva, 'if (cede(protecoes[i])) return', 'if (true) return'),
+]) assert.throws(() => empilhadas(createOfflineLoader({ source: m })))
 for(const m of [
   troca(reserva,'const livre = teto - tamanho(montar(\'x\')) + 1','const livre = teto'),
   troca(autor,'parDeAdultos2812(original, romance)','original'),
