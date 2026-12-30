@@ -9,6 +9,7 @@ export const ESCRITOR_DO_FILME_2512: ModoDoEscritor2512 = 'metade'
 export const ESCRITOR_NOVO_2512: CandidatoDeJaneiro2512 = 'sol-low'
 /** Quanto o novo pode demorar, e quanto da rota (60 s) fica guardado para o de sempre escrever no lugar dele. */
 export const PRAZO_DO_NOVO_MS_2512 = 20_000
+export class PrazoDoEscritor2512 extends Error {}
 const ROTA_MS = 57_000, GUARDADO_PARA_O_DE_SEMPRE_MS = 18_000, MINIMO_MS = 5_000, MINIMO_FINAL_MS = 2_000
 
 /** Filmes de 30 a 60 s a partir de uma ideia. Em 25/12 três juízes que não sabiam quem escreveu leram 24 ideias em três versões, de 35 e 60 s: o novo 8,44, o de sempre 4,85, e o novo foi o
@@ -67,7 +68,7 @@ export function escritorDoFilme2512<T extends object>(
     const pronto = (r: Resposta, quem: string): Resposta => { chamadas[quem] = (chamadas[quem] ?? 0) + 1; for (const t of textosDe(r.choices)) if (t) versoes.push({ frases: new Set(frasesFaladas(t)), quem }); ms ??= Date.now() - comecou; return r }
     const doNovoJa = p.longo === true && versoes.some((v) => v.quem === ESCRITOR_NOVO_2512)
     if (novo && caiu === null) {
-      const prazo = Math.min(prazoDoNovo, limite - gasto(), ROTA_MS - (doNovoJa ? 0 : GUARDADO_PARA_O_DE_SEMPRE_MS) - gasto())
+      const prazo = Math.min(prazoDoNovo, limite - (doNovoJa ? 0 : GUARDADO_PARA_O_DE_SEMPRE_MS) - gasto())
       if (prazo < MINIMO_MS) caiu = 'sem_tempo'
       else try {
         const r = await pedirAoCandidato2512((p.direto() as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
@@ -81,7 +82,7 @@ export function escritorDoFilme2512<T extends object>(
     // O prazo é um só para as duas metades, contado da entrada da rota: a segunda chamada (nova tentativa, apara) recebe o que sobrou, nunca outro tanto inteiro. Sem tempo para uma resposta, nem sai:
     // a rota fica com a versão que já tem. Na metade de sempre, o pedido que cabe vai intacto, com as mesmas opções.
     const resta = limite - gasto(), pedido = opcoes?.timeout ?? (novo ? 35_000 : Infinity)
-    if (resta < MINIMO_FINAL_MS) throw new Error('escritor do filme: a rota não tem tempo para outra versão')
+    if (resta < MINIMO_FINAL_MS) throw new PrazoDoEscritor2512('escritor do filme: a rota não tem tempo para outra versão')
     if (!novo && pedido <= resta) return pronto(await doSite().create(corpo, opcoes), 'gpt-4o')
     const fim = sinalAte(resta, opcoes?.signal as AbortSignal | undefined)
     try { return pronto(await doSite().create(corpo, { ...opcoes, timeout: Math.min(pedido, resta), signal: fim.signal }), 'gpt-4o') } finally { fim.solta() }

@@ -60,7 +60,7 @@ function sala(fontes = {}) {
 }
 const O = 'lib/cinematic/omniMultiBloco0612.ts', P = 'lib/cinematic/pessoaDoPedido.ts'
 const ler = f => readFileSync(f,'utf8').replaceAll('\r\n','\n')
-const base = Object.fromEntries([O,P,rota,'lib/cinematic/omniMultiBlocoDespacho0612.ts','lib/escritorDoFilme2512.ts','lib/roteiroComCena3012.ts','app/api/generate-script/route.ts'].map(f => [f,execFileSync('git',['show','2b2208f7e:'+f],{encoding:'utf8', maxBuffer:4e6}).replaceAll('\r\n','\n')]))
+const base = Object.fromEntries([O,P,rota,'lib/cinematic/omniMultiBlocoDespacho0612.ts','lib/escritorDoFilme2512.ts','lib/roteiroComCena3012.ts','app/api/generate-script/route.ts'].map(f => [f,execFileSync('git',['show','f022e82d3:'+f],{encoding:'utf8', maxBuffer:4e6}).replaceAll('\r\n','\n')]))
 const linhas = j => j.omni_multibloco_0612.blocos.flatMap(b=>b.prompt_completo.split('\n').slice(1))
 // A revisão cita os exemplos, mas não traz o arquivo original da grade.
 const manter = [
@@ -101,6 +101,10 @@ function modulo(f, fontes = {}) {
 const antigo=modulo(P,base)
 function conferirLugar(fonte) {
   const novo=modulo(P,{[P]:fonte})
+  const planos=['A man stands on the stone platform as the dunes stretch beyond.','The wind sweeps across the dunes.','He turns.']
+  assert.equal(antigo.lugarAridoDosPlanos(planos),'the stone platform as the dunes')
+  assert.equal(novo.lugarAridoDosPlanos(planos,false),antigo.lugarAridoDosPlanos(planos))
+  assert.equal(novo.lugarAridoDosPlanos(planos,true),null)
   for (const [frase,corte] of [...casos,...['his','her','their','my','our','your','its','a','an'].map(d=>['On the platform as '+d+' train disappears.','the platform'])]) {
     const antes=antigo.lugarDoPedido(frase)
     if(corte) assert.ok(antes && antes!==corte,frase)
@@ -140,7 +144,9 @@ function virada(fonte) {
 virada(ler(O))
 const reiniciada=ler(O).replace('const conferirCamera3012 = camerasDosBlocos3012()','').replace('for (const [i, plano] of planosCurtos.entries())','const conferirCamera3012 = camerasDosBlocos3012()\n    for (const [i, plano] of planosCurtos.entries())')
 assert.throws(()=>virada(reiniciada),{code:'ERR_ASSERTION'})
+assert.match(ler(rota), /lugarAridoDosPlanos\(scenes\.map\([^\n]+?\), duration > 15\)/)
 const mutantes=[
+  [P,'lugarDasCenas(planos, null, aparar)','lugarDasCenas(planos)'],
   [O,'eixo === anterior','false'],[O,'eixo === anterior','true'],
   [O,'anterior = undefined','anterior = eixo'],
   [O,'maior.inteiro = semEixo(maior.inteiro)','void 0'],

@@ -51,7 +51,7 @@ function sala(fontes = {}) {
     Object.assign(tabelas.profiles[0], {plan:gratis?"free":"creator",has_paid:!gratis,trial_status:gratis?"active":null,trial_ends_at:new Date(Date.now()+86400000).toISOString(),trial_credits_used:0,trial_credits_granted:40})
     const prompt = planos.map((p,i) => titulos[i] + ': [Pexels: ' + p + '] ' + voz[i]).join('\n\n')
     sistemas = []; resposta = prompt
-    const body = { generationId: randomUUID(), prompt, original_idea, duration, engine: 'seedance', voice_mode: 'narrator', language: 'en', script_mode: 'verbatim', look: 'photoreal', look_source: 'create_film', dry_run: true, como_cliente: true, ...extra }
+    const body = { generationId: randomUUID(), prompt, original_idea, duration, engine: 'seedance', voice_mode: 'narrator', language: 'en', script_mode: 'verbatim', look: 'photoreal', look_source: 'create_film', dry_run: true, como_cliente: false, ...extra }
     const res = await post(new mundo.NextRequest('https://www.usekineo.com/api/generate-video-cinematic', { method:'POST', headers:{ 'content-type':'application/json','x-vercel-ip-country':'US' }, body:JSON.stringify(body) }))
     const json = await res.json()
     if(res.status===422 && json.reason==="scene_description_requires_review") return json
@@ -204,6 +204,14 @@ if (!process.argv.includes('--envio')) {
 const antes = await executar(sala({[rota]:base}))
 const post = sala()
 const depois = await executar(post)
+async function ensaio(run) {
+ const j=await run(imagens,pedido,30,{como_cliente:true})
+ assert.equal(j.ficha_pelos_planos_3012,undefined,'ensaio sem ficha')
+ assert.deepEqual(resumo(j).elenco,[])
+}
+await ensaio(post)
+const semPorta=trocar(readFileSync(rota,'utf8'),'body.como_cliente !== true && ligada3012(contaDaCasaExata2511(user.email))','ligada3012(contaDaCasaExata2511(contaDaCasaNoEnsaio2412 ?? user.email))')
+await assert.rejects(ensaio(sala({[rota]:semPorta})),e=>e.code==='ERR_ASSERTION' && e.message.includes('ensaio sem ficha'))
 
 const off = await executar(sala({[leitor]:trocar(fonte," = 'internal'\n"," = 'off'\n")}))
 const bytes = x => Buffer.from(JSON.stringify(x))

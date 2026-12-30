@@ -472,9 +472,9 @@ function aridoComNomeProprio(t: string, m: RegExpMatchArray): boolean {
  * PLANOS (aiPrompt) dizem "the cracked lakebed". Esta é a 2ª leitura, só para o lugar ÁRIDO: os planos, com UM tipo de lugar e ele árido.
  * Qualquer outro lugar fica com a regra de sempre (ler os planos para todo lugar mudaria 189 dos 516 filmes de 30 dias, sem ensaio).
  */
-export function lugarAridoDosPlanos(planos: readonly unknown[]): string | null {
+export function lugarAridoDosPlanos(planos: readonly unknown[], aparar = true): string | null {
   if (!lugarDoRoteiroLigado()) return null
-  const lugar = lugarDasCenas(planos)
+  const lugar = lugarDasCenas(planos, null, aparar)
   // KINEO-LUGAR-DA-FALA-1411 (v) [revisor 14/11, item D]: deserto citado DE PASSAGEM num plano só ia a todas as cenas. No corpus, os certos (Racetrack,
   // Layla e Qais) citam o árido em 2 planos ou mais; os de passagem (8f5dc353, "the lake bed" debaixo d'água do a6b950a5), em 1.
   if (lugarDaFalaLigado() && lugar && ARIDO_FIM_RE_1411.test(lugar) && planos.filter((p) => { const t = String(p ?? ''); return [...t.matchAll(lugarSoRe())].some((m) => !aridoComNomeProprio(t, m) && tipoDoLugar(m[0]) === 'desert') }).length < 2) return null

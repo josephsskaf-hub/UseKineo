@@ -5,8 +5,8 @@ import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.ts', L = 'lib/roteiroComCena3012.ts'
-const base = '2b2208f7ef337a8a91746ef7337306668a959fa3'
-const antigo = Object.fromEntries([G,E,L].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
+const W = 'lib/escritorDoFilme2512.ts', base = 'f022e82d3'
+const antigo = Object.fromEntries([G,E,L,W].map(r => [r, execFileSync('git', ['show', base + ':' + r], { encoding: 'utf8' }).replace(/\r\n/g, '\n')]))
 const load = createOfflineLoader({})
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const planos = [
@@ -65,39 +65,56 @@ const chave = (s,m) => s.replace(/^(export const ROTEIRO_COM_CENA_3012: .* = )'[
 const modo = m => ({[L]:chave(fonte(L),m)})
 
 function mundo(fontes = modo("internal"), relogio = {}) {
-  let email, fila, chamadas, avisos, tamanho, ms, perfis, plano
+  let email, fila, chamadas, avisos, tamanho, ms, perfis, plano, passos, tetos, eventos
+  const sinal = {timeout(prazo) {
+    tetos.push(ms+prazo)
+    ms+=passos.aposArmar??0
+    const c = new AbortController()
+    if (passos.travar) queueMicrotask(()=>{ms+=prazo;c.abort()})
+    return c.signal
+  }}
   const q = { select:()=>q, eq:()=>q, neq:()=>q, like:()=>q, is:()=>q, gte:()=>q, order:()=>q, limit:()=>q,
     maybeSingle: async()=>({data:{plan:plano, has_paid:plano==='pro'}}), then: ok => ok({count:0,data:[]}) }
   const ai = { chat:{ completions:{ create:async (req,op) => {
     const escritor = /world-class viral|You EXPAND/.test(req.messages[0].content)
     chamadas.push({req,op,escritor})
-    if (escritor) ms += Math.min(relogio.demora?.[chamadas.filter(c=>c.escritor).length-1] ?? 0,op.timeout)
+    if (passos.travar) return new Promise(()=>{})
+    const dialogo = !escritor && passos.dialogo && chamadas.length===1
+    if (escritor || dialogo) {
+      const demora = dialogo ? passos.dialogo : passos.demora?.[chamadas.filter(c=>c.escritor).length-1] ?? 0
+      ms += Math.min(demora,op.timeout)
+      if (demora >= op.timeout || op.signal?.aborted) {
+        if(escritor) fila.shift()
+        throw new Error('offline timeout')
+      }
+    }
     const content = escritor ? fila.shift() : '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
     if (content instanceof Error) throw content
     return {choices:[{message:{content:content ?? ''}}]}
   }}}}
   const local = createOfflineLoader({
     source: (r,s) => fontes[r] ?? s,
-    globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:relogio.signal??AbortSignal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){console.error(...a)} },
+    globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{
       'next/server':{ NextResponse:{ json:(body,o)=>({status:o?.status??200,body}) } },
-      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>relogio.parado?new Promise(()=>{}):({data:{user:{id:'offline', email}}})},from:t=>{if(t==='profiles')perfis++;return q}})},
+      '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>{ms+=passos.inicio??0;return {data:{user:{id:'offline', email}}}}},from:t=>{if(t==='profiles')perfis++;return q}})},
       '@/app/api/admin/_shared/mrr':{isPayingPlan:p=>p==='pro'},
       '@/lib/openai':{openai:ai,OPENAI_SCRIPT_TIMEOUT_MS:35000},
       '@/lib/openaiDireto2512':{openaiDireto2512:()=>ai},
-      '@/lib/serverEvents':{writeServerEvent:async e=>{ if(e.metadata?.length_retry) tamanho=JSON.parse(JSON.stringify(e.metadata.length_retry)); return true }},
-      '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:()=>false},
+      '@/lib/serverEvents':{writeServerEvent:async e=>{ eventos.push(e.name); if(e.metadata?.length_retry) tamanho=JSON.parse(JSON.stringify(e.metadata.length_retry)); return true }},
+      '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:e=>e.message==="offline timeout",alertOpenAiExhausted:async()=>{}},
       '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
       '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
       '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),TRIAL_ENTITLEMENT_COLUMNS:'plan'},
     }
   })
-  return async (body=pedido, respostas=[cabe], conta=casa, rota=G) => {
+  return async (body=pedido, respostas=[cabe], conta=casa, rota=G, tempos=relogio) => {
+    passos=tempos; tetos=[]; eventos=[]
     ms=0;perfis=0;plano=relogio.plan??'pro';email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
     const res=await local(rota).POST({json:async()=>body,headers:new Headers()})
     const prompts=chamadas.filter(x=>x.escritor).map(x=>x.req.messages)
-    return {ms,perfis,chamadas,bytes:JSON.stringify({chamadas,res,perfis}), ...res, prompts, avisos, tamanho}
+    return {ms,perfis,chamadas,tetos,eventos,bytes:JSON.stringify({chamadas,res,perfis,ms,eventos}), ...res, prompts, avisos, tamanho}
   }
 }
 const original=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mundo(modo('public'))
@@ -151,6 +168,114 @@ const agrupadas = load('lib/cinematic/planoPorParte2412.ts').planosDasPartes2412
 assert.deepEqual(Array.from(agrupadas, x=>x.imagem), planos.slice(0,2))
 assert.equal(load('lib/cinematic/aberturaSujeito0412.ts').etiquetaSoEntorno0412(planos[0]),false)
 const voz=t=>p.parseUserScript(t).narration
+// Revisão N3. O SDK falha ao atingir o prazo recebido. O relógio inclui autenticação.
+const minimo = [
+  'Why bake one more loaf daily?', 'She mixed the flour slowly.', 'She kneaded dough near the window.',
+  'She shaped one extra loaf.', 'She baked it until dark.', 'She wrapped it in a towel.',
+  'It went to a hungry neighbor.',
+].map((fala,i)=>titulos[i]+': [Pexels: '+planos[i]+'] '+fala).join('\n\n')
+assert.equal(voz(minimo).split(/\s+/).length,39)
+const recusa="I'm sorry, but I can't assist with that request."
+const normal={...pedido,engine:'fast'}
+const pt='Toda manhã ela preparava o pão antes de abrir as portas da padaria. A vizinha passava pela janela e esperava o cheiro sair do forno. Quando o sol nascia ela deixava um pacote na soleira e voltava em silêncio. '
+const curto15 = [
+  'HOOK: [Pexels: dark lighthouse] The lighthouse goes dark in a storm.',
+  'MICRO REWARD 1: [Pexels: keeper] The keeper hears a ship approaching.',
+  'MICRO REWARD 2: [Pexels: radio] A radio operator sends a warning.',
+  'PAYOFF: [Pexels: ship] The ship turns just before the rocks.',
+].join('\n\n')
+const casosE = [
+  ['e1',pedido,{inicio:3000,demora:[33000,12000]},['',cabe],47000],
+  ['e1b',pedido,{inicio:10000,demora:[30000,12000]},['',cabe],51000],
+  ['e2',normal,{demora:[27000,20000]},[recusa,cabe],47000],
+  ['e3',normal,{inicio:2000,demora:[34000,14000]},[minimo,cabe],50000],
+  ['e4',{...normal,language:'pt',topic:pt.repeat(3)},{demora:[24000,23000]},[minimo,cabe],47000],
+  ['e5',pedido,{inicio:46000,demora:[1000]},[cabe],47000],
+  ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],47500],
+  ['e8',pedido,{inicio:1000,demora:[26000,21000]},[minimo,cabe],48000],
+]
+const simular=(run,[,body,tempo,textos],conta=externo)=>run(body,textos,conta,G,tempo)
+const prazos=r=>r.chamadas.map(c=>c.op?.timeout)
+const comparar=async (run,caso,a)=>{
+  const r=await simular(run,caso)
+  assert.deepEqual(r.tetos,[],caso[0])
+  assert.ok(r.bytes===a.bytes,caso[0]+' mudou chamadas, prazos ou resposta')
+  assert.equal(r.body.words,a.body.words)
+}
+for(const caso of casosE) {
+  const [id,,,,esperado]=caso, a=await simular(original,caso)
+  console.log(id,a.status,a.body.words,a.ms,prazos(a),a.body.pastedScript)
+  assert.equal(a.status,200,id)
+  assert.equal(a.ms,esperado,id)
+  assert.equal(a.body.words,id==='e6'?26:82,id)
+  if(id==='e4') assert.equal(a.body.pastedScript,true)
+  if(id==='e6') assert.deepEqual(prazos(a).slice(0,2),[12000,35000])
+  await comparar(atual,caso,a)
+  await comparar(off,caso,a)
+  const b=await simular(publico,caso)
+  assert.equal(b.status,200,id)
+  assert.equal(b.body.words,a.body.words,id)
+  assert.equal(voz(b.body.script),voz(a.body.script),id)
+  assert.deepEqual(prazos(b),prazos(a),id)
+  assert.equal(b.ms,a.ms,id)
+  if(['e1','e1b','e5','e8'].includes(id)) assert.deepEqual(b.tetos,[59000],id)
+  else assert.ok(b.bytes===a.bytes && !b.tetos.length,id)
+  console.log(id,'internal = base, public',b.status,b.body.words,b.ms,prazos(b))
+}
+
+for(const [esperado,tempo,textos] of [
+  [503,{demora:[36000]},[cabe]],
+  [422,{},Array(2).fill(recusa)],
+  [500,{},[new Error('offline')]],
+]) {
+  const caso=['HTTP '+esperado,normal,tempo,textos]
+  const a=await simular(original,caso)
+  assert.equal(a.status,esperado)
+  await comparar(atual,caso,a)
+}
+const [e1,e1b]=casosE, e8=casosE.at(-1)
+async function reserva(run) {
+  for(const [caso,prazo] of [[e1,24000],[e1b,17000]]) {
+    const r=await simular(run,caso,casa)
+    assert.deepEqual(prazos(r),[prazo,18000])
+    assert.deepEqual(r.tetos,[48000])
+    assert.equal(r.status,200)
+    assert.equal(r.body.words,82)
+  }
+}
+await reserva(atual)
+async function expira(run,conta,escrita,resposta) {
+  for(const tempo of [{inicio:escrita},{inicio:escrita-1},{inicio:3000,aposArmar:escrita-3000},
+      {inicio:3000,demora:[34000,24000]},{inicio:3000,travar:true}]) {
+    const r=await run(pedido,['',cabe],conta,G,tempo)
+    assert.equal(r.status,504,JSON.stringify(tempo))
+    assert.equal(r.body.retryable,true)
+    assert.equal(r.body.error,'Script timed out')
+    if (tempo.travar) assert.deepEqual(r.tetos,[resposta])
+    if (tempo.inicio>=escrita-1 || tempo.aposArmar) assert.equal(r.chamadas.length,0)
+  }
+}
+await expira(atual,casa,45000,48000)
+const resgateTardio=await atual(pedido,['',recusa],casa,G,{inicio:3000,demora:[25000,17000]})
+assert.deepEqual(prazos(resgateTardio),[24000,18000])
+assert.equal(resgateTardio.status,504)
+assert.equal(resgateTardio.body.retryable,true)
+await expira(publico,externo,57000,59000)
+const quase = await publico(pedido,[cabe],externo,G,{inicio:10000,demora:[28999]})
+assert.equal(quase.status,200)
+assert.deepEqual(prazos(quase),[29000])
+const corta=mundo({...modo('public'),...muda(G,'escrita: 57_000, resposta: 59_000','escrita: 45_000, resposta: 48_000')})
+const e8Cortado=await simular(corta,e8)
+assert.deepEqual(prazos(e8Cortado),[26000,18000])
+assert.equal(e8Cortado.status,504)
+assert.equal(e8Cortado.body.retryable,true)
+const semReserva=mundo(muda(W,'limite - (doNovoJa','ROTA_MS - (doNovoJa'))
+await assert.rejects(reserva(semReserva),{code:'ERR_ASSERTION'})
+const semPorta=mundo(muda(G,'if (comCena3012) {\n      prazos =','if (true) {\n      prazos ='))
+await assert.rejects(comparar(semPorta,e8,await simular(original,e8)),{code:'ERR_ASSERTION'})
+const sem504=mundo(muda(G,'if (semTempo(err))','if (false)'))
+await assert.rejects(expira(sem504,casa,45000,48000),{code:'ERR_ASSERTION'})
+console.log('OK · oito cenários N3, 503/422/500 da base, reserva e 504 · quatro mutantes de prazo detectados')
 assert.equal(voz(cabe),voz(roteiro(82,legado)))
 assert.deepEqual(Array.from(tela.cenasDoPlano(cabe),c=>c.visual),planos)
 assert.equal(tela.cenasDoPlano(cabe).some(c=>c.texto.includes('Pexels') || c.texto.includes('apron')),false)
@@ -318,30 +443,15 @@ async function limites(run,q) {
       assert.equal(r.body.script,t,v)
       assert.equal(r.prompts.length,1,v)
     }
-  } else if(q==='prazo') {
-    for(const language of ['pt','en']) for(const x of [{},{topic:colado},{engine:'cinematic_ai',forceAuthoring:true},{targetSeconds:35},{engine:'hollywood'}]) {
-      const r=await run({...pedido,...x,language},[curto,ruim,cabe])
-      assert.ok(r.ms<=45000 && r.prompts.length<=2 && r.status===200,JSON.stringify([x,language,r.ms,r.status,r.prompts.length]))
-    }
   } else if(q==='semReparo') {
     const r=await run(pedido,[curto.replace(planos[0],'bread dough').replace(planos[2],planos[1]),ruim,cabe])
     assert.equal(r.prompts.length,2)
     assert.equal(r.body.script,ruim)
   }
 }
-const cenarios={prazo:{demora:[31000,30000,10000]},semReparo:{demora:[24000,14000,10000]}}
-async function travada(fontes) {
-  let teto
-  const signal={timeout(ms){teto=ms;const c=new AbortController();queueMicrotask(()=>c.abort());return c.signal}}
-  const r=await mundo(fontes,{signal,parado:true})()
-  assert.equal(r.status,504)
-  assert.equal(teto,48000)
-  assert.equal(r.chamadas.length,0)
-}
-for(const m of ['off','internal','public']) await travada(modo(m))
-await assert.rejects(travada(muda(G,'AbortSignal.timeout(48_000)','AbortSignal.timeout(58_000)')),{code:'ERR_ASSERTION'})
+const cenarios={semReparo:{demora:[24000,24000,10000]}}
 for(const run of [atual,publico,off]) for(const q of ['fora','legado']) await limites(run,q)
-for(const q of ['secoes','verbos','prazo','semReparo']) await limites(mundo(modo('public'),cenarios[q]),q)
+for(const q of ['secoes','verbos','semReparo']) await limites(mundo(modo('public'),cenarios[q]),q)
 for(const targetSeconds of [30,35,60]) {
   const b={...sem,engine:'cinematic_ai',forceAuthoring:true,targetSeconds}
   assert.ok((await publico(b,[cabe],externo)).prompts[0][0].content.includes(regra))
@@ -360,7 +470,6 @@ const mutantes=[
   ['legado',E,"body.voice_mode === 'characters' ||","false ||"],
   ['secoes',L,'return tentativa ? novo : null','return null'],
   ['verbos',L,"if (letras.test(plano)","if (plano.includes('whispers')) return 'verb'\n  if (letras.test(plano)"],
-  ['prazo',G,'ESCRITA_MS_3012 = 45_000','ESCRITA_MS_3012 = 57_000'],
   ['semReparo',G,'const prazo = prazoParaReescrever()','const prazo = 35000'],
   ['publico',L,'!(casa && campo === false)','campo === true'],
   ['publico',L,'!(casa && campo === false)','true'],
@@ -392,7 +501,7 @@ const mutantes=[
 for(const [q,r,a,b] of mutantes) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
-  const pub=['publico','fora','legado','secoes','verbos','prazo','semReparo'].includes(q)
+  const pub=['publico','fora','legado','secoes','verbos','semReparo'].includes(q)
   fontes[L]=chave(fontes[L]??fonte(L),pub?'public':'internal')
   await assert.rejects(async()=>q==='confere'?conferir(mutado):pub&&q!=='publico'?limites(mundo(fontes,cenarios[q]),q):passagem(mundo(fontes),q),
     e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)

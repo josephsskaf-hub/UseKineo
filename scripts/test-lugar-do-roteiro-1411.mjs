@@ -55,7 +55,7 @@ checa(`A e B verdes nos textos reais${base.length ? ': ' + base.join(' · ') : '
   checa('C desligado: o Racetrack volta a ficar sem lugar (byte a byte o de antes)', m.lugarDasCenas(RACETRACK_CENAS) === null)
 }
 const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
-checa('C a rota clássica põe o lugar do pedido e, sem ele, o das cenas; sem ele, o árido dos PLANOS; fora do filme herdado', rota.includes('const lugarPedido = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15)') && rota.includes('const lugarFilme = qualidadeHerdada || lugarPedido ? null : (lugarDasCenas(scenes.map((s) => s.description), pedidoDoCliente /* KINEO-LUGAR-DA-FALA-1411 — a frase do lugar para na pontuação do roteiro colado */, duration > 15) ?? lugarAridoDosPlanos(scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description)));'))
+checa('C a rota clássica põe o lugar do pedido e, sem ele, o das cenas; sem ele, o árido dos PLANOS; fora do filme herdado', rota.includes('const lugarPedido = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente, duration > 15)') && rota.includes('const lugarFilme = qualidadeHerdada || lugarPedido ? null : (lugarDasCenas(scenes.map((s) => s.description), pedidoDoCliente /* KINEO-LUGAR-DA-FALA-1411 — a frase do lugar para na pontuação do roteiro colado */, duration > 15) ?? lugarAridoDosPlanos(scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description), duration > 15));'))
 // o ensaio de US$ 0 mostra o plano INTEIRO (o `prompt` de 400 escondia a época e o lugar)
 {
   const dr = createOfflineLoader({ globals: {} })('lib/cinematic/classicDryRun.ts')

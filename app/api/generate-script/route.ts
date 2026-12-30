@@ -9,7 +9,7 @@ import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-01
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
-import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
+import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
 import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
@@ -361,27 +361,39 @@ async function recusar(
   return NextResponse.json(body, { status: httpStatus })
 }
 
-// O relógio inclui autenticação, moderação e gravação. A fala tem prioridade sobre o reparo.
-const ESCRITA_MS_3012 = 45_000
+// Só a escrita com cena arma o relógio. Descontar também o tempo anterior à decisão.
+// Em public, preservar os 57 s da escrita de sempre e responder antes do maxDuration.
+const prazos3012 = (modo: string) => modo === 'public'
+  ? { escrita: 57_000, resposta: 59_000 }
+  : { escrita: 45_000, resposta: 48_000 }
+const tempoEsgotado3012 = () => NextResponse.json({ error: 'Script timed out', retryable: true }, { status: 504 })
+
 export async function POST(req: NextRequest) {
   const inicio = Date.now()
-  const sinal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(48_000) : null
-  if (!sinal) return gerarRoteiro(req, inicio)
+  let soltar = () => {}
   let expirar!: () => void
-  const limite = new Promise<NextResponse>(resolve => {
-    expirar = () => resolve(NextResponse.json({ error: 'Script timed out', retryable: true }, { status: 504 }))
+  const limite = new Promise<NextResponse>(resolve => { expirar = () => resolve(tempoEsgotado3012()) })
+  const armar = (prazoMs: number) => {
+    const resta = prazoMs - (Date.now() - inicio)
+    if (resta <= 0) return expirar()
+    if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return
+    const sinal = AbortSignal.timeout(resta)
     sinal.addEventListener('abort', expirar, { once: true })
-  })
-  try { return await Promise.race([gerarRoteiro(req, inicio), limite]) }
-  finally { sinal.removeEventListener('abort', expirar) }
+    soltar = () => sinal.removeEventListener('abort', expirar)
+  }
+  try { return await Promise.race([gerarRoteiro(req, inicio, armar), limite]) }
+  finally { soltar() }
 }
 
-async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
+async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (prazoMs: number) => void) {
   let openai = openaiDoSite // ESCRITOR-DE-JANEIRO-2512
-  const restante = () => ESCRITA_MS_3012 - (Date.now() - inicioDaRota)
+  let prazos: ReturnType<typeof prazos3012> | undefined
+  const restante = () => prazos ? prazos.escrita - (Date.now() - inicioDaRota) : Infinity
+  const semTempo = (erro: unknown) => prazos && (restante() <= 0 || erro instanceof PrazoDoEscritor2512)
   const teto = (ms: number) => {
+    if (!prazos) return ms
     const sobra = restante()
-    if (sobra <= 0) throw new Error('Script timeout')
+    if (sobra <= 0) throw new PrazoDoEscritor2512('Script timeout')
     return Math.min(ms, sobra)
   }
   const prazoParaReescrever = () => prazoDaNovaTentativa(Date.now() - inicioDaRota, Math.min(OPENAI_SCRIPT_TIMEOUT_MS, restante()))
@@ -527,6 +539,11 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
         return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
       } catch { return null }
     })()
+    if (comCena3012) {
+      prazos = prazos3012(ROTEIRO_COM_CENA_3012)
+      if (restante() <= 0) return tempoEsgotado3012()
+      armar(prazos.resposta)
+    }
     if (faixaEmBlocos0912) console.log(`[generate-script] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: ${alvoSegundos}s em blocos → ${faixaEmBlocos0912.min}-${faixaEmBlocos0912.max} palavras (${faixaEmBlocos0912.palavrasPorSegundo} pal/s)`)
     const alvoPalavras = colado.pasted
       ? pastedScriptMinWords(colado.words)
@@ -701,7 +718,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
     }) ? faixaK4 : null
     // KINEO-TRES-PARTES-2512 — ideia escrita por nós para o filme de 15 s: 3 momentos, um por cena, em vez de 4
     const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic }, medir2512?.tres_partes === true ? 'public' : medir2512?.tres_partes === false ? 'off' : undefined) /* a casa compara com o molde antigo */
-    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, limiteMs: ESCRITA_MS_3012, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
+    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, limiteMs: prazos?.escrita, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
     if (escritor2512) openai = escritor2512.cliente // KINEO-ESCRITOR-DO-FILME-2512
     const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
@@ -745,6 +762,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
     }
     let script = melhorVersao2512(completion.choices)
     if (!script) {
+      if (restante() <= 0) return tempoEsgotado3012()
       return await recusar(500, { error: 'Script generation failed' }, user.id, { empty_completion: true })
     }
     // KINEO1-JUIZ-HONESTO-2026-09-21 — a RECUSA do modelo não é roteiro: antes (33c24d46, 17/09) "I'm sorry, but I can't
@@ -777,6 +795,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
             if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo // KINEO-PRIMEIRO-FILME-2026-10-13
             await rastroDaTentativa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'story_only_accepted' : roteiroDeNovo ? 'declined_again' : 'empty_completion', { modo: novaTentativa.modo }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: modo story_only | reframe
           } catch (erroDaTentativa) { // KINEO-PRIMEIRO-FILME-2026-10-13
+            if (semTempo(erroDaTentativa)) return tempoEsgotado3012()
             await rastroDaTentativa('failed', 'retry_error', { error_name: erroDaTentativa instanceof Error ? erroDaTentativa.name : 'unknown' }) // KINEO-PRIMEIRO-FILME-2026-10-13
           } // KINEO-PRIMEIRO-FILME-2026-10-13
         } // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -796,7 +815,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
             await rastroCondensa('skipped', 'moderation_not_ok')
           } else {
             try {
-              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language }) }] }, { timeout: teto(prazo), maxRetries: 0 })
+              const condensado = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.7, max_tokens: tokensDoRoteiro, messages: [{ role: 'system', content: PROMPT_DO_ROTEIRO }, { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaCondensado({ topic, seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, language }) }] }, { timeout: prazo, maxRetries: 0 })
               const texto = condensado.choices[0]?.message?.content?.trim() ?? ''
               if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto
               await rastroCondensa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'condensed_accepted' : texto ? 'declined_again' : 'empty_completion')
@@ -923,7 +942,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
       const pedidoDoTamanho = planoDoTamanho && curtoParaOAlvo(script) ? ' ' + pedidoDeTamanho({ roteiro: script, palavras: scriptWordCount(script), plano: planoDoTamanho, alvoSegundos, language }) : '' // KINEO-ROTEIRO-NO-TAMANHO-0111 — a conta por bloco vai junto
       const palavrasDaPrimeira = scriptWordCount(script) // KINEO-ROTEIRO-NO-TAMANHO-0111
       // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão) — a 2ª chamada só sai se couber no maxDuration de 60 s; o timeout encolhe ao que sobrou
-      const prazoDaRetry = prazoParaReescrever() // O mesmo orçamento vale para todas as durações.
+      const prazoDaRetry = comCena3012 ? prazoParaReescrever()
+        : noTamanho || tresPartes2512 ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS
       if (pedidoDoTamanho && prazoDaRetry !== null) tentativaDeTamanho = { first_words: palavrasDaPrimeira, retry_words: null, kept: 'first' } // KINEO-ROTEIRO-NO-TAMANHO-0111 — 2ª chamada vazia/com erro: fica a 1ª, e o rastro diz
       if (prazoDaRetry === null) { // KINEO-ROTEIRO-NO-TAMANHO-0111
         console.warn(`[generate-script] KINEO-ROTEIRO-NO-TAMANHO-0111 sem tempo para a nova tentativa (${Date.now() - inicioDaRota} ms gastos) — fica a 1ª versão`) // KINEO-ROTEIRO-NO-TAMANHO-0111
@@ -992,7 +1012,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
     if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) { // KINEO-MEIO-INTEIRO-2512: com 3 partes, a faixa do pago também encurta em vez de perder o meio
       const palavrasAntes = palavrasDoFilmeCurto(script)
       const inteiro = inteiroDoK4.get(script) ?? script // KINEO-K4-FAIXA-TETO-0511B — o pedido e a checagem de seção partem do texto ANTES do corte, não da versão já sem o bloco
-      const prazoDaApara = prazoParaReescrever()
+      const prazoDaApara = prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
       aparaDoK4 = { from: palavrasAntes, to: null, adopted: false, skipped_deadline: prazoDaApara === null }
       if (prazoDaApara !== null) try {
         const apara = await openai.chat.completions.create({
@@ -1048,7 +1068,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: inteiro0212 },
             { role: 'user', content: pedido },
-          ] }, { timeout: teto(prazo), maxRetries: 0, signal })
+          ] }, { timeout: prazo, maxRetries: 0, signal })
           return (c.choices ?? []).map((ch) => ch?.message?.content?.trim() ?? '').filter(Boolean)
         },
         medir: (texto) => { const m = medir0212(texto); fins0212.set(m.script, m.fim); return m },
@@ -1180,7 +1200,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
     const prova2212 = provarRoteiro2212(script, coladoInteiro2212) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
-    await aguardarComLimite0212(Math.min(limiteDoEscrito0212Ms ?? Infinity, 47_000), inicioDaRota, async () => {
+    if (prazos) limiteDoEscrito0212Ms = Math.min(limiteDoEscrito0212Ms ?? Infinity, prazos.resposta - 1_000)
+    await aguardarComLimite0212(limiteDoEscrito0212Ms, inicioDaRota, async () => {
     await writeServerEvent({ // await: `void` antes do return morre na Vercel (memória da casa)
       name: 'script_written',
       userId: user.id,
@@ -1194,6 +1215,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number) {
     }) // KINEO-FALA-15S-GRATIS-0212 volta 3 — fim do script_written com limite
     return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })
   } catch (err) {
+    if (semTempo(err)) return tempoEsgotado3012()
     console.error('[generate-script] error:', err)
     // KINEO-OPENAI-QUOTA-2026-07-31 — out-of-credits must never be a mute 500:
     // page the founder and tell the user the truth (503 + honest copy).

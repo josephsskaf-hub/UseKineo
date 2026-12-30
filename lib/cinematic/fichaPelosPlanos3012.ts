@@ -1,3 +1,7 @@
+// Antes de 'all' — prazo: descontar o tempo gasto da edição e evitar folhas faturadas após o descarte por atraso.
+// Antes de 'all' — menores: cobrir escritas não latinas e indicações indiretas de idade.
+// Antes de 'all' — pessoas reais: impedir fichas de figuras vivas ou históricas além das reconhecidas hoje.
+// Antes de 'all' — nudez: cobrir lingerie e exposição implícita mesmo em textos longos e moderar a imagem da folha.
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 import { figuraNaReferencia2511, textoDizMenor2511 } from './referenciaUnica2411'
 import { generoPeloNome } from './fichaSemContradicao2412'
