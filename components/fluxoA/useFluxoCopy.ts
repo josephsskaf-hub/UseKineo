@@ -2,16 +2,15 @@
 
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { useTextosCriacao } from '@/lib/ui/useTextosCriacao'
+import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import ideias from '@/lib/ui/criacao/ideias.json'
 
-/**
- * Os textos do fluxo de criação. A chave é a frase em inglês e todos os textos novos moram em lib/ui/fluxoACopy.json.
- * Língua nova entra lá, com as mesmas chaves. Frase sem tradução usa o dicionário do site e, por fim, o inglês.
- */
-export function useFluxoCopy() {
+// A screen can supply its own small set of labels before the async flow
+// dictionary is available. Other screens keep the usual fluxoACopy fallback.
+export function useFluxoCopy(immediate?: Record<MenuLanguage, Record<string, string>>) {
   const lingua = useInterfaceLanguage('avisos'), t = useUiCopy()
   const textos = useTextosCriacao(lingua)?.fluxo
-  return (en: string): string => textos?.[en] ?? t(en)
+  return (en: string): string => immediate?.[lingua]?.[en] ?? textos?.[en] ?? t(en)
 }
 
 /** A frase do exemplo que entra na caixa e vai ao servidor. O hebraico só traduz a tela: ali o pedido segue em inglês, como sempre. */

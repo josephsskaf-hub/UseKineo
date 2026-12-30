@@ -2,10 +2,12 @@
 // KINEO-ADMIN-NOVO-2312 — a tela /admin (desenho aprovado em 23/12/2026). Cada bloco se lê, falha e volta sozinho.
 // Só apresentação: a porta fica no servidor, na página e em /api/admin/painel/[bloco].
 import Link from 'next/link'
+import { Comparacao } from './Comparacao'
+import type { Blocos } from '@/lib/admin/painel/leitura'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, DIAS_DOS_MOTORES, fraseDaUltimaVenda, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas,
+  ateOndeFoi, diaDe, DIA_MS, DIAS_DOS_MOTORES, fraseDaUltimaVenda, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, precisaDeAtencao, quadroDasSemanas,
   type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
@@ -40,7 +42,7 @@ function DenunciasAbertas() {
       .then(r => r.ok ? r.json() : null).then(v => setTotal(v?.open ?? null)).catch(() => {})
     return () => controller.abort()
   }, [])
-  return <Link href="/admin/denuncias" prefetch={false} style={{ color: 'var(--luz)' }}>{total ?? '—'} denúncias abertas</Link>
+  return <Link href="/admin/denuncias" prefetch={false} style={{ color: 'var(--luz)' }}>{total ?? 'N/D'} denúncias abertas</Link>
 }
 
 const Esqueleto = ({ alto, largo = '100%' }: { alto: number; largo?: string }) => <span className="pn-esq" style={{ height: alto, width: largo }} aria-hidden="true" />
@@ -92,16 +94,28 @@ function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }
 }
 
 function Funil({ caminho }: { caminho: Caminho }) {
-  const p = caminho.agora, perda = maiorPerda(p)
+  const p = caminho.agora, a = caminho.ha7Dias, perda = maiorPerda(p)
   // VENDA-DA-APPLE-2812 — a taxa usa as mesmas contas que abriram o pagamento.
   const conversoes = p.conversoes ?? p.pagou
-  const etapas: [string, number][] = [['Criaram conta', p.contas], ['Filme pronto', p.filme], ['Viram uma oferta', p.oferta], ['Abriram o pagamento', p.pagamento], ['Pagaram', p.pagou]]
+  const etapas: [string, number, number?][] = [
+    ['Criaram conta', p.contas, a?.contas], ['Filme pronto', p.filme, a?.filme], ['Viram uma oferta', p.oferta, a?.oferta],
+    ['Abriram o pagamento', p.pagamento, a?.pagamento], ['Pagaram', p.pagou, a?.pagou],
+  ]
   const parte = (v: number, de: number) => (de ? Math.round(100 * v / de) : 0)
+  const detalhe = (i: number, v: number, antes?: number) => {
+    if (i === 0) return null
+    if (i === 3) return <small>{n(p.depoisDaOferta)} depois da oferta{a && ', há 7 dias ' + n(a.depoisDaOferta)}</small>
+    const base = etapas[i - 1][1], anterior = etapas[i - 1][2]
+    if (!base) return null
+    const foi = i === 4 ? a?.conversoes ?? antes : antes
+    return <small>{parte(i === 4 ? conversoes : v, base)}% da etapa anterior{foi != null && anterior ? ', há 7 dias ' + parte(foi, anterior) + '%' : ''}</small>
+  }
   return <>
     <div className="pn-funil">
-      {etapas.map(([nome, v], i) => <div className="pn-et" key={nome} style={{ '--p': `${Math.min(100, parte(v, p.contas))}%` } as React.CSSProperties}>
+      {etapas.map(([nome, v, antes], i) => <div className="pn-et" key={nome} style={{ '--p': `${Math.min(100, parte(v, p.contas))}%` } as React.CSSProperties}>
         <b>{n(v)}</b><span>{nome}</span>
-        <small>{i === 0 ? `30 dias antes: ${n(caminho.antes.contas)}` : i === 3 ? `${n(p.depoisDaOferta)} depois da oferta` : `${parte(i === 4 ? conversoes : v, etapas[i - 1][1])}% da etapa anterior`}</small>
+        {detalhe(i, v, antes)}
+        <Comparacao agora={v} antes={antes} />
       </div>)}
     </div>
     <Rio valores={etapas.map(e => e[1])} />
@@ -109,11 +123,7 @@ function Funil({ caminho }: { caminho: Caminho }) {
   </>
 }
 
-const rumoDe = (dif: number) => (dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce' : 'pn-igual')
-const seta = (dif: number) => (dif > 0 ? '▲' : '▼')
-
-const escreve = (v: number | null, tipo: LinhaDaSemana['tipo']) => v === null ? '—' : tipo === 'dinheiro' ? `US$ ${n(v)}` : tipo === 'nota' ? n(v, 1) : tipo === 'parte' ? `${n(v)}%` : n(v)
-const CONTRA = { conta: '', nota: '', parte: ' pontos', dinheiro: '' }
+const escreve = (v: number | null, tipo: LinhaDaSemana['tipo']) => v === null ? 'N/D' : tipo === 'dinheiro' ? `US$ ${n(v)}` : tipo === 'nota' ? n(v, 1) : tipo === 'parte' ? `${n(v)}%` : n(v)
 /** Todos os números, semana contra semana. A mais nova vem primeiro. */
 function SemanaASemana({ caminho, gerais }: { caminho?: Semana[]; gerais?: SemanaGeral[] }) {
   const quadro = quadroDasSemanas(caminho, gerais)
@@ -123,10 +133,9 @@ function SemanaASemana({ caminho, gerais }: { caminho?: Semana[]; gerais?: Seman
     <table className="pn-semanas">
       <thead><tr><th scope="col">Semana de</th>{quadro.semanas.map((s, i) => <th scope="col" key={s.de}>{i === 0 && <b>Última</b>}{dia(s.de)} a {dia(s.ate)}</th>)}</tr></thead>
       <tbody>{quadro.linhas.map(l => <tr key={l.nome}><th scope="row">{l.nome}</th>{l.valores.map((v, i) => {
-        const dif = i + 1 < l.valores.length ? mudou(v, l.valores[i + 1], l.tipo) : null
-        return <td key={quadro.semanas[i].de} className={dif === null ? undefined : rumoDe(dif)}>
+        return <td key={quadro.semanas[i].de}>
           <b>{escreve(v, l.tipo)}</b>
-          {dif !== null && <em className="pn-dif">{dif === 0 ? 'igual' : `${seta(dif)} ${n(Math.abs(dif), l.tipo === 'nota' ? 1 : 0)}${i === 0 ? CONTRA[l.tipo] : ''}`}</em>}
+          <Comparacao agora={v} antes={l.valores[i + 1]} formato={l.tipo} soSelo />
         </td>
       })}</tr>)}</tbody>
     </table>
@@ -150,33 +159,36 @@ function Tabela({ pessoas }: { pessoas: Chegada[] }) {
       <td><Link className="pn-pessoa" href={`/admin/people/${p.id}`} prefetch={false}>{p.pais}</Link><br /><small>{p.origem}<span className="pn-so">, {quando(p.em)}</span></small></td>
       <td className="pn-oc">{quando(p.em, true)}</td>
       <td><div className="pn-ps"><i className="pn-s" />{[p.filme, p.oferta, p.pagamento, p.pagou].map((s, i) => <i key={i} className={s ? 'pn-s' : undefined} />)}<span>{ateOndeFoi(p)}</span></div></td>
-      <td><b>{p.nota === null ? '—' : n(p.nota, 1)}</b></td>
+      <td><b>{p.nota === null ? 'N/D' : n(p.nota, 1)}</b></td>
     </tr>)}</tbody>
   </table>
 }
 
-/** Só no celular: o dia de hoje logo na primeira tela, com ontem ao lado para comparar. */
-function HojeNoCelular({ bloco }: { bloco: EstadoDoBloco<{ dias: Dia[] }> }) {
-  const dias = bloco.dados?.dias, hoje = dias?.[dias.length - 1], ontem = dias?.[dias.length - 2]
+/** No celular a nota é a média de sete dias. As outras três medidas começam à meia-noite. */
+function HojeNoCelular({ bloco }: { bloco: EstadoDoBloco<Blocos['dias']> }) {
+  const dias = bloco.dados?.dias, hoje = dias?.[dias.length - 1], antes = bloco.dados?.antes
   const nota = dias ? mediaDasNotas(dias.slice(-7)) : null
-  const linhas: [string, string | null, string][] = [
-    ['Nota dos filmes', nota === null ? null : n(nota, 1), `7 dias, meta ${META_NOTA}`],
-    ['Contas hoje', hoje ? n(hoje.contas) : null, ontem ? `ontem ${n(ontem.contas)}` : ''],
-    ['Filmes hoje', hoje ? n(hoje.filmes) : null, ontem ? `ontem ${n(ontem.filmes)}` : ''],
-    ['Abriram o pagamento', hoje ? n(hoje.pagamento) : null, ontem ? `ontem ${n(ontem.pagamento)}` : ''],
+  const linhas = [
+    { nome: 'Nota dos filmes', valor: nota, anterior: antes?.nota7, media: true },
+    { nome: 'Contas hoje', valor: hoje?.contas, anterior: antes?.hoje?.contas },
+    { nome: 'Filmes hoje', valor: hoje?.filmes, anterior: antes?.hoje?.filmes },
+    { nome: 'Abriram o pagamento', valor: hoje?.pagamento, anterior: antes?.hoje?.pagamento },
   ]
-  return <section className="pn-cel" aria-label="Hoje">{linhas.map(([nome, valor, ao]) => <a key={nome} href="#filmes">
-    <span>{nome}</span><b>{valor ?? (dias ? '—' : <Vazio bloco={bloco} />)}</b><small>{ao}</small>
+  return <section className="pn-cel" aria-label="Hoje">{linhas.map(({ nome, valor, anterior, media }) => <a key={nome} href="#filmes">
+    <span>{nome}</span>
+    <b>{valor == null ? (dias ? 'N/D' : <Vazio bloco={bloco} />) : n(valor, media ? 1 : 0)}</b>
+    {media && <small>7 dias, meta {META_NOTA}</small>}
+    <Comparacao agora={valor} antes={anterior} formato={media ? 'nota' : 'conta'} ateEstaHora />
   </a>)}</section>
 }
 
-function ContasNoTotal({ dias, total }: { dias: Dia[]; total?: number | null }) {
-  const mes = dias.reduce((t, d) => t + d.contas, 0), hoje = dias[dias.length - 1]?.contas ?? 0
-  const mais = (x: number) => (x ? `+${n(x)}` : '0')
+function ContasNoTotal({ dias, contasNoTotal: total, antes }: Blocos['dias']) {
+  const mes = dias.reduce((t, d) => t + d.contas, 0), hoje = dias[dias.length - 1]?.contas
+  const mais = (x: number) => (x ? '+' + n(x) : '0')
   return <div className="pn-nums pn-total">
-    <div><b>{typeof total === 'number' ? n(total) : '—'}</b><span>desde o começo</span></div>
-    <div><b>{mais(mes)}</b><span>em 30 dias</span></div>
-    <div><b>{mais(hoje)}</b><span>hoje</span></div>
+    <div><b>{typeof total === 'number' ? n(total) : 'N/D'}</b><span>desde o começo</span><Comparacao agora={total} antes={antes?.total} /></div>
+    <div><b>{mais(mes)}</b><span>em 30 dias</span><Comparacao agora={mes} antes={antes?.mes} /></div>
+    <div><b>{hoje == null ? 'N/D' : mais(hoje)}</b><span>hoje</span><Comparacao agora={hoje} antes={antes?.hoje?.contas} ateEstaHora /></div>
   </div>
 }
 
@@ -198,7 +210,7 @@ export default function Painel() {
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, motores, visitas, pessoas, mudancas, semanas]
   const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS), publico = useBloco('publico'), primeiros = useBloco('primeiros')
-  const [periodo, setPeriodo] = useState(14)
+  const [periodo, setPeriodo] = useState<7 | 14 | 30>(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
   useEffect(() => {
@@ -214,11 +226,13 @@ export default function Painel() {
 
   const lidos = todos.flatMap(b => (b.lidoEm ? [b.lidoEm] : []))
   const janela: Dia[] = dias.dados?.dias.slice(-periodo) ?? []
+  const antes = dias.dados?.antes
+  const anterior = periodo === 30 ? { contas: antes?.mes, nota: null, filmes: null, pagamento: null } : antes?.graficos?.[periodo]
   const altura = estreito ? 180 : 210
   const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, visitas: visitas.dados, temporadas: temporadas.dados?.paradas })
   const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas, temporadas]
   const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
-  const d = dinheiro.dados
+  const d = dinheiro.dados, mes = dias.dados?.dias.reduce((t, x) => t + x.contas, 0)
   const sinais = montarSinais({ caminho: caminho.dados, gerais: semanas.dados?.gerais, visitas24h: visitas.dados?.ultimas24h, notas24h: dias.dados?.notas24h })
 
   return (
@@ -244,9 +258,9 @@ export default function Painel() {
         </div>
         <div>
           <div className="pn-nums">
-            <div><b>{d ? `US$ ${n(d.mensal)}` : <Vazio bloco={dinheiro} />}</b><span>por mês</span></div>
-            <div><b>{d ? n(d.assinantes) : <Vazio bloco={dinheiro} />}</b><span>{d?.assinantes === 1 ? 'assinante em dia' : 'assinantes em dia'}</span></div>
-            <div><b>{dias.dados ? n(dias.dados.dias.reduce((t, x) => t + x.contas, 0)) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span></div>
+            <div><b>{d ? `US$ ${n(d.mensal)}` : <Vazio bloco={dinheiro} />}</b><span>por mês</span><Comparacao agora={d?.mensal} antes={d?.antes?.mensal} formato="dinheiro" /></div>
+            <div><b>{d ? n(d.assinantes) : <Vazio bloco={dinheiro} />}</b><span>{d?.assinantes === 1 ? 'assinante em dia' : 'assinantes em dia'}</span><Comparacao agora={d?.assinantes} antes={d?.antes?.assinantes} /></div>
+            <div><b>{mes != null ? n(mes) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span><Comparacao agora={mes} antes={antes?.mes} /></div>
           </div>
           {Boolean(d?.recusados) && <p className="pn-nota" data-recusados={d!.recusados}>{n(d!.recusados!)} com o cartão recusado na renovação ficam fora da conta: US$ {n(d!.mensalRecusado ?? 0)} por mês.</p>}
           {Boolean(d?.duas?.length) && <div className="pn-nota pn-saidas" data-duas={d!.duas!.length}>
@@ -260,7 +274,9 @@ export default function Painel() {
           <div className="pn-meta">
             <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
             <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>
+            <Comparacao agora={d?.vendas7} antes={d?.vendas7Antes} />
             {d && <p>{fraseDaUltimaVenda(Date.now(), d)}</p>}
+            <Comparacao agora={d?.vendas30} antes={d?.vendas30Ha7} />
             {primeiros.dados && <UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo} em={primeiros.lidoEm ?? Date.now()} />}
           </div>
           <Atraso bloco={dinheiro} />
@@ -301,7 +317,7 @@ export default function Painel() {
         {antigas.dados?.telas?.length ? <div className="pn-antigas">{antigas.dados.telas.map(t => <div key={t.codigo}>
           <strong>{t.nome}</strong><span><b>{t.pessoas}</b> {t.pessoas === 1 ? 'pessoa' : 'pessoas'}</span>
           <span><b>{t.pagam}</b> {t.pagam === 1 ? 'paga' : 'pagam'}</span><span><b>{t.pais}</b> de país que compra</span>
-          <span><b>{t.semLogin ?? '—'}</b> sem login</span>
+          <span><b>{t.semLogin ?? 'N/D'}</b> sem login</span>
           <span>{t.aparelhos.join(' · ')}</span><time dateTime={new Date(t.ultima).toISOString()}>{quando(t.ultima, true)}</time>
         </div>)}</div> : antigas.dados?.visitasDisponiveis && <p className="pn-nota">Nenhum cliente ou visitante sem login viu tela antiga nos últimos 7 dias.</p>}
         {antigas.dados && !antigas.dados.visitasDisponiveis && <p className="pn-nota">Visitas sem login indisponíveis.</p>}
@@ -313,7 +329,7 @@ export default function Painel() {
         <Atraso bloco={semanas} />
       </section>
 
-      <div className="pn-geral"><Cartao titulo="Contas no total" nota="Sem as contas da casa" bloco={dias} esqueleto={70}>{dias.dados && <ContasNoTotal dias={dias.dados.dias} total={dias.dados.contasNoTotal} />}</Cartao></div>
+      <div className="pn-geral"><Cartao titulo="Contas no total" nota="Sem as contas da casa" bloco={dias} esqueleto={70}>{dias.dados && <ContasNoTotal {...dias.dados} />}</Cartao></div>
 
       <div className="pn-g pn-g3 pn-venda">
         <Cartao titulo="Onde a gente perde a venda" nota="Contas novas de país que compra, últimos 30 dias" bloco={caminho} esqueleto={300}>{caminho.dados && <Funil caminho={caminho.dados} />}</Cartao>
@@ -327,12 +343,12 @@ export default function Painel() {
 
       <Porta2912 />
       <div className="pn-per" id="filmes"><h2>Dia a dia</h2>
-        <div className="pn-sw" role="group" aria-label="Período">{[7, 14, 30].map(p => <button key={p} type="button" aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>{p} dias</button>)}</div>
+        <div className="pn-sw" role="group" aria-label="Período">{([7, 14, 30] as const).map(p => <button key={p} type="button" aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>{p} dias</button>)}</div>
       </div>
       <Atraso bloco={dias} />
       {janela.length > 0 ? <div className="pn-g pn-g2">
-        <GraficoNota dias={janela} altura={altura} /><GraficoContas dias={janela} altura={altura} />
-        <GraficoFilmes dias={janela} altura={altura} /><GraficoPagamento dias={janela} altura={altura} />
+        <GraficoNota antes={anterior?.nota} dias={janela} altura={altura} /><GraficoContas antes={anterior?.contas} dias={janela} altura={altura} />
+        <GraficoFilmes antes={anterior?.filmes} dias={janela} altura={altura} /><GraficoPagamento antes={anterior?.pagamento} dias={janela} altura={altura} />
       </div> : !dias.falhou && <div className="pn-g pn-g2" aria-busy="true">{[0, 1, 2, 3].map(i => <div className="pn-bl" key={i}><Esqueleto alto={270} /></div>)}</div>}
 
       <div className="pn-g pn-g2" id="visitas">
@@ -350,7 +366,7 @@ export default function Painel() {
   )
 }
 
-/** Número ainda não lido: esqueleto enquanto lê, traço depois que falhou. Nunca zero. */
+/** Número ainda não lido: esqueleto enquanto lê, N/D depois que falhou. Nunca zero. */
 function Vazio({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
-  return bloco.falhou ? <>—</> : <Esqueleto alto={40} largo="88px" />
+  return bloco.falhou ? <>N/D</> : <Esqueleto alto={40} largo="88px" />
 }

@@ -154,6 +154,8 @@ module.exports = async function provaDoPainel() {
   Function('exports', 'require', code)(tela, k => mocks[k])
   const html = renderToStaticMarkup(React.createElement(tela.default))
   assert.match(html, /Viram o painel/)
+  assert.match(html, /Últimos 45 dias/)
+  assert.doesNotMatch(html, /há 7 dias|pn-dif|semana anterior|ontem/, 'sem leitura de 52 dias a porta não inventa uma comparação')
   assert.match(html, /Pagaram pelo filme/)
   assert.doesNotMatch(html, /@|sigilo|cs_live/)
   for (const arq of ['app/(dashboard)/admin/ceo/CeoClient.tsx', 'components/admin/painel/Painel.tsx']) {

@@ -8,7 +8,8 @@ import { renderWaitTimeOnly } from '@/lib/renderWaitCopy'
 import { mostraAsFotos2712, type FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 
 /** Filming: a etapa real em letras grandes e as cenas entrando no baralho. A capa conferida aparece nítida; o resto espera a conferência. */
-export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, tempo, podeSair, rotulo, historia, pronto, fotos = [] }: {
+export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, tempo, podeSair, rotulo, historia, pronto, firstLook, fotos = [] }: {
+  firstLook?: ReactNode
   /** As fotos do próprio filme que já passaram na conferência: aparecem antes de o pedido voltar. */
   fotos?: readonly FotoDaEspera[]
   historia?: ReactNode
@@ -21,6 +22,7 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
   podeSair?: boolean
 }) {
   const t = useFluxoCopy()
+  if (firstLook) return <>{firstLook}</>
   const total = itens.length
   const pct = total ? Math.round(prontas / total * 100) : 0
   // A mais recente vem na frente: é a que a pessoa quer ver.

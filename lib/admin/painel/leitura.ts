@@ -24,6 +24,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
+  diasHa7Dias, dinheiroHa7Dias, funilHa7Dias,
   caminhoDaCompra, caminhoDas24h, COMECOU_FILME, nomeDaPessoa, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
@@ -145,8 +146,13 @@ async function nomesDoCadastro(db: SupabaseClient, ids: readonly string[]): Prom
   return nomesLidos
 }
 
+// Uma falha ao reconstituir o passado não invalida o que acabamos de ler.
+function historico<T>(calcular: () => T): T | undefined {
+  try { return calcular() } catch { return undefined }
+}
+
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
-  const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }, { data: pares }] = await Promise.all([
+  const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }, { data: pares }, casa] = await Promise.all([
     readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
       .select('id,email,name,plan,plan_expires_at,stripe_subscription_id').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
     loadActiveCourtesyGrants(db, route), lerPagos(db), vendasNovas(db),
@@ -157,6 +163,7 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
       .in('name', [SAIDA_MARCADA_2512, SAIDA_DESFEITA_2512]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
     // DUAS-ASSINATURAS-2612
     readAll<AvisoDeDuas>(() => db.from('events').select(COLUNAS_DE_DUAS_2612).in('name', [...AVISOS_DE_DUAS_2612]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
+    lerCasa(db), // mesma promessa de vendasNovas
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
   // Mesma regra de assinante do painel completo (computeCeoData): paga agora, não é piloto e não venceu.
@@ -174,7 +181,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
   const nomeDe = new Map((perfis ?? []).map(p => [p.id, nomeDaPessoa(p.name)])), nomes = await nomesDoCadastro(db, deSaida.map(p => p.id)) // QUEM-COMPROU-2812
   const saindo = deSaida.map(p => ({ quem: p.id, nome: nomeDe.get(p.id) ?? nomes.get(p.id) ?? null, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
-  return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
+  const antes = historico(() => dinheiroHa7Dias(agora, emDia.map(p => p.id), vendas, pares ?? [], recusas ?? [], pagos, pagoPor, casa))
+  return { mensal: soma(emDia), assinantes: emDia.length, antes, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
     duas: comDuasAssinaturas2612(pares ?? [], new Map((perfis ?? []).map(p => [p.id, p.stripe_subscription_id]))), ...vendasRecentes(agora, vendas) }
 }
 
@@ -184,6 +192,7 @@ export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promis
   const passos = [...eventos, ...pedidos]
   return {
     ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, passos, pagos),
+    ha7Dias: historico(() => funilHa7Dias(agora, contas, filmes, eventos, pagos)),
     ultimas24h: caminhoDas24h(agora, contas, filmes, passos, pagos), forcas: forcaDosSinais(contas, filmes, passos, pagos),
     origens: origensDasContas(agora, todas, pagos),
   }
@@ -195,7 +204,7 @@ async function contasNoTotal(db: SupabaseClient): Promise<number | null> {
   return error || typeof count !== 'number' ? null : Math.max(0, count - casa.size)
 }
 
-type Dias = { dias: Dia[]; contasNoTotal?: number | null; notas24h?: Pick<Dia, 'soma' | 'notas'> }
+type Dias = { dias: Dia[]; antes?: ReturnType<typeof diasHa7Dias>; contasNoTotal?: number | null; notas24h?: Pick<Dia, 'soma' | 'notas'> }
 export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<Dias> {
   const inicio = inicioDaJanela(agora, 30)
   const [contas, casa, filmes, notas, eventos, pagos, total] = await Promise.all([
@@ -203,7 +212,9 @@ export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<D
     readAll<Filme>(() => db.from('videos').select('id,user_id,created_at').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
     notasDosFilmes(db, inicio), pagamentosAbertos(db, inicio), vendasNovas(db), contasNoTotal(db).catch(() => null),
   ])
-  return { dias: diaADia(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, eventos, pagos), contasNoTotal: total, notas24h: notasDas24h(agora, notas) }
+  const deClientes = (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id))
+  return { dias: diaADia(agora, contas, deClientes, notas, eventos, pagos), contasNoTotal: total, notas24h: notasDas24h(agora, notas),
+    antes: historico(() => diasHa7Dias(agora, contas, deClientes, notas, eventos, pagos, total)) }
 }
 
 /** MOTORES-2812 — os filmes de clientes por tamanho e pelo motor que entregou, nunca pelo que foi pedido. A montagem liga o filme à geração, e a geração ao pedido. */

@@ -131,7 +131,7 @@ export function promptsDoClaim0311(response: unknown): string[] | null {
   return prompts.some(Boolean) ? prompts : null
 }
 
-export async function runFree15Gate(a: Context & { claim: CinematicClaim; media: GateMedia }): Promise<GateOutcome> {
+export async function runFree15Gate(a: Context & { claim: CinematicClaim; media: GateMedia; onState?: (state: GateState) => void }): Promise<GateOutcome> {
   let checked = false
   const outcome = await advanceFree15Gate({
     now: Date.now,
@@ -141,12 +141,15 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
       if (error) throw new Error('gate_read_unavailable')
       const old = verified(a, data?.metadata)
       if (data && !old) throw new Error('gate_signature_invalid')
+      if (old) a.onState?.(old.state)
       return old?.state ?? null
     },
     move: async (previous, next) => {
       const { data, error } = await a.db.from('events').update({ metadata: { state: next, authority: sign(a, next) } })
         .eq('id', gateId(a)).eq('user_id', a.userId).eq('name', FREE15_GATE_EVENT).eq('metadata->>authority', sign(a, previous)).select('id').maybeSingle()
-      return !error && data?.id === gateId(a)
+      const saved = !error && data?.id === gateId(a)
+      if (saved) a.onState?.(next)
+      return saved
     },
     judge: (media, state) => {
       checked = true

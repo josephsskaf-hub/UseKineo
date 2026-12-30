@@ -1,6 +1,7 @@
 'use client'
 // KINEO-ADMIN-NOVO-2312 — os gráficos da tela /admin em SVG próprio, sem biblioteca.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Comparacao } from './Comparacao'
 import { mediaDasNotas, META_NOTA, type Dia } from '@/lib/admin/painel/contas'
 import { taxaDeCadastro, type DiaDoPublico } from '@/lib/admin/painel/publico'
 
@@ -69,16 +70,18 @@ function Moldura<D extends { dia: string } = Dia>({ dias, altura, marcas: ts, mi
   )
 }
 
-function Cartao({ titulo, nota, valor, legenda, children }: { titulo: string; nota: string; valor: string; legenda?: ReactNode; children: ReactNode }) {
-  return <section className="pn-bl"><div className="pn-cab"><div><h2>{titulo}</h2><p className="pn-nota">{nota}</p></div><strong>{valor}</strong></div>{legenda}{children}</section>
+type Serie = { dias: Dia[]; altura: number; antes?: number | null }
+
+function Cartao({ titulo, nota, valor, legenda, children }: { titulo: string; nota: string; valor: ReactNode; legenda?: ReactNode; children: ReactNode }) {
+  return <section className="pn-bl"><div className="pn-cab"><div><h2>{titulo}</h2><p className="pn-nota">{nota}</p></div><div className="pn-resumo">{valor}</div></div>{legenda}{children}</section>
 }
 
-export function GraficoNota({ dias, altura }: { dias: Dia[]; altura: number }) {
+export function GraficoNota({ dias, altura, antes }: Serie) {
   const media = mediaDasNotas(dias)
   const pontos = dias.flatMap((d, i) => (d.notas ? [{ i, v: d.soma / d.notas }] : []))
   const min = pontos.some(p => p.v < 2) ? 0 : 2
   return (
-    <Cartao titulo="Nota dos filmes" nota={`Média do dia, de 0 a 10. Linha tracejada: meta ${META_NOTA}`} valor={media === null ? 'Sem nota' : n(media, 1)}>
+    <Cartao titulo="Nota dos filmes" nota={`Média do dia, de 0 a 10. Linha tracejada: meta ${META_NOTA}`} valor={<><strong>{media === null ? 'Sem nota' : n(media, 1)}</strong><Comparacao agora={media} antes={antes} formato="nota" /></>}>
       <Moldura dias={dias} altura={altura} min={min} marcas={min ? [2, 4, 6, 8, 10] : [0, 2, 4, 6, 8, 10]} rotulo={`Nota dos filmes em ${dias.length} dias: ${media === null ? 'sem nota' : `média ${n(media, 1)}`}`}
         dica={d => (d.notas ? `nota ${n(d.soma / d.notas, 1)}\n${d.boas} de ${quantos(d.notas, 'filme', 'filmes')} com 8 ou mais` : 'nenhum filme com nota')}>
         {({ x, y, base }) => {
@@ -98,10 +101,10 @@ export function GraficoNota({ dias, altura }: { dias: Dia[]; altura: number }) {
   )
 }
 
-export function GraficoContas({ dias, altura }: { dias: Dia[]; altura: number }) {
+export function GraficoContas({ dias, altura, antes }: Serie) {
   const total = dias.reduce((t, d) => t + d.contas, 0)
   return (
-    <Cartao titulo="Contas novas" nota="Por dia, sem as contas da casa" valor={n(total)}
+    <Cartao titulo="Contas novas" nota="Por dia, sem as contas da casa" valor={<><strong>{n(total)}</strong><Comparacao agora={total} antes={antes} /></>}
       legenda={<div className="pn-leg"><span><i style={{ background: 'var(--serie)' }} />País que compra</span><span><i style={{ background: 'var(--resto)' }} />Outros países</span></div>}>
       <Moldura baixo dias={dias} altura={altura - 26} marcas={marcas(Math.max(...dias.map(d => d.contas)))} rotulo={`Contas novas em ${dias.length} dias: ${n(total)}`}
         dica={d => `${quantos(d.contas, 'conta', 'contas')}\n${n(d.compra)} de país que compra`}>
@@ -129,10 +132,10 @@ export function GraficoPublico({ dias, altura }: { dias: DiaDoPublico[]; altura:
   </>
 }
 
-export function GraficoFilmes({ dias, altura }: { dias: Dia[]; altura: number }) {
+export function GraficoFilmes({ dias, altura, antes }: Serie) {
   const total = dias.reduce((t, d) => t + d.filmes, 0)
   return (
-    <Cartao titulo="Filmes entregues" nota="Por dia, só de clientes" valor={n(total)}>
+    <Cartao titulo="Filmes entregues" nota="Por dia, só de clientes" valor={<><strong>{n(total)}</strong><Comparacao agora={total} antes={antes} /></>}>
       <Moldura dias={dias} altura={altura} marcas={marcas(Math.max(...dias.map(d => d.filmes)))} rotulo={`Filmes entregues em ${dias.length} dias: ${n(total)}`} dica={d => quantos(d.filmes, 'filme entregue', 'filmes entregues')}>
         {({ x, y, barra, base }) => dias.map((d, i) => <path key={d.dia} d={coluna(x(i), barra, y(d.filmes), base)} fill="var(--serie)" />)}
       </Moldura>
@@ -140,10 +143,10 @@ export function GraficoFilmes({ dias, altura }: { dias: Dia[]; altura: number })
   )
 }
 
-export function GraficoPagamento({ dias, altura }: { dias: Dia[]; altura: number }) {
+export function GraficoPagamento({ dias, altura, antes }: Serie) {
   const total = dias.reduce((t, d) => t + d.pagamento, 0)
   return (
-    <Cartao titulo="Abriram o pagamento" nota="Pessoas por dia. Ponto claro: dia com venda" valor={n(total)}>
+    <Cartao titulo="Abriram o pagamento" nota="Pessoas por dia. Ponto claro: dia com venda" valor={<><strong>{n(total)}</strong><Comparacao agora={total} antes={antes} /></>}>
       <Moldura dias={dias} altura={altura} marcas={marcas(Math.max(...dias.map(d => d.pagamento + (d.vendas ? 1 : 0))))} rotulo={`Pessoas que abriram o pagamento em ${dias.length} dias: ${n(total)}`}
         dica={d => `${quantos(d.pagamento, 'pessoa abriu', 'pessoas abriram')} o pagamento\n${d.vendas ? quantos(d.vendas, 'venda', 'vendas') : 'nenhuma venda'}`}>
         {({ x, y, barra, base }) => dias.map((d, i) => <g key={d.dia}>
