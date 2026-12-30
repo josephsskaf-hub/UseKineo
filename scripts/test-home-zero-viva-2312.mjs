@@ -87,7 +87,7 @@ function screen({ calm = false, width = 1600 } = {}) {
     clearTimeout: id => { timers = timers.filter(x => x.id !== id) }, clearInterval: id => { timers = timers.filter(x => x.id !== id) }, Image: class {},
   }
   const page = {
-    react: { ...React, ...hooks }, box, globals,
+    react: { ...React, ...hooks, useLayoutEffect: hooks.useEffect }, box, globals,
     get all() { return page.top.all },
     find: f => page.all.filter(f),
     show(element) { root = element; flush() },
@@ -300,10 +300,45 @@ const rotation = async o => {
   }
 }
 
-const cases = { rotation, wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
+const ownScene = async overrides => {
+  for (const owner of [null, 'signed']) {
+    const props = { signedIn: !!owner, openingOwner: owner, play() {} }
+    await live(OPENING, props, overrides, {}, async (page, load) => {
+      const text = 'My paper kite stays in this tab.'
+      const field = () => page.find(e => e.type === 'textarea')[0]
+      const tab = k => page.find(e => e.type === 'button' && e.props['data-kind'] === k)[0]
+      const thumb = id => page.find(e => e.type === 'button' && e.props['data-id'] === id)[0]
+      const reload = () => { page.show(null); page.show(React.createElement(load(OPENING).default, props)) }
+      await page.fire(tab('cartoon'), 'onClick')
+      await page.fire(thumb('robo'), 'onClick')
+      await page.fire(field(), 'onChange', {target:{value:text}})
+      for (const [kind,id] of [['cartoon','robo'],['film','capitao'],['cartoon','menina']]) {
+        await page.fire(tab(kind), 'onClick')
+        await page.fire(thumb(id), 'onClick')
+        reload()
+        assert.equal(field().props.value,text)
+        assert.ok(tab(kind).props['aria-pressed'] && thumb(id)?.props['aria-pressed'], 'own scene after reload')
+        assert.equal(page.find(e=>e.props.className==='hz-fitas')[0].props['data-anda'],undefined)
+      }
+      let url
+      window.location.origin = 'https://example.test'
+      globalThis.location = window.location
+      try {
+        window.location.assign = dest => { url = dest }
+        await page.fire(page.find(e=>e.type==='form')[0],'onSubmit',{preventDefault(){}})
+        assert.match(url,/character=tilly/)
+        assert.ok(!decodeURIComponent(url).includes('kite'))
+        const id = new URL(url,window.location.origin).searchParams.get('draft')
+        assert.equal(load('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(id, owner)?.idea,text)
+      } finally { delete globalThis.location }
+    })
+  }
+}
+const cases = { ownScene, rotation, wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
 for (const run of Object.values(cases)) await run({})
 
 const broken = [
+  ['ownScene', STAGE, 'c.nome === savedScene', 'false', /own scene after reload/],
   ['rotation', STAGE, "pausaHome('caixa')", "pausaHome(null)", /paused hover/],
   ['rotation', STAGE, "addEventListener('touchstart'", "addEventListener('touchend'", /paused touch/],
   ['rotation', STAGE, "addEventListener('scroll'", "addEventListener('wheel'", /paused scroll/],

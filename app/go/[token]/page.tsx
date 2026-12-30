@@ -64,8 +64,10 @@ export default async function GoPage({ params, searchParams }: { params: { token
   const first = restore === '1' ? Date.parse(row.clicked_at || row.viewed_at || '') : Number(restore)
   const repeat = !bot && recovery && first <= now && now - first < 30 * 60_000
   let owner: string | null = null
+  // A preview user agent can still be a signed-in person pressing the button.
+  // Bind the tab copy to that account without counting a preview as a click.
+  try { owner = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* visitor */ }
   if (!bot) {
-    try { owner = (await createClient().auth.getUser()).data.user?.id ?? null } catch { /* visitor */ }
     try { if (!repeat) await markHandoffViewed(token) } catch { /* the event is independent */ }
   }
   if (!repeat) try {

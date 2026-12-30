@@ -27,6 +27,15 @@ main[data-fluxo-a-filme] .ff-titulo { max-width:14em; font-size:clamp(38px,4.6vw
 main[data-fluxo-a-filme] .ff-sub { max-width:40em; font-size:clamp(17px,1.25vw,21px)!important; line-height:1.45; }
 
 /* Escrevendo e revisando */
+.ff-short-choice { margin-inline:auto; min-width:0; overflow-wrap:anywhere; }
+.ff-short-choice .ff-titulo { margin:0; text-wrap:balance; }
+.ff-short-choice .ff-sub { color:var(--soft); margin:22px 0 32px; text-wrap:pretty; }
+.ff-short-choice > div { display:flex; flex-wrap:wrap; gap:12px; }
+.ff-short-choice button { min-height:52px; padding:14px 22px; border:1px solid var(--fio); border-radius:28px; color:var(--ink); background:transparent; font:700 16px/1.4 Manrope,Arial,sans-serif; cursor:pointer; }
+.ff-short-choice button:first-child { background:var(--luz); color:var(--rc-on-primary); }
+.ff-short-choice button:hover { border-color:var(--ink); }
+.ff-short-choice button:focus-visible { outline:2px solid var(--ink); outline-offset:4px; }
+@media (max-width:640px) { .ff-short-choice button { width:100%; } }
 main[data-fluxo-a-filme=script] { display:grid; align-content:center; }
 main[data-fluxo-a-filme=script] > :not([role=dialog],[role=presentation]) { width:100%; max-width:1080px; }
 main[data-fluxo-a-filme=script] textarea { font-size:clamp(17px,1.15vw,21px)!important; line-height:1.55!important; padding:24px 26px!important; border-radius:22px!important; border-color:transparent!important; }

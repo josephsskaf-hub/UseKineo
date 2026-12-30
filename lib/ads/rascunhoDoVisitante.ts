@@ -10,11 +10,11 @@ function guardar(chave: string, dados: unknown): void {
   try { sessionStorage.setItem(chave, JSON.stringify({ t: Date.now(), dados })) } catch { /* sem armazenamento: o login segue, só não volta preenchido */ }
 }
 
-function ler(chave: string): Record<string, unknown> | null {
+function ler(chave: string, consume = true): Record<string, unknown> | null {
   try {
     const cru = sessionStorage.getItem(chave)
     if (!cru) return null
-    sessionStorage.removeItem(chave)
+    if (consume) sessionStorage.removeItem(chave)
     const v = JSON.parse(cru) as { t?: unknown; dados?: unknown }
     if (typeof v.t !== 'number' || Date.now() - v.t > VALIDADE_MS || !v.dados || typeof v.dados !== 'object') return null
     return v.dados as Record<string, unknown>
@@ -42,6 +42,12 @@ export function lerRascunhoDoAnuncio<F extends CamposDoAnuncio>(): { campos: Par
 
 export function guardarRascunhoDoDesenho(r: { character: string; idea: string; ideaId: string | null; language: string; duration: number; captions?: boolean; voice_mode?: FilmVoiceMode }, owner?: string | null): void {
   if (owner) guardar(CHAVE_DESENHO + ":" + owner, r)
+}
+
+export function hasCartoonDraft(owner: string, allowCora: boolean) {
+  const draft = ler(CHAVE_DESENHO + ':' + owner, false)
+  return !!draft && (allowCora || draft.character !== 'cora') &&
+    ((typeof draft.idea === 'string' && !!draft.idea.trim()) || !!draft.ideaId)
 }
 
 export function lerRascunhoDoDesenho(owner?: string | null): { character?: unknown; idea?: unknown; ideaId?: unknown; language?: unknown; duration?: unknown; captions?: unknown; voice_mode?: unknown } | null { // KINEO-CARTOON-SO-PLANO-0411 — + ideaId e duration: a ideia pronta e a duração voltam junto

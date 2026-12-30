@@ -33,6 +33,7 @@ async function visit(c = {}, overrides = {}) {
     requests.push(result)
     return result
   } })
+  document.prerendering = !!c.prerender
   let effect, blocked = false
   const load = loader({
     react: { ...React, useRef: current => ({ current }), useState: () => [blocked, value => { blocked = value }], useEffect: fn => { effect = fn } },
@@ -74,6 +75,11 @@ async function visit(c = {}, overrides = {}) {
   else assert.deepEqual([viewed.metadata.token, viewed.metadata.bot, viewed.metadata.channel], [token, !!c.bot, row.channel])
   if (!c.noJS) { effect(); effect() } // StrictMode
   if (c.locked) {
+    if (c.manual) {
+      let prevented = false
+      node.type(node.props).props.children[1].props.onSubmit({preventDefault(){prevented=true}})
+      assert.equal(prevented,false,'manual POST on the first tap when storage is unavailable')
+    }
     assert.equal(stack.at(-1), '/go/' + token)
     assert.equal(requests.length,0)
     assert.ok(blocked)
@@ -86,7 +92,7 @@ async function visit(c = {}, overrides = {}) {
     assert.equal(prevented,false)
     return
   }
-  if (c.bot || c.noJS || c.long) {
+  if (c.bot || c.noJS || c.long || c.prerender) {
     assert.equal(stack.at(-1), '/go/' + token)
     assert.equal(requests.length, 0)
     assert.deepEqual(marks,c.bot ? [] : [['view',token]])
@@ -95,9 +101,20 @@ async function visit(c = {}, overrides = {}) {
       assert.equal(response.status,400)
       assert.equal(marks.length,0)
     }
+    if (c.manual) {
+      node.type(node.props).props.children[1].props.onSubmit({preventDefault(){}})
+      const target = new URL(stack.at(-1), origin)
+      assert.equal(target.pathname, '/create/film', 'manual navigation after preview')
+      const restore = load('lib/create/publicEditor').restoreFilm
+      assert.equal(restore(target.searchParams.get('draft'),!!user,user?.id)?.text, row.script,'manual draft owner')
+      assert.equal(restore(target.searchParams.get('draft'),true,'another'),null)
+      assert.ok(!target.searchParams.has('prompt') && !target.searchParams.has('script'))
+      return
+    }
     if (c.noJS) {
       const data = new FormData()
       for (const field of html.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)) data.append(field[1],field[2])
+      if (c.invalid) { data.set('aspect','17:1'); data.set('engine','unsupported') }
       const url = new URL(html.match(/action="([^"]+)"/)[1],origin)
       const req = new Request(url,{method:'POST',body:data,headers:{origin,host:'example.test','user-agent':'Mozilla/5.0'}})
       const response = await load(api).POST(Object.assign(req,{nextUrl:url}))
@@ -113,6 +130,12 @@ async function visit(c = {}, overrides = {}) {
       assert.equal(posted.script_mode,'verbatim')
       assert.equal(posted.intent_campaign,tags[row.channel][1])
       assert.equal(posted.utm_source,tags[row.channel][0])
+      headers.set(form.filmFormHeader,forwarded.headers.get(form.filmFormHeader))
+      const props = await filmProps(load,'/create/film')
+      assert.deepEqual([props.entry.aspect,props.motor],c.invalid ? ['9:16','seedance'] : [row.aspect,row.engine_hint], 'validated HTML settings')
+      assert.equal(props.entry.text,row.script)
+      if (c.invalid) assert.ok(!posted.aspect && !posted.engine)
+      return
     }
     if (!c.long) return
     assert.match(html, /split it into episodes/)
@@ -318,7 +341,7 @@ const mutations = [
   ['clique sem marca automática',api,'automatic: body.automatic','automatic: false'],
   ['contar WhatsApp',page,'const bot = handoffPreview(headers())','const bot = false',13],
   ['sem clique',api,'markHandoffClicked(row, userId)','Promise.resolve()'],
-  ['duplo clique',notice,'bot || sent.current ||','bot ||'],
+  ['duplo clique',notice,'sent.current || ',''],
   ['longo desviado',notice,'!bot && !long','!bot',12],
   ['promessa no plugin',notice,'Your script is ready','Your script is ready. Get 10 credits'],
   ['Kling ignorado',page,'motorDaCaixa(row.engine_hint)',"motorDaCaixa('seedance')",7],
@@ -474,10 +497,15 @@ async function crossBrowser() {
 
 const {guest,recovered,search} = await crossBrowser()
 const extra = [
+  ['guest edit lost on reload',studio,'guestLink || (!entry.visitor && actor)','(!entry.visitor && actor)',async (_,change)=>{
+    const link = await visit()
+    const edited = await openInBrowser(link,{saved:link.memory,edit:pt,change})
+    await openInBrowser(link,{saved:edited.saved,expected:pt,change})
+  }],
   ['perde token',notice,"query.set('go', token)","query.delete('go')",overrides=>visit({},overrides)],
   ['texto no endereço',notice,'setBlocked(true)',"query.set('prompt',draft.text)",overrides=>visit({locked:true},overrides)],
   ['contagem repetida',page,'!bot && recovery && first <= now','false && recovery && first <= now',overrides=>visit({search,repeat:true},overrides)],
-  ['clique repetido',notice,'if (!repeat) void fetch','void fetch',overrides=>visit({search,repeat:true},overrides)],
+  ['clique repetido',notice,'if (!repeat && !bot) void fetch','void fetch',overrides=>visit({search,repeat:true},overrides)],
   ['sem origem no envio HTML','lib/create/filmForm.ts',", 'utm_source'",'',overrides=>visit({noJS:true},overrides)],
   ['não recupera',studio,'!linkSource.retried','false',(_,change)=>missing(guest,{change})],
   ['vaivém',studio,'!linkSource.retried','true',async (_,change)=>assert.deepEqual((await openInBrowser(recovered,{change})).moves,[])],
@@ -491,5 +519,13 @@ for (const change of extra) {
   console.log('Morto',name)
 }
 
+for (const c of [cases[13], cases[18], {prerender:true}]) {
+  await visit({...c,manual:true})
+  await visit({...c,manual:true,locked:true})
+  await visit({...c,manual:true,account:'subscriber'})
+  await visit({...c,manual:true,long:true,row:cases[12].row})
+}
+for (const invalid of [true,false]) await visit({noJS:true,invalid,long:true,row:{...cases[12].row,aspect:'16:9',engine_hint:'hollywood'}})
+console.log('PASS manual preview and HTML editor settings')
 if (photo) fs.writeFileSync('scripts/.obra-local/link-tabela.md', ['| Situação | Endereço final | Na caixa | Após Generate ou ação |','|---|---|---|---|',...log.map(parts=>'| '+parts.join(' | ')+' |')].join('\n')+'\n')
 console.log('PASS',cases.length,'casos de entrada + troca de navegador,',mutations.length+extra.length,'mutantes de percurso e 3 do título')

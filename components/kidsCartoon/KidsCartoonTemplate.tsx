@@ -31,7 +31,7 @@ import { CREATE_TRACKING_PARAM } from '@/lib/create/arrivalParams'
 import { cartoonLoginHref, forgetGuestCartoon, markCartoonDelivered, matchesCartoonReturn, readCartoonReturn, saveCartoonReturn, type CartoonReturnDraft } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
-import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
+import { guardarRascunhoDoDesenho, hasCartoonDraft, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
 import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
 import { CARTOON_FREE_FILM_HREF, cartoonFreeFilmDraftHref, cartoonFreeFilmSignupHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
@@ -214,6 +214,7 @@ export interface CartoonNaCaixa {
   script: string
   setScript: (v: string) => void
   pairInput?: ReactNode
+  restorePrevious?: () => void
   editedRefusal: string | null
   error: string | null
   cost: number
@@ -349,6 +350,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   naCaixaAgora.current = idea
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
+  const [restorePrevious, setRestorePrevious] = useState<() => void>()
   const [duracaoRestaurada, setDuracaoRestaurada] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
   const [fechouPlanos, setFechouPlanos] = useState(false) // SAIDA-DA-PAREDE-2712 — a pessoa viu os planos e fechou: a tela diz que o texto está salvo e o que falta
@@ -459,10 +461,27 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           else setError('This draft is unavailable or has expired.')
         }
       } else if (actor) {
-        // Explicit home stories leave the one-shot legacy draft intact for a
-        // generic return. Authenticated draft links above still take priority.
-        const fromHome = query.get('utm_source') === 'home_card' && !!personagemInicial && !!ideiaInicial.trim()
-        const previous = fromHome || ideiaInicial.trim() ? null : lerRascunhoDoDesenho(actor)
+        // Watch chooses a cast even for characters without a starter story.
+        // Keep the previous draft in its original slot until explicitly restored.
+        const explicitHomeCast = query.get('utm_source') === 'home_card' && isKidsCharacterId(personagemInicial, coraAllowed)
+        if (explicitHomeCast) {
+          const tab = ideiaDaAba(actor)
+          const previous = tab?.tela === 'cartoon' ? tab : null
+          const legacy = hasCartoonDraft(actor, coraAllowed)
+          if (legacy || previous) setRestorePrevious(() => () => {
+            if (!active) return
+            const saved = legacy ? lerRascunhoDoDesenho(actor) : null
+            const draft: ReturnType<typeof lerRascunhoDoDesenho> = saved ?? (previous && { ...previous.ajustes as object, idea: previous.texto })
+            if (draft && (draft.character !== 'cora' || coraAllowed)) {
+              setIdeaId(null)
+              setSeries(null)
+              applyDraft(draft)
+            } else setError('This draft is unavailable or has expired.')
+            setRestorePrevious(undefined)
+          })
+          return
+        }
+        const previous = ideiaInicial.trim() ? null : lerRascunhoDoDesenho(actor)
         if (previous) {
           if (previous.character !== 'cora' || coraAllowed) applyDraft(previous, false)
         }
@@ -1145,7 +1164,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     </label>
   )
   if (moldura) return <>{planDialog}{retryBalance}{moldura({
-    pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
+    pairInput, restorePrevious: idea === ideiaInicial && character === personagemInicial ? restorePrevious : undefined,
+    ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, duracaoRestaurada, actor, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
