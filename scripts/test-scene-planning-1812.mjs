@@ -14,8 +14,10 @@ function span(from,to) {
   return src.slice(left,right)
 }
 const functions = new Map()
+let writerEngineDeclaration
 const ast = ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
 function collect(n) {
+  if (ts.isVariableDeclaration(n) && n.name.getText(ast)==='writerEngine') writerEngineDeclaration=n.parent.parent.getText(ast)
   if (ts.isFunctionDeclaration(n) && n.name) functions.set(n.name.text,n.getText(ast))
   ts.forEachChild(n,collect)
 }
@@ -32,6 +34,7 @@ const lock = dispatch.slice(dispatch.indexOf('if (generationInFlightRef.current 
   dispatch.indexOf('dispatchedPromptRef.current = prompt'))
 assert.ok(lock.includes('generationInFlightRef.current = true'))
 const code = [
+  writerEngineDeclaration,
   span('const cancelScenePlanning = useCallback','  // Clear the guard once'),
   ...['returnToScriptAfterPlanTimeout','handleApproveVisualDirector','handleRegenerateAllScenes','refreshServerActiveRender','pararDialogoIncompativel','handleWriteFullScript','handleSceneUpdateInDirector','handleApplySuggestion'].map(real),
   'async function begin(mode) { if (duration === 15 && !semPlano) aiEngine = "kling"; cancelScenePlanning(); setBrollPlanLoading(true); setBrollPlan(null);',
@@ -348,6 +351,7 @@ for (const duration of [15,30,35,45,60]) {
     const job=target==='writer'?h.handleWriteFullScript({speechSeconds:2,targetSeconds:duration}):
       target==='scene'?h.handleSceneUpdateInDirector(1):h.handleApplySuggestion('test',0)
     assert.equal(r.length,1)
+    if(target==='writer') assert.equal(JSON.parse(r[0].options.body).engine,'fast','creator usa o motor fast')
     const deadline=target==='writer'?75000:50000
     const data={script:'accepted',brollPrompt:'accepted'}
     let finish

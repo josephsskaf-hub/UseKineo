@@ -34,6 +34,8 @@
  * Nenhuma passou despercebida.
  */
 import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -201,8 +203,32 @@ ok(/buildEmail\(t\.id, t\.count, t\.topic, t\.nextFilm\)/.test(route),
 // o GenerateClient realmente honra engine=fast — senao o link e uma promessa vazia
 const gen = read('app/(dashboard)/generate/GenerateClient.tsx')
 ok(/searchParams\.get\('engine'\)/.test(gen), '5.11 o Studio le o parametro engine')
-ok(/if \(engine === 'fast'\) \{[\s\S]{0,40}setMode\('fast'\)/.test(gen),
-  '5.12 e o valor fast seleciona o Kineo 1')
+// Execute os inicializadores reais. Sem o controle Seedance, o padrão fast
+// da conta poderia esconder uma URL ignorada.
+const ast = ts.createSourceFile('GenerateClient.tsx', gen, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const initializers = []
+function collect(node) {
+  if (ts.isVariableDeclaration(node) && ['[initialEngine]', 'initialMode', '[mode, setMode]'].includes(node.name.getText(ast))) {
+    initializers.push('const ' + node.getText(ast))
+  }
+  ts.forEachChild(node, collect)
+}
+collect(ast)
+const init = ts.transpile(initializers.join('\n') + '\nmode', { target: ts.ScriptTarget.ES2022 })
+function selected(engine, kineo1NaMontagem) {
+  const { searchParams } = new URL(urlFree)
+  if (engine) searchParams.set('engine', engine)
+  return vm.runInNewContext(init, {
+    searchParams, kineo1NaMontagem,
+    motorDaUrl: loadTs('lib/growth/entradaSeedance15.ts').motorDaUrl,
+    isPublicFilmEngine: loadTs('lib/create/publicFilmControls1112.ts').isPublicFilmEngine,
+    enginePaused: () => false,
+    useState: value => [typeof value === 'function' ? value() : value],
+  })
+}
+equal(selected(null, true), 'fast', '5.12 link gratuito seleciona Kineo 1 quando disponível')
+equal(selected('seedance', true), 'cinematic_ai', '5.12b escolha explícita vence o padrão fast')
+equal(selected(null, false), 'cinematic_ai', '5.12c link respeita a indisponibilidade do Kineo 1')
 ok(/urlPickedEngine/.test(gen), '5.13 a escolha da URL vence os defaults por plano')
 
 // ───────────────────────────────────────────────────────────────────────────
