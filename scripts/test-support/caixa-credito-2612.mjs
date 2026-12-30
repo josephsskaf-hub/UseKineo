@@ -232,7 +232,7 @@ export async function testCreditoPorSegundo(h) {
     // sem o plano no endereço, a página de confirmação mostra o plano que a rota vende: na Versão Completa, o da oferta dela; nos outros links, o Creator de sempre
     semPlano: () => naVersao(VIRADA, VIRADA + DIA, async () => {
       const env = novo(), p = pessoa(env), diz = (q) => env.world.load(CONFIRMA).contaNaConfirmacao(new URLSearchParams(q), Date.now()).linha, video = '11111111-2222-4333-8444-555555555555', id = env.world.load('lib/filmComplete/server.ts').filmCompleteId(p.user.id, video), completo = `billing=monthly&intent_campaign=film15_full_version&film_complete=${id}`
-      env.db.rows('events').push({ id, name: 'film15_full_intent', user_id: p.user.id, metadata: { version: 'upsell_filme15_2610_v1', source_video_id: video, generation_id: 'filmcomplete-' + id, prompt: 'A film' } })
+      env.db.rows('events').push({ id, name: 'film15_full_intent', user_id: p.user.id, metadata: { version: 'upsell_filme15_2610_v1', source_video_id: video, generation_id: 'filmcomplete-' + id, prompt: 'A film', state: 'awaiting_payment', created_at: new Date().toISOString() } })
       for (const [q, tier] of [['billing=monthly', 'basic'], ['billing=monthly&intent=' + id, 'basic'], ['tier=nada', 'basic'], [completo, 'starter'], [completo + '&tier=starter', 'starter'], [completo + '&tier=basic', 'basic']]) {
         assert.equal(diz(q), LINHAS[tier], q); const r = await checkoutGet(env, p.browser, q + '&cr=segundo'); assert.ok(sessionIdFromLocation(r), q + ': ' + r.headers.get('location')); const { metadata } = lastCreate(env).params; assert.deepEqual([metadata.tier, metadata.film_complete_id], [tier, q.includes('film_complete') ? id : undefined], q)
       }
