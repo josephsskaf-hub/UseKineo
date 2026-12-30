@@ -1011,6 +1011,7 @@ export const DICT: Record<string, string> = {
   'Last sign-in method on this browser': 'Ostatnia metoda logowania w tej przeglądarce',
   'Pause': 'Pauza',
   'Sign-in was interrupted. Try again or use email.': 'Logowanie zostało przerwane. Spróbuj ponownie lub użyj e-maila.',
+  'An account with this email already exists. Sign in to continue.': 'Konto z tym adresem e-mail już istnieje. Zaloguj się, aby kontynuować.',
   'You can also sign in.': 'Możesz też się zalogować.',
   'Your script': 'Twój scenariusz',
   'Back to editor': 'Wróć do edytora',
