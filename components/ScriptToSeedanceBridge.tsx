@@ -42,10 +42,10 @@ export function scriptBridgeHref(from: string): string {
 
 type BridgeProof = { id: string; title: string; src: string; poster: string }
 
-export default function ScriptToSeedanceBridge({ from, compact = false, proof }: { from: string; compact?: boolean; proof?: BridgeProof }) {
+export default function ScriptToSeedanceBridge({ from, compact = false, proof, campaign }: { from: string; campaign?: string; compact?: boolean; proof?: BridgeProof }) {
   const starter = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
   const films = starterSeedanceFilms()
-  const href = scriptBridgeHref(from)
+  const href = scriptBridgeHref(from) + (campaign ? '&intent_campaign=' + encodeURIComponent(campaign) : '')
   const version = proof ? 'bridge_paid_proof_v2' : SCRIPT_BRIDGE_VERSION
   const shortCost = creditCostForDuration('cinematic_ai', true, BRIDGE_FILM_SECONDS)
   const minuteCost = creditCostForDuration('cinematic_ai', true, 60)

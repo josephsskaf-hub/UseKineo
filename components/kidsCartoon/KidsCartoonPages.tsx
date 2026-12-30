@@ -103,7 +103,7 @@ export function kidsPageCitation(lang: KidsLang) {
       { q: 'Which languages are available?', a: 'English, Brazilian Portuguese and Spanish, with narration and captions in the chosen language.' },
       { q: 'Which characters can I choose?', a: `${KIDS_CHARACTERS.map(ch => ch.name).join(', ')} — Kineo’s own characters.` },
       { q: 'Will the character be identical in every frame?', a: 'The character description and 3D style are reused in every scene. Small details, such as hair or clothes, can still vary.' },
-      { q: 'Can I edit the story before generating?', a: 'Yes. In the manual generator, read and edit the written story before confirming cartoon generation; writing and editing do not charge credits.' },
+      { q: 'Can I edit a bedtime story before generating the cartoon?', a: 'Yes. Read the draft and give it a quiet ending, like a sleepy fox turning off her lantern. Editing the text uses no credits. Check the cost before generating the video.' },
       { q: 'Is there a dedicated cartoon subscription?', a: salesOpen ? `Yes. The pilot includes ${total} episodes of ${duration} seconds per month for ${monthly}/month. The one-time pack includes ${KIDS_VIDEOS.pack} episodes for ${pack}. ${currencyNote}` : 'Cartoons are included in paid plans and use your plan credits. There is no separate subscription: see the plans on the pricing page. The credit cost appears before you confirm.' },
     ]) as Qa[],
   }
@@ -146,7 +146,7 @@ export function kidsPageCopy(lang: KidsLang) {
     description: 'Type a story idea, pick a character and get a narrated 3D kids cartoon with captions in 9:16. No income promises: includes the "made for kids" and AI-label rules.',
     eyebrow: 'AI cartoon videos',
     h1: 'AI cartoon videos: narrated 3D kids stories from one idea',
-    lead: 'You type the idea (or pick a ready one), choose the character and the language. Kineo writes a short, innocent story and renders a vertical 3D cartoon with narration and captions — the same character from start to finish.',
+    lead: 'Kineo turns a bedtime story idea into a vertical 3D cartoon with narration and captions. Pick a character, choose English, Brazilian Portuguese or Spanish, then review the story before you spend credits.',
     cta: 'Make my first cartoon', how: 'How it works', note: 'Included in paid plans. The credit price shows on the Generate button, before you confirm.', reviewed: 'Reviewed',
     caption: 'A 3D animated short made with Kineo.',
     summaryHeading: 'What it is', summary: [citation.answer], // KINEO-CARTOON-TRACAO-2210
@@ -190,6 +190,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
   const citation = kidsPageCitation(lang) // KINEO-CARTOON-TRACAO-2210
   const pt = lang === 'pt'
   const path = pt ? KIDS_PT_PATH : KIDS_EN_PATH
+  const reviewed = pt ? PAGINAS_KIDS_REVIEWED_ISO : '2026-12-30'
   const campaign = pt ? PAGINAS_KIDS_CAMPAIGN.pt : PAGINAS_KIDS_CAMPAIGN.en
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
   const howToLd = { '@context': 'https://schema.org', '@type': 'HowTo', name: c.h1, step: c.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body, url: `${PAGINAS_KIDS_BASE}${path}#how` })) }
@@ -217,7 +218,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
               {pt ? 'Revise a história antes de usar os créditos do plano.' : 'Review the story before using paid Cartoon credits.'}{' '}
               {KIDS_CARTOON_DURATIONS.map(d => kidsDurationChip(lang, d, creditCostForDuration('cinematic_ai', true, d, regraDeQuemChega(Date.now())))).join(' · ')}
             </p>
-            <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}{creditosDesde(PAGINAS_KIDS_REVIEWED_ISO, pt ? 'pt' : 'iso')}</p>
+            <p className="kug-reviewed">{c.reviewed} {pt ? reviewed : <time dateTime={reviewed}>{reviewed}</time>}{creditosDesde(reviewed, pt ? 'pt' : 'iso')}</p>
           </div>
           <figure className="kug-media" style={{ margin: 0 }}>
             <span className="k3c-kids-art" aria-hidden="true" />

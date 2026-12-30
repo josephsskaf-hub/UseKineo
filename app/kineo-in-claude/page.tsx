@@ -56,7 +56,7 @@ export default function GenerateInClaudePage() {
         tools={tools}
         scriptsOnlyHref={CLAUDE_CONNECTOR_PAGE}
       />
-      <Footer />
+      <Footer filmCampaign="conv3012_kineo-in-claude" />
       <HouseVideoSchema src={cards[0]?.clip.src} />
     </>
   )

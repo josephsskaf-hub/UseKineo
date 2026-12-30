@@ -5,11 +5,7 @@
 // antes da primeira verificação (72 testes de `scripts/` já têm esse defeito).
 //
 // O DEFEITO QUE ELE IMPEDE:
-//   1. o número de episódios da temporada ser DIGITADO aqui em vez de vir de
-//      `lib/temporada.ts`. O limite do ciclo é explícito: "fatos públicos só de
-//      kineoFacts/checkoutPricing/freeTierOffer — nunca número digitado". Se o
-//      produto passar de 5 para 3 episódios e o texto público continuar dizendo
-//      5, isso vira a "copy que mente" que o CLAUDE.md lista como dívida;
+//   1. o máximo de ideias virar uma garantia de quantidade de episódios.
 //   2. o fato afirmar mais do que o produto faz — que a temporada RENDERIZA os
 //      episódios, ou que o pacote PUBLICA nas plataformas. Nenhuma das duas é
 //      verdade, e as duas seriam promessas caras;
@@ -23,12 +19,10 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 const FACT = 'lib/growth/afterTheFilmFacts.ts'
 const FACTS = 'lib/kineoFacts.ts'
 const LLMS = 'app/llms.txt/route.ts'
-const TEMPORADA = 'lib/temporada.ts'
 
 const fact = read(FACT)
 const facts = read(FACTS)
 const llms = read(LLMS)
-const temporada = read(TEMPORADA)
 
 let pass = 0
 const fails = []
@@ -37,35 +31,19 @@ const check = (label, ok, detail) => {
   fails.push(`${label}${detail ? ` — ${detail}` : ''}`)
 }
 
-// ── 1. O número de episódios NÃO é digitado ────────────────────────────────
-check(
-  'o fato importa TOTAL_EPISODIOS de lib/temporada',
-  /import\s*\{[^}]*\bTOTAL_EPISODIOS\b[^}]*\}\s*from\s*'@\/lib\/temporada'/s.test(fact),
-)
-check(
-  'lib/temporada realmente exporta TOTAL_EPISODIOS',
-  /export const TOTAL_EPISODIOS\b/.test(temporada),
-)
-// O corpo do fato (fora dos comentários) não pode conter o número literal de
-// episódios — se contiver, alguém o digitou de novo em algum lugar.
+// ── 1. Uma ideia é uma sugestão, sem quantidade garantida.
 const corpo = fact
   .split('\n')
   .filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*'))
   .join('\n')
-const literalEpisodios = corpo.match(/\bepisodes:\s*(\d+)/)
 check(
-  'o campo `episodes` não é um literal numérico',
-  !literalEpisodios,
-  literalEpisodios ? `achado \`episodes: ${literalEpisodios[1]}\`` : undefined,
+  'a API não expõe o máximo nem o intervalo como entrega garantida',
+  !/\b(episodes|firstEpisode|lastEpisode)\s*:|TOTAL_EPISODIOS|(?:PRIMEIRO|ULTIMO)_EPISODIO/.test(corpo),
 )
 check(
-  'o campo `episodes` é a constante do produto',
-  /episodes:\s*TOTAL_EPISODIOS\s*,/.test(corpo),
-)
-check(
-  'primeiro/último episódio também vêm da constante',
-  /firstEpisode:\s*PRIMEIRO_EPISODIO\s*,/.test(corpo) &&
-    /lastEpisode:\s*ULTIMO_EPISODIO\s*,/.test(corpo),
+  'o texto explica como editar ideias e não promete uma quantidade fixa',
+  /suggest ideas for the next episodes/i.test(corpo) && /edit/i.test(corpo) &&
+    !/\b(?:\d+|one|two|three|four|five|six)\s+(?:more |next )?(?:episodes|ideas|suggestions)\b|episodes\s+\d/i.test(corpo),
 )
 
 // ── 3. O fato não pode afirmar o que o produto não faz ─────────────────────
@@ -199,4 +177,4 @@ if (fails.length) {
   console.error(`\n   ${pass} verificações passaram.\n`)
   process.exit(1)
 }
-console.log(`✅ ${pass} verificações — a TEMPORADA (medida: 28 escritas em 24h) está em /llms.txt e /api/facts com o número vindo do produto; o PACOTE fica fora enquanto publish_pack_written for zero.`)
+console.log(`✅ ${pass} verificações — temporada sem quantidade fixa em /llms.txt e /api/facts, com limites de geração e custo.`)
