@@ -1,0 +1,1 @@
+export const jovem3112 = /\b(?:cherubs?|putt[oi]|foundlings?|campers?|cheerleaders?|prodig(?:y|ies)|(?:boy|girl|cub)scouts?|firstgraders?|schoolkids?|schoolers?|kindergart(?:en|n)\p{L}*|choristers?|choir sopranos?|ring bearers?|hall monitors?|valedictorians?|(?:summer )?camp counsell?ors?|waifs?|urchins?|tots?|tykes?|grade school|playground|school yard)\b/iu
