@@ -1,0 +1,31 @@
+execucao 52962004534 · tipos success · montagem success
+
+## RESUMO
+total 45 · verdes 43 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-recarga-volta-ao-filme-3012.mjs
+
+## NOS_DOIS
+test-desenho-fala-publico-2412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-recarga-volta-ao-filme-3012.mjs
+PASS first-film eligibility in normal Studio, no lock in rehearsal
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Missing expected rejection/. Input:
+
+'AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Error: redirect \\/create\\/film$/. Input:\n' +
+  '\n' +
+  "'TypeError: (0 , classicDryRun_1.isDryRunAccount) is not a function'\n"
+
+    at async mutants (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recarga-volta-ao-filme-3012.mjs:403:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-recarga-volta-ao-filme-3012.mjs:439:3
