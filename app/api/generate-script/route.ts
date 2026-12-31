@@ -23,6 +23,7 @@ import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
+import { somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { pedeUmPersonagem2412, ideiaComDupla2812 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
 import { PLANO_DE_30S_2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-FALA-LONGA-30-2412
@@ -667,6 +668,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // Keep the realistic writer's own adult checks and response format.
       const realisticPair = returning && !desenhado2412 ? returning : null
       if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
+      const chamarDialogo3112: import('@/lib/cinematic/escritorDeDialogo2511').ChamarModelo = async (corpo, prazoDialogo2511, signal) => {
+        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }
+        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null
+        return c.choices?.[0]?.message?.content ?? null }
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
       const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
@@ -675,10 +680,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
           return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
-        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511, signal) => {
-        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }
-        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null
-        return c.choices?.[0]?.message?.content ?? null } })
+        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: chamarDialogo3112 })
+      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
       await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
@@ -687,7 +690,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ...cartao2812(dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
         const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso
         await gravarComTeto0212(() => provarRoteiro2212(falado2212, colado.pasted)).catch(() => undefined)
-        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro
+        if ((umPersonagem2412 || provaSoma3112) && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...provaSoma3112 } })).catch(() => undefined)
         return NextResponse.json({ script: dialogo2511.script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: alvoSegundos, words: dialogo2511.relato.palavras, speakers: dialogo2511.relato.falantes })
       }
       // KINEO-DIALOGO-VIRA-FALA-2412 — a tela que sabe perguntar (dialogue_or_ask) recebe o motivo ANTES do roteiro narrado; quem não manda o campo segue como sempre
