@@ -232,10 +232,10 @@ async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fe
 }
 
 /** KINEO-TRIAL-OMNI-0212 [revisor 02/12] — ao cair, pede à fal que cancele o pedido do Gemini (na fila, não cobra). Best-effort: nunca lança, nunca reenvia. */
-export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<boolean> {
+export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch; ate?: number }): Promise<boolean> {
   if (!deps.apiKey || !requestId) return false
   try {
-    const r = await (deps.fetchImpl ?? fetch)(`${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}/cancel`, { method: 'PUT', headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(5_000), cache: 'no-store' })
+    const r = await (deps.fetchImpl ?? fetch)(`${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}/cancel`, { method: 'PUT', headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(deps.ate ? Math.max(1, Math.min(5000, deps.ate - Date.now())) : 5_000), cache: 'no-store' })
     return r.ok
   } catch { return false }
 }

@@ -49,7 +49,7 @@ export function engineUsedDoFilmePadrao(claim: { quality?: unknown; falModels?: 
 const deliveredLabels: Record<string, string> = {
   omni: GEMINI_OMNI_NOME_PUBLICO_2511, s25: 'Seedance 2.5', sora: 'Sora', avatar: 'Avatar',
   h3_max_reference: 'MiniMax H3 Max', h3_max: 'MiniMax H3 Max', h3: 'MiniMax H3', kineo1: 'Kineo 1', kling25: 'Kling 2.5',
-  kling4: 'Kling 4.0', kling3: 'Kling 3',
+  vidu_q4: 'Vidu Q4', kling4: 'Kling 4.0', kling3: 'Kling 3',
   h3_max_turbo: 'MiniMax H3 Turbo', // KINEO-H3-TURBO-ABRE-0511
   seedance15_fallback: 'Seedance 1.5', seedance15_cap: 'Seedance 1.5',
   seedance: 'Seedance 1.5', seedance2: 'Seedance 2', veo31: 'Veo 3.1',

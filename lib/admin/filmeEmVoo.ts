@@ -23,6 +23,7 @@ function motorDe(free: EventoDoFilme | undefined, despacho: EventoDoFilme | unde
   if (isLegacyFreeFilmFallback(codigo)) return 'Reserva do filme grátis · motor sem recibo'
 
   const model = texto(dados(despacho).engine)
+  if (model.startsWith('fal-ai/vidu/q4/')) return engineLabelFor(null, 'vidu_q4')!
   if (/kling\/v4/i.test(model)) return engineLabelFor(null, 'kling4')!
   if (/minimax\/h3-max-turbo\//i.test(model)) return engineLabelFor(null, 'h3_max_turbo')!
   if (/google\/gemini-omni-flash\/v1\.2\//i.test(model)) return engineLabelFor(null, 'omni')!

@@ -114,6 +114,11 @@ export async function recordKling4TrialFilm(admin: SupabaseClient, i: Identity &
 export function seloDoFilmeGratis2511(marker: unknown, atual: Record<string, unknown>): Record<string, unknown> | null {
   const base = seloBaseDoFilmeGratis2511(marker, atual)
   const m = marker && typeof marker === 'object' ? (marker as Record<string, unknown>) : null
+  const v = m?.vidu_3112 as { cost_usd: number } | undefined
+  if (v && m?.engine_used === 'kling4') return { ...atual,
+    engine_used: m.motor_do_clipe === 'gemini_omni_flash' ? 'omni' : m.motor_do_clipe,
+    motor_do_clipe: m.motor_do_clipe, cost_usd: v.cost_usd, cost_basis: 'assumed_per_second',
+    teto_reservado_usd: Number(atual.settled_milliusd ?? (atual.race_reserved ? 3584 : 2355)) / 1000 }
   if (base && m?.motor_2912) {
     // A função do banco grava o valor confirmado. Repetir o selo não pode
     // desfazer o acerto nem descontar o perdedor por mera tentativa de cancelar.
@@ -170,7 +175,7 @@ export async function idDoEventoDoFilmeGratis(userId: string, jobId: string): Pr
 export async function gravarSeloDoFilmeGratis2511(admin: SupabaseClient, i: { jobId: string; userId: string; marker: unknown }): Promise<boolean> {
   try {
     const m = i.marker && typeof i.marker === 'object' ? (i.marker as Record<string, unknown>) : null
-    if (!m || (m.motor_do_clipe !== 'gemini_omni_flash' && m.reserva_de !== 'gemini_omni_flash') || !UUID.test(i.userId)) return false
+    if (!m || !m.vidu_3112 && (m.motor_do_clipe !== 'gemini_omni_flash' && m.reserva_de !== 'gemini_omni_flash') || !UUID.test(i.userId)) return false
     const id = await idDoEventoDoFilmeGratis(i.userId, i.jobId)
     const r = await admin.from('events').select('metadata').eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId).maybeSingle()
     const atual = (r.data as { metadata?: Record<string, unknown> } | null)?.metadata

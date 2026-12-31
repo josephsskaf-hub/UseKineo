@@ -31,6 +31,7 @@ async function run({ stage = 'status', status = 403, detail = 'Forbidden', recov
     authorizedCompletedUrls: (allFailed ? [ids[6]] : ids).map(() => null), response: {} }
   const imports = {
     '@/lib/cinematic/aviso3112': aviso,
+    '@/lib/cinematic/prazoLongoVidu3112': { encerrarLongo3112: async () => null }, // sem o motor reserva no pedido, nada a encerrar
     // No new jobs are submitted in this diagnostic.
   '@/lib/stuckScene': { stuckSceneIndexes: () => [], stuckClockStart: () => 0, lastSceneRetryAt: async () => null, CINEMATIC_SCENE_STUCK_EVENT: 'cinematic_scene_stuck' }, // KINEO-CENA-PRESA-2026-09-22: cena presa fora do cenário destes guardiões
 

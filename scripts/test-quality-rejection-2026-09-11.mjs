@@ -30,6 +30,7 @@ function runtime(options = {}) {
       process: { env: {} }, fetch: forbidden, console: { log: forbidden, warn: forbidden, error: forbidden },
       require(id) {
         if (id === 'node:crypto') return nativeRequire(id)
+        if (id === './reservaVidu3112') return load('lib/cinematic/reservaVidu3112.ts')
         if (id === './longoNaoCai3112') return longoNaoCai
         if (id === '@/lib/credits/refund') return { refundRenderCredits: async billing => {
           state.operations.push('refund'); state.refundCalls++

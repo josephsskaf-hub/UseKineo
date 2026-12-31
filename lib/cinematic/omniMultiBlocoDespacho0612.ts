@@ -90,6 +90,7 @@ export type DespachoOmniMultiBlocoResultado0612 =
       models: string[]
       clipSeconds: number[]
       inputs: Record<string, unknown>[]
+      vidu3112?: import('./reservaVidu3112').MarcaVidu[]
       reservas3112?: (import('./longoNaoCai3112').Pedido3112 | null)[]
       prompts: string[]
       descricoes: string[]
@@ -370,6 +371,8 @@ export async function despacharOmniMultiBloco0612(args: {
   casaExata: boolean
   ehStandard: boolean
   estrelaAtiva: boolean
+  forcar3112?: (index: number, entrada: Record<string, unknown>, reserva: import('./longoNaoCai3112').Pedido3112) =>
+    Promise<{ job: Awaited<ReturnType<SubmitBlocoOmni0612>>; inputUsado: Record<string, unknown>; marca: import('./reservaVidu3112').MarcaVidu }>
   reservar3112?: typeof import('./reservaLongo3112').reservaLongo3112
   segundosAlvo: number
   aspecto?: string | null
@@ -403,6 +406,7 @@ export async function despacharOmniMultiBloco0612(args: {
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — em que cenas o objeto está (0 = a primeira). 'outro' = a foto da cena mostra outro, e não vai ao motor. */
   objetoNasCenas?: ReadonlyMap<number, 'ele' | 'outro'> | null
   submit: SubmitBlocoOmni0612
+  primeiroEnvio3112?: (index: number) => void
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
   revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
@@ -530,6 +534,7 @@ export async function despacharOmniMultiBloco0612(args: {
       const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco)), bloco.model, hd)
       try {
         posts++
+        args.primeiroEnvio3112?.(index)
         args.onPost?.()
         if (pair) {
           const { request, receipt, model } = pair[index]
@@ -540,9 +545,16 @@ export async function despacharOmniMultiBloco0612(args: {
         const enviado = comReferencias2612(deHoje2512(), bloco)
         // O pedido sem pessoas pode ter nascido de texto ou da foto de abertura. Na recusa, deHoje2512 repõe o pedido e o modelo originais.
         const soObjeto = args.objetoSemElenco2912 && !Array.isArray(bloco.input.image_urls) && Array.isArray(enviado.image_urls)
+        if (args.forcar3112 && args.reservar3112) {
+          const reserva = args.reservar3112(bloco, enviado, cenasDoPlano1112)
+          if (!reserva) throw new Error('sem_reserva_do_bloco')
+          const r = await args.forcar3112(index, enviado, reserva)
+          return { ok: true as const, bloco, audit, ...r, reserva }
+        }
         const job = await args.submit(enviado, soObjeto ? GEMINI_OMNI_REF_MODEL_0212 : bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
+        if (args.forcar3112) return { ok: false as const, indice: bloco.indice, incerto: semRecusa2612(err), erro: 'reserva' }
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
         if (!pair && ((args.fotosDasCenas === true || aberturas.has(bloco)) && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {
@@ -612,7 +624,9 @@ export async function despacharOmniMultiBloco0612(args: {
     models: aceitos.map((r) => r.job.model),
     clipSeconds: aceitos.map((r) => r.bloco.duration),
     inputs: aceitos.map((r) => r.inputUsado),
+    ...(args.forcar3112 && { vidu3112: aceitos.flatMap(r => 'marca' in r ? [r.marca] : []) }),
     ...(args.reservar3112 && { reservas3112: aceitos.map(r => {
+      if ('reserva' in r) return r.reserva
       try { return args.reservar3112!(r.bloco, r.inputUsado, cenasDoPlano1112) }
       catch { return null } // Sem reserva válida, só o Omni. Nunca perca o recibo já aceito.
     }) }),
@@ -646,7 +660,7 @@ export function ehClaimOmniMultiBloco0612(response: Record<string, unknown> | nu
   const marker = response.omni_multibloco_0612
   if (!marker || typeof marker !== 'object') return false
   const fm = response.fal_model
-  return typeof fm === 'string' && fm.startsWith('google/gemini-omni-flash/')
+  return typeof fm === 'string' && (fm.startsWith('google/gemini-omni-flash/') || Array.isArray(response.vidu_blocos_3112) && /^(fal-ai\/vidu\/q4|kling\/v4)\//.test(fm))
 }
 
 export { OMNI_MULTIBLOCO_0612, OMNI_MULTIBLOCO_0612_VERSAO }

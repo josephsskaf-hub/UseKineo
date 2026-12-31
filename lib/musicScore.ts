@@ -1,11 +1,14 @@
 import { resolveMusicDirection, type MusicDirectionInput } from '@/lib/musicDirection'
 import { getLyriaMusicUrl, lyriaPromptFor } from '@/lib/lyriaMusic'
-import { getBackgroundMusicUrl } from '@/lib/pixabayMusic'
+import { faixaDaHistoria3112, getBackgroundMusicUrl, type ListarFaixas3112 } from '@/lib/pixabayMusic'
+import type { Clima3112 } from '@/lib/musicaDaHistoria3112'
 
 /** Shared by classic, Hollywood and clean rebuild. No second paid music attempt. */
 export async function selectMusicForScript(input: MusicDirectionInput & {
   seed?: string
   allowGeneration?: boolean
+  escolhaDoClique?: () => Promise<{ clima: Clima3112 | null; url: string | null } | null>
+  listarFaixas?: ListarFaixas3112
   /**
    * KINEO-FILME-RAPIDO-1710 — a trilha que o clique em gerar já pediu (lib/audioNoClique: musicaAquecida), consultada
    * com o prompt EXATO que esta função mandaria ao Lyria. string = a faixa pronta (não gera outra); null = o aquecimento
@@ -15,6 +18,11 @@ export async function selectMusicForScript(input: MusicDirectionInput & {
    */
   lyriaPronta?: (prompt: string) => Promise<string | null | undefined>
 }): Promise<string | null> {
+  const escolha = input.escolhaDoClique ? await input.escolhaDoClique() : null
+  if (escolha) {
+    if (!escolha.clima) return null
+    return escolha.url || faixaDaHistoria3112(escolha.clima, input.seed, input.listarFaixas)
+  }
   const direction = resolveMusicDirection(input)
   console.log(`[music] direction source=${direction.source} emotion=${direction.emotion} mood=${direction.mood} enabled=${direction.enabled}`)
   if (!direction.enabled) return null

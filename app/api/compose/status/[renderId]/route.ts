@@ -17,6 +17,7 @@ import type { GateState } from '@/lib/free15Gate'
 import { velocidadeLigada, NUDEZ_AO_LADO_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — o portão de nudez ao lado do juiz do grátis
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { catalogarNaEntrega3112 } from '@/lib/trilhaEntregue3112'
 import { depoisDaResposta, ehUrlDoFornecedor, podeAdiarParaDepoisDaResposta } from '@/lib/posResposta' // KINEO-FILME-RAPIDO-1710
 import { COMPOSE_STATUS_TIMING_EVENT } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -1322,6 +1323,9 @@ export async function GET(
           })
           medidas2912.gravacao_ms = Date.now() - inicioGravacao2912
           if (result.id) persistedVideoId = result.id
+          if (cinematicAdmin && prepaidCinematicClaim?.generationId) {
+            catalogarNaEntrega3112(cinematicAdmin, user.id, prepaidCinematicClaim.generationId, renderId, result)
+          }
           if (result.duplicate === true && prepaidCinematicClaim) {
             entregaRepetida3112 = (await import('@/lib/cinematic/terminaSemAba3112')).habilitado3112(user.email)
           }
