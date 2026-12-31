@@ -445,9 +445,19 @@ async function suite(change) {
     ]
     const linhas = (fonte, de, ate) => fonte.slice(de-1,ate).join('\n') + '\n'
     const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
+    const leituraMenor = [
+      ["recusou3112, resgatar3112, semLeitura3112 }", "recusou3112, resgatar3112 }"],
+      ["    let sol3112: string | undefined\n    let leitura3112 = semLeitura3112", "    let sol3112: string | undefined"],
+      ["          sol3112 = resgate.outcome\n          leitura3112 = resgate.leitura", "          sol3112 = resgate.outcome"],
+      ["saved_by: savedBy, ...leitura3112 }", "saved_by: savedBy }"],
+    ]
+    const semLeituraMenor = leituraMenor.reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho único da leitura de menor')
+      return t.replace(de, para)
+    }, local(ROTA))
     // F41. Conferir os seis trechos de segurança e prazo antes de desfazer a obra.
-    const baseF41 = fonte('8456884eb').split('\n'), linhasF41 = local(ROTA).split('\n')
-    const reciboF41 = [[2,1,2,1],[927,5,927,0],[964,2,959,2],[967,2,962,2],[972,5,967,1],[979,2,970,2]]
+    const baseF41 = fonte('8456884eb').split('\n'), linhasF41 = semLeituraMenor.split('\n')
+    const reciboF41 = [[2,1,2,1],[933,5,927,0],[970,2,959,2],[973,2,962,2],[978,5,967,1],[985,2,970,2]]
     const trechosF41 = reciboF41.map(([i,n]) => linhasF41.slice(i-1,i-1+n))
     assert.equal(createHash('sha256').update(JSON.stringify(trechosF41)).digest('hex'), 'dd99db6c619dbb24d29bb275de2704514fbff090973f3ef3d9b3cc5a0822f8b1')
     for (const [i,n,j,m] of reciboF41.reverse()) linhasF41.splice(i-1,n,...baseF41.slice(j-1,j-1+m))
