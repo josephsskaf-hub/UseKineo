@@ -134,7 +134,7 @@ export function classicDryRunReport(input: {
   // KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — o piso do ESCRITOR de roteiro em blocos (lib/cinematic/reguaMultiBloco0912 pisoDoEscritorEmBlocos0912):
   // ele escreve sem a persona (o Studio não a manda) e a persona escolhida depois fala mais rápido (até 3,23 pal/s). O ensaio nunca é mais duro que o
   // escritor: chegou ao piso dele, o piso e o lado de baixo do escalador não reprovam. Ausente = o ensaio de antes.
-  const pisoDoEscritor0912 = letras ? letras.faixa.min : mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
+  const pisoDoEscritor0912 = letras ? letras.piso(fala, totalWords) : mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
   const drift = expectedWords > 0 ? round1((totalWords / expectedWords - 1) * 100) / 100 : 0
   // KINEO-VOZ-NAO-ARRASTA-2026-09-15 — o escalador expande abaixo de 92 % (lib/compose) e condensa acima de 115 %: o ensaio avisa nos dois limiares reais.
   const rescaleRisk = mb // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escalador condensa acima do teto (lib/compose, opts.teto)
@@ -148,8 +148,11 @@ export function classicDryRunReport(input: {
 
   const problems: string[] = []
   if (letras && !letras.cabe(fala, totalWords)) {
-    const { min, max } = letras.faixa
-    problems.push(totalWords < min || totalWords > max
+    const { max } = letras.faixa
+    const min = letras.piso(fala, totalWords)
+    problems.push(letras.contar(fala) < letras.pisoLetras
+      ? `narração com ${letras.contar(fala)} caracteres abaixo do piso de ${letras.pisoLetras}`
+      : totalWords < min || totalWords > max
       ? 'narração com ' + totalWords + ' palavras fora da faixa ' + min + '–' + max + ' do escritor'
       : 'fala com ' + letras.contar(fala) + ' caracteres acima do teto de ' + letras.teto + ' em blocos')
   }

@@ -2649,11 +2649,29 @@ ${prompt}`) } catch { return null } })()
     // não desce (cobertura <60%, alvo <piso, régua reprova), NADA muda: a
     // trava de hoje recusa com o 422 educativo, exatamente como antes.
     // Regra e constantes em lib/narrationFit.ts (`autofitDown`).
+    const reguaDoPedido3112 = (emBlocos: boolean) => {
+      if (!emBlocos || duration <= 15 || narrationLanguage.language !== 'en') return null
+      const origem3112 = typeof body.original_idea === 'string' && body.original_idea.trim()
+        ? body.original_idea : parsedScript.hasMarkers && !ideiaNoEscritor.usar ? '' : promptDoPedido
+      return reguaPorLetras3112({
+        emBlocos, segundos: duration, casa: contaDaCasaExata2511(user.email),
+        language: narrationLanguage.language, speed: parsedScript.speed ?? narrationRate.speed,
+        nosso: !verbatimDoCliente2011 && !faladoPedido2511 &&
+          !(body as { series_text_parent?: unknown }).series_text_parent && body.revisao_3012 !== 'colado' &&
+          !pronta2912 && !detectPastedScript(origem3112, true, true).pasted &&
+          (ideiaNoEscritor.usar || body.revisao_3012 === 'nosso' || body.script_mode === 'ai'),
+      })
+    }
+    const cabeNoPedido3112 = () => {
+      const regra = reguaDoPedido3112(isSeedance15(body.engine) && !hollywoodPath && !estrelaAtiva &&
+        (aspectRequested === '9:16' || aspectRequested === '16:9'))
+      return regra?.cabe(parsedScript.narration, narrationWordCount(parsedScript.narration, narrationLanguage.language))
+    }
     const requestedDuration = duration
     // 11/09 founder decision supersedes the automatic descent described above.
     // A normal request keeps its selected duration. Existing guided expansion /
     // explicit shorter-duration buttons remain available before any debit.
-    const degrau = body.allow_shorter_duration === true && verbatim && parsedScript.narration
+    const degrau = body.allow_shorter_duration === true && verbatim && parsedScript.narration && !cabeNoPedido3112()
       ? autofitDownAt(parsedScript.narration, requestedDuration, narrationRate, {
           // O planner hollywood trava o alvo em `Math.max(30, …)` — descer
           // abaixo de 30 ali seria puxado de volta e a fala voltaria a faltar.
@@ -4350,7 +4368,7 @@ ${prompt}`) } catch { return null } })()
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
-      if (!fit.ok && pronta2912) fit = { ...fit, ok: true, missingWords: 0 }
+      if (!fit.ok && (pronta2912 || cabeNoPedido3112())) fit = { ...fit, ok: true, missingWords: 0 }
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }
       // KINEO-FALA-LIMPA-2712 — o texto enchia o filme antes de o recado sair da voz: segue como antes, com um respiro a mais no fim
@@ -9632,16 +9650,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (lerPlanos3012) juntar3012(buscarPessoas3012(medida3012))
       // Marcadores também deixam o roteiro do escritor em verbatim. A escolha
       // explícita da pessoa e a revisão de texto colado têm precedência.
-      const origem3112 = typeof body.original_idea === 'string' && body.original_idea.trim()
-        ? body.original_idea : parsedScript.hasMarkers && !ideiaNoEscritor.usar ? '' : promptDoPedido
-      const letras3112 = reguaPorLetras3112({
-        emBlocos: vaiEmBlocos2612, segundos: duration, casa: casaExata0212,
-        language: narrationLanguage.language, speed: parsedScript.speed ?? narrationRate.speed,
-        nosso: !verbatimDoCliente2011 && !faladoPedido2511 && !falantes2412 &&
-          !(body as { series_text_parent?: unknown }).series_text_parent && body.revisao_3012 !== 'colado' &&
-          !pronta2912 && !detectPastedScript(origem3112, true, true).pasted &&
-          (ideiaNoEscritor.usar || body.revisao_3012 === 'nosso' || body.script_mode === 'ai'),
-      })
+      const letras3112 = !falantes2412 ? reguaDoPedido3112(vaiEmBlocos2612) : null
       const classicReport = classicDryRunReport({
         scenes: scenes.map((s, i) => ({ voiceover: s.voiceover, prompt: classicScenePrompts[i] })),
         targetSeconds: duration,

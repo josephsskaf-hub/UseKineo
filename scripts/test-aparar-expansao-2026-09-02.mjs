@@ -11,7 +11,7 @@ chk('tesoura existe e preserva frases do autor (Set de authorSentences)', pol.in
 const apara = rota.indexOf('trimCandidateToBudget(expandido')
 chk('rota apara ANTES de recusar por growth_limit', apara >= 0 && apara < rota.indexOf("outcome: 'growth_limit'"))
 chk('so apara ao atingir o piso, mesmo quando passa do teto de letras',
-  rota.includes('missingWords: Math.max(0, letras.faixa.min - palavras)') &&
+  rota.includes('missingWords: Math.max(0, letras.piso(texto, palavras) - palavras)') &&
   rota.includes('if (!withinGrowthLimit(speechBase, depois.speech) && (letras ? depois.missingWords === 0 : depois.ok)) {'))
 // KINEO-EXPANSOR-DEGRAU-2026-09-03 centralized these checks in the real verdict; the route must pass all original/trimmed inputs.
 const judge = pol.slice(pol.indexOf('export function judgeTrimmedCandidate('), pol.indexOf('export const SEED_MAX_SENTENCES'))

@@ -1,3 +1,4 @@
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { faixaDoRoteiroEmBlocos0912, reguaDoMultiBloco0912, maxPalavrasDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912'
 
 type Modo = 'off' | 'internal' | 'public'
@@ -21,6 +22,14 @@ export function reguaPorLetras3112(p: {
   if (!faixa || teto == null || !palavrasPorSegundo) return null
   // Recebe só a fala do parser ou a que vai à voz. Espaço entre cenas conta uma vez.
   const contar = (fala: string) => Array.from(fala.normalize('NFC').replace(/\s+/g, ' ').trim()).length
+  const pisoLetras = Math.min(teto, Math.ceil(segundos * taxa * 0.95 - 1e-9))
+  // Com a densidade desta fala, quantas palavras completam 95% do filme?
+  const piso = (fala: string, palavras: number) => {
+    const n = contar(fala)
+    if (!n || !palavras) return faixa.min
+    const porLetras = Math.ceil(palavras * pisoLetras / n)
+    return n < pisoLetras ? porLetras : Math.min(faixa.min, porLetras)
+  }
   const medir = (fala: string, palavras: number, pps: number) => {
     const porPalavras = palavras / pps
     const porLetras = contar(fala) / taxa
@@ -29,8 +38,15 @@ export function reguaPorLetras3112(p: {
       speech_seconds_by: { words: decimo(porPalavras), letters: decimo(porLetras) } }
   }
   const cabe = (fala: string, palavras: number) =>
-    palavras >= faixa.min && palavras <= faixa.max && contar(fala) <= teto
-  return { teto, faixa, palavrasPorSegundo, contar, medir, cabe }
+    contar(fala) >= pisoLetras && palavras >= piso(fala, palavras) && palavras <= faixa.max && contar(fala) <= teto
+  const sugestao = (fala: string, palavras: number) => {
+    const { segundos: voz } = medir(fala, palavras, palavrasPorSegundo)
+    const duracao = STANDARD_DURATIONS.find(d => d > segundos && voz <= d &&
+      contar(fala) <= (maxPalavrasDoMultiBloco0912({ segundos: d, palavrasPorSegundo: taxa }) ?? 0) &&
+      palavras <= (maxPalavrasDoMultiBloco0912({ segundos: d, palavrasPorSegundo }) ?? 0))
+    return { segundos: voz, speechSeconds: Math.round(voz * 10) / 10, suggestedDuration: duracao ?? null }
+  }
+  return { teto, faixa, pisoLetras, piso, palavrasPorSegundo, contar, medir, cabe, sugestao }
 }
 
 export type ReguaPorLetras3112 = NonNullable<ReturnType<typeof reguaPorLetras3112>>
@@ -46,21 +62,37 @@ const protegidas = new Set((
   'half quarter dozen percent percentage per cent cents dollar dollars pound pounds euro euros yen yuan rupee rupees peso pesos reais'
 ).split(' '))
 
-function marcas(texto: string) {
-  const normal = texto.normalize('NFC').replace(/[‘’‚‛‹›＇]/gu, "'")
-    .replace(/[“”„‟«»「」『』＂〝〞〟❝❞]/gu, '"')
-  const itens = normal.match(/"[^"]*"|(?<![\p{L}\p{N}])'(?:[^']|'(?=[\p{L}\p{N}]))+'(?![\p{L}\p{N}])|[\p{Sc}%‰％]|[+−-]?\d+(?:[.,:/-]\d+)*|[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu) ?? []
-  return itens.filter(t => /[\p{Lu}\p{Sc}\d%"‰％]|^'|n't$/u.test(t) || protegidas.has(t.toLowerCase()))
-    .map(t => t.startsWith("'") ? '"' + t.slice(1, -1) + '"' : t)
+const semChamada = (s: string) => s.replace(/(?:^|\n|(?<=[.!?])\s+)(?:CTA\s*:|(?:follow (?:us|me|for)|subscribe\b|like and (?:share|subscribe)|leave a comment\b))[^\n]*\s*$/i, '').trim()
+const normalizar = (s: string) => semChamada(s.normalize('NFC')).replace(/[‘’‚‛‹›＇]/gu, "'")
+  .replace(/[“”„‟«»「」『』＂〝〞〟❝❞]/gu, '"')
+  .replace(/\bcannot\b|\bcan't\b/gi, 'can not').replace(/\bwon't\b/gi, 'will not')
+  .replace(/n't\b/gi, ' not').replace(/\bit's\b/gi, 'it is')
+
+function marcas(texto: string, assunto: string) {
+  const normal = normalizar(texto)
+  const itens = normal.matchAll(/"[^"]*"|(?<![\p{L}\p{N}])'(?:[^']|'(?=[\p{L}\p{N}]))+'(?![\p{L}\p{N}])|[\p{Sc}%‰％]|[+−-]?\d+(?:[.,:/-]\d+)*|[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu)
+  const fatos: string[] = []
+  const nomes = new Set(assunto.match(/\p{Lu}[\p{L}\p{M}]+/gu))
+  for (const item of itens) {
+    const t = item[0]
+    if (/[\p{Sc}\d%"‰％]|^'/u.test(t)) {
+      fatos.push(t.startsWith("'") ? '"' + t.slice(1, -1) + '"' : t)
+    } else if (protegidas.has(t.toLowerCase())) fatos.push(t.toLowerCase())
+    else if (/^\p{Lu}/u.test(t) && !/^I(?:'|$)/.test(t)) {
+      const inicial = /(?:^|[.!?…\n])\s*$/u.test(normal.slice(0, item.index))
+      if (!inicial || nomes.has(t) || /\p{Lu}/u.test(t.slice(1))) fatos.push(t)
+    }
+  }
+  return fatos
 }
 
-export function guardaFatos3112(antes: string, depois: string): boolean {
-  return JSON.stringify(marcas(antes)) === JSON.stringify(marcas(depois))
+export function guardaFatos3112(antes: string, depois: string, assunto = ''): boolean {
+  return JSON.stringify(marcas(antes, assunto)) === JSON.stringify(marcas(depois, assunto))
 }
 
-// Compare o trecho completo antes de normalizar a fala, inclusive linhas e pontuação.
 export function mesmoPayoff3112(antes: string, depois: string): boolean {
   const fim = (s: string) => /^[ \t]*PAYOFF[ \t]*(?:\([^\r\n)]*\))?[ \t]*:[ \t]*(?:\[\s*Pexels\s*:[^\]]*\][ \t]*)?([\s\S]*)/im.exec(s)?.[1]
-  const original = fim(antes)
-  return !!original && original === fim(depois)
+  const texto = (s: string) => normalizar(fim(s) ?? '').replace(/\s+/g, ' ').replace(/[.!?…,;:\s]+$/u, '').toLowerCase()
+  const original = texto(antes)
+  return !!original && original === texto(depois)
 }

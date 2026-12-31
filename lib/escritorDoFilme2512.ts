@@ -61,14 +61,13 @@ export function escritorDoFilme2512<T extends object>(
     // Fora da seleção de modelo, a mesma cota continua valendo para a escrita simples.
     const criar: Criar = async (corpo, opcoes) => {
       reservar()
-      return (p.direto() as Cliente).chat.completions.create(corpo, opcoes)
+      return (cliente as Cliente).chat.completions.create(corpo, opcoes)
     }
     return { cliente: new Proxy(cliente, { get: (alvo, k) => k === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, k, alvo) }), registro: null }
   }
   const limite = Math.min(ROTA_MS, p.limiteMs ?? ROTA_MS)
   const novo = p.longo === true || modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo', prazoDoNovo = p.longo ? PRAZO_DO_NOVO_LONGO_MS_2512 : PRAZO_DO_NOVO_MS_2512
-  // Reservar antes da chamada física, inclusive quando o primeiro modelo cai.
-  // No pedido limitado, a segunda tentativa vai direto, sem outro fallback do SDK.
+  // A cota conta pedidos ao escritor, sem substituir o transporte do site.
   function reservar() {
     if (!p.orcamento) return
     if (p.orcamento.restantes <= 0) throw new Error('writer call limit')
@@ -76,7 +75,7 @@ export function escritorDoFilme2512<T extends object>(
   }
   const doSite = () => {
     reservar()
-    return ((p.orcamento ? p.direto() : cliente) as Cliente).chat.completions
+    return (cliente as Cliente).chat.completions
   }
   const versoes: Array<{ frases: ReadonlySet<string>; quem: string }> = [], chamadas: Record<string, number> = {}
   let ms: number | null = null, caiu: string | null = null
@@ -90,10 +89,12 @@ export function escritorDoFilme2512<T extends object>(
       if (prazo < MINIMO_MS) caiu = 'sem_tempo'
       else try {
         reservar()
-        const r = await pedirAoCandidato2512((p.direto() as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
+        const r = await pedirAoCandidato2512(((p.orcamento ? cliente : p.direto()) as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
         if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r, ESCRITOR_NOVO_2512)
         caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'
       } catch (e) { caiu = motivoDaQueda(e) }
+      // A primeira queda deixa uma chamada para a versão de reserva e outra para o resgate.
+      if (p.orcamento && !doNovoJa) p.orcamento.restantes++
       console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${caiu}) em ${Date.now() - comecou} ms; ${doNovoJa ? 'fica a versão dele' : 'o de sempre escreve'}`)
     }
     // No longo, o que o novo escreveu só o novo reescreve: sem ele, a rota fica com a versão que já tem.

@@ -312,7 +312,7 @@ export async function condensarAoTetoNoEscritor0912(a: {
   teto: number
   contar: (t: string) => number
   contarPiso?: (t: string) => number
-  letras?: { contar: (t: string) => number; teto: number }
+  letras?: { contar: (t: string) => number; teto: number; piso: number }
   prazoMs: () => number | null
   condensar: (script: string, palavras: number, prazoMs: number) => Promise<string>
   integra: (condensada: string) => boolean
@@ -337,8 +337,8 @@ export async function condensarAoTetoNoEscritor0912(a: {
   const fica = (motivo: RelatoDoTetoNoEscritor0912['motivo'], extra: Partial<RelatoDoTetoNoEscritor0912> = {}) => ({ script: a.script, relato: relato({ chamou: true, condensada: depois, motivo, ...extra }) })
   if (l && l.contar(texto) > l.teto) return fica('acima_do_teto')
   if (depois > a.teto) return fica('acima_do_teto')
-  if ((a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')
-  const novos = nomesENumerosNovos0912(a.script, texto)
+  if (l ? l.contar(texto) < l.piso : (a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')
+  const novos = l ? [] : nomesENumerosNovos0912(a.script, texto)
   if (novos.length > 0) return fica('nome_ou_numero_novo', { novos: novos.slice(0, 8) })
   if (!a.integra(texto)) return fica('nao_serviu')
   return { script: texto, relato: relato({ chamou: true, depois, condensada: depois, adotada: true, motivo: 'condensada_cabe' }) }

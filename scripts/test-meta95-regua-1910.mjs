@@ -216,7 +216,7 @@ async function provas(L) {
       && /\[TRAVA 8\.2 — vai do fundador 19\/10 "Vai pra meta do 95"\]/.test(bloco)
     const resposta = s.includes('return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: minimoFinal, words: palavrasFinais, ...tamanhoFinal, pastedScript: colado.pasted, pastedReason: colado.reason })')
       && s.includes('const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)')
-      && s.includes('const minimoFinal = regua3112?.faixa.min ?? alvoPalavras')
+      && s.includes('const minimoFinal = regua3112 ? Math.min(regua3112.faixa.max, regua3112.piso(parseUserScript(script).narration, palavrasFinais)) : alvoPalavras')
       && s.includes('const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe, ...(letras ? { writerLetters: true } : {}) } : {}')
     return rastro && resposta
   })
