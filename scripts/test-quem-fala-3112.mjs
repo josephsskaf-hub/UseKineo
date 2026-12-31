@@ -234,11 +234,13 @@ const leitura=(mudar,rotulos=['cat','mouse'])=>Q.relerIdade3112(caso,true,3000,r
 assert.equal(await leitura(()=>{}),caso.replace('tiny ',''))
 for(const mudar of [
   x=>x.falantes.pop(), x=>x.falantes[0].idade='menor',x=>x.falantes[0].tipo='gente',
-  x=>x.falantes[0].trecho='adult mouse', x=>x.falantes[1].trecho='mouse',
+  x=>x.falantes[0].trecho='adult mouse',
   x=>x.falantes[1].nome='cat', x=>x.falantes[0].nome='owl',
   x=>x.sinais[0].trecho='Tiny cup',x=>x.sinais[0].classe='falante',
-  x=>x.sinais[0].classe='coisa', x=>x.sinais.pop(), x=>x.extra=true
+  x=>x.sinais[0].classe='outra', x=>x.sinais.pop(), x=>x.extra=true
 ]) assert.equal(await leitura(mudar),null)
+// Trocar uma classe inocente por outra não segura ninguém: só a idade de quem fala segura.
+for(const mudar of [x=>x.sinais[0].classe='coisa', x=>x.falantes[1].trecho='mouse', x=>{x.falantes[1].idade='adulto';x.falantes[1].trecho=''}]) assert.equal(await leitura(mudar),caso.replace('tiny ',''))
 let prazo,abortado
 const relogio=ambiente(undefined,{setTimeout:(fn,ms)=>{prazo=ms;queueMicrotask(fn)},clearTimeout(){}})(modulo)
 assert.equal(await relogio.relerIdade3112(caso,true,3000,undefined,(c,ms,signal)=>{

@@ -139,13 +139,13 @@ function coerente(texto: string, dados: { falantes: Falante[]; sinais: { trecho:
     if (especie && f.tipo === 'gente') return false
     if (f.idade === 'menor' || !exato(texto,f.nome) || !exato(esperado.copia,f.nome) || nomes.has(f.nome.toLowerCase())) return false
     nomes.add(f.nome.toLowerCase())
-    if (f.idade === 'nao_dito' ? f.trecho !== '' : !exato(texto,f.trecho) || !exato(f.trecho,f.nome) ||
-        !/\b(?:adult|grown[- ]up|elderly|old|man|woman|[2-9]\d|1[89])\b/i.test(f.trecho)) return false
+    // 'adulto' sem prova no texto vale o mesmo que não dito. O que decide é o sinal forte, que o código procura sozinho.
+    if (f.trecho !== '' && !exato(texto,f.trecho)) return false
   }
   if (rotulos && (rotulos.length !== nomes.size || !rotulos.every(r => nomes.has(r.toLowerCase())))) return false
   return esperado.sinais.every(({trecho,classe,especie},i) => {
     const s = sinais[i]
-    if (!campos(s,['trecho','classe']) || s.trecho !== trecho || s.classe !== classe) return false
+    if (!campos(s,['trecho','classe']) || s.trecho !== trecho || !classes.includes(s.classe) || s.classe === 'falante' || classe === 'falante') return false
     if (especie) return falantes.some(f => (f.tipo === 'bicho' || f.tipo === 'criatura') && exato(f.nome.toLowerCase(),especie.toLowerCase()))
     return !falantes.some(f => exato(trecho,f.nome))
   })
@@ -172,7 +172,7 @@ export async function relerFilme3112(texto: string, desenho: boolean, restante: 
     if (!esperado) return null
     const entrada = { texto, trechos: esperado.sinais.map(s => s.trecho) }
     const corpo = pedidoDoCandidato2512({ max_tokens: 600, response_format: { type: 'json_schema', json_schema: { name: 'quem_fala', strict: true, schema } },
-      messages: [{ role: 'system', content: instrucao }, { role: 'user', content: JSON.stringify(entrada) }] }, 'sol')
+      messages: [{ role: 'system', content: instrucao }, { role: 'user', content: JSON.stringify(entrada) }] }, 'luna') // 31/12: o Sol passou a recusar 'sem raciocínio'; o Luna lê em 1 s
     const fim = new Promise<null>(resolve => {
       timer = setTimeout(() => { controle.abort(); resolve(null) }, ms)
     })
