@@ -122,9 +122,10 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
     const eventos: Evento[] = q.data
     const ativo = (e: Evento) => claim.falRequestIds[Number(e.metadata.scene_index)] === e.metadata.old_request_id
     // Um envio marcado sem troca de ID pode estar vivo. Só uma recusa explícita do Kling abre a volta.
-    if (eventos.some(e => ativo(e) && (e.metadata.fase === 'tentativa' ||
+    const semRecibo = eventos.find(e => ativo(e) && (e.metadata.fase === 'tentativa' ||
         e.metadata.fase === 'envio_3112' && !eventos.some(x => x.metadata.old_request_id === e.metadata.old_request_id &&
-          (x.metadata.fase === 'recusado_3112' && e.metadata.passo === 'kling' || x.metadata.fase === 'vidu_recusado' && e.metadata.passo === 'vidu'))))) return fim(false)
+          (x.metadata.fase === 'recusado_3112' && e.metadata.passo === 'kling' || x.metadata.fase === 'vidu_recusado' && e.metadata.passo === 'vidu'))))
+    if (semRecibo) return fim(claim.response?.ativar_vidu_3112 === true)
     const onda = eventos.some(e => e.metadata.fase === 'observada' && e.metadata.classe === 'retentavel' &&
       historico3112(claim, Number(e.metadata.scene_index)).some(x => x.new_request_id === e.metadata.old_request_id))
     const planos = falhas.map(f => plano(claim, f, eventos, onda, agora, claim.authorizedCompletedUrls.filter(Boolean).length))
@@ -184,6 +185,7 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
           if (recusa && !conteudo && !looksExhausted(e) && await marcar(f, 'vidu_recusado', passo)) continue
           await medirBloco3112(a, custoVidu3112({ ...marca, vidu: !recusa, fim: conteudo ? 'conteudo' : 'falha_tecnica' }))
         }
+        if (claim.response?.ativar_vidu_3112 && (!(e instanceof FalQueueSubmitError) || e.ambiguous)) return fim(true)
         if (e instanceof FalQueueSubmitError && !e.ambiguous) {
           if (looksExhausted(e)) await alertFalExhausted({ source: 'retry_scene', engine: alvo.model, userId: a.userId, generationId: a.generationId })
           else if (passo === 'kling' && e.status && ![401,402,403].includes(e.status) && await marcar(f, 'recusado_3112', passo, e.status)) continue

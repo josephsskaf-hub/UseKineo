@@ -150,6 +150,18 @@ async function semProva(source) {
   }
 }
 
+// A consulta com falha agora para antes da releitura. Verificar também o ramo
+// de prazo sem a consulta extra, que ainda precisa da segunda trava.
+async function semConfirmacao(source) {
+  await esperar({min:13,rede:true},source)
+  const w=filme({min:13},source),claim=await w.ler()
+  const r=await w.status.advanceKling4TrialStatus({...w.f,claim},{
+    esperaQuemRoda:false,
+    fallback:async()=>({ok:true,pending:false,ambiguous:false,noAccepted:true,claim}),
+  })
+  assert.equal(r.kind,'pending')
+  assert.equal(r.falhaKling,undefined)
+}
 async function fechar(op, source, corrida='robo') {
   const w=filme(op,source)
   const [r,outra]=await Promise.all([w.robo(), corrida==='duas' ? w.robo() : corrida==='aba' ? w.aba() : null])
@@ -196,7 +208,7 @@ const mutantes=[
   [K,'plano.prompt = cabeComProtecao2611(plano.prompt)','plano.prompt = plano.prompt', planos],
   [K,'plano.prompt = cabeComProtecao2611(plano.prompt)','plano.prompt = plano.prompt.slice(0,512)', planos],
   [C,'trialAdvance?.falhaKling ?','false ?', s=>fechar({},s)],
-  [A,"reason !== 'provider_failed' || storedMarker?.fallback_started === true ||","storedMarker?.fallback_started === true ||", s=>esperar({min:13,rede:true},s)],
+  [A,"reason !== 'provider_failed' || storedMarker?.fallback_started === true ||","storedMarker?.fallback_started === true ||", semConfirmacao],
   [A,'|| storedMarker?.fallback_started === true ||','||',semProva],
   [A,'|| fallback.ambiguous ||','||',semProva],
   [A,'atual.falRequestIds[0] !== requestId ||','',semProva],

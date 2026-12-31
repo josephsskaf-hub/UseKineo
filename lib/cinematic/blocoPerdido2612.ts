@@ -46,3 +46,16 @@ export function saldoNoErro2612(error: unknown): string {
   const corpo = (error as { body?: { detail?: unknown; message?: unknown; error?: unknown } } | null)?.body, texto = [corpo?.detail, corpo?.message, corpo?.error, (error as { message?: unknown } | null)?.message].filter((v): v is string => typeof v === 'string').map((v) => v.slice(0, 2000)).join(' ')
   return /exhausted balance|insufficient (?:funds|balance|credits)|user is locked|billing|payment required/i.test(texto) ? 'exhausted balance' : ''
 }
+
+// O relógio é do pedido deste bloco. Um irmão pronto ou refeito não altera seu prazo.
+export function reservaDoBloco3112(model: string) {
+  return model.startsWith('fal-ai/vidu/q4/') || model.startsWith('kling/v4/')
+}
+export function resultadoVazio3112(response: Record<string, unknown> | null | undefined, inicio: string | undefined,
+  index: number, id: string, model: string) {
+  if (!filmeEmBlocos2612(response) || !reservaDoBloco3112(model)) return false
+  const h = response?.scene_retry_replacements
+  const troca = Array.isArray(h) && h.find(t => t.index === index && t.new_request_id === id)
+  const enviado = troca ? troca.enviado_em : Date.parse(inicio ?? '')
+  return Number.isFinite(enviado) && Date.now() - enviado >= 480_000
+}

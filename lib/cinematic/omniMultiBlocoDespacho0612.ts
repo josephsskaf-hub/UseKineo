@@ -552,7 +552,7 @@ export async function despacharOmniMultiBloco0612(args: {
         const job = await args.submit(enviado, soObjeto ? GEMINI_OMNI_REF_MODEL_0212 : bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
-        if (args.forcar3112) return { ok: false as const, indice: bloco.indice, erro: 'reserva', incerto: semRecusa2612(err) }
+        if (args.forcar3112) return { ok: false as const, indice: bloco.indice, incerto: semRecusa2612(err), erro: 'reserva' }
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
         if (!pair && ((args.fotosDasCenas === true || aberturas.has(bloco)) && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {

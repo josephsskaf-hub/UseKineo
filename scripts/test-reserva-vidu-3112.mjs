@@ -23,9 +23,13 @@ const {VIDU_REF,VIDU_INICIAL,acessoVidu3112,custoVidu3112}=load(V)
 const base={duration:15,resolution:'720p',aspect_ratio:'9:16',prompt:'A boat crosses a moonlit lake.'}
 const fotos=['https://foto.invalid/1','https://foto.invalid/2']
 const plain=x=>JSON.parse(JSON.stringify(x))
+const erros=[]
+async function caso(nome,fn){
+  try{await fn()}catch(e){erros.push(nome);console.error(nome,e.message.slice(0,110))}
+}
 function tradutor(t) {
-  for(const n of [4999,5000,5001]) assert.equal(t({...base,prompt:'🌊'.repeat(n)}).ok,n<=5000)
-  for(const n of [2,3,15,16,17,4.5]) assert.equal(t({...base,duration:n}).ok,[3,15,16].includes(n))
+  for(const n of [4999,5000,5001]) assert.equal(t({...base,image_url:fotos[0],prompt:'🌊'.repeat(n)}).ok,n<=5000)
+  for(const n of [2,3,15,16,17,4.5]) assert.equal(t({...base,image_url:fotos[0],duration:n}).ok,[3,15,16].includes(n))
   for(const n of [1,2]){
     const image_urls=fotos.slice(0,n)
     const p=t({...base,image_urls,prompt:'<IMAGE_REF_0> first reference image'+(n===2?' second reference image <IMAGE_REF_1>':'')}).pedido
@@ -36,13 +40,15 @@ function tradutor(t) {
   }
   const inicial=t({...base,image_url:fotos[0]}).pedido
   assert.equal(inicial.model,VIDU_INICIAL)
-  assert.deepEqual(plain(inicial.input),{prompt:base.prompt,duration:15,resolution:'720p',image_url:fotos[0]})
-  assert.equal(t(base).pedido.input.reference_image_urls,undefined)
-  for(const e of [{image_url:'http://foo.invalid'},{image_urls:fotos,prompt:'<IMAGE_REF_0>'},{prompt:'second reference image'},
+  const {audio,...imagem}=plain(inicial.input);assert.deepEqual(imagem,{prompt:base.prompt,duration:15,resolution:'720p',image_url:fotos[0]})
+
+  for(const e of [{image_url:'http://foo.invalid'},{image_urls:fotos,prompt:'<IMAGE_REF_0>'},{prompt:'second reference image'},{image_urls:[fotos[0]],prompt:'<IMAGE_REF_0> <IMAGE_REF_1>'},
     {aspect_ratio:'3:1'},{image_urls:['http://bad'],prompt:'<IMAGE_REF_0>'},{prompt:'<IMAGE_REF_1>'},
     {image_urls:[fotos[0]],prompt:'x'.repeat(4987)+'<IMAGE_REF_0>'}])assert.equal(t({...base,...e}).ok,false)
 }
 tradutor(load(V).traduzirVidu3112)
+await caso('B4 sem foto',()=>assert.equal(load(V).traduzirVidu3112(base).ok,false))
+await caso('B4 audio',()=>assert.equal(load(V).traduzirVidu3112({...base,image_url:fotos[0]}).pedido.input.audio,false))
 for(const [de,para] of [['[...prompt].length > 5000','prompt.length > 5000'],['i + 1','i + 2'],['citadas.size !== fotos.length','false'],['audio: false','audio: true'],['[...texto].length > 5000','false']]){
   const l=createOfflineLoader({source:(f,s)=>f===V?s.replace(de,para):s})
   assert.throws(()=>tradutor(l(V).traduzirVidu3112),{code:'ERR_ASSERTION'},de)
@@ -60,6 +66,15 @@ console.log('OK tradutor, selo, chave e cinco mutantes')
 const onda=guardian('onda-do-motor-3112')
 const codigo=trecho(onda,'const O=','function regras')+trecho(onda,'async function nascer(','async function nascimento(')
 const {mundo,nascer,dois}=lab(codigo
+  .replaceAll('text-to-video','image-to-video')
+  .replace("prompt:'texto privado'","image_url:'https://foto.invalid/1',prompt:'texto privado'")
+  .replace("input:{...entrada,multi_prompt","input:{...entrada,start_image_url:entrada.image_url,multi_prompt")
+  .replace("if(p.method==='PUT')return resposta(200,{})","if(p.method==='PUT')return resposta(503,{})")
+  .replace("if(u.endsWith('/status'))", "if(v==='vivo')return resposta(200,{request_id:id,status:'IN_PROGRESS'});if(v==='vazio'&&!u.endsWith('/status'))return resposta(200,{});if(u.endsWith('/status'))")
+  .replace("return resposta(200,{request_id:id})","if(id==='k'&&op.recusaK)return resposta(op.recusaK,{detail:[{type:'content_policy'}]});return resposta(200,{request_id:id})")
+  .replace("const deps={","const deps={releaseBirthClaim:async()=>true,NextResponse:{json:body=>({birth:body})},")
+  .replace("const {kling4Trial:r,response}=await fn","const retorno=await fn")
+  .replace("const assinatura=r.job","if(retorno.birth)return retorno.birth;const {kling4Trial:r,response}=retorno;const assinatura=r.job")
   .replace("u.endsWith(kling)?'k':'?'","u.endsWith(kling)?'k':u.includes('/vidu/q4/')?'v':'?'")
   .replace('return resposta(200,{request_id:id})',"if(id==='v'&&op.recusa)return resposta(op.recusa,{detail:[{type:op.tipo??'schema'}]});return resposta(200,{request_id:id})")
   .replace("const id=u.split('/requests/')","if(u.includes('/requests/v')&&!u.startsWith('https://queue.fal.run/fal-ai/vidu/requests/'))throw Error('fila');const id=u.split('/requests/')")
@@ -73,10 +88,14 @@ for(const rows of [[],dois]){
 }
 for(const forced of [true,false]){
   const w=await nascer(null,{rows:forced?[]:dois,casa:true,body:forced?flags:{},porta:'pago'})
-  assert.equal(w.motor,VIDU_REF,JSON.stringify(w))
+  assert.equal(w.motor,VIDU_INICIAL,JSON.stringify(w))
   assert.equal(w.response.kling4_trial.vidu_3112.caminho,forced?'forcado':'onda')
   assert.deepEqual(w.caminho,['vaga'])
 }
+await caso('B1 nascimento 503',async()=>{
+  const b=await nascer(null,{rows:[],casa:true,body:flags,porta:'pago',recusa:503})
+  assert.equal(b.refunded,false);assert.equal(b.pending,true)
+})
 const curto=op=>mundo(null,{rows:[],...op,marker:{ativar_vidu_3112:true,...op?.marker}})
 const evento=w=>w.eventos.filter(e=>e.name==='reserva_vidu_3112').map(e=>e.metadata)
 const post=w=>w.posts.map(p=>p[0])
@@ -87,7 +106,7 @@ const post=w=>w.posts.map(p=>p[0])
   w.estado.v='ok'
   const r=await w.status(65000)
   assert.equal(r.kind,'kling_done')
-  assert.equal(r.claim.falModels[0],VIDU_REF)
+  assert.equal(r.claim.falModels[0],VIDU_INICIAL)
   assert.deepEqual(w.rpc,['reserve_race','both'])
   assert.equal(evento(w)[0].cost_usd,3.882)
   assert.equal(evento(w)[0].segundos_ate_pronto,20)
@@ -135,13 +154,51 @@ for(const op of [{cheio:true},{grupoCheio:true},{marker:{porta_0212:'pago'},port
   assert.deepEqual(post(w),[])
 }
 console.log('OK nascimento, queda, corrida, duas abas, tetos, recusa e bytes externos')
+for(const [nome,op] of Object.entries({
+  conteudo:{v:'conteudo'},prazo:{v:'rede'},post:{recusa:503},kling:{v:'falha',recusaK:422},incerto:{v:'falha',recusaK:503}
+}))await caso('B1 corrida '+nome,async()=>{
+  const w=curto({...op,estado:{g1:'vivo',v:op.v}})
+  assert.equal((await w.status(150000)).kind,'pending')
+  assert.equal((await w.status(880000)).kind,'pending')
+  w.estado.g1='ok'
+  assert.equal((await w.status(881000)).kind,'kling_done')
+  assert.equal((await w.verificar()).falRequestIds[0],'g1')
+})
+for(const http of [503,408])for(const recusa of [true,false])await caso('B1 POST incerto '+http+' '+recusa,async()=>{
+  const w=curto({marker:{porta_0212:'pago'},estado:{v:'falha'},...(recusa?{recusa:http}:{recusaK:http})})
+  for(const ms of [125000,140000,300000])assert.equal((await w.status(ms)).kind,'pending')
+  assert.deepEqual(post(w),recusa?['v']:['v','k'])
+})
+await caso('B1 504 terminal estruturado',async()=>{
+  const w=curto({marker:{porta_0212:'pago'},estado:{v:504}})
+  await w.status(125000);await w.duas(140000)
+  assert.deepEqual(post(w),['v','k'])
+})
+await caso('B2 Vidu vazio',async()=>{
+  const w=curto({marker:{porta_0212:'pago'},estado:{v:'vazio'}})
+  await w.status(125000);await w.status(604999);assert.deepEqual(post(w),['v'])
+  await w.duas(605000);assert.deepEqual(post(w),['v','k'])
+})
 const fecha=guardian('reserva-fecha-na-hora-3112')
-const filme=lab(trecho(fecha,'const K =','const base =')+trecho(fecha,'const kling =','// Isole a releitura')
- .replace("const kling = 'kling/v4/text-to-video'","const kling = 'fal-ai/vidu/q4/reference-to-video'")
+const montarFilme=(vidu=true)=>lab(trecho(fecha,'const K =','const base =')+trecho(fecha,'const kling =','// Isole a releitura')
+ .replace("const kling = 'kling/v4/text-to-video'",vidu?"const kling = 'fal-ai/vidu/q4/reference-to-video'": "const kling = 'kling/v4/text-to-video'")
+ .replace("if (op.rede)", "if(init.method==='PUT')return op.cancelou?json({request_id:id,status:'CANCELLED'}):op.aceitou?json({request_id:id,status:'CANCELLATION_REQUESTED'}):json({status:'IN_PROGRESS'},503);if (op.rede)")
+ .replace('new Date(Date.now()-','new Date(10000000-')
  .replace("globals:{fetch:fila,AbortSignal}","globals:{fetch:fila,AbortSignal,Date:class extends Date {static now(){return 10000000}}}")
  +'\nreturn filme')
+const filme=montarFilme()
+for(const op of [{httpStatus:503},{http:422,corpo:{request_id:'outro'}},{id:'outro'},{rede:true},{estado:{status:'IN_PROGRESS'}},{troca:true},{aceitou:true,estado:{status:'IN_PROGRESS'}}])await caso('B1 '+JSON.stringify(op),async()=>{
+  const w=filme({...op,marca:{motor_do_clipe:'vidu_q4',vidu_3112:custoVidu3112({caminho:'forcado',inicio:1,id:'kling-1',segundos:15,omni:0,vidu:true,kling:false,...(op.troca&&{troca:'x',troca_em:9800000})})}})
+  await Promise.all([w.robo(),w.aba()])
+  assert.equal((await w.ler()).status,'settled');assert.equal(w.chamadas.length,0)
+})
+for(const min of [7,8,12,50])await caso('B2 Kling '+min,async()=>{
+  const w=montarFilme(false)({min,http:200,corpo:{}})
+  await Promise.all([w.robo(),w.aba()])
+  assert.equal(w.chamadas.length,min>=8?1:0)
+})
 for(const prazo of [false,true]){
-  const w=filme({estado:prazo?{status:'IN_PROGRESS'}:{status:'FAILED',error:'content policy violation'},
+  const w=filme({cancelou:prazo,estado:prazo?{status:'IN_PROGRESS'}:{status:'FAILED',error:'content policy violation'},
     marca:{motor_do_clipe:'vidu_q4',vidu_3112:custoVidu3112({caminho:'forcado',inicio:prazo?1:9900000,id:'kling-1',segundos:15,omni:0,vidu:true,kling:false})}})
   await Promise.all([w.robo(),w.aba()])
   const c=await w.ler()
@@ -154,6 +211,8 @@ console.log('OK prazo, recusa de conteúdo, aba e robô, devolução única')
 const longo=lab(trecho(guardian('longo-nao-cai-3112'),'const plain =','async function onda()')
   .replace("['old-request-id', 'meio', 'fim']","['old-request-id', 'meio']")
   .replace('[12,12,11]','[15,15]').replace('duration: 35','duration: 30, ativar_vidu_3112: true')
+  .replace("if (code === 'ok')","if(code==='vazio')return {data:{}}; if (code === 'ok')")
+  .replace('false, c.authorizedCompletedUrls)','false, c.authorizedCompletedUrls,false,undefined,c.response,c.startedAt)')
   .replace('A woman opens','<IMAGE_REF_0> A woman opens')
   +'\nreturn mundo')
 {
@@ -173,3 +232,33 @@ const longo=lab(trecho(guardian('longo-nao-cai-3112'),'const plain =','async fun
   assert.deepEqual(w.events.filter(e=>e.name==='kling4_longo_reserva_3112').map(e=>e.metadata.custo),[1425,1425,2355])
 }
 console.log('PASS RESERVA-VIDU-3112 · dois blocos e último Kling')
+
+for(const status of [503,'transport'])await caso('B1 longo POST '+status,async()=>{
+  const w=longo({falhas:[1],outcomes:[200,status]})
+  await w.poll();w.advance(25000);await w.poll()
+  w.jobs[(await w.claim()).falRequestIds[1]]=504
+  await w.poll();w.advance(130000);await Promise.all([w.poll(),w.rotina()])
+  assert.equal(w.refunds(),0);assert.equal(w.posts.length,2)
+})
+for(const tipo of ['falha','aba','robo'])await caso(tipo==='falha'?'B3 omni_3':'B2 longo '+tipo,async()=>{
+  const w=longo({falhas:[1]}),ler=w.claim
+  const original=(await ler()).response.scene_fal_inputs[1]
+  await w.poll();w.advance(25000);await w.poll()
+  w.jobs[(await ler()).falRequestIds[1]]=504
+  await w.poll()
+  const p=tipo==='robo'?w.rotina:w.poll
+  for(const m of [VIDU_REF,'kling/v4/reference-to-video']){
+    const c=await ler()
+    assert.equal(c.falModels[1],m)
+    w.jobs[c.falRequestIds[1]]=tipo==='falha'?504:'vazio'
+    if(tipo!=='falha'){w.advance(479999);await p();assert.equal((await ler()).falModels[1],m);w.advance(1)}
+    await p()
+  }
+  w.advance(60000);await p()
+  const c=await ler()
+  assert.match(c.falModels[1],/gemini/)
+  assert.deepEqual(plain(c.response.scene_fal_inputs[1]),plain(original))
+  assert.equal(w.refunds(),0)
+})
+assert.deepEqual(erros,[])
+console.log('PASS F25')

@@ -1,10 +1,10 @@
 import { acompanharVidu3112 } from './cinematic/acompanharVidu3112'
 import { ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
+import { acertarTeto2912, cancelarKling2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
-import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
-import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
+import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
+import { consultarReserva3112 } from './cinematic/envioVidu3112'
 import { kling4TrialEngineFromClaim, kling4TrialVideoUrlFromClaim } from '@/lib/kling4TrialClaim'
 import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
 import { K4_ESPERA_QUEM_RODA_1911, decisaoNoPrazoDoKling4 } from '@/lib/kling4TrialReserva1911' // KINEO-RESERVA-GRATIS-1911 (c)
@@ -12,7 +12,7 @@ import { avancarGemini2511, filmeNoGemini2511, type DepsDoGemini } from '@/lib/c
 
 export const KLING4_TRIAL_FALLBACK_AFTER_MS = KLING4_TRIAL_TIMEOUT_MS
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim }
-type PollResult = import('@/lib/kling4Trial').Kling4TrialPoll & { motivo?: 'conteudo' }
+type PollResult = import('@/lib/kling4Trial').Kling4TrialPoll & { motivo?: 'conteudo'; vivo?: boolean }
 export type Kling4TrialAdvance = {
   kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' // KINEO-DIALOGO-VIRA-FALA-2412
   claim: CinematicClaim
@@ -62,6 +62,8 @@ export async function advanceKling4TrialStatus(
   }
   if (engine !== 'kling4') return { kind: 'ordinary', claim: args.claim }
   const vidu = storedMarker?.vidu_3112 as MarcaVidu | undefined
+  if (vidu && filmeNoGemini2511(args.claim) && (storedMarker?.motor_2912 as { semKling?: string })?.semKling)
+    return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) })
   if (vidu && (ehVidu3112(args.claim.falModels[0]) ||
       !args.claim.authorizedCompletedUrls[0] && !vidu.kling && vidu.fim && vidu.fim !== 'cancelado' ||
       vidu.fim === 'conteudo')) return acompanharVidu3112(args, vidu)
@@ -89,15 +91,18 @@ export async function advanceKling4TrialStatus(
   // por falha; ainda rodando = espera até K4_ESPERA_EXTRA_MS a mais; na fila, sem resposta ou além disso = reserva por tempo, como antes.
   if (reason === 'timeout' && storedMarker?.fallback_started !== true && (deps.esperaQuemRoda ?? K4_ESPERA_QUEM_RODA_1911)) {
     let noPrazo: PollResult | null = null
-    try { noPrazo = await (deps.poll ?? (id => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f }))))(requestId) } catch { noPrazo = null }
+    try { noPrazo = await (deps.poll ?? (id => consultarReserva3112(id, now - submittedAt, false)))(requestId) } catch { noPrazo = null }
     const decisao = noPrazo ? decisaoNoPrazoDoKling4({ status: noPrazo.status, temUrl: typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://'), idadeMs: now - submittedAt, prazoMs: KLING4_TRIAL_FALLBACK_AFTER_MS }) : 'timeout'
     if (decisao === 'kling_done' && noPrazo?.url) return pronto(noPrazo.url)
     if (decisao === 'esperar') return { kind: 'pending', claim }
+    if (decisao === 'timeout' && (!noPrazo?.vivo ||
+        !await cancelarKling2912(requestId, false, true).catch(() => false))) return { kind: 'pending', claim }
+    if (decisao === 'timeout') reason = 'provider_failed'
     if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }
   }
   if (!reason) {
     let result: PollResult
-    try { result = await (deps.poll ?? (id => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f }))))(requestId) }
+    try { result = await (deps.poll ?? (id => consultarReserva3112(id, now - submittedAt, false)))(requestId) }
     catch { return { kind: 'pending', claim } }
     if (result.status === 'done' && typeof result.url === 'string' && result.url.startsWith('https://')) {
       return pronto(result.url)

@@ -58,7 +58,7 @@ import { classicSceneRetryHoldRow } from '@/lib/classicSceneRetry' // KINEO-CENA
 import { authorizeCinematicTerminalFailures } from '@/lib/cinematic/claim' // KINEO-RETENTAR-CENA-1410
 import { cenasMortasParaOClaim, type CenaMortaPorIdade } from '@/lib/cinematic/staleSceneDeath' // KINEO-CENA-MORTA-MONTA-0311
 import { type FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy' // KINEO-RETENTAR-CENA-1410
-import { BLOCO_PERDIDO_EVENTO_2612, faltaBloco2612, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
+import { BLOCO_PERDIDO_EVENTO_2612, faltaBloco2612, resultadoVazio3112, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { recoverSceneFailures } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -200,6 +200,7 @@ async function collectFinishedClips(
   authorizedUrls: Array<string | null> = [],
   pisoDaPorta0212 = false, // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — a reserva tardia da porta: o piso conta os slots nulos
   observar?: ReturnType<typeof recusasDaRodada>['observar'],
+  response?: Record<string, unknown> | null, inicio?: string,
 ): Promise<ClipCollect> {
   const staleClaim = claimAgeMinutes >= STALE_SCENE_MINUTES
   let dead = 0
@@ -253,7 +254,13 @@ async function collectFinishedClips(
           output?: { video?: { url?: string } }
         }
         const url = data?.video?.url ?? data?.output?.video?.url ?? null
+        const ids = [(res as { request_id?: string }).request_id, (data as { request_id?: string }).request_id]
+        if (ids.some(x => x !== undefined && x !== id)) { stillRunning++; return }
         if (url) rastro.prontas.push({ requestId: id, model, url })
+        else if (status === 'COMPLETED' && response && resultadoVazio3112(response, inicio, i, id, model)) {
+          dead++
+          rastro.falhas.push({ index: i, requestId: id, model, http: 200, message: 'video unavailable' })
+        }
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
         if (!url && erroDaFila) rastro.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila.message, errorType: erroDaFila.type }) // KINEO-RETENTAR-CENA-1410
@@ -986,7 +993,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       ? { state: 'ready', clips: [{ requestId: requestIds[0]!, model: models[0], url: trialAdvance.url! }], dead: 0 }
       : trialAdvance?.kind === 'fallback_empty'
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
-        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar) // KINEO-RETENTAR-CENA-1410
+        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar, sourceClaim.claim.response, sourceClaim.claim.startedAt) // KINEO-RETENTAR-CENA-1410
     const collectionFinishedAt = Date.now()
     if (sourceClaim.claim.response?.ativar_vidu_3112) await prontosVidu3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.prontas)
     if (collected.state === 'pending' && sourceClaim.claim.response?.omni_multibloco_0612) {

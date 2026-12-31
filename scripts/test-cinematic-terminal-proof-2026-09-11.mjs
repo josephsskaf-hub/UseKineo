@@ -24,6 +24,7 @@ function load(file, imports, extras = {}) {
 }
 const compose = load('lib/composeClaim.ts', { 'node:crypto': crypto })
 const claimLib = load('lib/cinematic/claim.ts', {
+  './reservaVidu3112': createOfflineLoader()('@/lib/cinematic/reservaVidu3112'),
   './longoNaoCai3112': createOfflineLoader()('@/lib/cinematic/longoNaoCai3112'),
   'node:crypto': crypto, '@/lib/composeClaim': compose,
   '@/lib/cinematic/reservaComImagem2011': load('lib/cinematic/reservaComImagem2011.ts', {}),

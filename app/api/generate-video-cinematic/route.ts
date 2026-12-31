@@ -11306,7 +11306,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           tentar: tentarGemini2511, recusouNoEnvio: () => gemini2511.recusaNoEnvio !== null, recusa: () => new Kling4TrialRefusedError(0),
         }) } : {}),
       })
-      if (nascimentoVidu.envio && !nascimentoVidu.envio.job && !nascimentoVidu.envio.marca.kling) {
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio && !nascimentoVidu.envio.job &&
+          (nascimentoVidu.envio.marca.motivo === 'incerto' || kling4Trial.reason === 'provider_submit_failed')) {
+        // Sem recibo, o claim original continua protegendo o débito até a reconciliação.
+        return NextResponse.json({ generationId, pending: true, refunded: false, retry_after_ms: 3000 }, { status: 503 })
+      }
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.fim === 'conteudo') {
         const conteudo = nascimentoVidu.envio.marca.fim === 'conteudo'
         const refunded = await releaseBirthClaim('provider_rejected').catch(() => false)
         Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
@@ -11450,8 +11455,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ...(privatePair && { privatePair }),
           modo: viaMultiBloco0612.modoDespacho,
           ...(LONGO_NAO_CAI_3112 === 'public' && duration > 15 && !faladoPedido2511 && { reservar3112: reservaLongo3112 }),
-          ...(typeof vidu3112 !== 'undefined' && vidu3112.forcado && duration > 15 && !privatePair && LONGO_NAO_CAI_3112 === 'public' &&
-            { forcar3112: forcarBloco3112({ db: cinematicAdmin, userId: user.id, generationId, secret: serviceRoleKey }) }),
           ...(typeof pessoas3012 !== 'undefined' && pessoas3012.length && {
             editarAbertura3012: async (bloco) => {
               const plano = bloco.planosCurtos[0]
@@ -11480,6 +11483,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ...(hd1080_2412 && { hd1080: true }), // KINEO-HD1080-2412
           guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
+          ...(typeof vidu3112 !== 'undefined' && vidu3112.forcado && duration > 15 && !privatePair && LONGO_NAO_CAI_3112 === 'public' &&
+            { forcar3112: forcarBloco3112({ db: cinematicAdmin, userId: user.id, generationId, secret: serviceRoleKey }) }),
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string, leituras?: readonly (ForaDoPlano2912 | null)[]) => planoNoMotor2612({ prompt: p }, leituras).prompt }), // KINEO-FICHA-FIEL-2612
           ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512

@@ -11,7 +11,7 @@ import { stuckSceneIndexes, stuckClockStart, lastSceneRetryAt, CINEMATIC_SCENE_S
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { fal } from '@fal-ai/client'
-import { BLOCO_PERDIDO_EVENTO_2612, filmeEmBlocos2612, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
+import { BLOCO_PERDIDO_EVENTO_2612, filmeEmBlocos2612, reservaDoBloco3112, resultadoVazio3112, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import {
   authorizeCinematicCompletedUrls,
   authorizeCinematicTerminalFailures,
@@ -138,7 +138,7 @@ function pollMessageSignal(error: unknown): string {
   return 'unclassified'
 }
 
-async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[], semMotivoTambem = false /* KINEO-BLOCO-PERDIDO-2612 — a falha que o motor confirma sem dizer por quê também conta */, observar?: ReturnType<typeof recusasDaRodada>['observar']): Promise<ClipStatus> {
+async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[], semMotivoTambem = false /* KINEO-BLOCO-PERDIDO-2612 — a falha que o motor confirma sem dizer por quê também conta */, observar?: ReturnType<typeof recusasDaRodada>['observar'], venceu = false): Promise<ClipStatus> {
   const falKey = process.env.FAL_KEY
   if (!falKey) return { id: requestId, status: 'processing', url: null }
 
@@ -185,6 +185,12 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
         output?: { video?: { url?: string } }
       }
       const videoUrl = data?.video?.url ?? data?.output?.video?.url ?? null
+      const ids = [(result as { request_id?: string }).request_id, (data as { request_id?: string }).request_id]
+      if (ids.some(id => id !== undefined && id !== requestId)) return { id: requestId, status: 'processing', url: null }
+      if (!videoUrl && venceu) {
+        failures?.push({ index: sceneIndex, requestId, model, http: 200, message: 'video unavailable' })
+        return { id: requestId, status: 'failed', url: null }
+      }
       return videoUrl
         ? { id: requestId, status: 'done', url: videoUrl }
         : { id: requestId, status: 'processing', url: null }
@@ -368,7 +374,8 @@ export async function GET(req: NextRequest) {
         const knownUrl = claim.authorizedCompletedUrls[index]
         if (knownUrl) return Promise.resolve({ id, status: 'done' as const, url: knownUrl })
         // Re-read failed jobs to classify a retry after backoff; never resurrect a previously signed terminal failure.
-        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures, filmeEmBlocos2612(claim.response), recusas.observar).then(clip => {
+        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures, filmeEmBlocos2612(claim.response), recusas.observar,
+          resultadoVazio3112(claim.response, claim.startedAt, index, id, claim.falModels[index])).then(clip => {
           if (!knownFailures.some(job => job.requestId === id && job.model === claim.falModels[index])) return clip
           if (!recoveryFailures.some(f => f.index === index) && !(filmeEmBlocos2612(claim.response) && clip.status !== 'failed') /* KINEO-BLOCO-PERDIDO-2612 — bloco que só demorou ainda está no motor: não é falha confirmada, e não ganha outro envio */) recoveryFailures.push({ index, requestId: id, model: claim.falModels[index], http: null })
           return { id, status: 'failed' as const, url: null }
@@ -386,6 +393,7 @@ export async function GET(req: NextRequest) {
       const elapsedMin = clock > 0 ? (Date.now() - clock) / 60000 : 0
       const presas = stuckSceneIndexes(clips.map((c) => c.status), elapsedMin)
       for (const i of presas) {
+        if (filmeEmBlocos2612(claim.response) && reservaDoBloco3112(claim.falModels[i])) continue
         const antes = clips[i]
         clips[i] = { id: antes.id, status: 'failed', url: null }
         console.warn('[cinematic-scene-stuck]', { generation_id: generationId, scene_index: i, elapsed_min: Math.round(elapsedMin), model: claim.falModels[i] })

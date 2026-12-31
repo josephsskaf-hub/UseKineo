@@ -3,7 +3,7 @@ import { EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511
 import { writeServerEvent } from '@/lib/serverEvents'
 import { motorCaiu2812 } from './motorCaiu2812'
 import { comMotivoDaRecusa2812 } from './recusaDoMotor2812'
-import { pollKling4TrialVideo } from '@/lib/kling4Trial'
+import { KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
 
 type Id = { generationId: string; userId: string; now?: number }
 export async function medirVidu3112(a: Id, m: MarcaVidu) {
@@ -12,15 +12,33 @@ export async function medirVidu3112(a: Id, m: MarcaVidu) {
     metadata: { generation_id: a.generationId, ...dadosVidu3112(m, a.now ?? Date.now()) } }).catch(() => false)
 }
 
-export const consultarVidu3112 = (id: string) => comMotivoDaRecusa2812(fetchImpl =>
-  pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl, vidu3112: true }), async (url, init) => {
-    const r = await fetch(url, init)
-    if (r.status < 500 || String(url).endsWith('/status')) return r
-    // Só o resultado de um COMPLETED com id verificado e erro estruturado é terminal.
-    const corpo = await r.json().catch(() => null)
-    if (!motorCaiu2812(r.status, corpo)) return r
-    return { ok: false, status: 422, json: async () => corpo } as Response
-  })
+// Só um resultado legível do próprio pedido, após COMPLETED, prova vídeo ausente.
+// A consulta comum confere os IDs. Erros de transporte nunca viram falha do trabalho.
+export async function consultarReserva3112(id: string, idade: number, vidu: boolean) {
+  let vazio = false, vivo = false, cancelado = false, falhaDoMotor = false
+  const p = await comMotivoDaRecusa2812(fetchImpl =>
+    pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl }), async (url, init) => {
+      const alvo = vidu ? String(url).replace('/kling/v4/requests/', '/fal-ai/vidu/requests/') : url
+      const r = await fetch(alvo, init)
+      if (!r.ok && ![400, 422, 504].includes(r.status)) return r
+      const b = await r.json().catch(() => null)
+      if (!r.ok && b?.request_id !== undefined && b.request_id !== id) throw new Error('reserva_id_divergente')
+      // O 504 estruturado do motor só vale no resultado do ID já concluído.
+      if (!r.ok && vidu && r.status === 504 && !String(url).endsWith('/status')) {
+        falhaDoMotor = !!motorCaiu2812(r.status, b)
+      }
+      if (r.ok && String(url).endsWith('/status')) {
+        vivo = b?.request_id === id && ['IN_QUEUE','IN_PROGRESS'].includes(b.status)
+        cancelado = b?.request_id === id && ['CANCELED','CANCELLED'].includes(b.status)
+      } else if (b && typeof b === 'object' && !Array.isArray(b) && r.status === 200 &&
+          (b.request_id === undefined || b.request_id === id) && !b.video?.url && !b.output?.video?.url) {
+        vazio = idade >= KLING4_TRIAL_TIMEOUT_MS
+      }
+      return { ok: r.ok, status: r.status, json: async () => b } as Response
+    })
+  if (vazio || cancelado || falhaDoMotor) return { ...p, status: 'failed' as const, vivo: false, cancelado }
+  return { ...p, vivo, cancelado }
+}
 
 export async function enviarVidu3112(a: Id, entrada: unknown, caminho: MarcaVidu['caminho'], omni: number, onPost?: () => void) {
   const inicio = a.now ?? Date.now()

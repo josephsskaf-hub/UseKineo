@@ -38,10 +38,11 @@ export function traduzirVidu3112(entrada: unknown): Traducao {
   if (/<\s*image_ref|(?:third|fourth|fifth|\d+(?:st|nd|rd|th)?) reference image\b/i.test(texto) ||
       citadas.size !== fotos.length || fotos.some((_, i) => !citadas.has(i))) return nao('citacao')
   if ([...texto].length > 5000) return nao('texto')
-  const base = { prompt: texto, duration, resolution: '720p' }
+  if (!image_url && !fotos.length) return nao('foto')
+  const base = { audio: false, prompt: texto, duration, resolution: '720p' }
   return { ok: true, pedido: image_url
     ? { model: VIDU_INICIAL, input: { ...base, image_url } }
-    : { model: VIDU_REF, input: { ...base, ...(fotos.length && { reference_image_urls: [...fotos] }), aspect_ratio, audio: false } } }
+    : { model: VIDU_REF, input: { ...base, reference_image_urls: [...fotos], aspect_ratio } } }
 }
 
 export type MarcaVidu = {

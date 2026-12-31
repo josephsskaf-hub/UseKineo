@@ -69,11 +69,14 @@ export function erroNarrado3012(c: ConsultaDoGemini, gratis = true) {
   return erroFornecedor2912(c)
 }
 
-export async function cancelarKling2912(id: string, vidu = false) {
+export async function cancelarKling2912(id: string, vidu = false, confirmar = false) {
   const key = process.env.FAL_KEY
   if (!key) return false
   const r = await fetch('https://queue.fal.run/' + (vidu ? 'fal-ai/vidu' : 'kling/v4') + '/requests/' + encodeURIComponent(id) + '/cancel', {
     method: 'PUT', headers: { Authorization: 'Key ' + key }, signal: AbortSignal.timeout(5000), cache: 'no-store',
   })
-  return r.ok
+  if (!confirmar || !r.ok) return r.ok
+  // Um aceite do pedido de cancelamento não confirma que o trabalho parou.
+  const b = await r.json().catch(() => null)
+  return b?.request_id === id && ['CANCELLED','CANCELED'].includes(b.status)
 }

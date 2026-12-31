@@ -6,7 +6,7 @@ import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget'
 import { KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
 import { decisaoNoPrazoDoKling4 } from '../kling4TrialReserva1911'
 import type { Kling4TrialAdvance } from '../kling4TrialAsyncStatus'
-import { consultarVidu3112, medirVidu3112 } from './envioVidu3112'
+import { consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { custoVidu3112, type MarcaVidu, type PedidoVidu } from './reservaVidu3112'
 import { EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
 import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712'
@@ -63,7 +63,7 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   if (!salvo?.ok) salvo = await salvar().catch(() => null)
   if (!salvo?.ok) return pendente
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
-  if (klingId || corrida && !conteudo) return { ...pendente, claim: salvo.claim }
+  if (klingId || corrida || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
   return falhou(salvo.claim, fim)
 }
 
@@ -76,19 +76,18 @@ export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4T
   const { claim } = a, id = claim.falRequestIds[0]!, now = a.now ?? Date.now()
   const pendente = { kind: 'pending' as const, claim }
   if (claim.authorizedCompletedUrls[0]) return { kind: 'kling_done', claim, url: claim.authorizedCompletedUrls[0] }
+  if (v.motivo === 'incerto' || v.motivo === 'kling_incerto' || v.troca && !v.fim) return pendente
   if (v.fim) return falhou(claim, v)
   if (v.id !== id) return pendente
-  if (v.troca) return now - (v.troca_em ?? now) >= 120000
-    ? falhou(claim, v) : pendente
-  const p = await consultarVidu3112(id)
+  const p = await consultarReserva3112(id, now - v.inicio, true)
   const prazo = now - v.inicio >= KLING4_TRIAL_TIMEOUT_MS && decisaoNoPrazoDoKling4({
     status: p.status, temUrl: !!p.url, idadeMs: now - v.inicio, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'timeout'
-  if (p.status === 'failed' && !p.motivo) return ultimoKling3112(a, v)
-  if (!p.url && !p.motivo && !prazo) return pendente
+  if (p.status === 'failed' && !p.motivo && !p.cancelado) return ultimoKling3112(a, v)
+  if (!p.url && !p.motivo && !p.cancelado &&
+      (!prazo || !p.vivo || !await cancelarKling2912(id, true, true).catch(() => false))) return pendente
   const fim: MarcaVidu = { ...v, fim: p.url ? 'ok' : p.motivo ?? 'falha_tecnica', ...(prazo && { motivo: 'prazo' }) }
   const salvo = await vincularVidu3112(a, fim, now, { url: p.url ?? undefined })
   if (!salvo.ok) return pendente
-  if (prazo) await cancelarKling2912(id, true).catch(() => false)
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
   return p.url ? { kind: 'kling_done', claim: salvo.claim, url: p.url } : falhou(salvo.claim, fim)
 }

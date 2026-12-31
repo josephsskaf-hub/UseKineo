@@ -971,12 +971,15 @@ export async function retargetCinematicRequestId(args: {
     const troca = { index, old_request_id: args.oldRequestId, new_request_id: args.newRequestId, model: args.model }
     if (alvo && Array.isArray(response.scene_fal_inputs)) {
       const inputs = [...response.scene_fal_inputs]
-      const origem = { model: args.model, input: inputs[index] }
+      const origem = ehVidu3112(args.model)
+        ? replacements.find(x => x.index === index && x.passo === 'vidu' && x.new_request_id === args.oldRequestId)?.omni
+        : { model: args.model, input: inputs[index] }
       inputs[index] = alvo.input
       response = { ...response, fal_request_ids: respIds, fal_models: falModels, scene_fal_inputs: inputs,
         scene_retry_replacements: [...replacements, { ...troca, passo: args.passo3112, destino: alvo.model,
+          ...((args.passo3112 === 'vidu' || args.passo3112 === 'kling') && { enviado_em: Date.now() }),
           ...(args.vidu3112 && { vidu_3112: args.vidu3112 }),
-          ...((args.passo3112 === 'kling' || args.passo3112 === 'vidu') && { omni: origem }) }].slice((response.ativar_vidu_3112 ? -6 : -4) * respIds.length) }
+          ...((args.passo3112 === 'kling' || args.passo3112 === 'vidu') && origem && { omni: origem }) }].slice((response.ativar_vidu_3112 ? -6 : -4) * respIds.length) }
     } else {
       response = { ...response, fal_request_ids: respIds, scene_retry_replacements: [...replacements, troca].slice(-2 * respIds.length) }
     }
