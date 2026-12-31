@@ -320,6 +320,14 @@ export async function GET(req: Request) {
       }
     }
 
+    const tempoKling = (sessao: unknown) => {
+      const filmes = cinematicResult.data
+      if (typeof sessao !== 'string' || !Array.isArray(filmes)) return {}
+      const meta = filmes.find(f => f.session_id === sessao)?.metadata
+      if (meta?.response?.duration !== 15 || meta.response.aspect !== '9:16') return {}
+      const modelos = meta.fal_models
+      return Array.isArray(modelos) && modelos.some(m => typeof m === 'string' && /^kling\/v4\//.test(m)) ? { slow: true } : {}
+    }
     const activeClaim = claims.find((row) => {
       const metadata = row.metadata && typeof row.metadata === 'object'
         ? row.metadata as Record<string, unknown>
@@ -390,6 +398,7 @@ export async function GET(req: Request) {
         started_at: activeClaim.created_at,
         elapsed_ms: Math.max(0, Date.now() - activeClaimAt),
         quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'fast',
+        ...tempoKling(activeClaim.session_id),
         duration: activeRenderDuration(metadata.duration),
       })
     }
@@ -430,6 +439,7 @@ export async function GET(req: Request) {
           started_at: activeCinematic.created_at,
           elapsed_ms: Math.max(0, Date.now() - cinematicAt),
           quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'cinematic_ai',
+          ...tempoKling(activeCinematic.session_id),
           duration: activeRenderDuration((metadata.response as { duration?: unknown } | null)?.duration ?? metadata.duration),
         })
       }
