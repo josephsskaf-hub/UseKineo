@@ -895,7 +895,7 @@ export async function escreverDialogo2511(args: {
     if (regua === 'casa') c.dialogo = semNomeFamosoInventado2512(c.dialogo, args.ideia) // KINEO-QUADRO-FALADO-2512: o do cliente só usa nome da ideia
     // Só depois das fichas e da direção. A reação nunca participa das contagens nem da escolha de quem fala.
     // Uma marca embutida na própria ação não pode substituir o campo do schema.
-    const humanos = args.realisticEpisode || apostos.some(a => /\d-year-old/.test(a.aposto))
+    const humanos = args.realisticEpisode || (apostos.length > 0 && apostos.every(a => /\d-year-old/.test(a.aposto)))
     const barra = (t: string) => travas.menor(t) || travas.figura(t) || marcaNoFalante2412(t, c.dialogo.falantes) || (!!humanos && apoioAnimal3112(t))
     if (movimento) {
       const contexto = [args.ideia, ...c.dialogo.secoes.flatMap(s => s.falas.map(f => f.fala)),

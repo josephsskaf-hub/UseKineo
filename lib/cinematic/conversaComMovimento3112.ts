@@ -79,8 +79,12 @@ export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; p
   const originais = secoes.map(s => s.pexelsQuery ?? '')
   if (dupla.length !== 2 || dupla.includes(undefined)) return undefined
   const fichas = originais.map(t => t.split(';', 1)[0])
-  const humanos = fichas.some(t => /\b\d+-year-old\b/i.test(t)) ||
-    !fichas.some(t => /\b(?:cat|dog|mouse|rabbit|owl|duck|animal|bird|fox|bear|penguin)\b(?!['’]s)/i.test(t))
+  // Só a conversa de duas pessoas tira pata, rabo e asa. A ficha de gente sempre traz a idade:
+  // quem é apresentado sem ela é bicho, criatura ou objeto, e o gesto é dele.
+  const fichaDe = (n: string) => new RegExp('(?:^|, )' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ',\\s*((?:an?|the) [^,;]+)', 'iu')
+  const outroSer = dupla.some(n => fichas.some(t => { const f = fichaDe(n!).exec(t)?.[1]; return !!f && !/\b\d+-year-old\b/i.test(f) }))
+  const humanos = !outroSer && (fichas.some(t => /\b\d+-year-old\b/i.test(t)) ||
+    !fichas.some(t => /\b(?:cat|dog|mouse|rabbit|owl|duck|animal|bird|fox|bear|penguin)\b(?!['’]s)/i.test(t)))
   const trava = (s: string) => barra(s) || (humanos && apoioAnimal3112(s))
   const marcas = originais.map(t => separarReacao3112(t, ambiente, trava))
   const contexto = [...falas, ...marcas.flatMap(m => m.stays)].join(' ')

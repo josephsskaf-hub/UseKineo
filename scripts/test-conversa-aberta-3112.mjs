@@ -41,6 +41,24 @@ if(!process.argv.includes('antes')){
   const cenas=(primeira,pessoas=false)=>c.cenasSeguras3112([primeira,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(pessoas?(i%2?'Marco':'Elena'):(i%2?'Pip':'Milo'))+': Hello!'})),true,barra)[0]
   assert.doesNotMatch(cenas(ataque),/adidas|coca|logo|crowd|camera|shouting|caption/i)
   for(const x of ['wags her tail','raises one paw','spreads her wings','opens her beak'])assert.ok(!cenas('Elena, a 32-year-old female baker, Elena '+x,true).includes(x))
+  // Uma pessoa e um bicho, ou dois bichos fora da lista: o gesto com pata, rabo e asa é do bicho e fica.
+  const par=(a,b,cena,fixo='')=>c.cenasSeguras3112([a+', '+b+', '+cena+fixo,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(i%2?b:a).split(',')[0]+': Hello!'})),true,barra)[0]
+  const anna='Anna, a 30-year-old woman with a green coat', rex='Rex, an adult brown dog with a red collar'
+  for(const x of ['raises one paw in protest','wags his tail sheepishly','covers his nose with both paws'])assert.ok(par(rex,anna,'Rex '+x).endsWith('Rex '+x),x)
+  assert.match(par(rex,anna,'Rex nods',"; place in the warm bakery; stays frosting on the dog's nose"),/stays frosting on the dog's nose/)
+  assert.ok(par('Olive, an adult female otter with a blue hat','Bruno, an adult male otter with a red scarf','Olive waves her tail').endsWith('Olive waves her tail'))
+  assert.ok(!par(anna,'Marco, a 41-year-old man with a gray beard','Anna raises one paw').includes('paw'))
+  // No pedido ao motor vale o mesmo: com um bicho em cena a pata fica; com duas pessoas ela sai.
+  const motor=tipos=>{
+    const f=m('falaDosPersonagens2511'), nomes=['Rex','Anna'], cenas=['Rex raises one paw in protest','Anna waves a spoon','Rex wags his tail','Anna nods']
+    const fichas=nomes.map((nome,i)=>({nome,tipo:tipos[i],canonica:nome+(i?', a 30-year-old woman with a green coat':', an adult brown dog with a red collar')}))
+    const input={duration:15,resolution:'720p',aspect_ratio:'9:16',image_urls:['https://example.invalid/a','https://example.invalid/b'],
+      multi_prompt:cenas.map((x,i)=>({duration:i===3?3:4,prompt:'@Image1 @Image2. '+x+'.'+f.CAUDA_DA_BOCA_2511}))}
+    const falas=['You took my spot.','You were asleep.','That was my nap!','Then share the sofa.'].map((texto,i)=>[{ref:i%2,nome:nomes[i%2],texto}])
+    return f.geminiFaladoDoKling4(input,nomes,falas,f.vozesDaDupla2812(fichas),{dupla:true,movimento:true,ambiente:true,fichas,cenasDaDupla:cenas,tipos}).entrada.prompt
+  }
+  assert.match(motor(['animal','humano']),/Rex raises one paw in protest[\s\S]*Rex wags his tail/)
+  assert.doesNotMatch(motor(['humano','humano']),/raises one paw|wags his tail/)
   const aprovado='[Pexels: Milo, a cat with red fur, Milo nods; listener shrug] [Pexels: Pip, a mouse with a scarf, Pip nods; listener point]'
   assert.equal(a.preservarFichas3112(aprovado.replace('cat with red fur','dog with blue fur'),aprovado),aprovado.replace('red fur','blue fur'))
   assert.equal(a.preservarFichas3112(aprovado.replace('red fur','an Adidas logo'),aprovado),aprovado)

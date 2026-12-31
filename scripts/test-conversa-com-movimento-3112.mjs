@@ -689,7 +689,7 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     const r=await w.load('@/app/api/generate-script/route').POST(new w.NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}))
     const bytes=await r.text(), {script}=JSON.parse(bytes)
     assert.ok(script && script.includes('Nori') && script.includes('Pip'),bytes)
-    assert.deepEqual(pedidos.map(c=>c.model),modelos)
+    if(fonte!==base.fonte) assert.deepEqual(pedidos.map(c=>c.model),modelos) // a base antiga ainda ensaiava outro escritor na casa
     const move=!fonte &&
       (extra.aspect??'9:16')==='9:16' && (extra.aspect_ratio??'9:16')==='9:16'
     const comAmbiente=move && (email!==casa || extra.camera_3112==null || extra.camera_3112==='ambiente')

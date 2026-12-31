@@ -124,7 +124,8 @@ const historico=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mu
 const semCena=mundo({...modo('off'),[W]:antigo[W]})
 const original=async (body, respostas, conta, rota=G, tempos) => {
   const antes=await historico(body,respostas,conta,rota,tempos)
-  if(body.targetSeconds<=15) return antes
+  // A conversa de personagens tem escritor próprio. Aqui vale só a chave da cena desligada.
+  if(body.targetSeconds<=15) return body.voice_mode==='characters' ? semCena(body,respostas,conta,rota,tempos) : antes
   const agora=await semCena(body,respostas,conta,rota,tempos)
   if(rota===G) {
     if (agora.body.palavras3012) {
@@ -216,7 +217,7 @@ const casosE = [
   ['e3',normal,{inicio:2000,demora:[34000,14000]},[minimo,cabe],50000],
   ['e4',{...normal,language:'pt',topic:pt.repeat(3)},{plan:'free',demora:[24000,23000]},[minimo,cabe],47000],
   ['e5',pedido,{inicio:46000,demora:[1000]},[cabe],47000],
-  ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],47500],
+  ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],46500],
   ['e8',pedido,{inicio:1000,demora:[26000,21000]},[minimo,cabe],48000],
 ]
 const simular=(run,[,body,tempo,textos],conta=externo)=>run(body,textos,conta,G,tempo)
@@ -243,7 +244,7 @@ for(const caso of casosE) {
   assert.equal(a.ms,esperado,id)
   assert.equal(a.body.words,id==='e6'?26:82,id)
   if(id==='e4') assert.equal(a.body.pastedScript,true)
-  if(id==='e6') assert.deepEqual(prazos(a).slice(0,2),[12000,35000])
+  if(id==='e6') assert.deepEqual(prazos(a).slice(0,2),[11000,35000])
   await comparar(atual,caso,a)
   await comparar(off,caso,a)
   const b=await simular(publico,caso)

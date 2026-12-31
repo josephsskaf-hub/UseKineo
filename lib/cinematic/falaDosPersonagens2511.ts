@@ -330,7 +330,7 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
   if (marcas) {
     if (marcas.some(m => m.cena.length >= 5000)) return { motivo: 'sem_gemini' }
     const contexto = [...textos, ...marcas.flatMap(m => m.stays)].join(' ')
-    const gente = opcoes.realista || opcoes.fichas?.some(f => f?.tipo === 'humano')
+    const gente = opcoes.realista || (opcoes.fichas?.some(f => f?.tipo === 'humano') && !opcoes.fichas.some(f => f?.tipo === 'animal' || f?.tipo === 'criatura'))
     const barra = (s: string) => !!gente && apoioAnimal3112(s)
     marcas.forEach((m, k) => {
       const r = falas[k][0].ref
