@@ -13,7 +13,7 @@ import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
 import { looksLikeModelRefusal } from './modelRefusal'
 
-export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'internal'
+export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 
 const sistema = `You write the narration of a 15-second film told in three shots, one spoken line over each shot.
 Fill the fields in this order.
