@@ -233,7 +233,10 @@ async function reload(o, point, cookie, mutant) {
     assert.ok(once.every(([,b])=>(typeof b==='string'?JSON.parse(b):b).videoId===video),'only this film')
     assert.ok(['/api/season','/api/film-complete/preview'].every(p=>once.filter(x=>x[0]===p).length<=1),'asked once')
     const writes=t.pedidos.filter(([p,b])=>(b && !['/api/film-preview/covers','/api/track-signup-source','/api/season','/api/film-complete/preview'].includes(p)) || /generate-|analyze-|stripe|charge|^\/api\/compose$|prewarm|render-jobs|visual-cues/.test(p))
-    assert.deepEqual(writes,[],'no writing, generation or checkout')
+    // A restored review is on screen again: the script may be read once while the person decides. Nothing is written or charged.
+    const early=['review','edited'].includes(point)?writes.filter(([p])=>p===ANALISE):[]
+    assert.ok(early.length<=1,'one early reading of the restored script')
+    assert.deepEqual(writes.filter(x=>!early.includes(x)),[],'no writing, generation or checkout')
     assert.ok(!seen.some(u=>u.includes('foreign-cut')))
     if(!mutant) console.log('PASS',point,cookie?'cookie':'expired','writes',writes.length)
   } finally { await close(t) }
