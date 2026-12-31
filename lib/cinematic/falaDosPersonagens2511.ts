@@ -16,6 +16,7 @@ import { PALAVRAS_MIN_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado
 import { semFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
 import { ANTES_DE_OUTRA_PESSOA_2511, semMedidaDeEstilo2412, FRASE_REFERENCIA_DESENHO, FRASE_SEGUNDA_DESENHO } from '@/lib/cinematic/referenciaUnica2411' // [revisora 52b12696, boca errada] o mesmo corte da régua
 import { falanteConhecido2511, falanteAdulto2511, falanteBicho2412 } from '@/lib/cinematic/reguaDaPessoaNaFala2511' // [revisora 392f0a52, T1 e T2] quem fala
+import { fichaParaIdade3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { maiorSequenciaComum } from '@/lib/captionScriptSpelling'
 import { NO_READABLE_TEXT_SUFFIX } from '@/lib/cinematic/sceneStyle'
 import { especieDaFicha2412, vozDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
@@ -124,7 +125,8 @@ export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFa
     if (falanteConhecido2511(f) || (nomes[r] ?? []).some((n) => falanteConhecido2511({ nome: n }))) return 'falante_conhecido'
   }
   for (const r of quem) {
-    const f = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
+    const original = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
+    const f = bicho && quem.length === 2 ? fichaParaIdade3012(original) : original
     const ditas = falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo, ficha = bicho ? semMedidaDeEstilo2412(f) : f // KINEO-ESTILO-NAO-E-IDADE-2412: o "3D" da nossa frase de estilo não é idade
     if (bicho && (tipo === 'animal' || tipo === 'criatura') ? !falanteBicho2412(ficha, ditas) : !falanteAdulto2511(ficha, ditas)) return 'falante_menor'
   }
