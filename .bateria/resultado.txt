@@ -1,0 +1,39 @@
+execucao 52967920573 · tipos success · montagem success
+
+## RESUMO
+total 20 · verdes 19 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-casa-filma-como-cliente-3112.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-casa-filma-como-cliente-3112.mjs
+PROVA telas, bytes do cliente, voz, aba e motores
+PROVA retomada e quatro mutantes
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: pedido ao motor 15s #1
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-casa-filma-como-cliente-3112.mjs:151:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
