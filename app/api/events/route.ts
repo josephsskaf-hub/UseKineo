@@ -38,6 +38,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'content_report_alert', 'content_report', 'content_report_resolved', 'content_action_requested', 'content_film_quarantined',
   'content_account_suspended', 'content_account_reactivated',
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
+  'free_film_cap_reached',
   'duas_fotos_2812', // DUAS-FOTOS-2812: as duas fotos de abertura e a escolha
   'marca_fora_da_cena_2812', // MARCA-FORA-DA-CENA-2812: quantas cenas foram conferidas e quais voltaram
   'roteiro_colado_2812', // ROTEIRO-COLADO-2812: quantas partes, se a porta abriu e em quanto tempo

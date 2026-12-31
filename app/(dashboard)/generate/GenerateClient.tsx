@@ -25,13 +25,14 @@ import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import FilmNextSteps from '@/components/library/FilmNextSteps'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
-import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
+import { esquecerParte2, guardarFilmeAdiado, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
 import { linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
 import { trechoDaEspera } from '@/lib/create/trechoDaEspera3012'
 import { saveFilmExcerpt, rememberNarrator, sendFilmRequest, saveFilmReturn, saveFilmIdeas, forgetFilmOrder, type FilmReturn } from '@/lib/create/pedidoNaAba2912'
 import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
+import FilmesGratisEsgotados from '@/components/create/FilmesGratisEsgotados'
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -2439,6 +2440,7 @@ export default function GenerateClient({
   const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration; recusada?: boolean } | null>(null) // FALA-GRATIS-ANTES-2312
   const textoRecusadoRef = useRef<{ texto: string; geracao: string } | null>(null) // PEDIDO-FECHADO-2412 — o texto exato que o servidor mediu e recusou
   const estornoDaFalaRef = useRef(0) // KINEO-DIALOGO-VIRA-FALA-2412
+  const [filmeAdiado, setFilmeAdiado] = useState<{ pedido: GuestFilmDraft; aberto: boolean } | null>(null)
   const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
@@ -11346,6 +11348,21 @@ export default function GenerateClient({
         if (res.status === 402 && data?.resume_same_generation !== true && await followSubmission(data)) return
         if ((res.ok && !data?.generationId || res.status >= 500 && !data?.queued && !data?.qualityCheckFailed) &&
             await followSubmission()) return
+        if (res.status === 422 && data?.reason === 'free_films_full_today' && data.refunded === true && data.saved === true) {
+          if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
+          try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* apenas o saldo na tela */ }
+          const roteiro = { ...dispatchedDraft, text: trimmed, verbatim: true }
+          guardarFilmeAdiado(initialUserId, original, roteiro)
+          generationAttemptRef.current = null
+          confirmouNaRevisaoRef.current = 0
+          pararNaCaixa(cleanScriptPreview(trimmed) || trimmed)
+          structuredScriptRef.current = trimmed
+          ideiaDoPlanoRef.current = original
+          setScriptMode(scriptMode)
+          setPhase('script_preview')
+          setFilmeAdiado({ pedido: dispatchedDraft, aberto: true })
+          return
+        }
         if (res.status === 422 && data?.motivo === 'conteudo' && data.generationId === cinematicGenerationId && data.refunded === true) {
           if (generationAttemptRef.current === cinematicGenerationId) mostrarRecusaDoMotor('generating', cinematicGenerationId)
           return
@@ -15000,7 +15017,7 @@ export default function GenerateClient({
 
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
-    naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
+    naRevisao: showScriptPreview && showFilmPlan && !filmeAdiado, // sem o plano na tela, o aviso não aparece: então também não começa
     motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
     segundos: duration,
     filmesEntregues: filmsDelivered,
@@ -15707,6 +15724,18 @@ export default function GenerateClient({
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
   const avisosDaCriacao = <>
+      {filmeAdiado?.aberto && <FilmesGratisEsgotados
+        guardar={() => setFilmeAdiado({ ...filmeAdiado, aberto: false })}
+        planos={() => {
+          setFilmeAdiado({ ...filmeAdiado, aberto: false })
+          const id = crypto.randomUUID()
+          const destino = withIntentCampaign('/pricing')
+          if (!validEditorFilmDraft(filmeAdiado.pedido) || !leaveFilmForLibrary(initialUserId, filmeAdiado.pedido, id)) {
+            window.open(destino, '_blank', 'noopener,noreferrer')
+            return
+          }
+          window.location.assign(editorPlansHref(destino, initialUserId, 'film', id))
+        }} />}
       {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}

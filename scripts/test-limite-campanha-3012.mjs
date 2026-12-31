@@ -1,0 +1,326 @@
+// Offline. Exercise the actual dispatch branch, reservation functions, refund and UI.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import ts from 'typescript'
+import React from 'react'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+
+const read = f => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
+const server = 'app/api/generate-video-cinematic/route.ts'
+const client = 'app/(dashboard)/generate/GenerateClient.tsx'
+const policy = 'lib/limiteCampanha3012.ts'
+const sheet = 'components/create/FilmesGratisEsgotados.tsx'
+const source = read(server)
+const slice = (s, a, b) => {
+  const i = s.indexOf(a), j = s.indexOf(b, i + a.length)
+  assert.ok(i >= 0 && j > i, a)
+  return s.slice(i, j)
+}
+const change = (s, a, b) => { assert.ok(s.includes(a), a); return s.replace(a, b) }
+const load = createOfflineLoader({ mocks: { '@/lib/serverEvents': { writeServerEvent: async () => true } } })
+const logic = load(policy)
+const country = load('lib/freeFilmPolicy')
+const budget = load('lib/kling4TrialBudget')
+const { orchestrateKling4Trial } = load('lib/kling4Trial')
+const retry = load('lib/kling4GratisNovaTentativa1412Server')
+const row = (country, reserved_milliusd, settled_milliusd = null, released_at = null) => ({ country, reserved_milliusd, settled_milliusd, released_at })
+function borders({ grupoDoFilme, cabeNoGrupo }) {
+  for (const p of ['US', 'de', ' PT ', '', 'XX', 'T1', null, undefined, 'unknown']) assert.equal(grupoDoFilme(p), 'comprador')
+  for (const p of ['BR', 'br', 'MX', 'ZA']) assert.equal(grupoDoFilme(p), 'outros')
+  for (const [sum, fits] of [[19990, true], [20000, true], [20010, false]]) {
+    const films = [row('US', 2355), row(null, 2355), row('BR', 2355, null, 'released'),
+      row('BR', 2355, 1229), row('ZA', 2355), row('MX', sum - 1229 - 2355 - 2355)]
+    assert.equal(cabeNoGrupo(films, 2355), fits)
+  }
+  assert.ok(cabeNoGrupo([row('BR', 2355, 0)], 20000))
+  assert.ok(!cabeNoGrupo([row('BR', 2355, 3584)], 16417))
+}
+borders(logic)
+const off = createOfflineLoader({ source: (f, s) => f === policy ? change(s, '3012 = true', '3012 = false') : s })(policy)
+let offReads = 0
+assert.equal(await off.grupoCheio({ from() { offReads++ } }, 'BR'), false)
+assert.equal(offReads, 0)
+const compile = (body, names) => {
+  const js = ts.transpileModule('async function run(' + names.join(',') + '){\n' + body + '\n}', {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText
+  const run = new Function(js + '\nreturn run')()
+  return deps => run(...names.map(n => deps[n]))
+}
+const id = '11111111-1111-4111-8111-111111111111'
+const full = { reason: 'free_films_full_today', refunded: true, saved: true }
+function dispatch(s) {
+  const codeForBranch = [
+    slice(s, 'const confirmCinematicRefund =', 'const audioNoClique ='),
+    slice(s, 'const releaseBirthClaim =', 'releaseActiveBirthClaim = releaseBirthClaim'),
+    'let kling4Trial = null',
+    slice(s, 'if (kling4TrialCandidate && scenes.length === 3', '// KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]'),
+    'return kling4Trial',
+  ].join('\n')
+  let exec
+  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true } = {}) => {
+    const requests = [], events = [], filters = [], state = {}, refunds = [], releases = []
+    let reads = 0, posts = 0
+    const db = {
+      auth: { admin: { getUserById: async () => ({ data: null }) } },
+      from(table) {
+        const q = {
+          select(columns, opts) {
+            if (columns === 'refunded_at') return q
+            if (table === 'chaves_de_motor') return q
+            if (opts?.count) { q.count = table === 'credit_debits' ? 0 : 2; return q }
+            reads++
+            filters.push(table, columns)
+            if (failure === 'throw') throw Error('read')
+            q.data = race ? Array(reads === 1 ? 7 : race === 'fits' ? 8 : 9).fill(row('BR', 2355)) : filled ? Array(8).fill(row('BR', 2355)) : [row('US', 2355)]
+            if (failure === 'error') q.error = Error('read')
+            return q
+          },
+          eq(...a) { if (table === 'kling4_trial_films') filters.push(a); return q },
+          is(...a) { if (table === 'kling4_trial_films') filters.push(a); return q },
+          gt() { return q }, gte() { return q }, in() { return q }, like() { return q }, neq() { return q },
+          maybeSingle: async () => ({ data: null }),
+        }
+        return q
+      },
+      async rpc(name, data) { requests.push({ name, data }); return { data: { code, reserved_milliusd: 2355 } } },
+    }
+    const deps = {
+      body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
+      generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
+      activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
+      refundRenderCredits: async ref => { refunds.push(ref); return refund ? 1 : 0 },
+      releaseCinematicClaim: async claim => { releases.push(claim); return { ok: true } },
+      NextResponse: { json: (body, { status }) => ({ body, status }) }, ctxDespacho: () => state,
+      writeServerEvent: async event => { events.push(event) }, scenes: [{}, {}, {}], kling4TrialCandidate: true,
+      kling4Fala: { cabe: true }, kling4Timing: { clipSeconds: 15 }, novaTentativa1412: nova,
+      porta0212: porta, retomadaSemH3_1012: robo, isPaidUser: paid, casaExata0212: house, falaExigida2412: spoken,
+      refDoDebito1412: () => 'cinematic-test', reservaDaPorta0212: async () => ({ allowed: true }),
+      envio0212: {}, kling4Posts: 0, aplicarSujeitoNoKling4: async () => {},
+      tentarGemini2511: async () => { posts++; return { requestId: 'receipt' } },
+      pararSemFalaAgora2412: () => 'dialogue', enviarSoFalado2412: (_, deps) => deps.tentar(),
+    }
+    exec ??= compile(codeForBranch, Object.keys(deps))
+    const result = await exec(deps)
+    return { result, posts, requests, reads, events, refunds, releases, state, filters }
+  }
+}
+
+async function suite(s) {
+  const run = dispatch(s)
+  for (const nova of [false, true]) for (const spoken of [false, true]) {
+    for (const [pais, filled, code, grupo] of [['BR', true, 'ok', 'outros'], ['BR', false, 'cap', 'geral'], ['US', true, 'cap', 'geral']]) {
+      const a = await run({ pais, filled, code, nova, spoken })
+      assert.deepEqual(a.result, { status: 422, body: full })
+      assert.equal(a.posts, 0)
+      assert.equal(a.requests.length, grupo === 'geral' ? 1 : 0)
+      assert.deepEqual(a.refunds, ['cinematic-test'])
+      assert.deepEqual(a.releases[0].freeFilmDraft, { idea: 'My idea', script: 'My script' })
+      assert.deepEqual(a.releases.map(r => [r.reason, r.reference]), [['free_films_full_today_refunded', 'cinematic-test']])
+      assert.deepEqual(a.events.map(e => [e.name, e.metadata]), [['free_film_cap_reached', { grupo, pais }]])
+      if (pais === 'BR') assert.deepEqual(a.filters, ['kling4_trial_films', 'country,reserved_milliusd,settled_milliusd,released_at',
+        ['request_day', new Date().toISOString().slice(0, 10)], ['released_at', null]])
+    }
+    const fits = await run({ race: 'fits', spoken, nova })
+    assert.deepEqual([fits.reads, fits.posts, fits.requests.length], [2, 1, 1])
+    const concurrent = await run({ race: true, spoken, nova })
+    assert.deepEqual(concurrent.requests.map(q => q.name), ['reserve_kling4_trial', 'release_kling4_trial'])
+    assert.deepEqual([concurrent.posts, concurrent.refunds.length, concurrent.events[0]?.metadata.grupo], [0, 1, 'outros'])
+    assert.deepEqual(concurrent.result.body, full)
+    for (const options of [{ pais: 'US' }, { pais: null }, { failure: 'throw' }, { failure: 'error' }, { filled: false }]) {
+      const a = await run({ ...options, nova, spoken })
+      assert.equal(a.posts, 1)
+      assert.equal(a.requests[0].name, 'reserve_kling4_trial')
+      assert.equal(a.requests[0].data.p_cap_24h, nova ? false : undefined)
+      assert.deepEqual([a.refunds.length, a.events.length], [0, 0])
+      assert.equal(a.reads, 'pais' in options ? 0 : options.failure ? 1 : 2)
+    }
+  }
+  for (const opts of [{ house: true }, { paid: true }, { porta: true }, { robo: true }]) {
+    const a = await run(opts)
+    assert.deepEqual([a.reads, a.posts, a.events.length, a.refunds.length], [0, 1, 0, 0])
+  }
+  const pending = await run({ refund: false })
+  assert.deepEqual([pending.result.status, pending.result.body.refunded, pending.posts, pending.refunds.length, pending.releases.length], [503, false, 0, 1, 0])
+  assert.equal((await run({ spoken: true, filled: false, code: 'duplicate' })).result, 'dialogue')
+  assert.equal((await run({ house: true, code: 'cap' })).result.engineUsed, 'seedance15_cap')
+  const replay = compile(slice(s, "if (motivo === 'free_films_full_today_refunded'", 'const r = respostaDoPedidoFechado'), ['motivo','NextResponse'])
+  assert.deepEqual(await replay({ motivo: 'free_films_full_today_refunded', NextResponse: { json: b => b } }), full)
+}
+// In-memory events row. Exercise the real claim insert, release and replay validation.
+async function savedClaim() {
+  const claims = load('lib/cinematic/claim')
+  let current
+  const db = { from(table) {
+    assert.equal(table, 'events')
+    const filters = []
+    return {
+      insert(data) { if (current) { this.duplicate = true; return this } current = { ...data, created_at: new Date().toISOString() }; return this },
+      update(data) { this.patch = data; return this },
+      eq(column, value) { filters.push([column, value]); return this },
+      select() { return this },
+      async maybeSingle() {
+        if (this.duplicate) return { data: null, error: { code: '23505' } }
+        if (!filters.every(([k, v]) => (k === 'metadata->>authority' ? current.metadata.authority : current[k]) === v)) return { data: null }
+        current = { ...current, ...this.patch }
+        return { data: current }
+      },
+    }
+  } }
+  const args = { db, userId: id, generationId: 'film-3012', secret: 'offline-fixture-only', fingerprint: 'a'.repeat(64),
+    creditCost: 12, quality: 'cinematic_ai', engine: 'seedance' }
+  assert.equal((await claims.acquireCinematicClaim(args)).kind, 'acquired')
+  const freeFilmDraft = { idea: 'My idea', script: 'My script' }
+  const release = { ...args, reason: 'free_films_full_today_refunded', reference: 'cinematic-test', freeFilmDraft }
+  assert.equal((await claims.releaseCinematicClaim(release)).ok, true)
+  assert.equal((await claims.releaseCinematicClaim(release)).ok, true)
+  const { claim } = await claims.loadVerifiedCinematicClaim(args)
+  assert.equal(claim.status, 'released')
+  assert.equal(claim.falRequestIds.length, 0)
+  assert.deepEqual({ ...claim.response.free_film_draft }, freeFilmDraft)
+  assert.equal((await claims.loadVerifiedCinematicClaim({ ...args, userId: 'another' })).claim, null)
+  assert.equal((await claims.acquireCinematicClaim(args)).kind, 'released')
+}
+await savedClaim()
+await suite(source)
+assert.match(read('app/api/events/route.ts'), /'free_film_cap_reached'/)
+console.log('OK policy, UTC query, both reservations, speech, single refund, replay, exemptions')
+
+const langStub = lang => ({ 'components/InterfaceLanguage.tsx': 'export const useInterfaceLanguage = () => ' + JSON.stringify(lang) })
+async function mount(overrides = {}) {
+  const langs = load('lib/ui/interfaceLanguage').menuLanguages().map(l => l.code)
+  const copy = load('lib/ui/filmesGratisEsgotados').filmesGratisEsgotados
+  assert.equal(langs.length, 9)
+  for (const lang of [...langs, 'pt']) {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { language: lang === 'pt' ? 'pt-BR' : 'en-US' } })
+    for (const click of [0, 1]) {
+      const t = abrir({ fontes: { ...langStub(lang === 'pt' ? 'en' : lang), ...overrides } })
+      const clicked = []
+      await t.montar(React.createElement(t.m(sheet).default, { planos: () => clicked.push(0), guardar: () => clicked.push(1) }))
+      const buttons = t.achar((_, tag) => tag === 'button')
+      assert.deepEqual(buttons.map(b => t.texto(b)), [...copy[lang].slice(2)])
+      assert.equal(t.texto(t.um(p => p.role === 'dialog', 'sheet')), copy[lang].join(''))
+      assert.ok(t.um(p => p.lang === lang, 'language'))
+      assert.deepEqual(clicked, [])
+      buttons[click].props.onClick()
+      buttons[1 - click].props.onClick()
+      assert.deepEqual(clicked, [click])
+    }
+  }
+  assert.deepEqual([...copy.en], ["Today's free films are taken", "Your script is saved. Come back tomorrow and it films for free, or film it now with a plan.", 'See plans', 'Keep my script'])
+  assert.deepEqual([...copy.pt], ['Os filmes grátis de hoje acabaram', 'Seu roteiro está guardado. Volte amanhã e ele sai de graça, ou filme agora com um plano.', 'Ver planos', 'Guardar meu roteiro'])
+}
+await mount()
+const t = abrir()
+const drafts = t.m('lib/create/parte2DoRoteiro')
+const pedido = { engine: 'seedance', duration: 15, language: 'en', aspect: '9:16', dialogue: null, text: 'My script', verbatim: true }
+assert.ok(drafts.guardarFilmeAdiado(id, 'My idea', pedido))
+assert.equal(drafts.filmeAdiadoGuardado('someone-else'), null)
+const now = Date.now
+try {
+  Date.now = () => now() + 86400000
+  assert.deepEqual(drafts.filmeAdiadoGuardado(id), { ideia: 'My idea', draft: pedido })
+} finally { Date.now = now }
+drafts.esquecerParte2(id, pedido.text)
+assert.equal(drafts.filmeAdiadoGuardado(id), null)
+const ui = read(client)
+assert.ok(ui.indexOf("data?.reason === 'free_films_full_today'") < ui.indexOf("data?.reason === 'dialogue_not_possible'", ui.indexOf("fetch('/api/generate-video-cinematic'")))
+assert.ok(ui.includes("editorPlansHref(destino, initialUserId, 'film', id)") && ui.includes('showFilmPlan && !filmeAdiado'))
+// Execute the real client refusal and callbacks, including the existing opaque pricing receipt.
+async function editor(click, stale = false) {
+  const tab = abrir({ fontes: langStub('en') })
+  window.location.origin = 'https://example.org'
+  let state, phase
+  const dispatchedDraft = { ...pedido, text: 'My idea', verbatim: false }
+  const env = {
+    res: { status: 422 }, data: full, initialUserId: id, dispatchOwner: id, currentUserIdRef: { current: id },
+    generationAttemptRef: { current: stale ? 'different' : 'film-3012' }, cinematicGenerationId: 'film-3012',
+    dispatchedDraft, trimmed: 'My script', original: dispatchedDraft.text, scriptMode: 'ai',
+    guardarFilmeAdiado: tab.m('lib/create/parte2DoRoteiro').guardarFilmeAdiado,
+    confirmouNaRevisaoRef: { current: 1 }, structuredScriptRef: { current: '' }, ideiaDoPlanoRef: { current: '' },
+    pararNaCaixa() {}, cleanScriptPreview: s => s, setPhase(p) { phase = p }, setScriptMode() {}, setFilmeAdiado(s) { state = s },
+  }
+  await compile(slice(ui, "if (res.status === 422 && data?.reason === 'free_films_full_today'", "if (res.status === 422 && data?.motivo === 'conteudo'"), Object.keys(env))(env)
+  if (stale) { assert.equal(state, undefined); return }
+  assert.equal(phase, 'script_preview')
+  assert.equal(env.generationAttemptRef.current, null)
+  assert.equal(env.structuredScriptRef.current, 'My script')
+  assert.equal(env.ideiaDoPlanoRef.current, 'My idea')
+  assert.equal(state.aberto, true)
+  const planCode = slice(ui, 'planos={() => {\n          setFilmeAdiado', '}} />}').replace('planos={() => {', '')
+  const keepCode = slice(ui, 'guardar={() => setFilmeAdiado', '}\n        planos=').replace('guardar={() => ', '')
+  const controls = {
+    ...env, filmeAdiado: state, withIntentCampaign: u => u + '?intent_campaign=perrengue',
+    validEditorFilmDraft: tab.m('lib/create/validEditorFilmDraft').validEditorFilmDraft,
+    leaveFilmForLibrary: tab.m('lib/create/libraryFilmDraft').leaveFilmForLibrary,
+    editorPlansHref: tab.m('lib/create/editorAttemptClient').editorPlansHref,
+  }
+  await compile(click ? keepCode : planCode, Object.keys(controls))(controls)
+  assert.equal(state.aberto, false)
+  assert.equal(phase, 'script_preview')
+  if (click) { assert.deepEqual(tab.log.pushes, []); return }
+  const u = new URL(tab.log.pushes[0])
+  assert.equal(u.pathname, '/pricing')
+  assert.equal(u.searchParams.get('intent_campaign'), 'perrengue')
+  const key = u.searchParams.get('editor_attempt')
+  assert.ok(key)
+  const ticket = JSON.parse(sessionStorage.getItem('kineo:editor-attempts:1912')).find(x => x.id === key)
+  assert.deepEqual(tab.m('lib/create/libraryFilmDraft').peekFilmDraft(id, ticket.draft), dispatchedDraft)
+  assert.equal(tab.m('lib/create/libraryFilmDraft').peekFilmDraft('another', ticket.draft), null)
+}
+await editor(0)
+await editor(1)
+await editor(1, true)
+console.log('OK sheet in 9 menu languages + pt-BR, clicks, next day, account isolation')
+
+async function arrival(overrides = {}) {
+  const page = abrir({ fontes: overrides })
+  const utms = { utm_source: 'instagram', utm_medium: 'story & vídeo', utm_campaign: 'ano+novo?x=1' }
+  await page.montar(React.createElement(page.m('app/perrengue/page').default, { searchParams: { ...utms, intent_campaign: 'bad', autostart: 'yes' } }))
+  const links = () => page.achar(p => p.href?.startsWith('/create/')).map(n => new URL(n.props.href, 'https://example.org'))
+  assert.deepEqual(links().map(u => u.pathname), ['/create/film', '/create/cartoon'])
+  for (const index of [0, 1, 2]) {
+    page.achar(p => p['aria-label']?.startsWith('Assistir a '))[index].props.onClick()
+    await page.assentar()
+    assert.equal(links().length, 3)
+    for (const { searchParams: q } of links()) {
+      for (const k of Object.keys(utms)) assert.equal(q.get(k), utms[k])
+      assert.deepEqual(q.getAll('intent_campaign'), ['perrengue'])
+      assert.equal(q.has('autostart'), false)
+    }
+  }
+  for (const caminho of ['/perrengue', '/']) {
+    const c = abrir({ caminho, fontes: { ...langStub('en'), ...overrides } })
+    document.getElementById = () => null
+    await c.montar(React.createElement(c.m('components/ConsentManager').default))
+    const buttons = c.achar(p => p['data-consent'])
+    assert.deepEqual(buttons.map(b => c.texto(b)), caminho === '/' ? ['Reject','Accept'] : ['Recusar','Aceitar'])
+    assert.equal(buttons[0].props.style, buttons[1].props.style)
+  }
+}
+await arrival()
+console.log('OK entry links, clips, consent')
+
+let killed = 0
+for (const [a, b] of [['<= TETO','< TETO'], ['settled_milliusd ??','reserved_milliusd ??'], ['f.released_at == null','true'], ['paisQueCompra(iso)','false'], ["iso === 'XX'", 'false']]) {
+  const mutant = createOfflineLoader({ source: (f, s) => f === policy ? change(s, a, b) : s })(policy)
+  assert.throws(() => borders(mutant), assert.AssertionError)
+  killed++
+}
+for (const [a,b] of [['const cheio = gratis3012 ?', 'const cheio = !novaTentativa1412 && gratis3012 ?'],
+  ['grupoExcedido: () => conferirGrupo(true)', 'grupoExcedido: async () => false'],
+  ['grupoExcedido: () => conferirGrupo(true)', 'grupoExcedido: () => conferirGrupo(false)'],
+  ["kling4Trial.reason === 'cap'", "kling4Trial.reason === 'duplicate'"],
+  ["if (gratis3012 && kling4Trial.reason === 'cap'", "if (!falaExigida2412 && gratis3012 && kling4Trial.reason === 'cap'"],
+  ["const refunded = await releaseBirthClaim('free_films_full_today', { idea, script }).catch(() => false)", 'const refunded = true'],
+  ["const refunded = await releaseBirthClaim('free_films_full_today'", "await confirmCinematicRefund(); const refunded = await releaseBirthClaim('free_films_full_today'"],
+  ["return await pararNoTeto('outros')", "{ await tentarGemini2511(); return await pararNoTeto('outros') }"],
+  ['&& !casaExata0212 && !isPaidUser', '&& !isPaidUser']]) {
+  await assert.rejects(() => suite(change(source, a, b)), assert.AssertionError, a)
+  killed++
+}
+await assert.rejects(() => mount({ [sheet]: change(read(sheet), 'escolher(planos)', 'escolher(guardar)') }), assert.AssertionError)
+await assert.rejects(() => arrival({ 'app/perrengue/page.tsx': change(read('app/perrengue/page.tsx'), "'utm_medium'", "'utm_content'") }), assert.AssertionError)
+console.log('OK', killed + 2, 'mutants rejected')
+
