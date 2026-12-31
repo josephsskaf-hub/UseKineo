@@ -118,6 +118,11 @@ try {
     assert.equal(estado(), 'filming')
     await avancar(60000)
     terminou(montagem)
+    resposta = { ...etapa, owner_id: 'u1', state: 'completed', render_id: montagem ? 'segundo' : 'montagem', video_id: 'ilha', video_url: '/ilha.mp4' }
+    window.dispatchEvent({ type: 'pageshow' })
+    await t.assenta()
+    assert.equal(estado(), 'ready', 'a entrega tardia substitui o aviso de prazo')
+    assert.ok(video())
   }
   for (const leitura of [[{}, 400], [{}, 403], [{}, 404], [{}, 410], [{}, 422], [{ phase: 'done' }]]) {
     const antes = chamadas
@@ -133,9 +138,13 @@ try {
   }
   const inicio = agora, antes500 = chamadas
   await acordar('composing', { state: 'rendering' }, [{}, 500], 1500)
-  for (let i = 0; i < 40 && estado() === 'filming'; i++) await avancar()
+  for (let i = 0; i < 40 && chamadas < antes500 + 3; i++) await avancar()
   assert.ok(agora - inicio < 45 * 60000)
   assert.equal(chamadas, antes500 + 3)
+  assert.equal(estado(), 'filming', 'três consultas por erro 500 não vencem o prazo da montagem viva')
+  await avancar(45 * 60000)
+  await avancar(60000)
+  await avancar(60000)
   terminou(true)
   // A rede caiu no primeiro minuto e voltou: o filme de seis minutos continua na tela, sem nova consulta e sem desistir.
   for (const fase of ['fal_polling', 'composing']) {

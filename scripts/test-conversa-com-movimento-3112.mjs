@@ -122,7 +122,7 @@ if(roda('mutantes')){
 }
 
 if(roda('rotas') || roda('cliente') || roda('ensaio')) {
-  const base=fonteGit('aec1ab098')
+  const base=fonteGit('e2da2d64e')
   assert.ok(base)
   const uid='11111111-1111-4111-8111-111111111111', parent='33333333-3333-4333-8333-333333333333'
   const cards=[['Nori','cat','orange','green scarf'],['Pip','mouse','gray','red cap']].map(([nome,nucleo,color,look],i)=>

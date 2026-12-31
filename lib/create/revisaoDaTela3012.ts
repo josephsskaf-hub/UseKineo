@@ -5,7 +5,7 @@ import { guardaDaFala3012 } from './guardaDaFala3012'
 import { falaColada3012 } from './palavrasDaPessoa3012'
 
 export const esperaRoteiro = 75_000
-export const esperaCinematico = 90_000
+export const esperaCinematico = 150_000
 
 // Só o roteiro próprio que traz a faixa inteira pode confirmar o tamanho.
 export function temFaixaDoEscritor(r: {

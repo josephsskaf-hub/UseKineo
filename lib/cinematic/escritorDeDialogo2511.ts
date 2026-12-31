@@ -14,7 +14,7 @@ import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { comReacao3112, gestoSilencioso3112, MARCA_REACAO_3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import { deixa3012, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
-import { conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
+import { ATRASO_3112_MS, conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -841,10 +841,13 @@ export async function escreverDialogo2511(args: {
   const original = (bicho ? pedidoDeUmPersonagem2412(args.ideia, args.segundos, plano, dupla) : regua === 'cliente' ? pedidoDoDialogoDoCliente2511(args.ideia, args.segundos, plano) : pedidoDoDialogo2511(args.ideia, args.segundos)).messages
   if (args.realisticEpisode) original[0].content += ' Only the two adults described at the start of the idea speak. Show anyone else silently.'
   const base = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
-  const { schema } = base.json_schema, { shots } = schema.properties
-  const formato = movimento ? { ...base, json_schema: { ...base.json_schema, schema: { ...schema, properties: {
-    ...schema.properties, shots: { ...shots, items: comReacao3112(shots.items) },
-  } } } } : base
+  const formatoComReacoes = () => {
+    const { schema } = base.json_schema, { shots } = schema.properties
+    return { ...base, json_schema: { ...base.json_schema, schema: { ...schema, properties: {
+      ...schema.properties, shots: { ...shots, items: comReacao3112(shots.items) },
+    } } } }
+  }
+  const formato = movimento ? formatoComReacoes() : base
   if (movimento) original[0].content = original[0].content.replace('"cue": string,', '"cue": string, "reaction": string,') + ' ' + movimentoDoEscritor3112('cue')
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
@@ -1051,7 +1054,7 @@ export async function escreverDialogo2511(args: {
     Object.assign(candidato.relato, { escritor: 'sol-low', escritor_ms: solMs, sol_ms: solMs })
     return candidato
   }
-  extra = Math.min(solMs, EXTRA_3112_MS)
+  extra = Math.min(solMs, EXTRA_3112_MS + ATRASO_3112_MS)
   fimDoSol = Infinity
   tentativas = marcas = 0
   motivos.length = recusados.length = 0

@@ -122,7 +122,7 @@ function world(duration=15) {
     isProcessingPhase:()=>false,process:{env:{}},selectedFootageIds:[],footageItems:[],filmLook:null,
     myVoiceUrl:null,useClonedVoice:false,aspectRequested:'9:16',kidsCartoonId:null,searchParams:null,
     parseUserScript:()=>({hasMarkers:false}),voiceModeFields:()=>({}),voiceForFilm:()=>null,hd1080NoFilme:()=>false,resumedStyle:()=>null,
-    CINEMATIC_DISPATCH_TIMEOUT_MS:90000,dispatchTimeoutSignal:ms=>({timeout:ms}),
+    CINEMATIC_DISPATCH_TIMEOUT_MS:150000,dispatchTimeoutSignal:ms=>({timeout:ms}),
     primeiroFilmeAtivo:true,primeiroFilmeStartedRef:ref(false),PRIMEIRO_FILME_VERSION:1,
     reconnectOrGiveUp:()=>{throw Error('unexpected reconnect')},
     ...mod,...vars,...createOfflineLoader()('lib/standardDurations.ts'),useCallback:f=>f,editorRevisionRef:ref(0),estrelaRef:ref(false),
@@ -564,7 +564,7 @@ for (const seconds of [15,30,35,45,60]) {
     assert.equal(payload.duration,seconds)
     const left=['leave','freeze','oversize'].includes(action)
     assert.equal(!!last.options.keepalive,left && action!=='oversize')
-    assert.equal(last.options.signal?.timeout,last.options.keepalive ? undefined : 90000)
+    assert.equal(last.options.signal?.timeout,last.options.keepalive ? undefined : 150000)
     assert.equal(events.filter(([e])=>e==='first_film_started'||e==='cinematic_request_started').length,left?0:2)
     const outcome=left?'left':['late','expire'].includes(action)?'expired':action==='offline'?'unavailable':'ready'
     assert.equal(payload.globalStyle,outcome==='ready'?'day':undefined)
@@ -623,6 +623,9 @@ for(const seconds of [15,30,35,45,60]) {
       await b.s.confirmFilm()
       assert.equal(submissions(b).length,0,'still checking detached request')
       await a.tick(90000);await b.tick(90000)
+      await b.s.confirmFilm()
+      assert.equal(submissions(b).length,0,'still reserved after 90 s')
+      await a.tick(60000);await b.tick(60000)
       const after=b.s.confirmFilm();await next()
       assert.equal(submissions(b).length,1,'bounded reservation')
       submissions(b)[0].resolve(ok({}));await after

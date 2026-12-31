@@ -124,6 +124,7 @@ import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julga
 import { conferirFolha2612, ensaioDasFotos2612, fazerFolhaDoObjeto2612, folhaRefeita2612, fotoComFolhaDoObjeto2612, fotosQueCombinamLigadas2612, imagemDoEnsaio2612, objetoNasCenas2612, promptDaFolhaDoObjeto2612, quemRefaz2612, relatoDasFotos2612, anotarFolha2612, novasFolhasDoFilme2612, numerosDasFolhas2612, FOTOS_QUE_COMBINAM_2612_VERSAO, FOTOS_QUE_COMBINAM_EVENTO_2612, type FolhaConferida2612, type FolhaDoObjeto2612 } from '@/lib/cinematic/fotosQueCombinam2612' // KINEO-FOTOS-QUE-COMBINAM-2612
 import { gerarFolhaDoObjeto2612, gerarStillOuRetrato2612 } from '@/lib/cinematic/folhaDoObjetoServer2612' // KINEO-FOTOS-QUE-COMBINAM-2612 · KINEO-FOTO-COM-FICHA-2612
 import { promptDaFolha as promptDaFolhaDeSempre2612 } from '@/lib/cinematic/folhaDePersonagem' // KINEO-FOTO-COM-FICHA-2612 — os quatro de sempre; dentro do filme, o mesmo nome leva junto a chave da conta
+import { FICHA_VESTE_A_HISTORIA_3112 } from '@/lib/cinematic/folhaDePersonagem' // FICHA-VESTE-A-HISTORIA-3112
 import { travarEstiloDoElenco as travarDeSempre2612 } from '@/lib/cinematic/elencoTrava'
 import { blocoFiel2612 as blocoDeSempre2612, fotoFiel2612 as fotoDeSempre2612 } from '@/lib/cinematic/planoFiel2612'
 import { esperadoDoTexto2612, folhasQueSaem2612, fotoComFichaLigada2612, fotosPorMotivo2612, quemNaFoto2612, reservaServe2612, retratoDaFolha2612 } from '@/lib/cinematic/figurasDaFoto2612' // KINEO-FOTO-COM-FICHA-2612
@@ -5049,9 +5050,11 @@ ${prompt}`) } catch { return null } })()
     // FICHA-LE-O-PEDIDO-2812 — quem escreve a ficha lê também o que a pessoa pediu (idade e roupa), e não só o nosso roteiro
     const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea
     const pedidoNaFicha2812 = typeof inteiro2812 === 'string' && fichaLeOPedidoLigada2812({ casa: !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { ficha_le_o_pedido_2812?: unknown }).ficha_le_o_pedido_2812 }) ? inteiro2812 : null
+    // FICHA-VESTE-A-HISTORIA-3112 — quem não teve a roupa descrita se veste pela história, e não por uma lista de roupas de hoje
+    const vesteNaFicha3112 = fichaLeOPedidoLigada2812({ casa: !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { ficha_veste_3112?: unknown }).ficha_veste_3112 }, FICHA_VESTE_A_HISTORIA_3112)
     const personagemElenco: { elenco: FichaDePersonagem[]; casting: string; ms: number } = qualidadeHerdada
       ? { elenco: qualidadeHerdada.characters, casting: 'herdado', ms: 0 }
-      : personagem.ativo ? qualidadeFilme.gerarFolha ? await elencoComCastingAjuste(prompt, elencoDoPedido, pedidoNaFicha2812 ? { pedido: pedidoNaFicha2812 } : undefined) // KINEO-PROTAGONISTA-SEEDANCE-0111 — era elencoDoRoteiro(prompt)
+      : personagem.ativo ? qualidadeFilme.gerarFolha ? await elencoComCastingAjuste(prompt, elencoDoPedido, pedidoNaFicha2812 || vesteNaFicha3112 ? { ...(pedidoNaFicha2812 ? { pedido: pedidoNaFicha2812 } : {}), ...(vesteNaFicha3112 ? { veste: true } : {}) } : undefined) // KINEO-PROTAGONISTA-SEEDANCE-0111 — era elencoDoRoteiro(prompt)
         : { elenco: elencoDoPedido, casting: elencoSemantico ? 'semantico' : 'deterministico', ms: 0 } : { elenco: [], casting: 'desligado', ms: 0 } // KINEO-PROTAGONISTA-SEEDANCE-0111
     // KINEO-DESENHO-LEO-0111 — desenho infantil: o elenco lido do roteiro dizia "Leo, a squirrel…" (a espécie do coadjuvante na frase do nome) e
     // KINEO-DESENHO-LEO-0111 — a linha abaixo trocava a ficha do personagem escolhido por ela. Agora o escolhido é o protagonista (origem 'autor') + 1 coadjuvante.
