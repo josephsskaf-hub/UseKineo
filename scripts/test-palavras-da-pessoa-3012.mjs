@@ -108,9 +108,13 @@ assert.ok(aceitos&&imagens&&curtos&&longos)
 console.log({intactos:casos.length*tempos.length,imagens,aceitos,curtos,longos})
 const {detectPastedScript}=load('lib/pastedScript.ts')
 let listas=0, conversas=0
-// Duas linhas curtas em que cada um fala uma vez seguem conversa, também para quem usa o caminho novo.
-for(const t of ['Cat: Pay the rent!\nMouse: Never!','Grandma: You are late again.\nTom: The dragon ate my map.'])assert.equal(detectPastedScript(t,true).reason,'dialogue',t)
-for(const text of ['10. Get ready.\n9. Hold tight.', 'Morning: '+fala(30)+'\nNight: '+fala(30)]){
+// Duas ou três pessoas que falam uma vez cada seguem conversa, curtas ou longas, também para quem usa o caminho novo.
+for(const t of ['Cat: Pay the rent!\nMouse: Never!','Alice: '+fala(36)+'\nBob: '+fala(36),'Alice: '+fala(20)+'\nBob: '+fala(20)+'\nCarlos: '+fala(20),
+  'Alice: '+fala(20)+'\nAlice: '+fala(20)+'\nBob: '+fala(20)])assert.equal(detectPastedScript(t,true).reason,'dialogue',t)
+// Pedido curto com dois-pontos ou contagem curta: a mesma decisão de sempre.
+for(const t of ['Topic: space travel for beginners\nGoal: make people curious about the moon','10. Get ready.\n9. Hold tight.','Rule 1: smile.\nRule 2: breathe.'])
+  assert.deepEqual(detectPastedScript(t,true),detectPastedScript(t),t)
+for(const text of ['10. '+fala(30)+'\n9. '+fala(30), 'Dawn: '+fala(15)+'\nNoon: '+fala(15)+'\nDusk: '+fala(15)+'\nMidnight: '+fala(15)]){
   const r=await preservar(run,35,'en',text)
   assert.equal(normal(falaColada3012(r.script)),normal(text))
   listas++

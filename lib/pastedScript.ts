@@ -97,14 +97,15 @@ export function falaContemRubrica0512(script: string): boolean {
 
 const DIALOGUE_LINE = /^\s*[^\n:：]{1,40}[:：]\s*\S/
 
-// Só há alternância quando alguém retoma a palavra depois de outra pessoa.
-// Perguntas e contrastes editoriais também se alternam, mesmo sem numeração.
+// Texto colado com rótulos ("Rule 1: …") não é conversa e fica inteiro. Lista tem sinal próprio: rótulos numerados, um rótulo só que se repete,
+// par editorial (pergunta e resposta, mito e verdade) ou quatro seções ou mais que não se repetem. Duas ou três pessoas que falam uma vez cada
+// seguem conversa, e abaixo do piso nada muda: pedido curto com dois-pontos continua como sempre.
 function listaRotulada(rotulos: string[], words: number): boolean {
-  if (rotulos.some(r => /\p{N}/u.test(r))) return true
+  if (words < PASTED_SCRIPT_MIN_WORDS) return false
+  if (rotulos.filter(r => /\p{N}/u.test(r)).length > 1) return true
   const turnos = rotulos.filter((r, i) => r !== rotulos[i - 1])
   const distintos = new Set(turnos)
-  // Duas linhas curtas, cada um fala uma vez: é conversa. Dois rótulos com texto longo, ou três ou mais que não se repetem: é lista.
-  if (distintos.size === turnos.length && (distintos.size > 2 || words >= PASTED_SCRIPT_MIN_WORDS)) return true
+  if (distintos.size === turnos.length) return distintos.size === 1 || distintos.size > 3
   if (distintos.size !== 2) return false
   const par = [...distintos].sort().join('/')
   return /^(?:a\/q|p\/r|q\/r|a\/f|answer\/question|pregunta\/respuesta|pergunta\/resposta|question\/réponse|antwort\/frage|myth\/truth|fact\/myth|mito\/verdad|mito\/verdade|mythe\/vérité|mythos\/wahrheit)$/u.test(par)
@@ -137,11 +138,6 @@ export function detectPastedScript(text: string, distinguirListas = false): Past
     return { pasted: true, words, dialogueLines: 0, listaRotulada: true, reason: 'long_prose', version }
   }
   if (dialogueLines >= 2) return { pasted: true, words, dialogueLines, reason: 'dialogue', version }
-  if (distinguirListas && words < PASTED_SCRIPT_MIN_WORDS) {
-    const numeros = Array.from(t.matchAll(/^\s*(\d{1,2})[.)]\s+/gm), m => Number(m[1]))
-    if (numeros.length >= 2 && numeros.every((n, i) => !i || n < numeros[i - 1]))
-      return { pasted: true, words, dialogueLines, reason: 'long_prose', version }
-  }
   if (words >= PASTED_SCRIPT_MIN_WORDS) return { pasted: true, words, dialogueLines, reason: 'long_prose', version }
   return { pasted: false, words, dialogueLines, reason: 'short_idea', version }
 }
