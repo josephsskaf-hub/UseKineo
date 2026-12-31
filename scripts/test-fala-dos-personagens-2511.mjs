@@ -14,13 +14,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import ts from 'typescript'
+import { cameraDoEnvio3112 } from './test-support/camera-do-envio-3112.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const PISO = 'lib/cinematic/roteiroFalado2511.ts', IDEIA = 'lib/meta95/ideiaNoEscritor.ts'
 const MOD = 'lib/cinematic/falaDosPersonagens2511.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts', COMPOSE = 'app/api/compose/route.ts', BUILDER = 'lib/compose.ts'
 const BUDGET = 'lib/kling4TrialBudget.ts', CLAIM = 'lib/cinematic/claim.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n')
-const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(body.falas_melhores_3112 === true && contaDaCasaExata2511(user.email) ? { falas_melhores_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
+const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(comAmbiente3112 ? { camera_3112: 'ambiente' } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(body.falas_melhores_3112 === true && (contaDaCasaExata2511(user.email) || corridaAmbiente3112) ? { falas_melhores_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
 const local = (f) => lf(readFileSync(f, 'utf8'))
 const daMain = (f) => { try { return lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { return null } }
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
@@ -104,7 +105,7 @@ async function suite(change) {
     assert.ok('entrada' in sem && sem.entrada.prompt === p && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual') // reancorado KINEO-FILTROS-2-3-0112: sem aspas sempre, com ou sem a opção
     assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, o mesmo pedido (já sem aspas)')
     const rota3011 = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
-    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, lidas\.falas, vozes, \{ dupla: dupla \|\| movimento, movimento, realista: movimento && !estilizado2511, \.{3}\(dupla \|\| movimento \? \{ cenasDaDupla: cenas3112 \?\? [^\n]*? \} : \{\}\), fichas: fichas2511[^\n]*?, semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
+    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, lidas\.falas, vozes, \{ dupla: dupla \|\| movimento, movimento, contraplano, ambiente: comAmbiente3112, realista: movimento && !estilizado2511, \.{3}\(dupla \|\| movimento \? \{ cenasDaDupla: cenas3112 \?\? [^\n]*? \} : \{\}\), fichas: fichas2511[^\n]*?, semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
     assert.ok(f.FALA_SEM_ASPAS_3011 === 'all' && !f.falaSemAspasLigada('internal', false) && f.falaSemAspasLigada('all', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') } // reancorado KINEO-FILTROS-2-3-0112: 'all' (ordem do dono 01/12 22:47)
   igual(linhas.slice(1).map((l) => l.match(/^(\d+-\d+) s/)[1]), ['0-4', '4-8', '8-12', '12-15'], 'T4 o tempo dos planos no pedido falado vem das palavras (5, 5, 5, 4)')
   { const longo = f.lerFalas2511(['Elias: ' + Array.from({ length: 30 }, (_, i) => 'w' + i).join(' ') + '.', '', '', ''], NOMES, 4)
@@ -167,13 +168,14 @@ async function suite(change) {
   // ── B. o trecho REAL da rota ──
   const ini = rota.indexOf('    const gemini2511: {'), fim = rota.indexOf('    if (kling4TrialCandidate && scenes.length === 3', ini)
   assert.ok(ini > 0 && fim > ini, 'B o trecho da tentativa do Gemini')
-  const trecho = rota.slice(ini, fim)
+  const camera = cameraDoEnvio3112(rota, L)
+  const trecho = camera.codigo + rota.slice(ini, fim)
   // KINEO-QUADRO-FALADO-2512: a rota manda as fichas; o pedido ganha só quem está em quadro (e a roupa, quando a ficha a diz)
   const falQuadro = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { fichas: [{ nome: 'Elias Ward', genero: 'man', tipo: 'humano', canonica: 'appearance anchors: 50-60' }, { nome: 'Mara Quinn', genero: 'woman', tipo: 'humano', canonica: 'appearance anchors: 20-30' }] })
   igual(falQuadro.entrada.prompt.replace(' This last line is fully spoken half a second before the film ends.', '').replace(/ [^.]*? stays? in frame (?:together )?from the first instant to the last instant of this shot(?:, each on the same side)?\./g, '').replace('Final shot: the camera holds steady on the speakers and the action completes on screen.', 'Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen.'), fal.entrada.prompt, 'o resto do pedido fica igual, letra por letra')
   const rodar = async ({ email = CASA, voz = 'characters', chave = f.FALA_DOS_PERSONAGENS_2511, lingua = 'en', verbatim = true, falas = FALAS, envio = null, fichas = null } = {}) => {
     const envios = []
-    const escopo = { motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: g.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email, id: USER },
+    const escopo = { ...camera.escopo, motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: g.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email, id: USER },
       kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: { voiceovers: falas, referenciaUnica: { nomes: ['Elias Ward', 'Elias'], segundo: { nomes: ['Mara Quinn', 'Mara'] } } },
       buildKling4TrialInput: () => ({ model: K4R, input: FIX.kling4_input }), KLING4_REFERENCE_MODEL: K4R, geminiDoKling4: g.geminiDoKling4,
       submitGeminiTrialVideo: async (e) => { envios.push(e); if (envio) return envio(e); return { requestId: 'gem-1', model: GEMINI, submittedAt: 'x' } },
@@ -348,7 +350,7 @@ const mutantes = [
   [MOD, "      if (texto.slice(0, inicio).trim()) return { motivo: 'fala_fora_do_formato' }\n", ''],
   [MOD, "        if (qualquerRotulo.test(' ' + fala)) return { motivo: 'falante_fora_do_elenco' }", "        if (false) return { motivo: 'falante_fora_do_elenco' }"],
   [MOD, "  if (falas.flat().reduce((s, l) => s + palavras(l.texto).length, 0) > PALAVRAS_NO_FILME_2511) return { motivo: 'fala_longa' }\n", ''],
-  [MOD, "    if ((falas[k] ?? []).reduce((n, l) => n + palavras(l.texto).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * d)) return { motivo: 'fala_longa' }\n", ''],
+  [MOD, "    if (!movimento && (falas[k] ?? []).reduce((n, l) => n + palavras(l.texto).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * d)) return { motivo: 'fala_longa' }\n", ''],
   [MOD, "export const PISO_DO_PLANO_FALADO_2511 = 2", "export const PISO_DO_PLANO_FALADO_2511 = 1"],
   [MOD, "  const quota = w.map((x) => (W ? (resto * x) / W : resto / n))", "  const quota = w.map(() => resto / n)"],
   [MOD, "    const d = tempos[k], p = s?.prompt", "    const d = Number(s?.duration), p = s?.prompt"],
@@ -376,7 +378,7 @@ const mutantes = [
   [ROUTE, "narrationLanguage.language !== 'en' ? 'lingua' : ", ''],
   [ROUTE, "        else if (mentionsRealPerson(lidas.falas.flat().map((l) => l.texto).join(' '))) fm2511.motivo = 'fala_com_pessoa_real'\n", ''],
   [ROUTE, "        gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: wire.input }", "        gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: { ...wire.input, multi_prompt: [] } }"],
-  [ROUTE, "        if (fm2511 && falado2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })", "        if (fm2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })"],
+  [ROUTE, "        if (fm2511 && falado2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511, ...(cortes3112 ? { cortes_3112: cortes3112 } : {}) })", "        if (fm2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511, ...(cortes3112 ? { cortes_3112: cortes3112 } : {}) })"],
   [ROUTE, "        if (fm2511) fm2511.motivo = 'gemini_recusou_no_envio'", "        if (false) fm2511.motivo = 'gemini_recusou_no_envio'"],
   [ROUTE, ";(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511\n", '\n'],
   [BUILDER, "volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' }", "volume: '0%' }"],
