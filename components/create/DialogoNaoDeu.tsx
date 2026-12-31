@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
-import { INTERFACE_LANGUAGE_KEY, menuLanguages } from '@/lib/ui/interfaceLanguage'
+import { INTERFACE_LANGUAGE_KEY, interfaceLanguageIsRtl, menuLanguages } from '@/lib/ui/interfaceLanguage'
 import type { EstornoDaFala2412, RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel'
 
 const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMotor', account: 'falaConta',
@@ -54,7 +54,7 @@ export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarra
   })
   if (!pronto) return null
   return createPortal(
-    <div className="rl-fundo" data-dialogo-nao-deu={razao} lang={idioma}>
+    <div className="rl-fundo" data-dialogo-nao-deu={razao} lang={idioma} dir={idioma && (interfaceLanguageIsRtl(idioma) ? 'rtl' : 'ltr')}>
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>

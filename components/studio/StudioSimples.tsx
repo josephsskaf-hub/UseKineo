@@ -876,7 +876,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (typedInEditor.current || deOutraConta || !canContinue(id) ||
         (!firstFilmFree && (saldo === null || !Number.isFinite(saldo) || semPreco || saldo < preco))) {
       forgetSignupFilm()
-      setSignupStep(null)
+      if (signupStep !== null) setSignupStep(null)
       return
     }
     // Let the restored fields settle and show the transition before submitting.

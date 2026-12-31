@@ -8,6 +8,9 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader()
 const CODIGO = load('lib/tradutor2912.ts').TRADUTOR_2912
 let casos = 0
+// Chrome e Edge usam <font>; Yandex e Samsung, marcas próprias. As mesmas provas valem para as quatro.
+const MARCAS = ['font', 'ya-tr-span', 'yandex-translate', 'samsung-translate']
+let marca = 'font'
 
 function pagina(codigo = CODIGO, { semObservador = false } = {}) {
   const mundo = { Object, WeakMap, observadores: [] }
@@ -37,7 +40,7 @@ function pagina(codigo = CODIGO, { semObservador = false } = {}) {
   const el = (nome, ...filhos) => { const e = new Node(nome.toUpperCase(), 1); for (const f of filhos) nativo.poe.call(e, typeof f === 'string' ? new Node('#text', 3, f) : f, null); return e }
   const avisa = (...registros) => observadores.forEach(f => f(registros))
   // o tradutor vive em outro mundo: usa as funções do navegador, não as da página; quem fica sabendo é só o observador
-  const fonte = (t, sufixo = ' (fr)') => el('font', el('font', t + sufixo))
+  const fonte = (t, sufixo = ' (fr)') => el(marca, el(marca, t + sufixo))
   const traduz = (no, modo = 'troca') => {
     const pai = no.parentNode, f = fonte(no.nodeValue)
     if (modo === 'troca') { const antes = no.previousSibling, depois = no.nextSibling; nativo.poe.call(pai, f, no); nativo.tira.call(pai, no); avisa({ addedNodes: [f], removedNodes: [no], previousSibling: antes, nextSibling: depois }) }
@@ -93,7 +96,7 @@ export function suite(codigo = CODIGO) {
     t.nodeValue = 'Two'; const dentro = f.childNodes[0].childNodes[0]; p.traduz(dentro); assert.equal(a.textContent, 'Two (fr)'); t.nodeValue = 'Three'; assert.equal(a.textContent, 'Three'); a.removeChild(t); assert.equal(a.textContent, '')
   })
   caso('o tradutor troca o <font> inteiro por outro: o preço continua ligado', () => {
-    const p = pagina(codigo), a = p.el('button', 'Get ', '$9'), t = a.childNodes[1], f = p.traduz(t), g = p.el('font', p.el('font', '9 $ (de)'))
+    const p = pagina(codigo), a = p.el('button', 'Get ', '$9'), t = a.childNodes[1], f = p.traduz(t), g = p.el(marca, p.el(marca, '9 $ (de)'))
     p.nativo.poe.call(a, g, f); p.nativo.tira.call(a, f); p.avisa({ addedNodes: [g], removedNodes: [f], previousSibling: g.previousSibling, nextSibling: null })
     t.nodeValue = '$19'; assert.equal(a.textContent, 'Get $19'); a.removeChild(t); assert.equal(a.textContent, 'Get ')
   })
@@ -108,6 +111,14 @@ export function suite(codigo = CODIGO) {
   caso('"Mostrar original": o texto volta ao lugar e segue como antes', () => {
     const p = pagina(codigo), a = p.el('p', '35 credits'), t = a.childNodes[0], f = p.traduz(t); p.nativo.poe.call(a, t, f); p.nativo.tira.call(a, f); p.avisa({ addedNodes: [t], removedNodes: [f], previousSibling: null, nextSibling: null })
     t.nodeValue = '70 credits'; assert.equal(a.textContent, '70 credits'); a.removeChild(t); assert.equal(a.textContent, '')
+  })
+  // Alguns tradutores põem a marca em volta do próprio texto, em vez de criar outro: ele sai do lugar e volta dentro dela.
+  caso('a marca em volta do próprio texto: trocar de um texto para outro não soma os dois', () => {
+    const p = pagina(codigo), a = p.el('p', 'Alpha', p.el('i')), t = a.childNodes[0], fora = a.childNodes[1], f = p.el(marca)
+    p.nativo.poe.call(a, f, t); p.nativo.tira.call(a, t); p.nativo.poe.call(f, t, null); p.avisa({ addedNodes: [f], removedNodes: [t], previousSibling: null, nextSibling: fora })
+    t.nodeValue = 'Alpha 2'; assert.equal(a.textContent, 'Alpha 2')
+    assert.equal(a.removeChild(t), t); a.insertBefore(p.el('b', 'Beta'), fora); assert.equal(a.textContent, 'Beta', 'o antigo não fica na tela')
+    assert.equal(a.childNodes.includes(f), false)
   })
   caso('o que o próprio React tira não se liga ao vizinho traduzido', () => {
     const p = pagina(codigo), a = p.el('p', 'um', 'dois'), [um, dois] = a.childNodes, f = p.traduz(um)
@@ -150,9 +161,14 @@ for (const [f, tela] of [['app/error.tsx', 'pagina'], ['app/global-error.tsx', '
 const certos = casos, defeitos = [
   ['não anota o que ficou no lugar', 'lugar.set(texto,f);', ''], ['deixa o texto velho na tela', 'if(soTexto(f))tira.call(f.parentNode,f);else ', 'if(!soTexto(f))'], ['leva o botão junto', 'if(soTexto(f))tira', 'if(true)tira'], ['o preço muda fora da tela', 'if(g)escreve(g,v)', ''],
   ['pega o <font> do vizinho', '&&!dono.get(no)', ''], ['sem contenção ao tirar', 'if(!no||no.parentNode', 'if(true||!no||no.parentNode'], ['sem contenção ao inserir', 'if(!ref||ref.parentNode', 'if(true||!ref||ref.parentNode'],
-  ['não sobe até o bloco', '(dono.has(ref.parentNode)&&ref.parentNode)', 'null'], ['não acha pelo vizinho', '||livre(m.previousSibling)||livre(m.nextSibling)', ''], ['empilha', '||w.__kineoTradutor', ''], ['levado para fora do pai', 'no.parentNode&&dono.has(no.parentNode)&&no.parentNode.parentNode===this', 'no.parentNode'],
-  ['a troca do <font> perde o preço', ':dono.get(r[j])', ':null'], ['apaga o link de dentro', "valor.set.call(l[i],i?'':v)", 'f.textContent=v'], ['mexe no texto do link', "else if(c.nodeName==='FONT')textos(c,l)", 'else textos(c,l)'],
+  ['não sobe até o bloco', '(dono.has(ref.parentNode)&&ref.parentNode)', 'null'], ['não anota o texto que ficou dentro da marca', '&&!f.contains(r[j])', ''], ['não acha pelo vizinho', '||livre(m.previousSibling)||livre(m.nextSibling)', ''], ['empilha', '||w.__kineoTradutor', ''], ['levado para fora do pai', 'no.parentNode&&dono.has(no.parentNode)&&no.parentNode.parentNode===this', 'no.parentNode'],
+  ['a troca do <font> perde o preço', ':dono.get(r[j])', ':null'], ['apaga o link de dentro', "valor.set.call(l[i],i?'':v)", 'f.textContent=v'], ['mexe no texto do link', "else if(marca(c))textos(c,l)", 'else textos(c,l)'],
 ]
 let pegos = 0
 for (const [nome, de, para] of defeitos) { assert.equal(CODIGO.split(de).length, 2, 'âncora: ' + nome); let passou = true; try { suite(CODIGO.replace(de, () => para)) } catch { passou = false } assert(!passou, 'SOBREVIVEU: ' + nome); pegos++ }
-console.log(`TRADUTOR-2912: ${certos} casos certos · ${pegos}/${defeitos.length} defeitos pegos`)
+for (marca of MARCAS.slice(1)) {
+  suite()
+  const nome = marca.toUpperCase(), sem = CODIGO.replace(new RegExp('\\|' + nome + '(?=[|)])'), '')
+  assert.notEqual(sem, CODIGO, 'âncora: ' + nome); let passou = true; try { suite(sem) } catch { passou = false } assert(!passou, 'SOBREVIVEU: sem ' + nome); pegos++
+}
+console.log(`TRADUTOR-2912: ${certos} casos certos · ${pegos}/${defeitos.length + MARCAS.length - 1} defeitos pegos`)

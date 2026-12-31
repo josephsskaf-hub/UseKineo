@@ -16,6 +16,8 @@ const mutantes = {
   Cartoon: ['components/kidsCartoon/KidsCartoonTemplate.tsx', 'if (planChoice !== null) setPlanChoice(null)', 'setPlanChoice(null)'],
   Studio: ['app/(dashboard)/studio/StudioClient.tsx', "if (clipDesvio === 'venda') setClipDesvio(null)", "setClipDesvio(d => d === 'venda' ? null : d)"],
   Personagem: ['components/create/AccountDrafts.tsx', "if (message) show('')", "show('')"],
+  Volta: ['components/studio/StudioSimples.tsx', 'if (signupStep !== null) setSignupStep(null)', 'setSignupStep(null)'],
+  Series: ['components/temporada/TemporadaCriar.tsx', 'if (guardada !== g.guardou) setGuardada(g.guardou)', 'setGuardada(g.guardou)'],
   Roteiro: ['components/fluxoA/Palco.tsx', 'if (frente > 0 && frente >= total) setFrente(0)', 'useEffect(() => { setFrente(f => f < total ? f : 0) }, [total])'],
 }
 const mocks = {
@@ -63,7 +65,7 @@ async function pacote(mutar) {
 const casos = {
   Film:'Film', Cartoon:'Cartoon', Studio:'Studio', Editar:'Studio', Roteiro:'Cartoon', MaisFilm:'Film',
   MaisCartoon:'Cartoon', Episodio:'Film', Personagem:'Cartoon', Clip:'Clip', Ads:'Ads', Image:'Image',
-  Simples:'Simples', Recreate:'Recreate', Visitante:'Film',
+  Simples:'Simples', Recreate:'Recreate', Visitante:'Film', Volta:'Film', Series:'Series',
 }
 
 async function preparar(page, caso, tipo) {
@@ -153,13 +155,17 @@ function verificar({rows, final, gravado, versao}, caso, texto, erros) {
   const falhas = []
   rows.forEach(({tecla, commits, sets, ok, erro}, i) => {
     // A primeira edição do episódio troca o resumo pelo baralho e fecha o editor do resumo.
-    const transicao = caso === 'Episodio' && i === 0 && sets.every(s => /setLivre\(|setAberto\(null\)/.test(s))
+    const transicao = (caso === 'Episodio' && i === 0 && sets.every(s => /setLivre\(|setAberto\(null\)/.test(s))) ||
+      // A primeira letra de quem volta do cadastro desiste do envio automático.
+      (caso === 'Volta' && i === 0 && sets.every(s => /setSignupStep\(null\)/.test(s))) ||
+      // A segunda gravação relê as escolhas guardadas e as adota uma vez; da terceira letra em diante, nada.
+      (caso === 'Series' && i === 1 && sets.every(s => /^set(?:Ideia|E|Temporada|FeitaCom|Origem)\(/.test(s)))
     if (commits !== 1 || !ok || erro || (sets.length && !transicao)) falhas.push({i:i+1, tecla, commits, sets, ok, erro})
   })
   assert.equal(falhas.length, 0, caso + ' ' + JSON.stringify(falhas.slice(0,3)))
   assert.equal(final, texto, caso)
   assert.deepEqual(erros, [], caso)
-  if (['Film','Cartoon','MaisFilm','MaisCartoon','Episodio','Editar'].includes(caso)) assert.ok(gravado, caso + ' última letra')
+  if (['Film','Cartoon','MaisFilm','MaisCartoon','Episodio','Editar','Volta'].includes(caso)) assert.ok(gravado, caso + ' última letra')
 }
 
 async function executar(browser, mutar) {
@@ -167,7 +173,7 @@ async function executar(browser, mutar) {
   const lines = code.split('\n')
   for (const [caso, tipo] of Object.entries(casos)) {
     if (mutar && !mutantes[caso]) continue
-    const ctx = await browser.newContext({offline:true, serviceWorkers:'block'})
+    const ctx = await browser.newContext({offline:true, serviceWorkers:'block', locale:process.env.LINGUA_DA_PROVA || 'en-US'})
     const page = await ctx.newPage()
     page.setDefaultTimeout(6000)
     const erros = []
