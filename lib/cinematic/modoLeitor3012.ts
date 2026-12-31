@@ -1,7 +1,10 @@
 // Só depois da autorização da dupla de 15 s. A chave da dupla continua independente.
+export const CONVERSA_LIDA_3112: 'off' | 'internal' | 'public' = 'internal'
+export function usarConversa3112(casa: boolean, pedido: unknown, segundos: number, modo: 'off' | 'internal' | 'public' = CONVERSA_LIDA_3112) {
+  return segundos === 15 && (modo === 'public' || (modo === 'internal' && casa && pedido === true))
+}
 export type ModoLeitor3012 = 'internal' | 'all' | 'off'
 export const DUPLA_LEITOR_3012: ModoLeitor3012 = 'all'
-export const DUPLA_GENTE_BICHO_3112: 'public' | 'off' = 'public'
 export const leitorLigado3012 = (casa: boolean, modo: ModoLeitor3012 = DUPLA_LEITOR_3012) =>
   modo === 'all' || (modo === 'internal' && casa)
 

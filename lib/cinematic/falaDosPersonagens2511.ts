@@ -334,7 +334,7 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     const barra = (s: string) => !!gente && apoioAnimal3112(s)
     marcas.forEach((m, k) => {
       const r = falas[k][0].ref
-      m.cena = cenaSegura3112(m.cena, nomes2512[r], nomes2512[1 - r], barra, contexto, !gente ? nomes2512.find((_, i) => tipos[i] === 'humano') : undefined)
+      m.cena = cenaSegura3112(m.cena, nomes2512[r], nomes2512[1 - r], barra, contexto)
       if (barra(m.place)) m.place = ''
       m.stays = m.stays.filter(t => !barra(t))
     })

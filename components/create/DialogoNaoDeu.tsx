@@ -4,7 +4,6 @@
 // escolhe o narrador. O filme nunca troca de voz calado, e nada é gerado nem cobrado antes do clique.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { DUPLA_GENTE_BICHO_3112 } from '@/lib/cinematic/modoLeitor3012'
 import { trackEvent } from '@/lib/analytics'
 import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
 import { INTERFACE_LANGUAGE_KEY, interfaceLanguageIsRtl, menuLanguages } from '@/lib/ui/interfaceLanguage'
@@ -59,7 +58,7 @@ export default function DialogoNaoDeu({ linha, razao, etapa, devolvido = false, 
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>
-        <p id="dnd-motivo">{razao === 'single' ? DUPLA_GENTE_BICHO_3112 === 'public' ? t('falaSoUm') : 'Only one person speaks in this story. Add who answers.' : linha && razao === 'long' ? t('falaLinhaLonga', { linha }) : t(FRASE[razao])}</p>
+        <p id="dnd-motivo">{razao === 'single' ? t('falaSoUm') : linha && razao === 'long' ? t('falaLinhaLonga', { linha }) : t(FRASE[razao])}</p>
         <button type="button" className="rl-ir" onClick={() => sair('narrator', aoNarrar)}>{t('falaNarrar')}</button>
         <button type="button" className="rl-voltar" onClick={() => sair('edit', aoEditar)}>{t('falaEditar')}</button>
         <p><small>{t(devolvido === 'confirmando' ? 'falaConfirmando' : devolvido ? 'falaDevolvido' : 'cobranca')}</small></p>

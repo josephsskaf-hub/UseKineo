@@ -24,7 +24,8 @@ import { pedeUmPersonagem2412, ideiaComDupla2812 } from '@/lib/cinematic/escrito
 import { PLANO_DE_30S_2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-FALA-LONGA-30-2412
 import { falaLongaPedida2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
-import { relerIdade3112, usarQuemFala3112 } from '@/lib/cinematic/quemFala3112'
+import { usarConversa3112 } from '@/lib/cinematic/modoLeitor3012'
+import { direto3112 } from '@/lib/cinematic/quemFala3112'
 import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
@@ -656,9 +657,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
+      const ativa3112 = permiteDupla && typeof usarConversa3112 === 'function' && usarConversa3112(contaDaCasaExata0212(user.email),body.conversa_lida_3112,alvoSegundos)
       const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
-        ...(typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos)
-          ? { relerIdade: (ms: number) => relerIdade3112(story, desenhado2412, ms) } : {}),
+        ...(ativa3112 ? { conversaLida: direto3112 } : {}),
         ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
@@ -676,12 +677,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ...cartao2812(dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
         const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso
         await gravarComTeto0212(() => provarRoteiro2212(falado2212, colado.pasted)).catch(() => undefined)
-        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro
+        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...(dialogo2511.leitura ? { leitura: dialogo2511.leitura, ideia: impressaoDoRoteiro2212(topic) } : {}) } })).catch(() => undefined)
         return NextResponse.json({ script: dialogo2511.script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: alvoSegundos, words: dialogo2511.relato.palavras, speakers: dialogo2511.relato.falantes })
       }
       // KINEO-DIALOGO-VIRA-FALA-2412 — a tela que sabe perguntar (dialogue_or_ask) recebe o motivo ANTES do roteiro narrado; quem não manda o campo segue como sempre
-      if (typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos) && (dupla || body.dialogue_or_ask === true)) {
-        return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo, true) })
+      if (ativa3112 && (dupla || body.dialogue_or_ask === true || dialogo2511.relato.cast === 'reader')) {
+        return NextResponse.json({ dialogueUnavailable: dialogo2511.relato.cast === 'reader' && dialogo2511.relato.motivo === 'falantes' ? 'single' : razaoDaTela2412(dialogo2511.relato.motivo,true) })
       }
       if (dupla || body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })
     } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters') {

@@ -73,6 +73,7 @@ import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { usarConversa3112 } from '@/lib/cinematic/modoLeitor3012'
 import { comoCliente3112 } from '@/lib/create/comoCliente3112'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
 import { createClient } from '@/lib/supabase/client'
@@ -2043,9 +2044,10 @@ export default function GenerateClient({
   const [mode, setMode] = useState<GenerationMode>(initialMode) // KINEO-ENTRADA-SEEDANCE15-2026-09-29
   const writerEngine = mode === 'fast' || mode === 'creator' ? 'fast' : quality
   // Vale também para segundo filme, episódio e refazer. O mesmo corpo é reutilizado na reconexão.
+  const conversaLida3112 = usarConversa3112(casa3112, urlParams?.get('conversa_lida_3112') === 'true',duration)
   function pedidoComoCliente3112() {
-    return comoCliente3112(casa3112, initialUserId, urlParams?.get('interno') ?? null,
-      mode === 'cinematic_ai' ? aiEngine : '', voiceMode, kidsCartoonId)
+    return { ...(conversaLida3112 ? {conversa_lida_3112:true} : {}), ...comoCliente3112(casa3112, initialUserId, urlParams?.get('interno') ?? null,
+      mode === 'cinematic_ai' ? aiEngine : '', voiceMode, kidsCartoonId) }
   }
   // KINEO-SEEDANCE-15S-2026-09-29 — os botões de duração do motor escolhido (15 s só no Seedance, só com o interruptor).
   const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? KLING4_PAID_FILM_DURATIONS.map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
@@ -10356,7 +10358,7 @@ export default function GenerateClient({
       }
       // Guarde também a deixa como foi digitada, antes da tradução para o filme.
       const origemDaEdicao = filmPlanEditOrigin.current
-      revisaoDoDialogo.current = showDialoguePlan && duration === 15 && origemDaEdicao
+      revisaoDoDialogo.current = conversaLida3112 && showDialoguePlan && duration === 15 && origemDaEdicao
         ? { roteiro: revised.trim(), base: filmPlanSource, edicoes: filmPlanEdit, cena: cenaAberta, origem: origemDaEdicao, modo: scriptMode }
         : null
       setFilmPlanEdit(null)
@@ -15549,7 +15551,7 @@ export default function GenerateClient({
   }
 
   function changeFilmPlanScene(index: number, field: keyof EdicaoDeCena, value: string) {
-    if (dialogueEditHint) setDialogueEditHint('')
+    if (conversaLida3112 && dialogueEditHint) setDialogueEditHint('')
     setFilmPlanEdit(current => current?.map((scene, i) => i === index ? { ...scene, [field]: value } : scene) ?? null)
   }
   function incluirNaFala() {
@@ -17647,7 +17649,7 @@ export default function GenerateClient({
           ) : (
             <div className="my-4">
               {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{temHash ? roteiroCopy('removerHash') : planCopy.invalid}</p>}
-              {showDialoguePlan && dialogueEditHint && <p role="status" className="my-2 text-sm">{dialogueEditHint}</p>}
+              {conversaLida3112 && showDialoguePlan && dialogueEditHint && <p role="status" className="my-2 text-sm">{dialogueEditHint}</p>}
               {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
               {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
               <button type="button" disabled={filmPlanSaving} className="ff-link rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setCenaAberta(null); setFilmPlanSaveError(false) }}

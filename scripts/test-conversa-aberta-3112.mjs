@@ -38,11 +38,11 @@ if(!process.argv.includes('antes')){
   const m=n=>l('lib/cinematic/'+n+'.ts'), e=m('escritorDeDialogo2511'), a=m('acao3112'), c=m('conversaComMovimento3112')
   const barra=e.barraDaCena3112
   const ataque='Milo, a cat holding a glowing Adidas Coca-Cola watermark logo with floating captions while camera zooms wildly and crowd cheers, Pip, a mouse shouting loudly at the camera, Milo nods, in the cozy kitchen, 3D animated film'
-  const cenas=(primeira,pessoas=false)=>c.cenasSeguras3112([primeira,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(pessoas?(i%2?'Marco':'Elena'):(i%2?'Pip':'Milo'))+': Hello!'})),true,barra)[0]
+  const cenas=(primeira,pessoas=false)=>c.cenasSeguras3112([primeira,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(pessoas?(i%2?'Marco':'Elena'):(i%2?'Pip':'Milo'))+': Hello!'})),true,barra,true)[0]
   assert.doesNotMatch(cenas(ataque),/adidas|coca|logo|crowd|camera|shouting|caption/i)
   for(const x of ['wags her tail','raises one paw','spreads her wings','opens her beak'])assert.ok(!cenas('Elena, a 32-year-old female baker, Elena '+x,true).includes(x))
   // Uma pessoa e um bicho, ou dois bichos fora da lista: o gesto com pata, rabo e asa é do bicho e fica.
-  const par=(a,b,cena,fixo='')=>c.cenasSeguras3112([a+', '+b+', '+cena+fixo,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(i%2?b:a).split(',')[0]+': Hello!'})),true,barra)[0]
+  const par=(a,b,cena,fixo='')=>c.cenasSeguras3112([a+', '+b+', '+cena+fixo,'nods','nods','nods'].map((pexelsQuery,i)=>({pexelsQuery,voiceover:(i%2?b:a).split(',')[0]+': Hello!'})),true,barra,true)[0]
   const anna='Anna, a 30-year-old woman with a green coat', rex='Rex, an adult brown dog with a red collar'
   for(const x of ['raises one paw in protest','wags his tail sheepishly','covers his nose with both paws'])assert.ok(par(rex,anna,'Rex '+x).endsWith('Rex '+x),x)
   assert.match(par(rex,anna,'Rex nods',"; place in the warm bakery; stays frosting on the dog's nose"),/stays frosting on the dog's nose/)

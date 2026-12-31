@@ -72,7 +72,7 @@ export function limparMarcas3112(roteiro: string, ambiente = false, barra?: (s: 
   })
 }
 
-export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; pexelsQuery?: string | null }[], ambiente: boolean, barra: (s: string) => boolean) {
+export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; pexelsQuery?: string | null }[], ambiente: boolean, barra: (s: string) => boolean, lida = false) {
   const falas = secoes.map(s => s.voiceover ?? '')
   const nomes = falas.map(t => /^\s*(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2})\s*:/u.exec(t)?.[1])
   const dupla = [...new Set(nomes)]
@@ -85,12 +85,12 @@ export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; p
   const outroSer = dupla.some(n => fichas.some(t => { const f = fichaDe(n!).exec(t)?.[1]; return !!f && !/\b\d+-year-old\b/i.test(f) }))
   const humanos = !outroSer && (fichas.some(t => /\b\d+-year-old\b/i.test(t)) ||
     !fichas.some(t => /\b(?:cat|dog|mouse|rabbit|owl|duck|animal|bird|fox|bear|penguin)\b(?!['’]s)/i.test(t)))
-  const humano = outroSer ? dupla.find(n => fichas.some(t => /\b\d+-year-old\b/.test(fichaDe(n!).exec(t)?.[1] ?? ''))) : undefined
+  const humano = lida && outroSer ? dupla.find(n => fichas.some(t => /\b\d+-year-old\b/.test(fichaDe(n!).exec(t)?.[1] ?? ''))) : undefined
   const trava = (s: string) => barra(s) || (humanos && apoioAnimal3112(s))
   const marcas = originais.map(t => separarReacao3112(t, ambiente, trava))
   const contexto = [...falas, ...marcas.flatMap(m => m.stays)].join(' ')
   return marcas.map(({ cena, extras, reacao, ...fixos }, i) => {
-    const segura = cenaSegura3112(cena, nomes[i]!, dupla.find(n => n !== nomes[i])!, trava, contexto, humano)
+    const segura = cenaSegura3112(cena, nomes[i]!, dupla.find(n => n !== nomes[i])!, trava, contexto, humano, lida)
     return segura + gravarFixos3112(fixos) + (extras ? marcarAmbiente3112(extras) : '') + (reacao ? marcarReacao3112(reacao) : '')
   })
 }

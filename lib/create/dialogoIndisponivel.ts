@@ -17,7 +17,7 @@ export function razaoDaTela2412(motivo: string | null | undefined, porFalante = 
     case 'lingua': return 'language'
     case 'estilo': return 'style'
     case 'menor': return 'minor'
-    case 'pessoa_unica': return porFalante ? 'single' : 'known'
+    case 'pessoa_unica': return 'known'
     case 'figura': case 'nome_de_gente': case 'conhecida': return 'known'
     case 'sem_adulto': case 'papel': case 'nome_inventado': return 'adult'
     case 'nao_humano': return 'animal'
