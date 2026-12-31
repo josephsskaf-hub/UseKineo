@@ -6,6 +6,7 @@
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
 import { loadVerifiedCinematicClaim, transicaoMotor2912 } from './claim'
+import { ONDA_DO_MOTOR_3112, falhaOmni3112, lerOnda3112 } from './ondaDoMotor3112'
 import {
   acertarTeto2912, usaTeto2912, cancelarKling2912, erroFornecedor2912, SILENCIO_2912, type Motor2912,
   MOTOR_BOM_DE_NOVO_3012, ESPERA_NARRADO_MS, ESPERA_CORRIDA_MS, erroNarrado3012,
@@ -256,11 +257,16 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const podeReenviar = motor && (falado
     ? !semRecibo && espera !== undefined && agora() - enviado < TETO_FALA_MS
     : !motor.reenvio && idade <= 120_000 && (!narrado || agora() - enviado + (falha ? 0 : ESPERA_NARRADO_MS) <= 120_000))
-  if (motor && erro && podeReenviar && !motor.semKling && idade >= 0) {
+  // O prazo da espera original começa na falha, mesmo se a consulta da onda expirar.
+  const falhouEm = ONDA_DO_MOTOR_3112 === 'public' && narrado && !falha && motor && erro && podeReenviar &&
+    !motor.semKling && idade >= 0 && !marker.fala_2511 && claim.response?.estrela_sobretaxa_cr == null &&
+    falhaOmni3112(c.erro) ? agora() : null
+  const onda = falhouEm === null ? null : await lerOnda3112(args.db, falhouEm, args.generationId)
+  if (!onda && motor && erro && podeReenviar && !motor.semKling && idade >= 0) {
     const entrada = original
     if (entrada?.duration === 15 && entrada.prompt) {
       if (narrado && !falha) {
-        const r = await transicaoMotor2912(args, { ...motor, falhaNarrada: { erro, apos: agora() + ESPERA_NARRADO_MS } }).catch(() => null)
+        const r = await transicaoMotor2912(args, { ...motor, falhaNarrada: { erro, apos: (falhouEm ?? agora()) + ESPERA_NARRADO_MS } }).catch(() => null)
         return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
       }
       if (falado && espera && !falha) {
@@ -307,9 +313,11 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   if (!ini?.ok) return { kind: 'pending', claim }
   const minha = (ini.claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda as { token?: string; estado?: string } | undefined
   if (minha?.token !== token) return { kind: 'pending', claim: ini.claim }
+  if (onda) void writeServerEvent({ name: 'onda_do_motor_3112', userId: args.userId, path: '/api/cinematic-clip-status',
+    sessionId: args.generationId, metadata: { ...onda, poupou: 'reenvio' } }).catch(() => false)
   // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — só quem ganhou a vez, e só sem falha provada: pede à fal o cancelamento do Gemini (na fila não cobra;
   // best-effort, nunca lança) antes do POST do Kling 4, para a queda não pagar dois motores
-  const segunda = narrado && erro && motor?.reenvio === 'aceito' && usaTeto2912(marker) && !motor.semCorrida
+  const segunda = narrado && erro && motor && (onda || motor.reenvio === 'aceito') && usaTeto2912(marker) && !motor.semCorrida
   const cancelarNaQueda = async () => segunda ? null : cancelar(gid).catch(() => false)
   const geminiCancelado = corrida || d.motivo === 'recusa' ? null : await cancelarNaQueda()
   if (minha.estado === 'fala_parada') { // KINEO-DIALOGO-VIRA-FALA-2412 — pediu fala: nenhum POST do Kling 4 narrado
