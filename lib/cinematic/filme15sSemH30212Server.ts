@@ -29,7 +29,7 @@ export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; gen
   // Dois polls podem consultar a onda antes da disputa do claim. Ambos devem ver a mesma vaga.
   const id = i.unica ? idDoSeloDoFilme15s0212(i.userId, 'onda:' + i.generationId) : randomUUID()
   const metadata = { generation_id: i.generationId, origem: i.origem, etapa: 2 }
-  let criadoMs = NaN
+  let criadoMs = NaN, jaExistia = false
   try {
     const r = await db.from('events').insert({ id, name: FILME_15S_KLING4_EVENTO_0212, user_id: UUID.test(i.userId) ? i.userId : null, path: '/api/generate-video-cinematic', session_id: i.generationId.slice(0, 64), metadata })
       .select('created_at').single()
@@ -38,6 +38,7 @@ export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; gen
         .eq('name', FILME_15S_KLING4_EVENTO_0212).eq('user_id', i.userId).maybeSingle()
       if (existente.error || !existente.data) return { ok: false, usados: null }
       criadoMs = Date.parse(existente.data.created_at)
+      jaExistia = true
     } else if (r.error) return { ok: false, usados: null }
     else criadoMs = Date.parse(String((r.data as { created_at?: unknown } | null)?.created_at ?? ''))
   } catch { return { ok: false, usados: null } }
@@ -46,7 +47,8 @@ export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; gen
   const contagem = ids ? ids.length : null
   const usados = ids ? Math.max(0, ids.length - (ids.includes(id) ? 1 : 0)) : null
   if (ids && kling4DaPortaProvou0212(ids, id, teto)) return { ok: true, usados }
-  try { await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212, metadata: { ...metadata, devolvido: true, contagem, viu_a_propria: !!ids?.includes(id) } }).eq('id', id) } catch { /* fica contado: o lado seguro */ }
+  // A vaga que outra consulta gravou pode já ter virado envio: só quem inseriu devolve.
+  if (!jaExistia) try { await db.from('events').update({ name: FILME_15S_KLING4_DEVOLVIDO_0212, metadata: { ...metadata, devolvido: true, contagem, viu_a_propria: !!ids?.includes(id) } }).eq('id', id) } catch { /* fica contado: o lado seguro */ }
   return { ok: false, usados }
 }
 

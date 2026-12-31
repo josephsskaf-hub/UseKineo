@@ -4,7 +4,8 @@ import { ehModeloGeminiDoGratis } from './trialOmni0212'
 
 export const ONDA_DO_MOTOR_3112: 'public' | 'off' = 'public'
 export const SONDA_3112 = 'sonda_do_motor_3112'
-const JANELA = 12 * 60_000
+// Uma sonda que não responde ocupa até 13 min entre duas falhas gravadas.
+const JANELA = 15 * 60_000
 const HISTORICO = 3 * 60 * 60_000
 const LIMITE = 500
 const PRAZO = 1_500

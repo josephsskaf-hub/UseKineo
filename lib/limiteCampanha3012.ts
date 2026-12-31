@@ -45,7 +45,7 @@ export async function grupoCheio(db: SupabaseClient, pais: string | null, segund
   if (reserva === null) return false
   try {
     const { data, error } = await db.from('kling4_trial_films')
-      .select('country,reserved_milliusd,settled_milliusd,released_at')
+      .select('country,reserved_milliusd,settled_milliusd,released_at,race_reserved')
       .eq('request_day', new Date().toISOString().slice(0, 10))
       .is('released_at', null)
       .gt('reserved_milliusd', 0)

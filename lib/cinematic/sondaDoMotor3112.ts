@@ -69,8 +69,7 @@ export async function sondar3112(db: SupabaseClient, apiKey: string) {
   }
 
   if (leitura.desde === null) return 'normal'
-  const intervalo = agora - leitura.desde >= 60 * MIN ? 8 : 4
-  if (m && m.estado !== 'ok' && fim >= leitura.desde && agora - fim < intervalo * MIN) return 'intervalo'
+  if (m && m.estado !== 'ok' && fim >= leitura.desde && agora - fim < 4 * MIN) return 'intervalo'
   const dia = diaUTC(agora)
   const tentativas = m?.dia === dia ? m.tentativas : 0
   const acertos = m && (m.diaAcertos ?? m.dia) === dia ? m.acertos : 0

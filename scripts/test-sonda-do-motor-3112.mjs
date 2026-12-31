@@ -179,12 +179,26 @@ async function ritmo(m){
     assert.equal(await a.fora(),i>=1)
   }
   const minutos=a.posts.map(p=>(p.t-zero)/min)
-  assert.deepEqual(minutos,[0,5,10,15,20,25,30,35,40,45,50,55,64,73,82,91,100,109,118,127,136,145,154,163,172,181,190,199,208,217,226,235,244])
+  assert.deepEqual(minutos,Array.from({length:51},(_,i)=>i*5))
   assert.equal(await a.painel(),'Google (Omni): fora desde 23:07, sondando')
-  a.t=zero+257*min
+  a.t=zero+261*min
   assert.equal(await a.fora(),true)
   a.t++
   assert.equal(await a.fora(),false)
+}
+// Queda longa. Uma sonda some na fila por 4 min e a proteção continua, com o relógio do agendador atrasando alguns segundos.
+async function travada(m){
+  for(const quando of [20,95,180]){
+    const a=mundo(m);a.F()
+    for(let i=0;i<=quando+30;i++){
+      a.t=zero+i*min+(i%4)*9000
+      if(i>=2)assert.equal(await a.fora(),true,'antes do minuto '+i)
+      a.modo=a.posts.length&&a.posts.at(-1).t>=zero+quando*min&&!a.sumiu?'fila':504
+      if(await a.rodar()==='inconclusiva')a.sumiu=true
+      if(i>=1)assert.equal(await a.fora(),true,'minuto '+i)
+    }
+    assert.equal(a.sumiu,true)
+  }
 }
 async function noite(volta){
   const a=mundo()
@@ -214,7 +228,7 @@ async function noite(volta){
   assert.deepEqual(depois,['Omni','Kling','Kling',volta?'Omni':'Kling'])
   console.log('Minuto a minuto, volta às 00:54?',volta,antes,'→',depois,'sondas desde 23:07',a.posts.filter(p=>p.t>=zero).map(p=>(p.t-zero)/min))
 }
-for(const prova of [contrato,simultaneas,prazo,teto,ritmo])await prova()
+for(const prova of [contrato,simultaneas,prazo,teto,ritmo,travada])await prova()
 await noite(false);await noite(true)
 const mutantes=[
   [simultaneas,S,' || m?.estado !== leitura.estado',''],
@@ -246,9 +260,10 @@ const mutantes=[
   [teto,S,'resultado.diaAcertos !== m.dia','false'],
   [teto,S,'m.diaAcertos ?? m.dia','m.dia'],
   [teto,S,'m?.dia === dia ? m.tentativas','m ? m.tentativas'],
-  [ritmo,S,'? 8 : 4','? 8 : 3'],
-  [ritmo,S,'? 8 : 4','? 7 : 4'],
-  [ritmo,S,'>= 60 * MIN','> 60 * MIN'],
+  [ritmo,S,'agora - fim < 4 * MIN','agora - fim < 3 * MIN'],
+  [ritmo,S,'agora - fim < 4 * MIN','agora - fim < 5 * MIN'],
+  [travada,O,'15 * 60_000','12 * 60_000'],
+  [travada,S,'agora - fim < 4 * MIN','agora - fim < 8 * MIN'],
   [ritmo,O,'inicio > entrega','false'],
 ]
 for(const [prova,...m] of mutantes){

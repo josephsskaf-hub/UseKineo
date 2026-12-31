@@ -142,8 +142,8 @@ function regras(m) {
   assert.equal(medir([reenvio('a'),queda],null),null)
   assert.equal(medir([reenvio('a',10800001)]),null)
   assert.equal(medir([reenvio('a',10800000)])?.quantos,2)
-  assert.equal(medir([reenvio('a',720001),reenvio('b',780000)],null),null)
-  assert.equal(medir([reenvio('a',720000),reenvio('b',780000)],null)?.quantos,2)
+  assert.equal(medir([reenvio('a',900001),reenvio('b',960000)],null),null)
+  assert.equal(medir([reenvio('a',900000),reenvio('b',960000)],null)?.quantos,2)
   assert.equal(medir([reenvio('a',-60001),...dois]),null)
   assert.equal(medir([reenvio('a',-1)])?.desde_ms,0)
   assert.equal(medir([reenvio('a',-50),reenvio('b',-1)],null)?.desde_ms,0)
@@ -155,7 +155,7 @@ function regras(m) {
   assert.equal(medir([{...pronto,engine:null},...dois],null)?.quantos,2)
   assert.equal(medir([{...pronto,engine:undefined,name:'content_safety_video_unverified'},...dois],null)?.quantos,2)
   assert.equal(medir([{...cena,name:'omni_cena_http_3112'}])?.quantos,2)
-  assert.deepEqual(medir([reenvio('a',720000)]),{quantos:2,desde_ms:720000})
+  assert.deepEqual(medir([reenvio('a',900000)]),{quantos:2,desde_ms:900000})
   for(const r of [reenvio('a'),queda,cena])assert.equal(medir([r])?.quantos,2)
   for(const r of [{...cena,classe:'conteudo'},{...cena,fase:'tentativa'},{...cena,model:kling},
     {...queda,motivo:'recusa'},{...queda,erro:'http_504 · content_policy'},{...queda,erro:'api_fora · http_504'},
@@ -230,6 +230,15 @@ async function vagas(m){
     const r=await Promise.all([vaga(),vaga()])
     assert.equal(rows.length,ocupadas+1)
     assert.deepEqual(r.map(v=>v.ok),[ocupadas===9,ocupadas===9])
+    if(ocupadas===9){
+      // Outro filme grava a 11ª linha e a devolve. A segunda consulta deste filme não apaga a vaga já usada.
+      const intrusa={name:'filme',id:'intrusa'};rows.push(intrusa)
+      assert.equal((await vaga()).ok,false)
+      intrusa.devolvido=true
+      assert.equal(rows.filter(r=>!r.devolvido).length,10)
+      const outro=await reservar(db,{userId,generationId:'33333333-3333-4333-8333-333333333333',origem:'queda_do_gemini',unica:true})
+      assert.equal(outro.ok,false)
+    }
   }
 }
 const AT='app/api/compose/active/route.ts',PI='components/ActiveRenderPill.tsx'
@@ -417,13 +426,15 @@ const mutantes=[
   [cenaHttp,ABA,'f.http >= 500','f.http >= 400'],
   [cenaHttp,ABA,'!/policy|safety|filter','!/ignorar|safety|filter'],
   [vagas,V,'i.unica ? idDoSeloDoFilme15s0212','false ? idDoSeloDoFilme15s0212'],
+  [vagas,V,'if (!jaExistia) try','try'],
   [tempo,PI,"data.slow === true ? 'kling4' : data.quality","data.quality"],
   [tempo,AT,"f.session_id === sessao","true"],
   [tempo,AT,"meta.response.aspect !== '9:16'","false"],
   [tempo,AT,"meta?.response?.duration !== 15","false"],
   [regras,O,'falhas.size >= 2','falhas.size >= 1'],
   [regras,O,'falhas.set(id, t)','falhas.set(id+t, t)'],
-  [regras,O,'12 * 60_000','13 * 60_000'],
+  [regras,O,'15 * 60_000','16 * 60_000'],
+  [regras,O,'15 * 60_000','14 * 60_000'],
   [regras,O,'recente <= JANELA','recente < JANELA'],
   [regras,O,'anterior = Infinity','anterior = agora'],
   [regras,O,'t > anterior','false'],
