@@ -279,6 +279,41 @@ for (const m of [[card,"void trackClosedEvent('video_ready_viewed'","record('vid
   [card,"parseConsentCookie(document.cookie) === 'denied'",'false']]) {
   await assert.rejects(experience(m,'/create/film','denied'), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
 }
+// Assistir já marca o filme como visto no servidor. Trocar de aplicativo e voltar relê a conta:
+// a janela aberta não pode fechar no meio do filme, nem por outra aba que terminou de ver.
+async function assistindo(mutation, path = '/create/film') {
+  const antes = s.db.events, videos = s.db.videos
+  s.db.videos = [film(163)]
+  const t = await screen(s,{ mutation, path })
+  try {
+    await t.click(t.element('.waiting-film').findAllByType('button')[0])
+    const player = t.element('video')
+    await act(async () => player.props.onPlaying({ currentTarget: player }))
+    s.db.events = [event('video_ready_viewed')]
+    const lidas = t.calls.length
+    await act(async () => t.doc.dispatchEvent(new Event('visibilitychange')))
+    await act(async () => {})
+    assert.ok(t.element('dialog')?.open,'a janela fechou sozinha ao voltar para a aba')
+    assert.equal(t.element('video') === player,true,'o filme recomeçou')
+    assert.equal(t.calls.length,lidas,'releu com a janela aberta')
+    const outra = new Event('storage')
+    Object.assign(outra,{ key:'kineo:first-film-ready-viewed:1012:' + actor, newValue:id })
+    await act(async () => t.win.dispatchEvent(outra))
+    assert.ok(t.element('dialog')?.open,'outra aba fechou a janela')
+    await act(async () => t.win.dispatchEvent(new Event('popstate')))
+    assert.equal(t.element('dialog'),null)
+    assert.equal(t.element('.waiting-film'),null)
+    await act(async () => t.doc.dispatchEvent(new Event('visibilitychange')))
+    await act(async () => {})
+    assert.ok(t.calls.length > lidas,'depois de fechar, volta a ler')
+  } finally { s.db.events = antes; s.db.videos = videos; await t.unmount() }
+}
+for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
+for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
+  [pill,'(assistindo.current || (visto !== finishedId && !jaViu2812(actor, finishedId)))','visto !== finishedId && !jaViu2812(actor, finishedId)'],
+  [card,'    film.onOpen(true)\n','']]) {
+  await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
+}
 const mutants = [
   ['app/api/compose/active/route.ts','if (!user) {','if (false) {'],
   ['app/api/compose/active/route.ts','if (activeClaim &&','if (false &&'],
