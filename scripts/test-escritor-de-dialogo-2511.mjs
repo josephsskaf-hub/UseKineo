@@ -446,6 +446,9 @@ async function suite(change) {
     const linhas = (fonte, de, ate) => fonte.slice(de-1,ate).join('\n') + '\n'
     const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
     const leituraMenor = [
+      ["import { somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'\n", ""],
+      ["      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning) : undefined\n", ""],
+      ["        if ((umPersonagem2412 || provaSoma3112) && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...provaSoma3112 } })).catch(() => undefined)", "        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro"],
       ["recusou3112, resgatar3112, semLeitura3112 }", "recusou3112, resgatar3112 }"],
       ["    let sol3112: string | undefined\n    let leitura3112 = semLeitura3112", "    let sol3112: string | undefined"],
       ["          sol3112 = resgate.outcome\n          leitura3112 = resgate.leitura", "          sol3112 = resgate.outcome"],
