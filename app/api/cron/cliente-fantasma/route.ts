@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
         if (evento.error) gravou = false
       }
     }
-    // Quatro filas de até quatro pares de chamadas (75 + 90 s).
+    // O orçamento é compartilhado entre todos os trabalhadores.
     const fim = await Promise.allSettled(Array.from({ length: Math.min(4, lista.length) }, trabalhador))
     if (fim.some(t => t.status === 'rejected')) return falha(503)
     const paradas = resultados.filter(r => !r.ok)

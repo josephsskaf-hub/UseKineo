@@ -102,7 +102,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
   useEffect(() => {
     if (!pronto || !(ideia.trim() || temporada)) return
     const g = guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem, ...(!temporada && vista.current?.daPorta ? { daPorta: vista.current.daPorta } : {}) }, vista.current)
-    setGuardada(g.guardou)
+    if (guardada !== g.guardou) setGuardada(g.guardou)
     if (!g.guardou || g.ficou === vista.current) return
     // A outra aba mudou outra parte ao mesmo tempo: esta passa a mostrar as duas mudanças.
     const misturou = JSON.stringify([g.ficou.ideia, g.ficou.escolhas, g.ficou.temporada]) !== JSON.stringify([ideia, e, temporada])

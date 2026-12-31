@@ -28,6 +28,7 @@ import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2
 //   para a duração sem laço a cena fica no stock ("budget_loop"; o recuo antigo comprava 5 s e reentrava), e o stock que a
 //   troca tira não volta no vão/extensão/reciclagem seguinte; (g) KINEO1-BRIEF-PORTAO — roteiro de dicas para criador, uma
 //   dica por linha, segue verbatim pelo bloco real da rota (os 3 casos do revisor: 60→35 s, brief_only, 422).
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,8 +39,17 @@ import ts from 'typescript'
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => {
   const source = readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
-  // Reconstitui apenas a base anterior à suspensão para conferir os hashes históricos.
+  // Projeção histórica. Só desfaz os trechos exatos da revisão confirmada, testada em palavras-da-pessoa.
+  const anterior = (s, hash, texto) => {
+    assert.equal(createHash('sha256').update(s).digest('hex'), hash, 'revisão Fast divergente')
+    return texto
+  }
   const base = p !== 'app/api/generate-video-fast/route.ts' ? source : source
+    .replace("import { regraDaConta, regraParaMostrar } from '@/lib/credits/regraDaConta2701'", "import { regraParaMostrar } from '@/lib/credits/regraDaConta2701'")
+    .replace(/^import \{ guardaDaFala3012 \}.*\nimport \{ falaColada3012 \}.*\n/m, s => anterior(s, "6f968ad566ac870bfea2c2cd9e45795f3d89f4bde91bbc0ac422babbfda50000", ""))
+    .replace(/^      revisao_3012\?: unknown\n      segundos_3012\?: unknown\n      custo_3012\?: unknown\n/m, s => anterior(s, "a0053c1f2d71621756b9066b84389a152eb83cedd12b2418546045ae0ad88c05", ""))
+    .replace(/^    const revisao3012 = body\..*\n.*\n    const briefColado = !revisao3012 && /m, s => anterior(s, "0d5e13bb086dfe258a27f361cdd1ed71a8e0db1016c8c99a93a8161869c5e3d6", "    const briefColado = "))
+    .replace(/^    if \(revisao3012\) \{[\s\S]*?    \} else if \(ownScript\) \{/m, s => anterior(s, "98867fd63891bd81aa8da39cba85ef8da510ba9932c09a705adc81f66440e60d", "    if (ownScript) {"))
     .replace("import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'\n", '')
     .replace("      if (await confirmedSuspension(supabase.auth.admin, serviceUserHeader)) return NextResponse.json(suspendedError, { status: 403 })\n", '')
     .replace("      if (accountSuspended(cookieUser)) return NextResponse.json(suspendedError, { status: 403 })\n", '')

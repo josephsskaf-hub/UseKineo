@@ -111,7 +111,7 @@ function mundo(fontes = modo("internal"), relogio = {}) {
   })
   return async (body=pedido, respostas=[cabe], conta=casa, rota=G, tempos=relogio) => {
     passos=tempos; tetos=[]; eventos=[]
-    ms=0;perfis=0;plano=relogio.plan??'pro';email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
+    ms=0;perfis=0;plano=passos.plan??relogio.plan??'pro';email=conta; fila=[...respostas]; chamadas=[]; avisos=[]; tamanho=null
     const res=await local(rota).POST({json:async()=>body,headers:new Headers()})
     const prompts=chamadas.filter(x=>x.escritor).map(x=>x.req.messages)
     return {ms,perfis,chamadas,tetos,eventos,bytes:JSON.stringify({chamadas,res,perfis,ms,eventos}), ...res, prompts, avisos, tamanho}
@@ -127,7 +127,18 @@ const original=async (body, respostas, conta, rota=G, tempos) => {
   if(body.targetSeconds<=15) return antes
   const agora=await semCena(body,respostas,conta,rota,tempos)
   if(rota===G) {
-    assert.equal(JSON.stringify(agora.chamadas[0]),JSON.stringify(antes.chamadas[0]))
+    if (agora.body.palavras3012) {
+      assert.ok(body.topic === colado)
+      assert.equal(antes.body.pastedScript,true)
+      assert.equal(agora.body.script,body.topic.trim())
+      assert.equal(agora.chamadas.length,1)
+      const [{req,op,escritor}]=agora.chamadas
+      assert.equal(escritor,false)
+      assert.equal(req.response_format.json_schema.name,'imagens3012')
+      assert.equal(JSON.parse(req.messages[1].content).join(' '),body.topic.trim().replace(/\s+/g,' '))
+      assert.equal(op.timeout,5000)
+      assert.equal(op.maxRetries,0)
+    } else assert.equal(JSON.stringify(agora.chamadas[0]),JSON.stringify(antes.chamadas[0]))
     assert.equal(agora.status,antes.status)
   }
   return agora
@@ -203,7 +214,7 @@ const casosE = [
   ['e1b',pedido,{inicio:10000,demora:[30000,12000]},['',cabe],51000],
   ['e2',normal,{demora:[27000,20000]},[recusa,cabe],47000],
   ['e3',normal,{inicio:2000,demora:[34000,14000]},[minimo,cabe],50000],
-  ['e4',{...normal,language:'pt',topic:pt.repeat(3)},{demora:[24000,23000]},[minimo,cabe],47000],
+  ['e4',{...normal,language:'pt',topic:pt.repeat(3)},{plan:'free',demora:[24000,23000]},[minimo,cabe],47000],
   ['e5',pedido,{inicio:46000,demora:[1000]},[cabe],47000],
   ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],47500],
   ['e8',pedido,{inicio:1000,demora:[26000,21000]},[minimo,cabe],48000],
@@ -215,6 +226,15 @@ const comparar=async (run,caso,a)=>{
   assert.deepEqual(r.tetos,[],caso[0])
   assert.ok(r.bytes===a.bytes,caso[0]+' mudou chamadas, prazos ou resposta')
   assert.equal(r.body.words,a.body.words)
+}
+for(const run of [atual,off,publico]) {
+  const b={...normal,language:'pt',topic:pt.repeat(3)}
+  const r=await run(b,[minimo,cabe],externo)
+  assert.equal(r.status,200)
+  assert.equal(r.body.script,b.topic.trim())
+  assert.equal(r.body.palavras3012,true)
+  assert.deepEqual(prazos(r),[5000])
+  assert.equal(r.prompts.length,0)
 }
 for(const caso of casosE) {
   const [id,,,,esperado]=caso, a=await simular(original,caso)
@@ -434,7 +454,10 @@ async function limites(run,q) {
       const a=await original({...b,cena_inteira:false},respostas), d=await run(b,respostas)
       assert.equal(a.status,200,JSON.stringify(x))
       assert.ok(a.bytes===d.bytes,'contrato antigo '+JSON.stringify(x))
-      if(x.topic===colado) assert.equal(voz(d.body.script),voz(cabe))
+      if(x.topic===colado) {
+        assert.equal(d.body.palavras3012,true)
+        assert.equal(d.body.script,colado)
+      }
     }
   } else if(q==='legado') {
     const antigo=roteiro(65,legado), extra=expandida.replace('HOOK (0-2s):','HOOK (0-2s): [Pexels: oven]')

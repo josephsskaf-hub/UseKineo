@@ -45,8 +45,17 @@ export const casos: Caso[] = [
     caso: '7-' + segundos, segundos, lingua: 'en', texto: 'A lighthouse keeper finds a garden growing inside a glass bottle.',
   })),
   { caso: '8', segundos: 30, lingua: 'de', texto: 'Wie ein kleiner Vogel im Winter seinen Weg nach Hause findet.' },
-  { caso: '9', segundos: 15, lingua: 'en', personagens: 2, texto: 'A cartoon fox and a rabbit talk to each other about sharing the last apple.' },
+  { caso: '9', segundos: 15, lingua: 'en', personagens: 2, texto: 'A cat and a mouse argue about the rent' },
   { caso: '10', segundos: 15, lingua: 'en', personagens: 1, texto: 'A cartoon bear talks to the camera about his first day as a baker.' },
   { caso: '11', segundos: 35, lingua: 'en', texto: 'Create a video about how paper is made from old notebooks. Start with a torn page, follow the pulp through the press and end with a child drawing on the new sheet.' },
   { caso: '12', segundos: 15, lingua: 'en', gratis: true, texto: 'A tiny snail wins a race across a wet window.' },
+  { caso: '13', segundos: 60, lingua: 'en', colado: true,
+    texto: 'Every evening the lighthouse keeper climbed the narrow wooden stairs and lit the lamp before the sun touched the sea. One winter night he noticed a second light blinking far beyond the rocks. He flashed his lantern twice. The distant light answered twice. For weeks they traded signals across the water. Then a storm shattered the lamp and the tower went dark. By morning a little fishing boat was waiting at the foot of the stairs. A girl stepped ashore carrying a box of matches and a note. It said that tonight it was her turn to keep the light burning.' },
+  { caso: '14', segundos: 35, lingua: 'en', colado: true, texto: [
+    'Step 1: Fold a sheet of paper in half and place the folded edge at the top.',
+    'Step 2: Bring both top corners together in the middle to make a small triangle with two flaps.',
+    'Step 3: Fold the loose edges up against the triangle and tuck the corners behind the paper.',
+    'Step 4: Open the bottom and press the two sides together until the paper forms a square.',
+    'Step 5: Pull the corners apart and set your little paper boat on the surface of the water.',
+  ].join('\n') },
 ]

@@ -10,15 +10,20 @@ export function separarPostagem3012(texto: string) {
   let a = 0, b = linhas.length
   while (a < b && extra.test(linhas[a] || ' ')) a++
   while (b > a && extra.test(linhas[b - 1] || ' ')) b--
-  const lista = linhas.slice(a, b).filter(l => /^\s*\d{1,2}[.)]\s+/.test(l)).length > 1
+  const conteudo = linhas.slice(a, b).map(l => l.replace(/\*\*([^*]+)\*\*/g, '$1'))
+  const numeros = conteudo.flatMap(l => {
+    const prefixo = /^\s*(\d{1,2})[.)]\s+/.exec(l)
+    return prefixo ? [Number(prefixo[1])] : []
+  })
+  const lista = numeros.length > 1 && numeros.every((n, i) => !i || n > numeros[i - 1])
   const emojis: string[] = []
-  const fala = linhas.slice(a, b).map(l => {
+  const fala = conteudo.map(l => {
     let t = l.trim().replace(/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+|[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+$/gu, trecho => {
       if (trecho.trim()) emojis.push(trecho.trim())
       return ''
     })
     if (lista) t = t.replace(/^\d{1,2}[.)]\s+/, '')
-    return t.replace(/^(?:#{1,6}|[-*+•])\s+/, '').replace(/^\*\*(.+?)\*\*(?=\s|$)/, '$1')
+    return t.replace(/^(?:#{1,6}|[-*+•])\s+/, '')
   }).filter(Boolean).join('\n')
   return { fala: fala || texto.trim(), postagem: [...linhas.slice(0,a), ...emojis, ...linhas.slice(b)].join('\n').trim() }
 }

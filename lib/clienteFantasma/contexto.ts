@@ -10,6 +10,16 @@ import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 type Contexto = { pessoa: User; banco: SupabaseClient; modelo: ReturnType<Orcamento['porCaso']> }
 const internos = new WeakMap<NextRequest, Contexto>()
 export const fantasma = (req: NextRequest) => internos.get(req)
+// Cabeçalhos de clientes não mudam a resposta normal. Se o cron perder
+// a referência interna, impedir que a chamada caia no fluxo de cobrança.
+export function recusarEnsaio(req: NextRequest) {
+  const ctx = fantasma(req)
+  const marcado = req.headers?.get?.('x-kineo-fantasma') === '1'
+  if (!ctx && !marcado) return false
+  const autorizado = !!process.env.CRON_SECRET && req.headers.get('authorization') === 'Bearer ' + process.env.CRON_SECRET
+  if (!ctx) return autorizado
+  return !autorizado || !marcado || req.headers.get('x-kineo-service-user') !== ctx.pessoa.id
+}
 export function interno(req: NextRequest, ctx: Contexto) {
   internos.set(req, ctx)
   return req

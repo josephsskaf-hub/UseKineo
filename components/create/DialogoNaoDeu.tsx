@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
+import { INTERFACE_LANGUAGE_KEY, interfaceLanguageIsRtl, menuLanguages } from '@/lib/ui/interfaceLanguage'
 import type { EstornoDaFala2412, RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel'
 
 const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMotor', account: 'falaConta',
@@ -15,7 +16,16 @@ const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMoto
 export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
   razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: EstornoDaFala2412; aoNarrar: () => void; aoEditar: () => void
 }) {
-  const t = useRoteiroCopy()
+  // Só este aviso. A preferência do menu (inclusive inglês) prevalece. A voz do filme continua seguindo o texto.
+  const [idioma] = useState(() => {
+    if (razao !== 'language' || typeof navigator === 'undefined') return
+    try {
+      if (localStorage.getItem(INTERFACE_LANGUAGE_KEY)) return
+      const navegador = navigator.language.split(/[-_]/)[0].toLowerCase()
+      return menuLanguages().find(l => l.code === navegador)?.code
+    } catch { return }
+  })
+  const t = useRoteiroCopy(idioma)
   const [pronto, setPronto] = useState(false)
   const folha = useRef<HTMLDivElement>(null), saiu = useRef(false), editar = useRef(aoEditar)
   editar.current = aoEditar
@@ -44,7 +54,7 @@ export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarra
   })
   if (!pronto) return null
   return createPortal(
-    <div className="rl-fundo" data-dialogo-nao-deu={razao}>
+    <div className="rl-fundo" data-dialogo-nao-deu={razao} lang={idioma} dir={idioma && (interfaceLanguageIsRtl(idioma) ? 'rtl' : 'ltr')}>
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>

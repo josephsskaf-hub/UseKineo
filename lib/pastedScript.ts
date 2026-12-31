@@ -97,10 +97,25 @@ export function falaContemRubrica0512(script: string): boolean {
 
 const DIALOGUE_LINE = /^\s*[^\n:：]{1,40}[:：]\s*\S/
 
+// Texto colado com rótulos ("Rule 1: …") não é conversa e fica inteiro. Lista tem sinal próprio: rótulos numerados, um rótulo só que se repete,
+// par editorial (pergunta e resposta, mito e verdade) ou quatro seções ou mais que não se repetem. Duas ou três pessoas que falam uma vez cada
+// seguem conversa, e abaixo do piso nada muda: pedido curto com dois-pontos continua como sempre.
+function listaRotulada(rotulos: string[], words: number): boolean {
+  if (words < PASTED_SCRIPT_MIN_WORDS) return false
+  if (rotulos.filter(r => /\p{N}/u.test(r)).length > 1) return true
+  const turnos = rotulos.filter((r, i) => r !== rotulos[i - 1])
+  const distintos = new Set(turnos)
+  if (distintos.size === turnos.length) return distintos.size === 1 || distintos.size > 3
+  if (distintos.size !== 2) return false
+  const par = [...distintos].sort().join('/')
+  return /^(?:a\/q|p\/r|q\/r|a\/f|answer\/question|pregunta\/respuesta|pergunta\/resposta|question\/réponse|antwort\/frage|myth\/truth|fact\/myth|mito\/verdad|mito\/verdade|mythe\/vérité|mythos\/wahrheit)$/u.test(par)
+}
+
 export interface PastedScriptDecision {
   pasted: boolean
   words: number
   dialogueLines: number
+  listaRotulada?: boolean
   reason: 'short_idea' | 'long_prose' | 'dialogue' | 'production_brief' | 'scene_description' // KINEO-BRIEF-NAO-E-FALA-3010 · KINEO-NARRADOR-DESCRICAO-0111
   version: typeof PASTED_SCRIPT_VERSION
 }
@@ -109,13 +124,19 @@ export function countSpokenWords(text: string): number {
   return narrationTokens((text ?? '').replace(/\[[^\]]*\]/g, ' ')).filter((w) => /[\p{L}\p{N}]/u.test(w)).length // KINEO-IDIOMAS-FORMATOS-2410
 }
 
-export function detectPastedScript(text: string): PastedScriptDecision {
+export function detectPastedScript(text: string, distinguirListas = false): PastedScriptDecision {
   const version = PASTED_SCRIPT_VERSION
   const t = (text ?? '').trim()
   const words = countSpokenWords(t)
-  const dialogueLines = t.split(/\n+/).filter((l) => DIALOGUE_LINE.test(l) && !(RUBRICA_NAO_E_ROTEIRO_0512 && ROTULO_DE_PRODUCAO_0512_RE.test(l))).length
+  const linhas = t.split(/\n+/).filter((l) => DIALOGUE_LINE.test(l) && !(RUBRICA_NAO_E_ROTEIRO_0512 && ROTULO_DE_PRODUCAO_0512_RE.test(l)))
+  const dialogueLines = linhas.length
   if (isProductionBrief(t)) return { pasted: false, words, dialogueLines, reason: 'production_brief', version } // KINEO-BRIEF-NAO-E-FALA-3010
   if (isSceneDescription(t)) return { pasted: false, words, dialogueLines, reason: 'scene_description', version } // KINEO-NARRADOR-DESCRICAO-0111 — descrição do que VER vira ideia do escritor, nunca roteiro colado
+  const rotulos = distinguirListas && dialogueLines >= 2
+    ? linhas.map(l => l.split(/[:：]/, 1)[0].replace(/\*\*/g, '').trim().toLowerCase()) : []
+  if (rotulos.length && listaRotulada(rotulos, words)) {
+    return { pasted: true, words, dialogueLines: 0, listaRotulada: true, reason: 'long_prose', version }
+  }
   if (dialogueLines >= 2) return { pasted: true, words, dialogueLines, reason: 'dialogue', version }
   if (words >= PASTED_SCRIPT_MIN_WORDS) return { pasted: true, words, dialogueLines, reason: 'long_prose', version }
   return { pasted: false, words, dialogueLines, reason: 'short_idea', version }

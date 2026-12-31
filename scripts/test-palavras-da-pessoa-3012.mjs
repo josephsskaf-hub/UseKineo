@@ -4,6 +4,7 @@ import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { world } from './test-support/roteiro3012.mjs'
+import './test-support/grafo-cliente-3012.mjs'
 
 const G = 'app/api/generate-script/route.ts'
 const C = 'app/(dashboard)/generate/GenerateClient.tsx'
@@ -53,10 +54,9 @@ function trecho(path,from,to) {
 }
 const gate = Function('guardaDaFala3012','parsedScript','narrationRate','duration','classicPersona','body','supportedDurationsFor','NextResponse','aspectRequested',
   transpile('const revisado3012=true;\n'+trecho(V,'    const medida3012 = revisado3012','    const pronta2912 =')+'\nreturn medida3012'))
-const {decisaoDaTela,medirNaTela}=load('lib/create/revisaoDaTela3012.ts')
-const tela = Function('decisaoDaTela','medirNaTela','reguaDoServidorNaTela','guardaDaFala3012','falaColada3012','language','opcoesDeDuracao','filmPlanSource','duration',
+const tela = Function('reguaDoServidorNaTela','guardaDaFala3012','falaColada3012','language','opcoesDeDuracao','filmPlanSource','duration',
   transpile("const curtasOk=true, aiEngine='seedance',mode='cinematic_ai',aspectRequested='9:16',origemColada=true,filmPlanEdit=null;\n"+
-    trecho(C,'  function medirPalavras3012(','  function preco3012(')+'return {palavrasNaRevisao,curta3012}')).bind(null,decisaoDaTela,medirNaTela)
+    trecho(C,'  function medirPalavras3012(','  function preco3012(')+'return {palavrasNaRevisao,curta3012}'))
 function filmar(script,language,duration,origem='colado') {
   const parsed=parseUserScript(script)
   if(origem==='colado')parsed.narration=falaColada3012(script)
@@ -75,6 +75,10 @@ async function preservar(fn,n,l,topic) {
   const r=await fn(n,[[req=>req.response_format?.json_schema ? imagem(req) : {choices:[{message:{content:'Wrong rewrite.'}}]}]],{topic,language:l})
   const esperado=separarPostagem3012(topic)
   assert.equal(r.palavras3012,true,[l,n,topic.slice(0,30),r.pastedReason].join('/'))
+  const escrito=r.events.find(e=>e.name==='script_written')?.metadata
+  assert.equal(escrito?.original_idea,topic.slice(0,4000))
+  assert.equal(escrito?.script_head,r.script.slice(0,200))
+  for(const k of ['alreadyStructured','wordsPerSecond','family','targetSeconds','minWords','words','pastedScript','pastedReason']) assert.ok(Object.hasOwn(r,k),k)
   assert.equal(r.calls.length,1)
   const {req,op}=r.calls[0], schema=req.response_format.json_schema
   assert.equal(schema.strict,true)
@@ -102,6 +106,58 @@ for(const [l,t] of casos) for(const s of tempos){
 }
 assert.ok(aceitos&&imagens&&curtos&&longos)
 console.log({intactos:casos.length*tempos.length,imagens,aceitos,curtos,longos})
+const {detectPastedScript}=load('lib/pastedScript.ts')
+let listas=0, conversas=0
+// Duas ou três pessoas que falam uma vez cada seguem conversa, curtas ou longas, também para quem usa o caminho novo.
+for(const t of ['Cat: Pay the rent!\nMouse: Never!','Alice: '+fala(36)+'\nBob: '+fala(36),'Alice: '+fala(20)+'\nBob: '+fala(20)+'\nCarlos: '+fala(20),
+  'Alice: '+fala(20)+'\nAlice: '+fala(20)+'\nBob: '+fala(20)])assert.equal(detectPastedScript(t,true).reason,'dialogue',t)
+// Pedido curto com dois-pontos ou contagem curta: a mesma decisão de sempre.
+for(const t of ['Topic: space travel for beginners\nGoal: make people curious about the moon','10. Get ready.\n9. Hold tight.','Rule 1: smile.\nRule 2: breathe.'])
+  assert.deepEqual(detectPastedScript(t,true),detectPastedScript(t),t)
+for(const text of ['10. '+fala(30)+'\n9. '+fala(30), 'Dawn: '+fala(15)+'\nNoon: '+fala(15)+'\nDusk: '+fala(15)+'\nMidnight: '+fala(15)]){
+  const r=await preservar(run,35,'en',text)
+  assert.equal(normal(falaColada3012(r.script)),normal(text))
+  listas++
+}
+for(const [l,rule,step,day,tip,fact,qa,myth,sections] of [
+  ['en','Rule','Step','Day','Tip','Fact',['Q','A'],['Myth','Truth'],['Origin','Journey','Arrival','Discovery','Return']],
+  ['es','Regla','Paso','Día','Consejo','Dato',['P','R'],['Mito','Verdad'],['Origen','Viaje','Llegada','Hallazgo','Regreso']],
+  ['de','Regel','Schritt','Tag','Tipp','Fakt',['F','A'],['Mythos','Wahrheit'],['Ursprung','Reise','Ankunft','Fund','Rückkehr']],
+  ['fr','Règle','Étape','Jour','Astuce','Fait',['Q','R'],['Mythe','Vérité'],['Origine','Voyage','Arrivée','Découverte','Retour']],
+]){
+  for(const [labels,count,bold] of [
+    [rule,5,false],[step,10,true],[day,5,true],[[tip],5,true],[[fact],10,false],
+    [qa,10,false],[myth,10,true],[sections,5,false],[null,10,true],[null,5,false]
+  ]){
+    const plain=Array.from({length:count},(_,i)=>{
+      const label=!labels ? (count-i)+'.' : (Array.isArray(labels)?labels[i%labels.length]:labels+' '+(i+1))+':'
+      return label+' '+fala(11+i,l)
+    })
+    const pasted=plain.map(line=>bold?line.replace(/^(.+?[:.]) (\S+) (\S+)/,'**$1** $2 **$3**'):line).join('\n')
+    assert.equal(detectPastedScript(pasted,true).reason,'long_prose')
+    const r=await preservar(run,35,l,pasted)
+    assert.equal(normal(falaColada3012(r.script)),normal(plain.join(' ')),pasted)
+    listas++
+  }
+}
+for(const [a,b,q,r] of [
+  ['Anna','Ben','Ready?','Almost.'],['Host','Guest','What happened?','We left early.'],
+  ['Doctor','Patient','Does it hurt?','A little.'],['Mother','Son','Hungry?','Yes!'],
+  ['Ana','José','¿Vienes?','Ahora voy.'],['Madre','Hija','¿Dormiste?','Muy bien.'],
+  ['Maestra','Alumno','¿Entiendes?','Sí.'],['Léa','Émile','Tu viens ?','Oui.'],
+  ['Père','Fille','On part ?','Tout de suite.'],['Vendeur','Cliente','Du pain ?','Deux baguettes.'],
+  ['Käthe','Hans','Kommst du?','Ja.'],['Lehrerin','Schüler','Alles klar?','Ja.'],
+  ['Vater','Tochter','Hunger?','Ein bisschen.'],['A','B','Tea?','Please.'],
+  ['मोटू','चुटकी','भीम घर पर है क्या?','हाँ।']
+]){
+  const text=[a+': '+q,b+': '+r,a+': '+q,b+': '+r].join('\n')
+  assert.equal(detectPastedScript(text,true).reason,'dialogue',a)
+  const result=await run(35,[[text],[text],[text]],{topic:text})
+  assert.equal(result.pastedReason,'dialogue',a)
+  assert.ok(!result.palavras3012)
+  conversas++
+}
+console.log({listas,conversas})
 const topic=fala(103)
 for(const answer of [
   [new Error('offline')],[''],['{'],['null'],['shorter speech'],['{"shots":[]}'],['{"shots":[1]}'],
@@ -129,6 +185,21 @@ function execute(env,code) {
 }
 const ref=current=>({current})
 const noop=()=>{}
+// Render the real long-script action and click it, including the paid Fast path.
+const action=trecho(C,'            {limiteLongo3012\n','          </> : escolha ?').trim().slice(1,-1)
+const jsx=ts.transpileModule('const button = '+action,{fileName:'button.tsx',
+  compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText
+for(const [mode,limit] of [['fast',null],['cinematic_ai',null],['cinematic_ai',{tipo:'sobe'}]]){
+  const clicks=[]
+  const button=execute({mode,filmPlanSource:topic,duration:35,falaColada3012,
+    palavrasNaRevisao:{motivo:'longo',fit:{speech:60}},medirRoteiro:mode==='fast'?assert.fail:()=>limit,
+    pararNaCaixa:t=>clicks.push(['edit',t]),abrirRoteiroLongo:(m,t)=>clicks.push([m,t]),
+    React:{createElement:(_,props,label)=>({...props,label})}},
+    trecho(C,'  const falaLonga3012 =','  const narracaoDoPlano =')+jsx+'return button')
+  assert.equal(button.label,limit?'Review length options':'Edit my script')
+  button.onClick()
+  assert.deepEqual(clicks,[[limit||'edit',topic]])
+}
 const {custoNoBotao}=load('lib/create/motorOpcional.ts')
 const {creditCostForDuration}=load('lib/credits/engineCost.ts')
 const preco=regraDaConta=>execute({regraDaConta,custoNoBotao,mode:'cinematic_ai',aiEngine:'seedance',
@@ -232,6 +303,7 @@ console.log('Avisos, preço e evento fechado OK')
 // change for the idea control, and compare protected paths to the local HEAD.
 const previous=execFileSync('git',['show','HEAD:'+G],{encoding:'utf8',maxBuffer:1024*1024})
 const base=world({[G]:previous})
+const referencia=world({[G]:execFileSync('git',['show','02ee0e933:'+G],{encoding:'utf8'})})
 const zero=world({[G]:src(G).replace('const bordas3012 = alvoSegundos > 15','const bordas3012 = false && alvoSegundos > 15')})
 const resposta='HOOK: [Pexels: blue ocean waves] '+sentence(13)+'\nMICRO REWARD 1: [Pexels: old sailboat] '+sentence(13)+'\nPAYOFF: [Pexels: sailor smiling] '+sentence(12)
 for(const [nome,seconds,extra] of [
@@ -241,6 +313,8 @@ for(const [nome,seconds,extra] of [
   ['diálogo',35,{topic:'Nora: Where did you leave the pearl?\nAna: In the boat.\nNora: I will go and get it.'}],
   ['Kling',35,{topic,engine:'cinematic_kling'}],
   ['Kling 4',15,{topic,engine:'cinematic_hollywood'}],
+  ...['cinematic_kling','cinematic_hollywood'].flatMap(engine=>[30,35,45,60].map(s=>
+    [engine+' '+s,s,{topic:'A small boat',engine}])),
 ]){
   const comparar=async fn=>{
     const {calls,event,events,...body}=await fn(seconds,[[resposta],[resposta],[resposta]],extra)
@@ -248,28 +322,33 @@ for(const [nome,seconds,extra] of [
     return JSON.stringify({body,requests:calls.map(c=>c.req)})
   }
   const gratis=nome==='grátis'
-  const b=await comparar(gratis?world({[G]:previous},'free'):nome==='ideia curta'?zero:base)
+  const b=await comparar(gratis?world({[G]:previous},'free'):nome==='ideia curta'?zero:nome.startsWith('cinematic_')?referencia:base)
   assert.equal(await comparar(gratis?world({},'free'):run),b,nome)
   console.log('Mesmos bytes de roteiro, resposta e pedidos ao modelo:',nome)
 }
 
 // Fast must retain the old behavior except on a confirmed, paid paste.
 const F='app/api/generate-video-fast/route.ts'
-const fast=(texto,s=35,price=creditCostForDuration('fast',true,s))=>{
+const fast=async(texto,s=35,price=creditCostForDuration('fast',true,s),regra='filme')=>{
   const parsedScript=parseUserScript(texto)
   const {rate:fastRate}=reguaDoServidorNaTela({script:texto,engine:'fast',language:'en',seconds:s})
   const body={custo_3012:price,segundos_3012:s,script_mode:'verbatim',revisao_3012:'colado'}
-  return execute({body,prompt:texto,parsedScript,marcadoresValidos:parsedScript.hasMarkers,duration:s,
-    fastRate,SUPPORTED_DURATIONS:tempos,NextResponse:{json:b=>b},guardaDaFala3012,falaColada3012,creditCostForDuration},
+  return execute({supabase:{},user:{id:'offline'},regraDaConta:async()=>regra,body,prompt:texto,parsedScript,marcadoresValidos:parsedScript.hasMarkers,duration:s,
+    fastRate,SUPPORTED_DURATIONS:tempos,NextResponse:{json:b=>b},guardaDaFala3012,falaColada3012,creditCostForDuration:(...args)=>{
+      assert.equal(args[3],regra);return creditCostForDuration(...args)}},
+    'return (async()=>{'+
     trecho(F,'    const revisao3012 = body.revisao_3012','    const briefColado =')+
     'const falaPropria=parsedScript.narration;\n'+trecho(F,'    if (revisao3012) {\n      const m = guardaDaFala3012','    } else if (ownScript) {')+
-    '} return {falaPropria,fastRate}')
+    '} return {falaPropria,fastRate}})()')
 }
-assert.equal(fast(topic).falaPropria,topic)
-assert.equal(fast(topic,35,100).motivo,'preco')
-assert.equal(fast(fala(435)).motivo,'longo')
-assert.equal(fast(fala(45),60).motivo,'curto')
-assert.equal(fast(fala(45),60).charged,false)
+for(const regra of ['filme','segundo']) assert.equal((await fast(topic,35,undefined,regra)).falaPropria,topic)
+const semRegra=await fast(topic,35,undefined,null)
+assert.equal(semRegra.motivo,'preco')
+assert.equal(semRegra.charged,false)
+assert.equal((await fast(topic,35,100)).motivo,'preco')
+assert.equal((await fast(fala(435))).motivo,'longo')
+assert.equal((await fast(fala(45),60)).motivo,'curto')
+assert.equal((await fast(fala(45),60)).charged,false)
 const dado=filmar(fala(45),'en',90)
 assert.equal(dado.motivo,'curto')
 assert.equal(dado.charged,false)
@@ -282,7 +361,7 @@ for(const granted of [false,true]){
   execute({duration:90,window:{Notification},Notification,document:{hidden:true},aprovacao3012:ref(null),
     approvedCompletionRef:ref(false),generationInFlightRef:ref(true),setScriptTooShort:noop,setFalhaRevisao3012:noop,
     alarme3012,medirPalavras3012:()=>dado,trackClosedEvent:(...a)=>alarmes.push(a),setError:e=>tela.push(e),setPhase:p=>fases.push(p),dado,topic},
-    trecho(C,'  function pararRevisao3012','  const narracaoDoPlano =')+"pararRevisao3012('curto',true,topic,dado)")
+    trecho(C,'  function pararRevisao3012','  const falaLonga3012 =')+"pararRevisao3012('curto',true,topic,dado)")
   assert.deepEqual(fases,['failed'])
   assert.deepEqual(tela,[dado.error])
   assert.equal(alarmes.length,1)

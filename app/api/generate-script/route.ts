@@ -26,7 +26,7 @@ import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
-import { fantasma } from '@/lib/clienteFantasma/contexto'
+import { fantasma, recusarEnsaio } from '@/lib/clienteFantasma/contexto'
 import { writeServerEvent } from '@/lib/serverEvents'
 const eventoDoSite = writeServerEvent
 import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
@@ -377,8 +377,7 @@ const prazos3012 = (modo: string) => modo === 'public'
 const tempoEsgotado3012 = () => NextResponse.json({ error: 'Script timed out', retryable: true }, { status: 504 })
 
 export async function POST(req: NextRequest) {
-  // Este cabeçalho só pode RECUSAR. Sem a referência interna nunca cair no POST normal.
-  if (req.headers?.get?.('x-kineo-fantasma') && !fantasma(req)) return NextResponse.json({}, { status: 403 })
+  if (recusarEnsaio(req)) return NextResponse.json({}, { status: 403 })
   const inicio = Date.now()
   let soltar = () => {}
   let expirar!: () => void
@@ -533,7 +532,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const bordas3012 = alvoSegundos > 15 && !fastGratis3012 && body.forceAuthoring !== true &&
       !/kling|hollywood/i.test(String(body.engine)) && lerVoiceMode(body.voice_mode) !== 'characters'
       ? separarPostagem3012(topic) : null
-    const colado = detectPastedScript(bordas3012?.fala ?? topic)
+    const colado = detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 1 — a causa para cliente] — o Studio no modo "Let AI structure" (e o escritor do
     // servidor) pede o roteiro aqui; o piso era 3,1 × segundos (30 s = 93 palavras, 35 s = 109; teto real 83 e 96) e o roteiro MARCADO vai como literal
     // ao filme em blocos: a montagem não escala e cortava o fim. Quando a duração vai em blocos (a MESMA vaiEmBlocos0912 + reguaDoMultiBloco0912 da rota,
@@ -695,7 +694,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // pago (lib/kling4TrialScript faixaDoKling4PagoNoEscritor). Sem a medição da voz antes do POST, o teto da faixa é também o teto duro.
     // PALAVRAS-DA-PESSOA-3012. Never send these sentences to a writer.
     if (colado.pasted && alvoSegundos > 15 && bordas3012 && colado.reason === 'long_prose' &&
-        !falasRotuladas2512(bordas3012.fala)) {
+        (colado.listaRotulada || !falasRotuladas2512(bordas3012.fala))) {
       const { fala, postagem } = bordas3012
       const partes = partesInteiras3012(fala, language, alvoSegundos)
       let script = fala
@@ -719,8 +718,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         blocos: engine === 'seedance', persona: persona?.defaultSpeed })
       const { palavras: words, piso: minWords } = medida
       const fits = !medida.motivo
-      await gravarComTeto0212(() => writeServerEvent({ name: 'script_written', userId: user.id, path: '/api/generate-script',
-        metadata: { words, min_words: minWords, fits, language, engine, target_seconds: alvoSegundos,
+      await gravarComTeto0212(() => writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
+        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200),
+          family: rate.family, voice: persona?.voice ?? regua.voice, words_per_second: rate.wordsPerSecond,
+          words, min_words: minWords, fits, language, engine, target_seconds: alvoSegundos,
           pasted_script: true, intact_3012: true, shots: script !== fala ? partes.length : 0, ...cartao2812(script) } })).catch(() => undefined)
       return NextResponse.json({ script, alreadyStructured: false, pastedScript: true, pastedReason: colado.reason,
         palavras3012: true, postagem, targetSeconds: alvoSegundos, words, minWords, fits, wordsPerSecond: rate.wordsPerSecond, family: rate.family })
@@ -921,7 +922,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       script = fimDoFilmeCurto.script
       versoesDoFilmeCurto.push(versaoDoFilmeCurto(script)) // KINEO-PONTAS-15S-IDIOMA: a 1ª versão, já fechada
     }
-    const faixaNossa = filmeCurto || colado.pasted ? null : {
+    const faixaNossa = filmeCurto || colado.pasted || /kling|hollywood/i.test(String(body.engine)) ? null : {
       min: alvoPalavras,
       max: faixaEmBlocos0912?.max ?? maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo),
     }

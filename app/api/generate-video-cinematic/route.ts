@@ -216,7 +216,7 @@ import { alertarFundadorFalSemSaldo } from '@/lib/filaQuedaFalServer' // KINEO-F
 // guardadas (mesmo padrão do cinematic-clip-status).
 import { createHash } from 'crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { fantasma } from '@/lib/clienteFantasma/contexto'
+import { fantasma, recusarEnsaio } from '@/lib/clienteFantasma/contexto'
 import { writeServerEvent } from '@/lib/serverEvents'
 const eventoDoSite = writeServerEvent
 import { agirNaFicha2612, comAsTrocas2612, type CorrecaoDaFicha2612, FICHA_CERTA_2612_VERSAO, FICHA_CERTA_EVENTO_2612, FICHA_CERTA_NOS_BLOCOS_2612, FICHA_CERTA_RELEITURA_MS } from '@/lib/cinematic/fichaCerta2612' // KINEO-FICHA-CERTA-2612
@@ -1779,8 +1779,7 @@ async function logCinematicRefusal(
 }
 
 export async function POST(req: NextRequest) {
-  // Este cabeçalho só pode RECUSAR. Sem a referência interna nunca cair no POST normal.
-  if (req.headers?.get?.('x-kineo-fantasma') && !fantasma(req)) return NextResponse.json({}, { status: 403 })
+  if (recusarEnsaio(req)) return NextResponse.json({}, { status: 403 })
   // KINEO-353A — TODO o corpo roda dentro de um contexto proprio. Duas
   // requisicoes simultaneas na mesma instancia nao se enxergam mais.
   return despacho.run(novoContextoDeDespacho(), async () => {
@@ -2479,9 +2478,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
+    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (revisado3012 && body.revisao_3012 === 'colado' && !parsedScript.hasMarkers)
       parsedScript.narration = falaColada3012(prompt)
-    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     if (typeof recadosNaFala2712 === 'function') { // KINEO-FALA-LIMPA-2712 — quantos recados ao editor o parser tirou da voz: só números
       const recados2712 = recadosNaFala2712(prompt)
@@ -4344,7 +4343,7 @@ ${prompt}`) } catch { return null } })()
       return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: razao }, { status: 422 })
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
-      let fit = medida3012?.fit ?? narrationFitAt(parsedScript.narration, duration, narrationRate)
+      let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
       if (!fit.ok && pronta2912) fit = { ...fit, ok: true, missingWords: 0 }
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }

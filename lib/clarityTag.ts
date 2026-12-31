@@ -39,6 +39,11 @@ export const CLARITY_BLOCKED_PREFIXES = [
 
 export function clarityAllowedPath(pathname: string | null | undefined): boolean {
   const path = (pathname ?? '/').split('?')[0].split('#')[0].toLowerCase() || '/'
+  if (/^\/v\/[^/]+\/?$/.test(path)) {
+    const query = (pathname ?? '').split('#')[0].split('?')[1]
+    const ready = new URLSearchParams(query).getAll('ready')
+    if (ready.length === 1 && ready[0] === '1') return false
+  }
   return !CLARITY_BLOCKED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 

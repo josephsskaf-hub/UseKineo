@@ -3,12 +3,11 @@ import type { User } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { POST as escrever, maxDuration as prazoServidor } from '@/app/api/generate-script/route'
 import { POST as filmar } from '@/app/api/generate-video-cinematic/route'
-import { temFaixaDoEscritor, decisaoDaTela, medirNaTela, esperaCinematico, esperaRoteiro } from '@/lib/create/revisaoDaTela3012'
+import { temFaixaDoEscritor, decisaoDaTela, esperaCinematico, esperaRoteiro } from '@/lib/create/revisaoDaTela3012'
 import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
 import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
 import { custoNoBotao } from '@/lib/create/motorOpcional'
 import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701'
-import { limiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { STANDARD_DURATIONS, isStandardDuration } from '@/lib/standardDurations'
 import { parseUserScript } from '@/lib/scriptParser'
 import { reguaDoServidorNaTela } from '@/lib/contadorVoz'
@@ -36,7 +35,7 @@ async function ate<T>(prazo: number, acao: () => Promise<T>) {
 }
 
 export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promise<Resultado> {
-  const inicio = Date.now(), modelo = limite.porCaso(), regra = regraDeQuemChega(inicio)
+  const inicio = Date.now(), modelo = limite.porCaso(), regra = c.caso === '13' ? 'filme' : regraDeQuemChega(inicio)
   let passo: Passo = 'roteiro'
   const ctx = { pessoa, banco: perfil(pessoa, !!c.gratis, regra), modelo }
   const comum = { como_cliente: true, engine: 'seedance', aspect: '9:16', language: c.lingua, language_chosen: true,
@@ -74,13 +73,11 @@ export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promis
     if (r.targetSeconds !== duration) return 'opcoes'
     if (!c.colado && duration > 15 && (r.pastedScript !== false || !temFaixaDoEscritor(r, duration))) return 'opcoes'
     if (c.colado) {
-      const escolha = decisaoDaTela(duration, STANDARD_DURATIONS,
-        s => medirNaTela(script, s, 'seedance', c.lingua, true, comum.aspect, STANDARD_DURATIONS))
+      const escolha = decisaoDaTela({ script, engine: 'seedance', language: c.lingua,
+        duration, opcoes: STANDARD_DURATIONS, saldo: 500, custo: s => custoNoBotao('seedance',s,null,regra)! })
       if (c.caso === '3' && escolha.acao !== 'alongar_ou_dividir') return 'opcoes'
       if (escolha.acao === 'alongar_ou_dividir' && ['2','3','4'].includes(c.caso)) {
-        const opcao = limiteDoRoteiro({ script: falaColada3012(script), engine: 'seedance', language: c.lingua,
-          duration, opcoes: STANDARD_DURATIONS, saldo: 500, custo: s => custoNoBotao('seedance',s,null,regra)!,
-          falaDoServidor: escolha.medida.fit.speech })
+        const opcao = escolha.limite
         if (!opcao || !isStandardDuration(opcao.segundos)) return 'opcoes'
         if (opcao.tipo === 'divide') {
           if (!opcao.parte2 || normal(opcao.parte1 + ' ' + opcao.parte2) !== original) return 'palavras'
@@ -88,13 +85,13 @@ export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promis
           esperado = normal(script)
         }
         duration = opcao.segundos
-      } else if (c.caso === '5') {
-        if (escolha.acao !== 'completar' || escolha.curta !== 30) return 'opcoes'
+      } else if (c.caso === '5' || c.caso === '13') {
+        if (escolha.acao !== 'completar' || escolha.curta !== (c.caso === '13' ? 35 : 30)) return 'opcoes'
         duration = escolha.curta
       } else if (escolha.acao !== 'confirmar') return 'opcoes'
     }
     const preco = custoNoBotao('seedance', duration, null, regra)
-    if (preco == null) return 'preco'
+    if (preco == null || (c.caso === '13' && preco !== 21)) return 'preco'
     passo = 'fala'
     const lido = parseUserScript(script)
     if (c.personagens) {

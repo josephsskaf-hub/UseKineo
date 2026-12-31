@@ -17,6 +17,8 @@ const compiledSources = new Map()
 const moduleTimeout = process.platform === 'win32' ? 20_000 : 5_000
 export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source: transformSource = /** @type {null | ((file: string, text: string) => string)} */ (null), evaluationTimeoutMs = moduleTimeout } = {}) {
   const root = process.cwd(), cache = new Map()
+  // Uma base Git pode importar um módulo que ainda não existe nesta árvore.
+  const fromBase = file => transformSource?.gitFiles?.has(path.relative(root, file).split(path.sep).join('/'))
   const unavailable = name => { throw new Error(`Offline test forbids ${name}`) }
   const external = {
     'node:crypto': crypto, crypto,
@@ -39,12 +41,12 @@ export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source
       : specifier.startsWith('.') ? path.resolve(parent, specifier) : path.resolve(root, specifier)
     if (!filename.startsWith(root + path.sep)) throw new Error(`Module outside test workspace: ${specifier}`)
     if (/\.json$/.test(filename) && fs.existsSync(filename)) return JSON.parse(fs.readFileSync(filename, 'utf8')) // KINEO-APRESENTADORES-2410
-    if (!fs.existsSync(filename)) filename += fs.existsSync(filename + '.ts') ? '.ts' : '.tsx'
-    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+    if (!fs.existsSync(filename) && !fromBase(filename)) filename += fs.existsSync(filename + '.ts') || fromBase(filename + '.ts') ? '.ts' : '.tsx'
+    if ((!fs.existsSync(filename) && !fromBase(filename)) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
     cache.set(filename, exports)
-    const raw = fs.readFileSync(filename, 'utf8')
+    const raw = fromBase(filename) && !fs.existsSync(filename) ? '' : fs.readFileSync(filename, 'utf8')
     const source = transformSource ? transformSource(path.relative(root, filename).split(path.sep).join('/'), raw.replace(/\r\n/g, '\n')) : raw
     const compileKey = filename + '\0' + source
     let code = compiledSources.get(compileKey)

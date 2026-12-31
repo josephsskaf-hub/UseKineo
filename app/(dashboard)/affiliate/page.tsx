@@ -3,7 +3,7 @@
 // Affiliate self-serve page. Fetches /api/affiliate/me and renders one of four
 // states: not-an-affiliate (apply CTA), pending, active (link + KPIs + recent
 // commissions), or suspended. Presentation follows the active site theme.
-// Amounts arrive in CENTS and are divided by 100 for display.
+// Commission amounts arrive in cents. Paid views arrive in USD.
 //
 // PUSH #101 — two changes:
 // 1. TELEMETRY. Applying was a completely blind funnel step on the client.
@@ -41,7 +41,8 @@ import {
 import { resolveAffiliateNextMission } from '@/lib/growth/affiliateNextMission'
 // KINEO-AFILIADOS-FABLE-0912 — a entrada do programa (quem ainda não é afiliado) virou uma página de verdade.
 import AffiliateProgramLanding from '@/components/affiliate/AffiliateProgramLanding'
-import PartnerOverview from '@/components/affiliate/PartnerOverview'
+import PartnerOverview, { PaidViewsCard } from '@/components/affiliate/PartnerOverview'
+import type { PaidView } from '@/lib/affiliatePaidViews'
 import type { CommissionDay } from '@/lib/partnerStatement'
 
 // KINEO-ORFAOS-CLIQUE-2026-08-14 — este helper era `fetch('/api/events')` cru,
@@ -86,6 +87,7 @@ interface AffiliateMe {
   stats?: { clicks: number; signups: number; paid: number }
   earnings?: { pending: number; approved: number; paid: number; total: number }
   commission_days?: CommissionDay[]
+  paidViews?: PaidView[]
   recent?: Commission[]
   // KINEO-AFILIADO-POR-POST-1610 — "Your links": por post (`&p=`) e origem, 30 dias, só contagens.
   links?: AffiliateLinks | { available: false }
@@ -740,6 +742,7 @@ export default function AffiliatePage() {
       <PartnerOverview rate={ratePct} days={data.commission_days} balance={data.earnings}
         paid={stats?.paid} copy={copyLink} copied={copied} link={link} destination={selectedDestination.label} />
       <FunnelStrip links={data.links} />
+      <PaidViewsCard posts={data.paidViews} />
 
       {/* Growth funnel mission. The same lifetime counters already loaded by
           /api/affiliate/me now choose exactly one next move: distribution,

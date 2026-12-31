@@ -1,5 +1,6 @@
 import { reguaDoServidorNaTela, type ContadorMotor } from '@/lib/contadorVoz'
 import type { NarrationLanguage } from '@/lib/textLanguage'
+import { limiteDoRoteiro, type PedidoDoRoteiro } from './roteiroLongo'
 import { guardaDaFala3012 } from './guardaDaFala3012'
 import { falaColada3012 } from './palavrasDaPessoa3012'
 
@@ -22,10 +23,16 @@ export function medirNaTela(script: string, segundos: number, engine: ContadorMo
     blocos: engine === 'seedance' && aspecto === '9:16' })
 }
 
-export function decisaoDaTela<T extends number>(duration: number, opcoes: readonly T[], medir: (s: number) => ReturnType<typeof medirNaTela>) {
-  const medida = medir(duration)
-  const curta = medida.motivo === 'curto' ? opcoes.filter(s => s > 15 && s < duration)
+// Revisão da tela para narração colada, sem edição, no Standard vertical.
+export function decisaoDaTela<T extends number>(p: Omit<PedidoDoRoteiro, 'opcoes'> & { opcoes: readonly T[] }) {
+  const { script, duration, language, engine } = p
+  const medir = (s: number) => medirNaTela(script, s, engine, language, true, '9:16', p.opcoes)
+  const medida = duration > 15 ? medir(duration) : null
+  const curta = medida?.motivo === 'curto' ? p.opcoes.filter(s => s > 15 && s < duration)
     .sort((a,b) => b-a).find(s => !medir(s).motivo) : undefined
-  const acao = medida.motivo === 'longo' ? 'alongar_ou_dividir' : medida.motivo === 'curto' ? 'completar' : 'confirmar'
-  return { medida, curta, acao }
+  const fala = medida?.motivo === 'longo' ? falaColada3012(script) : ''
+  const limite = fala ? limiteDoRoteiro({ ...p, script: fala, falaDoServidor: medida?.fit.speech }) : null
+  const acao = medida?.motivo === 'longo' ? (limite ? 'alongar_ou_dividir' : 'editar')
+    : medida?.motivo === 'curto' ? 'completar' : 'confirmar'
+  return { medida, curta, limite, acao }
 }
