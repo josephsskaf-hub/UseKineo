@@ -13,13 +13,13 @@ const db = { from(nome) {
       return this
     }, maybeSingle() { return { data: linhas[0] } } }
 } }
-let claim = null
+let claim = null, actor = null, acessos = 0
 const load = createOfflineLoader({
   env: { NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: 'teste' },
   mocks: {
     'next/server': { NextResponse: { json: body => body } },
-    '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: () => ({ data: { user: { id: userId } } }) } }) },
-    '@supabase/supabase-js': { createClient: () => db },
+    '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: () => ({ data: { user: actor } }) } }) },
+    '@supabase/supabase-js': { createClient: () => { acessos++; return db } },
     '@/lib/cinematic/claim': { loadVerifiedCinematicClaim: () => ({ ok: true, claim }), CINEMATIC_DELIVERABLE_REFUND_REASONS: new Set(['provider_failed_refunded']) },
     '@/lib/cinematic/qualityRejection': {}, '@/lib/cinematic/sceneRetry': {},
   },
@@ -32,6 +32,11 @@ const metadata = { generation_id: generationId, render_id: renderId, status: 'do
 tabelas.events.push({ id: claimId, name: c.COMPOSE_CLAIM_EVENT, path: c.COMPOSE_CLAIM_PATH, session_id: generationId, user_id: userId, metadata })
 const pronto = { id: 'ilha', user_id: userId, render_id: renderId, status: 'completed', video_url: '/ilha.mp4', created_at: '2001-01-01' }
 tabelas.videos.push({ ...pronto, user_id: 'outro', video_url: '/privado' }, { ...pronto, render_id: 'outra', video_url: '/recente' }, pronto)
+assert.ok((await ler()).error)
+assert.equal(acessos,0,'visita não consulta dados')
+actor = { id: 'outra-conta' }
+assert.equal((await ler()).video_url,undefined)
+actor = { id: userId }
 assert.equal((await ler()).video_url, '/ilha.mp4')
 assert.equal((await ler('renderId=' + renderId)).video_url, '/ilha.mp4')
 assert.equal((await ler('generationId=outra-historia')).video_url, undefined)
