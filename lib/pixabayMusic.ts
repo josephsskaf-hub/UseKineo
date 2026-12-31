@@ -36,6 +36,7 @@
  */
 
 const OPENVERSE_API = 'https://api.openverse.org/v1/audio/'
+import type { Clima3112 } from '@/lib/musicaDaHistoria3112'
 
 // Dark/cinematic/phonk-adjacent searches matching the channel's style.
 const SEARCH_QUERIES = [
@@ -49,7 +50,7 @@ const SEARCH_QUERIES = [
 // LAYER 2 — curated CC0 tracks on our own Supabase Storage (bucket `music`,
 // public). Uploaded + validated 03/07/2026: every URL returned HTTP 200 with
 // content-type audio/mpeg and a byte size matching the Freesound original.
-const SUPABASE_MUSIC_BASE =
+export const SUPABASE_MUSIC_BASE =
   'https://cqqukkvjjrguayiyjvhh.supabase.co/storage/v1/object/public/music'
 
 // ⚠ REDE DE SEGURANÇA, e SÓ isso. Hoje MOOD_TRACKS cobre os 6 climas, então o
@@ -88,6 +89,46 @@ const FALLBACK_TRACKS = [
 // sempre os mesmos". Não era impressão — era o catálogo.
 // Agora 6 climas e 59 faixas, ZERO repetida entre grupos.
 export type MusicMood = 'suspense' | 'epic' | 'hustle' | 'tech' | 'emotional' | 'nature'
+
+export const catalogo3112: Record<Clima3112, MusicMood> = {
+  tender: 'emotional', playful: 'nature', funny: 'nature', wonder: 'nature',
+  adventure: 'epic', hopeful: 'emotional', romantic: 'emotional', celebration: 'nature',
+  calm: 'nature', melancholic: 'emotional', grief: 'emotional', mysterious: 'suspense',
+  tense: 'suspense', eerie: 'suspense', battle: 'epic', epic: 'epic', modern_tech: 'tech', energetic: 'hustle',
+}
+
+// Bucket público music, prefixo <clima>/. A primeira faixa enviada cria a pasta.
+export type ListarFaixas3112 = (prefixo: string) => Promise<{ data: { name: string }[] | null; error: unknown }>
+const pastas = new Map<Clima3112, { ate: number; nomes: Promise<string[]> }>()
+export function atualizarPasta3112(c: Clima3112) { pastas.delete(c) }
+
+async function nomes3112(c: Clima3112, listar: ListarFaixas3112) {
+  const atual = pastas.get(c)
+  if (atual && atual.ate > Date.now()) return atual.nomes
+  let valida = false
+  const nomes = (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 300) })
+      const pasta = await Promise.race([listar(c), limite])
+      if (!pasta || pasta.error || !pasta.data) return []
+      valida = true
+      return pasta.data.map(f => f.name).filter(n => /^[^/\\]+\.mp3$/i.test(n)).sort()
+    } catch { return [] }
+    finally { clearTimeout(timer) }
+  })()
+  pastas.set(c, { ate: Date.now() + 600_000, nomes })
+  const faixas = await nomes
+  if (!valida && pastas.get(c)?.nomes === nomes) pastas.delete(c)
+  return faixas
+}
+
+export async function faixaDaHistoria3112(c: Clima3112, seed?: string, listar?: ListarFaixas3112) {
+  if (!Object.prototype.hasOwnProperty.call(catalogo3112, c)) return null
+  const mp3 = listar ? await nomes3112(c, listar) : []
+  if (mp3.length) return `${SUPABASE_MUSIC_BASE}/${c}/${encodeURIComponent(mp3[pickIndex(mp3.length, seed, c)])}`
+  return getBackgroundMusicUrl(seed, catalogo3112[c])
+}
 
 // KINEO-MUSIC-SINERGIA-2026-08-19 (fundador: "a trilha precisa ter sinergia
 // com o vídeo, em TODOS os motores"). Três defeitos consertados aqui, sem

@@ -26,6 +26,8 @@ import { narrationLanguage, resolveNarrationLanguage, type NarrationLanguage } f
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
 import { generoDoNarradorNoClaim, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { resolveMusicDirection } from '@/lib/musicDirection'
+import { musicaDaHistoriaLigada } from '@/lib/audioNoClique'
+import { decidirMusica3112 } from '@/lib/musicaDaHistoria3112'
 import { esperarLyria, lyriaPromptFor, submeterLyria } from '@/lib/lyriaMusic'
 import { hollywoodVoiceFromClaim, resolveHollywoodVoice, synthesizeHostSpeech } from '@/lib/hollywood/hostVoice'
 import { collectSceneNarrations, type SceneSpeechEngine } from '@/lib/cinematic/speechContract'
@@ -105,6 +107,12 @@ export async function agendarAudioNoClique(a: {
   response: Record<string, unknown>
   bodyVertical: unknown
   bodyLanguage: unknown
+  original?: unknown
+  roteiro?: unknown
+  musicMood?: unknown
+  infantil?: boolean
+  look?: unknown
+  somenteCatalogo?: boolean
 }): Promise<boolean> {
   try {
     if (!podeAdiarParaDepoisDaResposta()) return false
@@ -119,7 +127,9 @@ export async function agendarAudioNoClique(a: {
     // KINEO-FALA-PARA-CLIENTE-2611 ≡ compose: o filme pedido falado narra SEM os rótulos "Nome:" (1); o enviado falado não aquece a voz que não toca (4)
     const falaPedida2611 = falaPedidaNoClaim2611(r), falaEnviada2611 = falaPedida2611 && falaEnviadaNoClaim2611(r)
     const voiceoverScript = falaPedida2611 ? semRotulosDaFala2611(narracaoBruta) || narracaoBruta : narracaoBruta
-    if (!voiceoverScript) return false
+    const historia = musicaDaHistoriaLigada()
+    const roteiro = [a.roteiro, r.prompt, a.original].find((s): s is string => typeof s === 'string' && !!s.trim())
+    if (!voiceoverScript && (!historia || !roteiro)) return false
     // ≡ compose: o claim assinado (narration_voice) vence o corpo antes de vertical/speed nascerem; senão o corpo do
     // cliente, que manda vertical = o mesmo `vertical` deste despacho e speed = response.speed.
     let verticalRaw: unknown = a.bodyVertical
@@ -128,23 +138,24 @@ export async function agendarAudioNoClique(a: {
     if (assinada) { verticalRaw = assinada.vertical; speedRaw = assinada.speed }
     const vertical = typeof verticalRaw === 'string' && verticalRaw.trim() ? verticalRaw.trim().toLowerCase() : undefined
     const explicitSpeed = velocidadeExplicita(speedRaw)
-    const language = narrationLanguage(r.language) ?? resolveNarrationLanguage(a.bodyLanguage, voiceoverScript).language // ≡ compose — KINEO-VOZ-NATIVA-HOLLYWOOD-0211b: o idioma do claim vence; sem ele, a interface cede ao idioma claro do roteiro (resolveNarrationLanguage(body.language, voiceoverScript), compose :783/:848). Era a interface crua ('en' com roteiro pt = voz americana no cache)
+    const language = narrationLanguage(r.language) ?? resolveNarrationLanguage(a.bodyLanguage, voiceoverScript || roteiro || '').language // ≡ compose — KINEO-VOZ-NATIVA-HOLLYWOOD-0211b: o idioma do claim vence; sem ele, a interface cede ao idioma claro do roteiro (resolveNarrationLanguage(body.language, voiceoverScript), compose :783/:848). Era a interface crua ('en' com roteiro pt = voz americana no cache)
     const topic = typeof r.prompt === 'string' ? r.prompt : '' // o cliente manda topic = o pedido despachado
 
     // Trilha: ≡ compose selectMusicForScript({ script, rawScript: `${raw}\n${topic}`, vertical }).
-    const direction = resolveMusicDirection({ script: voiceoverScript, rawScript: `${rawVoiceover}\n${topic}`, vertical })
-    const promptMusica = direction.enabled ? lyriaPromptFor(direction.mood, direction) : null
+    const direction = historia ? null : resolveMusicDirection({ script: voiceoverScript, rawScript: `${rawVoiceover}\n${topic}`, vertical })
+    const promptMusica = direction?.enabled ? lyriaPromptFor(direction.mood, direction) : null
 
     const hollywood = HOLLYWOOD_FAMILY.has(a.quality)
     let voz: PedidoDeAquecimento['voz'] = null
     const cenas: PedidoDeAquecimento['cenas'] = []
-    if (!hollywood) {
+    // Kling 4 pago já tem voz reservada. Lê o clima, sem comprar Lyria ou voz.
+    if (voiceoverScript && !a.somenteCatalogo && !hollywood) {
       // ≡ compose: o texto só é falado como está com speed explícito ou roteiro verbatim no claim; fora disso o compose
       // reescreve o texto antes do TTS e a chave não é derivável daqui.
       if ((explicitSpeed != null || r.verbatim === true) && !falaEnviada2611) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
         voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}`, genero: generoDoNarradorNoClaim(r) /* KINEO-FILTROS-2-3-0112 (c) */, ...(tempoDaVozJusta2712(r) ? { caberEm: tempoDaVozJusta2712(r) as number } : {}) /* FALA-QUE-CABE-2712 */ })
       }
-    } else {
+    } else if (voiceoverScript && !a.somenteCatalogo) {
       // ≡ compose (estrada hollywood): engines normalizados, narrações por cena, voz fixada pelo claim (host_voice) ou
       // pelo roteiro inteiro, velocidade = a da voz × a explícita.
       const engines = Array.isArray(r.scene_engines) ? r.scene_engines : []
@@ -170,6 +181,19 @@ export async function agendarAudioNoClique(a: {
     }
 
     const pedido: PedidoDeAquecimento = { generationId: a.generationId, userId: a.userId, promptMusica, voz, cenas, esperaDaTrilhaMs: 150_000 }
+    if (historia) {
+      pedido.somenteCatalogo = a.somenteCatalogo
+      pedido.decidirMusica = () => {
+        // Em Hollywood a voz pode omitir diálogos. Conservar o roteiro completo e o desfecho narrado.
+        const juntar = (partes: unknown[]) => [...new Set(partes.filter((p): p is string => typeof p === 'string' && !!p.trim()))].join('\n')
+        return decidirMusica3112({
+          script: juntar([a.roteiro, topic, rawVoiceover]) || roteiro || '',
+          look: a.look, nicho: r.niche ?? a.bodyVertical,
+          rawScript: juntar([rawVoiceover, topic, a.original, a.roteiro]),
+          vertical: a.infantil ? 'kids_story' : vertical, musicMood: a.musicMood,
+        }, a.generationId)
+      }
+    }
     const reserva = await reservarAquecimento(db, pedido, Date.now())
     if (!reserva.ok) return false
     const agendou = depoisDaResposta('audio-no-clique', async () => {
