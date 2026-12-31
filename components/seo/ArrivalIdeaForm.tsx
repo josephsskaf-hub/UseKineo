@@ -4,6 +4,7 @@ import { comContaDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/us
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
+import { rascunhoComFala2512 } from '@/lib/create/vozDoDesenho2512'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
@@ -13,27 +14,38 @@ import type { CaixaDaPagina, CenaNaTela } from './AberturaDaPagina'
 const IDEA_ID = 'arrival-film-idea'
 
 /** Keep the idea in this tab. Only the draft id, settings and attribution travel to Film. */
-export function arrivalFilmHref(prompt: string, campaign: string, verbatim: boolean, look?: FilmLook, owner?: string | null) {
-  const draft = saveGuestFilmDraft({
+export function arrivalFilmHref(prompt: string, campaign: string, verbatim: boolean, look?: FilmLook, owner?: string | null, talkingCartoon = false) {
+  const cartoon = talkingCartoon ? rascunhoComFala2512(prompt) : null
+  const draft = saveGuestFilmDraft(cartoon ?? {
     text: prompt, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
     verbatim, engine: 'seedance', ...(look ? { look } : {}), dialogue: null,
   }, sessionStorage, false, owner)
   const query = editorSignupAttribution()
   for (const [key, value] of draft) query.set(key, value)
   query.set('intent_campaign', campaign)
-  query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-  if (look) query.set('look', look)
+  query.set('duration', String(cartoon?.duration ?? TRIAL_FREE_FILM_SECONDS))
+  if (cartoon) {
+    query.set('voice_mode', 'characters')
+    query.set('language', cartoon.language)
+    query.set('aspect', cartoon.aspect)
+    query.set('engine', cartoon.engine)
+    query.set('script_mode', 'ai')
+  }
+  const style = cartoon?.look ?? look
+  if (style) query.set('look', style)
   return '/create/film?' + query
 }
 
-export default function ArrivalIdeaForm({ campaign, example, scriptExample, scriptShortcut = false, desenha }: { signupHref: string; campaign: string; example?: string; scriptExample?: string; scriptShortcut?: boolean; /** Outro desenho para a mesma caixa: a abertura da home. */ desenha?: (caixa: (naTela: CenaNaTela) => CaixaDaPagina, modo: { roteiro: boolean; troca: () => void }) => ReactNode }) {
-  const [verbatim, setVerbatim] = useCampoDaAba(IDEA_ID + ':mode', false)
+export default function ArrivalIdeaForm({ campaign, example, scriptExample, scriptShortcut = false, desenha, talkingCartoon }: { signupHref?: string; talkingCartoon?: readonly string[]; campaign: string; example?: string; scriptExample?: string; scriptShortcut?: boolean; /** Outro desenho para a mesma caixa: a abertura da home. */ desenha?: (caixa: (naTela: CenaNaTela) => CaixaDaPagina, modo: { roteiro: boolean; troca: () => void }) => ReactNode }) {
+  const field = talkingCartoon ? 'talking-cartoon-idea' : IDEA_ID
+  const [exact, setVerbatim] = useCampoDaAba(field + ':mode', false)
+  const verbatim = !talkingCartoon && exact
   const currentExample = verbatim ? scriptExample : example
-  const [idea, setIdea, edited, owner] = useTextoPublico(IDEA_ID, desenha ? '' : currentExample ?? '')
+  const [idea, setIdea, edited, owner] = useTextoPublico(field, desenha ? '' : currentExample ?? '')
   const modes = !!example && !!scriptExample
   const input = useRef<HTMLTextAreaElement>(null)
-  const limit = modes ? analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') : 2000
-  const overLimit = modes && idea.trim().length > limit
+  const limit = (modes || talkingCartoon) ? analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') : 2000
+  const overLimit = (modes || !!talkingCartoon) && idea.trim().length > limit
   const chosenExample = useRef(false)
   function toggleSample() {
     const blank = !idea.trim()
@@ -54,13 +66,16 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
+  // The generic POST fallback does not carry voice_mode. Wait for the tab
+  // owner so this form always uses the saved draft, even for a guest.
+  const waiting = !!talkingCartoon && (!ready || (owner !== null && typeof owner === 'object'))
 
   /** `naTela`: a cena da abertura. Caixa vazia segue com a frase dela, e a aba Cartoon leva o visual de desenho. */
   function continueToEditor(event: FormEvent<HTMLFormElement>, naTela?: CenaNaTela) {
     event.preventDefault()
     const prompt = idea.trim() ? idea : (naTela && !verbatim ? naTela.frase : '')
-    const look = naTela?.cena.tipo === 'cartoon' ? 'animated3d' : undefined
-    if (overLimit) return
+    const look = talkingCartoon || naTela?.cena.tipo === 'cartoon' ? 'animated3d' : undefined
+    if (overLimit || waiting) return
     if (!prompt) { setError(verbatim && scriptShortcut ? 'Paste your narration first.' : 'Write a film idea first.'); return }
 
     const settings = new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS),
@@ -68,7 +83,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
     comContaDoTexto(event.currentTarget, owner, prompt, settings, actor => {
       let href: string
       try {
-        href = arrivalFilmHref(prompt, campaign, verbatim, look, actor)
+        href = arrivalFilmHref(prompt, campaign, verbatim, look, actor, !!talkingCartoon)
       } catch {
         setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
         return
@@ -88,7 +103,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
   }), { roteiro: verbatim, troca: () => { setVerbatim(!verbatim); setError('') } })
 
   return (
-    <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={continueToEditor} aria-busy={!ready} style={{ display: 'grid', gap: 8 }}>
+    <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={continueToEditor} aria-busy={!ready || waiting} style={{ display: 'grid', gap: 8 }}>
       {modes && <div role="group" aria-label="Start with" style={{display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
         {[false,true].map(exact => <button key={String(exact)} type="button" disabled={!ready} aria-pressed={verbatim===exact} onClick={()=>chooseMode(exact)}
           style={{flex:1,minHeight:44,border:0,borderRadius:10,font:'inherit',fontWeight:700,cursor:'pointer',background:verbatim===exact?'#0a5cff':'transparent',color:verbatim===exact?'white':'var(--kpl-text)'}}>
@@ -96,7 +111,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
         </button>)}
       </div>}
       <div style={modes ? {display:'flex', gap:8, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap'} : {display:'contents'}}>
-      <label htmlFor={IDEA_ID} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>{verbatim ? 'What should the narrator say?' : 'What should your film be about?'}</label>
+      <label htmlFor={field} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>{talkingCartoon ? 'What are they talking about?' : verbatim ? 'What should the narrator say?' : 'What should your film be about?'}</label>
       {modes && (!edited || !idea.trim()) && (
         <button type="button" disabled={!ready} onClick={toggleSample}
           style={{background:'transparent', color:'var(--kpl-accent)', border:0, cursor:'pointer', font:'inherit', fontWeight:700, minHeight:36, padding:0}}>
@@ -108,7 +123,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
         ref={input}
         aria-invalid={overLimit || undefined}
         aria-describedby={modes ? 'arrival-help' : undefined}
-        id={IDEA_ID} autoComplete="off"
+        id={field} autoComplete="off"
         required
         name="prompt"
         value={idea}
@@ -125,12 +140,19 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
           : verbatim && scriptShortcut ? 'Paste only the spoken words. Leave out scene directions and timestamps.'
           : verbatim ? 'Keep your wording. Review timing in Film before generating.' : 'Kineo writes the narration. Opening the editor costs no credits.'}
       </small>}
+      {talkingCartoon && overLimit && <small role="alert">{encurta}</small>}
+      {talkingCartoon && <div className="talk-settings"><strong>✓ Characters talk</strong><span>Cartoon</span><span>English</span><span>{TRIAL_FREE_FILM_SECONDS} s</span></div>}
       <input type="hidden" name="intent_campaign" value={campaign} />
       <input type="hidden" name="duration" value={TRIAL_FREE_FILM_SECONDS} />
-      <button type="submit" disabled={overLimit} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: campaign === 'intent_story-videos' ? 'transparent' : '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
+      <button type="submit" disabled={overLimit || waiting} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: campaign === 'intent_story-videos' ? 'transparent' : '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
         Open in the Film editor
       </button>
-      {error && <p role="alert">{error} {example && <a href="/create/film">Open Film</a>}</p>}
+      {talkingCartoon && <div className="talk-ideas" role="group" aria-label="Try another idea">
+        <strong>Try another idea</strong>
+        {talkingCartoon.map(sample => <button type="button" key={sample} aria-pressed={idea === sample}
+          onClick={() => { setIdea(sample); setError(''); input.current?.focus() }}>{sample}</button>)}
+      </div>}
+      {error && <p role="alert">{error} {example && !talkingCartoon && <a href="/create/film">Open Film</a>}</p>}
     </form>
   )
 }
