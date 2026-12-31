@@ -33,6 +33,8 @@ import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 import { quedaDoMotor2812 } from '@/lib/cinematic/motorCaiu2812'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { esperaAtiva3112, repetiu3112 } from '@/lib/espera3112'
 import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
 export const dynamic = 'force-dynamic'
@@ -340,12 +342,15 @@ export async function GET(req: NextRequest) {
     // Na troca de um único clipe Omni por Kling o vetor de cenas é o mesmo. O cliente
     // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
     const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
+    const waitReceipt = esperaAtiva3112(contaDaCasaExata(user.email)) && reservaUnica?.motor_do_clipe === 'gemini_omni_flash'
+      ? { takeRepeated: repetiu3112(reservaUnica) } : {}
     const trocouUmClipe = claim.falRequestIds.length === 1 && (
       (reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4') ||
       (reservaUnica?.motor_do_clipe === 'gemini_omni_flash' && 'motor_2912' in reservaUnica && trial.kind !== 'ordinary'))
     if (trial.kind === 'pending') {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,
+        ...waitReceipt,
         ...(!sameArray(requestedIds, claim.falRequestIds) ? trocouUmClipe
           ? { sceneRetryIds: claim.falRequestIds } : { replacement: semDetalheDaQueda(claim.response) } : {}),
       })
@@ -515,6 +520,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       clips,
+      ...waitReceipt,
       ...(longo3112(durableClaim.response) && Array.isArray(durableClaim.response?.scene_retry_replacements) && { recuperandoLongo: true }),
       allDone,
       anyDone: clips.some((clip) => clip.status === 'done'),

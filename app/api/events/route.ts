@@ -620,6 +620,13 @@ export async function POST(req: NextRequest) {
       body.metadata = { piece, reloaded }
       body.path = '/'
     }
+    if (name === 'espera_momento_visto' || name === 'espera_momento_tocado') {
+      const { moment, seconds, surface } = body.metadata ?? {}
+      if (!['portrait', 'line', 'scene2', 'motion'].includes(moment) || !Number.isInteger(seconds) || seconds < 0 ||
+          (surface !== 'film' && surface !== 'cartoon')) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { moment, seconds, surface }
+      body.path = '/create/' + surface
+    }
     if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
       const { seconds, duration, has_photo } = body.metadata ?? {}
       if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0 || typeof has_photo !== 'boolean')

@@ -35,6 +35,8 @@ export function useFirstLook(renderId: string | null, phase: string) {
   }
   return {
     clipAt,
+    checkedClip: current?.film.clip,
+    refilming: !!current && refilming,
     // A poll keeps the hook it started with, so a removal is read at call time.
     get active() { return !!current && gone.current !== current.id },
     withdrawn: !!renderId && renderId === withdrawn,

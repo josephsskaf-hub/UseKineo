@@ -21,9 +21,10 @@ export async function GET(req: NextRequest) {
     if (!url || !chave) return diz([], 503)
     const db = createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
     // Em paralelo com as fotos, fora do caminho do despacho e da montagem.
-    const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && req.headers?.get('X-Story-Preview') === '1'
+    const line = req.headers?.get('X-Story-Preview') === 'line'
+    const ouvir = line || (OUVE_A_HISTORIA_2912 !== 'off' && req.headers?.get('X-Story-Preview') === '1')
     const voz = ouvir ? import('@/lib/ouveHistoriaServer2912')
-      .then(m => m.historiaDoDono2912(db, chave, user, g)).catch(() => null) : null
+      .then(m => m.historiaDoDono2912(db, chave, user, g, line)).catch(() => null) : null
     const { data, error } = await db
       .from('events').select('metadata').eq('session_id', g).eq('user_id', user.id).eq('name', 'cinematic_still_critic')
       .order('created_at', { ascending: true }).limit(60)

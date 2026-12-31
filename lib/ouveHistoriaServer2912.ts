@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadVerifiedCinematicClaim } from '@/lib/cinematic/claim'
+import { esperaAtiva3112, primeiraFrase3112 } from '@/lib/espera3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { OUVE_A_HISTORIA_2912, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
@@ -12,16 +13,16 @@ import { ritmoNaMontagem2612, vozSeraRegravada2612 } from '@/lib/vozDoFilmeLongo
 
 // O endereço, as palavras e os cortes nunca vêm do navegador. Tampouco basta
 // encontrar um evento audio_no_clique: a reserva pode não ser a tomada assinada.
-export async function historiaDoDono2912(db: SupabaseClient, secret: string, user: { id: string; email?: string }, geracao: string): Promise<Historia2912 | null> {
+export async function historiaDoDono2912(db: SupabaseClient, secret: string, user: { id: string; email?: string }, geracao: string, line = false): Promise<Historia2912 | null> {
   const casa = contaDaCasaExata(user.email)
-  if (OUVE_A_HISTORIA_2912 === 'off' || (OUVE_A_HISTORIA_2912 === 'casa' && !casa)) return null
+  if (line ? !esperaAtiva3112(casa) : OUVE_A_HISTORIA_2912 === 'off' || (OUVE_A_HISTORIA_2912 === 'casa' && !casa)) return null
   const lida = await loadVerifiedCinematicClaim({ db, secret, userId: user.id, generationId: geracao })
   const c = lida.ok ? lida.claim : null, r = c?.response
   if (!c || c.userId !== user.id || c.generationId !== geracao || !r || r.generationId !== geracao ||
       !['done', 'settled'].includes(c.status) || c.quality !== 'cinematic_ai' || r.quality !== c.quality) return null
   const k = r.kling4_trial as { fala_2511?: unknown; narration_fit?: { reserva?: boolean }; fallback_response?: { clip_word_starts?: unknown } } | undefined
   if (k?.fala_2511 || r.fala_longa_2412 || r.scene_engines || r.host_voice || r.kling4_paid ||
-      r.avatar_url || r.avatar || r.use_cloned_voice || r.own_voiceover || r.user_voiceover_url || r.kids_cartoon || r.kids_song) return null
+      r.avatar_url || r.avatar || r.use_cloned_voice || r.own_voiceover || r.user_voiceover_url || (!line && r.kids_cartoon) || r.kids_song) return null
   const inicio = Date.parse(c.startedAt), language = narrationLanguage(r.language), voz = vozAssinadaDoClaim(r)
   if (!Number.isFinite(inicio) || !language || !voz || (!voz.speed && r.verbatim !== true) || typeof r.voiceover_script !== 'string') return null
   const script = stripScriptMarkers(r.voiceover_script) || salvageScriptNarration(r.voiceover_script)
@@ -52,5 +53,25 @@ export async function historiaDoDono2912(db: SupabaseClient, secret: string, use
   const wordStarts = Array.isArray(cortes) && cortes[0] === 0 && cortes.every((n, i) =>
     Number.isInteger(n) && n >= 0 && n < narrationWords.length && (!i || n > cortes[i - 1])) ? cortes : [0]
   const cenas = clipSpeechAnchors({ narrationWords, wordStarts, whisperWords: words, speechSeconds: duracao })
-  return { geracao, inicio, url: cache.voiceoverUrl, duracao, cenas, palavras: words.map(({ word, start, end }) => ({ word, start, end })) }
+  const voice = { geracao, inicio, url: cache.voiceoverUrl, duracao, cenas, palavras: words.map(({ word, start, end }) => ({ word, start, end })) }
+  if (!line) return voice
+  // The signed sentence supplies a second ceiling when the transcription omits punctuation.
+  const match = /^[^.!?…。！？؟۔।]+[.!?…。！？؟۔।]/u.exec(script.trim())
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  if (match) {
+    const sentence = normalize(match[0])
+    let prefix = ''
+    for (const word of voice.palavras) {
+      prefix += normalize(word.word)
+      if (!sentence.startsWith(prefix)) return null
+      if (prefix === sentence) {
+        if (!/[.!?…。！？؟۔।]/u.test(word.word)) word.word += match[0].slice(-1)
+        break
+      }
+    }
+  }
+  const cut = primeiraFrase3112(voice)
+  if (!cut) return null
+  return { ...voice, palavras: cut.words.map((w, i) => i === cut.words.length - 1
+    ? { ...w, word: /[.!?…。！？؟۔।]/u.test(w.word) ? w.word : w.word + '…', end: cut.end } : w) }
 }

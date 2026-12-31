@@ -46,6 +46,10 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type R
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { ShortSpeechHint } from './ShortSpeechHint'
 import { parseVideoQualityFailure, shortNarrationExit } from '@/lib/cinematic/qualityFailureUi'
+import { useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
+import { useFotosDaHistoria2812 } from '@/lib/create/useFilmeEmAndamento2812'
+import { motor3112 } from '@/lib/espera3112'
+import type { Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge' // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante sem saldo (recarga/troca), o MESMO do Studio
@@ -252,7 +256,7 @@ export interface CartoonNaCaixa {
   estreia: ReactNode
 }
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** O servidor confirmou o país do filme grátis. */ gratisNoPais?: boolean; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
+type EditorProps = { espera3112?: boolean; visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** O servidor confirmou o país do filme grátis. */ gratisNoPais?: boolean; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -260,7 +264,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, gratisNoPais = false, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, gratisNoPais = false, moldura, fluxoA = false, espera3112 = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage('avisos'), linguaDoPedido = useInterfaceLanguage() // a narração começa na língua de sempre; os avisos usam a do menu
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
@@ -300,7 +304,23 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const alive = useRef(true)
   const resumedDraft = useRef<string | null>(null)
   const submitting = useRef(false)
-  usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon') // KINEO-ESTREIA-3110
+  const newWait = espera3112 && fluxoA && !!actor
+  const [order, setOrder] = useState<{ id: string; start: number; models: string[]; retry: boolean }>()
+  const [voice, setVoice] = useState<Historia2912>()
+  const motorEspera = motor3112('seedance', order && (stage === 'clips' || stage === 'composing') ? order.models : [])
+  const normalEspera = useNormal3112(newWait && ['review', 'starting', 'clips', 'composing'].includes(stage), motorEspera, duration)
+  const [poll, refresh] = useState(0)
+  const waiting = newWait && (stage === 'starting' || stage === 'clips' || stage === 'composing') ? order : undefined
+  useEffect(() => {
+    if (!waiting) return
+    const read = () => { if (!document.hidden) refresh(n => n + 1) }
+    const timer = setInterval(read, 4000)
+    document.addEventListener('visibilitychange', read)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', read) }
+  }, [waiting])
+  const photos = useFotosDaHistoria2812(waiting?.id, poll, setVoice, true)
+  useReadyTitle3112(newWait && stage === 'done' && !!videoUrl)
+  usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon', newWait) // KINEO-ESTREIA-3110
 
   const regra = useRegraDaConta() // KINEO-CREDITO-POR-SEGUNDO-2612
   const cost = kidsCartoonCost(duration, regra)
@@ -812,6 +832,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (submitting.current) return
     submitting.current = true
     const generationId = newGenerationId()
+    if (newWait) {
+      setSceneClips([])
+      setOrder({ id: generationId, start: Date.now(), models: [], retry: false })
+    }
     guardarIdeiaDoDesenho(actor, generationId, editorDraft('review'))
     setStage('starting'); setError(null); setNeedPlans(false); setVideoUrl(null); setClips({ done: 0, total: 0 }); setComposePct(0)
     setSceneClips([]); setSceneLines([]) // KINEO-ESTREIA-3110 — filme novo começa com a sala vazia
@@ -897,6 +921,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   /** Acompanha o filme até o fim: cenas → montagem → pronto. Mesmos endpoints, parâmetros e saídas do /generate. */
   async function follow(r0: KidsRender) {
     let r = { ...r0 }
+    if (newWait) setOrder(old => ({ id: r0.generationId, start: old?.id === r0.generationId ? old.start : r0.startedAt,
+      models: [...(r0.models ?? []), r0.model], retry: r0.retried > 0 }))
     setSceneLines(r.captions) // KINEO-ESTREIA-3110
     try {
       if (!r.renderId) {
@@ -919,6 +945,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
             if (s.status === 404) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'clips_404'); return }
             continue
           }
+          if (newWait && (s.data.takeRepeated === true || s.data.recuperandoLongo || s.data.takeRepeated !== false && Array.isArray(s.data.sceneRetryIds) &&
+            s.data.sceneRetryIds.some((v, i) => v !== r.ids[i]))) setOrder(old => old && !old.retry ? { ...old, retry: true } : old)
           const list = Array.isArray(s.data.clips) ? s.data.clips as { status?: string; url?: string | null }[] : []
           const total = typeof s.data.total === 'number' ? s.data.total : r.ids.length
           setClips({ done: typeof s.data.done === 'number' ? s.data.done : 0, total })
@@ -943,7 +971,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               } catch { /* melhor esforço: a cena segue fora, como no /generate */ }
             }
             save(r)
-            if (changed) { r = { ...r, ids: next }; save(r); continue }
+            if (changed) { if (newWait) setOrder(old => old && { ...old, retry: true }); r = { ...r, ids: next }; save(r); continue }
           }
           const done = list.filter((c) => c.status === 'done' && typeof c.url === 'string' && c.url).map((c) => c.url as string)
           if (done.length === 0) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'all_clips_failed'); return }
@@ -1152,6 +1180,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         // KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere).
         <PremiereStage
           surface="cartoon"
+          wait3112={waiting ? { ...waiting, duration, motor: motorEspera, normal: normalEspera, pending: stage === 'starting', sent: true, script, voice } : undefined}
+          fotos={waiting ? photos : undefined}
           {...(fluxoA ? { layout: 'fluxo' as const, status: renderTitle } : {})}
           title={premiereTitle}
           items={premiereItems}
