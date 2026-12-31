@@ -96,7 +96,13 @@ export function tomDoRoteiro(script: string): MusicEmotion | null { // KINEO-PAR
 } // KINEO-PARCEIRO-EYEBIBLE-2-1410
 export function resolveMusicDirection(input: MusicDirectionInput): MusicDirection {
   if (input.vertical === 'kids_story') return { enabled: true, source: 'theme', emotion: 'kids', mood: 'nature', curatedFallback: true } // KINEO-DESENHO-SOM-2110 — desenho infantil ('kids_story' ≡ KIDS_NARRATION_VERTICAL): a trilha leve de programa infantil; sem Lyria, o catálogo mais leve (nature), nunca o épico/suspense
-  const raw = normalized((input.rawScript || input.script).slice(0, 32_000))
+  return instrucaoDeMusica3112(input, true) ?? daNarracao(input)
+}
+
+/** Só instruções explícitas. No caminho novo elas também precedem o desenho infantil. */
+export function instrucaoDeMusica3112(input: MusicDirectionInput, legado = false): MusicDirection | null {
+  const texto = input.rawScript || input.script
+  const raw = normalized(legado ? texto.slice(0, 32_000) : texto)
   const directives: string[] = []
   const musicDirectives: string[] = []
   // Author's labelled directions are separate from spoken words. Last one wins.
@@ -121,6 +127,10 @@ export function resolveMusicDirection(input: MusicDirectionInput): MusicDirectio
       return direction('neutral', 'directive', mood as MusicMood)
     }
   }
+  return null
+}
+
+function daNarracao(input: MusicDirectionInput): MusicDirection {
   const narration = normalized(input.script.slice(0, 32_000))
     .split(/\r?\n/).filter(line => !/^\s*\[?(?:music|music_mood|soundtrack|musica|trilha|trilha sonora|संगीत|tone|mood|tono|भाव)\s*:/.test(line)).join('\n')
   const emotion = emotionOf(narration)

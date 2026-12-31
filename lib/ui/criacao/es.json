@@ -329,6 +329,7 @@
     "falaMuitos": "En una película pueden hablar hasta dos personajes. Tu idea está guardada: elige quién habla o usa un narrador.",
     "falaLinhas": "Escribe una línea para cada persona, como “Anna: We made it.”",
     "falaDescreva": "Describe a cada persona que habla: su edad y su aspecto.",
+    "falaSoUm": "Solo habla una persona en esta historia. Añade quién responde.",
     "falaLinhaLonga": "La línea {linha} es demasiado larga. Prueba con una frase más corta.",
     "falaLonga": "Las frases son demasiado largas para 15 segundos. Caben unas 30 palabras en total.",
     "falaBarrada": "Una de las frases va contra nuestras normas de contenido. Cambia la idea y prueba otra vez.",

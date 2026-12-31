@@ -1,7 +1,8 @@
-import { fixos3112, quebraCena3112 } from './continuidade3112'
+import { DUPLA_GENTE_BICHO_3112 } from './modoLeitor3012'
+import { apoioAnimal3112, fixos3112, quebraCena3112 } from './continuidade3112'
 
 type Barra = (s: string) => boolean
-const fora = /\b(?:muttering|exit door|closet|swap places|leaves|then dances|says?|shouts?|speaks?|knife)\b/i
+const fora = /\b(?:muttering|exit door|closet|swap places|leaves|then dances|says?|shouts?|speak(?:s|ing)?|talk(?:s|ing) (?:loudly|softly|quietly|angrily)|whispers?|yells?|screams?|mutters?|sings?|singing|replies|answers|knife)\b/i
 const forma = /[\r\n\[\]"“”«»;.!?]|(?:^|\s)['‘]|['’](?:\s|$)/
 const separador = /(,\s*|\s+and\s+)/i
 function aparar(s: string) {
@@ -31,41 +32,50 @@ export function gesto3112(acao: string, eu: string, outro: string, barra: Barra,
   let limpa = ''
   for (let i = 0; i < partes.length; i += 2) {
     const p = partes[i].trim()
-    if (!p || !seguro(p) || (!dupla && (p.startsWith(outro + ' ') || p.includes(' while ' + outro + ' ')))) continue
+    if (!p || !seguro(p) || (!dupla && (p.startsWith(outro + ' ') || [eu, outro].some(n => p.includes(' while ' + n + ' '))))) continue
     limpa += (limpa ? partes[i - 1] : '') + p
   }
-  const curta = aparar(limpa)
+  const curta = aparar(!dupla && limpa.startsWith(eu + ' ') ? limpa.slice(eu.length + 1) : limpa) // a primeira parte caiu: não repete o nome
   const cue = dupla ? curta : eu + ' ' + curta
   return curta && seguro(cue) ? cue : neutra
 }
 
 // A identidade é a primeira descrição do roteiro. O traje segue os 12 termos de lerAparencia2412.
-function fichaSegura(ficha: string, barra: Barra) {
+function fichaSegura(ficha: string, barra: Barra, titular?: string) {
   const [identidade, traje, extra] = ficha.split(/ with /i)
   if (extra !== undefined || !/^(?:a|an|the) (?:[\p{L}\d'-]+ ){0,7}[\p{L}\d'-]+$/u.test(identidade) ||
       /\b(?:holding|shouting|saying|wearing|while|shows?|waves?|screaming|talking)\b/i.test(identidade) ||
-      quebraCena3112(identidade) || barra(identidade)) return ''
+      quebraCena3112(titular && /^(?:waiter|soldier)$/i.test(titular) ? identidade.replace(new RegExp(' ' + titular + '$', 'i'), '') : identidade) || barra(identidade)) return ''
   if (!traje || traje.length > 71 || !/^[\p{L}'-]+(?: [\p{L}'-]+){0,11}$/u.test(traje) || quebraCena3112(traje) ||
       /\b(?:while|instructions?|shouting|saying|speaking|he|she|they|says?|like)\b/i.test(traje) || barra(ficha)) return identidade
   return ficha
 }
 
-export function cenaSegura3112(cena: string, eu: string, outro: string, barra: Barra, contexto: string) {
+export function cenaSegura3112(cena: string, eu: string, outro: string, barra: Barra, contexto: string, humano?: string) {
   const partes = cena.split(/,\s*/).map(p => p.trim())
-  const estilo = /^(?:[23]D )?animated film$/i.test(partes.at(-1) ?? '') ? partes.pop() : ''
+  // Quem edita escreve depois do estilo: 'animated film near the box'. O estilo fica; o resto é da cena e passa pelo mesmo crivo.
+  const marca = /^((?:[23]D )?animated film)\b\s*(.*)$/i.exec(partes.at(-1) ?? '')
+  if (marca) partes.pop()
+  const estilo = marca ? marca[1] : ''
+  if (marca?.[2]) partes.push(marca[2])
   const lugar = partes.length > 1 && /^(?:in|at|on|by|near|beside|behind|under|inside|outside|next to|along) /i.test(partes.at(-1)!)
     ? fixos3112({ place: partes.pop() }, barra).place : ''
   const fichas: string[] = []
   while (partes.length >= 3 && [eu, outro].includes(partes[0]) && fichas.length < 4) {
     const [nome, ficha] = partes.splice(0, 2)
-    const segura = fichaSegura(ficha, barra)
+    const segura = fichaSegura(ficha, barra, DUPLA_GENTE_BICHO_3112 === 'public' && humano === nome ? nome : undefined)
     if (segura) fichas.push(nome, segura)
   }
   // A história pode pôr quem escuta em ação: 'Lila wants to jump' enquanto Orim fala. A cena pedida fica, com o mesmo crivo.
   const inteira = partes.join(', ')
-  const olhar = [eu, outro].map(n => ' while ' + n + ' watches').find(s => inteira.endsWith(s)) ?? '' // a direção da casa mostra quem olha
+  const olhar = [eu, outro].map(n => ' while ' + n + ' watches').find((s, i) => inteira.endsWith(s) && inteira.startsWith([outro, eu][i] + ' ')) ?? '' // a direção da casa mostra quem olha
   const pedida = olhar ? inteira.slice(0, -olhar.length) : inteira
-  const conferir = (a: string, b: string) => { const g = gesto3112(pedida, a, b, barra, contexto + ' ' + lugar); return g === a + ' talks to ' + b ? '' : g + olhar }
+  const conferir = (a: string, b: string) => {
+    const mista = DUPLA_GENTE_BICHO_3112 === 'public' && humano
+    const g = gesto3112(pedida, a, b, s => barra(s) || (mista === a && apoioAnimal3112(s)), contexto + ' ' + lugar)
+    if (mista && [a + ' ' + b, b + ' ' + a].some(par => g.toLowerCase().includes(par.toLowerCase()))) return ''
+    return g === a + ' talks to ' + b ? '' : g + olhar
+  }
   const acao = (pedida.startsWith(outro + ' ') && conferir(outro, eu)) || conferir(eu, outro) || eu + ' talks to ' + outro
   return [...fichas, acao, lugar, estilo].filter(Boolean).join(', ')
 }

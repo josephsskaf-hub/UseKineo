@@ -468,24 +468,27 @@ async function suite(change) {
     const linhas3112 = semRecusa.split('\n')
     // Linha e tamanho na rota atual, linha e tamanho na base.
     const recibo3112 = [
-      [64, 2, 64, 1],
-      [86, 1, 85, 1],
-      [794, 8, 792, 0],
-      [803, 1, 794, 1],
-      [805, 1, 796, 1],
-      [812, 1, 803, 1],
-      [814, 2, 804, 0],
-      [998, 1, 987, 1],
-      [1201, 5, 1190, 1],
-      [1211, 1, 1196, 1],
-      [1217, 2, 1202, 1],
-      [1221, 7, 1204, 0],
-      [1231, 19, 1208, 1],
-      [1286, 1, 1245, 1],
-      [1308, 1, 1266, 0],
+      [27, 1, 26, 0],
+      [65, 2, 64, 1],
+      [87, 1, 85, 1],
+      [660, 2, 657, 0],
+      [683, 3, 678, 0],
+      [800, 8, 792, 0],
+      [809, 1, 794, 1],
+      [811, 1, 796, 1],
+      [818, 1, 803, 1],
+      [820, 2, 804, 0],
+      [1004, 1, 987, 1],
+      [1207, 5, 1190, 1],
+      [1217, 1, 1196, 1],
+      [1223, 2, 1202, 1],
+      [1227, 7, 1204, 0],
+      [1237, 19, 1208, 1],
+      [1292, 1, 1245, 1],
+      [1314, 1, 1266, 0],
     ]
     const trechos3112 = recibo3112.map(([i,n]) => linhas3112.slice(i-1,i-1+n))
-    assert.equal(createHash('sha256').update(JSON.stringify(trechos3112)).digest('hex'), '2fbf6955e36417c9d40dde15ebbbce6378944d45a96d84b1bef0229065dadfbc')
+    assert.equal(createHash('sha256').update(JSON.stringify(trechos3112)).digest('hex'), 'db6d72ce40fdfb8003b027fefe6b1d270e193b68358694b27af4edb3d1ca7b7e')
     for (const [i,n,j,m] of recibo3112.reverse()) linhas3112.splice(i-1,n,...antes3112.slice(j-1,j-1+m))
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const transporte = [

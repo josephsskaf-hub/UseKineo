@@ -53,7 +53,7 @@ export type EntregaRegua = {
 }
 
 type EventRow = { created_at: string; session_id: string | null; user_id: string | null; metadata: Record<string, unknown> | null }
-type VideoRow = { id: string; user_id: string; created_at: string; quality_mode: string | null; video_url: string | null; duration: number | null; render_id: string | null; topic: string | null }
+type VideoRow = { engine_used?: string | null; id: string; user_id: string; created_at: string; quality_mode: string | null; video_url: string | null; duration: number | null; render_id: string | null; topic: string | null }
 
 const chunks = <T,>(xs: T[], n = 100): T[][] => {
   const out: T[][] = []
@@ -77,7 +77,7 @@ export async function listarEntregasRegua(
   const ev = (name: string) => admin.from('events').select('created_at, session_id, user_id, metadata').eq('name', name)
 
   const [vidsR, clipsR, avatarR] = await Promise.all([
-    admin.from('videos').select('id, user_id, created_at, quality_mode, video_url, duration, render_id, topic').eq('status', 'completed').gte('created_at', since).order('created_at', { ascending: false }).limit(limit),
+    admin.from('videos').select('id, user_id, created_at, quality_mode, engine_used, video_url, duration, render_id, topic').eq('status', 'completed').gte('created_at', since).order('created_at', { ascending: false }).limit(limit),
     admin.from('clips').select('id, user_id, created_at, engine, seconds, prompt, video_url, status').eq('status', 'done').gte('created_at', since).order('created_at', { ascending: false }).limit(limit),
     readAll(() => ev('avatar_submission_claim').gte('created_at', since), { route, table: 'events' }),
   ])
@@ -133,11 +133,11 @@ export async function listarEntregasRegua(
       coherence = { idea: ideia.idea, ideaSource: ideia.source, narration, scenes: evd.scenes, filmSeconds: Number(claim?.metadata?.duration) > 0 ? Number(claim?.metadata?.duration) : evd.duration }
     }
     out.push({
-      key: v.id, kind: 'video', product: 'filme', engine: v.quality_mode ?? 'unknown', user_id: v.user_id, delivered_at: v.created_at,
+      key: v.id, kind: 'video', product: 'filme', engine: v.engine_used?.includes('vidu_q4') ? v.engine_used : v.quality_mode ?? 'unknown', user_id: v.user_id, delivered_at: v.created_at,
       video_url: v.video_url as string, seconds: v.duration, video_id: v.id, generation_id: gen, render_id: v.render_id,
       coherence,
       ugc: null,
-      pixel: { product: 'filme', engine: v.quality_mode, asked: ideia.idea || v.topic || '', narration: narration || null, spokenByScene: evd?.scenes.map((s) => s.spoken) ?? null, language: str(claim?.metadata?.language) || null, ...(gen && comMarca.has(gen) ? { expectedKineoWatermark: true } : {}),
+      pixel: { product: 'filme', engine: v.engine_used?.includes('vidu_q4') ? v.engine_used : v.quality_mode, asked: ideia.idea || v.topic || '', narration: narration || null, spokenByScene: evd?.scenes.map((s) => s.spoken) ?? null, language: str(claim?.metadata?.language) || null, ...(gen && comMarca.has(gen) ? { expectedKineoWatermark: true } : {}),
         // KINEO-JUIZ-PERGUNTAS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]
         // o prompt de cada cena (o que foi à fal) dá a época, as cenas sem gente e o estilo; o juiz pergunta e a nota ganha os tetos novos.
         promptByScene: evd?.scenes.map((s) => s.prompt) ?? null, perguntasHonestas: true, reviewStory: true },

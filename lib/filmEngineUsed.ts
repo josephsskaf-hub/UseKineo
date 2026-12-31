@@ -5,6 +5,7 @@ function engineOf(model: string) {
   if (model === 'minimax/h3-max/reference-to-video') return 'h3_max_reference'
   if (model.startsWith('minimax/h3-max/')) return 'h3_max'
   if (model.startsWith('minimax/h3/')) return 'h3'
+  if (model === 'fal-ai/vidu/q4/reference-to-video' || model === 'fal-ai/vidu/q4/image-to-video') return 'vidu_q4'
   if (model.startsWith('kling/v4/')) return 'kling4'
   if (model.startsWith('fal-ai/bytedance/seedance/v1.5/')) return 'seedance'
   if (model.startsWith('fal-ai/kling-video/v2.5-')) return 'kling25'
@@ -26,7 +27,7 @@ export function filmEngineUsed(claim: EngineClaim | null, trustedQuality?: unkno
       if (!engine) return 'unknown'
       engines.add(engine)
     }
-    if (engines.has('kling4') && claim.response?.omni_multibloco_0612 &&
+    if (engines.has('kling4') && !claim.response?.ativar_vidu_3112 && claim.response?.omni_multibloco_0612 &&
         Array.isArray(claim.response.scene_retry_replacements) && claim.response.scene_retry_replacements.some(x => x.passo === 'kling')) engines.add('omni')
     if (engines.has('h3_max')) engines.delete('h3_max_reference')
     const [first, ...rest] = [...engines].sort()

@@ -72,7 +72,7 @@ export async function recoverSceneFailures(a: {
   }
   if (longo && failures.length && (failures.some(f => classificarFalhaDeCena(f) === 'retentavel') ||
       rows.some(r => r.metadata?.fase === 'envio_3112' || r.metadata?.fase === 'teto_3112') ||
-      claim.falModels.some(m => m.startsWith('kling/v4/')))) {
+      claim.falModels.some(m => m.startsWith('kling/v4/') || m.startsWith('fal-ai/vidu/q4/')))) {
     return recuperarLongo3112(identity, claim, failures, a.completed, now)
   }
   const previous = rows.filter(r => r.name === SCENE_RETRY_BUDGET_EVENT

@@ -25,12 +25,21 @@ function memoria() {
     assert.ok(t in tables, t)
     const rows = tables[t], where = []
     let op = 'select', v, single, lim = Infinity
-    const at = (r, k) => k.split('->>').reduce((o, a) => o?.[a], r)
+    const at = (r, k) => k.split(/->>?/).reduce((o, a) => o?.[a], r)
     const q = {
       eq(k, x) { where.push(r => at(r,k) === x || k.includes('->>') && String(at(r,k)) === x); return q },
       in(k, a) { where.push(r => a.includes(r[k])); return q },
       contains(k,a) { where.push(r => Object.keys(a).every(l => r[k]?.[l] === a[l])); return q },
+      filter(k,op,value) {
+        assert.deepEqual([k,op,value],['metadata->authorized_completed_urls','cs','[null]'])
+        where.push(r=>at(r,k)?.includes(null))
+        return q
+      },
       or(filtros) {
+        if(filtros.startsWith('metadata->response->kling4_trial')){
+          where.push(r=>!!r.metadata?.response?.kling4_trial?.vidu_3112)
+          return q
+        }
         const termos=filtros.split(',').map(x=>x.split('.ilike.'))
         where.push(r=>termos.some(([k,v])=>String(r[k]??'').toLowerCase().includes(v.slice(1,-1))))
         return q
@@ -96,6 +105,7 @@ async function mundo(mutacao, modo='internal', segundos=30, relogio=Date, extern
     '@supabase/supabase-js':{createClient:()=>db}, '@/lib/supabase/readAll':{readAll:fn=>fn()},
     '@/lib/admin/filmNotesRead':{readBlockedUserIds:async()=>new Set()},
     '@/lib/posResposta':{depoisDaResposta:(_,fn)=>{tarefas.push(fn);return true}},
+    '@/lib/cinematic/prazosDoRobo3112':{prazosDoRobo3112:async (...args)=>estado.prazos?.(...args)},
     '@/lib/kling4TrialClaim':{kling4TrialEngineFromClaim:()=>null,kling4TrialReplacement:()=>null},
     '@/lib/cinematic/recuperarLongo3112':{lembrarQueda3112:async()=>[]},
     '@/lib/cinematic/sceneFailureFinalizer':{finalizeSceneFailure:async()=>assert.fail('motor falhou antes de tentar a reserva')},
@@ -361,6 +371,45 @@ async function antesDoPedido() {
   await w.avisar()
   assert.equal(w.chamadas.at(-1),'montar')
 }
+async function viduVencido(){
+  const relogio=tempo(), w=await mundo(null,'internal',15,relogio)
+  const claim=w.load('@/lib/cinematic/claim'), row=w.events[0], m=row.metadata
+  const inicio=relogio.now()-720000, modelo='fal-ai/vidu/q4/image-to-video'
+  row.created_at=new Date(inicio).toISOString()
+  m.fal_models=m.response.fal_models=[modelo]
+  m.response.fal_model=modelo
+  m.response.kling4_trial={version:'kling4_trial_2810',engine_used:'kling4',motor_do_clipe:'vidu_q4',
+    submitted_at:row.created_at,original_request_id:'bloco1',vidu_3112:{id:'bloco1',inicio,caminho:'onda',
+      segundos:15,vidu:true,kling:false,omni:0,cost_usd:1.425}}
+  m.response_hash=claim.cinematicValueHash(m.response)
+  m.authority=claim.signCinematicClaim(env.SUPABASE_SERVICE_ROLE_KEY,{...w.pessoa,claimId:row.id,status:m.status,
+    fingerprint:m.fingerprint,creditCost:m.credit_cost,quality:m.quality,engine:m.engine,falRequestIds:m.fal_request_ids,
+    falModels:m.fal_models,authorizedCompletedUrls:m.authorized_completed_urls,responseHash:m.response_hash,
+    resolutionReason:m.resolution_reason,resolutionReference:m.resolution_reference})
+  const puts=[],estornos=[],eventos=[]
+  const real=createOfflineLoader({env,globals:{Date:relogio,AbortSignal,fetch:async(url,init)=>{
+    assert.match(url,/fal-ai\/vidu\/requests\/bloco1\//)
+    if(init.method==='PUT')puts.push(url)
+    return Response.json({request_id:'bloco1',status:'IN_PROGRESS'})
+  }},mocks:{'@/lib/serverEvents':{writeServerEvent:async e=>{eventos.push(e);return true}},
+    '@/lib/credits/refund':{refundRenderCredits:async ref=>{estornos.push(ref);w.credit_debits[0].refunded_at='agora';return 45}}}})
+  w.estado.prazos=real('@/lib/cinematic/prazosDoRobo3112').prazosDoRobo3112
+  await w.aba('visivel')
+  for(let i=0;i<2;i++){
+    const req=new NextRequest('https://fixture.invalid/api/cron/finish-stranded-renders',{headers:{authorization:'Bearer local'}})
+    assert.equal((await w.load(nome).GET(req)).status,200)
+    assert.equal(row.metadata.status,'released')
+    relogio.avancar(60)
+  }
+  assert.equal(w.credit_debits.length,1)
+  assert.deepEqual(estornos,[m.resolution_reference])
+  assert.equal(puts.length,1)
+  assert.equal(w.videos.length,0)
+  assert.equal(eventos.filter(e=>e.name==='credits_refunded').length,1)
+  assert.equal(eventos.find(e=>e.name==='reserva_vidu_3112').metadata.custo_perdido_usd,1.425)
+  console.log('OK Vidu vencido, duas rodadas e um estorno')
+}
+await viduVencido()
 async function revisao() {
   await validade()
   await rejeitar()
