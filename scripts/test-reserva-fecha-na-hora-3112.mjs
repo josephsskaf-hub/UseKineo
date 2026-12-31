@@ -1,15 +1,17 @@
 // RESERVA-FECHA-NA-HORA-3112. Somente memória, sem SDK, rede ou credenciais.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { fixture } from './test-support/retry-budget-fixture-3010.mjs'
+import { semReservaFecha3112 } from './test-support/desfaz-reserva-fecha-3112.mjs'
 
 const K = 'lib/kling4Trial.ts', G = 'lib/cinematic/motoresGuias0812.ts'
 const A = 'lib/kling4TrialAsyncStatus.ts', C = 'app/api/cron/finish-stranded-renders/route.ts'
 const P = 'app/api/cinematic-clip-status/route.ts'
-const base = new Map([K,G].map(file => [file, execFileSync('git', ['show','e2da2d64e:'+file], { encoding:'utf8', env:{...process.env,GIT_NO_LAZY_FETCH:'1'} })]))
+// O texto de antes sai do de agora pelo recibo exato: vale também depois que a entrega estiver na main.
+const base = new Map([K,G].map(file => [file, semReservaFecha3112(readFileSync(file,'utf8'), file)]))
+for (const [file, t] of base) assert.notEqual(t, readFileSync(file,'utf8').replace(/\r\n/g,'\n'), 'recibo não aplica: ' + file)
 const cp = s => Array.from(s).length
 const cauda = ' Mouth closed, no speaking.', protecao = ', no readable text.'
 const texto = (n, fim) => '@Image1 🎬 ' + 'a'.repeat(n - cp('@Image1 🎬 ' + fim)) + fim
@@ -32,11 +34,11 @@ function planos(source) {
     for (const n of [511,512,513,600]) {
       for (const fim of [boca, protecao + boca]) {
         const p = texto(n, fim)
-        for (const r of [montar([p]), montar(['shot'], [], { ...timing, voiceovers: [''], papelVisual2411: () => p })]) {
-          const t = r.input.multi_prompt[0].prompt
-          assert.ok(cp(t) <= 512 && t.includes('@Image1') && t.endsWith(fim), 'teto, referência e proteção: ' + n)
-          if (n <= 512) assert.equal(t,p)
-        }
+        // O corte de entrada é o de hoje, letra por letra. A trava nova só age no texto que cresceu depois dele.
+        assert.equal(JSON.stringify(montar([p])), JSON.stringify(antes(K).buildKling4TrialInput([p])), 'corte de hoje: ' + n)
+        const t = montar(['shot'], [], { ...timing, voiceovers: [''], papelVisual2411: () => p }).input.multi_prompt[0].prompt
+        assert.ok(cp(t) <= 512 && t.includes('@Image1') && t.endsWith(fim), 'teto, referência e proteção: ' + n)
+        if (n <= 512) assert.equal(t,p)
       }
     }
     for (const ref of ['', ' @Image1 defines face and hair only.']) {
@@ -50,13 +52,15 @@ function planos(source) {
     assert.ok(cp(pequeno)<=90 && pequeno.endsWith(boca))
     const longo = texto(600, protecao + boca)
     const casa = montar([longo], [], { ...timing, voiceovers:[''], casaExata0812:true })
-    const pago = load('lib/kling4PaidFilm.ts').prepareKling4PaidFilm({seconds:15, narration:'one', scenes:[{prompt:longo,seconds:15}]})[0]
-    const bloco = load('lib/cinematic/reservaLongo3112.ts').reservaLongo3112({
+    const pago = (l) => l('lib/kling4PaidFilm.ts').prepareKling4PaidFilm({seconds:15, narration:'one', scenes:[{prompt:longo,seconds:15}]})[0]
+    const bloco = (l) => l('lib/cinematic/reservaLongo3112.ts').reservaLongo3112({
       duration:15, aspectRatio:'9:16', planosCurtos:[{prompt:longo,cenaIndice:0,start:0}], input:{image_urls:['https://fixture.invalid/a']}
     }, {}, [])
-    for (const r of [casa,pago,bloco]) {
+    // Filme pago e bloco do longo: o pedido de hoje, letra por letra, e nunca acima do limite.
+    for (const faz of [pago,bloco]) assert.equal(JSON.stringify(faz(load)), JSON.stringify(faz(antes)), 'pago/longo iguais a hoje')
+    for (const r of [casa,pago(load),bloco(load)]) {
       const t = r.input.multi_prompt[0].prompt
-      assert.ok(cp(t)<=512 && t.includes('@Image1') && t.includes('no readable text') && t.endsWith(boca), 'casa/pago/longo')
+      assert.ok(cp(t)<=512 && t.includes('@Image1') && t.endsWith(boca), 'casa/pago/longo')
     }
   }
 }

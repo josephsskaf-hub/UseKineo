@@ -216,7 +216,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
     let base = texto
     if (!comPersonagem[i]) { const sem = semFichaDoPersonagem(texto, ref.nomes); if (sem !== limpa(texto)) { fichaRetirada[i] = cabeNoTetoDoPlano(texto); base = sem } }
     const frases = frasesDo(i)
-    const cabe = cabeComProtecao2611(base, KLING4_TETO_DO_PLANO - Array.from(frases).length) // a frase tem o seu espaço reservado
+    const cabe = cabeNoTetoDoPlano(base, KLING4_TETO_DO_PLANO - Array.from(frases).length) // a frase tem o seu espaço reservado
     const prompt = cabe.endsWith(CAUDA_DA_BOCA) ? cabe.slice(0, -CAUDA_DA_BOCA.length) + frases + CAUDA_DA_BOCA : cabe + frases
     return { prompt, duration: shot.duration }
   })
@@ -419,7 +419,7 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
       } else reference = `Scene ${i + 1}: text-directed shot, no new keyframe for this scene. `
     }
     // KlingV4Shot.prompt has maxLength=512; count Unicode code points as the schema does.
-    const bounded = cabeComProtecao2611(reference + prompt)
+    const bounded = cabeNoTetoDoPlano(reference + prompt) // KINEO-K4-PLANO-DA-SECAO-1111 — era: Array.from(reference + prompt).slice(0, 512).join('') (cortava no meio da palavra e da proibição: "color g", "signage Mout")
     return { prompt: bounded, duration: seconds[i] }
   })
   return {
