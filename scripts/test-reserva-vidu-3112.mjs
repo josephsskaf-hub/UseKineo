@@ -66,6 +66,13 @@ console.log('OK tradutor, selo, chave e cinco mutantes')
 const onda=guardian('onda-do-motor-3112')
 const codigo=trecho(onda,'const O=','function regras')+trecho(onda,'async function nascer(','async function nascimento(')
 const {mundo,nascer,dois}=lab(codigo
+  .replace('function fonte(f,s,m) {',`
+const site = new Map([A,C,O,'lib/kling4TrialAsyncStatus.ts','lib/cinematic/geminiNaEsteira2511.ts',
+  'lib/cinematic/motorCaiu2912.ts','lib/kling4TrialBudget.ts','lib/cinematic/recusaDoMotor2812.ts']
+  .map(f=>[f,execFileSync('git',['show','51b43cdec:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\\r','')]))
+function fonte(f,s,m) {
+  if(m==='site'&&site.has(f))return site.get(f)
+  if(m==='viduOff'&&f==='lib/cinematic/reservaVidu3112.ts')return s.replace("Chave = 'internal'","Chave = 'off'")`)
   .replaceAll('text-to-video','image-to-video')
   .replace("prompt:'texto privado'","image_url:'https://foto.invalid/1',prompt:'texto privado'")
   .replace("input:{...entrada,multi_prompt","input:{...entrada,start_image_url:entrada.image_url,multi_prompt")
@@ -96,6 +103,26 @@ await caso('B1 nascimento 503',async()=>{
   const b=await nascer(null,{rows:[],casa:true,body:flags,porta:'pago',recusa:503})
   assert.equal(b.refunded,false);assert.equal(b.pending,true)
 })
+// O percurso do cliente fora da chave preserva o claim assinado, a fila e os eventos do site.
+const original5A=mundo('site',{rows:[]})
+const externos=[mundo(null,{rows:[]}),mundo('viduOff',{rows:[]})]
+for(const [i,m] of externos.entries()){
+  const t=m.load(V)
+  assert.equal(t.RESERVA_VIDU_3112,i?'off':'internal')
+  assert.equal(t.acessoVidu3112(!!i,flags).ativo,false)
+}
+for(const ms of [10000,35000,45000,90000,100000]){
+  for(const m of [original5A,...externos]){
+    if(ms===100000)m.estado.g3='ok'
+    const r=await m.status(ms)
+    if(ms===100000){
+      assert.equal(r.url,'https://v3.fal.media/g3.mp4')
+      assert.equal(r.claim.falRequestIds[0],'g2')
+    }
+    assert.equal(m.bytes(),original5A.bytes())
+  }
+}
+console.log('OK 5A externo/internal e off, bytes de 51b43cdec')
 const curto=op=>mundo(null,{rows:[],...op,marker:{ativar_vidu_3112:true,...op?.marker}})
 const evento=w=>w.eventos.filter(e=>e.name==='reserva_vidu_3112').map(e=>e.metadata)
 const post=w=>w.posts.map(p=>p[0])

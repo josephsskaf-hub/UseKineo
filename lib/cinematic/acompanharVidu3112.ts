@@ -28,7 +28,7 @@ export async function fecharVidu3112(a: Args, v: MarcaVidu) {
   await gravarSeloDoFilmeGratis2511(a.db, { userId: a.userId, jobId: a.generationId, marker })
 }
 
-export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912): Promise<Kling4TrialAdvance> {
+export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912, omniPendente = !!corrida): Promise<Kling4TrialAdvance> {
   const { claim } = a, m = claim.response!.kling4_trial as Record<string, unknown>
   const now = a.now ?? Date.now()
   const pendente = { kind: 'pending' as const, claim }
@@ -63,7 +63,7 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   if (!salvo?.ok) salvo = await salvar().catch(() => null)
   if (!salvo?.ok) return pendente
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
-  if (klingId || corrida || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
+  if (klingId || omniPendente || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
   return falhou(salvo.claim, fim)
 }
 

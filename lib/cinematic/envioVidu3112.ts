@@ -14,7 +14,7 @@ export async function medirVidu3112(a: Id, m: MarcaVidu) {
 
 // Só um resultado legível do próprio pedido, após COMPLETED, prova vídeo ausente.
 // A consulta comum confere os IDs. Erros de transporte nunca viram falha do trabalho.
-export async function consultarReserva3112(id: string, idade: number, vidu: boolean) {
+export async function consultarReserva3112(id: string, idade: number, vidu: boolean, falhaEstruturada = vidu) {
   let vazio = false, vivo = false, cancelado = false, falhaDoMotor = false
   const p = await comMotivoDaRecusa2812(fetchImpl =>
     pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl }), async (url, init) => {
@@ -24,7 +24,7 @@ export async function consultarReserva3112(id: string, idade: number, vidu: bool
       const b = await r.json().catch(() => null)
       if (!r.ok && b?.request_id !== undefined && b.request_id !== id) throw new Error('reserva_id_divergente')
       // O 504 estruturado do motor só vale no resultado do ID já concluído.
-      if (!r.ok && vidu && r.status === 504 && !String(url).endsWith('/status')) {
+      if (!r.ok && falhaEstruturada && r.status === 504 && !String(url).endsWith('/status')) {
         falhaDoMotor = !!motorCaiu2812(r.status, b)
       }
       if (r.ok && String(url).endsWith('/status')) {

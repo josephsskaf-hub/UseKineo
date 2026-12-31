@@ -186,7 +186,7 @@ export function erroDaFal(corpo: unknown, http: number | null): string {
   const msg = typeof d?.msg === 'string' ? d.msg : typeof det === 'string' ? det : typeof o?.error === 'string' ? o.error : null
   return [http ? `http_${http}` : null, tipo, msg].filter(Boolean).join(' · ').replace(/https?:\/\/\S+/g, '<url>').replace(/\s+/g, ' ').slice(0, 300) || 'sem_detalhe'
 }
-export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true; ilegivel?: true; caiu?: string }
+export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true; ilegivel?: true; caiu?: string; cancelado?: true }
 /** Um ciclo de status e resultado. Erro de rede ou resposta estranha = 'processing' (espera); só a falha provada vira 'failed'.
  *  KINEO-TRIAL-OMNI-0212 — a API sem resposta (rede, prazo da chamada, HTTP 5xx ou 200 que não é JSON) vem marcada com apiFora: é a "queda de API" que
  *  autoriza a troca; [revisor 02/12, conserto 2] só depois de DUAS consultas seguidas sem resposta (um soluço não paga dois motores). O status que não se
@@ -214,16 +214,15 @@ async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fe
     if (s === undefined) return fora('sem_json')
     if (s?.request_id !== requestId) return ilegivel('outro_id')
     if (s.status === 'FAILED' || (s.status === 'COMPLETED' && s.error)) return { status: 'failed', url: null, erro: erroDaFal(s, null) }
+    if (s.status === 'CANCELED' || s.status === 'CANCELLED') return { ...ilegivel('cancelado'), cancelado: true }
     if (s.status === 'IN_QUEUE') return { status: 'pending', url: null, erro: null }
     if (s.status === 'IN_PROGRESS') return rodando
     if (s.status !== 'COMPLETED') return ilegivel('status_desconhecido')
     const res = await get(base)
-    if (res.status >= 500) { // MOTOR-CAIU-2812 — o erro do motor vem no corpo; sem ele, é a rede (linha de baixo)
-      const corpo: unknown = await res.json().catch(() => null)
-      if (motorCaiu2812(res.status, corpo)) return { ...fora(`http_${res.status}`), caiu: erroDaFal(corpo, res.status) }
-    }
-    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : ilegivel(`http_${res.status}`)
-    const data = await res.json().catch(() => undefined) as { video?: { url?: unknown }; error?: unknown } | null | undefined
+    const data = await res.json().catch(() => undefined) as { request_id?: unknown; video?: { url?: unknown }; error?: unknown } | null | undefined
+    if (data?.request_id !== undefined && data.request_id !== requestId) return ilegivel('outro_id')
+    if (res.status >= 500 && motorCaiu2812(res.status, data)) return { ...fora(`http_${res.status}`), caiu: erroDaFal(data, res.status) }
+    if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(data, res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : ilegivel(`http_${res.status}`)
     if (data === undefined) return fora('sem_json')
     const url = typeof data?.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
     return url && !data?.error ? { status: 'done', url, erro: null } : { status: 'failed', url: null, erro: erroDaFal(data, null) }
@@ -231,11 +230,13 @@ async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fe
 }
 
 /** KINEO-TRIAL-OMNI-0212 [revisor 02/12] — ao cair, pede à fal que cancele o pedido do Gemini (na fila, não cobra). Best-effort: nunca lança, nunca reenvia. */
-export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<boolean> {
+export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch; confirmar?: boolean }): Promise<boolean> {
   if (!deps.apiKey || !requestId) return false
   try {
     const r = await (deps.fetchImpl ?? fetch)(`${GEMINI_FILA}/requests/${encodeURIComponent(requestId)}/cancel`, { method: 'PUT', headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(5_000), cache: 'no-store' })
-    return r.ok
+    if (!deps.confirmar || !r.ok) return r.ok
+    const b = await r.json().catch(() => null)
+    return b?.request_id === requestId && (b.status === 'CANCELLED' || b.status === 'CANCELED')
   } catch { return false }
 }
 
