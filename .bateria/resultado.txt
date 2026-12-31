@@ -1,0 +1,123 @@
+execucao 52966742608 · tipos success · montagem success
+
+## RESUMO
+total 76 · verdes 47 · novos 4 · vermelhos nos dois 25 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-escritor-de-dialogo-2511.mjs
+test-roteiro-com-cena-3012.mjs
+test-escritor-do-filme-2512.mjs
+test-roteiro-nosso-no-tamanho-3012.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-narracao-cabe-0111.mts
+test-meta95-ideia-1910.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-k4-pago-cabe-0211.mts
+test-regua-35-60-90-1410.mjs
+test-k4-sujeito-final-0111.mts
+test-modelos-openai-inventario-1410.mjs
+test-parser-voice-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-primeiro-filme-1310.mjs
+test-gemini-15s-publico-0212.mjs
+test-fluxo-leva1-3010.mts
+test-llm-fallback-2026-09-28.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-k4-faixa-teto-0511.mjs
+test-ano-inventado-0211.mts
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-escritor-de-dialogo-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '2b50f84ff5ecd313e648f0d00fdf4e1e7a228ab1ab1d5b254bccb9730592e68a'
+- '61a1ca91455f585cf93f949cc52dc3bafad18a7f25f01ffdbf19feb4d5566ba8'
+
+    at suite (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:460:12)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:563:1) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '2b50f84ff5ecd313e648f0d00fdf4e1e7a228ab1ab1d5b254bccb9730592e68a',
+  expected: '61a1ca91455f585cf93f949cc52dc3bafad18a7f25f01ffdbf19feb4d5566ba8',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-com-cena-3012.mjs
+R end on a question, a tease, or a promise. These endings are BANNED — do NOT write them: \\"what if I told you...\\", \\"no one knows / no one knew\\", \\"the truth remains a mystery\\", \\"we may never know\\", \\"stay to find out\\", \\"you won't believe what happened\\" (without then telling it), \\"or something worse?\\", \\"the answer will shock you\\" (without giving the answer).\\n- UNSOLVED mysteries are NOT an excuse to skip the payoff: deliver the single most-accepted theory or the most concrete known fact as the reward (e.g. Mary Celeste -> \\"The leading theory: alcohol fumes from the cargo sparked a panicked evacuation.\\"). The viewer must always leave with something concrete.\\n- KINEO-FINAL-RESPOSTA-0111: the LAST spoken sentence of the PAYOFF IS the concrete answer itself — the specific fact, number, name, mechanism or outcome the HOOK promised (e.g. HOOK \\"What NASA never announced about Mars\\" -> last sentence names the actual finding). Never a mood line (\\"the truth is out there\\", \\"and they are still watching\\"), never a question, never a rephrase of the HOOK. The follow CTA that comes after it is a short imperative statement, never a question.\\n- The follow/save CTA is SEPARATE and comes AFTER the payoff reveal — it never replaces it.\\n\\nCINEMATIC NARRATION RULES (this is what separates premium from generic AI videos):\\n- HOOK must be the most energetic, fastest-paced line in the entire script. Short sentences. Punchy.\\n- Use \\"...\\" for dramatic pauses before shocking reveals. The AI voice reads \\"...\\" as a real pause.\\n- Use em-dashes to create a beat before a key word: \\"No one knew — until now.\\"\\n- Short sentences hit harder than long ones. Mix 3-word punches with 12-word reveals.\\n- ESCALATION leans in with weight; RHYTHM then SPEEDS UP with rapid 1-3 word punches; PAYOFF SLAMS THE BRAKES and goes slow. This fast→slow contrast is what makes the payoff hit.\\n- Vary sentence length deliberately: short. short. LONGER sentence that builds tension. Short punch.\\n- RHYTHM: write the punches as separate ultra-short sentences (\\"Faster. Louder. Gone.\\") so the AI voice machine-guns them.\\n- PAYOFF is the slowest, most deliberate moment — write it that way with careful punctuation, a \\"...\\" pause before the reveal, and a callback to the HOOK.\\n\\nRespond with ONLY the script. No intro, no explanation, no markdown, no code blocks.\\nFor narrative stories, prioritize the requested chronology over the generic hook template. Start on the first visible story beat. Never preview a later action in the hook and then replay it. No teaser filler like \\"wait for the twist\\". Each visual cue must show the current spoken action. Carry the same outfit and props across cuts unless the story changes them. Show the result when spoken and leave the last beat to see it. Respect explicit flashbacks or repetitions.\\n\\nLENGTH`... 2009 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-escritor-do-filme-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único:  && !falasRotuladas2512(topic)
+
+3 !== 2
+
+    at muda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-escritor-do-filme-2512.mjs:145:57)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-escritor-do-filme-2512.mjs:153:519 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-nosso-no-tamanho-3012.mjs
+30 en 82 83
+35 en 95 96
+45 en 123 125
+60 en 165 167
+90 pt 279 335
+35 es 109 131
+35 en 95 96
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Missing expected rejection (AssertionError): || acima(retryScript)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-nosso-no-tamanho-3012.mjs:75:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: [class AssertionError extends Error],
+  operator: 'rejects',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
