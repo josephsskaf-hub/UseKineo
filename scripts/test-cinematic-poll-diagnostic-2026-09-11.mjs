@@ -30,6 +30,8 @@ async function run({ stage = 'status', status = 403, detail = 'Forbidden', recov
     falModels: allFailed ? [model] : ids.map(() => model), resolutionReference: 'billing-existing',
     authorizedCompletedUrls: (allFailed ? [ids[6]] : ids).map(() => null), response: {} }
   const imports = {
+    '@/lib/internalAccounts': createOfflineLoader()('@/lib/internalAccounts'),
+    '@/lib/espera3112': createOfflineLoader()('@/lib/espera3112'),
     '@/lib/cinematic/aviso3112': aviso,
     // No new jobs are submitted in this diagnostic.
   '@/lib/stuckScene': { stuckSceneIndexes: () => [], stuckClockStart: () => 0, lastSceneRetryAt: async () => null, CINEMATIC_SCENE_STUCK_EVENT: 'cinematic_scene_stuck' }, // KINEO-CENA-PRESA-2026-09-22: cena presa fora do cenário destes guardiões

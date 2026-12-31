@@ -96,3 +96,15 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
   relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
   return () => { parar.abort(); clearTimeout(relogio) }
 }
+
+export async function medirEspera3112(motor: string, duration: number, signal: AbortSignal): Promise<number | null> {
+  const res = await fetch('/api/film-preview/wait?motor=' + encodeURIComponent(motor) + '&duration=' + duration, { signal })
+  const data = res.ok ? await res.json() : null
+  return Number.isFinite(data?.seconds) && data.seconds > 0 ? data.seconds : null
+}
+
+export async function carregarVoz3112(voice: Historia2912, signal: AbortSignal) {
+  const res = await fetch(voice.url, { signal })
+  if (!res.ok) throw Error()
+  return res.arrayBuffer()
+}

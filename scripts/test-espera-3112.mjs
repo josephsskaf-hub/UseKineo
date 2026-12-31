@@ -1,6 +1,6 @@
 ﻿// Offline. node scripts/test-espera-3112.mjs [--photos]
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -28,6 +28,8 @@ const voice = { geracao: 'test', url: 'voice', duracao: 9, cenas: [0, 4.6],
 function checkStage(path, surface) {
   const file=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true)
   assert.equal(file.parseDiagnostics.length,0,path)
+  // Parsing the emitted function catches collisions between props and local declarations.
+  assert.doesNotThrow(() => Function(code(path)), path)
   const bindings=[]
   function visit(node) {
     if(ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)){
@@ -375,10 +377,11 @@ function browser(mode,width,height,output) {
     '--virtual-time-budget=2000',...(process.env.EDGE_LOCAL_TEST?['--no-sandbox']:[]),
     output?'--screenshot='+output:'--dump-dom',pathToFileURL(dir+'/stage.html').href],
     {timeout:180000,windowsHide:true,maxBuffer:8000000,encoding:'utf8'})
-  assert.equal(result.status,0,[result.error?.message,result.stderr.slice(-400)].join(' '))
-  if(!output)assert.ok(result.stdout.includes('<body><b>WAIT_OK</b>'),result.stdout.split('<body>').at(-1).slice(0,720)||result.stderr.slice(-400))
+  assert.equal(result.status,0,[result.error?.message,result.stderr?.slice(-400)].join(' '))
+  if(!output)assert.ok(result.stdout.includes('<body><b>WAIT_OK</b>'),result.stdout.split('<body>').at(-1).slice(0,720)||result.stderr?.slice(-400))
 }
 if(process.argv.includes('--gallery')) gallery()
+else if(!existsSync(edge)) console.log('PULEI: sem navegador')
 else if(!process.argv.includes('--photos')) {
   browser('test',390,844)
   console.log('Film + Cartoon: React, visibility, reload, sound, delivery, events OK')

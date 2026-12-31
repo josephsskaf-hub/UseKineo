@@ -2089,13 +2089,13 @@ export default function GenerateClient({
   const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
   const faseDaAba3112 = useRef(phase)
   useEffect(() => { faseDaAba3112.current = phase }, [phase])
-  const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+  const esperaDoFilme3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
     : phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing' && quality.startsWith('cinematic')
       ? generationId ?? generationAttemptRef.current : null
   useEffect(() => {
-    if (acompanharAba && espera3112) return acompanharAba3112(espera3112,
+    if (acompanharAba && esperaDoFilme3112) return acompanharAba3112(esperaDoFilme3112,
       () => faseDaAba3112.current === 'generating' || faseDaAba3112.current === 'composing')
-  }, [acompanharAba, espera3112])
+  }, [acompanharAba, esperaDoFilme3112])
   const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
     (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)

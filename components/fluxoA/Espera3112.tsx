@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { momento3112, primeiraFrase3112, referencia3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
-import type { FotoDaEspera, Historia2912 } from '@/lib/growth/fotosDaEspera2712'
+import { medirEspera3112, carregarVoz3112, type FotoDaEspera, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { useFluxoCopy } from './useFluxoCopy'
 import { storyboard3112 } from '@/lib/storyboard3112'
 import copy from '@/lib/ui/espera3112.json'
@@ -34,9 +34,7 @@ export function useNormal3112(enabled: boolean, motor: string, duration: number)
     const save = (seconds: number | null) => {
       if (!abort.signal.aborted) setEstimate({ key, seconds })
     }
-    void fetch('/api/film-preview/wait?motor=' + encodeURIComponent(motor) + '&duration=' + duration, { signal: abort.signal })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => save(Number.isFinite(data?.seconds) && data.seconds > 0 ? data.seconds : null))
+    void medirEspera3112(motor, duration, abort.signal).then(save)
       .catch(() => save(null))
     return () => abort.abort()
   }, [enabled, duration, key, motor])
@@ -66,9 +64,7 @@ export function playLine(voice: Historia2912, line: Line, ended: () => void, fai
   }
   const play = async () => {
     await context.resume()
-    const res = await fetch(voice.url, { signal: abort.signal })
-    if (!res.ok) throw Error()
-    const buffer = await context.decodeAudioData(await res.arrayBuffer())
+    const buffer = await context.decodeAudioData(await carregarVoz3112(voice, abort.signal))
     if (abort.signal.aborted) return
     if (buffer.duration < line.end) throw Error()
     source = context.createBufferSource()
