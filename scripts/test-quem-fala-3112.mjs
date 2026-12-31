@@ -363,5 +363,13 @@ for(const modo of modos){
     assert.deepEqual([codigo,recusa.dialogueUnavailable],[422,'minor'])
   }
   assert.equal(chamadas,3)
-  console.log('PASS rotas, paridade com o site, avisos e revisão')
+  {
+  // A cena reaberta volta com o texto que a pessoa viu. Um nome solto aqui seria o endereço da página.
+  const tela=readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8').replace(/\r\n/g,'\n')
+  const confirma=tela.slice(tela.indexOf('async function handleConfirmScript()'),tela.indexOf('setFilmPlanEdit(null)',tela.indexOf('async function handleConfirmScript()')))
+  assert.match(confirma,/const origemDaEdicao = filmPlanEditOrigin\.current\n/)
+  assert.match(confirma,/showDialoguePlan && duration === 15 && origemDaEdicao\n/)
+  assert.ok(!/(?<![\w.])origin(?!\w)/.test(confirma),'nome solto na confirmação')
+}
+console.log('PASS rotas, paridade com o site, avisos e revisão')
 }
