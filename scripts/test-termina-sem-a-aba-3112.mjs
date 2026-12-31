@@ -272,7 +272,8 @@ async function adiantado(mutacao) {
   const inicio=w.operacoes.length
   await w.montarAviso(undefined,url)
   assert.ok(w.operacoes.slice(inicio).every(o=>o.op==='select'))
-  assert.deepEqual(w.chamadas,['conferir','conferir'])
+  // Aviso adiantado: pergunta de novo em 2, 4 e 6 s antes de largar. O segundo aviso acha pronto na primeira.
+  assert.deepEqual(w.chamadas,Array(5).fill('conferir'))
   const falhou=await mundo(null,'internal',15)
   await falhou.montar()
   falhou.estado.falhouRender=true
