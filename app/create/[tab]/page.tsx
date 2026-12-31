@@ -2,6 +2,8 @@ import { StudioNaMoldura, KidsCartoonNaCaixa, KidsVendaPanel, PessoaFalandoPaine
 import { postedFilm } from '@/lib/create/filmForm'
 import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { contaDaCasaExata, isConfirmedFounder } from '@/lib/internalAccounts'
+import { filmeNaFrente } from '@/lib/create/filmeProntoNaFrente3112'
+import { Entrega3112 } from '@/components/video/Entrega3112'
 // KINEO-TELA-NOVA-1011 [fundador 10/11: "Eu quero no ar os fluxos novos que a gente desenhou para o Recreate, para todos os outros fluxos"]
 // /create/film · /create/cartoon · /create/ads — a moldura do Recreate como porta dos geradores que já existem.
 // Porta: lib/create/access.ts createShellDecision (interruptor CREATE_SHELL_RELEASE em lib/create/release.ts). Nunca indexada.
@@ -45,8 +47,8 @@ import { janeiroParaVisitante } from '@/lib/growth/linhaDeJaneiro3012'
 import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
-const wrapSiteNovo = async (email: string | null | undefined, node: ReactElement) => (
-  <RegrasDoCredito valor={await regrasNaTela()}><SiteNovoProvider active={isSiteNovoExposedForEmail(email)}><JaneiroNaPagina valor={email ? null : janeiroParaVisitante(Date.now())}>{node}</JaneiroNaPagina></SiteNovoProvider></RegrasDoCredito>
+const wrapSiteNovo = async (email: string | null | undefined, node: ReactElement, actor?: string) => (
+  <RegrasDoCredito valor={await regrasNaTela()}><SiteNovoProvider active={isSiteNovoExposedForEmail(email)}><JaneiroNaPagina valor={email ? null : janeiroParaVisitante(Date.now())}>{actor && filmeNaFrente(email) ? <Entrega3112 actor={actor}>{node}</Entrega3112> : node}</JaneiroNaPagina></SiteNovoProvider></RegrasDoCredito>
 )
 
 export const dynamic = 'force-dynamic'
@@ -172,12 +174,12 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       }
       const source = posted?.intent_campaign ?? searchParams.intent_campaign
       const campaign = source === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(source)
-      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} initialVoiceMode={initialVoiceMode} /></>)
+      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} initialVoiceMode={initialVoiceMode} /></>, loggedIn ? user?.id : undefined)
     }
     // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
     // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.
     const cartoonPrompt = typeof searchParams.prompt === 'string' && searchParams.prompt.trim() && searchParams.prompt.length <= KIDS_IDEA_MAX_CHARS ? searchParams.prompt : undefined
-    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>, loggedIn ? user?.id : undefined)
     if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)

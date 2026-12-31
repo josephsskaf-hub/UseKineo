@@ -16,7 +16,7 @@ const occupied = [
   'iframe[src*="stripe" i]', '.StripeElement', '[data-checkout-stage]', '[data-same-film-return]',
   '[data-checkout-exit-question]', '.checkout-stalled-card', '[data-kineo="subscriber-upgrade"]',
 ].join(',')
-const delivery = '.film-ready-notice[open],.render-workspace,.done-workspace,[data-fluxo-a-filme="ready"],[data-fluxo-a-filme="filming"],[data-filme="andando"]'
+const delivery = '[data-entrega-3112],.film-ready-notice[open],.render-workspace,.done-workspace,[data-fluxo-a-filme="ready"],[data-fluxo-a-filme="filming"],[data-filme="andando"]'
 type Film = { id: string; src: string; poster: string | null; title: string | null; readyAt: number }
 type Offer = { film: Film; Notice: typeof import('./FilmReadyNotice1112').FilmReadyNotice }
 
@@ -77,7 +77,7 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
   }
   useEffect(() => {
     abrir(false)
-    if (!eligible || shown.current || reserved(path)) { concluir(true); return }
+    if (!eligible || shown.current || reserved(path) || document.querySelector('[data-entrega-3112]')) { concluir(true); return }
     concluir(false)
     let left = false
     function start() {

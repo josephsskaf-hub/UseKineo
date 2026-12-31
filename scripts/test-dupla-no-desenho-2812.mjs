@@ -4,7 +4,7 @@ import { naCasa, fonteGit } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
+import { comGestosPedidos, gestosDaProva, noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
 // Volta atrás com as duas chaves internas, com o código e também com a reserva.
 const soReserva = (p, s) => p === 'lib/cinematic/elencoDaDupla3012.ts' ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s
@@ -878,7 +878,12 @@ async function roboPadeira() {
     assert.ok(linha.includes(acoes[i]), linha)
     assert.ok(linha.includes(elenco[i % 2].nome + ' says: ' + frases[i]), linha)
   }
-  assert.ok(linhas.every(l => l.includes('Setting: a bakery.')))
+  // A padaria e o texto inteiro da versão com movimento devem atravessar a junção intactos.
+  const ref = base('6d09fc488')
+  assert.ok(ref)
+  const antes = await filme(escrita.script, {}, { idea: tema, source: ref.fonte }, par)
+  assert.equal(prompt, motor(antes)[0].prompt)
+  for (const linha of linhas) assert.ok(linha.includes('Setting: in the bakery.'), linha)
   assert.ok(!linhas[2].includes(acoes[3]) && !linhas[3].includes(acoes[2]))
   console.log('Robô e padeira no transporte simulado\n' + prompt)
 }
@@ -896,7 +901,7 @@ await contraprovas()
 async function rotaDoEscritor() {
   const pedir = async (email, extra = {}, resposta = par, enviados = []) => {
     const { load, NextRequest } = mundoDaRota({ source: naCasa, usuario: { id: '11111111-1111-4111-8111-111111111111', email },
-      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(noFormatoPedido(corpo, resposta)) } })
+      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(comGestosPedidos(corpo, noFormatoPedido(corpo, resposta))) } })
     const body = { topic: ideia, language: 'en', engine: 'seedance', targetSeconds: 15, voice_mode: 'characters', dialogue_or_ask: true, ...extra }
     const r = await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -923,7 +928,10 @@ async function rotaDoEscritor() {
   equals(enviados, antes.pedidos, 'rota da casa com um falante, corpo enviado ao escritor')
   const dupla = await pedir(casa)
   assert.equal(dupla.speakers, 2, JSON.stringify(dupla).slice(0, 180))
-  assert.equal(dupla.script, (await escrever(real, ideia, par)).script)
+  let cena = 0
+  const esperado = (await escrever(real, ideia, par)).script.replace(/\[Pexels:[^\]]*\]/g, trecho => trecho.slice(0,-1) + (cena === 0 ? '; place in the room' : '') + '; listener ' + gestosDaProva[cena++].replaceAll('_',' ') + ']')
+  assert.equal(cena, 4)
+  assert.equal(dupla.script, esperado)
   const menor = structuredClone(par)
   menor.speakers[1].quem_fala = 'crianca'
   assert.equal((await pedir(casa, { dialogue_or_ask: undefined }, menor)).dialogueUnavailable, 'minor')
