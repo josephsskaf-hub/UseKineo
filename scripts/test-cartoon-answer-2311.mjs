@@ -74,10 +74,10 @@ function verify(rep={}){
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
- // Review dates for the four pages changed on December 30.
- const reviewed = new Set(['/ai-video-generator/for/story-videos','/kineo-in-claude','/ai-kids-cartoon-videos'].map(p=>'https://www.usekineo.com'+p))
+ // Review dates for the five pages changed on December 30.
+ const reviewed = new Set(['/ai-video-generator/for/story-videos','/kineo-in-claude','/ai-kids-cartoon-videos','/ai-video-with-talking-characters'].map(p=>'https://www.usekineo.com'+p))
  const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-30T12:00:00.000Z' } : reviewed.has(entry.url) ? { ...entry, lastModified: '2026-12-30T00:00:00.000Z' } : entry)
- assert.deepEqual(map, expected, 'only the four reviewed pages may advance over 771cdac09')
+ assert.deepEqual(map, expected, 'only the five reviewed pages may advance over 771cdac09')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}

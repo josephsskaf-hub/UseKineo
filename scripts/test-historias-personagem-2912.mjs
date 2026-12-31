@@ -101,7 +101,7 @@ for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels'
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
-const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude'].map(p => 'https://www.usekineo.com' + p))
+const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude','/ai-video-with-talking-characters'].map(p => 'https://www.usekineo.com' + p))
 assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL).map(([url, date]) =>
   [url, reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
 const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-30'

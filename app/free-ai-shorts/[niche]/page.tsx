@@ -653,6 +653,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
   const cartoonBody = isCartoon && lote1 ? <>
     <section className="cena-bloco" aria-labelledby="cartoon-steps">
       <h2 id="cartoon-steps">How it works</h2>
+      <a href="/ai-video-with-talking-characters">Make two cartoon characters talk to each other →</a>
       <ol className="cena-passos">
         {steps.map((s) => <li key={s.n}><span aria-hidden="true">{s.n}</span><div><h3>{s.t}</h3><p>{s.d}</p></div></li>)}
       </ol>
