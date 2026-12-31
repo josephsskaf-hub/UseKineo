@@ -7,7 +7,7 @@
 //   · voz: o MESMO cache de voz por conteúdo que sempre existiu (Kineo-AudioCache-2026) — chave idêntica = acerto;
 //   · voz por cena: o mesmo cache, numa chave POR FILME (geração + texto + voz + velocidade);
 //   · trilha: este registro guarda o prompt (hash), o job da fal e a URL — a montagem só reaproveita com o MESMO prompt.
-// Se não estiver pronto, a montagem ESPERA um pouco (o que está a caminho) e, sem nada, gera como sempre. Mudou só o
+// A montagem espera a trilha a caminho e usa o catálogo compatível se o clique já tentou. Mudou só o
 // QUANDO: textos, vozes, velocidades e prompts são os que a montagem usaria.
 //
 // O registro é UMA linha em `events` por geração, com id determinístico (o 2º aquecimento do mesmo filme recebe 23505 e
@@ -27,13 +27,16 @@ export const AQUECIMENTO_VIVO_MS = 4 * 60 * 1000
 export type BancoDoAquecimento = { from(tabela: 'events'): any }
 type Resposta<T> = PromiseLike<{ data: T | null; error: { code?: string; message?: string } | null }>
 
+export const MUSICA_NO_CLIQUE_3112: 'public' | 'off' = 'public'
+type FalhaLyria = { http: number | null; tipo: string }
+type MotivoLyria = (erro: FalhaLyria) => void
 export type LyriaJob = { requestId: string; statusUrl: string; responseUrl: string }
 export type EstadoDaParte = 'pendente' | 'pronta' | 'falhou'
 export interface RegistroDoAquecimento {
   versao: string
   generation_id: string
   iniciado_em: string
-  musica: { prompt_sha: string; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
+  musica: { prompt_sha: string; tentativas?: number; falha?: FalhaLyria; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
   voz: { chave: string; status: EstadoDaParte; ms?: number } | null
   cenas: { status: EstadoDaParte | 'parcial'; total: number; prontas?: number; ms?: number } | null
 }
@@ -58,9 +61,9 @@ export interface DepsDoAquecimento {
   db: BancoDoAquecimento
   agora(): number
   /** POST da trilha (lib/lyriaMusic submeterLyria). */
-  submeterLyria(prompt: string): Promise<LyriaJob | null>
+  submeterLyria(prompt: string, prazo?: number, motivo?: MotivoLyria): Promise<LyriaJob | null>
   /** Espera o job até o relógio absoluto (lib/lyriaMusic esperarLyria). */
-  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number): Promise<string | null>
+  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number, motivo?: MotivoLyria): Promise<string | null>
 }
 export interface PedidoDeAquecimento {
   generationId: string
@@ -81,7 +84,7 @@ export async function reservarAquecimento(db: BancoDoAquecimento, pedido: Pedido
     versao: AUDIO_NO_CLIQUE_VERSAO,
     generation_id: pedido.generationId,
     iniciado_em: new Date(agora).toISOString(),
-    musica: pedido.promptMusica ? { prompt_sha: shaDoPrompt(pedido.promptMusica), status: 'pendente' } : null,
+    musica: pedido.promptMusica ? { prompt_sha: shaDoPrompt(pedido.promptMusica), status: 'pendente', ...(MUSICA_NO_CLIQUE_3112 === 'public' ? { tentativas: 0 } : {}) } : null,
     voz: pedido.voz ? { chave: pedido.voz.chave, status: 'pendente' } : null,
     cenas: pedido.cenas.length > 0 ? { status: 'pendente', total: pedido.cenas.length } : null,
   }
@@ -111,6 +114,29 @@ export async function executarAquecimento(deps: DepsDoAquecimento, pedido: Pedid
   if (pedido.promptMusica && estado.musica) {
     const promptMusica = pedido.promptMusica
     partes.push((async () => {
+      if (MUSICA_NO_CLIQUE_3112 === 'public') {
+        const prazo = t0 + Math.min(150_000, pedido.esperaDaTrilhaMs ?? 150_000)
+        let musica = estado.musica!
+        for (let tentativas = 1; tentativas <= 3 && deps.agora() < prazo; tentativas++) {
+          let falha: FalhaLyria = { http: null, tipo: 'rede' }
+          const motivo = (erro: FalhaLyria) => { falha = erro }
+          if (tentativas === 1) {
+            // Registrar o envio antes do POST: a montagem pode chegar enquanto a fal ainda não devolveu o id.
+            await gravar({ musica: { ...musica, tentativas } })
+          }
+          const job = await deps.submeterLyria(promptMusica, prazo, motivo).catch(() => null)
+          musica = { ...musica, tentativas, job }
+          if (job) {
+            await gravar({ musica })
+            const url = await deps.esperarLyria(job, prazo, motivo).catch(() => null)
+            if (url) return gravar({ musica: { ...musica, status: 'pronta', url, ms: deps.agora() - t0 } })
+          }
+          if (deps.agora() >= prazo && falha.http === null) falha = { http: null, tipo: 'prazo' }
+          musica = { ...musica, job: null, falha }
+          if (tentativas < 3 && deps.agora() < prazo) await gravar({ musica })
+        }
+        return gravar({ musica: { ...musica, status: 'falhou', ms: deps.agora() - t0 } })
+      }
       const job = await deps.submeterLyria(promptMusica).catch(() => null)
       if (!job) return gravar({ musica: { ...estado.musica!, status: 'falhou', job: null, ms: deps.agora() - t0 } })
       await gravar({ musica: { ...estado.musica!, status: 'pendente', job } })
@@ -166,19 +192,45 @@ export async function musicaAquecida(a: {
   db: BancoDoAquecimento
   generationId: string
   prompt: string
-  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number): Promise<string | null>
+  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number, motivo?: MotivoLyria): Promise<string | null>
   motivo?: (valor: string) => void
   orcamentoMs: number
   agora(): number
   dormir(ms: number): Promise<void>
 }): Promise<string | null | undefined> {
   const sem = (motivo: string) => { a.motivo?.(motivo); return undefined }
-  const prazo = a.agora() + a.orcamentoMs
+  const nova = MUSICA_NO_CLIQUE_3112 === 'public'
+  const prazo = a.agora() + (nova ? Math.min(15_000, a.orcamentoMs) : a.orcamentoMs)
   let reg = await lerAquecimento(a.db, a.generationId)
   const daqui = (r: RegistroDoAquecimento | null) => (r?.musica && r.musica.prompt_sha === shaDoPrompt(a.prompt) ? r.musica : null)
   let m = daqui(reg)
   if (!reg) return sem('registro_indisponivel')
   if (!m) return sem(reg.musica ? 'outro_prompt' : 'sem_pedido')
+  if (nova) {
+    const catalogo = (motivo: string) => { a.motivo?.(motivo); return null }
+    const vistos = new Set<string>()
+    const limitePost = Math.min(prazo, a.agora() + 10_000)
+    while (m) {
+      if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : catalogo('url_invalida')
+      if (m.status === 'falhou') return m.tentativas === 0 ? sem('sem_pedido') : catalogo('falhou')
+      const job = m.job
+      if (!job) {
+        // Só o POST inicial pode ainda não ter saído. Depois de uma falha, sem substituto vivo, não esperar.
+        if (vistos.size || m.falha || !reg || !vivo(reg, a.agora()) || a.agora() >= limitePost)
+          return m.tentativas === 0 && !vistos.size ? sem('sem_pedido') : catalogo('sem_job')
+        await a.dormir(Math.min(1000, limitePost - a.agora()))
+      } else {
+        if (!job.statusUrl?.startsWith('https://') || !job.responseUrl?.startsWith('https://')) return catalogo('sem_job')
+        if (vistos.has(job.requestId) || vistos.size >= 3 || a.agora() >= prazo) return catalogo('falhou')
+        vistos.add(job.requestId)
+        const url = await a.esperarLyria(job, prazo, () => {}).catch(() => null)
+        if (url) return url
+      }
+      reg = await lerAquecimento(a.db, a.generationId)
+      m = daqui(reg)
+    }
+    return catalogo('releitura_indisponivel')
+  }
   if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : sem('url_invalida')
   if (m.status === 'falhou') return sem('falhou')
   // Pendente sem job ainda (o POST está saindo): relê por alguns segundos.
@@ -242,7 +294,7 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
   db: BancoDoAquecimento
   generationId: string
   lookup(chave: string): Promise<E | null>
-  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number): Promise<string | null>
+  esperarLyria(job: LyriaJob, prazoAbsolutoMs: number, motivo?: MotivoLyria): Promise<string | null>
   orcamentoLyriaMs: number
   agora?: () => number
   dormir?: (ms: number) => Promise<void>

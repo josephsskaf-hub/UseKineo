@@ -61,7 +61,7 @@ console.log('\n— 2. o autofit de roteiro longo continua intacto —')
 check('fala verbatim é medida na régua canônica da voz e da língua', /scriptMode === 'verbatim'/.test(autofitBlock) && autofitBlock.includes('const reguaAnalise = reguaDoServidorNaTela(') && autofitBlock.includes('const falaSeg = falaNaReguaDaTela(baseChecagem, reguaAnalise)'))
 check('cobertura usa a régua canônica', /const cobre = falaSeg >= duration \* minCoverageFor\(duration\)/.test(autofitBlock))
 check('roteiro longo sobe pelo veredito canônico, limitado ao saldo, sem mudar a fala', autofitBlock.includes('const vereditoAnalise = contadorVoz({ script: baseChecagem, regua: reguaAnalise, requestedSeconds: duration })') && autofitBlock.includes('subidaQueOSaldoPaga(') && /if \(sobePara !== undefined\) \{\s*setDuration\(sobePara\)\s*alvoAnalise = sobePara/.test(autofitBlock))
-check('alvo efetivo segue para analyze-idea', /JSON\.stringify\(\{ prompt: source, duration: alvoAnalise, language, scriptMode: opts\?\.scriptModeOverride \?\? scriptMode \}\)/.test(client))
+check('alvo efetivo segue para analyze-idea', client.includes('corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current)'))
 check('reguas de cobertura e voz continuam importadas das fontes canônicas', /import \{[^}]*minCoverageFor[^}]*\} from '@\/lib\/narrationFit'/.test(client) && /import \{[^}]*reguaDoServidorNaTela[^}]*falaNaReguaDaTela[^}]*\} from '@\/lib\/contadorVoz'/.test(client))
 
 console.log('\n— 3. a decisão de roteiro curto pertence ao servidor —')
