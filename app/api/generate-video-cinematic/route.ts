@@ -2475,11 +2475,11 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
+    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     // Separe a reação antes de extrair a aparência e a ação para as imagens.
     const cenas3112 = movimento3112 && faladoPedido2511 && duration === 15 && parsedScript.segments.length === 4
       ? parsedScript.segments.map(s => s.pexelsQuery ?? '') : undefined
     if (cenas3112) parsedScript.segments.forEach((s, i) => { s.pexelsQuery = separarReacao3112(cenas3112[i]).cena })
-    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (revisado3012 && body.revisao_3012 === 'colado' && !parsedScript.hasMarkers)
       parsedScript.narration = falaColada3012(prompt)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
