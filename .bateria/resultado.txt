@@ -1,0 +1,38 @@
+execucao 53047916978 · tipos success · montagem success
+
+## RESUMO
+total 43 · verdes 42 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-quality-rejection-2026-09-11.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-quality-rejection-2026-09-11.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-rejection-2026-09-11.mjs:46
+        throw Error('Unexpected import ' + id)
+        ^
+
+Error: Unexpected import ./cenarioFixo3112
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-rejection-2026-09-11.mjs:46:15)
+    at lib/cinematic/reservaVidu3112.ts:9:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-rejection-2026-09-11.mjs:28:8)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-rejection-2026-09-11.mjs:33:48)
+    at lib/cinematic/claim.ts:39:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+
+Node.js v24.24.0
