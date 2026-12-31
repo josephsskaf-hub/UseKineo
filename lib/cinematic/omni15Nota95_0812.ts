@@ -13,6 +13,7 @@ import { cast, fold, restoreReturningSubject } from './shotBeat'
 import { directAfterOpening, directReturningAction, independentBeats, repeatedMiddleBeat, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
+import { CENARIO_FIXO_3112, CLAUSULA_CENARIO_FIXO_3112, semCenarioFixo3112 } from './cenarioFixo3112'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
 /** 1 · CENA_FORA_DO_PEDIDO — o que a narração diz (quem, quantos, qual marca, o que falta) entra no plano em que é dito. */
@@ -427,6 +428,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   }
   if (corte && corpo.length > 1) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)
+    if (CENARIO_FIXO_3112 === 'public') cabeca = anexa0812(cabeca, CLAUSULA_CENARIO_FIXO_3112)
     const movement = autoCast ? matchMovement(memoryShots, falas.join(' ')) : ''
     if (movement) cabeca = anexa0812(cabeca, movement)
     let anterior: Enquadramento0812 | null = null
@@ -524,6 +526,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
   }
   let result = [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
+  if (result.length > 20_000 && corte && corpo.length > 1) result = semCenarioFixo3112(result)
   if (photoDirected) {
     const hint = photoContinuity(memoryShots, photos, falas.join(' '),
       fiel && ctx.manualShots === false && !ctx.preserveEditorMotion ? falas : undefined)
