@@ -3,6 +3,7 @@
 //   2. quando aceitava, o filme recusava depois: a ficha de quem fala só passa com IDADE de adulto escrita, e o escritor nunca escrevia idade nem aparência;
 //   3. ninguém contava à pessoa.
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
+import { decidirQuemFala3112 } from './quemFala3112'
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
@@ -125,7 +126,7 @@ export function finalLongo3112(secoes: ReadonlyArray<SecaoFalada2412>) {
 }
 
 /** Quem fala neste roteiro, com a ficha pronta para a folha; ou por que o filme não pode sair falado (a tela conta antes de gastar). */
-export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false, movimento = false): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
+export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false, movimento = false, porFalante = false): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
   const vozes = secoes.map((s) => String(s?.voiceover ?? '').trim()), marcas = secoes.map((s) => String(s?.pexelsQuery ?? ''))
   const rotulos: string[] = []
   for (const v of vozes) for (const m of v.matchAll(ROTULO)) if (!rotulos.some((r) => r.toLowerCase() === m[1].toLowerCase())) rotulos.push(m[1])
@@ -141,7 +142,8 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   const dupla = permiteDupla && bicho?.estilizado && rotulos.length === 2
   if (bicho?.estilizado && rotulos.length > 1 && !dupla) return { motivo: 'muitos' }
   if (dupla && lidas.falas.some((l) => new Set(l.map((f) => f.ref)).size !== 1)) return { motivo: 'sem_falas' }
-  if (dupla && (formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
+  if (porFalante && decidirQuemFala3112(textoDoFilme).menor) return { motivo: 'menor' }
+  if (!porFalante && dupla && (formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {
@@ -161,17 +163,19 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   }
   if (!dupla && elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
-  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(!dupla && elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
-  if ((dupla || elenco.some((q) => q.tipo === 'humano' || formaDeGente2512(q.nucleo))) && formas.some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f))) return { motivo: 'menor' } // IDADE-PRESA-A-PESSOA-2512
-  if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
-  if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
+  if (!porFalante) {
+    if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(!dupla && elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
+    if ((dupla || elenco.some((q) => q.tipo === 'humano' || formaDeGente2512(q.nucleo))) && formas.some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f))) return { motivo: 'menor' } // IDADE-PRESA-A-PESSOA-2512
+    if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
+    if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
+  }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
     if (desenhoFamoso2412(textoDoFilme)) return { motivo: 'conhecida' }
     if (bicho.estilizado && formas.some((f) => conhecidoNoDesenho2412(semAsFalas2412(f, rotulos)) || marcaNoFalante2412(f, rotulos))) return { motivo: 'conhecida' } // KINEO-DESENHO-FALA-PUBLICO-2412
   }
   if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme))) return { motivo: 'conhecida' } // a mesma régua da admissão, que só rodava depois da cobrança
-  const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false, !!bicho)
-  if (quem) return { motivo: quem === 'falante_conhecido' ? 'conhecida' : textoDizMenor2511(lidas.falas.flat().map((l) => l.texto).join(' ')) ? 'menor' : 'sem_descricao' }
+  const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false, !!bicho, porFalante)
+  if (quem) return { motivo: quem === 'falante_conhecido' ? 'conhecida' : !porFalante && textoDizMenor2511(lidas.falas.flat().map((l) => l.texto).join(' ')) ? 'menor' : 'sem_descricao' }
   return { elenco }
 }
 /** Episódio novo: quem volta usa a ficha do episódio anterior (o mesmo rosto) quando ela prova o adulto; o elenco continua sendo só quem fala, com um protagonista. */

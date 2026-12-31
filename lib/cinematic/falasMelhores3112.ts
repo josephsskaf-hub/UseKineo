@@ -46,7 +46,7 @@ function motivo(erro: unknown): Fim {
 // Cada promessa trata a própria rejeição desde a largada. A ordem de espera é a
 // preferência, nunca a ordem das chamadas. O relógio antigo inclui a leitura do elenco.
 export async function corrida3112<T extends object>(args: {
-  agora: () => number; limiteAtual: number; direto: () => object
+  agora: () => number; limiteAtual: number; direto: () => object; leitura?: Promise<void>
   corpo: Parameters<ChamarModelo>[0]; ler: (raw: string, atual: boolean) => T | 'encurtar' | null
   mensagensComMovimento4o?: unknown[]
   chamar: ChamarModelo; atual: (chamar: ChamarModelo) => Promise<T | null>
@@ -85,6 +85,7 @@ export async function corrida3112<T extends object>(args: {
       const ms = ate - agora()
       if (signal.aborted || ms <= 0) throw new Falha('prazo')
       const raw = await chamar({ ...args.corpo, messages }, ms, signal)
+      if (args.leitura) await args.leitura
       if (signal.aborted || agora() >= ate || !raw) return null
       return { raw, lida: args.ler(raw, qual === 'gpt-4o') }
     }

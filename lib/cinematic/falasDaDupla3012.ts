@@ -47,14 +47,14 @@ export function conversa3112(ideia: string, episodio: boolean): string {
 }
 
 /** Só a tarefa e o formato, sem exemplo (regra de 11/11). A ideia e o elenco, que são palavras da pessoa, vão só no papel de dado. */
-export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012, regra?: string, movimento = false): Array<{ role: 'system' | 'user'; content: string }> {
+export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012, regra?: string, movimento = false, porFalante = false): Array<{ role: 'system' | 'user'; content: string }> {
   const sistema = `You write the dialogue of a 15-second vertical cartoon with exactly two talking characters, A and B. The cast is final: never rename, replace, add or drop anyone. Anyone or anything else in the idea can be seen or talked about but never speaks, and there is no narrator. ` +
     `The film has four shots, shot1 to shot4. In each shot exactly one of the two speaks and the other listens. Both of them speak in the film, and they answer each other. ` +
     `For each shot write "who": the one who speaks, "A" or "B"; "action": what that one does on screen while speaking; and "text": the words it says. ` +
     (regra ?? `The four texts tell the story of the idea in its own order: shot1 opens with the problem, shot2 answers it, shot3 turns it around and shot4 closes it with a short funny or warm last line. Keep the facts, the place and the objects of the idea. `) +
     `"text" is natural spoken English. The texts of shot1, shot2 and shot3 have ${ALVO} each, and the text of shot4 has ${ALVO_DO_FIM}. Words are counted by the spaces between them, so a contraction counts as one word. Count every text before you answer: a shorter one leaves the film silent and a longer one is cut. ` +
     `Write only the words that are said: no name in front, no quotation marks, colon, parentheses, emoji or sound effects. Every text ends with a period, an exclamation mark or a question mark. ` +
-    `A and B are grown-ups and talk like grown-ups. No text and no action uses the words ${EVITA}, or an age, or a famous person, character or brand. ` +
+    (porFalante ? 'Both speakers use adult voices. Avoid famous people, brands and known characters. ' : `A and B are grown-ups and talk like grown-ups. No text and no action uses the words ${EVITA}, or an age, or a famous person, character or brand. `) +
     `When a character has a name, only the other one says it. When it has no name, never invent one. ` +
     `"action" has 3 to 7 words and starts with a verb in the present, third person. It is something the eye sees that speaker do in that shot, with the objects of the idea. It never repeats what is said and never describes the camera or anyone else. ` +
     (movimento ? movimentoDoEscritor3112('action') : '') +
@@ -66,7 +66,7 @@ export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012
 export type MotivoDasFalas3012 = 'json' | 'formato' | 'falantes' | 'fala_vazia' | 'fala_longa' | 'fala_repetida' | 'fala_trocada' | 'fala_lingua' | 'fala_infantil' | 'fala_menor' | 'fala_figura' | 'fala_ordem' | 'curto'
 /** `frase` é o que o modelo lê na próxima tentativa. */
 export type Problema3012 = { motivo: MotivoDasFalas3012; frase: string; encurtar?: boolean }
-export type Travas3012 = { menor: (texto: string) => boolean; figura: (texto: string) => boolean }
+export type Travas3012 = { porFalante?: boolean; menor: (texto: string) => boolean; figura: (texto: string) => boolean }
 export type Limites3012 = { secao: number; min: number }
 type Cena = { who: 'A' | 'B'; acao: string; texto: string; alheio: boolean }
 
@@ -179,8 +179,8 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
   const r = o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : null
   const campo = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null)
   // Uma figura em A não pode esconder um menor em B.
-  if (r && recusaDeQuemFala2512(campo(r.B)?.quem_fala) === 'menor') return { recusa: 'menor' }
-  if (r) for (const q of ['A', 'B']) { const recusa = recusaDeQuemFala2512(campo(r[q])?.quem_fala); if (recusa) return { recusa } } // antes de tudo: uma forma torta não esconde quem é
+  if (!travas.porFalante && r && recusaDeQuemFala2512(campo(r.B)?.quem_fala) === 'menor') return { recusa: 'menor' }
+  if (r) for (const q of ['A', 'B']) { const recusa = recusaDeQuemFala2512(campo(r[q])?.quem_fala); if (recusa && !(travas.porFalante && recusa === 'menor')) return { recusa } } // antes de tudo: uma forma torta não esconde quem é
   const nomes = elenco.fichas.map((f) => f.rotulo), cenas = CENAS_3012.map((c): Cena | null => {
     const x = campo(r?.[c])
     return x && (x.who === 'A' || x.who === 'B') && typeof x.text === 'string' ? { who: x.who, acao: typeof x.action === 'string' ? x.action : '', ...limparFala3012(x.text, (rotulo) => donoDoRotulo(rotulo, x.who as 'A' | 'B', elenco)) } : null
@@ -203,7 +203,7 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
     if (OUTRA_ESCRITA.test(c.texto) || outraLingua(c.texto)) { falta('fala_lingua', i, 'is not in English: write it in English.'); continue }
     if (ORDEM.test(c.texto)) { falta('fala_ordem', i, `is an instruction, not something ${c.who} would say in the story: write what ${c.who} says to the other one.`); continue }
     if (travas.menor(c.texto)) { const p = culpada(c.texto, travas.menor); falta('fala_menor', i, (p ? `says "${p}", which` : 'has words that') + ' can be read as being about a child: say it with other words, with nothing about children, family, school, age or size.') }
-    if (soaDeCrianca2412(c.texto)) { const p = culpada(c.texto, soaDeCrianca2412); falta('fala_infantil', i, 'sounds like a child talking' + (p ? ` because of "${p}"` : '') + ': a grown-up says it with other words.') }
+    if (!travas.porFalante && soaDeCrianca2412(c.texto)) { const p = culpada(c.texto, soaDeCrianca2412); falta('fala_infantil', i, 'sounds like a child talking' + (p ? ` because of "${p}"` : '') + ': a grown-up says it with other words.') }
     if (travas.figura(c.texto)) falta('fala_figura', i, 'mentions a known person, character or brand: write it without any.')
     if (movimento && i === 3 && tempoDeFala3112(c.texto, true) > 5) falta('fala_longa', i, encurtar3112, true)
     else if (n > limites.secao || c.texto.length > 118) falta('fala_longa', i, `has ${n} words and cannot be said in time: write it with ${alvo}.`)

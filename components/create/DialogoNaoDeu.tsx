@@ -11,7 +11,7 @@ import type { EstornoDaFala2412, RazaoDaTela2412 } from '@/lib/create/dialogoInd
 
 const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMotor', account: 'falaConta',
   language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
-  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', blocked: 'falaBarrada', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<RazaoDaTela2412, string>
+  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', blocked: 'falaBarrada', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<Exclude<RazaoDaTela2412, 'single'>, string>
 
 export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
   razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: EstornoDaFala2412; aoNarrar: () => void; aoEditar: () => void
@@ -58,7 +58,7 @@ export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarra
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>
-        <p id="dnd-motivo">{t(FRASE[razao])}</p>
+        <p id="dnd-motivo">{razao === 'single' ? 'Only one person speaks in this story. Add who answers.' : t(FRASE[razao])}</p>
         <button type="button" className="rl-ir" onClick={() => sair('narrator', aoNarrar)}>{t('falaNarrar')}</button>
         <button type="button" className="rl-voltar" onClick={() => sair('edit', aoEditar)}>{t('falaEditar')}</button>
         <p><small>{t(devolvido === 'confirmando' ? 'falaConfirmando' : devolvido ? 'falaDevolvido' : 'cobranca')}</small></p>
