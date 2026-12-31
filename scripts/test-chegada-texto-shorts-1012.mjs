@@ -61,7 +61,7 @@ function filmMetadata(html) {
   assert.equal(video.name, 'The werewolf kid at the last door')
   assert.ok(video.description.trim())
   assert.equal(video.duration, 'PT15S')
-  assert.equal(video.uploadDate, '2026-10-30')
+  assert.equal(video.uploadDate, '2026-10-30T00:00:00+00:00')
 }
 
 function verify(html) {

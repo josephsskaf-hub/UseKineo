@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { isInternalEmail } from '@/lib/internalAccounts'
 
@@ -116,7 +117,7 @@ export function toShowcaseFilm(
 export function buildShowcaseSchema(film: ShowcaseFilm, locale: ShowcaseLocale = 'en') {
   return {
     '@context': 'https://schema.org', '@type': 'VideoObject', name: film.title,
-    description: film.theme, thumbnailUrl: [film.thumbnailUrl], uploadDate: film.publishedAt,
+    description: film.theme, thumbnailUrl: [film.thumbnailUrl], uploadDate: dataDoVideo(film.publishedAt),
     contentUrl: film.playbackUrl, url: `${SHOWCASE_BASE}${showcasePath(locale, film.slug)}`,
     ...(film.language ? { inLanguage: film.language } : {}),
     ...(film.durationSeconds ? { duration: `PT${Math.round(film.durationSeconds)}S` } : {}),
