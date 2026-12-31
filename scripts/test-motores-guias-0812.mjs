@@ -110,7 +110,7 @@ const K4_STILLS = [
   null,
 ]
 
-// ── (A) Todas as 9 chaves existem e nascem em 'internal' + isolamento total de cliente externo e 'off' ──
+// ── (A) Modos efetivos das 9 chaves + isolamento total de cliente externo e 'off' ──
 const CHAVES_9 = [
   'OMNI_MULTIBLOCO_REF_NATURAL_0812',
   'OMNI_SEM_DIALOGO_E_CAIXA_0812',
@@ -123,8 +123,8 @@ const CHAVES_9 = [
   'KLING4_MID_GESTURE_HARD_CUTS_0812',
 ]
 checa(
-  'A1 as 9 chaves existem; G2 (sem diálogo e caixa) em public para todas as contas (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono 11/12), G7 (herança) e G1 (referência natural no multibloco) em public para todas as contas (KINEO-LONGO-JA-1112, CEO 11/12 15:37/15:40), as outras 6 em internal',
-  CHAVES_9.every((k) => G[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' || k === 'OMNI_MULTIBLOCO_REF_NATURAL_0812' ? 'public' : 'internal')) && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
+  'A1 as 9 chaves existem; G2 (sem diálogo e caixa) em public para todas as contas (KINEO-CONSERTO-LIGA-PARA-TODOS-1112, dono 11/12), G7 (herança) e G1 (referência natural no multibloco) em public para todas as contas (KINEO-LONGO-JA-1112, CEO 11/12 15:37/15:40), G3 internal e as cinco Kling desligadas',
+  CHAVES_9.every((k) => G[k] === (k === 'OMNI_SEM_DIALOGO_E_CAIXA_0812' || k === 'OMNI_HERANCA_SEGUNDO_0812' || k === 'OMNI_MULTIBLOCO_REF_NATURAL_0812' ? 'public' : k.startsWith('KLING4_') ? 'off' : 'internal')) && MULTI.OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === false,
 )
 
 checa(
@@ -254,12 +254,17 @@ checa(
 )
 
 // ── (C) Consertos Kling 4: K1, K2, K3, K4, K7 + teto 512 cp ──
+const ligadas = { k1: 'internal', k2: 'internal', k3: 'internal', k4: 'internal', k7: 'internal' }
+const padraoCasa = (stills, ref) => K4.buildKling4TrialInput(K4_PROMPTS, stills, { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: ref, casaExata0812: true })
+checa('K0 sem parâmetro nenhuma guia entra, com folha ou imagem inicial',
+  JSON.stringify(padraoCasa([], REF_UNICA_2)) === JSON.stringify(k4Base) &&
+  JSON.stringify(padraoCasa(K4_STILLS)) === JSON.stringify(k4I2vBase))
 const k4CasaRef = K4.buildKling4TrialInput(K4_PROMPTS, [], {
-  voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true,
+  voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas,
 })
 const shotsRef = k4CasaRef.input.multi_prompt.map((s) => s.prompt)
 const k4CasaI2v = K4.buildKling4TrialInput(K4_PROMPTS, K4_STILLS, {
-  voiceovers: K4_VOS, wordsPerSecond: 2.5, casaExata0812: true,
+  voiceovers: K4_VOS, wordsPerSecond: 2.5, casaExata0812: true, modosGuias0812: ligadas,
 })
 const shotsI2v = k4CasaI2v.input.multi_prompt.map((s) => s.prompt)
 
@@ -293,7 +298,7 @@ checa(
 // Stress de teto 512 code points com prompt longo + 2 refs + boca + K1/K2/K3/K4/K7
 const longPrompt = 'Wide cinematic tracking shot through a grand Victorian train station filled with steam, golden morning sunbeams cutting through glass arches as Clara Mercer runs beside Thomas Vance holding a mysterious leather satchel past luggage carts and vintage clocks, rich film grain, no readable text. Mouth closed, no speaking.'
 const k4Stress = K4.buildKling4TrialInput([longPrompt, longPrompt, longPrompt], [], {
-  voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true,
+  voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas,
 })
 const stressShots = k4Stress.input.multi_prompt.map((s) => s.prompt)
 checa(
@@ -407,37 +412,37 @@ testaMutante('G7_heranca_segundo_off', MOD_MULTI, {
 })
 
 testaMutante('K1_sem_legenda_musica_off', MOD_K4, {
-  [MOD_GUIAS]: (s) => s.replace("export const KLING4_SEM_LEGENDA_MUSICA_0812: ModoMotorGuia0812 = 'internal'", "export const KLING4_SEM_LEGENDA_MUSICA_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace('m.k1 ?? KLING4_', 'KLING4_'),
 }, (M) => {
-  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true })
+  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas })
   return out.input.multi_prompt.every((s) => s.prompt.includes('No subtitles, no background music.'))
 })
 
 testaMutante('K2_papel_sem_roupa_off', MOD_K4, {
-  [MOD_GUIAS]: (s) => s.replace("export const KLING4_PAPEL_SEM_TRAVAR_ROUPA_0812: ModoMotorGuia0812 = 'internal'", "export const KLING4_PAPEL_SEM_TRAVAR_ROUPA_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace('m.k2 ?? KLING4_', 'KLING4_'),
 }, (M) => {
-  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true })
+  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas })
   return out.input.multi_prompt.every((s) => !s.prompt.includes('Keep the face and outfit'))
 })
 
 testaMutante('K3_elenco_fechado_off', MOD_K4, {
-  [MOD_GUIAS]: (s) => s.replace("export const KLING4_ELENCO_FECHADO_0812: ModoMotorGuia0812 = 'internal'", "export const KLING4_ELENCO_FECHADO_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace('m.k3 ?? KLING4_', 'KLING4_'),
 }, (M) => {
-  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true })
+  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas })
   return out.input.multi_prompt[0].prompt.includes('EXACT 2 UNIQUE CHARACTERS — NO DUPLICATES.')
 })
 
 testaMutante('K4_quadro_final_off', MOD_K4, {
-  [MOD_GUIAS]: (s) => s.replace("export const KLING4_QUADRO_FINAL_FOLHA_0812: ModoMotorGuia0812 = 'internal'", "export const KLING4_QUADRO_FINAL_FOLHA_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace('m.k4 ?? KLING4_', 'KLING4_'),
 }, (M) => {
-  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true })
+  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas })
   return out.input.multi_prompt[0].prompt.includes('Finished-frame output only, no sheet grid or borders.')
 })
 
 testaMutante('K7_mid_gesture_off', MOD_K4, {
-  [MOD_GUIAS]: (s) => s.replace("export const KLING4_MID_GESTURE_HARD_CUTS_0812: ModoMotorGuia0812 = 'internal'", "export const KLING4_MID_GESTURE_HARD_CUTS_0812: ModoMotorGuia0812 = 'off'"),
+  [MOD_GUIAS]: (s) => s.replace('m.k7 ?? KLING4_', 'KLING4_'),
 }, (M) => {
-  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true })
+  const out = M.buildKling4TrialInput(K4_PROMPTS, [], { voiceovers: K4_VOS, wordsPerSecond: 2.5, referenciaUnica: REF_UNICA_2, casaExata0812: true, modosGuias0812: ligadas })
   return out.input.multi_prompt[0].prompt.includes('Mid-gesture, hard cuts, no fades.')
 })
 

@@ -1,6 +1,10 @@
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+import { InternoNaAba3112 } from '@/components/create/InternoNaAba3112'
+import { Suspense } from 'react'
 import { StudioNaMoldura, KidsCartoonNaCaixa, KidsVendaPanel, PessoaFalandoPainel, ClipNaMoldura, CreateShell } from './Editores'
 import { postedFilm } from '@/lib/create/filmForm'
 import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { esperaAtiva3112 } from '@/lib/espera3112'
 import { contaDaCasaExata, isConfirmedFounder } from '@/lib/internalAccounts'
 import { filmeNaFrente } from '@/lib/create/filmeProntoNaFrente3112'
 import { Entrega3112 } from '@/components/video/Entrega3112'
@@ -100,6 +104,10 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       if (params.tab === 'film') delete arrival.draft
     }
     if (params.tab === 'film') {
+      if (arrival.interno === '1' || arrival.interno === '0') {
+        const { data, error } = await createClient().auth.getUser()
+        if (!error && isDryRunAccount(data.user?.email)) delete arrival.interno
+      }
       const entry = filmEntry(searchParams, false, false)
       if (CHECKOUT_EDITOR_RETURN_1112 && validFilmDraftId(arrival.checkout_return)) delete arrival.checkout_return
       if (typeof arrival.engine === 'string' && motoresCandidatos().includes(arrival.engine)) delete arrival.engine
@@ -139,6 +147,8 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
   }
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
+  const chegadaDoStudio = user && !authError && isDryRunAccount(user.email)
+    ? <><Suspense fallback={null}><InternoNaAba3112 dono={user.id} /></Suspense><StudioIdeaArrival /></> : <StudioIdeaArrival />
   const decision = createShellDecision(params.tab, user, undefined, query) // KINEO-ENTRADAS-TELA-NOVA-1011 — o visitante volta para a aba COM a query
   if (publicEditor(params.tab)) {
     const loggedIn = Boolean(user && !authError)
@@ -174,12 +184,12 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       }
       const source = posted?.intent_campaign ?? searchParams.intent_campaign
       const campaign = source === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(source)
-      return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} initialVoiceMode={initialVoiceMode} /></>, loggedIn ? user?.id : undefined)
+      return wrapSiteNovo(user?.email, <>{chegadaDoStudio}<StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(posted?.engine ?? searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} initialVoiceMode={initialVoiceMode} /></>, loggedIn ? user?.id : undefined)
     }
     // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
     // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.
     const cartoonPrompt = typeof searchParams.prompt === 'string' && searchParams.prompt.trim() && searchParams.prompt.length <= KIDS_IDEA_MAX_CHARS ? searchParams.prompt : undefined
-    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>, loggedIn ? user?.id : undefined)
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa espera3112={!!user && esperaAtiva3112(contaDaCasaExata(user.email))} fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} internalWait3112={!!user && contaDaCasaExata(user.email)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>, loggedIn ? user?.id : undefined)
     if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)
@@ -188,8 +198,8 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
   const campanha = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
   const showClip = clipNaMolduraVisivel(user?.email) // KINEO-CLIP-NA-MOLDURA-1011 — a aba Clip só para quem a abre
   const showFilmStyle = !authError && filmLookAccount(user?.email)
-  if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
-  if (filmNaMoldura(params.tab, user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
+  if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return wrapSiteNovo(user?.email, <>{chegadaDoStudio}<StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
+  if (filmNaMoldura(params.tab, user?.email)) return wrapSiteNovo(user?.email, <>{chegadaDoStudio}<StudioNaMoldura showFilmStyle={showFilmStyle} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)
   const destino = params.tab === 'ads' || params.tab === 'cartoon' ? destinoDaChegada(params.tab, query) : null // KINEO-ENTRADAS-CARTOES-1011
   if (destino && (params.tab === 'ads' || params.tab === 'cartoon')) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><AbaComChegada tab={params.tab} actor={user?.id} showRecreate={decision.showRecreate} showClip={showClip} destino={destino} /></>) // KINEO-ENTRADAS-VISITANTE-1111 — a conta nova chega com ?signup=1 (callback): a conversão e a origem do cadastro contam aqui, como no Film
   return wrapSiteNovo(user?.email, <CreateShell tab={params.tab as CreateTab} actor={user?.id} signedIn showRecreate={decision.showRecreate} showClip={showClip} />)

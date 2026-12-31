@@ -1,3 +1,4 @@
+import type { CinematicClaim } from './claim'
 import { classificarFalhaDeCena } from './sceneRetryPolicy'
 
 // A política de reenvio também bloqueia 400/422 sem explicação. Para atribuir a falha à
@@ -16,17 +17,38 @@ export function recusaDeConteudo(erro: unknown, http: number | null = null): boo
   return /content (?:checker|policy|filter|moderation|violation|rejected|blocked|flagged)|(?:rejected|unsafe|inappropriate|prohibited|sensitive|explicit) content|nsfw|safety (?:filter|policy|checker|guidelines)|moderation (?:blocked|filter|rejection)|flagged by|policy violation/i.test(texto)
 }
 
+type QuedaOmni = { motivo?: string; erro?: string | null }
+export function textoRecusado3112(omni: (string | undefined)[] | QuedaOmni | undefined, outraRecusa: boolean) {
+  if (!Array.isArray(omni) && omni?.motivo !== 'recusa' && omni?.motivo !== 'recusa_no_envio') return false
+  const erros = Array.isArray(omni) ? omni : [omni.erro]
+  return erros.some(e => !!e && (e === 'conteudo' || recusaDeConteudo({ message: e }) ||
+    outraRecusa && /^http_(400|422)\b/.test(e)))
+}
+
 // A ordem de chegada de GETs paralelos não determina a causa. Só a última rodada,
 // com os IDs ainda assinados e sem falhas mistas, pode explicar o filme perdido.
 export function recusasDaRodada() {
-  const recusas = new Set<string>()
+  const erros = new Map<string, string>()
   return {
     observar(id: string, erro: unknown, http: number | null = null) {
-      if (recusaDeConteudo(erro, http)) recusas.add(id)
+      const conteudo = recusaDeConteudo(erro, http)
+      if (conteudo) erros.set(id, 'conteudo')
+      else if (http && !erros.has(id)) erros.set(id, 'http_' + http)
+      return conteudo
     },
-    motivo(ids: Array<string | null>, prontas: ReadonlyArray<{ requestId: string }>) {
+    motivo(ids: Array<string | null>, prontas: ReadonlyArray<{ requestId: string }>, claim?: CinematicClaim) {
       const faltam = ids.filter(id => !prontas.some(p => p.requestId === id))
-      return faltam.length && faltam.every(id => id && recusas.has(id)) ? 'conteudo' as const : undefined
+      const historico = claim?.response?.scene_retry_replacements
+      const recusou = (id: string | null) => {
+        if (!id) return false
+        if (!claim?.response?.ativar_vidu_3112) return erros.get(id) === 'conteudo'
+        const i = ids.indexOf(id)
+        if (!claim.falModels[i]?.startsWith('google/gemini-omni')) return false
+        const outra = Array.isArray(historico) && historico.some(h => h.index === i &&
+          (h.vidu_3112?.recusaVidu || h.vidu_3112?.recusaKling))
+        return textoRecusado3112([erros.get(id)], outra)
+      }
+      return faltam.length && faltam.every(recusou) ? 'conteudo' as const : undefined
     },
   }
 }
@@ -51,9 +73,10 @@ export async function comMotivoDaRecusa2812<T extends { status: string }>(ler: (
 
 /** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
 export function semDetalheDaQueda(response: Record<string, unknown> | null) {
+  if (response?.ativar_vidu_3112) { const { ativar_vidu_3112: _ativo, vidu_blocos_3112: _blocos, envios_blocos_3112: _envios, prazo_longo_3112: _prazo, ...resto } = response; response = resto }
   if (response?.reservas_3112) { const { reservas_3112: _reservas, ...publico } = response; response = publico }
   const trial = response?.kling4_trial as Record<string, unknown> | undefined
-  if (!trial?.gemini_queda && !trial?.motor_2912) return response
-  const { gemini_queda: _privado, motor_2912: _motor, ...publico } = trial
+  if (!trial?.gemini_queda && !trial?.motor_2912 && !trial?.vidu_3112 && !trial?.ativar_vidu_3112) return response
+  const { gemini_queda: _privado, motor_2912: _motor, vidu_3112: _vidu, ativar_vidu_3112: _ativo, ...publico } = trial
   return { ...response, kling4_trial: publico }
 }

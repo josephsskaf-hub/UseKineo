@@ -331,10 +331,17 @@ console.log('== D. os outros caminhos ==')
   checa('D2 despacho pós-análise idêntico a 176f205b6', hash(trecho(GC, disparo, '\n  }, [\n')) === '0a477bf1b1db3dc770bb1fbdafca8747d5cb0aa9adb0b68a23b9ecc6066a2c7a')
   // T inseriu apenas a pré-análise. Fixar esse efeito à parte preserva a prova original do disparo.
   const primeiro = trecho(GC, '  const estadoDoComeco = {', '  const localization = filmPlanTranslation')
-  const intacto = (codigo: string) => {
+  const intacto = (inteiro: string) => {
+    // A leitura que começa na revisão, para toda conta, entrou como um bloco à parte: lê o texto, nunca dispara o filme.
+    const marco = "  useEffect(() => {\n    if (ANALISE_NA_REVISAO_3112 !== 'off') return\n"
+    const bloco = trecho(inteiro, '  const filmPlanLimit = analyzePromptMaxChars(scriptMode)\n', marco)
+    if (/handleConfirmScript|handleGenerate|setPhase|generate-video|fetch\(/.test(bloco) || !bloco.includes('agendarAnalise3112(conta, edicao3112,')) return false
+    const codigo = inteiro.replace(bloco, '').replace(marco, '  useEffect(() => {\n')
     const leitura = trecho(codigo, '  useEffect(() => {', '  const vaiPoderComecar = ')
     const guarda = '    if (restoredReview) return\n'
-    return leitura.includes('    const conta = currentUserIdRef.current\n' + guarda) && hash(leitura.replace(guarda, '')) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
+    const corpo = '    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode, ...pedidoComoCliente3112() })'
+    if (leitura.split(corpo).length !== 2) return false
+    return leitura.includes('    const conta = currentUserIdRef.current\n' + guarda) && hash(leitura.replace(guarda, '').replace(corpo, corpo.replace(', ...pedidoComoCliente3112()', ''))) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
       codigo.includes('mexendo: !!origemColada || filmPlanEdit !== null') && codigo.includes('showFilmPlan && !filmeAdiado,') &&
       hash(codigo.replace(leitura, '').replace('mexendo: !!origemColada || ', 'mexendo: ').replace('showFilmPlan && !filmeAdiado,', 'showFilmPlan,')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7'
   }

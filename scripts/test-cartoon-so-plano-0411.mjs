@@ -38,6 +38,7 @@ function carregador({ mocks = {}, mutar = {}, globais = {} } = {}) {
     const mod = { exports: {} }
     cache.set(f, mod)
     const fonte = mutar[rel] ? mutar[rel](lf(fs.readFileSync(f, 'utf8'))) : fs.readFileSync(f, 'utf8')
+    if (f.endsWith('.json')) return (mod.exports = JSON.parse(fonte))
     const js = ts.transpileModule(fonte, { fileName: f, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.React } }).outputText
     vm.runInNewContext(js, { React, exports: mod.exports, module: mod, require: (n) => carrega(n, path.dirname(f)), console: { log() {}, warn() {}, error() {} }, process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE_KEY: 'k' } }, URL, URLSearchParams, Buffer, Promise, encodeURIComponent, JSON, Math, Date, Number, String, Array, Object, Set, Map, Error, RegExp, Boolean, Symbol, Intl, ...globais }, { filename: f })
     return mod.exports

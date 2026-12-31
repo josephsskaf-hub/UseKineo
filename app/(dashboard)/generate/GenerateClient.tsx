@@ -1,5 +1,9 @@
 'use client'
 
+import { recusaAtiva3112, origem3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
+import { cabeFalado3112 } from '@/lib/safety/fala3112'
+import { mensagemSemEnvio3112 } from '@/lib/cinematic/semEnvio3112'
+import { aviso3112 } from '@/lib/create/avisoRecusa3112'
 import { useMensagem } from '@/components/Maestro2912'
 
 import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
@@ -35,6 +39,7 @@ import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLon
 import FilmesGratisEsgotados from '@/components/create/FilmesGratisEsgotados'
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
+import { preservarFichas3112 } from '@/lib/cinematic/acao3112'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -72,6 +77,7 @@ import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { comoCliente3112 } from '@/lib/create/comoCliente3112'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
 import { createClient } from '@/lib/supabase/client'
 import StickyGenerateBar from '@/components/StickyGenerateBar'
@@ -399,7 +405,10 @@ import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/c
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
-import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
+import { motor3112 } from '@/lib/espera3112'
+import { isNdjson3112, readCompose3112 } from '@/lib/preview3112'
+import { Espera3112, useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
+import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, confirmed3112, restorePhotos3112, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { firstLookBrowser, useFirstLook } from '@/components/premiere/FirstLook2912'
 import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
@@ -421,7 +430,7 @@ import { parseUserScript } from '@/lib/scriptParser'
 import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
 import { espera2912, retomarEspera2912, inicioStudio2912, intervalo2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
-import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
+import { analiseNaRevisao2912, ANALISE_NA_REVISAO_3112, corpoAnalise3112, agendarAnalise3112, consumirAnalise3112 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
@@ -1254,6 +1263,7 @@ export default function GenerateClient({
   acompanharAba = false,
   paisConfirmado = false,
   telaFinal2812 = false,
+  casa3112 = false,
   initialChipSeed = 0,
   refusalNotice = null,
   kineo1Visible,
@@ -1264,6 +1274,7 @@ export default function GenerateClient({
   cartoonTalk = false,
   sameFilmOfferEnabled = false,
   fluxoA = false,
+  espera3112 = false, internalWait3112 = false,
 }: {
   localRequest?: string
   requestId?: string
@@ -1273,6 +1284,7 @@ export default function GenerateClient({
   acompanharAba?: boolean
   paisConfirmado?: boolean
   telaFinal2812?: boolean
+  casa3112?: boolean
   initialChipSeed?: number
   /**
    * KINEO-RECUSA-QUE-NINGUEM-LEU-2026-09-09 — a última recusa determinística
@@ -1299,6 +1311,7 @@ export default function GenerateClient({
   sameFilmOfferEnabled?: boolean
   /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
   fluxoA?: boolean
+  espera3112?: boolean; internalWait3112?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -1939,6 +1952,17 @@ export default function GenerateClient({
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
+  const [early3112, setEarly3112] = useState<{ id: string; url: string; watermark: boolean; width: number; y: string }>()
+  const [sent3112, setSent3112] = useState<string | null>(null)
+  const [retry3112, setRetry3112] = useState<{ id: string; count: number }>()
+  function noteRetry3112(id: string | null, reported?: number) {
+    if (!id) return
+    setRetry3112(old => {
+      const count = old?.id === id ? old.count : 0
+      if (reported !== undefined && reported <= count) return old
+      return { id, count: reported ?? count + 1 }
+    })
+  }
   const avatarPollErrorsRef = useRef(0)
   const activeRenderRestoreCheckedRef = useRef(false)
   const activeRenderRestoreResolvedRef = useRef(false)
@@ -1993,6 +2017,8 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const analise3112 = useRef<ReturnType<typeof agendarAnalise3112> | null>(null)
+  useEffect(() => () => analise3112.current?.cancelar(), [])
   const analiseNaRevisaoRef = useRef<ReturnType<typeof analiseNaRevisao2912> | null>(null)
   const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
@@ -2027,6 +2053,9 @@ export default function GenerateClient({
   const [tasks, setTasks] = useState<TaskHandle[]>([])
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({})
   const [error, setError] = useState<string | null>(null)
+  const [parada3112, setParada3112] = useState<{ text: string; seconds: number; scriptMode: 'ai' | 'verbatim'; source: 'writer' | 'moderation'; category?: string; solDeclined: boolean } | null>(null)
+  const recusada3112 = useRef<typeof parada3112>(null)
+  const editou3112 = useRef(false)
   const [dialogueEditHint, setDialogueEditHint] = useState('')
   const [recusaResposta, setRecusaResposta] = useState<Record<string, unknown> | null>(null) // KINEO-RECUSA-BOTAO-3110 — o corpo da última recusa (o `fix` do servidor)
   const recusaDespachoRef = useRef<{ at: number; started: boolean } | null>(null) // KINEO-RECUSA-BOTAO-3110 — o conserto reanalisou: despacha UMA vez quando a análise chegar em 'options'
@@ -2036,6 +2065,11 @@ export default function GenerateClient({
   const [quality, setQuality] = useState<Quality>(initialMode)
   const [mode, setMode] = useState<GenerationMode>(initialMode) // KINEO-ENTRADA-SEEDANCE15-2026-09-29
   const writerEngine = mode === 'fast' || mode === 'creator' ? 'fast' : quality
+  // Vale também para segundo filme, episódio e refazer. O mesmo corpo é reutilizado na reconexão.
+  function pedidoComoCliente3112() {
+    return comoCliente3112(casa3112, initialUserId, urlParams?.get('interno') ?? null,
+      mode === 'cinematic_ai' ? aiEngine : '', voiceMode, kidsCartoonId)
+  }
   // KINEO-SEEDANCE-15S-2026-09-29 — os botões de duração do motor escolhido (15 s só no Seedance, só com o interruptor).
   const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? KLING4_PAID_FILM_DURATIONS.map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
   useEffect(() => { if (mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive && !isKling4PaidFilmSeconds(duration)) setDuration(60) }, [mode, aiEngine, duration, kling4DispatchAvailability?.paidLive])
@@ -2075,13 +2109,13 @@ export default function GenerateClient({
   const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
   const faseDaAba3112 = useRef(phase)
   useEffect(() => { faseDaAba3112.current = phase }, [phase])
-  const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+  const esperaDoFilme3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
     : phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing' && quality.startsWith('cinematic')
       ? generationId ?? generationAttemptRef.current : null
   useEffect(() => {
-    if (acompanharAba && espera3112) return acompanharAba3112(espera3112,
+    if (acompanharAba && esperaDoFilme3112) return acompanharAba3112(esperaDoFilme3112,
       () => faseDaAba3112.current === 'generating' || faseDaAba3112.current === 'composing')
-  }, [acompanharAba, espera3112])
+  }, [acompanharAba, esperaDoFilme3112])
   const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
     (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
@@ -2220,6 +2254,7 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
+  const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
   const [brollPlanLoading, setBrollPlanLoading] = useState(false)
@@ -2462,7 +2497,7 @@ export default function GenerateClient({
   const textoRecusadoRef = useRef<{ texto: string; geracao: string } | null>(null) // PEDIDO-FECHADO-2412 — o texto exato que o servidor mediu e recusou
   const estornoDaFalaRef = useRef(0) // KINEO-DIALOGO-VIRA-FALA-2412
   const [filmeAdiado, setFilmeAdiado] = useState<{ pedido: GuestFilmDraft; aberto: boolean } | null>(null)
-  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
+  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string; linha?: number } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   // SAIDA-DA-PAREDE-2712 — o pedido que parou antes do roteiro, o endereço da caixa que o abre de novo, e se a página já está de saída.
@@ -3071,10 +3106,14 @@ export default function GenerateClient({
   // restaurado quando a tela volta ao repouso e no unmount.
   const confirmouNaRevisaoRef = useRef(0) // KINEO-LOOKS-RIGHT-CRIA-0112 — hora do "Looks right — create my film" (0 = não confirmou)
   const preparingScenes = confirmouNaRevisaoRef.current > 0 && (phase === 'analyzing' || phase === 'options' || phase === 'scripting')
+  const motorEspera = motor3112(aiEngine, phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing'
+    ? [...falModelsRef.current, falModelRef.current] : [])
+  const normalEspera = useNormal3112(newWait && (preparingScenes || isProcessingPhase(phase)), motorEspera, duration, generationAttemptRef.current, newWait && (phase === 'failed' || phase === 'done'))
   const baseTabTitleRef = useRef<string | null>(null)
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (baseTabTitleRef.current === null) baseTabTitleRef.current = document.title
+    if (newWait && (preparingScenes || ['generating', 'fal_polling', 'clips_ready', 'composing', 'done'].includes(phase))) return
     const base = baseTabTitleRef.current || 'Create a Video — Kineo'
     if (preparingScenes) {
       document.title = filmSubmissionNotice(capacityLocale, true).text + ' — Kineo'
@@ -3089,7 +3128,7 @@ export default function GenerateClient({
     } else {
       document.title = base
     }
-  }, [phase, preparingScenes, capacityLocale])
+  }, [phase, preparingScenes, capacityLocale, newWait])
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined' && baseTabTitleRef.current) {
@@ -5372,7 +5411,7 @@ export default function GenerateClient({
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         if (firstLook.active) {
-          await firstLook.waitForEnd()
+          if (!newWait) await firstLook.waitForEnd()
           if (saiu) return
           firstLook.delivered()
         }
@@ -5474,10 +5513,12 @@ export default function GenerateClient({
         falPollErrorsRef.current = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
+        if (newWait && data.takeRepeated === true) noteRetry3112(generationId, data.takeRetries ?? 1)
         if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
           data.sceneRetryIds.every((id: unknown) => id === null || typeof id === 'string' && id.length > 0) &&
           data.sceneRetryIds.some((id: string | null, i: number) => id !== falRequestIds[i])) {
+          if (newWait && data.takeRepeated == null) noteRetry3112(generationId)
           setFalRequestIds(data.sceneRetryIds as (string | null)[])
           return
         }
@@ -5489,6 +5530,7 @@ export default function GenerateClient({
             ? kling4PaidReplacement(data.replacement, generationId!)
             : kling4TrialReplacement(data.replacement, generationId!)
           if (!replacement) { scheduleNextPoll(6000); return }
+          if (newWait && data.takeRepeated !== true) noteRetry3112(generationId)
           const nextIds = replacement.fal_request_ids as (string | null)[]
           falModelRef.current = typeof replacement.fal_model === 'string' ? replacement.fal_model : ''
           falModelsRef.current = replacement.fal_models as string[]
@@ -5579,6 +5621,7 @@ export default function GenerateClient({
               }
             }
             if (changed) {
+              if (newWait) noteRetry3112(generationId)
               setFalRequestIds(nextIds) // reinicia o polling com os ids novos
               return
             }
@@ -5842,7 +5885,7 @@ export default function GenerateClient({
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
   const historia2912 = useHistoria2912(generationAttemptRef.current, phase === 'done',
-    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current)
+    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current, newWait)
   const escutandoNoPronto = historia2912.aguarda
   const filmReadyPermission = useFilmReadyPermission()
   const filmReadyReveal = useFilmReadyReveal({
@@ -5852,7 +5895,8 @@ export default function GenerateClient({
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
-  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait })
+  useReadyTitle3112(newWait && phase === 'done' && !!finalVideoUrl)
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -7163,9 +7207,15 @@ export default function GenerateClient({
               method: 'POST',
               headers: { 'Content-Type': 'application/json',
                 ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1 && firstLookBrowser()
-                  ? { 'x-kineo-first-look': '1' } : {}) },
+                  ? { 'x-kineo-first-look': '1', ...(newWait ? { 'x-kineo-wait': 'early' } : {}) } : {}) },
               body: JSON.stringify(composePayload),
             })
+            if (newWait && isNdjson3112(res.headers?.get('content-type'))) {
+              res = await readCompose3112(res, clipUrls[0], (url, watermark, width, y) => {
+                if (!cancelled && composeGenerationId && composeGenerationId === generationAttemptRef.current)
+                  setEarly3112({ id: composeGenerationId, url, watermark, width, y })
+              }, () => { if (!cancelled) setEarly3112(undefined) })
+            }
             data = await res.json().catch(() => null) as Record<string, unknown> | null
             {
               // KINEO-CLAMP-FALADO-2026-08-28 — o corte do free viaja na resposta
@@ -7177,6 +7227,7 @@ export default function GenerateClient({
               if (typeof data?.watermark === 'boolean') setServerWatermark(data.watermark)
             }
           } catch (requestError) {
+            if (newWait) setEarly3112(undefined)
             // Only a server-correlated generation can be retried safely. The
             // distributed claim makes every retry converge on the same render.
             reconnectAttempt += 1
@@ -7185,6 +7236,7 @@ export default function GenerateClient({
             continue
           }
 
+          if (newWait && !res.ok) setEarly3112(undefined)
           // KINEO-RECUSA-COM-NOME-2026-09-25 — a recusa de qualidade do compose (422 com `reason`) chegava à tela e ao
           // painel, mas o banco só ganhava `unreported_stage_failure` sintetizado pela transição de fase (render H3
           // 7127d8b4, 25/09: scene_speech_exceeds_footage sem nenhuma linha com o nome). A causa é relatada ANTES da
@@ -7407,7 +7459,7 @@ export default function GenerateClient({
             return
           }
           if (lookAction === 'deliver' && !data.free15_gate_failed) {
-            await firstLook.waitForEnd()
+            if (!newWait) await firstLook.waitForEnd()
             if (cancelled) return
             firstLook.delivered()
           }
@@ -8637,6 +8689,7 @@ export default function GenerateClient({
     if (!ideia) return
     if (isStandaloneHttpUrl(ideia)) { setScriptLinkRejected(true); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     const revision = editorRevisionRef.current
+    if (repetirRecusa3112(ideia, alvo.targetSeconds, 'ai')) return
     if (pararDialogoIncompativel(ideia, alvo.targetSeconds as Duration, 'ai')) return
     const staleIdea = () => revision !== editorRevisionRef.current || (structuredScriptRef.current ?? prompt).trim() !== ideia
     setAuthoring(true)
@@ -8659,6 +8712,7 @@ export default function GenerateClient({
         // early-return que devolvia um esqueleto de 3 segundos INTACTO.
         body: JSON.stringify({
           topic: ideia,
+          ...pedidoComoCliente3112(),
           language, ...inglesEscolhido2612,
           targetSeconds: alvo.targetSeconds,
           forceAuthoring: true,
@@ -8669,6 +8723,14 @@ export default function GenerateClient({
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
       if (staleIdea()) return
+      if (!res.ok && pararRecusa3112(data, ideia, alvo.targetSeconds, 'ai')) return
+      // A autoria é opcional. Volta com a fala original pronta para a pessoa revisar.
+      if (!res.ok && recusaAtiva3112() && origem3112(data?.reason, data?.sol) === 'writer') {
+        setScriptTooShort(null)
+        pararNaCaixa(ideia)
+        setCaixaDoRoteiro(true)
+        return
+      }
       if (voiceMode === 'characters' && res.ok && (data?.dialogueUnavailable || data?.voiceMode !== 'characters' || data?.narracaoPronta)) {
         avisarSemDialogo(data?.dialogueUnavailable, 'script', ideia, alvo.targetSeconds as Duration, 'ai')
         return
@@ -9031,6 +9093,56 @@ export default function GenerateClient({
     return limiteDoRoteiro({ script: texto, engine: aiEngine, language: linguaDaFala ?? language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor, narracaoPronta: !!linguaDaFala })
   }
+  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string, segundos?: number, modo: 'ai' | 'verbatim' = scriptMode, duracaoDoPedido = segundos ?? duration) {
+    if (!recusaAtiva3112()) return false
+    const source = origem3112(data?.reason, data?.sol)
+    if (!source) return false
+    // Só a escrita inicial pode continuar com a ideia. Uma parada vinda do filme já é definitiva.
+    if (source === 'writer' && segundos && cabeFalado3112({
+      script: text, seconds: segundos, engine: mode === 'fast' || mode === 'creator' ? 'fast' : aiEngine,
+      language: linguaDaNarracao(language, text, true).language, vertical: analysis?.niche,
+    })) return false
+    const original = prompt.trim() === text.trim() ? prompt : pedidoOriginal.current?.trim() === text.trim() ? pedidoOriginal.current : text
+    const stop = { text: original, seconds: duracaoDoPedido, scriptMode: modo, source, category: typeof data?.category === 'string' ? data.category : (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
+    recusada3112.current = stop
+    editou3112.current = false
+    setParada3112(stop)
+    generationAttemptRef.current = null
+    confirmouNaRevisaoRef.current = 0
+    ideiaDoRoteiroRef.current = null
+    ideiaDoPlanoRef.current = null
+    writtenPlan.current = null
+    autoFilm.current = null
+    pedidoOriginal.current = original
+    setRecusaResposta(null)
+    setScriptTooShort(null)
+    setFalaGratis(null)
+    setSemDialogo(null)
+    setDialogueEditHint('')
+    setParadaDireta(null)
+    setCaixaDoRoteiro(true)
+    pararNaCaixa(original)
+    setScriptMode(modo)
+    void trackClosedEvent('script_refusal_3112', { refused_by: source, sol_declined: stop.solDeclined, edited: false }, '/generate')
+    return true
+  }
+
+  function registrarEdicao3112(text: string) {
+    const stop = recusada3112.current
+    if (!stop || editou3112.current || mesmaIdeia3112(text, stop.text)) return
+    editou3112.current = true
+    void trackClosedEvent('script_refusal_3112', { refused_by: stop.source, sol_declined: stop.solDeclined, edited: true }, '/generate')
+  }
+
+  function repetirRecusa3112(text: string, segundos?: number, modo?: 'ai' | 'verbatim') {
+    const stop = recusada3112.current
+    if (!stop || !mesmaIdeia3112(text, stop.text) || stop.seconds !== (segundos ?? duration) || stop.scriptMode !== (modo ?? scriptMode)) return false
+    setParada3112(stop)
+    generationInFlightRef.current = false
+    setPhase('idle')
+    return true
+  }
+
   function pararNaCaixa(texto: string) {
     duracaoConfirmadaRef.current = null
     generationInFlightRef.current = false
@@ -9083,8 +9195,9 @@ export default function GenerateClient({
     if (!falaGratis) return null
     const { res, data } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
       method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: falaGratis.texto, language, targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words: falaGratis.fala.palavrasQueCabem }),
+      body: JSON.stringify({ topic: falaGratis.texto, language, targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words: falaGratis.fala.palavrasQueCabem, ...pedidoComoCliente3112() }),
     }), 45_000)
+    if (!res.ok && pararRecusa3112(data, falaGratis.texto)) return null
     return res.ok && typeof data?.script === 'string' && data.script.trim() ? { texto: data.script.trim(), reescrita: data.rewritten === true, frases: data.omitted === true } : null
   }
   const semGuardaAvisadoRef = useRef<string | null>(null) // o texto e a conta de que a pessoa já foi avisada: outro texto avisa de novo
@@ -9161,11 +9274,11 @@ export default function GenerateClient({
   }
   // KINEO-DIALOGO-VIRA-FALA-2412 — os personagens não podem falar neste filme: a tela para, diz por quê e a pessoa escolhe. Nada foi cobrado.
   const narrarDepois2412 = useRef<{ texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; filmar: boolean } | null>(null)
-  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim', devolvido: EstornoDaFala2412 = false, filme?: string) {
+  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim', devolvido: EstornoDaFala2412 = false, filme?: string, linha?: number) {
     narrarDepois2412.current = null
     pararNaCaixa(texto)
     setScriptMode(modo)
-    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo, devolvido, filme })
+    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo, devolvido, filme, linha })
   }
   function seguirComNarrador() {
     if (!semDialogo) return
@@ -9327,6 +9440,7 @@ export default function GenerateClient({
       fixarDuracao?: boolean // KINEO-FILME-GRATIS-COMECA-0211b — o clique do filme grátis prometeu ESTA duração (15 s · custo no botão): nenhuma subida automática nesta chamada
     },
   ) {
+    if (repetirRecusa3112(overridePrompt ?? structuredScriptRef.current ?? prompt, opts?.targetSeconds, opts?.scriptModeOverride)) return
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
     const abriu2912 = Date.now()
     if (!opts?.skipPreview) confirmouNaRevisaoRef.current = 0
@@ -9758,11 +9872,13 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
+            ...pedidoComoCliente3112(),
           }),
         }), 75_000)
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
+        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource, duracaoPedida, opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode)) return
         if (voiceMode === 'characters' && sgRes.status !== 401 &&
             (!sgRes.ok || sgData?.dialogueUnavailable || sgData?.voiceMode !== 'characters' || !sgData.script?.trim() || sgData.narracaoPronta)) {
           avisarSemDialogo(sgData?.dialogueUnavailable ?? (sgRes.status === 400 ? 'blocked' : 'retry'), 'script', rawSource, duracaoPedida, 'ai')
@@ -9854,8 +9970,7 @@ export default function GenerateClient({
             return
           }
         }
-        // If generate-script fails for any reason, we fall through with the
-        // original raw prompt — degraded but not broken.
+        // Sem recusa, e na recusa do escritor com fala que cabe, vale a ideia original.
       } catch (err) {
         if (revision !== editorRevisionRef.current) return
         if (voiceMode === 'characters') { avisarSemDialogo('retry', 'script', rawSource, duracaoPedida, 'ai'); return }
@@ -9991,7 +10106,7 @@ export default function GenerateClient({
         return
       }
 
-      const analyzeBody = JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode }) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — analyze the exact approved narration, even before React commits the mode
+      const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current, pedidoComoCliente3112()) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — analyze the exact approved narration, even before React commits the mode
       const analyzeOnce = (signal: AbortSignal) =>
         fetch('/api/analyze-idea', {
           method: 'POST',
@@ -10002,12 +10117,21 @@ export default function GenerateClient({
           // user's words VERBATIM in the AI engines too (server splits scenes
           // in code; GPT only generates the visual layer).
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — com a estrela, só a MARCA estrela:true (liga a exceção estreita da regra REAL PEOPLE), nunca as fotos.
-          body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
+          body: analyzeBody,
           signal,
         })
       const revisao2912 = analiseNaRevisaoRef.current
       const inicioAnalise2912 = Date.now()
-      const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
+      const nova3112 = phase === 'script_preview' && opts?.skipPreview && mode === 'cinematic_ai' &&
+        !showDialoguePlan && ANALISE_NA_REVISAO_3112 === 'public'
+      const tarefa3112 = nova3112 ? analise3112.current : null
+      let tempoUsado3112 = 0
+      const antecipada2912 = nova3112
+        ? consumirAnalise3112(tarefa3112, currentUserIdRef.current, analyzeBody, analyzeOnce, medida => {
+            if (medida.motivo === 'aproveitada') tempoUsado3112 = tarefa3112?.duracaoMs ?? 0
+            void trackClosedEvent('analise_na_revisao_3112', medida, '/generate')
+          })
+        : typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
         ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
       const previa2912 = antecipada2912 && await antecipada2912
       const restante2912 = 50_000 - (Date.now() - analyzeStartedAt)
@@ -10028,7 +10152,7 @@ export default function GenerateClient({
       }, restante2912)
       if (revision !== editorRevisionRef.current) return
       const esperou2912 = Date.now() - inicioAnalise2912
-      leitura2912?.analise(previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912, esperou2912)
+      leitura2912?.analise(tempoUsado3112 || (previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912), esperou2912)
       if (res.status === 401) {
         // PUSH #96 — an expired session silently bounces the user to /login.
         // It never reached the funnel, so it looked like abandonment.
@@ -10037,6 +10161,7 @@ export default function GenerateClient({
         return
       }
       if (res.ok && (!data || typeof data !== 'object' || Array.isArray(data))) throw new Error('invalid_analysis_response')
+      if (!res.ok && pararRecusa3112(data, ideiaDoRoteiroRef.current?.roteiro === source ? ideiaDoRoteiroRef.current.ideia : override ?? rawSource, undefined, opts?.scriptModeOverride ?? scriptMode, duracaoPedida)) return
       if (!res.ok) setRecusaResposta(data && typeof data === 'object' ? data : null) // KINEO-RECUSA-BOTAO-3110
       if (!res.ok) {
         console.error('[generate] analyze failed:', refusalLogDetail(data?.error))
@@ -10167,7 +10292,7 @@ export default function GenerateClient({
         return
       }
       const attempt = generationAttemptRef.current
-      const planning = startScenePlanning({ script: source, niche, duration: alvoAnalise, language }, !review)
+      const planning = startScenePlanning({ script: source, niche, duration: alvoAnalise, language, ...pedidoComoCliente3112() }, !review)
       scenePlanningRef.current = planning
       const startedAt = Date.now()
       void trackEvent('scene_plan_started', { attempt_id: attempt, duration: alvoAnalise, mode })
@@ -10248,6 +10373,32 @@ export default function GenerateClient({
     void handleConfirmScript()
   }
 
+  async function prepararEdicao3112(signal?: AbortSignal) {
+    const origin = filmPlanEditOrigin.current
+    if (!origin || !filmPlanEdit) return null
+    const changed = filmPlanEdit.map((edit, i) => edit.visual.trim() !== origin.visuals[i])
+    const edits = filmPlanEdit.map((edit, i) => ({ ...edit, visual: changed[i] ? edit.visual.trim() : filmPlan[i].visual }))
+    if (origin.language !== 'en' && changed.some(Boolean)) {
+      const cues = await translateFilmPlanVisuals(edits.filter((_, i) => changed[i]).map(edit => edit.visual), 'en', signal)
+      if (!cues) return null
+      let cursor = 0
+      edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
+    }
+    if (structuredScriptRef.current !== filmPlanSource || signal?.aborted) return null
+    let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
+    if (!revised || revised.length > filmPlanLimit) return null
+    const origemDaEdicao = ideiaDoRoteiroRef.current
+    const ritmoPronto = duration > 15 && aiEngine === 'seedance' && language === 'en'
+    if (origemDaEdicao?.pronta && origemDaEdicao.roteiro === filmPlanSource && origemDaEdicao.segundos === duration && (ritmoPronto || devolvida)) {
+      const fala = parseUserScript(revised).narration
+      if (ritmoPronto) revised = acertarRitmo2912(revised, fala, duration)
+      if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
+        return null
+      }
+    }
+    return revised
+  }
+
   async function handleConfirmScript() {
     if (filmPlanEditInvalid || filmPlanSaveLock.current) return
     // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
@@ -10265,28 +10416,17 @@ export default function GenerateClient({
     setFilmPlanSaving(true)
     setFilmPlanSaveError(false)
     try {
-      const origin = filmPlanEditOrigin.current
-      if (!origin) return
-      const changed = filmPlanEdit.map((edit, i) => edit.visual.trim() !== origin.visuals[i])
-      const edits = filmPlanEdit.map((edit, i) => ({ ...edit, visual: changed[i] ? edit.visual.trim() : filmPlan[i].visual }))
-      if (origin.language !== 'en' && changed.some(Boolean)) {
-        const cues = await translateFilmPlanVisuals(edits.filter((_, i) => changed[i]).map(edit => edit.visual), 'en')
-        if (!cues) { setFilmPlanSaveError(true); return }
-        let cursor = 0
-        edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
-      }
+      const tarefa = analise3112.current
+      const revised = await (tarefa?.edicao === filmPlanEdit ? tarefa.texto() : prepararEdicao3112())
       if (structuredScriptRef.current !== filmPlanSource) return
-      let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
-      if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
+      if (!revised) {
+        if (analise3112.current === tarefa) analise3112.current = null
+        setFilmPlanSaveError(true)
+        return
+      }
       const origemTela = ideiaDoRoteiroRef.current
       const ritmoPronto = duration > 15 && aiEngine === 'seedance' && language === 'en'
       if (origemTela?.pronta && origemTela.roteiro === filmPlanSource && origemTela.segundos === duration && (ritmoPronto || devolvida)) {
-        const fala = parseUserScript(revised).narration
-        if (ritmoPronto) revised = acertarRitmo2912(revised, fala, duration)
-        if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
-          setFilmPlanSaveError(true)
-          return
-        }
         const ideia = devolvida && fora ? origemTela.ideia.replace(fora, '').trim() : origemTela.ideia
         ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised, ideia, fora: devolvida ? undefined : fora }
         structuredScriptRef.current = revised
@@ -10485,7 +10625,7 @@ export default function GenerateClient({
   async function handleRegenerateAllScenes() {
     if (!analysis || !prompt) return
     cancelScenePlanning()
-    const planning = startScenePlanning({ script: prompt, niche: analysis.niche, duration, language }, false)
+    const planning = startScenePlanning({ script: prompt, niche: analysis.niche, duration, language, ...pedidoComoCliente3112() }, false)
     scenePlanningRef.current = planning
     setBrollPlanLoading(true)
     const outcome = await planning.result
@@ -10925,6 +11065,7 @@ export default function GenerateClient({
   }
 
   async function handleGenerate() {
+    if (repetirRecusa3112(structuredScriptRef.current ?? prompt)) return
     if (duration > MAX_NEW_FILM_SECONDS) {
       setDuration(MAX_NEW_FILM_SECONDS)
       setError('New films are available up to 60 seconds. Review the new duration before generating.')
@@ -11364,7 +11505,7 @@ export default function GenerateClient({
           !automaticFilmSkipsPlan({ review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length })
         if (latePlan) {
           setBrollPlanLoading(true)
-          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language }, true)
+          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language, ...pedidoComoCliente3112() }, true)
         }
         const pendingPlan = scenePlanningRef.current
         if (!cinePlan && pendingPlan) {
@@ -11392,6 +11533,7 @@ export default function GenerateClient({
         const cineFootage = footageItems.filter((f) => selectedFootageIds.includes(f.id) && f.kind !== 'audio')
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
+          ...pedidoComoCliente3112(),
           // Same topic as compose. Only a hint, verified against the delivered film before use.
           ...(CONTINUACAO_CEDO_2912 !== 'off' && !hasPaid && duration <= 20
             ? { continuation_topic: (dispatchedPromptRef.current ?? prompt).slice(0, 1000) } : {}),
@@ -11401,11 +11543,11 @@ export default function GenerateClient({
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
-          ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
+          ...(telaFinal2812 && !pedidoComoCliente3112().como_cliente ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current, telaEditadaRef.current) : {}),
           ...(voiceForFilm(duration, trimmed) === 'characters' && filmVoiceEnabled() ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           ...(requestId ? { studio_order: requestId, reduced_from: freeFilmFrom?.toString() } : {}),
-          prompt: trimmed,
+          prompt: duration === 15 && voiceForFilm(duration, trimmed) === 'characters' ? preservarFichas3112(trimmed, origem?.roteiro) : trimmed,
           duration,
           language,
           // KINEO-MULTIFORMATO-2026-09-02 — o motor precisa GERAR no quadro
@@ -11583,6 +11725,7 @@ export default function GenerateClient({
               if (automatic) savePendingFit(requestId, null)
             }
             if (!reconnectAttempt) pedido2912?.pediu(language, duration)
+            if (newWait) setSent3112(cinematicGenerationId)
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
               headers: {
@@ -11621,6 +11764,17 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason, data.sol) || data.before_submission === true)) {
+          if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
+          if (data.refunded === true) window.dispatchEvent(new Event('creditsChanged'))
+          if (pararRecusa3112(data, original)) return
+          generationAttemptRef.current = null
+          pararNaCaixa(original)
+          setScriptMode(scriptMode)
+          setCaixaDoRoteiro(true)
+          setError(mensagemSemEnvio3112(typeof data.reason === 'string' ? data.reason : 'before_submission', data.refunded === true, capacityLocale))
+          return
+        }
         // Preserve the explicit pending and unconfirmed-debit protocols above and below.
         if (res.status === 402 && data?.resume_same_generation !== true && await followSubmission(data)) return
         if ((res.ok && !data?.generationId || res.status >= 500 && !data?.queued && !data?.qualityCheckFailed) &&
@@ -11839,6 +11993,10 @@ export default function GenerateClient({
           }
           const nosso = ideiaDoRoteiroRef.current
           const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
+          if (data.detail === 'fala_longa' && data.charged === false && typeof data.line === 'number' && [1, 2, 3, 4].includes(data.line)) {
+            avisarSemDialogo('long', 'film', trimmed, duration, 'verbatim', false, undefined, data.line)
+            return
+          }
           avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode, devolvido)
           return
         }
@@ -12022,7 +12180,7 @@ export default function GenerateClient({
         const latePlan = !plan && !scenePlanningRef.current && planSkippedRef.current
         if (latePlan) {
           setBrollPlanLoading(true)
-          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language }, true)
+          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language, ...pedidoComoCliente3112() }, true)
         }
         const pendingPlan = scenePlanningRef.current
         if (!plan && pendingPlan) {
@@ -15404,12 +15562,43 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  const filmPlanLimit = analyzePromptMaxChars(scriptMode)
+  const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
+  const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
+    /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
+    filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
+
+  const edicao3112 = filmPlanEdit?.some((c, i) => c.texto.trim() !== filmPlan[i]?.texto ||
+    c.visual.trim() !== filmPlanEditOrigin.current?.visuals[i]) ? filmPlanEdit : null
+  const estrela = !!estrelaRef.current
   useEffect(() => {
+    const conta = currentUserIdRef.current
+    if (ANALISE_NA_REVISAO_3112 === 'public') {
+      const anterior = analise3112.current
+      if (showScriptPreview && mode === 'cinematic_ai' && !showDialoguePlan && conta && filmPlanSource.trim()) {
+        if (filmPlanSaveLock.current) return
+        const modo = narracaoDoPlano || (origemColada && duration > 15) ? 'verbatim' : scriptMode
+        const montar = (texto: string) => texto.trim().length > analyzePromptMaxChars(modo) ? null
+          : corpoAnalise3112(texto, duration, language, modo, estrela, pedidoComoCliente3112())
+        if (!edicao3112 && anterior?.mesma(conta, montar(filmPlanSource) ?? '')) return
+        anterior?.cancelar()
+        analise3112.current = filmPlanEditInvalid ? null : agendarAnalise3112(conta, edicao3112,
+          signal => edicao3112 ? prepararEdicao3112(signal) : Promise.resolve(filmPlanSource), montar)
+      } else {
+        anterior?.cancelar()
+        analise3112.current = null
+      }
+      return
+    }
+  }, [showScriptPreview, mode, edicao3112, filmPlanEditInvalid, !!narracaoDoPlano, !!origemColada, estrela, aiEngine,
+    filmPlanSource, duration, language, scriptMode, showDialoguePlan, currentUserIdRef.current])
+  useEffect(() => {
+    if (ANALISE_NA_REVISAO_3112 !== 'off') return
     const conta = currentUserIdRef.current
     if (restoredReview) return
     if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
         filmPlanSource.trim().length > analyzePromptMaxChars(scriptMode) || showDialoguePlan) return
-    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode })
+    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode, ...pedidoComoCliente3112() })
     const tarefa = analiseNaRevisao2912(conta, corpo)
     analiseNaRevisaoRef.current = tarefa
     return () => {
@@ -15431,12 +15620,6 @@ export default function GenerateClient({
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
   const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null && !restoredReview
   const displayVisual = (index: number) => filmPlanLanguage === 'en' || (restoredReview && !localization) ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
-  const filmPlanLimit = analyzePromptMaxChars(scriptMode)
-  const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
-  const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
-    /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
-    filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
-
   useEffect(() => {
     if (!showFilmPlan || filmPlanLanguage === 'en' || restoredReview) return
     const controller = new AbortController()
@@ -15964,6 +16147,19 @@ export default function GenerateClient({
   // KINEO-UM-QUADRO-3011 [revisor] — o "More" volta fechado a cada filme (o <details> desmonta fora do 'done' sem disparar onToggle)
   useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])
 
+  const mediaId3112 = newWait && isProcessingPhase(phase) ? generationAttemptRef.current : null
+  useEffect(() => {
+    if (!mediaId3112) return
+    const { photos, checked } = restorePhotos3112(mediaId3112)
+    if (!photos.length) return
+    photos.forEach(p => capasPedidasRef.current.add(p.url))
+    setCapasConferidas(old => ({ ...old, ...checked }))
+    setFotosDaEspera(old => juntaFotos2712(old, mediaId3112, photos))
+  }, [mediaId3112])
+  useEffect(() => {
+    if (mediaId3112 && fotosDaEspera.pedido === mediaId3112) confirmed3112(mediaId3112, fotosDaEspera.vistas, capasConferidas)
+  }, [mediaId3112, fotosDaEspera, capasConferidas])
+
   // KINEO-CAPA-CONFERIDA-3011 [CEO 30/11] — assim que as cenas têm capa (scene_anchor_urls), o servidor confere cada uma no moderador com a
   // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
   useEffect(() => {
@@ -15987,18 +16183,17 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
-  }, [esperandoFoto, historia2912.recebe]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
-  // até encontrar a voz do mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+    return vigiaDasFotos2712({ line: newWait, semVoz: newWait && (voiceMode === 'characters' || aiEngine === 'hollywood'), historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
+  }, [esperandoFoto, historia2912.recebe, newWait, newWait && voiceMode, newWait && aiEngine]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Na recarga durante a montagem, recupera a voz do mesmo pedido.
   useEffect(() => {
     if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
     return vigiaDasFotos2712({
       geracao: () => generationAttemptRef.current, antes: 0, ateOuvir: true,
-      historia: historia2912.recebe,
+      line: newWait, historia: historia2912.recebe,
       recebe: (fotos, pedido, fora) => setFotosDaEspera(a => juntaFotos2712(a, pedido, fotos, fora)),
     })
-  }, [phase, historia2912.recebe])
+  }, [phase, historia2912.recebe, newWait])
   // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
   const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
 
@@ -16014,8 +16209,8 @@ export default function GenerateClient({
   })
   useEffect(() => {
     if (typeof document === 'undefined' || !isProcessingPhase(phase)) return
-    document.title = tituloDaEspera(pctDaAba)
-  }, [phase, pctDaAba])
+    if (!newWait) document.title = tituloDaEspera(pctDaAba)
+  }, [phase, pctDaAba, newWait])
   // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
   const espera3012 = duration > 15 && !isProcessingPhase(phase) && (
@@ -16125,6 +16320,22 @@ export default function GenerateClient({
     irParaACaixa('/create/film?checkout_return=' + id)
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
+  if (parada3112) {
+    const aviso = aviso3112(capacityLocale, parada3112.source, parada3112.category)
+    return <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" data-fluxo-a-filme="script" dir="auto">
+      <p role="alert" id="script-stop-3112" className="mb-4 text-lg font-semibold">{aviso.message}</p>
+      <textarea autoFocus dir="auto" rows={8} value={prompt} aria-label={aviso.edit} aria-describedby="script-stop-3112"
+        className="w-full rounded-xl border p-4 text-base" style={{ background: 'var(--surface)', color: 'inherit' }}
+        onChange={e => { setPrompt(e.target.value); registrarEdicao3112(e.target.value) }} />
+      <button type="button" className="mt-4 rounded-full px-5 py-3 font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+        onClick={() => {
+          pedidoOriginal.current = prompt
+          setParada3112(null)
+          window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#cx-ideia, textarea[data-idea-3112]')?.focus())
+        }}>{aviso.edit}</button>
+    </main>
+  }
+
   const avisosDaCriacao = <>
       {filmeAdiado?.aberto && <FilmesGratisEsgotados
         guardar={() => setFilmeAdiado({ ...filmeAdiado, aberto: false })}
@@ -16138,7 +16349,7 @@ export default function GenerateClient({
           }
           window.location.assign(editorPlansHref(destino, initialUserId, 'film', id))
         }} />}
-      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
+      {semDialogo && <DialogoNaoDeu linha={semDialogo.linha} razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
@@ -16243,6 +16454,17 @@ export default function GenerateClient({
     !aindaNoForno && !dialogueEditHint && // SAIDA-DA-PAREDE-2712 — estes dois avisos também param a tela, e ficavam por baixo da cortina
     !semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
+    if (newWait && preparingScenes && generationAttemptRef.current && !voltandoACaixa) {
+      return <main className="fluxo-filme render-workspace" data-fluxo-a-filme="filming">
+        <TopoDoFilme passo="Filming" />
+        <SalaDoFilme>
+          <Espera3112 key={generationAttemptRef.current} surface="film" photos={[]} wait={{
+            id: generationAttemptRef.current, start: confirmouNaRevisaoRef.current, duration, motor: motorEspera,
+            script: structuredScriptRef.current ?? prompt, retry: false, pending: true, sent: false, normal: normalEspera,
+          }} />
+        </SalaDoFilme>
+      </main>
+    }
     const starting = preparingScenes || phase === 'options'
     const header = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })
     const e = voltandoACaixa ? { ...header, titulo: 'Your text is saved', sub: '', semCobranca: null }
@@ -16274,7 +16496,9 @@ export default function GenerateClient({
     const q = Object.fromEntries(searchParams.entries())
     const entrada = filmEntry(q, false, paisConfirmado)
     const original = pedidoOriginal.current.trim() ? pedidoOriginal.current : prompt
-    const salvo = porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
+    const draft3112 = recusada3112.current
+    const salvo = draft3112 ? { ...pedidoParaEditar(draft3112.text), text: prompt }
+      : porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
     const texto = salvo?.text ?? (caixaDoRoteiro ? prompt : roteiroLongo?.texto ?? falaGratis?.texto ?? semDialogo?.texto ?? prompt)
     const { origem } = chegadaNaTelaNova({ ...q, studio_continuation: q.studio_continuation ?? 'topic-v1' })
     const motor = motorDaCaixa(salvo?.engine ?? q.engine)
@@ -16286,9 +16510,12 @@ export default function GenerateClient({
       naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
-    return <>
-      <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+    const studio = <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
+    return <>
+      {draft3112 ? <div style={{ display: 'contents' }} onInputCapture={e => {
+        if (e.target instanceof HTMLTextAreaElement && e.target.id === 'cx-ideia') registrarEdicao3112(e.target.value)
+      }}>{studio}</div> : studio}
       {recusaBotaoNaTela}
       {avisosDaCriacao}
     </>
@@ -16865,10 +17092,12 @@ export default function GenerateClient({
           )}
           {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold">{dialogueEditHint}</p>}
           <textarea
+            data-idea-3112={recusada3112.current ? '' : undefined}
             aria-describedby={dialogueEditHint ? 'dialogue-edit-hint' : undefined}
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value)
+              registrarEdicao3112(e.target.value)
               if (editorNovo) {
                 pedidoOriginal.current = e.target.value
                 if (caixaDoRoteiro && error) setError(null)
@@ -18520,7 +18749,7 @@ export default function GenerateClient({
               className="gv-card render-workspace-primary rounded-2xl mb-6"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
-              {autoFilm.current && autoFilm.current.pending.generation === generationAttemptRef.current &&
+              {!newWait && autoFilm.current && autoFilm.current.pending.generation === generationAttemptRef.current &&
                 <details className="px-5 py-3 text-sm" data-script-autofit="">
                   <summary className="cursor-pointer">{capacityLocale === 'pt' ? 'Completamos o roteiro. Leia aqui.' : 'We completed your script. Read it here.'}</summary>
                   <p className="mt-2 whitespace-pre-wrap">{parseUserScript(autoFilm.current.text).narration}</p>
@@ -18533,6 +18762,18 @@ export default function GenerateClient({
                 <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
+                wait3112={newWait && generationAttemptRef.current ? {
+                  internal: internalWait3112,
+                  id: generationAttemptRef.current, start: geracaoInicioRef.current, duration,
+                  motor: motorEspera, normal: normalEspera, pending: !!pendingFilm,
+                  sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,
+                  script: structuredScriptRef.current ?? submitted?.topic ?? prompt,
+                  retry: Math.max(Number(!!(recuperandoLongo || firstLook.refilming)), retry3112?.id === generationAttemptRef.current ? retry3112?.count ?? 0 : 0),
+                  watermark: firstLook.checkedClip ? !!firstLook.checkedMark || serverWatermark !== false : early3112?.watermark,
+                  markWidth: firstLook.checkedClip ? firstLook.checkedWidth : early3112?.width,
+                  markY: firstLook.checkedClip ? firstLook.checkedMark?.y : early3112?.y,
+                  voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
+                } : undefined}
                 firstLook={firstLook.panel}
                 pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
@@ -18543,7 +18784,7 @@ export default function GenerateClient({
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={escutandoNoPronto ? 'Your film is ready' : returningFilm && phase === 'fal_polling' && !checkingSubmission ? 'Filming your scenes' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={trechoDaEspera(analysis?.title || (returningFilm && submitted?.topic) || prompt || 'Your film', language)}
-                historia={historia2912.painel(fotosNaSala, premiereItems, () => {
+                historia={!newWait && historia2912.painel(fotosNaSala, premiereItems, () => {
                   watchFilmRef.current?.()
                   videoRef.current?.focus({ preventScroll: true })
                 })}

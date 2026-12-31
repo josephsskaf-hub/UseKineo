@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import { BRAND_URL } from '@/lib/brandIdentity'
 
 // Metadados da prévia pública, jamais do filme inteiro, de um pedido ou de um arquivo de cliente.
@@ -65,7 +66,7 @@ export default function HouseVideoSchema({ src }: { src?: string }) {
   const video = {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
-    name, description, uploadDate,
+    name, description, uploadDate: dataDoVideo(uploadDate),
     contentUrl: BRAND_URL + src,
     thumbnailUrl: [BRAND_URL + thumbnail],
     duration: `PT${ms / 1000}S`,

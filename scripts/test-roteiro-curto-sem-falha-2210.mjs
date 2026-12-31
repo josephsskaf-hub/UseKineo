@@ -29,7 +29,7 @@ const effectFor = (sf, event) => calls(sf, 'useEffect').map((n) => n.arguments[0
 const transpile = (source) => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText
 const forbidden = (name) => () => { throw new Error('Offline guardian forbids ' + name) }
 function sandbox(extra = {}) {
-  return vm.createContext({ URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, fetch: forbidden('network'), setTimeout: forbidden('timer'), clearTimeout() {}, process: { env: { NODE_ENV: 'test' } }, ...extra })
+  return vm.createContext({ pedidoComoCliente3112: () => ({}), URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, fetch: forbidden('network'), setTimeout: forbidden('timer'), clearTimeout() {}, process: { env: { NODE_ENV: 'test' } }, ...extra })
 }
 function moduleFromDisk(rel) {
   const exports = {}
@@ -40,6 +40,7 @@ function moduleFromDisk(rel) {
 function setup(extra = {}, sf = null) {
   const log = { setters: [], events: [], failures: [], writes: [], analyzes: [], generates: 0, expands: 0, requests: [], focus: 0 }
   const b = {
+    ...moduleFromDisk('lib/safety/recusa3112.ts'), recusada3112: { current: null },
     phase: 'script_completion', voiceMode: 'narrator', revisao3012: null, mode: 'cinematic_ai', aiEngine: 'seedance', quality: 'cinematic_ai', duration: 60, language: 'en', inglesEscolhido2612: {}, prompt: 'An original idea', scriptMode: 'verbatim', authoring: false, expanding: false,
     authoredScript: null, authoredStillShort: null, expandedScript: null, expandedDurationAdjustment: null, expandState: null,
     scriptTooShort: { speechSeconds: 2, targetSeconds: 60, missingWords: 80 }, analysis: { title: 'Fresh analysis' },
@@ -64,7 +65,12 @@ function setup(extra = {}, sf = null) {
     if (!b[name]) b[name] = (value) => { log.setters.push([name, value]); b[name.slice(3, 4).toLowerCase() + name.slice(4)] = value }
   }
   Object.assign(b, extra)
-  return { b, log, box: sandbox(b) }
+  const box = sandbox(b)
+  if (sf) for (const name of ['repetirRecusa3112','pararRecusa3112']) {
+    const fn = nodes(sf, n => ts.isFunctionDeclaration(n) && n.name?.text === name)[0]
+    if (fn) vm.runInContext(transpile(fn.getText(sf)), box, {timeout:3000})
+  }
+  return { b, log, box }
 }
 function compiledFunction(sf, node, world, name = '__run') {
   if (!node) throw new Error('Missing AST function ' + name)

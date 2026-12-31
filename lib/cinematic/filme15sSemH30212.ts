@@ -78,6 +78,10 @@ export function seloDoFilme15s0212(marker: Record<string, unknown> | null | unde
   if (!marker || typeof marker !== 'object' || typeof marker.porta_0212 !== 'string') return null
   const gemini = Math.round(15 * FILME_15S_USD_POR_S_0212.gemini * 10000) / 10000
   const kling4 = Math.round(15 * FILME_15S_USD_POR_S_0212.kling4 * 1000) / 1000
+  const v = marker.vidu_3112 as { cost_usd: number } | undefined
+  if (v && marker.engine_used === 'kling4') return { generation_id: i.generationId, porta: i.porta,
+    engine_used: marker.motor_do_clipe, modelo: falModels[0], cost_usd: v.cost_usd,
+    cost_basis: 'assumed_per_second', seconds: 15, versao: FILME_15S_SEM_H3_0212_VERSAO }
   const tentouGemini = marker.motor_do_clipe === 'gemini_omni_flash' || marker.reserva_de === 'gemini_omni_flash'
   const engine = marker.engine_used
   if (engine === 'kling4' && marker.motor_do_clipe === 'gemini_omni_flash') {

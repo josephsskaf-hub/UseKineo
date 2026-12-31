@@ -531,7 +531,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'juiz_plano_verdict', // KINEO-JUIZ-PLANO-0111 — o veredito do juiz do plano (lib/juizDoPlano JUIZ_PLANO_EVENT); só o servidor cunha [revisão independente 14/11, M9: estava fora da lista]
   'clip_effect_ready',
   'fim_da_voz_2612', // KINEO-FIM-DA-VOZ-2612 — a voz chegou à última palavra? só contagens; só o servidor cunha
-  'longo_nao_cai_3112', 'kling4_longo_reserva_3112', 'kling4_longo_negado_3112',
+  'cancelamento_reserva_3112', 'reserva_vidu_3112', 'longo_nao_cai_3112', 'kling4_longo_reserva_3112', 'kling4_longo_negado_3112',
   'bloco_perdido_2612', // KINEO-BLOCO-PERDIDO-2612 — filme em blocos com bloco perdido: créditos devolvidos; só o servidor cunha
   'juiz_plano_v3', // KINEO-JUIZ-PLANO-V3-2612 — a versão 3 do juiz do plano, só observando; só o servidor cunha
   'clip_effect_film_upsell_clicked',
@@ -585,6 +585,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'analise_na_revisao_3112') {
+      const { motivo, esperou_ms } = body.metadata ?? {}
+      if (!['aproveitada', 'sem_antecipada', 'corpo_diferente', 'vencida', 'erro'].includes(motivo) ||
+          !Number.isSafeInteger(esperou_ms) || esperou_ms < 0) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { motivo, esperou_ms }
+      body.path = '/generate'
+      body.session_id = null
+    }
     if (name === 'roteiro_parou_o_filme') {
       const { motivo, colado, palavras, piso, segundos, aba_escondida } = body.metadata ?? {}
       if (!['curto', 'longo', 'preco', 'expansao'].includes(motivo) || typeof colado !== 'boolean' ||
@@ -620,6 +628,16 @@ export async function POST(req: NextRequest) {
       ].includes(piece)) return NextResponse.json({ ok: true, stored: false })
       body.metadata = { piece, reloaded }
       body.path = '/'
+    }
+    if (name === 'espera_momento_visto' || name === 'espera_momento_tocado') {
+      const { moment, seconds, surface } = body.metadata ?? {}
+      if (!['portrait', 'line', 'scene2', 'scene3', 'line2', 'ending', 'motion'].includes(moment) || !Number.isInteger(seconds) || seconds < 0 ||
+          (surface !== 'film' && surface !== 'cartoon')) return NextResponse.json({ ok: true, stored: false })
+      const generation = body.metadata?.generation
+      if (name === 'espera_momento_tocado' && (typeof generation !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(generation)))
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { moment, seconds, surface, ...(name === 'espera_momento_tocado' ? { generation } : {}) }
+      body.path = '/create/' + surface
     }
     if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
       const { seconds, duration, has_photo } = body.metadata ?? {}
@@ -823,6 +841,13 @@ export async function POST(req: NextRequest) {
       row.path = path?.split(/[?#]/)[0] ?? null
       const saved = await admin.from('events').insert(row)
       return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
+    if (name === 'espera_momento_tocado') {
+      if (!userId) return NextResponse.json({ ok: true, stored: false })
+      row.id = deliveryImpressionId(name + ':' + metadata.moment, userId, metadata.generation)
+      const saved = await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: !saved.error, stored: !saved.error })
     }
 
     if (name === 'checkout_exit_option_selected' || (name === 'checkout_exit_reason' && 'receipt_id' in metadata)) {

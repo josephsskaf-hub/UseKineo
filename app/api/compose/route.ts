@@ -77,6 +77,7 @@ import { CHECK_LIMIT_MS, enabled as firstLookEnabled, firstLook } from '@/lib/fi
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
+import { medirTrilha3112, reciboDaTrilha3112 } from '@/lib/trilhaEntregue3112'
 import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
 import { letras2812, linhasDaTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo — tempo por etapa da montagem (linha própria)
@@ -533,6 +534,14 @@ interface ComposeBody {
 }
 
 export async function POST(req: NextRequest) {
+  if (req.headers?.get('x-kineo-wait') === 'early') {
+    const { stream3112 } = await import('@/lib/preview3112')
+    return stream3112((send, withdraw) => submitCompose(req, send, withdraw))
+  }
+  return submitCompose(req)
+}
+
+async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/preview3112').SendPreview3112, withdrawPreview?: () => void) {
   // ═══ KINEO-COMPOSE-FALHA-COM-NOME-2026-09-22 — o compose passa a GRAVAR por que morreu ═══
   // Proposta de 22/09 (docs/PROPOSTA-MOTORES-VOLTA-2026-09-22.md): H3 15/09 (2×) e Omni 16/09 despacharam 7/7 e
   // 11/11 na fal e morreram ~40 s depois do claim de compose — o cliente viu `stage=failed` sem texto e o ledger
@@ -843,10 +852,6 @@ export async function POST(req: NextRequest) {
     }
     const generationId = rawGenerationId
     composeCtx.userId = authenticatedUserId; composeCtx.generationId = generationId; composeCtx.quality = quality; composeCtx.stage = 'claimed' // KINEO-COMPOSE-FALHA-COM-NOME
-    // KINEO-SEM-LEGENDA-2026-10-06 — captions:false = versão B (sem legenda e sem título-gancho) SÓ para conta interna; o Studio Ads segue tirando a legenda
-    // como desde 26/09 (modo serviço + narration_source 'tts'); cliente que mandar é ignorado — filme como hoje — e o servidor grava o rastro. KINEO-SEM-LEGENDA-2026-10-06
-    const semLegenda = decidirLegenda({ captions: body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts' }) // KINEO-SEM-LEGENDA-2026-10-06
-    if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
     const submissionKey = `${authenticatedUserId}:${generationId}`
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -861,6 +866,7 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
     const tempo = cronometroDaMontagem() // KINEO-FILME-RAPIDO-1710 · tempo — voz, transcrição, música e envio ao Creatomate, em ms (evento compose_stage_timing)
+    let trilha3112: ReturnType<typeof reciboDaTrilha3112> | undefined
     const audioDoClique = montagemComAudioDoClique({ db: composeAdmin, generationId, lookup: lookupCachedVoiceover, esperarLyria, orcamentoLyriaMs: LYRIA_WAIT_BUDGET_MS }) // KINEO-FILME-RAPIDO-1710 — a trilha e a voz pedidas no clique (lib/audioNoClique): pega o pronto, espera um pouco o que está a caminho, senão gera como sempre
     let cinematicBirthClaim: CinematicClaim | null = null
     // KINEO-CREDITO-POR-SEGUNDO-2612 — a montagem confere e reserva pela regra ASSINADA no nascimento do filme, nunca pela conta: quem comprou um plano no meio não
@@ -889,7 +895,15 @@ export async function POST(req: NextRequest) {
       )
     }
     cinematicBirthClaim = cinematicClaimLoad.claim
-    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, user.email) : undefined
+    // A conta autenticada continua dona da montagem. Só a direção segue o modo do filme.
+    const comoCliente3112 = cinematicBirthClaim?.response?.como_cliente === true
+    const emailDaConta = user.email
+    if (comoCliente3112) user = { ...user, email: null }
+    // KINEO-SEM-LEGENDA-2026-10-06 — captions:false = versão B (sem legenda e sem título-gancho) SÓ para conta interna; o Studio Ads segue tirando a legenda
+    // como desde 26/09 (modo serviço + narration_source 'tts'); cliente que mandar é ignorado — filme como hoje — e o servidor grava o rastro. KINEO-SEM-LEGENDA-2026-10-06
+    const semLegenda = decidirLegenda({ captions: body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts' }) // KINEO-SEM-LEGENDA-2026-10-06
+    if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
+    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, emailDaConta) : undefined
     // KINEO-FALA-PARA-CLIENTE-2611 [CEO 26/11] (4) o filme que vai sair FALADO (o claim pediu, o Gemini entregou sem queda, um clipe só) não gera nem guarda o TTS
     // da narração, que não toca: sem custo à toa e sem o 502 do upload. (1) O filme pedido falado que sai NARRADO lê a narração sem os rótulos "Nome:".
     // Sem a fala pedida no claim, nada muda (byte a byte).
@@ -1485,6 +1499,7 @@ export async function POST(req: NextRequest) {
         generation_id: generationId,
         status: 'done',
         render_id: renderId,
+        ...(trilha3112 !== undefined ? { trilha3112 } : {}),
         quality,
         cost,
         credit_hold: creditHold,
@@ -1541,6 +1556,7 @@ export async function POST(req: NextRequest) {
     }
 
     async function rejectBeforeProviderSubmission(response: NextResponse): Promise<NextResponse> {
+      if (response.status === 422) withdrawPreview?.()
       const detail = await response.clone().json().catch(() => null)
       const qualityReasons: Record<string, CinematicQualityReason> = {
         cinematic_timeline_too_short: 'cinematic_timeline_too_short',
@@ -2114,7 +2130,7 @@ export async function POST(req: NextRequest) {
         //   (2) em modo serviço o e-mail que decide "casa" é o do AUTH (auth.admin.getUserById), nunca o de profiles
         //       (editável). Anular o e-mail barrava o Studio Ads da conta da casa em plano grátis que o adsAccessReason
         //       já tinha liberado pelo e-mail do auth. Só é lido quando o resto recusaria (custo zero no caso comum).
-        let kineo1Porta = kineo1GateReason({ email: isServiceFinish ? null : user.email ?? null, plan: prof?.plan ?? null, hasPaid })
+        let kineo1Porta = kineo1GateReason({ email: isServiceFinish ? null : emailDaConta ?? null, plan: prof?.plan ?? null, hasPaid })
         if (kineo1Porta === 'retired' && isServiceFinish) {
           const { data: authData, error: authErr } = await supabase.auth.admin.getUserById(user.id)
           if (!authErr) kineo1Porta = kineo1GateReason({ email: authData?.user?.email ?? null, plan: prof?.plan ?? null, hasPaid })
@@ -2862,7 +2878,7 @@ export async function POST(req: NextRequest) {
       // Watermark / end card: hollywood users are paying Studio users, so only
       // the FORCE list (Joseph's self-promo accounts) applies — same behavior
       // as the other premium fal engines.
-      const forced = FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase())
+      const forced = FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
 
 
       // Emotion before theme; same immutable narration and author directives
@@ -2876,6 +2892,8 @@ export async function POST(req: NextRequest) {
           rawScript: `${rawVoiceover}\n${String(body.topic ?? '')}`,
           vertical,
           seed: voiceoverScript,
+          escolhaDoClique: audioDoClique.escolhaDoClique,
+          listarFaixas: pasta => composeAdmin.storage.from('music').list(pasta),
           lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
         })
       } catch {
@@ -2912,6 +2930,8 @@ export async function POST(req: NextRequest) {
         )
       }
       // [TRAVA 8.2 — "vamos fazer isso rápido agora", fundador 01/10] KINEO-LOGO-DA-MARCA-2026-10-01 — o logo da empresa da conta entra depois de montado (como o "sem legenda" do Ads); lib/compose não muda; busca que falha = filme sem logo.
+      const pontoHollywood = hollywoodMusicUrl && audioDoClique.comEscolha && medirTrilha3112(hollywoodMusicUrl) && musicaNoPontoLigada2712(contaDaCasaExata(user.email))
+        ? medirPonto2712(hollywoodMusicUrl, Number(hollywoodSource.duration) + 3) : null
       withBrandLogo(hollywoodSource, await findBrandLogoUrl(authenticatedUserId, composeAdmin)) // KINEO-LOGO-DA-MARCA-2026-10-01
       // KINEO-GANCHO-1Q-2026-10-03 (pedido da sessão CEO em nome do fundador, 03/10) — a 1ª frase da narração escrita no topo de 0 a 2,5 s (o público do TikTok sai em 0:02); só contas internas enquanto GANCHO_1Q_PUBLIC=false; entra depois de montado e depois do logo (a posição é medida contra ele); lib/compose não muda.
       { const g = withHookFirstFrame(hollywoodSource, { interna: isInternalEmail(user.email), narration: hookNarration(narrationBlocks, voiceoverScript), font: captionFontFor(language) }); if (g.applied) console.log(`[compose] KINEO-GANCHO-1Q-2026-10-03 hollywood: "${g.phrase}" y=${g.y}`) } // KINEO-GANCHO-1Q-2026-10-03
@@ -2925,11 +2945,13 @@ export async function POST(req: NextRequest) {
         ? { kind: 'acquired' }
         : await claimGenerationSubmission(hollywoodCost)
       if (hollywoodClaim.kind !== 'acquired') return hollywoodClaim.response
+      if (pontoHollywood && hollywoodMusicUrl) hollywoodSource = entrarNaMusica2712(hollywoodSource, hollywoodMusicUrl, await pontoHollywood)
       if (linhas2812) hollywoodSource = anexarTelaDoFim2812(hollywoodSource, linhas2812, language)
       let hollywoodRenderId: string
       try {
         composeProviderAttempted = true
         tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
+        if (audioDoClique.comEscolha) trilha3112 = reciboDaTrilha3112(hollywoodSource, audioDoClique.trilha)
         hollywoodRenderId = await submitCreatomateOnce(hollywoodSource, submissionKey, avisoMontagem())
         aceito2912 = Date.now()
         registrarTela2812()
@@ -3036,6 +3058,17 @@ export async function POST(req: NextRequest) {
     }
     // ── end KINEO-HOLLYWOOD-2026-07-09 ──────────────────────────────────────
 
+    // KINEO-TRIAL-WATERMARK-2026-09-07 — a decisão de marca d'água mora AQUI,
+    // uma única vez, lida pelo builder logo abaixo E pela resposta lá no fim.
+    // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
+    // autopromoção do fundador sempre saem marcadas.
+    watermarkApplied =
+      isFreePlanFast ||
+      isTrialRender ||
+      isFreePlanCinematic ||
+      FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
+    let source: Record<string, unknown>
+
     // Only the owner of the accepted submission can start this one extra check.
     // Overlap it with narration and submission. A late verdict is never usable.
     const previewClip = quality === 'cinematic_ai' && !isServiceFinish && !avatarMode &&
@@ -3046,7 +3079,27 @@ export async function POST(req: NextRequest) {
       !falaPedida2611 && !faladoPrevisto2611 && !desenhoDoClaim(cinematicBirthClaim.response) &&
       !claimEhMultiBloco0912(cinematicBirthClaim.response) && !linhas2812 && process.env.OPENAI_API_KEY
         ? clipUrls[0] : null
-    const previewCheck = previewClip ? (async () => {
+    const early = previewClip && req.headers.get('x-kineo-wait') === 'early' && sendPreview &&
+      (await import('@/lib/espera3112')).esperaAtiva3112(contaDaCasaExata(user.email))
+    let approved: { veredito: string; ms: number; usd: number } | null = null
+    if (early && previewClip && sendPreview) {
+      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const { earlyCheck3112 } = await import('@/lib/preview3112')
+      const { renderOutputSpecFor } = await import('@/lib/renderProfile')
+      const { aspectSpec } = await import('@/lib/aspect')
+      earlyCheck3112(async remaining => {
+        const { conferirNudezDoVideo, extrairQuadrosParaNudez, lerQuadroNoModerador } = await import('@/lib/safety/videoNudity')
+        return conferirNudezDoVideo(previewClip, seconds, {
+          extrair: (url, length) => remaining() ? extrairQuadrosParaNudez(url, length, { timeoutMs: remaining() }) : Promise.resolve(null),
+          ler: (url, timeout) => remaining() ? lerQuadroNoModerador(url, Math.min(remaining(), timeout ?? 8000))
+            : Promise.resolve({ sexual: null, flagged: null }),
+        })
+      }, ({ veredito, ms, usd }) => {
+        approved = { veredito, ms, usd }
+        sendPreview(previewClip, watermarkApplied, renderOutputSpecFor(aspectRequested).width, aspectSpec(aspectRequested).watermarkY)
+      })
+    }
+    const previewCheck = previewClip && !early ? (async () => {
       const started = Date.now()
       const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
       let timer: ReturnType<typeof setTimeout> | undefined
@@ -3120,7 +3173,7 @@ export async function POST(req: NextRequest) {
         `[compose] verbatim narration (speed=${explicitSpeed ?? 'default'}, claim_verbatim=${claimVerbatim}) — skipping word-count scaling`,
       )
     } else {
-      const casaCorteFrase1012 = contaDaCasaExata(user.email) || (isServiceFinish ? await (async () => {
+      const casaCorteFrase1012 = contaDaCasaExata(user.email) || (!comoCliente3112 && isServiceFinish ? await (async () => {
         try {
           const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
           return !error && contaDaCasaExata(data?.user?.email)
@@ -3347,6 +3400,8 @@ export async function POST(req: NextRequest) {
           seed: voiceoverScript,
           // KINEO-ADS-ESTILO-2026-09-26 — clima escolhido no Studio Ads; musicDirection só aceita o vocabulário controlado.
           ...(typeof body.music_mood === 'string' ? { musicMood: body.music_mood.slice(0, 40) } : {}),
+          escolhaDoClique: audioDoClique.escolhaDoClique,
+          listarFaixas: pasta => composeAdmin.storage.from('music').list(pasta),
           lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
         })
       } catch {
@@ -3827,7 +3882,7 @@ export async function POST(req: NextRequest) {
     // export receives the same input and must not silently choose another mood.
     const musicUrl = await (musicaEmCurso2912 ?? escolherMusica2912())
     // MUSICA-NO-PONTO-2712 — a trilha gerada começa com 20 a 50 s quase mudos: mede onde ela já está inteira enquanto o resto da montagem anda
-    const pontoDaMusica2712 = musicUrl && musicaNoPontoLigada2712(contaDaCasaExata(user.email)) ? medirPonto2712(musicUrl, Math.max(duration, realAudioDuration ?? 0) + 3) : null
+    const pontoDaMusica2712 = musicUrl && medirTrilha3112(musicUrl) && musicaNoPontoLigada2712(contaDaCasaExata(user.email)) ? medirPonto2712(musicUrl, Math.max(duration, realAudioDuration ?? 0) + 3) : null
 
     // ═══ KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — a legenda escreve a marca como o roteiro escreve ═══
     // Os 10 anúncios Kineo 1 de 28/09 saíram com 12 marcas erradas na tela (ADMITIWE, SHIVSHANKER, UNATI, RUUS,
@@ -3891,16 +3946,6 @@ export async function POST(req: NextRequest) {
     const filmeFalado2612 = Boolean((typeof falaMontada2511 !== 'undefined' && falaMontada2511) || (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412))
     const falaNivelada2612 = filmeFalado2612 && generationId && falaNiveladaLigada2612(contaDaCasaExata(user.email))
       ? await nivelarFala2612(composeClipUrls.filter((u): u is string => typeof u === 'string' && u.trim().length > 0).map((url, k) => ({ url, segundos: falaLongaPronta2412?.emenda.clipes[k] ?? 15 })), { userId: authenticatedUserId, nome: `${generationId}-fala`, guardar: guardarFalaNivelada2612 }) : null
-    // KINEO-TRIAL-WATERMARK-2026-09-07 — a decisão de marca d'água mora AQUI,
-    // uma única vez, lida pelo builder logo abaixo E pela resposta lá no fim.
-    // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
-    // autopromoção do fundador sempre saem marcadas.
-    watermarkApplied =
-      isFreePlanFast ||
-      isTrialRender ||
-      isFreePlanCinematic ||
-      FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase())
-    let source: Record<string, unknown>
     let composeInputs: ComposeInputs
     try {
       setActiveCaptionFont(language) // KINEO-IDIOMAS-15
@@ -3958,7 +4003,7 @@ export async function POST(req: NextRequest) {
         // end card. Every paid export is clean.
         endCard:
           withEndCard ||
-          FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase()),
+          FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase()),
       }
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme FALADO: a legenda vem do Whisper do som do motor (reserva: o texto das falas), e o builder liga a fala do motor
       if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) composeInputs = { ...composeInputs, whisperWords: falaLongaPronta2412.palavras, voiceoverScript: falaLongaPronta2412.texto, falaDoMotor: true, falaLonga: falaLongaPronta2412.emenda, clipSeconds: null, clipSpeech: null } // KINEO-FALA-LONGA-30-2412
@@ -3981,7 +4026,7 @@ export async function POST(req: NextRequest) {
     if (typeof falaMontada2511 !== 'undefined' && falaMontada2511) faceless15.fases = faceless15.fases.filter(f => f !== 'f1' && f !== 'f3')
     if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) faceless15.fases = [] // KINEO-FALA-LONGA-30-2412 — idem no falado de dois trechos
     const idiomaDeSentido = faceless15.formato
-      ? await idiomaDaLegendaDeSentido(language, contaDaCasaExata(user.email), isServiceFinish ? async () => {
+      ? await idiomaDaLegendaDeSentido(language, contaDaCasaExata(user.email), !comoCliente3112 && isServiceFinish ? async () => {
           const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
           return !error && contaDaCasaExata(data?.user?.email)
         } : undefined)
@@ -3999,7 +4044,7 @@ export async function POST(req: NextRequest) {
       },
     })
     source = captionSelection.source
-    if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) { // MUSICA-NO-PONTO-2712 — o filme falado não leva trilha: não espera a medida. Só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
+    if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) { // MUSICA-NO-PONTO-2712 — Só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
       const ponto = await pontoDaMusica2712
       source = entrarNaMusica2712(source, musicUrl, ponto)
       void writeServerEvent({ name: 'musica_no_ponto_2712', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId ?? null, metadata: { generation_id: generationId, ...ponto, filme: Number(source.duration) || null } }).catch(() => false)
@@ -4108,6 +4153,7 @@ export async function POST(req: NextRequest) {
     try {
       composeProviderAttempted = true
       tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
+      if (audioDoClique.comEscolha) trilha3112 = reciboDaTrilha3112(source, audioDoClique.trilha)
       renderId = await submitCreatomateOnce(source, submissionKey, avisoMontagem())
       aceito2912 = Date.now()
       registrarTela2812()
@@ -4276,11 +4322,11 @@ export async function POST(req: NextRequest) {
     // assim o medidor tem teto de 6s próprio, porque durante um incidente o
     // Supabase é lento e o instrumento não pode virar latência para o usuário.
     // Throttle de 15 min por lambda; um e-mail por patamar por ciclo.
-    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: user.email, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
+    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
     await checkCreatomateQuota(composeAdmin)
 
-    const preview = previewClip && previewCheck && !filmeFalado2612
-      ? firstLook(source, previewClip, watermarkApplied, await previewCheck) : null
+    const preview = previewClip && (early || previewCheck) && !filmeFalado2612
+      ? firstLook(source, previewClip, watermarkApplied, early ? approved : await previewCheck) : null
     return NextResponse.json({
       render_id: renderId,
       ...(preview ? { first_look: preview } : {}),

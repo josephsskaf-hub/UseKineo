@@ -1,6 +1,7 @@
 // SEO hub page — owns the high-intent "make a YouTube Short from a topic /
 // from a script / cheapest" buyer cluster that no competitor targets.
 // Static page; added to sitemap. FAQ JSON-LD for rich results.
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -86,7 +87,7 @@ export default function YouTubeShortsFromTopicPage() {
     name: FEATURED_EXAMPLE.title,
     description: FEATURED_EXAMPLE.description,
     thumbnailUrl: [`${BASE}${FEATURED_EXAMPLE.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
+    uploadDate: dataDoVideo(PUBLICATION_DATE),
     duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
     contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
     embedUrl: `${BASE}/examples/${FEATURED_EXAMPLE.slug}`,

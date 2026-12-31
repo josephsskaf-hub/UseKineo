@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import ReportFilm from '@/components/ReportFilm'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -145,7 +146,7 @@ function videoJsonLd(v: PublicVideo) {
     name: v.title,
     description: metaDescriptionFor(v),
     thumbnailUrl: [v.thumbnailUrl],
-    uploadDate: v.publishedAt,
+    uploadDate: dataDoVideo(v.createdAt),
     contentUrl: v.playbackUrl ?? undefined,
     embedUrl: v.pageUrl,
     duration: v.isoDuration ?? undefined,

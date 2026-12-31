@@ -374,7 +374,8 @@ async function tela(p, esperado, look, troca) {
       assert.equal(t.idas.length, 1)
       assert.match(t.idas[0], /^\/create\/film(?:\?|$)/)
       assert.equal(JSON.parse(t.sessao.getItem('kineo:parada-editor:2812')).rascunho.text, p.topic)
-      assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+      assert.equal(t.de(FILMES).length, 0)
+      assert.ok(t.de(ANALISE).length <= 1)
     }
     if (p === longo || p.dividir) {
       await t.ate(() => t.acha(props => props['data-roteiro-longo'] === 'divide').length, 'oferece dividir')
@@ -405,7 +406,8 @@ async function tela(p, esperado, look, troca) {
       assert.match(t.texto(t.acha(props => props['data-escolha-narracao'] === '')[0]), new RegExp(n.escolha.fim + ' s of music'))
       assert.equal(t.botao(/create my film/i), undefined)
       assert.equal(t.de(ESCRITOR).length, 1)
-      assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+      assert.equal(t.de(FILMES).length, 0)
+      assert.ok(t.de(ANALISE).length <= 1)
       if (esperado === 0) {
         await t.clica(t.botao(/Change my idea/i))
         return voltou()
@@ -433,7 +435,9 @@ async function tela(p, esperado, look, troca) {
       assert.ok(t.texto(aviso).includes(custo + ' credit'), t.texto(aviso))
       if (s !== p.alvo) assert.notEqual(custo, t.aba.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, p.alvo, regra))
     }
-    assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+    // A leitura do roteiro começa enquanto a pessoa lê. O filme só depois do clique.
+    assert.equal(t.de(FILMES).length, 0)
+    assert.ok(t.de(ANALISE).length <= (p.beco ? 2 : 1)) // na escolha do tamanho, o texto novo pede leitura nova
     const leitor = t.aba.m('lib/create/parte2DoRoteiro')
     if (p.corte || (p.beco && s === 15)) {
       assert.equal(leitor.textoInteiroGuardado('u1')?.text, p.fala)
@@ -443,7 +447,8 @@ async function tela(p, esperado, look, troca) {
     assert.equal(naTela, resposta.script)
     await t.clica(t.botao(/create my film/i))
     await t.ate(() => t.de(FILMES).length > 0, 'confirmação chegou ao filme')
-    const [analise] = t.de(ANALISE), [filme] = t.de(FILMES)
+    const analise = t.de(ANALISE).at(-1), [filme] = t.de(FILMES)
+    assert.ok(t.de(ANALISE).length <= (p.beco ? 2 : 1), 'o clique aproveita a leitura já feita')
     assert.equal(filme.narracao_pronta_2912, s > 15 ? true : undefined)
     if (p.beco && s === 30) assert.equal(parseSpeed(filme.prompt), 0.88)
     assert.deepEqual([t.de(ESCRITOR).length, t.de(FILMES).length, analise.duration, filme.duration, analise.scriptMode, filme.script_mode], [1, 1, s, s, 'verbatim', 'verbatim'])

@@ -46,7 +46,7 @@ function roda(fonte, { body, status = 422, debited = true, stage = 'hollywood_ti
     rejectCinematicQuality: async (args) => { ordem.push('estorno'); return { reason: args.reason, refunded: true } },
     qualityFailureResponse: (facts, error) => { ordem.push('resposta-qualidade'); return { tipo: 'qualidade', facts, error } },
     releaseGenerationClaim: async () => { ordem.push('libera') },
-    String, Promise,
+    String, Promise, withdrawPreview: undefined,
   }
   ctx.globalThis = ctx
   const response = { status, clone: () => ({ json: async () => body }), tipo: 'original' }

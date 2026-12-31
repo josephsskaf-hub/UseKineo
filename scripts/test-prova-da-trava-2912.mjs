@@ -62,7 +62,7 @@ function load(file) {
   function use(spec) {
     if (spec in fake) return fake[spec]
     const name = spec.startsWith('@/') ? spec.slice(2) : relative(root, resolve(root, dirname(file), spec)).replaceAll('\\','/')
-    if (!/^lib\/(safety\/(provaDaTrava2912|executarProva2912|moderationPolicy|topicPolicy|topicModeration|portaDoFilme2912)|contentPolicy\/sexualContent)$/.test(name)) throw Error(spec)
+    if (!/^lib\/(safety\/(provaDaTrava2912|executarProva2912|moderationPolicy|topicPolicy|topicModeration|portaDoFilme2912|recusa3112)|contentPolicy\/sexualContent)$/.test(name)) throw Error(spec)
     return load(name + '.ts')
   }
   const js = ts.transpileModule(src, { fileName: file, compilerOptions: { module: 1, target: 9, jsx: 4 } }).outputText

@@ -482,9 +482,9 @@ async function rotas(m) {
   }
   for (const i of [0, 4, 7, 10]) { // com nome, dois iguais, com ofício, dois objetos
     const ideia = reais.ideias[i], { json, evento, enviados } = await pedir(ideia, c => comGestosPedidos(c, boa()))
-    // FALAS-MELHORES-3112: uma chamada de cada escritor, todas com o elenco do código.
+    // Um escritor com o elenco do código.
     igual([json.speakers, json.voiceMode, evento?.cast, enviados.map(c => c.model)],
-      [2, 'characters', 'code', ['gpt-4o', 'gpt-6.1-sol', 'gpt-6-luna']], ideia + ' ' + JSON.stringify(json).slice(0, 200))
+      [2, 'characters', 'code', ['gpt-4o']], ideia + ' ' + JSON.stringify(json).slice(0, 200))
     assert.ok(enviados.every(c => c.response_format?.json_schema?.name === 'falas_da_dupla'))
     if (i > 4) { conferirRoteiro(m, ideia, { script: json.script, relato: { cast: 'code', falantes: 2, falas: 4, palavras: json.words, tentativas: 1 }, dialogo: { secoes: [] } }, dados.das12[i]); continue }
     const nomes = [...new Set([...json.script.matchAll(/^((?:First |Second )?\p{Lu}\p{L}+): (?!\[)/gmu)].map((x) => x[1]))]

@@ -329,6 +329,7 @@
     "falaMuitos": "In een film kunnen maximaal twee personages praten. Je idee is bewaard: kies wie er praat of gebruik een verteller.",
     "falaLinhas": "Schrijf één regel per persoon, zoals “Anna: We made it.”",
     "falaDescreva": "Beschrijf iedereen die praat: leeftijd en uiterlijk.",
+    "falaLinhaLonga": "Regel {linha} is te lang. Probeer een kortere zin.",
     "falaLonga": "De zinnen zijn te lang voor 15 seconden. Er passen in totaal ongeveer 30 woorden.",
     "falaBarrada": "Een van de zinnen gaat in tegen onze inhoudsregels. Verander het idee en probeer het opnieuw.",
     "falaDeNovo": "Het lukte deze keer niet om de dialoog te schrijven. Je kunt het opnieuw proberen.",

@@ -35,6 +35,7 @@ const reservaComImagem = load('lib/cinematic/reservaComImagem2011.ts', {}) // KI
 const trialOmni0212 = load('lib/cinematic/trialOmni0212.ts', {}) // KINEO-TRIAL-OMNI-0212 — o claim importa as listas do Gemini do grátis (módulo puro, sem import)
 const claimLib = load('lib/cinematic/claim.ts', {
   'node:crypto': crypto, '@/lib/composeClaim': composeClaim, '@/lib/cinematic/reservaComImagem2011': reservaComImagem, '@/lib/cinematic/trialOmni0212': trialOmni0212,
+  './reservaVidu3112': createOfflineLoader()('@/lib/cinematic/reservaVidu3112'),
   './longoNaoCai3112': createOfflineLoader()('@/lib/cinematic/longoNaoCai3112'),
 })
 const morte = load('lib/cinematic/staleSceneDeath.ts', { './claim': claimLib })

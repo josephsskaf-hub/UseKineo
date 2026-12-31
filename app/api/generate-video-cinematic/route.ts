@@ -1,3 +1,12 @@
+import { complementoVidu3112 } from '@/lib/cinematic/acompanharVidu3112'
+import { acertarTeto2912 } from '@/lib/cinematic/motorCaiu2912'
+import { acessoVidu3112, custoVidu3112 } from '@/lib/cinematic/reservaVidu3112'
+import { forcarBloco3112 } from '@/lib/cinematic/forcarBloco3112'
+import { enviarVidu3112, medirVidu3112 } from '@/lib/cinematic/envioVidu3112'
+import { recusaAtiva3112, WRITER_MESSAGE_3112, origem3112 } from '@/lib/safety/recusa3112'
+import { cabeFalado3112 } from '@/lib/safety/fala3112'
+import { defeitoNosso2912 } from '@/lib/lifecycle/defeitoNosso2912'
+import { semEnvio3112 } from '@/lib/cinematic/semEnvio3112'
 import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { LONGO_NAO_CAI_3112 } from '@/lib/cinematic/longoNaoCai3112'
 import { reservaLongo3112 } from '@/lib/cinematic/reservaLongo3112'
@@ -70,12 +79,13 @@ import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { EMAIL_DO_ENSAIO_2412, bichoForaDoDesenho2412, ensaioComoCliente2412, modoDaFolhaFalada2412, motivoDaFolha2412, recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DESENHO-FALA-PUBLICO-2412
-import { finalLongo3112, elencoDoDialogo2412, elencoDoEpisodio2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { barraDaCena3112 } from '@/lib/cinematic/escritorDeDialogo2511'
+import { indiceLongo3112, elencoDoDialogo2412, elencoDoEpisodio2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { registroDaFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { enviarSoFalado2412, falaExigidaNoPedido2412, paradasDaFala2412, pararSemFala2412, PARADAS_LIMITE_2412 } from '@/lib/cinematic/paradaDaFala2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { lerRazaoDaTela2412, razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { cameraAmbiente3112, planosAmbiente3112, type Corte3112 } from '@/lib/cinematic/cameraAmbiente3112'
-import { contraplano3112, conversaComMovimento3112, limparMarcas3112, separarReacao3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
+import { cenasSeguras3112, contraplano3112, conversaComMovimento3112, limparMarcas3112, separarReacao3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
 import { FALA_DOS_PERSONAGENS_2511, FALA_DOS_PERSONAGENS_2511_VERSAO, falaDosPersonagensLigada, vozPedida2511, lerFalas2511, vozDaFicha2511, vozesDaDupla2812, geminiFaladoDoKling4, falaSemAspasLigada, FALA_SEM_ASPAS_3011, admitirFalantes2511, nomesDaFala2511, type MarcadorDaFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o modo "personagens falam" (só a casa)
 import { FALA_LONGA_30_2412_VERSAO, custoDaFalaLonga2412, vozesDaFalaLonga2412, ensaioDaFalaLonga2412, enviarFalaLonga2412, falaLongaPedida2412, marcaDaFalaLonga2412, pedidosDaFalaLonga2412, planoDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412 — fala entre personagens em 30 s, só a casa
 import { ensaioDaFala2611, descricoesDasMarcas2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-NO-ENSAIO-2611 — o dry_run da casa prevê o falado
@@ -120,7 +130,7 @@ import { inspectFinalShots } from '@/lib/cinematic/finalShotAudit'
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
-import { velocidadeLigada, FOLHA_ADIANTADA_3011, chaveDaFolha, novoCadernoDeFolhas, novasVagasDaFolha, FOTOS_COM_FOLHA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
+import { velocidadeLigada, FOLHA_ADIANTADA_3011 as FOLHA_PADRAO_3011, chaveDaFolha, novoCadernoDeFolhas, novasVagasDaFolha, FOTOS_COM_FOLHA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
 import { FICHA_SEM_NOME_2511, fichaSemNomeLigada } from '@/lib/cinematic/fichaSemNome2511' // KINEO-FICHA-SEM-NOME-2511
 import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julgarAFolha, lerAFolha, retratoSemFolhaReprovada2411, type RelatoDaFolha, FORMA_DA_FOLHA_2511, formaNoFilme } from '@/lib/cinematic/juizDaFolha2411' // KINEO-JUIZ-DA-FOLHA-2411 · KINEO-FORMA-NOS-FILMES-2511
 import { conferirFolha2612, ensaioDasFotos2612, fazerFolhaDoObjeto2612, folhaRefeita2612, fotoComFolhaDoObjeto2612, fotosQueCombinamLigadas2612, imagemDoEnsaio2612, objetoNasCenas2612, promptDaFolhaDoObjeto2612, quemRefaz2612, relatoDasFotos2612, anotarFolha2612, novasFolhasDoFilme2612, numerosDasFolhas2612, FOTOS_QUE_COMBINAM_2612_VERSAO, FOTOS_QUE_COMBINAM_EVENTO_2612, type FolhaConferida2612, type FolhaDoObjeto2612 } from '@/lib/cinematic/fotosQueCombinam2612' // KINEO-FOTOS-QUE-COMBINAM-2612
@@ -347,6 +357,7 @@ import { speechRateFor, narrationFitAt, autofitDownAt } from '@/lib/speechRate'
 import { vozDoFilmeCurto, campoDaVozAssinada } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping' // KINEO-RITMO-POR-VOZ-2026-09-15
 import { agendarAudioNoClique } from '@/lib/audioNoCliqueServer' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
+import { musicaDaHistoriaLigada } from '@/lib/audioNoClique'
 // KINEO-DEGRAU-2026-09-03 — o gate vira degrau: fala que não enche o botão
 // desce o alvo ANTES do custo em vez de recusar. Ver o rodapé do módulo.
 import { AUTOFIT_DOWN_FLOOR_SECONDS, AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD } from '@/lib/narrationFit'
@@ -474,7 +485,7 @@ import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { moderateTopic } from '@/lib/safety/topicModeration'
-import { conferirPorta2912, IDEIA_MAXIMA_2912, lerRecusaDoEscritor2912, MOTOR_RECUSOU_2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
+import { conferirPorta2912, pararEscrita3112, IDEIA_MAXIMA_2912, lerRecusaDoEscritor2912, MOTOR_RECUSOU_2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
 import { CABECALHO_DA_CASA_2912, pedidoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { prepararTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
@@ -484,7 +495,7 @@ import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINE
 import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
-import { semDetalheDaQueda } from '@/lib/cinematic/recusaDoMotor2812'
+import { semDetalheDaQueda, textoRecusado3112, recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
 import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import {
@@ -524,7 +535,8 @@ import { pedirElencoSemantico, CONFERENCIA_ELENCO_VERSAO_LEITOR_SEGURO, aplicarE
 import { aparenciaLigada, KINEO_APARENCIA_DO_PEDIDO_1311, APARENCIA_1311_VERSAO } from '@/lib/cinematic/aparenciaDoPedido1311' // KINEO-APARENCIA-DO-PEDIDO-1311
 import { recuperarIdeiaDoEscritor, pedidoInteiro2512, statusDaIdeiaDoFilme, FILM_IDEA_STATUS_EVENT } from '@/lib/cinematic/ideiaDoEscritor1311' // KINEO-APARENCIA-DO-PEDIDO-1311 · KINEO-IDEIA-VIAJA-1311
 import { protagonistaLigado, temProtagonista, lerSinaisDoProtagonista, textoParaOSujeito, fichaDoSujeitoVivo, PROTAGONISTA_1311_EVENTO, PROTAGONISTA_1311_VERSAO } from '@/lib/cinematic/protagonista1311' // KINEO-PROTAGONISTA-1311
-import { lerSujeitoDoPedido } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { lerSujeitoDoPedido, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { PREPARO_1_3112, falasFixas3112, iniciarSujeito3112, memoDoPedido3112 } from '@/lib/cinematic/preparo13112'
 import { medirRota2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { primeiraFraseDaFala, frasesSeguintesDaFala } from '@/lib/cinematic/sujeitoTodosMotores'
@@ -1892,7 +1904,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // user's own clips.
     // KINEO-VERBATIM-SEM-MARCADOR-2026-08-24: `script_mode` ('verbatim'|'ai')
     // e `dry_run` (validador de $0, só contas do fundador) entram no contrato.
-    let body: { falas_melhores_3112?: unknown; camera_3112?: unknown; conversa_com_movimento_3112?: unknown; revisao_3012?: unknown; custo_3012?: unknown; segundos_3012?: unknown; como_cliente?: unknown; cena_inteira?: unknown; studio_order?: unknown; reduced_from?: unknown; look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
+    let body: { camera_3112?: unknown; conversa_com_movimento_3112?: unknown; revisao_3012?: unknown; custo_3012?: unknown; segundos_3012?: unknown; como_cliente?: unknown; cena_inteira?: unknown; studio_order?: unknown; reduced_from?: unknown; look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
     try {
       body = await req.json()
     } catch {
@@ -1908,15 +1920,13 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // Antes da troca de e-mail do ensaio e de qualquer conversão do filme curto para vertical.
     const formato3112 = body as { aspect?: unknown; aspect_ratio?: unknown; voice_mode?: unknown }
     const movimento3112 = vertical3112(formato3112) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
-    const comAmbiente3112 = cameraAmbiente3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
-    // No ensaio como cliente a conta fica neutra abaixo. Guarde só a autorização desta câmera.
-    const corridaAmbiente3112 = comAmbiente3112 && contaDaCasaExata2511(user.email)
+    let comAmbiente3112 = cameraAmbiente3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
     const contraplano = contraplano3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
     if (movimento3112 && formato3112.voice_mode === 'characters' && Number(body.duration) === 15 && typeof body.prompt === 'string') {
-      body.prompt = limparMarcas3112(body.prompt, comAmbiente3112)
+      body.prompt = limparMarcas3112(body.prompt, comAmbiente3112, barraDaCena3112)
     }
     const contaDaCasaNoEnsaio2412 = ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null
-    if (contaDaCasaNoEnsaio2412) user.email = EMAIL_DO_ENSAIO_2412
+    if (contaDaCasaNoEnsaio2412) user = { ...user, email: EMAIL_DO_ENSAIO_2412 }
     // CENA-REESCRITA-2712 — no ensaio que só faz as fotos, o dono pode pedir o filme pelo número: o pedido é lido aqui, no banco, entra de novo por esta mesma porta como um ensaio comum, e daqui só saem números e códigos
     const filmeDoEnsaio2712 = ehPedidoDeStills(body.dry_run) && isConfirmedFounder(user) ? lerPedidoDoBanco((body as { banco_prova?: unknown }).banco_prova).filme ?? null : null // KINEO-BANCO-PROVA-2710
     if (filmeDoEnsaio2712) {
@@ -1974,14 +1984,14 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // VOLTA 4 (b): todo disparo de guarda de recusa grava model_refusal_blocked (guarda, rota, 120 caracteres do texto barrado, se houve estorno);
     // gravar nunca quebra o fluxo (writeServerEvent já engole erro; o try/catch e o .catch são a segunda rede).
     const registrarRecusa2011 = (guarda: string, texto: unknown, refunded: boolean | null, extra: Record<string, unknown> = {}): void => {
-      try { void writeServerEvent({ name: 'model_refusal_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'recusa_ia_2011', guarda, rota: '/api/generate-video-cinematic', head: String(texto ?? '').slice(0, 120), refunded, generation_id: typeof body.generationId === 'string' ? body.generationId : null, dry_run: body.dry_run === true, ...extra } }).catch(() => false) } catch { /* nunca quebra o fluxo */ }
+      try { void writeServerEvent({ name: 'model_refusal_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'recusa_ia_2011', guarda, rota: '/api/generate-video-cinematic', ...(recusaAtiva3112() ? { refused_by: 'writer' } : { head: String(texto ?? '').slice(0, 120) }), refunded, generation_id: typeof body.generationId === 'string' ? body.generationId : null, dry_run: body.dry_run === true, ...extra } }).catch(() => false) } catch { /* nunca quebra o fluxo */ }
     }
     // VOLTA 5: aqui o modo lido do pedido é o certo — a guarda de entrada roda ANTES de a rota trocar o modo para 'ai' (monumento, plano de câmera)
     if (!verbatimDoCliente2011 && looksLikeModelRefusal(body.prompt)) {
       const ideiaDoCliente2011 = typeof body.original_idea === 'string' && body.original_idea.trim() && !looksLikeModelRefusal(body.original_idea) ? body.original_idea.trim() : null
-      const usarIdeia2011 = !!ideiaDoCliente2011
+      const usarIdeia2011 = !recusaAtiva3112() && !!ideiaDoCliente2011
       registrarRecusa2011('entrada', body.prompt, false, { outcome: usarIdeia2011 ? 'idea_used' : 'refused', idea_chars: ideiaDoCliente2011?.length ?? 0 })
-      if (!usarIdeia2011 || !ideiaDoCliente2011) return NextResponse.json({ error: MODEL_REFUSAL_MESSAGE, reason: 'model_refused_topic', code: 'model_refused_topic', charged: false, retryable: false }, { status: 422 })
+      if (!usarIdeia2011 || !ideiaDoCliente2011) return NextResponse.json({ error: recusaAtiva3112() ? WRITER_MESSAGE_3112 : MODEL_REFUSAL_MESSAGE, reason: 'model_refused_topic', code: 'model_refused_topic', charged: false, retryable: false }, { status: 422 })
       body.prompt = ideiaDoCliente2011
     }
     // KINEO-PORTAO-DO-SUJEITO-1911 (B1a) — o roteiro literal foi escrito pelo NOSSO escritor? (o script_written casado pelo começo, as regras da ideia original).
@@ -1998,7 +2008,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // [revisor 19/11, condição 6] em 'public' o portão leria `events` em TODO pedido da rota, sem prazo: 2 s, e passou = sem a ideia (o caminho de hoje)
     const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) || (isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)) : false
     const explicitFilmLook = selectedFilmLook(body.look, user.email, body)
-    const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook }) // KINEO-FILA-QUEDA-FAL-2810 — a cópia fechada do pedido, ANTES de a rota mexer no body (script_mode do monumento etc.); null = não estaciona
+    const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook, como_cliente: !!contaDaCasaNoEnsaio2412 }) // KINEO-FILA-QUEDA-FAL-2810 — a cópia fechada do pedido, ANTES de a rota mexer no body (script_mode do monumento etc.); null = não estaciona
     if (pedidoEstacionado && tela2812?.linhas) pedidoEstacionado.pedido_com_tela_2812 = 'End card:\n「' + tela2812.linhas.join('\n') + '」'
 
     // KINEO-FACELESS-2026-08-25 — tag [faceless] no script = filme SEM avatar:
@@ -2216,18 +2226,20 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       await writeServerEvent({ name: 'content_moderation_blocked', userId: user.id, path: '/api/generate-video-cinematic',
         metadata: { surface: 'script', stage: 'input', reasons: [pedidoSexual.namedPerson ? 'sexual_deepfake' : 'sexual'] } })
       await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
-      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, content_refused: true, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
+      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, content_refused: true, retryable: false, charged: false, ...(recusaAtiva3112() && { category: pedidoSexual.namedPerson ? 'sexual_deepfake' : 'sexual' }) }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
     } // KINEO-FILTRO-NUDEZ-3011
     if (tela2812?.linhas && !reconexao2912) {
       const crivo = await moderateTopic({ entry: 'generate-video-cinematic', userId: user.id, text: tela2812.linhas.join('\n'), language: body.language, meta: { text: undefined } })
-      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, content_refused: true, retryable: false, charged: false }, { status: crivo.status })
+      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, content_refused: true, retryable: false, charged: false, ...(recusaAtiva3112() && { category: crivo.category }) }, { status: crivo.status })
     }
     // PORTA-DO-FILME-2912 — o app do iPhone, os conectores e quem manda o roteiro pronto chegam direto aqui: a régua completa do texto vale nesta porta, antes do
     // roteirista, de reserva, débito e envio. Moderador fora do ar = segue, como nas outras portas.
     let marcado2912 = false
     let escritaRecusada2912: EscritaRecusada2912 | null = null
     if (julgar2912) {
-      const porta2912 = await conferirPorta2912({ prompt, ideia: body.original_idea, cenas: planScenes.map((s) => s.brollPrompt ?? ''), userId: user.id, language: body.language }, moderateTopic)
+      const porta2912 = await conferirPorta2912({ prompt, ideia: body.original_idea, cenas: planScenes.map((s) => s.brollPrompt ?? ''), userId: user.id, language: body.language }, recusaAtiva3112()
+        ? args => moderateTopic({ ...args, meta: { ...args.meta, text: undefined } })
+        : moderateTopic)
       if (!porta2912.ok) {
         await logCinematicRefusal(porta2912.reason, user.id, { category: porta2912.category, charged: false })
         return NextResponse.json({ error: porta2912.message, reason: porta2912.reason, category: porta2912.category, content_refused: true, retryable: false, charged: false }, { status: porta2912.status })
@@ -2450,7 +2462,24 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     tempos2912.fim('regras')
     const revisado3012 = duration > 15 && !faladoPedido2511 && !body.allow_shorter_duration &&
       !/kling|hollywood/i.test(String(body.engine)) && (body.revisao_3012 === 'colado' || body.revisao_3012 === 'nosso')
-    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: revisado3012 ? 'verbatim' : body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(!vertical3112(formato3112) && aspectRequested === '9:16' ? { aspect_ratio: formato3112.aspect_ratio ?? formato3112.aspect } : {}), ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(comAmbiente3112 ? { camera_3112: 'ambiente' } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(body.falas_melhores_3112 === true && (contaDaCasaExata2511(user.email) || corridaAmbiente3112) ? { falas_melhores_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    let cabe3112: boolean | undefined
+    const cabeOriginal3112 = () => (cabe3112 ??= cabeFalado3112({
+      script: promptDoPedido, seconds: duration, engine: body.engine, language: narrationLanguage.language, vertical: body.vertical,
+    }))
+    const resultadoDaEscrita3112 = (reason: unknown) => {
+      const origem = origem3112(reason, escritaRecusada2912?.sol)
+      if (!origem) return
+      const segue = origem === 'writer' && !marcado2912 && cabeOriginal3112()
+      return { outcome: segue ? 'fallback' : 'refused', refused_by: origem }
+    }
+    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: revisado3012 ? 'verbatim' : body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(!vertical3112(formato3112) && aspectRequested === '9:16' ? { aspect_ratio: formato3112.aspect_ratio ?? formato3112.aspect } : {}), ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(movimento3112 && isDryRunAccount(user.email) && body.camera_3112 ? { camera_3112: body.camera_3112 } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, ...(recusaAtiva3112() && resultadoDaEscrita3112(metadata.writer_reason)), generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    if (recusaAtiva3112()) {
+      const parada = pararEscrita3112(escritaRecusada2912, cabeOriginal3112)
+      if (parada && (!reconexao2912 || parada.corpo.sol === 'unsafe_output')) {
+        await logCinematicRefusal(parada.corpo.reason, user.id, { from: 'writer', charged: false })
+        return NextResponse.json(parada.corpo, { status: parada.status })
+      }
+    }
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
     else if (julgar2912) { // PORTA-DO-FILME-2912 — a recusa pelo conteúdo chega à pessoa; antes a rota seguia com o texto cru
       const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)
@@ -2491,11 +2520,23 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     // Separe a reação antes de extrair a aparência e a ação para as imagens.
     const cenas3112 = movimento3112 && faladoPedido2511 && duration === 15 && parsedScript.segments.length === 4
-      ? parsedScript.segments.map(s => s.pexelsQuery ?? '') : undefined
-    if (cenas3112 && finalLongo3112(parsedScript.segments)) {
-      return NextResponse.json({ reason: 'dialogue_not_possible', detail: 'fala_longa', dialogueUnavailable: razaoDaTela2412('longo'), charged: false }, { status: 422 })
+      ? cenasSeguras3112(parsedScript.segments, comAmbiente3112, barraDaCena3112) : undefined
+    // Um roteiro antigo já aprovado não traz a direção da câmera ambiente.
+    if (cenas3112 && !cenas3112.some(c => /; (?:life|insert|corner) /.test(c)) &&
+        !(isDryRunAccount(user.email) && body.camera_3112 === 'ambiente')) comAmbiente3112 = false
+    const longa3112 = cenas3112 ? indiceLongo3112(parsedScript.segments) : -1
+    if (longa3112 >= 0) {
+      return NextResponse.json({ reason: 'dialogue_not_possible', detail: 'fala_longa', line: longa3112 + 1, dialogueUnavailable: razaoDaTela2412('longo'), charged: false }, { status: 422 })
     }
-    if (cenas3112) parsedScript.segments.forEach((s, i) => { s.pexelsQuery = separarReacao3112(cenas3112[i], comAmbiente3112).cena })
+    const acoes3112 = cenas3112 ? parsedScript.segments.map(s => s.pexelsQuery ?? '') : []
+    if (cenas3112) {
+      parsedScript.segments.forEach((s, i) => { s.pexelsQuery = separarReacao3112(cenas3112[i], comAmbiente3112).cena })
+      let indiceDaMarca = 0
+      prompt = prompt.replace(/\[\s*pexels\s*[:\-–]?\s*[^\]]+?\s*\]/gi, () => {
+        const cena = cenas3112[indiceDaMarca++]
+        return cena ? '[Pexels: ' + cena + ']' : ''
+      })
+    }
     if (revisado3012 && body.revisao_3012 === 'colado' && !parsedScript.hasMarkers)
       parsedScript.narration = falaColada3012(prompt)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
@@ -3517,6 +3558,7 @@ ${prompt}`) } catch { return null } })()
           ? 'veo'
           : 'seedance'
     const claimFingerprint = cinematicRequestFingerprint({
+      ...(contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}),
       ...(tela2812?.linhas ? { tela_do_fim_2812: tela2812.linhas } : {}),
       prompt: promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
       duration,
@@ -3736,8 +3778,13 @@ ${prompt}`) } catch { return null } })()
       return typeof data?.refunded_at === 'string' && data.refunded_at.length > 0
     }
 
-    const audioNoClique = (resp: Record<string, unknown>) => (body.dry_run === true || (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
-      ? Promise.resolve(false) : agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language })) // Paid films synthesize their pinned OpenAI voice at compose; no unreserved fal music prewarm.
+    const audioNoClique = (resp: Record<string, unknown>) => {
+      const somenteCatalogo = (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
+      if (body.dry_run === true || (somenteCatalogo && !musicaDaHistoriaLigada())) return Promise.resolve(false)
+      return agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language,
+        ...(musicaDaHistoriaLigada() ? { somenteCatalogo, look: explicitFilmLook, roteiro: promptDoPedido, original: body.original_idea,
+          musicMood: (body as { music_mood?: unknown }).music_mood, infantil: desenhoInfantil.ativo } : {}) })
+    }
     const settleDebitAndRespond = async (
       claim: CinematicClaim,
       response: Record<string, unknown>,
@@ -4220,6 +4267,7 @@ ${prompt}`) } catch { return null } })()
       if (estrelaAtiva) response = { ...response, estrela_sobretaxa_cr: estrelaSobretaxaDe(duracaoCobrada) } // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
       if (hd1080Decisao.ligado) response = { ...response, ...reciboDoHd1080_2412(cost, duracaoCobrada, duration, (s) => creditCostForDuration(costQuality, true, s)) } // KINEO-HD1080-2412 — a montagem confere o preço com estes números assinados; filme encurtado fecha a conta na duração que saiu
       response = { ...response, ...carimboDaRegra(regraDoCredito) } // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra vai ASSINADA na resposta: montagem, estado e repetição leem daqui. Em 'filme' nada entra (resposta e hash de sempre)
+      if (contaDaCasaNoEnsaio2412) response.como_cliente = true // A montagem só lê a decisão assinada.
       if (tela2812?.linhas) {
         response.tela_do_fim_2812 = tela2812.linhas
         response.casa_2612 = contaDaCasaExata2511(user.email)
@@ -4336,11 +4384,11 @@ ${prompt}`) } catch { return null } })()
     }
     // As falas passam pela moderação (grátis) ainda antes da cobrança; a conferência de antes do envio continua lá.
     let falaBarrada2412: 'blocked' | 'engine' | null = null
-    if (bichoDoFilme2412 && (dupla2812 || (!contaDaCasaExata2511(user.email) && (body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true)) && elencoFalado2412 && 'elenco' in elencoFalado2412) {
-      const crivo2412 = await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: parsedScript.segments.map((s) => s.voiceover).join('\n'), meta: { route: 'generate-video-cinematic', check: 'desenho_falado_2412', generation_id: generationId } }).catch(() => ({ ok: false as const, reason: 'unavailable' as const }))
+    if (cenas3112 || bichoDoFilme2412 && (dupla2812 || (!contaDaCasaExata2511(user.email) && (body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true)) && elencoFalado2412 && 'elenco' in elencoFalado2412) {
+      const crivo2412 = await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: [...parsedScript.segments.map((s) => s.voiceover), ...acoes3112].join('\n'), meta: { route: 'generate-video-cinematic', check: 'desenho_falado_2412', generation_id: generationId } }).catch(() => ({ ok: false as const, reason: 'unavailable' as const }))
       if (!crivo2412.ok) falaBarrada2412 = crivo2412.reason === 'unavailable' ? 'engine' : 'blocked'
     }
-    if ((permiteDupla2812 || ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !qualidadeHerdada && !contaDaCasaExata2511(user.email)))
+    if ((cenas3112 && falaBarrada2412) || (permiteDupla2812 || ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !qualidadeHerdada && !contaDaCasaExata2511(user.email)))
       && (!elencoFalado2412 || 'motivo' in elencoFalado2412 || !personagem.ativo || (typeof falaBarrada2412 !== 'undefined' && falaBarrada2412))) {
       const motivo = typeof falaBarrada2412 !== 'undefined' && falaBarrada2412 ? 'fala_moderada' : elencoFalado2412 && 'motivo' in elencoFalado2412 ? elencoFalado2412.motivo : narrationLanguage.language === 'en' ? 'estilo' : 'lingua' // sem elenco = o servidor nem abriu a fala (outra língua, desenho, estrela ou sem rosto)
       const bichoEmFoto2412 = motivo === 'sem_descricao' && !bichoDoFilme2412 && typeof bichoForaDoDesenho2412 === 'function' && bichoForaDoDesenho2412(parsedScript.segments, [prompt, pedidoDoCliente ?? ''].join('\n')) // KINEO-DESENHO-FALA-PUBLICO-2412
@@ -5012,16 +5060,32 @@ ${prompt}`) } catch { return null } })()
     // semântico e sujeito obrigatório). lib/cinematic/protagonista1311.ts · 'off' = como antes.
     // A origem independe do elenco. estrelaFicha só existe com estrelaAtiva.
     tempos2912.fim('heranca')
+    const preparo3112 = PREPARO_1_3112 === 'public' && activeBirthClaim?.debitConfirmed === true && cost > 0 &&
+      seedanceShortFilm && kling4TrialCandidate && verbatim && !hollywoodPath && aspectRequested === '9:16' &&
+      !isPaidUser && !currentProfile.has_paid && !PAID_PLANS.has(currentPlan) && !casaExata0212 && !isServiceJob &&
+      !body.dry_run && !bancoProvaStills && !faladoPedido2511 && vozPedida2511(body) === 'narrador' &&
+      !lineArt15 && !desenhoInfantil.ativo && !isStylizedLook(styleAnchor) && !romanceAdulto.ativo && !privatePair &&
+      !episodioPago2612 && !body.characterId && !customLead && !estrelaAtiva && !qualidadeHerdada && !lerSeriesParentVideoId0612(body) && !castParent && !herancaPersonagem0612
+    const opcoes3112: OpcoesSemanticas = preparo3112 ? { memo3112: memoDoPedido3112() } : {}
+    if (opcoes3112.memo3112) {
+      const falas = falasFixas3112(parsedScript, rubricaLigada1112Rota, falaSemRotulo0812)
+      if (falas) {
+        if (velocidade2912.sujeito) iniciarSujeito3112(opcoes3112.memo3112, { prompt: intake.text, ideiaSolta: ehIdeiaSolta({ prompt: intake.text, scriptMode: body.script_mode }) && !isSeriesContinuationPrompt(intake.text), scriptMode: body.script_mode, originalIdea: body.original_idea, falas })
+        const texto = comVocabularioDoLugar(`${prompt} ${falas.join(' ')}`)
+        if (velocidade2912.rota && !assuntoTraduzidoPromessa && precisaTraducao(texto, narrationLanguage.language))
+          traducao2912 = { texto, resultado: traduzirAssunto(texto).catch(() => null) }
+      }
+    }
     const lerOrigem2912 = () => origemLigadaNoFilme({ herdada: !!qualidadeHerdada, estrela: estrelaAtiva, tagFaceless: tagFacelessPresente, desenhoInfantil: desenhoInfantil.ativo })
       ? pedirOrigemDoElenco(prompt, body.original_idea).catch(() => null) : null
     const origemCedo2912 = typeof velocidade2912 !== 'undefined' && velocidade2912.origem
     const origemAntes2912 = origemCedo2912 ? lerOrigem2912() : null
     const textoSujeito1311 = textoParaOSujeito(pedidoDoCliente, prompt) // KINEO-PROTAGONISTA-1311
     const sinais1311 = protagonistaLigado() && !qualidadeHerdada && !tagFacelessPresente && !desenhoInfantil.ativo && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story' && !isStylizedLook(styleAnchor) && classifyEngineFit(prompt).verdict !== 'stock_cannot_tell' // KINEO-PROTAGONISTA-1311
-      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
+      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t, opcoes3112) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
     const protagonista1311 = sinais1311 ? temProtagonista(sinais1311) : null // KINEO-PROTAGONISTA-1311
     if (protagonista1311?.sim) formatoVisual.modo = 'character_story' // KINEO-PROTAGONISTA-1311
-    const leituraPronta1311 = () => (sinais1311?.leituraBruta ? { leituraPronta: { texto: textoSujeito1311, resultado: sinais1311.leituraBruta as Awaited<ReturnType<typeof lerSujeitoDoPedido>> } } : {}) // KINEO-PROTAGONISTA-1311 (item 4) — uma leitura do sujeito por filme
+    const leituraPronta1311 = () => (sinais1311?.leituraBruta ? { ...opcoes3112, leituraPronta: { texto: textoSujeito1311, resultado: sinais1311.leituraBruta as Awaited<ReturnType<typeof lerSujeitoDoPedido>> } } : opcoes3112) // KINEO-PROTAGONISTA-1311 (item 4) — uma leitura do sujeito por filme
     if (sinais1311) void writeServerEvent({ name: PROTAGONISTA_1311_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { version: PROTAGONISTA_1311_VERSAO, generation_id: generationId, mudou: !!protagonista1311?.sim, motivo: protagonista1311?.motivo ?? null, elenco_ok: !!sinais1311.elenco, sujeito: sinais1311.leitura?.subject_visual ?? null, sujeito_kind: sinais1311.leitura?.kind ?? null } }) // KINEO-PROTAGONISTA-1311
     const storyMode = isStylizedLook(styleAnchor) || formatoVisual.modo === 'character_story' || classifyEngineFit(prompt).verdict === 'stock_cannot_tell'
     const storyCharacter = qualidadeHerdada ? qualidadeHerdada.characterSheet : storyMode ? fichaDaPessoa(deriveStoryCharacter(prompt), pessoaPedida) : null // KINEO-QUALIDADE-TODOS-MOTORES-2910 // KINEO-PESSOA-DO-PEDIDO-1111 — sem personagem no roteiro, a pessoa do pedido
@@ -5315,7 +5379,9 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // No grátis com texto próprio, uma recusa por duração também precisa poupar a folha antecipada.
     const esperarElenco2912 = personagemElenco.elenco.some((p) => p.tipo === 'humano') && modo2812 === 'vale' && !falantes2412 && (kling4TrialCandidate || duration === 15 ||
       vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate }))
-    if (fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && fotoComFichaLigada2612('folha', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && body.dry_run !== true && !bancoProvaStills && !hollywoodPath && !wantsSora && CINEMATIC_ANCHOR_ENABLED &&
+    // A autorização do ensaio não ativa as sete chaves de fotografia no narrado.
+    const casa2612 = contaDaCasaExata2511(user.email) || (!!contaDaCasaNoEnsaio2412 && (faladoPedido2511 || typeof (body as { juiz_do_pedido_2712?: unknown }).juiz_do_pedido_2712 === 'boolean'))
+    if (fotoComFichaLigada2612('cedo', casa2612) && fotoComFichaLigada2612('folha', casa2612) && body.dry_run !== true && !bancoProvaStills && !hollywoodPath && !wantsSora && CINEMATIC_ANCHOR_ENABLED &&
       personagem.ativo && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada && !privatePair && !romanceAdulto.ativo && !(kling4TrialCandidate && verbatimDoCliente2011 && !casaExata0212 && (!porta0212 || porta0212 === 'gratis_repetido')) && !esperarElenco2912) {
       const semNome = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email), semente = deterministicSeed(billingReference), pronta = (f: FichaDePersonagem) => (portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) || herancaPersonagem0612?.referencias.some((r) => r.nome.toLowerCase() === f.nome.toLowerCase())
       // com o estilo do filme já escrito na ficha, como ela vai estar depois do plano: a de quem fala ainda não tem a linha dele
@@ -5678,7 +5744,6 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // KINEO-PLANO-DA-FALA-1911 (A1) [CEO 19/11] — o Kling 4 grátis com cena fundida: cada SEÇÃO ganha a sua descrição, do pedido e da fala dela, numa
     // chamada do mesmo descritor que corre EM PARALELO com a das cenas (lida só na montagem dos planos). As cenas e a reserva não mudam. 'off' = nada.
     tempos2912.fim('cenas')
-    const casa2612 = !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)
     const lerFolhas2612 = fotoComFichaLigada2612('folha', casa2612)
     const vozComFicha2912 = fotoComFichaLigada2612('cedo', casa2612) && lerFolhas2612
     const kling4DescritorForte1911 = kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_DESCRITOR_FORTE_1911, isDryRunAccount(user.email)) && parsedScript.segments.length >= scenes.length && parsedScript.segments.length <= 5 // KINEO-DESCRITOR-FORTE-1911 (A2): todo plano do grátis nasce da sua seção
@@ -5688,7 +5753,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // Compare novamente a entrada completa antes de usar a tradução.
     if (velocidade2912.rota && seedanceShortFilm && verbatim && !hollywoodPath && !assuntoTraduzidoPromessa) {
       const texto = comVocabularioDoLugar(`${prompt} ${scenes.map(s => s.voiceover ?? '').join(' ')}`)
-      if (precisaTraducao(texto, narrationLanguage.language)) {
+      if (traducao2912?.texto !== texto && precisaTraducao(texto, narrationLanguage.language)) {
         traducao2912 = { texto, resultado: traduzirAssunto(texto).catch(() => null) }
       }
     }
@@ -9447,7 +9512,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // KINEO-FOTOS-QUE-COMBINAM-2612 — só no filme que VAI em blocos (a porta diz sim para toda conta da casa, até no filme de 15 s), e só quando as fotos das cenas ou a trava do objeto valem para este pedido
     // ═══ CENA-REESCRITA-2712 (lib/cinematic/cenaReescrita2712.ts) — as fotos simples do filme de 15 s são olhadas contra o que a pessoa pediu, ao lado da voz e das fotos com a folha. A cena reprovada é escrita de novo pelo
     // escritor bom, uma vez, e troca junto a foto, o texto do Gemini e a reserva do Kling 4: os três nascem do mesmo plano. A fala não muda. Leitor fora do ar ou lento: o filme de hoje, letra por letra.
-    const juizDoPedido2712 = cenaReescritaLigada2712({ casa: casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { juiz_do_pedido_2712?: unknown }).juiz_do_pedido_2712 }) && kling4TrialCandidate && !qualidadeHerdada && scenes.length > 1 && scenes.length <= 6
+    const juizDoPedido2712 = cenaReescritaLigada2712({ casa: !!contaDaCasaNoEnsaio2412 || casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { juiz_do_pedido_2712?: unknown }).juiz_do_pedido_2712 }) && kling4TrialCandidate && !qualidadeHerdada && scenes.length > 1 && scenes.length <= 6
     const fotosDoPedido2712: { comecou: number; primeira: ReturnType<typeof olharFotos2712> | null; urls: (string | null)[]; nova: ((t: CenaTrocada2712) => Promise<{ url: string; aprovada: boolean } | null>) | null; relatos: RelatoCriticoStill[]; /** o pedido da foto que cada cena faz com a folha, escrito com o plano do momento */ comFolha: Map<number, () => string>; /** as partes do roteiro que trocaram */ partes: Set<number> } = { comecou: 0, primeira: null, urls: [], nova: null, relatos: [], comFolha: new Map(), partes: new Set() }
     // a tela manda "use my script as is" também no roteiro que o nosso escritor fez da ideia: com a ideia ao lado, o roteiro e os marcadores são nossos, e o pedido é a ideia
     const ideiaNaTela2712 = typeof body.original_idea === 'string' && body.original_idea.trim() ? body.original_idea : null
@@ -9458,7 +9523,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     // ═══ DUAS-FOTOS-2812 (lib/cinematic/duasFotos2812.ts) — a foto simples de abertura nasce em dobro, e dois leitores escolhem a que mostra melhor a cena. Fora: a foto feita com a folha do personagem, a foto e a dupla que a pessoa enviou, a estrela, o desenho da casa e a cena herdada de outro filme.
     const aberturaBichos = abertura2912({
-      casa: casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { duas_fotos_2812?: unknown }).duas_fotos_2812,
+      casa: !!contaDaCasaNoEnsaio2412 || casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { duas_fotos_2812?: unknown }).duas_fotos_2812,
       protegido: !kling4TrialCandidate || duration !== 15 || !!(qualidadeHerdada || herancaPersonagem0612 || estrelaAtiva || estrelaFicha || desenhoInfantil.ativo ||
         customLead || privatePair || body.characterId || ensaioPersonagemFixo || romanceAdulto.ativo || longCartoon?.lead),
       visual: imagemDaCena2912(0) || scenes[0]?.aiPrompt || '', elenco: elencoDoAjuste,
@@ -9467,7 +9532,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       classicScenePrompts[i] = semRepetir2912(aberturaBichos, classicScenePrompts[i], imagemDaCena2912(i))
       if (scenes[i].aiPrompt) scenes[i].aiPrompt = semRepetir2912(aberturaBichos, scenes[i].aiPrompt!, imagemDaCena2912(i))
     }
-    const quais2812 = kling4TrialCandidate && !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo && !customLead && !privatePair && (elencoDoAjuste.length === 0 || !qualidadeFilme.gerarFolha) ? duasFotosQuais2812({ casa: casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, ensaio: !!bancoProvaStills, pedido: (body as { duas_fotos_2812?: unknown }).duas_fotos_2812 }) : 'nenhuma' // KINEO-BANCO-PROVA-2710
+    const quais2812 = kling4TrialCandidate && !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo && !customLead && !privatePair && (elencoDoAjuste.length === 0 || !qualidadeFilme.gerarFolha) ? duasFotosQuais2812({ casa: !!contaDaCasaNoEnsaio2412 || casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, ensaio: !!bancoProvaStills, pedido: (body as { duas_fotos_2812?: unknown }).duas_fotos_2812 }) : 'nenhuma' // KINEO-BANCO-PROVA-2710
     const duasFotos2812: DuasFotos2812[] = []
     const combinam2612 = typeof fotosQueCombinamLigadas2612 === 'function' && !desenhoInfantil.ativo && !privatePair && vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate }) && fotosQueCombinamLigadas2612(casa2612, { fotos: fotosDasCenasLigadas2512(casa2612, (body as { fotos_2512?: unknown }).fotos_2512), objeto: !!leituraDoObjeto2512 })
     const olhar2612 = combinam2612 ? { olhar: { objeto: objeto2512?.nome ?? null } } : {} // o que o crítico da foto responde a mais: para que lado ela está em pé, e se o objeto aparece nela
@@ -9661,8 +9726,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
     }
     const leituraDaHora2712 = vaiEmBlocos2612 && horaDoDiaLigada2712(casaExata0212) ? lerHoraDoFilme2712({ pedido: pedidoTodo2512 ?? pedidoDoCliente, falas: scenes.map((s) => s.voiceover ?? ''), quadros: manualShots && parsedScript.hasMarkers ? parsedScript.segments.map((s) => s.pexelsQuery) : scenes.map((s, i) => directed1412[i] || s.stockSearchQuery || s.description) /* as descrições como foram escritas, antes do que a casa acrescenta */ }) : null
-    if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 // KINEO-DESENHO-FALA-PUBLICO-2412 — tudo já foi decidido como cliente; o relatório abaixo devolve sem gastar
-    if (body.dry_run === true && isDryRunAccount(user.email)) {
+    if (body.dry_run === true && (contaDaCasaNoEnsaio2412 || isDryRunAccount(user.email))) {
       const medida3012 = lerPlanos3012 && casaExata0212 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null
       if (lerPlanos3012) juntar3012(buscarPessoas3012(medida3012))
       const classicReport = classicDryRunReport({
@@ -9853,8 +9917,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const abriuEnsaio2912 = pelasFotos2912 && await lerComFotos2912(herancaPersonagem0612?.referencias ?? refsDoEnsaio2612)
       const partesDoEnsaio2512 = typeof calcularPartes2412 === 'function' ? calcularPartes2412() : () => null // KINEO-PLANO-POR-PARTE-2412 — a cena que juntou partes aparece no ensaio como vai ao motor
       const horas2712 = await leituraDaHora2712 // KINEO-HORA-DO-DIA-2712
-      const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run + casaExata + 16..60 s (OFF ou <=15 s = null, byte a byte)
-        modo: OMNI_MULTIBLOCO_0612,
+      const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run autorizado, com a via do cliente quando solicitada (OFF ou <=15 s = null, byte a byte)
+        modo: contaDaCasaNoEnsaio2412 ? viaMultiBloco0612.modoDespacho : OMNI_MULTIBLOCO_0612,
+        relatorioComoCliente: !!contaDaCasaNoEnsaio2412,
         casaExata: casaExata0212,
         guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812
         segundosAlvo: duration,
@@ -9864,7 +9929,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
         palavrasPorSegundo: narrationRate.wordsPerSecond,
-        vozMedida: lerPlanos3012 ? medida3012 : casaExata0212 && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null, // CORTE-NA-FALA-LONGO-2612 — o ensaio mede a voz e mostra os mesmos cortes do envio
+        vozMedida: lerPlanos3012 ? medida3012 : (casaExata0212 || contaDaCasaNoEnsaio2412) && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null, // CORTE-NA-FALA-LONGO-2612 — o ensaio mede a voz e mostra os mesmos cortes do envio
         cartoon: longCartoon,
         ...(refsCartoonEnsaio0612?.length
           ? { referencias: refsCartoonEnsaio0612 }
@@ -10040,6 +10105,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const STILL_POOL = 3
       // KINEO-VELOCIDADE-3011 — a folha (FLUX dev, ~10-15 s) era pedida só DEPOIS deste pool (~20 s). Mesma condição do bloco da folha e o mesmo pedido: // KINEO-VELOCIDADE-3011
       // ela corre ao lado das fotos-base. Se algo mudar o pedido até lá, a chave não bate e o bloco gera como sempre (a adiantada se perde, US$ 0,025). // KINEO-VELOCIDADE-3011
+      const FOLHA_ADIANTADA_3011 = preparo3112 && !semFolha2912.size ? 'all' : FOLHA_PADRAO_3011
       if (velocidadeLigada(FOLHA_ADIANTADA_3011, user.email) && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada) { // KINEO-VELOCIDADE-3011
         const semNome3011 = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email) // KINEO-VELOCIDADE-3011
         elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311).forEach((f, i) => {
@@ -11112,6 +11178,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       !kling4Timing?.referenciaUnicaDoCliente && !kling4Timing?.referenciaUnicaRecusa &&
       !kling4Timing?.fixedCharacter && !kling4Timing?.referenciaUnica &&
       !!kling4ApprovedStills[0] && !kling4ApprovedStills.slice(1).some(Boolean)
+    const enviosBlocos3112: number[] = []
+    const vidu3112 = typeof acessoVidu3112 === 'function' && !desenhoInfantil.ativo && !fala2511.marcador &&
+      !faladoPedido2511 && !estrelaAtiva && aspectRequested === '9:16'
+      ? acessoVidu3112(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body)
+      : { ativo: false, forcado: false }
+    const nascimentoVidu: { omniConteudo?: boolean; envio?: Awaited<ReturnType<typeof enviarVidu3112>> } = {}
     const disputa2912 = typeof MOTOR_CAIU_2912 !== 'undefined' && MOTOR_CAIU_2912 === 'public' &&
       duration === 15 && !desenhoInfantil.ativo && (kling4Timing.clipSeconds ?? 15) === 15
     const tentarGemini2511 = async () => {
@@ -11129,20 +11201,50 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         disputa2912 && !motor2511 && !estrelaAtiva && !falaExigida2412 && !fala2511.marcador &&
         !eh16x9Fatia0612 && (typeof aspectRequested === 'undefined' || aspectRequested !== '16:9')
       const nascerNoKling = async () => {
-        const onda = await lerOnda3112(cinematicAdmin, Date.now())
+        const onda = vidu3112.forcado ? { quantos: 0, desde_ms: 0 } : await lerOnda3112(cinematicAdmin, Date.now())
         if (!onda) return false
         if (porta0212 || retomadaSemH3_1012) {
           envio0212.vagaOnda3112 = await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })
             .then(r => r.ok).catch(() => false)
           if (!envio0212.vagaOnda3112) return false
         }
-        void writeServerEvent({ name: 'onda_do_motor_3112', userId: user.id, path: '/api/generate-video-cinematic',
+        if (!vidu3112.forcado) void writeServerEvent({ name: 'onda_do_motor_3112', userId: user.id, path: '/api/generate-video-cinematic',
           sessionId: generationId, metadata: { ...onda, poupou: 'nascimento' } }).catch(() => false)
         return true
       }
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
+      const viaVidu = async (entrada: EntradaDoGemini | EntradaGeminiSimples, caminho: 'onda' | 'forcado' | 'queda') => {
+        if (caminho === 'queda' && (porta0212 || retomadaSemH3_1012)) {
+          envio0212.vagaOnda3112 = await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })
+            .then(r => r.ok).catch(() => false)
+          if (!envio0212.vagaOnda3112) throw new Kling4TrialRefusedError(0)
+        }
+        if (caminho === 'queda') nascimentoVidu.omniConteudo = ctxDespacho().recusasDoEnvio?.some(
+          r => r.model.includes('gemini-omni') && recusaDeConteudo({ message: r.message }, r.status))
+        const id = { userId: user.id, generationId }
+        const envio = nascimentoVidu.envio = await enviarVidu3112(id, entrada, caminho, 0,
+          () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ })
+        if (!envio.job) {
+          if (envio.marca.motivo === 'incerto' && envio.marca.fim !== 'conteudo') {
+            // O Vidu pode ter cobrado. Só seguir se os dois envios couberem no teto.
+            const porta = !!(porta0212 || retomadaSemH3_1012)
+            const a = { ...id, db: cinematicAdmin }
+            if (porta || await complementoVidu3112(a, { motor_2912: { conta: true }, country: paisDoRequest(req.headers),
+              submitted_at: new Date(envio.marca.inicio).toISOString() }, limite =>
+              custoVidu3112({ ...envio.marca, kling: true }).cost_usd * 1000 <= limite)) {
+              envio.marca = custoVidu3112({ ...envio.marca, kling: true })
+              if (!porta) await acertarTeto2912(a, 'both')
+            }
+          }
+          if (envio.marca.kling) return null
+          await medirVidu3112(id, envio.marca)
+          throw new Error('vidu_envio_incerto')
+        }
+        gemini2511.kling4 = casa0812K4 ? buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }) : wire
+        return envio.job
+      }
       const ru = e.timing?.referenciaUnica
       const leituras2912 = () => (typeof leiturasDoEnvio2912 === 'function' ? leiturasDoEnvio2912(e.planos?.flatMap((g, cena) => g.map(() => cena)) ?? e.prompts.map((_, i) => i)) : undefined) // QUEM-NO-PLANO-CURTO-2912 (typeof: as fatias dos guardiões)
       // A secondary approved still may disappear from the text-only adapter.
@@ -11214,7 +11316,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         // reenviar (a mesma regra do pedido com referência). Fora do formato ou TRIAL_OMNI_0212 'off' = o Kling 4 de sempre. (typeof: as fatias dos guardiões)
         const simples0212 = typeof geminiDoGratis0212 === 'function' && typeof TRIAL_OMNI_0212 !== 'undefined' ? geminiDoGratis0212(TRIAL_OMNI_0212, wire.model, wire.input) : null
         if (!simples0212) return null
-        if (consultarOnda && await nascerNoKling()) return null
+        const direto3112 = consultarOnda && await nascerNoKling()
+        if (direto3112 && !vidu3112.ativo) return null
         simples0212.entrada.prompt = comAcaoInteira2412(simples0212.entrada.prompt) // KINEO-ACAO-INTEIRA-NO-GEMINI-2412
         if (typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(simples0212.entrada.prompt, { casaExata: casa0812K4 }) /* KINEO-CONSERTO-LIGA-PARA-TODOS-1112 */ // KINEO-MOTORES-GUIAS-0812 G2
         if (typeof withBulldogTrio === 'function' && desenhoInfantil.ativo) simples0212.entrada.prompt = withBulldogTrio(simples0212.entrada.prompt, desenhoInfantil.personagem.id, promptDoPedido, (e.timing?.voiceovers ?? []) as string[])
@@ -11224,6 +11327,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const audit = auditRequest(simples0212.entrada.prompt)
           if (typeof blocosEmTodaCena2512 === 'function' && typeof styleAnchor !== 'undefined') simples0212.entrada.prompt = blocosEmTodaCena2512(simples0212.entrada.prompt, styleAnchor.lookPhrase) // KINEO-BLOCOS-EM-TODA-CENA-2512
           if (typeof comObjeto2512 === 'function' && typeof objeto2512 !== 'undefined') simples0212.entrada.prompt = comObjeto2512(simples0212.entrada.prompt, objeto2512) // KINEO-OBJETO-DA-HISTORIA-2512
+          if (direto3112) return await viaVidu(simples0212.entrada, vidu3112.forcado ? 'forcado' : 'onda')
           const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, simples0212.model)
           gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
           if (casa0812K4) { const wK4 = buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }); gemini2511.kling4 = { model: wK4.model, input: wK4.input } } // KINEO-MOTORES-GUIAS-0812 K1..K7 na reserva Kling 4 da casa
@@ -11233,6 +11337,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
           gemini2511.recusaNoEnvio = err.http
           void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http, modelo: simples0212.model } }).catch(() => false)
+          if (disputa2912 && vidu3112.ativo) return viaVidu(simples0212.entrada, 'queda')
           return null
         }
       }
@@ -11240,7 +11345,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const natural3011 = typeof geminiRefNaturalLigada === 'function' && typeof GEMINI_REF_NATURAL_3011 !== 'undefined' && typeof isDryRunAccount === 'function' && (!isDryRunAccount(user.email) || (body as { direcao_3011?: unknown }).direcao_3011 === true) && geminiRefNaturalLigada(GEMINI_REF_NATURAL_3011, isDryRunAccount(user.email)) ? geminiDoKling4(wire.input, [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], { referenciaNatural: true }) : null // KINEO-GEMINI-REF-NATURAL-3011 — <IMAGE_REF_N> descontinuado pelo Google: frase natural (só a casa, com o pedido explícito)
       if (entrada && natural3011) entrada.prompt = natural3011.prompt // KINEO-GEMINI-REF-NATURAL-3011
       if (!entrada) return null
-      if (consultarOnda && await nascerNoKling()) return null
+      const direto3112 = consultarOnda && await nascerNoKling()
+      if (direto3112 && !vidu3112.ativo) return null
       entrada.prompt = comAcaoInteira2412(entrada.prompt) // KINEO-ACAO-INTEIRA-NO-GEMINI-2412
       if (typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(entrada.prompt, { casaExata: casa0812K4 }) /* KINEO-CONSERTO-LIGA-PARA-TODOS-1112 */ // KINEO-MOTORES-GUIAS-0812 G2 (só narrado; falado substitui entrada2511 abaixo)
       // KINEO-GEMINI-REF-BICHO-0412 [CEO 04/12, V11] — só quando há referência não-humana (typeof: as fatias dos guardiões): evita "the person" / "who" para animal ou criatura; humano = zero alteração
@@ -11270,7 +11376,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         else if (falantes2511) fm2511.motivo = falantes2511
         // KINEO-FALA-PARA-CLIENTE-2611 (2) [CEO 26/11] as falas escritas passam pelo MESMO crivo do roteiro (omni-moderation, superfície 'script', grátis) ANTES do pedido
         // falado: reprovada ou sem resposta da moderação = o filme sai narrado (o de hoje), nunca o motor dizendo a fala reprovada com rosto e voz.
-        else if (typeof moderateContent === 'function' && !(await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: lidas.falas.flat().map((l) => l.texto).join('\n'), meta: { route: 'generate-video-cinematic', check: 'fala_dos_personagens_2611', generation_id: generationId } }).catch(() => ({ ok: false }))).ok) fm2511.motivo = 'fala_moderada'
+        else if (typeof moderateContent === 'function' && !(await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: [...lidas.falas.flat().map((l) => l.texto), ...(typeof cenas3112 === 'undefined' ? [] : cenas3112)].join('\n'), meta: { route: 'generate-video-cinematic', check: 'fala_dos_personagens_2611', generation_id: generationId } }).catch(() => ({ ok: false }))).ok) fm2511.motivo = 'fala_moderada'
         else {
           const movimento = typeof cenas3112 !== 'undefined' && refs.length === 2 && lidas.falas.length === 4 && lidas.falas.every(p => new Set(p.map(l => l.ref)).size === 1) && new Set(lidas.falas.flat().map(l => l.ref)).size === 2
           const dupla = typeof dupla2812 !== 'undefined' && dupla2812
@@ -11289,6 +11395,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (typeof blocosEmTodaCena2512 === 'function' && typeof styleAnchor !== 'undefined') entrada2511 = { ...entrada2511, prompt: blocosEmTodaCena2512(entrada2511.prompt, styleAnchor.lookPhrase) } // KINEO-BLOCOS-EM-TODA-CENA-2512
         if (typeof comObjeto2512 === 'function' && typeof objeto2512 !== 'undefined' && objeto2512) entrada2511 = { ...entrada2511, prompt: comObjeto2512(entrada2511.prompt, objeto2512) } // KINEO-OBJETO-DA-HISTORIA-2512
         if (falado2511 && typeof cenas3112 !== 'undefined' && entrada2511.prompt.length >= 20_000) throw new Kling4TrialRefusedError(0)
+        if (direto3112) return await viaVidu(entrada2511, vidu3112.forcado ? 'forcado' : 'onda')
         const job = await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) })
         gemini2511.entrada = entrada2511; gemini2511.kling4 = { model: wire.model, input: wire.input }
         if (casa0812K4) { const wK4 = buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }); gemini2511.kling4 = { model: wK4.model, input: wK4.input } } // KINEO-MOTORES-GUIAS-0812 K1..K7 na reserva Kling 4 da casa
@@ -11299,6 +11406,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!(err instanceof GeminiRecusadoNoEnvio)) throw err
         gemini2511.recusaNoEnvio = err.http
         if (fm2511) fm2511.motivo = 'gemini_recusou_no_envio' // KINEO-FALA-DOS-PERSONAGENS-2511 — o Kling 4 vai na hora, narrado
+        if (disputa2912 && vidu3112.ativo) return viaVidu(entrada2511, 'queda')
         void writeServerEvent({ name: GEMINI_ENVIO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, aceito: false, http: err.http } }).catch(() => false)
         return null
       }
@@ -11322,7 +11430,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!refunded) return NextResponse.json({ error: 'Your automatic credit refund is still being confirmed.', reason: 'refund_pending', refunded: false, saved: true, retryable: false }, { status: 503 })
         return NextResponse.json({ reason: 'free_films_full_today', refunded: true, saved: true }, { status: 422 })
       }
-      const conferirGrupo = (jaReservou: boolean) => grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou)
+      const conferirGrupo = (jaReservou: boolean) => grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou, vidu3112.ativo)
       const cheio = gratis3012 ? await conferirGrupo(false) : null
       if (cheio) return await pararNoTeto('outros')
       kling4Trial = await orchestrateKling4Trial({
@@ -11340,7 +11448,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */;
           return submitKling4TrialVideo(kling4PorSecao({ // KINEO-K4-SUJEITO-0111 v5 — o sujeito entra depois da reserva aprovada, antes do POST pago · KINEO-K4-PLANO-POR-SECAO-1111: kling4PorSecao
           prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: casaExata0212 ? { ...kling4Timing, casaExata0812: true } : kling4Timing,
-        }), { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }) },
+        }), { apiKey: process.env.FAL_KEY ?? '', onPost: () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }).catch(err => {
+          if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.motivo === 'incerto')
+            throw new Error('vidu_sem_recibo')
+          throw err
+        }) },
         ...(retomadaSemH3_1012 ? { reserve: reservaDaPorta0212 } : {}), // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do grátis reserva SEM o razão do grátis (regra (a) do teto: o robô nunca reserva kling4_trial_films); a chave 'reserva' recusa e a recusa não vira H3
         ...(typeof novaTentativa1412 !== 'undefined' && novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds, refDoDebito: refDoDebito1412 }) } : {}), // KINEO-NOVA-TENTATIVA-GRATIS-1412 — a nova tentativa reserva NO razão do grátis (teto de US$ 60 por dia) sem a regra das 24 h do banco, com as provas depois da própria reserva (teto da janela e nenhum outro débito em voo); recusa = sem envio e estorno único (nunca H3)
         ...(typeof falaExigida2412 !== 'undefined' && falaExigida2412 ? { submit: () => enviarSoFalado2412(falaExigida2412, { // KINEO-DIALOGO-VIRA-FALA-2412 — só o pedido falado vai ao motor; recusa = a reserva volta e o filme para logo abaixo
@@ -11348,6 +11460,25 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           tentar: tentarGemini2511, recusouNoEnvio: () => gemini2511.recusaNoEnvio !== null, recusa: () => new Kling4TrialRefusedError(0),
         }) } : {}),
       })
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.kling) {
+        const marca = nascimentoVidu.envio.marca
+        await medirVidu3112({ userId: user.id, generationId }, kling4Trial.reason === 'provider_refused'
+          ? custoVidu3112({ ...marca, kling: false }) : marca)
+      }
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio && !nascimentoVidu.envio.job && !kling4Trial.job) {
+        const marca = nascimentoVidu.envio.marca
+        const conteudo = textoRecusado3112([nascimentoVidu.omniConteudo ? 'conteudo' : 'http_' + gemini2511.recusaNoEnvio],
+          !!marca.recusaVidu || !!ctxDespacho().recusasDoEnvio?.some(r => r.model.startsWith('kling/') &&
+            recusaDeConteudo({ message: r.message }, r.status)))
+        // Recusa certa e sem culpa do texto (saldo, acesso) segue o caminho de sempre, que guarda o filme.
+        if (conteudo || marca.motivo === 'incerto' || kling4Trial.reason === 'provider_submit_failed') {
+          const refunded = await releaseBirthClaim(conteudo ? 'provider_rejected' : 'provider_submit_failed').catch(() => false)
+          Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
+          return NextResponse.json({ generationId, refunded, retryable: false, ...(conteudo
+            ? { motivo: 'conteudo', ...MOTOR_RECUSOU_2912 } : { error: 'Video submission could not be confirmed.' }) },
+            { status: refunded ? conteudo ? 422 : 502 : 503 })
+        }
+      }
       if (gratis3012 && kling4Trial.reason === 'group_cap') return await pararNoTeto('outros')
       if (gratis3012 && kling4Trial.reason === 'cap') return await pararNoTeto('geral')
     } else if (kling4TrialCandidate) {
@@ -11483,6 +11614,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           openingStillOnly: typeof singleOpening !== 'undefined' && singleOpening,
           ...(privatePair && { privatePair }),
           modo: viaMultiBloco0612.modoDespacho,
+          ...(typeof vidu3112 !== 'undefined' && vidu3112.ativo && { primeiroEnvio3112: (i: number) => { enviosBlocos3112[i] = Date.now() } }),
           ...(LONGO_NAO_CAI_3112 === 'public' && duration > 15 && !faladoPedido2511 && { reservar3112: reservaLongo3112 }),
           ...(typeof pessoas3012 !== 'undefined' && pessoas3012.length && {
             editarAbertura3012: async (bloco) => {
@@ -11511,6 +11643,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           casaExata: casaExata0212,
           ...(hd1080_2412 && { hd1080: true }), // KINEO-HD1080-2412
           guias0812: guiasOmniMultiBloco1112, // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7 (era casaExata0212)
+          ...(typeof vidu3112 !== 'undefined' && vidu3112.forcado && duration > 15 && !privatePair && LONGO_NAO_CAI_3112 === 'public' &&
+            { forcar3112: forcarBloco3112({ db: cinematicAdmin, userId: user.id, generationId, secret: serviceRoleKey }) }),
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string, leituras?: readonly (ForaDoPlano2912 | null)[]) => planoNoMotor2612({ prompt: p }, leituras).prompt }), // KINEO-FICHA-FIEL-2612
@@ -11774,13 +11908,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // 4 falhas de plano vazio a levaram ao 429 de 15 minutos, e ela so
       // escapou porque mudou o texto por conta propria.
       const planoVazio = scenes.length === 0
+      const semEnvio = recusaAtiva3112() && ctxDespacho().totalPosts === 0 && !ctxDespacho().balanceExhausted
+        ? semEnvio3112({ debited: activeBirthClaim?.debitConfirmed === true && cost > 0, empty: planoVazio, speech: kling4Fala?.reason, trial: motivoAntesBloqueio0712,
+          multi: viaMultiBloco0612.ativa, planned: !!despachoMultiBloco0612, retired: retiredVideoModel(usedModel),
+          noFallback: ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL })
+        : null
       recusasViramDesfecho2512(ctxDespacho()) // KINEO-SALDO-GUARDA-FILME-2512
       const released = await releaseBirthClaim(
         ctxDespacho().balanceExhausted
           ? 'provider_balance_rejected'
           : planoVazio
             ? 'empty_plan_rejected'
-            : 'provider_rejected',
+            : semEnvio ? 'preparation_failed' : 'provider_rejected',
       )
       // KINEO-353A — o desfecho vai para o banco ANTES de responder, e vai
       // awaitado. Se a lambda morrer logo depois, a linha ja existe.
@@ -11809,6 +11948,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           },
           { status: 503 },
         )
+      }
+      // A tela volta ao editor sem passar por failed. O resgate lê generate_failed em inglês.
+      if (semEnvio && defeitoNosso2912(semEnvio.error)) {
+        await writeServerEvent({ name: 'generate_failed', userId: user.id, path: '/api/generate-video-cinematic',
+          metadata: { generation_id: generationId, reason: semEnvio.reason, error: semEnvio.error, refunded: semEnvio.refunded },
+        }).catch(() => undefined)
       }
       // ═══ KINEO-ZERO-POSTS-2026-08-28 — o ramo que quebrou o Joscha ═══════
       //
@@ -11862,6 +12007,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           // KINEO-FAL-SALDO-ALERTA-2026-09-28 — plano vazio NÃO é saldo: ia como "fal.ai balance EXHAUSTED". Agora o
           // alarme diz o que é (defeito nosso, nada foi enviado), um por janela de 6 h.
           await alertDispatchDefect({ kind: 'EMPTY_PLAN', engine: usedModel, userId: user.id, generationId, context: `user=${user.id.slice(0, 8)} duration=${duration}` })
+          if (semEnvio) return NextResponse.json(semEnvio, { status: 422 })
           return NextResponse.json(
             {
               queued: true,
@@ -11872,6 +12018,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         // KINEO-FAL-SALDO-ALERTA-2026-09-28 — zero POSTs também não é saldo: alarme de defeito com assunto verdadeiro.
         await alertDispatchDefect({ kind: 'ZERO_POSTS', engine: usedModel, userId: user.id, generationId, context: `user=${user.id.slice(0, 8)} planned=${ctxDespacho().planned}` })
+        if (semEnvio) return NextResponse.json(semEnvio, { status: 422 })
         return NextResponse.json(
           {
             queued: true,
@@ -11955,6 +12102,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (LONGO_NAO_CAI_3112 === 'public' && duration > 15) {
         response.narrado_3112 = !faladoPedido2511 && !despachoFalaLongaAssinante0712?.ok
         if (response.narrado_3112 && despachoMultiBloco0612.reservas3112) response.reservas_3112 = despachoMultiBloco0612.reservas3112
+        if (despachoMultiBloco0612.vidu3112?.length) response.vidu_blocos_3112 = despachoMultiBloco0612.vidu3112
+        if (response.reservas_3112 && typeof vidu3112 !== 'undefined' && vidu3112.ativo) {
+          response.ativar_vidu_3112 = true
+          response.envios_blocos_3112 = enviosBlocos3112
+        }
       }
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
@@ -12028,7 +12180,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         void writeServerEvent({ name: 'fala_dos_personagens_2511', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: f2511.versao, voice_mode: 'characters', modo: f2511.modo, motivo: f2511.motivo, ...(f2511.modo !== 'falado' && kling4Timing.referenciaUnicaRecusa ? { recusa_da_referencia: kling4Timing.referenciaUnicaRecusa } : {}) /* KINEO-DIALOGO-VIRA-FALA-2412 */, planos_com_fala: (f2511.falas ?? []).filter((l) => l.length > 0).length, falantes: new Set((f2511.falas ?? []).flat().map((l) => l.ref)).size, palavras: (f2511.falas ?? []).flat().reduce((s, l) => s + l.texto.split(/\s+/).filter(Boolean).length, 0) } }).catch(() => false)
       }
       if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && kling4Trial.job) response.fala_exigida_2412 = registroDaFala2412(body) // KINEO-DIALOGO-VIRA-FALA-2412 — a consulta roda minutos depois: a marca e a ideia ficam no registro assinado do filme
-      if (gemini2511.recusaNoEnvio !== null) (response.kling4_trial as Record<string, unknown>).gemini_queda = { estado: 'no_envio', motivo: 'recusa_no_envio', erro: `http_${gemini2511.recusaNoEnvio}` } // KINEO-GEMINI-NA-ESTEIRA-2511: o Kling 4 foi na hora
+      if (gemini2511.recusaNoEnvio !== null) (response.kling4_trial as Record<string, unknown>).gemini_queda = { estado: 'no_envio', motivo: 'recusa_no_envio', erro: typeof nascimentoVidu !== 'undefined' && nascimentoVidu.omniConteudo ? 'conteudo' : `http_${gemini2511.recusaNoEnvio}` } // KINEO-GEMINI-NA-ESTEIRA-2511: o Kling 4 foi na hora
+      if (typeof vidu3112 !== 'undefined' && vidu3112.ativo && disputa2912 && kling4Trial.job) {
+        const marca = nascimentoVidu.envio?.marca
+        if (marca) Object.assign(response.kling4_trial as Record<string, unknown>, {
+          vidu_3112: marca, ...(marca.kling && { primeiro_envio_3112: new Date(marca.inicio).toISOString() }), motor_do_clipe: marca.id ? 'vidu_q4' : 'kling4',
+          ...(marca.id && { kling4_reserva: gemini2511.kling4,
+            motor_2912: { primeiro: marca.id, conta: true, porta: !!retomadaSemH3_1012 } }) })
+        else if (gemini2511.entrada && gemini2511.kling4) (response.kling4_trial as Record<string, unknown>).ativar_vidu_3112 = true
+      }
       if (kling4Encaixe.r) (response.kling4_trial as Record<string, unknown>).narration_refit = kling4Encaixe.r.rastro // KINEO-K4-SEMPRE-0511 — quanto foi encurtada
       if (kling4Trial.job) (response.kling4_trial as Record<string, unknown>).fallback_scenes = promptsDaReserva.map((prompt, i) => ({ prompt, duration: scenes[i].clipSeconds ?? 6, ...(kling4ApprovedStills[i] ? { image_url: kling4ApprovedStills[i] } : {}) })) // KINEO-RESERVA-H3-0611 — a imagem aprovada viaja assinada para a reserva
       if (kling4Trial.job) {
@@ -12060,6 +12220,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ...((() => { const e = kling4EnvioDoFilme(); const w = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing); const ru = relatoReferenciaUnica(e.timing, w); const sem = ru ? null : relatoClienteSemReferencia2411(kling4Timing, w); return ru ? { kling4_referencia_unica: ru } : sem ? { kling4_referencia_unica_cliente: sem } : {} })()), // KINEO-REFERENCIA-UNICA-2411 — para medir (desligado = nenhum campo novo) · KINEO-REFERENCIA-UNICA-HUMANO-2411: cliente sem a referência = só o código do motivo
           clip_seconds: [kling4TrialClipTotal(kling4Timing.clipSeconds)], clip_word_starts: [0], // KINEO-K4-GRATIS-20S-1711 — [15] como sempre sem o caminho de até 20 s
         })
+        if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.job) response.scene_fal_inputs = [nascimentoVidu.envio.input]
         if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada] // KINEO-GEMINI-NA-ESTEIRA-2511: o que foi à fal · KINEO-TRIAL-OMNI-0212: + i2v e t2v
       }
     }

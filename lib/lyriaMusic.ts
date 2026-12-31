@@ -90,21 +90,61 @@ export async function getLyriaMusicUrl(
 /** O job da trilha na fila da fal: com ele, quem chegar depois espera o MESMO job (sem pagar outro). */
 export type LyriaHandle = { requestId: string; statusUrl: string; responseUrl: string }
 
+type MotivoLyria = (erro: { http: number | null; tipo: string }) => void
+
+// Somente códigos da fal. Nunca copiar msg, input, error ou o corpo da resposta para o registro.
+function tipoDaFal(body: any, padrao: string): string {
+  const detalhe = Array.isArray(body?.detail) ? body.detail[0] : body?.detail
+  const tipo = detalhe?.type ?? body?.error_type ?? body?.error?.type
+  return typeof tipo === 'string' && /^[a-z][a-z0-9_]{0,63}$/i.test(tipo) ? tipo : padrao
+}
+
+// Inclui a leitura do JSON no prazo. Não iniciar outro GET quando o prazo acabou.
+async function lerFila(url: string, init: RequestInit, prazo: number, motivo: MotivoLyria) {
+  const ms = Math.min(init.method === 'POST' ? 10_000 : 8_000, prazo - Date.now())
+  if (ms <= 0) { motivo({ http: null, tipo: 'prazo' }); return null }
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), ms)
+  let http: number | null = null
+  try {
+    const res = await fetch(url, { ...init, signal: ctl.signal })
+    http = res.status
+    const body = await res.json().catch(() => null)
+    // A fila pode indicar erro junto de COMPLETED. O GET do resultado traz o HTTP e o detail da fal.
+    if (res.ok && body && (body.status === 'COMPLETED' || (!body.error && !body.error_type && body.status !== 'FAILED'))) return { body, http }
+    motivo({ http, tipo: tipoDaFal(body, res.ok ? 'resposta_invalida' : 'http') })
+  } catch {
+    motivo({ http, tipo: ctl.signal.aborted ? 'prazo' : 'rede' })
+  } finally {
+    clearTimeout(timer)
+  }
+  return null
+}
+
 /** KINEO-FILME-RAPIDO-1710 — o POST da trilha (o mesmo de sempre). null = sem chave, recusa ou erro. Nunca lança. */
-export async function submeterLyria(prompt: string): Promise<LyriaHandle | null> {
+export async function submeterLyria(prompt: string, prazo?: number, motivo?: MotivoLyria): Promise<LyriaHandle | null> {
   try {
     const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY
-    if (!falKey) return null
-    const submit = await fetchComPrazo(LYRIA_ENDPOINT, {
+    if (!falKey) { motivo?.({ http: null, tipo: 'sem_chave' }); return null }
+    const init = {
       method: 'POST',
       headers: { Authorization: `Key ${falKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt }),
-    }, 10_000)
-    if (!submit.ok) {
-      console.warn(`[lyria] submit http ${submit.status} — caindo no Pixabay`)
-      return null
     }
-    const sub = (await submit.json()) as { request_id?: string; status_url?: string; response_url?: string }
+    let sub: { request_id?: string; status_url?: string; response_url?: string }
+    if (motivo && prazo !== undefined) {
+      const resposta = await lerFila(LYRIA_ENDPOINT, init, prazo, motivo)
+      if (!resposta) return null
+      sub = resposta.body
+      if (!sub.request_id) motivo({ http: resposta.http, tipo: 'sem_id' })
+    } else {
+      const submit = await fetchComPrazo(LYRIA_ENDPOINT, init, 10_000)
+      if (!submit.ok) {
+        console.warn(`[lyria] submit http ${submit.status} — caindo no Pixabay`)
+        return null
+      }
+      sub = await submit.json()
+    }
     if (!sub.request_id) return null
     return {
       requestId: sub.request_id,
@@ -121,10 +161,30 @@ export async function submeterLyria(prompt: string): Promise<LyriaHandle | null>
  * KINEO-FILME-RAPIDO-1710 — espera o job até `deadlineMs` (relógio absoluto), consultando a cada 2,5 s como sempre.
  * URL do MP3 ou null (prazo, erro, resposta sem URL). Nunca lança.
  */
-export async function esperarLyria(handle: LyriaHandle, deadlineMs: number): Promise<string | null> {
+export async function esperarLyria(handle: LyriaHandle, deadlineMs: number, motivo?: MotivoLyria): Promise<string | null> {
   try {
     const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY
     if (!falKey) return null
+    if (motivo) {
+      const init = { headers: { Authorization: `Key ${falKey}` } }
+      while (Date.now() < deadlineMs) {
+        await new Promise(r => setTimeout(r, Math.min(POLL_INTERVAL_MS, deadlineMs - Date.now())))
+        let http: number | null | undefined
+        const status = await lerFila(handle.statusUrl, init, deadlineMs, e => { http = e.http; motivo(e) })
+        // Uma consulta que cai (rede, 429, 5xx) não encerra a trilha: ela segue sendo feita na fal.
+        if (!status && (http === null || http === 429 || (http ?? 0) >= 500)) continue
+        if (!status) return null
+        if (status.body.status !== 'COMPLETED') continue
+        const resultado = await lerFila(handle.responseUrl, init, deadlineMs, motivo)
+        if (!resultado) return null
+        const url = resultado.body.audio?.url
+        if (typeof url === 'string' && url.startsWith('https://')) return url
+        motivo({ http: resultado.http, tipo: 'sem_audio' })
+        return null
+      }
+      motivo({ http: null, tipo: 'prazo' })
+      return null
+    }
     while (Date.now() < deadlineMs) {
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
       const st = await fetchComPrazo(handle.statusUrl, { headers: { Authorization: `Key ${falKey}` } }, 8_000)

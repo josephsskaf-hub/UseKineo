@@ -65,6 +65,7 @@ const code = [
   span('    } catch (err) {\n      if (revision !== editorRevisionRef.current) return\n      if (err instanceof EditorTimeout)', "      console.error('[generate] analyze threw:'"),
   'throw err } }',
   'globalThis.analyze=analyze;globalThis.probe=refreshServerActiveRender;',
+  real('pararRecusa3112'), real('repetirRecusa3112'),
   real('fetchResilienteSemDinheiro'),
   'async function write() { const revision=editorRevisionRef.current, rawSource=prompt,duracaoPedida=duration; let colado3012=false; const modoDoTextoNoCurto=null; let source=rawSource;',
   span('const sgStartedAt = Date.now()', '      // Push #311 — show script preview for manual flow'),
@@ -87,6 +88,7 @@ function world(duration=15) {
   let now=0, counter=0
   const timers=new Map(), requests=[],events=[],failures=[],boundary=[]
   const vars={
+    ...createOfflineLoader()('lib/safety/recusa3112.ts'),override:undefined,recusada3112:ref(null),
     AbortController, Date:{now:()=>now,parse:Date.parse},
     setTimeout:(fn,ms)=>{timers.set(++counter,{fn,at:now+ms});return counter},
     clearTimeout:id=>{timers.delete(id)},
@@ -105,7 +107,7 @@ function world(duration=15) {
   vars.document=target()
   const mod = createOfflineLoader({globals:vars})('lib/create/scenePlanning.ts')
   let detach
-  const state = {
+  const state = { newWait:false, sent:[], setSent3112:id=>state.sent.push(id), pedidoComoCliente3112: () => ({}),
     planoDescartado2912,avatarImageUrl:null,analiseNaRevisaoRef:ref(null),leitura2912:{roteiro(){}},abriu2912:0,phase:'idle',
     storedDelivery: createOfflineLoader()('lib/create/resumeSubmittedFilm2912.ts').storedDelivery,
     relogio2912:ref(null),geracaoInicioRef:ref(null),espera2912:id=>({id,pediu(){},recebido(){}}),
@@ -437,7 +439,7 @@ for (const duration of [15,30,35,45,60]) {
     const out=await job
     const success=type==='success'||type==='retry'
     if (success) assert.equal(out,'draft 2')
-    else if(type==='capacity'){assert.equal(s.phase,'failed');assert.equal(s.error,'Unavailable')}
+    else if(type==='capacity'){assert.equal(s.phase,'failed');assert.equal(s.error,'Unavailable');assert.ok(!failures.some(([,reason])=>reason==='generate_script_threw'))}
     else if(type!=='reset'){
       assert.equal(s.phase,'idle')
       assert.equal(failures[0][1],'script_timeout_before_dispatch')
@@ -501,6 +503,7 @@ for (const seconds of [15,30,35,45,60]) {
       assert.equal(timers.size,0)
       continue
     }
+    s.newWait = action === 'navigate'
     const send=s.confirmFilm()
     if (action==='double') await s.confirmFilm()
     if (action==='navigate' || action==='detached-error') detach()
@@ -553,6 +556,7 @@ for (const seconds of [15,30,35,45,60]) {
     }
     const posts=()=>r.filter(x=>x.url==='/api/generate-video-cinematic')
     assert.equal(posts().length,1,action)
+    assert.deepEqual(s.sent,s.newWait ? ['attempt'] : [],action)
     const last=posts()[0]
     assert.equal(last.options.method,'POST')
     const payload=JSON.parse(last.options.body)

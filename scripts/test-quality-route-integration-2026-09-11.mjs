@@ -11,7 +11,7 @@ const load=createOfflineLoader(), timeline=load('@/lib/cinematic/timelineContrac
 let checks=0
 const eq=(a,b)=>{assert.deepEqual(a===undefined?undefined:JSON.parse(JSON.stringify(a)),b);checks++}
 function find(test){let result;function visit(n){if(!result&&test(n))result=n;ts.forEachChild(n,visit)}visit(ast);assert.ok(result);return result}
-function evaluate(code,scope){const box={exports:{}};vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:1,target:9}}).outputText,{exports:box.exports,composeCtx:{stage:''}/* KINEO-COMPOSE-FALHA-COM-NOME-2026-09-22 */,...scope},{timeout:3000});return box.exports}
+function evaluate(code,scope){const box={exports:{}};vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:1,target:9}}).outputText,{exports:box.exports,withdrawPreview:undefined/* sem trecho enviado, nada a retirar */,composeCtx:{stage:''}/* KINEO-COMPOSE-FALHA-COM-NOME-2026-09-22 */,...scope},{timeout:3000});return box.exports}
 const json=(body,init={})=>new Response(JSON.stringify(body),{status:init.status??200,headers:{'Content-Type':'application/json'}})
 const next={json}
 const reasonList=['cinematic_timeline_too_short','scene_speech_exceeds_footage','cinematic_scene_metadata_invalid','cinematic_dialogue_unverified','cinematic_speech_missing','cinematic_voice_unavailable','cinematic_narration_unverified','requested_voice_unavailable']
@@ -186,6 +186,7 @@ findPublisher(generationAst);assert.ok(publishNode)
 // KINEO-QUALIDADE-REGRESSOES-2910 (a): o publicador passou a sanear/copiar o snapshot.
 // Injeta o leitor REAL e prova publicação/cache/claim com e sem identidade herdada.
 const { readFilmQualitySnapshot } = load('@/lib/filmComplete/qualityInheritance')
+for(const contaDaCasaNoEnsaio2412 of [null,'autorizada@example.org'])
 for(const snapshotMode of ['none', 'current', 'resume'])
 for(const estrelaAtiva of [false,true])
 for(const uncertain of [true,false]){
@@ -196,6 +197,7 @@ for(const uncertain of [true,false]){
     ? { estilo: 'animated3d', cenas: [{ cena: 1, nomes: ['Nori'], referencia: 'ok' }] }
     : null
   const module=evaluate(`export const publish=${publishNode.getText(generationAst)}`,{
+    contaDaCasaNoEnsaio2412,
     elencoTravaRelato,qualitySnapshot,readFilmQualitySnapshot,
     estrelaAtiva,estrelaSobretaxaDe:(s)=>(s===15?6:0),duracaoCobrada:15,hd1080Decisao:{ok:true,ligado:false},
     regraDoCredito:'filme',carimboDaRegra:load('@/lib/credits/regraDoCredito2701').carimboDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -210,6 +212,10 @@ for(const uncertain of [true,false]){
   const response=await module.publish({submission_uncertain:!uncertain,...(snapshotMode === 'resume' ? { quality_snapshot: snapshot } : {})},['fixture-request',null],['fixture-model','fixture-model'])
   const published = await response.json()
   eq(published.submission_uncertain,uncertain)
+  for (const value of [published, cached[0].response, signed[0].response]) {
+    eq(Object.hasOwn(value,'como_cliente'),!!contaDaCasaNoEnsaio2412)
+    eq(value.como_cliente,contaDaCasaNoEnsaio2412 ? true : undefined)
+  }
   for (const value of [published, cached[0].response, signed[0].response]) eq(value.quality_snapshot, snapshotMode === 'none' ? undefined : JSON.parse(JSON.stringify(snapshot)))
   for (const value of [published, cached[0].response, signed[0].response]) eq(value.elenco_trava, elencoTravaRelato ?? undefined)
   eq(cached[0].response.submission_uncertain,uncertain);eq(signed[0].response.submission_uncertain,uncertain)

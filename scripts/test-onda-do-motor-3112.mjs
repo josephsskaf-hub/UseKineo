@@ -307,6 +307,18 @@ async function noite(m){
   assert.equal((await voltou.status(125000)).url,'https://v3.fal.media/g2.mp4')
   assert.equal((await voltou.verificar()).falModels[0],gem)
 }
+async function perdas(m){
+  const {cabemPerdas3112}=mundo(m).load('lib/limiteCampanha3012.ts')
+  const perda={session_id:'perda',metadata:{custo_perdido_usd:1.425}}
+  for(const excede of [0,1]){
+    const filmes=[{job_id:'perda',reserved_milliusd:2355},
+      {job_id:'corrida',reserved_milliusd:2355,race_reserved:true},
+      {job_id:'saldo',reserved_milliusd:60000-2355-3584+excede}]
+    const db={from:t=>({select(){return this},eq(){return this},gte(){return this},gt(){return this},
+      data:t==='events'?[perda]:filmes,count:t==='events'?1:3})}
+    assert.equal(await cabemPerdas3112(db,'US','2026-12-31'),!excede)
+  }
+}
 async function teto(m){
   for(const marker of [{porta_0212:'pago'},{porta_0212:'gratis_repetido'},{porta_0212:'casa'},{motor_2912:{primeiro:'g1',conta:true,porta:true}}]){
     const porta=mundo(m,{portaCheia:true,marker})
@@ -420,6 +432,7 @@ cenaHttp()
 tempo()
 await noite()
 await teto()
+await perdas()
 await equivalencia()
 await equivalencia('off')
 await nascimento()
@@ -482,7 +495,8 @@ const mutantes=[
   [negativos,A,"String(original?.aspect_ratio) !== '16:9'","true"],
   [negativos,O,'metadata->>superficie.eq.film','metadata->>superficie.eq.clip'],
   [negativos,O,'metadata->>fase.eq.observada','metadata->>fase.eq.outra'],
-  [teto,'lib/limiteCampanha3012.ts','f.race_reserved ? 3584 : f.reserved_milliusd','f.reserved_milliusd'],
+  [teto,'lib/limiteCampanha3012.ts','soma + (f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd))','soma + (f.settled_milliusd ?? f.reserved_milliusd)'],
+  [perdas,'lib/limiteCampanha3012.ts','f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)','f.released_at ? 0 : f.settled_milliusd ?? f.reserved_milliusd'],
   [teto,A,"segunda && await acertarTeto2912(args, 'reserve_race')","segunda"],
   [nascimento,G,'disputa2912 && !motor2511','false && !motor2511'],
   [nascimento,G,'!estrelaAtiva && !falaExigida2412','!falaExigida2412'],

@@ -54,7 +54,7 @@ function analisar(linhas: Sinal[], agora: number, atual?: string): Leitura | nul
     const t = Date.parse(s.created_at)
     if (t <= entrega || agora - t > HISTORICO) break
     if (s.name === 'corrida_dos_motores_2912') {
-      if (s.vencedor !== 'kling4') return null
+      if (s.vencedor !== 'kling4' && s.vencedor !== 'vidu_q4') return null
       continue
     }
     if (s.name.startsWith('content_safety_video_')) {

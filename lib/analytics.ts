@@ -631,7 +631,7 @@ async function persistBrowserEvent(
       session_id: event_name === 'piece_load_failed' ? undefined : eventSessionId(),
     })
     const response = await fetch('/api/events', {
-      ...((event_name === 'film_voice_switched' || event_name === 'piece_load_failed' || event_name === 'legacy_block_seen' || event_name === 'page_crashed' || event_name === 'dom_trocado_contido' || event_name === 'espera_do_filme_2912') && { referrerPolicy: 'no-referrer' as const }),
+      ...((event_name === 'film_voice_switched' || event_name === 'piece_load_failed' || event_name === 'legacy_block_seen' || event_name === 'page_crashed' || event_name === 'dom_trocado_contido' || event_name === 'espera_do_filme_2912' || event_name === 'espera_momento_visto' || event_name === 'espera_momento_tocado' || event_name === 'analise_na_revisao_3112') && { referrerPolicy: 'no-referrer' as const }),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
@@ -673,5 +673,7 @@ export async function trackClosedEvent(
   metadata: Record<string, unknown>,
   path?: string,
 ): Promise<BrowserEventPersistence> {
+  if ((event_name === 'espera_momento_visto' || event_name === 'espera_momento_tocado') &&
+      !['portrait', 'line', 'scene2', 'scene3', 'line2', 'ending', 'motion'].includes(String(metadata.moment))) return 'not_stored'
   return persistBrowserEvent(event_name, metadata, path)
 }

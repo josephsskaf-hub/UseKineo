@@ -1,8 +1,8 @@
+import { lembrarQueda3112, prontosVidu3112 } from '@/lib/cinematic/recuperarLongo3112'
 import { PRESENCA, alvos3112, jovensEscondidos, podeSeguir, presencaId, abasDoLote, registrarFim } from '@/lib/cinematic/resgate3112'
 import { habilitado3112, TERMINA_SEM_A_ABA_3112 } from '@/lib/cinematic/terminaSemAba3112'
 import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { pedeSegundaCutucada } from '@/lib/velocidade3011'
-import { lembrarQueda3112 } from '@/lib/cinematic/recuperarLongo3112'
 import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { readAll } from '@/lib/supabase/readAll'
 import { retryPaidFilmCompleteIntents } from '@/lib/filmComplete/server'
@@ -62,12 +62,14 @@ import { classicSceneRetryHoldRow } from '@/lib/classicSceneRetry' // KINEO-CENA
 import { authorizeCinematicTerminalFailures } from '@/lib/cinematic/claim' // KINEO-RETENTAR-CENA-1410
 import { cenasMortasParaOClaim, type CenaMortaPorIdade } from '@/lib/cinematic/staleSceneDeath' // KINEO-CENA-MORTA-MONTA-0311
 import { type FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy' // KINEO-RETENTAR-CENA-1410
-import { BLOCO_PERDIDO_EVENTO_2612, faltaBloco2612, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
+import { BLOCO_PERDIDO_EVENTO_2612, faltaBloco2612, resultadoVazio3112, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { recoverSceneFailures } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
+import { encerrarLongo3112 } from '@/lib/cinematic/prazoLongoVidu3112'
+import { prazosDoRobo3112 } from '@/lib/cinematic/prazosDoRobo3112'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { chaveDoFilme } from '@/lib/growth/filmePorEmail3012'
 import { VOLTA_EMAIL_3012, AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
@@ -204,6 +206,7 @@ async function collectFinishedClips(
   authorizedUrls: Array<string | null> = [],
   pisoDaPorta0212 = false, // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — a reserva tardia da porta: o piso conta os slots nulos
   observar?: ReturnType<typeof recusasDaRodada>['observar'],
+  response?: Record<string, unknown> | null, inicio?: string,
 ): Promise<ClipCollect> {
   const staleClaim = claimAgeMinutes >= STALE_SCENE_MINUTES
   let dead = 0
@@ -257,7 +260,13 @@ async function collectFinishedClips(
           output?: { video?: { url?: string } }
         }
         const url = data?.video?.url ?? data?.output?.video?.url ?? null
+        const ids = [(res as { request_id?: string }).request_id, (data as { request_id?: string }).request_id]
+        if (response?.ativar_vidu_3112 && ids.some(x => x !== undefined && x !== id)) { stillRunning++; return }
         if (url) rastro.prontas.push({ requestId: id, model, url })
+        else if (status === 'COMPLETED' && response && resultadoVazio3112(response, inicio, i, id, model)) {
+          dead++
+          rastro.falhas.push({ index: i, requestId: id, model, http: 200, message: 'video unavailable' })
+        }
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
         if (!url && erroDaFila) rastro.falhas.push({ index: i, requestId: id, model, http: null, message: erroDaFila.message, errorType: erroDaFila.type }) // KINEO-RETENTAR-CENA-1410
@@ -267,8 +276,8 @@ async function collectFinishedClips(
         if (queda && 'url' in queda) { rastro.prontas.push({ requestId: id, model, url: queda.url }); return }
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
-          observar?.(id, e, httpStatus)
-          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
+          const conteudo = observar?.(id, e, httpStatus)
+          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(conteudo && { errorType: 'content_policy_violation' }), ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
           dead++
         } else if (queda) { rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, errorType: queda.caiu, message: '' }); dead++ } // MOTOR-CAIU-2812 — o motor encerrou o trabalho com erro: cena morta, entra na retomada
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
@@ -671,6 +680,11 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
     resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
+    // O limite desta leitura não se aplica ao resgate normal nem à liberação da vez.
+    const limite = AbortSignal.timeout(15_000)
+    const prazos = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: limite }) } })
+    await prazosDoRobo3112(prazos, secret).catch(() => console.warn('[stranded] prazo Vidu indisponível'))
   } finally { // KINEO-FILME-RAPIDO-1710
     await vez.liberar() // KINEO-FILME-RAPIDO-1710
   } // KINEO-FILME-RAPIDO-1710
@@ -714,7 +728,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const pedidos = !alvo && claims && claims.length < 200
     ? [...claims, ...(await jovensEscondidos(admin, maxIso)).slice(0, 200 - claims.length)]
     : claims ?? []
-  const candidates = pedidos.filter((row) => {
+  // Corridas já encerradas pelos motores podem ter saído das 20 h ou dos 200 mais recentes.
+  // De dez em dez minutos e só nas últimas 48 h: a leitura não pode crescer com o banco. A seleção não autoriza estorno: o claim será verificado de novo.
+  const presas = alvo || new Date().getUTCMinutes() % 10 ? [] : (await admin.from('events').select('user_id, session_id, created_at, metadata')
+    .eq('name', CINEMATIC_CLAIM_EVENT).gte('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString()).lte('created_at', maxIso)
+    .eq('metadata->>status', 'settled')
+    .eq('metadata->response->kling4_trial->gemini_queda->>sem_kling4', 'corrida_sem_clipe')
+    .order('created_at', { ascending: true }).limit(20)).data ?? []
+  const lote = [...presas, ...pedidos.filter(p => !presas.some(r =>
+    r.user_id === p.user_id && r.session_id === p.session_id))].slice(0, 200)
+  const candidates = lote.filter((row) => {
     if (alvo && (row.user_id !== alvo.userId || row.session_id !== alvo.generationId)) return false
     const md = row.metadata as Record<string, unknown> | null
     return md && md.status === 'settled'
@@ -908,11 +931,20 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         if (alvo) {
           for (let n = 0; n < 4 && Date.now() - inicioDaRodada3011 < 210000; n++) {
             if (!await podeSeguir(admin, pessoa)) break
+            if (alvo.quem === 'aviso_creatomate' && Date.now() - inicioDaRodada3011 >= 210000) break
             const status = await corpoDaCutucada(await composeStatusGet(
               new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: { ...serviceHeaders(userId), 'x-kineo-fim-3112': '1' } }),
               { params: { renderId } }))
             const fase = (status as { phase?: unknown } | null)?.phase
             if (fase === 'done' || fase === 'failed') alvo.terminal = true
+            if (alvo.quem === 'aviso_creatomate' && (fase === 'processing' || fase === 'composing')) {
+              // Até o GET virar, compose/status também traduz o processamento do fornecedor como composing.
+              if (pedeSegundaCutucada(status)) await medir('revisao_pendente')
+              const espera = (n + 1) * 2000
+              if (n === 3 || Date.now() - inicioDaRodada3011 + espera >= 210000) break
+              await new Promise(r => setTimeout(r, espera))
+              continue
+            }
             if (!pedeSegundaCutucada(status)) break
             await medir('revisao_pendente')
             if (n > 0 && n < 3) await new Promise(r => setTimeout(r, 3000))
@@ -1057,8 +1089,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       ? { state: 'ready', clips: [{ requestId: requestIds[0]!, model: models[0], url: trialAdvance.url! }], dead: 0 }
       : trialAdvance?.kind === 'fallback_empty'
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
-        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar) // KINEO-RETENTAR-CENA-1410
+        : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar, sourceClaim.claim.response, sourceClaim.claim.startedAt) // KINEO-RETENTAR-CENA-1410
     const collectionFinishedAt = Date.now()
+    if (sourceClaim.claim.response?.ativar_vidu_3112) {
+      const fim = await encerrarLongo3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, 'robo', rastroDaColeta.prontas)
+      if (fim) {
+        results.push({ generation: gen8, outcome: fim.closed ? 'block_deadline_refunded' : 'scene_finalization_pending' })
+        continue
+      }
+    }
+    if (sourceClaim.claim.response?.ativar_vidu_3112) await prontosVidu3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.prontas)
     if (collected.state === 'pending' && sourceClaim.claim.response?.omni_multibloco_0612) {
       const provadas = await lembrarQueda3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.falhas)
       rastroDaColeta.falhas.push(...provadas.filter(f => !rastroDaColeta.prontas.some(p => p.requestId === f.requestId)))
@@ -1099,7 +1139,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // "gerando". Agora: mesmo estorno idempotente do clip-status (refundRenderCredits + releaseCinematicClaim com
     // 'provider_too_few_refunded'); o claim vira 'released', o poller da aba recebe 404 e mostra "créditos devolvidos".
     if (collected.state === 'too_few') {
-      const motivo = trialAdvance?.motivo ?? paidAdvance?.motivo ?? recusas.motivo(requestIds, rastroDaColeta.prontas)
+      const motivo = trialAdvance?.motivo ?? paidAdvance?.motivo ?? recusas.motivo(requestIds, rastroDaColeta.prontas, sourceClaim.claim)
       if ((!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */) && !paidAdvance) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId, generationId: genId,
           motivo, ids: requestIds, models, allFailed: false, completed: rastroDaColeta.prontas,
@@ -1113,7 +1153,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: finalized.closed ? `too_few_refunded:${collected.done}/${collected.total}` : 'scene_finalization_pending' })
         if (finalized.closed && finalized.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId,
           path: '/api/cron/finish-stranded-renders', sessionId: genId,
-          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true } })
+          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true,
+            ...(trialAdvance?.motores && { motores: trialAdvance.motores }) } })
         continue
       }
       if (trialAdvance?.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: genId, reason: 'fallback_no_accepted_scenes' })

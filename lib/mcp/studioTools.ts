@@ -21,7 +21,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { mintUserSession } from '@/lib/mcp/studioSession'
 import { filmCountryHeaders } from '@/lib/mcp/pluginCountry'
 import { PLUGIN_QUOTE_HEADER, pluginQuoteProof } from '@/lib/mcp/pluginDispatch'
-import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
+import { inPluginFilm, pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
 import {
   ACTIVE_JOB_WINDOW_MS,
@@ -103,18 +103,25 @@ export const STUDIO_RESERVATION_DEAD_MS = 6 * 60 * 1000
 /** Etapa do filme que espera na fila e começa sozinho. */
 export const STUDIO_STAGE_WAITING = 'waiting_in_line'
 
-type ProfileRow = { video_credits?: number | null; plan?: string | null; has_paid?: boolean | null; trial_status?: unknown; trial_ends_at?: unknown; trial_credits_used?: unknown; email?: string | null }
+type ProfileRow = { created_at?: string | null; video_credits?: number | null; plan?: string | null; has_paid?: boolean | null; trial_status?: unknown; trial_ends_at?: unknown; trial_credits_used?: unknown; email?: string | null }
+
+async function hollywoodAllowed(p: ProfileRow) {
+  const { PAID_PLANS, premiumAllowed, decideEngineGate } = await import('@/lib/enginePlanGate')
+  const paid = p.has_paid === true || PAID_PLANS.has(p.plan ?? 'free')
+  return premiumAllowed(paid, isTrialActive(p)) &&
+    decideEngineGate({ engine: 'hollywood', plan: p.plan, profileCreatedAt: p.created_at }).allowed
+}
 
 async function readProfile(ctx: StudioCtx): Promise<ProfileRow | null> {
   const { data, error } = await ctx.db
     .from('profiles')
-    .select('video_credits, plan, has_paid, trial_status, trial_ends_at, trial_credits_used, email')
+    .select('video_credits, plan, has_paid, trial_status, trial_ends_at, trial_credits_used, email' + (inPluginFilm() ? ', created_at' : ''))
     .eq('id', ctx.userId)
     .maybeSingle()
   return error ? null : ((data as ProfileRow | null) ?? {})
 }
 
-export async function studioBalance(ctx: StudioCtx): Promise<StudioBalance | null> {
+export async function studioBalance(ctx: StudioCtx): Promise<(StudioBalance & { hollywoodAllowed?: boolean }) | null> {
   const p = await readProfile(ctx)
   if (!p) return null
   const credits = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : 0
@@ -124,7 +131,7 @@ export async function studioBalance(ctx: StudioCtx): Promise<StudioBalance | nul
   if (credits <= 0) return { credits, plan, canRender: false, reason: 'This Kineo account has no credits right now.', regra }
   // KINEO-CONECTOR-TRAVA-2512 — a régua de plano pago da rota do filme; importada só aqui porque o módulo traz a Stripe.
   const payingPlan = await import('@/app/api/admin/_shared/mrr').then((m) => m.isPayingPlan(plan), () => undefined)
-  return { credits, plan, canRender: true, payingPlan, regra }
+  return { credits, plan, canRender: true, payingPlan, regra, ...(inPluginFilm() ? { hollywoodAllowed: await hollywoodAllowed(p) } : {}) }
 }
 
 export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly string[]): Promise<StudioToolResult> {
@@ -133,7 +140,8 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
   if (!p || !regra) return { ok: false, error: 'Kineo could not read this account right now. Try again in a minute.' }
   const info = await fetchUserPlan(ctx.db, ctx.userId)
   const credits = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : 0
-  const engines = engineCatalog(pausedEngines, undefined, regra)
+  const hideKling = inPluginFilm() && !await hollywoodAllowed(p)
+  const engines = engineCatalog(hideKling ? [...pausedEngines, 'hollywood'] : pausedEngines, undefined, regra)
   if (ctx.channel === 'chatgpt_plugin') {
     const paying = await import('@/app/api/admin/_shared/mrr').then(m => m.isPayingPlan(p.plan), () => false)
     for (const engine of engines) {
@@ -234,6 +242,10 @@ async function answerFromJob(ctx: StudioCtx, input: CreateVideoInput, job: JobRo
   // depois de uma falha, estorno, reserva interrompida ou 48 horas.
   if (ctx.channel === 'chatgpt_plugin') {
     if (!current.ok) return reservationUnavailable()
+    const exit = asRecord(asRecord(job.dispatch).editor_exit)
+    if (inPluginFilm() && exit.open_in_kineo === true && !current.data.refund_pending) {
+      return { ok: false, error: 'Open in Kineo', details: { ...exit, replayed: true } }
+    }
     return { ok: true, data: { ...current.data, replayed: true, reused: true }, summary: 'Returning the existing request. Nothing was charged again.' }
   }
   if (!current.ok) return current.details?.job_id ? null : reservationUnavailable() // a linha saiu entre as duas leituras, ou a leitura falhou
@@ -459,6 +471,19 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
     (data.refundConfirmed === true || (res.status < 500 && data.resume_same_generation !== true && data.charged !== true && data.refundConfirmed !== false))) {
     const refunded = data.refundConfirmed === true && data.refunded === true
     const status = refunded ? 'refunded' : 'failed'
+    if (inPluginFilm() && (res.status === 402 || (res.status === 422 && data.freeAttemptUnavailable === true))) {
+      const needed = readNumber(data, ['needed'])
+      const balance = readNumber(data, ['balance'])
+      // A concurrent debit can leave only the two amounts on the 402.
+      const fallback = needed !== null && balance !== null && needed > balance ? 'insufficient_credits' : 'account_unavailable'
+      const reason = data.region === 'region_paid_only' ? data.region :
+        data.freeAttemptUnavailable === true ? 'free_attempt_unavailable' :
+        typeof data.reason === 'string' && /^[a-z0-9_]{1,64}$/.test(data.reason) && !/price|buy|upgrade|subscribe|checkout/.test(data.reason)
+          ? data.reason : fallback
+      const exit = { open_in_kineo: true, reason, refunded, uncharged: data.charged === false, needed, balance }
+      await complete(status, null, { outcome: 'plugin_refused', refunded, editor_exit: exit })
+      return { ok: false, error: 'Open in Kineo', details: { ...exit, job_id: generationId, http_status: res.status } }
+    }
     await complete(status, null, { outcome: 'plugin_refused', refunded })
     const reason = res.status === 402 ? 'no_balance' : typeof data.reason === 'string' ? data.reason : `http_${res.status}`
     return { ok: false, error: refunded ? 'The film could not be made. Kineo returned the credits.' : 'The film could not be made. Check the request before starting a new one.',

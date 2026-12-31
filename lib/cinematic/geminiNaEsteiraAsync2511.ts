@@ -5,14 +5,20 @@
 //   a queda = (1) UM servidor ganha a vez no claim, (2) UM POST do Kling 4 reference com a entrada EXATA guardada no nascimento, (3) o claim troca para o
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
-import { loadVerifiedCinematicClaim, transicaoMotor2912 } from './claim'
+import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './prazoVidu3112'
+import { consultarOmniVidu3112, enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
+import { falhaCorridaVidu3112, complementoVidu3112, fecharVidu3112, ultimoKling3112 } from './acompanharVidu3112'
+import { RESERVA_VIDU_3112, cabeEnvio3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { loadVerifiedCinematicClaim, transicaoMotor2912, vincularVidu3112 } from './claim'
+import { comMotivoDaRecusa2812, recusaDeConteudo, textoRecusado3112 } from './recusaDoMotor2812'
+import type { Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { ONDA_DO_MOTOR_3112, falhaOmni3112, lerOnda3112 } from './ondaDoMotor3112'
 import {
   acertarTeto2912, usaTeto2912, cancelarKling2912, erroFornecedor2912, SILENCIO_2912, type Motor2912,
   MOTOR_BOM_DE_NOVO_3012, ESPERA_NARRADO_MS, ESPERA_CORRIDA_MS, erroNarrado3012,
 } from './motorCaiu2912'
 import { GeminiRecusadoNoEnvio, submitGeminiTrialVideo, type EntradaDoGemini } from './geminiNaEsteira2511'
-import { decisaoNoPrazoDoKling4, K4_ESPERA_QUEM_RODA_1911 } from '@/lib/kling4TrialReserva1911'
+import { decisaoNoPrazoDoKling4, K4_ESPERA_QUEM_RODA_1911, K4_ESPERA_EXTRA_MS } from '@/lib/kling4TrialReserva1911'
 import { KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
 import { corridaCabe3112 } from '@/lib/limiteCampanha3012'
 import { randomUUID } from 'node:crypto'
@@ -31,7 +37,13 @@ const ESPERAS_FALA_MS = [0, 10_000, 20_000, 40_000] as const
 const TETO_FALA_MS = 360_000
 const DONO_REENVIO_MS = 20_000
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
-type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string; motivo?: 'conteudo' }
+type Avanco = Kling4TrialAdvance
+
+function erroOmni(c: ConsultaDoGemini) {
+  if (c.status !== 'failed') return 'prazo'
+  if (!c.apiFora && recusaDeConteudo({ message: c.erro })) return 'conteudo'
+  return /^http_\d{3}\b/.exec(c.erro ?? '')?.[0] ?? 'falhou'
+}
 export type DepsDoGemini = {
   pollGemini?: (requestId: string) => Promise<ConsultaDoGemini>
   submitKling?: (model: string, input: Record<string, unknown>) => Promise<string>
@@ -56,15 +68,47 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const pronto = claim.authorizedCompletedUrls[0]
   if (pronto) return { kind: 'kling_done', claim, url: pronto }
   const now = args.now ?? Date.now()
+  const ajustarCorrida = RESERVA_VIDU_3112 !== 'off'
+  const inicioFilme = Date.parse(String(marker.primeiro_envio_3112 ?? marker.submitted_at))
+  const prazoFinal = ajustarCorrida && now - inicioFilme >= KLING4_TRIAL_TIMEOUT_MS + K4_ESPERA_EXTRA_MS
+  if (now >= prazoVidu3112(claim.response)) return encerrarNoPrazo3112(args)
   const evento = deps.evento ?? ((metadata: Record<string, unknown>) => { void writeServerEvent({ name: GEMINI_QUEDA_EVENTO, userId: args.userId, path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...metadata } }).catch(() => false) })
   const reserva = async (c: CinematicClaim): Promise<Avanco> => {
     let r: Awaited<ReturnType<typeof ensureKling4TrialFallback>>
     try { r = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, claim: c, reason: 'provider_failed' }) } catch { return { kind: 'pending', claim: c } }
     if (!r.ok || r.pending) return { kind: 'pending', claim: r.claim }
     if (r.noAccepted && !r.claim.authorizedCompletedUrls.some(Boolean)) {
-      const m = r.claim.response?.kling4_trial as { gemini_queda?: { sem_kling4?: string } } | undefined
-      const recusado = !r.ambiguous && r.claim.falRequestIds[0] === gid && m?.gemini_queda?.sem_kling4 === 'kling4_conteudo'
-      return { kind: 'fallback_empty', claim: r.claim, ...(recusado ? { motivo: 'conteudo' } : {}) }
+      const m = r.claim.response?.kling4_trial as { gemini_queda?: { estado?: string; sem_kling4?: string; motivo?: string; erro?: string }; motor_2912?: Motor2912; fallback_started?: boolean } | undefined
+      // A transição assinada da corrida só ocorre após o fim ou o prazo dos motores.
+      // Também cobre os claims já presos, sem comprar outra cena ou repetir um POST.
+      if (m?.gemini_queda?.sem_kling4 === 'corrida_sem_clipe') {
+        const motor = m.motor_2912
+        const chance = motor?.segundaChance
+        const incerto = chance?.estado === 'incerto' || chance?.estado === 'enviando' ||
+          motor?.reenvio === 'incerto' || motor?.reenvio === 'enviando'
+        if (!motor?.kling || motor.vencedor || m.gemini_queda.estado !== 'sem_kling4' || m.fallback_started ||
+            r.ambiguous || r.claim.authority !== c.authority || r.claim.falRequestIds[0] !== gid ||
+            (incerto && !prazoFinal && !(now - motor.inicioKling! >= KLING4_TRIAL_TIMEOUT_MS))) return { kind: 'pending', claim: r.claim }
+        const motores = [
+          { motor: 'omni', erro: motor.erroOmni ?? (chance ? 'http_5xx' : 'sem_detalhe') },
+          { motor: 'kling4', erro: motor.erroKling ?? 'sem_detalhe' },
+        ]
+        if (chance && chance.estado !== 'espera') motores.push({ motor: 'omni_3', erro: motor.erroTerceiro ??
+          (incerto ? 'sem_recibo_prazo' : chance.estado === 'recusado' ? 'recusado' : 'sem_detalhe') })
+        // falhaKling é a prova do slot cobrado. Na corrida esse ID continua sendo do Omni.
+        return { kind: 'fallback_empty', claim: r.claim, falhaKling: { requestId: gid, model: claim.falModels[0] },
+          // O texto é a causa quando o Omni o recusou, sozinho ou junto com o Kling. Omni fora do ar nunca culpa a pessoa.
+          motores, ...(textoRecusado3112([motor.erroOmni, motor.erroTerceiro], motor.erroKling === 'content_policy_violation') ? { motivo: 'conteudo' } : {}) }
+      }
+      const queda = m?.gemini_queda
+      const recusado = !r.ambiguous && r.claim.falRequestIds[0] === gid && queda?.sem_kling4 === 'kling4_conteudo'
+      // O Kling recusou já no POST. Só um 5xx do trabalho confirmado pelo Omni prova o fim do ID.
+      const http = queda?.motivo === 'api_fora' && /^http_5\d\d\b/.exec(queda.erro ?? '')?.[0]
+      if (recusado && http && !m?.fallback_started && r.claim.authority === c.authority) {
+        return { kind: 'fallback_empty', claim: r.claim, falhaKling: { requestId: gid, model: claim.falModels[0] },
+          motores: [{ motor: 'omni', erro: http }, { motor: 'kling4', erro: 'content_policy_violation' }] }
+      }
+      return { kind: 'fallback_empty', claim: r.claim, ...(textoRecusado3112(queda, recusado) ? { motivo: 'conteudo' } : {}) }
     }
     return { kind: 'ordinary', claim: r.claim }
   }
@@ -74,7 +118,10 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   }
   const motor = marker.motor_2912 as Motor2912 | undefined
   const queda = marker.gemini_queda as { erro?: string; estado?: string; token?: string; desde?: string } | undefined
-  if (queda?.estado === 'sem_kling4') return reserva(claim)
+  if (queda?.estado === 'sem_kling4') {
+    if (motor?.vidu && (queda as { sem_kling4?: string }).sem_kling4 === 'corrida_sem_clipe') return falhaCorridaVidu3112(claim)
+    return reserva(claim)
+  }
   if (queda?.estado === 'fala_parada') return { kind: 'fala_perdida', claim } // KINEO-DIALOGO-VIRA-FALA-2412 — quem chamou termina o filme (estorno com trava); repetir é seguro
   if (queda?.estado === 'iniciada') {
     const desde = typeof queda.desde === 'string' ? Date.parse(queda.desde) : NaN
@@ -96,7 +143,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     original?.duration === 15 && !!original.prompt
   const falha = falado ? motor?.falhaFala : narrado && motor?.falhaNarrada
   const pendente: Avanco = { kind: 'pending', claim }
-  const poll = deps.pollGemini ?? ((id: string) => pollGeminiTrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
+  const poll = deps.pollGemini ?? (motor?.vidu ? consultarOmniVidu3112 : (id: string) => pollGeminiTrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
   const cancelar = deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' }))
   const registrar = (name: string, dados: Record<string, unknown>) => writeServerEvent({ name, userId: args.userId,
     path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...dados } }).catch(() => false)
@@ -111,10 +158,35 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const ler = async (id = gid): Promise<ConsultaDoGemini> => {
     try { return await poll(id) } catch { return { status: 'processing', url: null, erro: 'rede', apiFora: true } }
   }
+  // Um reserva encerrado ou sem recibo não dá prova de falha do outro motor.
+  // Não disputar de novo nem gastar crédito enquanto um POST ainda puder estar vivo.
+  const marca = motor?.vidu
+  const comErroOmni = (m: Motor2912, g: ConsultaDoGemini | null): Motor2912 => {
+    if (!g || g.status !== 'failed') return m
+    if (!m.segundaChance) return { ...m, erroOmni: erroOmni(g) }
+    return m.segundaChance.estado === 'aceito' ? { ...m, erroTerceiro: erroOmni(g) } : m
+  }
+  const omniPendente = (g: ConsultaDoGemini | null) => semRecibo || motor?.segundaChance?.estado === 'incerto' ||
+    motor?.segundaChance?.estado === 'enviando' || !!g && g.status !== 'failed'
+  if (motor && marca && (motor.semKling || marca.troca && !marca.fim)) {
+    const chance = motor.segundaChance
+    const id = chance ? chance.estado === 'aceito' ? chance.id : null : gid
+    const g = id ? await ler(id) : null
+    if (id && g?.status === 'done' && g.url) {
+      const r = await transicaoMotor2912(args, { ...motor, vencedor: 'omni' }, { url: g.url })
+      if (!r.ok) return pendente
+      await gravarSeloDoFilmeGratis2511(args.db, { jobId: args.generationId, userId: args.userId, marker: r.claim.response?.kling4_trial })
+      return { kind: 'kling_done', claim: r.claim, url: g.url }
+    }
+    if (!marca.fim || marca.motivo === 'incerto' || marca.motivo === 'kling_incerto' || omniPendente(g)) return pendente
+    const fim = await transicaoMotor2912(args, comErroOmni(motor, g), { reserva: 'corrida_sem_clipe' })
+    return fim.ok ? falhaCorridaVidu3112(fim.claim) : pendente
+  }
   // O primeiro resultado utilizável não aguarda a outra API. Se as duas
   // respostas já estão prontas na mesma rodada, a preferência é do Omni.
   if (motor?.kling) {
     const kid = motor.kling
+    const v = motor.vidu?.id === kid && !motor.vidu.kling ? motor.vidu : undefined
     let omniNaFila = false, klingNaFila = false
     // O navegador conhece o primeiro ID e o do reenvio. O terceiro recibo
     // fica só no claim assinado, inclusive se a chave desligar durante a corrida.
@@ -127,7 +199,9 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
         return await Promise.race([ler(terceiro), new Promise<ConsultaDoGemini>(resolve => {
-          timer = setTimeout(() => resolve({ status: 'processing', url: null, erro: null }), 5000)
+          timer = setTimeout(() => resolve(marca
+            ? { status: 'processing', url: null, erro: null, apiFora: true }
+            : { status: 'processing', url: null, erro: null }), 5000)
         })])
       } finally { clearTimeout(timer) }
     }
@@ -138,8 +212,9 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     })
       .then(r => ({ ...r, motor: 'omni' as const }))
     let klingFalhou = chance?.estado === 'aceito' && !!chance.klingFalhou
-    const kling = (klingFalhou ? Promise.resolve({ status: 'failed' as const, url: null })
-      : pollKling4TrialVideo(kid, { apiKey: process.env.FAL_KEY ?? '' }))
+    const kling = (klingFalhou ? Promise.resolve({ status: 'failed' as const, url: null, motivo: undefined })
+      : motor.vidu ? consultarReserva3112(kid, now - motor.inicioKling!, !!v, true)
+      : comMotivoDaRecusa2812(f => pollKling4TrialVideo(kid, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f })))
       .then(r => { klingNaFila = r.status === 'pending'; klingFalhou = !!chance && r.status === 'failed'; return r })
       .then(r => ({ ...r, motor: 'kling4' as const }))
     const primeiro = await Promise.race([omni, kling])
@@ -151,64 +226,104 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       if (empate?.status === 'done' && empate.url) pronto = empate
     }
     if (pronto.status === 'done' && pronto.url) {
-      const r = await transicaoMotor2912(args, { ...motor, vencedor: pronto.motor }, { url: pronto.url }).catch(() => null)
+      const fim = v && custoVidu3112({ ...v, fim: pronto.motor === 'omni' ? 'cancelado' : 'ok' })
+      const r = await transicaoMotor2912(args, { ...motor, ...(fim && { vidu: fim }), vencedor: v && pronto.motor === 'kling4' ? 'vidu_q4' : pronto.motor }, { url: pronto.url }).catch(() => null)
       if (!r?.ok) return pendente
       // Descontar apenas com IN_QUEUE observado antes do cancelamento aceito.
       // Consulta lenta, processamento ou empate mantêm os dois custos.
       // Sem o segundo ID, a fila e o cancelamento do primeiro não provam economia.
       const naFila = !semRecibo && (pronto.motor === 'omni' ? klingNaFila : omniNaFila)
       const cancelou = klingFalhou || ((semRecibo || semCustoOmni || (chance && !terceiro)) && pronto.motor === 'kling4') ? false :
-        await (pronto.motor === 'omni' ? cancelarKling2912(kid) : cancelar(terceiro ?? gid)).catch(() => false)
-      if (usaTeto2912(marker)) {
+        await (pronto.motor === 'omni' && motor.vidu ? cancelarReservaUmaVez3112(args, kid, !!v, false) : pronto.motor === 'omni' ? cancelarKling2912(kid) : cancelar(terceiro ?? gid)).catch(() => false)
+      if (fim) await fecharVidu3112({ ...args, claim: r.claim }, fim)
+      else if (!motor.vidu && usaTeto2912(marker)) {
         // Um 504 terminal confirmado também não é cobrado. Recibo incerto mantém os dois custos.
         const resultado = semCustoOmni ? 'cancelled_omni' : naFila && cancelou
           ? (pronto.motor === 'omni' ? 'cancelled_kling4' : 'cancelled_omni') : 'both'
         await acertarTeto2912(args, resultado)
       }
-      await Promise.all([registrar('corrida_dos_motores_2912', { vencedor: pronto.motor, segundos: Math.floor(idade / 1000), cancelado: cancelou,
+      await Promise.all([registrar('corrida_dos_motores_2912', { vencedor: v && pronto.motor === 'kling4' ? 'vidu_q4' : pronto.motor, segundos: Math.floor(idade / 1000), cancelado: cancelou,
         ...(chance && chance.estado !== 'espera' ? { por: 'segunda_chance' } : {}) }),
         gravarSeloDoFilmeGratis2511(args.db, { jobId: args.generationId, userId: args.userId, marker: r.claim.response?.kling4_trial })])
       return { kind: 'kling_done', claim: r.claim, url: pronto.url }
     }
     const g = await omni, k = await kling
+    const erroKling = motor.erroKling ?? (k.status !== 'failed' ? 'prazo' : k.motivo ? 'content_policy_violation' : 'falhou')
     const idadeKling = now - motor.inicioKling!
     if (chance) {
-      // Preservar o prazo do Kling sozinho. A fila do terceiro Omni não compra outros 15/30 minutos.
-      const vigente = idadeKling < KLING4_TRIAL_TIMEOUT_MS || (K4_ESPERA_QUEM_RODA_1911 &&
-        decisaoNoPrazoDoKling4({ status: k.status, temUrl: false, idadeMs: idadeKling, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'esperar')
       // Não mudar a assinatura sob o POST de outro servidor, nem na virada do prazo.
-      if (chance.estado === 'enviando' && now - (chance.desde ?? chance.apos) < DONO_REENVIO_MS) return pendente
+      if (!prazoFinal && chance.estado === 'enviando' && now - (chance.desde ?? chance.apos) < DONO_REENVIO_MS) return pendente
+    }
+    if (motor.vidu) {
+      const conteudo = 'motivo' in k && k.motivo === 'conteudo'
+      const cancelado = 'cancelado' in k && k.cancelado
+      if (v && k.status === 'failed' && !cancelado) {
+        return ultimoKling3112(args, conteudo ? { ...v, recusaVidu: true } : v, comErroOmni(motor, g), omniPendente(g))
+      }
+      const prazo = idadeKling >= KLING4_TRIAL_TIMEOUT_MS && decisaoNoPrazoDoKling4({
+        status: k.status, temUrl: false, idadeMs: idadeKling, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'timeout'
+      if (k.status === 'failed' || prazo) {
+        if (k.status !== 'failed' && (!('vivo' in k && k.vivo) ||
+            !await cancelarReservaUmaVez3112(args, kid, !!v).catch(() => false))) return pendente
+        // O recibo público continua sendo o do Omni até haver um vencedor.
+        const motivo = conteudo ? 'conteudo' : prazo || cancelado ? 'prazo' : 'falha'
+        const fim = custoVidu3112({ ...motor.vidu, fim: conteudo ? 'conteudo' : 'falha_tecnica', motivo })
+        const r = await transicaoMotor2912(args, { ...comErroOmni(motor, g), vidu: fim, kling: undefined,
+          ...(!v && { erroKling }), semKling: motivo }, omniPendente(g) ? {} : { reserva: 'corrida_sem_clipe' })
+        if (!r.ok) return pendente
+        if (v) await fecharVidu3112({ ...args, claim: r.claim }, fim)
+        if (omniPendente(g)) return { ...pendente, claim: r.claim }
+        return falhaCorridaVidu3112(r.claim)
+      }
+      if (!chance || idadeKling >= KLING4_TRIAL_TIMEOUT_MS) return pendente
+    }
+    const vigente = !prazoFinal && (idadeKling < KLING4_TRIAL_TIMEOUT_MS || (K4_ESPERA_QUEM_RODA_1911 &&
+      decisaoNoPrazoDoKling4({ status: k.status, temUrl: false, idadeMs: idadeKling, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'esperar'))
+    if (chance) {
       if (vigente && klingFalhou && chance.estado === 'aceito' && g.status !== 'failed') {
         // FAILED é terminal, mas não prova que o Kling saiu de graça.
         if (chance.klingFalhou) return pendente
-        const r = await transicaoMotor2912(args, { ...motor, segundaChance: { ...chance, klingFalhou: true } }).catch(() => null)
+        const r = await transicaoMotor2912(args, { ...motor, erroKling, segundaChance: { ...chance, klingFalhou: true } }).catch(() => null)
         return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
       }
       if (vigente && k.status !== 'failed') {
         if (terceiro && g.status === 'failed') {
-          const r = await transicaoMotor2912(args, { ...motor, segundaChance: { apos: chance.apos, estado: semCustoOmni ? 'recusado' : 'falhou' } }).catch(() => null)
+          const r = await transicaoMotor2912(args, { ...motor, erroTerceiro: erroOmni(g), segundaChance: { apos: chance.apos, estado: semCustoOmni ? 'recusado' : 'falhou' } }).catch(() => null)
           return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
         }
         if (!narrado || chance.estado !== 'espera' || now < chance.apos || idadeKling >= KLING4_TRIAL_TIMEOUT_MS) return pendente
+        if (motor.vidu && !cabeEnvio3112(motor.vidu, 'omni')) return pendente
         const enviando = { ...motor, segundaChance: { ...chance, estado: 'enviando' as const, desde: agora() } }
         const dono = await transicaoMotor2912(args, enviando).catch(() => null)
         if (!dono?.ok) return pendente
         const eventoEnvio = registrar('gemini_esteira_reenvio_2912', { tentativa: 3, esperou_ms: agora() - chance.apos + ESPERA_CORRIDA_MS })
+        let erroTerceiro: string | undefined
         const recibo = await submitGeminiTrialVideo(original, { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 5000 }, claim.falModels[0])
           .then(job => ({ ...chance, estado: 'aceito' as const, id: job.requestId }))
-          .catch(e => ({ ...chance, estado: e instanceof GeminiRecusadoNoEnvio ? 'recusado' as const : 'incerto' as const }))
-        const salvar = () => transicaoMotor2912({ ...args, claim: dono.claim }, { ...motor, segundaChance: recibo }).catch(() => null)
+          .catch(e => {
+            if (motor.vidu && e instanceof GeminiRecusadoNoEnvio) erroTerceiro = 'http_' + e.http
+            return { ...chance, estado: e instanceof GeminiRecusadoNoEnvio ? 'recusado' as const : 'incerto' as const }
+          })
+        const salvar = () => transicaoMotor2912({ ...args, claim: dono.claim }, { ...motor, segundaChance: recibo, ...(erroTerceiro && { erroTerceiro }),
+          ...(motor.vidu && recibo.estado !== 'recusado' && { vidu: custoVidu3112({ ...motor.vidu, omni: motor.vidu.omni + 1 }) }) }).catch(() => null)
         let salvo = await salvar()
         if (!salvo?.ok) salvo = await salvar()
         await eventoEnvio
+        if (motor.vidu?.kling && recibo.estado !== 'recusado')
+          await medirVidu3112(args, custoVidu3112({ ...motor.vidu, omni: motor.vidu.omni + 1 }))
         if (!salvo?.ok && 'id' in recibo) await cancelar(recibo.id).catch(() => false)
         return salvo?.ok ? { kind: 'pending', claim: salvo.claim } : pendente
       }
     } else {
-      if (k.status !== 'failed' && idadeKling < KLING4_TRIAL_TIMEOUT_MS) return pendente
-      if (g.status !== 'failed' && decisaoDoGemini(g, idade).acao === 'esperar') return pendente
+      if (k.status !== 'failed' && (ajustarCorrida ? vigente : idadeKling < KLING4_TRIAL_TIMEOUT_MS)) return pendente
+      if (!prazoFinal && g.status !== 'failed' && decisaoDoGemini(g, idade).acao === 'esperar') return pendente
     }
-    const r = await transicaoMotor2912(args, motor, { reserva: 'corrida_sem_clipe' }).catch(() => null)
+    const fim = { ...motor, erroKling, ...(chance ? (terceiro ? { erroTerceiro: erroOmni(g) } : {}) : { erroOmni: erroOmni(g) }) }
+    const r = await transicaoMotor2912(args, fim, { reserva: 'corrida_sem_clipe' }).catch(() => null)
+    if (r?.ok && ajustarCorrida) {
+      if (k.status !== 'failed') await cancelarKling2912(kid).catch(() => false)
+      if (!chance && !semRecibo && g.status !== 'failed') await cancelar(gid).catch(() => false)
+    }
     if (r?.ok && chance) {
       const cancelado = terceiro && g.status !== 'failed' && await cancelar(terceiro).catch(() => false)
       await acertarTeto2912(args, semCustoOmni || (omniNaFila && cancelado) ? 'cancelled_omni' : 'both')
@@ -342,6 +457,54 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque: 'teto_kling4_0212' }).catch(() => null)
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
   }
+  let vidu: MarcaVidu | undefined
+  if (RESERVA_VIDU_3112 !== 'off' && marker.ativar_vidu_3112 === true && motor && narrado && marker.fala_2511 == null && claim.response?.aspect === '9:16') {
+    const caminho = corrida ? 'corrida' : onda ? 'onda' : 'queda'
+    const omni = motor.reenvio === 'aceito' || semRecibo ? 2 : 1
+    // Antes de qualquer segundo motor, garantir o complemento global e o do país.
+    let limiteMilliusd: number | undefined
+    if (!await complementoVidu3112(args, marker, limite => {
+      limiteMilliusd = limite
+      return custoVidu3112({ caminho, inicio: now, segundos: 15, omni, vidu: true, kling: false }).cost_usd * 1000 <= limite
+    })) {
+      if (corrida) return semCorrida('teto', ini.claim)
+      return semKling4('teto')
+    }
+    const envio = await enviarVidu3112(args, original, caminho, omni)
+    vidu = envio.marca
+    if (limiteMilliusd !== undefined) vidu.limiteMilliusd = limiteMilliusd
+    if (vidu.kling && !cabeEnvio3112(vidu, 'kling'))
+      vidu = envio.marca = custoVidu3112({ ...vidu, kling: false, motivo: 'teto', fim: 'falha_tecnica' })
+    if (!vidu.kling) {
+      const chance = segunda && envio.job ? { segundaChance: { estado: 'espera' as const, apos: agora() + ESPERA_CORRIDA_MS } } : null
+      const base = { ...args, claim: ini.claim }
+      const salvar = () => corrida && !envio.job
+        ? transicaoMotor2912(base, { ...motor, vidu, semKling: vidu!.motivo })
+        : (corrida || chance) && envio.job
+        ? transicaoMotor2912(base, { ...motor, ...chance, vidu, kling: envio.job.requestId, inicioKling: vidu!.inicio })
+        : vincularVidu3112(base, envio.marca, now, { token })
+      let t = await salvar().catch(() => null)
+      if (!t?.ok) t = await salvar().catch(() => null)
+      if (!t?.ok) {
+        if (envio.job) {
+          // Uma resposta perdida da gravação pode esconder um recibo já vinculado.
+          const atual = await loadVerifiedCinematicClaim(args).catch(() => null)
+          const registrado = (atual?.ok ? atual.claim?.response?.kling4_trial : undefined) as { vidu_3112?: MarcaVidu } | undefined
+          if (atual?.ok && (!registrado || registrado.vidu_3112?.id !== envio.job.requestId))
+            await cancelarReservaUmaVez3112(args, envio.job.requestId, true, false).catch(() => false)
+        }
+        return pendente
+      }
+      evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, vidu_aceito: !!envio.job, kling4_aceito: false })
+      if (!envio.job) {
+        await fecharVidu3112({ ...args, claim: t.claim }, vidu)
+        if (corrida || vidu.motivo === 'incerto') return { ...pendente, claim: t.claim }
+        return { kind: 'fallback_empty', claim: t.claim, falhaKling: { requestId: gid, model: claim.falModels[0] },
+          ...(textoRecusado3112(d, !!vidu.recusaVidu) && { motivo: 'conteudo' }) }
+      }
+      return { kind: 'pending', claim: t.claim }
+    }
+  }
   // SO-A-FOTO-QUE-VAI-2712 — as fotos que só a reserva usa são feitas agora, por quem ganhou a vez, e com o Kling 4 já liberado. Falhou, ou não há o que fazer: o pedido guardado, igual
   let entrada = guardada.input, fotosNaQueda: FotosNaQuedaNoEvento2712 | null = null
   const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)
@@ -353,16 +516,30 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     } catch { entrada = guardada.input; fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: 0, ms: Date.now() - t0 } }
   }
   // A trava do envio já tem um único dono. Só a corrida compra dois clipes.
-  if (corrida && motor && usaTeto2912(marker) && !await acertarTeto2912(args, 'reserve_race')) {
+  if (!vidu && corrida && motor && usaTeto2912(marker) && !await acertarTeto2912(args, 'reserve_race')) {
     // Sem espaço, manter o Omni e a queda normal para o Kling se ele falhar.
     const r = await transicaoMotor2912({ ...args, claim: ini.claim }, { ...motor, semCorrida: true }).catch(() => null)
     return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
   }
+  if (vidu && agora() >= prazoVidu3112(ini.claim.response)) return encerrarNoPrazo3112({ ...args, claim: ini.claim })
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, entrada) }
   catch (e) {
     const porque = e instanceof EnvioDoKling4Incerto ? (e.ambiguo ? 'kling4_incerto' : e.conteudo ? 'kling4_conteudo' : 'kling4_recusado') : 'kling4_incerto'
+    if (vidu) {
+      await medirVidu3112(args, custoVidu3112({ ...vidu, kling: e instanceof EnvioDoKling4Incerto && !e.ambiguo ? false : true }))
+      if (usaTeto2912(marker)) await acertarTeto2912(args, 'both')
+    }
     evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: porque, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
+    if (vidu) {
+      const fim = custoVidu3112({ ...vidu, fim: porque === 'kling4_conteudo' ? 'conteudo' : 'falha_tecnica',
+        motivo: porque === 'kling4_incerto' ? 'kling_incerto' : porque, kling: porque === 'kling4_incerto' })
+      const r = await transicaoMotor2912({ ...args, claim: ini.claim }, { ...motor!, ...(!corrida && { erroOmni: erroOmni(c) }), vidu: fim, semKling: porque,
+        erroKling: porque === 'kling4_conteudo' ? 'content_policy_violation' : porque },
+        corrida || fim.kling ? {} : { reserva: 'corrida_sem_clipe' })
+      if (r.ok && !corrida && !fim.kling) return falhaCorridaVidu3112(r.claim)
+      return r.ok ? { ...pendente, claim: r.claim } : pendente
+    }
     if (corrida) return semCorrida(porque, ini.claim)
     const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque }).catch(() => null)
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
@@ -370,8 +547,12 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const aceitoEm = agora()
   evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: true, kling4_request_id: kid, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
   // O token da queda tem um só dono. Reservar uma vez, após o aceite e fora da repetição do recibo.
-  let dupla = segunda && await acertarTeto2912(args, 'reserve_race')
-  if (dupla && onda && !await corridaCabe3112(args.db, typeof marker.country === 'string' ? marker.country : null, args.generationId, enviado)) {
+  if (vidu) {
+    await medirVidu3112(args, vidu)
+    if (usaTeto2912(marker)) await acertarTeto2912(args, 'both')
+  }
+  let dupla = vidu ? segunda : segunda && await acertarTeto2912(args, 'reserve_race')
+  if (!vidu && dupla && onda && !await corridaCabe3112(args.db, typeof marker.country === 'string' ? marker.country : null, args.generationId, enviado)) {
     await acertarTeto2912(args, 'cancelled_omni')
     dupla = false
   }
@@ -379,12 +560,13 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   // o recibo do Kling 4: repetir a GRAVAÇÃO é seguro; repetir o POST não
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     if ((corrida || chance) && motor) {
-      const r = await transicaoMotor2912({ ...args, claim: ini.claim }, { ...motor, ...chance, kling: kid, inicioKling: now,
+      const r = await transicaoMotor2912({ ...args, claim: ini.claim }, { ...motor, ...chance, ...(vidu && { vidu }), kling: kid, inicioKling: now,
         ...(entrada !== guardada.input ? { entradaKling: entrada } : {}) }).catch(() => null)
       if (r?.ok) return { kind: 'pending', claim: r.claim }
       continue
     }
-    const t = await trocarGeminiPorKling4_2511({ ...args, geminiRequestId: gid, token, kling4RequestId: kid, agoraIso, ...(entrada !== guardada.input ? { entrada } : {}) }).catch(() => null)
+    const t = vidu ? await vincularVidu3112({ ...args, claim: ini.claim }, vidu, now, { token, klingId: kid, entrada }).catch(() => null)
+      : await trocarGeminiPorKling4_2511({ ...args, geminiRequestId: gid, token, kling4RequestId: kid, agoraIso, ...(entrada !== guardada.input ? { entrada } : {}) }).catch(() => null)
     if (t?.ok) { await gravarSeloDoFilmeGratis2511(args.db, { jobId: args.generationId, userId: args.userId, marker: t.claim.response?.kling4_trial }); return { kind: 'pending', claim: t.claim } } // [revisora 25/11, conserto 1] a queda: "Kling 4.0" com os dois custos
   }
   if (narrado && usaTeto2912(marker)) {

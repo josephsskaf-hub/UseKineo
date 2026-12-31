@@ -24,10 +24,10 @@ async function trechoDaRota(rota, M, o = {}) {
   assert.ok(de > 0 && ate > de, 'trecho da rota')
   const js = ts.transpileModule('(async () => {\n' + rota.slice(de, ate) + '\nreturn scenes })()', { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   const mundo = {
-    tempos2912: { fim() {} }, contaDaCasaNoEnsaio2412: false, seedanceShortFilm: true,
+    tempos2912: { fim() {} }, casa2612: false, contaDaCasaNoEnsaio2412: false, seedanceShortFilm: true,
     velocidade2912: createOfflineLoader()('lib/velocidade2912.ts').velocidade2912,
     fotoComFichaLigada2612: createOfflineLoader()('lib/cinematic/figurasDaFoto2612.ts').fotoComFichaLigada2612,
-    assuntoTraduzidoPromessa: null, comVocabularioDoLugar: t => t, precisaTraducao: () => false,
+    assuntoTraduzidoPromessa: null, traducao2912: undefined, comVocabularioDoLugar: t => t, precisaTraducao: () => false,
     narrationLanguage: { language: 'en' }, bancoProvaStills: false, faladoPedido2511: false,
     falaExigida2412: false, dupla2812: false, k4GratisMaxSeconds: 15, verbatimDoCliente2011: true,
     scenes: FALAS.map((voiceover) => ({ voiceover, aiPrompt: 'cue' })), planoDeBrollAplicado: true, planScenes: PLANO.map((brollPrompt) => ({ brollPrompt })), verbatim: true, hollywoodPath: false,

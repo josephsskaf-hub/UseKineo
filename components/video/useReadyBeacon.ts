@@ -96,6 +96,7 @@ export function tocarSomDePronto() {
 }
 
 export interface ReadyBeaconOpcoes {
+  steady?: boolean
   /** toca o som curto de pronto (só com a aba no fundo e se a pessoa já interagiu). */
   som?: boolean
   /** qual tela avisou (vai nos eventos film_ready_*). */
@@ -160,11 +161,11 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
     const segundosDesdePronto = () => Math.max(0, Math.round((Date.now() - prontoEm) / 1000))
     let voltou = false
 
-    originalRef.current = document.title
+    originalRef.current = opcoes.steady ? null : document.title
     const removeBadge = badgeFavicon ? addReadyFavicon() : () => {}
-    document.title = titulo
+    if (!opcoes.steady) document.title = titulo
     let alterna = true
-    timerRef.current = setInterval(() => {
+    if (!opcoes.steady) timerRef.current = setInterval(() => {
       alterna = !alterna
       document.title = alterna ? titulo : (originalRef.current ?? 'Kineo')
     }, INTERVALO_MS)
@@ -234,7 +235,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
         originalRef.current = null
       }
     }
-  }, [pronto, titulo, aviso, badgeFavicon])
+  }, [pronto, titulo, aviso, badgeFavicon, opcoes.steady])
 }
 
 export default useReadyBeacon

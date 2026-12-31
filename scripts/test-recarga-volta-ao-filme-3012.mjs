@@ -50,6 +50,8 @@ async function server(order, cookie, preview=false, owner=userId, overrides={}) 
   const pure = loader()
   const load = loader({...mocks,
     '@/lib/cinematic/terminaSemAba3112':pure('lib/cinematic/terminaSemAba3112'),
+    '@/lib/espera3112':pure('lib/espera3112'),
+    '@/lib/cinematic/classicDryRun':{isDryRunAccount:()=>false},
     '@/lib/navigation/studioEntry':pure('lib/navigation/studioEntry'),
     '@/lib/create/homeFilmSignupReceipt':pure('lib/create/homeFilmSignupReceipt'),
     '@/lib/create/pedidoNaAba2912':pure('lib/create/pedidoNaAba2912'),
@@ -201,11 +203,11 @@ async function reload(o, point, cookie, mutant) {
       }
       if (answer.state!=='completed') {
         assert.equal(screen(t),'filming',point)
-        assert.match(t.texto(page(t)),age>=600000?/taking longer/:age===239000?/2–7 min left/:age===120000?/3–8 min left/:/5–10 min left/)
+        assert.match(t.texto(page(t)),age>=615000?/Taking a little longer\./:/About \d+ min left|Almost there/)
         if (point!=='5s') {
           await t.ate(()=>seen.some(u=>u.startsWith('/api/film-preview/covers')),'pictures checked '+seen.join(' '))
           assert.ok(t.acha(p=>p.src===image || JSON.stringify(p.style??{}).includes(image)).length,'own picture')
-          if (point!=='cartoon') assert.ok(t.acha(p=>p.src==='/story.mp3').length,'narration')
+          // The first line is offered in its own moment of the wait, covered by test-espera-3112.
         }
         answer=result
         if(point==='1s') now+=1000
@@ -232,7 +234,10 @@ async function reload(o, point, cookie, mutant) {
     assert.ok(once.every(([,b])=>(typeof b==='string'?JSON.parse(b):b).videoId===video),'only this film')
     assert.ok(['/api/season','/api/film-complete/preview'].every(p=>once.filter(x=>x[0]===p).length<=1),'asked once')
     const writes=t.pedidos.filter(([p,b])=>(b && !['/api/film-preview/covers','/api/track-signup-source','/api/season','/api/film-complete/preview'].includes(p)) || /generate-|analyze-|stripe|charge|^\/api\/compose$|prewarm|render-jobs|visual-cues/.test(p))
-    assert.deepEqual(writes,[],'no writing, generation or checkout')
+    // A restored review is on screen again: the script may be read once while the person decides. Nothing is written or charged.
+    const early=['review','edited'].includes(point)?writes.filter(([p])=>p===ANALISE):[]
+    assert.ok(early.length<=1,'one early reading of the restored script')
+    assert.deepEqual(writes.filter(x=>!early.includes(x)),[],'no writing, generation or checkout')
     assert.ok(!seen.some(u=>u.includes('foreign-cut')))
     if(!mutant) console.log('PASS',point,cookie?'cookie':'expired','writes',writes.length)
   } finally { await close(t) }

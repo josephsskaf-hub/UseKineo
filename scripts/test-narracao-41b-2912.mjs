@@ -109,7 +109,9 @@ for (const [nome, n, campo] of [['fala',140,'speech'], ['visual',50,'visual'], [
     if (campo === 'visual') assert.equal(lido.segments[0].pexelsQuery, visual)
     assert.equal(lido.speed ?? 1, ritmo2912(vozIngles2912(lido.narration), segundos)?.speed ?? .88)
     if (n === 108) assert.notEqual(lido.speed, .96)
-    assert.equal(t.de(ANALISE).length, 1)
+    // Uma leitura do texto que a Kineo escreveu e, se a pessoa editou, uma do texto dela. O filme usa a última.
+    assert.ok(t.de(ANALISE).length >= 1 && t.de(ANALISE).length <= 2)
+    assert.equal(parseUserScript(t.de(ANALISE).at(-1).prompt).narration, lido.narration)
     assert.equal(t.de(FILMES).length, 1)
     if (n !== 108) {
       const r = await filme(n === 50 ? publico : {}, { email: n === 50 ? cliente : CASA, texto: f.prompt, pedido: f.original_idea,

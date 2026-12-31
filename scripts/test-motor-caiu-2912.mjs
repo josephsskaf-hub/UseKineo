@@ -117,6 +117,8 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
         s = s.replace(/(const MOTOR_BOM_DE_NOVO_3012: 'public' \| 'off' = )'(public|off)'/, `$1'${modo3012}'`)
         if (off) s = s.replace(/(const MOTOR_CAIU_2912: 'public' \| 'off' = )'public'/, "$1'off'")
       }
+      // A resposta da época não levava os campos da tela de espera.
+      if (off && f === 'lib/espera3112.ts') s = s.replace("Release = 'public'", "Release = 'off'")
       return s
     },
     mocks: {
@@ -285,7 +287,10 @@ async function vigiaEChaveAntiga(mutante) {
 // a separação dos filmes que nunca podem reservar um segundo pedido.
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
 const guarda = rota.slice(rota.indexOf('    const disputa2912'),rota.indexOf('    const tentarGemini2511'))
-assert.doesNotMatch(rota,/reservarOmni2912|acertarTeto2912|settle_kling4_trial/)
+assert.doesNotMatch(rota,/reservarOmni2912|settle_kling4_trial/)
+// Só o envio incerto do motor reserva acerta o teto na rota: os dois podem ter cobrado, e isso vem antes do segundo envio.
+assert.equal(rota.match(/acertarTeto2912\(/g).length,1)
+assert.match(rota,/if \(!porta\) await acertarTeto2912\(a, 'both'\)/)
 assert.ok(guarda.length>0)
 for (const [chave,segundos,desenho,clipe] of [
   ['public',15,false,15], ['off',15,false,15], ['public',15,true,15], ['public',30,false,15], ['public',15,false,18],

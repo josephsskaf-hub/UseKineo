@@ -25,6 +25,7 @@ function load(file, imports, extras = {}) {
 const compose = load('lib/composeClaim.ts', { 'node:crypto': crypto })
 const aviso = createOfflineLoader()('@/lib/cinematic/aviso3112')
 const claimLib = load('lib/cinematic/claim.ts', {
+  './reservaVidu3112': createOfflineLoader()('@/lib/cinematic/reservaVidu3112'),
   './longoNaoCai3112': createOfflineLoader()('@/lib/cinematic/longoNaoCai3112'),
   'node:crypto': crypto, '@/lib/composeClaim': compose,
   '@/lib/cinematic/reservaComImagem2011': load('lib/cinematic/reservaComImagem2011.ts', {}),
@@ -156,7 +157,10 @@ async function poll({ state = database(), status = 'IN_PROGRESS', mismatched = f
   const fail = () => { const e = new Error('SENTINEL unprocessable entity private-job https://signed.invalid');
     e.status = http; e.body = { detail: 'User is locked SENTINEL' }; throw e }
   const imports = {
+    '@/lib/internalAccounts': createOfflineLoader()('@/lib/internalAccounts'),
+    '@/lib/espera3112': createOfflineLoader()('@/lib/espera3112'),
     '@/lib/cinematic/aviso3112': aviso,
+    '@/lib/cinematic/prazoLongoVidu3112': { encerrarLongo3112: async () => null }, // sem o motor reserva no pedido, nada a encerrar
   '@/lib/stuckScene': { stuckSceneIndexes: () => [], stuckClockStart: () => 0, lastSceneRetryAt: async () => null, CINEMATIC_SCENE_STUCK_EVENT: 'cinematic_scene_stuck' }, // KINEO-CENA-PRESA-2026-09-22: cena presa fora do cenário destes guardiões
 
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },

@@ -18,7 +18,7 @@ export function filmeEmBlocos2612(response: Record<string, unknown> | null | und
   // 'casa': quem diz que o filme é da casa é o registro dele, assinado no nascimento; a consulta, o cron e o finalizador não precisam saber o e-mail
   if (!response || typeof response !== 'object' || !vale2612(modo, response.casa_2612 === true)) return false
   const marca = response.omni_multibloco_0612, modelo = response.fal_model
-  return !!marca && typeof marca === 'object' && typeof modelo === 'string' && modelo.startsWith('google/gemini-omni-flash/')
+  return !!marca && typeof marca === 'object' && typeof modelo === 'string' && (modelo.startsWith('google/gemini-omni-flash/') || Array.isArray(response.vidu_blocos_3112) && /^(fal-ai\/vidu\/q4|kling\/v4)\//.test(modelo))
 }
 
 /** Falta algum bloco? Só o filme em blocos responde sim. */
@@ -45,4 +45,17 @@ export const regraDoBloco2612 = (response: Record<string, unknown> | null | unde
 export function saldoNoErro2612(error: unknown): string {
   const corpo = (error as { body?: { detail?: unknown; message?: unknown; error?: unknown } } | null)?.body, texto = [corpo?.detail, corpo?.message, corpo?.error, (error as { message?: unknown } | null)?.message].filter((v): v is string => typeof v === 'string').map((v) => v.slice(0, 2000)).join(' ')
   return /exhausted balance|insufficient (?:funds|balance|credits)|user is locked|billing|payment required/i.test(texto) ? 'exhausted balance' : ''
+}
+
+// O relógio é do pedido deste bloco. Um irmão pronto ou refeito não altera seu prazo.
+export function reservaDoBloco3112(model: string) {
+  return model.startsWith('fal-ai/vidu/q4/') || model.startsWith('kling/v4/')
+}
+export function resultadoVazio3112(response: Record<string, unknown> | null | undefined, inicio: string | undefined,
+  index: number, id: string, model: string) {
+  if (!response?.ativar_vidu_3112 || !filmeEmBlocos2612(response) || !reservaDoBloco3112(model)) return false
+  const h = response?.scene_retry_replacements
+  const troca = Array.isArray(h) && h.find(t => t.index === index && t.new_request_id === id)
+  const enviado = troca ? troca.enviado_em : Date.parse(inicio ?? '')
+  return Number.isFinite(enviado) && Date.now() - enviado >= 480_000
 }

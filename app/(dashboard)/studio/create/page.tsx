@@ -28,6 +28,8 @@ import { maybeActivateReverseTrial } from '@/lib/reverseTrial'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { habilitado3112 } from '@/lib/cinematic/terminaSemAba3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { esperaAtiva3112 } from '@/lib/espera3112'
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { telaLigada2812 } from '@/lib/telaDoFim2812'
 import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { readKineo1Access } from '@/lib/kineo1Access'
@@ -370,6 +372,9 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         paisConfirmado={Boolean(paisDaListaConfirmado(paisDoRequest(headers())))}
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
+        espera3112={esperaAtiva3112(contaDaCasaExata(user.email))}
+        internalWait3112={contaDaCasaExata(user.email)}
+        {...(isDryRunAccount(user.email) ? { casa3112: true } : {})}
         {...(habilitado3112(user.email) ? { acompanharAba: true } : {})}
         {...(telaLigada2812(contaDaCasaExata(user.email)) ? { telaFinal2812: true } : {})}
         initialChipSeed={Math.random()}

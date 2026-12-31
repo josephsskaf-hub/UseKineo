@@ -329,6 +329,7 @@
     "falaMuitos": "In einem Film können bis zu zwei Figuren sprechen. Deine Idee ist gespeichert: Wähle, wer spricht, oder nimm einen Erzähler.",
     "falaLinhas": "Schreib für jede Person eine Zeile, zum Beispiel „Anna: We made it.“",
     "falaDescreva": "Beschreibe jede sprechende Person: ihr Alter und ihr Aussehen.",
+    "falaLinhaLonga": "Zeile {linha} ist zu lang. Versuche einen kürzeren Satz.",
     "falaLonga": "Die Sätze sind zu lang für 15 Sekunden. Insgesamt passen etwa 30 Wörter.",
     "falaBarrada": "Eine der Zeilen verstößt gegen unsere Inhaltsregeln. Ändere die Idee und versuche es noch einmal.",
     "falaDeNovo": "Diesmal konnten wir die Dialoge nicht schreiben. Du kannst es noch einmal versuchen.",

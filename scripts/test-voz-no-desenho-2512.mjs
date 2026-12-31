@@ -67,7 +67,7 @@ async function suite(fontes = {}) {
   const preso = await montar({ visitante: true, guarda: false }); await preso.voz('characters'); await preso.escrever(ideia, TEXTO, 'ideia'); await preso.clicar(gerar, 'gerar'); assert.equal(preso.log.pushes.length, 0); assert.match(preso.texto(preso.um(classe('fa-aviso'), 'aviso')), /could not save this draft/); assert.equal(preso.escrito(), TEXTO)
   // ── sem a chave do servidor, a tela de antes
   const sem = await montar({ fala: false }); assert.equal(sem.achar(chip('voz')).length, 0); assert.deepEqual(sem.achar(com('data-cx-chip')).map((x) => x.props['data-cx-chip']), ['duracao', 'personagem', 'narracao', 'legenda', 'mais'])
-  assert.match(fontes[PAGINA] ?? ler(PAGINA), /<KidsCartoonNaCaixa fluxoA=[^\n]* falaNoDesenho=\{bichoFalaLigado2412\(user\?\.email\)/)
+  assert.match(fontes[PAGINA] ?? ler(PAGINA), /<KidsCartoonNaCaixa espera3112=\{!!user && esperaAtiva3112\(contaDaCasaExata\(user\.email\)\)\} fluxoA=[^\n]* falaNoDesenho=\{bichoFalaLigado2412\(user\?\.email\)/)
   const d = JSON.parse(fontes[COPIA] ?? ler(COPIA)); for (const l of ['es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']) for (const k of ['Voice', 'Narrator tells the story', 'The character talks', LINHA, 'From your idea', 'When the character talks, it comes from your idea. Write the idea in English.', 'Your first {n} s cartoon is free.']) assert.ok(d[l][k]?.trim() && (d[l][k] !== k), `${l}: ${k}`)
 }
 await suite()

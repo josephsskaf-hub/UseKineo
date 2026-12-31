@@ -88,7 +88,7 @@ const MUTANTES = [
   ['M5 rota lê sinais em apresentador', { [ROTA]: troca(" && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story'", '') }],
   ['M6 elenco não reaproveitado', { [ROTA]: troca('(sinais1311?.elencoBruto as Awaited<ReturnType<typeof pedirElencoSemantico>> | null | undefined) ?? ', '') }],
   ['M7 ficha viva removida', { [ROTA]: troca('if (fichaViva1311) elencoDoPedido.push(fichaViva1311)', 'void fichaViva1311') }],
-  ['M8 leitura pronta ignorada', { [SUJ]: troca('if (opts.leituraPronta && String(opts.leituraPronta.texto', 'if (false && String(opts.leituraPronta?.texto') }],
+  ['M8 leitura pronta ignorada', { [SUJ]: troca('if (!opts.memo3112 && opts.leituraPronta && String(opts.leituraPronta.texto', 'if (false && String(opts.leituraPronta?.texto') }],
 ]
 for (const [nome, mut] of MUTANTES) {
   const alvo = Object.entries(mut).every(([arq, fn]) => fn(ler(arq)) !== ler(arq))
