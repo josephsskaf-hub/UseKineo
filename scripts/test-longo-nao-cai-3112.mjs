@@ -360,7 +360,32 @@ await reservaAntes()
 await envioInterrompido()
 await semRecibo()
 const R='recuperarLongo3112', T='tetoLongo3112', K='reservaLongo3112', L='longoNaoCai3112'
+// Gemini F13: sem folha, a foto de abertura dá o formato; reserva com som nunca vai ao motor.
+async function reservaSemFolha() {
+  const w = mundo()
+  const reserva = w.load('@/lib/cinematic/reservaLongo3112').reservaLongo3112
+  const entrada = { duration: 12, prompt: 'A woman opens the front door.', image_url: 'https://fixture.invalid/abre.jpg', resolution: '720p' }
+  const k = reserva({ duration: 12, aspectRatio: '9:16', input: entrada, planosCurtos: [{ cenaIndice: 0, start: 0, end: 12, prompt: 'The woman walks down the path' }] },
+    entrada, [{ stillUrl: 'https://fixture.invalid/abre.jpg' }])
+  assert.equal(k.model, 'kling/v4/image-to-video')
+  assert.equal(k.input.start_image_url, 'https://fixture.invalid/abre.jpg')
+  assert.ok(!('aspect_ratio' in k.input))
+}
+async function somForjado() {
+  const w = mundo()
+  const { destino3112 } = w.load('@/lib/cinematic/longoNaoCai3112')
+  const claim = structuredClone(await w.claim())
+  claim.response.terminal_failed_jobs = [{ requestId: claim.falRequestIds[1], model: claim.falModels[1] }]
+  assert.ok(destino3112(claim, 1, 'kling'))
+  claim.response.reservas_3112[1].input.generate_audio = true
+  assert.equal(destino3112(claim, 1, 'kling'), null)
+}
+await reservaSemFolha()
+await somForjado()
+console.log('ok reserva sem folha e som')
 const mutants = [
+  [K,"...(model.endsWith('/image-to-video') ? {} : { aspect_ratio: b.aspectRatio })",'aspect_ratio: b.aspectRatio',reservaSemFolha],
+  [L,'k.input?.generate_audio === false','true',somForjado],
   ['omniMultiBlocoDespacho0612','args.reservar3112 &&','false &&',nascimento],
   [L,'r.narrado_3112 !== false','true',nascimento],
   [L,'r.submission_uncertain !== true','true',nascimento],

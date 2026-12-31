@@ -35,6 +35,8 @@ export function reservaLongo3112(b: BlocoOmni0612, usado: Record<string, unknown
     inicio = fim
     return { prompt: cabeComProtecao2611(prompt), duration }
   })
-  return { model: referencia ? KLING4_REFERENCE_MODEL : k.model, input: { ...k.input, multi_prompt,
-    ...(referencia ? { image_urls: imagens } : {}), duration: b.duration, aspect_ratio: b.aspectRatio, generate_audio: false } }
+  const model = referencia ? KLING4_REFERENCE_MODEL : k.model
+  // A foto de abertura já dá o formato: o image-to-video não leva aspect_ratio (como em buildKling4TrialInput).
+  return { model, input: { ...k.input, multi_prompt, ...(referencia ? { image_urls: imagens } : {}), duration: b.duration,
+    ...(model.endsWith('/image-to-video') ? {} : { aspect_ratio: b.aspectRatio }), generate_audio: false } }
 }
