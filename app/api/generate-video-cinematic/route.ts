@@ -346,6 +346,7 @@ import { speechRateFor, narrationFitAt, autofitDownAt } from '@/lib/speechRate'
 import { vozDoFilmeCurto, campoDaVozAssinada } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping' // KINEO-RITMO-POR-VOZ-2026-09-15
 import { agendarAudioNoClique } from '@/lib/audioNoCliqueServer' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
+import { musicaDaHistoriaLigada } from '@/lib/audioNoClique'
 // KINEO-DEGRAU-2026-09-03 — o gate vira degrau: fala que não enche o botão
 // desce o alvo ANTES do custo em vez de recusar. Ver o rodapé do módulo.
 import { AUTOFIT_DOWN_FLOOR_SECONDS, AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD } from '@/lib/narrationFit'
@@ -3736,8 +3737,13 @@ ${prompt}`) } catch { return null } })()
       return typeof data?.refunded_at === 'string' && data.refunded_at.length > 0
     }
 
-    const audioNoClique = (resp: Record<string, unknown>) => (body.dry_run === true || (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
-      ? Promise.resolve(false) : agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language })) // Paid films synthesize their pinned OpenAI voice at compose; no unreserved fal music prewarm.
+    const audioNoClique = (resp: Record<string, unknown>) => {
+      const somenteCatalogo = (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
+      if (body.dry_run === true || (somenteCatalogo && !musicaDaHistoriaLigada())) return Promise.resolve(false)
+      return agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language,
+        ...(musicaDaHistoriaLigada() ? { somenteCatalogo, roteiro: promptDoPedido, original: body.original_idea,
+          musicMood: (body as { music_mood?: unknown }).music_mood, infantil: desenhoInfantil.ativo } : {}) })
+    }
     const settleDebitAndRespond = async (
       claim: CinematicClaim,
       response: Record<string, unknown>,

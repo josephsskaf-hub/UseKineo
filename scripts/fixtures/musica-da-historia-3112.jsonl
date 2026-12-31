@@ -1,0 +1,60 @@
+{"id":1,"language":"pt","expected":"tender","story":"A menina costura uma luva minúscula para a pata fria do filhote. Ele dorme no colo dela."}
+{"id":2,"language":"pt","expected":"playful","story":"Dois esquilos fazem uma guerra de almofadas. No fim mergulham rindo nas penas."}
+{"id":3,"language":"pt","expected":"funny","story":"O mágico anuncia que vai sumir. Quem some é a calça, e ele agradece de pijama."}
+{"id":4,"language":"pt","expected":"wonder","story":"No fundo do poço seco, Lina toca uma pedra e o céu inteiro floresce debaixo dos pés."}
+{"id":5,"language":"pt","expected":"adventure","story":"Três irmãs embarcam numa jangada atrás da ilha que só aparece na maré baixa."}
+{"id":6,"language":"pt","expected":"hopeful","story":"A enchente levou a oficina. Hoje o primeiro cliente chega à bancada improvisada na praça."}
+{"id":7,"language":"pt","expected":"romantic","story":"Depois de sessenta anos juntos, eles ainda dançam na cozinha assim que a chaleira apita."}
+{"id":8,"language":"pt","expected":"celebration","story":"Quando o time ergue a taça inédita, a vizinhança inteira samba na rua."}
+{"id":9,"language":"en","expected":"calm","story":"The gardener waters each pot, folds the hose and rests beneath the slow sway of the willow."}
+{"id":10,"language":"en","expected":"melancholic","story":"On the last bus out of town he traces an old school route on the misted glass."}
+{"id":11,"language":"en","expected":"grief","story":"After the burial, her sisters set a fourth place at dinner and sit together in silence."}
+{"id":12,"language":"en","expected":"mysterious","story":"Every map in the archive shows a different river, yet all bear the same signature and date."}
+{"id":13,"language":"en","expected":"tense","story":"The diver has one breath left. Her glove catches on the hatch as the water rises."}
+{"id":14,"language":"en","expected":"eerie","story":"A child hears his own voice under the bed asking for the lights to go out. Something grips his ankle."}
+{"id":15,"language":"en","expected":"battle","story":"Two fleets trade fire at the strait. The admiral orders the last ships into the breach."}
+{"id":16,"language":"en","expected":"epic","story":"A hundred villages lift the final stone. For the first time the bridge spans the great canyon."}
+{"id":17,"language":"es","expected":"modern_tech","story":"Un sensor traduce el pulso de una planta en datos y un chip ajusta el riego gota a gota."}
+{"id":18,"language":"es","expected":"energetic","story":"La ciclista acelera en la curva, adelanta a tres rivales y esprinta hasta la meta."}
+{"id":19,"language":"es","expected":"tender","story":"Un perro viejo acerca su manta al cachorro recién llegado y le deja la mitad más suave."}
+{"id":20,"language":"es","expected":"playful","story":"En el dibujo, tres nubes pequeñas juegan a esconderse detrás de un paraguas amarillo."}
+{"id":21,"language":"es","expected":"funny","story":"El alcalde inaugura la puerta automática con un discurso solemne. La puerta solo se abre para su bigote."}
+{"id":22,"language":"es","expected":"wonder","story":"La niña abre un libro en la oscuridad. De cada página nace una aurora que pinta el techo."}
+{"id":23,"language":"es","expected":"adventure","story":"Una exploradora ata su cuerda al árbol y desciende a una cueva en busca del lago perdido."}
+{"id":24,"language":"es","expected":"hopeful","story":"Tras meses de sequía, la agricultora descubre un brote verde y vuelve a sembrar."}
+{"id":25,"language":"fr","expected":"romantic","story":"Ils écrivent chacun la moitié d'un poème sur la buée de la vitre. Leurs mains se rejoignent."}
+{"id":26,"language":"fr","expected":"celebration","story":"Au retour des marins, tout le port danse sous une pluie de confettis."}
+{"id":27,"language":"fr","expected":"calm","story":"Le thé infuse. Une brise légère soulève le rideau et Jeanne ferme les yeux sur la terrasse."}
+{"id":28,"language":"fr","expected":"melancholic","story":"La dernière séance est finie. Le projectionniste emporte une vieille affiche du cinéma de son enfance."}
+{"id":29,"language":"fr","expected":"grief","story":"Au cimetière, le père pose les chaussons de sa fille sur la tombe et pleure."}
+{"id":30,"language":"fr","expected":"mysterious","story":"Le facteur reçoit une lettre écrite demain. Le cachet vient d'une ville absente des cartes."}
+{"id":31,"language":"fr","expected":"tense","story":"Le câble cède fil par fil. La cabine est encore suspendue au-dessus du ravin."}
+{"id":32,"language":"fr","expected":"eerie","story":"Dans la maison vide, les portraits tournent la tête. Une bouche cousue murmure mon nom."}
+{"id":33,"language":"de","expected":"battle","story":"Im Morgengrauen stürmen die Reiter das Tor. Die Verteidiger heben ihre Schilde im Pfeilhagel."}
+{"id":34,"language":"de","expected":"epic","story":"Nach Generationen auf See erreicht die Flotte endlich den neuen Kontinent. Tausend Segel füllen den Horizont."}
+{"id":35,"language":"de","expected":"modern_tech","story":"Eine Kamera vermisst das Bauteil. In Millisekunden korrigiert der Roboterarm seine Position."}
+{"id":36,"language":"de","expected":"energetic","story":"Die Läuferin springt über die Hürden und zieht auf der letzten Runde das Tempo noch einmal an."}
+{"id":37,"language":"de","expected":"tender","story":"Das kleine Lama legt seinen Kopf an die Schulter des Jungen. Er streichelt es, bis es einschläft."}
+{"id":38,"language":"de","expected":"playful","story":"Zwei Kinder bauen im Garten ein Piratenschiff aus Kartons und jagen lachend Seifenblasen."}
+{"id":39,"language":"de","expected":"funny","story":"Der Koch will besonders elegant servieren. Am Ende trägt er die Suppe als Hut."}
+{"id":40,"language":"hi","expected":"wonder","story":"बच्ची ने रेत पर एक दरवाज़ा बनाया। उसे खोलते ही समुद्र के नीचे सितारों का शहर चमक उठा।"}
+{"id":41,"language":"hi","expected":"adventure","story":"पहाड़ के उस पार छिपे झरने की तलाश में तीन दोस्त रस्सी और नक्शा लेकर निकल पड़े।"}
+{"id":42,"language":"hi","expected":"hopeful","story":"कई बार असफल होने के बाद आज उसकी बनाई पतंग पहली बार हवा में उठी। उसने फिर से कोशिश करने की ठानी।"}
+{"id":43,"language":"hi","expected":"romantic","story":"बारिश में दोनों एक ही छतरी के नीचे चले। घर आ गया पर किसी ने हाथ नहीं छोड़ा।"}
+{"id":44,"language":"hi","expected":"celebration","story":"बेटी की जीत की खबर आई तो पूरे मोहल्ले में ढोल बजे और मिठाई बँटी।"}
+{"id":45,"language":"hi","expected":"calm","story":"नदी के किनारे वह आँखें बंद करके बैठ गया। पानी की लहरों के साथ उसकी साँसें धीमी होती गईं।"}
+{"id":46,"language":"hi","expected":"melancholic","story":"पुराने घर को छोड़ते समय उसने दीवार पर अपने बचपन की ऊँचाई के निशान आखिरी बार छुए।"}
+{"id":47,"language":"ja","expected":"grief","story":"母の葬儀が終わった。娘は空になった椅子の前で母の声を思い出し、泣き崩れた。"}
+{"id":48,"language":"ja","expected":"mysterious","story":"鍵のかかった博物館で毎朝、展示品が一つだけ隣の部屋に移っている。足跡はない。"}
+{"id":49,"language":"ja","expected":"tense","story":"残り十秒。列車が迫る中、作業員は線路に挟まった靴を必死に引き抜こうとする。"}
+{"id":50,"language":"ja","expected":"eerie","story":"鏡の中の私はまだ笑っている。背後で冷たい指が首に触れた。"}
+{"id":51,"language":"ja","expected":"battle","story":"城壁に敵の大軍が押し寄せる。弓兵が一斉に矢を放ち、両軍が激突した。"}
+{"id":52,"language":"ja","expected":"epic","story":"長い航海の末、人類初の宇宙船が巨大な惑星の夜明けを越える。地球全体がその瞬間を見守る。"}
+{"id":53,"language":"ja","expected":"modern_tech","story":"小さな半導体が音を解析し、イヤホンが逆位相の波を作って騒音を消す。"}
+{"id":54,"language":"ar","expected":"energetic","story":"ينطلق العدّاء من خط البداية ويزيد سرعته مع كل خطوة ثم يتجاوز الجميع في الأمتار الأخيرة."}
+{"id":55,"language":"ar","expected":"tender","story":"تضع الطفلة وشاحها حول أرنب صغير يرتجف وتضمه حتى ينام في أمان."}
+{"id":56,"language":"ar","expected":"playful","story":"يتسابق سنجابان صغيران فوق الوسائد ويتدحرجان ضاحكين في سلة الغسيل."}
+{"id":57,"language":"ar","expected":"funny","story":"وقف المدير ليلقي كلمة جادة، فكرر الببغاء كل جملة بصوت بطة وانفجر الحضور ضحكًا."}
+{"id":58,"language":"ar","expected":"wonder","story":"تفتح الطفلة صدفة على الشاطئ فتخرج منها مجرة صغيرة تضيء البحر كله."}
+{"id":59,"language":"ar","expected":"adventure","story":"يبحر شقيقان بخريطة قديمة ويعبران مضيقًا صخريًا بحثًا عن جزيرة اللؤلؤ."}
+{"id":60,"language":"ar","expected":"hopeful","story":"بعد شهور من إغلاق المدرسة، عاد المعلم يحمل أول صندوق من الكتب وفتح الباب للأطفال."}

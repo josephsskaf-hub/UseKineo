@@ -6,7 +6,7 @@
 // DEPOIS da resposta, enquanto a fal gera as cenas (~85 s). A montagem procura o que ficou pronto:
 //   · voz: o MESMO cache de voz por conteúdo que sempre existiu (Kineo-AudioCache-2026) — chave idêntica = acerto;
 //   · voz por cena: o mesmo cache, numa chave POR FILME (geração + texto + voz + velocidade);
-//   · trilha: este registro guarda o prompt (hash), o job da fal e a URL — a montagem só reaproveita com o MESMO prompt.
+//   · trilha: a escolha e o texto da tentativa atual acompanham o job. Registros antigos conferem o hash da montagem.
 // A montagem espera a trilha a caminho e usa o catálogo compatível se o clique já tentou. Mudou só o
 // QUANDO: textos, vozes, velocidades e prompts são os que a montagem usaria.
 //
@@ -14,6 +14,7 @@
 // não roda: nunca pagar duas vezes a mesma voz). Só o processo que reservou escreve nela (escritas em fila, sem corrida).
 // Sem import de projeto: o guardião (scripts/test-filme-rapido-1710.mjs) executa este arquivo com banco falso.
 import { createHash } from 'node:crypto'
+import type { Escolha3112 } from '@/lib/musicaDaHistoria3112'
 
 export const AUDIO_NO_CLIQUE_EVENT = 'audio_no_clique'
 export const AUDIO_NO_CLIQUE_PATH = '/lib/audioNoClique'
@@ -28,6 +29,8 @@ export type BancoDoAquecimento = { from(tabela: 'events'): any }
 type Resposta<T> = PromiseLike<{ data: T | null; error: { code?: string; message?: string } | null }>
 
 export const MUSICA_NO_CLIQUE_3112: 'public' | 'off' = 'public'
+export const MUSICA_DA_HISTORIA_3112: 'public' | 'off' = 'public'
+export const musicaDaHistoriaLigada = () => MUSICA_DA_HISTORIA_3112 === 'public'
 type FalhaLyria = { http: number | null; tipo: string }
 type MotivoLyria = (erro: FalhaLyria) => void
 export type LyriaJob = { requestId: string; statusUrl: string; responseUrl: string }
@@ -36,7 +39,7 @@ export interface RegistroDoAquecimento {
   versao: string
   generation_id: string
   iniciado_em: string
-  musica: { prompt_sha: string; tentativas?: number; falha?: FalhaLyria; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
+  musica: { lendo?: boolean; escolha?: Escolha3112; prompt_sha: string; tentativas?: number; falha?: FalhaLyria; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
   voz: { chave: string; status: EstadoDaParte; ms?: number } | null
   cenas: { status: EstadoDaParte | 'parcial'; total: number; prontas?: number; ms?: number } | null
 }
@@ -70,6 +73,8 @@ export interface PedidoDeAquecimento {
   userId: string
   /** Prompt EXATO que a montagem mandaria ao Lyria (null = sem trilha gerada nesta montagem). */
   promptMusica: string | null
+  decidirMusica?: () => Promise<[Escolha3112, Escolha3112]>
+  somenteCatalogo?: boolean
   /** Voz clássica: a chave do cache e quem a produz (TTS + Whisper + cache). null = não aquecível. */
   voz: { chave: string; produzir: () => Promise<boolean> } | null
   /** Vozes por cena (estrada hollywood): uma tarefa por cena, rodadas em grupos de 3. */
@@ -84,7 +89,8 @@ export async function reservarAquecimento(db: BancoDoAquecimento, pedido: Pedido
     versao: AUDIO_NO_CLIQUE_VERSAO,
     generation_id: pedido.generationId,
     iniciado_em: new Date(agora).toISOString(),
-    musica: pedido.promptMusica ? { prompt_sha: shaDoPrompt(pedido.promptMusica), status: 'pendente', ...(MUSICA_NO_CLIQUE_3112 === 'public' ? { tentativas: 0 } : {}) } : null,
+    musica: pedido.decidirMusica ? { lendo: true, prompt_sha: '', status: 'pendente', tentativas: 0 }
+      : pedido.promptMusica ? { prompt_sha: shaDoPrompt(pedido.promptMusica), status: 'pendente', ...(MUSICA_NO_CLIQUE_3112 === 'public' ? { tentativas: 0 } : {}) } : null,
     voz: pedido.voz ? { chave: pedido.voz.chave, status: 'pendente' } : null,
     cenas: pedido.cenas.length > 0 ? { status: 'pendente', total: pedido.cenas.length } : null,
   }
@@ -111,16 +117,29 @@ export async function executarAquecimento(deps: DepsDoAquecimento, pedido: Pedid
   }
   const t0 = deps.agora()
   const partes: Promise<unknown>[] = []
-  if (pedido.promptMusica && estado.musica) {
-    const promptMusica = pedido.promptMusica
+  if ((pedido.promptMusica || pedido.decidirMusica) && estado.musica) {
     partes.push((async () => {
+      const versoes = pedido.decidirMusica ? await pedido.decidirMusica() : undefined
+      let promptMusica = versoes?.[0].prompt ?? pedido.promptMusica
+      if (versoes) {
+        const escolha = versoes[0]
+        const pronta = !promptMusica || pedido.somenteCatalogo
+        if (pronta) return gravar({ musica: { escolha, prompt_sha: shaDoPrompt(escolha.prompt), status: 'pronta', tentativas: 0 } })
+        if (MUSICA_NO_CLIQUE_3112 !== 'public') await gravar({ musica: { escolha, prompt_sha: shaDoPrompt(escolha.prompt), status: 'pendente', tentativas: 1 } })
+      }
+      if (!promptMusica) return
       if (MUSICA_NO_CLIQUE_3112 === 'public') {
         const prazo = t0 + Math.min(150_000, pedido.esperaDaTrilhaMs ?? 150_000)
         let musica = estado.musica!
         for (let tentativas = 1; tentativas <= 3 && deps.agora() < prazo; tentativas++) {
           let falha: FalhaLyria = { http: null, tipo: 'rede' }
           const motivo = (erro: FalhaLyria) => { falha = erro }
-          if (tentativas === 1) {
+          if (versoes) {
+            const escolha = versoes[(tentativas - 1) % 2]
+            promptMusica = escolha.prompt
+            musica = { ...musica, lendo: false, escolha, prompt_sha: shaDoPrompt(promptMusica), job: null }
+          }
+          if (tentativas === 1 || versoes) {
             // Registrar o envio antes do POST: a montagem pode chegar enquanto a fal ainda não devolveu o id.
             await gravar({ musica: { ...musica, tentativas } })
           }
@@ -190,6 +209,7 @@ const vivo = (reg: RegistroDoAquecimento, agora: number) => {
  */
 export async function musicaAquecida(a: {
   db: BancoDoAquecimento
+  inicial?: RegistroDoAquecimento
   generationId: string
   prompt: string
   esperarLyria(job: LyriaJob, prazoAbsolutoMs: number, motivo?: MotivoLyria): Promise<string | null>
@@ -201,8 +221,14 @@ export async function musicaAquecida(a: {
   const sem = (motivo: string) => { a.motivo?.(motivo); return undefined }
   const nova = MUSICA_NO_CLIQUE_3112 === 'public'
   const prazo = a.agora() + (nova ? Math.min(15_000, a.orcamentoMs) : a.orcamentoMs)
-  let reg = await lerAquecimento(a.db, a.generationId)
-  const daqui = (r: RegistroDoAquecimento | null) => (r?.musica && r.musica.prompt_sha === shaDoPrompt(a.prompt) ? r.musica : null)
+  let reg = a.inicial ?? await lerAquecimento(a.db, a.generationId)
+  const daqui = (r: RegistroDoAquecimento | null) => {
+    if (a.inicial?.musica?.escolha) {
+      const m = r?.musica
+      return m?.escolha && m.escolha.clima === a.inicial.musica.escolha.clima && m.prompt_sha === shaDoPrompt(m.escolha.prompt) ? m : null
+    }
+    return r?.musica && r.musica.prompt_sha === shaDoPrompt(a.prompt) ? r.musica : null
+  }
   let m = daqui(reg)
   if (!reg) return sem('registro_indisponivel')
   if (!m) return sem(reg.musica ? 'outro_prompt' : 'sem_pedido')
@@ -216,15 +242,19 @@ export async function musicaAquecida(a: {
       const job = m.job
       if (!job) {
         // Só o POST inicial pode ainda não ter saído. Depois de uma falha, sem substituto vivo, não esperar.
-        if (vistos.size || m.falha || !reg || !vivo(reg, a.agora()) || a.agora() >= limitePost)
+        if ((!m.escolha && (vistos.size || m.falha)) || !reg || !vivo(reg, a.agora()) || a.agora() >= limitePost)
           return m.tentativas === 0 && !vistos.size ? sem('sem_pedido') : catalogo('sem_job')
         await a.dormir(Math.min(1000, limitePost - a.agora()))
       } else {
         if (!job.statusUrl?.startsWith('https://') || !job.responseUrl?.startsWith('https://')) return catalogo('sem_job')
-        if (vistos.has(job.requestId) || vistos.size >= 3 || a.agora() >= prazo) return catalogo('falhou')
-        vistos.add(job.requestId)
-        const url = await a.esperarLyria(job, prazo, () => {}).catch(() => null)
-        if (url) return url
+        if (vistos.has(job.requestId) || vistos.size >= 3 || a.agora() >= prazo) {
+          if (!m.escolha || a.agora() >= prazo) return catalogo('falhou')
+          await a.dormir(Math.min(500, prazo - a.agora()))
+        } else {
+          vistos.add(job.requestId)
+          const url = await a.esperarLyria(job, prazo, () => {}).catch(() => null)
+          if (url) return url
+        }
       }
       reg = await lerAquecimento(a.db, a.generationId)
       m = daqui(reg)
@@ -302,19 +332,36 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
   const agora = a.agora ?? (() => Date.now())
   const dormir = a.dormir ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   let prazoDaVoz: number | null = null
+  let comEscolha = false
   // O que a montagem achou do clique (vai no evento compose_stage_timing): sem = nada aquecido; pronta/esperada = reaproveitou.
   const relato: { motivo_musica?: string; musica: 'sem' | 'pronta' | 'nao_veio'; voz: 'sem' | 'esperada'; cenas: number } = { musica: 'sem', voz: 'sem', cenas: 0 }
   const esperar = (parte: 'voz' | 'cenas', chave: string): Promise<E | null> => {
     if (prazoDaVoz === null) prazoDaVoz = agora() + ESPERA_DA_VOZ_MS
     return esperarVozDoClique({ db: a.db, generationId: a.generationId, parte, chave, buscar: () => a.lookup(chave), prazoAbsolutoMs: prazoDaVoz, agora, dormir }).catch(() => null) as Promise<E | null>
   }
-  return {
-    relato,
-    musica: async (prompt: string) => {
+  const musica = async (prompt: string, inicial?: RegistroDoAquecimento, orcamentoMs = a.orcamentoLyriaMs) => {
       delete relato.motivo_musica
-      const r = await musicaAquecida({ db: a.db, generationId: a.generationId, prompt, esperarLyria: a.esperarLyria, orcamentoMs: a.orcamentoLyriaMs, agora, dormir, motivo: v => { relato.motivo_musica = v } }).catch(() => undefined)
+      const r = await musicaAquecida({ db: a.db, generationId: a.generationId, prompt, inicial, esperarLyria: a.esperarLyria, orcamentoMs, agora, dormir, motivo: v => { relato.motivo_musica = v } }).catch(() => undefined)
       relato.musica = typeof r === 'string' ? 'pronta' : r === null ? 'nao_veio' : 'sem'
       return r
+  }
+  return {
+    relato,
+    musica,
+    get comEscolha() { return comEscolha },
+    escolhaDoClique: async () => {
+      if (!musicaDaHistoriaLigada()) return null
+      const limite = agora() + Math.min(15_000, a.orcamentoLyriaMs)
+      let reg = await lerAquecimento(a.db, a.generationId)
+      while (reg?.musica?.lendo && reg.musica.status === 'pendente' && vivo(reg, agora()) && agora() < limite) {
+        await dormir(Math.min(250, limite - agora()))
+        reg = await lerAquecimento(a.db, a.generationId)
+      }
+      const m = reg?.musica
+      if (!reg || !m?.escolha || typeof m.escolha.prompt !== 'string' || m.prompt_sha !== shaDoPrompt(m.escolha.prompt)) return null
+      comEscolha = true
+      const url = m.escolha.clima && m.tentativas ? await musica(m.escolha.prompt, reg, Math.max(0, limite - agora())) : null
+      return { clima: m.escolha.clima, url: url ?? null }
     },
     voz: async (chave: string) => {
       const r = await esperar('voz', chave)

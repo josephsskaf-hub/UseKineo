@@ -23,6 +23,7 @@ import {
 import { narrationLanguage } from '@/lib/textLanguage' // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23
 import { normalizeAspect } from '@/lib/aspect' // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23
 import { salvageScriptNarration, stripScriptMarkers } from '@/lib/scriptParser'
+import { lerAquecimento, musicaDaHistoriaLigada, shaDoPrompt } from '@/lib/audioNoClique'
 import { selectMusicForScript } from '@/lib/musicScore'
 import { grafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { escritaDivergente } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
@@ -519,10 +520,12 @@ export async function POST(req: NextRequest) {
     // KINEO-PARCEIRO-EYEBIBLE-2-1410 — o export limpo é o MESMO filme: no roteiro próprio de um motor clássico, a duração // KINEO-PARCEIRO-EYEBIBLE-2-1410
     // ASSINADA no claim do nascimento (o filme que a rota desceu para a fala e cobrou) vence a do seletor que o navegador // KINEO-PARCEIRO-EYEBIBLE-2-1410
     // guardou. Só leitura do claim verificado (dono + assinatura); só encurta; qualquer falha = a duração de antes. // KINEO-PARCEIRO-EYEBIBLE-2-1410
+    let geracaoVerificada3112 = ''
     const geracaoDoFilme = typeof body.generation_id === 'string' ? body.generation_id.trim().slice(0, 128) : '' // KINEO-PARCEIRO-EYEBIBLE-2-1410
     if (geracaoDoFilme && rebuildQualityOf(body.quality) === 'cinematic_ai') { // KINEO-PARCEIRO-EYEBIBLE-2-1410
       const nascimento = await loadVerifiedCinematicClaim({ db: admin, secret: serviceRoleKey, userId: user.id, generationId: geracaoDoFilme }).catch(() => null) // KINEO-PARCEIRO-EYEBIBLE-2-1410
       if (nascimento?.ok && nascimento.claim && nascimento.claim.status === 'settled') { // KINEO-PARCEIRO-EYEBIBLE-2-1410
+        geracaoVerificada3112 = geracaoDoFilme
         duration = duracaoDoFilmeAssinada({ pedida: duration, quality: nascimento.claim.quality, claimResponse: nascimento.claim.response }) // KINEO-PARCEIRO-EYEBIBLE-2-1410
       } // KINEO-PARCEIRO-EYEBIBLE-2-1410
     } // KINEO-PARCEIRO-EYEBIBLE-2-1410
@@ -602,6 +605,13 @@ export async function POST(req: NextRequest) {
         vertical,
         seed: voiceoverScript,
         allowGeneration: false,
+        listarFaixas: pasta => admin.storage.from('music').list(pasta),
+        escolhaDoClique: async () => {
+          if (typeof geracaoVerificada3112 === 'undefined' || !geracaoVerificada3112 || !musicaDaHistoriaLigada()) return null
+          const m = (await lerAquecimento(admin, geracaoVerificada3112))?.musica
+          if (!m?.escolha || m.prompt_sha !== shaDoPrompt(m.escolha.prompt)) return null
+          return { clima: m.escolha.clima, url: m.status === 'pronta' && m.url?.startsWith('https://') ? m.url : null }
+        },
       })
     } catch {
       musicUrl = null

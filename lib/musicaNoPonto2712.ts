@@ -3,6 +3,17 @@
 // O nível vem do próprio MP3, sem decodificar: cada quadro traz o ganho global (ISO 11172-3, "global_gain", 1,5 dB por passo) logo depois do cabeçalho. É uma régua relativa: serve para comparar um trecho com
 // outro da mesma música, não para dizer o volume dela. Não leu, demorou ou não coube: a música toca do começo, como antes.
 
+/** O montador clássico omite a faixa 8 quando a voz é a do clipe.
+ * Mesma cama baixa do diálogo Hollywood. Preserva o áudio nativo e a emenda da fala longa. */
+export function trilhaNaFala3112(source: Record<string, unknown>, url: string): Record<string, unknown> {
+  const duration = Number(source.duration)
+  if (!Array.isArray(source.elements) || !(duration > 0) || source.elements.some(e => e?.type === 'audio' && Number(e.track) === 8)) return source
+  return { ...source, elements: [...source.elements, {
+    type: 'audio', track: 8, time: 0, duration, source: url, volume: '7%', loop: true,
+    audio_fade_in: Math.min(0.8, duration / 2), audio_fade_out: Math.min(1.2, duration / 2),
+  }] }
+}
+
 export type ModoDaMusica2712 = 'off' | 'internal' | 'public'
 /** 'off' = toda música toca do começo. */
 export const MUSICA_NO_PONTO_2712: ModoDaMusica2712 = 'public'

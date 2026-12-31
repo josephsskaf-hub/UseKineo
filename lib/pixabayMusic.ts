@@ -36,6 +36,7 @@
  */
 
 const OPENVERSE_API = 'https://api.openverse.org/v1/audio/'
+import type { Clima3112 } from '@/lib/musicaDaHistoria3112'
 
 // Dark/cinematic/phonk-adjacent searches matching the channel's style.
 const SEARCH_QUERIES = [
@@ -88,6 +89,30 @@ const FALLBACK_TRACKS = [
 // sempre os mesmos". Não era impressão — era o catálogo.
 // Agora 6 climas e 59 faixas, ZERO repetida entre grupos.
 export type MusicMood = 'suspense' | 'epic' | 'hustle' | 'tech' | 'emotional' | 'nature'
+
+export const catalogo3112: Record<Clima3112, MusicMood> = {
+  tender: 'emotional', playful: 'nature', funny: 'nature', wonder: 'nature',
+  adventure: 'epic', hopeful: 'emotional', romantic: 'emotional', celebration: 'nature',
+  calm: 'nature', melancholic: 'emotional', grief: 'emotional', mysterious: 'suspense',
+  tense: 'suspense', eerie: 'suspense', battle: 'epic', epic: 'epic', modern_tech: 'tech', energetic: 'hustle',
+}
+
+// Bucket público music, prefixo <clima>/. A primeira faixa enviada cria a pasta.
+export type ListarFaixas3112 = (prefixo: string) => Promise<{ data: { name: string }[] | null; error: unknown }>
+export async function faixaDaHistoria3112(c: Clima3112, seed?: string, listar?: ListarFaixas3112) {
+  if (!Object.prototype.hasOwnProperty.call(catalogo3112, c)) return null
+  if (listar) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 1000) })
+      const pasta = await Promise.race([listar(c), limite])
+      const mp3 = pasta?.error ? [] : (pasta?.data ?? []).map(f => f.name).filter(n => /^[^/\\]+\.mp3$/i.test(n)).sort()
+      if (mp3.length) return `${SUPABASE_MUSIC_BASE}/${c}/${encodeURIComponent(mp3[pickIndex(mp3.length, seed, c)])}`
+    } catch { /* pasta vazia, indisponível ou ainda sem permissão de leitura */ }
+    finally { clearTimeout(timer) }
+  }
+  return getBackgroundMusicUrl(seed, catalogo3112[c])
+}
 
 // KINEO-MUSIC-SINERGIA-2026-08-19 (fundador: "a trilha precisa ter sinergia
 // com o vídeo, em TODOS os motores"). Três defeitos consertados aqui, sem

@@ -77,7 +77,7 @@ import { CHECK_LIMIT_MS, enabled as firstLookEnabled, firstLook } from '@/lib/fi
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
-import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
+import { trilhaNaFala3112, entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
 import { letras2812, linhasDaTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo — tempo por etapa da montagem (linha própria)
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
@@ -2880,6 +2880,8 @@ export async function POST(req: NextRequest) {
           rawScript: `${rawVoiceover}\n${String(body.topic ?? '')}`,
           vertical,
           seed: voiceoverScript,
+          escolhaDoClique: audioDoClique.escolhaDoClique,
+          listarFaixas: pasta => composeAdmin.storage.from('music').list(pasta),
           lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
         })
       } catch {
@@ -2916,6 +2918,10 @@ export async function POST(req: NextRequest) {
         )
       }
       // [TRAVA 8.2 — "vamos fazer isso rápido agora", fundador 01/10] KINEO-LOGO-DA-MARCA-2026-10-01 — o logo da empresa da conta entra depois de montado (como o "sem legenda" do Ads); lib/compose não muda; busca que falha = filme sem logo.
+      if (hollywoodMusicUrl && audioDoClique.comEscolha && musicaNoPontoLigada2712(contaDaCasaExata(user.email))) {
+        const ponto = await medirPonto2712(hollywoodMusicUrl, Number(hollywoodSource.duration) + 3)
+        hollywoodSource = entrarNaMusica2712(hollywoodSource, hollywoodMusicUrl, ponto)
+      }
       withBrandLogo(hollywoodSource, await findBrandLogoUrl(authenticatedUserId, composeAdmin)) // KINEO-LOGO-DA-MARCA-2026-10-01
       // KINEO-GANCHO-1Q-2026-10-03 (pedido da sessão CEO em nome do fundador, 03/10) — a 1ª frase da narração escrita no topo de 0 a 2,5 s (o público do TikTok sai em 0:02); só contas internas enquanto GANCHO_1Q_PUBLIC=false; entra depois de montado e depois do logo (a posição é medida contra ele); lib/compose não muda.
       { const g = withHookFirstFrame(hollywoodSource, { interna: isInternalEmail(user.email), narration: hookNarration(narrationBlocks, voiceoverScript), font: captionFontFor(language) }); if (g.applied) console.log(`[compose] KINEO-GANCHO-1Q-2026-10-03 hollywood: "${g.phrase}" y=${g.y}`) } // KINEO-GANCHO-1Q-2026-10-03
@@ -3351,6 +3357,8 @@ export async function POST(req: NextRequest) {
           seed: voiceoverScript,
           // KINEO-ADS-ESTILO-2026-09-26 — clima escolhido no Studio Ads; musicDirection só aceita o vocabulário controlado.
           ...(typeof body.music_mood === 'string' ? { musicMood: body.music_mood.slice(0, 40) } : {}),
+          escolhaDoClique: audioDoClique.escolhaDoClique,
+          listarFaixas: pasta => composeAdmin.storage.from('music').list(pasta),
           lyriaPronta: audioDoClique.musica, // KINEO-FILME-RAPIDO-1710 — a trilha pedida no clique, só com o MESMO prompt
         })
       } catch {
@@ -4003,7 +4011,11 @@ export async function POST(req: NextRequest) {
       },
     })
     source = captionSelection.source
-    if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) { // MUSICA-NO-PONTO-2712 — o filme falado não leva trilha: não espera a medida. Só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
+    if (musicUrl && composeInputs.falaDoMotor === true && audioDoClique.comEscolha) {
+      source = trilhaNaFala3112(source, musicUrl)
+      if (pontoDaMusica2712) source = entrarNaMusica2712(source, musicUrl, await pontoDaMusica2712)
+    }
+    if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) { // MUSICA-NO-PONTO-2712 — a fala do motor é tratada acima. Só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
       const ponto = await pontoDaMusica2712
       source = entrarNaMusica2712(source, musicUrl, ponto)
       void writeServerEvent({ name: 'musica_no_ponto_2712', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId ?? null, metadata: { generation_id: generationId, ...ponto, filme: Number(source.duration) || null } }).catch(() => false)
