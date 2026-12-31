@@ -52,6 +52,10 @@ Answer only JSON.`
 
 const schema = {"type":"object","additionalProperties":false,"required":["kind","why","object","l1","l2","l3","place","s1","s2","s3"],"properties":{"kind":{"type":"string","enum":["story","other"]},"why":{"type":"string"},"object":{"type":"string"},"l1":{"type":"string"},"l2":{"type":"string"},"l3":{"type":"string"},"place":{"type":"string"},"s1":{"type":"string"},"s2":{"type":"string"},"s3":{"type":"string"}}}
 
+// Quem paga precisa de 40 palavras no mínimo; quem testa, 34.
+const tamanhoCurto = '11 to 15 words each, 36 to 42 words together.'
+const tamanhoCheio = '13 to 15 words each, 41 to 44 words together, short everyday words of one or two syllables.'
+
 const semPonto = (texto: string) => texto.trim().replace(/\.$/, '').trimEnd()
 
 const rotulo = /^(?![^\r\n]*\[[ \t]*Pexels\b)([ \t]*(?:HOOK|MICRO REWARD ?[123]|ESCALATION|RHYTHM|PAYOFF)[ \t]*(?:\([^\r\n)]*\))?[ \t]*:[ \t]*)\[([^\[\]\r\n]+)\]/gim
@@ -187,7 +191,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
   const executar = async () => {
     const { ideia, lingua, faixa } = p
     const leitura = lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
-    const mensagens = [{ role: 'system', content: sistema }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + ideia }]
+    const mensagens = [{ role: 'system', content: faixa.min < 40 ? sistema : sistema.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + ideia }]
     for (let i = 0; i < 2; i++) {
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
@@ -212,9 +216,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!d) return fim('json')
       if (d.kind === 'other') return fim('other')
       const linhas = [d.l1, d.l2, d.l3].map(t => t.trim())
-      const lugar = semPonto(d.place).replace(/^./u, letra => letra.toLowerCase())
+      let lugar = semPonto(d.place).replace(/^./u, letra => letra.toLowerCase())
       const acoes = [d.s1, d.s2, d.s3].map(semPonto)
       if (!lugar || acoes.some(t => !t) || [...linhas, ...acoes, lugar].some(t => /[\r\n\[\]]/.test(t))) return fim('formato')
+      // Pista comprida: sai o meio da descrição; o lugar e a luz ficam, iguais nas três cenas.
+      const partes = lugar.split(', ')
+      if (partes.length > 2 && acoes.some(acao => Array.from(acao + ', ' + lugar).length > 200)) lugar = partes[0] + ', ' + partes[partes.length - 1]
       const cenas = acoes.map(acao => acao + ', ' + lugar)
       if (cenas.some(t => Array.from(t).length > 200)) return fim('formato')
       const fala = linhas.join(' ')
