@@ -1067,7 +1067,7 @@ function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Re
   const response = current.response
   const marker = response?.kling4_trial as Record<string, unknown> | undefined
   if ((current.status !== 'done' && current.status !== 'settled') || current.quality !== 'cinematic_ai' || response?.duration !== 15 || response.aspect !== '9:16' ||
-      !marker || marker.version !== 'kling4_trial_2810' || marker.engine_used !== 'kling4' || marker.motor_do_clipe !== 'gemini_omni_flash' ||
+      !marker || marker.prazo_final_3112 || marker.version !== 'kling4_trial_2810' || marker.engine_used !== 'kling4' || marker.motor_do_clipe !== 'gemini_omni_flash' ||
       current.falRequestIds.length !== 1 || current.falRequestIds[0] !== geminiRequestId || marker.original_request_id !== geminiRequestId ||
       !MODELOS_GEMINI_DO_GRATIS.includes(current.falModels[0]) /* KINEO-TRIAL-OMNI-0212: era só GEMINI_OMNI_REF_MODEL */ || current.authorizedCompletedUrls.some(Boolean)) return null
   return marker
@@ -1133,7 +1133,7 @@ export async function vincularVidu3112(a: {
   const erro = { ok: false as const, error: 'invalid Vidu transition', conflict: true }
   if (!atual || !m || c.userId !== a.userId || c.generationId !== a.generationId || c.status !== 'settled' ||
       c.falRequestIds.length !== 1 || c.authorizedCompletedUrls[0] || m.original_request_id !== atual ||
-      m.fallback_started || !validCompletedUrl(op.url ?? null)) return erro
+      m.prazo_final_3112 || m.fallback_started || !validCompletedUrl(op.url ?? null)) return erro
   const queda = m.gemini_queda as QuedaDoGemini2511 | undefined
   const antes = m.vidu_3112 as MarcaVidu | undefined
   let id = atual, model = c.falModels[0], input = Array.isArray(c.response?.scene_fal_inputs) && c.response.scene_fal_inputs[0]
@@ -1155,7 +1155,7 @@ export async function vincularVidu3112(a: {
   const response = normalizeResponse({ ...c.response, fal_request_ids: [id], fal_model: model, fal_models: [model],
     scene_fal_inputs: [input], terminal_failed_jobs: [], kling4_trial: { ...m, vidu_3112: v, original_request_id: id,
       ...(op.token && { reserva_de: 'gemini_omni_flash', gemini_request_id: atual, gemini_queda: { ...queda, estado: 'feita' } }),
-      ...(id !== atual && { submitted_at: new Date(agora).toISOString() }),
+      ...(id !== atual && { primeiro_envio_3112: m.primeiro_envio_3112 ?? m.submitted_at, submitted_at: new Date(agora).toISOString() }),
       motor_do_clipe: op.klingId ? 'kling4' : 'vidu_q4' } })
   if (!response) return erro
   const next = withSignature(a.secret, { ...c, response, responseHash: cinematicValueHash(response),
@@ -1277,6 +1277,24 @@ export async function switchKling4TrialToSeedanceFallback(args: {
   return updateClaim({ db: args.db, secret: args.secret, previous: current, next: candidate })
 }
 
+// A expiração e a entrega disputam a mesma assinatura. A decisão sobrevive à
+// interrupção entre a gravação e o estorno pelo finalizador comum.
+export async function expirarFilmeVidu3112(a: {
+  db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
+}, custo: number): Promise<CinematicClaimMutation> {
+  const c = a.claim, id = c.falRequestIds[0]
+  const m = c.response?.kling4_trial as Record<string, unknown> | undefined
+  if (!id || c.falRequestIds.length !== 1 || !m || !c.response || c.status !== 'settled' ||
+      c.generationId !== a.generationId || c.userId !== a.userId || c.authorizedCompletedUrls[0] ||
+      m.original_request_id !== id || m.prazo_final_3112 || (!m.vidu_3112 && !m.ativar_vidu_3112)) {
+    return { ok: false, error: 'invalid trial deadline', conflict: true }
+  }
+  const response = { ...c.response, kling4_trial: { ...m, prazo_final_3112: true, custo_perdido_usd: custo },
+    terminal_failed_jobs: [{ requestId: id, model: c.falModels[0] }] }
+  const next = withSignature(a.secret, { ...c, response, responseHash: cinematicValueHash(response) })
+  return updateClaim({ db: a.db, secret: a.secret, previous: c, next })
+}
+
 export async function authorizeCinematicCompletedUrls(args: {
   db: SupabaseClient
   secret: string
@@ -1291,6 +1309,7 @@ export async function authorizeCinematicCompletedUrls(args: {
     return { ok: false, error: `cannot authorize URLs for ${current.status} claim`, conflict: true }
   }
   const trial = current.response?.kling4_trial as Record<string, unknown> | undefined
+  if (trial?.prazo_final_3112) return { ok: false, error: 'trial deadline closed', conflict: true }
   if (trial?.version === 'kling4_trial_2810' && trial.fallback_started === true &&
       args.completed.some(item => item.requestId === trial.original_request_id)) {
     return { ok: false, error: 'Kling source excluded by started fallback', conflict: true }

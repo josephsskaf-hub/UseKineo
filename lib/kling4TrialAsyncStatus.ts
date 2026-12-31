@@ -1,7 +1,8 @@
+import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './cinematic/prazoVidu3112'
 import { acompanharVidu3112 } from './cinematic/acompanharVidu3112'
 import { ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { acertarTeto2912, cancelarKling2912, usaTeto2912 } from './cinematic/motorCaiu2912'
+import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
 import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
@@ -66,6 +67,7 @@ export async function advanceKling4TrialStatus(
   }
   if (engine !== 'kling4') return { kind: 'ordinary', claim: args.claim }
   const vidu = storedMarker?.vidu_3112 as MarcaVidu | undefined
+  if (vidu && !filmeNoGemini2511(args.claim) && (args.now ?? Date.now()) >= prazoVidu3112(args.claim.response)) return encerrarNoPrazo3112(args)
   if (vidu && filmeNoGemini2511(args.claim) && (storedMarker?.motor_2912 as { semKling?: string })?.semKling)
     return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) })
   if (vidu && (ehVidu3112(args.claim.falModels[0]) ||
@@ -103,7 +105,7 @@ export async function advanceKling4TrialStatus(
     if (decisao === 'kling_done' && noPrazo?.url) return pronto(noPrazo.url)
     if (decisao === 'esperar') return { kind: 'pending', claim }
     if (vidu && decisao === 'timeout' && (!noPrazo?.vivo ||
-        !await cancelarKling2912(requestId, false, true).catch(() => false))) return { kind: 'pending', claim }
+        !await cancelarReservaUmaVez3112(args, requestId, false).catch(() => false))) return { kind: 'pending', claim }
     if (vidu && decisao === 'timeout') reason = 'provider_failed'
     if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }
   }

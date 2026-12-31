@@ -17,7 +17,7 @@ const kling = 'kling/v4/image-to-video'
 const clipe = id=>'https://v3.fal.media/'+id+'.mp4'
 const json = (body,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body})
 function laboratorio() {
-  const inicio=Date.now(), posts=[], puts=[], devolucoes=[], consultas=[]
+  const eventos=[], inicio=Date.now(), posts=[], puts=[], devolucoes=[], consultas=[]
   let agora=inicio, proximo=2
   const inicial={g1:'IN_QUEUE',g2:'IN_QUEUE',g3:'IN_QUEUE',v:'IN_QUEUE',k:'IN_QUEUE',cancelar:'CANCELLED'}
   let estado
@@ -32,8 +32,10 @@ function laboratorio() {
     const id=url.split('/requests/')[1].split('/')[0]
     if(init.method==='PUT'){
       puts.push(id)
+      if (estado.rede) throw Error('offline')
       return json({request_id:id,status:estado.cancelar},estado.cancelar==='CANCELLED'?200:202)
     }
+    if(estado.rede) throw Error('offline')
     const v=estado[id]
     if(url.endsWith('/status')){
       consultas.push(id)
@@ -48,7 +50,7 @@ function laboratorio() {
   const mocks={
     '@/lib/falAlert':{},'@fal-ai/client':{fal:{config(){}}},
     '@/lib/cinematic/dialogoVira2412':{DIALOGO_VIRA_2412_VERSAO:'dialogo_vira_fala_2412_v1'},
-    '@/lib/serverEvents':{writeServerEvent:async()=>true},
+    '@/lib/serverEvents':{writeServerEvent:async e=>{eventos.push(e);return true}},
     '@/lib/credits/refund':{refundRenderCredits:async ref=>{devolucoes.push(ref);return 45}},
   }
   const motor=createOfflineLoader({env:{FAL_KEY:'fake'},globals:{fetch:fila,Date:Relogio,AbortSignal,AbortController,setTimeout,clearTimeout},mocks:{
@@ -72,7 +74,7 @@ function laboratorio() {
   return function filme({pago=false,vidu=true}={}) {
     Object.assign(f.birth,structuredClone(nascimento))
     f.events.splice(0,f.events.length,f.birth)
-    for(const lista of [posts,puts,devolucoes,consultas,f.operations,f.logs])lista.length=0
+    for(const lista of [eventos,posts,puts,devolucoes,consultas,f.operations,f.logs])lista.length=0
     agora=inicio
     proximo=2
     estado={...inicial}
@@ -101,7 +103,8 @@ function laboratorio() {
     const passo=async(s,mudancas,fechada)=>{
       agora=inicio+s*1000
       Object.assign(estado,mudancas)
-      const r=fechada?await robo():await aba(posts.includes('g2')?'g2':'g1')
+      const tela=()=>aba(posts.includes('g2')?'g2':'g1')
+      const r=fechada==='simultaneas'?await Promise.all([tela(),robo()]):fechada?await robo():await tela()
       const c=await ler()
       assert.equal(c.creditCost,45)
       assert.equal(debits.length,1)
@@ -109,7 +112,17 @@ function laboratorio() {
       if(c.status==='settled')assert.equal(c.resolutionReference,referencia)
       return r
     }
-    return {robo,aba,ler,passo,posts,puts,consultas,devolucoes,referencia}
+    const relogioRobo=async s=>{
+      agora=inicio+s*1000
+      const db={...f.db,from(table){
+        const q=f.db.from(table), or=q.or
+        q.or=expr=>expr.startsWith('metadata->response->kling4_trial') ? q : or(expr)
+        return q
+      }}
+      await motor('@/lib/cinematic/prazosDoRobo3112').prazosDoRobo3112(db,f.secret,async ms=>{agora+=ms})
+      return (agora-inicio)/1000
+    }
+    return {robo,aba,ler,passo,posts,puts,consultas,devolucoes,referencia,eventos,debits,relogioRobo}
   }
 }
 const filme=laboratorio()
@@ -161,24 +174,24 @@ ordem('resultado de outro pedido',[...terceiro,[100,{trocado:'g3',g3:'ok'}],[110
 ordem('erro de outro pedido',[...terceiro,[100,{trocado:'g3',g3:422,v:504}],[110,{k:422}],[120,{trocado:null,g3:'ok'}]],['g2','v','g3','k'],'g3')
 ordem('fila 8 min',[...kFinal,[639,{}],[640,{}]],['v','k'])
 ordem('vazio 8 min',[...kFinal,[639,{k:'vazio'}],[640,{}]],['v','k'])
-ordem('processamento 12 min',[...kFinal,[640,{k:'IN_PROGRESS'}],[879,{}],[880,{}]],['v','k'])
+ordem('processamento 12 min',[...kFinal,[640,{k:'IN_PROGRESS'}],[719,{}],[720,{}]],['v','k'])
 ordem('cancelamento inconclusivo',[...kFinal,[640,{cancelar:'CANCELLATION_REQUESTED'}],[650,{k:503}],[660,{k:'ok'}]],['v','k'],'k')
 ordem('Omni ainda vivo',[...disputa,[160,{v:504}],[640,{}],[650,{g1:'ok'}]],['v','k'],'g1')
-ordem('POST 3 incerto',[...chance,[90,{postg3:503}],[100,{v:504}],[110,{k:422}],[900,{}]],['g2','v','g3','k'],'incerto')
-ordem('Kling começa tarde',[...disputa,[610,{g1:422,v:504}],[899,{k:'IN_PROGRESS'}],[900,{}]],['v','k'])
-ordem('Omni sozinho aos 15',[...disputa,[160,{v:504}],[170,{k:422}],[899,{g1:'IN_PROGRESS'}],[900,{}]],['v','k'])
-ordem('Omni 3 sozinho aos 15',[...terceiro,[110,{v:504}],[120,{k:422}],[900,{}]],['g2','v','g3','k'])
-ordem('Omni 3 cancelamento aceito',[...terceiro,[110,{v:504}],[120,{k:422}],[900,{cancelar:'CANCELLATION_REQUESTED'}]],['g2','v','g3','k'],'incerto')
-ordem('Omni 3 resultado alheio no limite',[...terceiro,[110,{v:504}],[120,{k:422}],[900,{trocado:'g3',g3:'ok'}]],['g2','v','g3','k'],'incerto')
-ordem('dois cancelamentos',[...disputa,[610,{v:504}],[900,{}]],['v','k'])
-ordem('vence no limite',[...disputa,[610,{v:504}],[900,{k:'ok'}]],['v','k'],'k')
-ordem('fila com 202',[...kFinal,[640,{cancelar:'CANCELLATION_REQUESTED'}],[900,{}]],['v','k'],'incerto')
-ordem('503 no limite',[...kFinal,[640,{k:503}],[900,{}]],['v','k'],'incerto')
+ordem('POST 3 incerto',[...chance,[90,{postg3:503}],[100,{v:504}],[110,{k:422}],[720,{}]],['g2','v','g3','k'])
+ordem('Kling começa tarde',[...disputa,[610,{g1:422,v:504}],[719,{k:'IN_PROGRESS'}],[720,{}]],['v','k'])
+ordem('Omni sozinho aos 12',[...disputa,[160,{v:504}],[170,{k:422}],[719,{g1:'IN_PROGRESS'}],[720,{}]],['v','k'])
+ordem('Omni 3 sozinho aos 12',[...terceiro,[110,{v:504}],[120,{k:422}],[720,{}]],['g2','v','g3','k'])
+ordem('Omni 3 cancelamento aceito',[...terceiro,[110,{v:504}],[120,{k:422}],[720,{cancelar:'CANCELLATION_REQUESTED'}]],['g2','v','g3','k'])
+ordem('Omni 3 resultado alheio no limite',[...terceiro,[110,{v:504}],[120,{k:422}],[720,{trocado:'g3',g3:'ok'}]],['g2','v','g3','k'])
+ordem('dois cancelamentos',[...disputa,[610,{v:504}],[720,{}]],['v','k'])
+ordem('vence no limite',[...disputa,[610,{v:504}],[720,{k:'ok'}]],['v','k'],'k')
+ordem('fila com 202',[...kFinal,[640,{cancelar:'CANCELLATION_REQUESTED'}],[720,{}]],['v','k'])
+ordem('503 no limite',[...kFinal,[640,{k:503}],[720,{}]],['v','k'])
 async function verificar({nome,passos,envios,vencedor,op},fechada){
   const w=filme(op)
   let r
   for(const [s,estado] of passos){
-    assert.ok(s<=900)
+    assert.ok(s<=720)
     r=await w.passo(s,estado,fechada)
     if(s!==passos.at(-1)[0]||vencedor==='incerto'){
       assert.equal(fechada?r:r.status,fechada?'kling4_trial_pending':200,JSON.stringify([s,r,w.posts]))
@@ -188,10 +201,10 @@ async function verificar({nome,passos,envios,vencedor,op},fechada){
   }
   assert.deepEqual(w.posts,envios,JSON.stringify([r,w.posts]))
   const c=await w.ler()
-  if(nome==='Omni 3 sozinho aos 15')assert.equal(w.puts.at(-1),'g3')
-  if(nome==='Omni 3 resultado alheio no limite')assert.ok(!w.puts.includes('g3'))
-  if(nome==='dois cancelamentos')assert.deepEqual(w.puts,['k','g1'])
-  if(vencedor==='incerto'){assert.equal(c.status,'settled');return}
+  if(nome==='Omni 3 sozinho aos 12')assert.equal(w.puts.at(-1),'g3')
+  if(nome==='Omni 3 resultado alheio no limite')assert.equal(w.puts.filter(id=>id==='g3').length,1)
+  if(nome==='dois cancelamentos')assert.deepEqual(w.puts.sort(),['g1','k'])
+  if(vencedor==='incerto'){assert.equal(c.status,'settled');return} // só antes do prazo
   if(vencedor){
     const url=clipe(vencedor)
     assert.equal(fechada?r?.url:r.body.clips?.[0]?.url,url,JSON.stringify(r))
@@ -241,3 +254,72 @@ for(const fechada of [false,true])for(const c of casos){
 }
 assert.equal(erros,0)
 console.log('PASS F29',casos.length,'ordens x aba e robô')
+
+const falhasNoPrazo=w=>w.eventos.filter(e=>e.name==='reserva_vidu_3112' && e.metadata.motivo==='prazo_final')
+for(const modo of [false,true,'simultaneas']){
+  for(const caso of ['202','rede','pronto715','pronto725','disputa']){
+    const w=filme()
+    const ganhou=caso==='pronto715'
+    await w.passo(150,{},modo)
+    assert.deepEqual(w.posts,['v'])
+    const op={cancelar:'CANCELLATION_REQUESTED',rede:caso==='rede'}
+    // O prazo intermediário só pode pedir o cancelamento uma vez.
+    if(caso!=='disputa'){
+      await w.passo(630,op,modo)
+      await w.passo(670,{},modo)
+      assert.equal(w.devolucoes.length,0)
+    }
+    if(ganhou)await w.passo(715,{v:'ok'},modo)
+    else await w.passo(719,op,modo)
+    assert.equal(w.devolucoes.length,0)
+    const r=await w.passo(720,op,modo)
+    const fim=await w.ler()
+    assert.equal(fim.status,ganhou?'settled':'released',caso+' '+modo+' '+JSON.stringify(r))
+    assert.equal(fim.authorizedCompletedUrls[0],ganhou?clipe('v'):null)
+    assert.equal(falhasNoPrazo(w).length,ganhou?0:1)
+    if(!ganhou){
+      assert.deepEqual(w.puts.slice().sort(),['g1','v'])
+      assert.equal(falhasNoPrazo(w)[0].metadata.custo_perdido_usd,2.6535)
+      assert.equal(fim.response.kling4_trial.custo_perdido_usd,2.6535)
+    }
+    await w.passo(725,{v:'ok',g1:'ok',rede:false},modo)
+    const tela=await w.aba()
+    assert.equal(tela.status,ganhou?200:404)
+    assert.equal((await w.ler()).authorizedCompletedUrls[0],ganhou?clipe('v'):null)
+    assert.deepEqual(w.devolucoes,ganhou?[]:[w.referencia])
+    assert.equal(w.debits.length,1)
+    assert.deepEqual(w.posts,['v'])
+    console.log('PASS prazo',modo||'aba',caso,ganhou?'clipe 715':'estorno 720')
+  }
+}
+
+for(const fase of [0,9,10,27,45,59]){
+  const w=filme()
+  await w.passo(150,{},true)
+  await w.passo(640,{rede:true},true)
+  for(let s=660+fase;s<=750;s+=60){
+    const fim=await w.relogioRobo(s)
+    if(w.devolucoes.length){
+      assert.ok(fim>=720 && fim<=750)
+      break
+    }
+  }
+  assert.equal((await w.ler()).status,'released')
+  assert.deepEqual(w.devolucoes,[w.referencia])
+}
+console.log('PASS relógio do robô em seis fases do minuto')
+
+const {cabemPerdas3112}=createOfflineLoader({})('@/lib/limiteCampanha3012')
+for(const [pais,teto] of [['BR',20000],['US',60000]]){
+  for(const excesso of [0,1]){
+    const filmes=[
+      {job_id:'filme',country:pais,reserved_milliusd:2355,settled_milliusd:3584},
+      {job_id:'demais',country:pais,reserved_milliusd:teto-5009+excesso},
+    ]
+    const perda={session_id:'filme',metadata:{custo_perdido_usd:5.0085}}
+    const db={from:n=>({select(){return this},eq(){return this},gt(){return this},
+      data:n==='events'?[perda,perda]:filmes,count:2})}
+    assert.equal(await cabemPerdas3112(db,pais,'2026-12-31'),!excesso,pais)
+  }
+}
+console.log('PASS tetos diário e de grupo, perda sem duplicação')

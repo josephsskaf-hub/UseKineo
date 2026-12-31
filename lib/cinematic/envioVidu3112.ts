@@ -1,5 +1,5 @@
 import { custoVidu3112, dadosVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
-import { cancelarGeminiNaFal, pollGeminiTrialVideo, EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
+import { pollGeminiTrialVideo, EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { motorCaiu2812 } from './motorCaiu2812'
 import { comMotivoDaRecusa2812 } from './recusaDoMotor2812'
@@ -22,15 +22,6 @@ export function consultarOmniVidu3112(id: string) {
     if (b?.request_id !== undefined && b.request_id !== id) return { ok: false, status: 404 } as Response
     if (status && b?.request_id === id && ['CANCELED', 'CANCELLED'].includes(b.status)) b.status = 'FAILED'
     return { ok: r.ok, status: r.status, json: async () => b } as Response
-  } })
-}
-
-export function cancelarOmniVidu3112(id: string) {
-  return cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: async (url, init) => {
-    const r = await fetch(url, init)
-    if (!r.ok) return r
-    const b = await r.json()
-    return { ok: b?.request_id === id && ['CANCELED', 'CANCELLED'].includes(b.status) } as Response
   } })
 }
 

@@ -68,6 +68,7 @@ import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
+import { prazosDoRobo3112 } from '@/lib/cinematic/prazosDoRobo3112'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { chaveDoFilme } from '@/lib/growth/filmePorEmail3012'
 import { VOLTA_EMAIL_3012, AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
@@ -666,6 +667,7 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILME-RAPIDO-1710
   if (!url || !secret || !RESEND_API_KEY) return rodadaDoResgate(req) // as mesmas recusas de sempre, lá dentro // KINEO-FILME-RAPIDO-1710
   const trava = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) // KINEO-FILME-RAPIDO-1710
+  await prazosDoRobo3112(trava, secret).catch(() => console.warn('[stranded] prazo Vidu indisponível'))
   const vez = await tomarVezDoCron(trava, 'finish-stranded-renders', STRANDED_RUN_LEASE_MS) // KINEO-FILME-RAPIDO-1710
   if (!vez.ok) { // KINEO-FILME-RAPIDO-1710
     console.log(`[stranded] rodada pulada: ${vez.motivo}`) // KINEO-FILME-RAPIDO-1710

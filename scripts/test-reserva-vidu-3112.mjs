@@ -73,6 +73,7 @@ const site = new Map([A,C,O,'lib/kling4TrialAsyncStatus.ts','lib/cinematic/gemin
 function fonte(f,s,m) {
   if(m==='site'&&site.has(f))return site.get(f)
   if(m==='viduOff'&&f==='lib/cinematic/reservaVidu3112.ts')return s.replace("Chave = 'internal'","Chave = 'off'")`)
+  .replace("eq(k,v){filtros.push", "eq(k,v){if(k==='metadata->>dia_envio')return {data:[],count:0};filtros.push")
   .replaceAll('text-to-video','image-to-video')
   .replace("prompt:'texto privado'","image_url:'https://foto.invalid/1',prompt:'texto privado'")
   .replace("input:{...entrada,multi_prompt","input:{...entrada,start_image_url:entrada.image_url,multi_prompt")
@@ -186,9 +187,9 @@ for(const [nome,op] of Object.entries({
 }))await caso('B1 corrida '+nome,async()=>{
   const w=curto({...op,estado:{g1:'vivo',v:op.v}})
   assert.equal((await w.status(150000)).kind,'pending')
-  assert.equal((await w.status(880000)).kind,'pending')
+  assert.equal((await w.status(710000)).kind,'pending')
   w.estado.g1='ok'
-  assert.equal((await w.status(881000)).kind,'kling_done')
+  assert.equal((await w.status(715000)).kind,'kling_done')
   assert.equal((await w.verificar()).falRequestIds[0],'g1')
 })
 for(const http of [503,408])for(const recusa of [true,false])await caso('B1 POST incerto '+http+' '+recusa,async()=>{

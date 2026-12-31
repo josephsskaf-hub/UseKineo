@@ -11299,7 +11299,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!refunded) return NextResponse.json({ error: 'Your automatic credit refund is still being confirmed.', reason: 'refund_pending', refunded: false, saved: true, retryable: false }, { status: 503 })
         return NextResponse.json({ reason: 'free_films_full_today', refunded: true, saved: true }, { status: 422 })
       }
-      const conferirGrupo = (jaReservou: boolean) => grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou)
+      const conferirGrupo = (jaReservou: boolean) => grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou, vidu3112.ativo)
       const cheio = gratis3012 ? await conferirGrupo(false) : null
       if (cheio) return await pararNoTeto('outros')
       kling4Trial = await orchestrateKling4Trial({

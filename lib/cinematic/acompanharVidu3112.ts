@@ -1,6 +1,7 @@
+import { cancelarReservaUmaVez3112, prazoVidu3112 } from './prazoVidu3112'
 import { randomUUID } from 'node:crypto'
 import { vincularVidu3112, transicaoMotor2912, type CinematicClaim } from './claim'
-import { acertarTeto2912, cancelarKling2912, usaTeto2912, type Motor2912 } from './motorCaiu2912'
+import { acertarTeto2912, usaTeto2912, type Motor2912 } from './motorCaiu2912'
 import { corridaCabe3112 } from '@/lib/limiteCampanha3012'
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget'
 import { KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
@@ -16,7 +17,7 @@ type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
 export async function complementoVidu3112(a: Args, m: Record<string, unknown>) {
   if (!usaTeto2912(m)) return true
   if (!await acertarTeto2912(a, 'reserve_race')) return false
-  if (await corridaCabe3112(a.db, typeof m.country === 'string' ? m.country : null, a.generationId, Date.parse(String(m.submitted_at)))) return true
+  if (await corridaCabe3112(a.db, typeof m.country === 'string' ? m.country : null, a.generationId, Date.parse(String(m.primeiro_envio_3112 ?? m.submitted_at)), true)) return true
   await acertarTeto2912(a, 'cancelled_omni')
   return false
 }
@@ -61,7 +62,12 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
       : vincularVidu3112(base, fim, now, { klingId, entrada: input })
   let salvo = await salvar().catch(() => null)
   if (!salvo?.ok) salvo = await salvar().catch(() => null)
-  if (!salvo?.ok) return pendente
+  if (!salvo?.ok) {
+    // A rodada final pode ter fechado a assinatura durante o envio.
+    if (klingId && (a.now ?? Date.now()) >= prazoVidu3112(claim.response))
+      await cancelarReservaUmaVez3112(a, klingId, false, false).catch(() => false)
+    return pendente
+  }
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
   if (klingId || omniPendente || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
   return falhou(salvo.claim, fim)
@@ -84,7 +90,7 @@ export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4T
     status: p.status, temUrl: !!p.url, idadeMs: now - v.inicio, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'timeout'
   if (p.status === 'failed' && !p.motivo && !p.cancelado) return ultimoKling3112(a, v)
   if (!p.url && !p.motivo && !p.cancelado &&
-      (!prazo || !p.vivo || !await cancelarKling2912(id, true, true).catch(() => false))) return pendente
+      (!prazo || !p.vivo || !await cancelarReservaUmaVez3112(a, id, true).catch(() => false))) return pendente
   const fim: MarcaVidu = { ...v, fim: p.url ? 'ok' : p.motivo ?? 'falha_tecnica', ...(prazo && { motivo: 'prazo' }) }
   const salvo = await vincularVidu3112(a, fim, now, { url: p.url ?? undefined })
   if (!salvo.ok) return pendente
