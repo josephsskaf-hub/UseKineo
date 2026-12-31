@@ -31,7 +31,7 @@ async function prova(source, off = false) {
   const prazos=[]
   await rodar({...deps,esperarLyria:(job,prazo,motivo)=>{prazos.push(prazo);return l.esperarLyria(job,prazo,motivo)}})
   assert.equal(pedidos,off?1:3,'pedidos durante a filmagem')
-  assert.equal(await ler(),off?undefined:null,'falha conhecida não dispara outro Lyria')
+  assert.equal(await ler(),off?undefined:'','falha conhecida não dispara outro Lyria')
   assert.equal(t,pedidos*33700)
   if(off) return
   assert.deepEqual(prazos,[150000,150000,150000])
@@ -64,18 +64,18 @@ async function prova(source, off = false) {
   }}),'https://nova')
   assert.deepEqual(vistos,[['a',fim],['b',fim]])
   let vezes=0
-  assert.equal(await ler({esperarLyria:async()=>{vezes++;t+=1000;return null}}),null)
+  assert.equal(await ler({esperarLyria:async()=>{vezes++;t+=1000;return null}}),'')
   assert.equal(vezes,1)
   aguardando=true
   const antes=t
-  assert.equal(await ler(),null)
+  assert.equal(await ler(),'')
   assert.equal(t-antes,15000)
   aguardando=false
   registro.musica={...vivo('c'),job:null,tentativas:1}
   assert.equal(await ler({dormir:async ms=>{t+=ms;registro.musica=vivo('d')},esperarLyria:async()=> 'https://d'}),'https://d')
   registro.musica={...registro.musica,job:null,falha:{http:422,tipo:'http'}}
   const falhou=t
-  assert.equal(await ler(),null)
+  assert.equal(await ler(),'')
   assert.equal(t,falhou)
   bloqueado=true
   await rodar()
@@ -93,6 +93,16 @@ async function prova(source, off = false) {
   assert.equal(await ler(),'https://ok')
 }
 await prova()
+// Quem não tem catálogo (luto, festa) nunca fica em silêncio: sem a faixa do clique, a montagem gera, como antes de 31/12.
+for (const [pronta,catalogo,espera] of [['',false,'gerada'],['',true,'catalogo'],[null,false,null],[undefined,false,'gerada'],['https://faixa',false,'https://faixa']]) {
+  let geradas=0
+  const m=createOfflineLoader({globals:{console:{log(){},warn(){}}},mocks:{
+    '@/lib/musicDirection':{resolveMusicDirection:()=>({source:'theme',emotion:'grief',mood:'emotional',enabled:true,curatedFallback:catalogo})},
+    '@/lib/lyriaMusic':{lyriaPromptFor:()=>'texto',getLyriaMusicUrl:async()=>{geradas++;return 'gerada'}},
+    '@/lib/pixabayMusic':{getBackgroundMusicUrl:async()=>'catalogo'}}})('lib/musicScore.ts')
+  assert.equal(await m.selectMusicForScript({script:'A quiet goodbye',lyriaPronta:async()=>pronta}),espera,'trilha com '+pronta+' e catálogo '+catalogo)
+  assert.equal(geradas,espera==='gerada'?1:0)
+}
 const trocar=(de,para)=>(f,s)=>s.replace(de,para)
 await prova(trocar("= 'public'\n", "= 'off'\n"),true)
 for(const [de,para] of [

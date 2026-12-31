@@ -25,7 +25,7 @@ async function prova(source,src=tela){
   let t=0,seq=0
   const fila=new Map(),post=[]
   const globals={AbortController,Date:{now:()=>t},setTimeout:(f,ms)=>{fila.set(++seq,{f,at:t+ms});return seq},
-    clearTimeout:id=>fila.delete(id),fetch:(_,opts)=>new Promise(resolve=>post.push({...opts,resolve}))}
+    clearTimeout:id=>fila.delete(id),fetch:(_,opts)=>new Promise((resolve,reject)=>post.push({...opts,resolve,reject}))}
   async function avanca(ms){
     const fim=t+ms
     await flush()
@@ -60,6 +60,8 @@ async function prova(source,src=tela){
   assert.equal(post[0].signal.aborted,false)
   await avanca(4100)
   responder()
+  await flush();await flush()
+  assert.equal(post.length,1,'o clique usa a leitura que já estava a caminho')
   assert.equal(await fim,200)
   medir('aproveitada',4100)
   for(const patch of [{showDialoguePlan:true},{mode:'fast'},{showScriptPreview:false},{currentUserIdRef:{current:null}},{filmPlanEditInvalid:true}]){
@@ -100,18 +102,69 @@ async function prova(source,src=tela){
   responder()
   assert.equal(await direto,200)
   medir('sem_antecipada',1300)
-  for(const [motivo,extra] of [['corpo_diferente',{alvoAnalise:35}],['sem_antecipada',{currentUserIdRef:{current:'B'}}],['vencida',{}],['erro',{}]]){
+  for(const [motivo,extra] of [['corpo_diferente',{alvoAnalise:35}],['sem_antecipada',{currentUserIdRef:{current:'B'}}],['vencida',{}]]){
     const ctx=await rever({duration:60,narracaoDoPlano:{pronta:true},analise3112:{current:null}})
     await avanca(0)
-    responder(motivo==='erro'?503:200)
+    responder(200)
     await avanca(motivo==='vencida'?120000:5)
     const antes=post.length
     const pedido=clicar(ctx,extra).catch(()=>null)
     await flush()
-    assert.equal(post.length,antes+(motivo==='erro'?0:1))
+    assert.equal(post.length,antes+1)
     responder()
-    assert.equal(await pedido,motivo==='erro'?503:200)
+    assert.equal(await pedido,200)
     medir(motivo,0)
+  }
+  // A antecipada que falhou não derruba o clique: ele pergunta de novo, uma vez, e o filme segue.
+  for(const falha of [503,429,401,'rede']){
+    const ctx=await rever({duration:60,narracaoDoPlano:{pronta:true},analise3112:{current:null}})
+    await avanca(0)
+    if(falha==='rede')post.at(-1).reject(new TypeError('Failed to fetch')); else responder(falha)
+    await avanca(5)
+    const antes=post.length
+    const pedido=clicar(ctx).catch(()=>null)
+    await flush()
+    assert.equal(post.length,antes+1,'o clique pergunta de novo depois de '+falha)
+    responder()
+    assert.equal(await pedido,200,'o clique funciona depois de '+falha)
+    medir('erro',0)
+  }
+  // Recusa que é sobre o texto (422) vale como está: o mesmo texto seria recusado outra vez.
+  {
+    const ctx=await rever({duration:60,narracaoDoPlano:{pronta:true},analise3112:{current:null}})
+    await avanca(0);responder(422);await avanca(5)
+    const antes=post.length
+    assert.equal(await clicar(ctx),422)
+    assert.equal(post.length,antes)
+    medir('erro',0)
+  }
+  // Leitura travada: o clique espera 25 s por ela, depois pergunta de novo.
+  {
+    const ctx=await rever({duration:60,narracaoDoPlano:{pronta:true},analise3112:{current:null}})
+    await avanca(0)
+    const antes=post.length
+    const pedido=clicar(ctx).catch(()=>null)
+    await avanca(24000)
+    assert.equal(post.length,antes)
+    await avanca(1000)
+    assert.equal(post.length,antes+1)
+    responder()
+    assert.equal(await pedido,200)
+    medir('erro',25000)
+  }
+  // A rede pisca no próprio clique: segunda tentativa em silêncio, 2 s depois.
+  {
+    const ctx=await rever({duration:60,narracaoDoPlano:{pronta:true},analise3112:{current:null}})
+    await avanca(0);responder(503);await avanca(5)
+    const antes=post.length
+    const pedido=clicar(ctx).catch(()=>null)
+    await flush()
+    post.at(-1).reject(new TypeError('Failed to fetch'))
+    await avanca(2000)
+    assert.equal(post.length,antes+2)
+    responder()
+    assert.equal(await pedido,200)
+    medir('erro',2000)
   }
   const validacao=fs.readFileSync('app/api/events/route.ts','utf8')
   const inicio=validacao.indexOf("if (name === 'analise_na_revisao_3112')")
@@ -163,7 +216,10 @@ for(const [de,para] of [
   ["if (Date.now() - inicio >= 120_000) return {", "if (false) return {"],
   ["if (!resposta.res.ok ||", "if (false ||"],['esperou_ms: Date.now() - inicio','esperou_ms: 0'],
   ['medir({ motivo, esperou_ms','medir({ corpo, motivo, esperou_ms'],
-  ['? await previa.promessa','? await readEditorJson(pedir, 50_000)'],
+  ['if (definitiva(antes)) resposta = antes','if (false) resposta = antes'],
+  ['if (definitiva(antes)) resposta = antes','if (antes) resposta = antes'],
+  ['![401, 408, 425, 429].includes','![401, 408, 425].includes'],['ESPERA_NO_CLIQUE_MS = 25_000','ESPERA_NO_CLIQUE_MS = 250_000'],
+  ['setTimeout(resolve, 2000)','setTimeout(resolve, 60_000)'],
 ]){
   const transformar=(f,s)=>s.replace(de,para)
   let erro

@@ -28,6 +28,8 @@ export type BancoDoAquecimento = { from(tabela: 'events'): any }
 type Resposta<T> = PromiseLike<{ data: T | null; error: { code?: string; message?: string } | null }>
 
 export const MUSICA_NO_CLIQUE_3112: 'public' | 'off' = 'public'
+/** O clique tentou e não veio: vai ao catálogo; o clima que não tem catálogo (luto, festa) gera na montagem, como antes. */
+export const SEM_FAIXA_DO_CLIQUE_3112 = ''
 type FalhaLyria = { http: number | null; tipo: string }
 type MotivoLyria = (erro: FalhaLyria) => void
 export type LyriaJob = { requestId: string; statusUrl: string; responseUrl: string }
@@ -207,7 +209,7 @@ export async function musicaAquecida(a: {
   if (!reg) return sem('registro_indisponivel')
   if (!m) return sem(reg.musica ? 'outro_prompt' : 'sem_pedido')
   if (nova) {
-    const catalogo = (motivo: string) => { a.motivo?.(motivo); return null }
+    const catalogo = (motivo: string) => { a.motivo?.(motivo); return SEM_FAIXA_DO_CLIQUE_3112 }
     const vistos = new Set<string>()
     const limitePost = Math.min(prazo, a.agora() + 10_000)
     while (m) {
