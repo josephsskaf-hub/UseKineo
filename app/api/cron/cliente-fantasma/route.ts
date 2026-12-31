@@ -10,6 +10,7 @@ import { regraGravada } from '@/lib/credits/regraDaConta2701'
 import { chamadasDaRodada, executar, type Resultado } from '@/lib/clienteFantasma/executar'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // sem isto o Next devolve para sempre a primeira resposta do banco a uma leitura de endereço igual
 export const runtime = 'nodejs'
 export const maxDuration = 800
 const MAX_CASOS = 18

@@ -4,6 +4,7 @@ import { sondar3112 } from '@/lib/cinematic/sondaDoMotor3112'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // sem isto o Next devolve para sempre a primeira resposta do banco a uma leitura de endereço igual
 export const maxDuration = 55
 
 export async function GET(req: NextRequest) {
