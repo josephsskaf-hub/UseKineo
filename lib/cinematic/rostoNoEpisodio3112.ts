@@ -66,6 +66,7 @@ function vozesDoFilme(claim: CinematicClaim, cast: Ficha[], styled: boolean) {
 
 export async function carregarRosto3112(a: {
   db: SupabaseClient; secret: string; user: string; parent: string; style: StyleAnchor
+  aoValidar?: (claim: CinematicClaim, render: string) => void
   text: string; idea?: string | null; speakers?: readonly Ficha[]; sanitize: (s: string) => string; dry: boolean
 }): Promise<Rosto3112 | null> {
   try {
@@ -78,6 +79,7 @@ export async function carregarRosto3112(a: {
     if (!claim || claim.status !== 'settled' || claim.userId !== a.user || dialoguePair(claim, a.user) === 'minor') return null
     const snapshot = readFilmQualitySnapshot(claim.response?.quality_snapshot)
     if (!snapshot?.style || snapshot.style.look !== a.style.look || snapshot.sourceGenerationId !== claim.generationId) return null
+    if (!claim.response?.kids_cartoon) a.aoValidar?.(claim, data.render_id)
     const selected = namedCast(claim, a.user, a.parent, a.text, a.sanitize, a.speakers)
     if (!selected) return null
     selected.fichas = selected.fichas.filter(f => !negadoNaHistoria2612(a.text, f.nome))
@@ -124,12 +126,13 @@ export function vozes3112(r: Rosto3112, cast: readonly ({ nome?: string } | null
   return defaults.map((v, i) => r.vozes.get(chave(cast[i]?.nome ?? '')) ?? v)
 }
 
-export function relato3112(r: Rosto3112 | null) {
+export function relato3112(r: Rosto3112 | null, fotos?: import('./quadrosDoFilme3112').Fotos3112 | null) {
   const folhas = r?.folhas ?? []
-  const contagens = { fichas: r?.heranca.fichas.length ?? 0, folhas: folhas.length,
+  const fonte = folhas.length ? 'folha' : fotos?.fonte ?? 'nada'
+  const contagens = { fonte, quantidade: folhas.length || fotos?.previstas || fotos?.urls.length || 0, fichas: r?.heranca.fichas.length ?? 0, folhas: folhas.length,
     copiadas: folhas.filter(f => f.copia === 'feita').length, existentes: folhas.filter(f => f.copia === 'existente').length,
     previstas: folhas.filter(f => f.copia === 'prevista').length }
-  return { contagens, ensaio: { ...contagens, veio_do_filme_anterior: !!r, referencias: folhas, nomes: r?.heranca.fichas.map(f => f.nome) ?? [] } }
+  return { contagens, ensaio: { ...contagens, pedido_foto: null as string | null, pedidos_foto: [] as string[], extracao_prevista: !!fotos?.previstas, veio_do_filme_anterior: !!r || !!fotos, referencias: folhas, nomes: r?.heranca.fichas.map(f => f.nome) ?? [] } }
 }
 
 export function vestirReferencia3112(r: Rosto3112, ref: import('./referenciaUnica2411').ReferenciaUnica2411) {

@@ -1,6 +1,7 @@
 import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 import { isRiverFilm, companionVoice } from '@/lib/cinematic/continuityPilot1412'
 import { FREE15_GATE_VERSION } from '@/lib/free15Gate' // KINEO-FILME15-PERFEITO-2610
+import { guardarDepois3112 } from '@/lib/cinematic/quadrosDoFilme3112'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
@@ -3041,6 +3042,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
         )
       }
 
+      if (cinematicBirthClaim) guardarDepois3112({ db: composeAdmin, user: authenticatedUserId, render: hollywoodRenderId, claim: cinematicBirthClaim })
       return NextResponse.json({
         render_id: hollywoodRenderId,
         ...montagem2912(tempo.metadados(), inicioDaRota2212, aceito2912, audioDoClique.relato),
@@ -3081,6 +3083,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
         ? clipUrls[0] : null
     const early = previewClip && req.headers.get('x-kineo-wait') === 'early' && sendPreview &&
       (await import('@/lib/espera3112')).esperaAtiva3112(contaDaCasaExata(user.email))
+    let leitura3112: Promise<import('@/lib/safety/videoNudity').ConferenciaNudez | null> | undefined
     let approved: { veredito: string; ms: number; usd: number } | null = null
     if (early && previewClip && sendPreview) {
       const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
@@ -3089,11 +3092,14 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       const { aspectSpec } = await import('@/lib/aspect')
       earlyCheck3112(async remaining => {
         const { conferirNudezDoVideo, extrairQuadrosParaNudez, lerQuadroNoModerador } = await import('@/lib/safety/videoNudity')
-        return conferirNudezDoVideo(previewClip, seconds, {
+        const fim3112 = Date.now() + remaining()
+        const leitura = conferirNudezDoVideo(previewClip, seconds, {
           extrair: (url, length) => remaining() ? extrairQuadrosParaNudez(url, length, { timeoutMs: remaining() }) : Promise.resolve(null),
           ler: (url, timeout) => remaining() ? lerQuadroNoModerador(url, Math.min(remaining(), timeout ?? 8000))
             : Promise.resolve({ sexual: null, flagged: null }),
         })
+        leitura3112 = leitura.then(r => Date.now() < fim3112 ? r : null).catch(() => null)
+        return leitura
       }, ({ veredito, ms, usd }) => {
         approved = { veredito, ms, usd }
         sendPreview(previewClip, watermarkApplied, renderOutputSpecFor(aspectRequested).width, aspectSpec(aspectRequested).watermarkY)
@@ -3112,6 +3118,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
           timer = setTimeout(() => resolve(null), CHECK_LIMIT_MS)
         })])
         if (!result || Date.now() - started > CHECK_LIMIT_MS) return null
+        leitura3112 = Promise.resolve(result)
         const { veredito, ms, usd } = result
         return { veredito, ms, usd }
       } catch { return null } finally { clearTimeout(timer) }
@@ -4327,6 +4334,8 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
 
     const preview = previewClip && (early || previewCheck) && !filmeFalado2612
       ? firstLook(source, previewClip, watermarkApplied, early ? approved : await previewCheck) : null
+    if (cinematicBirthClaim) guardarDepois3112({ db: composeAdmin, user: authenticatedUserId, render: renderId, claim: cinematicBirthClaim },
+      previewClip ? leitura3112 ?? Promise.resolve(null) : undefined)
     return NextResponse.json({
       render_id: renderId,
       ...(preview ? { first_look: preview } : {}),

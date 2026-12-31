@@ -373,6 +373,7 @@ export async function despacharOmniMultiBloco0612(args: {
   estrelaAtiva: boolean
   forcar3112?: (index: number, entrada: Record<string, unknown>, reserva: import('./longoNaoCai3112').Pedido3112) =>
     Promise<{ job: Awaited<ReturnType<SubmitBlocoOmni0612>>; inputUsado: Record<string, unknown>; marca: import('./reservaVidu3112').MarcaVidu }>
+  aberturaEpisodio3112?: (indice: number, plano: string) => Promise<string | null>
   reservar3112?: typeof import('./reservaLongo3112').reservaLongo3112
   segundosAlvo: number
   aspecto?: string | null
@@ -513,8 +514,22 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   // Uma abertura pertence ao corte final do bloco. Duas partes da mesma cena podem abrir blocos diferentes.
   const aberturas = new Map<PlanoOmniMultiBloco0612['blocos'][number], string | null>()
+  const episodio3112 = new Set<PlanoOmniMultiBloco0612['blocos'][number]>()
+  if (args.aberturaEpisodio3112 && !pair) await Promise.all(plano.blocos.map(async bloco => {
+    const p = bloco.planosCurtos[0]
+    if (!p) return
+    const foto = await args.aberturaEpisodio3112!(p.cenaIndice, p.prompt).catch(() => null)
+    if (!foto) return
+    episodio3112.add(bloco)
+    if (Array.isArray(bloco.input.image_urls)) {
+      bloco.input = { ...bloco.input, image_urls: [foto], prompt: String(bloco.input.prompt).replace(/@Image\d+/gi, '@Image1') }
+    } else {
+      bloco.input = { ...bloco.input, image_url: foto }
+      bloco.model = GEMINI_OMNI_I2V_MODEL
+    }
+  }))
   if (args.editarAbertura3012) await Promise.all(plano.blocos.map(async bloco => {
-    if (!Array.isArray(bloco.input.image_urls) || !bloco.input.image_urls.length || !bloco.planosCurtos.length) return
+    if (episodio3112.has(bloco) || !Array.isArray(bloco.input.image_urls) || !bloco.input.image_urls.length || !bloco.planosCurtos.length) return
     const abertura = await args.editarAbertura3012!(bloco).catch(() => ({ url: null }))
     if (abertura) aberturas.set(bloco, abertura.url)
   }))
@@ -542,11 +557,11 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
-        const enviado = comReferencias2612(deHoje2512(), bloco)
+        const enviado = episodio3112.has(bloco) ? deHoje2512() : comReferencias2612(deHoje2512(), bloco)
         // O pedido sem pessoas pode ter nascido de texto ou da foto de abertura. Na recusa, deHoje2512 repõe o pedido e o modelo originais.
         const soObjeto = args.objetoSemElenco2912 && !Array.isArray(bloco.input.image_urls) && Array.isArray(enviado.image_urls)
         if (args.forcar3112 && args.reservar3112) {
-          const reserva = args.reservar3112(bloco, enviado, cenasDoPlano1112)
+          const reserva = args.reservar3112(bloco, enviado, episodio3112.has(bloco) ? [] : cenasDoPlano1112)
           if (!reserva) throw new Error('sem_reserva_do_bloco')
           const r = await args.forcar3112(index, enviado, reserva)
           return { ok: true as const, bloco, audit, ...r, reserva }
@@ -627,7 +642,7 @@ export async function despacharOmniMultiBloco0612(args: {
     ...(args.forcar3112 && { vidu3112: aceitos.flatMap(r => 'marca' in r ? [r.marca] : []) }),
     ...(args.reservar3112 && { reservas3112: aceitos.map(r => {
       if ('reserva' in r) return r.reserva
-      try { return args.reservar3112!(r.bloco, r.inputUsado, cenasDoPlano1112) }
+      try { return args.reservar3112!(r.bloco, r.inputUsado, episodio3112.has(r.bloco) ? [] : cenasDoPlano1112) }
       catch { return null } // Sem reserva válida, só o Omni. Nunca perca o recibo já aceito.
     }) }),
     prompts: aceitos.map((r) => String(r.inputUsado.prompt ?? '')),
