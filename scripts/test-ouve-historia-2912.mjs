@@ -43,7 +43,7 @@ const emitir = (campos = {}) => {
   } }
 }
 // Nasce aberto a todos; as provas de dono e de conta abaixo valem com a chave na casa.
-assert.equal(regra.OUVE_A_HISTORIA_2912,'public')
+assert.equal(regra.OUVE_A_HISTORIA_2912,'casa')
 regra.OUVE_A_HISTORIA_2912 = 'casa'
 emitir()
 const vazio = { fotos:[], fora:[] }

@@ -1,5 +1,7 @@
 // 31/12 — GET, pílula, fila, linha, cartão e entrega reais. Sem credenciais e sem rede.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import React from 'react'
 import * as runtime from 'react/jsx-runtime'
 import * as ReactDOM from 'react-dom'
@@ -81,10 +83,10 @@ async function contract(mutation) {
     const old = await s.read('')
     assert.equal(old.state,age <= 900 ? 'completed' : 'none')
     assert.equal(old.nao_visto,undefined)
-    s.internal(false)
-    assert.equal(JSON.stringify(await s.read()),JSON.stringify(old))
-    s.internal(true)
-    assert.equal((await s.read()).video_id,age <= 7*day ? id : undefined,'idade ' + age)
+    for (const casa of [false, true]) {
+      s.internal(casa)
+      assert.equal((await s.read()).video_id,age <= 7*day ? id : undefined,'idade ' + age + (casa ? ' casa' : ' cliente'))
+    }
   }
   for (const bad of [{ published_via:'quarantine' }, { user_id:'outra' }, { platform:'Studio Ads' }, { status:'failed' }, { video_url:null }]) {
     s.db.videos = [film(120,bad)]
@@ -120,7 +122,7 @@ function storage() {
   const map = new Map()
   return { setItem: (k,v) => map.set(k,v), getItem: k => map.get(k) ?? null, removeItem: k => map.delete(k) }
 }
-async function screen(s, { path = '/create/film', guest = false, enabled = true, returning = false, mutation, session = storage(), accountId = actor } = {}) {
+async function screen(s, { path = '/create/film', guest = false, enabled = true, returning = false, mutation, session = storage(), accountId = actor, consent = 'accepted' } = {}) {
   const doc = documentDouble(), win = doc.defaultView, events = [], calls = [], timers = new Map()
   const account = { useAccountActor: () => guest ? null : accountId }
   const labels = { useUiCopy: () => s => s, useInterfaceLanguage: () => 'en', UiLabel: ({ children }) => children }
@@ -140,7 +142,7 @@ async function screen(s, { path = '/create/film', guest = false, enabled = true,
       '@/lib/ui/useTextosCriacao': { useTextosCriacao() {} },
       '@/lib/create/useFilmeEmAndamento2812': { useGeracao2812() {} }, '@/lib/create/ideiaPorFilme2912': {},
       './OuveHistoria2912':{}, './Espera':{}, './DepoisDoToque':{}, './luz':{},
-      '@/lib/consent': { parseConsentCookie: () => 'accepted' },
+      '@/lib/consent': { parseConsentCookie: () => consent },
     },
     globals: {
       Date:Clock, navigator:{}, window:win, document:doc, location, AbortController, CustomEvent, HTMLElement:Element,
@@ -189,7 +191,27 @@ async function screen(s, { path = '/create/film', guest = false, enabled = true,
 }
 
 const s = await contract()
-const off = server([mode, "= 'internal'\n", "= 'off'\n"])
+// A janela aberta roda em outro processo: cada tela carrega os módulos de novo e a memória não cabe toda aqui.
+if (process.argv[2] === 'janela') {
+  for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
+  for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
+    [pill,'const [aberta, abrir] = useState(false)','const [, abrir] = useState(false); const aberta = false'],
+    [pill,'assistindo.current = sim; abrir(sim)','assistindo.current = sim; if (sim) abrir(sim)'],
+    [card,'    film.onOpen(true)\n','']]) {
+    await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
+  }
+  console.log('OK: a janela do filme fica aberta até a pessoa fechar')
+  process.exit(0)
+}
+const janela = spawnSync(process.execPath,[...process.execArgv,fileURLToPath(import.meta.url),'janela'],{ encoding:'utf8' })
+assert.equal(janela.status,0,janela.stderr.slice(-1500))
+const casa = server([mode, "= 'public'\n", "= 'internal'\n"])
+casa.db.videos = [film(163)]
+casa.internal(false)
+assert.equal(JSON.stringify(await casa.read()),JSON.stringify(await casa.read('')),'internal: cliente sem cartão')
+casa.internal(true)
+assert.equal((await casa.read()).video_id,id)
+const off = server([mode, "= 'public'\n", "= 'off'\n"])
 off.db.videos = [film(163)]
 assert.equal(JSON.stringify(await off.read()),JSON.stringify(await off.read('')))
 const guest = await screen(s,{ guest:true })
@@ -226,9 +248,9 @@ assert.equal(after.element('.render-open'),null)
 await after.unmount()
 console.log('163 s: livre = linha; retorno = outro aviso sem impressão da pílula; fechou = sem linha aos 12 e 19 s, linha aos 20 s.')
 
-async function experience(mutation, path = '/create/film') {
+async function experience(mutation, path = '/create/film', consent = 'accepted') {
   const session = storage()
-  const t = await screen(s,{path,mutation,session})
+  const t = await screen(s,{path,mutation,session,consent})
   try {
     const el = t.element
     assert.deepEqual(t.calls,['/api/compose/active?nao_visto=1'])
@@ -261,12 +283,48 @@ async function experience(mutation, path = '/create/film') {
       assert.equal(box.props.value,'Keep this idea')
     }
     assert.deepEqual(JSON.parse(JSON.stringify(t.events)),[
-      ...['shown','closed','opened'].map(k=>['film_waiting_card_'+k,{onde:path,horas_depois:0}]),
+      ...(consent === 'denied' ? [] : ['shown','closed','opened'].map(k=>['film_waiting_card_'+k,{onde:path,horas_depois:0}])),
       ['video_ready_viewed',{video_id:id,surface:'film_waiting_card'}],
     ])
   } finally { await t.unmount() }
 }
 for (const path of ['/create/film','/create/cartoon','/','/library']) await experience(undefined,path)
+// Quem recusou a medição: nenhum evento do cartão, mas o "já assistiu" da conta continua valendo.
+await experience(undefined,'/create/film','denied')
+for (const m of [[card,"void trackClosedEvent('video_ready_viewed'","record('video_ready_viewed'"],
+  [card,"parseConsentCookie(document.cookie) === 'denied'",'false']]) {
+  await assert.rejects(experience(m,'/create/film','denied'), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
+}
+// Assistir já marca o filme como visto no servidor. Trocar de aplicativo e voltar relê a conta:
+// a janela aberta não pode fechar no meio do filme, nem por outra aba que terminou de ver.
+async function assistindo(mutation, path = '/create/film') {
+  const antes = s.db.events, videos = s.db.videos
+  s.db.videos = [film(163)]
+  const t = await screen(s,{ mutation, path })
+  try {
+    await t.click(t.element('.waiting-film').findAllByType('button')[0])
+    const player = t.element('video')
+    await act(async () => player.props.onPlaying({ currentTarget: player }))
+    s.db.events = [event('video_ready_viewed')]
+    const lidas = t.calls.length
+    await act(async () => t.doc.dispatchEvent(new Event('visibilitychange')))
+    await act(async () => {})
+    assert.ok(t.element('dialog')?.open,'a janela fechou sozinha ao voltar para a aba')
+    assert.equal(t.element('video') === player,true,'o filme recomeçou')
+    assert.equal(t.calls.length,lidas,'releu com a janela aberta')
+    const outra = new Event('storage')
+    Object.assign(outra,{ key:'kineo:first-film-ready-viewed:1012:' + actor, newValue:id })
+    await act(async () => t.win.dispatchEvent(outra))
+    assert.ok(t.element('dialog')?.open,'outra aba fechou a janela')
+    await act(async () => t.win.dispatchEvent(new Event('popstate')))
+    // comparação solta de propósito: imprimir a árvore inteira na falha não termina
+    assert.ok(t.element('dialog') === null,'fechar não fechou')
+    assert.ok(t.element('.waiting-film') === null,'o cartão ficou depois de visto')
+    await act(async () => t.doc.dispatchEvent(new Event('visibilitychange')))
+    await act(async () => {})
+    assert.ok(t.calls.length > lidas,'depois de fechar, volta a ler')
+  } finally { s.db.events = antes; s.db.videos = videos; await t.unmount() }
+}
 const mutants = [
   ['app/api/compose/active/route.ts','if (!user) {','if (false) {'],
   ['app/api/compose/active/route.ts','if (activeClaim &&','if (false &&'],
