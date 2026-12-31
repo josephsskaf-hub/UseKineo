@@ -21507,7 +21507,7 @@ export default function GenerateClient({
                   </button>
                 </div>
               </div>
-          ) : textoDaPessoa && !sinalDaFalha?.freeFilmRefused ? null /* SAIDA-DA-FALHA-2312 — "Start over" apagava o texto ao lado de "Edit my text" */ : (
+          ) : (fluxoA && (phase === 'generating' || phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing')) ? null /* 31/12 — no meio da espera ele largava o filme pedido e abria uma caixa vazia */ : textoDaPessoa && !sinalDaFalha?.freeFilmRefused ? null /* SAIDA-DA-FALHA-2312 — "Start over" apagava o texto ao lado de "Edit my text" */ : (
             <>
               {!fluxoA && <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
                 <p className="text-[10px] font-bold uppercase tracking-widest w-full text-center" style={{ color: 'var(--muted)', letterSpacing: '0.18em' }}>
