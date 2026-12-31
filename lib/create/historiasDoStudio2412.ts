@@ -15,7 +15,7 @@ export type Historia = { id: string; titulo: string; capa: string | null; qualid
 
 const linkDe = (h: Pick<Historia, 'id' | 'titulo' | 'qualidade' | 'segundos'>, ficha?: EpisodeSettings) => {
   const motor = ficha?.engine ?? motorDoStudio(h.qualidade)
-  return linkDoProximoEpisodio({ prompt: ideiaDeReserva(h.titulo), parentVideoId: h.id, engine: motor, duration: duracaoDoStudio(motor, ficha?.seconds ?? h.segundos), language: ficha?.language, look: ficha?.look, aspect: ficha?.aspect })
+  return linkDoProximoEpisodio({ prompt: ideiaDeReserva(h.titulo), parentVideoId: h.id, engine: motor, duration: duracaoDoStudio(motor, ficha?.seconds ?? h.segundos), language: ficha?.language, look: ficha?.look, voiceMode: ficha?.voiceMode, aspect: ficha?.aspect })
 }
 
 export function historiasDasLinhas(linhas: readonly Linha[]): Historia[] {

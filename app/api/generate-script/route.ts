@@ -51,6 +51,7 @@ import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/revers
 import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal' // KINEO1-JUIZ-HONESTO-2026-09-21
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
+import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
 import { resgateDaRecusa, instrucaoDoResgate, motorDoEscritor } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — recusa sem diretiva ganha a nova tentativa; 15 s sem motor na régua do 15 s
 import { moderationRefusalMessage } from '@/lib/safety/moderationPolicy' // KINEO-MOTOR-15S-1510 — a frase da moderação quando ela barra de verdade
 import { reguaSemMotorLonga } from '@/lib/growth/reguaSemMotor' // KINEO-REGUA-35-60-90-1410 [TRAVA 8.2 — vai do fundador 14/10] — 35/60/90 s sem motor na régua da voz real (persona mais rápida × 0,95), não na histórica
@@ -483,6 +484,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (sexual.refuse) {
       return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
     }
+    // Even moderation calls a model. Reject an ineligible parent before sending any text.
+    const episodeDialogue = body.series_text_parent && lerVoiceMode(body.voice_mode) === 'characters'
+    const parentPair = episodeDialogue
+      ? await import('@/lib/cinematic/episodeCast').then(m => m.writerPair(supabase, user.id, body.series_text_parent)) : null
+    if (parentPair === 'minor') return NextResponse.json({ dialogueUnavailable: 'minor' })
+    if (episodeDialogue && language === 'en' && crowdedDialogue(topic)) return NextResponse.json({ dialogueUnavailable: 'crowd' })
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
@@ -629,8 +636,15 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
       const permiteDupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos)
       const lerDupla = permiteDupla && leitorLigado3012(casa2912)
-      const dupla = permiteDupla && ((typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
-      const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, ...(dupla ? { dupla } : {}),
+      const returning = alvoSegundos === 15 ? parentPair : null
+      if (returning === 'many') return NextResponse.json({ dialogueUnavailable: 'crowd' })
+      if (returning && desenhado2412 && !permiteDupla) return NextResponse.json({ dialogueUnavailable: 'account' })
+      // Keep the realistic writer's own adult checks and response format.
+      const realisticPair = returning && !desenhado2412 ? returning : null
+      if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
+      const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
+      const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
+      const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
@@ -639,6 +653,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0 }) as { choices?: Array<{ message?: { content?: string | null } }> }
         return c.choices?.[0]?.message?.content ?? null } })
       await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
+      if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
+        return NextResponse.json({ dialogueUnavailable: 'describe' })
+      }
       if (dialogo2511.script) {
         await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ...cartao2812(dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
         const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso

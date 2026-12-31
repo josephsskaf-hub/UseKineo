@@ -363,6 +363,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
   </>
   // Trocar Film e Cartoon pode mudar a voz, e o seletor dela está fechado: o aviso aparece junto da caixa.
+  const restaurarVoz = voz === 'Narrator' && propDoSeletor(c.filmVoicePicker, 'undo')
   const avisoDaVoz = VIVO ? propDoSeletor(c.filmVoicePicker, 'notice') : null
   const mudou = modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso && <p className="fa-suave" role="status" data-cx-gratis-aviso="">{t('This idea asks for a longer film, so it uses credits. Your free film is 15 s.')}</p>
   const opcoes = <Ajustes ajustes={ajustes} extra={modoGratis ? undefined : advanced.panel} aoAbrirMais={() => { setUsouAjustes(true); advanced.open() }}
@@ -436,7 +437,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}
         {destacar && !pronto && c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
         {avisos}
-        {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}</p>}
+        {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}{typeof restaurarVoz === 'function' && <> <button type="button" onClick={() => restaurarVoz()} style={{ minHeight: 44, font: 'inherit', textDecoration: 'underline' }}>{t('Characters talk')}</button></>}</p>}
         {mudou}
         {linhaDaOferta}
         <div className="fa-acoes"><GoogleNoTopo c={c} /></div>

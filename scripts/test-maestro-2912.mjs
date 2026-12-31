@@ -18,7 +18,8 @@ function aba({ rota = '/library', local = storage(), sessao = storage(), locks, 
   let agora = 90000000, tela
   const timers = new Map()
   const load = createOfflineLoader({
-    source: (file, s) => file === arquivo ? mutar(s) : s,
+    // Só imports de estilo sem bindings. O carregador continua recusando módulos desconhecidos.
+    source: (file, s) => (file === arquivo ? mutar(s) : s).replace(/^[ \t]*import[ \t]+(['"])[^'"\r\n]+\.css\1;?[ \t]*$/gm, ''),
     mocks: {
       react: React, 'react/jsx-runtime': runtime,
       'next/navigation': { usePathname: () => rota },
@@ -30,7 +31,7 @@ function aba({ rota = '/library', local = storage(), sessao = storage(), locks, 
       '@/components/FilmReadyFullVersionUpsell': () => h('button', null, 'comprar'),
       '@/components/premiere/FilmDeliveryPlanOffer': () => h('button', null, 'planos'),
       '@/components/billing/QualityRefundNotice2712': () => h(Cartao, { tipo:'dinheiro', nome:'recibo' }),
-      '@/components/growth/SameFilmDownloadOffer': {}, './film-retry.css': {}, '@/components/growth/continuacao.css': {},
+      '@/components/growth/SameFilmDownloadOffer': {},
       '@/lib/growth/umaSuperficie0912': {}, '@/lib/analytics': {}, '@/lib/growth/resultVideoValueSample': {},
       '@/lib/growth/filmeProntoAviso0912': {},
       './InterfaceLanguage': { UiLabel: ({children}) => children },

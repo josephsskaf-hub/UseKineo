@@ -177,12 +177,12 @@ async function ultimaGravada(admin: SupabaseClient, filme: Filme, name: string):
 }
 
 /** O episódio da vez: o primeiro envio leva o 2, o segundo leva o 3, e assim por diante. */
-async function episodioDaVez(admin: SupabaseClient, secret: string, filme: Filme, language: string | null, turn: number, nowMs: number): Promise<{ row: string; n: number; written: Escrito; from: 'saved' | 'season' } | null> {
+async function episodioDaVez(admin: SupabaseClient, secret: string, filme: Filme, language: string | null, turn: number, nowMs: number, voiceMode?: 'characters'): Promise<{ row: string; n: number; written: Escrito; from: 'saved' | 'season' } | null> {
   const naCaixa = await proximoDaPessoa({ db: admin, servico: admin, chave: secret, userId: filme.user_id, agora: nowMs })
   const guardado = naCaixa?.filme.id === filme.id ? await ultimaGravada(admin, filme, EPISODIO_ESCRITO_EVENT) : null, primeiro = guardado && episodioDaLinha(guardado, 2)
   if (guardado && primeiro && turn === 0) return { row: guardado.id, n: 2, written: primeiro, from: 'saved' }
   const { id, title, topic, script } = filme
-  if (!(await garantirTemporada(admin, filme.user_id, { id, title, topic, script, language }, { timeoutMs: 25_000, renovarAntiga: true }))) return null
+  if (!(await garantirTemporada(admin, filme.user_id, { id, title, topic, script, language, voiceMode }, { timeoutMs: 25_000, renovarAntiga: true }))) return null
   // A linha guardada é o que o botão abre: sem ela, não há o que prometer.
   const linha = await ultimaGravada(admin, filme, TEMPORADA_EVENT), episodios = lerTemporada(linha?.metadata)?.episodes
   if (!linha || !episodios) return null
@@ -234,7 +234,7 @@ async function escolher(r: Rodada, filme: Filme, turn: number): Promise<Escolha 
     const capitulos = nextCartoonIdeas(recibo.cartoon, code), { title, hint } = capitulos[turn % capitulos.length]
     da = { url: porta({ v: filme.id }), from: 'cartoon', title: plainLine(title, TITLE_MAX), line: plainLine(hint) }
   } else {
-    const escrito = await episodioDaVez(admin, secret, filme, language, turn, nowMs)
+    const escrito = await episodioDaVez(admin, secret, filme, language, turn, nowMs, recibo.settings?.voiceMode)
     if (!escrito) return neutra(NOT_WRITTEN)
     number = numero === null ? null : numero + turn
     da = { url: porta({ v: filme.id, s: escrito.row, e: String(escrito.n), ...(number ? { n: String(number) } : {}) }), from: escrito.from, title: escrito.written.title, line: escrito.written.line }

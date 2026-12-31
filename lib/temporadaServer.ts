@@ -38,6 +38,7 @@ export type FilmeDaTemporada = {
   id?: unknown
   title?: unknown
   topic?: unknown
+  voiceMode?: 'characters'
   language?: unknown
   script?: unknown // KINEO-PEDIDO-CERTO-2710 — a fala real do filme (videos.script); ausente = lida aqui pelo id
   quality_mode?: unknown
@@ -263,15 +264,17 @@ async function escreverTemporada(admin: Admin, userId: string, videoId: string, 
   if (!apiKey) return null
   const signal = AbortSignal.timeout(25_000)
   let falaDoFilme = typeof filme.script === 'string' ? filme.script.trim() : ''
+  let conversation = filme.voiceMode === 'characters'
   let original = narrationLanguage(filme.language)
   if (!falaDoFilme) {
     try {
       const { data } = await admin.from('videos').select('script,render_id').eq('id', videoId).eq('user_id', userId).maybeSingle()
       falaDoFilme = typeof data?.script === 'string' ? data.script : ''
-      if (falaDoFilme && data?.render_id && !original) {
+      if (falaDoFilme && data?.render_id && (!original || !conversation)) {
         const settings = await import('@/lib/library/episodeLookServer')
           .then(m => m.settingsForRender(userId, data.render_id)).catch(() => undefined)
-        original = narrationLanguage(settings?.language)
+        original ??= narrationLanguage(settings?.language)
+        conversation ||= settings?.voiceMode === 'characters'
       }
     } catch { return null }
   }
@@ -295,7 +298,7 @@ async function escreverTemporada(admin: Admin, userId: string, videoId: string, 
           model: AI_TEXT_MODELS.storyWriter, reasoning_effort: 'low', max_completion_tokens: 1800,
           response_format: { type: 'json_object' },
           messages: [
-            { role: 'system', content: SISTEMA + (attempt ? '\nRewrite all episodes. Check exact anchors, language, distinct titles and continuity before answering.' : '') },
+            { role: 'system', content: SISTEMA + (conversation ? '\nThis is a conversation. Each seed must name the same speakers and give them one visible action with a payoff that fits in four short lines of dialogue in 15 seconds. Keep their species. No narrator or extra speakers. Describe the action, do not write the lines.' : '') + (attempt ? '\nRewrite all episodes. Check exact anchors, language, distinct titles and continuity before answering.' : '') },
             { role: 'user', content },
           ],
         }),
