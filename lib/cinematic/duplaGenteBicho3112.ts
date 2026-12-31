@@ -78,6 +78,8 @@ export function duplaMista3112(texto: string, adultoDeOficio: RegExp) {
   h.p.adjetivos = h.p.adjetivos.filter(w => !/^(?:angry|tired|sleepy|grumpy)$/.test(w))
   const explicita = idade.exec(h.trecho)?.[0].match(/\d+/)?.[0]
   const conhecido = explicita || adultoDeOficio.test(h.trecho) || adultoNoTrechoDaIdeia2511(h.trecho) || OFICIO.has(papel) || titulo.test(papel)
+  // Nome solto não é papel: 'Minnie and a turtle' segue pela regra de nomes e personagens conhecidos.
+  if (!conhecido && !artigo.test(texto.slice(h.p.ini, h.p.fim).trimStart())) return null
   const genero = /\b(?:king|male)\b/.test(h.trecho) ? 'man' : /\b(?:queen|female)\b/.test(h.trecho) ? 'woman' : null
   const ficha = lerAparencia2412({ age: 45, gender: genero }, h.trecho)
   h.p.idade = explicita ? Number(explicita) : ficha.idade

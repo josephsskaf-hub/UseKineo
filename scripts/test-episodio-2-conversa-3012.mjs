@@ -326,7 +326,7 @@ console.log('PASS season + weekly prompt, retries, narrator, owner, crowd')
 for (const [prove,...mutant] of [
   [m=>proveWriter(m,'Nori and Pip talk about rent. An owl chimes in.'),writerFile,
     'if (crowdedDialogue(textoDaHistoria))',"if (crowdedDialogue(textoDaHistoria) || impedimento3012(textoDaHistoria) === 'muitos')"],
-  [m=>proveWriter(m,extras[0]),writerFile,'dupla && !args.returning && DUPLA_PELO_CODIGO_3012','dupla && DUPLA_PELO_CODIGO_3012'],
+  [m=>proveWriter(m,extras[0]),writerFile,'let lidos = dupla && !args.returning && DUPLA_PELO_CODIGO_3012','let lidos = dupla && DUPLA_PELO_CODIGO_3012'],
   [proveWriter,writerFile,'if (permite && args.returning)', 'if (false && args.returning)'],
   [proveReal,writerFile,'if (args.realisticEpisode)', 'if (false)'],
   [proveWriter,'lib/cinematic/falasDaDupla3012.ts','but never speaks','and speaks'],
