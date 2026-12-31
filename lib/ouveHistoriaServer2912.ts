@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadVerifiedCinematicClaim, verifyCinematicClaimRow } from '@/lib/cinematic/claim'
-import { esperaAtiva3112, primeiraFrase3112 } from '@/lib/espera3112'
+import { esperaAtiva3112, primeiraFrase3112, meioAtivo3112, segundaFrase3112, semCorte3112 } from '@/lib/espera3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { OUVE_A_HISTORIA_2912, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
@@ -67,6 +67,7 @@ export async function historiaDoDono2912(db: SupabaseClient, secret: string, use
   // The signed sentence supplies a second ceiling when the transcription omits punctuation.
   const match = /^[^.!?…。！？؟۔।]+[.!?…。！？؟۔।]/u.exec(script.trim())
   const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  if (match && semCorte3112(script.trim().slice(0, match[0].length + 2))) return terminal()
   if (match) {
     const sentence = normalize(match[0])
     let prefix = ''
@@ -81,6 +82,7 @@ export async function historiaDoDono2912(db: SupabaseClient, secret: string, use
   }
   const cut = primeiraFrase3112(voice)
   if (!cut) return terminal()
-  return { ...voice, palavras: cut.words.map((w, i) => i === cut.words.length - 1
+  const segunda = meioAtivo3112(casa) ? segundaFrase3112(voice, script) : null
+  return { ...voice, ...(segunda ? { segunda: segunda.words } : {}), palavras: cut.words.map((w, i) => i === cut.words.length - 1
     ? { ...w, word: /[.!?…。！？؟۔।]/u.test(w.word) ? w.word : w.word + '…', end: cut.end } : w) }
 }

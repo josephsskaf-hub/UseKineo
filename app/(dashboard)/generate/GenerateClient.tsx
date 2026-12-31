@@ -1274,7 +1274,7 @@ export default function GenerateClient({
   cartoonTalk = false,
   sameFilmOfferEnabled = false,
   fluxoA = false,
-  espera3112 = false,
+  espera3112 = false, internalWait3112 = false,
 }: {
   localRequest?: string
   requestId?: string
@@ -1311,7 +1311,7 @@ export default function GenerateClient({
   sameFilmOfferEnabled?: boolean
   /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
   fluxoA?: boolean
-  espera3112?: boolean
+  espera3112?: boolean; internalWait3112?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -18763,6 +18763,7 @@ export default function GenerateClient({
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
                 wait3112={newWait && generationAttemptRef.current ? {
+                  internal: internalWait3112,
                   id: generationAttemptRef.current, start: geracaoInicioRef.current, duration,
                   motor: motorEspera, normal: normalEspera, pending: !!pendingFilm,
                   sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,

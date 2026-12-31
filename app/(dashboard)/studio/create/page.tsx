@@ -373,6 +373,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
         espera3112={esperaAtiva3112(contaDaCasaExata(user.email))}
+        internalWait3112={contaDaCasaExata(user.email)}
         {...(isDryRunAccount(user.email) ? { casa3112: true } : {})}
         {...(habilitado3112(user.email) ? { acompanharAba: true } : {})}
         {...(telaLigada2812(contaDaCasaExata(user.email)) ? { telaFinal2812: true } : {})}
