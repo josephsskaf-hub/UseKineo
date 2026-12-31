@@ -6,6 +6,7 @@
 //   · o que é pontuação ou enfeite, o código limpa;  · ação que não serve vira uma deixa neutra, nunca uma recusa;  · fala que não serve volta ao modelo, com o motivo e a palavra;
 //   · o escritor decide se pode refazer uma resposta com figura. Criança sempre encerra a tentativa.
 // As travas não moram aqui: chegam prontas de quem chama, as mesmas do roteiro final. Puro: sem rede, sem banco.
+import { camposAmbiente3112 } from './cameraAmbiente3112'
 import { campos3112, encurtar3112, tempoDeFala3112 } from './continuidade3112'
 import { comReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import type { Elenco3012, Ficha3012 } from '@/lib/cinematic/elencoDaDupla3012'
@@ -28,6 +29,12 @@ export const FORMATO_MOVIMENTO_3112 = { ...FORMATO_DAS_FALAS_3012, json_schema: 
 /** As palavras que as travas de menor leem como criança, mesmo ditas de um chapéu: melhor o modelo nem escrever. */
 const EVITA = 'little, small, tiny, young, kid, baby, boy, girl, son, daughter, mom, dad, school, student, toy or bedtime'
 /** O tamanho pedido por fala. O modelo escreve uma ou duas a menos do que se pede; o teto da cena são 11 e o piso do filme, 29. */
+const baseAmbiente = FORMATO_MOVIMENTO_3112.json_schema
+export const FORMATO_AMBIENTE_3112 = { ...FORMATO_MOVIMENTO_3112, json_schema: { ...baseAmbiente, schema: {
+  ...baseAmbiente.schema, required: [...baseAmbiente.schema.required, ...Object.keys(camposAmbiente3112)],
+  properties: { ...baseAmbiente.schema.properties, ...camposAmbiente3112 },
+} } }
+
 const ALVO = '10 or 11 words', ALVO_DO_FIM = '5 or 6 short everyday words'
 
 export function conversa3112(ideia: string, episodio: boolean): string {
@@ -165,7 +172,7 @@ export function deixa3012(acao: string, { fichas }: { fichas: readonly Pick<Fich
 }
 
 /** A resposta do modelo, conferida inteira: todos os problemas de uma vez, para uma nova tentativa só. Sem problema = as falas no formato que o resto do escritor já lê. */
-export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites3012, travas: Travas3012, movimento = false): { recusa: 'figura' | 'menor' } | { problemas: Problema3012[]; bruto: string | null } {
+export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites3012, travas: Travas3012, movimento = false, ambiente = false): { recusa: 'figura' | 'menor' } | { problemas: Problema3012[]; bruto: string | null } {
   const so = (motivo: MotivoDasFalas3012, frase: string) => ({ problemas: [{ motivo, frase }], bruto: null })
   let o: unknown
   try { o = JSON.parse(raw) } catch { return so('json', 'Your answer was cut or was not JSON. Answer again with the complete JSON, with A, B and the four shots.') }
@@ -179,7 +186,8 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
     return x && (x.who === 'A' || x.who === 'B') && typeof x.text === 'string' ? { who: x.who, acao: typeof x.action === 'string' ? x.action : '', ...limparFala3012(x.text, (rotulo) => donoDoRotulo(rotulo, x.who as 'A' | 'B', elenco)) } : null
   })
   const soTem = (x: unknown, chaves: readonly string[]): boolean => { const o = campo(x); return !!o && Object.keys(o).length === chaves.length && chaves.every((k) => k in o) }
-  const forma = soTem(r, ['A', 'B', ...CENAS_3012, ...(movimento ? Object.keys(campos3112).filter(k => r && k in r) : [])]) && (['A', 'B'] as const).every((q) => soTem(r?.[q], ['quem_fala']) && (CAMPO_QUEM_FALA_2512.enum as readonly unknown[]).includes(campo(r?.[q])?.quem_fala)) && CENAS_3012.every((c) => soTem(r?.[c], ['who', 'action', 'text']) || (movimento && soTem(r?.[c], ['who', 'action', 'reaction', 'text'])))
+  const extras = ambiente && r ? Object.fromEntries(Object.keys(camposAmbiente3112).filter(k => k in r).map(k => [k, r[k]])) : {}
+  const forma = soTem(r, ['A', 'B', ...CENAS_3012, ...Object.keys(extras), ...(movimento ? Object.keys(campos3112).filter(k => r && k in r) : [])]) && (['A', 'B'] as const).every((q) => soTem(r?.[q], ['quem_fala']) && (CAMPO_QUEM_FALA_2512.enum as readonly unknown[]).includes(campo(r?.[q])?.quem_fala)) && CENAS_3012.every((c) => soTem(r?.[c], ['who', 'action', 'text']) || (movimento && soTem(r?.[c], ['who', 'action', 'reaction', 'text'])))
   if (!r || !forma || cenas.some((c) => !c)) return so('formato', 'The answer needs "A" and "B", each with only "quem_fala" set to one of its values, and exactly four shots, shot1 to shot4, each with only "who" ("A" or "B"), "action" and "text"' + (movimento ? ' plus "reaction"' : '') + '. Answer again with the complete JSON and no other key.')
   const lidas = cenas as Cena[], problemas: Problema3012[] = []
   const falta = (motivo: MotivoDasFalas3012, i: number, frase: string): void => { if (!problemas.some((p) => p.frase.startsWith(CENAS_3012[i] + ' '))) problemas.push({ motivo, frase: `${CENAS_3012[i]} ${frase}` }) } // um motivo por cena
@@ -205,7 +213,7 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
   const total = contar(juntas), curto = total < limites.min
   if (curto && !problemas.some((p) => p.motivo === 'fala_vazia')) problemas.push({ motivo: 'curto', frase: `The four texts have ${total} words together (${lidas.map((c, i) => `${CENAS_3012[i]} ${contar(c.texto)}`).join(', ')}) and the film needs at least ${limites.min}: write shot1, shot2 and shot3 with ${ALVO} each and shot4 with ${ALVO_DO_FIM}.` })
   const barra = (t: string): boolean => travas.menor(t) || travas.figura(t)
-  const bruto = JSON.stringify({ ...(movimento ? { place: r.place, stays: r.stays } : {}), speakers: nomes, shots: lidas.map((c, i) => { const eu = nomes[c.who === 'A' ? 0 : 1]; return { ...(movimento ? { reaction: campo(r[CENAS_3012[i]])?.reaction } : {}), cue: deixa3012(c.acao, elenco, c.who, barra), lines: [{ speaker: eu, line: c.texto }] } }) })
+  const bruto = JSON.stringify({ ...extras, ...(movimento ? { place: r.place, stays: r.stays } : {}), speakers: nomes, shots: lidas.map((c, i) => { const eu = nomes[c.who === 'A' ? 0 : 1]; return { ...(movimento ? { reaction: campo(r[CENAS_3012[i]])?.reaction } : {}), cue: deixa3012(c.acao, elenco, c.who, barra), lines: [{ speaker: eu, line: c.texto }] } }) })
   return { problemas, bruto }
 }
 

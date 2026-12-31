@@ -30,39 +30,48 @@ const lugares = new Set('room kitchen bakery cafe diner restaurant shop store ma
 const coisas = new Set('plate platter cake frosting icing cream crumbs pie tin key bowl dish cup mug spoon fork napkin glass bottle box bag gift candle candles balloon balloons bread cheese sandwich cookie cookies flour dough apple apples hat cap scarf apron stain stains spots mud paint dust mark ribbon present tray basket shell phone clock map book chair pillow cushion blanket window oven fridge shelf rug lamp door table sofa couch counter carpet vase flowers pot pan kettle teapot ball shoes boots glasses umbrella carrot carrots pizza slice slices whiskers nose fur paws paw tail ears face cheek cheeks chin sleeve shirt hand hands'.split(' '))
 const apoio = new Set("a an the in on at by beside near under behind above inside outside around next to of with from over against between and its his her their dog's cat's mouse's red orange yellow green blue purple pink brown black gray grey white silver gold golden brass metal ceramic glass wooden wood bright dark light warm sunny cozy small large round empty full broken open closed locked missing whole half birthday chocolate vanilla striped dirty clean shiny old big front back low high left right".split(' '))
 
-function detalhe(valor: unknown, lugar: boolean, barra: (t: string) => boolean) {
+function detalhe(valor: unknown, lugar: boolean, barra: (t: string) => boolean, ambiente = false) {
   if (typeof valor !== 'string' || valor.length > 78) return ''
   const texto = valor.trim().toLowerCase().replace(/’/g, "'")
   const palavras = texto.split(' '), nomes = lugar ? lugares : coisas
   if (palavras.length < (lugar ? 3 : 2) || palavras.length > (lugar ? 8 : 6) || barra(texto)) return ''
+  if (ambiente && lugar && texto.endsWith(' at night') && detalhe(texto.slice(0, -9), true, barra)) return texto
   if (!palavras.every(p => apoio.has(p) || nomes.has(p)) || !nomes.has(palavras[palavras.length - 1])) return ''
   return texto
 }
 type Dados = { place?: unknown; stays?: unknown }
-export function fixos3112(d: Dados, barra: (t: string) => boolean = () => false) {
-  const place = detalhe(d.place, true, barra)
+export function fixos3112(d: Dados, barra: (t: string) => boolean = () => false, ambiente = false) {
+  const place = detalhe(d.place, true, barra, ambiente)
   const stays = Array.isArray(d.stays) ? d.stays.slice(0, 2).map(t => detalhe(t, false, barra)).filter(Boolean) : []
   return { place, stays }
 }
 export function gravarFixos3112(d: ReturnType<typeof fixos3112>) {
   return (d.place ? '; place ' + d.place : '') + d.stays.map(t => '; stays ' + t).join('')
 }
-export function separarFixos3112(t: string) {
+export function separarFixos3112(t: string, ambiente = false) {
   const [cena, ...partes] = t.split(/;\s*(?=(?:place|stays)\b)/i)
   const ler = (campo: string) => partes.filter(p => p.toLowerCase().startsWith(campo + ' ')).map(p => p.slice(campo.length + 1))
-  return { cena, ...fixos3112({ place: ler('place')[0], stays: ler('stays') }) }
+  return { cena, ...fixos3112({ place: ler('place')[0], stays: ler('stays') }, undefined, ambiente) }
 }
 
-export function ambiente3112(marcas: ReturnType<typeof separarFixos3112>[]) {
+export function fixosDoFilme3112(marcas: ReturnType<typeof separarFixos3112>[], ambiente = false) {
   const cenas = marcas.map(m => m.cena).join(', ')
-  const trecho = (re: RegExp, lugar: boolean) => [...cenas.matchAll(re)].map(m => detalhe(m[1], lugar, () => false)).find(Boolean)
+  const trecho = (re: RegExp, lugar: boolean) => [...cenas.matchAll(re)].map(m => detalhe(m[1], lugar, () => false, ambiente)).find(Boolean)
   const place = marcas.find(m => m.place)?.place || trecho(/\b((?:in|at|by|near|beside|on) (?:the|an?) [a-z '-]+?)(?=[,.;]|$)/gi, true)
   const stays = marcas.flatMap(m => m.stays)
   if (!stays.length) {
     const objeto = trecho(/\b(?:holds|carries|grips|lifts|raises|holds up) ((?:the|an?) [a-z '-]+?)(?=,|\.|;| in | at | by |$)/gi, false)
     if (objeto) stays.push(objeto)
   }
-  const partes = [place && 'Setting: ' + place, stays.length && 'keep visible throughout: ' + [...new Set(stays)].slice(0, 2).join(' and ')].filter(Boolean)
+  return { place: place || '', stays: [...new Set(stays)].slice(0, 2) }
+}
+
+export function ambiente3112(marcas: ReturnType<typeof separarFixos3112>[], ambiente = false) {
+  return descreverFixos3112(fixosDoFilme3112(marcas, ambiente))
+}
+
+export function descreverFixos3112({ place, stays }: ReturnType<typeof fixosDoFilme3112>) {
+  const partes = [place && 'Setting: ' + place, stays.length && 'keep visible throughout: ' + stays.join(' and ')].filter(Boolean)
   return partes.length ? partes.join(', ') + '. ' : ''
 }
 

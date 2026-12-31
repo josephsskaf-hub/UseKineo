@@ -52,6 +52,8 @@ import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'
 import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
 import { COMECO_3112_MS, falasMelhores3112 } from '@/lib/cinematic/falasMelhores3112'
 import { resgateDaRecusa, instrucaoDoResgate, motorDoEscritor } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — recusa sem diretiva ganha a nova tentativa; 15 s sem motor na régua do 15 s
@@ -652,7 +654,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
       const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
-        ...(vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112) ? { movimento: true } : {}),
+        ...(vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112) ? { movimento: true, ...(cameraAmbiente3112(true, isDryRunAccount(user.email), body.camera_3112) ? { ambiente: true } : {}) } : {}),
         ...(usarSol && Date.now() - inicioDaRota <= COMECO_3112_MS ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : usarSol || controle3112 ? { sol: null } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
