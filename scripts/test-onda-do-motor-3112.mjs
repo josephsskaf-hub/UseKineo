@@ -21,7 +21,7 @@ const evento='onda_do_motor_3112'
 const sinal=(name,id,ms,campos)=>({name,session_id:id,created_at:iso(inicio-ms),...campos})
 const reenvio=(id,ms=60000)=>sinal('gemini_esteira_reenvio_2912',id,ms,{filme:id,erro:'http_504',tentativa:'2'})
 const queda=sinal('gemini_esteira_queda','a',90000,{filme:'a',motivo:'api_fora',erro:'http_503'})
-const cena=sinal('cinematic_scene_retry','c',70000,{classe:'retentavel',fase:'observada',model:gem})
+const cena=sinal('cinematic_scene_retry','c',70000,{classe:'retentavel',fase:'observada',model:gem,http:504})
 const corrida=sinal('corrida_dos_motores_2912','b',20000,{vencedor:'omni'})
 const pronto=sinal('content_safety_video_checked',null,20000,{superficie:'film',engine:'omni',veredito:'limpo'})
 const dois=[reenvio('a'),cena]
@@ -51,6 +51,11 @@ function mundo(m,op={}) {
   }
   const db={
     from(t){
+      if(t==='kling4_trial_films'){
+        const data=Array.from({length:op.grupoCheio?7:1},(_,i)=>({job_id:i?String(i):generationId,country:'BR',reserved_milliusd:2355,
+          settled_milliusd:null,released_at:null,race_reserved:i<4}))
+        return {select(){return this},eq(){return this},is(){return this},gt(){return {data,count:data.length}}}
+      }
       if(t!=='events')erros.push(t)
       const filtros=[]
       let patch
@@ -63,10 +68,10 @@ function mundo(m,op={}) {
           if(patch)row=copia({...row,...patch})
           return {data:copia(row)}
         },
-        in(k,v){q.nomes=v;return q},gte(k,v){q.desde=Date.parse(v);return q},
+        or(sql){q.sql=sql;return q},in(k,v){q.nomes=v;return q},gte(k,v){q.desde=Date.parse(v);return q},
         order(k,v){if(k!=='created_at'||v.ascending)erros.push(k);return q},limit(n){q.n=n;return q},
         abortSignal(signal){
-          if(q.desde!==tempo-720000||q.n!==100)erros.push('janela')
+          if(q.desde!==tempo-10800000||q.n!==500||!q.sql?.includes('metadata->>fase.eq.observada')||!q.sql.includes('metadata->>superficie.eq.film'))erros.push('janela')
           signal.addEventListener('abort',()=>{abortou=true})
           if(op.lento)return new Promise(()=>{})
           if(op.excecao)throw Error('offline')
@@ -115,6 +120,7 @@ function mundo(m,op={}) {
   }
   const status=async ms=>{
     tempo=inicio+ms
+    if(op.direto)return load(A).avancarGemini2511({...args,claim:await verificar()})
     return load('lib/kling4TrialAsyncStatus.ts').advanceKling4TrialStatus({...args,claim:await verificar()})
   }
   return {status,duas:ms=>Promise.all([status(ms),status(ms)]),verificar,estado,posts,eventos,rpc,load,db,gravar,clock,assinar,response,
@@ -134,8 +140,21 @@ function regras(m) {
   assert.equal(medir([]),null)
   assert.equal(medir([reenvio('x')]),null)
   assert.equal(medir([reenvio('a'),queda],null),null)
-  assert.equal(medir([reenvio('a',780000)]),null)
-  assert.equal(medir([reenvio('a',720001)]),null)
+  assert.equal(medir([reenvio('a',10800001)]),null)
+  assert.equal(medir([reenvio('a',10800000)])?.quantos,2)
+  assert.equal(medir([reenvio('a',720001),reenvio('b',780000)],null),null)
+  assert.equal(medir([reenvio('a',720000),reenvio('b',780000)],null)?.quantos,2)
+  assert.equal(medir([reenvio('a',-60001),...dois]),null)
+  assert.equal(medir([reenvio('a',-1)])?.desde_ms,0)
+  assert.equal(medir([reenvio('a',-50),reenvio('b',-1)],null)?.desde_ms,0)
+  assert.equal(medir([{...pronto,engine:null,veredito:null},...dois],null)?.quantos,2)
+  assert.equal(medir([reenvio('b',-50),...dois],null)?.quantos,3)
+  assert.equal(medir([reenvio('b',100000),...dois]),null)
+  for(const http of [429,408,'frame 512','timed out',null,undefined,600,501.2,'504'])assert.equal(medir([{...cena,http}]),null)
+  for(const erro of ['http_429','timed out','frame 512','http_504 · policy_violation','http_504 · nsfw','http_504 · content_filter'])assert.equal(medir([{...queda,erro}]),null)
+  assert.equal(medir([{...pronto,engine:null},...dois],null)?.quantos,2)
+  assert.equal(medir([{...pronto,engine:undefined,name:'content_safety_video_unverified'},...dois],null)?.quantos,2)
+  assert.equal(medir([{...cena,name:'omni_cena_http_3112'}])?.quantos,2)
   assert.deepEqual(medir([reenvio('a',720000)]),{quantos:2,desde_ms:720000})
   for(const r of [reenvio('a'),queda,cena])assert.equal(medir([r])?.quantos,2)
   for(const r of [{...cena,classe:'conteudo'},{...cena,fase:'tentativa'},{...cena,model:kling},
@@ -153,12 +172,12 @@ function regras(m) {
   assert.equal(medir([{...cena,model:null},...dois]),null)
   assert.equal(medir([{...reenvio('a',1000),erro:null},...dois]),null)
   const sink=fonte(E,ler(E),m).split('const SERVER_ONLY_EVENTS = new Set([')[1].split('])')[0]
-  for(const n of [evento,queda.name,cena.name,pronto.name,corrida.name,dois[0].name,'content_safety_video_unverified'])assert.ok(sink.includes("'"+n+"'"))
+  for(const n of [evento,'sonda_do_motor_3112','omni_cena_http_3112',queda.name,cena.name,pronto.name,corrida.name,dois[0].name,'content_safety_video_unverified'])assert.ok(sink.includes("'"+n+"'"))
 }
 
 async function negativos(m) {
-  for(const op of [{lento:true},{erro:{message:'falhou'}},{excecao:true},{incompleta:true},{rows:Array(101).fill(queda)},
-    {rows:[]},{rows:[reenvio(generationId)]},{rows:[pronto,queda]},{rows:[reenvio('a',780000)]}]){
+  for(const op of [{lento:true},{erro:{message:'falhou'}},{excecao:true},{incompleta:true},{rows:Array(501).fill(queda)},
+    {rows:[]},{rows:[reenvio(generationId)]},{rows:[pronto,queda]},{rows:[reenvio('a',10800001)]}]){
     const a=mundo(m,op)
     await a.status(75000)
     const r=await a.verificar()
@@ -169,11 +188,74 @@ async function negativos(m) {
   }
   for(const op of [{estado:{g1:'rede'}},{estado:{g1:422}},{msg:'Content policy violation'},
     {response:{fala_exigida_2412:{exigida:true}}},{marker:{fala_2511:{modo:'falado'}}},
-    {response:{estrela_sobretaxa_cr:1}},{response:{duration:35}}]){
+    {response:{estrela_sobretaxa_cr:1}},{response:{duration:35}},{response:{aspect:'16:9'}},{direto:true,response:{aspect:'16:9'}},{response:{scene_fal_inputs:[{...entrada,aspect_ratio:'16:9'}]}}]){
     const a=mundo(m,op),b=mundo('base',op)
     await a.status(75000);await b.status(75000)
     assert.equal(a.dados().leituras,0)
     assert.equal(a.bytes(),b.bytes())
+  }
+}
+const ABA='app/api/cinematic-clip-status/route.ts'
+function cenaHttp(m){
+  const fonteAba=fonte(ABA,ler(ABA),m)
+  const trecho=fonteAba.slice(fonteAba.indexOf('      const prova = ',fonteAba.indexOf('O evento de retry legado')),fonteAba.indexOf('\n    }\n    // KINEO-BLOCO-PERDIDO-2612 — em blocos'))
+  const observar=Function('recoveryFailures','durableClaim','ehModeloGeminiDoGratis','writeServerEvent','user','generationId',ts.transpile(trecho,{target:ts.ScriptTarget.ES2022}))
+  const {ehModeloGeminiDoGratis}=createOfflineLoader()('lib/cinematic/trialOmni0212.ts')
+  for(const [http,errorType,model,aspect,ok] of [[504,'downstream',gem,'9:16',true],[429],[null,'frame 512'],[null,'timed out'],[504,'policy_violation'],[504,'downstream',kling],[504,'downstream',gem,'16:9']]){
+    const filas=[]
+    observar([{http,errorType,model:model??gem}],{response:{aspect}},ehModeloGeminiDoGratis,async e=>filas.push(e),{id:userId},generationId)
+    assert.equal(filas.length,ok?1:0)
+    if(ok)assert.deepEqual(filas[0].metadata,{fase:'observada',classe:'retentavel',model:gem,http:504})
+  }
+}
+const V='lib/cinematic/filme15sSemH30212Server.ts'
+async function vagas(m){
+  const load=createOfflineLoader({source:(f,s)=>fonte(f,s,m)})
+  const reservar=load(V).reservarKling4DaPorta0212
+  for(const ocupadas of [9,10]){
+    const rows=Array.from({length:ocupadas},(_,i)=>({name:'filme',id:'antigo'+i}))
+    const db={from(){
+      const q={insert(row){q.row=row;return q},select(){return q},eq(k,v){if(k==='id')q.id=v;return q},
+        gte(){return q},lt(){return q},order(){return q},limit(n){return {data:rows.filter(r=>!r.devolvido).slice(0,n)}},
+        async single(){
+          if(rows.some(r=>r.id===q.row.id))return {error:{code:'23505'}}
+          rows.push(q.row)
+          return {data:{created_at:iso(inicio)}}
+        },
+        async maybeSingle(){return {data:rows.some(r=>r.id===q.id&&!r.devolvido)?{created_at:iso(inicio)}:null}},
+        update(){return {eq(_,id){rows.find(r=>r.id===id).devolvido=true}}}
+      };return q
+    }}
+    const vaga=()=>reservar(db,{userId,generationId,origem:'queda_do_gemini',unica:true})
+    const r=await Promise.all([vaga(),vaga()])
+    assert.equal(rows.length,ocupadas+1)
+    assert.deepEqual(r.map(v=>v.ok),[ocupadas===9,ocupadas===9])
+  }
+}
+const AT='app/api/compose/active/route.ts',PI='components/ActiveRenderPill.tsx'
+function tempo(m){
+  const codigo=fonte(AT,ler(AT),m).split('    const tempoKling = ')[1].split('    const activeClaim =')[0]
+  const diagnostico=Function('cinematicResult',ts.transpile('const tempoKling = '+codigo+'; return tempoKling',{target:ts.ScriptTarget.ES2022}))({data:[
+    {session_id:'filme',metadata:{fal_models:[kling],response:{duration:15,aspect:'9:16'}}},
+    {session_id:'outro',metadata:{fal_models:[gem],response:{duration:15,aspect:'9:16'}}},
+    {session_id:'largo',metadata:{fal_models:[kling],response:{duration:15,aspect:'16:9'}}},
+    {session_id:'longo',metadata:{fal_models:[kling],response:{duration:35,aspect:'9:16'}}}]})
+  const motor=Function('data','return '+fonte(PI,ler(PI),m).split('? { motor: ')[1].split(' } : {}')[0])
+  const linha=createOfflineLoader()('lib/create/filmeEmAndamento2812.ts').linhaDoFilme2812
+  for(const id of ['filme','outro','largo','longo']){
+    const faixa=linha({comecouEm:inicio,agora:inicio,segundos:15,motor:motor({quality:'cinematic_ai',...diagnostico(id)})})
+    assert.ok(faixa.includes(id==='filme'?'5–10':'3–5'))
+  }
+}
+async function falado(m){
+  for(const msg of ['policy_violation','content_filter','nsfw']){
+    const a=mundo(m,{msg,response:{fala_exigida_2412:{exigida:true}}})
+    const b=mundo('base',{msg,response:{fala_exigida_2412:{exigida:true}}})
+    for(const t of [75000,85000,95000]){await a.status(t);await b.status(t)}
+    assert.deepEqual(a.posts,b.posts)
+    const linhas=a.eventos.filter(e=>e.name===dois[0].name)
+    assert.equal(linhas.length,2)
+    for(const e of linhas)assert.equal(a.load(O).medirOnda3112([sinal(e.name,generationId,5000,e.metadata),queda],inicio),null)
   }
 }
 async function noite(m){
@@ -214,10 +296,21 @@ async function noite(m){
   assert.equal((await voltou.verificar()).falModels[0],gem)
 }
 async function teto(m){
-  const porta=mundo(m,{portaCheia:true,marker:{porta_0212:'assinante'}})
-  await porta.duas(75000)
-  assert.deepEqual(porta.posts,[])
-  assert.equal(porta.dados().reservas,1)
+  for(const marker of [{porta_0212:'pago'},{porta_0212:'gratis_repetido'},{porta_0212:'casa'},{motor_2912:{primeiro:'g1',conta:true,porta:true}}]){
+    const porta=mundo(m,{portaCheia:true,marker})
+    await porta.duas(75000); await porta.duas(100000)
+    assert.deepEqual(porta.posts,[['g2',100000,entrada]])
+    assert.deepEqual(porta.ondas(),[])
+    assert.equal(porta.dados().reservas,0)
+    const livre=mundo(m,{marker})
+    await livre.status(75000)
+    assert.deepEqual(livre.posts,[['k',75000,wire.input]])
+    assert.equal(livre.ondas().length,1)
+  }
+  const grupo=mundo(m,{grupoCheio:true})
+  await grupo.status(75000);await grupo.status(120000)
+  assert.deepEqual(grupo.rpc,['reserve_race','cancelled_omni'])
+  assert.deepEqual(grupo.posts,[['k',75000,wire.input]])
   const a=mundo(m,{cheio:true})
   await a.duas(75000);await a.duas(120000)
   assert.deepEqual(a.posts,[['k',75000,wire.input]])
@@ -253,7 +346,12 @@ async function nascer(m,op={}) {
     duration:op.duration??15,desenhoInfantil:{ativo:!!op.desenho},estrelaAtiva:!!op.estrela,falaExigida2412:false,
     kling4Timing:{clipSeconds:15},kling4ApprovedStills:[],kling4Prompts:[],kling4PorSecao:x=>x,
     buildKling4TrialInput:()=>copia(wire),aplicarSujeitoNoKling4:async()=>{},kling4Posts:0,cheio:null,
-    porta0212:null,retomadaSemH3_1012:false,casaExata0212:false,fatia16s0612:null,kling4Trial:null,response:{},
+    FILME_15S_SEM_H3_0212_VERSAO:'teste',porta0212:op.porta??null,retomadaSemH3_1012:!!op.retomada,casaExata0212:!!op.casa,
+    aspectRequested:op.aspecto??'9:16',fatia16s0612:op.largo?{aspecto:'16:9'}:null,
+    ...a.load('lib/cinematic/kling4Reserva16x9_0612.ts'),
+    adaptarEntradaGemini16x9_0612:()=>({model:gem,entrada:{...entrada,aspect_ratio:'16:9'}}),
+    validarReservaKling4_16x9_0612:x=>x,
+    reservarKling4DaPorta0212:async()=>{caminho.push(['vaga']);return {ok:!op.portaCheia}},kling4Trial:null,response:{},
     papelVisual2411:false,classicScenePrompts:[],kling4Sujeito:{},kling4Fala:null,
     reserveKling4Trial:async(_,p)=>{caminho.push(['reserva',p]);return {allowed:!op.cheio,reason:'cap'}},
     submitKling4TrialVideo:async e=>{caminho.push(['kling',e]);return {requestId:'k',model:kling,submittedAt:iso(inicio)}},
@@ -263,7 +361,7 @@ async function nascer(m,op={}) {
   const {kling4Trial:r,response}=await fn(...Object.values(deps))
   const assinatura=r.job&&a.conferirNascimento({...a.response,...response,scene_fal_inputs:[r.job.model===kling?wire.input:entrada],
     fal_request_ids:[r.job.requestId],fal_model:r.job.model,fal_models:[r.job.model]})
-  return {bytes:JSON.stringify({r,response,caminho,assinatura}),motor:r.job?.model,ondas:a.ondas(),leituras:a.dados().leituras}
+  return {caminho:caminho.map(x=>x[0]),bytes:JSON.stringify({r,response,caminho,assinatura}),motor:r.job?.model,ondas:a.ondas(),leituras:a.dados().leituras}
 }
 async function nascimento(m){
   const a=await nascer(m),b=await nascer('base',{motor:'kling4'})
@@ -277,6 +375,25 @@ async function nascimento(m){
     assert.equal(r.leituras,op.rows?1:0)
     assert.deepEqual(r.ondas,[])
   }
+  for(const op of [{porta:'pago'},{porta:'gratis_repetido'},{porta:'casa',casa:true},{retomada:true}]){
+    const cheio=await nascer(m,{...op,portaCheia:true})
+    assert.equal(cheio.motor,gem)
+    assert.deepEqual(cheio.caminho,['vaga','omni'])
+    assert.deepEqual(cheio.ondas,[])
+    const livre=await nascer(m,op)
+    assert.deepEqual(livre.caminho,['vaga','kling'])
+    assert.equal(livre.ondas.length,1)
+  }
+  for(const casa of [true,false]){
+    const op={largo:true,casa,porta:casa?'casa':'pago'}
+    const r=await nascer(m,op)
+    assert.equal(r.motor,gem)
+    assert.equal(r.leituras,0)
+    assert.equal(r.bytes,(await nascer('base',op)).bytes)
+  }
+  const largo=await nascer(m,{aspecto:'16:9',casa:true})
+  assert.equal(largo.leituras,0)
+  assert.equal(largo.motor,gem)
   const off=await nascer('off')
   assert.equal(off.bytes,(await nascer('base')).bytes)
   assert.equal(off.motor,gem)
@@ -285,6 +402,10 @@ async function nascimento(m){
 
 regras()
 await negativos()
+await falado()
+await vagas()
+cenaHttp()
+tempo()
 await noite()
 await teto()
 await equivalencia()
@@ -292,20 +413,37 @@ await equivalencia('off')
 await nascimento()
 console.log('Noite simulada. Primeiro 328 s. Segundo 390 → 300 s, Kling 170 → 80 s.')
 const mutantes=[
+  [cenaHttp,ABA,"durableClaim.response?.aspect === '16:9' ? undefined","false ? undefined"],
+  [cenaHttp,ABA,'f.http >= 500','f.http >= 400'],
+  [cenaHttp,ABA,'!/policy|safety|filter','!/ignorar|safety|filter'],
+  [vagas,V,'i.unica ? idDoSeloDoFilme15s0212','false ? idDoSeloDoFilme15s0212'],
+  [tempo,PI,"data.slow === true ? 'kling4' : data.quality","data.quality"],
+  [tempo,AT,"f.session_id === sessao","true"],
+  [tempo,AT,"meta.response.aspect !== '9:16'","false"],
+  [tempo,AT,"meta?.response?.duration !== 15","false"],
   [regras,O,'falhas.size >= 2','falhas.size >= 1'],
   [regras,O,'falhas.set(id, t)','falhas.set(id+t, t)'],
   [regras,O,'12 * 60_000','13 * 60_000'],
-  [regras,O,'t > JANELA','t >= JANELA'],
+  [regras,O,'recente <= JANELA','recente < JANELA'],
+  [regras,O,'anterior = Infinity','anterior = agora'],
+  [regras,O,'t > anterior','false'],
+  [regras,O,'t > agora + 60_000','false'],
+  [regras,O,'Math.max(0, agora - desde)','agora - desde'],
+  [regras,O,"s.superficie !== 'film' || s.engine !== 'omni'","s.superficie !== 'film' || (s.engine && s.engine !== 'omni')"],
+  [regras,O,'s.http < 500','s.http < 400'],
+  [regras,O,'s.http > 599','false'],
+  [regras,O,'!Number.isInteger(s.http)','false'],
+  [regras,O,'3 * 60 * 60_000','2 * 60 * 60_000'],
   [regras,O,"s.vencedor !== 'kling4'",'false'],
-  [regras,O,"s.engine !== 'omni'",'true'],
+  [regras,O,"s.engine === 'omni'",'true'],
   [regras,O,"&& !s.veredito","&& false"],
   [regras,O,"s.entregue === 'true'",'false'],
   [regras,O,"s.fase !== 'observada'",'false'],
   [regras,O,"s.classe !== 'retentavel'",'false'],
-  [regras,O,'!ehModeloGeminiDoGratis(s.model)','false'],
+  [regras,O,'!ehModeloGeminiDoGratis(String(s.model))','false'],
   [regras,O,"s.motivo !== 'api_fora'",'false'],
   [regras,O,"s.tentativa === '3'",'false'],
-  [regras,O,'!falhaOmni3112(s.erro)','false'],
+  [regras,O,'if (!falhaOmni3112(s.erro)) continue',''],
   [regras,O,'if (atual)','if (false)'],
   [regras,E,"'onda_do_motor_3112'","'cliente'"],
   [negativos,O,'1_500','1_501'],
@@ -315,11 +453,22 @@ const mutantes=[
   [negativos,O,'r.count !== r.data.length','false'],
   [negativos,A,'!marker.fala_2511','true'],
   [negativos,A,'claim.response?.estrela_sobretaxa_cr == null','true'],
+  [falado,A,'falado && erro && (motor?.falhaFala?.semSinal','false && erro && (motor?.falhaFala?.semSinal'],
+  [falado,A,'...(semSinal ? { semSinal: true } : {})',''],
   [noite,A,'!onda && motor','motor'],
   [noite,A,"(onda || motor.reenvio === 'aceito')","motor.reenvio === 'aceito'"],
   [noite,A,"poupou: 'reenvio'","poupou: 'reenvio', texto: original.prompt"],
   [noite,C,".eq('metadata->>authority', args.previous.authority)",""],
-  [teto,A,"if ((typeof marker.porta_0212 === 'string' || motor?.porta)","if (false"],
+  [teto,A,"if (onda && porta && !await reservarPorta(true))","if (false)"],
+  [nascimento,G,'if (!envio0212.vagaOnda3112) return false',''],
+  [nascimento,G,'if (!envio0212.vagaOnda3112) {','if (true) {'],
+  [nascimento,G,'g16x9.entrada.prompt = comAcaoInteira2412','if (reservaK416x9_0612 && await nascerNoKling()) return null; g16x9.entrada.prompt = comAcaoInteira2412'],
+  [nascimento,G,"aspectRequested !== '16:9'","true"],
+  [negativos,A,"claim.response?.aspect !== '16:9'","true"],
+  [negativos,A,"String(original?.aspect_ratio) !== '16:9'","true"],
+  [negativos,O,'metadata->>superficie.eq.film','metadata->>superficie.eq.clip'],
+  [negativos,O,'metadata->>fase.eq.observada','metadata->>fase.eq.outra'],
+  [teto,'lib/limiteCampanha3012.ts','f.race_reserved ? 3584 : f.reserved_milliusd','f.reserved_milliusd'],
   [teto,A,"segunda && await acertarTeto2912(args, 'reserve_race')","segunda"],
   [nascimento,G,'disputa2912 && !motor2511','false && !motor2511'],
   [nascimento,G,'!estrelaAtiva && !falaExigida2412','!falaExigida2412'],
@@ -327,6 +476,7 @@ const mutantes=[
 ]
 for(const [prova,...m] of mutantes){
   assert.equal(ler(m[0]).split(m[1]).length,2,'alvo único '+m[1])
-  await assert.rejects(async()=>prova(m),e=>e.code==='ERR_ASSERTION','sobreviveu '+m[1])
+  try {await assert.rejects(async()=>prova(m),e=>e.code==='ERR_ASSERTION','sobreviveu '+m[1])}
+  catch(e){console.error('Mutante sem prova',m[1],e.message);process.exitCode=1}
 }
-console.log('PASS ONDA-DO-MOTOR-3112',mutantes.length,'mutantes mortos')
+if(!process.exitCode)console.log('PASS ONDA-DO-MOTOR-3112',mutantes.length,'mutantes mortos')

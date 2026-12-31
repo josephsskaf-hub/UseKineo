@@ -25,15 +25,21 @@ export async function kling4DaPortaHoje0212(db: Db, agoraMs: number = Date.now()
  * created_at e id, limite teto+1) e só passa quem vê a PRÓPRIA linha e no máximo `teto` linhas. Leitura defasada que não traz a própria linha = desiste
  * (antes, uma contagem de 10 sem a própria linha passava). Sem created_at do banco = desiste.
  */
-export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; generationId: string; origem: 'nascimento' | 'queda_do_gemini'; teto?: number; agoraMs?: number }): Promise<{ ok: boolean; usados: number | null }> {
-  const id = randomUUID()
+export async function reservarKling4DaPorta0212(db: Db, i: { userId: string; generationId: string; origem: 'nascimento' | 'queda_do_gemini'; teto?: number; agoraMs?: number; unica?: boolean }): Promise<{ ok: boolean; usados: number | null }> {
+  // Dois polls podem consultar a onda antes da disputa do claim. Ambos devem ver a mesma vaga.
+  const id = i.unica ? idDoSeloDoFilme15s0212(i.userId, 'onda:' + i.generationId) : randomUUID()
   const metadata = { generation_id: i.generationId, origem: i.origem, etapa: 2 }
   let criadoMs = NaN
   try {
     const r = await db.from('events').insert({ id, name: FILME_15S_KLING4_EVENTO_0212, user_id: UUID.test(i.userId) ? i.userId : null, path: '/api/generate-video-cinematic', session_id: i.generationId.slice(0, 64), metadata })
       .select('created_at').single()
-    if (r.error) return { ok: false, usados: null }
-    criadoMs = Date.parse(String((r.data as { created_at?: unknown } | null)?.created_at ?? ''))
+    if (i.unica && r.error?.code === '23505') {
+      const existente = await db.from('events').select('created_at').eq('id', id)
+        .eq('name', FILME_15S_KLING4_EVENTO_0212).eq('user_id', i.userId).maybeSingle()
+      if (existente.error || !existente.data) return { ok: false, usados: null }
+      criadoMs = Date.parse(existente.data.created_at)
+    } else if (r.error) return { ok: false, usados: null }
+    else criadoMs = Date.parse(String((r.data as { created_at?: unknown } | null)?.created_at ?? ''))
   } catch { return { ok: false, usados: null } }
   const teto = i.teto ?? FILME_15S_KLING4_TETO_DIA_0212
   const ids = Number.isFinite(criadoMs) ? await idsDoDiaDaPorta0212(db, criadoMs, teto + 1) : null // o dia do PRÓPRIO evento (o relógio do banco) · etapa 3

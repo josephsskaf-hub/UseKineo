@@ -25,6 +25,7 @@ import { advanceKling4TrialStatus, kling4TrialPollIdsMatch } from '@/lib/kling4T
 import { encerrarFilmeSemFala2412, filmeParadoSemFala2412, respostaDoFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, kling4PaidPollIdsMatch } from '@/lib/kling4PaidAsyncStatus'
 import { recoverSceneFailures, sceneRetryPollIdsMatch } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
+import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212'
 import type { FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy'
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
@@ -419,6 +420,13 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: 'Finished clips could not be verified.' }, { status: 503 })
       }
       durableClaim = authorized.claim
+      // O evento de retry legado só guarda a classe, que inclui até 429. Preservar
+      // o HTTP do resultado confirmado sem gravar o corpo ou o texto do cliente.
+      const prova = durableClaim.response?.aspect === '16:9' ? undefined : recoveryFailures.find(f => ehModeloGeminiDoGratis(f.model) && f.http != null &&
+        Number.isInteger(f.http) && f.http >= 500 && f.http <= 599 && !/policy|safety|filter|nsfw|moderat|billing|balance/i.test(f.errorType ?? ''))
+      if (prova) void writeServerEvent({ name: 'omni_cena_http_3112', userId: user.id, sessionId: generationId,
+        path: '/api/cinematic-clip-status', dedupeMinutes: 180,
+        metadata: { fase: 'observada', classe: 'retentavel', model: prova.model, http: prova.http } }).catch(() => false)
     }
     // KINEO-BLOCO-PERDIDO-2612 — em blocos só se refaz quando TODA falha é confirmada pelo motor; um bloco que passou do tempo sem resposta já encerra o filme
     const refazSemRisco2612 = !filmeEmBlocos2612(durableClaim.response) || clips.every((c, i) => c.status !== 'failed' || recoveryFailures.some((f) => f.index === i))
