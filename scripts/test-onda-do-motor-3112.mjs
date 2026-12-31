@@ -314,7 +314,7 @@ async function perdas(m){
     const filmes=[{job_id:'perda',reserved_milliusd:2355},
       {job_id:'corrida',reserved_milliusd:2355,race_reserved:true},
       {job_id:'saldo',reserved_milliusd:60000-2355-3584+excede}]
-    const db={from:t=>({select(){return this},eq(){return this},gt(){return this},
+    const db={from:t=>({select(){return this},eq(){return this},gte(){return this},gt(){return this},
       data:t==='events'?[perda]:filmes,count:t==='events'?1:3})}
     assert.equal(await cabemPerdas3112(db,'US','2026-12-31'),!excede)
   }

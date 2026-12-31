@@ -75,7 +75,7 @@ const site = new Map([A,C,O,'lib/kling4TrialAsyncStatus.ts','lib/cinematic/gemin
 function fonte(f,s,m) {
   if(m==='site'&&site.has(f))return site.get(f)
   if(f==='lib/cinematic/reservaVidu3112.ts')return s.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = '"+(m==='public'?'public':m==='viduOff'?'off':'internal')+"'")`)
-  .replace("eq(k,v){filtros.push", "eq(k,v){if(k==='metadata->>dia_envio')return {data:[],count:0};filtros.push")
+  .replace("gte(k,v){q.desde", "gte(k,v){if(filtros.some(([,v])=>v==='reserva_vidu_3112'))return {data:[],count:0};q.desde")
   .replaceAll('text-to-video','image-to-video')
   .replace("prompt:'texto privado'","image_url:'https://foto.invalid/1',prompt:'texto privado'")
   .replace("input:{...entrada,multi_prompt","input:{...entrada,start_image_url:entrada.image_url,multi_prompt")
@@ -89,7 +89,7 @@ function fonte(f,s,m) {
   .replace('return resposta(200,{request_id:id})',"if(id==='v'&&op.recusa==='rede')throw Error('offline');if(id==='v'&&op.recusa)return resposta(op.recusa,{detail:[{type:op.tipo??'schema'}]});return resposta(200,{request_id:id})")
   .replace("const id=u.split('/requests/')","if(u.includes('/requests/v')&&!u.startsWith('https://queue.fal.run/fal-ai/vidu/requests/'))throw Error('fila');const id=u.split('/requests/')")
   .replace("if(v==='rede')","if(v==='falha'||v==='conteudo')return resposta(200,{request_id:id,status:'FAILED',error:v==='conteudo'?'content policy violation':'downstream unavailable'}); if(v==='rede')")
-  .replace('const deps={','const deps={...a.load("lib/cinematic/reservaVidu3112.ts"),...a.load("lib/cinematic/envioVidu3112.ts"),body:op.body??{},faladoPedido2511:false,contaDaCasaNoEnsaio2412:null,contaDaCasaExata2511:()=>!!op.casa,tempos2912:{envio(){}},ctxDespacho:()=>({totalPosts:0}),')
+  .replace('const deps={','const deps={...a.load("lib/cinematic/recusaDoMotor2812.ts"),...a.load("lib/cinematic/reservaVidu3112.ts"),...a.load("lib/cinematic/envioVidu3112.ts"),body:op.body??{},faladoPedido2511:false,contaDaCasaNoEnsaio2412:null,contaDaCasaExata2511:()=>!!op.casa,tempos2912:{envio(){}},ctxDespacho:()=>({totalPosts:0}),')
   .replace("caminho.push(['kling',e]);return", "caminho.push(['kling',e]);if(op.semKling)throw Error('offline');return")
   .replace('const deps={','const deps={complementoVidu3112:async()=>!op.semTeto,acertarTeto2912:async()=>true,')
   .replace('return {caminho:caminho','return {posts:a.posts,response,caminho:caminho')
@@ -104,6 +104,17 @@ for(const forced of [true,false]){
   assert.equal(w.response.kling4_trial.vidu_3112.caminho,forced?'forcado':'onda')
   assert.deepEqual(w.caminho,['vaga'])
 }
+await caso('onda, recusa no POST Vidu',async()=>{
+  const op={rows:dois,porta:'pago',recusa:422,tipo:'content_policy_violation'}
+  const k=await nascer('public',op)
+  assert.match(k.motor,/^kling/)
+  assert.deepEqual(k.caminho,['vaga','kling'])
+  assert.equal(k.response.kling4_trial.vidu_3112.recusaVidu,true)
+  const b=await nascer('public',{...op,semKling:true})
+  assert.equal(b.refunded,true)
+  assert.equal(b.motivo,undefined)
+  assert.equal(b.caminho.filter(x=>x[0]==='devolveu').length,1)
+})
 for(const recusa of [503,'rede'])await caso('nascimento externo '+recusa,async()=>{
   const k=await nascer('public',{rows:dois,porta:'pago',recusa})
   assert.match(k.motor,/^kling/)
@@ -258,28 +269,58 @@ for(const prazo of [false,true]){
   assert.equal(c.status,'released',JSON.stringify(w.f.logs))
   assert.equal(w.chamadas.length,1)
   assert.equal(w.posts.length,0)
-  if(!prazo)assert.equal(c.response.motivo,'conteudo')
+  if(!prazo)assert.equal(c.response.motivo,undefined)
 }
 console.log('OK prazo, recusa de conteúdo, aba e robô, devolução única')
 const fixturePrazo=lab(read('scripts/test-support/retry-budget-fixture-3010.mjs').replace(/^import .*$/gm,'').replace('export function fixture','function criar')
+  .replace("detail: 'SENTINEL_SECRET'","detail: outcome===422?'content policy violation':'SENTINEL_SECRET'")
   .replace('let clockNow = Date.now()', 'const puts=[];let clockNow=Date.now()')
   .replace('ok(api.mutex(), \'Mutex exists before every actual Fal POST\')', "if(init.method==='PUT'){puts.push(url);return {ok:true,status:202}};ok(api.mutex(),'mutex')")
   .replace('advance: ms =>', 'puts,now:()=>clockNow,advance: ms =>')+'\nreturn criar')
-function blocos(segundos){
+function blocos(segundos,mutacao){
   const ids=segundos.map((_,i)=>i===0?'old-request-id':i===1?'meio':'fim'+i)
   return lab(trecho(guardian('longo-nao-cai-3112'),'const plain =','async function onda()')
   .replace("['old-request-id', 'meio', 'fim']",JSON.stringify(ids))
   .replace('[12,12,11]',JSON.stringify(segundos)).replace('duration: 35','duration: '+segundos.reduce((a,b)=>a+b)+', ativar_vidu_3112: true')
   .replace('source(file, text) {',`source(file, text) {
     if(file.endsWith('/reservaVidu3112.ts'))return text.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = 'public'")`)
-  .replace('const w = fixture(', 'const w = fixturePrazo(')
+  .replace('const w = fixture({', 'const debits=[];const w = fixturePrazo({debits,')
+  .replace('return { ...w, identity', 'debits.push({reference:w.birth.metadata.resolution_reference,amount:w.birth.metadata.credit_cost,user_id:w.userId});return { ...w,debits, identity')
   .replace("if (code === 'ok')","if(code==='vazio')return {data:{}}; if (code === 'ok')")
-  .replace('false, c.authorizedCompletedUrls)','false, c.authorizedCompletedUrls,false,undefined,c.response,c.startedAt)')
+  .replace('false, c.authorizedCompletedUrls)',"false, c.authorizedCompletedUrls,false,w.load('@/lib/cinematic/recusaDoMotor2812').recusasDaRodada().observar,c.response,c.startedAt)")
   .replace('A woman opens','<IMAGE_REF_0> A woman opens')
-  +'\nreturn mundo')
+  +'\nmutante='+JSON.stringify(mutacao??null)+';return mundo')
 }
 env.fixturePrazo=fixturePrazo
 const longo=blocos([15,15])
+async function blocoComRecusa(criar,via,post=false){
+  const w=criar({falhas:[1],outcomes:post?[200,422,200]:undefined}),p=via==='aba'?w.poll:w.rotina
+  await p();w.advance(25000);await p()
+  w.jobs[(await w.claim()).falRequestIds[1]]=504
+  await p()
+  const v=await w.claim()
+  if(!post){
+    assert.equal(v.falModels[1],VIDU_REF)
+    w.jobs[v.falRequestIds[1]]=422
+  }
+  await p()
+  const k=await w.claim()
+  assert.equal(k.falModels[1],'kling/v4/reference-to-video')
+  assert.equal(k.falRequestIds[0],v.falRequestIds[0])
+  assert.equal(k.response.scene_retry_replacements.at(-1).vidu_3112.recusaVidu,true)
+  w.jobs[k.falRequestIds[1]]='ok'
+  await p()
+  assert.equal((await w.poll()).body.allDone,true)
+  assert.equal(w.posts.length,3)
+  assert.equal(w.debits.length,1)
+  assert.equal(w.debits[0].reference,k.resolutionReference)
+  assert.ok(!w.operations.some(o=>o.table==='credit_debits'&&o.action!=='select'))
+  assert.equal(w.refunds(),0)
+}
+for(const via of ['aba','robo'])for(const post of [false,true])
+  await caso('bloco com recusa '+via+' POST '+post,()=>blocoComRecusa(longo,via,post))
+const semTroca=blocos([15,15],['recuperarLongo3112',"if (classe === 'saldo' || recusado", "if (classe === 'conteudo' || classe === 'saldo' || recusado"])
+await assert.rejects(blocoComRecusa(semTroca,'aba'),assert.AssertionError)
 {
   const w=longo({falhas:[0,1]})
   await w.poll();w.advance(25000);await w.poll()

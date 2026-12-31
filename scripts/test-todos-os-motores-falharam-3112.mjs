@@ -177,7 +177,7 @@ function mundo(mutante) {
   async function ajustar(motivo){
     const {claim}=await c.loadVerifiedCinematicClaim(args)
     const response=copia(claim.response), marker=response.kling4_trial
-    if(motivo)marker.gemini_queda.motivo=motivo
+    if(motivo)Object.assign(marker.gemini_queda,{motivo,erro:motivo==='recusa'?'http_422':marker.gemini_queda.erro})
     else delete marker.motor_2912.segundaChance
     row.metadata=c.teste.metadataForClaim(c.teste.withSignature(secret,{...claim,response,responseHash:c.cinematicValueHash(response)}))
   }
@@ -386,7 +386,7 @@ const mutantes=[
   ["if (k.status !== 'failed') await cancelarKling2912(kid)", "if (false) await cancelarKling2912(kid)", a=>prazo(a,'robo','IN_QUEUE',false)],
   ["const vigente = !prazoFinal &&", "const vigente = ", a=>prazo(a,'aba','rede',true)],
   ['falhaKling: { requestId: gid','falhaKling: { requestId: motor.kling',a=>caso(a,'recusado','robo')],
-  ["motor.erroOmni === 'conteudo'","!!motor.erroKling",a=>caso(a,'recusado','aba')],
+  ["textoRecusado3112([motor.erroOmni, motor.erroTerceiro], motor.erroKling === 'content_policy_violation')","!!motor.erroKling",a=>caso(a,'recusado','aba')],
   ['incerto && !','false && !',a=>caso(a,'incerto','robo')],
   ["vigente && klingFalhou &&","false && klingFalhou &&",a=>vivo(a,'g3','IN_PROGRESS')],
   ["if (vigente && k.status !== 'failed')","if (false)",a=>vivo(a,'k','rede')],
