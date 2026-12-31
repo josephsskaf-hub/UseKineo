@@ -1,3 +1,4 @@
+import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { LONGO_NAO_CAI_3112 } from '@/lib/cinematic/longoNaoCai3112'
 import { reservaLongo3112 } from '@/lib/cinematic/reservaLongo3112'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
@@ -1785,7 +1786,7 @@ async function logCinematicRefusal(
 export async function POST(req: NextRequest) {
   // KINEO-353A — TODO o corpo roda dentro de um contexto proprio. Duas
   // requisicoes simultaneas na mesma instancia nao se enxergam mais.
-  return despacho.run(novoContextoDeDespacho(), async () => {
+  return noDespacho3112(() => despacho.run(novoContextoDeDespacho(), async () => {
     const ctx = ctxDespacho()
     const res = await manipularPost(req)
     // A Response REAL — inclusive 402/409/503 vindos do publish/settlement.
@@ -1798,7 +1799,7 @@ export async function POST(req: NextRequest) {
     if (ctx.balanceExhausted) await alertarFundadorFalSemSaldo({ engine: ctx.engine }) // KINEO-FILA-QUEDA-FAL-2810 — 1 e-mail/hora em PT com o placar (teto 3 s, nunca lança); o de 6 h do falAlert segue no finalizador
     if (!res.ok) return await anexarFixDaRecusa(res) // KINEO-RECUSA-BOTAO-3110 — toda recusa com conserto conhecido leva `fix` (código + números) para o botão de 1 clique; o finalizador já leu a Response real acima
     return res
-  })
+  }))
 }
 
 async function manipularPost(req: NextRequest): Promise<NextResponse> {
@@ -2089,6 +2090,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       }
     }
     const generationId = typeof body.generationId === 'string' ? body.generationId.trim() : ''
+    vincularFila3112(user.id, generationId, user.email)
     if (!validCinematicGenerationId(generationId)) {
       return NextResponse.json(
         { error: 'This AI generation is missing its safety id. Please start it again.' },

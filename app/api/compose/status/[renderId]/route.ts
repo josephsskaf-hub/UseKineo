@@ -701,6 +701,7 @@ export async function GET(
             refilming = s.sceneIndex !== undefined && s.attempted && s.status !== 'failed' && s.status !== 'passed'
           }
           const ctx = { db: cinematicAdmin, secret: cinematicSecret, userId: user.id, renderId, claim: prepaidCinematicClaim,
+            email3112: user.email,
             ...(watching ? { onState } : {}) }
           // KINEO-VELOCIDADE-3011 — o portão de nudez sai AO LADO do juiz (11-36 s), com o mesmo arquivo e a mesma chave do portão de baixo (film + render + url): // KINEO-VELOCIDADE-3011
           // ele guarda o veredito e o de baixo só o lê. Esperado antes de qualquer resposta (a lambda não o abandona). Juiz que refaz a cena = url nova = confere de novo. // KINEO-VELOCIDADE-3011
@@ -1135,7 +1136,12 @@ export async function GET(
         // bucket, o pacote, o e-mail e o push vão para DEPOIS da resposta: a pessoa recebe o link do Creatomate na hora
         // (vive dias) e a linha do vídeo troca para o bucket quando a cópia termina (a tela pergunta com ?asset=1).
         // Modo serviço (cron de resgate, Ads, autopilot) e qualquer outro chamador: tudo inline, como sempre.
-        const adiarEntrega = !isServiceFinish && req.nextUrl.searchParams.get('rapido') === '1' && podeAdiarParaDepoisDaResposta()
+        // O aviso já roda em waitUntil. Grava o filme aprovado primeiro e
+        // espera a cópia e os avisos aqui mesmo, antes de liberar o resgate.
+        const naBiblioteca3112 = isServiceFinish && !!prepaidCinematicClaim &&
+          req.headers.get('x-kineo-fim-3112') === '1' &&
+          (await import('@/lib/cinematic/terminaSemAba3112')).habilitado3112(user.email)
+        const adiarEntrega = naBiblioteca3112 || (!isServiceFinish && req.nextUrl.searchParams.get('rapido') === '1' && podeAdiarParaDepoisDaResposta())
         let copiaMs: number | null = null
         const copiarParaOBucket = async (): Promise<void> => {
           const t0 = Date.now()
@@ -1703,7 +1709,7 @@ export async function GET(
           // Se a cópia falhar, a linha fica com o link do fornecedor e a fase D do cron de resgate copia depois (como já
           // fazia quando os 25 s estouravam).
           const urlDoCreatomate = state.url
-          const agendou = depoisDaResposta('entrega-na-hora', async () => {
+          const concluirEntrega = async () => {
             await copiarParaOBucket()
             const trocou = finalVideoUrl !== urlDoCreatomate
               ? await trocarLinkDoVideo(user.id, renderId, urlDoCreatomate, finalVideoUrl, finalThumbUrl && finalThumbUrl !== state.snapshotUrl ? finalThumbUrl : null)
@@ -1712,9 +1718,14 @@ export async function GET(
             await avisarPronto()
             console.log(`[entrega-na-hora] render=${renderId} copia_ms=${copiaMs ?? '?'} copiou=${finalVideoUrl !== urlDoCreatomate} trocou_link=${trocou}`)
             await registrarTempoDaEntrega(true, trocou) // KINEO-FILME-RAPIDO-1710 · tempo
-          })
+          }
+          if (naBiblioteca3112) {
+            await concluirEntrega()
+            responseVideoUrl = finalVideoUrl
+          }
+          const agendou = !naBiblioteca3112 && depoisDaResposta('entrega-na-hora', concluirEntrega)
           linkDoBucketDepois = agendou
-          if (!agendou) {
+          if (!agendou && !naBiblioteca3112) {
             // O contexto sumiu entre a decisão e o agendamento: faz tudo aqui, como antes.
             await copiarParaOBucket()
             if (finalVideoUrl !== urlDoCreatomate) await trocarLinkDoVideo(user.id, renderId, urlDoCreatomate, finalVideoUrl, finalThumbUrl && finalThumbUrl !== state.snapshotUrl ? finalThumbUrl : null)

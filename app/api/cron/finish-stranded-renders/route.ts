@@ -1,3 +1,7 @@
+import { alvos3112, jovensEscondidos, podeSeguir, presencaId, abasDoLote, registrarFim } from '@/lib/cinematic/resgate3112'
+import { habilitado3112 } from '@/lib/cinematic/terminaSemAba3112'
+import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
+import { pedeSegundaCutucada } from '@/lib/velocidade3011'
 import { lembrarQueda3112 } from '@/lib/cinematic/recuperarLongo3112'
 import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { readAll } from '@/lib/supabase/readAll'
@@ -647,6 +651,10 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   const inicioDaRodada3011 = Date.now() // KINEO-VELOCIDADE-3011 — o relógio da rodada (a cauda nunca passa de maxDuration/2)
   const montadosAgora3011: FilmeDoCron[] = [] // KINEO-VELOCIDADE-3011 — os filmes que ESTA rodada montou
   if (!isAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) // KINEO-FILME-RAPIDO-1710
+  if (req.headers.get('x-kineo-um-filme')) {
+    if (!alvos3112.has(req)) return NextResponse.json({}, { status: 403 })
+    return rodadaDoResgate(req)
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL // KINEO-FILME-RAPIDO-1710
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILME-RAPIDO-1710
   if (!url || !secret || !RESEND_API_KEY) return rodadaDoResgate(req) // as mesmas recusas de sempre, lá dentro // KINEO-FILME-RAPIDO-1710
@@ -687,7 +695,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const minIso = new Date(now - MAX_AGE_MS).toISOString()
   const maxIso = new Date(now - MIN_AGE_MS).toISOString()
 
-  const { data: claims, error: claimErr } = await admin
+  const alvo = alvos3112.get(req)
+  const { data: claims, error: claimErr } = alvo
+    ? await admin.from('events').select('user_id, session_id, created_at, metadata')
+      .eq('name', CINEMATIC_CLAIM_EVENT).eq('session_id', alvo.generationId).eq('user_id', alvo.userId)
+      .gte('created_at', minIso).limit(1)
+    : await admin
     .from('events')
     .select('user_id, session_id, created_at, metadata')
     .eq('name', CINEMATIC_CLAIM_EVENT)
@@ -700,7 +713,9 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     return NextResponse.json({ error: 'claim query failed' }, { status: 500 })
   }
 
+  if (!alvo && claims && claims.length < 200) claims.push(...(await jovensEscondidos(admin, maxIso)).slice(0, 200 - claims.length))
   const candidates = (claims ?? []).filter((row) => {
+    if (alvo && (row.user_id !== alvo.userId || row.session_id !== alvo.generationId)) return false
     const md = row.metadata as Record<string, unknown> | null
     return md && md.status === 'settled'
   })
@@ -716,9 +731,10 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
   // Dedupe/attempt bookkeeping por geração.
   const genIds = candidates.map((c) => c.session_id).filter((s): s is string => !!s)
-  const { data: markerRows, error: markerErr } = await readAll(() => admin
-    .from('events')
-    .select('name, session_id, metadata, created_at')
+  if (alvo && !candidates.length) return NextResponse.json({ checked: 0 })
+  const eventos = () => alvo ? admin.from('events').select('name, session_id, metadata, created_at')
+    .eq('user_id', alvo.userId) : admin.from('events').select('name, session_id, metadata, created_at')
+  const { data: markerRows, error: markerErr } = await readAll(() => eventos()
     .in('name', [RESCUE_EVENT, ATTEMPT_EVENT, READY_EVENT, FAST_READY_EVENT, COMPOSED_EVENT, OUTCOME_EVENT, CINEMATIC_CLIENT_POLL_EVENT])
     .in('session_id', genIds.slice(0, 200)), { route: '/api/cron/finish-stranded-renders', table: 'events' })
   // sprint-assinaturas #4 — o erro deste lote era engolido; agora vai pro log e
@@ -770,6 +786,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   // existia no log da Vercel (que expira). Agora fica no banco, ao lado.
   const results: Array<{ generation: string; outcome: string; error?: string }> = []
 
+  const abas = alvo ? null : await abasDoLote(admin, candidates)
   for (const claim of candidates) {
     const genId = claim.session_id as string | null
     const userId = claim.user_id as string | null
@@ -778,12 +795,22 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     checked++
     const gen8 = genId.slice(0, 8)
     // KINEO-RESGATE-RAPIDO-2026-09-19 — aba viva (batida nos últimos CLIENT_ALIVE_MS) monta sozinha; o cron espera.
-    if (clientStillAlive(lastPoll.get(genId), now)) { results.push({ generation: gen8, outcome: 'client_alive' }); continue }
+    const pessoa = { userId, generationId: genId }
+    const jovem = Date.parse(claim.created_at) > Date.parse(maxIso)
+    const viva = clientStillAlive(lastPoll.get(genId), now)
+    if (alvo && (markerErr || !await podeSeguir(admin, pessoa))) continue
+    const escondida = abas?.get(presencaId(pessoa))
+    if (!alvo && !escondida) {
+      if (escondida === false) continue
+      if (clientStillAlive(lastPoll.get(genId), now)) { results.push({ generation: gen8, outcome: 'client_alive' }); continue }
+      if (jovem) continue
+    }
 
     const claimRenderId = typeof md.render_id === 'string' && md.render_id.length > 0 ? md.render_id : null
     const ourRenderId = composedRender.has(genId) ? composedRender.get(genId) ?? null : null
     const weComposed = composedRender.has(genId)
-    const renderId = ourRenderId ?? claimRenderId
+    if (alvo && ourRenderId && alvo.render !== ourRenderId) continue
+    const renderId = alvo ? alvo.render : ourRenderId ?? claimRenderId
 
     // O usuário terminou SOZINHO (voltou, resume completou)? Então ele estava
     // presente e JÁ VIU — não compor de novo, não mandar e-mail.
@@ -811,7 +838,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // provam nada sobre este. Trava: o compose que NÓS invocamos (Fase 1)
     // também grava esse claim; se já houve tentativa nossa, a pergunta não se
     // aplica — o teto de 2 tentativas e o e-mail de resgate cuidam desse ramo.
-    if (!weComposed && !claimRenderId && (attempts.get(genId) ?? 0) === 0) {
+    if (!weComposed && !claimRenderId && !alvo?.render && (attempts.get(genId) ?? 0) === 0) {
       const { data: ownCompose, error: ownComposeErr } = await admin
         .from('events')
         .select('id, metadata')
@@ -845,13 +872,32 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       .eq('id', userId)
       .maybeSingle()
     const email = prof?.email ?? ''
+    const piloto = habilitado3112(email)
+    if ((alvo || jovem || viva) && !piloto) continue
+    const medir = async (etapa: string) => {
+      if (piloto) await registrarFim(admin, pessoa, alvo?.quem ?? 'robo', etapa, md)
+    }
+    const comAviso = <T>(fn: () => Promise<T>) => noDespacho3112(() => {
+      vincularFila3112(userId, genId, email)
+      return fn()
+    })
     const isBlocked = (await readBlockedUserIds(admin, [userId])).has(userId)
     const mayEmail = !!email && !prof?.email_opted_out && !isInternalOrJunkEmail(email) && !isBlocked && !String(genId).startsWith('kids-') // KINEO-KIDS-VENDA-2010 — geração do desenho infantil vendido (kids-<run>): monta como sempre, mas quem avisa (pronto/resgate) é o passe do cron do Autopilot, na língua do pedido; nem "ready" nem "um clique para terminar" daqui
 
     if (renderId) {
       try {
         // KINEO-VELOCIDADE-3011 — era: uma cutucada; a que roda o juiz do grátis volta "pending" e o filme esperava o minuto seguinte (120 s). // KINEO-VELOCIDADE-3011
-        await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => cabeCutucada(inicioDaRodada3011, Date.now(), maxDuration) && velocidadeLigada(CUTUCADA_DUPLA_3011, email), async () => comPrazo(composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } }).then(corpoDaCutucada), CUTUCADA_PIOR_MS, null)) // KINEO-VELOCIDADE-3011 — [revisor 30/11] a 2ª só com folga na rodada (≤ maxDuration/2) e com prazo real de 60 s
+        if (alvo) {
+          for (let n = 0; n < 4 && Date.now() - inicioDaRodada3011 < 210000; n++) {
+            if (!await podeSeguir(admin, pessoa)) break
+            const status = await corpoDaCutucada(await composeStatusGet(
+              new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: { ...serviceHeaders(userId), 'x-kineo-fim-3112': '1' } }),
+              { params: { renderId } }))
+            if (!pedeSegundaCutucada(status)) break
+            await medir('revisao_pendente')
+            if (n > 0 && n < 3) await new Promise(r => setTimeout(r, 3000))
+          }
+        } else await cutucarComSegunda(async () => corpoDaCutucada(await composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } })), () => cabeCutucada(inicioDaRodada3011, Date.now(), maxDuration) && velocidadeLigada(CUTUCADA_DUPLA_3011, email), async () => comPrazo(composeStatusGet(new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: serviceHeaders(userId) }), { params: { renderId } }).then(corpoDaCutucada), CUTUCADA_PIOR_MS, null)) // KINEO-VELOCIDADE-3011 — [revisor 30/11] a 2ª só com folga na rodada (≤ maxDuration/2) e com prazo real de 60 s
       } catch (e) {
         console.warn(`[stranded] status poke failed for ${gen8}:`, e instanceof Error ? e.message : String(e))
       }
@@ -863,6 +909,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         .maybeSingle()
       const finalUrl = (vid?.final_video_url ?? vid?.video_url ?? '') as string
       if (vid?.status === 'completed' && finalUrl) {
+        await medir('entregue')
         if (mayEmail) {
           // sprint-assinaturas #4 — confirmação direta antes de enviar (fail-closed).
           const verdict = await alreadySentDirect(admin, { eventName: READY_EVENT, genId, userId, batchHad: readySent.has(genId), batchSize: (markerRows ?? []).length, batchError: markerBatchError })
@@ -895,6 +942,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           results.push({ generation: gen8, outcome: 'completed_no_email' })
         }
       } else {
+        await medir('montagem_pendente')
         results.push({ generation: gen8, outcome: 'render_in_progress' })
       }
       continue
@@ -909,6 +957,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     if (attemptCount >= MAX_COMPOSE_ATTEMPTS && attemptCount < attemptCap) {
       console.log(`[stranded] gen=${gen8} extra attempt after ${oc?.total ?? 0}x compose_error_4xx (cap ${attemptCap})`)
     }
+    if (alvo && attemptCount >= attemptCap) continue
     if (attemptCount >= attemptCap) {
       // Fallback V1: e-mail de resgate (1× por geração, pra sempre)
       if (!rescued.has(genId) && mayEmail) {
@@ -931,13 +980,14 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     }
     if (composed >= MAX_COMPOSE_PER_RUN) { results.push({ generation: gen8, outcome: 'deferred_budget' }); continue }
 
+    await medir('consulta_cenas')
     let paidAdvance: Kling4PaidAdvance | null = null
     if ((md.response as Record<string, unknown> | null)?.kling4_paid) {
       const verifiedPaid = await loadVerifiedCinematicClaim({ db: admin, secret, userId, generationId: genId })
       if (!verifiedPaid.ok || !verifiedPaid.claim || verifiedPaid.claim.status !== 'settled' || !kling4PaidMarker(verifiedPaid.claim)) {
         results.push({ generation: gen8, outcome: 'kling4_paid_claim_unavailable' }); continue
       }
-      paidAdvance = await advanceKling4PaidStatus({ db: admin, secret, userId, generationId: genId, claim: verifiedPaid.claim })
+      paidAdvance = await comAviso(() => advanceKling4PaidStatus({ db: admin, secret, userId, generationId: genId, claim: verifiedPaid.claim! }))
       if (paidAdvance.kind === 'pending') { results.push({ generation: gen8, outcome: 'kling4_paid_pending' }); continue }
     }
     let trialAdvance: Kling4TrialAdvance | null = null
@@ -948,7 +998,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       if (!verified.ok || !verified.claim || verified.claim.status !== 'settled') {
         results.push({ generation: gen8, outcome: 'kling4_claim_unavailable' }); continue
       }
-      trialAdvance = await advanceKling4TrialStatus({ db: admin, secret, userId, generationId: genId, claim: verified.claim })
+      trialAdvance = await comAviso(() => advanceKling4TrialStatus({ db: admin, secret, userId, generationId: genId, claim: verified.claim! }))
       if (trialAdvance.kind === 'fala_perdida') { // KINEO-DIALOGO-VIRA-FALA-2412 — a aba fechou: o filme termina aqui, com o mesmo estorno, e a Library mostra a escolha
         const parado = await encerrarFilmeSemFala2412({ db: admin, secret, userId, generationId: genId, claim: trialAdvance.claim, path: '/api/cron/finish-stranded-renders' })
         if (parado.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId, path: '/api/cron/finish-stranded-renders', sessionId: genId,
@@ -1014,7 +1064,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     if (collected.dead > 0) console.log(`[stranded] gen=${gen8} dead_scenes=${collected.dead} age=${Math.round(claimAgeMin)}min`)
     // KINEO-RETENTAR-CENA-1410 — cena terminada com erro retentável: refaz ANTES de decidir too_few (estorno) ou montar com N-1.
     if (rastroDaColeta.falhas.length > 0 && !(blocoPerdido2612 && (rastroDaColeta.mortasPorIdade?.length ?? 0) > 0) /* KINEO-BLOCO-PERDIDO-2612 — bloco morto por idade não é falha confirmada: o filme já não sai */ && (!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) && !paidAdvance) { // KINEO-RETENTAR-CENA-1410
-      const retentativa = await retentarCenasDoFilme({ admin, secret, userId, genId, claimCreatedAt: claim.created_at, claimAgeMin, rastro: rastroDaColeta }) // KINEO-RETENTAR-CENA-1410
+      const retentativa = await comAviso(async () => await retentarCenasDoFilme({ admin, secret, userId, genId, claimCreatedAt: claim.created_at, claimAgeMin, rastro: rastroDaColeta })) // KINEO-RETENTAR-CENA-1410
       if (retentativa.segurar) { results.push({ generation: gen8, outcome: `scene_retry_wait:${retentativa.reenviadas}/${requestIds.length}` }); continue } // KINEO-RETENTAR-CENA-1410
     } // KINEO-RETENTAR-CENA-1410
     if (collected.state === 'pending' && claimAgeMin >= PENDING_STALE_MINUTES) {
@@ -1191,6 +1241,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
     // sprint-assinaturas #1 — o insert era cego: se falhasse, o compose rodava
     // sem marcador e o teto de 2 tentativas nunca contava.
+    if ((alvo || escondida) && (vClaim.status !== 'settled' || !await podeSeguir(admin, pessoa))) continue
     const { error: attemptErr } = await admin.from('events').insert({ user_id: userId, name: ATTEMPT_EVENT, session_id: genId, metadata: {
       attempt: attemptCount + 1,
       // Server observation only. Provider completion may have happened before we polled.
@@ -1215,6 +1266,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           (typeof (json?.render as { id?: unknown } | undefined)?.id === 'string' && (json?.render as { id: string }).id) ||
           null
         await admin.from('events').insert({ user_id: userId, name: COMPOSED_EVENT, session_id: genId, metadata: { render_id: rid } })
+        await medir('montado')
         console.log(`[stranded] server-finish composed gen=${gen8} renderId=${rid ?? '?'}`)
         results.push({ generation: gen8, outcome: 'composed_server_side' })
         if (rid) montadosAgora3011.push({ renderId: rid, userId, email: email || null, montadoEm: Date.now() }) // KINEO-VELOCIDADE-3011
@@ -1237,6 +1289,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   // submetido (o claim tem render_id), então nunca há re-submissão nem custo
   // novo de fornecedor — só cutucamos o status, que faz a própria rota
   // persistir o vídeo, e avisamos a pessoa. Barato e idempotente.
+  // A chamada local termina aqui. Nada de varrer outros filmes ou executar campanhas.
+  if (alvo) {
+    const falha = results.find(r => /^compose_(error_|threw)/.test(r.outcome))
+    if (falha) await admin.from('events').insert({ name: OUTCOME_EVENT, session_id: alvo.generationId,
+      user_id: alvo.userId, metadata: { outcome: falha.outcome } })
+    return NextResponse.json({ checked, composed, ready, results })
+  }
   let fastReady = 0
   try {
     const { data: fastClaims } = await admin
