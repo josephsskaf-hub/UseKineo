@@ -1,5 +1,7 @@
 // 31/12 — GET, pílula, fila, linha, cartão e entrega reais. Sem credenciais e sem rede.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import React from 'react'
 import * as runtime from 'react/jsx-runtime'
 import * as ReactDOM from 'react-dom'
@@ -189,6 +191,19 @@ async function screen(s, { path = '/create/film', guest = false, enabled = true,
 }
 
 const s = await contract()
+// A janela aberta roda em outro processo: cada tela carrega os módulos de novo e a memória não cabe toda aqui.
+if (process.argv[2] === 'janela') {
+  for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
+  for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
+    [pill,'(assistindo.current || (visto !== finishedId && !jaViu2812(actor, finishedId)))','visto !== finishedId && !jaViu2812(actor, finishedId)'],
+    [card,'    film.onOpen(true)\n','']]) {
+    await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
+  }
+  console.log('OK: a janela do filme fica aberta até a pessoa fechar')
+  process.exit(0)
+}
+const janela = spawnSync(process.execPath,[...process.execArgv,fileURLToPath(import.meta.url),'janela'],{ encoding:'utf8' })
+assert.equal(janela.status,0,janela.stderr.slice(-1500))
 const casa = server([mode, "= 'public'\n", "= 'internal'\n"])
 casa.db.videos = [film(163)]
 casa.internal(false)
@@ -307,12 +322,6 @@ async function assistindo(mutation, path = '/create/film') {
     await act(async () => {})
     assert.ok(t.calls.length > lidas,'depois de fechar, volta a ler')
   } finally { s.db.events = antes; s.db.videos = videos; await t.unmount() }
-}
-for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
-for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
-  [pill,'(assistindo.current || (visto !== finishedId && !jaViu2812(actor, finishedId)))','visto !== finishedId && !jaViu2812(actor, finishedId)'],
-  [card,'    film.onOpen(true)\n','']]) {
-  await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
 }
 const mutants = [
   ['app/api/compose/active/route.ts','if (!user) {','if (false) {'],
