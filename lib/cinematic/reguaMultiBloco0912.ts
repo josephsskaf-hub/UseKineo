@@ -274,7 +274,6 @@ export type RelatoDoTetoNoEscritor0912 = {
   chamou: boolean
   adotada: boolean
   motivo: 'cabe' | 'sem_tempo' | 'condensada_cabe' | 'abaixo_do_piso' | 'acima_do_teto' | 'nome_ou_numero_novo' | 'nao_serviu' | 'erro'
-  letras?: { antes: number; depois: number; teto: number }
   novos?: string[]
 }
 
@@ -312,18 +311,13 @@ export async function condensarAoTetoNoEscritor0912(a: {
   teto: number
   contar: (t: string) => number
   contarPiso?: (t: string) => number
-  letras?: { contar: (t: string) => number; teto: number; piso: number }
   prazoMs: () => number | null
   condensar: (script: string, palavras: number, prazoMs: number) => Promise<string>
   integra: (condensada: string) => boolean
 }): Promise<{ script: string; relato: RelatoDoTetoNoEscritor0912 }> {
   const antes = a.contar(a.script)
   const relato = (r: Partial<RelatoDoTetoNoEscritor0912> & Pick<RelatoDoTetoNoEscritor0912, 'motivo'>): RelatoDoTetoNoEscritor0912 => ({ antes, depois: antes, condensada: null, piso: a.piso, teto: a.teto, chamou: false, adotada: false, ...r })
-  const l = a.letras
-  const caracteres = l?.contar(a.script) ?? 0
-  if (!l || caracteres <= l.teto) {
-    if (!(antes > a.teto)) return { script: a.script, relato: relato({ motivo: 'cabe' }) }
-  }
+  if (!(antes > a.teto)) return { script: a.script, relato: relato({ motivo: 'cabe' }) }
   const prazo = a.prazoMs()
   if (prazo == null) return { script: a.script, relato: relato({ motivo: 'sem_tempo' }) }
   let texto = ''
@@ -335,10 +329,9 @@ export async function condensarAoTetoNoEscritor0912(a: {
   if (!texto) return { script: a.script, relato: relato({ chamou: true, motivo: 'nao_serviu' }) }
   const depois = a.contar(texto)
   const fica = (motivo: RelatoDoTetoNoEscritor0912['motivo'], extra: Partial<RelatoDoTetoNoEscritor0912> = {}) => ({ script: a.script, relato: relato({ chamou: true, condensada: depois, motivo, ...extra }) })
-  if (l && l.contar(texto) > l.teto) return fica('acima_do_teto')
   if (depois > a.teto) return fica('acima_do_teto')
-  if (l ? l.contar(texto) < l.piso : (a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')
-  const novos = l ? [] : nomesENumerosNovos0912(a.script, texto)
+  if ((a.contarPiso ?? a.contar)(texto) < a.piso) return fica('abaixo_do_piso')
+  const novos = nomesENumerosNovos0912(a.script, texto)
   if (novos.length > 0) return fica('nome_ou_numero_novo', { novos: novos.slice(0, 8) })
   if (!a.integra(texto)) return fica('nao_serviu')
   return { script: texto, relato: relato({ chamou: true, depois, condensada: depois, adotada: true, motivo: 'condensada_cabe' }) }

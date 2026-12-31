@@ -11,7 +11,6 @@ export function cenaInteira3012(campo: unknown, casa: boolean, segundos: number,
 // 150 + "Pexels: " cabe em ETIQUETA (episodeContinuity) e no editor de planos.
 export const REGRA_DA_CENA_3012 = `FOOTAGE CUE RULES (one camera shot per section):
 - Inside each [Pexels: ...] write ONE filmable English sentence, 12-22 words, at most 150 characters. Use a concrete present-tense action verb.
-- Open the first shot with a visible action that changes the scene, such as tearing a seal or catching a falling cup. Standing, sitting or looking alone is not enough.
 - Show who performs ONE visible action, where, with which object and, when relevant, the time of day. Use the character's NAME or the same role throughout. Give clothing or a distinctive trait only on first appearance. For an object alone, show what it does without adding a person.
 - Show exactly what the voice says at that moment. For a number, an idea or "nobody knew", show its concrete consequence or the story's object. Never use generic scenery.
 - Change action or location between consecutive shots and vary framing. The last shot closes the story with the actual outcome.

@@ -29,7 +29,6 @@ export interface ClassicDryRunScene {
   seconds: number
   words: number
   speech_seconds: number
-  speech_seconds_by?: { words: number; letters: number }
   speech: string
   prompt: string
   /** KINEO-ENSAIO-TEXTO-FINAL-1411 [CEO 14/11] — o MESMO plano, INTEIRO (o `prompt` acima é cortado em 400 e escondia a época e o lugar, que
@@ -48,7 +47,6 @@ export interface ClassicDryRunReport {
   expected_words: number
   total_words: number
   speech_seconds: number
-  speech_seconds_by?: { words: number; letters: number }
   /** words / (3,1 × alvo) − 1. Fora de ±0,15 o compose reescreve o corpo. */
   rescale_drift: number
   rescale_risk: boolean
@@ -66,8 +64,6 @@ const wordsOf = (t?: string | null) => String(t ?? '').trim().split(/\s+/).filte
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 export function classicDryRunReport(input: {
-  letras?: import('@/lib/roteiroPorLetras3112').ReguaPorLetras3112 | null
-  narracao?: string
   scenes: ClassicDryRunSceneInput[]
   targetSeconds: number
   secondsPerClip: number
@@ -101,7 +97,6 @@ export function classicDryRunReport(input: {
 }): ClassicDryRunReport {
   const wps = input.wordsPerSecond && input.wordsPerSecond > 0 ? input.wordsPerSecond : CLASSIC_WORDS_PER_SECOND
   const target = Math.max(0, Number(input.targetSeconds) || 0)
-  const letras = target > 15 ? input.letras : null
   const perClip = Math.max(1, Number(input.secondsPerClip) || 1)
   const perScene = Array.isArray(input.sceneSeconds) && input.sceneSeconds.length === input.scenes.length && input.sceneSeconds.every((x) => Number.isFinite(x) && x > 0)
     ? input.sceneSeconds
@@ -110,13 +105,11 @@ export function classicDryRunReport(input: {
   const fitWps = perScene && typeof input.sceneFitWordsPerSecond === 'number' && Number.isFinite(input.sceneFitWordsPerSecond) && input.sceneFitWordsPerSecond > 0 ? input.sceneFitWordsPerSecond : 0
   const scenes: ClassicDryRunScene[] = input.scenes.map((s, i) => {
     const words = wordsOf(s.voiceover)
-    const medida = letras?.medir(s.voiceover ?? '', words, wps)
     const base: ClassicDryRunScene = {
       scene: i + 1,
       seconds: round1(perScene ? perScene[i] : perClip),
       words,
-      speech_seconds: round1(medida?.segundos ?? words / wps),
-      ...(medida ? { speech_seconds_by: medida.speech_seconds_by } : {}),
+      speech_seconds: round1(words / wps),
       speech: String(s.voiceover ?? ''),
       prompt: String(s.prompt ?? '').slice(0, 400),
       prompt_inteiro: String(s.prompt ?? ''), // KINEO-ENSAIO-TEXTO-FINAL-1411
@@ -125,16 +118,14 @@ export function classicDryRunReport(input: {
     const useful = Math.round(Math.max(0, perScene[i] - loss) * 100) / 100
     return { ...base, useful_seconds: useful, ...(fitWps > 0 ? { fits_plan: words / fitWps <= useful + 1e-6 } : {}) }
   })
-  const fala = input.narracao ?? input.scenes.map(s => s.voiceover).join(' ')
-  const totalWords = letras ? wordsOf(fala) : scenes.reduce((a, s) => a + s.words, 0)
-  const medida = letras?.medir(fala, totalWords, wps)
-  const speechSeconds = round1(medida?.segundos ?? totalWords / wps)
+  const totalWords = scenes.reduce((a, s) => a + s.words, 0)
+  const speechSeconds = round1(totalWords / wps)
   const mb = input.multiBloco && input.multiBloco.maxPalavras > 0 && input.multiBloco.alvoPalavras > 0 ? input.multiBloco : null // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
   const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)
   // KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — o piso do ESCRITOR de roteiro em blocos (lib/cinematic/reguaMultiBloco0912 pisoDoEscritorEmBlocos0912):
   // ele escreve sem a persona (o Studio não a manda) e a persona escolhida depois fala mais rápido (até 3,23 pal/s). O ensaio nunca é mais duro que o
   // escritor: chegou ao piso dele, o piso e o lado de baixo do escalador não reprovam. Ausente = o ensaio de antes.
-  const pisoDoEscritor0912 = letras ? letras.piso(fala, totalWords) : mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
+  const pisoDoEscritor0912 = mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
   const drift = expectedWords > 0 ? round1((totalWords / expectedWords - 1) * 100) / 100 : 0
   // KINEO-VOZ-NAO-ARRASTA-2026-09-15 — o escalador expande abaixo de 92 % (lib/compose) e condensa acima de 115 %: o ensaio avisa nos dois limiares reais.
   const rescaleRisk = mb // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escalador condensa acima do teto (lib/compose, opts.teto)
@@ -147,15 +138,6 @@ export function classicDryRunReport(input: {
   const footageUseful = mb ? round1(mb.imagemUtilSegundos) : perScene ? round1(perScene.reduce((a, b) => a + Math.max(0, b - loss), 0)) : footageSeconds
 
   const problems: string[] = []
-  if (letras && !letras.cabe(fala, totalWords)) {
-    const { max } = letras.faixa
-    const min = letras.piso(fala, totalWords)
-    problems.push(letras.contar(fala) < letras.pisoLetras
-      ? `narração com ${letras.contar(fala)} caracteres abaixo do piso de ${letras.pisoLetras}`
-      : totalWords < min || totalWords > max
-      ? 'narração com ' + totalWords + ' palavras fora da faixa ' + min + '–' + max + ' do escritor'
-      : 'fala com ' + letras.contar(fala) + ' caracteres acima do teto de ' + letras.teto + ' em blocos')
-  }
   if (scenes.length === 0) problems.push('nenhuma cena planejada — o despacho sairia vazio')
   // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos: o teto duro (o fim da narração seria cortado) e o piso medido contra o alvo calibrado.
   if (mb && totalWords > mb.maxPalavras) {
@@ -206,7 +188,6 @@ export function classicDryRunReport(input: {
     expected_words: expectedWords,
     total_words: totalWords,
     speech_seconds: speechSeconds,
-    ...(medida ? { speech_seconds_by: medida.speech_seconds_by } : {}),
     rescale_drift: drift,
     rescale_risk: rescaleRisk,
     footage_seconds: footageTotal,

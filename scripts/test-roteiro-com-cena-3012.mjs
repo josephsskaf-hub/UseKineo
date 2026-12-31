@@ -93,11 +93,7 @@ function mundo(fontes = modo("internal"), relogio = {}) {
     return {choices:[{message:{content:content ?? ''}}]}
   }}}}
   const local = createOfflineLoader({
-    // Comparação histórica de pedidos e da apara anterior. A combinação
-    // com a régua pública fica em test-roteiro-no-tempo-3112.
-    source: (r,s) => r === 'lib/roteiroPorLetras3112.ts'
-      ? s.replace("ROTEIRO_POR_LETRAS_3112: Modo = 'public'", "ROTEIRO_POR_LETRAS_3112: Modo = 'off'")
-      : fontes[r] ?? s,
+    source: (r,s) => fontes[r] ?? s,
     globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{
@@ -506,12 +502,12 @@ const mutantes=[
   ['fora',G,'colado.pasted ? null : await (async','false ? null : await (async'],
   ['fora',G,"lerVoiceMode(body.voice_mode) !== 'characters' &&\n          !falasRotuladas2512","true &&\n          !falasRotuladas2512"],
   ['fora',G,'!falasRotuladas2512(topic) && !hasViralMarkers(topic)','true && !hasViralMarkers(topic)'],
-  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic) &&\n          cenaInteira3012','true &&\n          cenaInteira3012'],
+  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic)','true'],
   ['legado',E,'!planosCheios3012(original)','false'],
   ['legado',E,"body.voice_mode === 'characters' ||","false ||"],
   ['secoes',L,'return tentativa ? novo : null','return null'],
   ['verbos',L,"if (letras.test(plano)","if (plano.includes('whispers')) return 'verb'\n  if (letras.test(plano)"],
-  ['semReparo',G,'const prazo = podeEscrever() ? prazoParaReescrever() : null','const prazo = 35000'],
+  ['semReparo',G,'const prazo = prazoParaReescrever()','const prazo = 35000'],
   ['publico',L,'!(casa && campo === false)','campo === true'],
   ['publico',L,'!(casa && campo === false)','true'],
   ['publico',L,'!(casa && campo === false)','campo !== false'],
@@ -539,9 +535,7 @@ const mutantes=[
   ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
   ['repara',G,'if (erros.length && prazo !== null)','for (let i=0; i<2 && erros.length && prazo !== null; i++)'],
 ]
-const parte=Number(process.env.PARTE || 0), totalGrupos=Number(process.env.PARTES || 1)
-const grupo=mutantes.filter((_,i)=>i%totalGrupos===parte)
-for(const [q,r,a,b] of grupo) {
+for(const [q,r,a,b] of mutantes) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
   const pub=['publico','fora','legado','secoes','verbos','semReparo'].includes(q)
@@ -549,5 +543,5 @@ for(const [q,r,a,b] of grupo) {
   await assert.rejects(async()=>q==='confere'?conferir(mutado):pub&&q!=='publico'?limites(mundo(fontes,cenarios[q]),q):passagem(mundo(fontes),q),
     e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)
 }
-console.log('OK · '+grupo.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')
+console.log('OK · '+mutantes.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')
 

@@ -41,9 +41,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok   ' + m) } else { fail
 // ── A rota real, offline ─────────────────────────────────────────────────────────────────────────────────────────────────
 const ehEscritor = (system) => system.includes('world-class viral YouTube Shorts scriptwriter')
 const ehCondensacao = (ultimo) => /must lose \d+ words/.test(ultimo)
-// Um carregador por mutante, com fila e eventos novos a cada POST.
-function sala({ routeSrc = null, libSrc = null } = {}) {
-  let chamadas, eventos, email, primeiro, condensada
+async function postar({ body, primeiro, condensada = null, email = CASA, routeSrc = null, libSrc = null }) {
+  const chamadas = [], eventos = []
   const NextResponse = { json: (b, init) => ({ body: b, status: init?.status ?? 200 }) }
   const consulta = (table) => {
     const q = { select: () => q, eq: () => q, neq: () => q, like: () => q, is: () => q, gte: () => q, order: () => q, limit: () => q,
@@ -77,24 +76,13 @@ function sala({ routeSrc = null, libSrc = null } = {}) {
       '@/lib/safety/topicModeration': { moderateTopic: async () => ({ ok: true }) },
       '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
     },
-    // Contrato de reversão: "lake" de 82 palavras tem 565 caracteres e
-    // já não cabe na régua pública. O cenário público é provado em 3112.
-    source: (rel, src) => {
-      const r = rel.replace(/\\/g, '/')
-      if (r === 'lib/roteiroPorLetras3112.ts') return src.replace("ROTEIRO_POR_LETRAS_3112: Modo = 'public'", "ROTEIRO_POR_LETRAS_3112: Modo = 'off'")
-      return routeSrc !== null && r === ROUTE ? routeSrc : libSrc !== null && r === LIB ? libSrc : src
-    },
+    source: (rel, src) => { const r = rel.replace(/\\/g, '/'); return routeSrc !== null && r === ROUTE ? routeSrc : libSrc !== null && r === LIB ? libSrc : src },
   })
   const route = load('@/' + ROUTE)
-  return async function postar({body, ...p}) {
-    chamadas = []; eventos = []; email = p.email ?? CASA
-    primeiro = p.primeiro; condensada = p.condensada
-    const res = await route.POST({ json: async () => body, headers: new Headers() })
-    const escrito = eventos.find((e) => e.name === 'script_written')?.metadata
-    return { status: res.status, script: res.body?.script, words: res.body?.words, chamadas, condensacoes: chamadas.filter((c) => ehCondensacao(c.ultimo)).length, escrito }
-  }
+  const res = await route.POST({ json: async () => body, headers: new Headers() })
+  const escrito = eventos.find((e) => e.name === 'script_written')?.metadata
+  return { status: res.status, script: res.body?.script, words: res.body?.words, chamadas, condensacoes: chamadas.filter((c) => ehCondensacao(c.ultimo)).length, escrito }
 }
-const postar = sala()
 const pedido = (targetSeconds, engine = 'cinematic_ai', topic = 'The frozen lake that remembers the ice age') => ({ topic, language: 'en', targetSeconds, engine })
 
 const LONGO = roteiro(110), CABE = roteiro(82), MAIS_CURTO_ACIMA = roteiro(95), MAIS_LONGO = roteiro(120)
@@ -130,18 +118,18 @@ async function suite(m = {}) {
   r.n1 = lib.nomesENumerosNovos0912('HOOK: [Pexels: a] The river froze. Petrov ignored it in 1983.', 'HOOK: [Pexels: b] Petrov waited. Then Petrov ignored it in 1983.\n\nMICRO REWARD 2: [Pexels: 1999 c] Nothing moved.')
   r.n2 = lib.nomesENumerosNovos0912('HOOK: The river froze.', 'HOOK: The river froze near Oslo in 2001.')
   // Parte B — a rota real
-  const postar = sala(m)
-  r.b1 = await postar({ body: pedido(30), primeiro: LONGO, condensada: CABE })
-  r.b2 = await postar({ body: pedido(30), primeiro: LONGO, condensada: MAIS_CURTO_ACIMA })
-  r.b3 = await postar({ body: pedido(30), primeiro: LONGO, condensada: MAIS_LONGO })
-  r.b4 = await postar({ body: pedido(30), primeiro: LONGO, condensada: SEM_REVELACAO })
-  r.b5 = await postar({ body: pedido(30), primeiro: CABE, condensada: roteiro(60) })
-  r.b6 = await postar({ body: pedido(90), primeiro: LONGO, condensada: CABE })
-  r.b7 = await postar({ body: pedido(30, 'cinematic_veo'), primeiro: LONGO, condensada: CABE })
-  r.b8 = await postar({ body: pedido(30), primeiro: LONGO, condensada: CABE, email: 'cliente-sem-plano@example.com' })
-  r.b9 = await postar({ body: pedido(30), primeiro: LONGO, condensada: ABAIXO_DO_PISO })
-  r.b10 = await postar({ body: pedido(30), primeiro: LONGO, condensada: COM_NOME_NOVO })
-  r.b11 = await postar({ body: pedido(30), primeiro: LONGO, condensada: COM_NUMERO_NOVO })
+  const o = { routeSrc: m.routeSrc ?? null, libSrc: m.libSrc ?? null }
+  r.b1 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: CABE })
+  r.b2 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: MAIS_CURTO_ACIMA })
+  r.b3 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: MAIS_LONGO })
+  r.b4 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: SEM_REVELACAO })
+  r.b5 = await postar({ ...o, body: pedido(30), primeiro: CABE, condensada: roteiro(60) })
+  r.b6 = await postar({ ...o, body: pedido(90), primeiro: LONGO, condensada: CABE })
+  r.b7 = await postar({ ...o, body: pedido(30, 'cinematic_veo'), primeiro: LONGO, condensada: CABE })
+  r.b8 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: CABE, email: 'cliente-sem-plano@example.com' })
+  r.b9 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: ABAIXO_DO_PISO })
+  r.b10 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: COM_NOME_NOVO })
+  r.b11 = await postar({ ...o, body: pedido(30), primeiro: LONGO, condensada: COM_NUMERO_NOVO })
   return r
 }
 

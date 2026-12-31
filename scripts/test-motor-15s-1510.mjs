@@ -224,7 +224,7 @@ console.log('7 — a rota: ordem e selo')
 ok(ordem(ROUTE, 'if (looksLikeModelRefusal(script)) {', 'resgateDaRecusa(decidirNovaTentativaDoRoteiro(topic), topic)', 'await moderateContent({', "conteudoBarrado = moderacao.reason === 'blocked'", 'SYSTEM_PROMPT + instrucaoDoResgate(', 'if (historiaAceita === null) {', "if (conteudoBarrado) return await recusar(422, { error: moderationRefusalMessage('blocked')", 'return await recusar(422, { error: MODEL_REFUSAL_MESSAGE'), 'recusa → resgate → moderação → 1 chamada reenquadrada → recusa (barrada ou não)')
 {
   const bloco = ROUTE.slice(ROUTE.indexOf('if (looksLikeModelRefusal(script)) {'), ROUTE.indexOf('tentativaDaHistoria = true'))
-  const resgate = bloco.split('if (historiaAceita === null && podeEscrever() && tentaCondensar(')
+  const resgate = bloco.split('if (historiaAceita === null && tentaCondensar(')
   ok(resgate.length === 2 && resgate.every(parte => (parte.match(/chat\.completions\.create/g) || []).length === 1), 'uma tentativa de resgate e uma de condensação condicionada à recusa do resgate')
 }
 ok(/\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(ROUTE) && /\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(GEN) && /\[TRAVA 8\.2 — vai do fundador 15\/10\]/.test(HELPER), 'selo da trava nos três arquivos')

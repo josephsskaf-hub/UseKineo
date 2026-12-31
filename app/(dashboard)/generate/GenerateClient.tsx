@@ -160,7 +160,7 @@ import { normalizePngForUpload } from '@/lib/ads/uploadFootage' // KINEO-PNG-CIN
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { BrollPlan } from '@/lib/broll/types'
 import { automaticFilmSkipsPlan, startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, canKeepFilmAlive, reserveFilmSubmission, type ScenePlanning } from '@/lib/create/scenePlanning'
-import { activeRenderDuration, STANDARD_DURATIONS } from '@/lib/standardDurations'
+import { activeRenderDuration } from '@/lib/standardDurations'
 // KINEO-TRIAL-SURFACES-2026-08-07 — import de TIPO apenas (apagado no build,
 // nenhum codigo de servidor viaja), mesmo padrao de components/TrialDowngradeModal.
 // O tipo vem da MESMA definicao que /api/credits serializa: renomear a fase la
@@ -2448,7 +2448,6 @@ export default function GenerateClient({
   /** Roteiro completo escrito pela IA, esperando leitura e consentimento. */
   const [authoredScript, setAuthoredScript] = useState<string | null>(null)
   const [authoring, setAuthoring] = useState(false)
-  const [vozLonga3112, setVozLonga3112] = useState<{ texto: string; aviso: string; sugerida: Duration | null } | null>(null)
   const [falhaRevisao3012, setFalhaRevisao3012] = useState<string | null>(null)
   const aprovacao3012 = useRef<{ script: string; seconds: number; cost: number; engine: string; language: string; colado: boolean } | null>(null)
   const writtenPlan = useRef<WrittenPlan | null>(null)
@@ -8291,7 +8290,6 @@ export default function GenerateClient({
           // O teto de crescimento é SEMPRE medido contra o que a pessoa escreveu.
           baseScript: base,
           ...(scriptTooShort.pendingFit ? { writerMinWords: scriptTooShort.pendingFit.plan.min, writerMaxWords: scriptTooShort.pendingFit.plan.max } : {}),
-          ...(scriptTooShort.pendingFit?.plan.writerLetters ? { writerLetters: true } : {}),
           targetSeconds: scriptTooShort.targetSeconds,
           // KINEO-REGUA-UNICA-2026-09-14 — a expansão mede na régua do motor escolhido
           engine: quality,
@@ -8349,23 +8347,6 @@ export default function GenerateClient({
       // KINEO-351 — o #350 deixava este caso escorrer para o ramo do
       // `still_short` lá embaixo (porque `expanded` vem false), e a tela dizia
       // que o roteiro não enchia bem na hora em que o servidor dizia que enche.
-      if (data?.originalTooLong === true && typeof data.script === 'string' && Number.isFinite(data.speechSeconds)) {
-        const pending = scriptTooShort.pendingFit
-        if (pending && !samePlan(pending.plan, currentPlan())) return
-        const sugerida = STANDARD_DURATIONS.find(d => d === data.suggestedDuration && d >= data.speechSeconds) ?? null
-        const aviso = `This script is about ${data.speechSeconds} seconds long. ` +
-          (sugerida ? `Make the film ${sugerida} s, or shorten it.` : 'Shorten it to fit a 60 s film.')
-        if (pending) savePendingFit(requestId, null)
-        aprovacao3012.current = null
-        writtenPlan.current = null
-        setExpandState(null)
-        setExpandedScript(null)
-        setScriptTooShort(null)
-        setCaixaDoRoteiro(true)
-        setVozLonga3112({ texto: data.script, aviso, sugerida })
-        pararNaCaixa(data.script)
-        return
-      }
       if (data?.outcome === 'already_fits') {
         if (scriptTooShort.pendingFit) {
           setExpandState({ kind: 'transient_failure', canRetry: true, retryOp: 'expand',
@@ -9799,7 +9780,7 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && duracaoPedida > 15 && sgData.targetSeconds === duracaoPedida &&
               Number.isInteger(sgData.minWords) && sgData.minWords > 0 && Number.isInteger(sgData.maxWords) && sgData.maxWords >= sgData.minWords
               ? { owner, attempt: generationAttemptRef.current, script: source, engine: planEngine(), seconds: duracaoPedida,
-                  language, min: sgData.minWords, max: sgData.maxWords, ...(sgData.writerLetters === true ? { writerLetters: true } : {}) } : null
+                  language, min: sgData.minWords, max: sgData.maxWords } : null
             structuredScriptRef.current = source
             colado3012 = sgData.palavras3012 === true
             ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida,
@@ -16144,15 +16125,7 @@ export default function GenerateClient({
     irParaACaixa('/create/film?checkout_return=' + id)
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
-  const longa3112 = phase === 'idle' && vozLonga3112?.texto === prompt ? vozLonga3112 : null
   const avisosDaCriacao = <>
-    {!editorNovo && longa3112 && <div role="alert" className="gv-card rounded-xl p-4 mb-4">
-      <p>{longa3112.aviso}</p>
-      {longa3112.sugerida && <button type="button" className="mt-2 rounded-lg px-4 py-2 font-bold bg-blue-600 text-white"
-        onClick={() => { if (longa3112.sugerida) setDuration(longa3112.sugerida); setVozLonga3112(null) }}>
-        Use {longa3112.sugerida} seconds
-      </button>}
-    </div>}
       {filmeAdiado?.aberto && <FilmesGratisEsgotados
         guardar={() => setFilmeAdiado({ ...filmeAdiado, aberto: false })}
         planos={() => {
@@ -16302,15 +16275,15 @@ export default function GenerateClient({
     const entrada = filmEntry(q, false, paisConfirmado)
     const original = pedidoOriginal.current.trim() ? pedidoOriginal.current : prompt
     const salvo = porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
-    const texto = longa3112?.texto ?? salvo?.text ?? (caixaDoRoteiro ? prompt : roteiroLongo?.texto ?? falaGratis?.texto ?? semDialogo?.texto ?? prompt)
+    const texto = salvo?.text ?? (caixaDoRoteiro ? prompt : roteiroLongo?.texto ?? falaGratis?.texto ?? semDialogo?.texto ?? prompt)
     const { origem } = chegadaNaTelaNova({ ...q, studio_continuation: q.studio_continuation ?? 'topic-v1' })
     const motor = motorDaCaixa(salvo?.engine ?? q.engine)
-    const aviso = longa3112?.aviso || dialogueEditHint || error || (scriptLinkRejected || isStandaloneHttpUrl(texto) ? CHATGPT_LINK_MESSAGE
+    const aviso = dialogueEditHint || error || (scriptLinkRejected || isStandaloneHttpUrl(texto) ? CHATGPT_LINK_MESSAGE
       : mostrarAvisoDeRecusa && refusalNotice ? comNumeros(frase45, `Your last film needed about ${refusalNotice.missingWords} more words for ${refusalNotice.targetSeconds} s.`) + (refusalNotice.nothingCharged ? ' ' + frase45('No credits were charged.') : '')
       : q.engine && !['fast', 'kling', 'veo'].includes(q.engine) && q.engine !== motor ? frase45('This engine is unavailable here. Review Standard and its credit cost before generating.') : '')
-    const entry = { ...entrada, ...(salvo ?? {}), ...(longa3112 ? { duration, verbatim: true, resumed: true } : {}), text: texto, origem: salvo?.origem ?? origem ?? undefined,
+    const entry = { ...entrada, ...(salvo ?? {}), text: texto, origem: salvo?.origem ?? origem ?? undefined,
       look: salvo?.look ?? filmLook ?? entrada.look, cartoonTalk, resumed: !!salvo || entrada.resumed,
-      naCriacao: { aviso, sugerida: longa3112 ? longa3112.sugerida ?? undefined : mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
+      naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
     return <>

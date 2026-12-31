@@ -1,5 +1,4 @@
 import { expansionRequest } from '@/lib/scriptAutofit3012'
-import { reguaPorLetras3112 } from '@/lib/roteiroPorLetras3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { cenaInteira3012, GUARDAR_CENAS_3012, preservarCenas3012, planosCheios3012 } from '@/lib/roteiroComCena3012'
 import { reguaDoEscritorEmBlocos0912, vaiEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'
@@ -110,7 +109,7 @@ export async function POST(req: NextRequest) {
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
-    let body: { cena_inteira?: unknown; aspect?: string; aspect_ratio?: string; voice_mode?: string; script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number; writerMinWords?: number; writerMaxWords?: number; writerLetters?: boolean; speed?: number }
+    let body: { cena_inteira?: unknown; aspect?: string; aspect_ratio?: string; voice_mode?: string; script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number; writerMinWords?: number; writerMaxWords?: number }
     try {
       body = await req.json()
     } catch {
@@ -140,20 +139,8 @@ export async function POST(req: NextRequest) {
       // desistiu por teto. O número só muda o tamanho do texto proposto: o portão do render mede de novo antes de qualquer débito.
       regua.wordsPerSecond = gateRulerFor(target, body.gateWordsPerSecond) as number
     }
-    // Só o plano do escritor ainda confirmado traz esta marca. A expansão
-    // comum preserva o pedido e o contrato do autor, inclusive com marcadores.
-    const letras = body.writerLetters === true && body.writerMinWords && body.writerMaxWords && body.voice_mode !== 'characters'
-      ? reguaPorLetras3112({ segundos: target, language: body.language ?? '', speed: parseUserScript(original).speed ?? body.speed ?? regua.speed,
-          casa: contaDaCasaExata(user.email), nosso: true, emBlocos: isSeedance15(body.engine) && ['9:16', '16:9'].includes(body.aspect ?? body.aspect_ratio ?? '9:16') }) : null
-    const excesso = (fala: string) => !!letras && letras.contar(fala) > letras.teto
-    if (letras) regua.wordsPerSecond = letras.palavrasPorSegundo
     const WORDS_PER_SECOND = regua.wordsPerSecond
-    const narrationFit = (texto: string, alvo: number) => {
-      const fit = narrationFitAt(texto, alvo, regua)
-      if (!letras) return fit
-      const palavras = Math.round(fit.speech * WORDS_PER_SECOND)
-      return { ...fit, ok: letras.cabe(texto, palavras), missingWords: Math.max(0, letras.piso(texto, palavras) - palavras) }
-    }
+    const narrationFit = (texto: string, alvo: number) => narrationFitAt(texto, alvo, regua)
     const speechSeconds = (texto: string) => speechSecondsAt(texto, regua)
     if (!original) return NextResponse.json({ error: 'script is required' }, { status: 400 })
     if (!Number.isFinite(target) || target <= 0) {
@@ -195,13 +182,6 @@ export async function POST(req: NextRequest) {
     // pela evidência: o roteiro devolvido ERA o original, por decisão da rota.
     const falaOriginal = parseUserScript(original).narration || original
     const antes = narrationFit(falaOriginal, target)
-    const palavrasOriginais = Math.round(antes.speech * WORDS_PER_SECOND)
-    const vozOriginal = letras?.sugestao(falaOriginal, palavrasOriginais)
-    const originalLongo = !!letras && (excesso(falaOriginal) || palavrasOriginais > letras.faixa.max)
-    const sugerir = (speech: number) => {
-      if (!letras) return largestFittingDuration(speech)
-      return originalLongo ? vozOriginal?.suggestedDuration ?? null : null
-    }
     const medida = (s: number, alvo: number) => ({
       words: Math.round(s * WORDS_PER_SECOND),
       seconds: Math.round(s),
@@ -239,7 +219,7 @@ export async function POST(req: NextRequest) {
     // ANTES de gastar uma rodada. E devolvemos 200: isto é um resultado
     // ESPERADO do domínio, não uma falha do servidor. 4xx/5xx ficam reservados
     // para autenticação, limite e indisponibilidade de verdade.
-    if (!originalLongo && needsAuthoring(antes.speech, target)) {
+    if (needsAuthoring(antes.speech, target)) {
       const maxCabivel = maximumFittingDuration(antes.speech)
       console.log(
         `[expand-script] needs_authoring: fala ${antes.speech.toFixed(1)}s para alvo ${target}s ` +
@@ -260,7 +240,7 @@ export async function POST(req: NextRequest) {
         maximumFittingSeconds: Number(maxCabivel.toFixed(1)),
         // Duração VÁLIDA do seletor, ou null. Nunca um número que a tela não
         // consegue selecionar — botão falso é pior que botão ausente.
-        suggestedDuration: sugerir(antes.speech),
+        suggestedDuration: largestFittingDuration(antes.speech),
       })
     }
 
@@ -290,12 +270,13 @@ export async function POST(req: NextRequest) {
     const longa = target > SEEDANCE_SHORT_SECONDS
     const pisoDaVoz = Math.ceil(target * minCoverageFor(target) * WORDS_PER_SECOND - 1e-9)
     const { writerMinWords, writerMaxWords } = body
-    const tetoDoFilme = letras ? letras.faixa.max : longa ? Math.min(palavrasAlvo,
+    const tetoDoFilme = longa ? Math.min(palavrasAlvo,
       writerMaxWords && Number.isSafeInteger(writerMaxWords) && writerMaxWords >= pisoDaVoz ? writerMaxWords : Infinity) : Infinity
-    const piso = letras ? Math.min(letras.faixa.max, letras.piso(falaOriginal, palavrasAtuais)) : longa && writerMinWords && Number.isSafeInteger(writerMinWords) && writerMinWords <= tetoDoFilme
+    const piso = longa && writerMinWords && Number.isSafeInteger(writerMinWords) && writerMinWords <= tetoDoFilme
       ? Math.max(pisoDaVoz, writerMinWords) : pisoDaVoz
     const limite = Math.min(palavrasTeto, tetoDoFilme)
     const excedeDuracao = (s: number) => Math.round(s * WORDS_PER_SECOND) > tetoDoFilme
+    const withinGrowthLimit = (base: number, speech: number) => withinAuthorLimit(base, speech) && !excedeDuracao(speech)
 
     // O alvo NUNCA pode ser maior que o teto — pedir 104 palavras e recusar
     // acima de 100 é mandar a pessoa numa viagem que já está reprovada. O
@@ -305,7 +286,6 @@ export async function POST(req: NextRequest) {
     const palavrasAdicionar = Math.max(0, palavrasPedido - palavrasAtuais)
 
     const usuario = longa ? expansionRequest(palavrasAtuais, target, { min: Math.min(piso, limite), max: limite })
-      + (letras ? ` Keep the narration between ${letras.pisoLetras} and ${letras.teto} characters including spaces and punctuation.` : '')
       + '\nEvery sentence already in this script must survive untouched.\n\nSCRIPT:\n' + original : `The script below is ${palavrasAtuais} spoken words, which is about ${Math.round(antes.speech)} seconds of narration. It needs to fill a ${target}-second video, so it needs roughly ${palavrasPedido} spoken words in total.
 
 Add about ${palavrasAdicionar} words of NEW, TRUE material that deepens this same story — more of the specific facts, the mechanism, the consequences. Do not pad with generalities, rhetorical questions or filler.
@@ -336,30 +316,26 @@ ${original}`
       } catch { return false }
     })()
 
-    // Se a entrada já excede o teto, passa pela mesma tesoura e pelo mesmo veredito sem pedir mais texto.
-    let expandido = original
-    if (!originalLongo) {
-      const res = await openai.chat.completions.create(
-        {
-          model: 'gpt-4o',
-          temperature: 0.5, // baixa: expandir fato pede precisão, não criatividade
-          max_tokens: comCena3012 ? 1180 : 900,
-          messages: [
-            { role: 'system', content: comCena3012 ? SISTEMA.replace(/ If you add a beat[^\n]+/, GUARDAR_CENAS_3012) : SISTEMA },
-            { role: 'user', content: usuario },
-          ],
-        },
-        { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
-      )
+    const res = await openai.chat.completions.create(
+      {
+        model: 'gpt-4o',
+        temperature: 0.5, // baixa: expandir fato pede precisão, não criatividade
+        max_tokens: comCena3012 ? 1180 : 900,
+        messages: [
+          { role: 'system', content: comCena3012 ? SISTEMA.replace(/ If you add a beat[^\n]+/, GUARDAR_CENAS_3012) : SISTEMA },
+          { role: 'user', content: usuario },
+        ],
+      },
+      { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
+    )
 
-      expandido = (res.choices[0]?.message?.content ?? '').trim()
-      if (expandido && looksLikeModelRefusal(expandido)) registrarRecusaDoModelo(writeServerEvent, { guarda: 'expandir', rota: '/api/expand-script', texto: expandido, refunded: null, userId: user.id }) // KINEO-RECUSA-IA-2011 VOLTA 4
-      if (!expandido || looksLikeModelRefusal(expandido)) { // KINEO-RECUSA-IA-2011 — a recusa do modelo não substitui o roteiro do cliente: falha transitória, o texto dele fica
-        return NextResponse.json(
-          { outcome: 'transient_failure' as ExpandOutcome, error: 'Could not expand the script. Please try again.' },
-          { status: 502 },
-        )
-      }
+    let expandido = (res.choices[0]?.message?.content ?? '').trim()
+    if (expandido && looksLikeModelRefusal(expandido)) registrarRecusaDoModelo(writeServerEvent, { guarda: 'expandir', rota: '/api/expand-script', texto: expandido, refunded: null, userId: user.id }) // KINEO-RECUSA-IA-2011 VOLTA 4
+    if (!expandido || looksLikeModelRefusal(expandido)) { // KINEO-RECUSA-IA-2011 — a recusa do modelo não substitui o roteiro do cliente: falha transitória, o texto dele fica
+      return NextResponse.json(
+        { outcome: 'transient_failure' as ExpandOutcome, error: 'Could not expand the script. Please try again.' },
+        { status: 502 },
+      )
     }
 
     // KINEO-350-DIRETIVAS (D3, segunda metade) — `Voice:`, `Music:`, `Format:`
@@ -388,7 +364,7 @@ ${original}`
           error: 'The writer dropped part of your script structure. Your original was left untouched.',
           lostMarkers: marcadoresPerdidos,
           before: medida(antes.speech, target),
-          suggestedDuration: sugerir(antes.speech),
+          suggestedDuration: largestFittingDuration(antes.speech),
         },
         { status: 422 },
       )
@@ -400,8 +376,6 @@ ${original}`
     // recusaria em seguida: era metade do loop.
     let falaExpandida = parseUserScript(expandido).narration || expandido
     let depois = narrationFit(falaExpandida, target)
-    const withinGrowthLimit = (base: number, speech: number, fala = falaExpandida) =>
-      withinAuthorLimit(base, speech) && !excedeDuracao(speech) && !excesso(fala)
     let aparado = false
     // KINEO-EXPANSOR-DEGRAU-2026-09-03 — a duração que o RENDER vai usar. Só
     // difere de `target` quando a apara foi aceita pela descida do #1.
@@ -415,13 +389,11 @@ ${original}`
     // e jogar fora: e cortar o excesso por frase, preservando cada frase do
     // autor (C1), ate o orcamento do alvo. So se depois de aparar ainda nao
     // couber (ou o autor tiver sido reescrito) e que cai na recusa antiga.
-    if (!withinGrowthLimit(speechBase, depois.speech) && (letras ? depois.missingWords === 0 : depois.ok)) {
-      const orcamento = letras && excesso(falaExpandida)
-        ? Math.min(limite, Math.max(piso, Math.floor(depois.speech * WORDS_PER_SECOND * letras.teto / letras.contar(falaExpandida))))
-        : longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
+    if (!withinGrowthLimit(speechBase, depois.speech) && depois.ok) {
+      const orcamento = longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
       const corte = trimCandidateToBudget(expandido, falaOriginal, orcamento)
       // Se a tesoura perdeu uma seção, o original não passa na prova de crescimento.
-      const cortado = comCena3012 || (letras && parseUserScript(original).hasMarkers) ? preservarCenas3012(original, corte) ?? original : corte
+      const cortado = comCena3012 ? preservarCenas3012(original, corte) ?? original : corte
       const falaCortada = parseUserScript(cortado).narration || cortado
       // ═══ KINEO-EXPANSOR-DEGRAU-2026-09-03 — A RÉGUA VIROU UMA SÓ ═════════
       // MEDIDO (03/09 22:08 BRT, 14d, externos): 32 pessoas com expansão
@@ -453,7 +425,7 @@ ${original}`
       // A prova antiga mede segundos na voz padrão. Na duração longa voltamos
       // a medir a fala na mesma voz que recusou o roteiro.
       const medidaCorte = narrationFit(falaCortada, target)
-      const dentro = withinGrowthLimit(speechBase, medidaCorte.speech, falaCortada)
+      const dentro = withinGrowthLimit(speechBase, medidaCorte.speech)
       const veredito: TrimVerdict = longa ? { ...prova, trimmedSpeechSeconds: medidaCorte.speech,
         withinCap: dentro, fitsTarget: medidaCorte.ok,
         accepted: prova.authorOk && prova.markersOk && medidaCorte.speech > antes.speech &&
@@ -493,23 +465,14 @@ ${original}`
     // #37: `speechBase`/`palavrasTeto` ja foram resolvidos ANTES da chamada,
     // para que o pedido carregasse o mesmo teto que esta linha cobra.
     const recusarCrescimento = () => {
-      // Um desvio inferior a um segundo permite continuar a edição sem descartar a fala.
-      if (originalLongo && vozOriginal?.suggestedDuration && vozOriginal.segundos < target + 1) {
-        return NextResponse.json({
-          outcome: 'review_duration', originalTooLong: true, expanded: false, script: original,
-          speechSeconds: vozOriginal.speechSeconds, suggestedDuration: vozOriginal.suggestedDuration,
-        })
-      }
       console.warn('[expand-script] recusado: crescimento excessivo sobre a base', {
         base: Math.round(speechBase), depois: Math.round(depois.speech), teto: MAX_GROWTH_FACTOR,
       })
       return NextResponse.json(
         {
           outcome: 'growth_limit' as ExpandOutcome,
-          ...(originalLongo && vozOriginal ? { script: original, originalTooLong: true, speechSeconds: vozOriginal.speechSeconds, expanded: false } : {}),
-          error: originalLongo ? 'The narration is already too long to expand. Your original was left untouched.'
-            : 'The expansion changed too much of your script. Please add the extra lines yourself.',
-          before: { ...medida(antes.speech, target), ...(vozOriginal ? { seconds: vozOriginal.speechSeconds } : {}) },
+          error: 'The expansion changed too much of your script. Please add the extra lines yourself.',
+          before: medida(antes.speech, target),
           after: medida(depois.speech, target),
           baseSeconds: Math.round(speechBase),
           baseRepaired: baseResolvida.repaired,
@@ -519,7 +482,7 @@ ${original}`
           // modelo ignora o limite e a resposta e outra.
           maxWords: limite,
           candidateWords: Math.round(depois.speech * WORDS_PER_SECOND),
-          suggestedDuration: sugerir(antes.speech),
+          suggestedDuration: largestFittingDuration(antes.speech),
           // ═══ sprint-v1v4 #30 — O TEXTO DESCARTADO VOLTA COMO OFERTA ═══
           //
           // MEDIDO: 13 pessoas bateram na parede de narracao em 14 dias e
@@ -541,7 +504,7 @@ ${original}`
           // we render"): olhos humanos antes do render.
           candidate: expandido,
           candidateSeconds: Math.round(depois.speech),
-          candidateFits: depois.ok && !excedeDuracao(depois.speech) && !excesso(falaExpandida),
+          candidateFits: depois.ok && !excedeDuracao(depois.speech),
           // KINEO-EXPANSOR-DEGRAU-2026-09-03 — POR QUE A TESOURA NAO SALVOU.
           // A apara existe desde 02/09 e continuava falhando em silencio; sem
           // este campo, so restava aritmetica de botequim sobre o evento.
@@ -642,7 +605,7 @@ ${original}`
         requiredGrowth: Number(requiredGrowth(antes.speech, target).toFixed(2)),
         maxGrowthFactor: MAX_GROWTH_FACTOR,
         maximumFittingSeconds: Number(maximumFittingDuration(antes.speech).toFixed(1)),
-        suggestedDuration: sugerir(antes.speech),
+        suggestedDuration: largestFittingDuration(antes.speech),
         // Discriminador: este `needs_authoring` nasceu DEPOIS da chamada ao
         // modelo (a semente passou no preflight de crescimento e so se revelou
         // semente no fim), nao no preflight. Sem isto a medicao mistura os
@@ -667,7 +630,7 @@ ${original}`
           rewroteAuthor: true,
           before: medida(antes.speech, target),
           after: medida(depois.speech, target),
-          suggestedDuration: sugerir(antes.speech),
+          suggestedDuration: largestFittingDuration(antes.speech),
           // ═══ sprint-v1v4 #42 — O MESMO CONSERTO DO #30, NO IRMAO ESQUECIDO ═
           //
           // MEDIDO: suarezgarciakevin6 (vinda do chatgpt.com) bateu AQUI as
@@ -742,7 +705,7 @@ ${original}`
       },
       // Sempre presente: se a expansão parar curta, a tela precisa saber se
       // existe uma duração honesta para oferecer — ou se não existe nenhuma.
-      suggestedDuration: sugerir(depois.speech),
+      suggestedDuration: largestFittingDuration(depois.speech),
     })
   } catch (e) {
     console.error('[expand-script]', e instanceof Error ? e.message : String(e))

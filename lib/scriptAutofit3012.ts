@@ -1,7 +1,6 @@
 export type WordBand = { min: number; max: number }
 
 export type WrittenPlan = WordBand & {
-  writerLetters?: boolean
   attempt: string
   script: string
   seconds: number

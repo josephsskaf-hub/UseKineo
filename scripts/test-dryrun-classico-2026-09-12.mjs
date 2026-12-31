@@ -5,13 +5,14 @@
 // se tudo vai dar certo". Até 11/09 só a família Kling 3/H3/Omni tinha dry-run;
 // Seedance/Kling 2.5/Veo e Kineo 1 seguiam para o POST pago com o flag ligado.
 import { readFileSync } from 'node:fs'
+import { semFilme15Fiel2610 } from './test-support/desfaz-filme15-fiel-2610.mjs' // KINEO-FILME15-PERFEITO-2610 — exact newer delta before historical dry-run anchors; current identity tests remain raw.
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
+const rd = (p) => semFilme15Fiel2610(readFileSync(join(RAIZ, p), 'utf8'), p).replace(/\r\n/g, '\n') // KINEO-FILME15-PERFEITO-2610
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
@@ -50,11 +51,10 @@ const iAnchor = cin.indexOf('const anchorActive = anchorEngine !== null && CINEM
 const iSubmit = cin.indexOf('const submitScene = async (')
 const iPrompts = cin.indexOf('const classicScenePrompts = scenes.map(')
 checa('gancho existe, depois dos prompts corrigidos pelo contrato e ANTES das stills pagas e dos POSTs de cena', iHook > 0 && iPrompts > 0 && iPrompts < iHook && iHook < iAnchor && iAnchor < iSubmit)
-const classico = cin.slice(iHook, iAnchor)
-checa('gancho clássico estorna pelo releaseBirthClaim antes de responder', /const refunded = await releaseBirthClaim\('dry_run_no_charge'\)[\s\S]*?return NextResponse\.json\(\{\s+dry_run: true,[\s\S]*?family: 'classic',[\s\S]*?\n\s+refunded,/.test(classico))
+checa('gancho clássico estorna pelo releaseBirthClaim antes de responder', /const refunded = await releaseBirthClaim\('dry_run_no_charge'\)\n\s+return NextResponse\.json\(\{\n\s+dry_run: true,\n\s+family: 'classic'/.test(cin))
 checa('relatório usa a lib pura com a duração pedida e o clipe do motor (Veo 8 s, resto 10 s)', /classicDryRunReport\(\{\n\s+scenes: scenes\.map\(\(s, i\) => \(\{ voiceover: s\.voiceover, prompt: classicScenePrompts\[i\] \}\)\),\n\s+targetSeconds: duration,\n\s+secondsPerClip: \(wantsVeo \|\| wantsSora\) \? 8 : 10,\n\s+verbatim,/.test(cin))
 checa('resposta nomeia motor, modo visual e contrato de cena', /engine: wantsKling \? 'kling' : wantsVeo \? 'veo' : wantsSora \? 'sora' : 'seedance'/.test(cin) && /visual_mode: classicVisualMode,\n\s+visual_mode_reason: formatoVisual\.motivo,\n\s+contrato_cena: contratoRelatoClassico,/.test(cin))
-checa('hollywood e clássico conservam as saídas com estorno', /await releaseBirthClaim\('dry_run_no_charge'\)\s+return NextResponse\.json\(\{\s+dry_run: true,/.test(cin.slice(0, cin.indexOf('// ── end KINEO-HOLLYWOOD-2026-07-09'))) && (classico.match(/releaseBirthClaim\('dry_run_no_charge'\)/g) || []).length === 1)
+checa('o bloco hollywood continua com o seu dry-run (dois pontos de saída, um por família)', (cin.match(/releaseBirthClaim\('dry_run_no_charge'\)/g) || []).length === 2)
 checa('o gancho está fora do bloco hollywood (depois do seu fecho)', cin.indexOf('// ── end KINEO-HOLLYWOOD-2026-07-09') < iHook)
 
 console.log('== a rota fast (Kineo 1) ==')
@@ -63,7 +63,7 @@ const fast = rd('app/api/generate-video-fast/route.ts')
 const fHook = fast.includes("const dryRunAutorizado = body.dry_run === true && isDryRunAccount(user.email)") ? fast.indexOf("    if (dryRunAutorizado) {") : fast.indexOf("if (body.dry_run === true && isDryRunAccount(user.email)) {")
 const fAiHook = fast.indexOf('let aiHookHandle: AiHookHandle | null = null')
 const fScenes = fast.indexOf('scenes = await generateScenes(prompt.slice(0, SCENE_WRITER_INPUT_MAX_CHARS), clipCount')
-checa('dry_run entra no contrato do body', /dry_run\?: boolean\n\s*\/\/[^\n]*\n\s*revisao_3012\?: unknown\s+segundos_3012\?: unknown\s+custo_3012\?: unknown\s+script_mode\?: string\n\s+\}\n\s+try \{\n\s+body = await req\.json\(\)/.test(fast)) // KINEO1-VERBATIM-ESTICA-2026-09-22: script_mode entrou logo abaixo no contrato
+checa('dry_run entra no contrato do body', /dry_run\?: boolean\n(?:\s*\/\/[^\n]*\n\s*script_mode\?: string\n)?\s+\}\n\s+try \{\n\s+body = await req\.json\(\)/.test(fast)) // KINEO1-VERBATIM-ESTICA-2026-09-22: script_mode entrou logo abaixo no contrato
 checa('gancho depois das cenas planejadas e ANTES do hook pago da IA', fHook > 0 && fScenes > 0 && fScenes < fHook && fHook < fAiHook)
 checa('relatório do Kineo 1 usa a mesma lib, com segundos por clipe = duração/cenas, e devolve a faixa de palavras', /secondsPerClip: duration \/ Math\.max\(1, clipCount\),/.test(fast) && /words_per_scene: verbatim \? null : wordsPerSceneFor\(duration, clipCount\)/.test(fast) && /family: 'fast', engine: 'fast'/.test(fast))
 

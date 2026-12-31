@@ -27,21 +27,17 @@ import { world } from './test-support/roteiro3012.mjs'
 const run = world()
 async function matrix(run, seconds, language='en') {
   const options = { language }
-  // Isolar o piso de palavras com palavras breves. O teste de 31/12 mede
-  // também o gerador original ("apples") e cobre o estouro de caracteres.
-  const breve = n => script(n).replaceAll('apples','fig')
-  const initial = await run(seconds, [[breve(50)],[breve(51)]], options)
+  const initial = await run(seconds, [[script(50)],[script(51)]], options)
   const {minWords: min, maxWords: max} = initial
   assert.ok(max >= min && min > 51)
   const short = min - 10
   for (const [first, second, expected, spent = 0, delay = 0] of [
     [short,min,min], [max+12,max,max], [short,min-3,min-3], [short,short-5,short],
-    [short,max+21,short], [short,max+25,short], [short,new Error('offline'),short], [short,min,short,30_000,27_001],
+    [short,max+25,short], [short,new Error('offline'),short], [short,min,short,30_000,27_001],
     [short,min,min,30_000,26_999], [short,min,short,48_000,0],
   ]) {
-    const r = await run(seconds, [[breve(first),spent],[typeof second === 'number'?breve(second):second,delay]], options)
+    const r = await run(seconds, [[script(first),spent],[typeof second === 'number'?script(second):second,delay]], options)
     assert.equal(r.words,expected, JSON.stringify({seconds,language,min,max,first,second,expected,actual:r.words,spent,delay}))
-    if(first===short && second>max) assert.equal(r.script,breve(short))
     assert.equal(r.fits,expected>=min && expected<=max)
     assert.equal(r.event?.metadata.after_words,expected)
     assert.equal(r.calls.length,spent===48000?1:2)
@@ -78,7 +74,7 @@ for (const [file,a,b] of [
   const mutant = world(mutation(file,a,b))
   await assert.rejects(a.startsWith('contarPiso') ? matrix(mutant,90,'pt') : matrix(mutant,35), assert.AssertionError, a)
 }
-const unbounded = world(mutation(E,'const tetoDoFilme = letras ? letras.faixa.max : longa ?', 'const tetoDoFilme = letras ? letras.faixa.max : false ?'))
+const unbounded = world(mutation(E,'const tetoDoFilme = longa ?', 'const tetoDoFilme = false ?'))
 assert.notEqual((await expand(unbounded,original+' '+sentence(19)+' '+sentence(69))).after.words,93)
 
 // Execute the editor's real effect twice, with a hidden document, then remount

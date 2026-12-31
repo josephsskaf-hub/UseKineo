@@ -435,21 +435,30 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
-    // [linha atual, tamanho, linha no site, tamanho]. Conferir os trechos antes de restaurá-los.
-    const antes3112 = fonte('d311cc771a575a66bf9be0edc5f789fa9d70bbc1').split('\n')
-    const linhas = local(ROTA).split('\n')
+    // Roteiro no tempo. Conferir os trechos novos antes de desfazer só essas edições.
+    const antes3112 = fonte('f8bd0ea5dea295a79de72fa5a34539d4bcd007ec').split('\n')
+    const linhas3112 = local(ROTA).split('\n')
+    // Linha e tamanho na rota atual, linha e tamanho na base.
     const recibo3112 = [
-      [65,2,65,1], [160,1,159,1], [235,1,234,1], [241,1,240,1], [551,1,550,0],
-      [565,1,563,0], [808,11,805,1], [820,7,807,1], [831,1,812,1], [886,2,867,2],
-      [909,1,890,1], [966,8,947,4], [1002,1,979,1], [1012,1,989,1], [1048,3,1025,1],
-      [1058,1,1033,1], [1063,1,1038,1], [1112,2,1087,1], [1118,1,1092,1], [1220,1,1194,0],
-      [1225,1,1198,1], [1231,3,1204,1], [1236,7,1207,0], [1248,2,1212,2], [1257,1,1221,0],
-      [1284,1,1247,1], [1305,5,1268,2], [1335,1,1295,1], [1377,1,1337,1],
+      [65, 2, 65, 1],
+      [87, 1, 86, 1],
+      [796, 8, 795, 0],
+      [805, 1, 796, 1],
+      [807, 1, 798, 1],
+      [814, 1, 805, 1],
+      [816, 2, 807, 0],
+      [1000, 1, 989, 1],
+      [1203, 5, 1192, 1],
+      [1213, 1, 1198, 1],
+      [1219, 2, 1204, 1],
+      [1223, 6, 1207, 0],
+      [1232, 19, 1210, 1],
+      [1287, 1, 1247, 1],
+      [1309, 1, 1269, 0],
     ]
-    const trechos = recibo3112.map(([i,n]) => linhas.slice(i-1, i-1+n))
-    assert.equal(createHash('sha256').update(JSON.stringify(trechos)).digest('hex'),
-      'd3cc415289fafdefbdd181d0d7b57850b19766d8bee08302f8a55600240d2bd0', 'recibo exato do roteiro no tempo')
-    for (const [i,n,j,m] of recibo3112.reverse()) linhas.splice(i-1, n, ...antes3112.slice(j-1, j-1+m))
+    const trechos3112 = recibo3112.map(([i,n]) => linhas3112.slice(i-1,i-1+n))
+    assert.equal(createHash('sha256').update(JSON.stringify(trechos3112)).digest('hex'), '61a1ca91455f585cf93f949cc52dc3bafad18a7f25f01ffdbf19feb4d5566ba8')
+    for (const [i,n,j,m] of recibo3112.reverse()) linhas3112.splice(i-1,n,...antes3112.slice(j-1,j-1+m))
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const corrida = [
       ['chamar: async (corpo, prazoDialogo2511, signal) => {', 'chamar: async (corpo, prazoDialogo2511) => {'],
@@ -459,7 +468,7 @@ async function suite(change) {
     const semLeitor = corrida.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho exato da corrida: ' + de)
       return t.replace(de, para)
-    }, linhas.join('\n'))
+    }, linhas3112.join('\n'))
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
       .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
       .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')

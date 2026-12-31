@@ -168,8 +168,6 @@ for (const [f,de,para] of mutantes) {
 console.log('OK',casos.length,'lugares, zero apagados,',mutantes.length,'mutantes mortos')
 const L = 'lib/roteiroComCena3012.ts'
 const modo=m=>({[L]:ler(L).replace(/^(export const ROTEIRO_COM_CENA_3012: .* = )'[^']+'/m,"$1'"+m+"'")})
-const parte=Number(process.env.PARTE || 0), partes=Number(process.env.PARTES || 1)
-if(parte===0) {
 const antes=sala(base), depois=sala(modo('internal'))
 const a=linhas(await antes()), b=linhas(await depois())
 assert.equal(a.length,7)
@@ -186,26 +184,13 @@ const final=linhas(await depois(heroico,'A baker makes bread.')).at(-1)
 assert.ok(final.includes(baixo) && final.includes(alto),final)
 const publico=sala(modo('public')), off=sala(modo('off'))
 const ideia = {prompt:'Tell a story of a baker who makes one extra loaf every morning.',script_mode:'ai',language_chosen:true}
-// A resposta real da rota deve manter a estimativa maior até o JSON final.
-const longo3112 = imagens.map((p,i) => titulos[i]+': [Pexels: '+p+'] '+falas[i]).join('\n\n')
-  .replace('could sell', 'could sell'+'a'.repeat(611-falas.join(' ').length))
-const ensaio3112 = await publico(imagens,'',30,{...ideia,prompt:longo3112})
-assert.equal(ensaio3112.speech_seconds_by.letters,36.4)
-assert.equal(ensaio3112.speech_seconds,36.4)
-assert.equal(ensaio3112.pass,false)
-const literal3112 = await publico(imagens,'',30,{prompt:longo3112})
-assert.equal(literal3112.speech_seconds_by,undefined)
-assert.equal(literal3112.speech_seconds,ensaio3112.speech_seconds_by.words)
 const semFormato=sala({...modo('public'),[rota]:ler(rota).replace('...corpo, aspect: aspectRequested,','...corpo,')})
 assert.ok((await semFormato(imagens,'',30,{...ideia,aspect:'16:9'})).sistemas[0].includes('12-22 words'))
 for (const [post,extra,ativa] of [[depois,{},false],[depois,{cena_inteira:true},true],[publico,{},true],[publico,{cena_inteira:false},false],[off,{cena_inteira:true},false],[publico,{aspect:'16:9'},false],[publico,{aspect:'1:1'},false]]) {
   const j=await post(imagens,'',30,{...ideia,...extra})
   assert.ok(j.sistemas.length)
   assert.equal(j.sistemas[0].includes('12-22 words'),ativa)
-  assert.equal(j.sistemas[0].includes('Open the first shot with a visible action'),ativa)
 }
-}
-if (partes===1 || parte===1) {
 const dialogo=modulo('lib/cinematic/escritorDeDialogo2511.ts')
 const frases=['I found this shell first, my dear friend.','Nobody ever gave me something this very nice.','Fine. Maybe we can share it today.','It looks better with two of us.']
 const fala=(await dialogo.escreverDialogo2511({ideia:'An otter refuses to share a shell in a 3D cartoon',segundos:15,regua:'cliente',umPersonagem:true,chamar:async()=>JSON.stringify({
@@ -227,5 +212,4 @@ for(const pago of [true,false]) for(const falado of [true,false]) {
   }
   assert.deepEqual(await rodar(modo('public')),await rodar(base))
   console.log('15 s',pago,falado,'idêntico')
-}
 }

@@ -10,7 +10,6 @@
 // a ser a contagem da própria pessoa (piso = 90% dela), e a duração do filme segue as palavras, não o seletor.
 // Ideia curta (1-2 linhas) continua ganhando o roteiro completo de sempre.
 
-import { narracaoPronta2812 } from '@/lib/narracaoPronta2812'
 import { narrationTokens, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { looksLikeBrief } from '@/lib/scriptParser' // KINEO-BRIEF-NAO-E-FALA-3010
 export const PASTED_SCRIPT_MIN_WORDS = 45
@@ -125,17 +124,12 @@ export function countSpokenWords(text: string): number {
   return narrationTokens((text ?? '').replace(/\[[^\]]*\]/g, ' ')).filter((w) => /[\p{L}\p{N}]/u.test(w)).length // KINEO-IDIOMAS-FORMATOS-2410
 }
 
-export function detectPastedScript(text: string, distinguirListas = false, protegerPedidoLiteral = false): PastedScriptDecision {
+export function detectPastedScript(text: string, distinguirListas = false): PastedScriptDecision {
   const version = PASTED_SCRIPT_VERSION
   const t = (text ?? '').trim()
   const words = countSpokenWords(t)
   const linhas = t.split(/\n+/).filter((l) => DIALOGUE_LINE.test(l) && !(RUBRICA_NAO_E_ROTEIRO_0512 && ROTULO_DE_PRODUCAO_0512_RE.test(l)))
   const dialogueLines = linhas.length
-  // A revisão de duração também exclui instruções explícitas, mesmo abaixo do mínimo de prosa.
-  // Não mudar a classificação histórica que escolhe o modelo e o modo de escrita.
-  if (protegerPedidoLiteral && (/\b(?:exact words|word[ -]for[ -]word|exactly as written|verbatim|use my text|palavras exatas|palavra por palavra)\b/i.test(t.replace(/\s+/g, ' ')) || narracaoPronta2812(t))) {
-    return { pasted: true, words, dialogueLines, reason: 'long_prose', version }
-  }
   if (isProductionBrief(t)) return { pasted: false, words, dialogueLines, reason: 'production_brief', version } // KINEO-BRIEF-NAO-E-FALA-3010
   if (isSceneDescription(t)) return { pasted: false, words, dialogueLines, reason: 'scene_description', version } // KINEO-NARRADOR-DESCRICAO-0111 — descrição do que VER vira ideia do escritor, nunca roteiro colado
   const rotulos = distinguirListas && dialogueLines >= 2
