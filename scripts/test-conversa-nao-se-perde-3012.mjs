@@ -372,10 +372,11 @@ function gratuito(fonte) {
     avisarSemDialogo: (razao, etapa, texto, segundos, modo) => { aviso = { razao, etapa, texto, segundos, modo } },
   })
   assert.equal(aviso.razao, 'language')
-  const estado = { semDialogo: aviso, narrarDepois2412: {}, localRequest: 'local', initialUserId: 'teste',
+  const estado = { revisaoDoDialogo: { current: { roteiro: frances } }, semDialogo: aviso, narrarDepois2412: {}, localRequest: 'local', initialUserId: 'teste',
     urlParams: new URLSearchParams('pedido=local'), rememberNarrator() {}, setSemDialogo() {}, setVoiceMode: v => { voz = v } }
   executar(funcoes(fonte, ['seguirComNarrador']) + '\nseguirComNarrador()', estado)
   assert.equal(voz, 'narrator')
+  assert.equal(estado.revisaoDoDialogo.current, null)
   executar(clique, { ...estado, voiceMode: voz, useEffect: f => f(), window: {},
     handleAnalyze: (texto, opts) => { escrito = [texto, opts.targetSeconds] } })
   assert.deepEqual(escrito, [frances, 15])

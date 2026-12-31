@@ -73,7 +73,7 @@ import { EMAIL_DO_ENSAIO_2412, bichoForaDoDesenho2412, ensaioComoCliente2412, mo
 import { finalLongo3112, elencoDoDialogo2412, elencoDoEpisodio2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { registroDaFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { enviarSoFalado2412, falaExigidaNoPedido2412, paradasDaFala2412, pararSemFala2412, PARADAS_LIMITE_2412 } from '@/lib/cinematic/paradaDaFala2412' // KINEO-DIALOGO-VIRA-FALA-2412
-import { relerIdade3112, usarQuemFala3112 } from '@/lib/cinematic/quemFala3112'
+import { relerFilme3112, usarQuemFala3112 } from '@/lib/cinematic/quemFala3112'
 import { lerRazaoDaTela2412, razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { cameraAmbiente3112, planosAmbiente3112, type Corte3112 } from '@/lib/cinematic/cameraAmbiente3112'
 import { contraplano3112, conversaComMovimento3112, limparMarcas3112, separarReacao3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
@@ -4326,7 +4326,8 @@ ${prompt}`) } catch { return null } })()
       && await dialogoClassificado2512(cinematicAdmin, user.id, ideiaNoEscritor.usar ? ideiaNoEscritor.prompt : body.prompt)
     const permiteDupla2812 = bichoDoFilme2412 && typeof doisComBicho2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 && doisComBicho2412(user.email, desenhado2412, duration)
       && typeof falasDoRoteiroSemElenco2511 === 'function' && falasDoRoteiroSemElenco2511(parsedScript.segments.map((s) => s.voiceover))?.falantes !== 1
-    const textoDaFala2512 = !permiteDupla2812 && classificado2512 ? prompt : [prompt, pedidoDoCliente ?? ''].join('\n')
+    let paraIdade3112: ((fala: string) => string) | undefined
+    let textoDaFala2512 = !permiteDupla2812 && classificado2512 ? prompt : [prompt, pedidoDoCliente ?? ''].join('\n')
     let elencoFalado2412 = typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { elenco: falaLonga2412.elenco } /* KINEO-FALA-LONGA-30-2412 */ : typeof elencoDoDialogo2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true && !qualidadeHerdada && !estrelaAtiva
       ? elencoDoDialogo2412(parsedScript.segments, textoDaFala2512, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null /* KINEO-BICHO-FALA-2412 */, permiteDupla2812, !!cenas3112) : null
     // KINEO-DESENHO-FALA-PUBLICO-2412 — a régua que barraria a folha depois da cobrança é lida agora: a pergunta vem antes, sem débito.
@@ -4340,13 +4341,16 @@ ${prompt}`) } catch { return null } })()
         typeof usarQuemFala3112 === 'function' && narrationLanguage.language === 'en' &&
         usarQuemFala3112(contaDaCasaExata2511(contaDaCasaNoEnsaio2412 ?? user.email), (body as { quem_fala_3112?: unknown }).quem_fala_3112, duration)) {
       const rotulos = new Set(parsedScript.segments.flatMap(s => Array.from(s.voiceover.matchAll(/(?:^|\n)\s*([^:\n]+):/g), m => m[1].trim())))
-      const copia = await relerIdade3112(textoDaFala2512, desenhado2412, 2500, [...rotulos])
-      if (copia) {
-        const nova = elencoDoDialogo2412(parsedScript.segments, copia, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null, permiteDupla2812, !!cenas3112)
+      const leitura = await relerFilme3112(textoDaFala2512, desenhado2412, 2500, [...rotulos])
+      if (leitura) {
+        const { copia, paraIdade } = leitura
+        const nova = elencoDoDialogo2412(parsedScript.segments, copia, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null, permiteDupla2812, !!cenas3112, paraIdade)
         if ('elenco' in nova) {
           const par = !!permiteDupla2812 && nova.elenco.length === 2
           const recusa = bichoDoFilme2412 && (par || !contaDaCasaExata2511(user.email)) && recusaDaFolha2412(nova.elenco, copia, desenhado2412, par)
           if (!recusa) {
+            textoDaFala2512 = copia
+            paraIdade3112 = paraIdade
             elencoFalado2412 = nova
             dupla2812 = par
             if (par) falaExigida2412 ??= { motivo: null, parada: null }
@@ -4721,7 +4725,7 @@ ${prompt}`) } catch { return null } })()
       const gemini = motor !== 'kling4' && motor !== 'reserva' && (motor === 'gemini' || geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email))
       const elenco = elencoFalado2412.elenco
       const fala_2511 = ensaioDaFala2611({ pedida: true, ligada: true, ingles: true, gemini, estilizado: true, bicho: true, elenco,
-        movimento: !!cenas3112, contraplano, ambiente: comAmbiente3112, dupla: cenas3112 ?? parsedScript.segments.map((s) => s.pexelsQuery ?? ''), falasDosPlanos: parsedScript.segments.map((s) => s.voiceover ?? ''),
+        paraIdade: paraIdade3112, movimento: !!cenas3112, contraplano, ambiente: comAmbiente3112, dupla: cenas3112 ?? parsedScript.segments.map((s) => s.pexelsQuery ?? ''), falasDosPlanos: parsedScript.segments.map((s) => s.voiceover ?? ''),
         mencionaPessoaReal: mentionsRealPerson, descritos: elenco.map((f) => f.nome) })
       await releaseBirthClaim('dry_run_no_charge')
       return NextResponse.json({ dry_run: true, charged: false, fala_2511: { ...fala_2511, motor_da_chave: motor } })
@@ -9779,7 +9783,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const gemini = motor !== 'kling4' && motor !== 'reserva' && (motor === 'gemini' || geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email))
           return { ...ensaioDaFala2611({ pedida: true, ligada: falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email), ingles: narrationLanguage.language === 'en', gemini, ...(typeof bichoDoFilme2412 !== 'undefined' && bichoDoFilme2412 ? { bicho: true } : {}) /* KINEO-BICHO-FALA-2412 */,
             ...(cenas3112 && personagemElenco.elenco.length === 2 ? { movimento: true, contraplano, ambiente: comAmbiente3112, dupla: cenas3112 } : {}),
-            estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, falasDosPlanos: scenes.map((sc) => sc.voiceover ?? ''), elenco: personagemElenco.elenco, mencionaPessoaReal: mentionsRealPerson, descritos: typeof descritos2611 !== 'undefined' ? descritos2611 : [] }),
+            paraIdade: typeof paraIdade3112 === 'function' ? paraIdade3112 : undefined, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, falasDosPlanos: scenes.map((sc) => sc.voiceover ?? ''), elenco: personagemElenco.elenco, mencionaPessoaReal: mentionsRealPerson, descritos: typeof descritos2611 !== 'undefined' ? descritos2611 : [] }),
             motor_da_chave: motor, casting: personagemElenco.casting }
         } catch (e) { return { versao: 'fala_no_ensaio_2611_v1', veredito: 'FAIL' as const, modo: 'narrado' as const, motivo: 'erro', erro: String(e instanceof Error ? e.message : e).slice(0, 160) } }
       })() : null
@@ -10908,7 +10912,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (!kling4Timing.fixedCharacter && kling4TrialCandidate && REFERENCIA_UNICA_2411 !== 'off') {
       try { // [revisor 24/11, volta 1] qualquer erro aqui = o caminho de hoje, com aviso; nunca derruba o filme
         let filme2411: { estilizado: boolean; textoDoFilme?: string } | null = null // KINEO-DESENHO-FICHA-ROTA-0312 — o MESMO objeto que a chamada da main recebe, para a régua do desenho
-        let ru2411 = admitirReferenciaUnica2411(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411) /* KINEO-JUIZ-DA-FOLHA-2411 — nada reprovado = o mesmo retrato */ /* KINEO-FOLHA-DA-REFERENCIA-2411 — desligado = o mesmo retrato */, (filme2411 = { estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\n') /* KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta) — o roteiro e o pedido, lidos para menor e pessoa real na régua das duas pessoas */ }))
+        let ru2411 = admitirReferenciaUnica2411(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411) /* KINEO-JUIZ-DA-FOLHA-2411 — nada reprovado = o mesmo retrato */ /* KINEO-FOLHA-DA-REFERENCIA-2411 — desligado = o mesmo retrato */, (filme2411 = { estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\n') /* KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta) — o roteiro e o pedido, lidos para menor e pessoa real na régua das duas pessoas */, ...(typeof paraIdade3112 === 'function' ? { textoDoFilme: textoDaFala2512 } : {}) }))
         const desenho0312 = typeof desenhoFicha0312 !== 'undefined' ? desenhoFicha0312 : null // KINEO-DESENHO-FICHA-ROTA-0312 — as fatias que os guardiões executam não têm a decisão no escopo (= a main); o inicializador de ru2411 fica o da main, sozinho (captura.mjs da época o executa isolado)
         const duplaNaReferencia2812 = typeof dupla2812 !== 'undefined' && dupla2812
         if (desenho0312?.admissao && filme2411) ru2411 = // KINEO-DESENHO-FICHA-ROTA-0312 — o desenho de 1 protagonista com a chave: a régua do desenho e a folha do desenho de volta à admissão (a reprovada pelo juiz, não)
@@ -11232,7 +11236,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         // [CEO 25/11, regra única do rótulo] o leitor aceita também o núcleo do papel do personagem com nome ("Captain:" = Rosa, a capitã), quando é único
         const lidas = lerFalas2511((e.timing?.voiceovers ?? []) as string[], nomesDaFala2511(refs.map((r) => r.nomes as string[]), fichas2511), nPlanos)
         const estilizado2511 = isStylizedLook(styleAnchor) || desenhoInfantil.ativo, bicho2412 = typeof bichoDoFilme2412 !== 'undefined' && bichoDoFilme2412 // KINEO-BICHO-FALA-2412
-        const falantes2511 = 'motivo' in lidas ? null : admitirFalantes2511(lidas.falas, fichas2511, refs.map((r) => r.nomes as string[]), estilizado2511, bicho2412) // [revisora 392f0a52, T1 e T2]
+        const falantes2511 = 'motivo' in lidas ? null : admitirFalantes2511(lidas.falas, fichas2511, refs.map((r) => r.nomes as string[]), estilizado2511, bicho2412, typeof paraIdade3112 === 'function' ? paraIdade3112 : undefined) // [revisora 392f0a52, T1 e T2]
         if ('motivo' in lidas) fm2511.motivo = lidas.motivo
         else if (mentionsRealPerson(lidas.falas.flat().map((l) => l.texto).join(' '))) fm2511.motivo = 'fala_com_pessoa_real'
         else if (falantes2511) fm2511.motivo = falantes2511

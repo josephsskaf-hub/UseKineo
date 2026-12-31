@@ -127,7 +127,7 @@ async function checks() {
     const dialogue = shortBranches.find(n => n.expression.getText(G).includes('fala_curta_cliente'))
     check(dialogue && cinematic && revisao && dialogue.pos < revisao.pos && revisao.pos < cinematic.pos, 'Fala literal tem prioridade sobre o autor automático')
     if (dialogue && cinematic) {
-      const w = withInput({ res: { status: 422 }, data: { narrationTooShort: true, reason: 'fala_curta_cliente', missingWords: 3 }, revisao3012: { colado: true }, trimmed: 'Keep my dialogue.' })
+      const w = withInput({ reabrirDialogoEditado: texto => { check(texto === 'Keep my dialogue.', 'a revisão recebe a fala intacta'); return false }, res: { status: 422 }, data: { narrationTooShort: true, reason: 'fala_curta_cliente', missingWords: 3 }, revisao3012: { colado: true }, trimmed: 'Keep my dialogue.' })
       const wrapper = parse('literal.ts', 'async function handle(){' + dialogue.getText(G) + '\n' + revisao.getText(G) + '\n' + cinematic.getText(G) + '\n globalThis.__fellThrough=true }')
       await invoke(wrapper, 'handle', w)
       check(!w.box.__fellThrough && w.b.prompt === 'Keep my dialogue.' && w.b.phase === 'idle' && w.b.scriptMode === 'verbatim' &&

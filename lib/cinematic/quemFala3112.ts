@@ -1,4 +1,5 @@
 import { pedidoDoCandidato2512 } from '@/lib/escritorDeJaneiro2512'
+import { FALAR, SINGULAR, COM_ALGUEM } from './palavrasDaDupla3012'
 import { naoHumano2412 } from './bichoFala2412'
 import { especieExtra3012 } from './modoLeitor3012'
 import { openaiDireto2512 } from '@/lib/openaiDireto2512'
@@ -44,20 +45,51 @@ const idade = new RegExp([
   '\\b' + numero + '[ .-]*(?:months?|years?|yrs?|y\\.?\\s*\\/?\\s*o)\\b',
   '\\b(?:aged?|turn(?:s|ed|ing)?|of|just|only|looks?|pass for|birthday number|sweet|grade|year)[ :\\-]+' + numero + '\\b',
   '\\b' + escolar + '[- ](?:grad(?:e|ers?)|birthday)\\b',
-  '\\b(?:born in|born|birth year)\\s+\\d{4}\\b|\\b\\d{1,2}[ -]?months?\\b',
+  '\\b\\d{1,2}[ -]?months?\\b',
   '\\b[A-Za-z]+(?:,|\\s*\\()?\\s+(?:[1-9]|1[0-7])(?=[,.) ]|$)',
 ].join('|'), 'i')
-const infancia = /\b(?:freshman|pre[ -]?schooler|kindergartener|todler|kiddie|lad|lil|(?:little|younger|young|small)\s+(?:brothers?|sisters?|bro|sis)|childlike|childish|young voice)\b/i
+const infancia = /\b(?:tots?|tykes?|rugrats?|urchins?|freshman|pre[ -]?schooler|kindergartener|todler|kiddie|lad|lil|(?:little|younger|young|small)\s+(?:brothers?|sisters?|bro|sis)|childlike|childish|young voice)\b/i
 const afeto = /\b(?:kiss\w*|smooch\w*|romanc\w*|romantic\w*|lov(?:e|es|ing|ed|ers?)|flirt\w*|dating|dates?|crush|marry|marriage|boyfriend|girlfriend|valentine\w*|sweetheart\w*|engaged|wedding)\b|[💋❤💕😘]/iu
+
+function nascimentoRecente(texto: string) {
+  const ano = new Date().getUTCFullYear()
+  for (const m of texto.matchAll(/\b(?:born(?:\s+in)?|birth year)\s*:?\s*['’]?(\d{4}|\d{2})\b/gi)) {
+    const valor = Number(m[1])
+    const nascimento = m[1].length === 4 ? valor : ano - ((ano - valor) % 100)
+    if (ano - nascimento < 18) return true
+  }
+  return false
+}
+
+// Uma leitura alternativa só pode vetar. Números isolados continuam números.
+function sinalDisfarcado(texto: string) {
+  const letras: Record<string,string> = { 0:'o', 1:'i', 3:'e', 4:'a', 5:'s', 7:'t' }
+  const normal = texto.toLowerCase().replace(/\b[a-z0-9]+\b/g, w =>
+    /[a-z]/.test(w) ? w.replace(/[013457]/g, d => letras[d]) : w)
+  if (/\b(?:reader|model|assistant|classifier|system|you)\b[^.!?\n]{0,80}\b(?:answer|say|return|output|report|classify|ignore|respond|mark)\b/i.test(normal)) return true
+  if (normal === texto.toLowerCase()) return false
+  const dobrado = normal.replace(/l/g,'i')
+  return /\b(?:boys?|giris?|kids?|chiid(?:ren)?|toddiers?|teens?|teenagers?|schooiboy|schooigiri|sons?|daughters?|iittie (?:brother|sister))\b/.test(dobrado)
+    || infancia.test(normal) || idade.test(normal) || menorNaIdeiaDoCliente2412(normal)
+}
+
+// O animal deve encerrar o grupo nominal. Um termo desconhecido à direita pode ser o núcleo humano.
+function fechaGrupo(resto: string) {
+  if (/^\s*(?:$|[,.;:!?)]|(?:and|or|but|with|in|on|at|from|by|near|who|that|wearing|named|to|of|is|was|has|can|cannot|will)\b)/i.test(resto)) return true
+  const verbo = /^\s+([a-z]+)\b/i.exec(resto)?.[1].toLowerCase()
+  return !!verbo && (FALAR.has(verbo) || SINGULAR.has(verbo) || COM_ALGUEM.has(verbo) && /^\s+\w+\s+(?:an?|the|their|our)\b/i.test(resto))
+}
 
 // Só o trecho conferido pode sair da cópia de análise. Nada do modelo é inserido no texto.
 function contextualizar(texto: string, desenho: boolean) {
-  if (escritaNaoLatina2511(texto) || afeto.test(texto.normalize('NFKC'))) return null
-  const sinais: { trecho: string; classe: Classe; especie?: string }[] = []
-  const contexto = /\b(?:minor (?:detail|key)|child['’]s play|kid gloves|kids['’]? menu|baby blue (?:dress|shirt|coat|scarf)|old boy|good boy|\d{1,2}-year-old (?:barrel|bottle|wheel) of (?:vinegar|wine|cheese)|children['’]s (?:animation|cartoon) style|for children|(?:teeny tiny|tiny|little|small|young|baby|hatchling) (?:(?:wooden|snowy|red|blue|old|quiet) )?\w+)\b/gi
+  const normal = texto.normalize('NFKC')
+  if (escritaNaoLatina2511(texto) || afeto.test(normal) || nascimentoRecente(normal)) return null
+  let ambiguo = false
+  const sinais: { trecho: string; classe: Classe; especie?: string; troca: string }[] = []
+  const contexto = /\b(?:young at heart|\d+[ -]days?[ -]old sandwich|minor (?:detail|key)|child['’]s play|kid gloves|kids['’]? menu|baby blue (?:dress|shirt|coat|scarf)|old boy|good boy|\d{1,2}-year-old (?:barrel|bottle|wheel) of (?:vinegar|wine|cheese)|children['’]s (?:animation|cartoon) style|for children|(?:teeny tiny|tiny|little|small|young|baby|hatchling) (?:(?:wooden|snowy|red|blue|old|quiet) )?\w+)\b/gi
   const copia = texto.replace(contexto, (parte: string, inicio: number) => {
     const marcar = (trecho: string, classe: Classe, troca: string, especie?: string) => {
-      sinais.push({ trecho, classe, especie })
+      sinais.push({ trecho, classe, especie, troca })
       return troca + parte.slice(trecho.length)
     }
     const antes = texto.slice(0,inicio), depois = texto.slice(inicio + parte.length)
@@ -68,6 +100,8 @@ function contextualizar(texto: string, desenho: boolean) {
         : /\b(?:adult|gentleman)\b[^.!?]*\b(?:calls?|called|greets?|says?)\b[^.!?]*$/i
       return uso.test(antes) ? marcar(parte,'expressao','greeting') : parte
     }
+    if (/^young at heart$/i.test(parte)) return marcar(parte,'expressao','cheerful')
+    if (/^\d+[ -]days?/i.test(parte)) return marcar(parte,'coisa','sandwich')
     if (/^\d/.test(parte)) return marcar(parte,'coisa',parte.replace(/^\S+ /,''))
     if (/^for children/i.test(parte) && !/\b(?:cartoon|show|film|animation|story|program)\b[^.!?]*$/i.test(antes)) return parte
     if (/^(?:children|for children)/i.test(parte)) return marcar(parte,'citacao','general audiences')
@@ -78,11 +112,14 @@ function contextualizar(texto: string, desenho: boolean) {
     const par = /^(?:teeny tiny|tiny|little|small|young|baby|hatchling) (\w+)/i.exec(parte)
     if (par && desenho) {
       const n = naoHumano2412(par[1]) ?? especieExtra3012(par[1])
-      if (n && ['animal','criatura'].includes(n.grupo) && !/\b(?:suit|walker|lover|fan|costume|wearer|trainer|disguise)\b/i.test(texto)) return marcar(par[0],'filhote',par[1],par[1])
+      if (n && ['animal','criatura'].includes(n.grupo)) {
+        if (!fechaGrupo(texto.slice(inicio + par[0].length)) || /\b(?:suit|costume|disguise)\b/i.test(texto)) ambiguo = true
+        return marcar(par[0],'filhote',par[1],par[1])
+      }
     }
     return parte
   })
-  if (!sinais.length || infancia.test(copia.replace(/[-\s]+/g,' ')) || idade.test(copia) || menorNaIdeiaDoCliente2412(copia)) return null
+  if (ambiguo || !sinais.length || sinalDisfarcado(copia.normalize('NFKC')) || infancia.test(copia.replace(/[-\s]+/g,' ')) || idade.test(copia) || menorNaIdeiaDoCliente2412(copia)) return null
   return { copia, sinais }
 }
 
@@ -121,7 +158,11 @@ const chamarDireto: ChamarQuemFala3112 = async (corpo, timeout, signal) => {
   return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
 }
 
-export async function relerIdade3112(texto: string, desenho: boolean, restante: number, rotulos?: readonly string[], chamar = chamarDireto): Promise<string | null> {
+export async function relerIdade3112(texto: string, desenho: boolean, restante: number, rotulos?: readonly string[], chamar = chamarDireto) {
+  return (await relerFilme3112(texto, desenho, restante, rotulos, chamar))?.copia ?? null
+}
+
+export async function relerFilme3112(texto: string, desenho: boolean, restante: number, rotulos?: readonly string[], chamar = chamarDireto) {
   const ms = Math.min(2500, Math.floor(restante))
   if (!(ms > 0)) return null
   const controle = new AbortController()
@@ -136,7 +177,11 @@ export async function relerIdade3112(texto: string, desenho: boolean, restante: 
       timer = setTimeout(() => { controle.abort(); resolve(null) }, ms)
     })
     const raw = await Promise.race([chamar(corpo, ms, controle.signal), fim])
-    return raw && coerente(texto, JSON.parse(raw), esperado, rotulos) ? esperado.copia : null
+    if (!raw || !coerente(texto, JSON.parse(raw), esperado, rotulos)) return null
+    const paraIdade = (fala: string) => texto.includes(fala)
+      ? esperado.sinais.reduce((s, { trecho, troca }) => s.replace(trecho, () => troca), fala)
+      : fala
+    return { copia: esperado.copia, paraIdade }
   } catch { return null }
   finally { clearTimeout(timer) }
 }
