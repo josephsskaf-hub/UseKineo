@@ -1,0 +1,388 @@
+execucao 52968561594 · tipos success · montagem success
+
+## RESUMO
+total 680 · verdes 436 · novos 5 · vermelhos nos dois 239 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-narracao-pronta-2812.mjs
+test-contrato-duracao-classico-2026-09-02.mjs
+test-conta-e-comeca-3012.mjs
+test-termina-sem-a-aba-3112.mjs
+test-sem-inicio-automatico-0211.mts
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-citacoes-paginas-2311.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-events-identity-stamp.mjs
+test-home-lupa-1012.mjs
+test-k4-sujeito-final-0111.mts
+test-laco-viral-2026-09-17.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ia-claras-2110.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-proximo-episodio-0111.mts
+test-selo-filme15-0212.mjs
+test-topo-3-piores-0712.mjs
+test-voz-conferida-2212.mts
+test-fal-saldo-alerta-2026-09-28.mjs
+test-cena-recovery-3010.mjs
+test-checkout-clareza-1610.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-ator-2026-10-09.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kit-bf-venda-2010.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-escrita-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-parede-v1-2026-09-23.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-watch-media-1311.cjs
+test-estilo-filme-ui-2511.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-ads-fiel-2-1510.mjs
+test-citacoes-filme-2411.mjs
+test-estreia-3110.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-local-business-ad-brief.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pais-na-visita-0312.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-restauracao-2026-09-09.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-novo-3011.mts
+test-varredura-limites-2026-09-23.mjs
+test-desenho-nota9-2110.mjs
+test-ads-nota9-2110.mjs
+test-botao-35s-0411.mjs
+test-filmes-f1f4-1910.mjs
+test-first-film-free-offer.mjs
+test-clip-recreate-juntos-1511.mjs
+test-compra-sem-seedance-1111.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-estreia-download-1911.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-k4-narracao-cabe-0111.mts
+test-modal-credito-continuacao-0612.mjs
+test-motores-geo-2026-10-06.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pais-sem-gratis-1310.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-planos-botao-no-topo-0712.mjs
+test-pricing-monthly-campaign.mjs
+test-remix-paginas-3110.mjs
+test-saida-regiao-2026-10-07.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-studio-series-review.mjs
+test-trial-balance-bridge.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contador-voz-2026-09-28.mjs
+test-bebe-que-fala-2010.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-entradas-tela-nova-1011.mjs
+test-agency-appearance.mjs
+test-ataque-checkout-3011.mts
+test-cartoon-tela-0411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-editores-visitante-2611.mjs
+test-fluxo-leva2-3010.mts
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-contract-2810.mjs
+test-library-aba-b-0612.mjs
+test-paid-upgrade-reason.mjs
+test-quadro-real-2026-09-02.mjs
+test-versao-60s-1310.mjs
+test-watch-home-1311.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-afiliado-por-post-1610.mjs
+test-black-friday-page-2810.mjs
+test-caixa-presente-0511.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-close-real-v3-1910.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-fluxo-leva1-3010.mts
+test-home-welcome-goal-router.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-private-file-share.mjs
+test-regiao-paga-1011.mjs
+test-serie-memoria-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-avulso-unico-3110.mjs
+test-script-preflight.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-clip-na-moldura-1011.mjs
+test-duas-portas-1310.mjs
+test-google-landing-0111.mts
+test-kids-sem-oferta-0411.mjs
+test-motores-saem-0511.mjs
+test-primeira-tela-home-0912.mjs
+test-recarga-pagante-0111.mts
+test-refazer-cena-2710.mjs
+test-reserva-com-imagem-2011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-stranded-ready-footer.mjs
+test-tela-nova-1011.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-estorno-narracao-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-black-friday-2026.mts
+test-em-alta-2610.mjs
+test-ads-mao-juiz-1610.mjs
+test-equipe-business-2026-10-10.mjs
+test-studio-prompt-limit.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-c4-0612.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-google-porta-1711.mjs
+test-kids-venda-2010.mjs
+test-last-setup-memory.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-parede-episodio-0712.mjs
+test-primeiro-filme-1310.mjs
+test-site-novo-episodio-0712.mjs
+test-trial-watermark.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-filmes-f1-virgula-1910.mjs
+test-clipes-2026-09-29.mjs
+test-clique-perdido.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-servidor-2026-09-25.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-formatos-2411.mjs
+test-download-oferta-2810.mjs
+test-emails-regiao-1310.mjs
+test-film-ready-reveal-notif-0912.mts
+test-motores-pausados-2026-09-15.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-recusa-botao-3110.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-trial-best-activation.mjs
+test-velocidade-3011.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-caixa-nova-1511.mjs
+test-filme-rapido-1710.mjs
+test-clipes-tres-2026-10-06.mjs
+test-avatar-preso-2010.mjs
+test-h3-turbo-abre-0511.mjs
+test-idiomas-15-2026-09-17.mjs
+test-atores-ia-1310.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-lote-1310.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-afiliado-destino-1610.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-engine-source.mjs
+test-close-real-1910.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-home-3-cards-1910.mjs
+test-home-resume-studio.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-oferta-3h-0411.mjs
+test-paginas-ugc-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-regiao-filme-199-1011.mjs
+test-s25-abre-2026-10-06.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-paginas-1011.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-desenho-som-2110.mjs
+test-data-cache-no-store.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-ads-fiel-2-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-4-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+
+## AUSENTES
+nenhum
+
+## test-narracao-pronta-2812.mjs
+│ 19      │ 165 │ 'plano'   │ 60 │ 1     │ 61.76 │ 0     │ 'PASS' │
+│ 20      │ 188 │ 'plano'   │ 60 │ 1     │ 65.96 │ 0     │ 'FAIL' │
+│ 21      │ 189 │ 'parte1'  │ 35 │ 1     │ 35.09 │ 0     │ 'FAIL' │
+│ 22      │ 230 │ 'parte1'  │ 35 │ 1     │ 35.09 │ 0     │ 'FAIL' │
+└─────────┴─────┴───────────┴────┴───────┴───────┴───────┴────────┘
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== 0
+
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-narracao-pronta-2812.mjs:436:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-narracao-pronta-2812.mjs:468:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-contrato-duracao-classico-2026-09-02.mjs
+ok  durationPlanFor conhece 35 (tipo 35|60|90)
+  ok  35s → 100-115 palavras (3,1 pal/s × 35 ≈ 108)
+  ok  45 (fantasma) cai em 35, nao em 45
+  ok  analyze-idea aceita 35/60/90 e defaulta 35
+  ok  regua do compose continua 3,1 (mesma do plano)
+  ok  roteiro longo verbatim: sobe o alvo para o botao que a fala enche (mesmo veredito do contador)
+  FAIL analise usa o alvo ajustado
+  ok  fala que nao cabe em 90 fica registrada
+  ok  60s: 175-195 palavras ≈ 56-63s de fala
+  ok  35s: 100-115 ≈ 32-37s
+  ok  80s de fala + botao 60 → 90
+  ok  45s de fala + botao 35 → 60
+  ok  120s de fala + botao 60 → sem botao (overflow)
+
+12 ok, 1 fail
+
+## test-conta-e-comeca-3012.mjs
+ok login Google
+ok login Apple
+ok login Microsoft
+ok login email
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: paid review before analysis
+
+1 !== 0
+
+    at review (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:267:22)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:390:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-termina-sem-a-aba-3112.mjs
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'conferir',
+    'conferir',
++   'conferir',
++   'conferir',
++   'conferir'
+  ]
+
+    at adiantado (file:///home/runner/work/UseKineo/UseKineo/scripts/test-termina-sem-a-aba-3112.mjs:275:10)
+    at async revisao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-termina-sem-a-aba-3112.mjs:367:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-termina-sem-a-aba-3112.mjs:380:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'conferir', 'conferir', 'conferir', 'conferir', 'conferir' ],
+  expected: [ 'conferir', 'conferir' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-sem-inicio-automatico-0211.mts
+  ok  C20 só a conta que recebeu o pedido confirma
+  ok  C21 outra conta não confirma nem consome o pedido
+  ok  C22 uma confirmação com o motor, duração e custo do envio
+  ok  C23 o cartão antigo não é acionável
+  ok  C24 selo honesto: Kling 4.0 com o Kling 4 pago no ar, Kling 3 sem; mesma condição do despacho
+  ok  C25 modo legado 'cinematic' tem nome ("Cinematic", como o seletor), nunca some do resumo
+  ok  C26 despachoAceito: generating/idle/options/failed = não; fal_polling/avatar_polling/clips_ready/composing/done = sim
+== D. os outros caminhos ==
+  ok  D1 decisão de ativação idêntica a 176f205b6
+  ok  D2 despacho pós-análise idêntico a 176f205b6
+  XX  D2b primeiro filme e temporizador de 176f205b6, com pré-análise e bloqueio da prosa colada e do filme guardado para amanhã
+  ok  D2c disparo no efeito e remoção da guarda são detectados
+  ok  D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)
+  ok  D4 /create?autostart=true só preenche o tema: o efeito não chama handleGenerate
+  ok  D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto
+  ok  D6 o 1 clique do Studio exige o token do clique com até 120 s
+  ok  D7 /checkout/success: cards de tema e OAuth automático desligados
+  ok  D8 /checkout/success: sem atalho de disparo, sem temas automáticos e com caixa vazia
+  ok  D9 links de retomada do resume não carregam create_intent/autostart
+  ok  D10 funil versão B conta card_entry_resume_confirmed e o card_entry_resume_autostart histórico
+  ok  D11 /admin/overview busca o evento novo
+
+67 ok, 1 falha(s)
+FALHAS:
+ - D2b primeiro filme e temporizador de 176f205b6, com pré-análise e bloqueio da prosa colada e do filme guardado para amanhã
