@@ -13,7 +13,7 @@ import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDup
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
-import { conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
+import { ATRASO_3112_MS, conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -1024,7 +1024,7 @@ export async function escreverDialogo2511(args: {
     Object.assign(candidato.relato, { escritor: 'sol-low', escritor_ms: solMs, sol_ms: solMs })
     return candidato
   }
-  extra = Math.min(solMs, EXTRA_3112_MS)
+  extra = Math.min(solMs, EXTRA_3112_MS + ATRASO_3112_MS)
   fimDoSol = Infinity
   tentativas = marcas = 0
   motivos.length = recusados.length = 0

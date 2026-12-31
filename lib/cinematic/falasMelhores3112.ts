@@ -5,6 +5,10 @@ import type { ChamarModelo } from './escritorDeDialogo2511'
 type Modo = 'off' | 'internal' | 'public'
 export const FALAS_MELHORES_3112: Modo = 'internal'
 export const EXTRA_3112_MS = 4_000
+// O despertador do Node sempre atrasa um pouco. O tempo devolvido ao escritor de hoje inclui esse atraso.
+export const ATRASO_3112_MS = 250
+// Até aqui, os 4 s do Sol, os 12 s de hoje e o roteiro narrado de reserva ainda cabem na rota. Depois disso o Sol nem começa.
+export const COMECO_3112_MS = 6_000
 
 export function falasMelhores3112(email: string | null | undefined, comoCliente: unknown, pedido: unknown, modo: Modo = FALAS_MELHORES_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && (comoCliente !== true || pedido === true))
@@ -33,8 +37,11 @@ export function solDasFalas3112(direto: () => object, ate: number, agora: () => 
       )])
       const primeira = resposta?.choices?.[0] as { message?: { content?: unknown; refusal?: unknown }; finish_reason?: string } | undefined
       const texto = primeira?.message?.content
-      if (agora() >= ate || primeira?.message?.refusal || (primeira?.finish_reason && primeira.finish_reason !== 'stop')) return null
-      return typeof texto === 'string' && texto.trim() ? texto : null
-    } finally { clearTimeout(timer) }
+      if (agora() < ate && !primeira?.message?.refusal && (!primeira?.finish_reason || primeira.finish_reason === 'stop') &&
+          typeof texto === 'string' && texto.trim()) return texto
+      // Recusa, corte, vazio ou atraso: insistir só gastaria. A segunda volta existe para uma resposta que se lê e se corrige.
+      expirou = true
+      return null
+    } catch (erro) { expirou = true; throw erro } finally { clearTimeout(timer) }
   }
 }

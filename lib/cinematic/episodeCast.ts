@@ -57,7 +57,8 @@ export async function writerPair(db: Parameters<typeof claimForEpisode>[0], user
     const shots = trial?.fala_2511?.falas
     if (Array.isArray(shots)) {
       const lines = shots.slice(0, 4).flat().filter(line => pair.characters.some(f => f.nome === line?.nome) &&
-        typeof line?.texto === 'string' && !/https?:|www\.|@|[<>]/i.test(line.texto))
+        typeof line?.texto === 'string' && line.texto.trim() &&
+        !/https?:|www\.|@|[<>\[\]{}\r\n]|\b(?:ignore|instruction|prompt|system|assistant|override)\b/i.test(line.texto))
       if (lines.length) history(JSON.stringify(lines.slice(0, 8).map(l => [l.nome, l.texto.slice(0, 120)])))
     }
   }
