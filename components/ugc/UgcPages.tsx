@@ -6,6 +6,7 @@
 // Visual: a linguagem dos 3 cards novos da home (mídia escura com cantos de 22 px, selo de vidro com o produto real, botão
 // azul da casa) num fundo claro com o tema escuro da casa (html[data-theme=dark]). Vídeo com preload="none" + pôster e play
 // só na tela (UgcVideo). Cartão de vídeo/rosto SEM preço: crédito só no bloco "What it costs" e no FAQ.
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
@@ -284,7 +285,7 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
     ],
   }
   const howToLd = { '@context': 'https://schema.org', '@type': 'HowTo', name: c.howToName, step: c.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body, url: `${BASE}${path}#how` })) }
-  const videoLd = { '@context': 'https://schema.org', '@type': 'VideoObject', name: c.examples[0].title, description: c.videoCaption, thumbnailUrl: [`${BASE}${HERO_CLIP.poster}`], uploadDate: HERO_CLIP_DATE, duration: `PT${HERO_CLIP_SECONDS}S`, contentUrl: `${BASE}${HERO_CLIP.src}`, embedUrl: `${BASE}${path}` }
+  const videoLd = { '@context': 'https://schema.org', '@type': 'VideoObject', name: c.examples[0].title, description: c.videoCaption, thumbnailUrl: [`${BASE}${HERO_CLIP.poster}`], uploadDate: dataDoVideo(HERO_CLIP_DATE), duration: `PT${HERO_CLIP_SECONDS}S`, contentUrl: `${BASE}${HERO_CLIP.src}`, embedUrl: `${BASE}${path}` }
   const related = semBfDepoisDoFim0112(pt // KINEO-FILTROS-2-3-0112
     ? [{ href: BF_PT_PATH, label: 'Anúncios de Black Friday com IA' }, { href: UGC_PILLAR_PATH, label: 'AI UGC Ads (English)' }, { href: '/ads', label: 'Anúncios de produto (Studio Ads)' }, { href: '/pricing', label: 'Preços' }]
     : [{ href: UGC_GENERATOR_PATH, label: 'AI UGC video generator' }, { href: BF_EN_PATH, label: 'Black Friday video ads kit' }, { href: '/ads', label: 'AI Product Ads (Studio Ads)' }, { href: '/vs/arcads-alternative', label: 'Kineo vs Arcads' }, { href: '/vs/creatify-alternative', label: 'Kineo vs Creatify' }, { href: UGC_PILLAR_PT_PATH, label: 'Anúncios UGC com IA (Português)' }, { href: '/pricing', label: 'Pricing' }])

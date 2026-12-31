@@ -5,6 +5,7 @@
 // so you never film, never show your face and never record your voice. Idea-first,
 // not a re-clipper (clip cutters still need footage you filmed). Static page; added to
 // sitemap. FAQ JSON-LD for rich results. No invented prices: pricing links to /pricing.
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -106,7 +107,7 @@ export default function AiShortsWithoutFilmingPage() {
     name: FEATURED_EXAMPLE.title,
     description: FEATURED_EXAMPLE.description,
     thumbnailUrl: [`${BASE}${FEATURED_EXAMPLE.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
+    uploadDate: dataDoVideo(PUBLICATION_DATE),
     duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
     contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
     embedUrl: `${BASE}/ai-shorts-without-filming#real-output`,

@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
@@ -130,7 +131,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
     name: FEATURED_EXAMPLE.title,
     description: FEATURED_EXAMPLE.description,
     thumbnailUrl: [`${BASE}${FEATURED_EXAMPLE.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
+    uploadDate: dataDoVideo(PUBLICATION_DATE),
     duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
     contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
     publisher: { '@id': `${BASE}/#org` },

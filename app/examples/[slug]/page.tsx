@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -52,7 +53,7 @@ export default function ExampleWatchPage({ params }: { params: { slug: string } 
     name: example.title,
     description: example.description,
     thumbnailUrl: [`${BASE}${example.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
+    uploadDate: dataDoVideo(PUBLICATION_DATE),
     duration: `PT${example.previewDurationSeconds}S`,
     contentUrl: `${BASE}${example.videoPath}`,
     embedUrl: canonical,

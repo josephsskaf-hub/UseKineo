@@ -33,6 +33,7 @@ function load(file, imports = {}, globals = {}) {
     if (name === 'server-only') return {}
     if (name === '@/lib/internalAccounts') return load('lib/internalAccounts.ts')
     if (name === '@/lib/engineLabel') return load('lib/engineLabel.ts')
+    if (name === '@/lib/seo/dataDoVideo3112') return load('lib/seo/dataDoVideo3112.ts')
     if (name === '@/lib/madeWithKineo') return pure
     throw Error('Unmocked dependency ' + name)
   }, console: quiet, process: { env: { ...ENV } }, URL, URLSearchParams, Headers, Request, Response, Date, AbortSignal, AbortController, setTimeout, clearTimeout, fetch: forbid, ...globals }, { filename: file, timeout: 5000 })
