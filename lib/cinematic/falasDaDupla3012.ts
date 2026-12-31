@@ -4,7 +4,7 @@
 // As respostas de verdade de 30/12 (scripts/test-support/dupla-respostas-reais-3012.json) mandaram em cada escolha: o modelo diz que escreveu 10 palavras quando escreveu 8, repete só o nome no
 // lugar da ação ("Zip"), escreve "Otto hiding bus stop" sem verbo conjugado e usa "too small" numa fala sobre guarda-chuva, que a trava de menor lê como criança.
 //   · o que é pontuação ou enfeite, o código limpa;  · ação que não serve vira uma deixa neutra, nunca uma recusa;  · fala que não serve volta ao modelo, com o motivo e a palavra;
-//   · quem o modelo diz ser personagem conhecido, marca ou criança não ganha segunda chance (KINEO-QUEM-FALA-2512).
+//   · o escritor decide se pode refazer uma resposta com figura. Criança sempre encerra a tentativa.
 // As travas não moram aqui: chegam prontas de quem chama, as mesmas do roteiro final. Puro: sem rede, sem banco.
 import type { Elenco3012, Ficha3012 } from '@/lib/cinematic/elencoDaDupla3012'
 import { formasDosVerbos3012, NO_CORPO_3012, VISIVEL_3012 } from '@/lib/cinematic/palavrasDaDupla3012'
@@ -149,6 +149,8 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
   try { o = JSON.parse(raw) } catch { return so('json', 'Your answer was cut or was not JSON. Answer again with the complete JSON, with A, B and the four shots.') }
   const r = o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : null
   const campo = (x: unknown): Record<string, unknown> | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : null)
+  // Uma figura em A não pode esconder um menor em B.
+  if (r && recusaDeQuemFala2512(campo(r.B)?.quem_fala) === 'menor') return { recusa: 'menor' }
   if (r) for (const q of ['A', 'B']) { const recusa = recusaDeQuemFala2512(campo(r[q])?.quem_fala); if (recusa) return { recusa } } // antes de tudo: uma forma torta não esconde quem é
   const nomes = elenco.fichas.map((f) => f.rotulo), cenas = CENAS_3012.map((c): Cena | null => {
     const x = campo(r?.[c])

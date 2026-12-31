@@ -19,7 +19,7 @@ function minorCard(card: FichaDePersonagem) {
   const text = [f.nome, f.nucleo, f.canonica].join(', ')
   return pareceMenor2511(f) || dizFilhote2412(semTamanhoDeBicho2812(f.canonica)) || dizFilhote2412(f.nucleo) ||
     emojiDeCrianca2412(text) || idadePorOutroCaminho2412(text) || shortAge.test(text) ||
-    (f.tipo === 'humano' && !adultoProvado2511(f) && !adultCard.test(f.canonica) && podeSerMenor2412(text))
+    (f.tipo === 'humano' && !adultoProvado2511(f) && podeSerMenor2412(adultCard.test(f.canonica) ? f.canonica.split(';').slice(1).join(';') : text)) // the adult mark covers who the character is; the anchors after it are still read
 }
 
 // The film signs its anchors and its look after the first semicolon. Who the character is comes before it.
@@ -106,7 +106,7 @@ export async function readEpisodeCast(db: SupabaseClient, secret: string, userId
     if (speakers?.length === 2) {
       // Match names AND species, independent of who speaks first. Only this pair can reuse photos.
       if (pair && pair !== 'many' && pair.characters.every(f => speakers.some(s =>
-        s.nome.toLowerCase() === f.nome.toLowerCase() && s.tipo === f.tipo && s.nucleo === f.nucleo))) {
+        s.nome.toLowerCase() === f.nome.toLowerCase() && s.tipo === f.tipo && s.nucleo.toLowerCase() === f.nucleo.toLowerCase()))) {
         return extrairHerancaDoFilme1_0612({ origemVideoId: parent, donoVideoUserId: receipt.claim.userId, solicitanteUserId: userId,
           limparNome: sanitize, snapshot: { ...pair, portraitUrl: null, characterSheet: null, approvedStills: [] } })
       }

@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/cliente-fantasma?diaria=1",
+      "schedule": "10 8 * * *"
+    },
+    {
       "path": "/api/cron/quality-refunds",
       "schedule": "37 * * * *"
     },

@@ -157,7 +157,8 @@ const grownUps=['a 35-year-old scout leader','in his 30s, scout leader in a khak
   'former intern mentor in a navy blazer; appearance anchors: adult, glasses']
 const grown=text=>signed([{...people[0],nome:'Alex',nucleo:'leader',canonica:'Alex, '+text},people[1]])
 for(const text of grownUps) for(const narrated of [false,true]) assert.notEqual(dialoguePair(cardReceipt(grown(text),narrated),uid),'minor',text)
-for(const text of ['a student with an adult cat','a freshman beside a retired officer','a cadet in a blue jacket'])
+for(const text of ['a student with an adult cat','a freshman beside a retired officer','a cadet in a blue jacket',
+  'an adult barista in an apron; appearance anchors: a college freshman with a backpack'])
   assert.equal(dialoguePair(cardReceipt(grown(text),true),uid),'minor',text)
 console.log('PASS adult cards stay adult, uncertain ones do not',grownUps.length)
 assert.equal(dialoguePair(claim,'another'),null)
@@ -175,7 +176,7 @@ const ages=[
   [{...cards[0],nucleo:'kitten',canonica:'Nori, a fluffy orange cat with a green scarf'},'dizFilhote2412(f.nucleo)'],
   [{...alex,canonica:'Alex, a barista 👶 with an apron'},'emojiDeCrianca2412(text)'],
   [{...alex,canonica:'Alex, a barista born in 2012 with an apron'},'idadePorOutroCaminho2412(text)'],
-  [{...alex,nucleo:'freshman',canonica:'Alex, a college freshman with a backpack'},'podeSerMenor2412(text)'],
+  [{...alex,nucleo:'freshman',canonica:'Alex, a college freshman with a backpack'},"podeSerMenor2412(adultCard.test(f.canonica) ? f.canonica.split(';').slice(1).join(';') : text)"],
   [{...alex,canonica:'Alex, a six-month-old holding a rattle'},'shortAge.test(text)'],
   [{...alex,canonica:'Alex, a six-week-old holding a rattle'},'shortAge.test(text)'],
   [{...alex,canonica:'Alex, a ten-day-old wrapped in a blanket'},'shortAge.test(text)'],
@@ -228,11 +229,19 @@ for(const [card,rule] of ages) {
 }
 for(const [from,to,card] of [
   ['semTamanhoDeBicho2812(f.canonica)','f.canonica',{...cards[0],canonica:'Nori, a tiny cat with a scarf'}],
-  ["f.tipo === 'humano' && !adultoProvado2511(f) && !adultCard.test(f.canonica) && podeSerMenor2412(text)",'podeSerMenor2412(text)',catWith('wearing an apprentice badge')],
+  ["f.tipo === 'humano' && !adultoProvado2511(f) && podeSerMenor2412(adultCard.test(f.canonica) ? f.canonica.split(';').slice(1).join(';') : text)",'podeSerMenor2412(text)',catWith('wearing an apprentice badge')],
   ['shortAge.test(text)','/months?/i.test(text)',catWith('owing one month of rent')],
 ]) {
   assert.equal(changed(castFile,from,to).dialoguePair(cardReceipt([card,cards[1]]),uid),'minor',from)
   console.log('KILLED',from)
+}
+// Gemini F11: the adult mark covers the person, not the anchors after it; the species is compared in any case.
+assert.notEqual(changed(castFile,"f.canonica.split(';').slice(1).join(';')","''").dialoguePair(cardReceipt(grown('an adult barista in an apron; appearance anchors: a college freshman with a backpack'),true),uid),'minor')
+console.log('KILLED anchors after the adult mark')
+for(const [file,equal] of [[load(castFile),true],[changed(castFile,'s.nucleo.toLowerCase() === f.nucleo.toLowerCase()','s.nucleo === f.nucleo'),false]]) {
+  world.load('lib/cinematic/claim').loadSettledCinematicClaimForRender=async()=>({ok:true,claim:cardReceipt(cards)})
+  const read=file===undefined?null:equal?world.load(castFile):null
+  if(read) assert.ok(await read.readEpisodeCast(world.db,'offline',uid,parent,'Nori and Pip',s=>s,cards.map(f=>({...f,nucleo:f.nucleo.toUpperCase()}))),'species in capitals')
 }
 const crowdFile='lib/create/episodeDialogue3012.ts'
 const {crowdedDialogue}=load(crowdFile)

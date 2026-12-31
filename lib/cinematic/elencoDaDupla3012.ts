@@ -7,7 +7,9 @@
 // Ele NÃO é a trava: criança, filhote, figura conhecida e marca são lidas na ideia inteira pelo escritor, antes e depois. Puro: sem rede, sem banco.
 import { adjetivo, apostoDoBicho2412, bichoComOficio2412, naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
 import { formaDeGente2512 } from '@/lib/cinematic/quemFala2512'
+import { apostoDeQuemFala2412 } from '@/lib/cinematic/dialogoVira2412'
 import { comCerteza3012 } from '@/lib/cinematic/certezaDaDupla3012'
+import { acaoReciproca3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { ABRE, ACHA, ADVERBIO, AUX_PLURAL, CALAR, COISA_COM_NOME_DE_BICHO, COISA_FAZ, CORPO, COM_ALGUEM, CONVERSA, DAR, DET, DE_BRINQUEDO, DIRETO, FALAR, FILME, GENTE, GRUDA, IRREGULAR, LACO, LIDA_COM_BICHO, LUGAR_NATURAL, NAO_E_ALGUEM, NAO_E_NOME, NAO_SE_LEVA, NAO_SE_VE_EM, NOME_E_COISA, AOS_PARES, NO_CORPO_3012, OFICIO, OFICIO_COM_MAN, PARA, PARENTE, PORCAO, PREPOSICAO, RELACAO, ROUPA, SEM_PLURAL, SENTE, SINGULAR, SO_GOSTO, SO_IMAGINA, SUBORDINA, TITULO, VASILHA, VERBO, VISTO, singular, animado, artigo, auxiliar, bicho, gente, maiuscula, pessoa } from '@/lib/cinematic/palavrasDaDupla3012'
 
 /** Quem escolhe os dois. 'off' = a chamada antiga em tudo, como antes de 30/12 (é o que desfaz esta obra). */
@@ -21,6 +23,7 @@ export type Personagem3012 = {
   traje: string // "a red scarf"; vazio quando a ideia não veste ninguém
   oficio: string // "taxi driver"
   genero: 'man' | 'woman' | null
+  idade?: number // só para gente com prova no próprio papel
   ini: number; fim: number // o trecho da ideia que o apresenta
 }
 export type DoisDaIdeia3012 = { a: Personagem3012; b: Personagem3012; iguais: boolean /* dois do mesmo bicho */ }
@@ -61,6 +64,7 @@ function leitor(texto: string) {
    *  "a magpie watch a parade", depois de um "and", é verbo. */
   function verboAqui(i: number, cabeca: number, forma: Forma): boolean {
     const x = w(i), seguinte = w(i + 1)
+    if (forma === 'base' && (seguinte === 'each' || seguinte === 'one') && acaoReciproca3012(texto.slice(T[i].ini))) return true
     if (x === 'vacuum') return false // "a robot vacuum"
     const flexao = !VERBO.has(x) || /ing$/.test(x) ? '' : SINGULAR.has(x) ? (/s$/.test(x) ? 's' : '') : 'base', verbo = VERBO.has(x) && (!flexao || forma === 'ambas' || flexao === forma)
     if (bicho(x)) return verbo && (forma === 's' || animado(bicho(w(cabeca))?.palavra ?? '') || DET.has(seguinte))
@@ -465,6 +469,12 @@ export function elencoDosDois3012(ideia: string, { a, b, iguais }: DoisDaIdeia30
   const trajes = iguais && roupas[0] === roupas[1] && aosOlhos(a) === aosOlhos(b) ? diferentes(roupas[0]) : roupas
   const ficha = (p: Personagem3012, i: 0 | 1): Ficha3012 => {
     const especie = maiuscula(p.especie), rotulo = p.nome ?? (numerados ? (i ? 'Second ' : 'First ') + especie : especie), traje = trajes[i], oficio = p.oficio
+    if (p.idade !== undefined) {
+      const papel = [...p.adjetivos, p.papel].join(' ')
+      const aposto = apostoDeQuemFala2412(rotulo, papel, { idade: p.idade, genero: p.genero, traje })
+      return { rotulo, aposto, semNome: true, palavras: (rotulo + ' ' + papel).toLowerCase().split(' '),
+        apresentacao: 'the ' + (numerados ? (i ? 'second ' : 'first ') : '') + p.idade + '-year-old ' + papel + (traje ? ', with ' + traje : '') }
+    }
     const adjetivos = formaDeGente2512(p.especie) && !p.adjetivos.some((x) => /^(?:old|ancient|elderly)$/.test(x)) ? [...p.adjetivos, 'adult'] : p.adjetivos // bruxa, fada e elfo saem adultos no desenho
     const papel = (oficio && !p.papel.includes(oficio) ? oficio + ' ' : '') + p.papel
     const inteiro = apostoDoBicho2412(rotulo, p.papel, { genero: p.genero, traje: traje || 'x', adjetivos, duplaLeitor }).replace(new RegExp(p.papel + '(?= with )'), papel)

@@ -204,7 +204,7 @@ function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
 
 const PLANO_DE_QUEM_SAI: Record<string, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio', business: 'Business' } // SAIDA-MARCADA-2512
 
-export default function Painel() {
+export default function Painel({ children }: { children?: ReactNode }) {
   const antigas = useBloco('antigas')
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias'), motores = useBloco('motores')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
@@ -239,6 +239,7 @@ export default function Painel() {
     <main className="pn"><div className="pn-w" id="hoje">
       <h1 className="pn-oculto">Painel da Kineo</h1>
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
+      {children}
       <DenunciasAbertas />
 
       <section className="pn-bl pn-frente" id="frente" aria-busy={!caminho.dados && !caminho.falhou}>

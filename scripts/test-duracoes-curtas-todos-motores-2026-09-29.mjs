@@ -222,10 +222,7 @@ async function provaPlanoClassico(rodar, caso, Kx = K, Vx = V, Dx = D) {
     semRepetido: new Set(cenas.map((s) => s.voiceover)).size === cenas.length && cenas.every((s) => palavras(s.voiceover).length > 0),
     falaInteira: juntas === narr.replace(/\s+/g, ' ').trim() && /[.!?…]["'”’)]*$/.test(juntas),
     mudo: Math.max(0, 15 - fala),
-    // O aviso de "escalador" do ensaio (+25 % sobre as palavras esperadas) não vale para roteiro verbatim: o /api/compose NÃO reescala
-    // narração de claim verbatim (compose/route.ts: `} else if (explicitSpeed != null || claimVerbatim) {`, provado abaixo) — o mesmo
-    // falso alarme que o ensaio já dá no Seedance 15 s acima de 47 palavras. Todo OUTRO problema do ensaio reprova.
-    ensaio: rep.problems.filter((p) => !(verbatim && p.includes('o compose REESCREVE o corpo da narração'))),
+    ensaio: rep.problems,
     usd: Math.round(usd * 100) / 100, receita: Math.round(receita * 100) / 100, margem: Math.round((1 - usd / receita) * 100),
     assinados: cenas.every((s) => typeof s.clipSeconds === 'number'),
   }
