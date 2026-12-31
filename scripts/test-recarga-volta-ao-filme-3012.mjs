@@ -424,7 +424,7 @@ async function mutants(o){
   ]) await assert.rejects(routeProof(o,[file,from,to]),reason)
   await assert.rejects(reload(o,'done',false,['reset',GERADOR,'forgetFilmOrder(initialUserId, requestId)','void 0']),/forget order/)
   await assert.rejects(reload(o,'legacy',false,['old cut','lib/create/resumeSubmittedFilm2912.ts',
-    "owner && d.state === 'none' && d.render_id","false"]),/never poll a removed cut|checkout_return/)
+    "source === 'reload' && d.state === 'none' && d.render_id","false"]),/never poll a removed cut|checkout_return/)
   await assert.rejects(reload(o,'done',false,['latest film','lib/create/resumeSubmittedFilm2912.ts',
     "read('/api/compose/active?generationId=' + encodeURIComponent(id))","read('/api/compose/active')"]),/probe by generation/)
   await assert.rejects(reload(o,'network',false,['network exit',GERADOR,'const job = await submittedFilm(id, initialUserId)',

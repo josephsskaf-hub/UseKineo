@@ -197,14 +197,18 @@ export function papelReferenciaKling4_0812(prompt: string, opts: { casaExata: bo
   return out
 }
 
-function cortarNoTetoCp(texto: string, teto: number): string {
+function cortarNoTetoCp(texto: string, teto: number, fechar = false): string {
+  if (teto <= 0) return ''
   const cps = Array.from(texto)
-  if (cps.length <= teto) return texto
+  const ponto = fechar && !/[.!?]$/u.test(texto) ? '.' : ''
+  if (cps.length + ponto.length <= teto) return texto + ponto
   const corte = cps.slice(0, teto).join('')
+  if (/[.!?]$/u.test(corte)) return corte
   const fim = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('! '), corte.lastIndexOf('? '))
   if (fim >= Math.floor(teto * 0.55)) return corte.slice(0, fim + 1).trim()
   const esp = corte.lastIndexOf(' ')
-  return (esp >= Math.floor(teto * 0.5) ? corte.slice(0, esp) : corte).replace(/[,;:\s]+$/u, '').trim() + '.'
+  const base = esp >= Math.floor(teto * 0.5) ? corte.slice(0, esp) : cps.slice(0, teto - 1).join('')
+  return base.replace(/[,;:\s]+$/u, '').trim() + '.'
 }
 
 /** Aplica K1, K2, K3, K4 e K7 no texto de um plano do Kling 4 respeitando o teto de 512 code points. */
@@ -261,24 +265,27 @@ export function aplicarGuiasKling4NoPlano0812(args: {
 
   if (orcCorpo < 60) {
     // Segurança: se o plano inteiro fosse pequeno demais, prioriza manter o corpo legível dentro do teto
-    return cortarNoTetoCp(`${corpo}${blocoSuf}`, teto - Array.from(cauda).length) + cauda
+    return teto < cauda.length ? '' : cortarNoTetoCp(`${corpo}${blocoSuf}`, teto - cauda.length) + cauda
   }
 
   // Preserva cláusulas finais de referência (@Image1/@Image2) se existirem no fim do corpo
   const refMatch = /\s+(@Image[12]\s+defines[^.]+\.(?:\s+@Image[12]\s+defines[^.]+\.)?|Keep the (?:face and outfit|exact character design) of @Image[12]\.(?:\s+Keep the (?:face and outfit|exact character design) of @Image[12]\.)?)$/.exec(corpo)
-  if (refMatch) {
-    const corpoSemRef = corpo.slice(0, refMatch.index).trimEnd()
-    const blocoRef = refMatch[0]
+  // A proteção também pode vir imediatamente antes da referência.
+  const protecao = Array.from(corpo).length > orcCorpo
+    ? [...corpo.matchAll(/,?\s+no (?:readable text|legible words)\b/giu)].pop() : undefined
+  const fimFixo = protecao && Array.from(corpo.slice(protecao.index)).length <= orcCorpo - 40 ? protecao : refMatch
+  if (fimFixo) {
+    const corpoSemRef = corpo.slice(0, fimFixo.index).trimEnd()
+    const blocoRef = corpo.slice(fimFixo.index)
     const orcAcao = orcCorpo - Array.from(blocoRef).length
     if (orcAcao >= 40) {
-      const acaoAjustada = cortarNoTetoCp(corpoSemRef, orcAcao)
-      const sep = /[.!?]$/.test(acaoAjustada) ? '' : '.'
-      const montado = `${blocoPre}${acaoAjustada}${sep}${blocoRef}${blocoSuf}${cauda}`
-      if (Array.from(montado).length <= teto) return montado
+      const acaoAjustada = blocoRef.startsWith(',')
+        ? cortarNoTetoCp(corpoSemRef, orcAcao).replace(/\.$/u, '')
+        : cortarNoTetoCp(corpoSemRef, orcAcao, true)
+      return `${blocoPre}${acaoAjustada}${blocoRef}${blocoSuf}${cauda}`
     }
   }
 
-  const corpoAjustado = cortarNoTetoCp(corpo, orcCorpo)
-  const sep = /[.!?]$/.test(corpoAjustado) ? '' : '.'
-  return `${blocoPre}${corpoAjustado}${blocoSuf ? sep + blocoSuf : ''}${cauda}`
+  const corpoAjustado = cortarNoTetoCp(corpo, orcCorpo, !!blocoSuf)
+  return `${blocoPre}${corpoAjustado}${blocoSuf}${cauda}`
 }

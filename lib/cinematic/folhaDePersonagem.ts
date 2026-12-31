@@ -362,7 +362,7 @@ export function elencoDeterministico(script: string, provaDeGente: ProvaDeGenteD
 // Quem não teve a roupa descrita ganhava uma destas roupas de hoje no rascunho, e quem escreve a ficha a copiava: monge de jaqueta de couro, astronauta de camisa social.
 // Ligado, o rascunho vai sem ela e a mesma chamada veste a pessoa pelo ofício, lugar, época e clima da história. Se a chamada falha, vale o rascunho inteiro, como antes.
 export type ModoFichaVeste3112 = 'off' | 'internal' | 'public'
-export const FICHA_VESTE_A_HISTORIA_3112: ModoFichaVeste3112 = 'internal'
+export const FICHA_VESTE_A_HISTORIA_3112: ModoFichaVeste3112 = 'public' // 31/12: 24 historias medidas em producao
 /** As roupas sorteadas da camada de época (elencoEpoca.ts). Sem import: os guardiões carregam este arquivo com módulos fixos. O guardião confere as duas listas. */
 export const ROUPAS_DA_EPOCA_3112 = ['a red tunic and blue trousers', 'a yellow dress with a small embroidered collar', 'a green striped shirt and khaki shorts', 'a blue jacket over a white shirt', 'a purple sweater and grey trousers',
   'a dark blue jacket over a grey shirt', 'a brown coat and dark trousers', 'a white shirt with rolled sleeves and dark trousers', 'an olive jacket and plain trousers', 'a grey wool coat and a dark scarf',

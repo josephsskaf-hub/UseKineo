@@ -462,9 +462,14 @@ export async function GET(req: NextRequest) {
         : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
     } // KINEO-FILME-15S-SEM-H3-0212 etapa 4
     if (allDone && (failedCount === clips.length || paidFallbackIncomplete)) {
-      if (!paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4: a porta tardia colide no mutex como o H3 direto */)) {
+      if (!paidMarker && (trial.falhaKling || !durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4: a porta tardia colide no mutex como o H3 direto */)) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId,
-          motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true })
+          motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true,
+          failed: trial.falhaKling ? [trial.falhaKling] : undefined })
+        if (trial.falhaKling && !finalized.closed) {
+          return NextResponse.json({ error: 'All AI clips failed, but the automatic refund is still being confirmed. Please retry.',
+            pending: true, retry_after_ms: 6000 }, { status: 503 })
+        }
         return finalized.closed
           ? NextResponse.json({ error: 'All AI clips failed. Your credits were refunded automatically.', clips, motivo }, { status: 502 })
           : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 })

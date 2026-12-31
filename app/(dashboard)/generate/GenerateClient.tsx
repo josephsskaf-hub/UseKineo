@@ -852,17 +852,10 @@ const GENERATING_CINEMATIC_DEADLINE_MS = 45 * 60 * 1000
 // caminho de resposta ao usuário nasce com AbortSignal.timeout". Sem isto, uma
 // lambda que morre sem responder deixa o `await fetch` pendurado para sempre: o
 // retry limitado do Fast nunca chega a rodar e o estágio inteiro fica cego.
-// Dimensionado pelo `maxDuration` da PRÓPRIA rota + margem de rede
-// (generate-video-fast declara 120s; generate-video-cinematic declara 60s), com
-// folga sobre o pior caso REAL medido de uma chamada legítima. Com o teto, o
-// pendurado vira `TimeoutError`, cai no retry que já existe e, se insistir, sai
-// como falha NOMEADA com `elapsed_ms` — em vez de silêncio.
-// Referência da medição (30 dias): 647 tentativas que SAÍRAM de `generating`
-// para o estágio seguinte levaram p50 27,2s, p90 46,1s, p95 62,5s, p99 240,8s e
-// MÁXIMO 601,4s de estágio inteiro (plano de b-roll + dispatch + retries) —
-// nenhuma CHAMADA isolada pode passar do maxDuration da rota.
 const FAST_DISPATCH_TIMEOUT_MS = 150 * 1000
-const CINEMATIC_DISPATCH_TIMEOUT_MS = 90 * 1000
+// FIO-DA-TELA-3112 — máximo observado de 148 s no POST (Joseph, 31/12).
+// O mesmo prazo reserva o pedido na aba. A rota pode continuar por até 300 s.
+const CINEMATIC_DISPATCH_TIMEOUT_MS = 150 * 1000
 
 // Achado da 2ª passada da revisão adversarial: `AbortSignal.timeout` só existe a
 // partir de Chrome 103 / Firefox 100 / Safari 16. Num navegador mais velho a
@@ -2076,7 +2069,9 @@ export default function GenerateClient({
   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
-  const returningFilm = Boolean(submitted && submitted.generation === generationId)
+  const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
+  const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
+    (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
   const qualityFailureRef = useRef<VideoQualityFailure | null>(null)
   const [shortEditReview, setShortEditReview] = useState<{ script: string; failure: VideoQualityFailure } | null>(null)
@@ -5271,15 +5266,17 @@ export default function GenerateClient({
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
   // Only the server can advance this generation to a verified cut.
   useEffect(() => {
-    if (scriptTooShort?.pendingFit || !submitted || !requestId || generationId !== submitted.generation ||
+    if (scriptTooShort?.pendingFit || !initialUserId || !submitted || !requestId || generationId !== submitted.generation ||
         phase !== 'fal_polling') return
     const { generation: id, started } = submitted
     let stopped = false
     let timer: ReturnType<typeof setTimeout>
     async function check() {
+      const stale = () => stopped || generationAttemptRef.current !== id || currentUserIdRef.current !== initialUserId ||
+        (liveActor.current !== undefined && liveActor.current !== initialUserId)
+      if (stale()) return
       const job = await submittedFilm(id, initialUserId)
-      if (stopped || generationAttemptRef.current !== id || currentUserIdRef.current !== initialUserId ||
-          (liveActor.current !== undefined && liveActor.current !== initialUserId)) return
+      if (stale()) return
       if (job?.state === 'done' || job?.state === 'composing') {
         offerRenderRef.current = job.render
         setRenderId(job.render)
@@ -5318,8 +5315,24 @@ export default function GenerateClient({
     return () => { stopped = true; clearTimeout(timer) }
   }, [submitted, requestId, initialUserId, generationId, phase])
 
+  async function lerFilmeExato(cenas: boolean, id: string | null) {
+    const chave = cenas ? 'generationId' : 'renderId'
+    const res = await fetch(`/api/compose/active?${chave}=${encodeURIComponent(id!)}`, { cache: 'no-store', signal: dispatchTimeoutSignal(15000) }).catch(() => null)
+    const d = await res?.json().catch(() => null)
+    if (!res || res.status >= 500 || d?.degraded) return null
+    if (!res.ok || !id || (cenas ? d?.generation_id : d?.render_id) !== id) return { state: 'none' }
+    return d
+  }
+  function exibirEntrega(d: { render_id: string; video_id: string; video_url: string; engine_used?: string }) {
+    setError(null)
+    setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+    relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
+    setRecoveredDelivery(storedDelivery(d))
+    setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
+  }
+
   // A consulta exata suspende os dois polls, mas não reinicia a espera do mesmo filme.
-  const iniciarEspera = () => ({ phase, generationId, renderId, inicio: Date.now(), proxima: 0, consultas: 0 })
+  const iniciarEspera = () => ({ phase, generationId, renderId, inicio: Date.now(), proxima: 0, consultas: 0, ausencias: 0 })
   const esperaDoFilme = useRef(iniciarEspera())
   useEffect(() => {
     if (phase !== 'failed') setFalhaDoPoll(false)
@@ -5341,12 +5354,9 @@ export default function GenerateClient({
     let saiu = false
     const cenas = phase === 'fal_polling', id = cenas ? generationId : renderId
     async function ler() {
-      const chave = cenas ? 'generationId' : 'renderId'
-      const res = await fetch(`/api/compose/active?${chave}=${encodeURIComponent(id!)}`, { cache: 'no-store', signal: dispatchTimeoutSignal(15000) }).catch(() => null)
-      let d = await res?.json().catch(() => null)
+      const d = await lerFilmeExato(cenas, id)
       if (saiu) return
-      if (!res || res.status >= 500 || d?.degraded) { consultar({ ...consulta, offline: true }); return }
-      if (!res.ok || !id || (cenas ? d?.generation_id : d?.render_id) !== id) d = { state: 'none' }
+      if (!d) { consultar({ ...consulta, offline: true }); return }
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         if (firstLook.active) {
@@ -5354,10 +5364,7 @@ export default function GenerateClient({
           if (saiu) return
           firstLook.delivered()
         }
-        setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
-        relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
-        setRecoveredDelivery(storedDelivery(d))
-        setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
+        exibirEntrega(d)
       } else if (cenas && d.state === 'none' && d.render_id) {
         offerRenderRef.current = d.render_id
         setRenderId(d.render_id); setPhase('composing')
@@ -5370,17 +5377,25 @@ export default function GenerateClient({
         setError((d.refunded === true && d.error) || consulta?.erro || d.error || GENERIC_ERROR)
         trackGenerationFailure(cenas ? 'fal_polling' : 'composing', (consulta?.motivo !== 'content_refused' && consulta?.motivo) || 'fal_poll_claim_released')
         setPhase('failed')
-      } else if (++espera.consultas < 3) {
-        // O filme segue: as leituras voltam a contar do zero, e a próxima consulta não vem antes do prazo dele.
-        falPollErrorsRef.current = composingPollErrorsRef.current = 0
-        espera.proxima = Math.max(Date.now() + 60_000, espera.inicio + (cenas ? FAL_POLL_DEADLINE_MS : COMPOSE_POLL_DEADLINE_MS))
       } else {
-        // O cartão traduz o prazo pelo motivo. A saída de failed limpa a montagem salva.
-        setFalhaDoPoll(true)
-        if (consulta?.ausente) setError(consulta.erro || GENERIC_ERROR)
-        const prazo = cenas ? 'fal_poll_deadline_exceeded' : 'compose_poll_deadline_exceeded'
-        trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.ausente ? consulta.motivo! : prazo)
-        setPhase('failed')
+        // Erros de leitura também chamam ler(). O relógio decide quando contar uma confirmação.
+        const agora = Date.now()
+        const limite = espera.inicio + (cenas ? FAL_POLL_DEADLINE_MS : COMPOSE_POLL_DEADLINE_MS)
+        const ausente = consulta?.ausente && d.state === 'none'
+        espera.ausencias = ausente ? espera.ausencias + 1 : 0
+        if (!ausente && agora >= (espera.proxima || limite)) {
+          espera.consultas++
+          espera.proxima = agora + 60_000
+        }
+        if (espera.ausencias >= 3 || espera.consultas >= 3) {
+          setFalhaDoPoll(true)
+          if (ausente) setError(consulta.erro || GENERIC_ERROR)
+          const prazo = cenas ? 'fal_poll_deadline_exceeded' : 'compose_poll_deadline_exceeded'
+          trackGenerationFailure(cenas ? 'fal_polling' : 'composing', ausente ? consulta.motivo! : prazo)
+          setPhase('failed')
+        } else {
+          falPollErrorsRef.current = composingPollErrorsRef.current = 0
+        }
       }
       consultar(null)
     }
@@ -5445,7 +5460,6 @@ export default function GenerateClient({
           return
         }
         falPollErrorsRef.current = 0
-        if (Date.now() < pollStartedAt + FAL_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
         if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
@@ -7448,7 +7462,7 @@ export default function GenerateClient({
           return
         }
 
-        if (Date.now() < pollStartedAt + COMPOSE_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
+        esperaDoFilme.current.ausencias = 0
         setRenderProgress(typeof data.progress === 'number' ? data.progress : 0)
         const normal2912 = intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS)
         scheduleNextComposePoll(reviewDelay(data, intervalo2912(normal2912, data.phase, Date.now() - inicioGet2912))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
@@ -7861,6 +7875,31 @@ export default function GenerateClient({
   const [sinalDaFalha, setSinalDaFalha] = useState<
     { reason: string; httpStatus: number | null; retryAfterMs: unknown; at: number; freeFilmRefused?: boolean; semCobranca?: boolean } | null
   >(null)
+
+  // Depois do aviso, voltar à aba só pode revelar uma entrega do mesmo pedido.
+  useEffect(() => {
+    if (phase !== 'failed' || !falhaDoPoll || !initialUserId || sinalDaFalha?.reason === 'content_refused') return
+    const id = renderId || generationId
+    if (!id) return
+    let saiu = false, lendo = false
+    async function aoVoltar() {
+      if (document.hidden || lendo) return
+      lendo = true
+      const d = await lerFilmeExato(!renderId, id)
+      lendo = false
+      if (saiu || currentUserIdRef.current !== initialUserId ||
+          (liveActor.current !== undefined && liveActor.current !== initialUserId)) return
+      if (d?.state === 'completed' && d.owner_id === initialUserId && d.render_id &&
+          typeof d.video_url === 'string' && d.video_url) exibirEntrega(d)
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('pageshow', aoVoltar)
+    return () => {
+      saiu = true
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('pageshow', aoVoltar)
+    }
+  }, [phase, falhaDoPoll, sinalDaFalha, initialUserId, generationId, renderId])
 
   // ═══ KINEO-SEM-INICIO-AUTOMATICO-0211 — o pedido restaurado saiu do papel ═══════════════════════════════════════
   // À prova de corrida (revisão de 02/11): o POST pode cair no cliente (cinematic_threw / fast_threw) DEPOIS de o servidor
@@ -11447,7 +11486,7 @@ export default function GenerateClient({
             generationAttemptRef.current !== cinematicGenerationId
           if (stale()) return true
           let id = cinematicGenerationId
-          let job = await submittedFilm(id)
+          let job = await submittedFilm(id, dispatchOwner, 'post')
           if (stale()) return true
           if ((!job || job.state === 'failed') && gate) {
             const recent = await recentTrialFilm(gate)
@@ -11455,13 +11494,20 @@ export default function GenerateClient({
             if (!recent) return false
             id = recent
             // The account list already confirmed the job, even if the next GET drops.
-            job = await submittedFilm(id) ?? { state: 'waiting', starting: false, slow: false }
+            job = await submittedFilm(id, dispatchOwner, 'post') ?? { state: 'waiting', starting: true, slow: false }
           }
           if (stale()) return true
           if (!job || job.state === 'failed') return false
           setGenerationId(id)
           setError(null)
           while (!stale()) {
+            // Mesma espera da recarga. Sem ids de cena, só este laço acompanha o pedido.
+            if (job?.state === 'waiting') {
+              setFollowedGeneration(id)
+              setCheckingSubmission(job.starting)
+              setSlowSubmission(job.slow)
+              setPhase('fal_polling')
+            }
             if (job?.state === 'done' || job?.state === 'composing') {
               generationAttemptRef.current = id
               setRenderId(job.render)
@@ -11496,7 +11542,7 @@ export default function GenerateClient({
             }
             await new Promise(resolve => setTimeout(resolve, 10000))
             if (stale()) return true
-            job = await submittedFilm(id)
+            job = await submittedFilm(id, dispatchOwner, 'post')
           }
           return true
         }
