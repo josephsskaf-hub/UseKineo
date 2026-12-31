@@ -152,7 +152,7 @@ const PADRAO='https://chatgpt.com/connector_platform_oauth_redirect', PROPRIO='h
 const FORA=[PROPRIO+'/',PROPRIO+'?a=1',PROPRIO+'#a',PROPRIO+'\n',PROPRIO+'%2F..',PROPRIO.replace('https','http'),PROPRIO.replace('.com','.com.example.net'),
   PROPRIO.replace('chatgpt.com','chatgpt.com@example.net'),PROPRIO.replace('chatgpt.com','www.chatgpt.com'),PROPRIO.replace('chatgpt.com','chatgpt.com:8443'),PROPRIO.replace('/oauth/','/oauth/../oauth/'),
   PROPRIO.replace('/connector/','/Connector/'),PROPRIO.replace('chatgpt.com','chatgptxcom'),'https://chatgpt.com/connector/oauth/','https://chatgpt.com/connector/oauth/abc','https://chatgpt.com/connector/oauth/'+'a'.repeat(65),
-  'https://example.net/connector/oauth/vWVput9jRoHU','https://chatgpt.com/c/vWVput9jRoHU']
+  'https://chatgpt.com/connector/oauth/vWVput9jRoHV','https://chatgpt.com/connector/oauth/MFqQ3YG_LGPO','https://example.net/connector/oauth/vWVput9jRoHU','https://chatgpt.com/c/vWVput9jRoHU']
 async function connect(p,scope,callback,country="IN"){
   const isFilm=p===film
   const url=www+'/'+p+'/oauth/'
@@ -215,6 +215,12 @@ async function connect(p,scope,callback,country="IN"){
 const external=await connect(film,'kineo:video',PADRAO)
 const portal=await connect(film,'kineo:video',PROPRIO)
 assert.equal((await result(current,tool(acct),portal.bearer)).structuredContent.credits,10)
+// Fora do caminho que filma, a entrada continua só com o endereço fixo.
+const {pluginRedirectOk}=await load('lib/mcp/pluginOauth.ts'), {pluginReview}=await load('lib/mcp/pluginFilma.ts')
+assert.equal(pluginRedirectOk(PROPRIO),false)
+assert.equal(pluginReview.run({film:true},()=>pluginRedirectOk(PROPRIO)),true)
+assert.equal(pluginReview.run({film:false},()=>pluginRedirectOk(PROPRIO)),false)
+assert.equal(pluginRedirectOk(PADRAO),true)
 const studio=await connect('api/mcp/studio','kineo:studio','https://claude.ai/api/mcp/auth_callback')
 await studio.revoke(external.bearer)
 assert.equal((await result(current,tool(acct),external.bearer)).structuredContent.credits,10)

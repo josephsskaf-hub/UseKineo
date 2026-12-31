@@ -11,11 +11,10 @@ import { authorizationServerMetadata } from '@/lib/mcp/studioOauth'
 export const PLUGIN_ISSUER = 'https://plugin.usekineo.com'
 export const PLUGIN_RESOURCE = `${PLUGIN_ISSUER}/api/mcp/chatgpt`
 export const PLUGIN_REDIRECT = 'https://chatgpt.com/connector_platform_oauth_redirect'
-// KINEO-VOLTA-DO-PLUGIN-3112 — o portal da OpenAI registra cada plugin com um endereço de volta próprio
-// (https://developers.openai.com/apps-sdk/build/auth). O código muda por plugin, então a forma é fechada:
-// só este domínio, só este caminho, sem barra final, busca ou âncora. O cliente continua preso ao que registrou.
-const PLUGIN_REDIRECT_PROPRIO = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{6,64}$/
-export const pluginRedirectOk = (uri: string) => uri === PLUGIN_REDIRECT || PLUGIN_REDIRECT_PROPRIO.test(uri)
+// KINEO-VOLTA-DO-PLUGIN-3112 — o portal da OpenAI dá a cada plugin um endereço de volta próprio e manda copiar o exato
+// (https://developers.openai.com/apps-sdk/build/auth). Este é o do plugin da Kineo e só vale no caminho que filma.
+export const PLUGIN_REDIRECT_PORTAL = 'https://chatgpt.com/connector/oauth/vWVput9jRoHU'
+export const pluginRedirectOk = (uri: string) => uri === PLUGIN_REDIRECT || (inPluginFilm() && uri === PLUGIN_REDIRECT_PORTAL)
 export const PLUGIN_SCOPE = 'kineo:video'
 export const PLUGIN_SCOPES = [PLUGIN_SCOPE, STUDIO_SCOPE_OFFLINE] as const
 
