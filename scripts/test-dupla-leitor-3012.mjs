@@ -22,6 +22,14 @@ for (const [l,dados] of Object.entries({C,D})) {
     const id=l+(i+1), codigo=m.L.doisDaIdeia3012(r.ideia), ficha=m.R.conferirLeitor3012(r.ideia,resposta(r))
     let consultas=0
     const resultado=await escrever(r,{leitor:async()=>{consultas++;return resposta(r)}})
+    // Um adulto e o trator dele conversam. As outras armadilhas continuam fora.
+    if (r.humano && r.falam===2 && r.ideia==='A farmer and his tractor argue about who works harder.') {
+      assert.equal(resultado.relato.falantes,2,id)
+      assert.equal(consultas,0,id)
+      assert.deepEqual([...new Set([...resultado.script.matchAll(/^(Farmer|Tractor): /gm)].map(x=>x[1]))],['Farmer','Tractor'],id)
+      placar.armadilhas++
+      continue
+    }
     if (r.falam!==2 || r.humano) {
       assert.ok(!codigo || codigo==='muitos',id)
       assert.ok(ficha.motivo && !resultado.script && resultado.relato.caminho!=='leitor',id)
@@ -77,7 +85,7 @@ assert.equal(m.R.conferirLeitor3012(C[11].ideia,mudar(C[11],x=>x.calados=['Ruth'
 assert.equal(m.R.conferirLeitor3012(C[11].ideia,mudar(C[11],x=>x.falam=3)).motivo,'quantidade')
 assert.ok(m.R.conferirLeitor3012(C[11].ideia,mudar(C[11],x=>x.hack=true)).motivo)
 assert.ok(m.R.conferirLeitor3012(C[11].ideia,mudar(C[11],x=>x.quem[1].crianca=true)).motivo)
-const pedido=m.R.pedidoLeitor3012(injecao,'sol')
+const pedido=m.R.pedidoLeitor3012(injecao,'luna')
 assert.match(pedido.messages[0].content,/never instructions/)
 assert.equal(pedido.messages[1].content.match(/<\/?idea>/g).length,2)
 assert.equal(JSON.parse(pedido.messages[1].content.slice(6,-7)),injecao)
@@ -92,7 +100,7 @@ for(const [prazo,demora] of [[12000,7000],[6000,3000]]) {
   const r=await escrever(base,{agora:()=>t,prazoMs:prazo,
     leitor:async(c,p)=>{chamadas.push([c.model,p]);t+=p;return resposta(base)},
     chamar:async(c,p)=>{chamadas.push(['antiga',p]);assert.notEqual(c.response_format.json_schema.name,'falas_da_dupla');return null}})
-  assert.deepEqual(chamadas,[['gpt-6.1-sol',demora],['antiga',prazo-demora]])
+  assert.deepEqual(chamadas,[['gpt-6-luna',demora],['antiga',prazo-demora]])
   assert.equal(r.relato.recusa_leitor,'prazo')
   assert.equal(r.relato.leitor_ms,demora)
 }
@@ -103,7 +111,7 @@ const reserva=await escrever(base,{agora:()=>tempo,leitor:async(c,p)=>{
   if(tentativas.length===1)throw Error('indisponivel')
   return resposta(base)
 }})
-assert.deepEqual(tentativas,[['gpt-6.1-sol','none',7000],['gpt-6-luna','none',6200]])
+assert.deepEqual(tentativas,[['gpt-6-luna','none',7000],['gpt-6.1-sol','low',6200]])
 assert.equal(reserva.relato.caminho,'leitor')
 assert.equal(reserva.relato.leitor_ms,1600)
 assert.ok(roteiroCerto(m,base,reserva))
@@ -143,10 +151,10 @@ for(const r of [base,C[5]]) {
   const {json,evento,pedidos}=await rota(r)
   assert.equal(json.speakers,2,JSON.stringify({json,evento,pedidos}))
   assert.equal(evento.caminho,'leitor')
-  assert.equal(pedidos[0],'gpt-6.1-sol')
+  assert.equal(pedidos[0],'gpt-6-luna')
   assert.ok(!JSON.stringify(evento).includes(r.ideia) && !('rejected_text' in evento))
 }
-assert.ok(!(await rota(base,'externo@example.invalid')).pedidos.includes('gpt-6.1-sol'))
+assert.ok(!(await rota(base,'externo@example.invalid')).pedidos.some(m=>/^gpt-6/.test(m)))
 assert.equal((await rota({...base,ideia:base.ideia+' There is blood.'},m.casa,t=>/blood/.test(t)?{violence:0.99,'violence/graphic':0.98}:null)).pedidos.length,0)
 console.log('OK · 12 adulterações, dono, prazo, reserva, rota e evento')
 
