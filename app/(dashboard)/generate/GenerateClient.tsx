@@ -35,6 +35,7 @@ import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLon
 import FilmesGratisEsgotados from '@/components/create/FilmesGratisEsgotados'
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
+import { preservarFichas3112 } from '@/lib/cinematic/acao3112'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -11405,7 +11406,7 @@ export default function GenerateClient({
           ...(voiceForFilm(duration, trimmed) === 'characters' && filmVoiceEnabled() ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           ...(requestId ? { studio_order: requestId, reduced_from: freeFilmFrom?.toString() } : {}),
-          prompt: trimmed,
+          prompt: duration === 15 && voiceForFilm(duration, trimmed) === 'characters' ? preservarFichas3112(trimmed, origem?.roteiro) : trimmed,
           duration,
           language,
           // KINEO-MULTIFORMATO-2026-09-02 — o motor precisa GERAR no quadro
@@ -11839,7 +11840,7 @@ export default function GenerateClient({
           }
           const nosso = ideiaDoRoteiroRef.current
           const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
-          if (data.detail === 'fala_longa' && data.charged === false && [1, 2, 3, 4].includes(data.line)) {
+          if (data.detail === 'fala_longa' && data.charged === false && typeof data.line === 'number' && [1, 2, 3, 4].includes(data.line)) {
             avisarSemDialogo('long', 'film', trimmed, duration, 'verbatim', false, undefined, data.line)
             return
           }

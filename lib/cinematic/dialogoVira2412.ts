@@ -7,8 +7,8 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { doisComBicho2412, dizFilhote2412, soaDeCrianca2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
-import { excesso3112, tempos3112 } from './continuidade3112'
-import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
+import { excesso3112 } from './continuidade3112'
+import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, temposDaConversa3112, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
@@ -128,6 +128,7 @@ export function indiceLongo3112(secoes: ReadonlyArray<SecaoFalada2412>) {
     const tamanhos = vozes.map(v => v.split(/\s+/).length)
     return tamanhos.indexOf(Math.max(...tamanhos))
   }
+  if (temposDaConversa3112(lidas.falas)) return -1
   return lidas.falas.every(p => new Set(p.map(l => l.ref)).size === 1)
     ? excesso3112(lidas.falas.map(p => p.map(l => l.texto).join(' '))) : -1
 }
@@ -142,7 +143,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   const lidas = lerFalas2511(vozes, rotulos.map((r) => [r]), vozes.length)
   if ('motivo' in lidas) return { motivo: lidas.motivo === 'fala_longa' ? 'longo' : 'sem_falas' }
   const cronometrar = movimento && rotulos.length === 2 && vozes.length === 4 && lidas.falas.every(p => new Set(p.map(l => l.ref)).size === 1)
-  const tempos = cronometrar ? tempos3112(lidas.falas.map(p => p.map(l => l.texto).join(' '))) : duracoesDaFala2511(lidas.falas)
+  const tempos = cronometrar ? temposDaConversa3112(lidas.falas) : duracoesDaFala2511(lidas.falas)
   if (!tempos || !cronometrar && lidas.falas.some((l, i) => l.reduce((n, f) => n + f.texto.split(/\s+/).filter(Boolean).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * (tempos[i] ?? 0)))) return { motivo: 'longo' }
   const formas = formasDaIdeia2412(textoDoFilme)
   if (formas.some((f) => mentionsRealPerson(f))) return { motivo: 'conhecida' }

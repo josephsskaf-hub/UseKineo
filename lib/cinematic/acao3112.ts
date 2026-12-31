@@ -1,50 +1,98 @@
-import { fixos3112 } from './continuidade3112'
+import { fixos3112, quebraCena3112 } from './continuidade3112'
 
-// O sujeito vem da fala, inclusive quando o campo action começa pelo verbo.
-const gesto = /^(?:nods|blinks|smiles|laughs|grins|gasps|frowns|winces|squints|winks|shrugs|waves|flinches|recoils|freezes|trembles|shivers|bounces|jumps|hops|stomps|pauses|sighs|sways|bows|crouches|kneels|straightens|spins|rises|stands|sits|lies|rolls|leans|steps|moves|rocks|shifts|turns|looks|glances|stares|points|gestures|reaches|backs|takes|gets|peeks|ducks|tilts|shakes|raises|lifts|lowers|drops|folds|crosses|claps|opens|closes|widens|narrows|arches|stamps|taps|flicks|wags|ruffles|spreads|plants|places|stretches|rubs|scratches|flaps|tucks|touches|holds|grips|carries|pushes|pulls|picks|slides|swings|thrusts|shows|offers|passes|hands|sets|puts|pats|clutches|presents|stirs|pours|sips|shuffles|bobs|dips|pivots|angles|squeezes|balances|tosses)$/
-const corpo = /^(?:(?:a|an|the|his|her|its|their|both|one|two|front|hind|left|right|short|small|big) ){0,4}(?:step|steps|weight|head|chin|face|eyes?|eyebrows?|brows?|shoulders?|arms?|legs?|hands?|fists?|finger|thumb|foot|feet|paws?|wings?|tail|ears?|nose|beak|whiskers|chest|hips?|back|belly|side|stomach|neck)$/
-const modo = /^(?:forward|backward|back|up|down|out|in|aside|around|away|closer|overhead|upright|still|slightly|slowly|sharply|quickly|gently|once|twice|high|tightly|in place|in protest|in surprise|to one side)$/
-const objeto = /^(?:(?:a|an|the|his|her|its|their|both|one|two|white|black|red|green|blue|yellow|orange|brown|golden|wooden|brass|silver|empty|full|small|large|old|broken|open|closed|curved|birthday|cake|pie|front|living) ){0,6}(plate|platter|cake|frosting|icing|crumbs|pie|crust|tin|key|bowl|dish|cup|mug|spoon|fork|napkin|glass|bottle|box|bag|gift|candle|bread|cheese|cookie|flour|dough|apple|hat|cap|scarf|apron|tray|basket|phone|clock|book|chair|pillow|blanket|window|oven|shelf|lamp|door|table|sofa|couch|counter|pot|pan|kettle|ball|umbrella|map|carrot|light|sound|hallway|room|kitchen|floor|ground|ceiling|wall|sink|fridge|rug|bakery)$/
-const relacao = /^(?:on|onto|in|at|to|toward|towards|over|under|by|beside|against|with|from|near|behind) /
-export function gesto3112(acao: string, eu: string, outro: string, barra: (s: string) => boolean, contexto = '', letra = '') {
-  const neutra = eu + ' talks to ' + outro
-  let frase = acao.trim().replace(/\.$/, '').replace(/\s+/g, ' ')
-  if (!frase || frase.length > 85 || frase.split(' ').length > 14 || barra(frase)) return neutra
-  for (const nome of [eu, 'the ' + eu, letra]) {
-    if (nome && frase.toLowerCase().startsWith(nome.toLowerCase() + ' ')) { frase = frase.slice(nome.length + 1); break }
-  }
-  const [verbo, ...resto] = frase.toLowerCase().split(' ')
-  if (!gesto.test(verbo)) return neutra
-  let complemento = resto.join(' ')
-  const citado = (s: string) => {
-    const nome = objeto.exec(s)?.[1]
-    return !!nome && (new RegExp('\\b' + nome + 's?\\b', 'i').test(contexto) ||
-      nome === 'tin' && /\bpie\b/i.test(contexto) || nome === 'plate' && /\bcake plate$/i.test(s) && /\bcake\b/i.test(contexto) || nome === 'sound' && /\bnoise\b/i.test(contexto))
-  }
-  if (complemento && !modo.test(complemento)) {
-    complemento = complemento.replace(/^(?:up|down|back|forward carrying) /, '').replace(/ (?:slowly|slightly|twice|overhead|forward|up|down|in place|in protest)$/, '')
-    const partes = complemento.split(/ (?=(?:on|onto|at|to|toward|towards|over|against|with|in|beside) )/)
-    if (partes.length > 2 || !partes.every(p => {
-      const alvo = p.replace(relacao, '')
-      return corpo.test(alvo) || citado(alvo) || (p !== alvo && alvo === outro.toLowerCase())
-    })) return neutra
-  }
-  const cue = eu + ' ' + verbo + frase.slice(verbo.length)
-  return cue.length <= 88 && !barra(cue) ? cue : neutra
+type Barra = (s: string) => boolean
+const fora = /\b(?:muttering|exit door|closet|swap places|leaves|then dances|says?|shouts?|speaks?|knife)\b/i
+const forma = /[\r\n\[\]"“”«»;.!?]|(?:^|\s)['‘]|['’](?:\s|$)/
+const separador = /(,\s*|\s+and\s+)/i
+function aparar(s: string) {
+  if (s.length <= 110) return s
+  const inicio = s.slice(0, 111)
+  const corte = [...inicio.matchAll(/,|\s+and\s+/gi)].at(-1)?.index
+  return inicio.slice(0, corte || inicio.lastIndexOf(' ')).trimEnd().slice(0, 110)
 }
 
-// Separe as fichas do gesto, do lugar opcional e do estilo.
-export function cenaSegura3112(cena: string, eu: string, outro: string, barra: (s: string) => boolean, contexto: string) {
+// Cada trecho tem de passar sozinho e o resultado inteiro é conferido de novo.
+export function gesto3112(acao: string, eu: string, outro: string, barra: Barra, contexto = '', letra = '') {
+  const neutra = eu + ' talks to ' + outro
+  if (/[\r\n]/.test(acao)) return neutra
+  let frase = acao.trim().replace(/\.$/, '')
+  const dupla = [eu + ' and ' + outro + ' ', outro + ' and ' + eu + ' '].some(p => frase.startsWith(p))
+  // action de A/B descreve só o falante. Uma cena já dirigida pode mostrar os dois.
+  if (letra && dupla) return neutra
+  if (!dupla) for (const nome of [eu, 'the ' + eu, letra]) {
+    if (nome && frase.toLowerCase().startsWith(nome.toLowerCase() + ' ')) { frase = frase.slice(nome.length + 1); break }
+  }
+  if (!frase || forma.test(frase) || /^(?:point|ignore|show|write|add)\s/i.test(frase)) return neutra
+  // Não invente um acessório isolado que não consta da história.
+  const avulso = /^holds an? ([a-z]+)$/i.exec(frase)
+  if (avulso && contexto && !contexto.toLowerCase().split(/\W+/).includes(avulso[1].toLowerCase())) return neutra
+  const seguro = (x: string) => !quebraCena3112(x) && !fora.test(x) && !barra(x)
+  const partes = frase.split(separador)
+  let limpa = ''
+  for (let i = 0; i < partes.length; i += 2) {
+    const p = partes[i].trim()
+    if (!p || !seguro(p) || (!dupla && (p.startsWith(outro + ' ') || p.includes(' while ' + outro + ' ')))) continue
+    limpa += (limpa ? partes[i - 1] : '') + p
+  }
+  const curta = aparar(limpa)
+  const cue = dupla ? curta : eu + ' ' + curta
+  return curta && seguro(cue) ? cue : neutra
+}
+
+// A identidade é a primeira descrição do roteiro. O traje segue os 12 termos de lerAparencia2412.
+function fichaSegura(ficha: string, barra: Barra) {
+  const [identidade, traje, extra] = ficha.split(/ with /i)
+  if (extra !== undefined || !/^(?:a|an|the) (?:[\p{L}\d'-]+ ){0,7}[\p{L}\d'-]+$/u.test(identidade) ||
+      /\b(?:holding|shouting|saying|wearing|while|shows?|waves?|screaming|talking)\b/i.test(identidade) ||
+      quebraCena3112(identidade) || barra(identidade)) return ''
+  if (!traje || traje.length > 71 || !/^[\p{L}'-]+(?: [\p{L}'-]+){0,11}$/u.test(traje) || quebraCena3112(traje) ||
+      /\b(?:while|instructions?|shouting|saying|speaking|he|she|they|says?|like)\b/i.test(traje) || barra(ficha)) return identidade
+  return ficha
+}
+
+export function cenaSegura3112(cena: string, eu: string, outro: string, barra: Barra, contexto: string) {
   const partes = cena.split(/,\s*/).map(p => p.trim())
   const estilo = /^(?:[23]D )?animated film$/i.test(partes.at(-1) ?? '') ? partes.pop() : ''
-  const lugar = fixos3112({ place: partes.at(-1) }, barra).place
-  if (lugar) partes.pop()
+  const lugar = partes.length > 1 && /^(?:in|at|on|by|near|beside|behind|under|inside|outside|next to|along) /i.test(partes.at(-1)!)
+    ? fixos3112({ place: partes.pop() }, barra).place : ''
   const fichas: string[] = []
   while (partes.length >= 3 && [eu, outro].includes(partes[0]) && fichas.length < 4) {
     const [nome, ficha] = partes.splice(0, 2)
-    if (/^(?:a|an|the) (?:[\p{L}\d'-]+ ){0,29}[\p{L}\d'-]+$/u.test(ficha) &&
-      !/\b(?:instructions?|ignores?|previous|subtitles?|banners?|signs?|texts?|writes?|strangers?|kisses?|kissing|romance|nike)\b/i.test(ficha) && !barra(ficha)) fichas.push(nome, ficha)
+    const segura = fichaSegura(ficha, barra)
+    if (segura) fichas.push(nome, segura)
   }
   const acao = gesto3112(partes.join(', '), eu, outro, barra, contexto + ' ' + lugar)
   return [...fichas, acao, lugar, estilo].filter(Boolean).join(', ')
+}
+
+// A edição do Studio preserva a identidade da ficha aprovada. O servidor ainda
+// confere o roteiro completo, inclusive quando o texto chega colado, sem origem.
+export function preservarFichas3112(roteiro: string, aprovado?: string) {
+  if (!aprovado || aprovado === roteiro || !/; (?:listener|place|stays|life|insert|corner) /.test(aprovado)) return roteiro
+  const fichas = new Map<string, string>()
+  const marca = /\[Pexels:\s*([^\]]+)\]/gi
+  const pares = /^((?:[\p{L}.'’-]+ ){0,2}[\p{L}.'’-]+),\s*((?:a|an|the) [^,;]+),\s*/iu
+  function ler(cena: string, gravar: boolean) {
+    let prefixo = ''
+    for (let i = 0; i < 2; i++) {
+      const m = pares.exec(cena)
+      if (!m) break
+      const [trecho, nome, ficha] = m
+      cena = cena.slice(trecho.length)
+      if (gravar && !fichas.has(nome)) fichas.set(nome, ficha)
+      const original = fichas.get(nome)
+      if (!original) return prefixo + trecho + cena
+      const [base] = original.split(/ with /i)
+      const roupa = ficha.split(/ with /i)[1]
+      const troca = roupa && fichaSegura(base + ' with ' + roupa, () => false)
+      prefixo += nome + ', ' + (troca && troca !== base ? troca : original) + ', '
+    }
+    return prefixo + cena
+  }
+  for (const m of aprovado.matchAll(marca)) ler(m[1], true)
+  if (fichas.size !== 2) return roteiro
+  return roteiro.replace(marca, (trecho, cena: string) => {
+    const segura = ler(cena, false)
+    return segura === cena ? trecho : '[Pexels: ' + segura + ']'
+  })
 }

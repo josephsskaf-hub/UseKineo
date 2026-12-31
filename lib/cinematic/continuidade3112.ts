@@ -29,7 +29,7 @@ export function excesso3112(textos: readonly string[]) {
   return alvos.indexOf(Math.max(...alvos.slice(0, 3)))
 }
 
-export const apoioAnimal3112 = (texto: string) => /\b(?:dog|cat|mouse)['’]s\b/i.test(texto)
+export const apoioAnimal3112 = (texto: string) => /\b(?:(?:dog|cat|mouse)['’]s|paws?|tails?|wings?|beaks?|whiskers|flippers?)\b/i.test(texto)
 export const encurtar3112 = 'Shorten only the last line to one or two short sentences, at most six words. Use short words. Keep the other lines unchanged. Return the complete JSON.'
 export function pedirCorte3112(linha?: string) {
   return linha && /^[123]$/.test(linha)
@@ -41,19 +41,19 @@ export const campos3112 = {
   stays: { type: 'array', maxItems: 2, items: { type: 'string', pattern: "^[A-Za-z'-]+( [A-Za-z'-]+){1,5}$" } },
 } as const
 
-// Vocabulário concreto compartilhado pela escrita e pela releitura. Sem nomes próprios,
-// pessoas adicionais, instruções ou texto a desenhar. Se não reconhecermos, omitimos o detalhe.
-const lugares = new Set('room kitchen bakery cafe diner restaurant shop store market garden park street workshop station office library studio house home apartment hallway yard porch patio beach forest bridge farm castle meadow island dock river lake pond boat barn bedroom lounge sofa couch table counter doorway door pantry garage rooftop theater stage train car cabin road sidewalk square village harbor woods hill bank living dining'.split(' '))
-const coisas = new Set('plate platter cake frosting icing cream crumbs pie tin key bowl dish cup mug spoon fork napkin glass bottle box bag gift candle candles balloon balloons bread cheese sandwich cookie cookies flour dough apple apples hat cap scarf apron stain stains spots mud paint dust mark ribbon present tray basket shell phone clock map book chair pillow cushion blanket window oven fridge shelf rug lamp door table sofa couch counter carpet vase flowers pot pan kettle teapot ball shoes boots glasses umbrella carrot carrots pizza slice slices whiskers nose fur paws paw tail ears face cheek cheeks chin sleeve shirt hand hands'.split(' '))
-const apoio = new Set("a an the in on at by beside near under behind above inside outside around next to of with from over against between and its his her their dog's cat's mouse's red orange yellow green blue purple pink brown black gray grey white silver gold golden brass metal ceramic glass wooden wood bright dark light warm sunny cozy small large round empty full broken open closed locked missing whole half birthday chocolate vanilla striped dirty clean shiny old big front back low high left right".split(' '))
+// Restrições comuns às marcas escritas e editadas. O vocabulário do objeto é livre.
+export const quebraCena3112 = (s: string) =>
+  /\b(?:subtitles?|captions?|titles?|logos?|watermarks?|signs?|banners?|texts?|lettering|labels?|zooms?|cameras?|cut to|instructions?|ignores?|previous|crowds?|strangers?|children|child|kids?|bab(?:y|ies)|third character|passers?by|waiters?|soldiers?|couples?|new (?:cat|dog|character)|schools?|classrooms?|playgrounds?|kisses|kiss(?:ing)?|romance|blood(?:y)?|guns?|knives|nike|adidas|coca[ -]?cola|disney|mickey mouse|elon musk)\b/i.test(s)
+
+export const semPersonagem3112 = (s: string) =>
+  !/\b(?:people|persons?|humans?|m[ae]n|wom[ae]n|boys?|girls?|characters?|faces?|heads?|mouths?|eyes?|hands?|fingers?|arms?|feet|body|bodies|animals?|pets?|birds?|dogs?|cats?|mice|mouse|rabbits?|owls?|fish|letters?|screens?|displays?|reflections?|portraits?|pessoa|mão|rosto|bicho|texto|tela)\b/i.test(s) && !apoioAnimal3112(s)
 
 function detalhe(valor: unknown, lugar: boolean, barra: (t: string) => boolean, ambiente = false) {
-  if (typeof valor !== 'string' || valor.length > 78) return ''
+  if (typeof valor !== 'string' || valor.length > 78 || /[\r\n]/.test(valor)) return ''
   const texto = valor.trim().toLowerCase().replace(/’/g, "'")
-  const palavras = texto.split(' '), nomes = lugar ? lugares : coisas
-  if (palavras.length < (lugar ? 3 : 2) || palavras.length > (lugar ? 8 : 6) || barra(texto)) return ''
-  if (ambiente && lugar && texto.endsWith(' at night') && detalhe(texto.slice(0, -9), true, barra)) return texto
-  if (!palavras.every(p => apoio.has(p) || nomes.has(p)) || !nomes.has(palavras[palavras.length - 1])) return ''
+  const n = texto.split(' ').length
+  if (n < (lugar ? 3 : 2) || n > (lugar ? 8 : 6) || !/^[a-z]+(?:[' -][a-z]+)*$/.test(texto) || quebraCena3112(texto) || barra(texto)) return ''
+  if (lugar && (!/^(?:in|at|on|by|near|beside|behind|under|inside|outside|next to|along|above|across|around|a|an|the) /.test(texto) || !semPersonagem3112(texto))) return ''
   return texto
 }
 type Dados = { place?: unknown; stays?: unknown }

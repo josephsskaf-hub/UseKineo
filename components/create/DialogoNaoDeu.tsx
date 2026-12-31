@@ -58,7 +58,7 @@ export default function DialogoNaoDeu({ linha, razao, etapa, devolvido = false, 
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>
-        <p id="dnd-motivo">{linha && razao === 'long' ? 'The ' + ['first', 'second', 'third', 'last'][linha - 1] + ' line is too long. Try a shorter sentence.' : t(FRASE[razao])}</p>
+        <p id="dnd-motivo">{linha && razao === 'long' ? t('falaLinhaLonga', { linha }) : t(FRASE[razao])}</p>
         <button type="button" className="rl-ir" onClick={() => sair('narrator', aoNarrar)}>{t('falaNarrar')}</button>
         <button type="button" className="rl-voltar" onClick={() => sair('edit', aoEditar)}>{t('falaEditar')}</button>
         <p><small>{t(devolvido === 'confirmando' ? 'falaConfirmando' : devolvido ? 'falaDevolvido' : 'cobranca')}</small></p>

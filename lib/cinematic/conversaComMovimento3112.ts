@@ -5,7 +5,7 @@ import { gravarFixos3112, separarFixos3112 } from './continuidade3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 type Modo = 'off' | 'internal' | 'public'
-export const CONVERSA_COM_MOVIMENTO_3112: Modo = 'internal'
+export const CONVERSA_COM_MOVIMENTO_3112: Modo = 'public'
 
 export function conversaComMovimento3112(email: string | null | undefined, comoCliente: unknown, pedido: unknown, modo: Modo = CONVERSA_COM_MOVIMENTO_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && (comoCliente !== true || pedido === true))
@@ -80,7 +80,7 @@ export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; p
   if (dupla.length !== 2 || dupla.includes(undefined)) return undefined
   const fichas = originais.map(t => t.split(';', 1)[0])
   const humanos = fichas.some(t => /\b\d+-year-old\b/i.test(t)) ||
-    !fichas.some(t => /\b(?:cat|dog|mouse)\b(?!['’]s)/i.test(t))
+    !fichas.some(t => /\b(?:cat|dog|mouse|rabbit|owl|duck|animal|bird|fox|bear|penguin)\b(?!['’]s)/i.test(t))
   const trava = (s: string) => barra(s) || (humanos && apoioAnimal3112(s))
   const marcas = originais.map(t => separarReacao3112(t, ambiente, trava))
   const contexto = [...falas, ...marcas.flatMap(m => m.stays)].join(' ')
@@ -122,4 +122,23 @@ export function quadroEmMovimento3112(k: number, fala: string, escuta: string, r
     `While ${fala} speaks, ${escuta} ${vivo}, ${boca}. ` +
     (k === 3 ? 'Only after the last word, ' : '') + `${escuta} ${gesto}, ${boca}. ` +
     (k === 3 ? 'Make this the strongest reaction and hold it to the end of this same shot. ' : 'Keep the reaction subtle. ')
+}
+
+// Na foto o modelo também lê papéis fora do vocabulário do desenho. O verbo no
+// plural indica diálogo, sem conceder idade, papel ou aprovação a nenhum falante.
+export const conversaExplicita3112 = (ideia: string) =>
+  /\b[\p{L}’-]+ and (?:[\p{L}’'-]+ ){1,5}(?:argue|debate|disagree|quarrel|chat|talk|discuss)\b/iu.test(ideia)
+
+// Restrito ao erro do formato. Preserva strict, campos obrigatórios e enums.
+export function formatoRecusado3112(erro: unknown, formato: unknown) {
+  const e = erro as { status?: number; param?: string; code?: string; message?: string; error?: { param?: string; code?: string; message?: string } } | null
+  if (e?.status !== 400) return null
+  const campo = e.param ?? e.error?.param ?? ''
+  const codigo = e.code ?? e.error?.code
+  const msg = e.message ?? e.error?.message ?? ''
+  if (codigo !== 'invalid_json_schema' && !/invalid (?:json )?schema|schema for response_format/i.test(msg) &&
+    !(/^response_format\b/.test(campo) && /pattern|maxItems|schema/i.test(msg))) return null
+  const original = JSON.stringify(formato)
+  if (!original || !/"(?:pattern|maxItems)":/.test(original)) return null
+  return JSON.parse(original, (k, valor) => k === 'pattern' || k === 'maxItems' ? undefined : valor)
 }

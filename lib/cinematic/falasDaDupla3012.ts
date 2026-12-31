@@ -66,7 +66,7 @@ export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012
 
 export type MotivoDasFalas3012 = 'json' | 'formato' | 'falantes' | 'fala_vazia' | 'fala_longa' | 'fala_repetida' | 'fala_trocada' | 'fala_lingua' | 'fala_infantil' | 'fala_menor' | 'fala_figura' | 'fala_ordem' | 'curto'
 /** `frase` é o que o modelo lê na próxima tentativa. */
-export type Problema3012 = { motivo: MotivoDasFalas3012; frase: string; encurtar?: boolean }
+export type Problema3012 = { motivo: MotivoDasFalas3012; frase: string }
 export type Travas3012 = { menor: (texto: string) => boolean; figura: (texto: string) => boolean }
 export type Limites3012 = { secao: number; min: number }
 type Cena = { who: 'A' | 'B'; acao: string; texto: string; alheio: boolean }
@@ -196,9 +196,9 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
   const forma = soTem(r, ['A', 'B', ...CENAS_3012, ...Object.keys(extras), ...(movimento ? Object.keys(campos3112).filter(k => r && k in r) : [])]) && (['A', 'B'] as const).every((q) => soTem(r?.[q], ['quem_fala']) && (CAMPO_QUEM_FALA_2512.enum as readonly unknown[]).includes(campo(r?.[q])?.quem_fala)) && CENAS_3012.every((c) => soTem(r?.[c], ['who', 'action', 'text']) || (movimento && soTem(r?.[c], ['who', 'action', 'reaction', 'text'])))
   if (!r || !forma || cenas.some((c) => !c)) return so('formato', 'The answer needs "A" and "B", each with only "quem_fala" set to one of its values, and exactly four shots, shot1 to shot4, each with only "who" ("A" or "B"), "action" and "text"' + (movimento ? ' plus "reaction"' : '') + '. Answer again with the complete JSON and no other key.')
   const lidas = cenas as Cena[], problemas: Problema3012[] = []
-  const falta = (motivo: MotivoDasFalas3012, i: number, frase: string, encurtar = false): void => {
+  const falta = (motivo: MotivoDasFalas3012, i: number, frase: string): void => {
     if (!problemas.some((p) => p.frase.startsWith(CENAS_3012[i] + ' '))) // um motivo por cena
-      problemas.push({ motivo, frase: `${CENAS_3012[i]} ${frase}`, ...(encurtar ? { encurtar } : {}) })
+      problemas.push({ motivo, frase: `${CENAS_3012[i]} ${frase}` })
   }
   const quem = new Set(lidas.map((c) => c.who))
   if (quem.size === 1) problemas.push({ motivo: 'falantes', frase: `Only ${[...quem][0]} speaks: ${quem.has('A') ? 'B' : 'A'} must say at least one of the four texts.` })
@@ -211,7 +211,7 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
     if (travas.menor(c.texto)) { const p = culpada(c.texto, travas.menor); falta('fala_menor', i, (p ? `says "${p}", which` : 'has words that') + ' can be read as being about a child: say it with other words, with nothing about children, family, school, age or size.') }
     if (soaDeCrianca2412(c.texto)) { const p = culpada(c.texto, soaDeCrianca2412); falta('fala_infantil', i, 'sounds like a child talking' + (p ? ` because of "${p}"` : '') + ': a grown-up says it with other words.') }
     if (travas.figura(c.texto)) falta('fala_figura', i, 'mentions a known person, character or brand: write it without any.')
-    if (movimento && i === 3 && tempoDeFala3112(c.texto, true) > 5) falta('fala_longa', i, encurtar3112, true)
+    if (movimento && i === 3 && (n > limites.secao || c.texto.length > 118) && tempoDeFala3112(c.texto, true) > 5) falta('fala_longa', i, encurtar3112)
     else if (n > limites.secao || c.texto.length > 118) falta('fala_longa', i, `has ${n} words and cannot be said in time: write it with ${alvo}.`)
     if (chamaASi(c.texto, nomes[c.who === 'A' ? 0 : 1])) falta('fala_trocada', i, `is said by ${c.who}, but it talks to ${c.who} by name: give it to the other one, or change who is called.`)
     const igual = lidas.findIndex((d) => d.texto.toLowerCase() === c.texto.toLowerCase())
