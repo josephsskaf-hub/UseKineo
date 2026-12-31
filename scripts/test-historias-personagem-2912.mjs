@@ -103,7 +103,7 @@ const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
 const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude','/ai-video-with-talking-characters'].map(p => 'https://www.usekineo.com' + p))
 assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL).map(([url, date]) =>
-  [url, reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
+  [url, url.endsWith('/ai-video-with-talking-characters') ? '2026-12-31T00:00:00.000Z' : reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
 const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-30'
 assert.deepEqual(newMap.filter(([url]) => url === storyURL).map(([,date]) => date.slice(0,10)), [expectedDate])
 assert.equal(load(story).STORY_VIDEO_UPDATED, '2026-12-30')
