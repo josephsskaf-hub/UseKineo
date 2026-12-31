@@ -1,0 +1,75 @@
+execucao 52977599109 · tipos success · montagem success
+
+## RESUMO
+total 28 · verdes 17 · novos 2 · vermelhos nos dois 9 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-relogio-espera-curta-2912.mjs
+test-recarga-volta-ao-filme-3012.mjs
+
+## NOS_DOIS
+test-espera-curta-2912.mjs
+test-fala-que-cabe-2712.mjs
+test-filme-rapido-1710.mjs
+test-k4-narracao-cabe-0111.mts
+test-fala-para-cliente-2611.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-meta95-escrita-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-voz-nativa-hollywood-0211.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-relogio-espera-curta-2912.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'' !== null
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-relogio-espera-curta-2912.mjs:136:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '',
+  expected: null,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-recarga-volta-ao-filme-3012.mjs
+AssertionError [ERR_ASSERTION]: no writing, generation or checkout
++ actual - expected
+
++ [
++   [
++     '/api/analyze-idea',
++     {
++       duration: 60,
++       language: 'en',
++       prompt: '[Pexels: A lighthouse keeper opens a letter]\n' +
++         'The letter was dated tomorrow. Elias read it twice.\n' +
++         '\n' +
++         '[Pexels: Wet ink on yellow paper]\n' +
++         'The ink was still wet.\n' +
++         '\n' +
++         '[Pexels: The dark lamp room at dusk]\n' +
++         'It told him not to light the lamp tonight.',
++       scriptMode: 'ai'
++     }
++   ]
++ ]
+- []
+
+    at reload (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recarga-volta-ao-filme-3012.mjs:236:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-recarga-volta-ao-filme-3012.mjs:451:202
