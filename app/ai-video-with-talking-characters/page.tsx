@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import { Fragment } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -33,7 +34,7 @@ const VIDEO = {
   '@context': 'https://schema.org', '@type': 'VideoObject', name: film.title,
   description: 'A 15-second cartoon made in Kineo. The cat and the mouse each speak with their own voice.',
   thumbnailUrl: ['https://www.usekineo.com' + film.poster], contentUrl: 'https://www.usekineo.com' + film.src,
-  uploadDate: '2026-12-31T00:00:00-03:00', duration: 'PT15S', inLanguage: 'en',
+  uploadDate: dataDoVideo('2026-12-31T00:00:00-03:00'), duration: 'PT15S', inLanguage: 'en',
   transcript: film.lines.map(([who, says]) => who + ': ' + says).join(' '),
 }
 

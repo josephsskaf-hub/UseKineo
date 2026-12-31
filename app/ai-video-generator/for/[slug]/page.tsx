@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import { creditosDesde, creditCostForDuration, getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
@@ -195,7 +196,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     description: `A short film made with Kineo on ${ENGINE_NAME[p.engine]}: ${f.title}.`,
     thumbnailUrl: f.posterPath ? `${BASE}${f.posterPath}` : undefined,
     contentUrl: f.videoPath.startsWith('http') ? f.videoPath : `${BASE}${f.videoPath}`,
-    uploadDate: '2026-09-07',
+    uploadDate: dataDoVideo('2026-09-07'),
   }))
 
   const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{pageHeading}</h1>

@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import { alternatesDasLinguasIndexadas } from '@/lib/seo/linguasPublicas0311'
 import { CLIP_EFFECTS, CLIP_EFFECTS_PUBLIC, type ClipEffect } from './clipEffects'
 import { CLIPS_PUBLIC } from './clipLaunch'
@@ -94,7 +95,7 @@ export function effectPageJsonLd(effect: ClipEffect, language: InterfaceLanguage
       description,
       thumbnailUrl: [EFFECT_BASE + effect.preview.poster],
       contentUrl: EFFECT_BASE + effect.preview.video,
-      uploadDate,
+      uploadDate: dataDoVideo(uploadDate),
       duration: `PT${effect.seconds}S`,
       publisher: {
         '@type': 'Organization',
