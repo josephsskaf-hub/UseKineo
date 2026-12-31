@@ -5,6 +5,7 @@ export const pedeAsFalas = (corpo) => corpo?.response_format?.json_schema?.name 
 export const gestosDaProva = ['lean_back', 'point', 'freeze', 'recoil']
 export function comGestosPedidos(corpo, resposta) {
   const props = corpo.response_format?.json_schema?.schema?.properties
+  if (props?.place && props?.stays) resposta = { ...resposta, place: 'in the room', stays: [] }
   if (props?.shots?.items?.required?.includes('reaction'))
     return { ...resposta, shots: resposta.shots.map((s, i) => ({ ...s, reaction: gestosDaProva[i] })) }
   if (!props?.shot1?.required?.includes('reaction')) return resposta

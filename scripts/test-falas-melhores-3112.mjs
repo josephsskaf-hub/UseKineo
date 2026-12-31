@@ -60,14 +60,14 @@ async function escrever(l, { s=3000, u=1200, g=1500, S=boa, U=daLuna, G=antiga, 
       if(!ignora) op.signal?.addEventListener('abort',()=>{fila.delete(item); reject(new Error('abort'))},{once:true})
     })
   }
-  let i=0
-  const direto=()=>({chat:{completions:{create:(c,op)=>c.model==='gpt-6.1-sol'?responder(c,op,s,S):responder(c,op,u,U)}}})
+  const chamar=(c,op,ms,v,atual=false)=>{
+    const n=chamadas.filter(x=>x.c.model===c.model).length
+    return responder(c,op,Array.isArray(ms)?ms[n]:ms,Array.isArray(v)?v[n]:v,atual)
+  }
+  const direto=()=>({chat:{completions:{create:(c,op)=>c.model==='gpt-6.1-sol'?chamar(c,op,s,S):chamar(c,op,u,U)}}})
   const pedido=l(escritor).escreverDialogo2511({
     ideia, segundos:15, umPersonagem:true, dupla:true, agora:()=>t, leitor:async()=>null,
-    chamar:(c,timeout,signal)=>{
-      const n=i++
-      return responder(c,{timeout,signal},Array.isArray(g)?g[n]:g,Array.isArray(G)?G[n]:G,true)
-    },
+    chamar:(c,timeout,signal)=>chamar(c,{timeout,signal},g,G,true),
     sol:direto, ...args,
   })
   pedido.then(r=>{fim=t;resultado=r},e=>{falhou=e})
@@ -89,7 +89,15 @@ async function escrever(l, { s=3000, u=1200, g=1500, S=boa, U=daLuna, G=antiga, 
   const novos=chamadas.filter(x=>x.c.model!=='gpt-4o'), velhos=chamadas.filter(x=>x.c.model==='gpt-4o')
   if(novos.length){
     igual(chamadas.slice(0,3).map(x=>[x.c.model,x.t]),[['gpt-4o',0],['gpt-6.1-sol',0],['gpt-6-luna',0]])
-    assert.equal(novos.length,2)
+    if(args.movimento) {
+      assert.ok(chamadas.length<=4)
+      if(chamadas.length===4) {
+        const {c,op,t}=chamadas[3]
+        assert.match(c.messages.at(-1).content,/Shorten only the last line/)
+        assert.equal(op.timeout,Math.min(7000,args.prazoMs??12000)-t)
+        igual(c.response_format,chamadas[0].c.response_format)
+      }
+    } else assert.equal(novos.length,2)
     for(const x of novos) assert.equal(x.op.maxRetries,0)
     for(const x of chamadas) assert.ok(x.op.signal instanceof AbortSignal)
   }
@@ -241,12 +249,19 @@ assert.ok(!volta.velhos[0].c.messages[1].content.includes(passado))
 const gestos=['fold_arms','point','freeze','recoil']
 function animar(raw, codigos=gestos) {
   const obj=JSON.parse(raw)
+  obj.place='in the room'
+  obj.stays=['a broken vase']
   const cenas=obj.shots ?? gestos.map((_,i)=>obj['shot'+(i+1)])
   cenas.forEach((c,i)=>{c.reaction=codigos[i]})
   return JSON.stringify(obj)
 }
 function conferirMovimento(c, ligado) {
   const props=c.response_format.json_schema.schema.properties
+  for(const campo of ['place','stays']){
+    assert.equal(c.response_format.json_schema.schema.required.includes(campo),ligado)
+    assert.equal(campo in props,ligado)
+    if(ligado) assert.ok(c.messages[0].content.includes('"'+campo+'"'))
+  }
   const cenas=props.shots?[props.shots.items]:gestos.map((_,i)=>props['shot'+(i+1)])
   assert.equal(c.messages[0].content.includes('"reaction" code'),ligado)
   for(const cena of cenas){
@@ -258,13 +273,18 @@ function conferirMovimento(c, ligado) {
 async function movimentoNaCorrida(l) {
   for(const [raw,extra] of [[boa,{}],[inteira,modelo],[foto,realista]]) {
     const certa=animar(raw), falsa=animar(raw,['freeze; listener shrug',...gestos.slice(1)])
-    for(const [S,U,G,ganha] of [[certa,falsa,raw,'sol-low'],[falsa,certa,raw,'luna-low'],[raw,falsa,certa,'gpt-4o'],[falsa,raw,falsa,'nenhum']]){
+    const semLugar=certa.replace('"place":','"other":'), semObjetos=certa.replace('"stays":','"other":')
+    for(const [S,U,G,ganha] of [[certa,falsa,raw,'sol-low'],[falsa,certa,raw,'luna-low'],[raw,falsa,certa,'gpt-4o'],[falsa,raw,falsa,'nenhum'],
+      [semLugar,semObjetos,semLugar,'nenhum'],[semObjetos,semLugar,semObjetos,'nenhum']]){
       const r=await escrever(l,{...extra,movimento:true,S,U,G})
       for(const {c} of [...r.velhos,...r.novos]) conferirMovimento(c,true)
       igual([r.relato.escritor,r.relato.sol_fim,r.relato.luna_fim,r.relato.gpt4o_fim],
         [ganha,...[S,U,G].map(x=>x===certa?'ok':'torta')])
       if(ganha==='nenhum') assert.equal(r.script,null)
-      else igual(r.dialogo.secoes.map(s=>s.cue.split('; listener ')[1]),gestos)
+      else {
+        igual(r.dialogo.secoes.map(s=>s.cue.split('; listener ')[1]),gestos.map(x=>x.replaceAll('_',' ')))
+        assert.match(r.script,/; place in the room; stays a broken vase/)
+      }
     }
   }
   const r=await escrever(l,{movimento:true,s:7100,S:animar(boa),U:animar(daLuna),G:animar(antiga)})
@@ -276,6 +296,41 @@ async function movimentoNaCorrida(l) {
   }
 }
 await movimentoNaCorrida(load)
+async function encurtar(l) {
+  const longa=animar(resposta([...falas.slice(0,3),'That extraordinary misunderstanding was absolutely unforgettable. Honestly.']))
+  const certa=animar(boa)
+  for(const [campo,ganha] of [['S','sol-low'],['U','luna-low'],['G','gpt-4o']]){
+    const r=await escrever(l,{movimento:true,S:erro,U:erro,G:erro,s:100,u:100,g:100,[campo]:[longa,certa]})
+    igual([r.t,r.relato.escritor,r.relato.tentativas,r.relato.motivo_1a],[200,ganha,2,'fala_longa'])
+    assert.ok(r.script.includes(falas[3]))
+  }
+  const todas=await escrever(l,{movimento:true,S:longa,U:longa,G:longa})
+  igual([todas.script,todas.novos.length+todas.velhos.length,todas.relato.escritor],[null,4,'nenhum'])
+  const presa=await escrever(l,{movimento:true,S:erro,U:erro,g:[6000,2000],G:[longa,certa],ignora:true})
+  igual([presa.t,presa.script,presa.relato.gpt4o_fim,presa.velhos[1].op.signal.aborted],[7000,null,'prazo',true])
+  for(const [raw,extra] of [[inteira,modelo],[foto,realista]]){
+    const obj=JSON.parse(raw), fim=obj.shots[3]
+    fim.lines[0].line=JSON.parse(longa).shot4.text
+    fim.words=fim.lines[0].line.split(' ').length
+    const r=await escrever(l,{...extra,movimento:true,S:[animar(JSON.stringify(obj)),animar(raw)],U:erro,G:erro})
+    igual([r.t,r.relato.escritor,r.relato.tentativas],[6000,'sol-low',2])
+  }
+  for(const ruim of [crianca,figura,outra,ordem,resposta(falas,'marca')]){
+    const r=await escrever(l,{movimento:true,S:[longa,animar(ruim)],U:certa,G:certa,s:200})
+    igual([r.relato.escritor,r.relato.sol_fim],['luna-low','torta'])
+  }
+  for(const prazoMs of [12000,5000]){
+    const t=Math.min(7000,prazoMs)
+    const r=await escrever(l,{movimento:true,prazoMs,s:[t-100,200],S:[longa,certa],U:certa,G:certa,ignora:true})
+    igual([r.t,r.relato.escritor,r.relato.sol_fim,r.novos.at(-1).op.signal.aborted],[t,'luna-low','prazo',true])
+  }
+  for(const sol of [undefined,null]){
+    const r=await escrever(l,{sol,movimento:true,g:[5000,4000],G:[longa,certa],ignora:true})
+    igual([r.script,r.t,r.velhos.length,r.velhos[1].op.timeout],[null,7000,2,2000])
+  }
+}
+await encurtar(load)
+console.log('PASS correção compartilhada, prazo restante e nova conferência')
 console.log('PASS reação conferida nos três escritores, desenho, elenco do modelo e episódio realista')
 function rota(email, fonte = (_,s)=>s, falha = false) {
   const mundo = mundoDaRota({
@@ -367,6 +422,8 @@ assert.doesNotMatch(JSON.stringify(queda.evento),/texto privado|rejected_text|pa
 console.log('PASS três ideias da casa no formato realista e queda sem texto')
 
 const mutantes = [
+  [sol,'corrigiu = qual','corrigiu = undefined',encurtar],
+  [escritor,'return r.encurtar && valida(r.encurtar)', 'return false',encurtar],
   [escritor,'separarReacao3112(s.cue).reacao !== undefined','true',movimentoNaCorrida],
   [escritor,'pedidoDasFalas3012(args.ideia, elenco, regra, movimento)','pedidoDasFalas3012(args.ideia, elenco, regra)',movimentoNaCorrida],
   [sol,'contaDaCasaExata(email)','true',portao],
@@ -385,7 +442,7 @@ const mutantes = [
   [sol,'Math.min(inicio + PRAZO_DA_CORRIDA_3112_MS, args.limiteAtual)','inicio + PRAZO_DA_CORRIDA_3112_MS',prazo],
   [escritor,'Math.floor(t0 + prazo - agora())','prazo',prazo],
   [escritor,'const atual = (chamar = args.chamar) => elenco ?', 'const atual = (chamar = args.chamar) => false ?',sucesso],
-  [escritor,'!lida.bruto || lida.problemas.length','!lida.bruto',l=>reserva(l,resposta([falas[0],falas[0],...falas.slice(2)]))],
+  [escritor,'!lida.bruto || lida.problemas.length && !soFinal','!lida.bruto',l=>reserva(l,resposta([falas[0],falas[0],...falas.slice(2)]))],
   ['lib/cinematic/falasDaDupla3012.ts','less expected speaker','first speaker',sucesso],
   ['lib/cinematic/falasDaDupla3012.ts',"if (ORDEM.test(c.texto))","if (false)",l=>reserva(l,ordem)],
   ['lib/cinematic/falasDaDupla3012.ts','|| outraLingua(c.texto)','',l=>reserva(l,outra)],
