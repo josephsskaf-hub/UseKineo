@@ -4,6 +4,7 @@ import { lerAquecimento, musicaDaHistoriaLigada, shaDoPrompt } from '@/lib/audio
 import { composeClaimId, COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import type { Clima3112 } from '@/lib/musicaDaHistoria3112'
 import { atualizarPasta3112, catalogo3112, SUPABASE_MUSIC_BASE } from '@/lib/pixabayMusic'
+import { lerNiveisDoMp3 } from '@/lib/musicaNoPonto2712'
 import { depoisDaResposta } from '@/lib/posResposta'
 
 type Trilha = { clima: Clima3112; url: string; inicio: number; lyria: boolean }
@@ -19,7 +20,8 @@ function daFal(url: string) {
 }
 
 export function medirTrilha3112(url: string) {
-  return !musicaDaHistoriaLigada() || !doCatalogo(url)
+  // Só a raiz do catálogo já entra no ponto. A pasta de cada clima guarda a faixa como veio.
+  return !musicaDaHistoriaLigada() || !doCatalogo(url) || url.slice(SUPABASE_MUSIC_BASE.length + 1).includes('/')
 }
 
 export function reciboDaTrilha3112(source: Record<string, unknown>, escolha: { clima: Clima3112 | null; gerada: string | null }): Trilha | null {
@@ -100,20 +102,37 @@ async function baixar(url: string) {
     partes.push(value)
   }
   const bytes = Buffer.concat(partes)
-  return bytes.length >= 4 && (bytes.toString('ascii', 0, 3) === 'ID3' || (bytes[0] === 255 && (bytes[1] & 224) === 224)) ? bytes : null
+  // Só entra o que toca de verdade: quadros de MP3 lidos, com pelo menos quinze segundos.
+  const niveis = lerNiveisDoMp3(bytes)
+  return niveis && niveis.segundos >= 15 ? bytes : null
+}
+
+// A busca do depósito casa só o começo do nome. Listar a pasta e separar aqui.
+async function daPasta(pasta: Pasta, c: Clima3112) {
+  const { data, error } = await pasta.list(c, { limit: 100 })
+  return error || !data ? null : { faixas: data.filter(f => f.name.endsWith('.mp3')), trava: data.find(f => f.name === '.reserva') }
 }
 
 async function copiar(pasta: Pasta, t: Trilha) {
   const nome = arquivo(t.clima, t.url)
   const trava = t.clima + '/.reserva'
-  // Reserva exclusiva no próprio bucket.
-  const reserva = await pasta.upload(trava, Buffer.from('1'), { upsert: false, contentType: 'application/octet-stream' })
+  // Baixar antes de reservar: a trava dura só o tempo de conferir e subir.
+  const cabe = (p: Awaited<ReturnType<typeof daPasta>>) => !!p && p.faixas.length < 12 && !p.faixas.some(f => t.clima + '/' + f.name === nome)
+  if (!cabe(await daPasta(pasta, t.clima))) return
+  const bytes = await baixar(t.url)
+  if (!bytes) return
+  // Reserva exclusiva no próprio bucket. A que sobrou de um processo morto vale dois minutos.
+  const reservar = () => pasta.upload(trava, Buffer.from('1'), { upsert: false, contentType: 'application/octet-stream' })
+  let reserva = await reservar()
+  if (reserva.error) {
+    const criada = Date.parse((await daPasta(pasta, t.clima))?.trava?.created_at ?? '')
+    if (!(Date.now() - criada > 120_000)) return
+    await pasta.remove([trava])
+    reserva = await reservar()
+  }
   if (reserva.error || !reserva.data) return
   try {
-    const { data, error } = await pasta.list(t.clima, { search: '.mp3' })
-    if (error || !data || data.length >= 12 || data.some(f => t.clima + '/' + f.name === nome)) return
-    const bytes = await baixar(t.url)
-    if (!bytes) return
+    if (!cabe(await daPasta(pasta, t.clima))) return
     const gravado = await pasta.upload(nome, bytes, { upsert: false, contentType: 'audio/mpeg' })
     if (!gravado.error) atualizarPasta3112(t.clima)
   } finally { await pasta.remove([trava]) }

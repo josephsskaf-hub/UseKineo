@@ -296,17 +296,24 @@ async function cache(source){
   assert.match(await w.p.faixaDaHistoria3112('epic','s',async()=>{w.timer.f();return new Promise(()=>{})}),/epic-/)
 }
 
+// Quadros de MP3 de verdade: MPEG 1, camada III, 128 kbps, 44,1 kHz.
+function musica(segundos){
+  const n=Math.ceil(segundos*44100/1152), b=new Uint8Array(417*n)
+  for(let i=0;i<n;i++) b.set([0xff,0xfb,0x90,0],417*i)
+  return b
+}
 async function arquivo(source){
   const url='https://v3.fal.media/files/demo.mp3', c='wonder', nome=c+'/'+createHash('sha256').update(url).digest('hex')+'.mp3'
-  let marcado, timer, copia=false, status=200, inicio, head=0, downloads=0, erro=false, tamanho=4, declarados=4, modo='normal', trava=false
+  let marcado, timer, copia=false, status=200, inicio, head=0, downloads=0, erro=false, declarados=4, modo='normal', trava=false, idade=0, teimosa=false, corpo=musica(20)
   const arquivos=new Set(), opcoes=[]
   const pasta={
     exists:async path=>({data:copia && path===nome}),
-    list:async()=>({data:[...arquivos].map(path=>({name:path.split('/').at(-1)}))}),
+    // Como no depósito de verdade: a busca casa só o começo do nome.
+    list:async(pasta,{search=''}={})=>({data:[...arquivos,...(trava?[c+'/.reserva']:[])].filter(path=>path.startsWith(pasta+'/'+search)).map(path=>({name:path.split('/').at(-1),created_at:new Date(Date.now()-idade).toISOString()}))}),
     upload:async(path,bytes,opts)=>{
       opcoes.push(opts)
       if(!path.endsWith('.mp3')){
-        if(trava)return {error:true}
+        if(trava||teimosa)return {error:true}
         trava=true
       }else{
         if(erro)throw Error('mock')
@@ -326,9 +333,7 @@ async function arquivo(source){
         return {ok:status===200}
       }
       downloads++
-      const bytes=new Uint8Array(tamanho)
-      bytes.set([73,68,51])
-      return new Response(bytes,{headers:{'content-length':String(declarados)}})
+      return new Response(corpo,{headers:{'content-length':String(declarados)}})
     }
   },mocks:{'@/lib/posResposta':{depoisDaResposta:(_,fn)=>{marcado=fn;return true}}}})
   const api=load(entrega), p=load(pix), own=p.SUPABASE_MUSIC_BASE+'/nature-01.mp3'
@@ -399,17 +404,35 @@ async function arquivo(source){
   await agendar()()
   assert.equal(downloads,1)
   arquivos.clear()
-  trava=true
+  // Trava recente é de outro filme. A de um processo morto vale dois minutos.
+  trava=true; idade=60_000
   await agendar()()
-  assert.equal(downloads,1)
-  trava=false
+  assert.deepEqual([arquivos.size,trava],[0,true])
+  idade=180_000; teimosa=true
+  await agendar()()
+  assert.equal(arquivos.size,0)
+  teimosa=false; trava=true
+  await agendar()()
+  assert.deepEqual([...arquivos],[nome])
+  assert.equal(trava,false)
+  arquivos.clear()
+  // Só entra o que toca: nem aviso de erro com cara de música, nem faixa curta.
+  for(const falsa of [new Uint8Array([73,68,51,0]),new TextEncoder().encode('ID3 error: upstream truncated stream'),new Uint8Array(9000).fill(255),musica(9)]){
+    corpo=falsa
+    await agendar()()
+    assert.equal(arquivos.size,0)
+  }
+  corpo=musica(20)
+  const {medirTrilha3112}=api, {SUPABASE_MUSIC_BASE}=load(pix)
+  assert.equal(medirTrilha3112(SUPABASE_MUSIC_BASE+'/nature-01.mp3'),false)
+  assert.equal(medirTrilha3112(SUPABASE_MUSIC_BASE+'/wonder/abc.mp3'),true)
   declarados=12000001
   await agendar()()
   assert.equal(arquivos.size,0)
-  declarados=0;tamanho=12000001
+  declarados=0;corpo=musica(760)
   await agendar()()
   assert.equal(arquivos.size,0)
-  tamanho=4;erro=true
+  corpo=musica(20);erro=true
   await assert.doesNotReject(agendar())
   assert.equal(trava,false)
   assert.equal(arquivos.size,0)
@@ -447,11 +470,12 @@ const blocos=[
     ['copia.data === true','false'],['head.then(r => r.ok)','head.then(r => true)'],['}, 1500)','}, 3000)'],
     ['!resultado.ok','false'],['resultado.duplicate','false'],['!resultado.id','false'],
     ['render && md.render_id !== render','false'],['url === escolha.gerada','true'],
-    ['t?.lyria === true && daFal(t.url)','t?.lyria === true'],['data.length >= 12','data.length > 12'],
-    ['data.some(f =>','false && data.some(f =>'],['reserva.error || !reserva.data','false'],
+    ['t?.lyria === true && daFal(t.url)','t?.lyria === true'],['p.faixas.length < 12','p.faixas.length <= 12'],
+    ["&& !p.faixas.some(f => t.clima + '/' + f.name === nome)",''],['{ limit: 100 }',"{ search: '.mp3' }"],['> 120_000','> 0'],['niveis.segundos >= 15','true'],
+    ["|| url.slice(SUPABASE_MUSIC_BASE.length + 1).includes('/')",''],['reserva.error || !reserva.data','false'],
     ['total > limite','false'],["Number(res.headers.get('content-length')) > limite","false"],
     ["update(url)","update('x')"],["upsert: false, contentType: 'audio/mpeg'","upsert: true, contentType: 'audio/mpeg'"],
-    ['await pasta.remove([trava])','void 0'],["method: 'HEAD'","method: 'GET'"],
+    ['finally { await pasta.remove([trava]) }','finally { void 0 }'],["method: 'HEAD'","method: 'GET'"],
     ["depoisDaResposta('catalogo-musica', async () =>","return depoisDaResposta('catalogo-musica', async () =>"],
   ]]
 ]
