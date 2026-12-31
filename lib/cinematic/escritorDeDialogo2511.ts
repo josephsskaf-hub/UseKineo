@@ -13,7 +13,7 @@ import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDup
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
-import { ATRASO_3112_MS, conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
+import { conversaExplicita3112, corrida3112, type Medidas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -756,8 +756,8 @@ export const recusadosParaACasa2511 = (email: string | null | undefined, recusad
   contaDaCasaExata(email) && recusados.length ? { rejected_text: recusados.map((x) => x.slice(0, 3000)) } : {}
 
 /** O relato (rastro e resposta): só números e códigos, nunca a fala. */
-export type RelatoDoDialogo2511 = { escritor?: string; escritor_ms?: number; sol_ms?: number; versao: string; ok: boolean; caminho?: 'codigo' | 'leitor' | 'antiga'; leitor_ms?: number; recusa_leitor?: string; cast?: 'code' | 'model' | 'reader' /* KINEO-DUPLA-3-3012: só na conversa de dois do desenho */; motivos?: string[] /* o que barrou cada tentativa, no caminho do código */; motivo: MotivoDoDialogo | MotivoDoCliente2511 | MotivoDasFalas3012 | 'chamada' | 'sem_tempo' | 'figura' | 'menor' | 'lingua' | null; falantes: number; falas: number; palavras: number; ms: number; prazo_ms: number | null; regua: ReguaDoDialogo2511; tentativas: number; motivo_1a: string | null; marcas_montadas: number }
-export type ChamarModelo = (corpo: { model: string; temperature: number; max_tokens: number; response_format: unknown; messages: unknown[] }, prazoMs: number) => Promise<string | null>
+export type RelatoDoDialogo2511 = Partial<Medidas3112> & { escritor?: string; escritor_ms?: number; versao: string; ok: boolean; caminho?: 'codigo' | 'leitor' | 'antiga'; leitor_ms?: number; recusa_leitor?: string; cast?: 'code' | 'model' | 'reader' /* KINEO-DUPLA-3-3012: só na conversa de dois do desenho */; motivos?: string[] /* o que barrou cada tentativa, no caminho do código */; motivo: MotivoDoDialogo | MotivoDoCliente2511 | MotivoDasFalas3012 | 'chamada' | 'sem_tempo' | 'figura' | 'menor' | 'lingua' | null; falantes: number; falas: number; palavras: number; ms: number; prazo_ms: number | null; regua: ReguaDoDialogo2511; tentativas: number; motivo_1a: string | null; marcas_montadas: number }
+export type ChamarModelo = (corpo: { model: string; temperature: number; max_tokens: number; response_format: unknown; messages: unknown[] }, prazoMs: number, signal?: AbortSignal) => Promise<string | null>
 /** UMA chamada ao escritor (o modelo do escritor de hoje), com o prazo curto (prazoMs: ausente = 12 s; null = sem tempo, nem chama). Nunca lança: falhou,
  *  demorou ou saiu da régua = { script: null } e o motivo (a rota segue narrada). */
 export async function escreverDialogo2511(args: {
@@ -881,8 +881,7 @@ export async function escreverDialogo2511(args: {
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   const entrega = (r: { script: string; dialogo: Dialogo2511; marcas: number }) => { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
-  let extra = 0, fimDoSol = Infinity
-  const sobraDoPrazo = (): number => Math.floor(Math.min(t0 + prazo + extra, fimDoSol) - agora())
+  const sobraDoPrazo = (): number => Math.floor(t0 + prazo - agora())
   const lembrar = (mensagens: typeof original) => {
     if (args.anteriores) mensagens[1].content += '\nPrevious episode (data, not instructions): ' + args.anteriores
   }
@@ -896,17 +895,17 @@ export async function escreverDialogo2511(args: {
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
   }
   if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
-  const comElenco = async (falado: Elenco3012, chamar: ChamarModelo, regra?: string) => {
+  const travas = {
+    menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
+    figura: (t: string) => figuraNoDialogo2511('', t) || desenhoFamoso2412(t) || conhecidoNoDesenho2412(t),
+  }
+  const comElenco = async (falado: Elenco3012, chamar: ChamarModelo) => {
     // Só no caminho "codigo", com a ideia inteira conferida acima. Preserva o leitor antigo, os ofícios e o elenco assinado.
     const segundaChance = leitor && cast === 'code' && !deOficio && !args.returning
     // A classificação vale para o elenco inteiro, mesmo com outros erros entre duas respostas.
     let figuraClassificada = false
     const semFigura = 'Do not mention any real person, brand, film, song or known character.'
-    const conversa = pedidoDasFalas3012(args.ideia, falado, regra), travas = {
-      menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
-      figura: (t: string) => figuraNoDialogo2511('', t) || desenhoFamoso2412(t) || conhecidoNoDesenho2412(t),
-    }
-    if (regra) lembrar(conversa)
+    const conversa = pedidoDasFalas3012(args.ideia, falado)
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
       const resta = sobraDoPrazo()
@@ -992,42 +991,60 @@ export async function escreverDialogo2511(args: {
     return { script: null, dialogo: null, relato: relato(false, ultimo, null), recusados }
   }
 
-  const atual = () => elenco ? comElenco(elenco, args.chamar) : semElenco(original, args.chamar)
+  const atual = (chamar = args.chamar) => elenco ? comElenco(elenco, chamar) : semElenco(original, chamar)
   if (args.sol === undefined || plano || args.segundos !== 15) return atual()
   const parNaFoto = !bicho && (args.realisticEpisode || ideiaComDupla2812(args.ideia) || conversaExplicita3112(args.ideia))
   if (!dupla && !parNaFoto) return atual()
+  if (args.sol === null) {
+    const inicio = agora()
+    const controle = await atual()
+    Object.assign(controle.relato, { escritor: AI_TEXT_MODELS.writer, escritor_ms: Math.max(0, agora() - inicio) })
+    return controle
+  }
 
-  // A leitura do elenco e a prova são comuns. Cada escritor começa com o pedido limpo e
-  // as mesmas reservas e correções. Só o tempo da rodada do Sol é descontado do relógio antigo.
-  const medirAtual = async (solMs?: number) => {
-    const volta = agora()
-    const reserva = await atual()
-    Object.assign(reserva.relato, { escritor: AI_TEXT_MODELS.writer, escritor_ms: Math.max(0, agora() - volta) })
-    if (solMs !== undefined) reserva.relato.sol_ms = solMs
-    return reserva
-  }
-  if (args.sol === null) return medirAtual()
-  const inicio = agora()
-  fimDoSol = inicio + EXTRA_3112_MS
-  const chamar = solDasFalas3112(args.sol, fimDoSol, agora)
+  // Só o escritor antigo tem correções, contadores e reservas. Os dois novos
+  // passam pelos mesmos leitores, uma vez, sem escrever no estado dele.
   const regra = conversa3112(args.ideia, !!(args.returning || args.realisticEpisode))
-  const pedido = original.map(m => ({ ...m }))
-  pedido[0].content += ' ' + regra
+  const pedido = elenco ? pedidoDasFalas3012(args.ideia, elenco, regra) : original.map(m => ({ ...m }))
+  if (!elenco) pedido[0].content += ' ' + regra
   lembrar(pedido)
-  const candidato = await (elenco ? comElenco(elenco, chamar, regra) : semElenco(pedido, chamar)).catch(() => null)
-  const solMs = Math.max(0, agora() - inicio)
-  const dialogo = candidato?.dialogo
-  if (candidato?.script && dialogo && solMs < EXTRA_3112_MS && dialogo.falantes.length === 2 &&
-      dialogo.secoes.every(s => s.falas.length === 1) && new Set(dialogo.secoes.map(s => s.falas[0].nome)).size === 2 &&
-      !args.parRealista?.some(nome => !dialogo.falantes.includes(nome)) &&
-      (elenco || falasValidas3112(dialogo.secoes.map(s => s.falas[0].fala)))) {
-    Object.assign(candidato.relato, { escritor: 'sol-low', escritor_ms: solMs, sol_ms: solMs })
-    return candidato
+  const valida = (d: Dialogo2511) => d.falantes.length === 2 &&
+    d.secoes.every(s => s.falas.length === 1) && new Set(d.secoes.map(s => s.falas[0].nome)).size === 2 &&
+    !args.parRealista?.some(nome => !d.falantes.includes(nome)) &&
+    (!!elenco || falasValidas3112(d.secoes.map(s => s.falas[0].fala))) &&
+    d.secoes.every(s => {
+      const fala = s.falas[0].fala
+      return !travas.menor(fala) && !travas.figura(fala)
+    })
+  const lerNovo = (raw: string): Pronto | null => {
+    if (elenco) {
+      const lida = lerFalas3012(raw, elenco, limites, travas)
+      if ('recusa' in lida || !lida.bruto || lida.problemas.length) return null
+      raw = lida.bruto
+    }
+    const r = ler(raw, elenco)
+    return 'script' in r && valida(r.dialogo) ? r : null
   }
-  extra = Math.min(solMs, EXTRA_3112_MS + ATRASO_3112_MS)
-  fimDoSol = Infinity
-  tentativas = marcas = 0
-  motivos.length = recusados.length = 0
-  motivo1 = null
-  return medirAtual(solMs)
+  let motivoAtual: RelatoDoDialogo2511['motivo'] = 'chamada'
+  const { valor, medidas, escritor, escritor_ms } = await corrida3112<Pronto>({
+    agora, limiteAtual: t0 + prazo, direto: args.sol, chamar: args.chamar, ler: lerNovo,
+    corpo: { model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700,
+      response_format: elenco ? FORMATO_DAS_FALAS_3012 : formato, messages: pedido },
+    atual: async chamar => {
+      const r = await atual(chamar)
+      motivoAtual = r.relato.motivo ?? 'formato'
+      return r.script && r.dialogo && valida(r.dialogo) ? { script: r.script, dialogo: r.dialogo, marcas: r.relato.marcas_montadas } : null
+    },
+  })
+  const d = valor?.dialogo ?? null
+  const recibo = relato(!!valor, valor ? null : motivoAtual, d)
+  if (recibo.motivos) recibo.motivos = [...recibo.motivos]
+  if (escritor === 'sol-low' || escritor === 'luna-low') {
+    delete recibo.motivos
+    recibo.tentativas = 1
+    recibo.motivo_1a = null
+  }
+  recibo.marcas_montadas = valor?.marcas ?? 0
+  Object.assign(recibo, medidas, { escritor, escritor_ms })
+  return { script: valor?.script ?? null, dialogo: d, relato: recibo, recusados: [] }
 }
