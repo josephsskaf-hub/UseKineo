@@ -41,7 +41,7 @@ function roteiro(n, cenas = planos) {
   ]
   const extras = [
     'The market had already closed.', 'The copper bowl was nearly empty.', 'Her hands ached.',
-    'There were no customers outside.', 'The kitchen filled with smoke.', 'She tied the knot.', '',
+    'The market stalls stood empty.', 'The kitchen filled with smoke.', 'She tied the knot.', '',
   ]
   return titulos.map((h, i) => {
     const fala = n===65 ? curtas[i] : normais[i] + (n===110 && extras[i] ? ' '+extras[i] : '')
@@ -93,6 +93,7 @@ function mundo(fontes = modo("internal"), relogio = {}) {
     return {choices:[{message:{content:content ?? ''}}]}
   }}}}
   const local = createOfflineLoader({
+    evaluationTimeoutMs: process.platform === 'win32' ? 60_000 : undefined,
     source: (r,s) => fontes[r] ?? s,
     globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
@@ -124,7 +125,8 @@ const historico=mundo(antigo), atual=mundo(), off=mundo(modo('off')), publico=mu
 const semCena=mundo({...modo('off'),[W]:antigo[W]})
 const original=async (body, respostas, conta, rota=G, tempos) => {
   const antes=await historico(body,respostas,conta,rota,tempos)
-  if(body.targetSeconds<=15) return antes
+  // A conversa de personagens tem escritor próprio. Aqui vale só a chave da cena desligada.
+  if(body.targetSeconds<=15) return body.voice_mode==='characters' ? semCena(body,respostas,conta,rota,tempos) : antes
   const agora=await semCena(body,respostas,conta,rota,tempos)
   if(rota===G) {
     if (agora.body.palavras3012) {
@@ -138,7 +140,17 @@ const original=async (body, respostas, conta, rota=G, tempos) => {
       assert.equal(JSON.parse(req.messages[1].content).join(' '),body.topic.trim().replace(/\s+/g,' '))
       assert.equal(op.timeout,5000)
       assert.equal(op.maxRetries,0)
-    } else assert.equal(JSON.stringify(agora.chamadas[0]),JSON.stringify(antes.chamadas[0]))
+    } else {
+      const chamada=JSON.parse(JSON.stringify(agora.chamadas[0]) ?? 'null')
+      const sistema=chamada?.req.messages[0]
+      if (sistema?.content.includes('characters including spaces and punctuation, excluding headers and cues.')) {
+        const faixa={30:[82,83,490],35:[95,96,571],45:[123,125,739],60:[165,167,988]}[body.targetSeconds]
+        assert.equal(body.language,'en')
+        const [min,max,teto]=faixa
+        sistema.content=sistema.content.replace('\nKeep '+min+'-'+max+' spoken words within '+teto+' characters including spaces and punctuation, excluding headers and cues.','')
+      }
+      assert.equal(JSON.stringify(chamada),JSON.stringify(antes.chamadas[0] ?? null))
+    }
     assert.equal(agora.status,antes.status)
   }
   return agora
@@ -216,7 +228,7 @@ const casosE = [
   ['e3',normal,{inicio:2000,demora:[34000,14000]},[minimo,cabe],50000],
   ['e4',{...normal,language:'pt',topic:pt.repeat(3)},{plan:'free',demora:[24000,23000]},[minimo,cabe],47000],
   ['e5',pedido,{inicio:46000,demora:[1000]},[cabe],47000],
-  ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],47500],
+  ['e6',{...pedido,targetSeconds:15,voice_mode:'characters',topic:'A lighthouse keeper and a radio operator save a ship in a storm.'},{inicio:1500,dialogo:12000,demora:[34000]},[curto15],46500],
   ['e8',pedido,{inicio:1000,demora:[26000,21000]},[minimo,cabe],48000],
 ]
 const simular=(run,[,body,tempo,textos],conta=externo)=>run(body,textos,conta,G,tempo)
@@ -243,7 +255,7 @@ for(const caso of casosE) {
   assert.equal(a.ms,esperado,id)
   assert.equal(a.body.words,id==='e6'?26:82,id)
   if(id==='e4') assert.equal(a.body.pastedScript,true)
-  if(id==='e6') assert.deepEqual(prazos(a).slice(0,2),[12000,35000])
+  if(id==='e6') assert.deepEqual(prazos(a).slice(0,2),[11000,35000])
   await comparar(atual,caso,a)
   await comparar(off,caso,a)
   const b=await simular(publico,caso)
@@ -373,8 +385,22 @@ async function passagem(run,qual) {
     const r=await run(pedido,[qual==='aumenta'?curto:comprido,roteiro(82,qual==='aumenta'?[]:legado)])
     assert.equal(r.prompts.length,2,qual)
     assert.equal(r.body.script,cabe,qual)
+    if (qual==='corta') {
+      const legadoSemCota=await run({...pedido,revisao_3012:'colado'},[comprido,roteiro(82,legado)])
+      assert.equal(legadoSemCota.body.script,cabe)
+      // A primeira deixa sugerida duplica a segunda após a recuperação das marcas.
+      const repetida=cabe.replace(planos[0],planos[1])
+      const volta=await run(pedido,[comprido,repetida])
+      const anterior=await run(pedido,[comprido,new Error('offline')])
+      assert.equal(volta.prompts.length,2)
+      assert.equal(volta.body.script,anterior.body.script)
+    }
   }
   if(qual==='repara') {
+    // A cota também bloqueia uma tentativa duplicada. Conferir o reparo sem essa proteção.
+    const semCota=await run({...pedido,revisao_3012:'colado'},[ruim,resposta,cabe])
+    assert.equal(semCota.prompts.length,2)
+    assert.equal(semCota.body.script,cabe)
     const r=await run(pedido,[ruim,resposta])
     assert.equal(r.prompts.length,2)
     assert.match(r.prompts[1].at(-1).content,/Repair only.*too short.*repeated shot/)
@@ -481,9 +507,12 @@ async function limites(run,q) {
       assert.equal(r.prompts.length,1,v)
     }
   } else if(q==='semReparo') {
-    const r=await run(pedido,[curto.replace(planos[0],'bread dough').replace(planos[2],planos[1]),ruim,cabe])
-    assert.equal(r.prompts.length,2)
-    assert.equal(r.body.script,ruim)
+    for (const b of [pedido,{...pedido,revisao_3012:'colado'}]) {
+      const r=await run(b,[curto.replace(planos[0],'bread dough').replace(planos[2],planos[1]),ruim,cabe])
+      assert.equal(r.prompts.length,2)
+      assert.equal(r.body.script,ruim)
+      assert.ok(r.avisos.some(a=>String(a).includes('deadline')))
+    }
   }
 }
 const cenarios={semReparo:{demora:[24000,24000,10000]}}
@@ -501,13 +530,13 @@ const mutantes=[
   ['confere',L,'length > secoes.length','length > secoes.length + 1'],
   ['fora',G,'colado.pasted ? null : await (async','false ? null : await (async'],
   ['fora',G,"lerVoiceMode(body.voice_mode) !== 'characters' &&\n          !falasRotuladas2512","true &&\n          !falasRotuladas2512"],
-  ['fora',G,'!falasRotuladas2512(topic) && !hasViralMarkers(topic)','true && !hasViralMarkers(topic)'],
-  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic)','true'],
+  ['fora',G,'          !falasRotuladas2512(topic) && !hasViralMarkers(topic)','          true && !hasViralMarkers(topic)'],
+  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic) &&\n          cenaInteira3012','true &&\n          cenaInteira3012'],
   ['legado',E,'!planosCheios3012(original)','false'],
   ['legado',E,"body.voice_mode === 'characters' ||","false ||"],
   ['secoes',L,'return tentativa ? novo : null','return null'],
   ['verbos',L,"if (letras.test(plano)","if (plano.includes('whispers')) return 'verb'\n  if (letras.test(plano)"],
-  ['semReparo',G,'const prazo = prazoParaReescrever()','const prazo = 35000'],
+  ['semReparo',G,'const prazo = podeEscrever() ? prazoParaReescrever() : null','const prazo = 35000'],
   ['publico',L,'!(casa && campo === false)','campo === true'],
   ['publico',L,'!(casa && campo === false)','true'],
   ['publico',L,'!(casa && campo === false)','campo !== false'],
@@ -530,6 +559,7 @@ const mutantes=[
   ['confere',L,'p.nome !== depois[i].nome','false'],
   ['aumenta',G,'preservarCenas3012(script, reescrito, true)','reescrito'],
   ['corta',G,'preservarCenas3012(atual, aparado, true)','aparado'],
+  ['corta',G,'problemasDeCena3012(salvo).length','false'],
   ['expande',E,'preservarCenas3012(original, expandido)','expandido'],
   ['repara',G,'corrigirCenas3012(script, resposta) ?? script','resposta'],
   ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
