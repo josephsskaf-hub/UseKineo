@@ -30,6 +30,8 @@ async function run({ stage = 'status', status = 403, detail = 'Forbidden', recov
     falModels: allFailed ? [model] : ids.map(() => model), resolutionReference: 'billing-existing',
     authorizedCompletedUrls: (allFailed ? [ids[6]] : ids).map(() => null), response: {} }
   const imports = {
+    '@/lib/internalAccounts': createOfflineLoader()('@/lib/internalAccounts'),
+    '@/lib/espera3112': createOfflineLoader()('@/lib/espera3112'),
     '@/lib/cinematic/aviso3112': aviso,
     '@/lib/cinematic/prazoLongoVidu3112': { encerrarLongo3112: async () => null }, // sem o motor reserva no pedido, nada a encerrar
     // No new jobs are submitted in this diagnostic.

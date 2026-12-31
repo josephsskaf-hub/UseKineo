@@ -534,6 +534,14 @@ interface ComposeBody {
 }
 
 export async function POST(req: NextRequest) {
+  if (req.headers?.get('x-kineo-wait') === 'early') {
+    const { stream3112 } = await import('@/lib/preview3112')
+    return stream3112(send => submitCompose(req, send))
+  }
+  return submitCompose(req)
+}
+
+async function submitCompose(req: NextRequest, sendPreview?: (url: string) => void) {
   // ═══ KINEO-COMPOSE-FALHA-COM-NOME-2026-09-22 — o compose passa a GRAVAR por que morreu ═══
   // Proposta de 22/09 (docs/PROPOSTA-MOTORES-VOLTA-2026-09-22.md): H3 15/09 (2×) e Omni 16/09 despacharam 7/7 e
   // 11/11 na fal e morreram ~40 s depois do claim de compose — o cliente viu `stage=failed` sem texto e o ledger
@@ -3059,7 +3067,22 @@ export async function POST(req: NextRequest) {
       !falaPedida2611 && !faladoPrevisto2611 && !desenhoDoClaim(cinematicBirthClaim.response) &&
       !claimEhMultiBloco0912(cinematicBirthClaim.response) && !linhas2812 && process.env.OPENAI_API_KEY
         ? clipUrls[0] : null
-    const previewCheck = previewClip ? (async () => {
+    const early = previewClip && req.headers.get('x-kineo-wait') === 'early' && sendPreview &&
+      (await import('@/lib/espera3112')).esperaAtiva3112(contaDaCasaExata(user.email))
+    let approved: { veredito: string; ms: number; usd: number } | null = null
+    if (early && previewClip && sendPreview) {
+      const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
+      const { earlyCheck3112 } = await import('@/lib/preview3112')
+      earlyCheck3112(async remaining => {
+        const { conferirNudezDoVideo, extrairQuadrosParaNudez, lerQuadroNoModerador } = await import('@/lib/safety/videoNudity')
+        return conferirNudezDoVideo(previewClip, seconds, {
+          extrair: (url, length) => remaining() ? extrairQuadrosParaNudez(url, length, { timeoutMs: remaining() }) : Promise.resolve(null),
+          ler: (url, timeout) => remaining() ? lerQuadroNoModerador(url, Math.min(remaining(), timeout ?? 8000))
+            : Promise.resolve({ sexual: null, flagged: null }),
+        })
+      }, ({ veredito, ms, usd }) => { approved = { veredito, ms, usd }; sendPreview(previewClip) })
+    }
+    const previewCheck = previewClip && !early ? (async () => {
       const started = Date.now()
       const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
       let timer: ReturnType<typeof setTimeout> | undefined
@@ -4295,8 +4318,8 @@ export async function POST(req: NextRequest) {
     await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
     await checkCreatomateQuota(composeAdmin)
 
-    const preview = previewClip && previewCheck && !filmeFalado2612
-      ? firstLook(source, previewClip, watermarkApplied, await previewCheck) : null
+    const preview = previewClip && (early || previewCheck) && !filmeFalado2612
+      ? firstLook(source, previewClip, watermarkApplied, early ? approved : await previewCheck) : null
     return NextResponse.json({
       render_id: renderId,
       ...(preview ? { first_look: preview } : {}),

@@ -117,7 +117,9 @@ const REGRAS = {
   },
   'visitante e conta recebem o mesmo fluxo em Film e Cartoon'(a) {
     const p = a['app/create/[tab]/page.tsx']
-    return (p.match(/<StudioNaMoldura caixaNova(?! fluxoA=)/g) ?? []).length === 0 && (p.match(/<StudioNaMoldura caixaNova fluxoA=/g) ?? []).length === 2 && (p.match(/<KidsCartoonNaCaixa(?! fluxoA=)/g) ?? []).length === 0
+    const cartoon = '<KidsCartoonNaCaixa espera3112={!!user && esperaAtiva3112(contaDaCasaExata(user.email))} fluxoA={fluxoAVisivel(user?.email)}'
+    return (p.match(/<StudioNaMoldura caixaNova(?! fluxoA=)/g) ?? []).length === 0 && (p.match(/<StudioNaMoldura caixaNova fluxoA=/g) ?? []).length === 2
+      && (p.match(/<KidsCartoonNaCaixa/g) ?? []).length === 1 && p.includes(cartoon)
   },
   'a casca não pede nada ao servidor nem guarda dinheiro'(a) {
     return Object.entries(a).filter(([n]) => n.startsWith(PASTA) && /\.tsx?$/.test(n)).every(([, s]) => !/\bfetch\(|\/api\/|debitVideoCredits|supabase|stripe/i.test(s))
@@ -254,6 +256,7 @@ const CONTRAPROVAS = [
   ['a chave decide certo para visitante, casa e cliente', troca('lib/create/access.ts', "release === 'public' || (!!email && releaseVisible(email, release))", 'true')],
   ['desligada, voltam as caixas anteriores', troca('components/create/StudioNaMoldura.tsx', 'fluxoA ? FilmeNoFluxo : CaixaNovaDoFilme', 'FilmeNoFluxo')],
   ['visitante e conta recebem o mesmo fluxo em Film e Cartoon', troca('app/create/[tab]/page.tsx', '<StudioNaMoldura caixaNova fluxoA=', '<StudioNaMoldura caixaNova x=')],
+  ['visitante e conta recebem o mesmo fluxo em Film e Cartoon', troca('app/create/[tab]/page.tsx', 'fluxoA={fluxoAVisivel(user?.email)} showRecreate=', 'fluxoA={false} showRecreate=')],
   ['a casca não pede nada ao servidor nem guarda dinheiro', troca(PASTA + 'Palco.tsx', "'use client'", "'use client'\nfetch('/api/clips')")],
   ['preço e crédito vêm de quem calcula, nunca escritos', troca('lib/ui/fluxoACopy.json', 'Generar video', 'Generar video $9')],
   ['os marcadores e eventos da caixa anterior continuam', troca(PASTA + 'FilmeNoFluxo.tsx', '<Vai data-testid="studio-simple-generate" onClick={gerar}', '<Vai data-testid="gerar" onClick={gerar}')],

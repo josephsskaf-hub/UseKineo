@@ -47,6 +47,7 @@ async function aba(fonte, tempo) {
   const tab = { log:[], leituras:[], exatas:[], resposta:pending, ativa:{state:'rendering'} }
   const nada = () => {}, ref = current => ({current})
   const mundo = {
+    newWait:false,
     ...a.m('react'), tab, window, document, log:tab.log, URLSearchParams, Date:{ now:()=>zero+tempo.ms },
     setTimeout(fn,ms) { timers.set(fn,tempo.ms+ms); return fn }, clearTimeout(fn) { timers.delete(fn) },
     async fetch(url, init) {
