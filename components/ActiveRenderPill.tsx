@@ -215,7 +215,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
             resumable: data.resumable !== false && Boolean(renderIdLido),
             startedAtMs: Number.isFinite(startedAtMs) ? startedAtMs : Date.now(),
             ...(typeof data.duration === 'number' ? { segundos: data.duration } : {}),
-            ...(typeof data.quality === 'string' ? { motor: data.quality } : {}),
+            ...(typeof data.quality === 'string' ? { motor: data.slow === true ? 'kling4' : data.quality } : {}),
           }
         } else if (data && data.state === 'failed') {
           const failedStartedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')

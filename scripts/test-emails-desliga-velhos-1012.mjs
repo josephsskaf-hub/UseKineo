@@ -7,7 +7,7 @@
  *     - `/api/cron/send-video-rescue`
  *     - `/api/admin/send-hotlead-blast?confirm=SEND&segment=auto&limit=25`
  *     - os 4 crons de `/api/admin/send-black-friday-2026?...` (`bf-day`, `bf-night`, `cyber-day`, `cyber-night`)
- *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12; 53 com a mensagem a novo assinante, 30/12; 55 com o cupom de janeiro pronto antes da virada e conferido no mês, 30/12; 56 com o ensaio diário da casa, 30/12) permanecem idênticos (mesmos paths, schedules e ordem).
+ *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12; 52 com a devolução por qualidade, 27/12; 53 com a mensagem a novo assinante, 30/12; 55 com o cupom de janeiro pronto antes da virada e conferido no mês, 30/12; 56 com o ensaio diário da casa, 30/12 e 57 com a sonda do motor, 31/12) permanecem idênticos (mesmos paths, schedules e ordem).
  *  3. As 3 rotas de API permanecem no disco (desligamento reversível em 1 commit).
  *  4. 8 mutantes reais são mortos (recolocar cada um dos 6 crons individualmente,
  *     apagar um cron vivo ou alterar um schedule).
@@ -27,7 +27,8 @@ const REMOVED_6 = [
   { path: '/api/admin/send-black-friday-2026?confirm=SEND&limit=150&run=cyber-night', schedule: '*/30 0-4 1 12 *' },
 ]
 
-const EXPECTED_REMAINING_50 = [
+const EXPECTED_REMAINING_57 = [
+  { path: '/api/cron/sonda-do-motor', schedule: '* * * * *' },
   { path: '/api/cron/cliente-fantasma?diaria=1', schedule: '10 8 * * *' }, // CLIENTE-FANTASMA-3012: ensaio diário da casa, não é e-mail
   { path: '/api/cron/quality-refunds', schedule: '37 * * * *' }, // DEVOLUCAO-2712: rotina nova, não é e-mail
   { path: '/api/admin/cupom-de-janeiro', schedule: '7,37 * 1,31 1,12 *' }, // JANEIRO-50-3012: só garante o cupom, não é e-mail
@@ -101,8 +102,8 @@ function assertVercelCrons(config) {
       `cron desligado reapareceu em vercel.json: ${banned.path}`,
     )
   }
-  assert.equal(config.crons.length, EXPECTED_REMAINING_50.length, `esperado ${EXPECTED_REMAINING_50.length} crons, achei ${config.crons.length}`)
-  assert.deepEqual(config.crons, EXPECTED_REMAINING_50, 'demais crons divergem da lista exata esperada')
+  assert.equal(config.crons.length, EXPECTED_REMAINING_57.length, `esperado ${EXPECTED_REMAINING_57.length} crons, achei ${config.crons.length}`)
+  assert.deepEqual(config.crons, EXPECTED_REMAINING_57, 'demais crons divergem da lista exata esperada')
 }
 
 const raw = fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')
@@ -112,7 +113,7 @@ assertVercelCrons(parsed)
 for (const rel of KEPT_ROUTES) {
   assert.ok(fs.existsSync(path.join(ROOT, rel)), `rota deve permanecer intacta no disco: ${rel}`)
 }
-console.log(`PASS base: 6 crons desligados ausentes · ${EXPECTED_REMAINING_50.length}/${EXPECTED_REMAINING_50.length} crons restantes idênticos · 3/3 rotas preservadas`)
+console.log(`PASS base: 6 crons desligados ausentes · ${EXPECTED_REMAINING_57.length}/${EXPECTED_REMAINING_57.length} crons restantes idênticos · 3/3 rotas preservadas`)
 
 // Mutantes reais: recolocar qualquer um dos 6 crons, remover um vivo ou alterar schedule
 const mutants = [
