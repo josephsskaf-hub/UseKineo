@@ -258,10 +258,10 @@ async function previewTimeout(mode) {
   }
   readState()
   if (mode !== 'error') {
-    await advance(11999)
+    await advance(55999)
     assert.equal(readState().state, 'writing')
   }
-  await advance(mode === 'error' ? 0 : 12000)
+  await advance(mode === 'error' ? 0 : 56000)
   const failed = readState()
   const fallback = doorUI({ texto:failed, loaded:[] })
   const part = dialog(fallback)
@@ -269,15 +269,15 @@ async function previewTimeout(mode) {
   assert.match(part,/Try loading the scenes again/,mode)
   assert.doesNotMatch(part,/pf-writing/)
   assert.ok(part.includes('Film the rest · '+standard+' today'))
-  assert.equal(calls.length,mode === 'writing' ? 3 : 1)
+  assert.equal(calls.length,mode === 'writing' ? 12 : 1)
   assert.ok(calls.every(signal => signal.aborted))
   assert.equal(timers.size,0)
   retried = true
   failed.retry()
   readState()
-  await advance(12001)
+  await advance(56001)
   late?.({ok:false})
-  await advance(25000)
+  await advance(70000)
   assert.equal(readState().state,'ready')
   assert.equal(readState().retry,undefined)
   cleanup()

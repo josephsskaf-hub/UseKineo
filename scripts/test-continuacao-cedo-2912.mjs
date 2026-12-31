@@ -216,11 +216,13 @@ async function cap(o) {
 }
 async function disabled() {
   const gate = world().load(RELEASE)
-  assert.equal(gate.continuacaoCedoAtiva(false), false)
+  assert.equal(gate.continuacaoCedoAtiva(false), true)
+  assert.equal(gate.continuacaoCedoAtiva(false, 'casa'), false)
+  assert.equal(gate.continuacaoCedoAtiva(false, 'off'), false)
   assert.equal(gate.continuacaoCedoAtiva(true), true)
   assert.equal(gate.continuacaoCedoAtiva(false, 'public'), true)
   const old = { [SRV]: base(SRV), 'lib/filmComplete/server.ts': base('lib/filmComplete/server.ts') }
-  const off = { [RELEASE]: read(RELEASE).replace("'casa' as LiberacaoCedo", "'off' as LiberacaoCedo") }
+  const off = { [RELEASE]: read(RELEASE).replace("'public' as LiberacaoCedo", "'off' as LiberacaoCedo") }
   for (const kind of ['normal','failure','refused','paid','tabs']) {
     const actual = film(off), before = film(old)
     await actual.early()
@@ -253,10 +255,13 @@ function dispatch() {
   }
   const run = new Function(...Object.keys(args),code)
   for (const patch of [{ isPaidUser:true }, { profile:{has_paid:true} }, { body:{dry_run:true} },
-    { contaDaCasaExata2511:()=>false }, { isServiceJob:true }, { req:{headers:{get:()=> 'bot'}} }]) {
+    { contaDaCasaExata2511:()=>false, continuacaoCedoAtiva: casa => args.continuacaoCedoAtiva(casa, "casa") }, { isServiceJob:true }, { req:{headers:{get:()=> 'bot'}} }]) {
     run(...Object.values({...args,...patch}))
     assert.equal(scheduled.length,0)
   }
+  // Every free account gets it now, not only ours.
+  run(...Object.values({...args, contaDaCasaExata2511:()=>false}))
+  assert.deepEqual(scheduled.splice(0),['continuacao-cedo'])
   run(...Object.values(args))
   assert.deepEqual(scheduled,['continuacao-cedo'])
   assert.ok(!/debitVideoCredits|generate-video|checkout\?/.test(read(SRV)+read(LOCK)+read('lib/filmComplete/continuacaoIo2912.ts')))
