@@ -143,6 +143,9 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   }, [actor, coordenada])
   const [probe, setProbe] = useState<Probe>(null)
   const acompanhando = useRef(false)
+  // FILME-PRONTO-NA-FRENTE-3112 — a janela do filme está aberta: nenhuma releitura troca nem tira o cartão até a pessoa fechar.
+  const assistindo = useRef(false)
+  const [aberta, abrir] = useState(false)
   const finishedId = probe?.state === 'completed' ? readyFilmId(probe.videoId) : null
   useEffect(() => {
     if (pathname === '/library' && finishedId) return announceLibraryReady(finishedId)
@@ -189,7 +192,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   const runProbe = useCallback(
     async (force: boolean) => {
       if (aguardaConta) return
-      if (suppressed) return
+      if (suppressed || assistindo.current) return
       if (inFlightRef.current) return
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       const now = Date.now()
@@ -207,6 +210,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
           return
         }
         const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
+        if (assistindo.current) return // abriu enquanto a resposta vinha
         if (naTelaDeCriar && data?.degraded === true) return
         let next: Probe = null
         if (data && data.state === 'rendering') {
@@ -322,7 +326,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   const espera = probe?.state === 'completed' ? probe.esperando : undefined
   const cartao = !!espera && espera.actor === entrega && actor === entrega && !!finishedId &&
     !!probe && probe.state === 'completed' && !!probe.url && Number.isFinite(espera.pronto) &&
-    visto !== finishedId && !jaViu2812(actor, finishedId)
+    (aberta || (visto !== finishedId && !jaViu2812(actor, finishedId)))
   const oculto = home || !!espera || (!!entrega && probe?.state === 'completed') ||
     // O retorno consulta também reproduções e downloads em outro aparelho.
     // Na Library o aviso de pronto é dele. A sonda continua atualizando a coleção.
@@ -399,10 +403,10 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     setFila(null)
   }
 
-  if (entregar && espera && finishedId && probe?.state === 'completed' && probe.url) {
+  if ((entregar || aberta) && espera && finishedId && probe?.state === 'completed' && probe.url) {
     return <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} id={finishedId}
       src={probe.url} title={probe.title} poster={probe.capa} readyAt={espera.pronto} onde={pathname}
-      onSeen={() => anotar(finishedId)} />
+      onOpen={sim => { assistindo.current = sim; abrir(sim) }} onSeen={() => anotar(finishedId)} />
   }
   if (hidden || !probe) {
     if (naCriacao) return <>{naCriacao(null, probe?.state === 'failed' ? probe.failure : null)}</>

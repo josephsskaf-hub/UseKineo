@@ -28,4 +28,13 @@
 .film-ready-notice[data-return-film]:not([data-wide]) .film-ready-notice-content{justify-content:center}
 .film-ready-notice:not([data-wide]) .film-ready-notice-preview video[controls]{object-fit:contain}
 }
+/* No celular o filme em pé é o assunto: ocupa a maior parte da tela, com assistir, baixar e o próximo episódio ainda à vista. */
+@media (max-width:759px){
+.film-ready-notice{max-height:calc(100dvh - 16px)}
+.film-ready-notice:not([data-wide]) .film-ready-notice-preview{height:min(58dvh,620px)}
+.film-ready-notice-content{padding:16px 18px 14px}
+.film-ready-notice-content h2{font-size:22px}
+.film-ready-facts{margin:6px 0 12px;font-size:14px}
+.film-ready-next{margin-top:0;padding-top:4px}
+}
 @media (prefers-reduced-motion:reduce){.film-ready-notice[open]{animation:none}}
