@@ -5,7 +5,8 @@ import { corpoDoSubstituto2512 } from '@/lib/modelosDesligados2512'
 
 export const CANDIDATOS_DE_JANEIRO_2512 = {
   'luna': { modelo: 'gpt-6-luna', esforco: 'none' }, 'luna-low': { modelo: 'gpt-6-luna', esforco: 'low' },
-  'sol': { modelo: 'gpt-6.1-sol', esforco: 'none' }, 'sol-low': { modelo: 'gpt-6.1-sol', esforco: 'low' },
+  // Em 31/12 a OpenAI deixou de aceitar 'none' no Sol: o mínimo dele agora é 'low'.
+  'sol': { modelo: 'gpt-6.1-sol', esforco: 'low' }, 'sol-low': { modelo: 'gpt-6.1-sol', esforco: 'low' },
 } as const
 export type CandidatoDeJaneiro2512 = keyof typeof CANDIDATOS_DE_JANEIRO_2512
 export const candidatoDeJaneiro2512 = (pedido: unknown): CandidatoDeJaneiro2512 | null =>
