@@ -512,7 +512,7 @@ async function suite(change) {
     const semSol = daSol.reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, 'recibo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }, semLeitor)
     // Conferir cada inserção antes de reconstituir a rota do recibo original.
     const semMudanca = [
-      ["import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'\n",""],
+      // a importação da conta da casa já saiu em daSol: as duas peças usam a mesma
       ["    let { data: { user } } = await supabase.auth.getUser()","    const { data: { user } } = await supabase.auth.getUser()"],
       ["    const emailDaConta = user.email\n    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }\n",""],
       ["cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta),","cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email),"],
