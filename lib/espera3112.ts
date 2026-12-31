@@ -72,10 +72,10 @@ export const referencia3112 = (motor: string, duration: number) =>
 
 export type Clock = {
   elapsed: number; target: number | null; motor?: string; progress?: number; fallback?: boolean
-  attempts?: number; switches?: number; notice?: 'switch' | 'retry' | 'estimate'; noticeAt?: number
+  attempts?: number; switches?: number; rolled?: boolean; notice?: 'switch' | 'retry' | 'estimate'; noticeAt?: number
 }
 
-export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false): Clock {
+export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false, motion = false): Clock {
   const seconds = Math.max(previous.elapsed, Math.floor(elapsed))
   if (motor === 'standard' && previous.motor && previous.motor !== 'standard') {
     motor = previous.motor
@@ -97,7 +97,10 @@ export function tick3112(previous: Clock, elapsed: number, estimate: number | nu
     target = Math.max(target ?? seconds, seconds) + delta * 120
     notice = 'retry'
     noticeAt = seconds
-  } else if (estimate && !attempts && !previous.switches && (changed || (previous.fallback && !fallback))) {
+  } else if (motion && !previous.rolled) {
+    // Measured from the first moving take: three in four films are ready within 100 s.
+    target = Math.min(target ?? Infinity, seconds + 100)
+  } else if (estimate && !attempts && !previous.switches && !previous.rolled && (changed || (previous.fallback && !fallback))) {
     if (estimate > (target ?? Infinity)) {
       notice = 'estimate'
       noticeAt = seconds
@@ -105,7 +108,7 @@ export function tick3112(previous: Clock, elapsed: number, estimate: number | nu
     target = estimate
   }
   const progress = Math.max(previous.progress ?? 3, Math.min(97, Math.round(100 * seconds / (target || 600))))
-  return { elapsed: seconds, target, progress, motor, fallback, attempts, switches: (previous.switches ?? 0) + Number(!!switched), notice, noticeAt }
+  return { elapsed: seconds, target, progress, motor, fallback, attempts, ...(motion || previous.rolled ? { rolled: true } : {}), switches: (previous.switches ?? 0) + Number(!!switched), notice, noticeAt }
 }
 
 export function minutes3112(clock: Clock) {
