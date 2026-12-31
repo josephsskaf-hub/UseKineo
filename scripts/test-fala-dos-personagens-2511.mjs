@@ -364,7 +364,7 @@ const mutantes = [
   [MOD, "Only the lines written below are spoken, exactly as written${opcoes.dupla ? '' : ', with the lips in sync'}; no narrator, no other speech, no singing.", ''],
   [MOD, "    if (!p.endsWith(CAUDA_DA_BOCA_2511) || p.slice(0, -CAUDA_DA_BOCA_2511.length).includes('Mouth closed')) return { motivo: 'plano_sem_cauda' }\n", ''],
   [MOD, "    if (doPlano.some((l) => l.ref >= fotos.length || !refs.has(l.ref))) return { motivo: 'falante_fora_do_plano' }\n", ''],
-  [MOD, ".join(' ') : p.slice(0, -CAUDA_DA_BOCA_2511.length)", ".join(' ') : p"],
+  [MOD, ".join(' ') : gesto?.cena || p.slice(0, -CAUDA_DA_BOCA_2511.length)", ".join(' ') : gesto?.cena || p"],
   [MOD, "${quem[r]} listens with the mouth closed.", '${quem[r]} listens.'],
   [MOD, "nota >= 0.9 && inventadas", "nota >= 0.5 && inventadas"],
   // (equivalente: "m > 0" — sem falas a nota já é 0)
