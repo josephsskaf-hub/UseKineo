@@ -1,3 +1,4 @@
+import { extrairAmbiente3112, marcarAmbiente3112 } from './cameraAmbiente3112'
 import { gravarFixos3112, separarFixos3112 } from './continuidade3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 
@@ -53,16 +54,18 @@ export function comReacao3112(cena: { required: readonly string[]; properties: o
 export const MARCA_REACAO_3112 = '; listener '
 /** A pessoa lê a cena na tela de revisão: "listener shake head", sem sublinhado. A leitura aceita as duas formas. */
 export const marcarReacao3112 = (r: Reacao3112) => MARCA_REACAO_3112 + r.replace(/_/g, ' ')
-export function separarReacao3112(marca: string) {
+export function separarReacao3112(marca: string, ambiente = false) {
   const i = marca.search(/;\s*listener\b/i)
   const codigo = i < 0 ? '' : marca.slice(i).replace(/^;\s*listener\b\s*/i, '').trim().replace(/ +/g, '_')
-  return { ...separarFixos3112(i < 0 ? marca : marca.slice(0, i)), reacao: gestoSilencioso3112(codigo) ? codigo : undefined }
+  const base = i < 0 ? marca : marca.slice(0, i)
+  const extra = ambiente ? extrairAmbiente3112(base) : undefined
+  return { ...separarFixos3112(extra?.cena ?? base, ambiente), extras: extra?.dados, reacao: gestoSilencioso3112(codigo) ? codigo : undefined }
 }
 
-export function limparMarcas3112(roteiro: string) {
+export function limparMarcas3112(roteiro: string, ambiente = false) {
   return roteiro.replace(/\[\s*pexels\b[^\]]*\]/gi, trecho => {
-    const { cena, reacao, ...fixos } = separarReacao3112(trecho.slice(0, -1))
-    return cena + gravarFixos3112(fixos) + (reacao ? marcarReacao3112(reacao) : '') + ']'
+    const { cena, reacao, extras, ...fixos } = separarReacao3112(trecho.slice(0, -1), ambiente)
+    return cena + gravarFixos3112(fixos) + (extras ? marcarAmbiente3112(extras) : '') + (reacao ? marcarReacao3112(reacao) : '') + ']'
   })
 }
 
@@ -78,7 +81,7 @@ export function reacoes3112(valores: readonly unknown[], preencher = false) {
   })
 }
 
-export function quadroEmMovimento3112(k: number, fala: string, escuta: string, reacao: Reacao3112, boca: string, humano: boolean, reverso = false, alvo = '', altura = 'table', pose = '') {
+export function quadroEmMovimento3112(k: number, fala: string, escuta: string, reacao: Reacao3112, boca: string, humano: boolean, reverso = false, alvo = '', altura = 'table', pose = '', camera = '') {
   const fechado = reverso && (k === 1 || k === 2)
   const quadro = reverso ? [
     'Wide full-body two-shot.',
@@ -94,7 +97,7 @@ export function quadroEmMovimento3112(k: number, fala: string, escuta: string, r
   const coluna = boca === 'face still' ? 3 : boca === 'beak closed' ? 2 : humano ? 0 : 1
   const gesto = gestos[reacao][coluna]
   const vivo = boca === 'face still' ? 'rocks subtly in place' : pose.startsWith('lying') ? 'blinks and shifts slightly while lying down' : 'blinks and shifts weight naturally'
-  return quadro + (fechado ? ' ' : ` Keep both characters in frame throughout. ${fala} faces the camera while speaking. `) +
+  return (camera || quadro) + (camera || fechado ? ' ' : ` Keep both characters in frame throughout. ${fala} faces the camera while speaking. `) +
     `While ${fala} speaks, ${escuta} ${vivo}, ${boca}. ` +
     (k === 3 ? 'Only after the last word, ' : '') + `${escuta} ${gesto}, ${boca}. ` +
     (k === 3 ? 'Make this the strongest reaction and hold it to the end of this same shot. ' : 'Keep the reaction subtle. ')

@@ -12,9 +12,10 @@ import { candidatoLeitor3012, impedimento3012, lerElenco3012, type ChamarLeitor3
 import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDupla3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
+import { camposAmbiente3112, lerAmbiente3112, marcarAmbiente3112, pedirAmbiente3112 } from './cameraAmbiente3112'
 import { campos3112, encurtar3112, fixos3112, gravarFixos3112, tempoDeFala3112 } from './continuidade3112'
 import { comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
-import { FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
+import { FORMATO_AMBIENTE_3112, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { conversaExplicita3112, corrida3112, PRAZO_DA_CORRIDA_3112_MS, type Medidas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
@@ -765,7 +766,7 @@ export type ChamarModelo = (corpo: { model: string; temperature: number; max_tok
 export async function escreverDialogo2511(args: {
   ideia: string; segundos: number; chamar: ChamarModelo; leitor?: ChamarLeitor3012; casa?: boolean; agora?: () => number
   prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean; dupla?: boolean
-  movimento?: boolean; realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
+  ambiente?: boolean; movimento?: boolean; realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
   sol?: (() => object) | null // ausente = fora do ensaio, null = controle da casa
   anteriores?: string; parRealista?: readonly string[]
 }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
@@ -838,18 +839,20 @@ export async function escreverDialogo2511(args: {
   if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }
   const parNaFoto = !bicho && !!(args.realisticEpisode || ideiaComDupla2812(args.ideia) || conversaExplicita3112(args.ideia))
   const movimento = args.movimento === true && !plano && args.segundos === 15 && (dupla || parNaFoto)
+  const ambiente = movimento && args.ambiente === true
   const manterDois = dupla || movimento
   const original = (bicho ? pedidoDeUmPersonagem2412(args.ideia, args.segundos, plano, dupla) : regua === 'cliente' ? pedidoDoDialogoDoCliente2511(args.ideia, args.segundos, plano) : pedidoDoDialogo2511(args.ideia, args.segundos)).messages
   if (args.realisticEpisode) original[0].content += ' Only the two adults described at the start of the idea speak. Show anyone else silently.'
   const base = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
   const formatoComReacoes = () => {
     const { schema } = base.json_schema, { shots } = schema.properties
-    return { ...base, json_schema: { ...base.json_schema, schema: { ...schema, required: [...schema.required, 'place', 'stays'], properties: {
-      ...schema.properties, ...campos3112, shots: { ...shots, items: comReacao3112(shots.items) },
+    return { ...base, json_schema: { ...base.json_schema, schema: { ...schema, required: [...schema.required, 'place', 'stays', ...(ambiente ? Object.keys(camposAmbiente3112) : [])], properties: {
+      ...schema.properties, ...campos3112, ...(ambiente ? camposAmbiente3112 : {}), shots: { ...shots, items: comReacao3112(shots.items) },
     } } } }
   }
   const formato = movimento ? formatoComReacoes() : base
   if (movimento) original[0].content = original[0].content.replace('{"speakers":', '{"place": string, "stays": string[], "speakers":').replace('"cue": string,', '"cue": string, "reaction": string,') + ' ' + movimentoDoEscritor3112('cue')
+  if (ambiente) original[0].content += pedirAmbiente3112
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   type Pronto = { script: string; dialogo: Dialogo2511; marcas: number }
@@ -888,10 +891,11 @@ export async function escreverDialogo2511(args: {
     // Uma marca embutida na própria ação não pode substituir o campo do schema.
     if (movimento) c.dialogo.secoes.forEach(s => { s.cue = separarReacao3112(s.cue).cena })
     if (comReacoes) {
-      const dados = JSON.parse(raw) as { place?: unknown; stays?: unknown; shots: { reaction?: unknown }[] }
+      const dados = JSON.parse(raw) as Parameters<typeof lerAmbiente3112>[0] & { place?: unknown; stays?: unknown; shots: { reaction?: unknown }[] }
       const planos = dados.shots
-      const fixos = fixos3112(dados, t => travas.menor(t) || travas.figura(t) || marcaNoFalante2412(t, c.dialogo.falantes))
-      c.dialogo.secoes[0].cue += gravarFixos3112(fixos)
+      const barra = (t: string) => travas.menor(t) || travas.figura(t) || marcaNoFalante2412(t, c.dialogo.falantes)
+      c.dialogo.secoes[0].cue += gravarFixos3112(fixos3112(dados, barra, ambiente))
+      if (ambiente) c.dialogo.secoes[0].cue += marcarAmbiente3112(lerAmbiente3112(dados, barra))
       const reacoes = reacoes3112(planos.map(p => p?.reaction))
       c.dialogo.secoes.forEach((s, i) => {
         if (reacoes[i]) s.cue += marcarReacao3112(reacoes[i]!)
@@ -930,7 +934,13 @@ export async function escreverDialogo2511(args: {
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
   }
   if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
-  const formatoDaDupla = movimento ? FORMATO_MOVIMENTO_3112 : FORMATO_DAS_FALAS_3012
+  const formatoDaDupla = ambiente ? FORMATO_AMBIENTE_3112 : movimento ? FORMATO_MOVIMENTO_3112 : FORMATO_DAS_FALAS_3012
+  // O pedido do ambiente acompanha os três escritores, com ou sem corrida.
+  const pedirFalas = (elenco: Elenco3012, regra?: string) => {
+    const conversa = pedidoDasFalas3012(args.ideia, elenco, regra, movimento)
+    if (ambiente) conversa[0].content += pedirAmbiente3112
+    return conversa
+  }
   // Movimento sem corrida. A segunda chamada usa só o saldo dos mesmos sete segundos.
   const limiteSolo = movimento && !args.sol ? Math.min(agora() + PRAZO_DA_CORRIDA_3112_MS, t0 + prazo) : undefined
   const chamarSolo: ChamarModelo = async (corpo, timeout) => {
@@ -953,7 +963,7 @@ export async function escreverDialogo2511(args: {
     // A classificação vale para o elenco inteiro, mesmo com outros erros entre duas respostas.
     let figuraClassificada = false
     const semFigura = 'Do not mention any real person, brand, film, song or known character.'
-    const conversa = pedidoDasFalas3012(args.ideia, falado, undefined, movimento)
+    const conversa = pedirFalas(falado)
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
       if (limiteSolo !== undefined && (vez > 2 || agora() >= limiteSolo)) break
@@ -963,7 +973,7 @@ export async function escreverDialogo2511(args: {
       tentativas = vez
       let raw: string | null = null
       try { raw = await chamar({ model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700, response_format: formatoDaDupla, messages: recado }, Math.min(resta, PRAZO_DA_CHAMADA_3012_MS)) } catch { raw = null }
-      const lida = typeof raw === 'string' ? lerFalas3012(raw, falado, limites, travas, movimento) : null
+      const lida = typeof raw === 'string' ? lerFalas3012(raw, falado, limites, travas, movimento, ambiente) : null
       if (lida && 'recusa' in lida) {
         recusados.push(raw as string); motivos.push(lida.recusa); motivo1 ??= lida.recusa
         if (segundaChance && lida.recusa === 'figura' && !figuraClassificada) {
@@ -1053,7 +1063,7 @@ export async function escreverDialogo2511(args: {
 
   // Com movimento, inclusive o 4o passa pela mesma leitura e disputa uma única correção.
   const regra = conversa3112(args.ideia, !!(args.returning || args.realisticEpisode))
-  const pedido = elenco ? pedidoDasFalas3012(args.ideia, elenco, regra, movimento) : original.map(m => ({ ...m }))
+  const pedido = elenco ? pedirFalas(elenco, regra) : original.map(m => ({ ...m }))
   if (!elenco) pedido[0].content += ' ' + regra
   lembrar(pedido)
   const valida = (d: Dialogo2511) => d.falantes.length === 2 &&
@@ -1075,7 +1085,7 @@ export async function escreverDialogo2511(args: {
           dados.stays.some((x: unknown) => typeof x !== 'string')) return null
     }
     if (elenco) {
-      const lida = lerFalas3012(raw, elenco, limites, travas, movimento)
+      const lida = lerFalas3012(raw, elenco, limites, travas, movimento, ambiente)
       if ('recusa' in lida) {
         if (doAtual) motivoAtual = lida.recusa
         return null
@@ -1094,7 +1104,7 @@ export async function escreverDialogo2511(args: {
   }
   const { valor, medidas, escritor, escritor_ms, corrigiu } = await corrida3112<Pronto>({
     agora, limiteAtual: t0 + prazo, direto: args.sol, chamar: args.chamar, ler: lerCandidato,
-    mensagensComMovimento4o: movimento ? (elenco ? pedidoDasFalas3012(args.ideia, elenco, undefined, true) : original) : undefined,
+    mensagensComMovimento4o: movimento ? (elenco ? pedirFalas(elenco) : original) : undefined,
     corpo: { model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700,
       response_format: elenco ? formatoDaDupla : formato, messages: pedido },
     atual: async chamar => {
