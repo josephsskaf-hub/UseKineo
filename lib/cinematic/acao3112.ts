@@ -61,7 +61,12 @@ export function cenaSegura3112(cena: string, eu: string, outro: string, barra: B
     const segura = fichaSegura(ficha, barra)
     if (segura) fichas.push(nome, segura)
   }
-  const acao = gesto3112(partes.join(', '), eu, outro, barra, contexto + ' ' + lugar)
+  // A história pode pôr quem escuta em ação: 'Lila wants to jump' enquanto Orim fala. A cena pedida fica, com o mesmo crivo.
+  const inteira = partes.join(', ')
+  const olhar = [eu, outro].map(n => ' while ' + n + ' watches').find(s => inteira.endsWith(s)) ?? '' // a direção da casa mostra quem olha
+  const pedida = olhar ? inteira.slice(0, -olhar.length) : inteira
+  const conferir = (a: string, b: string) => { const g = gesto3112(pedida, a, b, barra, contexto + ' ' + lugar); return g === a + ' talks to ' + b ? '' : g + olhar }
+  const acao = (pedida.startsWith(outro + ' ') && conferir(outro, eu)) || conferir(eu, outro) || eu + ' talks to ' + outro
   return [...fichas, acao, lugar, estilo].filter(Boolean).join(', ')
 }
 

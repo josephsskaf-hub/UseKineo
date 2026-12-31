@@ -434,6 +434,30 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
+    // Roteiro no tempo. Conferir os trechos novos antes de desfazer só essas edições.
+    const antes3112 = fonte('89fa820ecdffc005e22c68c758631212752b01b3').split('\n')
+    const linhas3112 = local(ROTA).split('\n')
+    // Linha e tamanho na rota atual, linha e tamanho na base.
+    const recibo3112 = [
+      [65, 2, 65, 1],
+      [87, 1, 86, 1],
+      [798, 8, 797, 0],
+      [807, 1, 798, 1],
+      [809, 1, 800, 1],
+      [816, 1, 807, 1],
+      [818, 2, 809, 0],
+      [1002, 1, 991, 1],
+      [1205, 5, 1194, 1],
+      [1215, 1, 1200, 1],
+      [1221, 2, 1206, 1],
+      [1225, 7, 1209, 0],
+      [1235, 19, 1212, 1],
+      [1290, 1, 1249, 1],
+      [1312, 1, 1271, 0],
+    ]
+    const trechos3112 = recibo3112.map(([i,n]) => linhas3112.slice(i-1,i-1+n))
+    assert.equal(createHash('sha256').update(JSON.stringify(trechos3112)).digest('hex'), '2fbf6955e36417c9d40dde15ebbbce6378944d45a96d84b1bef0229065dadfbc')
+    for (const [i,n,j,m] of recibo3112.reverse()) linhas3112.splice(i-1,n,...antes3112.slice(j-1,j-1+m))
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const transporte = [
       ["import { relerIdade3112, usarQuemFala3112 } from '@/lib/cinematic/quemFala3112'\n", ""],
@@ -447,7 +471,7 @@ async function suite(change) {
     const semLeitor = transporte.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho exato do transporte: ' + de)
       return t.replace(de, para)
-    }, local(ROTA))
+    }, linhas3112.join('\n'))
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
       .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
       .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')
