@@ -30,6 +30,7 @@ export function fixture(options = {}) {
       select() { return query },
       eq(key, expected) { filters.push([key, expected]); predicates.push(row => field(row, key) === expected); return query },
       is(key, expected) { filters.push([key, expected]); predicates.push(row => (field(row, key) ?? null) === expected); return query },
+      lt(key, expected) { predicates.push(row => field(row, key) < expected); return query },
       gte(key, expected) { predicates.push(row => field(row, key) >= expected); return query },
       in(key, expected) { predicates.push(row => expected.includes(field(row, key))); return query },
       limit(count) { limit = count; return query },
@@ -69,13 +70,15 @@ export function fixture(options = {}) {
           for (const row of rows) events.splice(events.indexOf(row), 1)
         }
         if (order) rows = [...rows].sort((a, b) => String(a[order.key]).localeCompare(String(b[order.key])) * (order.ascending ? 1 : -1))
+        const count = rows.length
         if (limit) rows = rows.slice(0, limit)
-        return { data: clone(single ? rows[0] ?? null : rows), error: null }
+        return { data: clone(single ? rows[0] ?? null : rows), count, error: null }
       }).then(resolve, reject) },
     }
     return query
   } }
   const load = createOfflineLoader({
+    source: options.source,
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY: secret, FAL_KEY: options.noKey ? '' : 'synthetic-key', CRON_SECRET: 'offline-cron-secret' },
     mocks: {
       'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
@@ -98,6 +101,7 @@ export function fixture(options = {}) {
       ...(options.mocks ?? {}),
     },
     globals: {
+      AbortSignal,
       Date: class extends Date { constructor(...args) { super(...(args.length ? args : [clockNow])) } static now() { return clockNow } },
       console: { log: (...x) => logs.push(x), warn: (...x) => logs.push(x), error: (...x) => logs.push(x) },
       setTimeout: () => 1, clearTimeout() {},

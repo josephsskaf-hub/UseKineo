@@ -11,7 +11,8 @@ const troca = (t, m) => { assert.equal(t.split(m.de).length, 2, 'alvo único: ' 
 class NextRequest { constructor(url, init = {}) { this.nextUrl = new URL(url); this.body = init.body; this.headers = new Headers(init.headers) } async json() { return JSON.parse(this.body) } }
 const comLeitura = fs.readFileSync
 /** O carregador lê do disco: a contraprova entra por aqui. */
-function comMutante(m, rodar) { fs.readFileSync = (p, ...r) => { const t = comLeitura(p, ...r), nome = String(p).replace(/\\/g, '/'); if (typeof t !== 'string') return t; return m && nome.endsWith(m.rel) ? troca(lf(t), m) : nome.endsWith('lib/cinematic/blocoPerdido2612.ts') ? lf(t) : t }; return Promise.resolve().then(rodar).finally(() => { fs.readFileSync = comLeitura }) }
+let legado3112 = false
+function comMutante(m, rodar) { fs.readFileSync = (p, ...r) => { const t = comLeitura(p, ...r), nome = String(p).replace(/\\/g, '/'); if (typeof t !== 'string') return t; if (legado3112 && nome.endsWith('lib/cinematic/longoNaoCai3112.ts')) return t.replace("'off' = 'public'", "'off' = 'off'"); return m && nome.endsWith(m.rel) ? troca(lf(t), m) : nome.endsWith('lib/cinematic/blocoPerdido2612.ts') ? lf(t) : t }; return Promise.resolve().then(rodar).finally(() => { fs.readFileSync = comLeitura }) }
 
 const IDS = ['old-request-id', 'bloco-1', 'bloco-2']
 /** `jobs[id]` = 'pronto' | 'fila' | 'falhou' (FAILED mudo) | { erro } (COMPLETED com erro) | { http } (o resultado recusa). */
@@ -78,8 +79,12 @@ async function provar(m) {
     { const w = mundo({ jobs: { 'old-request-id': 'pronto', 'bloco-1': { erro: 'insufficient credits, billing' }, 'bloco-2': 'pronto' } }); let r; for (let i = 0; i < 3 && r?.status !== 502; i++) r = await w.consulta(); assert.equal(w.posts.length, 0); assert.equal(r.status, 502); assert.equal(w.devolvidos.length, 1) }
     // B3 — nenhum bloco pronto: o filme inteiro falhou, vale a regra de sempre (devolve, sem comprar tudo de novo)
     { const w = mundo({ jobs: { 'old-request-id': 'falhou', 'bloco-1': 'falhou', 'bloco-2': 'falhou' } }); let r; for (let i = 0; i < 3 && r?.status !== 502; i++) r = await w.consulta(); assert.equal(w.posts.length, 0); assert.equal(r.status, 502); assert.equal(w.devolvidos.length, 1) }
+    // B3b conserva a prova original com a chave nova desligada. Ligada em test-longo-nao-cai-3112.
+    legado3112 = true
+    try {
     // B3b — todos falham por falta de capacidade: cada bloco tem UMA nova vez, nunca duas
     { const jobs = Object.fromEntries(IDS.map((x) => [x, { erro: 'Service at capacity' }])); for (let k = 1; k < 9; k++) jobs['new-request-id-' + k] = { erro: 'Service at capacity' }; const w = mundo({ jobs }); let r; for (let i = 0; i < 14 && r?.status !== 502; i++) { r = await w.consulta(); w.advance(181_000) } assert.equal(r.status, 502); assert.ok(w.posts.length >= 1 && w.posts.length <= 3, String(w.posts.length)); assert.equal(new Set(w.posts.map((p) => p.body.prompt)).size, w.posts.length, 'nenhum bloco duas vezes'); assert.equal(w.devolvidos.length, 1) }
+    } finally { legado3112 = false }
     // B3c — saldo esgotado escondido num 422, e saldo num bloco com falha muda no outro: ninguém é comprado de novo
     for (const jobs of [{ 'old-request-id': 'pronto', 'bloco-1': { http: 422, corpo: 'Exhausted balance. Top up' }, 'bloco-2': 'pronto' }, { 'old-request-id': 'pronto', 'bloco-1': 'falhou', 'bloco-2': { erro: 'insufficient credits' } }]) { const w = mundo({ jobs }); let r; for (let i = 0; i < 3 && r?.status !== 502; i++) r = await w.consulta(); assert.equal(w.posts.length, 0, JSON.stringify(jobs)); assert.equal(r.status, 502); assert.equal(w.devolvidos.length, 1) }
     // B3d — um falhou e outro só demorou (12 min na fila): o que ainda está no motor não ganha outro envio, nem o que falhou; o filme fecha

@@ -47,6 +47,7 @@ export async function submitFalQueueOnce(
   model: string,
   input: Record<string, unknown>,
   onPost?: () => void,
+  singleAttemptSignal?: AbortSignal,
 ): Promise<string> {
   // KINEO-VEO-DESLIGA-1711 — endereço do Veo depois de 17/11: recusa LOCAL e explícita (sem POST, nada enfileirado, nada cobrado).
   if (retiredVideoModel(model) && /video|recast|hailuo|\/h3/i.test(model)) {
@@ -94,6 +95,7 @@ export async function submitFalQueueOnce(
           Accept: 'application/json',
           'Content-Type': 'application/json',
         },
+        ...(singleAttemptSignal && { signal: singleAttemptSignal }),
         body: JSON.stringify(entradaSemConviteDeLetreiro(model, input)), // KINEO-H3-LETREIRO-0611
         cache: 'no-store',
       })
@@ -112,7 +114,7 @@ export async function submitFalQueueOnce(
       payload = {}
     }
 
-    if (response.status !== 429 || attempt >= policy.retries) break
+    if (singleAttemptSignal || response.status !== 429 || attempt >= policy.retries) break
 
     attempt += 1
     const waitMs = rateLimitWaitMs(policy, attempt, response.headers.get('retry-after'))

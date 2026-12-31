@@ -1,3 +1,4 @@
+import { longo3112 } from '@/lib/cinematic/longoNaoCai3112'
 import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 // One failed scene, under the SAME unique compose mutex as the final render.
 // Provider ambiguity retains ownership: no blind re-POST or automatic refund.
@@ -251,6 +252,7 @@ export async function POST(req: NextRequest) {
   if ((loaded.claim.response?.kling4_paid as { version?: unknown } | undefined)?.version === 'kling4_paid_2810') return refused()
   // KINEO-CENA-CLASSICA-2026-09-28 — motor clássico: o payload assinado; família hollywood: a cena assinada, como sempre.
   if (BLOCO_GEMINI_2612.has(slot.model) && !filmeEmBlocos2612(loaded.claim.response)) return refused() // KINEO-BLOCO-PERDIDO-2612
+  if (!servico && longo3112(loaded.claim.response)) return refused() // só o servidor decide a espera e o motor
   const classic = CLASSIC.has(slot.model) || BLOCO_GEMINI_2612.has(slot.model)
   // KINEO-RETENTAR-CENA-1410 — em modo serviço a família hollywood segue a regra da clássica na DÚVIDA: registro antes do gasto,
   // KINEO-RETENTAR-CENA-1410 — POST com prazo de 25 s e, ambíguo, o mutex é SOLTO (o filme vai com as prontas). Sem ninguém na aba

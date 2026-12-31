@@ -26,6 +26,8 @@ export function filmEngineUsed(claim: EngineClaim | null, trustedQuality?: unkno
       if (!engine) return 'unknown'
       engines.add(engine)
     }
+    if (engines.has('kling4') && claim.response?.omni_multibloco_0612 &&
+        Array.isArray(claim.response.scene_retry_replacements) && claim.response.scene_retry_replacements.some(x => x.passo === 'kling')) engines.add('omni')
     if (engines.has('h3_max')) engines.delete('h3_max_reference')
     const [first, ...rest] = [...engines].sort()
     if (!first) return 'unknown'

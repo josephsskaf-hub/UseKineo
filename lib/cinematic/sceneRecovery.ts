@@ -1,3 +1,5 @@
+import { longo3112 } from './longoNaoCai3112'
+import { recuperarLongo3112 } from './recuperarLongo3112'
 // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10].
 // Same recovery for an open tab and the cron. Credit settlement remains with its existing owners.
 import { createHash } from 'node:crypto'
@@ -16,7 +18,7 @@ export function sceneRetryPollIdsMatch(ids: readonly (string | null)[], claim: C
   if (ids.length !== claim.falRequestIds.length) return false
   const history = claim.response?.scene_retry_replacements
   return ids.every((id, i) => id === claim.falRequestIds[i] || typeof id === 'string' && Array.isArray(history) && history.some(h =>
-    h && h.index === i && h.old_request_id === id && h.model === claim.falModels[i]))
+    h && h.index === i && h.old_request_id === id && (h.model === claim.falModels[i] || longo3112(claim.response) && h.passo)))
 }
 
 function markerId(userId: string, generationId: string, p: PlanoDaCena, phase: string): string {
@@ -44,7 +46,8 @@ export async function recoverSceneFailures(a: {
   const originalIds = [...claim.falRequestIds]
   // A concurrent retry changed our snapshot. Poll the new ids before considering compose/refund.
   if (a.failures.some(f => claim.falRequestIds[f.index] !== f.requestId)) return { reenviadas: 0, segurar: true, claim }
-  const hold = await readVerifiedSceneRetryHold(identity)
+  const longo = longo3112(claim.response)
+  const hold = await readVerifiedSceneRetryHold(identity, longo)
   if (hold && now - Date.parse(hold.startedAt) < 120_000) return { reenviadas: 0, segurar: true, claim }
   const { data: rows, error } = await a.db.from('events').select('id,name,created_at,metadata')
     .eq('user_id', a.userId).eq('session_id', a.generationId)
@@ -57,14 +60,20 @@ export async function recoverSceneFailures(a: {
     const prior = rows.find(r => r.name === CENA_RETRY_EVENT && r.metadata?.fase === 'observada' &&
       r.metadata?.scene_index === f.index && r.metadata?.old_request_id === f.requestId && r.metadata?.model === f.model)
     const classe = prior?.metadata?.classe
-    return { ...f, message: classe === 'retentavel' ? 'temporarily unavailable' : classe === 'conteudo' ? 'content policy' : classe === 'saldo' ? 'insufficient funds' : '' }
+    return { ...f, ...(longo && prior && { http: prior.metadata.http ?? f.http }), message: classe === 'retentavel' ? 'temporarily unavailable' : classe === 'conteudo' ? 'content policy' : classe === 'saldo' ? 'insufficient funds' : '' }
   })
   for (const f of failures) {
     const p: PlanoDaCena = { falha: f, classe: classificarFalhaDeCena(f), decisao: 'esperar', tentativa: 1 }
     if (p.classe === 'desconhecida') continue
+    if (longo && rows.some(r => r.id === markerId(a.userId, a.generationId, p, 'observada'))) continue
     await a.db.from('events').insert({ id: markerId(a.userId, a.generationId, p, 'observada'), name: CENA_RETRY_EVENT,
       user_id: a.userId, session_id: a.generationId, path: '/api/cinematic-clip-status',
-      metadata: { fase: 'observada', scene_index: f.index, old_request_id: f.requestId, model: f.model, classe: p.classe } })
+      metadata: { fase: 'observada', scene_index: f.index, old_request_id: f.requestId, model: f.model, classe: p.classe, ...(longo && { http: f.http }) } })
+  }
+  if (longo && failures.length && (failures.some(f => classificarFalhaDeCena(f) === 'retentavel') ||
+      rows.some(r => r.metadata?.fase === 'envio_3112' || r.metadata?.fase === 'teto_3112') ||
+      claim.falModels.some(m => m.startsWith('kling/v4/')))) {
+    return recuperarLongo3112(identity, claim, failures, a.completed, now)
   }
   const previous = rows.filter(r => r.name === SCENE_RETRY_BUDGET_EVENT
     ? Number.isInteger(r.metadata?.scene_index) && [0, 1].includes(r.metadata?.retry_budget_slot) &&
