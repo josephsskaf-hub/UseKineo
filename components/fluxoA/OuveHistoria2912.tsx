@@ -9,16 +9,16 @@ import { useFluxoCopy } from './useFluxoCopy'
 import './ouveHistoria2912.css'
 
 /** A conclusão do filme não depende do áudio. Só a troca de player espera a escolha da pessoa. */
-export function useHistoria2912(geracao: string | null | undefined, pronta: boolean, ativa: boolean, clique?: number | null) {
+export function useHistoria2912(geracao: string | null | undefined, pronta: boolean, ativa: boolean, clique?: number | null, line = false) {
   const [voz, guardar] = useState<Historia2912>()
   const [escolha, escolher] = useState<string>()
   const [ouvindo, ouvir] = useState<string | null>(null)
   const recebe = useCallback((h: Historia2912) => guardar(a => a?.geracao === h.geracao ? a : h), [])
-  const pode = ativa && OUVE_A_HISTORIA_2912 !== 'off'
+  const pode = ativa && (line || OUVE_A_HISTORIA_2912 !== 'off')
   const desta = pode && voz && voz.geracao === geracao ? voz : null
   const aguarda = !!(pronta && desta && ouvindo === desta.geracao)
   const painel = (fotos: readonly FotoDaEspera[], itens: readonly PremiereItem[] = [], assistir?: () => void) => {
-    if (!desta || (pronta && !aguarda)) return null
+    if (line || !desta || (pronta && !aguarda)) return null
     const capas = itens.flatMap((i, n) => i.posterLimpo && i.posterUrl ? [{ cena: n + 1, url: i.posterUrl }] : [])
     return <OuveHistoria key={desta.geracao} voz={desta} inicio={clique ?? desta.inicio} fotos={[...capas, ...fotos]}
       ver={() => {
@@ -28,7 +28,7 @@ export function useHistoria2912(geracao: string | null | undefined, pronta: bool
       }}
       pronta={pronta} aoOuvir={ouvir} falhou={() => { ouvir(null); guardar(undefined) }} />
   }
-  return { escolheu: !!(pronta && desta && escolha === desta.geracao), recebe: pode ? recebe : undefined, aguarda, painel }
+  return { voz: desta, escolheu: !!(pronta && desta && escolha === desta.geracao), recebe: pode ? recebe : undefined, aguarda, painel }
 }
 
 function OuveHistoria({ voz, inicio, fotos, pronta, aoOuvir, falhou, ver }: {

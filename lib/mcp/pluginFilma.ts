@@ -5,7 +5,7 @@ import type { StudioCtx } from '@/lib/mcp/studioTools'
 // or derive the mode from user input. Concurrent public requests see no store.
 // One store per process. A second copy of this module (another bundle, a test
 // loader) would otherwise never see the request that opened the review.
-export const PLUGIN_FILME_ABERTO_3012: 'demo' | 'all' | 'off' = 'demo'
+export const PLUGIN_FILME_ABERTO_3012: 'demo' | 'all' | 'off' = 'all'
 const PLUGIN_REVIEW_3012 = false
 
 type Review = AsyncLocalStorage<{ film?: boolean; account?: StudioCtx }>

@@ -28,6 +28,7 @@ import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRON
 import type { FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, FILME_PRONTO_0912_VERSION, estadoDoConvite } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import s from './premiere.module.css'
+import { Espera3112, type Wait } from '@/components/fluxoA/Espera3112'
 import { EsperaNoFluxo } from '@/components/fluxoA/Espera'
 import EsperaPerguntas0511 from './EsperaPerguntas0511' // KINEO-PERGUNTAS-NA-ESPERA-0511
 
@@ -65,8 +66,8 @@ const NOUN: Record<PremiereSurface, string> = {
 }
 
 /** Título da aba quando fica pronto — o mesmo aviso em todas as telas. */
-export function usePremiereBeacon(ready: boolean, surface: PremiereSurface) {
-  useReadyBeacon(ready, `✓ Your ${NOUN[surface]} is ready`, `Your ${NOUN[surface]} is ready`, { surface }) // KINEO-FILME-PRONTO-0912 — a tela vai nos eventos film_ready_*
+export function usePremiereBeacon(ready: boolean, surface: PremiereSurface, steady = false) {
+  useReadyBeacon(ready, `✓ Your ${NOUN[surface]} is ready`, `Your ${NOUN[surface]} is ready`, { surface, steady })
 }
 
 function useOnce(fn: () => void, when: boolean) {
@@ -93,7 +94,7 @@ function readDeclined(): boolean {
   try { return localStorage.getItem(CONVITE_AVISO_RECUSADO_KEY) === '1' } catch { return false }
 }
 
-export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
+export function PremiereNotify({ surface, steady }: { surface: PremiereSurface; steady?: boolean }) {
   const [perm, setPerm] = useState<Perm>('unsupported')
   const [declined, setDeclined] = useState(false)
   // AVISO-DE-PRONTO-2712 — o aviso que chega com a página fechada depende da inscrição. Sem ela, a tela só promete o que a aba faz sozinha.
@@ -118,6 +119,7 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
     return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
   }
   if (estado === 'aba') {
+    if (steady) return null
     return naLingua(<span key="aba" className={s.foot}>This tab will flash when your {noun} is ready.</span>)
   }
   if (estado === 'nada') return null
@@ -191,6 +193,7 @@ function ItemTile({ item, kind, failedLabel, mudo = false }: { item: PremiereIte
 }
 
 export function PremiereStage(props: {
+  wait3112?: Wait
   firstLook?: ReactNode
   surface: PremiereSurface
   title: string
@@ -230,7 +233,7 @@ export function PremiereStage(props: {
   const { surface, items, kind = 'video' } = props
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const shownAt = useRef<number>(Date.now())
-  const ready = items.filter((i) => i.status === 'ready').length
+  const ready = props.wait3112 ? Number(!!props.wait3112.checkedClip) : items.filter((i) => i.status === 'ready').length
   const total = items.length
   useOnce(() => { shownAt.current = Date.now(); void trackEvent('premiere_shown', { surface, items: total }) }, true)
   useOnce(() => void trackEvent('premiere_first_reveal', { surface, items: total, seconds: Math.round((Date.now() - shownAt.current) / 1000) }), ready > 0)
@@ -238,6 +241,12 @@ export function PremiereStage(props: {
   const fotos = props.layout === 'fluxo' ? props.fotos ?? [] : [], comCapa = items.some((i) => Boolean(i.posterUrl && (!props.desfocarPrevia || i.posterLimpo)))
   useOnce(() => void trackEvent('premiere_first_picture', { surface, seconds: Math.round((Date.now() - shownAt.current) / 1000), pictures: fotos.length, from: fotos.length ? 'early' : comCapa ? 'cover' : 'clip' }), fotos.length > 0 || comCapa || (ready > 0 && !props.desfocarPrevia))
   const pct = props.progress == null ? null : Math.max(3, Math.min(100, Math.round(props.progress)))
+  if (props.wait3112 && (surface === 'film' || surface === 'cartoon')) {
+    const covers = items.flatMap((item, i) => item.posterLimpo && item.posterUrl ? [{ cena: i + 1, url: item.posterUrl }] : [])
+    return <Espera3112 key={props.wait3112.id} wait={props.wait3112} surface={surface}
+      photos={[...fotos, ...covers]}
+      notify={props.notify !== false ? <PremiereNotify surface={surface} steady /> : null} />
+  }
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo firstLook={props.firstLook} rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
     itens={items} prontas={ready} limpa={i => Boolean(i.posterLimpo && i.posterUrl)} proteger={Boolean(props.desfocarPrevia)} aviso={props.notify !== false ? <PremiereNotify surface={surface} /> : null}

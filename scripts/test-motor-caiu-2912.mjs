@@ -117,6 +117,8 @@ function criarMundo(modo3012, mutante, off = false, dia = { total: 0 }, job = GE
         s = s.replace(/(const MOTOR_BOM_DE_NOVO_3012: 'public' \| 'off' = )'(public|off)'/, `$1'${modo3012}'`)
         if (off) s = s.replace(/(const MOTOR_CAIU_2912: 'public' \| 'off' = )'public'/, "$1'off'")
       }
+      // A resposta da época não levava os campos da tela de espera.
+      if (off && f === 'lib/espera3112.ts') s = s.replace("Release = 'public'", "Release = 'off'")
       return s
     },
     mocks: {

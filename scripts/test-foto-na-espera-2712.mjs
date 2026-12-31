@@ -88,14 +88,14 @@ async function confere(a) {
   assert.equal((await vigia({ geracao: () => g, responde: async () => { g = 'g2'; return { ok: true, json: async () => ({ fotos: [{ cena: 1, url: U('a') }] }) } }, passos: async (r, para) => { await r.anda(21_000); para() } })).veio.length, 0, 'foto do pedido anterior não entra no novo')
 
   // ── A rota: só quem fez o pedido lê, e só leitura.
-  const pede = async ({ q = 'g=11111111-2222-4333-8444-555555555555', user = { id: 'dona' }, linhas = [linha(1, U('a'))], erro = null, env = true } = {}) => {
+  const pede = async ({ q = 'g=11111111-2222-4333-8444-555555555555', user = { id: 'dona' }, linhas = [linha(1, U('a'))], erro = null, env = true, modo = null } = {}) => {
     const filtros = []
-    const c = { select: x => (filtros.push(['select', x]), c), eq: (k, v) => (filtros.push([k, v]), c), order: (k, o) => (filtros.push(['order', k, o.ascending]), c), limit: async n => (filtros.push(['limit', n]), { data: linhas, error: erro }) }
+    const c = { select: x => (filtros.push(['select', x]), c), eq: (k, v) => (filtros.push([k, v]), c), in: (k, v) => (filtros.push([k, v]), c), order: (k, o) => (filtros.push(['order', k, o.ascending]), c), limit: async n => (filtros.push(['limit', n]), { data: linhas, error: erro }) }
     const m = carrega(a.rota, {
       'next/server': { NextResponse: { json: (b, o) => ({ b, s: o.status, h: o.headers }) } }, '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
       '@supabase/supabase-js': { createClient: () => ({ from: t => (filtros.push(['from', t]), c) }) }, '@/lib/growth/fotosDaEspera2712': R,
     }, { process: { env: env ? { NEXT_PUBLIC_SUPABASE_URL: 'u', SUPABASE_SERVICE_ROLE_KEY: 'k' } : {} } })
-    return { ...(await m.GET({ nextUrl: new URL('https://site.test/api/film-preview/first?' + q) })), filtros }
+    return { ...(await m.GET({ nextUrl: new URL('https://site.test/api/film-preview/first?' + q), headers: { get: k => k === 'X-Story-Preview' ? modo : null } })), filtros }
   }
   const certa = await pede()
   assert.deepEqual([certa.s, certa.b], [200, { fotos: [{ cena: 1, url: U('a') }], fora: [] }])
@@ -103,6 +103,10 @@ async function confere(a) {
   assert.match(certa.h['Cache-Control'], /private, no-store/)
   assert.deepEqual(certa.filtros.filter(x => ['from', 'session_id', 'user_id', 'name', 'order'].includes(x[0])), [['from', 'events'], ['session_id', '11111111-2222-4333-8444-555555555555'], ['user_id', 'dona'], ['name', 'cinematic_still_critic'], ['order', 'created_at', true]])
   for (const [o, s] of [[{ user: null }, 401], [{ q: '' }, 400], [{ q: 'g=curto' }, 400], [{ q: 'g=1111111122224333844455555555%27--' }, 400], [{ env: false }, 503], [{ erro: { message: 'x' } }, 503]]) { const x = await pede(o); assert.deepEqual([x.s, x.b.fotos], [s, []]); if (s < 500) assert.equal(x.filtros.length, 0) }
+  // A leitura que traz a linha da história junto também só vê o pedido de quem está na conta.
+  const comLinha = await pede({ modo: 'line', linhas: [{ ...linha(1, U('a')), name: 'cinematic_still_critic' }] })
+  assert.deepEqual([comLinha.s, comLinha.b], [200, { fotos: [{ cena: 1, url: U('a') }], fora: [] }])
+  assert.deepEqual(comLinha.filtros.filter(x => ['session_id', 'user_id', 'name'].includes(x[0])), [['session_id', '11111111-2222-4333-8444-555555555555'], ['user_id', 'dona'], ['name', ['cinematic_still_critic', 'cinematic_submission_claim']]])
   assert.doesNotMatch(a.rota, /\.(insert|update|upsert|delete|rpc)\(/)
   // O registro que a rota lê é o do criador do filme, com a geração na sessão.
   assert.ok(a.criador.split("name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId").length >= 4)
@@ -143,7 +147,7 @@ async function confere(a) {
 
   // ── A ligação na tela do filme.
   assert.match(a.tela, /const esperandoFoto = FOTOS_DA_ESPERA_2712 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && Boolean\(initialUserId\) && \(phase === 'generating' \|\| phase === 'fal_polling'\)/)
-  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ historia: historia2912\.recebe, geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto, historia2912\.recebe\]\)/)
+  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ line: newWait, semVoz: newWait && \(voiceMode === 'characters' \|\| aiEngine === 'hollywood'\), historia: historia2912\.recebe, geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto, historia2912\.recebe, newWait, newWait && voiceMode, newWait && aiEngine\]\)/)
   assert.match(a.tela, /const novas = \[\.\.\.\(sceneAnchorsRef\.current \?\? \[\]\), \.\.\.fotosDaEspera\.vistas\.map\(\(f\) => f\.url\)\]\.filter\(/, 'as fotos passam pela mesma conferência das capas')
   assert.match(a.tela, /\}, \[phase, falRequestIds, capasVersao, fotosDaEspera\]\)/)
   // Foto de outro pedido, ou de cena que caiu na montagem, não volta para a sala.
@@ -189,7 +193,8 @@ const estraga = [
   ['não para', troca('regra', 'parar.abort(); clearTimeout(relogio)', '')],
   ['foto do pedido anterior', troca('regra', ' && g === o.geracao()', '')],
   ['uma falha encerra as perguntas', troca('regra', '} catch { /* sem foto, a sala segue como estava */ }', '} catch { return }')],
-  ['lê o pedido de outra pessoa', troca('rota', ".eq('user_id', user.id)", '')],
+  ['lê o pedido de outra pessoa', troca('rota', ".eq('session_id', g).eq('user_id', user.id).eq('name', 'cinematic_still_critic')", ".eq('session_id', g).eq('name', 'cinematic_still_critic')")],
+  ['lê a linha da história de outra pessoa', troca('rota', ".eq('session_id', g).eq('user_id', user.id).in(", ".eq('session_id', g).in(")],
   ['lê sem entrar na conta', troca('rota', 'if (!user) return diz([], 401)', '')],
   ['aceita qualquer texto no endereço', troca('rota', '!/^[0-9a-f-]{16,64}$/i.test(g)', 'false')],
   ['fica guardada no caminho', troca('rota', 'private, no-store, max-age=0', 'public, max-age=60')],

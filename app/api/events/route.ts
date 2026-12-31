@@ -629,6 +629,16 @@ export async function POST(req: NextRequest) {
       body.metadata = { piece, reloaded }
       body.path = '/'
     }
+    if (name === 'espera_momento_visto' || name === 'espera_momento_tocado') {
+      const { moment, seconds, surface } = body.metadata ?? {}
+      if (!['portrait', 'line', 'scene2', 'motion'].includes(moment) || !Number.isInteger(seconds) || seconds < 0 ||
+          (surface !== 'film' && surface !== 'cartoon')) return NextResponse.json({ ok: true, stored: false })
+      const generation = body.metadata?.generation
+      if (name === 'espera_momento_tocado' && (typeof generation !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(generation)))
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { moment, seconds, surface, ...(name === 'espera_momento_tocado' ? { generation } : {}) }
+      body.path = '/create/' + surface
+    }
     if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
       const { seconds, duration, has_photo } = body.metadata ?? {}
       if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0 || typeof has_photo !== 'boolean')
@@ -831,6 +841,13 @@ export async function POST(req: NextRequest) {
       row.path = path?.split(/[?#]/)[0] ?? null
       const saved = await admin.from('events').insert(row)
       return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
+    if (name === 'espera_momento_tocado') {
+      if (!userId) return NextResponse.json({ ok: true, stored: false })
+      row.id = deliveryImpressionId(name + ':' + metadata.moment, userId, metadata.generation)
+      const saved = await admin.from('events').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: !saved.error, stored: !saved.error })
     }
 
     if (name === 'checkout_exit_option_selected' || (name === 'checkout_exit_reason' && 'receipt_id' in metadata)) {

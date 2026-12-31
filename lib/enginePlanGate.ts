@@ -59,6 +59,17 @@ export function isStudioOnlyEngine(engine: string): boolean {
   return STUDIO_ONLY_QUALITIES.has(engine) || STUDIO_ONLY_ENGINE_KEYS.has(engine)
 }
 
+// The cinematic route checks payment or trial access before the account-date gate.
+export const PAID_PLANS: ReadonlySet<string> = new Set([
+  'starter', 'starter_trial', 'basic', 'basic_trial',
+  'pro', 'pro_trial', 'creator', 'creator_trial', 'studio', 'studio_trial',
+])
+
+export function premiumAllowed(paid: boolean, trialActive: boolean) {
+  const TRIAL_UNLOCKS_PREMIUM = true
+  return paid || (TRIAL_UNLOCKS_PREMIUM && trialActive)
+}
+
 export function decideEngineGate(input: EngineGateInput): EngineGateDecision {
   if (!isStudioOnlyEngine(input.engine)) return { allowed: true, reason: 'not_premium' }
   const plan = String(input.plan ?? 'free').toLowerCase()

@@ -20,7 +20,7 @@ export function modeloDaTemporada(parada: AbortSignal, direto: () => unknown = o
         const r = await (doSite() as Cliente).chat.completions.create(corpo, { signal: corte.signal, timeout: ms, maxRetries: 0 })
         return JSON.parse((r.choices?.[0] as { message?: { content?: string } } | undefined)?.message?.content ?? 'null')
       }
-      const fluxo = await (direto() as Fluxo).chat.completions.create({ ...pedidoDoCandidato2512(corpo, quem === 'novo' ? 'sol-low' : 'sol'), stream: true }, { signal: corte.signal, timeout: ms, maxRetries: 0 })
+      const fluxo = await (direto() as Fluxo).chat.completions.create({ ...pedidoDoCandidato2512(corpo, quem === 'novo' ? 'sol-low' : 'luna'), stream: true }, { signal: corte.signal, timeout: ms, maxRetries: 0 })
       let texto = '', dito = 0
       for await (const parte of fluxo) {
         texto += parte.choices?.[0]?.delta?.content ?? ''

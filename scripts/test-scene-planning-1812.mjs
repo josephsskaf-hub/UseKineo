@@ -107,7 +107,7 @@ function world(duration=15) {
   vars.document=target()
   const mod = createOfflineLoader({globals:vars})('lib/create/scenePlanning.ts')
   let detach
-  const state = { pedidoComoCliente3112: () => ({}),
+  const state = { newWait:false, sent:[], setSent3112:id=>state.sent.push(id), pedidoComoCliente3112: () => ({}),
     planoDescartado2912,avatarImageUrl:null,analiseNaRevisaoRef:ref(null),leitura2912:{roteiro(){}},abriu2912:0,phase:'idle',
     storedDelivery: createOfflineLoader()('lib/create/resumeSubmittedFilm2912.ts').storedDelivery,
     relogio2912:ref(null),geracaoInicioRef:ref(null),espera2912:id=>({id,pediu(){},recebido(){}}),
@@ -503,6 +503,7 @@ for (const seconds of [15,30,35,45,60]) {
       assert.equal(timers.size,0)
       continue
     }
+    s.newWait = action === 'navigate'
     const send=s.confirmFilm()
     if (action==='double') await s.confirmFilm()
     if (action==='navigate' || action==='detached-error') detach()
@@ -555,6 +556,7 @@ for (const seconds of [15,30,35,45,60]) {
     }
     const posts=()=>r.filter(x=>x.url==='/api/generate-video-cinematic')
     assert.equal(posts().length,1,action)
+    assert.deepEqual(s.sent,s.newWait ? ['attempt'] : [],action)
     const last=posts()[0]
     assert.equal(last.options.method,'POST')
     const payload=JSON.parse(last.options.body)

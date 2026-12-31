@@ -73,7 +73,7 @@ function confere(a) {
   for (const l of linguas) { const x = monta(l, false, segura, prazo).falas; assert.ok(x[1] !== prazo && x[1].match(/\d+/g).join() === '3,5', l) }
 
   // The time while the request is still being sent, and the slower engine with the wider range.
-  const conta = a.tela.match(/wait=\{([\s\S]*?)\}\n\s*canLeave=/)?.[1], lenta = a.tela.match(/const filmagemLenta = ([^\n]+)\n/)?.[1]
+  const conta = a.tela.match(/<PremiereStage\b[\s\S]*?\s+wait=\{([\s\S]*?)\}\n\s*canLeave=/)?.[1], lenta = a.tela.match(/const filmagemLenta = ([^\n]+)\n/)?.[1]
   assert.ok(conta && lenta && a.palco.includes('tempo={props.wait}'), 'the screen passes the time on')
   const { linhaDoFilme2812 } = roda(a.relogio, { '@/lib/renderWaitCopy': roda(a.tempo) })
   const { tempo } = roda(`export const tempo = (pendingFilm, filmagemLenta, duration, renderWaitTimeOnly, renderWaitStageFootnoteForDuration,

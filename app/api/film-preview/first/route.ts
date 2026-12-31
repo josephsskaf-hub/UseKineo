@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 10
 
-const diz = (fotos: unknown[], status = 200, fora: string[] = [], historia?: Historia2912 | null) => NextResponse.json({ fotos, fora, ...(historia ? { historia } : {}) }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
+const diz = (fotos: unknown[], status = 200, fora: string[] = [], historia?: Historia2912 | null, terminal = false, single = false) => NextResponse.json({ fotos, fora, ...(single ? { singleClip: true } : {}), ...(terminal ? { semHistoria: true } : {}), ...(historia ? { historia } : {}) }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,9 +21,31 @@ export async function GET(req: NextRequest) {
     if (!url || !chave) return diz([], 503)
     const db = createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
     // Em paralelo com as fotos, fora do caminho do despacho e da montagem.
-    const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && req.headers?.get('X-Story-Preview') === '1'
+    const line = req.headers?.get('X-Story-Preview') === 'line'
+    if (line) {
+      // Read the signed claim with the pictures. Never send the claim to the client.
+      const { data, error } = await db.from('events')
+        .select('id,name,user_id,path,session_id,metadata,created_at')
+        .eq('session_id', g).eq('user_id', user.id).in('name', ['cinematic_still_critic', 'cinematic_submission_claim'])
+        .order('created_at', { ascending: true }).limit(61)
+      if (error) return diz([], 503)
+      const rows = data ?? []
+      const photos = fotosAprovadas2712(rows.filter(row => row.name === 'cinematic_still_critic').slice(0, 60))
+      const row = rows.find(row => row.name === 'cinematic_submission_claim')
+      const unavailable = req.headers.get('X-Story-Unavailable') === '1'
+      if (!row) return diz(photos.fotos, 200, photos.fora, null, unavailable)
+      const snapshot = { row, semHistoria: unavailable, singleClip: false }
+      const voice = import('@/lib/ouveHistoriaServer2912')
+        .then(m => m.historiaDoDono2912(db, chave, user, g, true, snapshot)).catch(() => null)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        const story = await Promise.race([voice, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 1200) })])
+        return diz(photos.fotos, 200, photos.fora, story, snapshot.semHistoria, snapshot.singleClip)
+      } finally { clearTimeout(timer) }
+    }
+    const ouvir = (OUVE_A_HISTORIA_2912 !== 'off' && req.headers?.get('X-Story-Preview') === '1')
     const voz = ouvir ? import('@/lib/ouveHistoriaServer2912')
-      .then(m => m.historiaDoDono2912(db, chave, user, g)).catch(() => null) : null
+      .then(m => m.historiaDoDono2912(db, chave, user, g, line)).catch(() => null) : null
     const { data, error } = await db
       .from('events').select('metadata').eq('session_id', g).eq('user_id', user.id).eq('name', 'cinematic_still_critic')
       .order('created_at', { ascending: true }).limit(60)
