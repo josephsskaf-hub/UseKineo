@@ -63,7 +63,7 @@ const css = `
 .talk-wrap a{color:#91bcff;text-underline-offset:4px}
 .talk-wrap nav{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
 .talk-wrap nav a:first-child{font-size:23px;font-weight:800;letter-spacing:-.05em;color:inherit;text-decoration:none}
-.talk-hero{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:clamp(24px,5vw,64px);align-items:center;margin:48px 0}
+.talk-hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(252px,30vw,310px);gap:clamp(24px,5vw,64px);align-items:center;margin:48px 0}
 .talk-wrap h1,.talk-wrap h2,.talk-wrap h3,.talk-wrap p,.talk-wrap figure{margin:0}
 .talk-wrap h1{font-size:clamp(32px,4.3vw,56px);letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
 .talk-wrap h2{font-size:26px;letter-spacing:-.03em;line-height:1.25;margin-bottom:16px}
