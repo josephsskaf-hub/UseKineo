@@ -207,7 +207,7 @@ const contraprovas = [
   ['a linha persegue outra ideia', EDITOR, ' && aindaEhOProximo(texto, parou.texto)\n', '\n', 'linha'],
   ['quem assina é mandado aos planos', LINHA, 'c.contaPaga ? <BuyCreditsLink', 'false ? <BuyCreditsLink', 'assina'],
   ['o 1080p não volta', EDITOR, '    if (saved.hd1080) setHd1080Escolhido(true)', '    if (false) setHd1080Escolhido(true)', 'assina'],
-  ['o pagamento perde o pedido', GERADOR, "editorPlansHref(destino, initialUserId, 'film', id)", 'destino', 'assina'],
+  ['o pagamento perde o pedido', GERADOR, "vinculado ? editorPlansHref(destino, initialUserId, 'film', id) : destino", 'destino', 'assina'],
   ['o episódio volta sem o endereço dele', VOLTA, 'CAIXA + base.busca : null', 'CAIXA : null', 'episodio'],
   ['o episódio aberto direto perde o filme de antes', GERADOR, '...(origem ? { origem } : {}) }, credits)', '...{} }, credits)', 'episodio'],
   ['fechar os planos do desenho não diz nada', DESENHISTA, '  function dismissPlans() {\n    setPlanOwner(null)\n    setFechouPlanos(true)\n', '  function dismissPlans() {\n    setPlanOwner(null)\n', 'desenho'],
