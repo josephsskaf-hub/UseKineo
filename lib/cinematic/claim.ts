@@ -1326,6 +1326,7 @@ export async function releaseCinematicClaim(args: {
   reason: string
   reference?: string
   motivo?: 'conteudo'
+  freeFilmDraft?: { idea: string; script: string }
 }): Promise<CinematicClaimMutation> {
   const loaded = await loadVerifiedCinematicClaim(args)
   if (!loaded.ok || !loaded.claim) return { ok: false, error: loaded.ok ? 'claim not found' : loaded.error }
@@ -1351,8 +1352,11 @@ export async function releaseCinematicClaim(args: {
     }
   }
   // Mesmo estorno, motivo público assinado junto com a transição terminal.
-  const resposta = args.motivo === 'conteudo' && current.response && current.status === 'settled'
-    ? { ...current.response, motivo: 'conteudo' } : null
+  // O roteiro e a ideia ficam no próprio registro assinado da conta, sem criar um filme ou evento de entrega.
+  const resposta = reason === 'free_films_full_today_refunded' && current.status === 'pending' && args.freeFilmDraft?.script
+    ? { generationId: current.generationId, quality: current.quality, fal_request_ids: [], fal_models: [], free_film_draft: args.freeFilmDraft }
+    : args.motivo === 'conteudo' && current.response && current.status === 'settled'
+      ? { ...current.response, motivo: 'conteudo' } : null
   const next = withSignature(args.secret, {
     ...current,
     ...(resposta ? { response: resposta, responseHash: cinematicValueHash(resposta) } : {}),

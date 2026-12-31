@@ -153,9 +153,9 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     if (wasAllowed && choice === 'denied') window.setTimeout(() => window.location.reload(), 300)
   }, [allowed, panelOpen])
 
-  const copy = consentCopyFor(language)
-  const showUi = bannerVisible || panelOpen
   const pathname = usePathname()
+  const copy = consentCopyFor(pathname === '/perrengue' ? 'pt' : language)
+  const showUi = bannerVisible || panelOpen
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
 
   // Antes da pintura: o aviso já nasce no lugar dele, sem passar pelo rodapé.

@@ -84,10 +84,11 @@ caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
   const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, showFilmPlan: true, isStarter: false, isCreator: false, isStudio: false, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
-    origemColada: null, freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, signupReview: false, ...muda }
+    origemColada: null, freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, signupReview: false, filmeAdiado: null, ...muda }
   return new Function(...Object.keys(escopo), js(bloco) + '\nreturn comecaSozinho')(...Object.values(escopo))
 }
 caso('a conta de teste sem filme entra', () => assert.equal(naTela(), true))
+caso('filme guardado para amanhã não começa sozinho', () => { for (const aberto of [true, false]) assert.equal(naTela({ filmeAdiado: { pedido: {}, aberto } }), false) })
 caso('a volta do cadastro segue a mesma regra depois de abrir o roteiro', () => {
   assert.equal(naTela({ signupReview: true }), true)
   for (const muda of [{ showScriptPreview: false }, { hasPaid: true }, { filmPlanEdit: [] }, { filmsDelivered: 1 }]) {
