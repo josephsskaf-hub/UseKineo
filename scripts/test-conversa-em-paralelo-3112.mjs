@@ -129,6 +129,12 @@ for(const papel of ['pilots','bakers']){
   assert.ok(x.soma.venceu,t)
   assert.match(x.atual.script,/First (?:Pilot|Baker):/)
 }
+// Plurais que não terminam em s também são dois iguais.
+for(const [plural,um,kind] of [['fishermen','fisherman','adult_human'],['women','woman','adult_human'],['geese','goose','animal_or_thing'],['mice','mouse','animal_or_thing']]){
+  const ideia='Two '+plural+' talk about dinner.', l=JSON.parse(leitor(ideia,{speakers:[{name:plural,kind}],same_role_pair:true}))
+  assert.equal(S.conferir(ideia,l),true,plural)
+  assert.equal(S.montar3112(ideia,l).a.papel,um)
+}
 for(const t of ['Two schoolkids talk about dinner.','Two young hikers talk about dinner.','Two presidents talk about dinner.','Two hikers and a bear talk about dinner.','Two hikers talk about a wedding.','Two hikers aged 12 talk about a trail.']){
   assert.equal(S.conferir(t,JSON.parse(leitor(t))),false,t)
 }
