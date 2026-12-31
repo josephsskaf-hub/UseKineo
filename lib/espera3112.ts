@@ -44,7 +44,7 @@ export function normal3112(rows: Sample, motor: string, duration: number) {
   }
   let longest: number | null = null
   for (const [id, count] of counts) {
-    if (count * 5 < total) continue
+    if (count * 10 < total) continue
     const value = percentil75(rows, id, duration)
     if (value !== null) longest = Math.max(longest ?? 0, value)
   }
@@ -75,6 +75,12 @@ export type Clock = {
 
 export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false): Clock {
   const seconds = Math.max(previous.elapsed, Math.floor(elapsed))
+  if (motor === 'standard' && previous.motor && previous.motor !== 'standard') {
+    motor = previous.motor
+    retry = previous.attempts ?? 0
+    estimate = previous.target
+    fallback = previous.fallback ?? false
+  }
   const attempts = Math.max(previous.attempts ?? 0, Number(retry) || 0)
   const delta = attempts - (previous.attempts ?? 0)
   const changed = previous.motor && previous.motor !== motor
@@ -86,7 +92,7 @@ export function tick3112(previous: Clock, elapsed: number, estimate: number | nu
     notice = 'switch'
     noticeAt = seconds
   } else if (delta > 0) {
-    target = (target ?? seconds) + delta * 120
+    target = Math.max(target ?? seconds, seconds) + delta * 120
     notice = 'retry'
     noticeAt = seconds
   } else if (estimate && !attempts && !previous.switches && (changed || (previous.fallback && !fallback))) {

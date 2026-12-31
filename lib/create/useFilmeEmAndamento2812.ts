@@ -4,7 +4,7 @@
 // Quem desenha é components/fluxoA/FilmeEmAndamento.tsx, que não fala com o servidor. Só leitura, com a sessão da pessoa; sem resposta, a linha segue com o que já sabe.
 import { useEffect, useRef, useState } from 'react'
 import { lerEmAndamento, type FilmeEmAndamento } from '@/components/library/FilmesEmAndamento'
-import { vigiaDasFotos2712, type Historia2912, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, listaDeFotos2712, type FotoDaEspera, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712'
+import { confirmed3112, restorePhotos3112, vigiaDasFotos2712, type Historia2912, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, listaDeFotos2712, type FotoDaEspera, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712'
 
 const le = (url: string, init?: RequestInit) => fetch(url, { cache: 'no-store', ...init }).then(r => r.ok ? r.json() : null).catch(() => null)
 
@@ -52,10 +52,14 @@ export function useFotosDaHistoria2812(geracao: string | undefined, leitura: unk
   const pedidas = useRef(new Set<string>())
   const recebida = useRef<string>()
   useEffect(() => {
-    pedidas.current = new Set()
-    setFotos(SEM_FOTOS_2712)
-    setConferidas({})
-  }, [geracao])
+    const saved = line && geracao ? restorePhotos3112(geracao) : undefined
+    pedidas.current = new Set(saved?.photos.map(p => p.url))
+    setFotos(saved && geracao ? { pedido: geracao, vistas: saved.photos } : SEM_FOTOS_2712)
+    setConferidas(saved?.checked ?? {})
+  }, [geracao, line])
+  useEffect(() => {
+    if (line && geracao && fotos.pedido === geracao) confirmed3112(geracao, fotos.vistas, conferidas)
+  }, [geracao, line, fotos, conferidas])
   useEffect(() => {
     if (!geracao) return
     if (line) return vigiaDasFotos2712({

@@ -36,6 +36,8 @@ export function useFirstLook(renderId: string | null, phase: string) {
   return {
     clipAt,
     checkedClip: current?.film.clip,
+    checkedWidth: current?.film.width,
+    checkedMark: current?.film.layers?.find(layer => layer.track === 9 && layer.type === 'text'),
     refilming: !!current && refilming,
     // A poll keeps the hook it started with, so a removal is read at call time.
     get active() { return !!current && gone.current !== current.id },

@@ -536,12 +536,12 @@ interface ComposeBody {
 export async function POST(req: NextRequest) {
   if (req.headers?.get('x-kineo-wait') === 'early') {
     const { stream3112 } = await import('@/lib/preview3112')
-    return stream3112(send => submitCompose(req, send))
+    return stream3112((send, withdraw) => submitCompose(req, send, withdraw))
   }
   return submitCompose(req)
 }
 
-async function submitCompose(req: NextRequest, sendPreview?: (url: string) => void) {
+async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/preview3112').SendPreview3112, withdrawPreview?: () => void) {
   // ═══ KINEO-COMPOSE-FALHA-COM-NOME-2026-09-22 — o compose passa a GRAVAR por que morreu ═══
   // Proposta de 22/09 (docs/PROPOSTA-MOTORES-VOLTA-2026-09-22.md): H3 15/09 (2×) e Omni 16/09 despacharam 7/7 e
   // 11/11 na fal e morreram ~40 s depois do claim de compose — o cliente viu `stage=failed` sem texto e o ledger
@@ -1556,6 +1556,7 @@ async function submitCompose(req: NextRequest, sendPreview?: (url: string) => vo
     }
 
     async function rejectBeforeProviderSubmission(response: NextResponse): Promise<NextResponse> {
+      if (response.status === 422) withdrawPreview?.()
       const detail = await response.clone().json().catch(() => null)
       const qualityReasons: Record<string, CinematicQualityReason> = {
         cinematic_timeline_too_short: 'cinematic_timeline_too_short',
@@ -3057,6 +3058,17 @@ async function submitCompose(req: NextRequest, sendPreview?: (url: string) => vo
     }
     // ── end KINEO-HOLLYWOOD-2026-07-09 ──────────────────────────────────────
 
+    // KINEO-TRIAL-WATERMARK-2026-09-07 — a decisão de marca d'água mora AQUI,
+    // uma única vez, lida pelo builder logo abaixo E pela resposta lá no fim.
+    // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
+    // autopromoção do fundador sempre saem marcadas.
+    watermarkApplied =
+      isFreePlanFast ||
+      isTrialRender ||
+      isFreePlanCinematic ||
+      FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
+    let source: Record<string, unknown>
+
     // Only the owner of the accepted submission can start this one extra check.
     // Overlap it with narration and submission. A late verdict is never usable.
     const previewClip = quality === 'cinematic_ai' && !isServiceFinish && !avatarMode &&
@@ -3073,6 +3085,8 @@ async function submitCompose(req: NextRequest, sendPreview?: (url: string) => vo
     if (early && previewClip && sendPreview) {
       const seconds = kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)
       const { earlyCheck3112 } = await import('@/lib/preview3112')
+      const { renderOutputSpecFor } = await import('@/lib/renderProfile')
+      const { aspectSpec } = await import('@/lib/aspect')
       earlyCheck3112(async remaining => {
         const { conferirNudezDoVideo, extrairQuadrosParaNudez, lerQuadroNoModerador } = await import('@/lib/safety/videoNudity')
         return conferirNudezDoVideo(previewClip, seconds, {
@@ -3080,7 +3094,10 @@ async function submitCompose(req: NextRequest, sendPreview?: (url: string) => vo
           ler: (url, timeout) => remaining() ? lerQuadroNoModerador(url, Math.min(remaining(), timeout ?? 8000))
             : Promise.resolve({ sexual: null, flagged: null }),
         })
-      }, ({ veredito, ms, usd }) => { approved = { veredito, ms, usd }; sendPreview(previewClip) })
+      }, ({ veredito, ms, usd }) => {
+        approved = { veredito, ms, usd }
+        sendPreview(previewClip, watermarkApplied, renderOutputSpecFor(aspectRequested).width, aspectSpec(aspectRequested).watermarkY)
+      })
     }
     const previewCheck = previewClip && !early ? (async () => {
       const started = Date.now()
@@ -3929,16 +3946,6 @@ async function submitCompose(req: NextRequest, sendPreview?: (url: string) => vo
     const filmeFalado2612 = Boolean((typeof falaMontada2511 !== 'undefined' && falaMontada2511) || (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412))
     const falaNivelada2612 = filmeFalado2612 && generationId && falaNiveladaLigada2612(contaDaCasaExata(user.email))
       ? await nivelarFala2612(composeClipUrls.filter((u): u is string => typeof u === 'string' && u.trim().length > 0).map((url, k) => ({ url, segundos: falaLongaPronta2412?.emenda.clipes[k] ?? 15 })), { userId: authenticatedUserId, nome: `${generationId}-fala`, guardar: guardarFalaNivelada2612 }) : null
-    // KINEO-TRIAL-WATERMARK-2026-09-07 — a decisão de marca d'água mora AQUI,
-    // uma única vez, lida pelo builder logo abaixo E pela resposta lá no fim.
-    // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
-    // autopromoção do fundador sempre saem marcadas.
-    watermarkApplied =
-      isFreePlanFast ||
-      isTrialRender ||
-      isFreePlanCinematic ||
-      FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
-    let source: Record<string, unknown>
     let composeInputs: ComposeInputs
     try {
       setActiveCaptionFont(language) // KINEO-IDIOMAS-15

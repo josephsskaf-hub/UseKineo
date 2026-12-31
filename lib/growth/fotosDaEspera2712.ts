@@ -70,6 +70,28 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
   return fotos > 0 && !itens.some((i) => i.clipeNitido) && fotos > itens.filter((i) => i.capaNitida).length
 }
 
+type Snapshot3112 = {
+  requests?: number; started?: number; recovered?: boolean; single?: boolean
+  photos?: FotoDaEspera[]; voice?: Historia2912; silent?: boolean
+}
+const mediaKey = (id: string) => 'kineo:photo-reads:' + id
+function snapshot3112(id: string): Snapshot3112 {
+  try { return JSON.parse(sessionStorage.getItem(mediaKey(id)) || '{}') ?? {} } catch { return {} }
+}
+function save3112(id: string, fields: Snapshot3112) {
+  try { sessionStorage.setItem(mediaKey(id), JSON.stringify({ ...snapshot3112(id), ...fields })) } catch { /* optional */ }
+}
+export function forget3112(id: string) {
+  try { sessionStorage.removeItem(mediaKey(id)) } catch { /* optional */ }
+}
+export function confirmed3112(id: string, vistas: readonly FotoDaEspera[], checked: Readonly<Record<string, boolean>>) {
+  save3112(id, { photos: fotosNitidas2712(vistas, checked) })
+}
+export function restorePhotos3112(id: string) {
+  const photos = listaDeFotos2712(snapshot3112(id).photos)
+  return { photos, checked: Object.fromEntries(photos.map(p => [p.url, true])) as Record<string, boolean> }
+}
+
 // Reserve the cold clock query budget until its response arrives.
 const costs = new Map<string, number>()
 function rememberCost(id: string, cost: number) {
@@ -89,24 +111,44 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
   let foto: string | undefined, segunda: string | undefined, single: string | undefined
   let current: string | null = null, requests = 0, started = comeco
   let relogio: ReturnType<typeof setTimeout>
-  const pergunta = async () => {
-    if (o.line && Date.now() - started >= 90_000) return
-    // Aba escondida não tem quem veja: a pergunta espera a pessoa voltar.
-    const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
-    if (o.line && g) {
-      const key = 'kineo:photo-reads:' + g
-      if (current !== g) {
-        current = g
-        requests = 0
-        try {
-          const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
-          if (saved) { requests = saved.requests; started = saved.started }
-        } catch { /* in-memory limit */ }
-      }
-      if (requests >= photoBudget(g, !!o.cartoon) || Date.now() - started >= 90_000) return
-      requests++
-      try { sessionStorage.setItem(key, JSON.stringify({ requests, started })) } catch { /* optional */ }
+  let hidden = !!o.line && typeof document !== 'undefined' && document.hidden
+  let recovered = false, busy = false
+  function resume(g: string) {
+    current = g
+    const saved = snapshot3112(g)
+    requests = saved.requests ?? 0
+    started = saved.started ?? comeco
+    recovered = !!saved.recovered
+    const photos = listaDeFotos2712(saved.photos)
+    if (photos.some(f => f.cena < 2)) foto = g
+    if (photos.some(f => f.cena === 2)) segunda = g
+    if (saved.single) single = g
+    if (saved.silent) recebida = g
+    if (saved.voice?.geracao === g && Array.isArray(saved.voice.palavras) && endereco(saved.voice.url)) {
+      recebida = g
+      o.historia?.(saved.voice)
     }
+  }
+  const complete = (g: string) => foto === g && (o.cartoon || single === g || segunda === g) && (!o.historia || recebida === g)
+  const initial = o.line && o.geracao()
+  if (initial) resume(initial)
+  const pergunta = async () => {
+    if (parar.signal.aborted || busy) return
+    const away = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))()
+    const g = away ? null : o.geracao()
+    if (o.line && away) hidden = true
+    if (o.line && g) {
+      if (current !== g) resume(g)
+      if (requests >= photoBudget(g, !!o.cartoon)) return
+      if (Date.now() - started >= 90_000) {
+        if (!hidden || recovered || snapshot3112(g).photos?.length) return
+        recovered = true
+      } else if (complete(g) || (o.ateOuvir && recebida === g)) return
+      hidden = false
+      requests++
+      save3112(g, { requests, started, recovered })
+    }
+    busy = true
     const ouvir = (o.line || OUVE_A_HISTORIA_2912 !== 'off') && o.historia && recebida !== g
     try {
       const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': o.line ? 'line' : '1', ...(o.line && o.semVoz ? { 'X-Story-Unavailable': '1' } : {}) } } : {}) }) : null
@@ -117,6 +159,10 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
         if (o.line) {
           if (lista.some(f => f.cena < 2)) foto = g
           if (lista.some(f => f.cena === 2)) segunda = g
+          if (j.singleClip || j.semHistoria || j.historia?.geracao === g) save3112(g, {
+            ...(j.singleClip ? { single: true } : {}), ...(j.semHistoria ? { silent: true } : {}),
+            ...(j.historia?.geracao === g ? { voice: j.historia } : {}),
+          })
           if (j.singleClip === true) single = g
           if (j.semHistoria === true) recebida = g
         }
@@ -124,14 +170,14 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
           recebida = g
           o.historia?.(j.historia)
         }
-        if (o.line && foto === g && (o.cartoon || single === g || segunda === g) && (!o.historia || recebida === g)) return
+        if (o.line && complete(g)) return
       }
-    } catch { /* sem foto, a sala segue como estava */ }
+    } catch { /* sem foto, a sala segue como estava */ } finally { busy = false }
     let interval = ENTRE_PERGUNTAS_MS
     if (o.line && g) {
       const left = photoBudget(g, !!o.cartoon) - requests
       if (left <= 0) return
-      if (o.cartoon && left === 1) interval = Math.max(interval, 48_000 - (Date.now() - started))
+      if (o.cartoon && left === 1) interval = Math.max(interval, 60_000 - (Date.now() - started))
       if (!o.cartoon && left <= 3) interval = 12_000
     }
     if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, interval)
@@ -139,7 +185,12 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
   // On Film the estimate replaces one photo poll, even when no picture arrives.
   const delay = o.line && !o.cartoon && !o.ateOuvir ? ENTRE_PERGUNTAS_MS : 0
   relogio = setTimeout(pergunta, (o.antes ?? ANTES_DE_PERGUNTAR_MS) + delay)
-  return () => { parar.abort(); clearTimeout(relogio) }
+  function visibility() {
+    if (document.hidden) hidden = true
+    else if (hidden && !busy && Date.now() - started >= 90_000) { clearTimeout(relogio); void pergunta() }
+  }
+  if (o.line && typeof document !== 'undefined') document.addEventListener('visibilitychange', visibility)
+  return () => { parar.abort(); clearTimeout(relogio); if (o.line && typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibility) }
 }
 
 const estimates = new Map<string, Promise<Record<string, number | null>>>()

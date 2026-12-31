@@ -60,7 +60,7 @@ function checkStage(path, surface) {
   const args={motorEspera:'standard',normalEspera:165,pendingFilm:true,stage:'starting',sent3112:id,
     structuredScriptRef:{current:'Approved script'},script:'Approved script',waiting:{id,start:10,models:[],retry:false},newWait:true,generationAttemptRef:{current:id},
     geracaoInicioRef:{current:10},duration:15,motor3112:model.motor3112,aiEngine:'seedance',phase:'generating',
-    recuperandoLongo:false,firstLook:{refilming:false},retry3112:null,historia2912:{voz:voice},voice}
+    early3112:undefined,serverWatermark:null,recuperandoLongo:false,firstLook:{refilming:false},retry3112:null,historia2912:{voz:voice},voice}
   const evaluate=Function(...Object.keys(args),'return ('+bindings[0]+')')
   const active=evaluate(...Object.values(args))
   assert.equal(active.script,'Approved script')
@@ -95,7 +95,10 @@ function verify(m) {
   assert.equal(m.percentil75(rows.slice(0,9),'omni',15),null)
   assert.equal(m.percentil75(rows.slice(0,10),'omni',15),177)
   const pool=[...sample(38,'omni',120),...sample(12,'kling4',210),...sample(10,'h3',400)]
-  assert.equal(m.normal3112(pool,'standard',15),218)
+  assert.equal(m.normal3112(pool,'standard',15),407)
+  const edge=[...sample(90,'omni',120),...sample(10,'h3',400)]
+  assert.equal(m.normal3112(edge,'standard',15),407)
+  assert.equal(m.normal3112([...edge,...sample(1,'omni',120)],'standard',15),187)
   assert.equal(m.normal3112(pool,'standard',45),null)
   assert.equal(m.referencia3112('standard', 30), 600)
   assert.equal(m.referencia3112('standard', 15), 300)
@@ -110,7 +113,12 @@ function verify(m) {
   assert.equal(m.tick3112(switched,102,220,true,'kling4').noticeAt,101)
   const take=m.tick3112(start,60,150,1,'omni')
   assert.equal(take.target,270)
-  assert.equal(m.tick3112(take,290,150,2,'omni').target,390)
+  assert.equal(m.tick3112(take,290,150,2,'omni').target,410)
+  for(const saved of [last,switched,take]){
+    const restored=m.tick3112(JSON.parse(JSON.stringify(saved)),120,600,2,'standard',true)
+    for(const field of ['motor','target','notice','switches','noticeAt'])assert.equal(restored[field],saved[field],field)
+    assert.equal(m.tick3112(restored,121,600,false,saved.motor).target,saved.target)
+  }
   assert.equal(m.tick3112(take,65,150,2,'omni').target,390)
   assert.equal(m.tick3112(switched,102,220,true,'kling4').target,321)
   assert.ok(switched.progress >= last.progress)
@@ -173,7 +181,9 @@ for(const messages of Object.values(dict)) {
 }
 verify(compile(read(core)))
 const mutants = [
-  ['count * 5 < total','count * 5 <= total'],['count * 5 < total','false'],['Math.max(longest ?? 0','Math.min(longest ?? Infinity'],['times.length < 10','times.length < 9'],
+  ["if (motor === 'standard' && previous.motor","if (false && previous.motor"],
+  ['Math.max(target ?? seconds, seconds)','(target ?? seconds)'],['count * 10 < total','count * 5 < total'],
+  ['count * 10 < total','count * 10 <= total'],['count * 10 < total','false'],['Math.max(longest ?? 0','Math.min(longest ?? Infinity'],['times.length < 10','times.length < 9'],
   ["motor?.reenvio === 'aceito'", "motor?.reenvio === 'enviando'"],
   ["mode === 'internal' && internal","mode === 'internal'"], ['second >= 50','second >= 51'],
   ['second >= 75','second >= 74'], ['if (motion)','if (false)'], ['if (ready)','if (false)'],
@@ -244,13 +254,14 @@ async function mime(text,client) {
     assert.equal(Function('newWait','isNdjson3112','res','return '+gate)(false,isNdjson3112,res),false)
     assert.equal(Function('newWait','isNdjson3112','res','return '+gate)(true,isNdjson3112,res),ok)
     const urls=[]
-    const result=await readCompose3112(res,'one',url=>urls.push(url))
-    assert.deepEqual(urls,ok?['one']:[])
+    const result=await readCompose3112(res,'one',(url,marked)=>urls.push([url,marked]))
+    assert.deepEqual(urls,ok?[['one',true]]:[])
     if(ok)assert.equal(await result.text(),'done')
   }
 }
 const clientSource=read('app/(dashboard)/generate/GenerateClient.tsx')
 await mime(preview,clientSource)
+await assert.rejects(mime(preview.replace('show(checkedClip, watermark !== false','show(checkedClip, watermark === true'),clientSource),assert.AssertionError)
 await assert.rejects(mime(preview.replace(".split(';', 1)[0]",''),clientSource),assert.AssertionError)
 await assert.rejects(mime(preview,clientSource.replace("isNdjson3112(res.headers?.get('content-type'))","res.headers?.get('content-type') === 'application/x-ndjson'")),assert.AssertionError)
 function cartoonGate(text) {
@@ -284,6 +295,40 @@ for(const [from,to] of [["v.veredito === 'limpo'",'true'],['remaining() > 0','tr
   await assert.rejects(verdictProof(mutant),assert.AssertionError)
 }
 const {stream3112,readCompose3112}=offline(previewPath)
+function markProof(text) {
+  const {Espera3112}=offline(viewPath,{react,'@/lib/espera3112':waitModel,'./useFluxoCopy':{useFluxoCopy:()=>s=>s},
+    '@/lib/storyboard3112':{storyboard3112:()=>['Opening']}},globals,text)
+  for(const watermark of [undefined,true,false]){
+    const wait={id:'marked',duration:15,motor:'standard',checkedClip:'one',markWidth:1600,markY:'6%',watermark}
+    const html=renderToStaticMarkup(react.createElement(Espera3112,{wait,surface:'film',photos:[]}))
+    assert.ok(html.includes('<video'))
+    assert.equal(html.includes('usekineo.com/free'),watermark!==false)
+    if(watermark!==false)assert.match(html,/left:50%;top:6%.*width:80%.*font-size:2.5cqw/)
+  }
+}
+markProof(read(viewPath))
+assert.throws(()=>markProof(read(viewPath).replace('wait.watermark !== false','false')),assert.AssertionError)
+for(const watermark of [true,false]){
+  let decline,finish,seen=[]
+  const response=await stream3112((send,stop)=>{
+    decline=stop
+    send('one',watermark,1600,'6%')
+    return new Promise(resolve=>{finish=resolve})
+  })
+  const result=readCompose3112(response,'one',(...args)=>seen.push(args),()=>seen.push('gone'))
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(seen,[['one',watermark,1600,'6%']])
+  decline()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(seen.at(-1),'gone')
+  finish(new Response('refused',{status:422}))
+  assert.equal((await result).status,422)
+  assert.equal(seen.length,2)
+}
+const together=new Response('{"checkedClip":"one"}\n{"status":422,"body":"refused"}',{headers:{'Content-Type':'application/x-ndjson'}})
+assert.equal((await readCompose3112(together,'one',()=>assert.fail('refused preview'))).status,422)
+const refusedFirst=await stream3112(async(send,stop)=>{stop();send('one',false,1080,'5%');return new Response('no',{status:422})})
+assert.equal(refusedFirst.status,422)
 const plain=new Response('done')
 assert.equal(await stream3112(async()=>plain),plain)
 let finish
@@ -298,6 +343,8 @@ assert.equal(result.status,409);assert.equal(await result.text(),'final')
 const compose=read('app/api/compose/route.ts')
 assert.ok(compose.includes('previewClip && !early ?') && compose.includes('early ? approved : await previewCheck'))
 assert.ok(compose.includes('cinematicBirthClaim.authorizedCompletedUrls[0] === clipUrls[0]'))
+assert.ok(compose.indexOf('    watermarkApplied =') < compose.indexOf('const previewClip ='))
+assert.ok(compose.includes('if (response.status === 422) withdrawPreview?.()'))
 const block=compose.slice(compose.indexOf('const previewClip ='),compose.indexOf('// Step 1 — Scale the voiceover script'))
 async function admission(overrides={}, internal=true) {
   let calls=0, published=[]
@@ -307,15 +354,16 @@ async function admission(overrides={}, internal=true) {
     req:{headers:{get:key=>key==='x-kineo-wait'?'early':'1'}},firstLookEnabled:()=>true,contaDaCasaExata:()=>internal,
     clipUrls:['one'],falaPedida2611:false,faladoPrevisto2611:false,desenhoDoClaim:()=>false,claimEhMultiBloco0912:()=>false,
     linhas2812:null,process:{env:{OPENAI_API_KEY:'offline'}},kling4TrialClipSecondsFromClaim:()=>15,CHECK_LIMIT_MS:10000,
-    sendPreview:url=>published.push(url),...overrides
+    aspectRequested:'9:16',watermarkApplied:true,sendPreview:(url,marked)=>published.push(marked?url:'clean'),...overrides
   }
-  const deps={'@/lib/preview3112':offline(previewPath),'@/lib/espera3112':waitModel,
+  const deps={'@/lib/renderProfile':{renderOutputSpecFor:()=>({width:1080})},'@/lib/aspect':{aspectSpec:()=>({watermarkY:'5%'})},'@/lib/preview3112':offline(previewPath),'@/lib/espera3112':waitModel,
     '@/lib/safety/videoNudity':{conferirNudezDoVideo:async()=>{calls++;return {veredito:'limpo',ms:1,usd:0}}}}
   const {run}=offline('admission.ts',deps,context,'export async function run(){'+block+';return previewCheck}')
   const original=await run()
   await new Promise(resolve=>setImmediate(resolve))
   return [calls,published,!!original]
 }
+assert.deepEqual(await admission({watermarkApplied:false}),[1,['clean'],false])
 assert.deepEqual(await admission(),[1,['one'],false])
 assert.deepEqual(await admission({},false),publicMode?[1,['one'],false]:[1,[],true])
 for(const opts of [{clipUrls:['other']},{clipUrls:['one','two']},{falaPedida2611:true},{desenhoDoClaim:()=>true},
@@ -340,7 +388,7 @@ const signing=load('@/lib/cinematic/claim')
 const storyPath='lib/ouveHistoriaServer2912.ts'
 const narration=Object.fromEntries(['cinematic/claim','vozDoFilmeCurto','narration/generoDoNarrador0112','textLanguage','scriptParser','vozGemini2212','kling4TrialScript','vozDoFilmeLongo2612','audioNoCliqueServer','compose'].map(name=>['@/lib/'+name,load('@/lib/'+name)]))
 function signed(kind,duration) {
-  const ids=duration===15?['one']:['one','two'], models=ids.map(()=>'seedance'), urls=ids.map(()=>null)
+  const ids=duration===15&&kind!=='pair'?['one']:['one','two'], models=ids.map(()=>'seedance'), urls=ids.map(()=>null)
   const r={quality:'cinematic_ai',generationId:id,voiceover_script:words.join(' '),language:'en',verbatim:true,
     ...(kind==='long'?{}:{narration_voice:{vertical:null,speed_factor:1}}),kids_cartoon:kind==='cartoon',
     ...(kind==='dialogue'?{kling4_trial:{fala_2511:true}}:{}),fal_request_ids:ids,fal_models:models,clip_word_starts:[0],duration}
@@ -372,6 +420,49 @@ for (const [reason,anchor] of [['cut','if (!cut)'],['speed','!== 1)'],['retake',
   await refused(reason,read(storyPath))
   await assert.rejects(refused(reason,read(storyPath).replace(anchor+' return terminal()',anchor+' return null')),assert.AssertionError)
 }
+function memory3112(){
+  const map=new Map()
+  return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),contents:()=>[...map.values()].join('')}
+}
+function storedProof(text) {
+  const sessionStorage=memory3112(), api=offline(photosPath,{}, {sessionStorage},text)
+  const photo={cena:1,url:'https://offline.invalid/ok'}, raw={cena:2,url:'https://offline.invalid/raw'}
+  api.confirmed3112(id,[photo,raw],{[photo.url]:true,[raw.url]:false})
+  assert.ok(!sessionStorage.contents().includes('raw'))
+  assert.deepEqual(api.restorePhotos3112(id).photos,[photo])
+  assert.deepEqual(api.restorePhotos3112('other').photos,[])
+  api.forget3112(id)
+  assert.equal(sessionStorage.contents(),'')
+}
+storedProof(read(photosPath))
+assert.throws(()=>storedProof(read(photosPath).replace('photos: fotosNitidas2712(vistas, checked)','photos: vistas')),assert.AssertionError)
+async function hiddenProof(text,cartoon,hadPhoto=false) {
+  let now=0,listener,requests=0,next
+  const sessionStorage=memory3112()
+  const document={hidden:false,addEventListener:(_,fn)=>{listener=fn},removeEventListener:()=>{listener=null}}
+  const lib=offline(photosPath,{}, {document,sessionStorage,Date:{now:()=>now},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{}},text)
+  const mount=()=>lib.vigiaDasFotos2712({line:true,cartoon,geracao:()=>id,historia(){},recebe(){},
+    busca:async()=>{requests++;return {ok:true,json:async()=>({})}}})
+  const stop=mount()
+  now=next.at;await next.fn()
+  if(hadPhoto)lib.confirmed3112(id,[{url:'https://offline.invalid/photo',cena:1}],{'https://offline.invalid/photo':true})
+  document.hidden=true;listener()
+  now=210000
+  document.hidden=false;listener()
+  await new Promise(r=>setImmediate(r))
+  stop()
+  assert.equal(requests,hadPhoto?1:2)
+  const again=mount()
+  document.hidden=true;listener()
+  now=310000
+  document.hidden=false;listener()
+  await new Promise(r=>setImmediate(r))
+  again()
+  assert.equal(requests,hadPhoto?1:2)
+  assert.ok(requests+6<=(cartoon?8:15))
+}
+for(const cartoon of [false,true])for(const photo of [true,false])await hiddenProof(read(photosPath),cartoon,photo)
+await assert.rejects(hiddenProof(read(photosPath).replace('recovered = !!saved.recovered','recovered = false'),false),assert.AssertionError)
 async function timeoutProof(text) {
   let now=0,next,requests=0
   const lib=offline(photosPath,{}, {Date:{now:()=>now},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{}},text)
@@ -379,18 +470,20 @@ async function timeoutProof(text) {
     busca:async()=>{requests++;return {ok:true,json:async()=>({singleClip:true})}}})
   while(next&&next.at<=120000){const item=next;next=null;now=item.at;await item.fn()}
   stop()
-  assert.equal(requests,2)
+  assert.equal(requests,3)
 }
 await timeoutProof(read(photosPath))
 await assert.rejects(timeoutProof(read(photosPath).replaceAll('90_000','120_000')),assert.AssertionError)
 const cases=[
   ['narrated',15,100,44,20,12,6],['dialogue',15,100,null,20,9,3],
   ['long',60,200,null,41,13,9],['cartoon',35,180,44,0,8,7],
+  ['pair',15,100,44,20,13,9],
 ]
 async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath),warm=false,noPhotos=false,story=read(storyPath),route=read(waitPath)}={}) {
   let now=0,next,queries=0,lines=0,heard=0
+  const sessionStorage=memory3112(), times=[]
   const cartoon=kind==='cartoon', row=signed(kind,duration), refresh=[]
-  const clock={Date:class extends Date {static now(){return now}},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{next=null}}
+  const clock={sessionStorage,Date:class extends Date {static now(){return now}},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{next=null}}
   const env={Date:clock.Date,process:{env:ENV_FALSO}}
   const db={from(table){
     assert.equal(table,'events')
@@ -399,7 +492,7 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
       queries++
       if(filter){refresh.push([filter,n]);return {data:[]}}
       const data=n===61?[row]:[]
-      for(const [cena,at] of [[0,32],[2,56]]) if(!noPhotos&&now>=at*1000&&(cena===0||duration!==15))data.push({name:'cinematic_still_critic',metadata:{cena,url_final:'https://offline.invalid/'+cena,estado_final:'PASS'}})
+      for(const [cena,at] of [[0,32],[2,56]]) if(!noPhotos&&now>=at*1000&&(cena===0||row.metadata.fal_request_ids.length>1))data.push({name:'cinematic_still_critic',metadata:{cena,url_final:'https://offline.invalid/'+cena,estado_final:'PASS'}})
       return {data}
     }}
     return q
@@ -429,8 +522,11 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
     assert.ok(read('lib/create/useFilmeEmAndamento2812.ts').includes('if (!geracao) return'))
     return 0
   }
-  const stop=lib.vigiaDasFotos2712({line:active,cartoon,geracao:()=>id,recebe(){},historia:()=>heard++,
+  const stop=lib.vigiaDasFotos2712({line:active,cartoon,geracao:()=>id,recebe(photos){
+      if(active)lib.confirmed3112(id,photos,Object.fromEntries(photos.map(p=>[p.url,true])))
+    },historia:()=>heard++,
     busca:async(url,init)=>{
+      times.push(now)
       if(init.headers?.['X-Story-Preview']==='line')lines++
       const body=await first.GET({nextUrl:new URL(url,'https://offline.invalid'),headers:new Headers(init.headers)})
       return {ok:true,json:async()=>body}
@@ -440,6 +536,23 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
     await current.fn()
   }
   stop()
+  if(active && !noPhotos){
+    const before=queries, key='kineo:photo-reads:'+id
+    if(cartoon&&!warm)assert.deepEqual(times,[20000,60000])
+    assert.ok(sessionStorage.getItem(key))
+    now=95000
+    const restored=offline(photosPath,{}, {...clock,fetch:async url=>({ok:true,json:()=>get(url)})},source)
+    await restored.medirEspera3112(id,'standard',duration)
+    assert.equal(restored.restorePhotos3112(id).photos[0].cena,0)
+    let replay
+    const stopReload=restored.vigiaDasFotos2712({line:true,cartoon,antes:0,geracao:()=>id,recebe(){},historia:v=>{replay=v},
+      busca:async()=>{queries++;return {ok:false}}})
+    while(next && next.at<=200000){const item=next;next=null;now=item.at;await item.fn()}
+    stopReload()
+    assert.equal(queries,before,kind+' no read on reload')
+    assert.equal(replay?.geracao,voiceAt?id:undefined)
+    if(voiceAt)assert.equal(replay.palavras.at(-1).word,'light.')
+  }
   if(active){
     assert.equal(heard,Number(!!voiceAt),kind+' voice')
     if(!voiceAt)assert.equal(lines,1,kind+' terminal')
@@ -453,7 +566,7 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
 for(const row of cases){
   const today=await reads(row,false,{source:baseline(photosPath)}), fresh=await reads(row,true), warm=await reads(row,true,{warm:true})
   assert.equal(await reads(row,false),today)
-  console.log(row[0],today,fresh,warm)
+  console.log(row[0],today,fresh,warm,'reload +0')
   assert.deepEqual([today,fresh,warm],row.slice(4))
   for(const warm of [true,false])await reads(row,true,{noPhotos:true,warm})
 }
@@ -597,6 +710,18 @@ function screen(voice, pics, mode) {
         show(i,{surface,duration,done:true});check(get('#finished')&&!playing,'immediate')
       }
     }
+    const cachedKey=id=>'kineo:photo-reads:'+id
+    function Lifecycle({id,finished}){useNormal3112(!finished,'standard',15,id,finished);return null}
+    const mount=(id,finished=false)=>flushSync(()=>root.render(h(Lifecycle,{id,finished})))
+    mount('first')
+    sessionStorage.setItem(cachedKey('first'),'{}')
+    mount('second')
+    check(!sessionStorage.getItem(cachedKey('first')),'discard previous film')
+    sessionStorage.setItem(cachedKey('second'),'{}')
+    mount('second',true)
+    check(!sessionStorage.getItem(cachedKey('second')),'discard finished film')
+    reset();show(32);flushSync(()=>get('.ew-photo img').dispatchEvent(new Event('error')))
+    check(!get('.ew-photo img'),'expired photo')
     reset();show(50);click('Hear the first line');await new Promise(r=>setTimeout(r,5))
     check(host.textContent.includes('Nobody')&&!host.textContent.includes('Until')&&cuts.at(-1)[2]===4.35,'cut')
     flushSync(()=>latest.onended());show(58);check(host.textContent.includes('The rest is being filmed.'),'end')

@@ -408,7 +408,7 @@ import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { motor3112 } from '@/lib/espera3112'
 import { isNdjson3112, readCompose3112 } from '@/lib/preview3112'
 import { Espera3112, useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
-import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
+import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, confirmed3112, restorePhotos3112, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { firstLookBrowser, useFirstLook } from '@/components/premiere/FirstLook2912'
 import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
@@ -1952,7 +1952,7 @@ export default function GenerateClient({
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
-  const [early3112, setEarly3112] = useState<{ id: string; url: string }>()
+  const [early3112, setEarly3112] = useState<{ id: string; url: string; watermark: boolean; width: number; y: string }>()
   const [sent3112, setSent3112] = useState<string | null>(null)
   const [retry3112, setRetry3112] = useState<{ id: string; count: number }>()
   function noteRetry3112(id: string | null, reported?: number) {
@@ -3108,7 +3108,7 @@ export default function GenerateClient({
   const preparingScenes = confirmouNaRevisaoRef.current > 0 && (phase === 'analyzing' || phase === 'options' || phase === 'scripting')
   const motorEspera = motor3112(aiEngine, phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing'
     ? [...falModelsRef.current, falModelRef.current] : [])
-  const normalEspera = useNormal3112(newWait && (preparingScenes || isProcessingPhase(phase)), motorEspera, duration, generationAttemptRef.current)
+  const normalEspera = useNormal3112(newWait && (preparingScenes || isProcessingPhase(phase)), motorEspera, duration, generationAttemptRef.current, newWait && (phase === 'failed' || phase === 'done'))
   const baseTabTitleRef = useRef<string | null>(null)
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -7211,10 +7211,10 @@ export default function GenerateClient({
               body: JSON.stringify(composePayload),
             })
             if (newWait && isNdjson3112(res.headers?.get('content-type'))) {
-              res = await readCompose3112(res, clipUrls[0], url => {
+              res = await readCompose3112(res, clipUrls[0], (url, watermark, width, y) => {
                 if (!cancelled && composeGenerationId && composeGenerationId === generationAttemptRef.current)
-                  setEarly3112({ id: composeGenerationId, url })
-              })
+                  setEarly3112({ id: composeGenerationId, url, watermark, width, y })
+              }, () => { if (!cancelled) setEarly3112(undefined) })
             }
             data = await res.json().catch(() => null) as Record<string, unknown> | null
             {
@@ -16147,6 +16147,19 @@ export default function GenerateClient({
   // KINEO-UM-QUADRO-3011 [revisor] — o "More" volta fechado a cada filme (o <details> desmonta fora do 'done' sem disparar onToggle)
   useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])
 
+  const mediaId3112 = newWait && isProcessingPhase(phase) ? generationAttemptRef.current : null
+  useEffect(() => {
+    if (!mediaId3112) return
+    const { photos, checked } = restorePhotos3112(mediaId3112)
+    if (!photos.length) return
+    photos.forEach(p => capasPedidasRef.current.add(p.url))
+    setCapasConferidas(old => ({ ...old, ...checked }))
+    setFotosDaEspera(old => juntaFotos2712(old, mediaId3112, photos))
+  }, [mediaId3112])
+  useEffect(() => {
+    if (mediaId3112 && fotosDaEspera.pedido === mediaId3112) confirmed3112(mediaId3112, fotosDaEspera.vistas, capasConferidas)
+  }, [mediaId3112, fotosDaEspera, capasConferidas])
+
   // KINEO-CAPA-CONFERIDA-3011 [CEO 30/11] — assim que as cenas têm capa (scene_anchor_urls), o servidor confere cada uma no moderador com a
   // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
   useEffect(() => {
@@ -16172,8 +16185,7 @@ export default function GenerateClient({
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
     return vigiaDasFotos2712({ line: newWait, semVoz: newWait && (voiceMode === 'characters' || aiEngine === 'hollywood'), historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
   }, [esperandoFoto, historia2912.recebe, newWait, newWait && voiceMode, newWait && aiEngine]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
-  // até encontrar a voz do mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+  // Na recarga durante a montagem, recupera a voz do mesmo pedido.
   useEffect(() => {
     if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
     return vigiaDasFotos2712({
@@ -18756,6 +18768,9 @@ export default function GenerateClient({
                   sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,
                   script: structuredScriptRef.current ?? submitted?.topic ?? prompt,
                   retry: Math.max(Number(!!(recuperandoLongo || firstLook.refilming)), retry3112?.id === generationAttemptRef.current ? retry3112?.count ?? 0 : 0),
+                  watermark: firstLook.checkedClip ? !!firstLook.checkedMark || serverWatermark !== false : early3112?.watermark,
+                  markWidth: firstLook.checkedClip ? firstLook.checkedWidth : early3112?.width,
+                  markY: firstLook.checkedClip ? firstLook.checkedMark?.y : early3112?.y,
                   voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
                 } : undefined}
                 firstLook={firstLook.panel}

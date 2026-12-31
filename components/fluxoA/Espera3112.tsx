@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { minutes3112, momento3112, primeiraFrase3112, referencia3112, retryNotice3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
-import { medirEspera3112, carregarVoz3112, type FotoDaEspera, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
+import { forget3112, medirEspera3112, carregarVoz3112, type FotoDaEspera, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { useFluxoCopy } from './useFluxoCopy'
 import { storyboard3112 } from '@/lib/storyboard3112'
 import copy from '@/lib/ui/espera3112.json'
@@ -15,6 +15,7 @@ export type Wait = {
   id: string; start?: number | null; duration: number; motor: string
   script: string; sent: boolean; pending: boolean; normal: number | null
   retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string
+  watermark?: boolean; markWidth?: number; markY?: string
 }
 type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean; touched?: Moment[] }
 
@@ -26,7 +27,14 @@ function restore(id: string, start?: number | null): Memory {
   return { start: start ?? Date.now(), clock: { elapsed: 0, target: null }, seen: [] }
 }
 
-export function useNormal3112(enabled: boolean, motor: string, duration: number, id?: string | null) {
+export function useNormal3112(enabled: boolean, motor: string, duration: number, id?: string | null, finished = false) {
+  const last = useRef<string>()
+  useEffect(() => {
+    if (last.current && (finished || (id && id !== last.current))) forget3112(last.current)
+    if (finished && id && last.current !== id) forget3112(id)
+    if (finished) last.current = undefined
+    else if (enabled && id) last.current = id
+  }, [enabled, finished, id])
   const [estimate, setEstimate] = useState<{ key: string; motors: Record<string, number | null> }>()
   const key = id + '/' + duration
   useEffect(() => {
@@ -142,7 +150,9 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const url = wait.checkedClip
   const motion = url && url !== broken ? url : undefined
   const moment = momento3112(elapsed, !!portrait, !!line, !!second, !!motion, false)
-  const photo = (moment === 'scene2' || (motion && elapsed >= 75)) && second ? second : portrait
+  const [expired, expire] = useState<string>()
+  const candidate = (moment === 'scene2' || (motion && elapsed >= 75)) && second ? second : portrait
+  const photo = candidate?.url === expired ? undefined : candidate
   const displayed = photo && photo.url === loadedPhoto
   const index = Math.min(Math.floor(elapsed / 9), Math.max(0, cards.length - 1))
   const scene = t('Scene #').replace('#', String(index + 1))
@@ -238,7 +248,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
         <i aria-hidden="true">{cards.map((_, i) => <b key={i} data-lit={i <= index || undefined} />)}</i>
       </div>}
       {photo && <div className="ew-photo" hidden={!displayed}>
-        <img key={photo.url} src={photo.url} onLoad={() => setLoadedPhoto(photo.url)} alt={t(photo.cena === 2 ? 'Scene 2, coming up' : 'Your character')} />
+        <img key={photo.url} src={photo.url} onLoad={() => setLoadedPhoto(photo.url)} onError={() => expire(photo.url)} alt={t(photo.cena === 2 ? 'Scene 2, coming up' : 'Your character')} />
         {caption && !motion && moment !== 'line' && <p dir="auto" className="ew-caption" aria-live="polite">{caption}</p>}
       </div>}
       {motion && <button className="ew-play" data-loading={playingClip !== motion && !paused || undefined} data-playing={playingClip === motion || undefined} type="button" aria-label={t(paused ? 'Play' : 'Pause')} onClick={() => {
@@ -253,6 +263,11 @@ export function Espera3112({ wait, surface, photos, notify }: {
           disablePictureInPicture disableRemotePlayback onContextMenu={e => e.preventDefault()}
           onPlaying={() => { setPlayingClip(motion); pause(false) }}
           onPause={() => pause(true)} onError={() => markBroken(motion)} />
+        {wait.watermark !== false && <strong aria-hidden="true" style={{ position: 'absolute', left: '50%', top: wait.markY || '5%',
+          transform: 'translate(-50%, -50%)', width: '80%', textAlign: 'center', color: 'rgba(255,255,255,0.92)',
+          fontFamily: 'Montserrat, var(--font-manrope, Manrope), sans-serif', fontWeight: 700, fontSize: (4000 / (wait.markWidth || 1080)) + 'cqw', lineHeight: 'normal' }}>
+          <b style={{ background: 'rgba(13,13,20,0.55)', padding: '.12em .28em', borderRadius: '.18em', fontWeight: 700 }}>usekineo.com/free</b>
+        </strong>}
         <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
       </button>}
     </div>

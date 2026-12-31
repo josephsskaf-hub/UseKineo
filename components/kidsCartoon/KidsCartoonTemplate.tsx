@@ -308,7 +308,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [order, setOrder] = useState<{ id: string; start: number; models: string[]; retry: number; retryIds?: string }>()
   const [voice, setVoice] = useState<Historia2912>()
   const motorEspera = motor3112('seedance', order && (stage === 'clips' || stage === 'composing') ? order.models : [])
-  const normalEspera = useNormal3112(newWait && ['starting', 'clips', 'composing'].includes(stage), motorEspera, duration, order?.id)
+  const normalEspera = useNormal3112(newWait && ['starting', 'clips', 'composing'].includes(stage), motorEspera, duration, order?.id, newWait && (stage === 'failed' || stage === 'done'))
   const waiting = newWait && (stage === 'starting' || stage === 'clips' || stage === 'composing') ? order : undefined
   const photos = useFotosDaHistoria2812(waiting?.id, waiting?.id, setVoice, true)
   useReadyTitle3112(newWait && stage === 'done' && !!videoUrl)
