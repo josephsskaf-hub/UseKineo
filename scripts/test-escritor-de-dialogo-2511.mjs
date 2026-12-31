@@ -435,25 +435,25 @@ async function suite(change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
     // Roteiro no tempo. Conferir os trechos novos antes de desfazer só essas edições.
-    const antes3112 = fonte('89fa820ecdffc005e22c68c758631212752b01b3').split('\n')
+    const antes3112 = fonte('9b8a1b2fa8adbc5474cd3a5f648dc8edf9f01a72').split('\n')
     const linhas3112 = local(ROTA).split('\n')
     // Linha e tamanho na rota atual, linha e tamanho na base.
     const recibo3112 = [
-      [65, 2, 65, 1],
-      [87, 1, 86, 1],
-      [798, 8, 797, 0],
-      [807, 1, 798, 1],
-      [809, 1, 800, 1],
-      [816, 1, 807, 1],
-      [818, 2, 809, 0],
-      [1002, 1, 991, 1],
-      [1205, 5, 1194, 1],
-      [1215, 1, 1200, 1],
-      [1221, 2, 1206, 1],
-      [1225, 7, 1209, 0],
-      [1235, 19, 1212, 1],
-      [1290, 1, 1249, 1],
-      [1312, 1, 1271, 0],
+      [64, 2, 64, 1],
+      [86, 1, 85, 1],
+      [794, 8, 792, 0],
+      [803, 1, 794, 1],
+      [805, 1, 796, 1],
+      [812, 1, 803, 1],
+      [814, 2, 804, 0],
+      [998, 1, 987, 1],
+      [1201, 5, 1190, 1],
+      [1211, 1, 1196, 1],
+      [1217, 2, 1202, 1],
+      [1221, 7, 1204, 0],
+      [1231, 19, 1208, 1],
+      [1286, 1, 1245, 1],
+      [1308, 1, 1266, 0],
     ]
     const trechos3112 = recibo3112.map(([i,n]) => linhas3112.slice(i-1,i-1+n))
     assert.equal(createHash('sha256').update(JSON.stringify(trechos3112)).digest('hex'), '2fbf6955e36417c9d40dde15ebbbce6378944d45a96d84b1bef0229065dadfbc')
