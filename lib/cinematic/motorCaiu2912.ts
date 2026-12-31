@@ -14,6 +14,8 @@ export type Motor2912 = {
   porta?: boolean
   reenvio?: 'enviando' | 'aceito' | 'incerto' | 'sem_pedido'
   reenviosFala?: number
+  /** Os pedidos que o reenvio da fala já trocou. A aba pode estar com qualquer um deles. */
+  anteriores?: string[]
   falhaFala?: { erro: string; apos: number; semSinal?: boolean }
   falhaNarrada?: { erro: string; apos: number }
   segundaChance?: { apos: number } & (
