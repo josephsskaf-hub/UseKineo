@@ -345,7 +345,7 @@ for (const [arquivo, de, para] of [
 {
   const pagina = ler('app/admin/page.tsx'), completo = ler('app/admin/completo/page.tsx'), menu = ler('components/admin/AdminShell.tsx')
   const porta = pagina.indexOf('if (!user || !isAdminEmail(user.email)) return')
-  certo(porta > 0 && porta < pagina.indexOf('<Painel />') && !/serviceClient|computeCeoData/.test(pagina), 'a página confere a porta antes da tela e não lê número')
+  certo(porta > 0 && porta < pagina.search(/<Painel(?: \/)?>/) && !/serviceClient|computeCeoData/.test(pagina), 'a página confere a porta antes da tela e não lê número')
   certo(completo.includes('await computeCeoData()') && completo.includes('<FluxoPaisComprador />') && completo.includes('<LiveNowPanel') && completo.includes('if (!user || !isAdminEmail(email))'), 'o painel anterior segue inteiro em /admin/completo')
   const rotas = raiz => fs.readdirSync(raiz, { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(`${raiz}/${d.name}/page.tsx`)).map(d => '/admin/' + d.name)
   const faltam = [...rotas('app/admin'), ...rotas('app/(dashboard)/admin')].filter(r => r !== '/admin/ceo' && !menu.includes(`'${r}'`))
