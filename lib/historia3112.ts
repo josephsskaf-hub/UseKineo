@@ -1,5 +1,6 @@
 import { falasRotuladas2512 } from './escritorDoFilme2512'
 import { ideiaEmLista2512 } from './roteiroTresPartes2512'
+import { maxWordsForShortFilm } from './durationByEngine'
 import { contarLetras3112 } from './roteiroPorLetras3112'
 import { LANGUAGE_NAMES, narrationWordCount, detectNarrationLanguage, type NarrationLanguage } from './textLanguage'
 import { lerLingua2612 } from './linguaDoTexto2612'
@@ -28,7 +29,7 @@ Tell it like a person telling a friend: present tense, short words, a little hum
 Most secrets are about people. Do not bring in an animal unless the idea has one.
 Filmable: one place, one or two objects, simple actions. Nothing that must be read on screen: no letters, notes, names, labels, signs or dates, unless the idea has them. No children, sons or daughters unless the idea has them. Things behave as in real life unless the idea is fantasy.
 Never name the meaning. Do not use: symbol, honor, legacy, memory, tradition, eternal, hope, reminder, history, past, silence, echo, forgotten, timeless, love. No question marks.
-place: the one place where all three shots happen and its light, 8 to 12 words. It never changes.
+place: the one place where all three shots happen, what stands behind the character there, and its light, 10 to 14 words. It never changes.
 s1, s2, s3: what the camera sees in each shot, 8 to 14 words each: who (same looks every time), doing what. Do not describe the place or the light again. Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.
 
 Examples of the level we want (never reuse their plots):
@@ -81,7 +82,7 @@ export function entraHistoria3112(body: Record<string, unknown>, ideia: string, 
 type Faixa = { min: number; max: number }
 export function faixaHistoria3112(lingua: NarrationLanguage, porta?: Faixa | null) {
   if (['ja', 'zh', 'yue', 'th'].includes(lingua)) return null
-  return { min: Math.max(34, porta?.min ?? 0), max: 48 }
+  return { min: Math.max(34, porta?.min ?? 0), max: Math.min(48, maxWordsForShortFilm(15, lingua)) } // o filme recusa acima do teto da língua
 }
 type Pedido = {
   ideia: string

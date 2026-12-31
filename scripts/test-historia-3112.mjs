@@ -13,7 +13,7 @@ assert.match(atual,chave)
 const comModo = modo => atual.replace(chave,"$1'"+modo+"'")
 const fonte = comModo('internal')
 const sha = texto => createHash('sha256').update(texto).digest('hex')
-const shaSistema = '1c39504842f7951f29ee714943a49ba74545dae142d906727fd582bf35f7b75c'
+const shaSistema = 'ea43bb778a79b7cf52709b8c6f95f8203c216aa98760cbd5804fd61128d738d5'
 const shaSchema = '9129d172c345a7e17d7435689fa73494154f17e1c8aa5b6b66e717c70965b61d'
 assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
@@ -113,6 +113,7 @@ async function regras(h) {
   assert.equal(h.faixaHistoria3112('en').min,34)
   assert.equal(h.faixaHistoria3112('en',{min:40,max:44}).min,40)
   assert.equal(h.faixaHistoria3112('pt',{min:31,max:32}).max,48)
+  assert.deepEqual(['en','tr','de'].map(l=>h.faixaHistoria3112(l).max),[48,45,47])
   assert.ok(entra(ideia,{engine:'seedance'}))
   const ja = await tentar({l1:'パン屋は毎晩パンを置く。',l2:'彼は袋をドアに結びつける。',l3:'隣の老人が杖で袋を取る。'},{lingua:'ja',faixa:{min:1,max:56}})
   assert.equal(ja.historia.motivo,'ok')
@@ -373,7 +374,7 @@ const mutantes=[
   ['l && l !== lingua','false'],['decideSexualContentRefusal(script).refuse','false'],
   ["'[Pexels: ' + cena.trim()","'[' + cena.trim()"],
   ["body.engine !== 'cinematic_ai' && body.engine !== 'seedance'","false"],
-  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['max: 48','max: 44'],
+  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
   ["'ja', 'zh', 'yue', 'th'","'ja', 'zh', 'th'"],['!comando.test(cena.trim())','true'],
   ['ideia ? 60 : 40','ideia ? 60 : 60'],['relato.letras > tetoLetras','relato.letras >= tetoLetras'],
   ["menorCerto(fala, lingua)","false"],["(?![^\\r\\n]*\\[[ \\t]*Pexels\\b)",""],
