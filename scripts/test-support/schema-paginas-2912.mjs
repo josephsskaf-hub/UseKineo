@@ -8,17 +8,17 @@ const asset = path => new URL('../../public' + path, import.meta.url)
 
 // Aberturas de 29/12, independentes do gerador. Datas da versão da prévia em origin/main
 // (SHAs em HouseVideoSchema). A publicação de Turkmenistan consta no sitemap de vídeos.
-const lion = ['/home-zero/ideias/leao.mp4', '2026-12-23']
-const train = ['/home-zero/estacao-d.mp4', '2026-12-23']
+const lion = ['/home-zero/ideias/leao.mp4', '2026-12-23T00:00:00+00:00']
+const train = ['/home-zero/estacao-d.mp4', '2026-12-23T00:00:00+00:00']
 const films = {
-  home: ['/home-zero/baleia-d.mp4', '2026-12-23'],
-  'text-to-video-shorts': ['/previews/studio-kling4-werewolf-kid.mp4', '2026-10-30'],
+  home: ['/home-zero/baleia-d.mp4', '2026-12-23T00:00:00+00:00'],
+  'text-to-video-shorts': ['/previews/studio-kling4-werewolf-kid.mp4', '2026-10-30T00:00:00+00:00'],
   'faceless-video-generator': ['/videos/example-turkmenistan.mp4', '2026-07-16T00:00:00.000Z'],
-  'ai-video-generator': ['/previews/galeria/filme-mary-celeste.mp4', '2026-11-10'],
-  chatgpt: ['/previews/home-card-trailer-film.mp4', '2026-11-05'],
+  'ai-video-generator': ['/previews/galeria/filme-mary-celeste.mp4', '2026-11-10T00:00:00+00:00'],
+  chatgpt: ['/previews/home-card-trailer-film.mp4', '2026-11-05T00:00:00+00:00'],
   pricing: lion, 'kineo-in-claude': lion, 'made-with-kineo': lion,
   'how-to-make-ai-videos-in-claude': train, 'claude-connector': train,
-  originals: ['/home-zero/raposinha-d.mp4', '2026-12-23'],
+  originals: ['/home-zero/raposinha-d.mp4', '2026-12-23T00:00:00+00:00'],
 }
 const faqCount = { home: 13, 'text-to-video-shorts': 7, 'faceless-video-generator': 5, chatgpt: 1, 'how-to-make-ai-videos-in-claude': 7 }
 
