@@ -1,0 +1,801 @@
+execucao 52970289029 · tipos failure · montagem failure
+
+## RESUMO
+total 681 · verdes 449 · novos 22 · vermelhos nos dois 210 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-formulario-antigo-fora-2912.mjs
+test-saida-da-parede-2712.mjs
+test-cartoon-igual-film-0812.mjs
+test-cinematic-terminal-proof-2026-09-11.mjs
+test-scene-planning-1812.mjs
+test-cartoon-so-plano-0411.mjs
+test-episodio-pronto-2912.mjs
+test-ouve-historia-2912.mjs
+test-recusa-do-motor-2812.mjs
+test-voz-no-desenho-2512.mjs
+test-foto-na-espera-2712.mjs
+test-retorno-oferta-mesmo-filme-0712.mjs
+test-conta-e-comeca-3012.mjs
+test-narracao-pronta-2812.mjs
+test-cartao-chatgpt-fora-do-filme-2412.mjs
+test-espera-3112.mjs
+test-fluxo-a-2312.mjs
+test-acertos-auditoria-3012.mjs
+test-botoes-2-2912.mjs
+test-espera-pode-sair-2412.mjs
+test-cinematic-poll-diagnostic-2026-09-11.mjs
+test-prazo-da-aba-3112.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-film-ready-reveal-notif-0912.mts
+test-llm-fallback-2026-09-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pais-na-visita-0312.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-refazer-cena-2710.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-roteiro-curto-undo-2210.mjs
+test-studio-novo-3011.mts
+test-temas-iguais-1811.mjs
+test-watch-home-1311.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-entradas-tela-nova-1011.mjs
+test-citacoes-c4-0612.mjs
+test-compra-sem-seedance-1111.mjs
+test-download-oferta-2810.mjs
+test-estreia-download-1911.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-parede-v1-2026-09-23.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-private-file-share.mjs
+test-script-preflight.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-na-moldura-1011.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-paginas-1011.mjs
+test-ads-nota9-2110.mjs
+test-contador-voz-2026-09-28.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-idiomas-15-2026-09-17.mjs
+test-citacoes-formatos-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-fluxo-leva1-3010.mts
+test-google-porta-1711.mjs
+test-home-3-cards-1910.mjs
+test-home-resume-studio.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-2010.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-pessoa-falando-tela-1211.mjs
+test-primeiro-filme-1310.mjs
+test-recarga-desenho-1211.mjs
+test-tela-nova-1011.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-em-alta-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-paginas-2311.mjs
+test-desenho-fala-publico-2412.mjs
+test-emails-regiao-1310.mjs
+test-estreia-3110.mjs
+test-fluxo-leva2-3010.mts
+test-home-welcome-goal-router.mjs
+test-kit-bf-contract-2810.mjs
+test-library-aba-b-0612.mjs
+test-paid-upgrade-reason.mjs
+test-recarga-pagante-0111.mts
+test-remix-paginas-3110.mjs
+test-restauracao-2026-09-09.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trial-watermark.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-first-film-free-offer.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-clip-na-moldura-1011.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-duas-portas-1310.mjs
+test-events-identity-stamp.mjs
+test-gpt-loja-2026-09-24.mjs
+test-local-business-ad-brief.mjs
+test-motores-geo-2026-10-06.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pais-sem-gratis-1310.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-reserva-com-imagem-2011.mjs
+test-seedance-15s-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-prompt-limit.mjs
+test-watch-media-1311.cjs
+test-estilo-filme-ui-2511.mjs
+test-checkout-clareza-1610.mjs
+test-decisoes-preco-3110.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-avulso-unico-3110.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-por-post-1610.mjs
+test-caixa-presente-0511.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-clips-tela-0511.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-paginas-ia-claras-2110.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pricing-monthly-campaign.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regiao-paga-1011.mjs
+test-reserva-h3-0611.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-sai-1111.mjs
+test-trial-balance-bridge.mjs
+test-clipes-tres-2026-10-06.mjs
+test-black-friday-2026.mts
+test-h3-turbo-0511.mjs
+test-atores-ia-1310.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-moldura-1311.cjs
+test-afiliado-destino-1610.mjs
+test-ataque-checkout-3011.mts
+test-black-friday-page-2810.mjs
+test-citation-engine-source.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-frente-0411.mjs
+test-laco-viral-2026-09-17.mjs
+test-motores-pausados-2026-09-15.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-planos-botao-no-topo-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-quadro-real-2026-09-02.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-series-review.mjs
+test-versao-60s-1310.mjs
+test-desenho-nota9-2110.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-fiel-1510.mjs
+test-ads-parede-2026-10-06.mjs
+test-agency-appearance.mjs
+test-avatar-fora-2026-09-28.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-close-real-1910.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-home-lupa-1012.mjs
+test-k4-sujeito-final-0111.mts
+test-last-setup-memory.mjs
+test-motores-saem-0511.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-trial-best-activation.mjs
+test-varredura-limites-2026-09-23.mjs
+test-caixa-nova-1511.mjs
+test-estorno-narracao-1310.mjs
+test-botao-35s-0411.mjs
+test-clipes-2026-09-29.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-filme-2411.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-idiomas-2410.mjs
+test-kids-sem-oferta-0411.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-oferta-3h-0411.mjs
+test-parede-episodio-0712.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-topo-3-piores-0712.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-equipe-business-2026-10-10.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-lote-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-done-workspace.mjs
+test-editores-visitante-2611.mjs
+test-google-landing-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-paginas-ugc-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeira-tela-home-0912.mjs
+test-proximo-episodio-0111.mts
+test-recusa-botao-3110.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-abre-2026-10-06.mjs
+test-selo-filme15-0212.mjs
+test-voz-conferida-2212.mts
+test-desenho-som-2110.mjs
+test-cena-recovery-3010.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-film-ready-reveal-notif-0912.mts
+   FALHA mutante pego: título com progresso no pronto também
+
+## AUSENTES
+nenhum
+
+## test-formulario-antigo-fora-2912.mjs
+tion (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at abrir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:88:19)
+    at avancado (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:182:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:470:38
+    at teste (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:107:46)
+    at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:444:68)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:470:11
+entrega recusada · SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at abrir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:88:19)
+    at entrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:223:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:471:37
+    at teste (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:107:46)
+    at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:444:68)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:471:11
+Error: cadastro com ideia / welcome / signup / Templates / Viral Now / e-mail / e-mail sem texto / prompt / prompt extenso / topic / Pick up where you left off / continuação do e-mail / origem com recusa / ideia da home / inglês escolhido / texto sem armazenamento / link de um clique / saldo pendente e falhou / aviso longo / recusa sem armazenamento / recusa durante filme / parede sem memória / segundo na montagem / revisão demorada / revisão sem armazenamento / voltar e editar / tentativa perdida / filme anterior falhou / acompanhar sem clique / segundo filme durante o primeiro / pagou durante o grátis / cena na revisão / cartas do primeiro filme / sonda de 4 segundos / motor antigo fast / motor antigo kling / motor antigo veo / contraprovas / saldo baixo e boas-vindas gratis / planos gratis / avançado gratis / entrega gratis / saldo baixo e boas-vindas paga / planos paga / avançado paga / entrega paga / saldo baixo e boas-vindas recusada / planos recusada / avançado recusada / entrega recusada
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formulario-antigo-fora-2912.mjs:474:26
+
+## test-saida-da-parede-2712.mjs
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: cena "fecha": Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at gerador (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:53:64)
+    at ateAParede (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:84:19)
+    at async Object.fecha (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:97:60)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:236:35
+
+Node.js v24.24.0
+
+## test-cartoon-igual-film-0812.mjs
+  ok   P2 ideia pronta · Mia · 15 s · português · sem legenda: o MESMO corpo para /api/generate-video-cinematic
+  ok   P3 ideia pronta · Mia · 15 s · português · sem legenda: o pedido leva o que foi escolhido na caixa
+  ok   P4 ideia pronta · Mia · 15 s · português · sem legenda: nada de filme antes do "Make my cartoon"
+  ok   P1 ideia escrita · Dino · 35 s · inglês · com legenda: o MESMO corpo para /api/kids-cartoon/story
+  ok   P2 ideia escrita · Dino · 35 s · inglês · com legenda: o MESMO corpo para /api/generate-video-cinematic
+  ok   P3 ideia escrita · Dino · 35 s · inglês · com legenda: o pedido leva o que foi escolhido na caixa
+  ok   P4 ideia escrita · Dino · 35 s · inglês · com legenda: nada de filme antes do "Make my cartoon"
+  ok   E1 mesmo esqueleto do Film: título, caixa nova, "Try:", chips, botão, confiança e "Try one"
+  ok   E2 o custo do botão é o da régua do servidor (kidsCartoonCost da duração escolhida)
+  ok   E3 a página leva o /create/cartoon à caixa nova com as MESMAS props de antes
+  ok   E4 a casca não chama rede nem monta pedido (só desenha)
+  ok   C1 4 cartões: os três desenhos de sempre e o lobinho aprovado da home (mesmo vídeo e pôster, arquivos que já existem)
+  ok   C2 cada cartão do desenho mostra o título curto sobre a imagem (a ideia de entrada vem do personagem)
+  ok   C3 número de views só com post real (nenhum desenho tem post hoje: nenhum número)
+  ok   C4 o botão é "Use idea" em todos os cartões, também no escolhido
+
+/home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-igual-film-0812.mjs:235
+const troca = (texto, de, para) => { if (!texto.includes(de)) throw new Error('mutante sem âncora: ' + de.slice(0, 60)); return texto.replace(de, para) }
+                                                                    ^
+
+Error: mutante sem âncora: <KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} show
+    at troca (/home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-igual-film-0812.mjs:235:69)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-igual-film-0812.mjs:252:47)
+
+Node.js v24.24.0
+
+## test-cinematic-terminal-proof-2026-09-11.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:21
+    require: name => { if (!(name in imports)) throw Error(`Unexpected import: ${name}`); return imports[name] },
+                                               ^
+
+Error: Unexpected import: @/lib/internalAccounts
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:21:54)
+    at evalmachine.<anonymous>:32:28
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:20:6)
+    at poll (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:191:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-terminal-proof-2026-09-11.mjs:200:24
+
+Node.js v24.24.0
+
+## test-scene-planning-1812.mjs
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+PASS 75 writer, suggestion and scene tests with reset, timeout, late response and success
+PASS 6 duration restore cases including old 90 s projects
+PASS 8 idea analysis waits with one shared deadline, one network retry and cancellation
+PASS 60 main script and optional shortening cases with real network retry logic
+PASS 255 isolated cases with no render transport
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: navigate
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:555:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cartoon-so-plano-0411.mjs
+2. quem pode
+  ok  2. quem pode (ok)
+3. a rota do filme
+  ok  3. a rota do filme (ok)
+4. história e amostra
+  ok  4. história e amostra (ok)
+5. a tela
+
+/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:3854
+    throw e;
+    ^
+
+Error: Debug Failure. Output generation failed
+    at transpileWorker (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:145460:43)
+    at Object.transpileModule (/home/runner/work/UseKineo/UseKineo/node_modules/typescript/lib/typescript.js:145315:10)
+    at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-so-plano-0411.mjs:41:19)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-so-plano-0411.mjs:42:88)
+    at /home/runner/work/UseKineo/UseKineo/components/fluxoA/useFluxoCopy.ts:13:39
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-so-plano-0411.mjs:42:8)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-so-plano-0411.mjs:42:88)
+
+Node.js v24.24.0
+
+## test-episodio-pronto-2912.mjs
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:54:40)
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:12:42)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:57:25)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at corpoDoPedido (file:///home/runner/work/UseKineo/UseKineo/scripts/test-episodio-pronto-2912.mjs:160:25)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-episodio-pronto-2912.mjs:185:27
+
+Node.js v24.24.0
+
+## test-ouve-historia-2912.mjs
+Rota, sessão, assinatura, cache, cortes, exclusões, eventos, off e public OK
+15 grátis cache simulado em 55 consulta em 56
+15 grátis cache simulado em 59 consulta em 60
+15 pago cache simulado em 55 consulta em 56
+15 pago cache simulado em 59 consulta em 60
+30 cache simulado em 55 consulta em 56
+30 cache simulado em 59 consulta em 60
+60 cache simulado em 55 consulta em 56
+60 cache simulado em 59 consulta em 60
+
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at geradorComHistoria (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/ouve-gerador-2912.mjs:26:19)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-ouve-historia-2912.mjs:159:7)
+
+Node.js v24.24.0
+
+## test-recusa-do-motor-2812.mjs
+OK · Omni, reserva, duas abas, troca assinada, entrega, estorno, reconsulta, saldo, rede, motor e recibo incerto
+OK · diálogo, cenas e blocos, só a última rodada decide
+
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at gerador (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:63:10)
+    at naTela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recusa-do-motor-2812.mjs:241:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-recusa-do-motor-2812.mjs:272:7
+
+Node.js v24.24.0
+
+## test-voz-no-desenho-2512.mjs
+    '        const { data, error } = await createClient().auth.getUser()\n' +
+    '        if (!error && isDryRunAccount(data.user?.email)) delete arrival.interno\n' +
+    '      }\n' +
+    '      const entry = filmEntry(searchParams, false, false)\n' +
+    '      if (CHECKOUT_EDITOR_RETURN_1112 && validFilmDraftId(arrival.checkout_return)) delete arrival.checkout_return\n' +
+    "      if (typeof arrival.engine === 'string' && motoresCandidatos().includes(arrival.engine)) delete arrival.engine\n" +
+    "      if (typeof arrival.prompt === 'string' && arrival.ideia === undefined && entry.text === arrival.prompt) delete arrival.prompt\n" +
+    '      if (entry.duration) delete arrival.duration\n' +
+    '      if (arrival.language === entry.language) delete arrival.language\n' +
+    '      if (arrival.aspect === entry.aspect) delete arrival.aspect\n' +
+    "      if (arrival.script_mode === 'ai' || entry.verbatim) delete arrival.script_mode\n" +
+    '      if (entry.look) delete arrival.look\n' +
+    '      if (voiceModeFields(arrival.voice_mode).voice_mode) delete arrival.voice_mode // KINEO-STUDIO-NOVO-3011 — a voz é lida abaixo\n' +
+    '    }\n' +
+    "    if (params.tab === 'cartoon' && searchParams.volta === '1' && validFilmDraftId(arrival.draft)) delete arrival.draft\n" +
+    "    if (params.tab === 'cartoon' && typeof arrival.example === 'string') delete arrival.example\n" +
+    "    if (params.tab === 'cartoon' && isKidsCharacterId(arrival.character, true)) delete arrival.character\n" +
+    '  }\n' +
+    "  if (params.tab === 'film' && "... 8943 more characters,
+  expected: /<KidsCartoonNaCaixa fluxoA=[^\n]* falaNoDesenho=\{bichoFalaLigado2412\(user\?\.email\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-foto-na-espera-2712.mjs
+    '// ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═\n' +
+    '//\n' +
+    '// Raio-X de 30 dias no banco: a causa nº 1 de falha VIVA hoje é\n' +
+    '// `TypeError: Failed to fetch` / `Load failed` na etapa `scripting` —\n' +
+    '// 69 PESSOAS em 30 dias, 7 só na última semana. Não é servidor: é o celular\n' +
+    '// trocando de antena, o Safari suspendendo a aba, o wifi piscando por dois\n' +
+    '// segundos. O código tratava essa piscada como derrota definitiva: a pessoa\n' +
+    '// via "erro", culpava o produto e ia embora — sendo que repetir o MESMO\n' +
+    '// pedido meio segundo depois teria funcionado.\n' +
+    '//\n' +
+    '// Este helper repete SOMENTE o erro de rede (TypeError do fetch = o pedido\n' +
+    '// nem chegou ou a resposta se perdeu), com 3 tentativas e espera crescente.\n' +
+    '// Resposta HTTP de verdade — 4xx/5xx — NÃO é repetida aqui: o servidor\n' +
+    '// respondeu, e cada rota já tem seu próprio tratamento.\n' +
+    '//\n' +
+    '// ⚠ USAR SÓ EM ROTA SEM DINHEIRO (generate-script, analyze): são puras e\n' +
+    '// idempotentes — repetir custa nada. O kick do /api/compose debita crédito\n' +
+    '// e tem seu próprio protocolo de claim; NÃO passa por aqui.\n' +
+    'async function translateFilmPlanVisuals(cues: string[], language: string, signal?: AbortSign'... 1311743 more characters,
+  expected: /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ historia: historia2912\.recebe, geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto, historia2912\.recebe\]\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-retorno-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected import in app/(dashboard)/studio/create/page.tsx: @/lib/espera3112
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:34:25)
+    at app/(dashboard)/studio/create/page.tsx:72:22
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at module (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:33:6)
+    at studio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:71:14)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:131:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:192:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-conta-e-comeca-3012.mjs
+ok login Google
+ok login Apple
+ok login Microsoft
+ok login email
+
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:54:40)
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:12:42)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:57:25)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at review (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:254:17)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-conta-e-comeca-3012.mjs:390:1
+
+Node.js v24.24.0
+
+## test-narracao-pronta-2812.mjs
+│ 13      │ 108 │ 'plano'   │ 45 │ 0.96  │ 42.59 │ 2.41  │ 'FAIL' │
+│ 14      │ 122 │ 'plano'   │ 45 │ 1     │ 42.81 │ 2.19  │ 'PASS' │
+│ 15      │ 130 │ 'plano'   │ 45 │ 1     │ 45.61 │ 0     │ 'FAIL' │
+│ 16      │ 140 │ 'plano'   │ 45 │ 1     │ 49.12 │ 0     │ 'FAIL' │
+│ 17      │ 141 │ 'plano'   │ 45 │ 1     │ 49.47 │ 0     │ 'FAIL' │
+│ 18      │ 150 │ 'plano'   │ 60 │ 0.92  │ 57.21 │ 2.79  │ 'PASS' │
+│ 19      │ 165 │ 'plano'   │ 60 │ 1     │ 61.76 │ 0     │ 'PASS' │
+│ 20      │ 188 │ 'plano'   │ 60 │ 1     │ 65.96 │ 0     │ 'FAIL' │
+│ 21      │ 189 │ 'parte1'  │ 35 │ 1     │ 35.09 │ 0     │ 'FAIL' │
+│ 22      │ 230 │ 'parte1'  │ 35 │ 1     │ 35.09 │ 0     │ 'FAIL' │
+└─────────┴─────┴───────────┴────┴───────┴───────┴───────┴────────┘
+
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at gerador (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:63:10)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-narracao-pronta-2812.mjs:358:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-narracao-pronta-2812.mjs:468:7
+
+Node.js v24.24.0
+
+## test-cartao-chatgpt-fora-do-filme-2412.mjs
+ok na tela que escreve o filme o cartão não aparece
+ok sem cartão, nenhuma exibição é contada
+ok na prévia das cenas o cartão também não aparece
+ok na Library o cartão continua para quem veio do ChatGPT
+ok ao entrar na criação ele some já no primeiro desenho
+ok a criação não dispensa o cartão: ele volta na Library
+ok a exibição é contada uma vez só
+ok contraprova: sem a regra o cartão aparece sobre o filme
+ok contraprova: sem a prévia na regra o cartão volta a ela
+
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at gerador (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:63:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartao-chatgpt-fora-do-filme-2412.mjs:70:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-espera-3112.mjs
+React entry points: Film + Cartoon OK
+Clock 0–240, cut, flags, median, mutations: 16 OK
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-3112.mjs:378
+  assert.equal(result.status,0,[result.error?.message,result.stderr.slice(-400)].join(' '))
+                                                                    ^
+
+TypeError: Cannot read properties of undefined (reading 'slice')
+    at browser (file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-3112.mjs:378:69)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-3112.mjs:383:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-fluxo-a-2312.mjs
+FALHOU  a casca não pede nada ao servidor nem guarda dinheiro
+ok      preço e crédito vêm de quem calcula, nunca escritos
+ok      os marcadores e eventos da caixa anterior continuam
+ok      o aviso de cookies tem lugar próprio nas três telas
+ok      um saldo só na tela do filme
+ok      textos novos num arquivo só, sem português
+ok      frases com números traduzem sem perder o número
+ok      o desenho vira para o hebraico (nada preso à esquerda ou à direita)
+ok      os planos usam o botão e o destino de sempre
+ok      a luz da cena escolhida segue até o filme pronto
+ok      a ideia tem uma caixa que se vê sobre qualquer filme
+ok      o botão da ideia nunca fica apagado e diz o que falta
+ok      o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library
+ok      o passo só aparece depois da ideia e não parece menu
+ok      cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria
+ok      toda ideia tem 720 de largura ou mais, em trecho leve e sem som
+ok      em Films só tem filme: nenhum personagem de desenho
+ok      os quatro personagens da abertura levam a etiqueta Kineo Originals
+ok      a carta da frente do roteiro é a cena da ideia escolhida
+ok      são quatro cartas em Films e quatro em Cartoons
+ok      More ideas tem um botão de voltar sempre à vista
+ok      a lista de convidados abre em janela, sem corte no meio da tela
+ok      o Cartoon usa a letra do site e traduz o botão de restaurar
+ok      sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado
+28 regras, 37 contraprovas, 2 falhas
+
+## test-acertos-auditoria-3012.mjs
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at ensaio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-acertos-auditoria-3012.mjs:39:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-acertos-auditoria-3012.mjs:105:68
+
+Node.js v24.24.0
+
+## test-botoes-2-2912.mjs
+<anonymous_script>:1793
+    const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+          ^^^^^^^^^^
+
+SyntaxError: Identifier 'espera3112' has already been declared
+    at new Function (<anonymous>)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28)
+    at req (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:54:40)
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:46:28), <anonymous>:12:42)
+    at Object.load [as m] (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/recreate-loader-2912.mjs:57:25)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:57:44)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-botoes-2-2912.mjs:71:18)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-espera-pode-sair-2412.mjs
+<anonymous_script>:11
+/>;
+^
+
+SyntaxError: Invalid regular expression: missing /
+    at new Function (<anonymous>)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-pode-sair-2412.mjs:12:3)
+    at confere (file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-pode-sair-2412.mjs:79:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-espera-pode-sair-2412.mjs:109:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-cinematic-poll-diagnostic-2026-09-11.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:81
+    require: name => { if (!(name in imports)) throw Error(`Unexpected import: ${name}`); return imports[name] },
+                                               ^
+
+Error: Unexpected import: @/lib/internalAccounts
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:81:54)
+    at evalmachine.<anonymous>:32:28
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at run (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:79:6)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cinematic-poll-diagnostic-2026-09-11.mjs:92:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-prazo-da-aba-3112.mjs
+evalmachine.<anonymous>:197
+                if (newWait && data.takeRepeated === true)
+                ^
+
+ReferenceError: newWait is not defined
+    at pollFal (evalmachine.<anonymous>:197:17)
+
+Node.js v24.24.0
+
+## TIPOS
+app/(dashboard)/generate/GenerateClient.tsx(1271,3): error TS2300: Duplicate identifier 'espera3112'.
+app/(dashboard)/generate/GenerateClient.tsx(2092,9): error TS2300: Duplicate identifier 'espera3112'.
+app/(dashboard)/generate/GenerateClient.tsx(2096,63): error TS2345: Argument of type 'boolean' is not assignable to parameter of type 'string'.
+
+## MONTAGEM
+ [2m2033[0m |   // "Applying…" state and block double-clicks.
+ [2m2034[0m |   const [applyingSuggestion, setApplyingSuggestion] = useState<number | null>(null)
+ [2m2035[0m |   const [scenes, setScenes] = useState<string[]>([])
+ [2m2036[0m |   const [tasks, setTasks] = useState<TaskHandle[]>([])
+ [2m2037[0m |   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({})
+ [2m2038[0m |   const [error, setError] = useState<string | null>(null)
+ [2m2039[0m |   const [dialogueEditHint, setDialogueEditHint] = useState('')
+ [2m2040[0m |   const [recusaResposta, setRecusaResposta] = useState<Record<string, unknown> | null>(null) // KINEO-RECUSA-BOTAO-3110 — o corpo da última recusa (o `fix` do servidor)
+ [2m2041[0m |   const recusaDespachoRef = useRef<{ at: number; started: boolean } | null>(null) // KINEO-RECUSA-BOTAO-3110 — o conserto reanalisou: despacha UMA vez quando a análise chegar em 'options'
+ [2m2042[0m |   const filmeGratisDespachoRef = useRef<{ at: number; started: boolean; analisou: boolean; segundos: Duration; pedido: TextoDoFilmeGratis } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211 — o clique do filme grátis: analisa no próximo render e despacha UMA vez em 'options'
+ [2m2043[0m |   const [filmeGratisTick, setFilmeGratisTick] = useState(0) // KINEO-FILME-GRATIS-COMECA-0211 — o render em que motor/duração/modo novos já valem
+ [2m2044[0m |   const [duration, setDuration] = useState<Duration>(DEFAULT_DURATION)
+ [2m2045[0m |   const [quality, setQuality] = useState<Quality>(initialMode)
+ [2m2046[0m |   const [mode, setMode] = useState<GenerationMode>(initialMode) // KINEO-ENTRADA-SEEDANCE15-2026-09-29
+ [2m2047[0m |   const writerEngine = mode === 'fast' || mode === 'creator' ? 'fast' : quality
+ [2m2048[0m |   // Vale também para segundo filme, episódio e refazer. O mesmo corpo é reutilizado na reconexão.
+ [2m2049[0m |   function pedidoComoCliente3112() {
+ [2m2050[0m |     return comoCliente3112(casa3112, initialUserId, urlParams?.get('interno') ?? null,
+ [2m2051[0m |       mode === 'cinematic_ai' ? aiEngine : '', voiceMode, kidsCartoonId)
+ [2m2052[0m |   }
+ [2m2053[0m |   // KINEO-SEEDANCE-15S-2026-09-29 — os botões de duração do motor escolhido (15 s só no Seedance, só com o interruptor).
+ [2m2054[0m |   const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? KLING4_PAID_FILM_DURATIONS.map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
+ [2m2055[0m |   useEffect(() => { if (mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive && !isKling4PaidFilmSeconds(duration)) setDuration(60) }, [mode, aiEngine, duration, kling4DispatchAvailability?.paidLive])
+ [2m2056[0m |   // Trocar de motor estando em 15 s volta para 35 s: o 15 não existe fora do Seedance e o servidor recusaria (422).
+ [2m2057[0m |   // KINEO-DURACOES-CURTAS-2026-09-29 — agora: volta para 35 s quando o motor novo NÃO oferece a duração curta atual (tabela do servidor).
+ [2m2058[0m |   const motorDaDuracaoRef = useRef<string>('')
+ [2m2059[0m |   useEffect(() => {
+ [2m2060[0m |     const motor = mode === 'cinematic_ai' ? aiEngine : mode
+ [2m2061[0m |     const antes = motorDaDuracaoRef.current
+ [2m2062[0m |     motorDaDuracaoRef.current = motor
+ [2m2063[0m |     if (antes !== '' && antes !== motor && duration < 35 && !supportedDurationsFor(motor).includes(duration)) setDuration(35) // KINEO-DURACOES-CURTAS-2026-09-29
+ [2m2064[0m |   }, [mode, aiEngine]) // eslint-disable-line react-hooks/exhaustive-deps
+ [2m2065[0m |   // Push #316 — output language selector (en | pt | es). PUSH #36 preserves
+ [2m2066[0m |   // the language promised by localized acquisition pages through auth.
+ [2m2067[0m |   const [language, setLanguage] = useState<NarrationLanguage>(initialLanguage)
+ [2m2068[0m |   const naLingua = useNaLingua(), linguaDoPedido = useInterfaceLanguage() // os pedidos ao servidor seguem com a língua de sempre; os avisos usam a do menu
+ [2m2069[0m |   const capacityLocale = useInterfaceLanguage('avisos') // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
+ [2m2070[0m |   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
+ [2m2071[0m |   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
+ [2m2072[0m |   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
+ [2m2073[0m |   const [capasVersao, setCapasVersao] = useState(0) // KINEO-CAPA-DA-CENA-0112 [Gemini 01/12] — sobe a cada leitura de capas: o efeito da conferência roda de novo
+ [2m2074[0m |   const [capasConferidas, setCapasConferidas] = useState<Record<string, boolean>>({}) // KINEO-CAPA-CONFERIDA-3011 — capa da cena → nítida (true) só depois do moderador
+ [2m2075[0m |   const capasPedidasRef = useRef<Set<string>>(new Set())
+ [2m2076[0m |   const [fotosDaEspera, setFotosDaEspera] = useState<FotosDoPedido>(SEM_FOTOS_2712) // FOTO-NA-ESPERA-2712 — as fotos aprovadas do filme em andamento
+ [2m2077[0m |   const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null)
+ [2m2078[0m |   const [maisAberto, setMaisAberto] = useState(false) // KINEO-UM-QUADRO-3011 [revisor] — o que mora no "More" só monta quando ele abre (impressão = visto) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
+ [2m2079[0m |   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
+ [2m2080[0m |   const [filmPlanSaving, setFilmPlanSaving] = useState(false)
+ [2m2081[0m |   const [filmPlanSaveError, setFilmPlanSaveError] = useState(false)
+ [2m2082[0m |   const filmPlanSaveLock = useRef(false)
+ [2m2083[0m |   const telaEditadaRef = useRef<{ origem: object; roteiro: string } | null>(null)
+ [2m2084[0m |   const filmPlanEditOrigin = useRef<{ language: string; visuals: string[] } | null>(null)
+ [2m2085[0m |   const planoVistoRef = useRef(false) // KINEO-PLANO-ANTES-DE-GASTAR-3010
+ [2m2086[0m |   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
+ [2m2087[0m |   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
+ [2m2088[0m |   const [generationId, setGenerationId] = useState<string | null>(null)
+ [2m2089[0m |   const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
+ [2m2090[0m |   const faseDaAba3112 = useRef(phase)
+ [2m2091[0m |   useEffect(() => { faseDaAba3112.current = phase }, [phase])
+ [2m2092[0m |   const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+      : [33;1m        ^^^^^|^^^^[0m
+      :              [33;1m`-- [33;1m`espera3112` redefined here[0m[0m
+ [2m2093[0m |     : phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing' && quality.startsWith('cinematic')
+ [2m2094[0m |       ? generationId ?? generationAttemptRef.current : null
+ [2m2095[0m |   useEffect(() => {
+      `----
+Import trace for requested module:
+./app/(dashboard)/generate/GenerateClient.tsx
+./app/(dashboard)/studio/create/PedidoLocal.tsx
+> Build failed because of webpack errors
