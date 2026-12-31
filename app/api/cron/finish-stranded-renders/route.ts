@@ -908,11 +908,20 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         if (alvo) {
           for (let n = 0; n < 4 && Date.now() - inicioDaRodada3011 < 210000; n++) {
             if (!await podeSeguir(admin, pessoa)) break
+            if (alvo.quem === 'aviso_creatomate' && Date.now() - inicioDaRodada3011 >= 210000) break
             const status = await corpoDaCutucada(await composeStatusGet(
               new NextRequest(`${APP_URL}/api/compose/status/${renderId}`, { headers: { ...serviceHeaders(userId), 'x-kineo-fim-3112': '1' } }),
               { params: { renderId } }))
             const fase = (status as { phase?: unknown } | null)?.phase
             if (fase === 'done' || fase === 'failed') alvo.terminal = true
+            if (alvo.quem === 'aviso_creatomate' && (fase === 'processing' || fase === 'composing')) {
+              // Até o GET virar, compose/status também traduz o processamento do fornecedor como composing.
+              if (pedeSegundaCutucada(status)) await medir('revisao_pendente')
+              const espera = (n + 1) * 2000
+              if (n === 3 || Date.now() - inicioDaRodada3011 + espera >= 210000) break
+              await new Promise(r => setTimeout(r, espera))
+              continue
+            }
             if (!pedeSegundaCutucada(status)) break
             await medir('revisao_pendente')
             if (n > 0 && n < 3) await new Promise(r => setTimeout(r, 3000))
