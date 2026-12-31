@@ -48,6 +48,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
   }).default
   const q={data:null};for(const method of ['select','eq','order','limit','maybeSingle','single'])q[method]=()=>q
   const plan={
+    '@/lib/cinematic/classicDryRun':product('lib/cinematic/classicDryRun.ts'),
     'react':React,'react/jsx-runtime':jsx,'next/navigation':{redirect},'next/headers':{cookies:()=>({get:noop,getAll:()=>[]}),headers:()=>({get:()=>null})},
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:user?{id:user,email}:null}})},from:()=>q})},
     '@/lib/cinematic/filmVoice2511':{voiceModeFields:()=>({})},'@/lib/cinematic/filmLook2511Server':{selectedFilmLook:noop},

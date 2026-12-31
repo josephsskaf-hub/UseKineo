@@ -258,7 +258,7 @@ async function provaDaRota(p, mod, { fontes }) {
   const medir = 'await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS)'
   const medida = onde('const medida3012 = lerPlanos3012 && casaExata0212 ? ' + medir + ' : null')
   const ensaio = onde('const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({')
-  const voz = onde('vozMedida: lerPlanos3012 ? medida3012 : casaExata0212 && vaiEmBlocos2612 ? ' + medir + ' : null')
+  const voz = onde('vozMedida: lerPlanos3012 ? medida3012 : (casaExata0212 || contaDaCasaNoEnsaio2412) && vaiEmBlocos2612 ? ' + medir + ' : null')
   if (!(medida > 0 && medida < onde('juntar3012(buscarPessoas3012(medida3012))') &&
     onde('juntar3012(buscarPessoas3012(medida3012))') < ensaio && ensaio < voz &&
     voz < r.indexOf('\n      })', ensaio))) p.push('(i) o ensaio não mede a voz nas duas vias ou não reutiliza a medida dos planos')
@@ -361,7 +361,8 @@ const MUTANTES = [
 const FONTES = [
   ['rota sem a voz no envio', { rota: t => t.replace('{ vozMedida: vozMedida2612 }', '{ vozMedida: null }') }],
   ['rota sem a voz na fala longa de 15 s', { rota: t => t.replace('{ vozMedida: vozMedida0712 }', '{ vozMedida: null }') }],
-  ['ensaio sem a voz na via antiga', { rota: t => t.replace('medida3012 : casaExata0212 && vaiEmBlocos2612 ?', 'medida3012 : false ?') }],
+  ['ensaio como cliente sem medição', { rota: t => t.replace('medida3012 : (casaExata0212 || contaDaCasaNoEnsaio2412)', 'medida3012 : casaExata0212') }],
+  ['ensaio sem a voz na via antiga', { rota: t => t.replace('medida3012 : (casaExata0212 || contaDaCasaNoEnsaio2412) && vaiEmBlocos2612 ?', 'medida3012 : false ?') }],
   ['ensaio descarta a medida dos planos', { rota: t => t.replace('vozMedida: lerPlanos3012 ? medida3012', 'vozMedida: lerPlanos3012 ? null') }],
   ['ensaio sem a voz', { rota: t => t.replace('await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS)', 'null') }],
   ['rota começa depois das fotos', { rota: t => t.replace('    if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())', '') }],

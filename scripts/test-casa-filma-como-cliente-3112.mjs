@@ -151,6 +151,10 @@ for(const duration of [15,30,35,45,60]){
   for(const [i,p] of a.envios.entries()) assert.ok(p===b.envios[i],'pedido ao motor '+duration+'s #'+i)
   const ensaio=await faz(duration,casa,{...marca,dry_run:true})
   ok(ensaio); assert.equal(ensaio.json.dry_run,true)
+  if (duration > 15) {
+    const blocos = ensaio.json.omni_multibloco_0612?.blocos
+    assert.ok(blocos?.length > 0 && blocos.every(b => b.prompt_completo?.trim()), 'relatório público completo ' + duration)
+  }
   debito(ensaio,true)
   assert.equal(ensaio.envios.filter(t=>/queue\.fal\.run\/(google\/gemini|fal-ai\/kling)/.test(t)).length,0)
   console.log('PROVA',duration,'s, motor, dono, débito, ensaio e estorno')

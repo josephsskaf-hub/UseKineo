@@ -5270,7 +5270,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const esperarElenco2912 = personagemElenco.elenco.some((p) => p.tipo === 'humano') && modo2812 === 'vale' && !falantes2412 && (kling4TrialCandidate || duration === 15 ||
       vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate }))
     // A autorização do ensaio não ativa as sete chaves de fotografia no narrado.
-    const casa2612 = contaDaCasaExata2511(user.email) || (!!contaDaCasaNoEnsaio2412 && faladoPedido2511)
+    const casa2612 = contaDaCasaExata2511(user.email) || (!!contaDaCasaNoEnsaio2412 && (faladoPedido2511 || typeof (body as { juiz_do_pedido_2712?: unknown }).juiz_do_pedido_2712 === 'boolean'))
     if (fotoComFichaLigada2612('cedo', casa2612) && fotoComFichaLigada2612('folha', casa2612) && body.dry_run !== true && !bancoProvaStills && !hollywoodPath && !wantsSora && CINEMATIC_ANCHOR_ENABLED &&
       personagem.ativo && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada && !privatePair && !romanceAdulto.ativo && !(kling4TrialCandidate && verbatimDoCliente2011 && !casaExata0212 && (!porta0212 || porta0212 === 'gratis_repetido')) && !esperarElenco2912) {
       const semNome = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email), semente = deterministicSeed(billingReference), pronta = (f: FichaDePersonagem) => (portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) || herancaPersonagem0612?.referencias.some((r) => r.nome.toLowerCase() === f.nome.toLowerCase())
@@ -9803,8 +9803,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const abriuEnsaio2912 = pelasFotos2912 && await lerComFotos2912(herancaPersonagem0612?.referencias ?? refsDoEnsaio2612)
       const partesDoEnsaio2512 = typeof calcularPartes2412 === 'function' ? calcularPartes2412() : () => null // KINEO-PLANO-POR-PARTE-2412 — a cena que juntou partes aparece no ensaio como vai ao motor
       const horas2712 = await leituraDaHora2712 // KINEO-HORA-DO-DIA-2712
-      const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run + casaExata + 16..60 s (OFF ou <=15 s = null, byte a byte)
-        modo: OMNI_MULTIBLOCO_0612,
+      const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run autorizado, com a via do cliente quando solicitada (OFF ou <=15 s = null, byte a byte)
+        modo: contaDaCasaNoEnsaio2412 ? viaMultiBloco0612.modoDespacho : OMNI_MULTIBLOCO_0612,
+        relatorioComoCliente: !!contaDaCasaNoEnsaio2412,
         casaExata: casaExata0212,
         guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812
         segundosAlvo: duration,
@@ -9814,7 +9815,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
         palavrasPorSegundo: narrationRate.wordsPerSecond,
-        vozMedida: lerPlanos3012 ? medida3012 : casaExata0212 && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null, // CORTE-NA-FALA-LONGO-2612 — o ensaio mede a voz e mostra os mesmos cortes do envio
+        vozMedida: lerPlanos3012 ? medida3012 : (casaExata0212 || contaDaCasaNoEnsaio2412) && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null, // CORTE-NA-FALA-LONGO-2612 — o ensaio mede a voz e mostra os mesmos cortes do envio
         cartoon: longCartoon,
         ...(refsCartoonEnsaio0612?.length
           ? { referencias: refsCartoonEnsaio0612 }

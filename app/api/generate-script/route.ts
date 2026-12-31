@@ -410,7 +410,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
   try {
     // Auth check — same pattern as other routes
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    let { data: { user } } = await supabase.auth.getUser()
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return await recusar(401, { error: 'Unauthorized' }, null)
@@ -418,7 +418,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
 
     const body = await req.json()
     const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
-    const emailRoteiro = body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(user.email) ? null : user.email
+    const emailDaConta = user.email
+    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }
     const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
     const topicOriginalSemTempos = narracaoAtiva2912(casa2912) ? semTempos2812(topicOriginal) : topicOriginal
     const { pedido: topic, linhas } = separarTela2812(topicOriginalSemTempos, casa2912)
@@ -514,7 +515,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
     const caber2312 = palavrasPedidas(body.shorten_to_words)
     if (caber2312 !== null) {
-      const novo2612 = encurtadorNovo2612(emailRoteiro), casa2612 = contaDaCasaExata0212(emailRoteiro), lingua2512 = novo2612 ? resolveNarrationLanguage(language, topic).language : language, paradas: Parada[] = []
+      const novo2612 = encurtadorNovo2612(user.email), casa2612 = contaDaCasaExata0212(user.email), lingua2512 = novo2612 ? resolveNarrationLanguage(language, topic).language : language, paradas: Parada[] = []
       const curta: VersaoCurta | null = novo2612 ? await encurtarParaCaber({ texto: topic, palavras: caber2312, language: lingua2512, ate: inicioDaRota + 38_000, anotar: p => { if (paradas.length < 24) paradas.push(p) } })
         : await encurtarSoApagando({ texto: topic, palavras: caber2312, language }).then(t => t === null ? frasesInteiras2712({ texto: topic, palavras: caber2312, language }) /* FALA-QUE-CABE-2712 */ : { texto: t, como: 'encurtada' as const })
       // Reescrita com palavras nossas ganha a prova do nosso roteiro, e a rota do filme o ajusta em vez de recusar. Quem diz de quem são as palavras é a mesma régua do
@@ -555,14 +556,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const paganteAtivo = isPayingPlan(String((perfil0912 as { plan?: unknown } | null)?.plan ?? 'free'))
         const aspecto = typeof body.aspect === 'string' ? body.aspect : typeof body.aspect_ratio === 'string' ? body.aspect_ratio : '9:16'
         const ehMultiBloco = vaiEmBlocos0912({
-          viaAtiva: resolverViaMultiBloco0612({ casaExata: contaDaCasaExata0212(emailRoteiro), paganteAtivo, segundosAlvo: alvoSegundos, aspecto, ehStandard: true, estrelaAtiva: false, modoVoz: lerVoiceMode(body.voice_mode) === 'characters' ? 'personagens' : 'narrador' }).ativa,
+          viaAtiva: resolverViaMultiBloco0612({ casaExata: contaDaCasaExata0212(user.email), paganteAtivo, segundosAlvo: alvoSegundos, aspecto, ehStandard: true, estrelaAtiva: false, modoVoz: lerVoiceMode(body.voice_mode) === 'characters' ? 'personagens' : 'narrador' }).ativa,
           hollywoodPath: false, ehStandard: true, estrelaAtiva: false, segundos: alvoSegundos, aspecto, kling4Candidato: false,
         })
         const pps = reguaDoMultiBloco0912({ ehMultiBloco, family: 'classic', personaSpeed: null, speed: null, language })
         const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
         comCena3012 = language === 'en' && aspecto === '9:16' && lerVoiceMode(body.voice_mode) !== 'characters' &&
           !falasRotuladas2512(topic) && !hasViralMarkers(topic) && !/\[\s*pexels\s*:/i.test(topic) &&
-          cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailRoteiro), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa)
+          cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa)
         return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
       } catch { return null }
     })()
@@ -749,10 +750,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const faixaK4PagoHollywood = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido({ engine: body.engine, seconds: alvoSegundos, language }) : null // KINEO-K4-PAGO-CABE-0211
     // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22] — a porta do filme padrão de 15 s (Gemini → Kling 4 → reserva H3): o roteiro da nossa IA nasce na faixa que cabe em
     // 15,5 s de fala (en 40–44, lib/cinematic/escritor15sPorta0212), com o teto da faixa como teto DURO, como o Kling 4 pago: a rota não reescreve roteiro confirmado.
-    const faixaPorta0212 = faixaK4PagoHollywood ? null : faixaDaPortaParaOPedido0212({ engine: body.engine, seconds: alvoSegundos, language, colado: colado.pasted, modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(emailRoteiro) }) // KINEO-GEMINI-15S-PUBLICO-0212
+    const faixaPorta0212 = faixaK4PagoHollywood ? null : faixaDaPortaParaOPedido0212({ engine: body.engine, seconds: alvoSegundos, language, colado: colado.pasted, modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email) }) // KINEO-GEMINI-15S-PUBLICO-0212
     // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.
     // KINEO-MEIO-INTEIRO-2512 — só a conta da casa: { gratis, tres_partes } escreve como no primeiro filme grátis e com as 3 partes, para medir no ar antes de abrir. Cliente nunca passa por aqui.
-    const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(emailRoteiro) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown; modelo?: unknown }) : null
+    const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown; modelo?: unknown }) : null
     openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo, { direto: openaiDireto2512, inicio: inicioDaRota }) // ESCRITOR-DE-JANEIRO-2512 — só a casa troca o modelo; para o cliente é o mesmo objeto
     const faixaK4Gratis0212 = faixaK4PagoHollywood ? null : (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado · KINEO-GEMINI-15S-PUBLICO-0212: nome
       engine: body.engine, seconds: alvoSegundos, language, topic,

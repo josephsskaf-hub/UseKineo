@@ -60,7 +60,7 @@ function sala(fontes = {}) {
 }
 const O = 'lib/cinematic/omniMultiBloco0612.ts', P = 'lib/cinematic/pessoaDoPedido.ts'
 const ler = f => readFileSync(f,'utf8').replaceAll('\r\n','\n')
-const base = Object.fromEntries([O,P,rota,'lib/cinematic/omniMultiBlocoDespacho0612.ts','lib/escritorDoFilme2512.ts','lib/roteiroComCena3012.ts','app/api/generate-script/route.ts'].map(f => [f,execFileSync('git',['show','f022e82d3:'+f],{encoding:'utf8', maxBuffer:4e6}).replaceAll('\r\n','\n')]))
+const base = Object.fromEntries([O,P,rota,'lib/cinematic/desenhoFalado2412.ts','lib/cinematic/omniMultiBlocoDespacho0612.ts','lib/escritorDoFilme2512.ts','lib/roteiroComCena3012.ts','app/api/generate-script/route.ts'].map(f => [f,execFileSync('git',['show','f022e82d3:'+f],{encoding:'utf8', maxBuffer:4e6}).replaceAll('\r\n','\n')]))
 const linhas = j => j.omni_multibloco_0612.blocos.flatMap(b=>b.prompt_completo.split('\n').slice(1))
 // A revisão cita os exemplos, mas não traz o arquivo original da grade.
 const manter = [
