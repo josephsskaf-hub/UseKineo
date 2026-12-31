@@ -137,13 +137,13 @@ export async function resgatar3112(direto: () => object, pedido: Corpo, restante
       const moderacao = ctx.moderar(script, sobra).catch(() => 'unavailable' as const)
       const menorNaEntrada = temMenor(ctx.entrada)
       const menorNaSaida = temMenor(script)
-      const precisa = menorNaEntrada || menorNaSaida
       const seguro = podeResgatar3112(script, ctx.narrado, ctx.language) &&
         (!menorNaEntrada || seguroComMenor(script, ctx.language)) &&
         (!menorNaSaida || seguroComMenor(ctx.entrada, ctx.language))
-      if (seguro && precisa) leitura = await lerMenor3112(direto, ctx.entrada, script)
+      // O resgate é raro e a leitura corre junto com a moderação: ler sempre, sem depender de lista de palavras.
+      if (seguro) leitura = await lerMenor3112(direto, ctx.entrada, script)
       const veredicto = await moderacao
-      if (!seguro || veredicto !== 'ok' || (precisa && leitura.leitura_menor !== 'ok') ||
+      if (!seguro || veredicto !== 'ok' || leitura.leitura_menor !== 'ok' ||
           Date.now() - inicio > restante - 2_000)
         return { leitura, outcome: 'unsafe_output' } as const
     }

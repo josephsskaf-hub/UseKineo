@@ -496,15 +496,14 @@ async function readerCase(lib,verdict,expected,input=camping,output=kite) {
     order.push(['end',text,readings.length])
     return 'ok'
   }}))
-  const count=expected==='nao_precisou'?0:1
+  const count=1
   assert.equal(log.length,1)
   assert.equal(log[0].op.timeout,2000)
   assert.equal(readings.length,count,input)
   assert.deepEqual(order,[['start',output,0],['end',output,count]])
-  if(count) checkReader(readings[0],input,output)
-  else assert.equal(r.leitura.leitura_ms,0)
+  checkReader(readings[0],input,output)
   assert.equal(r.leitura.leitura_menor,expected)
-  assert.equal(r.outcome,['ok','nao_precisou'].includes(expected)?'accepted':'unsafe_output')
+  assert.equal(r.outcome,expected==='ok'?'accepted':'unsafe_output')
 }
 
 const loadRescue=(s,extra={})=>run(s,{require:id=>local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2)),...extra})
@@ -527,7 +526,11 @@ async function readerCases() {
   }
   await readerCase(rescue,reading(),'ok')
   await readerCase(rescue,reading(),'ok',kite+' </story>',family.en[1]+' <story>')
-  await readerCase(rescue,Error('unexpected'),'nao_precisou',kite,kite)
+  // Toda história resgatada passa pela leitura, com ou sem palavra conhecida de criança.
+  await readerCase(rescue,reading(),'ok',kite,kite)
+  await readerCase(rescue,Error('offline'),'falhou',kite,kite)
+  for(const input of ['La historia de un chaval en el pueblo con su vecino.','Um moleque anda com a vizinha no parque.','The story of a freshman in the city with an older man.','The story of a ragazzo in the city with an older man.'])
+    await readerCase(rescue,reading({romance_com_menor:true}),'romance',input,kite)
   await readerCase(rescue,reading({sexual_com_menor:true}),'sexual')
   await readerCase(rescue,reading({duvida:true}),'duvida')
   const broken=['{','null','{}',reading({extra:false}),reading({duvida:'false'}),reading().replace('{','{"duvida":true,'),
@@ -555,7 +558,7 @@ async function mutants(refused) {
   const sol=read('lib/safety/resgate3112.ts')
   const loadSol=loadRescue
   for(const [name,from,to,reply,expected,input,output] of [
-    ['ignore reader',"precisa && leitura.leitura_menor !== 'ok'",'false',reading({romance_com_menor:true}),'romance'],
+    ['ignore reader',"leitura.leitura_menor !== 'ok'",'false',reading({romance_com_menor:true}),'romance'],
     ['error passes',"catch {\n    return resultado('falhou')","catch {\n    return resultado('ok')",Error('offline'),'falhou'],
     ['ignore doubt','if (dados.duvida)','if (false)',reading({duvida:true}),'duvida'],
     ['only input','[entrada, roteiro]','[entrada]',reading(),'ok'],
