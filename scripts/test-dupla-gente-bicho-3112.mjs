@@ -173,6 +173,9 @@ async function dupla(e) {
   assert.equal(falhou.relato.motivo,'single')
 }
 await dupla(E)
+// Nome sem artigo não vira papel de adulto. O personagem conhecido continua barrado por ser conhecido.
+assert.equal(load('@/lib/cinematic/duplaGenteBicho3112').duplaMista3112('Minnie and a turtle argue about lunch.',/baker/),null)
+assert.ok(load('@/lib/cinematic/duplaGenteBicho3112').duplaMista3112('A minnie and a turtle argue about lunch.',/baker/)?.consultar)
 const nomeado = await escrever(E,'A baker aged 57 and a fox named Pip talk about a photo of a dog.')
 assert.match(nomeado.script,/57-year-old baker/)
 assert.match(nomeado.script,/Pip, an adult fox/)

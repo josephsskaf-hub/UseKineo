@@ -247,7 +247,8 @@ async function comparar(mod, ideia, fala = textos[0]) {
     const filme = r.script && mundo.D.elencoDoDialogo2412(mundo.P.parseUserScript(r.script).segments, r.script+'\n'+ideia, {estilizado:true}, true)
     return JSON.stringify({dupla:mundo.E.ideiaComDupla2812(ideia), ...r, filme})
   }
-  const atual = await executar(mod), anterior = await executar(antes)
+  // Só o modelo do leitor mudou em 31/12. O resto do pedido e o resultado continuam os do site.
+  const atual = await executar(mod), anterior = (await executar(antes)).replaceAll('gpt-6.1-sol','gpt-6-luna')
   assert.ok(atual === anterior, 'Resultado diferente do site em '+ideia)
 }
 for (const ideia of comuns) await comparar(m,ideia)
@@ -292,7 +293,8 @@ const falaComAluno = mod => comparar(mod,medidas[7][0],'That cadet uniform is wa
 const infancia = trecho => async mod => assert.ok(mod.gente().sinalDeInfancia3012(trecho),trecho)
 const mutantes = [
   ['genteDaDupla3012', "replace(/men$/, 'man')", "replace(/men$/, 'men')", mod => conferir(mod,medidas[3])],
-  ['genteDaDupla3012', 'knight|king', 'king', mod => conferir(mod,medidas[2])],
+  // Cavaleiro e dragão já saem pela regra de pessoa e bicho. Aqui a prova é a de duas pessoas.
+  ['genteDaDupla3012', 'knight|king', 'king', async mod => assert.ok(mod.gente().genteDaDupla3012('A knight and a farmer argue about the bridge.'),'knight')],
   ['genteDaDupla3012', 'mae?dchen', 'madchen', infancia('ein Maedchen')],
   ['genteDaDupla3012', 'enkel', 'xxxx', infancia('ein Enkel')],
   ['genteDaDupla3012', '|six|seven', '|seven', infancia('a six-month-old')],

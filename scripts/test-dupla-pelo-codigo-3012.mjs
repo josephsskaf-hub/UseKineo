@@ -336,7 +336,7 @@ const PIP = reais.ideias[0], CAFE = reais.ideias[5], PIP_DOIS = dados.das12[0], 
 const longa = 'I have been thinking about this pie all night long and I really cannot believe that you ate it without me again'
 const DEFEITOS = [ // nome, a resposta ruim, o motivo, o que o modelo ouve
   ['fala vazia', boa({ shot2: { text: '   ' } }), 'fala_vazia', /^shot2 has no spoken words/], ['fala só de rubrica', boa({ shot3: { text: '(laughs loudly)' } }), 'fala_vazia', /^shot3 has no spoken words/],
-  ['só A falando', boa({ shot2: { who: 'A' }, shot4: { who: 'A' } }), 'falantes', /^Only A speaks: B must say/], ['só B falando', boa({ shot1: { who: 'B' }, shot3: { who: 'B' } }), 'falantes', /^Only B speaks: A must say/],
+  ['só A falando', boa({ shot2: { who: 'A' }, shot4: { who: 'A' } }), 'single', /^Only A speaks: B must say/], ['só B falando', boa({ shot1: { who: 'B' }, shot3: { who: 'B' } }), 'single', /^Only B speaks: A must say/],
   ['cinco falas', boa({ shot5: { who: 'A', action: 'waves', text: 'One more thing.' } }), 'formato', /exactly four shots/], ['três falas', (() => { const x = boa(); delete x.shot3; return x })(), 'formato', /exactly four shots/],
   ['um terceiro', boa({ shot3: { who: 'C' } }), 'formato', /"A" or "B"/], ['fala que não é texto', boa({ shot1: { text: 42 } }), 'formato', /exactly four shots/], ['lista no lugar do objeto', [boa()], 'formato', /exactly four shots/], ['null', 'null', 'formato', /exactly four shots/],
   ['fala longa', boa({ shot2: { text: longa } }), 'fala_longa', /^shot2 has 22 words/], ['fala enorme', boa({ shot1: { text: 'very '.repeat(4000) + 'long.' } }), 'fala_longa', /^shot1 has 4001 words/], ['palavra comprida', boa({ shot1: { text: 'A' + 'a'.repeat(130) + ' is one word that nobody can say today.' } }), 'fala_longa', /^shot1/],
@@ -368,7 +368,8 @@ async function defeitos(m, _base, so = null) { // `so` = só os defeitos deste m
   if (so) return
   // o erro do modelo nunca vira "a sua ideia tem criança" na tela
   const tela = createOfflineLoader()('@/lib/create/dialogoIndisponivel')
-  for (const [, , motivo] of DEFEITOS) assert.equal(tela.razaoDaTela2412(motivo), 'retry', motivo)
+  // Uma voz só numa ideia de dois tem a sua própria pergunta; os outros defeitos pedem outra tentativa.
+  for (const [, , motivo] of DEFEITOS) assert.equal(tela.razaoDaTela2412(motivo), motivo === 'single' ? 'single' : 'retry', motivo)
   // vários de uma vez: um recado só, com todos
   const varios = await escrever(m, PIP, [boa({ shot1: { text: 'My kid did it.' }, shot2: { text: longa }, shot3: { text: 'You ate it, Pip, and I have the crumbs right here.' }, shot4: { text: '' } }), boa()])
   for (const parte of [/shot1 says "kid"/, /shot2 has 22 words/, /shot3 is said by A, but it talks to A by name/, /shot4 has no spoken words/]) assert.match(recado(varios), parte)
@@ -443,10 +444,15 @@ async function comoAntes(m, base) {
   let n = 0
   for (const [ideia, papeis, opcoes] of [
     ['A baker and a driver find a map in a drawer.', ['baker', 'driver'], { umPersonagem: false, dupla: false }], ['A baker tells a pilot about a storm.', ['baker', 'pilot'], { umPersonagem: false, dupla: false }], ['A dog trainer and a chef argue about lunch.', ['dog trainer', 'chef'], { umPersonagem: false, dupla: false }],
-    ['A baker and a pilot make a pie in a cartoon.', ['baker', 'pilot'], {}], ['A robot talks to an adult baker by a river in a cartoon.', ['robot', 'baker'], {}], ['A man and his dog argue in a cartoon.', ['man', 'dog'], {}],
+    ['A baker and a pilot make a pie in a cartoon.', ['baker', 'pilot'], {}], 
     ['An otter refuses to share a shell in a 3D cartoon', ['otter'], {}], ['A rabbit named Lila finds a bridge by the river in a 3D cartoon.', ['rabbit'], {}], ['A lazy dragon guards a pizza oven, anime', ['dragon'], {}], ['A grumpy old owl reads a book by the river.', ['owl'], { dupla: false }], ['A cat and a dog argue about the sofa.', ['cat', 'dog'], { dupla: false }],
     ['A fox sells umbrellas in the rain in a 3D cartoon', ['fox'], { segundos: 30, plano }], ['A cat and a dog argue in a 3D cartoon', ['cat'], { segundos: 30, plano }], ['A cat and a dog argue in a 3D cartoon', ['cat', 'dog'], { segundos: 60 }],
   ]) for (const fila of filaDe(opcoes.plano ? trinta(papeis[0]) : antiga(papeis))) { igual(semCast(await escrever(m, ideia, fila, opcoes)), semCast(await escrever(base, ideia, fila, opcoes)), ideia); n++ }
+  // Pessoa com bicho ou robô sai pelo código desde 31/12: as falas no formato novo e as duas vozes.
+  for (const [ideia, papeis] of [['A robot talks to an adult baker by a river in a cartoon.', ['robot', 'baker']], ['A man and his dog argue in a cartoon.', ['man', 'dog']], ['A robot talks to an adult baker about fresh bread in a cartoon.', ['robot', 'baker']]]) {
+    const r = await escrever(m, ideia, [(c) => (pedeAsFalas(c) ? boa() : antiga(papeis))])
+    assert.ok(r.script, ideia + ' ' + JSON.stringify(r.relato)); assert.deepEqual([r.relato.falantes, r.relato.cast], [2, 'code'], ideia); n++
+  }
   // a casa com roupa de foto usa outra régua, e segue igual
   for (const ideia of ['A baker and a driver find a map.', 'A fox and an owl argue about the moon.']) { const x = { speakers: ['Tom', 'Ana'], shots: antiga(['a', 'b']).shots.map((s, i) => ({ cue: 'Tom and Ana look up', words: 6, lines: [{ speaker: i % 2 ? 'Ana' : 'Tom', line: 'We need to leave this place.' }] })) }; igual(await escrever(m, ideia, [x], { umPersonagem: false, dupla: false, regua: 'casa' }), await escrever(base, ideia, [x], { umPersonagem: false, dupla: false, regua: 'casa' })); n++ }
   return n
@@ -455,7 +461,7 @@ async function reserva(m, base) {
   const desligado = mundo((p, s) => desligar(p, m.source ? m.source(p, s) : s))
   assert.equal(desligado.L.DUPLA_PELO_CODIGO_3012, 'off')
   // sem certeza, a chamada antiga: o mesmo pedido, a mesma leitura e o mesmo roteiro da base, só com o caminho escrito no evento
-  for (const [ideia, papeis] of [['A robot talks to an adult baker about fresh bread in a cartoon.', ['robot', 'baker']], ['A cat sees a mouse in the pantry and a spider on the wall.', ['cat', 'mouse']]]) {
+  for (const [ideia, papeis] of [['A cat sees a mouse in the pantry and a spider on the wall.', ['cat', 'mouse']]]) {
     assert.equal(m.L.doisDaIdeia3012(ideia), null, ideia)
     const r = await escrever(m, ideia, [antiga(papeis)])
     igual([pedeAsFalas(r.pedidos[0]), r.relato.cast], [false, 'model'], ideia); igual(semCast(r), semCast(await escrever(base, ideia, [antiga(papeis)])), ideia)
