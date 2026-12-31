@@ -1,0 +1,73 @@
+execucao 52981093342 · tipos success · montagem success
+
+## RESUMO
+total 76 · verdes 47 · novos 1 · vermelhos nos dois 28 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-escritor-teto-blocos-0912.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-pago-cabe-0211.mts
+test-modelos-openai-inventario-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-k4-sujeito-final-0111.mts
+test-llm-fallback-2026-09-28.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-dupla-abre-3012.mjs
+test-fluxo-leva1-3010.mts
+test-regua-35-60-90-1410.mjs
+test-idiomas-15-2026-09-17.mjs
+test-k4-faixa-teto-0511.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-meta95-ideia-1910.mjs
+test-primeiro-filme-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-narracao-cabe-0111.mts
+test-narracao-41b-2912.mjs
+test-parser-voice-1510.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-escritor-teto-blocos-0912.mjs
+  ok   chronology 60 cinematic_ai
+  ok   chronology 15 seedance
+  ok   chronology 90 cinematic_ai
+  ok   chronology 15 cinematic_veo
+  ok   mutante "a rota não condensa" reprovado
+  ok   mutante "o teto da rota não é o da régua" reprovado
+  ok   mutante "o piso da rota não é o da régua" reprovado
+  ok   mutante "a rota não confere a integridade" reprovado
+  ok   mutante "a rota não confere a revelação" reprovado
+  ok   mutante "a rota não adota a condensada" reprovado
+  ok   mutante "sem rastro no script_written" reprovado
+  ok   mutante "condensa sem passar do teto" reprovado
+  ok   mutante "adota acima do teto" reprovado
+  ok   mutante "ignora o piso" reprovado
+  ok   mutante "o piso conta pelo maior" reprovado
+  ok   mutante "ignora nomes e números novos" reprovado
+  ok   mutante "ignora nomes novos" reprovado
+  ok   mutante "ignora números novos" reprovado
+  ok   mutante "início de frase conta como nome" reprovado
+  ok   mutante "rótulos e deixas contam" reprovado
+  ok   mutante "ignora a integridade" reprovado
+  ok   mutante "ignora o prazo" reprovado
+  ok   mutante "erro derruba a rota" reprovado
+
+51 ok · 2 falhas · mutantes 19/19
