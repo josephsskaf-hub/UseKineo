@@ -847,6 +847,7 @@ export async function GET(
       // migration runs on the first "done" poll.
       let responseVideoUrl = state.url
       let persistedVideoId: string | null = null
+      let entregaRepetida3112 = false
       let linkDoBucketDepois = false // KINEO-FILME-RAPIDO-1710 — o "pronto" saiu com o link do Creatomate; a cópia corre depois
 
       // Push #088 — Cinematic renders (any non-'fast' quality) no longer
@@ -1321,6 +1322,9 @@ export async function GET(
           })
           medidas2912.gravacao_ms = Date.now() - inicioGravacao2912
           if (result.id) persistedVideoId = result.id
+          if (result.duplicate === true && prepaidCinematicClaim) {
+            entregaRepetida3112 = (await import('@/lib/cinematic/terminaSemAba3112')).habilitado3112(user.email)
+          }
           // PLUGIN_FILMA_2912 · A finished film counts even if the person never polls again.
           const pluginJob = prepaidCinematicClaim?.generationId
           if (result.ok && !result.duplicate && result.id && pluginJob?.startsWith('gptfilm-') && cinematicAdmin && pluginFilmaEnabled()) {
@@ -1683,6 +1687,7 @@ export async function GET(
         // user opted in on. Payload-less (text lives in public/sw.js).
         // Best-effort: failures never affect the polling response.
         try {
+          if (entregaRepetida3112) return
           const { data: subs } = await supabase
             .from('push_subscriptions')
             .select('endpoint')

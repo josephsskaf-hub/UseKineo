@@ -19,6 +19,7 @@ const modulos = ['@/lib/cinematic/resgate3112','@/lib/cinematic/terminaSemAba311
   '@/lib/cinematic/claim','@/lib/cronLease','@/lib/strandedRescue','@/lib/velocidade3011','@/lib/composeClaim',
   '@/lib/cinematic/blocoPerdido2612','@/lib/posResposta','@/lib/cinematic/recusaDoMotor2812','@/lib/cinematic/motorCaiu2812']
 function memoria() {
+  const operacoes = []
   const tables = { videos: [], profiles: [], events: [], credit_debits: [], broll_metrics: [],push_subscriptions:[{user_id:uid,endpoint:'simulado'}] }
   const db = { from(t) {
     assert.ok(t in tables, t)
@@ -29,6 +30,12 @@ function memoria() {
       eq(k, x) { where.push(r => at(r,k) === x || k.includes('->>') && String(at(r,k)) === x); return q },
       in(k, a) { where.push(r => a.includes(r[k])); return q },
       contains(k,a) { where.push(r => Object.keys(a).every(l => r[k]?.[l] === a[l])); return q },
+      or(filtros) {
+        const termos=filtros.split(',').map(x=>x.split('.ilike.'))
+        where.push(r=>termos.some(([k,v])=>String(r[k]??'').toLowerCase().includes(v.slice(1,-1))))
+        return q
+      },
+      lte(k,v) { where.push(r => r[k] <= v); return q },
       gte(k,v) { where.push(r => r[k] >= v); return q },
       gt(k,v) { where.push(r => r[k] > v); return q },
       order() { return q }, limit(n) { lim = n; return q }, maybeSingle() { single = true; return q },
@@ -36,9 +43,11 @@ function memoria() {
       update(x) { op='update'; v=x; return q }, delete() { op='delete'; return q },
       async then(done, fail) {
         try {
+          operacoes.push({op,t,nome:v?.name})
           let hits = rows.filter(r => where.every(f => f(r))).slice(0,lim)
           if (op === 'delete') hits.forEach(r => rows.splice(rows.indexOf(r),1))
           if (op === 'update') hits.forEach(r => Object.assign(r,v))
+          if (t==='videos' && op==='insert' && rows.some(r=>r.render_id===v.render_id)) return done({error:{code:'23505'}})
           if (op === 'insert' || op === 'upsert') {
             const old = v.id && rows.find(r => r.id === v.id)
             if (old && op === 'insert') return done({error:{code:'23505'}})
@@ -51,11 +60,11 @@ function memoria() {
     }
     return q
   }}
-  return {db, ...tables}
+  return {db, operacoes, ...tables}
 }
 
-async function mundo(mutacao, modo='internal') {
-  const { db, events, profiles, videos, credit_debits } = memoria()
+async function mundo(mutacao, modo='internal', segundos=30, relogio=Date, externa=false) {
+  const { db, events, profiles, videos, credit_debits, operacoes } = memoria()
   const posts = [], tarefas = [], chamadas = [], erros = []
   const estado = { espera: false, falha: false, volta: false, revisoes: 0, externa: false }
   const mocks = {}
@@ -65,7 +74,7 @@ async function mundo(mutacao, modo='internal') {
     async status(model, {requestId}) {
       chamadas.push(requestId)
       if (estado.volta) await worker.marcarAba(db, pessoa, false)
-      return { request_id:requestId, status: estado.espera && requestId==='bloco2' ? 'IN_PROGRESS' : 'COMPLETED' }
+      return { request_id:requestId, status: estado.espera && requestId===ids.at(-1) ? 'IN_PROGRESS' : 'COMPLETED' }
     },
     async result(m, {requestId}) {
       if (estado.falha && requestId==='bloco2') throw Object.assign(Error('fixture'),{status:422})
@@ -82,6 +91,7 @@ async function mundo(mutacao, modo='internal') {
   }
   Object.assign(mocks, {
     'next/server': {NextRequest,NextResponse:Response}, '@fal-ai/client':{fal},
+    '@/lib/regua95/pixelScore':{},'@/lib/cinematic/personagemAjusteServer':{},
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:uid,email:profiles[0].email}}})}})},
     '@supabase/supabase-js':{createClient:()=>db}, '@/lib/supabase/readAll':{readAll:fn=>fn()},
     '@/lib/admin/filmNotesRead':{readBlockedUserIds:async()=>new Set()},
@@ -94,7 +104,7 @@ async function mundo(mutacao, modo='internal') {
     '@/app/api/compose/route':{POST:async req=>{
       const body=await req.json()
       assert.equal(body.generationId,id)
-      assert.deepEqual(body.clip_urls,['bloco1','bloco2'].map(b=>'https://fixture.invalid/'+b+'.mp4'),'sem 90 s, sem montagem parcial')
+      assert.deepEqual(body.clip_urls,ids.map(b=>'https://fixture.invalid/'+b+'.mp4'),'sem 90 s, sem montagem parcial')
       const {error}=await montar()
       if(error) return Response.json({pending:true},{status:409})
       chamadas.push('montar')
@@ -103,6 +113,8 @@ async function mundo(mutacao, modo='internal') {
     '@/app/api/compose/status/[renderId]/route':{GET:async req=>{
       assert.equal(req.nextUrl.pathname,'/api/compose/status/'+reqRender)
       chamadas.push('conferir')
+      if (estado.montando) return res({phase:'composing'})
+      if (estado.falhouRender) return res({phase:'failed',failure_reason:'provider_render_failed'})
       if (estado.revisoes-- > 0) return res({phase:'processing',quality_review:true})
       videos.push({user_id:uid,render_id:reqRender,status:'completed',video_url:'https://fixture.invalid/pronto.mp4'})
       return res({phase:'done'})
@@ -111,7 +123,7 @@ async function mundo(mutacao, modo='internal') {
   delete mocks['@/lib/textLanguage']
   delete mocks['@/lib/aspect']
   const load = createOfflineLoader({mocks,env,globals:{
-    Request,Response,Headers,AbortSignal, setTimeout: fn=>{fn();return 1},
+    Date:relogio, Request,Response,Headers,AbortSignal, setTimeout: fn=>{fn();return 1},
     console:{log(){},warn(){},error(...a){erros.push(a.join(' '))}},
     fetch:async(url,init)=>{
       if(url==='https://rest.fal.ai/.well-known/jwks.json') return res({keys:[publicKey.export({format:'jwk'})]})
@@ -130,15 +142,15 @@ async function mundo(mutacao, modo='internal') {
   const claim = load('@/lib/cinematic/claim'), trava=load('@/lib/composeClaim')
   const worker=load('@/lib/cinematic/resgate3112'), aviso=load('@/lib/cinematic/aviso3112')
   const rota=load('app/api/fim-sem-aba/route.ts')
-  const email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
+  const email=externa ? 'viewer@example.org' : load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
   profiles.push({email,id:uid})
   const claimId=claim.cinematicClaimId(uid,id), reference='cinematic-'+claimId
   credit_debits.push({render_id:reference,refunded_at:null})
-  const ids=['bloco1','bloco2'], models=[model,model]
-  const response={generationId:id,quality:'cinematic_ai',duration:30,fal_request_ids:ids,fal_models:models,
-    clip_seconds:[15,15],omni_multibloco_0612:{blocos_segundos:[15,15]},terminal_failed_jobs:[]}
+  const ids=Array.from({length:segundos/15},(_,i)=>'bloco'+(i+1)), models=ids.map(()=>model)
+  const response={generationId:id,quality:'cinematic_ai',duration:segundos,fal_request_ids:ids,fal_models:models,
+    clip_seconds:ids.map(()=>15),...(segundos>15 && {omni_multibloco_0612:{blocos_segundos:ids.map(()=>15)}}),terminal_failed_jobs:[]}
   const m={generation_id:id,status:'settled',fingerprint:'a'.repeat(64),credit_cost:45,quality:'cinematic_ai',engine:model,
-    completed_at:new Date().toISOString(),fal_request_ids:ids,fal_models:models,authorized_completed_urls:[null,null],
+    completed_at:new Date().toISOString(),fal_request_ids:ids,fal_models:models,authorized_completed_urls:ids.map(()=>null),
     response,response_hash:claim.cinematicValueHash(response),resolution_reason:'provider_submitted_and_debited',resolution_reference:reference}
   m.authority=claim.signCinematicClaim(env.SUPABASE_SERVICE_ROLE_KEY,{...pessoa,claimId,status:m.status,fingerprint:m.fingerprint,
     creditCost:45,quality:m.quality,engine:model,falRequestIds:ids,falModels:models,authorizedCompletedUrls:m.authorized_completed_urls,
@@ -160,8 +172,8 @@ async function mundo(mutacao, modo='internal') {
     return enviar(url,body+(alterado?' ':''),{'x-fal-webhook-request-id':pedido,'x-fal-webhook-user-id':'fal-user',
       'x-fal-webhook-timestamp':ts,'x-fal-webhook-signature':sign(null,Buffer.from(msg),privateKey).toString('hex')})
   }
-  const montarAviso=(id=reqRender)=>enviar(addr('creatomate'),JSON.stringify({id,status:'failed',url:'https://fraude.invalid'}))
-  return {aba,avisar,montarAviso,estado,chamadas,posts,load,events,credit_debits,videos,addr,profiles,worker,db,pessoa,aviso,email,montar}
+  const montarAviso=(id=reqRender,url=addr('creatomate'))=>enviar(url,JSON.stringify({id,status:'failed',url:'https://fraude.invalid'}))
+  return {erros,operacoes,aba,avisar,montarAviso,estado,chamadas,posts,load,events,credit_debits,videos,addr,profiles,worker,db,pessoa,aviso,email,montar}
 }
 
 async function prova(mutacao) {
@@ -172,7 +184,9 @@ async function prova(mutacao) {
   await avisar('outro-filme')
   assert.deepEqual(chamadas,[],'pedido alheio')
   await w.aba('visivel')
+  const inicio=w.operacoes.length
   await avisar()
+  assert.ok(w.operacoes.slice(inicio).every(o=>o.op==='select'),'aba viva')
   assert.deepEqual(chamadas,[],'aba viva')
   estado.espera=true
   await w.aba('escondida')
@@ -195,6 +209,175 @@ async function prova(mutacao) {
   assert.equal(w.videos.length,1)
   assert.equal(w.events.filter(x=>x.name==='fim_sem_aba_3112' && x.metadata.etapa==='entregue').length,1)
 }
+
+// Os tempos abaixo são simulados. Cada execução do construtor de consulta conta
+// uma operação, inclusive escrita que devolve conflito de chave única.
+const leituras = lote => lote.filter(o=>o.op==='select').length
+function tempo() {
+  let agora=Date.now()
+  return class Relogio extends Date {
+    constructor(...args) { super(...(args.length ? args : [agora])) }
+    static now() { return agora }
+    static avancar(segundos) { agora+=segundos*1000 }
+  }
+}
+async function validade() {
+  for (const [f,horas] of [['creatomate',2],['fal',4]]) {
+    const relogio=tempo()
+    const w=await mundo(null,'internal',15,relogio)
+    const url=new URL(w.addr(f))
+    const q=url.searchParams
+    const exp=Number(q.get('exp'))
+    assert.equal(exp-Number(q.get('t')),horas*3600000)
+    const trocado=new URL(url)
+    for(const k of ['t','exp']) trocado.searchParams.set(k,String(Number(q.get(k))+1000))
+    assert.equal(w.aviso.identificar3112(trocado.searchParams),null)
+    relogio.avancar(horas*3600-1)
+    assert.ok(w.aviso.identificar3112(q))
+    relogio.avancar(1)
+    assert.equal(w.aviso.identificar3112(q),null)
+    assert.equal(await w.montarAviso('render-autorizado',url),403)
+    assert.equal(w.operacoes.length,0)
+  }
+}
+async function rejeitar(mutacao) {
+  const w=await mundo(mutacao,'internal',15)
+  await w.montar()
+  const url=w.addr('creatomate')
+  for(const outro of ['distinto-1','distinto-2','distinto-3']) {
+    const inicio=w.operacoes.length
+    assert.equal(await w.montarAviso(outro,url),204)
+    const lote=w.operacoes.slice(inicio)
+    assert.ok(lote.length<=2 && leituras(lote)===lote.length,'limite de duas leituras')
+    assert.deepEqual(w.chamadas,[])
+  }
+  w.videos.push({user_id:uid,render_id:'render-autorizado',status:'completed'})
+  const inicio=w.operacoes.length
+  await w.montarAviso()
+  assert.ok(w.operacoes.slice(inicio).every(o=>o.op==='select'))
+}
+async function adiantado(mutacao) {
+  const w=await mundo(mutacao,'internal',15)
+  await w.montar()
+  const recibos=()=>w.events.filter(e=>e.name==='recibo_fim_3112').length
+  const url=w.addr('creatomate')
+  w.estado.montando=true
+  await w.montarAviso(undefined,url)
+  assert.equal(recibos(),0,'sem recibo antecipado')
+  assert.equal(w.videos.length,0)
+  w.estado.montando=false
+  await w.montarAviso(undefined,url)
+  assert.equal(recibos(),1)
+  assert.equal(w.videos.length,1)
+  const inicio=w.operacoes.length
+  await w.montarAviso(undefined,url)
+  assert.ok(w.operacoes.slice(inicio).every(o=>o.op==='select'))
+  assert.deepEqual(w.chamadas,['conferir','conferir'])
+  const falhou=await mundo(null,'internal',15)
+  await falhou.montar()
+  falhou.estado.falhouRender=true
+  await falhou.montarAviso()
+  await falhou.montarAviso()
+  assert.equal(falhou.events.filter(e=>e.name==='recibo_fim_3112').length,1)
+  assert.deepEqual(falhou.chamadas,['conferir'])
+}
+async function ativa(mutante=false,mutacao) {
+  const relogio=tempo(), doc=new EventTarget(), win=new EventTarget(), mensagens=[]
+  const w=await mundo(mutacao,'internal',15,relogio)
+  await w.montar()
+  let tick, fase='composing'
+  Object.assign(win,{setInterval(fn,ms){assert.equal(ms,10000);assert.equal(tick,undefined);tick=fn;return 1},
+    clearInterval(){tick=undefined}})
+  const carregar=createOfflineLoader({globals:{Date:relogio,window:win,document:doc,navigator:{
+    sendBeacon(url,body){assert.equal(body,id);mensagens.push(url.split('=')[1]);return true}}},
+    source:(_,s)=>mutante?s.replace('if (renovar() &&','if (false &&'):s})
+  doc.visibilityState='visible'
+  const parar=carregar('@/lib/cinematic/aba3112').acompanharAba3112(id,()=>['generating','composing'].includes(fase))
+  const enviar=async()=>{for(const sinal of mensagens.splice(0)) await w.aba(sinal)}
+  await enviar()
+  for(let i=1;i<=18;i++){
+    relogio.avancar(10)
+    tick()
+    await enviar()
+    if(i===10 || i===17 || i===18) {
+      await w.montarAviso()
+      assert.deepEqual(w.chamadas,[],'proteção de três minutos')
+      const abas=await w.worker.abasDoLote(w.db,[{user_id:uid,session_id:id}])
+      assert.equal(abas.get(w.worker.presencaId(w.pessoa)),false)
+    }
+  }
+  assert.equal(w.operacoes.filter(x=>x.op==='upsert').length,4)
+  const rodada=async()=>{
+    const req=new NextRequest('https://www.usekineo.com/api/cron/finish-stranded-renders',{headers:{authorization:'Bearer local'}})
+    const resp=await w.load(nome).GET(req)
+    assert.equal(resp.status,200)
+    assert.deepEqual(w.erros,[])
+    assert.deepEqual(w.chamadas,[],'cron com aba viva')
+  }
+  await rodada()
+  // Mesmo com a geração fora do lote principal, o segundo passe encontra a montagem.
+  w.events.shift()
+  await rodada()
+  doc.visibilityState='hidden'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  relogio.avancar(60);tick()
+  assert.deepEqual(mensagens.splice(0),['escondida'])
+  fase='generating'
+  doc.visibilityState='visible'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  relogio.avancar(60);tick()
+  fase='fal_polling'
+  relogio.avancar(60);tick()
+  assert.deepEqual(mensagens,['visivel','visivel'])
+  parar()
+  assert.equal(tick,undefined)
+}
+async function carga(mutacao) {
+  const partes=await medirFilme(mutacao)
+  const total=partes.reduce((n,p)=>n+p.leituras+p.escritas,0)
+  assert.ok(total<=32,'orçamento de operações')
+  const w=await mundo(mutacao,'internal',45)
+  const vez=await w.load('@/lib/cronLease').tomarVezDoCron(w.db,'fim3112:'+uid+':'+id,315000)
+  assert.ok(vez.ok)
+  const inicio=w.operacoes.length
+  await w.avisar()
+  assert.ok(w.operacoes.slice(inicio).filter(o=>o.nome==='cron_lease').length<=2,'limite de tentativas')
+  assert.deepEqual(w.chamadas,[])
+  await vez.liberar()
+  await Promise.all(['bloco1','bloco2','bloco3'].map(b=>w.avisar(b)))
+  assert.deepEqual(w.chamadas,['bloco1','bloco2','bloco3','montar'])
+}
+async function antesDoPedido() {
+  const w=await mundo(null,'internal',15)
+  const linha=w.events.shift()
+  await w.aba('escondida')
+  assert.deepEqual(w.chamadas,[])
+  const agora=Date.now()
+  w.events.find(e=>e.name==='aba_filme_3112').created_at=new Date(agora-110000).toISOString()
+  linha.created_at=new Date(agora-70000).toISOString()
+  w.events.push(linha)
+  assert.equal((await w.worker.jovensEscondidos(w.db,new Date(agora-90000).toISOString())).length,1)
+  await w.avisar()
+  assert.equal(w.chamadas.at(-1),'montar')
+}
+async function revisao() {
+  await validade()
+  await rejeitar()
+  await assert.rejects(()=>rejeitar(['resgate3112.ts','sinal.pedido !== render','false']),/limite de duas leituras/)
+  await adiantado()
+  await assert.rejects(()=>adiantado(['resgate3112.ts','render ? alvo.terminal','render ? true']),/sem recibo antecipado/)
+  console.log('R1 OK validade, três IDs distintos, sem escritas, recibo terminal e mutantes')
+  await ativa()
+  await assert.rejects(()=>ativa(true),/proteção de três minutos/)
+  await assert.rejects(()=>ativa(false,[nome,' || abas?.get(presencaId({ userId, generationId: genId })) === false','']),/cron com aba viva/)
+  console.log('R2 OK presença com relógio simulado, três minutos, pausa e mutante')
+  await antesDoPedido()
+  await carga()
+  await assert.rejects(()=>carga(['resgate3112.ts','const lote = await db.from', "await db.from('events').select('id').eq('id',id)\n  const lote = await db.from"]),/orçamento de operações/)
+  console.log('R3 OK orçamento, mutante, disputa de três blocos e presença antes do pedido')
+}
+
+await revisao()
 await prova()
 console.log('OK aviso falso, outro filme, repetido, atrasado, aba viva, blocos, montagem e revisão')
 const cenarios = [
@@ -271,7 +454,7 @@ for (const [nome,arquivo,de,para] of [
   ['sem 90 s, sem montagem parcial','finish-stranded-renders/route.ts','if (stillRunning > 0) return', "if (stillRunning > 0) return { state: 'ready', clips: out, dead }; if (stillRunning > 0) return"],
   ['assinatura','aviso3112.ts','if (verify(null','if (true || verify(null'],
   ['pedido alheio','resgate3112.ts','!pedidoAtual(claim, sinal.pedido)','false'],
-  ['repetido','resgate3112.ts','id: idDaVez([nome','ignorar: idDaVez([nome'],
+  ['repetido','resgate3112.ts','id: recibo, name:', 'ignorar: recibo, name:'],
   ['render alheio e aviso tardio','resgate3112.ts','sinal.pedido !== render','false'],
   ['retoma revisão','finish-stranded-renders/route.ts','n < 4 &&','n < 1 &&'],
 ]) {
@@ -279,8 +462,8 @@ for (const [nome,arquivo,de,para] of [
   console.log('MUTANTE MORTO',nome)
 }
 
-async function fio(modo,mutante) {
-  const w=await mundo(mutante,modo)
+async function fio(modo,mutante,externa=false) {
+  const w=await mundo(mutante,modo,30,Date,externa)
   const entrada={prompt:'A tree in the wind',duration:15}
   await w.aviso.noDespacho3112(async()=>{
     w.aviso.vincularFila3112(uid,id,w.email)
@@ -307,13 +490,14 @@ await load('@/lib/cinematic/geminiNaEsteira2511').submitKling4DaQueda('kling/v4/
 await load('@/lib/falQueue').submitFalQueueOnce(model,{prompt:'A tree in the wind',duration:15})
 await load('@/lib/compose').submitCreatomateRender({elements:[]})
 assert.deepEqual(off.posts,base,'off: URLs e corpos byte a byte')
+assert.deepEqual((await fio('internal',null,true)).posts,base,'conta externa: URLs e corpos byte a byte')
 const quebrado=await fio('off',['terminaSemAba3112.ts',"modo === 'public'","modo === 'off'"])
 assert.notDeepEqual(quebrado.posts,base)
-console.log('OK off byte a byte contra 4e017cce7, mutante morto')
+console.log('OK off e conta externa byte a byte contra 4e017cce7, mutante morto')
 
 // Rota de entrega inteira. A gravação em videos tem de existir antes da cópia,
 // mas só depois de o veredito do filtro estar disponível.
-async function entregaReal() {
+async function entregaReal(mutante=false) {
   const w=await mundo()
   await w.montar()
   const ordem=[], problemas=[]
@@ -323,7 +507,7 @@ async function entregaReal() {
   const fonte='https://cdn.creatomate.com/arquivo.mp4'
   const bucket='https://db.invalid/storage/v1/object/public/videos/arquivo.mp4'
   let pendente=true
-  const load=createOfflineLoader({env,globals:{Request,Response,Headers,AbortSignal,
+  const load=createOfflineLoader({env,source:(f,s)=>mutante && f===status ? s.replace('if (entregaRepetida3112) return','') : s,globals:{Request,Response,Headers,AbortSignal,
     console:{log(){},warn(...a){if(String(a[0]).includes('notify-video-ready'))problemas.push(a.join(' '))},error(...a){problemas.push(a.join(' '))}}},mocks:{
     'next/server':{NextRequest,NextResponse:Response},
     '@/lib/supabase/server':{},'@supabase/supabase-js':{createClient:()=>w.db},
@@ -365,13 +549,18 @@ async function entregaReal() {
   assert.equal(w.videos[0]?.video_url,bucket)
   assert.deepEqual(ordem.slice(0,6),['consulta','filtro','consulta','filtro','biblioteca','copia'])
   assert.deepEqual(ordem.slice(6),['email','push'])
-  console.log('OK rota de entrega',ordem.join(' → '))
+  assert.equal((await consultar()).phase,'done')
+  assert.equal(w.videos.length,1)
+  assert.equal(ordem.filter(x=>x==='push').length,1,'push único')
+  if(!mutante) console.log('OK rota de entrega e push único na duplicata')
 }
 await entregaReal()
+await assert.rejects(()=>entregaReal(true),/push único/)
 
 async function conserto() {
   const {db,events}=memoria()
-  const gate = createOfflineLoader({mocks:{
+  // A importação inclui as dependências de todos os motores de conserto.
+  const gate = createOfflineLoader({evaluationTimeoutMs:60000,mocks:{
     '@fal-ai/client':{},'@/lib/compose':{},'@/lib/regua95/pixelScore':{},'@/lib/credits/refund':{},
     '@/lib/cinematic/personagemAjusteServer':{},
   }})('@/lib/free15GateServer')
@@ -388,3 +577,24 @@ async function conserto() {
   console.log('OK correção do grátis, recibos de imagem, cena e remontagem com estado assinado')
 }
 await conserto()
+
+async function medirFilme(mutacao) {
+  const w=await mundo(mutacao,'internal',15)
+  const partes=[]
+  let inicio=0
+  async function medir(etapa,fn) {
+    await fn()
+    const lote=w.operacoes.slice(inicio)
+    inicio=w.operacoes.length
+    const leituras=lote.filter(x=>x.op==='select').length
+    partes.push({etapa,leituras,escritas:lote.length-leituras})
+  }
+  await medir('visível',()=>w.aba('visivel'))
+  await medir('oculta',()=>w.aba('escondida'))
+  await medir('fal',()=>w.avisar())
+  await medir('creatomate',()=>w.montarAviso())
+  assert.equal(w.videos.length,1)
+  assert.equal(w.chamadas.filter(x=>x==='montar').length,1)
+  if(!mutacao) console.log(partes, w.operacoes.length)
+  return partes
+}

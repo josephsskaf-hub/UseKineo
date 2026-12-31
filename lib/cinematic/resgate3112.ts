@@ -1,14 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { composeClaimId } from '@/lib/composeClaim'
+import { composeClaimId, COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, verifyComposeClaim } from '@/lib/composeClaim'
 import { idDaVez, tomarVezDoCron } from '@/lib/cronLease'
 import { clientStillAlive } from '@/lib/strandedRescue'
-import { cinematicClaimId, CINEMATIC_CLAIM_EVENT, loadSettledCinematicClaimForRender, loadVerifiedCinematicClaim, type CinematicClaim } from './claim'
+import { cinematicClaimId, CINEMATIC_CLAIM_EVENT, verifyCinematicClaimRow, type CinematicClaim } from './claim'
 import { habilitado3112, TERMINA_SEM_A_ABA_3112 } from './terminaSemAba3112'
 
 export const PRESENCA = 'aba_filme_3112'
 type Quem = 'aviso_fal' | 'aviso_creatomate' | 'aba_escondida'
 export type Aviso = { quem: Quem; pedido?: string }
-export type Alvo = { userId: string; generationId: string; quem: Quem; render?: string }
+export type Alvo = Pessoa & {
+  quem: Quem; render?: string; recibo?: string; linha: Linha; perfil: Perfil
+  terminal?: boolean; consultado?: boolean
+}
 export const alvos3112 = new WeakMap<Request, Alvo>() // só a chamada local pode selecionar um filme
 type Pessoa = { userId: string; generationId: string }
 export const presencaId = (p: Pessoa) => idDaVez(PRESENCA + ':' + p.userId + ':' + p.generationId)
@@ -60,63 +63,91 @@ export async function registrarFim(db: SupabaseClient, p: Pessoa, quem: Quem | '
   } catch { /* medição não bloqueia entrega */ }
 }
 
-// Uma chamada por recibo vigente. Serializa também recibos distintos de blocos
-// simultâneos, para o último sempre poder rever o conjunto completo.
-export async function acordar3112(db: SupabaseClient, secret: string, p: Pessoa, sinal: Aviso,
+// Agrupa os identificadores determinísticos na mesma leitura. A URL não contém
+// usuário, e o vínculo dos dois registros é revalidado com a identidade assinada.
+export type Origem = Pessoa | { claim: string; montagem: string }
+type Linha = { id: string; user_id: string; session_id: string; name: string; path: string; created_at: string; metadata: Record<string, unknown> }
+type Perfil = { email: string | null; email_opted_out: boolean | null; has_paid: boolean | null; plan: string | null; video_credits: number | null }
+
+export async function acordar3112(db: SupabaseClient, secret: string, origem: Origem, sinal: Aviso,
   executar: (alvo: Alvo) => Promise<unknown>) {
   if (TERMINA_SEM_A_ABA_3112 === 'off') return
-  const { userId, generationId } = p
-  const perfil = await db.from('profiles').select('email').eq('id', userId).maybeSingle()
-  if (perfil.error || !habilitado3112(perfil.data?.email) || !await podeSeguir(db, p)) return
-  const nome = 'fim3112:' + userId + ':' + generationId
-  let vez = await tomarVezDoCron(db, nome, 315000)
-  for (let i = 0; !vez.ok && vez.motivo === 'ocupada' && i < 6; i++) {
-    await new Promise(resolve => setTimeout(resolve, 500 * (i + 1)))
-    vez = await tomarVezDoCron(db, nome, 315000)
+  const { claim: id, montagem } = 'claim' in origem ? origem : {
+    claim: cinematicClaimId(origem.userId, origem.generationId),
+    montagem: composeClaimId(origem.userId, origem.generationId),
   }
+  const recibo = sinal.pedido ? idDaVez(['fim3112', id, sinal.quem, sinal.pedido].join(':')) : undefined
+  const ids = recibo ? [id, montagem, recibo] : [id, montagem]
+  if ('userId' in origem) ids.push(presencaId(origem))
+  const lote = await db.from('events').select('id,name,user_id,path,session_id,metadata,created_at').in('id', ids)
+  if (lote.error || !lote.data || (recibo && lote.data.some(r => r.id === recibo))) return
+  const linha: Linha | undefined = lote.data.find(r => r.id === id)
+  if (!linha) return
+  const p = { userId: linha.user_id, generationId: linha.session_id }
+  const { userId, generationId } = p
+  const lido = verifyCinematicClaimRow({ row: linha, secret, ...p })
+  if (!lido.ok || lido.claim.status !== 'settled' || montagem !== composeClaimId(userId, generationId)) return
+  const claim = lido.claim
+  const compose = lote.data.find(r => r.id === montagem)
+  const md = compose?.metadata
+  const render = typeof md?.render_id === 'string' ? md.render_id : undefined
+  if (!render && sinal.quem === 'aviso_fal' && (!sinal.pedido || !pedidoAtual(claim, sinal.pedido))) return
+  if (!render && sinal.quem === 'aviso_creatomate') return
+  if (render) {
+    if (compose?.name !== COMPOSE_CLAIM_EVENT || compose.path !== COMPOSE_CLAIM_PATH ||
+        compose.user_id !== userId || compose.session_id !== generationId || md.generation_id !== generationId ||
+        md.status !== 'done' || md.quality !== claim.quality || !Number.isInteger(md.cost) || md.cost < 0 ||
+        !verifyComposeClaim(secret, { ...p, claimId: montagem, status: 'done', renderId: render,
+          quality: md.quality, cost: md.cost }, md.authority)) return
+    // Uma cena da montagem original já foi consumida. O conserto tem outros pedidos.
+    if (sinal.quem === 'aviso_fal' && sinal.pedido && pedidoAtual(claim, sinal.pedido)) return
+    if (sinal.quem === 'aviso_fal' || (sinal.quem === 'aviso_creatomate' && sinal.pedido !== render)) {
+      if (claim.response?.duration !== 15 || !sinal.pedido) return
+      const { reciboDoConserto3112 } = await import('@/lib/free15GateServer')
+      if (!await reciboDoConserto3112({ db, secret, userId, renderId: render }, sinal.quem === 'aviso_fal', sinal.pedido)) return
+    }
+    const salvo = await db.from('videos').select('status').eq('user_id', userId).eq('render_id', render).maybeSingle()
+    if (salvo.error || salvo.data?.status === 'completed') return
+  }
+  if (sinal.quem === 'aba_escondida') {
+    const aba = lote.data.find(r => r.id === presencaId(p))
+    if (aba?.name !== PRESENCA || aba.user_id !== userId || aba.metadata?.escondida !== true) return
+  } else if (!await podeSeguir(db, p)) return
+  const perfil = await db.from('profiles').select('email, email_opted_out, has_paid, plan, video_credits')
+    .eq('id', userId).maybeSingle()
+  if (perfil.error || !perfil.data || !habilitado3112(perfil.data.email)) return
+  if (claim.creditCost > 0) {
+    const debit = await db.from('credit_debits').select('refunded_at').eq('render_id', claim.resolutionReference).maybeSingle()
+    if (debit.error || !debit.data || debit.data.refunded_at) return
+  }
+
+  // A própria trava tenta no máximo duas inserções (a segunda só se a anterior
+  // expirou ou foi liberada). Uma rodada lê todos os blocos, mesmo com avisos simultâneos.
+  const vez = await tomarVezDoCron(db, 'fim3112:' + userId + ':' + generationId, 315000)
   if (!vez.ok) return
   try {
-    const lido = await loadVerifiedCinematicClaim({ db, secret, ...p })
-    if (!lido.ok || lido.claim?.status !== 'settled') return
-    const claim = lido.claim
-    if (claim.creditCost > 0) {
-      const debit = await db.from('credit_debits').select('refunded_at').eq('render_id', claim.resolutionReference).maybeSingle()
-      if (debit.error || !debit.data || debit.data.refunded_at) return
+    if (!render && sinal.quem === 'aviso_fal' && claim.falRequestIds.length > 1) {
+      await new Promise(resolve => setTimeout(resolve, 150))
     }
-    const compose = await db.from('events').select('metadata').eq('id', composeClaimId(userId, generationId))
-      .eq('name', 'compose_submission_claim').eq('user_id', userId).maybeSingle()
-    if (compose.error) return
-    const render = compose.data?.metadata?.render_id
-    if (!render && sinal.quem === 'aviso_fal' && (!sinal.pedido || !pedidoAtual(claim, sinal.pedido))) return
-    if (!render && sinal.quem === 'aviso_creatomate') return
-    if (render) {
-      const firmado = await loadSettledCinematicClaimForRender({ db, secret, userId, renderId: render })
-      if (!firmado.ok || firmado.claim?.id !== claim.id || firmado.claim?.status !== 'settled') return
-      const salvo = await db.from('videos').select('status').eq('user_id', userId).eq('render_id', render).maybeSingle()
-      if (salvo.error || salvo.data?.status === 'completed') return
-      if (sinal.quem === 'aviso_fal' || (sinal.quem === 'aviso_creatomate' && sinal.pedido !== render)) {
-        if (claim.response?.duration !== 15 || !sinal.pedido) return
-        const { reciboDoConserto3112 } = await import('@/lib/free15GateServer')
-        if (!await reciboDoConserto3112({ db, secret, userId, renderId: render }, sinal.quem === 'aviso_fal', sinal.pedido)) return
-      }
-    }
-    if (!await podeSeguir(db, p)) return
-    if (sinal.pedido) {
-      const { error } = await db.from('events').insert({
-        id: idDaVez([nome, sinal.quem, sinal.pedido].join(':')), name: 'recibo_fim_3112',
-        session_id: generationId, user_id: userId, path: '/api/fim-sem-aba', metadata: { quem: sinal.quem },
+    const alvo: Alvo = { ...p, quem: sinal.quem, render, recibo, linha, perfil: perfil.data }
+    await executar(alvo)
+    if (recibo && (render ? alvo.terminal : alvo.consultado)) {
+      await db.from('events').insert({
+        id: recibo, name: 'recibo_fim_3112', session_id: generationId, user_id: userId,
+        path: '/api/fim-sem-aba', metadata: { quem: sinal.quem },
       })
-      if (error) return
     }
-    await executar({ ...p, quem: sinal.quem, render })
   } finally { await vez.liberar() }
 }
 
 /** Só acrescenta pedidos jovens com sinal explícito. Preserva a janela e o limite do lote anterior. */
 export async function jovensEscondidos(db: SupabaseClient, corte: string) {
   if (TERMINA_SEM_A_ABA_3112 === 'off') return []
+  // A aba pode sair durante o preparo da fala, antes do registro do pedido.
+  // Amplia só a busca do sinal. O corte de idade do pedido continua o mesmo.
+  const inicioDosSinais = new Date(Date.parse(corte) - 60000).toISOString()
   const { data } = await db.from('events').select('id,user_id,session_id')
-    .eq('name', PRESENCA).gte('created_at', corte).eq('metadata->>escondida', 'true').limit(200)
+    .eq('name', PRESENCA).gte('created_at', inicioDosSinais).eq('metadata->>escondida', 'true').limit(200)
   const ids = (data ?? []).filter(r => r.id === presencaId({ userId: r.user_id, generationId: r.session_id }))
     .map(r => cinematicClaimId(r.user_id, r.session_id))
   if (!ids.length) return []

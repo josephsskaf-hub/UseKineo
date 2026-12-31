@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto'
 import { contextoFila3112 } from './filaComAviso3112'
 import { habilitado3112 } from './terminaSemAba3112'
+import { composeClaimId } from '@/lib/composeClaim'
 import { cinematicClaimId, validCinematicGenerationId } from './claim'
 
 type Fornecedor = 'fal' | 'creatomate'
@@ -16,27 +17,33 @@ export function vincularFila3112(userId: string, id: string, email?: string | nu
   if (ctx) ctx.aviso = endereco3112('fal', userId, id, email)
 }
 
-function codigo(f: Fornecedor, claim: string, t: string, secret: string) {
-  return createHmac('sha256', secret).update(['fim-sem-aba-3112', f, claim, t].join(':')).digest('hex')
+function codigo(f: Fornecedor, claim: string, montagem: string, t: string, exp: string, secret: string) {
+  return createHmac('sha256', secret).update(['fim-sem-aba-3112', f, claim, montagem, t, exp].join(':')).digest('hex')
 }
+
+const validade = (f: Fornecedor) => (f === 'creatomate' ? 2 : 4) * 3600000
 
 export function endereco3112(f: Fornecedor, userId: string, id: string, email?: string | null) {
   const secret = process.env.CRON_SECRET
   if (!secret || !habilitado3112(email) || !validCinematicGenerationId(id)) return
   const claim = cinematicClaimId(userId, id)
   const t = String(Date.now())
-  const q = new URLSearchParams({ f, claim, t, codigo: codigo(f, claim, t, secret) })
+  const montagem = composeClaimId(userId, id)
+  const exp = String(Number(t) + validade(f))
+  const q = new URLSearchParams({ f, claim, montagem, t, exp, codigo: codigo(f, claim, montagem, t, exp, secret) })
   return 'https://www.usekineo.com/api/fim-sem-aba?' + q
 }
 
 export function identificar3112(q: URLSearchParams) {
   const secret = process.env.CRON_SECRET
   const f = q.get('f'), claim = q.get('claim') ?? '', t = q.get('t') ?? '', mac = q.get('codigo') ?? ''
+  const montagem = q.get('montagem') ?? '', exp = q.get('exp') ?? ''
   if (!secret || (f !== 'fal' && f !== 'creatomate') || !/^[a-f0-9-]{36}$/.test(claim) ||
     !/^\d{13}$/.test(t) || !/^[0-9a-f]{64}$/.test(mac) || Number(t) > Date.now() + 60000 ||
-    Date.now() - Number(t) > 20 * 3600000) return null
-  if (!timingSafeEqual(Buffer.from(mac), Buffer.from(codigo(f, claim, t, secret)))) return null
-  return { f, claim } as const
+    !/^[a-f0-9-]{36}$/.test(montagem) || !/^\d{13}$/.test(exp) ||
+    Number(exp) !== Number(t) + validade(f) || Date.now() >= Number(exp)) return null
+  if (!timingSafeEqual(Buffer.from(mac), Buffer.from(codigo(f, claim, montagem, t, exp, secret)))) return null
+  return { f, claim, montagem } as const
 }
 
 // A fal assina os bytes originais. Só chaves públicas Ed25519 do endpoint fixo.
