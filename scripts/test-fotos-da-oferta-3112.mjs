@@ -1,4 +1,5 @@
 // Offline route, intent and image pipeline with isolated provider and storage boundaries.
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import assert from 'node:assert/strict'
 import * as crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -7,6 +8,7 @@ import { world, read, ts, USER, VIDEO, OTHER } from './test-support/upsell-filme
 
 const route='app/api/film-complete/photos/route.ts', door='lib/filmComplete/fotosDaPorta2912.ts'
 const photo='lib/filmComplete/fotoDeCena2912.ts', frame='lib/filmComplete/fotoDoMesmoFilme3112.ts'
+const cinema='app/api/generate-video-cinematic/route.ts', redaction='lib/cinematic/recusaDoMotor2812.ts'
 const files=[route,door,photo,frame,'lib/free15StillFlux0311.ts','lib/hollywood/anchors.ts']
 const film='fal-ai/flux-pro/kontext', text='fal-ai/flux/schnell'
 const secret='offline-fixture', url=n=>'https://v3.fal.media/files/opening-'+n+'.jpg'
@@ -20,6 +22,79 @@ function compile(src) {
   if(!compileCache.has(src)) compileCache.set(src,ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)
   return compileCache.get(src)
 }
+
+
+const leaks=['3D cartoon of a kindergartner painting','3D cartoon of Mia celebrating her 12th birthday',
+  'blows out 9 candles','Desenho 3D sobre o 10º aniversário de Ana','Mara is 12','she is eleven',
+  '3D cartoon of a freshman student in blue','b\u200boy','g\u200birl','мальчик','12歳','طفل']
+const adults=[
+  'The bakery opens at 6-7. The baker waves to the neighbors.',
+  'The baker sells 2-3 loaves every morning.',
+  'She has owned the shop for 30 years.',
+  'The chef starts at 5 a.m. before the sun rises.',
+  'He lights one of 12 lanterns outside the tavern.',
+  'The florist sells roses for $12 a dozen.', 'At 6:30 a.m., the bus pulls away.',
+  'Lunch for two costs $15. The couple leaves a tip.', 'The cyclist rides 12 miles before breakfast.',
+  'A baker fills 4 trays and turns off the oven.', 'Every morning the chef buys 10 eggs.',
+  'Two mechanics work from 9 to 5.', 'The shop closes at 7 p.m. The street falls silent.',
+  'A musician plays three songs at the wedding.', 'The couple pays €8 for a ticket.',
+  'A photographer uses a 35mm lens.', 'Two workers light the stage at 18:00.',
+  'The waitress carries 3 cups of tea.', 'A mechanic repairs 2-4 bikes per day.',
+  'A sailor sails for 12 hours.', 'They have been married for 25 years.',
+  'The actor returns after 20 years abroad.', 'A pianist counts 4 beats.',
+  'The manager opens the shop at 8 a.m.', 'He opens a box with 6 bottles.',
+  'The courier rides 7 kilometers.', 'A guide sells 15 tickets for the tour.',
+  'The customer pays $4.50 for his coffee.', 'A woman buys two apples for 1 dollar.',
+  'At 11:30 the old clown bows.', 'She is 31 years old and runs a bakery.',
+  'The ferry leaves at 5:15 p.m.', 'The dog chases 2 pigeons.',
+  'A baker divides the dough into 8 pieces.', 'Three adults meet at noon.',
+  'A 45-year-old doctor drives home.', 'A carpenter sands 12 wooden chairs.',
+  'The customer asks for 3 more cookies.', 'A chef cooks for 6 people.',
+  'The gardener works for 2 hours and plants 5 trees.'
+]
+
+let complete
+async function builders(){
+  const script=shots.map((q,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+q+'] '+[
+    'Every night, a shy baker leaves a loaf of bread outside his door.',
+    'One morning, he finds an old iron key inside the empty basket.',
+    'The key opens a hidden pantry full of rare spices behind his oven.'][i]).join('\n\n')
+  const x=await pedirFilme({email:'reader@external.example',perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:300},
+    script,idea:'a shy baker finds a key in the basket',segundosDaVoz:13.8,
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:undefined,dialogue_idea:undefined,abertura_3112:{de:'texto',url:url(7)}},
+    source:(path,s)=>path===cinema?s+'\nexport {buildFalInput,SEEDANCE_I2V_MODEL}':s,
+    iaAntes:t=>t.includes('fal.media/files/')?JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95}):
+      /\\"descriptions\\"/.test(t)?JSON.stringify({descriptions:shots.map((_,i)=>'Wide shot '+i+'. A shy baker in a white apron stands in his small bakery at night, warm light, moment '+i+'.')}):
+      /casting/i.test(t)&&/characters/.test(t)?JSON.stringify({characters:[]}):null,
+    redeAntes:async u=>u.includes('/requests/')&&!u.includes('/status')?Response.json({images:[{url:url(1),width:720,height:1280}]}):null})
+  assert.equal(x.status,200)
+  const signed=x.claim.find(e=>e.metadata?.response)?.metadata.response
+  assert.equal(signed.abertura_3112?.url,url(1))
+  assert.equal(signed.abertura_3112.de,'texto')
+  assert.equal(signed.scene_fal_inputs[0].image_url,url(1))
+  assert.ok(!JSON.stringify(x.json).includes('abertura_3112'))
+  complete=structuredClone(signed)
+  const {load}=x.mundo
+  const {buildKling4TrialInput}=load('@/lib/kling4Trial.ts')
+  const {geminiDoGratis0212,geminiDoKling4,GEMINI_OMNI_REF_MODEL}=load('@/lib/cinematic/geminiNaEsteira2511.ts')
+  const {traduzirVidu3112}=load('@/lib/cinematic/reservaVidu3112.ts')
+  const {buildFalInput,SEEDANCE_I2V_MODEL}=load('@/'+cinema)
+  const kling=buildKling4TrialInput(shots,[url(1)])
+  const omni=geminiDoGratis0212('on',kling.model,kling.input)
+  const ref=buildKling4TrialInput(shots.slice(0,2),[],{voiceovers:shots.slice(0,2),wordsPerSecond:3,
+    fixedCharacter:{imageUrl:url(1),continuity:'Keep @Image1 as the clown.'}})
+  const omniRef=geminiDoKling4(ref.input,['the clown'])
+  const vidu=traduzirVidu3112(omni.entrada),viduRef=traduzirVidu3112(omniRef)
+  assert.ok(vidu.ok&&viduRef.ok,JSON.stringify([vidu.motivo,viduRef.motivo]))
+  const classic=buildFalInput(SEEDANCE_I2V_MODEL,shots[0],true,false,5,url(1),42,false,'9:16')
+  assert.equal(classic.duration,'5')
+  assert.match(omni.entrada.prompt,/0-5 s/)
+  assert.match(omniRef.prompt,/0-\d+ s/)
+  return [{model:omni.model,input:omni.entrada},vidu.pedido,kling,{model:SEEDANCE_I2V_MODEL,input:classic},
+    {model:GEMINI_OMNI_REF_MODEL,input:omniRef},viduRef.pedido,ref]
+}
+const motors=await builders()
+global.gc?.()
 
 async function setup(o={}, mutation) {
   const ctx=world(), { db,tables }=ctx
@@ -58,12 +133,15 @@ async function setup(o={}, mutation) {
       claimId:composeId,userId:USER,generationId:gen,status:'done',renderId:o.badCompose?'other':render,quality,cost})}}
   const userId=o.foreign?OTHER:USER, id=birth.cinematicClaimId(userId,gen)
   const status=o.released?'released':'settled', fingerprint='a'.repeat(64)
-  const falRequestIds=['job','job-2'],falModels=Array(2).fill('google/gemini-omni-flash/v1.2/image-to-video')
+  const falRequestIds=['019b7a12-11-45af','job-2'],falModels=Array(2).fill((o.motor??motors[0]).model)
   const authorizedCompletedUrls=[o.failedFirst?null:'https://v3.fal.media/files/movie.mp4','https://v3.fal.media/files/end.mp4']
-  const first=o.first??{image_url:url(1),aspect_ratio:aspect}
+  const first=structuredClone(o.first??o.motor?.input??(aspect==='9:16'?motors[0].input:{image_url:url(1),aspect_ratio:aspect}))
   const response={generationId:gen,quality,aspect,fal_request_ids:falRequestIds,fal_models:falModels,
     prompt:'An old clown in a dim room.',voiceover_script:'He tells a story.',quality_snapshot:{portraitUrl:null,characterReferences:[]},
+    still_critic:{cenas:[{cena:1,url_final:url(1)}]},abertura_3112:{de:'texto',url:first.image_url??first.start_image_url??url(1)},
     scene_fal_inputs:[first,{image_url:url(2)}],...o.response}
+  if(o.old) delete response.abertura_3112
+  if(o.complete) Object.assign(response,complete,{generationId:gen,fal_request_ids:falRequestIds,fal_models:falModels})
   const responseHash=birth.cinematicValueHash(response)
   const resolutionReason=o.released?'provider_failed_refunded':'provider_submitted_and_debited',resolutionReference='cinematic-'+id
   const authority=birth.signCinematicClaim(secret,{claimId:id,userId,generationId:gen,status,fingerprint,creditCost:cost,quality,engine,
@@ -159,6 +237,80 @@ async function setup(o={}, mutation) {
 }
 
 const cases={
+  async motors(m){
+    if(!m){
+      const full=await setup({complete:true})
+      assert.deepEqual(full.report.fontes,['filme','filme','filme'],'full film submission')
+    }
+    for(const [i,motor] of motors.entries()){
+      const x=await setup({motor},m)
+      const expected=i<4?'filme':'texto'
+      assert.deepEqual(x.report.fontes,Array(3).fill(expected),motor.model)
+      assert.deepEqual(x.reads,i<4?[url(1)]:[])
+    }
+  },
+  async origin(m){
+    const get=file=>{
+      const out={},src=read(file)
+      const code=m&&m[0]===file?src.replace(m[1],m[2]):src
+      const w=world()
+      new Function('require','exports',compile(code))(k=>w.load((k.startsWith('@/')?k.slice(2):posix.join(posix.dirname(file),k))+'.ts'),out)
+      return out
+    }
+    const make=get(frame).provarAbertura3112
+    const response={scene_fal_inputs:[motors[2].input]}
+    const set=new Set([url(1)])
+    assert.equal(make(response,url(1),new Set()),null)
+    assert.equal(make(response,url(2),set),null)
+    const prova=make(response,url(1),set)
+    assert.deepEqual(prova,{url:url(1),de:'texto'})
+    const full={...response,abertura_3112:prova}
+    assert.deepEqual(get(redaction).semDetalheDaQueda(full),response)
+    assert.equal(full.abertura_3112,prova)
+  },
+  async proof(m){
+    const old=await setup({base:true,old:true})
+    for(const opts of [{old:true},{response:{abertura_3112:{url:url(1),de:'folha'}}},
+      {response:{abertura_3112:{url:url(2),de:'texto'}}},{first:{image_url:url(1),image_urls:[url(2)]}}]){
+      const x=await setup(opts,m)
+      assert.deepEqual(x.jobs,old.jobs)
+      assert.deepEqual(x.reads,[])
+    }
+  },
+  async rules(m){
+    for(const prompt of ['3D cartoon of a kindergartner painting','Mara is 12','blows out 9 candles',
+      'g\u200birl','طفل','A trainee sings','ze is tien jaar','born in 2015','a 12 y.o.','👶']){
+      const x=await setup({response:{prompt}},m)
+      assert.deepEqual(x.reads,[],prompt)
+    }
+    const x=await setup({response:{scene_prompts:['A boy'],duration:'15',prompt:'Scene 1: The baker smiles.',
+      quality_snapshot:{characters:[{id:'12',name:'Mara',canonica:'An adult baker.'}]}}},m)
+    assert.deepEqual(x.reads,[url(1)])
+  },
+  async age(m){
+    const missed=[],blocked=[]
+    for(const prompt of leaks){
+      const x=await setup({response:{prompt}},m)
+      if(x.reads.length||x.report.fontes[0]!=='texto') missed.push(prompt)
+    }
+    for(const prompt of adults){
+      const x=await setup({response:{prompt}},m)
+      if(x.reads.length!==1||x.report.fontes[0]!=='filme') blocked.push(prompt)
+    }
+    if(!m) console.log('ages',leaks.length-missed.length,leaks.length,'adults',adults.length-blocked.length,adults.length,{missed,blocked})
+    assert.equal(adults.length,40)
+    assert.deepEqual(blocked,[])
+    assert.deepEqual(missed,[])
+  },
+  async names(m){
+    const sample=['Donald J. Trump opens the door.','Mickey Mouse and Spider-Man meet Pikachu.',
+      "Nike, Coca-Cola, McDonald's, iPhone, Louis Vuitton and Ferrari."]
+    const x=await setup({sample,house:true},m)
+    assert.ok(x.jobs.length===3&&x.jobs.every(j=>j.model===film))
+    if(!m)console.log('names',x.jobs.map(j=>j.input.prompt.split('picture. ')[1].split(' New pose')[0]))
+    assert.doesNotMatch(x.jobs[0].input.prompt,/Donald|Trump/)
+    assert.doesNotMatch(x.jobs[1].input.prompt,/Mickey|Spider-Man|Pikachu/)
+  },
   async opening(m) {
     const x=await setup({},m)
     assert.equal(x.jobs.length,3)
@@ -206,16 +358,20 @@ const cases={
       assert.deepEqual(x.report.fontes,['texto','texto','texto'])
       assert.equal(x.timeouts[0],2000)
     }
-    const x=await setup({noSnapshot:true,first:{image_urls:[url(1),url(2)]}},m)
+    const x=await setup({noSnapshot:true,first:{start_image_url:url(1)}},m)
     assert.deepEqual(x.reads,[url(1)])
     assert.deepEqual(x.report.fontes,['filme','filme','filme'])
   },
   async privacy(m) {
-    for(const response of [{estrela_sobretaxa_cr:0},{estrela_sobretaxa_cr:20},{kids_cartoon:{character:'cat'}},
+    for(const response of [
+      ...['logo_url','productImage','saved_character','characterImage','selfie_url','face_url'].map(key=>({[key]:url(1)})),
+      ...['user-footage','renders/images','quarantine','brands','logos','characters'].map(folder=>({quality_snapshot:{characterReferences:[{url:'https://server.invalid/'+folder+'/private'}]}})),
+      ...['Show my brand logo on a mug','foto do meu rosto','saved character'].map(prompt=>({prompt})),
+      {estrela_sobretaxa_cr:0},{estrela_sobretaxa_cr:20},{kids_cartoon:{character:'cat'}},
       {has_reference:true},{useOwnPhoto:true},{source:'brand_kit'},{asset:'images/user/refs/p.jpg'},
       {reference:['a']},{own_photo:true},{brand:{logo:'private'}},{characterId:'saved'},{mode:'own photo'},
       {prompt:'A clown and his 9-year-old niece'},{voiceover_script:'Uma menina chega à sala.'},
-      {scenes:['The toddler waves.']},{scene_captions:['A child sings']},{scene_prompts:['👶']},
+      {scenes:['The toddler waves.']},{scene_captions:['A child sings']},{scene_captions:['👶']},
       {prompt:'The protagonist is the person in the reference photo(s)'},{quality_snapshot:{portraitUrl:'private'}},
       {scene_fal_inputs:[{image_url:url(1)},{referenceImageUrls:['private']}]},
       {brollScenes:[{userFootageUrl:'private'}]}]) {
@@ -314,9 +470,11 @@ const cases={
     }
   },
   async off(m) {
-    const before=await setup({base:true},m), after=await setup({off:true},m)
-    for(const key of ['res','jobs','reads','checks','filesSaved','events','timeouts']) {
-      assert.equal(JSON.stringify(after[key]),JSON.stringify(before[key]),key)
+    for(const opts of [{},{house:true,sample:shots},{quarantine:true},{paid:true},{full:true}]) {
+      const before=await setup({...opts,base:true},m), after=await setup({...opts,off:true},m)
+      for(const key of ['res','jobs','reads','checks','filesSaved','events','timeouts']) {
+        assert.equal(JSON.stringify(after[key]),JSON.stringify(before[key]),key)
+      }
     }
   }
 }
@@ -325,6 +483,27 @@ for(const [name,run] of Object.entries(cases)) {
   console.log('PASS',name)
 }
 const mutants=[
+  ['origin',frame,'geradas.has(url)','true'],
+  ['origin',frame,'url === cenaUm','true'],
+  ['origin',redaction,'if (response?.abertura_3112)','if (false)'],
+  ['proof',frame,"prova.de !== 'texto'",'false'],
+  ['proof',frame,'prova.url !== url','false'],
+  ['proof',frame,'first.image_urls != null','false'],
+  ['motors',frame,'first.image_url ?? first.start_image_url','first.image_url'],
+  ['rules',frame,'r.scene_captions,','r.scene_captions, r.scene_prompts,'],
+  ['rules',frame,'jovem3112.test(forma)','false'],
+  ['rules',frame,'mentionsMinor(limpo)','false'],
+  ['rules',frame,'aniversarioDeMenor2512(forma)','false'],
+  ['rules',frame,'idadePresaAPessoa2512(limpo)','false'],
+  ['rules',frame,'idadeDeOutraEscrita2512(forma)','false'],
+  ['rules',frame,'idadePorOutroCaminho2412(forma)','false'],
+  ['rules',frame,'podeSerMenor2412(forma)','false'],
+  ['rules',frame,'textoDizMenor2511(semFaixa)','false'],
+  ['rules',frame,'emojiDeCrianca2412(texto)','false'],
+  ['rules',frame,'escritaNaoLatina2511(texto)','false'],
+  ['rules',frame,'formasDaIdeia2412(texto)','[texto]'],
+  ['names',photo,'prepararPapeisVisuais2411(semNome, semNome)','null'],
+  ['names',photo,'semFamosoNoTextoDoMotor2511(shot.query, { contexto: shot.query })','shot.query'],
   ['opening',frame,'response.scene_fal_inputs[0]','response.scene_fal_inputs[1]'],
   ['opening',frame,"method: 'HEAD'","method: 'GET'"],
   ['opening',photo,'as in this picture','as in this frame'],

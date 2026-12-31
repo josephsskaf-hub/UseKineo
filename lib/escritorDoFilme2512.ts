@@ -93,6 +93,8 @@ export function escritorDoFilme2512<T extends object>(
         if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r, ESCRITOR_NOVO_2512)
         caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'
       } catch (e) { caiu = motivoDaQueda(e) }
+      // Uma história já aprovada encerrou a corrida. Não abrir outra chamada no cliente do site.
+      if ((opcoes?.signal as AbortSignal | undefined)?.reason === 'historia_3112') throw new Error('writer aborted')
       // A primeira queda deixa uma chamada para a versão de reserva e outra para o resgate.
       if (p.orcamento && !doNovoJa) p.orcamento.restantes++
       console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${caiu}) em ${Date.now() - comecou} ms; ${doNovoJa ? 'fica a versão dele' : 'o de sempre escreve'}`)

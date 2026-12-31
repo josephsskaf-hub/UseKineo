@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semHistoria3112 } from './test-support/sem-historia-3112.mjs'
 import { semSemPersonagemInventado1111 } from './test-support/desfaz-sem-personagem-inventado-1111.mjs' // KINEO-SEM-PERSONAGEM-INVENTADO-1111
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -89,7 +90,7 @@ async function postar({ routeSrc = null, k4Src = null, body, gpt, plan = 'free',
     },
     // KINEO-FALA-15S-GRATIS-0212 — este guardião prova o contrato da apara (0511) sozinho: a reescrita de 02/12, que vem DEPOIS dela, fica no seu 'off'
     // (= o escritor de antes, byte a byte). A reescrita ligada tem o próprio guardião (scripts/test-fala-15s-gratis-0212.mjs).
-    source: (rel, src) => (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : rel.replace(/\\/g, '/').endsWith(FALA_0212) ? semFala0212Ligada(src) : rel.replace(/\\/g, '/').endsWith('lib/roteiroTresPartes2512.ts') ? src.replace("ModoTresPartes2512 = 'public'", "ModoTresPartes2512 = 'off'") : src), // KINEO-TRES-PARTES-2512 — a comparação com a instrução antiga roda com 3 partes desligado; ligado: scripts/test-tres-partes-2512.mjs
+    source: (rel, src) => semHistoria3112[rel] ?? (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : rel.replace(/\\/g, '/').endsWith(FALA_0212) ? semFala0212Ligada(src) : rel.replace(/\\/g, '/').endsWith('lib/roteiroTresPartes2512.ts') ? src.replace("ModoTresPartes2512 = 'public'", "ModoTresPartes2512 = 'off'") : src), // KINEO-TRES-PARTES-2512 — a comparação com a instrução antiga roda com 3 partes desligado; ligado: scripts/test-tres-partes-2512.mjs
   })
   const route = load('@/' + ROUTE)
   const res = await route.POST({ json: async () => body })
@@ -265,7 +266,7 @@ ok(usa.length === 2 && usa[0] === ROUTE && usa[1] === K4, `a apara só existe no
 const gsSrc = lf(fs.readFileSync(ROUTE, 'utf8'))
 ok(gsSrc.includes('if (faixaK4Pago) tetoDuroFilmeCurto = faixaK4Pago.max'), 'Kling 4 pago: o teto duro segue no teto da faixa')
 ok(gsSrc.includes('const faixaK4PagoHollywood = filmeCurto && !colado.pasted ? faixaDoKling4PagoParaOPedido('), 'Kling 4 pago: o colado segue fora') // KINEO-GEMINI-15S-PUBLICO-0212 — a faixa do Kling 4 pago mudou de nome (faixaK4Pago agora soma a da porta, que também deixa o colado fora: scripts/test-gemini-15s-publico-0212.mjs D2)
-ok(gsSrc.includes('if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script))'), 'a apara só no grátis (e no roteiro de 3 partes, para não perder o meio)') // KINEO-MEIO-INTEIRO-2512
+ok(gsSrc.includes('if (!novaHistoria && faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script))'), 'a apara só no grátis (e no roteiro de 3 partes, para não perder o meio)') // KINEO-MEIO-INTEIRO-2512
 ok(!/tetoDuroFilmeCurto\s*=\s*faixaK4\.max/.test(gsSrc), 'no grátis o teto duro do corte não muda: acima da faixa continua aceito (reserva), nunca abaixo do piso nem 422')
 let ads = ''; try { ads = git('grep', '-l', 'api/generate-script', '--', 'lib/ads', 'app/api/ads', 'app/api/clips').trim() } catch { /* git grep sem resultado = saída 1 */ }
 ok(ads === '', 'Clipe/anúncio não passam pelo /api/generate-script')

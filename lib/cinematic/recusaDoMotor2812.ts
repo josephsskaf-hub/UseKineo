@@ -73,9 +73,13 @@ export async function comMotivoDaRecusa2812<T extends { status: string }>(ler: (
 
 /** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
 export function semDetalheDaQueda(response: Record<string, unknown> | null) {
+  if (response?.abertura_3112) {
+    const { abertura_3112: _prova, ...publico } = response
+    response = publico
+  }
   const interno = response?.kling4_trial as Record<string, unknown> | undefined
-  if (interno?.abertura_3112) {
-    const { abertura_3112: _abertura, cost_usd: _custo, ...publico } = interno
+  if (interno?.episodio_3112) {
+    const { episodio_3112: _episodio, cost_usd: _custo, ...publico } = interno
     response = { ...response, kling4_trial: publico }
   }
   if (response?.ativar_vidu_3112) { const { ativar_vidu_3112: _ativo, vidu_blocos_3112: _blocos, envios_blocos_3112: _envios, prazo_longo_3112: _prazo, ...resto } = response; response = resto }

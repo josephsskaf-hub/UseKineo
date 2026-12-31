@@ -40,7 +40,7 @@ function mundo(src, roteiro, o = {}) {
       return { ok: true, headers, body, arrayBuffer: async () => { s.lidos += bytes.byteLength; return bytes.buffer } }
     }
     new Function('require', 'module', 'exports', 'process', 'fetch', 'Buffer', 'AbortSignal', 'console', js)((id) => {
-      if (id === '@/lib/openai') return { openai: { moderations: { create: async (body) => { if (o.atrasoMs) await new Promise((r) => setTimeout(r, o.atrasoMs)); s.chamadas.push(body.input); const passo = roteiro[Math.min(s.chamadas.length - 1, roteiro.length - 1)]; if (passo instanceof Error) throw passo; return { results: [passo] } } } } }
+      if (id === '@/lib/openai') return { openai: { moderations: { create: async (body, opts) => { o.chamada?.(s.chamadas.length, opts); if (o.atrasoMs) await new Promise((r) => setTimeout(r, o.atrasoMs)); s.chamadas.push(body.input); const passo = roteiro[Math.min(s.chamadas.length - 1, roteiro.length - 1)]; if (passo instanceof Error) throw passo; return { results: [passo] } } } } }
       if (id === '@/lib/serverEvents') return { writeServerEvent: async (e) => { s.eventos.push(e); return true } }
       if (id.startsWith('.')) return load(path.posix.join(path.posix.dirname(rel), id) + '.ts')
       if (id === '@/lib/contentPolicy/sexualContent') return { nonSexualObjects: (t) => t }
@@ -57,6 +57,42 @@ async function bateria(over = {}) {
   const src = over[MOD] ?? lf(MOD)
   const roda = async (roteiro, o = {}, url = NOSSA) => { const w = mundo(src, roteiro, o); const v = await w.M.moderateContent({ surface: 'clip', stage: 'input', userId: 'u1', text: 'a dancer', imageUrls: o.urls ?? [url], ...(o.orcamentoMs ? { orcamentoMs: o.orcamentoMs } : {}) }); return { v, s: w.s } }
   const urlDaChamada = (s, i) => s.chamadas[i].find((x) => x.type === 'image_url').image_url.url
+  await check('sem sinal, falha da foto continua registrada', async () => {
+    const { M, s } = mundo(src, [erro(500, 'offline')])
+    const v = await M.moderateContent({ surface: 'clip', stage: 'input', userId: 'u1', text: 'a dancer', imageUrls: [NOSSA] })
+    if (s.chamadas.length !== 1 || v.ok || v.reason !== 'unavailable' || v.error !== 'offline' ||
+        !s.eventos.some(e => e.name === 'content_moderation_unavailable' && e.metadata.image_count === 1)) throw new Error('falha da foto perdida')
+  })
+  const conferir = (M, signal, imageUrls = [NOSSA], orcamentoMs) =>
+    M.moderateContent({ surface: 'estrela', stage: 'output', userId: 'u1', text: 'a dancer', imageUrls, signal, orcamentoMs })
+  await check('aborto antes da foto não chama nem registra indisponibilidade', async () => {
+    const { M, s } = mundo(src, [LIMPO])
+    const v = await conferir(M, AbortSignal.abort())
+    if (v.ok || v.error !== 'cancelled' || s.chamadas.length || s.eventos.length) throw new Error('aborto antes da foto')
+  })
+  await check('aborto durante a foto e durante o texto', async () => {
+    for (const urls of [[NOSSA], []]) {
+      const c = new AbortController()
+      let opts
+      const { M, s } = mundo(src, [LIMPO], { chamada: (_, pedido) => { opts = pedido; c.abort() } })
+      const v = await conferir(M, c.signal, urls, 1200)
+      if (opts?.signal !== c.signal || !(opts.timeout > 0 && opts.timeout <= 1200) || v.ok || v.error !== 'cancelled' || s.eventos.length) throw new Error('sinal ou prazo perdido')
+    }
+  })
+  await check('aborto no segundo lote preserva o bloqueio do primeiro', async () => {
+    const c = new AbortController()
+    const bloqueio = { flagged: true, categories: { sexual: true }, category_scores: { sexual: 0.99, 'sexual/minors': 0 } }
+    const { M, s } = mundo(src, [bloqueio, erro(500, 'abort')], { chamada: i => { if (i === 1) c.abort() } })
+    const v = await conferir(M, c.signal, [NOSSA, NOSSA])
+    if (!c.signal.aborted || v.reason !== 'blocked' || s.eventos.length !== 1 || s.eventos[0].name !== 'content_moderation_blocked') throw new Error('bloqueio perdido')
+  })
+  await check('resgate usa o sinal nos dois pedidos e no download', async () => {
+    const c = new AbortController(), sinais = []
+    const { M, s } = mundo(src, [DOWNLOAD(), LIMPO], { chamada: (_, opts) => sinais.push(opts.signal) })
+    const v = await conferir(M, c.signal)
+    c.abort()
+    if (!v.ok || sinais.length !== 2 || sinais.some(x => x !== c.signal) || !s.inits[0]?.signal.aborted) throw new Error('sinal perdido no resgate')
+  })
   await check('o caso de 14/11: 1ª não baixa, 2ª em base64 passa', async () => {
     const { v, s } = await roda([DOWNLOAD(), LIMPO])
     if (!v.ok || s.chamadas.length !== 2) throw new Error(JSON.stringify(v) + ' chamadas ' + s.chamadas.length)
@@ -144,7 +180,11 @@ const mutantes = [
   ['falha dupla vira "imagem não serve"', { [MOD]: mod.replace('      if (moderationDownloadFailure(second)) throw new ModerationDownloadFailed(', '      if (false) throw new ModerationDownloadFailed(') }],
   ['baixa de qualquer host', { [MOD]: mod.replace('  if (!moderationRescueHost(url)) return null\n', '') }],
   ['sem teto de tamanho', { [MOD]: mod.replace('return b.byteLength > max ? null : b }', 'return b }') }], // reancorado KINEO-MODERACAO-DOWNLOAD-REVISAO-1411
-  ['sem orçamento por foto', { [MOD]: mod.replace("      if (resta() < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted')", '      void 0') }],
+  ['sem orçamento por foto', { [MOD]: mod.replace('sinal.aborted || timeout <= 0 : timeout < MODERATION_TIMEOUT_MS', 'sinal.aborted || timeout <= 0 : false') }],
+  ['aborto vira indisponibilidade', { [MOD]: mod.replace('if (args.signal?.aborted && !worst)', 'if (false)') }],
+  ['aborto apaga bloqueio', { [MOD]: mod.replace('if (args.signal?.aborted && !worst)', 'if (args.signal?.aborted)') }],
+  ['sinal apenas para texto', { [MOD]: mod.replace('const sinal = args.signal', 'const sinal = images.length ? undefined : args.signal') }],
+  ['resgate sem sinal', { [MOD]: mod.replace('callModeration(again, prazo)', 'callModeration(again)') }],
   ['resgate sem olhar o orçamento', { [MOD]: mod.replace('    if (resta() < MODERATION_RESCUE_FETCH_MS + MODERATION_TIMEOUT_MS) {', '    if (false) {') }],
   ['qualquer caminho do nosso Supabase', { [MOD]: mod.replace("return u.pathname.startsWith('/storage/v1/object/public/')", 'return true') }],
   ['qualquer caminho da fal', { [MOD]: mod.replace(" && u.pathname.startsWith('/files/')", '') }],

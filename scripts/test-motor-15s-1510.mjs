@@ -1,4 +1,5 @@
 import { virtualTimers } from './test-support/virtual-timers.mjs'
+import { semHistoria3112 } from './test-support/sem-historia-3112.mjs'
 import { historicalSources } from './test-support/historical-sources-2912.mjs'
 // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — guardião do filme grátis de 15 s que ficava no roteirista.
 //
@@ -106,7 +107,7 @@ async function postar({ routeSrc = ROUTE, helperSrc = HELPER, body, gpt, moderac
       } } } }) },
       '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
     },
-    source: (rel, src) => (rel === ROUTE_REL ? routeSrc : rel === HELPER_REL ? helperSrc : src),
+    source: (rel, src) => (rel === ROUTE_REL ? routeSrc : rel === HELPER_REL ? helperSrc : semHistoria3112[rel] ?? src),
   })
   const route = load('@/' + ROUTE_REL)
   // Com a língua escolhida não entra a identificação automática (26/12).

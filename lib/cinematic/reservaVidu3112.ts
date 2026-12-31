@@ -1,3 +1,5 @@
+import { semCenarioFixo3112 } from './cenarioFixo3112'
+
 type Chave = 'off' | 'internal' | 'public'
 export const RESERVA_VIDU_3112: Chave = 'public'
 export const VIDU_REF = 'fal-ai/vidu/q4/reference-to-video'
@@ -18,9 +20,18 @@ function https(u: unknown) {
   try { return !!new URL(u).hostname } catch { return false }
 }
 
-// Trabalha sobre a entrada final, já com os planos, sem reescrever nem truncar.
+// A troca das citações também pode ultrapassar o teto. Em ambos os casos
+// sai primeiro a cláusula opcional, sem truncar a ação nem alterar o Omni.
 export function traduzirVidu3112(entrada: unknown): Traducao {
-  const { prompt, duration, aspect_ratio, image_urls, image_url, end_image_url } = (entrada ?? {}) as Record<string, unknown>
+  const pedido = (entrada ?? {}) as Record<string, unknown>
+  const resultado = traduzirPedido(pedido)
+  if (resultado.ok || resultado.motivo !== 'texto' || typeof pedido.prompt !== 'string') return resultado
+  const prompt = semCenarioFixo3112(pedido.prompt)
+  return prompt === pedido.prompt ? resultado : traduzirPedido({ ...pedido, prompt })
+}
+
+function traduzirPedido(entrada: Record<string, unknown>): Traducao {
+  const { prompt, duration, aspect_ratio, image_urls, image_url, end_image_url } = entrada
   const nao = (motivo: string): Traducao => ({ ok: false, motivo })
   if (typeof duration !== 'number' || !Number.isInteger(duration) || duration < 3 || duration > 16) return nao('duracao')
   if (aspect_ratio !== '9:16' && aspect_ratio !== '16:9' && !(image_url && aspect_ratio === undefined)) return nao('proporcao')

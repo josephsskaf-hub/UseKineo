@@ -1,7 +1,8 @@
 import { fal } from '@fal-ai/client'
 import { aspectSpec, type Aspect } from '@/lib/aspect'
 import { cinematicSceneStillPrompt } from '@/lib/hollywood/anchors'
-import { sanitizeRealPeople } from '@/lib/hollywood/realPeople'
+import { prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411'
+import { sanitizeRealPeople, semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { PREVIA_IMAGE_SLUG, previaImageInput } from '@/lib/scenePreview'
 import { submitFalQueueOnce } from '@/lib/falQueue'
 import { stillFluxPronto0311 } from '@/lib/free15StillFlux0311'
@@ -19,7 +20,9 @@ function promptDoFilme(shot: Shot) {
   const start = 'A new moment in the same film. The same characters, faces, hair, makeup, clothes, animals, place and light as in this picture. '
   const framing = shot.aspect === '16:9' ? 'horizontal' : shot.aspect === '1:1' ? 'square' : 'vertical'
   const end = ' New pose and framing, ' + framing + '. No text, captions or logos.'
-  const scene = sanitizeRealPeople(shot.query).replace(/\s+/g, ' ').trim()
+  const semNome = semFamosoNoTextoDoMotor2511(shot.query, { contexto: shot.query })
+  const papeis = prepararPapeisVisuais2411(semNome, semNome)
+  const scene = sanitizeRealPeople(papeis?.(semNome, Infinity) ?? semNome).replace(/\s+/g, ' ').trim()
   return scene ? start + scene.slice(0, 500 - start.length - end.length).trimEnd() + end : ''
 }
 
