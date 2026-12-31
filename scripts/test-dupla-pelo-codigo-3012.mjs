@@ -8,7 +8,7 @@ import { naCasa, disponivel } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { noFormatoPedido, pedeAsFalas } from './test-support/dupla-formato-3012.mjs'
+import { comGestosPedidos, noFormatoPedido, pedeAsFalas } from './test-support/dupla-formato-3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
@@ -481,8 +481,11 @@ async function rotas(m) {
     return { json: await r.json(), status: r.status, enviados, evento: (tabelas.events ?? []).find((e) => e.name === 'dialogue_script_written')?.metadata }
   }
   for (const i of [0, 4, 7, 10]) { // com nome, dois iguais, com ofício, dois objetos
-    const ideia = reais.ideias[i], { json, evento, enviados } = await pedir(ideia, boa())
-    igual([json.speakers, json.voiceMode, evento?.cast, enviados.length], [2, 'characters', 'code', 1], ideia + ' ' + JSON.stringify(json).slice(0, 200))
+    const ideia = reais.ideias[i], { json, evento, enviados } = await pedir(ideia, c => comGestosPedidos(c, boa()))
+    // FALAS-MELHORES-3112: uma chamada de cada escritor, todas com o elenco do código.
+    igual([json.speakers, json.voiceMode, evento?.cast, enviados.map(c => c.model)],
+      [2, 'characters', 'code', ['gpt-4o', 'gpt-6.1-sol', 'gpt-6-luna']], ideia + ' ' + JSON.stringify(json).slice(0, 200))
+    assert.ok(enviados.every(c => c.response_format?.json_schema?.name === 'falas_da_dupla'))
     if (i > 4) { conferirRoteiro(m, ideia, { script: json.script, relato: { cast: 'code', falantes: 2, falas: 4, palavras: json.words, tentativas: 1 }, dialogo: { secoes: [] } }, dados.das12[i]); continue }
     const nomes = [...new Set([...json.script.matchAll(/^((?:First |Second )?\p{Lu}\p{L}+): (?!\[)/gmu)].map((x) => x[1]))]
     const filme = (corpo) => pedirFilme({ source: naCasa, email: casa, script: json.script, idea: ideia, corpo: { look: 'animated3d', ...corpo }, iaAntes: (t) => {

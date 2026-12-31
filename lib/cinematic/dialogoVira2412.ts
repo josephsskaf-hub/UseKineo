@@ -7,6 +7,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { doisComBicho2412, dizFilhote2412, soaDeCrianca2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
+import { tempos3112 } from './continuidade3112'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
@@ -112,8 +113,19 @@ export type SecaoFalada2412 = { voiceover?: string | null; pexelsQuery?: string 
 const ROTULO = /(?:^|[.!?…"”'’]\s*|\n\s*)(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2})\s*:/gu
 const MULHER = /(?<![\p{L}])(?:female|\p{L}*woman|mother|mom|mum|grandmother|grandma|granny|aunt|wife|widow|lady|bride|stepmother|nun|actress|waitress|stewardess|landlady|maid)(?![\p{L}])/iu
 const HOMEM = /(?<![\p{L}])(?:male|\p{L}*man|father|dad|grandfather|grandpa|granddad|uncle|husband|widower|gentleman|groom|stepfather|monk|priest|landlord|butler)(?![\p{L}])/iu
+// Também vale antes do débito de episódios com referências herdadas.
+export function finalLongo3112(secoes: ReadonlyArray<SecaoFalada2412>) {
+  const vozes = secoes.map(s => (s.voiceover ?? '').trim())
+  const nomes = [...new Set(vozes.flatMap(v => [...v.matchAll(ROTULO)].map(m => m[1])))]
+  if (vozes.length !== 4 || nomes.length !== 2) return false
+  const lidas = lerFalas2511(vozes, nomes.map(n => [n]), 4)
+  if ('motivo' in lidas) return lidas.motivo === 'fala_longa'
+  return lidas.falas.every(p => new Set(p.map(l => l.ref)).size === 1) &&
+    !tempos3112(lidas.falas.map(p => p.map(l => l.texto).join(' ')))
+}
+
 /** Quem fala neste roteiro, com a ficha pronta para a folha; ou por que o filme não pode sair falado (a tela conta antes de gastar). */
-export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
+export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null, permiteDupla = false, movimento = false): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
   const vozes = secoes.map((s) => String(s?.voiceover ?? '').trim()), marcas = secoes.map((s) => String(s?.pexelsQuery ?? ''))
   const rotulos: string[] = []
   for (const v of vozes) for (const m of v.matchAll(ROTULO)) if (!rotulos.some((r) => r.toLowerCase() === m[1].toLowerCase())) rotulos.push(m[1])
@@ -121,8 +133,9 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   if (rotulos.length > 2) return { motivo: 'muitos' }
   const lidas = lerFalas2511(vozes, rotulos.map((r) => [r]), vozes.length)
   if ('motivo' in lidas) return { motivo: lidas.motivo === 'fala_longa' ? 'longo' : 'sem_falas' }
-  const tempos = duracoesDaFala2511(lidas.falas)
-  if (!tempos || lidas.falas.some((l, i) => l.reduce((n, f) => n + f.texto.split(/\s+/).filter(Boolean).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * (tempos[i] ?? 0)))) return { motivo: 'longo' }
+  const cronometrar = movimento && rotulos.length === 2 && vozes.length === 4 && lidas.falas.every(p => new Set(p.map(l => l.ref)).size === 1)
+  const tempos = cronometrar ? tempos3112(lidas.falas.map(p => p.map(l => l.texto).join(' '))) : duracoesDaFala2511(lidas.falas)
+  if (!tempos || !cronometrar && lidas.falas.some((l, i) => l.reduce((n, f) => n + f.texto.split(/\s+/).filter(Boolean).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * (tempos[i] ?? 0)))) return { motivo: 'longo' }
   const formas = formasDaIdeia2412(textoDoFilme)
   if (formas.some((f) => mentionsRealPerson(f))) return { motivo: 'conhecida' }
   const dupla = permiteDupla && bicho?.estilizado && rotulos.length === 2

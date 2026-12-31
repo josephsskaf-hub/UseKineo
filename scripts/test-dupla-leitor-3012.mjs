@@ -1,6 +1,7 @@
 // Prova local. Sem cliente de rede, SDK, segredo ou escrita em banco.
 import './test-support/plain-node-3012.mjs'
 import { naCasa, disponivel } from './test-support/dupla-abre-3012.mjs'
+import { comGestosPedidos } from './test-support/dupla-formato-3012.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -132,7 +133,7 @@ assert.equal((await escrever(base,{casa:false},modo('all'))).relato.caminho,'lei
 async function rota(r,email=m.casa,modera) {
   const pedidos=[]
   const {load,tabelas,NextRequest}=mundoDaRota({source:naCasa,usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas:{},rpc:{},rede:async()=>null,modera,
-    ia:async c=>{pedidos.push(c.model);return c.response_format?.json_schema?.name==='elenco_da_dupla'?resposta(r):falas}})
+    ia:async c=>{pedidos.push(c.model);return c.response_format?.json_schema?.name==='elenco_da_dupla'?resposta(r):JSON.stringify(comGestosPedidos(c,JSON.parse(falas)))}})
   const res=await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
     topic:r.ideia,look:'animated3d',language:'en',engine:'seedance',targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true})}))
   const evento=tabelas.events?.find(e=>e.name==='dialogue_script_written')?.metadata

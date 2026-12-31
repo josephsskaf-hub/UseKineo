@@ -2,6 +2,8 @@
 // A · o leitor em 20 línguas do catálogo; B · inglês com nome, título ou fala em outra língua continua inglês; C · a porta (linguaDoRoteiro), quem pede inglês na
 // própria língua e "in Spanish class"; D · a linha do escritor, tirada da rota e executada, com a pergunta ao modelo só na dúvida; E · a voz; F · o endereço da tela; G · as telas.
 import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const LEITOR = 'lib/linguaDoTexto2612.ts', DUVIDA = 'lib/linguaNaDuvida2612.ts', ROTA = 'app/api/generate-script/route.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n'), fonte = (rel) => lf(fs.readFileSync(rel, 'utf8'))
@@ -119,12 +121,53 @@ async function checagens(troca, telas) {
   ok(telas.caixa.split('...(linguaTocada.current ? { linguaEscolhida: true as const } : {})').length === 3 && telas.caixa.includes('linguaTocada.current = saved.linguaEscolhida === true'), 'G a escolha não volta com o rascunho')
   ok(telas.studio.includes("else if (linguaTocadaRef.current) q.set('language_chosen', '1')"), 'G o Studio completo não diz que a pessoa escolheu inglês')
   ok(telas.gera.includes("searchParams.get('language_chosen') === '1' ? { language_chosen: true } : {}") && telas.gera.split('...inglesEscolhido2612,').length === 3, 'G a tela de criação não passa a escolha ao escritor')
-  ok(telas.filme.includes("body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true"), 'G a rota do filme deixa o escritor decidir outra língua')
+  const envio = telas.filme.split('\n').find(l => l.includes('const ideiaNoEscritor = await escreverIdeiaNoServidor('))
+  ok(envio?.includes('language: narrationLanguage.language, escritor:') &&
+    envio.includes("body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(!vertical3112(formato3112) && aspectRequested === '9:16' ? { aspect_ratio: formato3112.aspect_ratio ?? formato3112.aspect } : {}), ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true"), 'G a rota do filme deixa o escritor decidir outra língua')
   return f
 }
 const telas = { rota: fonte(ROTA), filme: fonte('app/api/generate-video-cinematic/route.ts'), caixa: fonte('components/studio/StudioSimples.tsx'), studio: fonte('app/(dashboard)/studio/StudioClient.tsx'), gera: fonte('app/(dashboard)/generate/GenerateClient.tsx') }
 const base = await checagens(null, telas)
 if (base.length) { console.error('FALHOU\n' + base.join('\n')); process.exit(1) }
+// Só a rota do filme escolhe a língua. Observe o corpo recebido pelo escritor
+// e as chamadas reais ao transporte simulado, inclusive quando a corrida é recusada.
+async function linguaNaCorrida() {
+  const email = abre(null)('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+  async function filme(ideia, voz) {
+    const chamadas = []
+    const r = await pedirFilme({ email, script: ideia, idea: ideia, corpo: {
+      dry_run: true, como_cliente: true, look: 'animated3d', look_source: 'create_film',
+      language: 'en', voice_mode: voz, dialogue_or_ask: voz === 'characters',
+      conversa_com_movimento_3112: true, camera_3112: 'ambiente', falas_melhores_3112: true,
+    }, source: (p, t) => p !== ROTA ? t : t.replace(/(const language: Language = pedida2612[^\n]+)/,
+      '$1\n    console.log("lingua-recebida", body.language, body.language_chosen, language)'),
+    iaAntes: (_t, c) => {
+      if (c.response_format?.json_schema?.name === 'falas_da_dupla') {
+        chamadas.push(c)
+        return '{}' // sem roteiro utilizável, a prova termina antes do motor
+      }
+    } })
+    const lingua = r.mundo.registro.filter(x => x.tipo === 'log' && x.texto.startsWith('lingua-recebida ')).map(x => x.texto)
+    return { r, lingua, chamadas }
+  }
+  const ideia = 'A cat and a mouse argue over a missing pie in a bakery in a 3D cartoon.'
+  const falado = await filme(ideia, 'characters')
+  assert.deepEqual(falado.lingua, ['lingua-recebida en true en'])
+  assert.deepEqual(falado.chamadas.map(c => c.model), ['gpt-4o', 'gpt-6.1-sol', 'gpt-6-luna'])
+  for (const c of falado.chamadas) {
+    assert.match(c.messages[0].content, /natural spoken English/)
+    assert.ok(c.messages[1].content.includes(ideia))
+    assert.equal(JSON.stringify(c.messages), JSON.stringify(falado.chamadas[0].messages))
+  }
+  const pt = await filme(FRASES.pt[0], 'characters')
+  assert.deepEqual([pt.r.status, pt.r.razao, pt.r.json.charged, pt.r.credito, pt.r.envios], [422, 'language', false, [], []])
+  assert.deepEqual([pt.lingua, pt.chamadas], [[], []])
+  const narrado = await filme(FRASES.pt[0], 'narrator')
+  assert.deepEqual(narrado.lingua, ['lingua-recebida pt true pt'])
+  assert.deepEqual(narrado.chamadas, [])
+  console.log('PASS inglês na corrida, português narrado e recusa antes da corrida em português')
+}
+await linguaNaCorrida()
 const mut = (rel, de, para) => ({ [rel]: (t) => { if (t.split(de).length !== 2) throw new Error('mutante não aplicou: ' + de.slice(0, 60)); return t.replace(de, () => para) } })
 const MUTANTES = [
   ['maiúscula no meio basta para o alemão', mut(LEITOR, "  if (a === 'de' && alemas.size < 2) return NADA", '  if (false) return NADA')],
@@ -159,5 +202,7 @@ for (const [nome, de, para] of [['a rota ignora a escolha', ' && body.language_c
 }
 const semEscolha = telas.filme.replace('language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612', 'language_chosen: false /* KINEO-LINGUA-DA-IDEIA-2612')
 if (!(await checagens(null, { ...telas, filme: semEscolha })).some(f => f.startsWith('G a rota do filme'))) throw Error('a escolha da língua se perdeu entre filme e roteiro')
+const trocaLingua = telas.filme.replace('language: narrationLanguage.language, escritor:', "language: 'en', escritor:")
+if (!(await checagens(null, { ...telas, filme: trocaLingua })).some(f => f.startsWith('G a rota do filme'))) throw Error('o filme forçou inglês no roteiro')
 if (vivos) { console.error(`FALHOU: ${vivos} mutante(s) vivo(s)`); process.exit(1) }
-console.log(`ok: língua da ideia (${Object.values(FRASES).flat().length} frases em ${Object.keys(FRASES).length} línguas, ${INGLES.length} em inglês, ${MUTANTES.length + 4} contraprovas reprovadas)`)
+console.log(`ok: língua da ideia (${Object.values(FRASES).flat().length} frases em ${Object.keys(FRASES).length} línguas, ${INGLES.length} em inglês, ${MUTANTES.length + 5} contraprovas reprovadas)`)

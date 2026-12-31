@@ -1,6 +1,8 @@
 'use client'
 
 import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+import { useEntrega3112 } from '@/components/video/Entrega3112'
+import WaitingFilm from '@/components/video/WaitingFilm3112'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-GLOBAL-RENDER-PILL-2026-08-05 — "take me back to my render", anywhere.
@@ -75,7 +77,7 @@ const DISMISS_KEY = 'kineo_render_pill_dismissed'
 
 type Probe =
   | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number; segundos?: number; motor?: string }
-  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string }
+  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string; esperando?: { actor: string; pronto: number } }
   // KINEO-RENDER-MORTO-2026-09-01: estado terminal e honesto — o render morreu antes de virar video.
   | { state: 'failed'; message: string; startedAtMs: number } & { failure: VideoQualityFailure | null }
   | null
@@ -107,6 +109,9 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   const pathname = usePathname()
   const router = useRouter()
   const actor = useAccountActor(), naTelaDeCriar = naCriacao !== undefined // FILME-EM-ANDAMENTO-2812
+  const entrega = useEntrega3112()
+  const home = pathname === '/' && !!entrega
+  const aguardaConta = !!entrega && actor !== entrega
   // /generate owns this information already (server-truth resume cards).
   // KINEO-STUDIO-PORTA-UNICA-2026-08-25: o GenerateClient mora agora em
   // /studio/create (o /generate virou porteiro) — a supressão acompanha a
@@ -165,6 +170,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   }, [])
 
   useEffect(() => {
+    if (home) return
     if (naTelaDeCriar) return // a ideia guardada é a que está na caixa
     if (suppressed) {
       // Em /studio/create o cartao da propria tela e o dono da fila; duas
@@ -178,10 +184,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [suppressed, naTelaDeCriar, pathname])
+  }, [suppressed, naTelaDeCriar, pathname, home])
 
   const runProbe = useCallback(
     async (force: boolean) => {
+      if (aguardaConta) return
       if (suppressed) return
       if (inFlightRef.current) return
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
@@ -190,7 +197,8 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       inFlightRef.current = true
       lastProbeAtRef.current = now
       try {
-        const res = await fetch('/api/compose/active', { cache: 'no-store' })
+        const res = entrega ? await fetch('/api/compose/active?nao_visto=1', { cache: 'no-store' })
+          : await fetch('/api/compose/active', { cache: 'no-store' })
         if (!res.ok) {
           if (naTelaDeCriar && res.status >= 500) return // um soluço do servidor não apaga a linha nem fecha a espera: a próxima leitura diz
           // 401 (signed out) or a degraded probe: show nothing, never a wrong
@@ -226,9 +234,10 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
             failure: data.qualityCheckFailed === true ? parseVideoQualityFailure(data) : null,
             startedAtMs: Number.isFinite(failedStartedAtMs) ? failedStartedAtMs : Date.now(),
           }
-        } else if (data && data.state === 'completed') {
+        } else if (data && data.state === 'completed' && (!entrega || (data.nao_visto === true && data.owner_id === entrega))) {
           next = {
             state: 'completed',
+            ...(entrega ? { esperando: { actor: entrega, pronto: Date.parse(String(data.completed_at)) } } : {}),
             videoId: typeof data.video_id === 'string' && data.video_id ? data.video_id : null,
             title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : null,
             seriesSeed:
@@ -254,14 +263,15 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         inFlightRef.current = false
       }
     },
-    [suppressed, naTelaDeCriar],
+    [suppressed, naTelaDeCriar, entrega, aguardaConta],
   )
 
   const nadaAnda = naTelaDeCriar && probe?.state !== 'rendering' // na tela de criar, sem filme em andamento não há o que escutar
   useEffect(() => {
+    if (home) return
     if (suppressed || nadaAnda) return
     return listenForFilmReady(() => { void runProbe(true) })
-  }, [suppressed, nadaAnda, runProbe])
+  }, [suppressed, nadaAnda, runProbe, home])
 
   // Mount + every route change. A render started on /generate is picked up the
   // moment the user navigates away — which is exactly when they need the pill.
@@ -309,7 +319,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       alvoDaPilula({ state: 'rendering', renderId: probe.renderId, resumable: probe.resumable }).href,
       pathname,
     )
-  const oculto =
+  const espera = probe?.state === 'completed' ? probe.esperando : undefined
+  const cartao = !!espera && espera.actor === entrega && actor === entrega && !!finishedId &&
+    !!probe && probe.state === 'completed' && !!probe.url && Number.isFinite(espera.pronto) &&
+    visto !== finishedId && !jaViu2812(actor, finishedId)
+  const oculto = home || !!espera || (!!entrega && probe?.state === 'completed') ||
     // O retorno consulta também reproduções e downloads em outro aparelho.
     // Na Library o aviso de pronto é dele. A sonda continua atualizando a coleção.
     (coordenada && probe?.state === 'completed' && ((pathname === '/library' && !acompanhando.current) || pathname === '/studio/film-ready' ||
@@ -321,6 +335,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     // FILME-EM-ANDAMENTO-2812 — a linha só fala do filme que anda e do que ficou pronto sem a pessoa ver.
     (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (!probe.url || jaViu2812(actor, probe.videoId)))))
 
+  const entregar = useMensagem('entrega', cartao)
   const mostrar = useMensagem(probe?.state === 'failed' && probe.failure ? 'dinheiro' : probe?.state === 'rendering' ? 'render' : 'pilula',
     !suppressed && !consultou ? 'aguarde' : !oculto)
   const hidden = !mostrar
@@ -384,6 +399,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     setFila(null)
   }
 
+  if (entregar && espera && finishedId && probe?.state === 'completed' && probe.url) {
+    return <WaitingFilm key={espera.actor + finishedId} actor={espera.actor} id={finishedId}
+      src={probe.url} title={probe.title} poster={probe.capa} readyAt={espera.pronto} onde={pathname}
+      onSeen={() => anotar(finishedId)} />
+  }
   if (hidden || !probe) {
     if (naCriacao) return <>{naCriacao(null, probe?.state === 'failed' ? probe.failure : null)}</>
     // Sem render e sem aviso de pronto — mas com uma ideia guardada. Este e o

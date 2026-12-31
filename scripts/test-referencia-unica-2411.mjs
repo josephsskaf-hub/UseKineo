@@ -684,7 +684,7 @@ const mutants = [
   [routeFile, 'admitirReferenciaUnica2411(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(', "admitirReferenciaUnica2411(REFERENCIA_UNICA_2411, 'josephsskaf@gmail.com', retratoSemFolhaReprovada2411("], // todo mundo vira casa
   [feature, 'p.slice(0, -(f + CAUDA_DA_BOCA_2411).length) + CAUDA_DA_BOCA_2411', 'p'], // KINEO-DUAS-REFERENCIAS-2411: o semANossa recebe a frase em `f`
   [feature, [['p.endsWith(f + CAUDA_DA_BOCA_2411) ? p.slice(0, -(f + CAUDA_DA_BOCA_2411).length) + CAUDA_DA_BOCA_2411', 'p.includes(f) ? p.replace(f, \'\')']]],
-  [routeFile, 'const reaproveitaJuiz1311 = !!envioFinal1311 && juizLeuOMesmoTexto(lidoPeloJuiz1311, envioFinal1311.cenas)', 'const reaproveitaJuiz1311 = !!envioFinal1311'],
+  [routeFile, 'const reaproveitaJuiz1311 = !cenasDoAmbiente3112 && !!envioFinal1311 && juizLeuOMesmoTexto(lidoPeloJuiz1311, envioFinal1311.cenas)', 'const reaproveitaJuiz1311 = !cenasDoAmbiente3112 && !!envioFinal1311'],
   // [revisor 24/11, volta 3] FM1, FM2, RM3 e a fonte única
   [feature, ': p.endsWith(f) ? p.slice(0, -f.length) : p', ': p'], // FM1: a frase no fim de plano sem "Mouth closed" deixa de sair
   [feature, [['const semANossa = (p: string, f: string = frase): string => p.endsWith(f + CAUDA_DA_BOCA_2411) ? p.slice(0, -(f + CAUDA_DA_BOCA_2411).length) + CAUDA_DA_BOCA_2411\n    : p.endsWith(f) ? p.slice(0, -f.length) : p', 'const semANossa = (p: string, f: string = frase): string => { const k = p.lastIndexOf(frase); return k < 0 ? p : p.slice(0, k) + p.slice(k + frase.length) }'], ['(marcados[i] === true || segundos[i] === true) && ', '']]], // FM2: a última ocorrência em qualquer plano
