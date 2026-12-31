@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
@@ -219,7 +220,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
     name: FEATURED_EXAMPLE.title,
     description: FEATURED_EXAMPLE.description,
     thumbnailUrl: [`${BASE}${FEATURED_EXAMPLE.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
+    uploadDate: dataDoVideo(PUBLICATION_DATE),
     duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
     contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
     embedUrl: `${BASE}/free-ai-shorts-generator#example`,

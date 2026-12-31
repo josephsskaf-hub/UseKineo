@@ -94,9 +94,11 @@ assert.ok(after.indexOf('id="story-builder"') > after.indexOf('id="arrival-film-
 // Keep both historical and current ArrivalIdeaForm under test.
 const oldPage = offlineModules({ mocks, replacements: { [page]: prior(page), [story]: prior(story) } })
 const oldForm = offlineModules({ mocks, replacements: { 'components/seo/ArrivalIdeaForm.tsx': prior('components/seo/ArrivalIdeaForm.tsx') } })
+// The video date gained a time and a zone. The day itself must be the same.
+const dayOnly = html => html.replace(/(\\?"uploadDate\\?":\\?"\d{4}-\d\d-\d\d)T00:00:00\+00:00/g, '$1')
 for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels']) {
-  assert.equal(render(oldForm, other), render(previous, other), other)
-  assert.equal(render(load, other), render(oldPage, other), other)
+  assert.equal(dayOnly(render(oldForm, other)), dayOnly(render(previous, other)), other)
+  assert.equal(dayOnly(render(load, other)), dayOnly(render(oldPage, other)), other)
 }
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)

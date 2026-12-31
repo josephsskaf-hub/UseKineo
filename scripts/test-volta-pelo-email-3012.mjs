@@ -207,6 +207,7 @@ const page = (src,component=player)=>load(src,{
   '@/components/ReportFilm':none,'@/components/growth/MrrShareFooter':none,
   '@/components/PublicVideoCtaLink':{__esModule:true,default:wrap,PublicStory:wrap,StoryEditor:none},
   '@/lib/growth/impulsoFilmShare1112':{}, '@/lib/create/entry':{publicCreateCtaHref:()=>'/create/film?topic=public'},
+  '@/lib/seo/dataDoVideo3112':load(read('lib/seo/dataDoVideo3112.ts')),
   './ShareVideoButton':none,'./PublicVideoPlayer':load(read('app/v/[id]/PublicVideoPlayer.tsx'),{'@/lib/frameFit':{}}).default,
   '@/lib/publicVideos':{getPublicVideoResult:async()=>published,metaDescriptionFor:()=> 'Public story',PUBLIC_BASE_URL:base},
   '@/lib/scriptLibrary':{getRelatedScripts:()=>({vertical:null,related:[]}),generateFromScriptHref:()=>'/generate'},

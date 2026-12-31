@@ -1,3 +1,4 @@
+import { dataDoVideo } from '@/lib/seo/dataDoVideo3112'
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
@@ -71,7 +72,7 @@ export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: str
         name: film.title,
         description: `${film.kind}. ${film.ideaLabel}: ${film.idea}`,
         thumbnailUrl: [`${BASE}${film.posterPath}`],
-        uploadDate: `${'uploadDate' in film ? film.uploadDate : LOTE1_REVIEWED_ISO}T00:00:00.000Z`,
+        uploadDate: dataDoVideo('uploadDate' in film ? film.uploadDate : LOTE1_REVIEWED_ISO),
         contentUrl: `${BASE}${film.previewPath}`,
         embedUrl: `${BASE}${l.path}#real-output`,
       }

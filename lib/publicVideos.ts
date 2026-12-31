@@ -180,6 +180,7 @@ export type PublicVideo = {
   /** ISO-8601 duration for schema.org, e.g. "PT35S". Null when unknown. */
   isoDuration: string | null
   publishedAt: string
+  createdAt?: string | null
   youtubeDescription: string | null
   hashtags: string[]
   /** True only when the row clears the full quality gate. */
@@ -579,6 +580,7 @@ export function toPublicVideo(row: PublicVideoRow): PublicVideo {
     // "2026-07-21T23:54:41.61122+00:00" — 5 fractional digits and a "+00:00"
     // offset, which is riskier to feed to Google than a plain "…Z".
     publishedAt: toIsoDate(row.created_at),
+    createdAt: row.created_at,
     youtubeDescription: (row.youtube_description ?? '').toString().trim() || null,
     hashtags: normalizeHashtags(row.hashtags),
     isIndexable: gateFailure === null,

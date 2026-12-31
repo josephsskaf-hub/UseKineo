@@ -22,7 +22,9 @@ const before = offlineModules({ mocks, replacements: beforeSources })
 const render = (loader, slug) => renderToStaticMarkup(React.createElement(loader(pagePath).default, { params: { slug } }))
 const html = render(load, 'story-videos')
 const oldHtml = render(before, 'story-videos')
-const schemas = text => [...text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]))
+// The video date gained a time and a zone. The day itself must be the same.
+const dayOnly = text => text.replace(/("uploadDate":"\d{4}-\d\d-\d\d)T00:00:00\+00:00/g, '$1')
+const schemas = text => [...dayOnly(text).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]))
 const videos = text => schemas(text).filter(Array.isArray)
 assert.deepEqual(videos(html), videos(oldHtml), 'Historical VideoObjects retain their actual engine attribution')
 assert.doesNotMatch(html, /MiniMax/i)
@@ -75,7 +77,7 @@ const metadata = load(pagePath).generateMetadata({ params: { slug: 'story-videos
 assert.equal(metadata.alternates.canonical, 'https://www.usekineo.com/ai-video-generator/for/story-videos')
 assert.match(metadata.description, /prompt or paste a script for a narrated story video/)
 assert.doesNotMatch(metadata.description, /MiniMax/i)
-assert.equal(render(loadInControlsRule, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
+assert.equal(dayOnly(render(loadInControlsRule, 'urdu')), dayOnly(render(controls, 'urdu')), 'urdu keeps its existing output')
 const reelsHtml = render(loadInControlsRule, 'instagram-reels')
 const reelsOld = render(controls, 'instagram-reels')
 assert.deepEqual(videos(reelsHtml), videos(reelsOld), 'instagram-reels preserves historical VideoObject attribution')
@@ -83,7 +85,7 @@ assert.deepEqual(videos(reelsHtml), videos(reelsOld), 'instagram-reels preserves
 const oldLength = 'Yes: 15, 30, 35, 60 or 90 seconds depending on the engine, and 9:16, 16:9, 1:1 or 4:5.'
 const currentLength = 'Standard narrated films support 15, 30, 35, 45 or 60 seconds. Choose 9:16, 16:9, 1:1 or 4:5.'
 assert.ok(reelsOld.includes(oldLength), 'legacy duration control is still present')
-assert.equal(reelsHtml, reelsOld.replaceAll(oldLength, currentLength), 'instagram-reels keeps its existing output except for the precise duration correction')
+assert.equal(dayOnly(reelsHtml), dayOnly(reelsOld).replaceAll(oldLength, currentLength), 'instagram-reels keeps its existing output except for the precise duration correction')
 const reelsFaq = schemas(reelsHtml).find(item => item['@type'] === 'FAQPage')
 assert.equal(reelsFaq.mainEntity.find(item => item.name === 'Can I pick the length and the format?').acceptedAnswer.text, currentLength)
 assert.ok(textOf(reelsHtml.replace(/<script[\s\S]*?<\/script>/g,'')).includes(currentLength), 'new Standard durations are visible too')

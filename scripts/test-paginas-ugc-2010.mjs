@@ -185,7 +185,7 @@ async function audit(rep = {}, groups = null) {
       const vid = lds.find((j) => j['@type'] === 'VideoObject')
       if (vid) {
         for (const u of [vid.contentUrl, ...(vid.thumbnailUrl ?? [])]) if (!String(u).startsWith(BASE + '/') || !existsSync(resolve(root, 'public' + String(u).slice(BASE.length)))) fail('G3', `${p.path}: arquivo do VideoObject ausente (${u})`)
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(vid.uploadDate) || !/^PT\d+S$/.test(vid.duration)) fail('G3', `${p.path}: VideoObject sem data/duração`)
+        if (vid.uploadDate !== '2026-10-17T00:00:00+00:00' || !/^PT\d+S$/.test(vid.duration)) fail('G3', `${p.path}: VideoObject sem data/duração`)
       }
       const how = lds.find((j) => j['@type'] === 'HowTo')
       if (how && (how.step?.length !== 3 || how.step.some((s) => !s.name || !s.text))) fail('G3', `${p.path}: HowTo sem os 3 passos`)
