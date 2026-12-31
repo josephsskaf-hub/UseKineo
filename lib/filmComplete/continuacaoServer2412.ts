@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveNarrationLanguage, narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { episodeNarrationForMemory } from '@/lib/episodeMemory'
 import { limparPreviaDoRoteiro, escolherTemaDoFilme } from '@/lib/pedidoCerto'
-import { abrirNaTela, contaLivre, ESCRITA_MS, impressao, nascimentoAtivo, reservarCedo } from './reservaContinuacao2912'
+import { abrirNaTela, contaLivre, ESCRITA_MS, impressao, nascimentoAtivo, reservarCedo, situacaoDaConta } from './reservaContinuacao2912'
 import { parseUserScript, stripScriptMarkers } from '@/lib/scriptParser'
 import { mesmaFalaQueORoteiro, promptComRoteiro } from '@/lib/meta95/ideiaNoEscritor'
 import { FILM_COMPLETE_ENGINE, FILM_COMPLETE_INTENT_EVENT, FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
@@ -113,12 +113,15 @@ export async function anteciparContinuacao(db: SupabaseClient, user: string, gen
 
 export async function continuacaoDoFilme(db: SupabaseClient, userId: string, videoId: string, io: ContinuacaoIo): Promise<ContinuacaoResposta> {
   const chegada = io.inicio ?? io.now()
-  if (io.cedo && !await contaLivre(db, userId)) return NADA
+  const conta = io.cedo ? await situacaoDaConta(db, userId) : null
+  if (conta === 'paga') return NADA
+  let cedo = conta === 'livre'
   const intent = await createFilmCompleteIntent(db, userId, videoId, 'film_ready')
   if (!intent || texto(intent.metadata.paid_session_id)) return NADA
   const m = intent.metadata
   const gen = texto(m.source_generation_id)
-  if (io.cedo && gen && !await nascimentoAtivo(db, userId, gen)) return NADA
+  // Writing ahead only adds. Everyone else still gets the scenes written on the screen.
+  if (cedo && gen && !await nascimentoAtivo(db, userId, gen)) cedo = false
   const salvas = Array.isArray(m.preview_scenes) ? m.preview_scenes.map(texto).filter(Boolean) : []
   if (texto(m.dispatch_prompt)) return m.preview_version === CONTINUACAO_VERSION && salvas.length ? { state: 'ready', scenes: salvas, seconds: FILM_COMPLETE_TARGET_SECONDS } : NADA
   const language = narrationLanguage(intent.language) ?? 'en'
@@ -133,7 +136,7 @@ export async function continuacaoDoFilme(db: SupabaseClient, userId: string, vid
 
   const p = dadosDoPedido(intent.script, intent.prompt, intent.topic, m.source_quality, segundosFilme, language)
   let draft: Record<string, unknown> | null = null
-  if (io.cedo && gen) {
+  if (cedo && gen) {
     if (video?.status !== 'completed' || !texto(video.video_url) || video.quality_mode !== 'cinematic_ai') return NADA
     const saved = await abrirNaTela(db, userId, gen, videoId, io.now)
     if (saved === 'writing') return { state: 'writing' }
@@ -159,7 +162,10 @@ export async function continuacaoDoFilme(db: SupabaseClient, userId: string, vid
   const { pedido, cenas, calls, letters, output, words, words_min, words_max } = result
   let motivo = result.motivo
   let salvou = false
-  if (pedido && io.cedo && (!await contaLivre(db, userId) || (gen && !await nascimentoAtivo(db, userId, gen)))) motivo = 'paid_or_replaced'
+  if (pedido && io.cedo) {
+    const agora = await situacaoDaConta(db, userId)
+    if (agora === 'paga' || (cedo && (agora !== 'livre' || (gen && !await nascimentoAtivo(db, userId, gen))))) motivo = 'paid_or_replaced'
+  }
   if (pedido && !motivo) {
     const { data } = await db.from('events').update({ metadata: { ...next, dispatch_prompt: pedido, dispatch_script_mode: 'verbatim', dispatch_engine: FILM_COMPLETE_ENGINE, dispatch_seconds: FILM_COMPLETE_TARGET_SECONDS, preview_version: CONTINUACAO_VERSION, preview_scenes: cenas } })
       .eq('id', intent.id).eq('user_id', userId).eq('name', FILM_COMPLETE_INTENT_EVENT).is('metadata->>paid_session_id', null).eq('metadata->>preview_owner', owner).select('id').maybeSingle()

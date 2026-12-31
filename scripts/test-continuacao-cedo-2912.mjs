@@ -158,8 +158,11 @@ async function access(o) {
     if (state === 'paid') t.profile.has_paid = true
     else t.profile.trial_status = state
     await t.early()
-    assert.equal((await t.preview()).state, 'none')
-    assert.equal(t.calls.length, 0)
+    assert.equal(t.calls.length, 0, 'never ahead')
+    // Only a paying account loses the card. The others keep what they had.
+    assert.equal((await t.preview()).state, state === 'paid' ? 'none' : 'ready', state)
+    assert.equal(t.calls.length, state === 'paid' ? 0 : 1)
+    assert.equal(t.draft(), undefined)
   }
   for (const patch of [{ duration: 35 }, { fal_request_ids: [null] }, { motivo: 'conteudo' }, { quality: 'cinematic_omni' }]) {
     const t = film(o)
@@ -170,6 +173,8 @@ async function access(o) {
   const bot = film(o,'parked-generation')
   await bot.early()
   assert.equal(bot.calls.length, 0)
+  assert.equal((await bot.preview()).state, 'ready', 'a film resumed later keeps its scenes')
+  assert.equal(bot.draft(), undefined)
   const t = film(o)
   await t.early()
   assert.equal((await t.preview(OTHER)).state, 'none')
@@ -199,7 +204,10 @@ async function access(o) {
   const f = film(o)
   await f.early()
   f.birth.metadata.status = 'released'
-  assert.equal((await f.preview()).state, 'none')
+  // The text written ahead belonged to an order that was closed: a new one is written, as before.
+  assert.equal((await f.preview()).state, 'ready')
+  assert.equal(f.receipts[0].early, false)
+  assert.equal(f.calls.length, 2)
 }
 async function cap(o) {
   const t = film(o)
@@ -314,8 +322,10 @@ const mutants = [
   [races, LOCK, "if (m.state === 'writing' && now()", "if (false && now()"],
   [refusal, SRV, 'tentativas = Math.max(tentativas, 1)', 'tentativas = 0'],
   [refusal, SRV, '!await io.allowed(roteiro, language)', 'false'],
-  [access, LOCK, "!['blocked',", "!['other',"],
-  [access, SRV, 'if (io.cedo && !await contaLivre(db, userId))', 'if (false)'],
+  [access, LOCK, "['blocked',", "['other',"],
+  [access, SRV, "if (conta === 'paga') return NADA", ""],
+  [access, SRV, "if (conta === 'paga')", "if (io.cedo && conta !== 'livre')"],
+  [access, SRV, "nascimentoAtivo(db, userId, gen)) cedo = false", "nascimentoAtivo(db, userId, gen)) return NADA"],
   [cap, LOCK, 'length: CEDO_POR_DIA', 'length: CEDO_POR_DIA + 1'],
 ]
 for (const [test,file,from,to] of mutants) {

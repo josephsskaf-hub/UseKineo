@@ -32,8 +32,9 @@ export function useContinuacao(videoId: string | null, freeSeconds: number | nul
       stop()
       setLido({ ...NADA, videoId, actor, retry: () => setAttempt(n => n + 1) })
     }
-    // The writer answers in 18 to 30 s and its own ceiling is 52 s. Giving up earlier hid the scenes from everyone.
-    const deadline = setTimeout(failed, 56_000)
+    // The writer answers in 18 to 30 s. A writing that died frees the film at 70 s, and the next poll picks it up.
+    // Giving up at 12 s hid the scenes from everyone on the first visit.
+    const deadline = setTimeout(failed, 76_000)
     const pedir = async () => {
       pedidos++
       const r = await fetch('/api/film-complete/preview', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId, ...(pedidos > 1 ? { waitMs: Date.now() - inicio } : {}) }) })
