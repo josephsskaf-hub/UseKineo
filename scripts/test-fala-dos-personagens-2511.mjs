@@ -21,7 +21,7 @@ const PISO = 'lib/cinematic/roteiroFalado2511.ts', IDEIA = 'lib/meta95/ideiaNoEs
 const MOD = 'lib/cinematic/falaDosPersonagens2511.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts', COMPOSE = 'app/api/compose/route.ts', BUILDER = 'lib/compose.ts'
 const BUDGET = 'lib/kling4TrialBudget.ts', CLAIM = 'lib/cinematic/claim.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n')
-const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(comAmbiente3112 ? { camera_3112: 'ambiente' } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(body.falas_melhores_3112 === true && (contaDaCasaExata2511(user.email) || corridaAmbiente3112) ? { falas_melhores_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
+const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(quemFala3112 ? { quem_fala_3112: true } : {}), ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(comAmbiente3112 ? { camera_3112: 'ambiente' } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(body.falas_melhores_3112 === true && (contaDaCasaExata2511(user.email) || corridaAmbiente3112) ? { falas_melhores_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
 const local = (f) => lf(readFileSync(f, 'utf8'))
 const daMain = (f) => { try { return lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { return null } }
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
@@ -355,7 +355,7 @@ const mutantes = [
   [MOD, "  const quota = w.map((x) => (W ? (resto * x) / W : resto / n))", "  const quota = w.map(() => resto / n)"],
   [MOD, "    const d = tempos[k], p = s?.prompt", "    const d = Number(s?.duration), p = s?.prompt"],
   [MOD, "    if (falanteConhecido2511(f) || (nomes[r] ?? []).some((n) => falanteConhecido2511({ nome: n }))) return 'falante_conhecido'\n", ''],
-  [MOD, "    const ditas = falas.flat()", "    if (estilizado) continue\n    const ditas = falas.flat()"],
+  [MOD, "    const ditas = porFalante ? [] : falas.flat()", "    if (estilizado) continue\n    const ditas = porFalante ? [] : falas.flat()"],
   [MOD, ": !falanteAdulto2511(ficha, ditas)) return 'falante_menor'", ": !falanteAdulto2511(f, [])) return 'falante_menor'"],
   [MOD, "  const quem = [...new Set(falas.flat().map((l) => l.ref))]", "  const quem = [0, 1].filter((r) => r < fichas.length)"],
   [ROUTE, "        else if (falantes2511) fm2511.motivo = falantes2511\n", ''],

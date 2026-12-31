@@ -2065,6 +2065,10 @@ export default function GenerateClient({
   const filmPlanSaveLock = useRef(false)
   const telaEditadaRef = useRef<{ origem: object; roteiro: string } | null>(null)
   const filmPlanEditOrigin = useRef<{ language: string; visuals: string[] } | null>(null)
+  const revisaoDoDialogo = useRef<{
+    roteiro: string; base: string; edicoes: EdicaoDeCena[]; cena: number | null
+    origem: NonNullable<typeof filmPlanEditOrigin.current>; modo: 'ai' | 'verbatim'
+  } | null>(null)
   const planoVistoRef = useRef(false) // KINEO-PLANO-ANTES-DE-GASTAR-3010
   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
@@ -9158,6 +9162,7 @@ export default function GenerateClient({
   function seguirComNarrador() {
     if (!semDialogo) return
     const { texto, segundos, modo, etapa } = semDialogo
+    revisaoDoDialogo.current = null
     const direto = etapa === 'film' && modo === 'verbatim'
     narrarDepois2412.current = { texto, segundos, modo, filmar: direto }
     if (semDialogo.filme) marcarSemFalaEscolhido(semDialogo.filme)
@@ -9179,11 +9184,27 @@ export default function GenerateClient({
       void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })
     }
   }, [voiceMode, semDialogo]) // eslint-disable-line react-hooks/exhaustive-deps
+  function reabrirDialogoEditado(texto: string) {
+    const salvo = revisaoDoDialogo.current
+    if (!salvo || salvo.roteiro !== texto.trim()) return false
+    revisaoDoDialogo.current = null
+    generationAttemptRef.current = null
+    confirmouNaRevisaoRef.current = 0
+    structuredScriptRef.current = salvo.base
+    filmPlanEditOrigin.current = salvo.origem
+    setFilmPlanEdit(salvo.edicoes)
+    setCenaAberta(salvo.cena)
+    setScriptMode(salvo.modo)
+    setPrompt(cleanScriptPreview(salvo.roteiro))
+    setPhase('script_preview')
+    return true
+  }
   function mudarIdeiaDoDialogo() {
     if (!semDialogo) return
     if (semDialogo.filme) marcarSemFalaEscolhido(semDialogo.filme)
     narrarDepois2412.current = null
     setSemDialogo(null)
+    if (semDialogo.etapa === 'film' && !semDialogo.filme && reabrirDialogoEditado(semDialogo.texto)) return
     voltarParaEditar(semDialogo.texto, semDialogo.segundos, semDialogo.modo === 'verbatim', true)
   }
   function encurtarRoteiro() {
@@ -10242,6 +10263,7 @@ export default function GenerateClient({
     // "Looks right — create my film" É a confirmação: duração e motor já vieram do /create/film. Vale 2 min, como o token do um clique.
     confirmouNaRevisaoRef.current = Date.now()
     if (ideiaDoPlanoRef.current) planoConfirmadoRef.current = { roteiro: (structuredScriptRef.current ?? prompt).trim(), ideia: ideiaDoPlanoRef.current }
+    revisaoDoDialogo.current = null
     if (!filmPlanEdit) {
       // COMECA-SOZINHO-2512 — o clique e o começo automático passam pela mesma trava: um roteiro, um filme.
       filmPlanSaveLock.current = true
@@ -10283,6 +10305,10 @@ export default function GenerateClient({
       if (telaFinal2812 && origemTela && [origemTela.roteiro.trim(), telaEditadaRef.current?.roteiro].includes(filmPlanSource.trim())) {
         telaEditadaRef.current = { origem: origemTela, roteiro: revised.trim() }
       }
+      // Guarde também a deixa como foi digitada, antes da tradução para o filme.
+      revisaoDoDialogo.current = showDialoguePlan && duration === 15
+        ? { roteiro: revised.trim(), base: filmPlanSource, edicoes: filmPlanEdit, cena: cenaAberta, origem: origin, modo: scriptMode }
+        : null
       setFilmPlanEdit(null)
       if (planoConfirmadoRef.current) planoConfirmadoRef.current = { ...planoConfirmadoRef.current, roteiro: revised.trim() }
       if (origemTela?.palavras3012) {
@@ -11826,8 +11852,9 @@ export default function GenerateClient({
             if (generationAttemptRef.current !== cinematicGenerationId) return
           }
           const nosso = ideiaDoRoteiroRef.current
-          const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
-          avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode, devolvido)
+          const editado = revisaoDoDialogo.current?.roteiro === trimmed
+          const daIdeia = !editado && nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
+          avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : editado ? 'verbatim' : scriptMode, devolvido)
           return
         }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
@@ -11841,7 +11868,7 @@ export default function GenerateClient({
             ? `Add about ${count} more spoken ${count === 1 ? 'word' : 'words'}.`
             : 'Add more spoken words to the dialogue.')
           setError(null)
-          setPhase('idle')
+          if (!reabrirDialogoEditado(trimmed)) setPhase('idle')
           return
         }
         if (res.status === 422 && revisao3012 && (data.reason === 'revisao_3012' || data.narrationTooShort ||
@@ -15442,6 +15469,7 @@ export default function GenerateClient({
   }
 
   function changeFilmPlanScene(index: number, field: keyof EdicaoDeCena, value: string) {
+    if (dialogueEditHint) setDialogueEditHint('')
     setFilmPlanEdit(current => current?.map((scene, i) => i === index ? { ...scene, [field]: value } : scene) ?? null)
   }
   function incluirNaFala() {
@@ -17539,6 +17567,7 @@ export default function GenerateClient({
           ) : (
             <div className="my-4">
               {filmPlanEditInvalid && <p role="status" className="my-2 text-xs">{temHash ? roteiroCopy('removerHash') : planCopy.invalid}</p>}
+              {showDialoguePlan && dialogueEditHint && <p role="status" className="my-2 text-sm">{dialogueEditHint}</p>}
               {filmPlanSaveError && <p role="alert" className="my-2 text-xs">{planCopy.saveVisualFailed}</p>}
               {filmPlanSaving && <p role="status" className="my-2 text-xs">{planCopy.savingVisual}</p>}
               <button type="button" disabled={filmPlanSaving} className="ff-link rounded-xl px-4 py-2 text-sm" onClick={() => { setFilmPlanEdit(null); setCenaAberta(null); setFilmPlanSaveError(false) }}

@@ -172,7 +172,7 @@ async function suite(change) {
 
   // F. a rota e o claim
   assert.ok(/admitirReferenciaUnica2411\(REFERENCIA_UNICA_2411, user\.email, [^\n]*\{ estilizado: [^\n]*\}\)/.test(route) && route.split('admitirReferenciaUnica2411(').length - 1 === 1, 'a rota chama a admissão uma vez')
-  assert.ok(route.includes("textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')"), 'a rota passa o roteiro e o pedido à régua')
+  assert.ok(route.includes("textoDoFilme: typeof textoDaReferencia3112 === 'string' ? textoDaReferencia3112 : [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')"), 'a rota passa o roteiro e o pedido à régua')
   { const motivoRelato = f.relatoClienteSemReferencia2411({ referenciaUnicaRecusa: 'duas_figura_conhecida' })
     igual(motivoRelato, { versao: 'KINEO-REFERENCIA-UNICA-HUMANO-2411', motivo: 'duas_figura_conhecida' }, 'o claim: só a versão e o código') }
 }
@@ -248,7 +248,7 @@ const mutants = [
   [feature, "  if ([...nomes, typeof c.canonica === 'string' ? c.canonica : '', textoDoFilme].some((t) => FICCAO_DE_MARCA_2511.test(t))) return true\n", ''],
   [feature, "  return nomes.some((n) => identidadeDeObra2511(n, textos))\n", "  return false\n"],
   [feature, "  if (!duas.segundo || duas.segundo.frase !== FRASE_SEGUNDA_PESSOA) return { motivo: 'duas_nomes' }\n", ''],
-  [routeFile, "textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')", "textoDoFilme: ''"],
+  [routeFile, "textoDoFilme: typeof textoDaReferencia3112 === 'string' ? textoDaReferencia3112 : [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')", "textoDoFilme: ''"],
 ]
 let mortos = 0
 for (const mutant of mutants) {

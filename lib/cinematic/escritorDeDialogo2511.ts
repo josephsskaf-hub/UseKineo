@@ -270,7 +270,7 @@ export const nucleoDoPapel2511 = (papel: string): string => {
   return tituloDoPapel((i > 0 ? ws[i - 1] : ws[ws.length - 1]) ?? '')
 }
 const temNomeExato = (ideia: string, nome: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(ideia)
-export type MotivoDoCliente2511 = 'papel_de_nome' | 'fala_infantil' /* ESCRITOR-TENTATIVAS-2512 */ | 'nao_humano' | 'json' | 'formato' | 'papel' | 'muitos' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'figura' | 'pessoa_unica' | 'nome_de_gente'
+export type MotivoDoCliente2511 = 'falantes' | 'papel_de_nome' | 'fala_infantil' /* ESCRITOR-TENTATIVAS-2512 */ | 'nao_humano' | 'json' | 'formato' | 'papel' | 'muitos' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'figura' | 'pessoa_unica' | 'nome_de_gente'
 /** KINEO-BICHO-FALA-2412 — a trava da ideia INTEIRA no modo de um personagem, antes de olhar quem fala: só o personagem ou a marca óbvios. */
 export function travaDeUmPersonagem2412(ideia: string): 'figura' | null {
   if (desenhoFamoso2412(ideia) || conhecidoNoDesenho2412(ideia)) return 'figura'

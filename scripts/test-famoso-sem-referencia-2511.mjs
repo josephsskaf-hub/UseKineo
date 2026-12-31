@@ -99,7 +99,7 @@ async function suite(change) {
   assert.equal(agora.REFERENCIA_UNICA_2411, 'public_humano', 'D a chave não muda neste commit')
   const rota = muda(ROTA, local(ROTA))
   assert.equal(rota.split('admitirReferenciaUnica2411(').length - 1, 1, 'D a rota chama a admissão uma vez')
-  assert.ok(/admitirReferenciaUnica2411\(REFERENCIA_UNICA_2411, user\.email, [^\n]*textoDoFilme: \[typeof prompt === 'string' \? prompt : '', typeof pedidoDoCliente === 'string' \? pedidoDoCliente : ''\]\.join\('\\n'\)/.test(rota), 'D a rota passa o roteiro e o pedido (textoDoFilme)')
+  assert.ok(/admitirReferenciaUnica2411\(REFERENCIA_UNICA_2411, user\.email, [^\n]*textoDoFilme: typeof textoDaReferencia3112 === 'string' \? textoDaReferencia3112 : \[typeof prompt === 'string' \? prompt : '', typeof pedidoDoCliente === 'string' \? pedidoDoCliente : ''\]\.join\('\\n'\)/.test(rota), 'D a rota passa o roteiro e o pedido (textoDoFilme)')
 }
 
 await suite(null)
@@ -115,7 +115,7 @@ const MUT = [
   ['sem a tabela de figuras', FEATURE, "if (nomes.some((n) => !!figuraConhecida(n) || !!figuraConhecidaJuiz(n) || mentionsRealPerson(n))) return true", "if (nomes.some((n) => mentionsRealPerson(n))) return true"],
   ['sem a marca', FEATURE, "if ([...nomes, typeof c.canonica === 'string' ? c.canonica : '', textoDoFilme].some((t) => FICCAO_DE_MARCA_2511.test(t))) return true", ''],
   ['sem a canônica', FEATURE, "  if (typeof c.canonica === 'string' && mentionsRealPerson(c.canonica)) return true\n", ''],
-  ['a rota sem o texto do filme', ROTA, "textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')", "textoDoFilme: ''"],
+  ['a rota sem o texto do filme', ROTA, "textoDoFilme: typeof textoDaReferencia3112 === 'string' ? textoDaReferencia3112 : [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\\n')", "textoDoFilme: ''"],
 ]
 let mortos = 0
 for (const [nome, ...m] of MUT) {

@@ -425,7 +425,7 @@ const mutantes = [
   [sol,'corrigiu = qual','corrigiu = undefined',encurtar],
   [escritor,'return r.encurtar && valida(r.encurtar)', 'return false',encurtar],
   [escritor,'separarReacao3112(s.cue).reacao !== undefined','true',movimentoNaCorrida],
-  [escritor,'pedidoDasFalas3012(args.ideia, elenco, regra, movimento)','pedidoDasFalas3012(args.ideia, elenco, regra)',movimentoNaCorrida],
+  [escritor,'pedidoDasFalas3012(args.ideia, elenco, regra, movimento, !!estrutural)','pedidoDasFalas3012(args.ideia, elenco, regra, false, !!estrutural)',movimentoNaCorrida],
   [sol,'contaDaCasaExata(email)','true',portao],
   [sol,'pedido === true','!!pedido',portao],
   [sol,"novo('sol-low', sol)","novo('luna-low', sol)",sucesso],

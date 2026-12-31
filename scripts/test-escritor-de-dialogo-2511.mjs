@@ -437,6 +437,12 @@ async function suite(change) {
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const corrida = [
+      // Retira somente os acréscimos exatos da leitura por falante.
+      ["import { usarQuemFala3112, parNaIdeia3112 } from '@/lib/cinematic/quemFala3112'\n",""],
+      ["      const porFalante = typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos)\n      const lerDupla = !porFalante && permiteDupla && leitorLigado3012(casa2912)\n","      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n"],
+      ["(porFalante && parNaIdeia3112(topic)) || ",""],
+      ["        ...(porFalante ? { quemFala: async (corpo, timeout, signal) => {\n          const direto = openaiDireto2512()\n          const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })\n          return 'choices' in c ? c.choices[0]?.message?.content ?? null : null\n        } } : {}),\n",""],
+      ["      if (porFalante && (dupla || body.dialogue_or_ask === true)) {\n        return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo, true) })\n      }\n",""],
       ['chamar: async (corpo, prazoDialogo2511, signal) => {', 'chamar: async (corpo, prazoDialogo2511) => {'],
       ['timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {})', 'timeout: prazoDialogo2511, maxRetries: 0'],
       ['        if (signal) return textoDaCorrida3112(c)\n', ''],
@@ -617,7 +623,7 @@ const mutants = [
   [MOD, "|| !/[\\p{L}\\p{N}]/u.test(fala)) return { motivo: 'fala_vazia' }", ") return { motivo: 'fala_vazia' }"],
   [MOD, "  if (r.shots.length !== nomesDasSecoes.length) return { motivo: 'secoes' }\n", ''],
   [MOD, " || falantes.length !== declarados.length) return { motivo: 'falantes' }", ") return { motivo: 'falantes' }"],
-  [MOD, ' || NAO_E_PERSONAGEM.test(n) || (!papeis', ' || (!papeis'],
+  [MOD, ' || (NAO_E_PERSONAGEM.test(n) && !(porFalante && n === \'Stranger\' && papeis.includes(n))) || (!papeis', ' || (!papeis'],
   [MOD, "      if (!nome) return { motivo: 'falante_fora' }\n", "      if (!nome) continue\n"],
   [MOD, "  if (total < limites.min) return { motivo: 'curto' }\n", ''],
   [MOD, '  if (limites.peloLeitor) {', '  if (false) {'], // v8c: o plano pela conta do leitor
@@ -659,7 +665,7 @@ const mutants = [
   [MOD, "if (figuraNoDialogo2511(args.ideia) ||", "if (false ||"],
   [MOD, ": menorNoDialogo2511(textoDaHistoria))) return", ": false)) return"],
   [MOD, '    if (figuraNoDialogo2511(args.ideia, papeis', '    if (false && figuraNoDialogo2511(args.ideia, papeis'],
-  [MOD, "if (menorNoDialogo2511(regua ===", "if (false && menorNoDialogo2511(regua ==="],
+  [MOD, "if (estrutural ? menorNaConversa3112(script) : menorNoDialogo2511(regua ===", "if (estrutural ? menorNaConversa3112(script) : false && menorNoDialogo2511(regua ==="],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (figuraNaReferencia2511({}, texto)) return true'],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (mentionsRealPerson(texto)) return true'],
   [MOD, '  return [...new Set(texto.match(NOMES_NO_TEXTO) ?? [])].some(', '  return [].some('],

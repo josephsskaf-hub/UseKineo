@@ -647,7 +647,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // KINEO-BICHO-FALA-2412 — a chave da conta (só a casa) abre o desenho e o bicho, com UM personagem por filme; sem ela, o de sempre
       const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
       const permiteDupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos)
-      const porFalante = usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos)
+      const porFalante = typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos)
       const lerDupla = !porFalante && permiteDupla && leitorLigado3012(casa2912)
       const returning = alvoSegundos === 15 ? parentPair : null
       if (returning === 'many') return NextResponse.json({ dialogueUnavailable: 'crowd' })
@@ -685,8 +685,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         return NextResponse.json({ script: dialogo2511.script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: alvoSegundos, words: dialogo2511.relato.palavras, speakers: dialogo2511.relato.falantes })
       }
       // KINEO-DIALOGO-VIRA-FALA-2412 — a tela que sabe perguntar (dialogue_or_ask) recebe o motivo ANTES do roteiro narrado; quem não manda o campo segue como sempre
-      if (porFalante && dialogo2511.relato.motivo === 'pessoa_unica' && (dupla || body.dialogue_or_ask === true)) {
-        return NextResponse.json({ dialogueUnavailable: razaoDaTela2412('pessoa_unica', true) })
+      if (porFalante && (dupla || body.dialogue_or_ask === true)) {
+        return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo, true) })
       }
       if (dupla || body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })
     } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters') {

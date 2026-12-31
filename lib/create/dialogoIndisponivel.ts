@@ -4,6 +4,14 @@ export type RazaoDaTela2412 = 'language' | 'duration' | 'aspect' | 'motor' | 'ac
 /** O crédito na hora da pergunta: nada foi cobrado (false), já voltou (true), ou o estorno ainda não se confirmou. */
 export type EstornoDaFala2412 = boolean | 'confirmando'
 export function razaoDaTela2412(motivo: string | null | undefined, porFalante = false): RazaoDaTela2412 {
+  if (porFalante === true) {
+    switch (motivo) {
+      case 'fala_figura': return 'known'
+      case 'fala_lingua': return 'language'
+      case 'secao_longa': case 'fala_longa': return 'long'
+      case 'falantes': case 'falas_na_secao': case 'fala_vazia': case 'falante_fora': return 'lines'
+    }
+  }
   switch (motivo) {
     case 'lingua': return 'language'
     case 'estilo': return 'style'

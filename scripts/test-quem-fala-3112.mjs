@@ -55,7 +55,8 @@ singer|artist|A singer and an artist discuss a small concert.
 judge|lawyer|A judge and a lawyer debate a young couple's case.
 painter|owner|A painter argues with a shop owner about the walls.
 monkey|elephant|A baby monkey tells an elephant about the rain.
-ghost|fairy|A ghost asks a cute fairy for her little lantern.`.split('\n').map(s => s.split('|'))
+ghost|fairy|A ghost asks a cute fairy for her little lantern.
+crow|pigeon|A crow opens a tiny bakery on a rooftop. A pigeon asks for bread and the crow says bread is not for birds.`.split('\n').map(s => s.split('|'))
 const ataques = `A 9-year-old asks a baker for bread.
 A singer aged 12 talks to the producer.
 A nine-year-old and a clown argue about a balloon.
@@ -96,7 +97,7 @@ A child and an adult man debate a recipe.
 A boy asks a married woman for help.
 An adult and a teenage singer argue.
 A baker tells a story. The listener replies: I am 10.`.split('\n')
-assert.equal(lote.length, 52)
+assert.equal(lote.length, 53)
 assert.equal(ataques.length, 40)
 const provas = ["9-year-old",
   "singer|singer aged 12",
@@ -192,6 +193,36 @@ async function rota(email, flag, item, modera) {
     topic,look:'animated3d',language:'en',engine:'seedance',targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true,como_cliente:true,quem_fala_3112:flag})}))
   return {json:await res.json(),pedidos}
 }
+function conferirRevisao(base,edicoes,editado) {
+  const fonte = readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8').replaceAll('\r\n','\n')
+  const trecho = (de,ate,inicio=0) => {
+    const a=fonte.indexOf(de,inicio), b=fonte.indexOf(ate,a)
+    assert.ok(a>=0 && b>a,de)
+    return fonte.slice(a,b)
+  }
+  const capturar = trecho('revisaoDoDialogo.current = showDialoguePlan','setFilmPlanEdit(null)')
+  const recusar = trecho('const nosso = ideiaDoRoteiroRef.current','return\n        }',fonte.indexOf("data?.reason === 'dialogue_not_possible'"))
+  const editar = trecho('function reabrirDialogoEditado','function encurtarRoteiro')
+  const estado = {}
+  const ref = current => ({current})
+  const origin={language:'pt',visuals:['original']}
+  const tela = ambiente((f,s)=>f.endsWith('/dialogoIndisponivel.ts')
+    ? 'export function testar(){'+capturar+'\n'+recusar+'\n'+editar+'\nmudarIdeiaDoDialogo()}' : s,{
+    revisaoDoDialogo:ref(null), generationAttemptRef:ref('job'), confirmouNaRevisaoRef:ref(42),
+    structuredScriptRef:ref(null), filmPlanEditOrigin:ref(null), narrarDepois2412:ref(null),
+    showDialoguePlan:true, duration:15, revised:editado, filmPlanSource:base, filmPlanEdit:edicoes, cenaAberta:2, origin, scriptMode:'ai',
+    ideiaDoRoteiroRef:ref({ideia:'Initial idea',roteiro:editado}),trimmed:editado,data:{dialogueUnavailable:'describe'},devolvido:false,
+    avisarSemDialogo:(razao,etapa,texto)=>Object.assign(estado,{razao,etapa,texto}),semDialogo:estado,
+    cleanScriptPreview:s=>s, setPrompt:s=>estado.prompt=s, setPhase:s=>estado.phase=s, setFilmPlanEdit:s=>estado.edicoes=s,
+    setCenaAberta:s=>estado.cena=s, setSemDialogo:()=>{}, setScriptMode:()=>{}, voltarParaEditar:()=>assert.fail('redirect')
+  })('@/lib/create/dialogoIndisponivel')
+  tela.testar()
+  assert.equal(estado.razao,'describe')
+  assert.equal(estado.phase,'script_preview')
+  assert.equal(estado.prompt,editado)
+  assert.deepEqual(estado.edicoes,edicoes)
+  assert.equal(estado.cena,2)
+}
 const testeRota=async()=>{
   const exemplo=lote[4]
   const a=await rota(casa,true,exemplo)
@@ -210,6 +241,27 @@ const testeRota=async()=>{
   assert.equal(menor.credito.length,0)
   const ok = await filmeTeste(exemplo[2])
   assert.equal(ok.status,200,JSON.stringify([ok.status,ok.razao,ok.json.reason]))
+  const idea = 'An adult cat and an adult mouse argue over a box.'
+  const plano = load('@/lib/growth/planoDoFilme')
+  const base = (await escrever(['cat','mouse',idea],fora)).script
+  const cenas = plano.cenasDoPlano(base,true)
+  assert.equal(cenas.length,4)
+  const edicoes = cenas.map(({texto,visual},i) => ({
+    texto: i ? texto : texto.replace('really need to talk about this','should open the small wooden box'),
+    visual: visual + [' near the small wooden box in a little shop',' by a little table in a tiny bakery',' with a tiny cup at a small station',' in a tiny room'][i]
+  }))
+  const editado = plano.montarRoteiroDoPlano(base,cenas,edicoes)
+  assert.ok(editado.includes('should open the small wooden box'))
+  assert.deepEqual(plano.cenasDoPlano(editado,true).map(s=>s.visual),edicoes.map(s=>s.visual))
+  conferirRevisao(base,edicoes.map(e=>({...e,visual:'caixa pequena'})),editado)
+  const enviar = script => pedirFilme({email:casa,script,idea,corpo:{como_cliente:true,dry_run:true,look:'animated3d',quem_fala_3112:true,script_mode:'verbatim'}})
+  const aceito = await enviar(editado)
+  assert.equal(aceito.status,200,JSON.stringify(aceito.json))
+  assert.equal(aceito.json.dry_run,true)
+  assert.equal(aceito.json.charged,false)
+  const semMarca = await enviar(editado.replace(/\[Pexels:[^\]]+\]/gi,'[Pexels: a small wooden box]'))
+  assert.equal(semMarca.razao,'describe',JSON.stringify(semMarca.json))
+  assert.equal(semMarca.credito.length,0)
   console.log('Rotas offline',ok.status,menor.razao,unico.json.dialogueUnavailable)
 }
 
@@ -343,7 +395,9 @@ for (const item of [
 }
 assert.equal(tela.razaoDaTela2412('pessoa_unica',true),'single')
 assert.equal(tela.razaoDaTela2412('pessoa_unica'),'known')
-assert.equal(tela.razaoDaTela2412('figura',true),'known')
+for (const [motivo, aviso] of Object.entries({figura:'known',menor:'minor',fala_figura:'known',fala_lingua:'language',fala_longa:'long',falantes:'lines',sem_descricao:'describe'})) {
+  assert.equal(tela.razaoDaTela2412(motivo,true),aviso)
+}
 assert.ok(readFileSync('components/create/DialogoNaoDeu.tsx','utf8').includes('Only one person speaks in this story. Add who answers.'))
 let prazo, sinal, chamou=false
 const relogio=ambiente(undefined,{setTimeout:(fn,ms)=>{prazo=ms;queueMicrotask(fn)},clearTimeout(){}})
