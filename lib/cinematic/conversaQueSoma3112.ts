@@ -56,7 +56,7 @@ export async function lerConversa3112(ideia: string, restante: number, chamar = 
 }
 
 
-export const CONVERSA_LIDA_3112: 'internal' | 'public' | 'off' = 'internal'
+export const CONVERSA_LIDA_3112: 'internal' | 'public' | 'off' = 'public'
 type Pedido = { conversa_lida_3112?: unknown; look?: unknown; look_source?: unknown; prompt?: string; original_idea?: string; origem_conversa_3112?: { look_source?: unknown } }
 function ativa(p: Pedido, email?: string | null, modo: string = CONVERSA_LIDA_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && p.conversa_lida_3112 === true)

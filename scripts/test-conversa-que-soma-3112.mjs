@@ -7,7 +7,14 @@ import { fonteGit } from './test-support/dupla-abre-3012.mjs'
 import { bancoFalso, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 let relogio=0
 class Agora extends Date {static now(){return relogio}}
-const mundo=source=>createOfflineLoader({source,globals:{Date:Agora,AbortSignal,AbortController,setTimeout,clearTimeout},evaluationTimeoutMs:90000})
+// A chave pública é o site; as provas de comparação partem da interna.
+const chaveInterna=(p,s)=>{
+  if(!p.endsWith('conversaQueSoma3112.ts'))return s
+  const t=s.replace("'off' = 'public'","'off' = 'internal'")
+  assert.notEqual(t,s,'chave pública')
+  return t
+}
+const mundo=source=>createOfflineLoader({source:(p,s)=>{const t=chaveInterna(p,s);return source?source(p,t):t},globals:{Date:Agora,AbortSignal,AbortController,setTimeout,clearTimeout},evaluationTimeoutMs:90000})
 const load=mundo(), modulo='@/lib/cinematic/conversaQueSoma3112', S=load(modulo)
 const email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
 const interno={conversa_lida_3112:true}
@@ -261,7 +268,7 @@ const ia=async c=>{
   if(formato==='elenco_da_dupla')return null
   return formato==='falas_da_dupla'?par:antiga('fox')
 }
-const m=mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas,rpc:{},rede:async()=>null,ia})
+const m=mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas,rpc:{},rede:async()=>null,ia,source:chaveInterna})
 const post=m.load('@/app/api/generate-script/route.ts').POST
 async function roteiro(topic){
   const r=await post(new m.NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic,look:'animated3d',language:'en',engine:'seedance',targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true,...interno,como_cliente:true})}))
@@ -327,7 +334,7 @@ async function provaEPrazo(){
   console.log('Prova e prazo OK')
 }
 await provaEPrazo()
-const publico=(p,s)=>p.endsWith('conversaQueSoma3112.ts')?diferente(s,"= 'internal'\n","= 'public'\n"):s
+const publico=(p,s)=>s
 const deFora='visitante@example.invalid'
 let simulado='fox'
 const publicoIA=async c=>['conversa_lida','falas_da_dupla','elenco_da_dupla'].includes(modelo(c))?ia(c):antiga('fox').replaceAll('fox',simulado)
