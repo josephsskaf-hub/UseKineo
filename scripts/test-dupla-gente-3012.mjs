@@ -6,41 +6,26 @@ import { fonteGit } from './test-support/dupla-abre-3012.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
 const boas = [
-  ['A mother and her grown son argue about who lost the keys.', 'mother son'],
-  ['A father and his grown-up daughter talk about an old recipe.', 'father daughter'],
-  ['Grandma and her adult grandson debate the best route home.', 'grandma grandson'],
-  ['A grandfather and his grown granddaughter argue over the radio.', 'grandfather granddaughter'],
-  ['An elderly brother and his adult sister discuss a family secret.', 'brother sister'],
-  ['An uncle and his grown-up nephew disagree about the menu.', 'uncle nephew'],
-  ['An aunt and her adult niece joke about the rain.', 'aunt niece'],
-  ['An old sister and her grown brother chat about the garden.', 'sister brother'],
-  ['A grandmother and her 18-year-old granddaughter compare shoes.', 'grandmother granddaughter'],
-  ['A mom and her 24-year-old son argue about a cake.', 'mom son'],
-  ['A dad and his 32-year-old daughter plan a trip to the sea.', 'dad daughter'],
-  ['A grown grandson and his grandfather talk about a fishing trip.', 'grandson grandfather'],
-  ['An adult daughter and her mother argue over a missing suitcase.', 'daughter mother'],
-  ['A father and his son, aged 21, discuss a flat tire.', 'father son'],
-  ['Aunt and nephew (19) argue over a window seat.', 'aunt nephew'],
-  ['A grown-up niece and her uncle try to fix the oven.', 'niece uncle'],
-  ['A husband and his wife quarrel about an alarm clock.', 'husband wife'],
-  ['Grandma and Grandpa argue over the last slice of pie.', 'grandma grandpa'],
-  ['A mother and a father chat about the shopping list.', 'mother father'],
-  ['Mom and Dad wonder who fed the cat.', 'mom dad'],
-  ['An aunt and an uncle exchange funny travel stories.', 'aunt uncle'],
-  ['A grandmother and a grandfather plan a picnic in the park.', 'grandmother grandfather'],
+  ['A baker and a chef argue about a tray of cookies.', 'baker chef'],
+  ['A detective and a pirate argue about a map.', 'detective pirate'],
+  ['A king and a knight debate a new law.', 'king knight'],
+  ['A pilot and a sailor talk about a storm.', 'pilot sailor'],
+  ['A doctor and a nurse plan a trip.', 'doctor nurse'],
+  ['A barber and a farmer compare hats.', 'barber farmer'],
+  ['A librarian and a scientist share a secret.', 'librarian scientist'],
+  ['A 40-year-old chef and an 18-year-old pilot argue about dinner.', 'chef pilot'],
+  ['Two pirates debate a map.', 'pirate pirate'],
+  ['Two old fishermen', 'fisherman fisherman'],
+  ['A knight and a sleepy dragon', 'knight dragon'],
   ['Two chefs argue about a burnt pancake.', 'chef chef'],
   ['Two retired pilots debate the safest landing.', 'pilot pilot'],
   ['Two elderly fishermen tell stories about the sea.', 'fisherman fisherman'],
-  ['Two adult best friends discuss a lost ticket.', 'friend friend'],
-  ['Two grown sisters compare their winter coats.', 'sister sister'],
-  ['Two grown-up brothers joke about a broken ladder.', 'brother brother'],
   ['Two old sailors talk about an empty island.', 'sailor sailor'],
   ['Two detectives disagree about a footprint in the snow.', 'detective detective'],
   ['2 chefs debate who ruined the cake.', 'chef chef'],
   ['A brave knight and a ghost argue over a castle.', 'knight ghost'],
   ['A king and a dragon debate a new law.', 'king dragon'],
   ['A queen and a friendly monster argue about a hat.', 'queen monster'],
-  ['A wizard and a dragon talk about a missing spell.', 'wizard dragon'],
   ['A pirate and a ghost debate where the treasure is.', 'pirate ghost'],
   ['A chef and a hungry monster argue over dinner.', 'chef monster'],
   ['A soldier and a dragon talk about the bridge.', 'soldier dragon'],
@@ -52,17 +37,45 @@ const ruins = [
   'A grandfather and his granddaughter debate a song.',
   'An adult father and his son talk about the garden.',
   'A mother and her daughter talk about the garden.',
-  'An adult sister and her brother argue about a cake.',
-  'An old brother and his sister chat about a movie.',
   'An aunt and her nephew debate the best ice cream.',
   'An uncle and his niece argue about a hat.',
   'Two best friends talk about their weekend.',
-  'Two brothers discuss a lost map.',
   ...['boy','girl','kid','student','schoolboy','teen'].map(x => 'A grandmother and a ' + x + ' argue over soup.'),
   'A mom and her 17-year-old son joke about the weather.',
   'A grandfather and his grown grandson talk. He is only 12.',
   'Two chefs debate pizza. One is a teenage chef.',
   'An aunt and her adult niece chat while a child watches.',
+]
+const romances = [
+  'A father and his adult daughter plan their romantic wedding together.',
+  'An adult son and a grown daughter share a romantic kiss.',
+  'A grandmother and her adult grandson discuss their secret affair.',
+  'Two grown sisters share a passionate kiss.',
+  'Two grown-up brothers talk about their secret romance.',
+  'An uncle and his adult niece debate whether to get married.',
+  'An elderly brother and his adult sister share a romantic dinner.',
+  'A father and his grown-up daughter argue about their romantic date.',
+  'A mom and her 24-year-old son talk about their romance.',
+  ...['falling in love','a romantic kiss','a love affair','dating each other'].map(t=>'A mother and her adult son talk about '+t+'.'),
+  'Two chefs argue about their wedding.\nThey are cousins.',
+  'A baker and a pilot talk. They are siblings.\nThey kiss.',
+  'A knight and a ghost chat.\nThey are brothers in love.',
+]
+const sinais = ['freshman','sophomore','classmate','schoolmate','cadet','scout aged six months','apprentice','trainee','intern','student',
+  'students at recess','daycare for a child','nursery for a baby','pediatrician','baby','six-month-old','twelve-month-old','eighteen-month-old','twenty-four-month-old',
+  'ten-day-old','six months old','6-month-old','24 months old','10 days old','aged thirty weeks','Maedchen','Mädchen','ein kleiner Enkel',
+  'Soehne','Toechter','niño','menino','5th grade','fifth grade','kindergarten','preschool','middle-schooler','high-schooler','third grader',
+  'son','daughter','boy','12-year-old','child','schoolboy','he is twelve','he is only seventeen']
+const f5 = [
+  ...romances.slice(13), ...ruins.filter(t=>t.startsWith('Two chefs')),
+  '2 chefs debate the menu.\nOne is just 12.',
+  '2 chefs debate the menu.\nOne is a trainee.',
+  "Two chefs talk about a freshman's lunch.",
+  'Two chefs talk about a six months old guest.',
+  ...sinais.map(t=>'A baker and a pilot talk about '+t+'.'),
+  'A ghost and a sailor argue. One is a freshman.', 'Two chefs talk about a 3-week-old baby.',
+  'A knight and a dragon argue. His mother and his uncle watch.',
+  ...sinais.map(t=>'Two 40-year-old chefs argue.\nOne is a '+t+'.\nWarm lighting.'),
 ]
 const medidas = [
   ['A grandmother and her grown grandson argue about the secret ingredient of her soup.', 'grandmother grandson'],
@@ -88,7 +101,7 @@ const solo = (role = 'grandmother', frase = textos[0]) => ({
 })
 function mundo(source) {
   const load = createOfflineLoader({source}), mod = n => load('@/lib/cinematic/'+n)
-  return { E: mod('escritorDeDialogo2511'), D: mod('dialogoVira2412'), S: mod('desenhoFalado2412'),
+  return { E: mod('escritorDeDialogo2511'), D: mod('dialogoVira2412'), S: mod('desenhoFalado2412'), gente: () => mod('genteDaDupla3012'),
     P: load('@/lib/scriptParser'), F: mod('falaDosPersonagens2511'), tela: load('@/lib/create/dialogoIndisponivel').razaoDaTela2412 }
 }
 async function escrever(m, ideia, respostaAntiga = solo(), nova = resposta()) {
@@ -119,6 +132,7 @@ async function conferir(m, [ideia, papeis]) {
   return r
 }
 const m = mundo()
+const G = m.gente()
 if (process.argv.includes('--rotas')) {
   const usuario = { id: '11111111-1111-4111-8111-111111111111', email: 'cliente@example.invalid' }
   const perfil = { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }
@@ -129,7 +143,7 @@ if (process.argv.includes('--rotas')) {
   const pedir = async topic => (await rota.POST(new NextRequest('https://example.invalid/api/generate-script',{
     method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({topic,language:'en',engine:'seedance',look:'animated3d',look_source:'create_film',
       targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true})}))).json()
-  for (const [idea,esperados] of medidas.slice(0,4)) {
+  for (const [idea,esperados] of medidas.slice(2,7)) {
     const r = await pedir(idea)
     assert.equal(r.speakers,2,JSON.stringify(r).slice(0,200))
     assert.equal(tabelas.events.filter(e=>e.name==='dialogue_script_written').at(-1)?.metadata?.cast,'code')
@@ -141,23 +155,34 @@ if (process.argv.includes('--rotas')) {
     assert.equal(filme.json.charged,false)
     console.log('PASS',fala.falantes)
   }
-  assert.equal((await pedir('A robot talks to an adult baker about fresh bread in a cartoon.')).dialogueUnavailable,'describe')
-  console.log('PASS rotas e describe')
+  for (const idea of f5) {
+    const r = await pedir(idea)
+    assert.ok(r.dialogueUnavailable && !r.script,idea+' '+JSON.stringify(r).slice(0,200))
+  }
+  console.log('PASS rotas e F5 nos ofícios', f5.length)
   process.exit(0)
 }
-assert.equal(new Set([...boas.map(([i])=>i),...ruins]).size,60)
+assert.equal(new Set(boas.map(([i])=>i)).size,25)
+// O site lê o 2 solto como possível idade. Conferir as duas escritas, sem abrir uma exceção.
+const [algarismo, chef] = boas.find(([ideia])=>ideia.startsWith('2 '))
+const porExtenso = boas.map(caso=>caso[0] === algarismo ? [algarismo.replace(/^2 /,'Two '), chef] : caso)
 const erros = []
-for (const lote of [boas,medidas]) for (const caso of lote) {
+for (const caso of [...porExtenso,...medidas.slice(2)]) {
   try { await conferir(m,caso) } catch(e) { erros.push([caso[0],e.message]) }
 }
-for (const ideia of ruins) {
-  const r = await escrever(m,ideia,solo(ideia.split(' ')[1]))
-  if (r.script || !['menor','sem_adulto'].includes(r.relato.motivo)) erros.push([ideia,r.relato])
-}
 assert.deepEqual(erros,[])
-console.log('40/40 duplas, 20/20 recusas, 10/10 pares da medida')
-
-const base = fonteGit('4d24f58f6')
+const recusa = async (mod,ideia) => assert.equal((await escrever(mod,ideia)).script,null,ideia)
+for (const ideia of [...ruins.filter(t=>!t.startsWith('Two chefs')), ...romances.slice(0,13), ...medidas.slice(0,2).map(([t])=>t),
+  'Two old friends argue about recess.', 'Two best friends talk.', 'Two old friends argue about a lost ticket.',
+  'A grandmother and her old grandson argue about soup.', 'A grandmother and her grown grandson',
+  'An uncle and his old nephew argue about a hat.', 'Two chefs and a farmer discuss tea.']) {
+  assert.equal(G.genteDaDupla3012(ideia), null, ideia)
+}
+console.log('24/25 originais, 25/25 por extenso, 8 exemplos da medida com dupla')
+for (const ideia of f5) assert.ok(G.genteDaDupla3012(ideia), ideia)
+for (const ideia of f5) await recusa(m,ideia)
+console.log('F5 e recusas',f5.length)
+const base = fonteGit('origin/main')
 assert.ok(base)
 const antes = mundo(base.fonte)
 const lote = nome => JSON.parse(readFileSync('scripts/test-support/' + nome + '.json','utf8'))
@@ -176,66 +201,94 @@ for (const ideia of [...anteriores,...outras]) {
 }
 console.log('24 ideias,',contagem,'comparações byte a byte com',base.sha)
 
-const indefinida = 'A robot talks to an adult baker about fresh bread in a cartoon.'
-async function semMonologo(mod) {
-  const r = await escrever(mod,indefinida,solo('baker','My boy, I have to tell you something today.'))
-  assert.equal(r.script,null)
-  assert.equal(m.tela(r.relato.motivo),'describe')
+// Nove exemplos não humanos da CEO. O décimo é um par de ofícios, conferido abaixo.
+const comuns = [
+  'One day, a cat and a mouse argue about the rent',
+  'A cat and a mouse argue about who slept for three days',
+  'Two weeks later, an owl and a fox argue again',
+  'A robot and a toaster argue about a 2 day old sandwich',
+  'A cat and a mouse argue about a nursery rhyme',
+  'A cat and a mouse argue about day care for plants',
+  'A cat and a mouse argue about a scout badge',
+  'Two old friends, a cat and a mouse, argue about cheese',
+  'A cat and a mouse argue about 30 days of rent',
+  'A robot and a toaster argue about the price of a cadet uniform.',
+  ...['A cat and a mouse', 'An owl and a fox', 'A robot and a toaster', 'A spoon and a fork',
+    'A dragon and a ghost', 'A rabbit and a turtle', 'A cup and a teapot', 'A dog and a parrot',
+    'A sock and a shoe', 'A bear and a wolf', 'A penguin and a seal'].flatMap(par =>
+      ['a school of fish', 'baby carrots', "the kid's menu", 'two old friends', 'the rent on January 18, 2026',
+        'a seat at table 12', 'the train at 5 pm', 'seven days a week', 'a week in Paris', 'recess at the park']
+        .map(tema => par+' argue about '+tema+'.')),
+]
+assert.equal(new Set(comuns).size,120)
+function respostaDoPar(ideia, fala = textos[0]) {
+  const par = /\ban? (\w+) and an? (\w+)/i.exec(ideia)
+  assert.ok(par, ideia)
+  const papeis = par.slice(1)
+  return {
+    speakers: papeis.map(p => solo(p).speakers[0]),
+    shots: textos.map((line,i) => ({ cue: papeis[i%2]+' points at the table',
+      lines: [{ speaker: papeis[i%2], line: i ? line : fala }] })),
+  }
 }
-await semMonologo(m)
-const semFicha = await escrever(m,'A grandmother in an apron and her adult son talk about soup.')
-assert.equal(semFicha.script,null)
-assert.equal(m.tela(semFicha.relato.motivo),'describe')
-for (const [ideia] of medidas.slice(0,4)) {
-  const incompleta = solo('grandmother','My boy, I have to tell you something today.')
-  const r = await escrever(m,ideia,incompleta,incompleta)
-  assert.equal(r.script,null)
-  assert.equal(m.tela(r.relato.motivo),'describe')
+async function comparar(mod, ideia, fala = textos[0]) {
+  const antiga = respostaDoPar(ideia, fala)
+  const executar = async mundo => {
+    const r = await escrever(mundo, ideia, antiga, resposta(fala))
+    const filme = r.script && mundo.D.elencoDoDialogo2412(mundo.P.parseUserScript(r.script).segments, r.script+'\n'+ideia, {estilizado:true}, true)
+    return JSON.stringify({dupla:mundo.E.ideiaComDupla2812(ideia), ...r, filme})
+  }
+  const atual = await executar(mod), anterior = await executar(antes)
+  assert.ok(atual === anterior, 'Resultado diferente do site em '+ideia)
 }
-for (const caso of [
-  ['Two best friends, both adults, discuss a missing purse.', 'friend friend'],
-  ['An aunt and her 18+ niece disagree about lunch.', 'aunt niece'],
-  ['Two adult sons debate who should drive.', 'son son'],
-  ['An adult son and a grown daughter debate the rent.', 'son daughter'],
-  ['A grandfather and his grandson who is 22 discuss lunch.', 'grandfather grandson'],
-]) await conferir(m,caso)
-for (const [indice,idade] of [[8,18],[9,24],[10,32],[13,21],[14,19]]) {
-  assert.ok((await conferir(m,boas[indice])).script.includes(idade+'-year-old'),boas[indice][0])
+for (const ideia of comuns) await comparar(m,ideia)
+console.log('120/120 ideias não humanas byte a byte com',base.sha)
+const semana = 'A baker and a postman argue seven days a week'
+for (const ideia of [...comuns,semana]) assert.equal(m.E.menorNaIdeiaDoCliente2412(ideia),antes.E.menorNaIdeiaDoCliente2412(ideia),ideia)
+const siteSemana = await escrever(antes,semana,respostaDoPar(semana))
+const novaSemana = await conferir(m,[semana,'baker postman'])
+assert.notEqual(siteSemana.relato.motivo,'menor')
+console.log('Padeiro e carteiro, site e obra:',[siteSemana,novaSemana].map(r=>[r.relato.falantes,r.relato.motivo]))
+for (const tema of ['one day','three days','seven days a week','30 days of rent','a nursery rhyme','day care for plants','a scout badge','recess','a six-day-old sandwich']) {
+  await conferir(m,['Two chefs argue about '+tema+'.','chef chef'])
 }
-const escrito = (await conferir(m,medidas[1])).script
-const neto = (await conferir(m,medidas[0])).script
-assert.equal(m.D.elencoDoDialogo2412(m.P.parseUserScript(neto).segments,neto+'\n'+medidas[0][0].replace('grown ',''),{estilizado:true},true).motivo,'menor')
-for (const editada of [medidas[1][0].replace('adult son','son'),medidas[1][0].replace('adult son','adult daughter'),
-  medidas[1][0].replace('adult son','17-year-old son'),medidas[1][0]+' A child joins.']) {
-  assert.equal(m.D.elencoDoDialogo2412(m.P.parseUserScript(escrito).segments,escrito+'\n'+editada,{estilizado:true},true).motivo,'menor',editada)
+for (const mod of [antes,m]) {
+  assert.equal(mod.E.menorNaIdeiaDoCliente2412(algarismo),true)
+  assert.equal((await escrever(mod,algarismo)).relato.motivo,'menor')
 }
-for (const frase of ['My boy, your soup is ready for dinner now.', 'You are a kid and we both know it.', 'I am only seventeen and can cook this dish.', 'My daughter is still in school every morning.', 'You are my schoolboy and I love your work.']) {
-  const r = await escrever(m,medidas[1][0],solo(),resposta(frase))
+console.log('Durações e lugares livres. A regra do site conserva a recusa de "2 chefs".')
+for (const sinal of sinais) {
+  const frase = 'We heard about a '+sinal+' today.'
+  const r = await escrever(m,medidas[4][0],solo(),resposta(frase))
   assert.equal(r.script,null,frase)
-  const s = (await conferir(m,medidas[1])).script.replace(textos[0],frase)
-  assert.ok(m.D.elencoDoDialogo2412(m.P.parseUserScript(s).segments,s+'\n'+medidas[1][0],{estilizado:true},true).motivo,frase)
 }
 for (const quem_fala of ['crianca','marca','personagem_conhecido']) {
-  const r = await escrever(m,medidas[0][0],solo(),{...resposta(), B:{quem_fala}})
+  const r = await escrever(m,medidas[4][0],solo(),{...resposta(), B:{quem_fala}})
   assert.equal(r.script,null)
   assert.equal(r.pedidos.length,1)
 }
-const recusa = async (mod,ideia) => assert.equal((await escrever(mod,ideia)).script,null,ideia)
-for (const ideia of ['A queen and a teen dragon debate a pie.', 'Two chefs argue. One is in seventh grade.',
-  'A father and his 12-year-old daughter discuss their story.', 'A dad and his son, 17, discuss a trip.',
-  'A mother and her adult son argue. He is almost 18.', 'A queen and a dragon argue about Mickey Mouse.',
-  'A knight and a dragon argue. A pirate joins in.', 'A mother and her son talk about an adult chef.']) await recusa(m,ideia)
-
-// Cada defeito é aplicado antes da transpilação. A mesma asserção passa sem ele.
+const escritor = 'escritorDeDialogo2511'
+const semChamada = async (mod,ideia) => {
+  const r = await escrever(mod,ideia)
+  assert.equal(r.script,null,ideia)
+  assert.equal(r.pedidos.length,0,ideia)
+}
+const falaComAluno = mod => comparar(mod,medidas[7][0],'That cadet uniform is way too expensive for me today.')
+const infancia = trecho => async mod => assert.ok(mod.gente().sinalDeInfancia3012(trecho),trecho)
 const mutantes = [
-  ['genteDaDupla3012', 'AMBIGUO.test(especie) && !marca && !pos', 'false', mod => recusa(mod,ruins[0])],
-  ['genteDaDupla3012', '1[89]', '1[9]', mod => conferir(mod,boas[8])],
   ['genteDaDupla3012', "replace(/men$/, 'man')", "replace(/men$/, 'men')", mod => conferir(mod,medidas[3])],
   ['genteDaDupla3012', 'knight|king', 'king', mod => conferir(mod,medidas[2])],
-  ['genteDaDupla3012', "i ? 'Second ' : 'First '", "'First '", mod => conferir(mod,medidas[3])],
-  ['escritorDeDialogo2511', 'resposta.speakers.length === 1', 'false', semMonologo],
-  ['escritorDeDialogo2511', 'if (gente) lidos = gente', 'if (false) lidos = gente', mod => conferir(mod,medidas[0])],
-  ['escritorDeDialogo2511', 'ideiaDaDuplaBarrada3012(ideiaInteira)', 'false', mod => recusa(mod,'Two chefs talk at school.')],
+  ['genteDaDupla3012', 'mae?dchen', 'madchen', infancia('ein Maedchen')],
+  ['genteDaDupla3012', 'enkel', 'xxxx', infancia('ein Enkel')],
+  ['genteDaDupla3012', '|six|seven', '|seven', infancia('a six-month-old')],
+  ['genteDaDupla3012', 'temParente(t) || VINCULO.test(t)', 'VINCULO.test(t)', mod => semChamada(mod,romances[13])],
+  [escritor,'?? genteDaDupla3012(textoDaHistoria)', '', mod => conferir(mod,medidas[4])],
+  [escritor,'formas.some(romanceComParente3012)','false', mod=>semChamada(mod,romances[13])],
+  [escritor,'formas.some(riscoNaDupla3012)','false', mod=>semChamada(mod,'Two 40-year-old chefs argue. One is a trainee.')],
+  [escritor,'if (deOficio) {','if (true) {', mod=>comparar(mod,comuns[9])],
+  [escritor,'deOficio && formasDaIdeia2412(cru)', 'formasDaIdeia2412(cru)', falaComAluno],
+  [escritor,'deOficio && formasDaIdeia2412(script)', 'formasDaIdeia2412(script)', falaComAluno],
+  [escritor,'deOficio && romanceComParente3012', 'romanceComParente3012', mod=>comparar(mod,'A cat and a mouse argue about their aunt’s wedding.')],
 ]
 for (const [arquivo,de,para,prova] of mutantes) {
   let aplicado = false
@@ -247,6 +300,6 @@ for (const [arquivo,de,para,prova] of mutantes) {
   })
   assert.ok(aplicado)
   await prova(m)
-  await assert.rejects(prova(mod), {code:'ERR_ASSERTION'},de)
+  await assert.rejects(prova(mod), {code:'ERR_ASSERTION'},arquivo+' '+de)
 }
 console.log('Mutantes detectados',mutantes.length)

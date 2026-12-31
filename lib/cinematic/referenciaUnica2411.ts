@@ -7,7 +7,6 @@ import { DISTANCIA_2512, SEM_DEZENA_2512, menorSemNumero2512 } from '@/lib/cinem
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { KLING4_REFERENCE_MODEL, kling4TrialClipTotal, type Kling4ReferenciaUnica } from '@/lib/kling4Trial'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2) — a lista de pessoas reais da casa
-import { fichaParaIdade3012, idadeNoFilme3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2) — a tabela de figuras da casa
 import { figuraConhecidaJuiz } from '@/lib/cinematic/juizFicha' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2)
 import { identidadeDeObra2511 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2) — o nome de obra (Lara Croft…)
@@ -331,10 +330,7 @@ export function admitirDuasPessoasDoCliente2511(snapshot: FilmQualitySnapshot | 
   if (filme.estilizado !== desenho) return { motivo: 'duas_estilizado' } // na dúvida (campo ausente ou torto), estilizado
   const textoDoFilme = typeof filme.textoDoFilme === 'string' ? filme.textoDoFilme : ''
   if (!snapshot.characters.every((c) => (desenho && (c.tipo === 'animal' || c.tipo === 'criatura')) || adultoProvado2511(c))) return { motivo: 'duas_menor' } // 5: sem o sinal de adulto = barra
-  const fichas = desenho ? snapshot.characters.map(c => fichaParaIdade3012(c)) : snapshot.characters
-  const menor = (textoDoFilme: string) => textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)
-  if (fichas.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) ||
-    menor(desenho ? idadeNoFilme3012(textoDoFilme, [...doElenco]) : textoDoFilme)) return { motivo: 'duas_menor' }
+  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' } // 5: a segunda trava, em todo texto lido · [V5] + número solto na ficha e escrita não latina
   if (snapshot.characters.some((c) => figuraNaReferencia2511(c, textoDoFilme)) || mentionsRealPerson(textoDoFilme)) return { motivo: 'duas_figura_conhecida' } // 6
   // A espécie pode ser comum aos dois. Depois das conferências, só o nome identifica cada imagem.
   const retrato = desenho ? { ...snapshot, characters: snapshot.characters.map((c) => ({ ...c, nucleo: c.nome })) } : snapshot

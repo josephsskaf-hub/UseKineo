@@ -9,7 +9,6 @@ import { semVocativoNasFalas3012, semTamanhoDeBicho2812, fichaDoFilhote2512, for
 import { doisComBicho2412, dizFilhote2412, soaDeCrianca2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
-import { fichaParaIdade3012, idadeNoFilme3012, parenteSemIdade3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
 import { semEspacoSobrando2512, aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
@@ -129,10 +128,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   const dupla = permiteDupla && bicho?.estilizado && rotulos.length === 2
   if (bicho?.estilizado && rotulos.length > 1 && !dupla) return { motivo: 'muitos' }
   if (dupla && lidas.falas.some((l) => new Set(l.map((f) => f.ref)).size !== 1)) return { motivo: 'sem_falas' }
-  if (dupla && parenteSemIdade3012(textoDoFilme, rotulos)) return { motivo: 'menor' }
-  const idade = dupla ? idadeNoFilme3012(textoDoFilme, rotulos) : textoDoFilme
-  const filhote = (textoDoFilme: string) => formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f)))
-  if (dupla && (filhote(idade) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
+  if (dupla && (formasDaIdeia2412(semVocativoNasFalas3012(textoDoFilme, vozes)).some(f => dizFilhote2412(semTamanhoDeBicho2812(f))) || lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto)))) return { motivo: 'menor' }
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {
@@ -152,11 +148,10 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   }
   if (!dupla && elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
-  const formasIdade = idade === textoDoFilme ? formas : formasDaIdeia2412(idade)
-  if (emojiDeCrianca2412(textoDoFilme) || formasIdade.some((f) => textoDizMenor2511(semNumerosDeProducao2412(!dupla && elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
+  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(!dupla && elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
   if ((dupla || elenco.some((q) => q.tipo === 'humano' || formaDeGente2512(q.nucleo))) && formas.some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f))) return { motivo: 'menor' } // IDADE-PRESA-A-PESSOA-2512
-  if (elenco.length === 2 && (textoDizMenor2511(idade) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' }
-  if (elenco.some((f) => pareceMenor2511(dupla ? fichaParaIdade3012(f) : f))) return { motivo: 'menor' }
+  if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
+  if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
     if (desenhoFamoso2412(textoDoFilme)) return { motivo: 'conhecida' }
     if (bicho.estilizado && formas.some((f) => conhecidoNoDesenho2412(semAsFalas2412(f, rotulos)) || marcaNoFalante2412(f, rotulos))) return { motivo: 'conhecida' } // KINEO-DESENHO-FALA-PUBLICO-2412

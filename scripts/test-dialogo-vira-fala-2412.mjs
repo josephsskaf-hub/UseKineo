@@ -230,7 +230,7 @@ const mutantes = [
   [VIRA, "' + DEPOIS_DE_PESSOA + '\\\\d{1,3}\\\\s+(?:seconds?", "\\\\d{1,3}\\\\s+(?:seconds?"],
   [VIRA, "+ NAO_IDADE + FILME, 'giu')", "+ NAO_IDADE, 'giu')"],
   [VIRA, 'if (/(?![0-9])\\p{N}|', 'if (/'],
-  [VIRA, "if (emojiDeCrianca2412(textoDoFilme) || formasIdade.some(", 'if (false && formasIdade.some('],
+  [VIRA, "if (emojiDeCrianca2412(textoDoFilme) || formas.some(", 'if (false && formas.some('],
   [ESC, '  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f)', '  [ideia].some((f)'],
   [ESC, "if (quem !== 'nao_humano' && podeSerMenor2412(", "if (false && podeSerMenor2412("],
   [VIRA, 'if (!papel) return false', 'if (papel) return false'],
