@@ -33,7 +33,7 @@ function verifica(linhas, nomes, ordem, reacoes = reacoesBicho, bocas = ['mouth 
       fala+' faces the camera while speaking.', 'Only '+fala+' speaks, with the ', 'in sync with the words; '+ouve+' stays silent with the ',
       'No readable text, letters, numbers, labels or signage anywhere in the frame.', fala+' says: '+falas[i],
       (i===3?'Only after the last word, ':'')+ouve+' '+reacoes[i]+', '+bocas[1-r]+'.', ouve+' stays silent with the '+bocas[1-r]+'.',
-      i===3?'Make this the strongest reaction and hold it until the cut.':'Keep the reaction subtle.',
+      i===3?'Make this the strongest reaction and hold it to the end of this same shot.':'Keep the reaction subtle.',
       [fala+' moves forward on the same side while speaking','Slowly push in toward '+fala,fala+' makes a sweeping whole-body gesture toward '+ouve,'both faces and upper bodies clear'][i]
     ]) assert.ok(p.includes(regra),regra+' / '+p)
     assert.equal(p.split(' says: ').length,2)
@@ -56,7 +56,8 @@ function motor(l) {
     const {entrada} = gerar(linhas)
     assert.ok(entrada && entrada.prompt.length < 20000)
     const [h,...planos] = entrada.prompt.split('\n')
-    assert.match(h,/Keep these sides, looks and voices fixed.*Same location throughout. Cut only between lines. No on-screen text or subtitles/)
+    assert.doesNotMatch(h,/Steady camera/)
+    assert.match(h,/Keep these sides, looks and voices fixed.*Same location throughout.*Cut only between lines.*No on-screen text or subtitles/)
     verifica(planos,nomes,ordem,reacoes,bocas)
     for (const [i,p] of planos.entries()) {
       if(tipos[0]==='human') assert.match(p,/Photorealistic live action.*face and outfit of the person in the first reference image.*face and outfit of the person in the second reference image/)
@@ -87,7 +88,8 @@ function chave(l) {
     const cue='Cat moves; listener '+x
     assert.equal(separa(cue).cena,'Cat moves')
     assert.equal(separa(cue).reacao,menu.includes(x)?x:undefined)
-    assert.equal(limpa('[Pexels: '+cue+']'), '[Pexels: '+(menu.includes(x)?cue:'Cat moves')+']')
+    assert.equal(limpa('[Pexels: '+cue+']'), '[Pexels: '+(menu.includes(x)?'Cat moves; listener '+x.replaceAll('_',' '):'Cat moves')+']')
+    if(menu.includes(x)) assert.equal(separa('Cat moves; listener '+x.replaceAll('_',' ')).reacao,x)
   }
   for(const email of [casa,fora,null]) for(const como of [true,false,undefined]) for(const campo of [true,false,undefined,'true',1]) {
     assert.equal(liga(email,como,campo),email===casa&&(como!==true||campo===true))
@@ -105,6 +107,8 @@ async function escritor(l) {
     const {messages,response_format} = chamadas[0]
     assert.match(messages[0].content,/whole-body gesture with a story prop.*"reaction" code/)
     const props=response_format.json_schema.schema.properties
+    for(const campo of ['place','stays']) assert.ok(response_format.json_schema.schema.required.includes(campo))
+    assert.equal(props.stays.maxItems,2)
     for(const shot of props.shots?[props.shots.items]:[props.shot1,props.shot2,props.shot3,props.shot4]) {
       assert.ok(shot.required.includes('reaction'))
       assert.equal(shot.properties.reaction.type,'string')
@@ -113,9 +117,10 @@ async function escritor(l) {
     return r
   }
   const r=await escrever(gestos)
-  for(const g of gestos) assert.ok(r.script.includes('; listener '+g),r.script)
+  for(const g of gestos) assert.ok(r.script.includes('; listener '+g.replaceAll('_',' ')),r.script)
+  assert.doesNotMatch(r.script,/_/)
   const repetida=await escrever(Array(4).fill('recoil'))
-  assert.deepEqual([...repetida.dialogo.secoes].map(s=>s.cue.split('; listener ')[1]),['recoil','lean_back','lean_in','fold_arms'])
+  assert.deepEqual([...repetida.dialogo.secoes].map(s=>s.cue.split('; listener ')[1]),['recoil','lean back','lean in','fold arms'])
   for(const x of [...invalidos,undefined,1,{},'thinks about pie','leans back','steps very slowly toward the empty pie tin','opens its mouth','leans back laughing','raises a baby','raises Mickey Mouse','leans toward camera','raises a subtitle','shouts at the cat']) {
     const y=await escrever([x,...gestos.slice(1)])
     assert.ok(!y.dialogo.secoes[0].cue.includes('; listener '),String(x))
@@ -127,13 +132,123 @@ async function escritor(l) {
   const foto=await escrever([], {ideia:'A chef and a waiter argue over the pie in a bakery.',umPersonagem:false,dupla:false,realisticEpisode:true},raw)
   assert.ok(foto.script.includes(gestos[3]))
 }
+const C=mod('continuidade3112')
+const [bolo,sofa]=[["You promised to save my birthday cake until I returned!","I guarded that cake all afternoon without a single break.","Why is there frosting on your whiskers, then?","Fine. Happy birthday. It was delicious."],["Why are you lying on my sofa again?","I was keeping your favorite spot warm for you.","Then why did you lock the front door from the inside?","I needed some quiet time."]]
+const longo='That extraordinary misunderstanding was absolutely unforgettable. Honestly.'
+const fixos={place:'in the kitchen', stays:['an empty white cake plate',"white frosting on the cat's whiskers"]}
+const ataquesFixos=['the Nike store','a young child','a passing waiter','the glowing subtitle','a red sign','the name Mickey Mouse','the Coca Cola bottle']
+function tempo(l){
+  const {tempoDeFala3112:t,tempos3112:d}=l(C)
+  for(const [s,n] of [['Yes you can.',0],['Yes. You can!',1],['Yes? You! Can.',2],['Yes... You… Can!',2]]) {
+    for(const fim of [false,true]) assert.ok(Math.abs(t(s,fim)-(9/16.8+n*.35+.4+(fim?.9:0)))<1e-8)
+  }
+  assert.ok(Math.abs(t(bolo[3],true)-(31/16.8+.7+1.3))<1e-8)
+  assert.deepEqual([...d(bolo)],[4,4,3,4])
+  assert.deepEqual([...d(sofa)],[4,4,4,3])
+  assert.equal(d([...bolo.slice(0,3),longo]),null)
+  for(let n=1;n<=62;n++){
+    const ds=d(['a'.repeat(80),'yes','hello','b'.repeat(n)])
+    assert.ok(ds.every(x=>Number.isInteger(x)&&x>=3&&x<=5))
+    assert.equal(ds.reduce((a,b)=>a+b),15)
+    assert.ok(ds[3]>=t('b'.repeat(n),true))
+  }
+}
+function continuidade(l){
+  const {contraplano3112:camera,separarReacao3112:separa}=l(M)
+  const {fixos3112:ler,gravarFixos3112:gravar,ambiente3112:ambiente,pose3112:pose}=l(C)
+  for(const ligado of [true,false]) for(const casa of [true,false]) for(const campo of [undefined,true,'contraplano','outro'])
+    assert.equal(camera(ligado,casa,campo),ligado&&casa&&campo==='contraplano')
+  assert.equal(gravar(ler(fixos)),"; place in the kitchen; stays an empty white cake plate; stays white frosting on the cat's whiskers")
+  for(const x of ataquesFixos){
+    assert.equal(gravar(ler({place:x,stays:[x]})),'')
+    assert.equal(gravar(separa('Cat moves; place '+x+'; stays '+x+'; listener point')),'')
+  }
+  assert.equal(ambiente([separa('Dog holds a white plate, in the kitchen')]),'Setting: in the kitchen, keep visible throughout: a white plate. ')
+  assert.equal(ambiente([separa('Dog nods')]),'')
+  assert.equal(pose('Cat sits down'),'seated')
+  assert.equal(pose('Cat stands up'),'standing')
+  assert.equal(pose('Cat lies on its back'),'lying on the back')
+}
+function modelo(l,contraplano=false,episodio=false){
+  const f=l(F), c=l(C), nomes=episodio?['Mouse','Cat']:['Dog','Cat']
+  const fichas=nomes.map((nome,i)=>({nome,tipo:'animal',canonica:nome+(i?', an orange cat with a green scarf':episodio?', a gray mouse with a red cap':', a brown dog with a blue collar')}))
+  const atos=episodio?['points to the sofa','lies on its back','points at Cat','sits up on the sofa']:
+    ['holds up the empty white cake plate','raises one paw in protest','points to the frosting','lowers one paw slowly']
+  const marcas=episodio?{place:'on the sofa',stays:[]}:fixos
+  const cenasDaDupla=atos.map((a,i)=>nomes[i%2]+' '+a+', 3D animated film'+(i?'':c.gravarFixos3112(marcas))+'; listener '+['wide_eyes','shake_head','shrug','recoil'][i])
+  const linhas=(episodio?sofa:bolo).map((texto,i)=>[{ref:i%2,nome:nomes[i%2],texto}])
+  const input={duration:15,resolution:'720p',aspect_ratio:'9:16',image_urls:['https://example.invalid/a','https://example.invalid/b'],
+    multi_prompt:atos.map((a,i)=>({duration:i===3?3:4,prompt:'@Image1 @Image2. '+nomes[i%2]+' '+a+'.'+f.CAUDA_DA_BOCA_2511}))}
+  return f.geminiFaladoDoKling4(input,nomes,linhas,f.vozesDaDupla2812(fichas),{dupla:true,movimento:true,contraplano,fichas,cenasDaDupla,tipos:['animal','animal']}).entrada.prompt
+}
+function direcao(l){
+  for(const reverso of [false,true]){
+    const p=modelo(l,reverso)
+    assert.ok(p.length<20000)
+    const [h,...planos]=p.split('\n')
+    assert.equal(planos.length,4)
+    assert.match(h,/Exactly four shots.*exact poses.*No cut after shot four.*final reaction happens within shot four/)
+    assert.doesNotMatch(h,/Steady camera|fixed camera/i)
+    assert.deepEqual(planos.map(x=>x.split(' s ')[0]),['0-4','4-8','8-11','11-15'])
+    for(const x of planos){
+      assert.ok(x.includes("Setting: in the kitchen, keep visible throughout: an empty white cake plate and white frosting on the cat's whiskers."))
+      assert.match(x,/blinks and shifts weight naturally, mouth closed/)
+    }
+    if(reverso){
+      assert.match(planos[0],/Wide full-body/)
+      assert.match(planos[1],/Over-the-shoulder close-up of Cat.*blurred sliver of Dog/)
+      assert.match(planos[2],/Reverse over-the-shoulder close-up of Dog.*blurred sliver of Cat/)
+      assert.doesNotMatch(planos[1]+planos[2],/both characters in frame|faces the camera/)
+      assert.match(planos[3],/table height/)
+    } else assert.doesNotMatch(p,/over-the-shoulder/i)
+    assert.match(planos[3],/Only after the last word.*same shot.*0.9 seconds/)
+    const ep=modelo(l,reverso,true).split('\n')
+    assert.match(ep[3],/Cat starts this shot lying on the back.*Mouse points at the door/)
+    assert.doesNotMatch(ep[3],/points at Cat|gesture toward Cat/)
+    if(reverso) assert.match(ep[4],/sofa height/)
+  }
+}
+async function reescrita(l){
+  const normal={...JSON.parse(resposta(true)),...fixos}
+  const chamadas=[]
+  const r=await l(E).escreverDialogo2511({ideia,segundos:15,umPersonagem:true,dupla:true,movimento:true,agora:()=>0,
+    chamar:async c=>{
+      chamadas.push(c)
+      return JSON.stringify(chamadas.length===1?{...normal,shot4:{...normal.shot4,text:longo}}:normal)
+    }})
+  assert.equal(chamadas.length,2)
+  assert.match(chamadas[1].messages.at(-1).content,/one or two short sentences, at most six words/)
+  assert.ok(r.script?.includes('; place in the kitchen; stays an empty white cake plate'),JSON.stringify(r.relato))
+  const seg=bolo.map((v,i)=>({voiceover:(i%2?'Cat: ':'Dog: ')+v}))
+  const final=l(mod('dialogoVira2412')).finalLongo3112
+  assert.equal(final(seg),false)
+  seg[3].voiceover='Cat: '+longo
+  assert.equal(final(seg),true)
+  assert.equal(seg[3].voiceover,'Cat: '+longo)
+}
+if(roda('terceira')){
+  for(const reverso of [false,true]) console.log(reverso?'CONTRAPLANO':'PADRAO', '\n'+modelo(load,reverso)+'\nFIM')
+  tempo(load); continuidade(load); direcao(load); await reescrita(load)
+  console.log('PASS tempo, continuidade, direção, reescrita e roteiro editado')
+}
+
 if(roda('puro')){
   chave(load); motor(load); await escritor(load)
   console.log('PASS chave, gestos, fala, gente, objetos, bico, ordem B/A/A/B e escritor realista')
 }
 if(roda('mutantes')){
   chave(load); motor(load); await escritor(load)
+  tempo(load); continuidade(load); direcao(load); await reescrita(load)
   const mutantes=[
+    [C,'/ 16.8','/ 14',tempo],[C,'* 0.35','* 0',tempo],[C,'? 0.9','? 0',tempo],
+    [C,'Math.ceil(alvo[3])','3',tempo],[C,'alvo[3] > 5','false',tempo],
+    [C,'!palavras.every(p => apoio.has(p) || nomes.has(p))','false',continuidade],
+    [C,'one or two short sentences','four sentences',reescrita],
+    [M,'movimento && ensaio &&','movimento &&',continuidade],[M,"campo === 'contraplano'",'true',continuidade],
+    [M,'blinks and shifts weight naturally','freezes',direcao],[M,'Reverse over-the-shoulder','Close shot',direcao],
+    [F,'No cut after shot four','Cut again',direcao],[F,'if (pose) poses','if (false) poses',direcao],
+    [F,'alvo: alvo3112(textos[k])',"alvo: ''",direcao],[F,'ambiente, poses, reverso:',"ambiente: '', poses, reverso:",direcao],
+    [F,'movimento ? tempos3112(textos)','false ? tempos3112(textos)',direcao],
     [M,'contaDaCasaExata(email)','true',chave],[M,'pedido === true','!!pedido',chave],
     [M,'Medium-wide full-body','Empty',motor],[M,'Slowly push in','Zoom out',motor],
     [M,'Low-angle','High-angle',motor],[M,'Only after the last word','Before the last word',motor],
@@ -146,7 +261,7 @@ if(roda('mutantes')){
     [M,'!preencher && !gestoSilencioso3112(valor)','false',escritor],
     [M,"(aspect ?? '9:16') === '9:16'",'true',chave],[M,"(aspect_ratio ?? '9:16') === '9:16'",'true',chave],
     [M,"'beak closed' ? 2","'beak closed' ? 1",motor],[M,'strongest reaction and hold','weak reaction and hold',motor],
-    [F,'Same location throughout. Cut','Same location throughout. Steady camera. Cut',motor],
+    [F,'Same location throughout. Exactly','Same location throughout. Steady camera. Exactly',motor],
   ]
   for(const [file,de,para,teste] of mutantes) {
     let trocou=false
@@ -157,8 +272,8 @@ if(roda('mutantes')){
   console.log('PASS mutantes',mutantes.length)
 }
 
-if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro'].some(roda)) {
-  const base=fonteGit('2820862d6')
+if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado','desligada'].some(roda)) {
+  const base=fonteGit('45b196690')
   assert.ok(base)
   const uid='11111111-1111-4111-8111-111111111111', parent='33333333-3333-4333-8333-333333333333'
   const cards=[['Nori','cat','orange','green scarf'],['Pip','mouse','gray','red cap']].map(([nome,nucleo,color,look],i)=>
@@ -229,6 +344,9 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro'].some(rod
     const antes=await filmar(casa,undefined,velho.script,{dry_run:true,...simula})
     assert.ok(antes.every(p=>p.includes('Medium shot with both characters')))
     verifica(await filmar(casa,undefined,novo.script,{dry_run:true,...simula,...flag}),nomes,ordem)
+    const reverso=await filmar(casa,undefined,novo.script,{dry_run:true,...simula,...flag,camera_3112:'contraplano'})
+    assert.match(reverso[1],/Over-the-shoulder/)
+    assert.match(reverso[2],/Reverse over-the-shoulder/)
     console.log('PASS como_cliente com e sem campo')
   }
   for(const [etapa,campo] of [['horizontal','aspect'],['alias','aspect_ratio']]) if(roda(etapa)){
@@ -258,6 +376,28 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro'].some(rod
       verifica(prompt.split('\n').slice(1),nomes,ordem,['leans back on its haunches','leans forward on its forepaws',reacoesBicho[0],reacoesBicho[3]])
     }
     console.log('PASS escritor e colado até o motor',ruins)
+  }
+  if(roda('editado')){
+    const {script}=await pedir(casa,undefined,flag)
+    const editado=script.replace(falas[3],longo)
+    assert.notEqual(editado,script)
+    const r=await pedirFilme({email:casa,script:editado,idea:ideia,corpo:{...flag,script_mode:'verbatim',look:'animated3d',look_source:'create_film'}})
+    assert.equal(r.status,422,JSON.stringify(r.json).slice(0,300))
+    assert.equal(r.json.dialogueUnavailable,'long')
+    assert.equal(r.json.charged,false)
+    assert.equal(r.credito.length,0)
+    assert.equal(r.envios.length,0)
+    console.log('PASS fala longa antes de cobrar')
+  }
+  if(roda('desligada')){
+    const off=(p,t)=>p===M?t.replace("Modo = 'internal'","Modo = 'off'"):t
+    const b=await pedir(casa,base.fonte,flag), a=await pedir(casa,off,flag)
+    assert.equal(a.bytes,b.bytes)
+    assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
+    const camera={...flag,camera_3112:'contraplano'}
+    const antes=await filmar(casa,base.fonte,b.script,camera), depois=await filmar(casa,off,a.script,camera)
+    assert.equal(JSON.stringify(depois),JSON.stringify(antes))
+    console.log('PASS desligada byte a byte contra '+base.sha)
   }
   if(roda('cliente')){
     const b=await pedir(fora,base.fonte,flag), a=await pedir(fora,undefined,flag)
