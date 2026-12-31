@@ -1,0 +1,766 @@
+{
+  "1": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] At sunrise the baker found a tiny paper boat inside the empty flour bin.\n\n[Pexels: A child opens a notebook near the river at dawn.] There was a map folded into its sail.\n\n[Pexels: A child opens a notebook near the river at dawn.] She followed the blue line down to the river and saw her brother standing on the opposite bank with a basket of oranges.\n\n[Pexels: A child opens a notebook near the river at dawn.] The bridge had washed away in spring.\n\n[Pexels: A child opens a notebook near the river at dawn.] Every morning since then he had tried to send a message across the water.\n\n[Pexels: A child opens a notebook near the river at dawn.] This time he had asked the miller for help.\n\n[Pexels: A child opens a notebook near the river at dawn.] By noon the whole village was carrying planks to the river.\n\n[Pexels: A child opens a notebook near the river at dawn.] By supper the first loaf of orange bread was already cooling on the other side before sunset.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 35,
+      "words": 103,
+      "minWords": 88,
+      "fits": true,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "At sunrise the baker found a tiny paper boat inside the empty flour bin. There was a map folded into its sail."
+        },
+        {
+          "speech": "She followed the blue line down to the river and saw her brother standing on the opposite bank with a basket of oranges."
+        },
+        {
+          "speech": "The bridge had washed away in spring. Every morning since then he had tried to send a message across the water."
+        },
+        {
+          "speech": "This time he had asked the miller for help. By noon the whole village was carrying planks to the river."
+        },
+        {
+          "speech": "By supper the first loaf of orange bread was already cooling on the other side before sunset."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "2": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] Nobody on our street knew who was painting the benches.\n\n[Pexels: A child opens a notebook near the river at dawn.] Each morning another seat appeared in a different color, always dry by the time the first bus arrived.\n\n[Pexels: A child opens a notebook near the river at dawn.] On Monday the bench outside the library turned yellow.\n\n[Pexels: A child opens a notebook near the river at dawn.] On Tuesday the one beside the pharmacy went green.\n\n[Pexels: A child opens a notebook near the river at dawn.] By Friday a red stripe ran along the seats in the market square.\n\n[Pexels: A child opens a notebook near the river at dawn.] My sister suggested we stay awake and watch.\n\n[Pexels: A child opens a notebook near the river at dawn.] We packed sandwiches and sat behind the curtains until a small bicycle stopped under the lamp.\n\n[Pexels: A child opens a notebook near the river at dawn.] An old woman climbed down and took two brushes from her basket.\n\n[Pexels: A child opens a notebook near the river at dawn.] We recognized our former music teacher.\n\n[Pexels: A child opens a notebook near the river at dawn.] She had spent years teaching children to read notes by color.\n\n[Pexels: A child opens a notebook near the river at dawn.] Now her husband was losing his sight. He could still see bright colors from a distance.\n\n[Pexels: A child opens a notebook near the river at dawn.] The benches marked his favorite walk from their apartment to the river and back again.\n\n[Pexels: A child opens a notebook near the river at dawn.] At breakfast we knocked on her door with a tin of blue paint.\n\n[Pexels: A child opens a notebook near the river at dawn.] She gave us the address of the last bench.\n\n[Pexels: A child opens a notebook near the river at dawn.] It stood outside the little theater where they had met during a rehearsal for the school concert on a warm evening many long years ago.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 60,
+      "words": 190,
+      "minWords": 140,
+      "fits": false,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": false,
+      "problems": [
+        "narração de 54.7s (156 palavras) para um filme em blocos de 60s (piso 57s = 95 % do alvo, 163 palavras na régua de 2.85 pal/s): o filme sairia curto"
+      ],
+      "target_seconds": 60,
+      "scenes": [
+        {
+          "speech": "Nobody on our street knew who was painting the benches. Each morning another seat appeared in a different color, always dry by"
+        },
+        {
+          "speech": "the time the first bus arrived. On Monday the bench outside the library turned yellow. On Tuesday the one beside the pharmacy went"
+        },
+        {
+          "speech": "green. By Friday a red stripe ran along the seats in the market square. My sister suggested we stay awake and watch."
+        },
+        {
+          "speech": "We packed sandwiches and sat behind the curtains until a small bicycle stopped under the lamp. An old woman climbed down and"
+        },
+        {
+          "speech": "took two brushes from her basket. We recognized our former music teacher. She had spent years teaching children to read notes by"
+        },
+        {
+          "speech": "color. Now her husband was losing his sight. He could still see bright colors from a distance. The benches marked his favorite walk"
+        },
+        {
+          "speech": "from their apartment to the river and back again. At breakfast we knocked on her door with a tin of blue paint."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "trava_da_folha_sem_ancoras_lidas"
+        ]
+      }
+    }
+  },
+  "3": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] For almost a century the clock above the station had been running seven minutes slow. People in town set their watches by the radio and ignored the hands above the entrance. Visitors sometimes missed a train.\n\n[Pexels: A child opens a notebook near the river at dawn.] The station manager put a sign beside the ticket window explaining the difference, but nobody could tell him why the clock refused to keep time.\n\n[Pexels: A child opens a notebook near the river at dawn.] When I started working there as an apprentice, he handed me a brass key and told me to find out.\n\n[Pexels: A child opens a notebook near the river at dawn.] A narrow staircase led to the space behind the dial. There was dust on every surface except a small wooden table by the window. On the table stood a kettle, two chipped cups and a notebook bound in faded green cloth.\n\n[Pexels: A child opens a notebook near the river at dawn.] Someone had recorded the arrival of every morning train for the last forty years. Each entry ended with a single word written in pencil.\n\n[Pexels: A child opens a notebook near the river at dawn.] I took the notebook downstairs and showed it to the woman who sold newspapers. She turned to the first page and smiled.\n\n[Pexels: A child opens a notebook near the river at dawn.] Her father had worked in the signal box before the railway replaced it with electric switches. His closest friend drove the early train from the coast.\n\n[Pexels: A child opens a notebook near the river at dawn.] Every morning the two men shared a cup of tea while the crew unloaded baskets of fish and crates of vegetables.\n\n[Pexels: A child opens a notebook near the river at dawn.] The train was allowed seven minutes at the platform. When the new timetable reduced the stop to one minute, the friends had to invent another way to meet.\n\n[Pexels: A child opens a notebook near the river at dawn.] One man moved into the room behind the dial. The other began catching the earlier train as a passenger on his days off. The notebook recorded the weather at the coast. The clock had already been slow when they first climbed those stairs.\n\n[Pexels: A child opens a notebook near the river at dawn.] We went back up together and opened the metal case around the gears. A little brass plate had come loose and was resting against the minute hand.\n\n[Pexels: A child opens a notebook near the river at dawn.] Underneath it we found the original instructions for setting the clock. The last line explained that the town had once kept its own local time.\n\n[Pexels: A child opens a notebook near the river at dawn.] The railway used the time in the capital. The difference between the two was exactly seven minutes. That evening the station manager asked whether I could finally put the clock right. I told him it would take less than a minute.\n\n[Pexels: A child opens a notebook near the river at dawn.] He looked at the queue of people waiting for the last train and then at the old sign beside the window. We agreed to wait until morning.\n\n[Pexels: A child opens a notebook near the river at dawn.] Before leaving I washed both cups, filled the kettle and wrote the weather in the notebook for the first time as the last train rolled away into the hills.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 60,
+      "words": 435,
+      "minWords": 152,
+      "fits": false,
+      "wordsPerSecond": 2.65,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": false,
+      "problems": [
+        "narração de 56.0s (168 palavras) para um filme em blocos de 60s (piso 57s = 95 % do alvo, 171 palavras na régua de 3 pal/s): o filme sairia curto"
+      ],
+      "target_seconds": 60,
+      "scenes": [
+        {
+          "speech": "For almost a century the clock above the station had been running seven minutes slow. People in town set their watches by the radio"
+        },
+        {
+          "speech": "and ignored the hands above the entrance. Visitors sometimes missed a train. The station manager put a sign beside the ticket window explaining the"
+        },
+        {
+          "speech": "difference, but nobody could tell him why the clock refused to keep time. When I started working there as an apprentice, he handed me"
+        },
+        {
+          "speech": "a brass key and told me to find out. A narrow staircase led to the space behind the dial. There was dust on every"
+        },
+        {
+          "speech": "surface except a small wooden table by the window. On the table stood a kettle, two chipped cups and a notebook bound in faded"
+        },
+        {
+          "speech": "green cloth. Someone had recorded the arrival of every morning train for the last forty years. Each entry ended with a single word written"
+        },
+        {
+          "speech": "in pencil. I took the notebook downstairs and showed it to the woman who sold newspapers. She turned to the first page and smiled."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "trava_da_folha_sem_ancoras_lidas"
+        ]
+      }
+    }
+  },
+  "4": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] Cuando terminó la lluvia, Clara salió al patio con una taza de café y encontró un camino de huellas diminutas sobre las baldosas.\n\n[Pexels: A child opens a notebook near the river at dawn.] Las marcas empezaban junto a la puerta de la cocina y terminaban debajo de una maceta de barro.\n\n[Pexels: A child opens a notebook near the river at dawn.] Levantó la maceta con cuidado y descubrió una llave de hierro envuelta en un trozo de tela azul.\n\n[Pexels: A child opens a notebook near the river at dawn.] La reconoció enseguida porque su abuelo llevaba otra igual colgada del cinturón cuando trabajaba en el mercado.\n\n[Pexels: A child opens a notebook near the river at dawn.] Durante años la familia había buscado la llave del pequeño armario que guardaban en el pasillo.\n\n[Pexels: A child opens a notebook near the river at dawn.] Clara secó el metal con la manga y probó la cerradura.\n\n[Pexels: A child opens a notebook near the river at dawn.] La puerta se abrió sin hacer ruido.\n\n[Pexels: A child opens a notebook near the river at dawn.] Dentro encontró varias cajas de botones, un cuaderno de cuentas y una fotografía de la plaza tomada antes de que construyeran la fuente.\n\n[Pexels: A child opens a notebook near the river at dawn.] Al darle la vuelta vio un dibujo de la casa con una flecha que señalaba la pared del patio.\n\n[Pexels: A child opens a notebook near the river at dawn.] Allí había una piedra suelta.\n\n[Pexels: A child opens a notebook near the river at dawn.] Detrás de la piedra apareció una lata llena de semillas y una nota escrita por su abuela.\n\n[Pexels: A child opens a notebook near the river at dawn.] Eran las últimas flores del jardín que habían cuidado juntos.\n\n[Pexels: A child opens a notebook near the river at dawn.] Clara pasó toda la tarde preparando la tierra.\n\n[Pexels: A child opens a notebook near the river at dawn.] Al caer la noche descubrió al autor de las huellas.\n\n[Pexels: A child opens a notebook near the river at dawn.] Un ratón cruzó el patio arrastrando otro pedazo de tela azul hacia el hueco que quedaba debajo de la maceta y desapareció en silencio mientras las primeras estrellas se encendían sobre los tejados rojos del barrio antiguo.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 60,
+      "words": 239,
+      "minWords": 140,
+      "fits": false,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": false,
+      "problems": [
+        "narração de 55.1s (157 palavras) para um filme em blocos de 60s (piso 57s = 95 % do alvo, 163 palavras na régua de 2.85 pal/s): o filme sairia curto"
+      ],
+      "target_seconds": 60,
+      "scenes": [
+        {
+          "speech": "Cuando terminó la lluvia, Clara salió al patio con una taza de café y encontró un camino de huellas diminutas sobre las"
+        },
+        {
+          "speech": "baldosas. Las marcas empezaban junto a la puerta de la cocina y terminaban debajo de una maceta de barro. Levantó la maceta con"
+        },
+        {
+          "speech": "cuidado y descubrió una llave de hierro envuelta en un trozo de tela azul. La reconoció enseguida porque su abuelo llevaba otra"
+        },
+        {
+          "speech": "igual colgada del cinturón cuando trabajaba en el mercado. Durante años la familia había buscado la llave del pequeño armario que guardaban en"
+        },
+        {
+          "speech": "el pasillo. Clara secó el metal con la manga y probó la cerradura. La puerta se abrió sin hacer ruido. Dentro encontró"
+        },
+        {
+          "speech": "varias cajas de botones, un cuaderno de cuentas y una fotografía de la plaza tomada antes de que construyeran la fuente. Al darle"
+        },
+        {
+          "speech": "la vuelta vio un dibujo de la casa con una flecha que señalaba la pared del patio. Allí había una piedra suelta."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "trava_da_folha_sem_ancoras_lidas"
+        ]
+      }
+    }
+  },
+  "5": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] The first snow arrived before the geese had left the lake.\n\n[Pexels: A child opens a notebook near the river at dawn.] A girl in a red coat stood on the wooden pier counting their footprints.\n\n[Pexels: A child opens a notebook near the river at dawn.] One trail went straight into the reeds and stopped.\n\n[Pexels: A child opens a notebook near the river at dawn.] She parted the tall grass and found a silver bell tied to a ribbon.\n\n[Pexels: A child opens a notebook near the river at dawn.] When she rang it, a sleepy dog came bounding out of the snow and sat beside her with one ear pointing up.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 35,
+      "words": 70,
+      "minWords": 82,
+      "fits": false,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": false,
+      "problems": [
+        "narração de 24.6s (70 palavras) para um filme em blocos de 30s (piso 28.5s = 95 % do alvo, 82 palavras na régua de 2.85 pal/s): o filme sairia curto"
+      ],
+      "target_seconds": 30,
+      "scenes": [
+        {
+          "speech": "The first snow arrived before the geese had left the lake."
+        },
+        {
+          "speech": "A girl in a red coat stood on the wooden pier counting their footprints. One trail went straight into the reeds and stopped."
+        },
+        {
+          "speech": "She parted the tall grass and found a silver bell tied to a ribbon."
+        },
+        {
+          "speech": "When she rang it, a sleepy dog came bounding out of the snow and sat beside her with one ear pointing up."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "trava_da_folha_sem_ancoras_lidas"
+        ]
+      }
+    }
+  },
+  "6": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] What makes a shadow turn blue?\n\n[Pexels: A child opens a notebook near the river at dawn.] Stand beside a white wall on a sunny morning and hold a leaf above the surface.\n\n[Pexels: A child opens a notebook near the river at dawn.] The leaf blocks the direct light from the sun.\n\n[Pexels: A child opens a notebook near the river at dawn.] Light from the rest of the sky still reaches the wall underneath it.\n\n[Pexels: A child opens a notebook near the river at dawn.] That light carries a faint blue tint.\n\n[Pexels: A child opens a notebook near the river at dawn.] Your eyes usually adjust so quickly that you never notice the difference.\n\n[Pexels: A child opens a notebook near the river at dawn.] Put a piece of white paper beside the shadow and take a picture of both together.\n\n[Pexels: A child opens a notebook near the river at dawn.] Now compare the two colors in the picture and look for the cool edge around the leaf.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "🌤️\n🍃\n#light #sky",
+      "targetSeconds": 35,
+      "words": 96,
+      "minWords": 82,
+      "fits": true,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "What makes a shadow turn blue? Stand beside a white wall on a sunny morning and hold a leaf above the surface."
+        },
+        {
+          "speech": "The leaf blocks the direct light from the sun. Light from the rest of the sky still reaches the wall underneath it. That light carries a faint blue tint."
+        },
+        {
+          "speech": "Your eyes usually adjust so quickly that you never notice the difference. Put a piece of white paper beside the shadow and take a picture of both together."
+        },
+        {
+          "speech": "Now compare the two colors in the picture and look for the cool edge around the leaf."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "8": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 30,
+      "minWords": 93,
+      "words": 95,
+      "maxWords": 112,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 30,
+      "scenes": [
+        {
+          "speech": "Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten. Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten."
+        },
+        {
+          "speech": "Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten. Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten."
+        },
+        {
+          "speech": "Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten. Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten Garten."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "9": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: Cat, an adult cat, Cat points at the basket, animated film]\nCat: Listen, you owe me rent for this hole.\n\nMICRO REWARD 1: [Pexels: Mouse, an adult mouse, Mouse looks at the fruit, animated film]\nMouse: I paid you with cheese last week.\n\nMICRO REWARD 2: [Pexels: Cat walks to the table, animated film]\nCat: That was the deposit for the kitchen.\n\nPAYOFF: [Pexels: Mouse turns around smiling, animated film]\nMouse: Then give me back my kitchen key.",
+      "alreadyStructured": false,
+      "voiceMode": "characters",
+      "targetSeconds": 15,
+      "words": 29,
+      "speakers": 2
+    },
+    "filme": {
+      "dry_run": true,
+      "charged": false,
+      "fala_2511": {
+        "veredito": "PASS",
+        "modo": "falado",
+        "falantes": [
+          "Cat",
+          "Mouse"
+        ]
+      }
+    }
+  },
+  "10": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: Bear, an adult male bear with a bright red scarf, Bear points at the basket]\nBear: I saved this apple for a rainy day.\n\nMICRO REWARD 1: [Pexels: Bear looks at the fruit]\nBear: Nobody told me it would rain today.\n\nMICRO REWARD 2: [Pexels: Bear walks to the table]\nBear: Maybe we can share it after lunch.\n\nPAYOFF: [Pexels: Bear turns around smiling]\nBear: The two halves fit inside our basket.",
+      "alreadyStructured": false,
+      "voiceMode": "characters",
+      "targetSeconds": 15,
+      "words": 29,
+      "speakers": 1
+    },
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 15,
+      "scenes": [
+        {
+          "speech": "Bear: I saved this apple for a rainy day."
+        },
+        {
+          "speech": "Bear: Nobody told me it would rain today. Bear: Maybe we can share it after lunch."
+        },
+        {
+          "speech": "Bear: The two halves fit inside our basket."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "eixos_do_filme_gratis",
+          "trava_da_folha_sem_ancoras_lidas",
+          "corte_do_kling4_gratis"
+        ]
+      },
+      "fala_2511": {
+        "veredito": "PASS",
+        "modo": "falado",
+        "falantes": [
+          "Bear"
+        ]
+      }
+    }
+  },
+  "11": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] garden garden garden garden garden garden garden garden garden garden garden garden garden.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 35,
+      "minWords": 95,
+      "words": 96,
+      "maxWords": 96,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "production_brief"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "13": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] Every evening the lighthouse keeper climbed the narrow wooden stairs and lit the lamp before the sun touched the sea.\n\n[Pexels: A child opens a notebook near the river at dawn.] One winter night he noticed a second light blinking far beyond the rocks.\n\n[Pexels: A child opens a notebook near the river at dawn.] He flashed his lantern twice.\n\n[Pexels: A child opens a notebook near the river at dawn.] The distant light answered twice.\n\n[Pexels: A child opens a notebook near the river at dawn.] For weeks they traded signals across the water.\n\n[Pexels: A child opens a notebook near the river at dawn.] Then a storm shattered the lamp and the tower went dark.\n\n[Pexels: A child opens a notebook near the river at dawn.] By morning a little fishing boat was waiting at the foot of the stairs.\n\n[Pexels: A child opens a notebook near the river at dawn.] A girl stepped ashore carrying a box of matches and a note.\n\n[Pexels: A child opens a notebook near the river at dawn.] It said that tonight it was her turn to keep the light burning.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 60,
+      "words": 101,
+      "minWords": 140,
+      "fits": false,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "Every evening the lighthouse keeper climbed the narrow wooden stairs and lit the lamp before the sun touched the sea."
+        },
+        {
+          "speech": "One winter night he noticed a second light blinking far beyond the rocks. He flashed his lantern twice. The distant light answered twice."
+        },
+        {
+          "speech": "For weeks they traded signals across the water. Then a storm shattered the lamp and the tower went dark."
+        },
+        {
+          "speech": "By morning a little fishing boat was waiting at the foot of the stairs."
+        },
+        {
+          "speech": "A girl stepped ashore carrying a box of matches and a note. It said that tonight it was her turn to keep the light burning."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "trava_da_folha_sem_ancoras_lidas"
+        ]
+      }
+    }
+  },
+  "14": {
+    "roteiro": {
+      "script": "[Pexels: A child opens a notebook near the river at dawn.] Step 1: Fold a sheet of paper in half and place the folded edge at the top.\n\n[Pexels: A child opens a notebook near the river at dawn.] Step 2: Bring both top corners together in the middle to make a small triangle with two flaps.\n\n[Pexels: A child opens a notebook near the river at dawn.] Step 3: Fold the loose edges up against the triangle and tuck the corners behind the paper.\n\n[Pexels: A child opens a notebook near the river at dawn.] Step 4: Open the bottom and press the two sides together until the paper forms a square.\n\n[Pexels: A child opens a notebook near the river at dawn.] Step 5: Pull the corners apart and set your little paper boat on the surface of the water.",
+      "alreadyStructured": false,
+      "pastedScript": true,
+      "pastedReason": "long_prose",
+      "palavras3012": true,
+      "postagem": "",
+      "targetSeconds": 35,
+      "words": 87,
+      "minWords": 82,
+      "fits": true,
+      "wordsPerSecond": 2.45,
+      "family": "classic"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": false,
+      "problems": [
+        "narração de 30.5s (87 palavras) para um filme em blocos de 35s (piso 33.3s = 95 % do alvo, 95 palavras na régua de 2.85 pal/s): o filme sairia curto"
+      ],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "Step 1: Fold a sheet of paper in half and place the folded edge at the top."
+        },
+        {
+          "speech": "Step 2: Bring both top corners together in the middle to make a small triangle with two flaps."
+        },
+        {
+          "speech": "Step 3: Fold the loose edges up against the triangle and tuck the corners behind the paper. Step 4: Open the bottom and press the two sides together until the paper forms a square."
+        },
+        {
+          "speech": "Step 5: Pull the corners apart and set your little paper boat on the surface of the water."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "7-15": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden.\n\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1, The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden.\n\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 3] flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 15,
+      "minWords": 36,
+      "words": 36,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 15,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": [
+          "eixos_do_filme_gratis",
+          "corte_do_kling4_gratis"
+        ]
+      }
+    }
+  },
+  "7-30": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] garden garden garden garden garden garden garden garden garden garden garden garden.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] garden garden garden garden garden garden garden garden garden garden garden garden.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] garden garden garden garden garden garden garden garden garden garden garden garden.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 30,
+      "minWords": 82,
+      "words": 83,
+      "maxWords": 83,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 30,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "7-35": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] garden garden garden garden garden garden garden garden garden garden garden garden garden.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 35,
+      "minWords": 95,
+      "words": 96,
+      "maxWords": 96,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 35,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "7-45": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 45,
+      "minWords": 123,
+      "words": 124,
+      "maxWords": 125,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 45,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden. garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  },
+  "7-60": {
+    "roteiro": {
+      "script": "HOOK: [Pexels: The gardener moves past the river at sunrise near section 0] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 1: [Pexels: The gardener moves past the river at sunrise near section 1] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 2: [Pexels: The gardener moves past the river at sunrise near section 2] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nMICRO REWARD 3: [Pexels: The gardener moves past the river at sunrise near section 3] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nESCALATION: [Pexels: The gardener moves past the river at sunrise near section 4] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nRHYTHM: [Pexels: The gardener moves past the river at sunrise near section 5] garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden.\nPAYOFF: [Pexels: The gardener moves past the river at sunrise near section 6] flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers.",
+      "alreadyStructured": false,
+      "wordsPerSecond": 3.1,
+      "family": "classic",
+      "targetSeconds": 60,
+      "minWords": 165,
+      "words": 167,
+      "maxWords": 167,
+      "fits": true,
+      "pastedScript": false,
+      "pastedReason": "short_idea"
+    },
+    "status": 200,
+    "filme": {
+      "dry_run": true,
+      "family": "classic",
+      "engine": "seedance",
+      "refunded": true,
+      "pass": true,
+      "problems": [],
+      "target_seconds": 60,
+      "scenes": [
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden garden."
+        },
+        {
+          "speech": "flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers flowers."
+        }
+      ],
+      "prompt_do_motor": {
+        "etapas": []
+      }
+    }
+  }
+}

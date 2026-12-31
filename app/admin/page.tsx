@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/app/api/admin/_shared/db'
 import CeoClient from '@/app/(dashboard)/admin/ceo/CeoClient'
+import { Suspense } from 'react'
+import ClienteFantasma from '@/components/admin/painel/ClienteFantasma'
 import Painel from '@/components/admin/painel/Painel'
 
 export const dynamic = 'force-dynamic'
@@ -25,5 +27,5 @@ export default async function AdminPage({ searchParams }: { searchParams?: Recor
     }
     redirect(`/admin/clientes${resto.size ? `?${resto}` : ''}`)
   }
-  return <Painel />
+  return <Painel><Suspense fallback={null}><ClienteFantasma /></Suspense></Painel>
 }

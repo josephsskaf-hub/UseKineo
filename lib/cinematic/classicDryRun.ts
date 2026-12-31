@@ -154,10 +154,10 @@ export function classicDryRunReport(input: {
   } else if (mb ? speechSeconds < round1((mb.alvoPalavras / wps) * DURATION_FLOOR) : target > 0 && speechSeconds < target * DURATION_FLOOR) {
     problems.push(`narração de ${speechSeconds}s para um alvo de ${target}s (piso ${Math.round(target * DURATION_FLOOR)}s): o filme sairia curto ou o compose reescreveria o texto`)
   }
-  if (rescaleRisk && !(mb && totalWords > mb.maxPalavras)) {
+  // O compose pula o escalador em verbatim. A medida de desvio continua disponível.
+  if (!input.verbatim && rescaleRisk && !(mb && totalWords > mb.maxPalavras)) {
     problems.push(
-      `${totalWords} palavras contra ${expectedWords} esperadas (${drift > 0 ? '+' : ''}${Math.round(drift * 100)}%): fora de −8%/+25% (escalador desde 15/09: expande abaixo de 92%, condensa acima de 125%), o compose REESCREVE o corpo da narração` +
-        (input.verbatim ? ' — e este roteiro é "Use my script as is"' : ''),
+      `${totalWords} palavras contra ${expectedWords} esperadas (${drift > 0 ? '+' : ''}${Math.round(drift * 100)}%): fora de −8%/+25% (escalador desde 15/09: expande abaixo de 92%, condensa acima de 125%), o compose REESCREVE o corpo da narração`,
     )
   }
   if (!input.elasticFootage && scenes.length > 0 && footageUseful < speechSeconds) {
