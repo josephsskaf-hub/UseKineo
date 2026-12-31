@@ -77,9 +77,19 @@ function confere(a) {
   assert.ok(conta && lenta && a.palco.includes('tempo={props.wait}'), 'the screen passes the time on')
   const { linhaDoFilme2812 } = roda(a.relogio, { '@/lib/renderWaitCopy': roda(a.tempo) })
   const { tempo } = roda(`export const tempo = (pendingFilm, filmagemLenta, duration, renderWaitTimeOnly, renderWaitStageFootnoteForDuration,
-    timingOrder, linhaDoFilme2812, geracaoInicioRef, waitNow, aiEngine) => (${conta})`)
+    timingOrder, linhaDoFilme2812, geracaoInicioRef, waitNow, aiEngine, recuperandoLongo) => (${conta})`)
   const tempoDe = v => tempo(v.p ?? { note: 'x' }, Boolean(v.lenta), v.d ?? 15, renderWaitTimeOnly, nota,
-    v.elapsed !== undefined, linhaDoFilme2812, { current: 60000 }, 60000 + (v.elapsed ?? 0), 'seedance')
+    v.elapsed !== undefined, linhaDoFilme2812, { current: 60000 }, 60000 + (v.elapsed ?? 0), 'seedance', v.recuperandoLongo ?? false)
+  const longo = { d: 35, elapsed: 120000, p: false }
+  assert.match(tempoDe(longo), /3–8 min left/)
+  const semPrazo = tempoDe({ ...longo, recuperandoLongo: true })
+  assert.equal(semPrazo, null, 'no estimate during recovery')
+  const rodape = a.tela.match(/<PremiereStage[\s\S]*?footnote=\{([^}]+)\}/)?.[1]
+  assert.ok(rodape && a.palco.includes('rodape={props.footnote}'))
+  const mensagem = new Function('recuperandoLongo', 'return ' + rodape)(true)
+  const recuperacao = monta('en', pode({}), mensagem, semPrazo).falas
+  assert.match(recuperacao[1], /We’re still filming your scenes\./)
+  assert.doesNotMatch(recuperacao.join(' '), /min left|minutes/)
   assert.match(tempoDe({ elapsed: 120000, p: false }), /1–3 min left/)
   assert.match(tempoDe({ elapsed: 120000, lenta: true }), /3–8 min left/)
   assert.equal(tempoDe({}), prazo)
@@ -108,6 +118,7 @@ const estraga = [
   ['the time goes back under the questions', a => { const b = a.espera.match(/ {6}\{\(prazo \|\| nota\)[\s\S]*?<\/div>\}\n/)[0]; return { ...a, espera: a.espera.replace(b, '').replace('      <LugarDoAviso />', () => b + '      <LugarDoAviso />') } }],
   ['no time while the request is being sent', troca('tela', ': pendingFilm ? renderWaitTimeOnly(', ': !pendingFilm ? renderWaitTimeOnly(')],
   ['the wait resets on return', troca('tela', 'agora: waitNow', 'agora: geracaoInicioRef.current!')],
+  ['the estimate remains during recovery', troca('tela', 'wait={recuperandoLongo ? null : ', 'wait={')],
   ['the returned engine is ignored', troca('tela', 'returningFilm && slowSubmission', 'false')],
   ['the slower engine promises the short time', troca('tela', "const filmagemLenta = aiEngine === 'hollywood' || ", 'const filmagemLenta = ')],
   ['the slower engine is not seen after acceptance', troca('tela', '/kling/i.test(m)', 'false')],

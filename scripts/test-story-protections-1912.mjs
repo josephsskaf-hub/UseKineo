@@ -23,6 +23,8 @@ const { geminiDoGratis0212 } = load('lib/cinematic/geminiNaEsteira2511.ts')
 const { promptDaCenaKling4, eixoCurtoKling4 } = load('lib/cinematic/cenaKling4.ts')
 const { KLING25_SHOT_AXES } = load('lib/cinematic/klingShots.ts')
 const { despacharOmniMultiBloco0612: dispatch } = load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
+const { LONGO_NAO_CAI_3112 } = load('lib/cinematic/longoNaoCai3112.ts')
+const { reservaLongo3112 } = load('lib/cinematic/reservaLongo3112.ts')
 const { julgarEConsertarBlocos1112: review } = load('lib/cinematic/juizMultiBloco1112.ts')
 const route = readFileSync('app/api/generate-video-cinematic/route.ts','utf8').replace(/\r/g,'')
 const slice = (a,b) => {
@@ -131,6 +133,7 @@ async function submitted(duration,lines,shots,author,styleAnchor=deriveStyleAnch
   const result=[]
   for(const call of longCalls) {
     const args=call.runInNewContext({...ctx,hd1080_2412:false,privatePair:null,viaMultiBloco0612:{modoDespacho:'public'},
+      LONGO_NAO_CAI_3112,reservaLongo3112,faladoPedido2511:false,
       casaExata0212:false,guiasOmniMultiBloco1112:false,ehStandardMultiBloco0612:true,ehStandardAssinante0712:true,
       estrelaAtiva:false,planoFalaLonga0712:{segundosNecessarios:duration},duration,aspectRequested:'9:16',
       kling4Prompts:shots,kling4ApprovedStills:[],verbatim:false,longCartoon:undefined,

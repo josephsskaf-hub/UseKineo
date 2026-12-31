@@ -7,6 +7,8 @@ import ts from 'typescript'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const longoNaoCai = createOfflineLoader()('@/lib/cinematic/longoNaoCai3112')
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const nativeRequire = createRequire(import.meta.url)
 let checks = 0
@@ -28,6 +30,7 @@ function runtime(options = {}) {
       process: { env: {} }, fetch: forbidden, console: { log: forbidden, warn: forbidden, error: forbidden },
       require(id) {
         if (id === 'node:crypto') return nativeRequire(id)
+        if (id === './longoNaoCai3112') return longoNaoCai
         if (id === '@/lib/credits/refund') return { refundRenderCredits: async billing => {
           state.operations.push('refund'); state.refundCalls++
           eq(billing, state.billing, 'Refund key derived from signed generation, not client data')
