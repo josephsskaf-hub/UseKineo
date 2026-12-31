@@ -216,7 +216,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
     let base = texto
     if (!comPersonagem[i]) { const sem = semFichaDoPersonagem(texto, ref.nomes); if (sem !== limpa(texto)) { fichaRetirada[i] = cabeNoTetoDoPlano(texto); base = sem } }
     const frases = frasesDo(i)
-    const cabe = cabeNoTetoDoPlano(base, KLING4_TETO_DO_PLANO - Array.from(frases).length) // a frase tem o seu espaço reservado
+    const cabe = cabeComProtecao2611(base, KLING4_TETO_DO_PLANO - Array.from(frases).length) // a frase tem o seu espaço reservado
     const prompt = cabe.endsWith(CAUDA_DA_BOCA) ? cabe.slice(0, -CAUDA_DA_BOCA.length) + frases + CAUDA_DA_BOCA : cabe + frases
     return { prompt, duration: shot.duration }
   })
@@ -386,6 +386,10 @@ export function buildKling4TrialInput(
       })
     }
   }
+  // Última barreira após todas as transformações, inclusive as guias internas.
+  for (const plano of envio.input.multi_prompt as Array<{ prompt: string }>) {
+    plano.prompt = cabeComProtecao2611(plano.prompt)
+  }
   return envio
 }
 
@@ -415,7 +419,7 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
       } else reference = `Scene ${i + 1}: text-directed shot, no new keyframe for this scene. `
     }
     // KlingV4Shot.prompt has maxLength=512; count Unicode code points as the schema does.
-    const bounded = cabeNoTetoDoPlano(reference + prompt) // KINEO-K4-PLANO-DA-SECAO-1111 — era: Array.from(reference + prompt).slice(0, 512).join('') (cortava no meio da palavra e da proibição: "color g", "signage Mout")
+    const bounded = cabeComProtecao2611(reference + prompt)
     return { prompt: bounded, duration: seconds[i] }
   })
   return {
@@ -475,9 +479,11 @@ export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps)
     if (state.status !== 'COMPLETED') return processing
     const result = await get(base)
     if (!result.ok) return result.status === 422 || result.status === 400 ? { status: 'failed', url: null } : processing
-    const data = await result.json() as { video?: { url?: unknown }; error?: unknown }
+    const data = await result.json() as { request_id?: unknown; video?: { url?: unknown }; error?: unknown }
+    if (data.request_id !== undefined && data.request_id !== requestId) return processing
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
-    return url && !data.error ? { status: 'done', url } : { status: 'failed', url: null }
+    if (data.error) return { status: 'failed', url: null }
+    return url ? { status: 'done', url } : processing
   } catch { return processing }
 }
 
