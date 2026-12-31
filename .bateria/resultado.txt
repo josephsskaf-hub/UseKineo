@@ -1,0 +1,19 @@
+execucao 52957073282 · tipos success · montagem success
+
+## RESUMO
+total 8 · verdes 7 · novos 0 · vermelhos nos dois 0 · sararam 0 · sem resultado 1 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+test-filme-pronto-na-frente-3112.mjs
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
