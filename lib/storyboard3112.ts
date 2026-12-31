@@ -32,7 +32,7 @@ export function middleCards3112(script: string) {
 
 type Step = { moment: 'scene3' | 'line2' | 'ending' | 'portrait' | 'scene2'; scene: number; text: string; photo: 0 | 1 | 2 }
 export function middleStep3112(seconds: number, board: ReturnType<typeof middleCards3112>, shown: readonly number[], next: boolean, motion: boolean, portrait: boolean, second: boolean): Step | null {
-  if (seconds < 97 || motion) return null
+  if (seconds < 75 || motion) return null
   const { cards, ending } = board
   const slot = Math.floor((seconds - 97) / 22)
   const interleave = portrait || second
@@ -43,6 +43,8 @@ export function middleStep3112(seconds: number, board: ReturnType<typeof middleC
     moment: scene === 1 ? 'portrait' : 'scene2', scene, text: cards[scene - 1] || '',
     photo: (scene === 1 ? portrait : second) ? scene : 0,
   })
+  // Without a picture of its own, the second scene opens as a card.
+  if (seconds < 97) return portrait && !second && cards[1] ? still(2) : null
   if (index !== undefined) {
     if (interleave && slot % 2 === 1) return still(portrait && (!second || pair % 2 === 0) ? 1 : 2)
     return { moment: 'scene3', scene: index + 1, text: cards[index], photo: 0 }

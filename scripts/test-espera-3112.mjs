@@ -240,7 +240,7 @@ function steps(api) {
     let previous
     for(let sec=0;sec<=600;sec++){
       const pick=(motion,data=board)=>api.middleStep3112(sec,data,seen,sound,motion,photos.includes(1),photos.includes(2))
-      if(sec<97){assert.equal(pick(false),null);continue}
+      if(sec<97){assert.deepEqual(pick(false),sec>=75&&photos.join()==='1'?{moment:'scene2',scene:2,text:board.cards[1],photo:0}:null);assert.equal(pick(true),null);continue}
       const step=pick(false), slot=Math.floor((sec-97)/22)
       assert.ok(step)
       assert.deepEqual(step,pick(false,JSON.parse(JSON.stringify(board))))
@@ -255,7 +255,7 @@ function steps(api) {
   for(const end of ['He won.','Gone.','A single bell rings.'])assert.ok(!api.middleCards3112('First. Next. '+end).ending.includes(end))
 }
 steps(storyboard(read(storyPath3112)))
-for(const [from,to] of [['seconds < 97','seconds < 98'],['/ 22','/ 21'],['!shown.includes(i)','true'],['slot % 2 === 1','false'],['text: cards[index], photo: 0','text: cards[index], photo: 1'],
+for(const [from,to] of [['seconds < 97','seconds < 98'],['seconds < 75','seconds < 76'],['portrait && !second && cards[1]','portrait && cards[1]'],['/ 22','/ 21'],['!shown.includes(i)','true'],['slot % 2 === 1','false'],['text: cards[index], photo: 0','text: cards[index], photo: 1'],
   ['Math.min(5,','Math.min(6,'],['if (next &&','if (false &&'],['|| motion','|| false'],['words.length - 1','words.length']]){
   assert.throws(()=>steps(storyboard(read(storyPath3112).replace(from,to))),assert.AssertionError,from)
 }
@@ -757,7 +757,7 @@ function screen(voice, pics, mode) {
           if(i===65)check(get('h1').textContent==='Camera rolling','rolling')
           if(i===32)check(get('.ew-caption')?.textContent===(surface==='film'?'Nobody had ever seen that light.':'Lumi carried a tiny lantern.')&&!get('.ew-action button'),'caption')
           if(i===50)check(host.textContent.includes('Hear the first line'),'line')
-          if(i===78)check(host.textContent.includes('Scene 2, coming up'),'scene')
+          if(i===78)check(host.textContent.includes('Scene 2, coming up')===(duration>15),'scene')
           if(i===90&&retry)check(host.textContent.includes('The first take failed.'),'retry')
           if(i===(retry?200:100)){
             const v=get('video')
@@ -771,12 +771,13 @@ function screen(voice, pics, mode) {
         check(events.some(e=>e.moment==='portrait'&&e.seconds===30&&e.surface===surface),'photo')
       }
       reset();show(31,{surface,duration});visibility(true,32);show(55,{surface,duration});visibility(false,77)
-      check(get('h1').textContent==='Scene 2, coming up'&&!events.some(e=>e.moment==='line'),'hidden')
+      check((get('h1').textContent==='Scene 2, coming up')===(duration>15)&&!events.some(e=>e.moment==='line'),'hidden')
+      reset();show(79,{surface,duration,motor:'kling4'});check(host.textContent.includes('Scene 2, coming up'),'pictures of a multi-picture take')
       reset();show(32,{surface,duration});flushSync(()=>root.render(null));show(40,{surface,duration})
       check(get('.ew-caption')&&events.length===1,'reload')
       reset();show(35,{surface,duration,photo:false});check(!get('.ew-action button'),'missing photo')
       show(53,{surface,duration,sound:false});check(!get('.ew-action button'),'missing voice')
-      show(79,{surface,duration,second:false});check(!host.textContent.includes('Scene 2'),'missing second')
+      show(79,{surface,duration,second:false});check(host.textContent.includes('Scene 2')&&!host.textContent.includes('coming up'),'missing second')
       for(const i of [32,50,78,100]){
         reset();show(i,{surface,duration})
         if(i===50){click('Hear the first line');await new Promise(r=>setTimeout(r,5));check(playing===1,'playing')}
@@ -840,7 +841,7 @@ function screen(voice, pics, mode) {
       }
     }
     const cutVoice={...voice,cenas:[0,4.5,6],segunda:voice.palavras.slice(6)}
-    const late={clipAt:900,sample:cutVoice,scriptText:story}
+    const late={clipAt:900,sample:cutVoice,scriptText:story,motor:'kling4'}
     function captionMatches(surface){
       const src=get('.ew-photo:not([hidden]) img')?.src
       return get('.ew-caption')?.textContent===['Nobody had ever seen that light.','A signal came from the hills.'][pics[surface].indexOf(src)]
@@ -884,6 +885,11 @@ function screen(voice, pics, mode) {
       at(185);const total=requests;click('Hear the next line');await new Promise(r=>setTimeout(r,5))
       check(requests===total&&playing,'reuse audio')
       show(186,{...late,surface,done:true});check(!playing,'ready during line2')
+    }
+    reset()
+    for(const [sec,title,image] of [[75,'Scene 2',0],[97,'Scene 3',0],[119,'Scene 1',1],[141,'Scene 4',0],[163,'Scene 1',1],[185,'Camera rolling',1],[207,'How it ends',0],[229,'Scene 1',1],[251,'Scene 2',0]]){
+      show(sec,{...late,motor:'omni'})
+      check(get('h1').textContent===title&&get('.ew-photo:not([hidden]) img')?.src===(image?pics.film[0]:undefined)&&!!get('.ew-story')===!image,'one picture '+sec)
     }
     reset();show(80,late);show(100,late);show(120,late);show(208,late)
     check(!host.textContent.includes('the answer')&&host.textContent.includes('When the door opens, the…'),'teaser')

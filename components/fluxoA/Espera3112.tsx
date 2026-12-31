@@ -150,7 +150,8 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const explain = notice?.key === key && clock.elapsed - notice.at < 12
   const title = explain && clock.notice === 'retry' ? t('Filming again') + ' · ' + eta : eta
   const portrait = photos.find(f => f.cena === 0) ?? photos.find(f => f.cena === 1)
-  const second = photos.find(f => f.cena === 2 && f.url !== portrait?.url)
+  // A 15 s take starts from the first picture alone: another one could show a different person or place.
+  const second = wait.duration > 15 || wait.motor === 'kling4' ? photos.find(f => f.cena === 2 && f.url !== portrait?.url) : undefined
   const voice = wait.voice?.geracao === id ? wait.voice : null
   const line = voice && primeiraFrase3112(voice)
   const url = wait.checkedClip
@@ -242,10 +243,10 @@ export function Espera3112({ wait, surface, photos, notify }: {
   }
   useEffect(() => {
     if (hidden || !moment || moment === 'ready') return
-    if ((moment === 'portrait' || moment === 'scene2') && !displayed) return
+    if ((moment === 'portrait' || moment === 'scene2') && !displayed && step?.photo !== 0) return
     if (moment === 'motion' && (playingClip !== motion)) return
     record('espera_momento_visto', moment)
-  }, [hidden, moment, displayed, playingClip, motion]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hidden, moment, displayed, playingClip, motion, step?.photo]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const v = video.current
     if (!v || !motion) return
