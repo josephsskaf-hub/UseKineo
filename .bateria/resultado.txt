@@ -1,0 +1,274 @@
+execucao 52978102938 · tipos success · montagem success
+
+## RESUMO
+total 681 · verdes 469 · novos 2 · vermelhos nos dois 210 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-dupla-no-desenho-2812.mjs
+test-relogio-espera-curta-2912.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-google-landing-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-paginas-ugc-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeiro-filme-1310.mjs
+test-recarga-desenho-1211.mjs
+test-script-preflight.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-na-moldura-1011.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-paginas-1011.mjs
+test-watch-home-1311.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-entradas-tela-nova-1011.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-clip-na-moldura-1011.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-duas-portas-1310.mjs
+test-idiomas-2410.mjs
+test-kids-sem-oferta-0411.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-oferta-3h-0411.mjs
+test-parede-episodio-0712.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeira-tela-home-0912.mjs
+test-proximo-episodio-0111.mts
+test-recusa-botao-3110.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trial-watermark.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-ads-nota9-2110.mjs
+test-contador-voz-2026-09-28.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-idiomas-15-2026-09-17.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-citacoes-paginas-2311.mjs
+test-desenho-fala-publico-2412.mjs
+test-download-oferta-2810.mjs
+test-film-ready-reveal-notif-0912.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-paginas-ia-claras-2110.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-selo-filme15-0212.mjs
+test-voz-conferida-2212.mts
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-em-alta-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-citacoes-c4-0612.mjs
+test-compra-sem-seedance-1111.mjs
+test-events-identity-stamp.mjs
+test-home-lupa-1012.mjs
+test-k4-sujeito-final-0111.mts
+test-last-setup-memory.mjs
+test-motores-saem-0511.mjs
+test-s25-abre-2026-10-06.mjs
+test-tela-nova-1011.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-first-film-free-offer.mjs
+test-ads-fiel-1510.mjs
+test-ads-parede-2026-10-06.mjs
+test-agency-appearance.mjs
+test-avatar-fora-2026-09-28.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-tela-0411.mjs
+test-citation-engine-source.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-google-porta-1711.mjs
+test-home-3-cards-1910.mjs
+test-home-resume-studio.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-2010.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-pessoa-falando-tela-1211.mjs
+test-recarga-pagante-0111.mts
+test-remix-paginas-3110.mjs
+test-restauracao-2026-09-09.mjs
+test-studio-novo-3011.mts
+test-temas-iguais-1811.mjs
+test-watch-media-1311.cjs
+test-estilo-filme-ui-2511.mjs
+test-checkout-clareza-1610.mjs
+test-decisoes-preco-3110.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-avulso-unico-3110.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-lote-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-close-real-1910.mjs
+test-fluxo-leva2-3010.mts
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-parede-v1-2026-09-23.mjs
+test-refazer-cena-2710.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-series-review.mjs
+test-versao-60s-1310.mjs
+test-clipes-tres-2026-10-06.mjs
+test-black-friday-2026.mts
+test-h3-turbo-0511.mjs
+test-atores-ia-1310.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-clips-tela-0511.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo-leva1-3010.mts
+test-home-welcome-goal-router.mjs
+test-kit-bf-contract-2810.mjs
+test-library-aba-b-0612.mjs
+test-paid-upgrade-reason.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-private-file-share.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-15s-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-prompt-limit.mjs
+test-desenho-nota9-2110.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-citacoes-filme-2411.mjs
+test-done-workspace.mjs
+test-editores-visitante-2611.mjs
+test-llm-fallback-2026-09-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pais-na-visita-0312.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-reserva-com-imagem-2011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-sai-1111.mjs
+test-trial-balance-bridge.mjs
+test-caixa-nova-1511.mjs
+test-estorno-narracao-1310.mjs
+test-botao-35s-0411.mjs
+test-clipes-2026-09-29.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-moldura-1311.cjs
+test-afiliado-destino-1610.mjs
+test-black-friday-page-2810.mjs
+test-estreia-3110.mjs
+test-gpt-loja-2026-09-24.mjs
+test-local-business-ad-brief.mjs
+test-motores-geo-2026-10-06.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pais-sem-gratis-1310.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-quadro-real-2026-09-02.mjs
+test-regiao-filme-199-1011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-trial-best-activation.mjs
+test-varredura-limites-2026-09-23.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-equipe-business-2026-10-10.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-por-post-1610.mjs
+test-ataque-checkout-3011.mts
+test-caixa-presente-0511.mjs
+test-citacoes-formatos-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-emails-regiao-1310.mjs
+test-estreia-download-1911.mjs
+test-frente-0411.mjs
+test-laco-viral-2026-09-17.mjs
+test-motores-pausados-2026-09-15.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-planos-botao-no-topo-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-pricing-monthly-campaign.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regiao-paga-1011.mjs
+test-reserva-h3-0611.mjs
+test-topo-3-piores-0712.mjs
+test-desenho-som-2110.mjs
+test-cena-recovery-3010.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-film-ready-reveal-notif-0912.mts
+   FALHA mutante pego: título com progresso no pronto também
+
+## AUSENTES
+nenhum
+
+## test-dupla-no-desenho-2812.mjs
+c with the words; Baker stays silent with the mouth closed. Robot says: I will lift it with my metal hands.
+12-15 s (shot 4, hard cut): On the left, Robot, a robot with blue metal and a brass dial; on the right, Baker, a 42-year-old female baker with dark hair and a yellow apron. In this shot Baker speaks and Robot listens. Main subject of this shot: Baker. Tightest two-shot, both faces and upper bodies clear. Include the full reaction in frame. Keep both characters in frame throughout. Baker faces the camera while speaking. While Baker speaks, Robot rocks subtly in place, face still. Only after the last word, Robot snaps backward in place, face still. Make this the strongest reaction and hold it to the end of this same shot. Setting: in the bakery, keep visible throughout: the warm loaf. Baker cuts a slice, in the bakery, 3D animated film. Keep the exact character design of the character in the first reference image. Keep the exact character design of the person in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Baker speaks in a clear, natural adult cartoon woman's voice. Only Baker speaks, with the mouth moving in sync with the words; Robot stays silent with the face still. Baker says: Here is your very first slice! Finish the last line at least 0.9 seconds before the film ends.
+PASS rota
+Contraprovas 103
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 4-8 s (shot 2, hard cut): On the left, Lila, a white adult rabbit with a red scarf; on the right, Orim, a brown adult owl with round glasses. In this shot Orim speaks and Lila listens. Main subject of this shot: Orim. Closer medium two-shot. Slowly push in toward Orim. Keep both characters in frame throughout. Orim faces the camera while speaking. While Orim speaks, Lila blinks and shifts weight naturally, mouth closed. Lila points one paw at the speaker, mouth closed. Keep the reaction subtle. Setting: in the room. Orim talks to Lila, by the river, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Orim speaks in a low, deep, slow adult cartoon voice, calm, mellow, wise. Only Orim speaks, with the beak moving in sync with the words; Lila stays silent with the mouth closed. Orim says: Look at the stones just below the water. / jump
+    at conferirAcao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:497:12)
+    at rotaDoEscritor (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:920:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:949:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-relogio-espera-curta-2912.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'' !== null
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-relogio-espera-curta-2912.mjs:136:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '',
+  expected: null,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
