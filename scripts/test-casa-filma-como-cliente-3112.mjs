@@ -156,7 +156,9 @@ for(const duration of [15,30,35,45,60]){
   assert.deepEqual(b.credito,a.credito)
   assert.ok(a.envios.length>0)
   assert.equal(b.envios.length,a.envios.length)
-  for(const [i,p] of a.envios.entries()) assert.ok(p===b.envios[i],'pedido ao motor '+duration+'s #'+i)
+  // O endereço do aviso é assinado por filme e muda a cada pedido; o resto tem de ser igual, letra por letra.
+  const semAviso=s=>String(s).replace(/fal_webhook=[^"&\s]*/g,'fal_webhook')
+  for(const [i,p] of a.envios.entries()) assert.ok(semAviso(p)===semAviso(b.envios[i]),'pedido ao motor '+duration+'s #'+i)
   const ensaio=await faz(duration,casa,{...marca,dry_run:true})
   ok(ensaio); assert.equal(ensaio.json.dry_run,true)
   if (duration > 15) {

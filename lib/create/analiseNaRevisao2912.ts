@@ -84,6 +84,32 @@ export function agendarAnalise3112(
   }
 }
 
+type Resposta = Awaited<ReturnType<typeof readEditorJson>>
+// A antecipada só vale no clique quando a resposta é sobre o texto: aprovado, ou recusado por ele.
+function definitiva(r: Resposta | null): r is Resposta {
+  if (!r) return false
+  if (r.res.ok) return !!r.data && typeof r.data === 'object' && !Array.isArray(r.data)
+  return r.res.status >= 400 && r.res.status < 500 && ![401, 408, 425, 429].includes(r.res.status)
+}
+
+// Quem já clicou não espera para sempre por uma leitura que travou.
+const ESPERA_NO_CLIQUE_MS = 25_000
+async function naHora(promessa: Promise<Resposta | null> | null): Promise<Resposta | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ESPERA_NO_CLIQUE_MS) })
+  try { return await Promise.race([promessa, limite]) } catch { return null } finally { clearTimeout(timer) }
+}
+
+// A rede que pisca no exato clique: uma segunda tentativa em silêncio, 2 s depois, como sempre foi nesta tela.
+async function comSegunda(pedir: (signal: AbortSignal) => Promise<Response>, signal: AbortSignal): Promise<Response> {
+  try { return await pedir(signal) } catch (erro) {
+    if (signal.aborted || (erro instanceof Error && erro.name === 'AbortError')) throw erro
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    if (signal.aborted) throw erro
+    return pedir(signal)
+  }
+}
+
 export async function consumirAnalise3112(
   tarefa: ReturnType<typeof agendarAnalise3112> | null, dono: string | null, corpo: string,
   pedir: (signal: AbortSignal) => Promise<Response>, medir: (medida: Medida) => void,
@@ -92,10 +118,14 @@ export async function consumirAnalise3112(
   const previa = tarefa?.tomar(dono, corpo)
   let motivo: Motivo = previa?.motivo ?? 'sem_antecipada'
   try {
-    // Uma falha da leitura assumida não autoriza um segundo POST.
-    const resposta = previa?.motivo === 'aproveitada'
-      ? await previa.promessa
-      : await readEditorJson(pedir, 50_000)
+    let resposta: Resposta | null = null
+    if (previa?.motivo === 'aproveitada') {
+      const antes = await naHora(previa.promessa)
+      if (definitiva(antes)) resposta = antes
+      else motivo = 'erro'
+    }
+    // Rede, prazo, sessão, 429 e 5xx não dizem nada sobre o texto: o clique pergunta de novo, dentro dos mesmos 50 s.
+    if (!resposta) resposta = await readEditorJson(signal => comSegunda(pedir, signal), Math.max(1_000, 50_000 - (Date.now() - inicio)))
     if (!resposta) throw new Error('invalid_analysis_response')
     if (!resposta.res.ok || !resposta.data || typeof resposta.data !== 'object' || Array.isArray(resposta.data)) motivo = 'erro'
     return resposta

@@ -31,6 +31,8 @@ type Resposta<T> = PromiseLike<{ data: T | null; error: { code?: string; message
 export const MUSICA_NO_CLIQUE_3112: 'public' | 'off' = 'public'
 export const MUSICA_DA_HISTORIA_3112: 'public' | 'off' = 'public'
 export const musicaDaHistoriaLigada = () => MUSICA_DA_HISTORIA_3112 === 'public'
+/** O clique tentou e não veio: vai ao catálogo; o clima que não tem catálogo (luto, festa) gera na montagem, como antes. */
+export const SEM_FAIXA_DO_CLIQUE_3112 = ''
 type FalhaLyria = { http: number | null; tipo: string }
 type MotivoLyria = (erro: FalhaLyria) => void
 export type LyriaJob = { requestId: string; statusUrl: string; responseUrl: string }
@@ -233,7 +235,7 @@ export async function musicaAquecida(a: {
   if (!reg) return sem('registro_indisponivel')
   if (!m) return sem(reg.musica ? 'outro_prompt' : 'sem_pedido')
   if (nova) {
-    const catalogo = (motivo: string) => { a.motivo?.(motivo); return null }
+    const catalogo = (motivo: string) => { a.motivo?.(motivo); return SEM_FAIXA_DO_CLIQUE_3112 }
     const vistos = new Set<string>()
     const limitePost = Math.min(prazo, a.agora() + 10_000)
     while (m) {
@@ -361,7 +363,7 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
       if (!reg || !m?.escolha || typeof m.escolha.prompt !== 'string' || m.prompt_sha !== shaDoPrompt(m.escolha.prompt)) return null
       comEscolha = true
       const url = m.escolha.clima && m.tentativas ? await musica(m.escolha.prompt, reg, Math.max(0, limite - agora())) : null
-      return { clima: m.escolha.clima, url: url ?? null }
+      return { clima: m.escolha.clima, url: url || null }
     },
     voz: async (chave: string) => {
       const r = await esperar('voz', chave)
