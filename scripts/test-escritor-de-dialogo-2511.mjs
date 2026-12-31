@@ -387,7 +387,7 @@ async function suite(change) {
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
       parentPair: null, // Sem episódio de origem neste recorte da rota.
-      vertical3112: () => true, conversaComMovimento3112: () => false, // Movimento desligado neste recorte.
+      movimento3112: false, ambiente3112: false, // Movimento desligado neste recorte.
       usarSol: false, controle3112: false, // FALAS-MELHORES-3112 desligada neste recorte: o escritor de sempre. O caminho novo é provado em test-falas-melhores-3112.mjs.
       colado: { pasted: false }, gravarComTeto0212: async (gravar) => gravar(), provarRoteiro2212: async (...a) => { provas.push(a) }, // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é nosso
       writeServerEvent: async (e) => { eventos.push(e); return true }, NextResponse: { json: (b) => ({ __resposta: b }) } }
@@ -480,7 +480,7 @@ async function suite(change) {
 `
     // FALAS-MELHORES-3112. Só dois trechos: quem escreve primeiro e o recibo sem texto. Sem eles, o bloco é o de 30/12.
     const mov = String.raw`
-        ...(vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112) ? { movimento: true } : {}),` // CONVERSA-COM-MOVIMENTO-3112
+        ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),` // CONVERSA-COM-MOVIMENTO-3112
     const sol = String.raw`
         ...(usarSol ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : controle3112 ? { sol: null } : {}),`
     const recibo = '...(dialogo2511.relato.caminho || dialogo2511.relato.escritor ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))'
@@ -490,16 +490,20 @@ async function suite(change) {
     for (const trecho of [entrada, conferencia]) assert.equal(dialogo.split(trecho).length, 2, 'recibo único do episódio 2')
     const semEpisodio = dialogo.replace(entrada, anterior).replace(conferencia, '')
     assert.equal(semEpisodio, trechoDoDialogo(fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')), 'diálogo intacto em 30/12')
-    // FALAS-MELHORES-3112 e CONVERSA-COM-MOVIMENTO-3112. As sete inserções exatas. Sem elas, o resumo da rota é o mesmo de antes.
+    // FALAS-MELHORES-3112 e CONVERSA-COM-MOVIMENTO-3112. As inserções exatas, incluindo os dois imports do ambiente. Sem elas, o resumo da rota é o mesmo de antes.
     const daSol = [
+      ["import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'\n", ''],
+      ["import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'\n", ''],
       ["import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'\n", ''],
       [mov, ''],
       ["import { falasMelhores3112, textoDaCorrida3112 } from '@/lib/cinematic/falasMelhores3112'\n", ''],
       [String.raw`    const usarSol = lerVoiceMode(body.voice_mode) === 'characters' && falasMelhores3112(user.email, body.como_cliente, body.falas_melhores_3112)
     const controle3112 = !usarSol && body.como_cliente === true && falasMelhores3112(user.email, false, false)
+    const movimento3112 = vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
+    const ambiente3112 = cameraAmbiente3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
     let anteriores: string | undefined
 `, ''],
-      [String.raw`then(m => usarSol
+      [String.raw`then(m => usarSol || ambiente3112
         ? m.writerPair(supabase, user.id, body.series_text_parent, lines => { anteriores = lines })
         : m.writerPair(supabase, user.id, body.series_text_parent))`, 'then(m => m.writerPair(supabase, user.id, body.series_text_parent))'],
       [sol, ''],

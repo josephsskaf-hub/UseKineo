@@ -878,7 +878,12 @@ async function roboPadeira() {
     assert.ok(linha.includes(acoes[i]), linha)
     assert.ok(linha.includes(elenco[i % 2].nome + ' says: ' + frases[i]), linha)
   }
-  assert.ok(linhas.every(l => l.includes('Setting: a bakery.')))
+  // A padaria e o texto inteiro da versão com movimento devem atravessar a junção intactos.
+  const ref = base('6d09fc488')
+  assert.ok(ref)
+  const antes = await filme(escrita.script, {}, { idea: tema, source: ref.fonte }, par)
+  assert.equal(prompt, motor(antes)[0].prompt)
+  for (const linha of linhas) assert.ok(linha.includes('Setting: in the bakery.'), linha)
   assert.ok(!linhas[2].includes(acoes[3]) && !linhas[3].includes(acoes[2]))
   console.log('Robô e padeira no transporte simulado\n' + prompt)
 }
@@ -924,7 +929,7 @@ async function rotaDoEscritor() {
   const dupla = await pedir(casa)
   assert.equal(dupla.speakers, 2, JSON.stringify(dupla).slice(0, 180))
   let cena = 0
-  const esperado = (await escrever(real, ideia, par)).script.replace(/\[Pexels:[^\]]*\]/g, trecho => trecho.slice(0,-1) + '; listener ' + gestosDaProva[cena++] + ']')
+  const esperado = (await escrever(real, ideia, par)).script.replace(/\[Pexels:[^\]]*\]/g, trecho => trecho.slice(0,-1) + (cena === 0 ? '; place in the room' : '') + '; listener ' + gestosDaProva[cena++].replaceAll('_',' ') + ']')
   assert.equal(cena, 4)
   assert.equal(dupla.script, esperado)
   const menor = structuredClone(par)

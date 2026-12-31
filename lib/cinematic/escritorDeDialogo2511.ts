@@ -852,7 +852,9 @@ export async function escreverDialogo2511(args: {
   }
   const formato = movimento ? formatoComReacoes() : base
   if (movimento) original[0].content = original[0].content.replace('{"speakers":', '{"place": string, "stays": string[], "speakers":').replace('"cue": string,', '"cue": string, "reaction": string,') + ' ' + movimentoDoEscritor3112('cue')
-  if (ambiente) original[0].content += pedirAmbiente3112
+  // Na câmera ambiente, o mesmo pedido vale para o escritor único e as três pistas.
+  const regraAmbiente = ambiente ? conversa3112(args.ideia, !!(args.returning || args.realisticEpisode)) : undefined
+  if (ambiente) original[0].content += pedirAmbiente3112 + ' ' + regraAmbiente
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   type Pronto = { script: string; dialogo: Dialogo2511; marcas: number }
@@ -936,7 +938,7 @@ export async function escreverDialogo2511(args: {
   if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
   const formatoDaDupla = ambiente ? FORMATO_AMBIENTE_3112 : movimento ? FORMATO_MOVIMENTO_3112 : FORMATO_DAS_FALAS_3012
   // O pedido do ambiente acompanha os três escritores, com ou sem corrida.
-  const pedirFalas = (elenco: Elenco3012, regra?: string) => {
+  const pedirFalas = (elenco: Elenco3012, regra = regraAmbiente) => {
     const conversa = pedidoDasFalas3012(args.ideia, elenco, regra, movimento)
     if (ambiente) conversa[0].content += pedirAmbiente3112
     return conversa
@@ -964,6 +966,7 @@ export async function escreverDialogo2511(args: {
     let figuraClassificada = false
     const semFigura = 'Do not mention any real person, brand, film, song or known character.'
     const conversa = pedirFalas(falado)
+    if (ambiente) lembrar(conversa)
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
       if (limiteSolo !== undefined && (vez > 2 || agora() >= limiteSolo)) break
@@ -1008,6 +1011,7 @@ export async function escreverDialogo2511(args: {
     return saida ? entrega(saida) : { script: null, dialogo: null, relato: relato(false, fimDaLinha, null), recusados }
   }
   const semElenco = async (pedido: typeof original, chamar: ChamarModelo) => {
+    if (ambiente) lembrar(pedido)
     let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'
     let reservaCurta: Extract<ReturnType<typeof ler>, { script: string }> | null = null
     let guardado: { script: string; dialogo: Dialogo2511; marcas: number } | null = null // FIM-COM-FOLGA-2512: o roteiro bom de fim comprido; se a nova tentativa não melhorar, é ele que sai
@@ -1062,9 +1066,9 @@ export async function escreverDialogo2511(args: {
   }
 
   // Com movimento, inclusive o 4o passa pela mesma leitura e disputa uma única correção.
-  const regra = conversa3112(args.ideia, !!(args.returning || args.realisticEpisode))
+  const regra = regraAmbiente ?? conversa3112(args.ideia, !!(args.returning || args.realisticEpisode))
   const pedido = elenco ? pedirFalas(elenco, regra) : original.map(m => ({ ...m }))
-  if (!elenco) pedido[0].content += ' ' + regra
+  if (!elenco && !ambiente) pedido[0].content += ' ' + regra
   lembrar(pedido)
   const valida = (d: Dialogo2511) => d.falantes.length === 2 &&
     // Na corrida, só vence quem conservou um código do cardápio por cena após todas as travas.
@@ -1104,7 +1108,7 @@ export async function escreverDialogo2511(args: {
   }
   const { valor, medidas, escritor, escritor_ms, corrigiu } = await corrida3112<Pronto>({
     agora, limiteAtual: t0 + prazo, direto: args.sol, chamar: args.chamar, ler: lerCandidato,
-    mensagensComMovimento4o: movimento ? (elenco ? pedirFalas(elenco) : original) : undefined,
+    mensagensComMovimento4o: ambiente ? pedido : movimento ? (elenco ? pedirFalas(elenco) : original) : undefined,
     corpo: { model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700,
       response_format: elenco ? formatoDaDupla : formato, messages: pedido },
     atual: async chamar => {

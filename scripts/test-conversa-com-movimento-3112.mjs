@@ -353,6 +353,106 @@ async function escritorAmbiente(l){
     else assert.doesNotMatch(r.script,/; life |; insert |; corner /)
   }
 }
+const modelos=['gpt-4o','gpt-6.1-sol','gpt-6-luna']
+function verificaPedido(c,referencia){
+  assert.equal(JSON.stringify(c.messages),JSON.stringify(referencia.messages))
+  assert.equal(JSON.stringify(c.response_format),JSON.stringify(referencia.response_format))
+  const sistema=c.messages[0].content
+  assert.equal(sistema.split('At the root include "life"').length,2)
+  assert.equal(sistema.split('Give shot4 to the less expected speaker').length,2)
+  for(const nome of ['life','insert','insert_line','corner'])assert.ok(sistema.includes('"'+nome+'"'))
+  const {type,json_schema:j}=c.response_format
+  assert.equal(type,'json_schema')
+  assert.equal(j.strict,true)
+  const palavras=new Set()
+  function visitar(no){
+    for(const k of Object.keys(no))palavras.add(k)
+    if(no.type==='object'){
+      assert.equal(no.additionalProperties,false)
+      assert.deepEqual([...no.required].sort(),Object.keys(no.properties).sort())
+      Object.values(no.properties).forEach(visitar)
+    }
+    if(no.type==='array')visitar(no.items)
+  }
+  visitar(j.schema)
+  assert.deepEqual([...palavras].sort(),['additionalProperties','enum','items','maxItems','pattern','properties','required','type'])
+  const p=j.schema.properties
+  for(const nome of ['life','insert','corner'])assert.deepEqual([...p[nome].type],['string','null'])
+  assert.deepEqual([...p.insert_line.enum],[2,3])
+  assert.ok(p.life.enum.includes(null) && p.life.enum.includes(cozinha.life))
+  assert.equal(p.stays.maxItems,2)
+  assert.ok(new RegExp(p.place.pattern).test(cozinha.place))
+  assert.ok(cozinha.stays.every(x=>new RegExp(p.stays.items.pattern).test(x)))
+  for(const campo of ['insert','corner']){
+    const re=new RegExp(p[campo].pattern)
+    assert.ok(re.test(sala[campo]) && !re.test('two words') && !re.test('the very long dark hallway behind the open door'))
+  }
+}
+async function juntos(l){
+  // Só um candidato viável por vez. O detalhe inválido tem de cair mesmo quando o resto vence.
+  for(const foto of [false,true]){
+    const nomes=['Mira','Nilo']
+    const curtas=['Did you leave the oven unlocked again?', 'You gave me the only brass key.', 'Where did that whole pie crust go?', 'That was the spare key.']
+    const base=foto?{speakers:nomes,shots:curtas.map((line,i)=>({cue:nomes[i%2]+' '+acoes[i],reaction:gestos[i],words:line.split(' ').length,lines:[{speaker:nomes[i%2],line}]}))}:JSON.parse(resposta(true))
+    let referencia
+    for(const [n,ganha] of [[-1,'gpt-4o'],[0,'gpt-4o'],[1,'sol-low'],[2,'luna-low']]){
+      const chamadas=[]
+      const gerar=c=>{
+        chamadas.push(c)
+        if(n>=0 && modelos[n]!==c.model)return '{}'
+        return JSON.stringify({...base,...cozinha,insert:'the brass key',corner:'beside a child'})
+      }
+      const r=await l(E).escreverDialogo2511({
+        ideia:foto?'A chef and a waiter argue over the pie in a bakery.':ideia,
+        segundos:15,umPersonagem:!foto,dupla:!foto,realisticEpisode:foto,movimento:true,ambiente:true,anteriores:'a broken oven',agora:()=>0,
+        chamar:async c=>gerar(c),sol:n<0?null:()=>({chat:{completions:{create:async c=>({choices:[{message:{content:gerar(c)},finish_reason:'stop'}]})}}})
+      })
+      assert.deepEqual(chamadas.map(c=>c.model),n<0?modelos.slice(0,1):modelos)
+      referencia??=chamadas[0]
+      assert.match(referencia.messages[1].content,/Previous episode .*a broken oven/)
+      for(const c of chamadas)verificaPedido(c,referencia)
+      assert.equal(r.relato.escritor,ganha,JSON.stringify(r.relato))
+      assert.ok(r.script?.includes('; life '+cozinha.life+'; insert 2 the brass key'),r.script)
+      assert.doesNotMatch(r.script,/; corner |child/)
+    }
+  }
+}
+// Caminho que começa com a ideia, sem passar um roteiro já marcado para o filme.
+async function ideiaAmbiente(source){
+  let referencia
+  for(const corrida of [true,false]){
+    const chamadas=[]
+    await pedirFilme({email:casa,source,script:ideia,idea:ideia,corpo:{
+      look:'animated3d',look_source:'create_film',como_cliente:true,dry_run:true,
+      conversa_com_movimento_3112:true,camera_3112:'ambiente',falas_melhores_3112:corrida,
+    },iaAntes:(_t,c)=>{
+      if(!c.response_format?.json_schema?.schema.properties.shot1)return
+      chamadas.push(c)
+      // Basta observar a chamada interna, antes de qualquer imagem.
+      return '{}'
+    }})
+    assert.deepEqual([...new Set(chamadas.map(c=>c.model))],corrida?modelos:modelos.slice(0,1))
+    referencia??=chamadas[0]
+    for(const c of chamadas.slice(0,corrida?3:1))verificaPedido(c,referencia)
+  }
+}
+if(roda('ideiaambiente')){
+  await ideiaAmbiente()
+  for(const trecho of [" || corridaAmbiente3112","...(comAmbiente3112 ? { camera_3112: 'ambiente' } : {}), ","...(ambiente3112 ? { ambiente: true, anteriores } : {})"]){
+    let trocou=false
+    await assert.rejects(ideiaAmbiente((p,t)=>{
+      if(!t.includes(trecho))return t
+      trocou=true
+      return t.replace(trecho,'')
+    }),{code:'ERR_ASSERTION'})
+    assert.ok(trocou,trecho)
+  }
+  console.log('PASS ideia ao escritor, com e sem corrida, 3 mutantes de rota')
+}
+if(roda('juntos')){
+  await juntos(load)
+  console.log('PASS formatos estritos, escritor único, três vencedores e leitura do ambiente')
+}
 if(roda('ambiente')){
   dadosAmbiente(load); planosAmbiente(load); await escritorAmbiente(load)
   for(const d of [sala,cozinha]) console.log(d===sala?'SALA':'COZINHA','\n'+filmeAmbiente(load,d).prompt+'\nFIM')
@@ -373,7 +473,19 @@ if(roda('mutantes')){
   chave(load); motor(load); await escritor(load)
   tempo(load); continuidade(load); direcao(load); await reescrita(load)
   dadosAmbiente(load); planosAmbiente(load); await escritorAmbiente(load)
+  await juntos(load)
   const mutantes=[
+    [E,'if (ambiente) lembrar(conversa)','if (false) lembrar(conversa)',juntos],
+    [E,'if (ambiente) lembrar(pedido)','if (false) lembrar(pedido)',juntos],
+    [E,'if (ambiente) conversa[0].content += pedirAmbiente3112','if (false) conversa[0].content += pedirAmbiente3112',juntos],
+    [E,'regra = regraAmbiente)','regra = undefined)',juntos],
+    [E,'ambiente ? pedido : movimento','ambiente ? [] : movimento',juntos],
+    [E,'response_format: elenco ? formatoDaDupla','response_format: elenco ? FORMATO_MOVIMENTO_3112',juntos],
+    [E,'lerFalas3012(raw, elenco, limites, travas, movimento, ambiente)','lerFalas3012(raw, elenco, limites, travas, movimento, false)',juntos],
+    [E,'if (ambiente) c.dialogo.secoes','if (false) c.dialogo.secoes',juntos],
+    [E,'if (!elenco && !ambiente) pedido','if (!elenco) pedido',juntos],
+    [mod('falasDaDupla3012'),'...baseAmbiente.schema.required, ...Object.keys(camposAmbiente3112)','...baseAmbiente.schema.required',juntos],
+    [mod('falasDaDupla3012'),'additionalProperties: false','additionalProperties: true',juntos],
     [A,'movimento && ensaio &&','movimento &&',dadosAmbiente],
     [A,"campo === 'ambiente'",'true',dadosAmbiente],
     [A,'vida.includes(d.life)','true',dadosAmbiente],
@@ -423,11 +535,12 @@ if(roda('mutantes')){
   console.log('PASS mutantes',mutantes.length)
 }
 
-if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado','desligada'].some(roda)) {
+if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado','desligada','semcamera','rotaambiente','exemplos'].some(roda)) {
+  const anterior=fonteGit('6d09fc488'), terceira=fonteGit('18241a2bc')
   const base=fonteGit('2820862d6')
   const corrida=fonteGit('00db4c8bf')
   const site=fonteGit('45b196690')
-  assert.ok(base && corrida && site)
+  assert.ok(base && corrida && site && anterior && terceira)
   const desligar=fonte=>(p,t)=>{
     const s=fonte?fonte(p,t):t
     return [M,mod('falasMelhores3112')].includes(p)?s.replace("Modo = 'internal'","Modo = 'off'"):s
@@ -457,12 +570,15 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
     const r=await w.load('@/app/api/generate-script/route').POST(new w.NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}))
     const bytes=await r.text(), {script}=JSON.parse(bytes)
     assert.ok(script && script.includes('Nori') && script.includes('Pip'),bytes)
-    const corre=(!fonte || fonte===corrida.fonte) && email===casa && (!extra.como_cliente || extra.falas_melhores_3112===true)
+    const corre=(!fonte || fonte===corrida.fonte || fonte===anterior.fonte) && email===casa && (!extra.como_cliente || extra.falas_melhores_3112===true)
     if(corre) assert.deepEqual(pedidos.map(c=>c.model),['gpt-4o','gpt-6.1-sol','gpt-6-luna'])
     else assert.equal(pedidos.length,1)
-    const move=!fonte && email===casa && (!extra.como_cliente || extra.conversa_com_movimento_3112===true) &&
+    const move=(!fonte || fonte===anterior.fonte || fonte===terceira.fonte) && email===casa && (!extra.como_cliente || extra.conversa_com_movimento_3112===true) &&
       (extra.aspect??'9:16')==='9:16' && (extra.aspect_ratio??'9:16')==='9:16'
+    const comAmbiente=move && !fonte && extra.camera_3112==='ambiente'
     for(const c of pedidos){
+      assert.equal(!!c.response_format.json_schema.schema.properties.life,comAmbiente)
+      if(comAmbiente) verificaPedido(c,pedidos[0])
       assert.equal(c.messages[0].content.includes('"reaction" code'),move)
       for(const campo of ['place','stays']) assert.equal(c.response_format.json_schema.schema.required.includes(campo),move)
       for(const i of [1,2,3,4]){
@@ -493,7 +609,7 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
       return JSON.stringify(r.json)
     }
     assert.equal(r.status,200,JSON.stringify(r.json).slice(0,400))
-    if(corpo.dry_run && corpo.aspect_ratio==='16:9') return JSON.stringify(r.json)
+    if(corpo.dry_run && corpo.aspect_ratio==='16:9') {assert.equal(r.json.charged,false);return JSON.stringify(r.json)}
     if(corpo.dry_run) {
       assert.equal(r.json.charged,false)
       assert.equal(r.json.fala_2511?.veredito,'PASS',JSON.stringify(r.json).slice(0,400))
@@ -512,7 +628,7 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
   }
   const nomes=cards.map(f=>f.nome), ordem=[0,1,0,1]
   if(roda('rotas')) {
-    for(const [label,fonte] of [['ANTES',siteDesligado],['DEPOIS',undefined]]) {
+    for(const [label,fonte] of [['ANTES',base.fonte],['SITE OFF',antesOff],['DEPOIS',undefined]]) {
       const {script}=await pedir(casa,fonte)
       const {prompt,image_urls}=await filmar(casa,fonte,script)
       console.log(label,prompt.length,'\n'+prompt+'\nFIM')
@@ -539,15 +655,15 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
     console.log('PASS como_cliente com e sem campo')
   }
   for(const [etapa,campo] of [['horizontal','aspect'],['alias','aspect_ratio']]) if(roda(etapa)){
-    const formato={[campo]:'16:9',camera_3112:'ambiente'}
-    for(const campos of [formato,{...formato,...flag,...simula}]){
+    const formato={[campo]:'16:9'}
+    for(const campos of [formato,{...formato,...flag,...simula},{...formato,camera_3112:'ambiente'},{...formato,...flag,...simula,camera_3112:'ambiente'}]){
       // A corrida continua independente do enquadramento. Compare com os mesmos três escritores.
       const b=await pedir(casa,corrida.fonte,campos), a=await pedir(casa,undefined,campos)
       assert.equal(a.bytes,b.bytes)
       assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
       assert.doesNotMatch(a.script,/; listener /)
       const ensaio={...campos,dry_run:true}
-      const antes=await filmar(casa,siteDesligado,b.script,ensaio), depois=await filmar(casa,undefined,a.script,ensaio)
+      const antes=await filmar(casa,campos.camera_3112?antesOff:base.fonte,b.script,ensaio), depois=await filmar(casa,undefined,a.script,ensaio)
       assert.equal(depois,antes)
       assert.doesNotMatch(depois,/Medium-wide full-body|Slowly push in/)
     }
@@ -569,16 +685,17 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
     console.log('PASS escritor e colado até o motor',ruins)
   }
   if(roda('semcamera')){
-    const anterior=fonteGit('18241a2bc')
-    assert.ok(anterior)
-    const b=await pedir(casa,anterior.fonte,flag),a=await pedir(casa,undefined,flag)
-    assert.equal(a.bytes,b.bytes)
-    assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
-    for(const extra of [flag,{...flag,camera_3112:'contraplano'}]){
-      const antes=await filmar(casa,anterior.fonte,b.script,extra),depois=await filmar(casa,undefined,a.script,extra)
-      assert.equal(JSON.stringify(depois),JSON.stringify(antes))
+    for(const ref of [anterior,terceira]){
+      const modo=ref===terceira?{...flag,...simula}:flag
+      const b=await pedir(casa,ref.fonte,modo),a=await pedir(casa,undefined,modo)
+      assert.equal(a.bytes,b.bytes)
+      assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
+      for(const extra of [modo,{...modo,camera_3112:'contraplano'}]){
+        const antes=await filmar(casa,ref.fonte,b.script,extra),depois=await filmar(casa,undefined,a.script,extra)
+        assert.equal(JSON.stringify(depois),JSON.stringify(antes))
+      }
+      console.log('PASS sem câmera e contraplano byte a byte contra',ref.sha)
     }
-    console.log('PASS sem câmera e contraplano byte a byte contra',anterior.sha)
   }
   if(roda('exemplos')){
     for(const dados of [sala,cozinha]){
@@ -596,7 +713,11 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
   }
   if(roda('rotaambiente')){
     const camera={...flag,camera_3112:'ambiente'}
-    const {script}=await pedir(casa,undefined,camera)
+    const {script,pedidos}=await pedir(casa,undefined,camera)
+    const solo=await pedir(casa,undefined,{...camera,...simula})
+    assert.equal(solo.script,script)
+    verificaPedido(solo.pedidos[0],pedidos[0])
+    assert.match(pedidos[0].messages[1].content,/Previous episode .*I locked the oven/)
     assert.match(script,/; insert 2 the brass key/)
     const {prompt}=await filmar(casa,undefined,script,camera)
     assert.equal(prompt.split('\n').length,7)
@@ -623,21 +744,25 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','editado'
     console.log('PASS fala longa antes de cobrar')
   }
   if(roda('desligada')){
-    const b=await pedir(casa,antesOff,flag), a=await pedir(casa,off,flag)
-    assert.equal(a.bytes,b.bytes)
-    assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
-    const camera={...flag,camera_3112:'contraplano'}
-    const antes=await filmar(casa,antesOff,b.script,camera), depois=await filmar(casa,off,a.script,camera)
-    assert.equal(JSON.stringify(depois),JSON.stringify(antes))
-    console.log('PASS ambas desligadas byte a byte contra '+site.sha)
+    for(const camera of [{...flag,camera_3112:'contraplano'},{...flag,camera_3112:'ambiente'}]){
+      const campos=camera.camera_3112==='ambiente'?camera:flag
+      const b=await pedir(casa,antesOff,campos), a=await pedir(casa,off,campos)
+      assert.equal(a.bytes,b.bytes)
+      assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
+      const antes=await filmar(casa,antesOff,b.script,camera), depois=await filmar(casa,off,a.script,camera)
+      assert.equal(JSON.stringify(depois),JSON.stringify(antes))
+      console.log('PASS ambas desligadas byte a byte contra '+site.sha)
+    }
   }
   if(roda('cliente')){
-    const camera={...flag,camera_3112:'ambiente'}
-    const b=await pedir(fora,base.fonte,camera), a=await pedir(fora,undefined,camera)
-    assert.equal(a.bytes,b.bytes)
-    assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
-    const antes=await filmar(fora,base.fonte,b.script,camera), depois=await filmar(fora,undefined,a.script,camera)
-    assert.equal(JSON.stringify(depois),JSON.stringify(antes))
-    console.log('PASS cliente byte a byte contra '+base.sha)
+    for(const camera of [flag,{...flag,camera_3112:'ambiente'}]){
+      const ref=camera.camera_3112?site:base
+      const b=await pedir(fora,ref.fonte,camera), a=await pedir(fora,undefined,camera)
+      assert.equal(a.bytes,b.bytes)
+      assert.equal(JSON.stringify(a.pedidos),JSON.stringify(b.pedidos))
+      const antes=await filmar(fora,ref.fonte,b.script,camera), depois=await filmar(fora,undefined,a.script,camera)
+      assert.equal(JSON.stringify(depois),JSON.stringify(antes))
+      console.log('PASS cliente byte a byte contra '+ref.sha)
+    }
   }
 }
