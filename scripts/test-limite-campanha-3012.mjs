@@ -37,6 +37,16 @@ function borders({ grupoDoFilme, cabeNoGrupo }) {
   assert.ok(!cabeNoGrupo([row('BR', 2355, 3584)], 16417))
 }
 borders(logic)
+// Sete filmes em andamento. Quatro guardam também a segunda tentativa. A leitura só devolve as colunas pedidas.
+async function race(module) {
+  const films = Array.from({ length: 7 }, (_, i) => ({ ...row('BR', 2355), race_reserved: i < 4 }))
+  const db = { from: () => { let cols; const q = { select(c) { cols = c.split(','); return q }, eq: () => q, is: () => q,
+    gt: () => ({ data: films.map(f => Object.fromEntries(cols.map(c => [c, f[c]]))) }) }; return q } }
+  assert.equal(await module.grupoCheio(db, 'BR', 15), true)
+  assert.equal(await module.grupoCheio(db, 'US', 15), false)
+}
+await race(logic)
+await assert.rejects(() => race(createOfflineLoader({ source: (f, s) => f === policy ? change(s, "settled_milliusd,released_at,race_reserved')\n      .eq('request_day', new Date().", "settled_milliusd,released_at')\n      .eq('request_day', new Date().") : s })(policy)), assert.AssertionError)
 const off = createOfflineLoader({ source: (f, s) => f === policy ? change(s, '3012 = true', '3012 = false') : s })(policy)
 let offReads = 0
 assert.equal(await off.grupoCheio({ from() { offReads++ } }, 'BR'), false)
@@ -119,7 +129,7 @@ async function suite(s) {
       assert.deepEqual(a.releases[0].freeFilmDraft, { idea: 'My idea', script: 'My script' })
       assert.deepEqual(a.releases.map(r => [r.reason, r.reference]), [['free_films_full_today_refunded', 'cinematic-test']])
       assert.deepEqual(a.events.map(e => [e.name, e.metadata]), [['free_film_cap_reached', { grupo, pais }]])
-      if (pais === 'BR') assert.deepEqual(a.filters, ['kling4_trial_films', 'country,reserved_milliusd,settled_milliusd,released_at',
+      if (pais === 'BR') assert.deepEqual(a.filters, ['kling4_trial_films', 'country,reserved_milliusd,settled_milliusd,released_at,race_reserved',
         ['request_day', new Date().toISOString().slice(0, 10)], ['released_at', null]])
     }
     const fits = await run({ race: 'fits', spoken, nova })
@@ -334,5 +344,5 @@ await assert.rejects(() => editor(0, false, ui, { [parte2]: change(read(parte2),
 killed += 2
 await assert.rejects(() => mount({ [sheet]: change(read(sheet), 'escolher(planos)', 'escolher(guardar)') }), assert.AssertionError)
 await assert.rejects(() => arrival({ 'app/perrengue/page.tsx': change(read('app/perrengue/page.tsx'), "'utm_medium'", "'utm_content'") }), assert.AssertionError)
-console.log('OK', killed + 2, 'mutants rejected')
+console.log('OK', killed + 3, 'mutants rejected')
 

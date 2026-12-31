@@ -14,7 +14,7 @@ export type Motor2912 = {
   porta?: boolean
   reenvio?: 'enviando' | 'aceito' | 'incerto' | 'sem_pedido'
   reenviosFala?: number
-  falhaFala?: { erro: string; apos: number }
+  falhaFala?: { erro: string; apos: number; semSinal?: boolean }
   falhaNarrada?: { erro: string; apos: number }
   segundaChance?: { apos: number } & (
     | { estado: 'espera' | 'incerto' | 'recusado' | 'falhou' }
