@@ -130,8 +130,8 @@ const FORMATO_COM_PROVA_2812 = { type: 'json_schema', json_schema: { name: 'fich
     adult_proof: { type: 'string', description: 'the exact words of the request that show this same character is an adult, copied letter by letter; empty string when there are none' },
     description: { type: 'string', description: '25-45 words, as asked' } } } } } } } } as const
 /** O pedido do casting: o de sempre + a regra da identidade cultural; ficha 'mitica' não vai ao modelo (fica fixa). */
-export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, pedido?: string | null): Array<{ role: 'system' | 'user'; content: string }> {
-  const [sistema, usuario] = mensagensDoCasting(script, elenco.filter((e) => (e.origem as OrigemDaFicha) !== 'mitica'))
+export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, pedido?: string | null, veste = false /* FICHA-VESTE-A-HISTORIA-3112 */): Array<{ role: 'system' | 'user'; content: string }> {
+  const [sistema, usuario] = mensagensDoCasting(script, elenco.filter((e) => (e.origem as OrigemDaFicha) !== 'mitica'), veste)
   const dela = limpa(String(pedido ?? '')).slice(0, 2400)
   if (!dela) return [{ role: 'system', content: sistema.content + REGRA_MITICA }, usuario]
   return [{ role: 'system', content: sistema.content + REGRA_MITICA + REGRA_DO_PEDIDO_2812 }, { role: 'user', content: `THE REQUEST:\n${dela}\n\n${usuario.content}` }]
@@ -187,7 +187,7 @@ export function lerCastingAjuste(raw: string, elenco: ReadonlyArray<FichaDePerso
 }
 
 /** O casting do ajuste (uma chamada, 6 s; falhou = o elenco do roteiro). Mesmo contrato de elencoComCasting. */
-export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number; /** só para o ensaio da casa: o que o modelo respondeu */ bruto2812?: string }> {
+export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null; /** FICHA-VESTE-A-HISTORIA-3112 */ veste?: boolean }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number; /** só para o ensaio da casa: o que o modelo respondeu */ bruto2812?: string }> {
   const t0 = Date.now()
   if (elenco.length === 0) return { elenco: [], casting: 'sem_elenco', ms: 0 }
   if (elenco.every((e) => (e.origem as OrigemDaFicha) === 'mitica' || e.origem === 'autor')) return { elenco: elenco.map((e) => ({ ...e })), casting: 'fixo', ms: 0 }
@@ -203,7 +203,7 @@ export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArr
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, ...(opts?.pedido ? { max_tokens: 700, response_format: FORMATO_COM_PROVA_2812 } : { max_tokens: 400, response_format: { type: 'json_object' } }), messages: mensagensDoCastingAjuste(script, elenco, opts?.pedido) }),
+      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, ...(opts?.pedido ? { max_tokens: 700, response_format: FORMATO_COM_PROVA_2812 } : { max_tokens: 400, response_format: { type: 'json_object' } }), messages: mensagensDoCastingAjuste(script, elenco, opts?.pedido, opts?.veste === true) }),
     })
     if (!res.ok) return deHoje ? await deHoje : { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }

@@ -358,14 +358,28 @@ export function elencoDeterministico(script: string, provaDeGente: ProvaDeGenteD
   return elenco
 }
 
+// ═══ FICHA-VESTE-A-HISTORIA-3112 ═══
+// Quem não teve a roupa descrita ganhava uma destas roupas de hoje no rascunho, e quem escreve a ficha a copiava: monge de jaqueta de couro, astronauta de camisa social.
+// Ligado, o rascunho vai sem ela e a mesma chamada veste a pessoa pelo ofício, lugar, época e clima da história. Se a chamada falha, vale o rascunho inteiro, como antes.
+export type ModoFichaVeste3112 = 'off' | 'internal' | 'public'
+export const FICHA_VESTE_A_HISTORIA_3112: ModoFichaVeste3112 = 'internal'
+/** As roupas sorteadas da camada de época (elencoEpoca.ts). Sem import: os guardiões carregam este arquivo com módulos fixos. O guardião confere as duas listas. */
+export const ROUPAS_DA_EPOCA_3112 = ['a red tunic and blue trousers', 'a yellow dress with a small embroidered collar', 'a green striped shirt and khaki shorts', 'a blue jacket over a white shirt', 'a purple sweater and grey trousers',
+  'a dark blue jacket over a grey shirt', 'a brown coat and dark trousers', 'a white shirt with rolled sleeves and dark trousers', 'an olive jacket and plain trousers', 'a grey wool coat and a dark scarf',
+  'a long loose cream tunic and a woven shawl', 'a brown cardigan over a white shirt', 'a grey waistcoat and a wool cap', 'a long dark coat and a flat cap'] as const
+const ROUPA_SORTEADA_3112_RE = new RegExp(`,?\\s+wearing\\s+(?:${[...ROUPA_CRIANCA, ...ROUPA_ADULTO, ...ROUPAS_DA_EPOCA_3112].map(escapaRe).join('|')})(?=\\s*(?:[;,.]|$))`, 'i')
+/** O rascunho de gente sem a roupa sorteada. Ficha do autor, bicho, criatura e figurino de época ficam como estão. */
+export const rascunhoSemRoupa3112 = (e: Pick<FichaDePersonagem, 'tipo' | 'origem' | 'canonica'>): string => (e.tipo === 'humano' && e.origem !== 'autor' ? e.canonica.replace(ROUPA_SORTEADA_3112_RE, '') : e.canonica)
+const REGRA_DA_ROUPA_3112 = 'A human draft that names no outfit needs one from you: dress that person for THIS story, from their job, place, century and weather (scrubs for a night nurse, a habit for a monk, a flight suit for an astronaut in orbit, a wool tunic for a medieval villager). If the script or the request says what they wear, keep exactly those garments. If it says nothing about job, place or time, choose plain everyday clothes. Keep every outfit modest, and give two people different outfits unless they share a uniform. '
 // ═══ 2. O CASTING (gpt-4o-mini refina a descrição; a rede fica no chamador) ═══════════════════════════════════════
-export function mensagensDoCasting(script: string, elenco: ReadonlyArray<FichaDePersonagem>): Array<{ role: 'system' | 'user'; content: string }> {
-  const lista = elenco.map((e) => `- ${e.nome} (${e.tipo === 'humano' ? 'human' : e.tipo === 'animal' ? 'animal' : 'creature'}): draft "${e.canonica}"`).join('\n')
+export function mensagensDoCasting(script: string, elenco: ReadonlyArray<FichaDePersonagem>, veste = false /* FICHA-VESTE-A-HISTORIA-3112 */): Array<{ role: 'system' | 'user'; content: string }> {
+  const lista = elenco.map((e) => `- ${e.nome} (${e.tipo === 'humano' ? 'human' : e.tipo === 'animal' ? 'animal' : 'creature'}): draft "${veste ? rascunhoSemRoupa3112(e) : e.canonica}"`).join('\n')
   return [
     {
       role: 'system',
       content:
         'You are the casting director of a short narrated film. For EACH listed character, write ONE canonical visual description in English (25-45 words) that an image model can reproduce identically in every scene: species or human; apparent age; body size and shape; skin/fur/scale colour; hair; eyes; ONE fixed outfit with colours (or "no clothes" for animals); one distinctive detail. ' +
+        (veste ? REGRA_DA_ROUPA_3112 : '') +
         'Keep the character NAME and the species/human kind exactly as listed. Use the script only to pick what fits the story (era, culture, mood); never invent a second character, never describe the scene or the action, never use the words "reference", "photo" or "same". ' +
         'Reply ONLY with JSON: {"characters":[{"name":"<as listed>","description":"<25-45 words>"}]}',
     },
