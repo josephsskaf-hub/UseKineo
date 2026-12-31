@@ -96,7 +96,9 @@ for (const user of [null, { id, email: 'viewer@example.invalid' }]) {
     'lib/supabase/server.ts': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
   } })(editorPage).default
   const tree = await createPage({ params: { tab: 'film' }, searchParams: Object.fromEntries(url.searchParams) })
-  const actualEditor = React.Children.toArray(tree.props.children.props.children.props.children.props.children).find(child => child.type === Editor)
+  // o editor pode vir dentro de mais um provedor (o aviso do filme pronto de quem está logado)
+  const achar = n => Array.isArray(n) ? n.map(achar).find(Boolean) : n?.type === Editor ? n : n?.props ? achar(n.props.children) : undefined
+  const actualEditor = achar(tree)
   assert(actualEditor, 'Campaign link must mount the real Film route')
   assert.equal(actualEditor.props.ideiaInicial, '')
   assert.equal(actualEditor.props.entry.text, '')
