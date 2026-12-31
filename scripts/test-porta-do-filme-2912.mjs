@@ -98,6 +98,8 @@ await coverTest('all')
 const time = 15
 const scenes = ['The sail was gone.', 'A whistle sounded.', 'The light came back.']
 const preview = { state:'ready', scenes }
+// The first two are whole. The ending only begins.
+const shown = [scenes[0], scenes[1], 'The light came…']
 const photos = ['https://pictures.invalid/a','https://pictures.invalid/b','https://pictures.invalid/c']
 const doorUI = ({lang='en', discounted=false, currency='usd', regra='filme', loaded=photos, ready=true, confirmed=true, texto=preview, enabled=true}={}) => {
   const pictureState = { cover:{title:'The lamp',seconds:time,poster:'https://pictures.invalid/first'}, loaded, photos:loaded, count:loaded.filter(Boolean).length }
@@ -150,7 +152,7 @@ const usd = prices.getTierPrice('starter','usd','standard')
 const standard = portaMoney('usd',usd)
 const first = percent => portaMoney('usd',monthlyFirstMonthMinor(usd,percent))
 const plain = doorUI()
-checkPurchase(plain,[...scenes,'Film the rest · '+standard+' today','then '+standard+'/month','Cancel anytime. You keep your films.',prices.MONTHLY_REFUND_DAYS+' days'])
+checkPurchase(plain,[...shown,'Film the rest · '+standard+' today','then '+standard+'/month','Cancel anytime. You keep your films.',prices.MONTHLY_REFUND_DAYS+' days'])
 // The discount the server confirmed: thirty as usual, fifty in January 2027.
 for (const percent of [30,50]) checkPurchase(doorUI({discounted:percent}),[first(percent)+' today','then '+standard+'/month'])
 for(const regra of ['filme','segundo']) {
@@ -175,7 +177,8 @@ assert.equal(withRemaining(minimum('segundo')).portaOferta('usd','standard',0,'s
 assert.throws(()=>checkPurchase(plain.replace('class="pf-pay"','class="pf-pay"></button><button class="pf-pay"'),[]))
 assert.throws(()=>checkPurchase(plain.replaceAll(standard,'wrong'),[standard]))
 for(const loaded of [[null,null,null],[photos[0],null,photos[2]]]){
-  const part=checkPurchase(doorUI({loaded}),scenes)
+  const part=checkPurchase(doorUI({loaded}),shown)
+  assert.ok(!part.includes(scenes[2]), 'the ending stays for the film')
   assert.equal((part.match(/data-photo="false"/g)||[]).length,loaded.filter(p=>!p).length)
   assert.doesNotMatch(part,/src="null"|src=""/)
 }
@@ -258,10 +261,10 @@ async function previewTimeout(mode) {
   }
   readState()
   if (mode !== 'error') {
-    await advance(11999)
+    await advance(129999)
     assert.equal(readState().state, 'writing')
   }
-  await advance(mode === 'error' ? 0 : 12000)
+  await advance(mode === 'error' ? 0 : 130000)
   const failed = readState()
   const fallback = doorUI({ texto:failed, loaded:[] })
   const part = dialog(fallback)
@@ -269,15 +272,15 @@ async function previewTimeout(mode) {
   assert.match(part,/Try loading the scenes again/,mode)
   assert.doesNotMatch(part,/pf-writing/)
   assert.ok(part.includes('Film the rest · '+standard+' today'))
-  assert.equal(calls.length,mode === 'writing' ? 3 : 1)
+  assert.equal(calls.length,mode === 'writing' ? 26 : 1)
   assert.ok(calls.every(signal => signal.aborted))
   assert.equal(timers.size,0)
   retried = true
   failed.retry()
   readState()
-  await advance(12001)
+  await advance(130001)
   late?.({ok:false})
-  await advance(25000)
+  await advance(150000)
   assert.equal(readState().state,'ready')
   assert.equal(readState().retry,undefined)
   cleanup()
