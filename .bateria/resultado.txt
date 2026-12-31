@@ -1,0 +1,61 @@
+execucao 52867488747 · tipos success · montagem cancelled
+
+## RESUMO
+total 40 · verdes 33 · novos 2 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-duas-pessoas-cliente-2511.mjs
+test-dialogo-vira-fala-2412.mjs
+
+## NOS_DOIS
+test-desenho-ficha-rota-0312.mjs
+test-desenho-fala-publico-2412.mjs
+test-fala-para-cliente-2611.mjs
+test-personagens-falam-tela-2511.mjs
+test-fala-no-ensaio-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-duas-pessoas-cliente-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mutante não aplica (ou aplica mais de uma vez):  || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-duas-pessoas-cliente-2511.mjs:255:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-dialogo-vira-fala-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mutante não aplica: if (emojiDeCrianca2412(textoDoFilme) || formas.some(
+
+1 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:257:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
