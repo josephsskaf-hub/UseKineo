@@ -23,11 +23,14 @@ export function impressao(script: string, pedido: object) {
   return { narration_hash: hash(script), request_hash: hash(JSON.stringify([CONTINUACAO_VERSION, FILM_COMPLETE_TARGET_SECONDS, pedido])) }
 }
 
-export async function contaLivre(db: SupabaseClient, user: string) {
+/** 'livre' may have the scenes written ahead. 'outra' keeps the writing on the screen, as before. */
+export async function situacaoDaConta(db: SupabaseClient, user: string): Promise<'livre' | 'outra' | 'paga'> {
   const { data, error } = await db.from('profiles').select('plan,has_paid,trial_status').eq('id', user).maybeSingle()
-  return !error && !!data && isNonPayingAccount({ plan: data.plan, hasPaid: data.has_paid }) &&
-    !['blocked', 'region_paid_only', 'card_required', 'on_request'].includes(data.trial_status)
+  if (error || !data) return 'outra'
+  if (!isNonPayingAccount({ plan: data.plan, hasPaid: data.has_paid })) return 'paga'
+  return ['blocked', 'region_paid_only', 'card_required', 'on_request'].includes(data.trial_status) ? 'outra' : 'livre'
 }
+export const contaLivre = async (db: SupabaseClient, user: string) => await situacaoDaConta(db, user) === 'livre'
 
 export async function nascimentoAtivo(db: SupabaseClient, user: string, gen: string) {
   if (!gen || kling4TetoEhRobo({ modoServico: false, generationId: gen })) return false
