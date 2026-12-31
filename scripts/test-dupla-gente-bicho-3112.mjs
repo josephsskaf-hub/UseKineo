@@ -95,10 +95,8 @@ const tema = ideias[0]
 assert.equal(new Set([...ideias,...negativas]).size,80)
 assert.equal(ideias.length,40)
 const faltam = ideias.filter(t => !E.ideiaComDupla2812(t))
-const sobram = negativas.filter(t => E.ideiaComDupla2812(t) || candidato(t))
-console.log('Duplas',40-faltam.length,'/40',faltam,'sem conversa',40-sobram.length,'/40',sobram)
+console.log('Duplas',40-faltam.length,'/40',faltam)
 assert.deepEqual(faltam,[])
-assert.deepEqual(sobram,[])
 for (const verbo of ['whisper','bargain','joke','say goodbye','debate','negotiate','reassure each other']) {
   assert.ok(E.ideiaComDupla2812('A baker and a fox '+verbo+' over bread.'),verbo)
 }
@@ -181,6 +179,15 @@ assert.match(nomeado.script,/Pip, an adult fox/)
 assert.ok(E.ideiaComDupla2812('A baker and a fox talk about a photo of a dog.'))
 const chave="DUPLA_GENTE_BICHO_3112: 'public' | 'off' = 'public'"
 const off=escritor(mundo((p,s)=>s.replace(chave,chave.replace("= 'public'","= 'off'"))))
+// A regra só soma: nada entra das histórias sem conversa, e nada do que já era dupla sai.
+const semTroca=['A crowd and a fox argue about dinner.','A narrator and a fox talk about the rain.','A baker and a fox argue but only the fox speaks.']
+const negativa=async e=>assert.deepEqual([...negativas,...semTroca].filter(t=>e.ideiaComDupla2812(t)&&!off.ideiaComDupla2812(t)),[])
+await negativa(E)
+const lotes=fs.readdirSync('scripts/test-support').filter(f=>/^dupla-lote-.*\.json$/.test(f)).flatMap(f=>JSON.parse(fs.readFileSync('scripts/test-support/'+f,'utf8')).map(x=>x.ideia??x)).filter(x=>typeof x==='string')
+assert.ok(lotes.length>=100,'lotes '+lotes.length)
+const perdidas=[...lotes,...ideias,...negativas].filter(t=>off.ideiaComDupla2812(t)&&!E.ideiaComDupla2812(t))
+assert.deepEqual(perdidas,[])
+console.log('Nada sai:',lotes.length+80,'histórias')
 const base=fonteGit('8fc5fee5617e331d102093414b811ba356e71cc0')
 if(base){
   const antes=escritor(mundo(base.fonte))
@@ -199,6 +206,8 @@ for(const idioma of ['en','es','de','fr','it','nl','pl','ru','he']){
 }
 const mutantes=[
  ['escritorDeDialogo2511','mista ? mista.par','false ? mista.par',dupla],
+ ['escritorDeDialogo2511','return mista && !semConversa3112(historia) &&','return mista &&',negativa],
+ ['escritorDeDialogo2511',"['um', 'muitos'].includes(impedimento3012(historia) ?? '')","['nada'].includes(impedimento3012(historia) ?? '')",negativa],
  ['escritorDeDialogo2511',"p.motivo === 'falantes'","false",dupla],
  ['acao3112','mista === a && apoioAnimal3112(s)','false',dupla],
  ['leitorDaDupla3012','r.papel !== papel','false',idade],
@@ -215,6 +224,12 @@ for(const [arquivo,de,para,teste] of mutantes){
   await assert.rejects(teste(e),{code:'ERR_ASSERTION'},de)
 }
 console.log('Mutantes detectados',mutantes.length)
+// Quem escreveu que o outro fica calado continua com uma voz, e ninguém pergunta a idade do espantalho.
+{
+  const calado='A grasshopper tells a long story to a scarecrow. The scarecrow just stands there and never says a word.'
+  const r=await escrever(E,calado), h=await escrever(off,calado)
+  assert.equal(JSON.stringify(r),JSON.stringify(h))
+}
 const email=load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
 
 async function roteiro(solo=false) {

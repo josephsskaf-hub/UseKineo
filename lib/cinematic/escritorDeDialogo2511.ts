@@ -442,15 +442,16 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
 /** O pedido só muda se a ideia apresenta mais de um personagem. Nomes e acessórios do mesmo papel não somam. */
 export function ideiaComDupla2812(ideia: string): boolean {
   if (DUPLA_GENTE_BICHO_3112 === 'public' && DUPLA_PELO_CODIGO_3012 === 'on') {
-    const historia = episodeStory(ideia)
-    const mista = duplaMista3112(historia, ADULTO_DE_OFICIO)
-    if (mista !== null || citaNaoHumano2412(historia)) {
-      const impedimento = impedimento3012(historia)
-      if (semConversa3112(historia) || impedimento === 'um' || impedimento === 'muitos') return false
-      if (mista !== null) return !!mista
-    }
+    // Só soma: a pessoa e o bicho que conversam. Tudo o que já era dupla continua pela regra de sempre.
+    if (mistaQueConversa3112(episodeStory(ideia))) return true
   }
   return ideiaComDuplaAnterior(ideia)
+}
+
+/** O par de pessoa e bicho só vale quando os dois falam. */
+function mistaQueConversa3112(historia: string) {
+  const mista = duplaMista3112(historia, ADULTO_DE_OFICIO)
+  return mista && !semConversa3112(historia) && !['um', 'muitos'].includes(impedimento3012(historia) ?? '') ? mista : null
 }
 
 function ideiaComDuplaAnterior(ideia: string): boolean {
@@ -827,12 +828,13 @@ export async function escreverDialogo2511(args: {
   // KINEO-DUPLA-3-3012 — os dois saem da ideia. Com eles na mão, a trava da ideia vem antes da chamada; sem certeza de quem são, a chamada antiga lê a ideia, com as réguas dela.
   // The signed pair is final. Do not infer a new cast from the sequel's action.
   const novo = dupla && !args.returning && DUPLA_PELO_CODIGO_3012 === 'on' && DUPLA_GENTE_BICHO_3112 === 'public'
-  const mista = novo && duplaMista3112(textoDaHistoria, ADULTO_DE_OFICIO)
+  const mista = novo && mistaQueConversa3112(textoDaHistoria)
   let lidos = dupla && !args.returning && DUPLA_PELO_CODIGO_3012 === 'on'
     ? mista ? mista.par : doisDaIdeia3012(textoDaHistoria) ?? genteDaDupla3012(textoDaHistoria) : null
   // Um objeto citado como assunto não muda a regra de duas pessoas.
   const sujeitos = textoDaHistoria.split(/\s+(?:about|(?<!voice )over|regarding)\b/i, 1)[0]
-  const exigePar = novo && (!!mista || (duplaOriginal && citaNaoHumano2412(sujeitos)))
+  // Quem escreveu que o outro não fala recebe uma voz só, como sempre.
+  const exigePar = novo && !['um', 'instrucao'].includes(impedimento3012(textoDaHistoria) ?? '') && (!!mista || (duplaOriginal && citaNaoHumano2412(sujeitos)))
   // Só o leitor de ofícios preenche idade. O elenco antigo e o leitor do modelo não passam pelas regras novas.
   const deOficio = lidos && lidos !== 'muitos' && (lidos.a.idade !== undefined || lidos.b.idade !== undefined)
   if (exigePar && (mista || !lidos) && sinalDeMenor3112(args.ideia, menorNaIdeiaDoCliente2412)) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados }
