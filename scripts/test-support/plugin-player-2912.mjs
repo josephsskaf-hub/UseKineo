@@ -89,6 +89,14 @@ export async function testPluginPlayer(player, path = '/api/mcp/chatgpt') {
     assert.deepEqual(editor.labels(), ['Open in Kineo'])
     assert.equal(editor.actions()[0].href, editor_url)
     assert.equal(editor.calls().length, 0)
+    const long = await frame(review)
+    const base = editor_url.split('?')[0]
+    long.result({ structuredContent: { status: 'open_in_kineo', editor_url: base },
+      content: [{ text: 'Credits were returned. Open the idea in Kineo: ' + base + ' Paste your text in the editor.' }] })
+    assert.equal(long.nodes.note.textContent, 'Credits were returned. Open the idea in Kineo. Paste your text in the editor.')
+    assert.deepEqual(long.labels(), ['Open in Kineo'])
+    assert.equal(long.actions()[0].href, base)
+    assert.equal(long.calls().length, 0)
   }
   const cancelled = await frame(review)
   cancelled.result(quote)

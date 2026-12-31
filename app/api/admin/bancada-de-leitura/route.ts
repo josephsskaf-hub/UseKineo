@@ -17,7 +17,7 @@ const ITENS_MAX = 24, LADO_A_LADO = 8, PRAZO_ITEM_MS = 20_000, PRAZO_TOTAL_MS = 
 const MODELOS: Record<string, { modelo: string; esforco?: 'none' | 'low'; entrada: number; saida: number }> = {
   luna: { modelo: 'gpt-6-luna', esforco: 'none', entrada: 0.1, saida: 0.5 },
   'luna-low': { modelo: 'gpt-6-luna', esforco: 'low', entrada: 0.1, saida: 0.5 },
-  sol: { modelo: 'gpt-6.1-sol', esforco: 'none', entrada: 3, saida: 15 },
+  sol: { modelo: 'gpt-6.1-sol', esforco: 'low', entrada: 3, saida: 15 },
   'sol-low': { modelo: 'gpt-6.1-sol', esforco: 'low', entrada: 3, saida: 15 },
   '4o': { modelo: 'gpt-4o', entrada: 2.5, saida: 10 },
   '4o-mini': { modelo: 'gpt-4o-mini', entrada: 0.15, saida: 0.6 },

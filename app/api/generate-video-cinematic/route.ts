@@ -131,7 +131,7 @@ import { inspectFinalShots } from '@/lib/cinematic/finalShotAudit'
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
 import { FOLHA_DA_REFERENCIA_2411, folhaDaReferenciaLigada, folhaServeAReferencia2411, retratoDaReferencia2411 } from '@/lib/cinematic/folhaDaReferencia2411' // KINEO-FOLHA-DA-REFERENCIA-2411
 import { LEITOR_DO_ELENCO_2411, LEITOR_DO_ELENCO_2411_VERSAO, elencoDoLeitor2411, prepararPapeisVisuais2411 } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-LEITOR-DO-ELENCO-2411
-import { velocidadeLigada, FOLHA_ADIANTADA_3011, chaveDaFolha, novoCadernoDeFolhas, novasVagasDaFolha, FOTOS_COM_FOLHA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
+import { velocidadeLigada, FOLHA_ADIANTADA_3011 as FOLHA_PADRAO_3011, chaveDaFolha, novoCadernoDeFolhas, novasVagasDaFolha, FOTOS_COM_FOLHA_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a folha de personagem sai junto com as fotos-base
 import { FICHA_SEM_NOME_2511, fichaSemNomeLigada } from '@/lib/cinematic/fichaSemNome2511' // KINEO-FICHA-SEM-NOME-2511
 import { JUIZ_DA_FOLHA_2411, JUIZ_DA_FOLHA_2411_VERSAO, juizDaFolhaLigado, julgarAFolha, lerAFolha, retratoSemFolhaReprovada2411, type RelatoDaFolha, FORMA_DA_FOLHA_2511, formaNoFilme } from '@/lib/cinematic/juizDaFolha2411' // KINEO-JUIZ-DA-FOLHA-2411 · KINEO-FORMA-NOS-FILMES-2511
 import { conferirFolha2612, ensaioDasFotos2612, fazerFolhaDoObjeto2612, folhaRefeita2612, fotoComFolhaDoObjeto2612, fotosQueCombinamLigadas2612, imagemDoEnsaio2612, objetoNasCenas2612, promptDaFolhaDoObjeto2612, quemRefaz2612, relatoDasFotos2612, anotarFolha2612, novasFolhasDoFilme2612, numerosDasFolhas2612, FOTOS_QUE_COMBINAM_2612_VERSAO, FOTOS_QUE_COMBINAM_EVENTO_2612, type FolhaConferida2612, type FolhaDoObjeto2612 } from '@/lib/cinematic/fotosQueCombinam2612' // KINEO-FOTOS-QUE-COMBINAM-2612
@@ -535,7 +535,8 @@ import { pedirElencoSemantico, CONFERENCIA_ELENCO_VERSAO_LEITOR_SEGURO, aplicarE
 import { aparenciaLigada, KINEO_APARENCIA_DO_PEDIDO_1311, APARENCIA_1311_VERSAO } from '@/lib/cinematic/aparenciaDoPedido1311' // KINEO-APARENCIA-DO-PEDIDO-1311
 import { recuperarIdeiaDoEscritor, pedidoInteiro2512, statusDaIdeiaDoFilme, FILM_IDEA_STATUS_EVENT } from '@/lib/cinematic/ideiaDoEscritor1311' // KINEO-APARENCIA-DO-PEDIDO-1311 · KINEO-IDEIA-VIAJA-1311
 import { protagonistaLigado, temProtagonista, lerSinaisDoProtagonista, textoParaOSujeito, fichaDoSujeitoVivo, PROTAGONISTA_1311_EVENTO, PROTAGONISTA_1311_VERSAO } from '@/lib/cinematic/protagonista1311' // KINEO-PROTAGONISTA-1311
-import { lerSujeitoDoPedido } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { lerSujeitoDoPedido, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { PREPARO_1_3112, falasFixas3112, iniciarSujeito3112, memoDoPedido3112 } from '@/lib/cinematic/preparo13112'
 import { medirRota2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
 import { primeiraFraseDaFala, frasesSeguintesDaFala } from '@/lib/cinematic/sujeitoTodosMotores'
@@ -5041,16 +5042,32 @@ ${prompt}`) } catch { return null } })()
     // semântico e sujeito obrigatório). lib/cinematic/protagonista1311.ts · 'off' = como antes.
     // A origem independe do elenco. estrelaFicha só existe com estrelaAtiva.
     tempos2912.fim('heranca')
+    const preparo3112 = PREPARO_1_3112 === 'public' && activeBirthClaim?.debitConfirmed === true && cost > 0 &&
+      seedanceShortFilm && kling4TrialCandidate && verbatim && !hollywoodPath && aspectRequested === '9:16' &&
+      !isPaidUser && !currentProfile.has_paid && !PAID_PLANS.has(currentPlan) && !casaExata0212 && !isServiceJob &&
+      !body.dry_run && !bancoProvaStills && !faladoPedido2511 && vozPedida2511(body) === 'narrador' &&
+      !lineArt15 && !desenhoInfantil.ativo && !isStylizedLook(styleAnchor) && !romanceAdulto.ativo && !privatePair &&
+      !episodioPago2612 && !body.characterId && !customLead && !estrelaAtiva && !qualidadeHerdada && !lerSeriesParentVideoId0612(body) && !castParent && !herancaPersonagem0612
+    const opcoes3112: OpcoesSemanticas = preparo3112 ? { memo3112: memoDoPedido3112() } : {}
+    if (opcoes3112.memo3112) {
+      const falas = falasFixas3112(parsedScript, rubricaLigada1112Rota, falaSemRotulo0812)
+      if (falas) {
+        if (velocidade2912.sujeito) iniciarSujeito3112(opcoes3112.memo3112, { prompt: intake.text, ideiaSolta: ehIdeiaSolta({ prompt: intake.text, scriptMode: body.script_mode }) && !isSeriesContinuationPrompt(intake.text), scriptMode: body.script_mode, originalIdea: body.original_idea, falas })
+        const texto = comVocabularioDoLugar(`${prompt} ${falas.join(' ')}`)
+        if (velocidade2912.rota && !assuntoTraduzidoPromessa && precisaTraducao(texto, narrationLanguage.language))
+          traducao2912 = { texto, resultado: traduzirAssunto(texto).catch(() => null) }
+      }
+    }
     const lerOrigem2912 = () => origemLigadaNoFilme({ herdada: !!qualidadeHerdada, estrela: estrelaAtiva, tagFaceless: tagFacelessPresente, desenhoInfantil: desenhoInfantil.ativo })
       ? pedirOrigemDoElenco(prompt, body.original_idea).catch(() => null) : null
     const origemCedo2912 = typeof velocidade2912 !== 'undefined' && velocidade2912.origem
     const origemAntes2912 = origemCedo2912 ? lerOrigem2912() : null
     const textoSujeito1311 = textoParaOSujeito(pedidoDoCliente, prompt) // KINEO-PROTAGONISTA-1311
     const sinais1311 = protagonistaLigado() && !qualidadeHerdada && !tagFacelessPresente && !desenhoInfantil.ativo && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story' && !isStylizedLook(styleAnchor) && classifyEngineFit(prompt).verdict !== 'stock_cannot_tell' // KINEO-PROTAGONISTA-1311
-      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
+      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t, opcoes3112) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
     const protagonista1311 = sinais1311 ? temProtagonista(sinais1311) : null // KINEO-PROTAGONISTA-1311
     if (protagonista1311?.sim) formatoVisual.modo = 'character_story' // KINEO-PROTAGONISTA-1311
-    const leituraPronta1311 = () => (sinais1311?.leituraBruta ? { leituraPronta: { texto: textoSujeito1311, resultado: sinais1311.leituraBruta as Awaited<ReturnType<typeof lerSujeitoDoPedido>> } } : {}) // KINEO-PROTAGONISTA-1311 (item 4) — uma leitura do sujeito por filme
+    const leituraPronta1311 = () => (sinais1311?.leituraBruta ? { ...opcoes3112, leituraPronta: { texto: textoSujeito1311, resultado: sinais1311.leituraBruta as Awaited<ReturnType<typeof lerSujeitoDoPedido>> } } : opcoes3112) // KINEO-PROTAGONISTA-1311 (item 4) — uma leitura do sujeito por filme
     if (sinais1311) void writeServerEvent({ name: PROTAGONISTA_1311_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { version: PROTAGONISTA_1311_VERSAO, generation_id: generationId, mudou: !!protagonista1311?.sim, motivo: protagonista1311?.motivo ?? null, elenco_ok: !!sinais1311.elenco, sujeito: sinais1311.leitura?.subject_visual ?? null, sujeito_kind: sinais1311.leitura?.kind ?? null } }) // KINEO-PROTAGONISTA-1311
     const storyMode = isStylizedLook(styleAnchor) || formatoVisual.modo === 'character_story' || classifyEngineFit(prompt).verdict === 'stock_cannot_tell'
     const storyCharacter = qualidadeHerdada ? qualidadeHerdada.characterSheet : storyMode ? fichaDaPessoa(deriveStoryCharacter(prompt), pessoaPedida) : null // KINEO-QUALIDADE-TODOS-MOTORES-2910 // KINEO-PESSOA-DO-PEDIDO-1111 — sem personagem no roteiro, a pessoa do pedido
@@ -5706,7 +5723,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // Compare novamente a entrada completa antes de usar a tradução.
     if (velocidade2912.rota && seedanceShortFilm && verbatim && !hollywoodPath && !assuntoTraduzidoPromessa) {
       const texto = comVocabularioDoLugar(`${prompt} ${scenes.map(s => s.voiceover ?? '').join(' ')}`)
-      if (precisaTraducao(texto, narrationLanguage.language)) {
+      if (traducao2912?.texto !== texto && precisaTraducao(texto, narrationLanguage.language)) {
         traducao2912 = { texto, resultado: traduzirAssunto(texto).catch(() => null) }
       }
     }
@@ -10055,6 +10072,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const STILL_POOL = 3
       // KINEO-VELOCIDADE-3011 — a folha (FLUX dev, ~10-15 s) era pedida só DEPOIS deste pool (~20 s). Mesma condição do bloco da folha e o mesmo pedido: // KINEO-VELOCIDADE-3011
       // ela corre ao lado das fotos-base. Se algo mudar o pedido até lá, a chave não bate e o bloco gera como sempre (a adiantada se perde, US$ 0,025). // KINEO-VELOCIDADE-3011
+      const FOLHA_ADIANTADA_3011 = preparo3112 && !semFolha2912.size ? 'all' : FOLHA_PADRAO_3011
       if (velocidadeLigada(FOLHA_ADIANTADA_3011, user.email) && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada) { // KINEO-VELOCIDADE-3011
         const semNome3011 = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email) // KINEO-VELOCIDADE-3011
         elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311).forEach((f, i) => { const pedido = pedidoDaFolha3011(f, i, semNome3011); folhasAdiantadas3011.guardar(chaveDaFolha(pedido), gerarStillDaCasa3011(pedido)) }) // KINEO-VELOCIDADE-3011

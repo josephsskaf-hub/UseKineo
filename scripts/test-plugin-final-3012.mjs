@@ -38,17 +38,22 @@ Object.assign(process.env,{PLUGIN_FILMA_2912:'off', MCP_STUDIO_LIVE:'true', SUPA
   MCP_STUDIO_INTERNAL_ORIGIN:www})
 globalThis.fetch = async () => { throw Error('No network') }
 const mocks = {
+  'next/headers':'export const cookies=()=>({get:()=>undefined})',
+  '@/lib/affiliateSignupFinalization':'export const AFFILIATE_ATTRIBUTION_COOKIE_NAMES=[], finalizeAffiliateSignupAttribution=async()=>({})',
   '@supabase/supabase-js':'export const createClient=()=>globalThis.world.db',
-  '@/lib/supabase/server':'export const createClient=()=>({auth:{getUser:async()=>({data:{user:globalThis.world.user}})}})',
+  '@/lib/supabase/server':'export const createClient=()=>({auth:{exchangeCodeForSession:async()=>({error:true}),getUser:async()=>({data:{user:globalThis.world.user}})}})',
   '@/lib/serverEvents':'export const writeServerEvent=async e=>globalThis.world.events.push(e)',
   '@/lib/mcp/studioSession':'export const mintUserSession=async id=>({ok:true,session:{cookie:id,dispose:async()=>{}}})',
-  '@/lib/gptHandoffStore':'export const handoffPublicOrigin=()=>"https://www.usekineo.com"',
+  '@/lib/gptHandoffStore':'export const clientIp=()=>null, handoffPublicOrigin=()=>"https://www.usekineo.com"',
   '@/lib/mcp/chatgptIdentity':'export const chatgptRateIdentity=()=>({ip:null,key:"anon"})',
   '@/lib/mcp/connectorHandoff':'export const createConnectorHandoff=async a=>({ok:true,data:{script:a.script,url:"https://www.usekineo.com/go/example",words:32,seconds:15}})',
   '@/lib/safety/contentModeration':'export const moderateContent=async()=>({ok:true})',
   '@/lib/avatar/reservation':'export const loadVerifiedAvatarClaimForBillingReference=()=>{throw Error("avatar")}',
 }
 const changes = new Map()
+// Production is open. The demo cases below keep proving the closed door by setting it back.
+const flags='lib/mcp/pluginFilma.ts', mode=m=>["'off' = 'all'","'off' = '"+m+"'"]
+changes.set('real',{[flags]:[mode('demo')]})
 function replaceOnce(s, [needle,value]) {
   assert.equal(s.split(needle).length,2,needle)
   return s.replace(needle,value)
@@ -70,7 +75,9 @@ const hook = registerHooks({
     if(url.startsWith('fake:')) return {format:'module',source:mocks[url.slice(5)],shortCircuit:true}
     if(url.startsWith(root.href) && url.includes('?')) {
       const [file,key]=url.slice(root.href.length).split('?')
-      const src = key==='base' ? old(file) : (changes.get(key)?.[file]??[]).reduce(replaceOnce, source(file))
+      const src = key==='before3112' && ['lib/mcp/studioTools.ts','lib/enginePlanGate.ts','app/api/mcp/studio/route.ts'].includes(file)
+        ? execFileSync('git',['show','ed5e1be29109bf0d89165703300cf23074f03e8d:'+file],{cwd:root,encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}})
+        : key==='base' ? old(file) : (changes.get(key)?.[file]??[]).reduce(replaceOnce, source(file))
       return {format:'module',source:stripTypeScriptTypes(src),shortCircuit:true}
     }
     return next(url,ctx)
@@ -236,10 +243,9 @@ const accountToken = (id,client_id='kineo-film_local')=>{
 const house=accountToken('house'), demo=accountToken(synthetic)
 for(const client of ['kineo-review_local','kineo-video_local','kineo_local'])
   assert.ok((await result(current,tool(acct),accountToken('house',client))).isError)
-const flags='lib/mcp/pluginFilma.ts', permissions='lib/mcp/pluginOauth.ts', dispatcher='lib/mcp/pluginMcp.ts'
-assert.match(source(flags),/PLUGIN_FILME_ABERTO_3012: 'demo' \| 'all' \| 'off' = 'demo'/)
+const permissions='lib/mcp/pluginOauth.ts', dispatcher='lib/mcp/pluginMcp.ts'
+assert.match(source(flags),/PLUGIN_FILME_ABERTO_3012: 'demo' \| 'all' \| 'off' = 'all'/)
 assert.ok(source(permissions).includes(demoMark))
-const mode=m=>["'off' = 'demo'","'off' = '"+m+"'"]
 const mark=[demoMark,digest(synthetic.toLowerCase())]
 const ask=(r,t,args={idea})=>result(r,tool(create,args),t)
 const approve=q=>({...q._meta.kineoConfirm.args,confirmed:true,confirmation:q._meta.kineoConfirm.confirmation})
@@ -280,7 +286,7 @@ async function policy(key,m){
     assert.equal((await ask(endpoint,house)).structuredContent.status,'confirmation_required')
   } else assert.equal((await ask(endpoint,external.bearer)).structuredContent.status,'confirmation_required')
 }
-changes.set('demo',{[permissions]:[mark]})
+changes.set('demo',{[flags]:[mode('demo')],[permissions]:[mark]})
 for(const m of ['all','off']) changes.set(m,{[flags]:[mode(m)]})
 for(const m of ['demo','all','off']) await policy(m,m)
 await fallback(current,demo) // synthetic identity does not match production digest
@@ -377,11 +383,124 @@ const profile=w.profile(outside)
 const render=async text=>ask(open,token,approve(await ask(open,token,{idea:text})))
 profile.video_credits=0
 const zero=await ask(open,token)
-assert.ok(zero.isError)
-assert.equal(zero.structuredContent.information_url,www+'/'+film+'/credits')
+if (hasBase) {
+  const before=await route('api/mcp/studio','before3112'), after=await route('api/mcp/studio','all')
+  for (const msg of [rpc('initialize'),rpc('tools/list'),tool(acct),tool(create,{idea})]) {
+    const call=r=>post(r,msg,studio.bearer,{},www+'/api/mcp/studio')
+    const previous=await call(before)
+    assert.equal(previous.status,200)
+    assert.ok((await previous.clone().json()).result)
+    assert.deepEqual(await bytes(previous),await bytes(await call(after)))
+  }
+  console.log('PASS · ed5e1be29 Studio body, status and headers')
+}
+const noSales=r=>assert.doesNotMatch(JSON.stringify(r),/\$|price|buy|upgrade|subscribe|\/pricing|checkout/i)
+function editor(r,reason) {
+  noSales(r)
+  assert.ok(!r.isError && !r._meta?.kineoConfirm)
+  assert.equal(r.structuredContent.status,'open_in_kineo')
+  assert.equal(r.structuredContent.reason,reason)
+  const url=new URL(r.structuredContent.editor_url)
+  assert.equal(url.origin+url.pathname,www+'/create/film')
+  return url
+}
+assert.equal(editor(zero,'no_balance').searchParams.get('ideia'),idea)
+assert.equal(zero.content[0].text.split('\n')[0],'This film uses 10 credits and this account has 0. Nothing was charged. You can open this idea in Kineo: '+zero.structuredContent.editor_url)
+for (const key of ['idea','script']) for (const n of [500,501]) {
+  const text='x'.repeat(n)
+  const reply=await ask(open,token,{[key]:text})
+  const url=editor(reply,'no_balance')
+  assert.equal(url.searchParams.get('ideia'),n===500?text:null)
+  assert.equal(url.searchParams.get('script_mode'),key==='script'&&n===500?'verbatim':null)
+  if(n===501) assert.ok(!JSON.stringify(reply).includes(text))
+}
+const shared='lib/mcp/studioTools.ts', callback='app/auth/callback/route.ts'
+const destination='/'+film+'/oauth/authorize?client_id=fixture&state=a%2Bb%26c&resource='+encodeURIComponent(resource)
+async function cancelled(key,next,failed=false) {
+  const endpoint=await load(callback,key)
+  const query=new URLSearchParams({next,...(failed?{code:'test'}:{error:'access_denied'})})
+  const response=await endpoint.GET(req(www+'/auth/callback?'+query))
+  const login=new URL(response.headers.get('location'))
+  assert.equal(login.pathname,'/login')
+  assert.equal(login.searchParams.get('error'),'oauth_failed')
+  return login.searchParams.get('redirect')
+}
+for(const failed of [false,true]){
+  assert.equal(await cancelled('all',destination,failed),destination)
+  for(const other of ['/studio',destination.replace('/authorize','/authorize/x'),destination.replace('/film/','/review/'),'//example.invalid'+destination])
+    assert.equal(await cancelled('all',other,failed),null)
+}
+async function premium(r) {
+  const a=await result(r,tool(acct),token)
+  noSales(a)
+  return a.structuredContent.engines.some(e=>e.engine==='hollywood')
+}
+const kling={idea,engine:'hollywood',duration:15}
+Object.assign(profile,{plan:'free',trial_status:'expired',video_credits:45,created_at:'2026-12-01'})
+assert.equal(await premium(open),false)
+editor(await ask(open,token,kling),'plan_studio_engine')
+profile.plan='creator'
+assert.equal(await premium(open),true)
+const quote=await ask(open,token,kling)
+noSales(quote)
+assert.equal(quote.structuredContent.status,'confirmation_required')
+Object.assign(profile,{plan:'free',video_credits:10})
+let sequence=0
+async function refusedFilm(endpoint,status,body) {
+  const before=globalThis.fetch
+  const q=await ask(endpoint,token,{idea:'fiction '+(++sequence)})
+  const args=approve(q)
+  globalThis.fetch=async()=>Response.json({error:'buy $ price upgrade subscribe /pricing checkout',...body},{status})
+  try{return await ask(endpoint,token,args)}finally{globalThis.fetch=before}
+}
+const plan={reason:'plan_ai_engine',charged:false}
+const unavailable=await refusedFilm(open,402,plan)
+editor(unavailable,plan.reason)
+assert.deepEqual((await ask(open,token,{idea:'fiction '+sequence})).structuredContent,unavailable.structuredContent)
+assert.equal(unavailable.content[0].text.split('\n')[0],'This account cannot start this film from ChatGPT. Nothing was charged. Open the idea in Kineo to see what is available: '+unavailable.structuredContent.editor_url)
+const unknown=await refusedFilm(open,402,{reason:'trial_ended'})
+editor(unknown,'trial_ended')
+assert.doesNotMatch(JSON.stringify(unknown),/Nothing was charged/)
+const used={reason:'film_engine_unavailable',freeAttemptUnavailable:true,charged:false}
+editor(await refusedFilm(open,422,used),'free_attempt_unavailable')
+const late=await refusedFilm(open,402,{reason:'insufficient_credits',needed:10,balance:2,charged:false})
+editor(late,'insufficient_credits')
+assert.match(late.content[0].text,/uses 10 credits and this account has 2/)
+const changed=await refusedFilm(open,402,{needed:10,balance:1})
+editor(changed,'insufficient_credits')
+assert.equal(changed.content[0].text.split('\n')[0],'This film uses 10 credits and this account has 1. You can open this idea in Kineo: '+changed.structuredContent.editor_url)
+const returned={...plan,charged:true,refunded:true,refundConfirmed:true}
+const refund=await refusedFilm(open,402,returned)
+editor(refund,plan.reason)
+assert.match(refund.content[0].text,/Credits were returned/)
+assert.doesNotMatch(refund.content[0].text,/Nothing was charged/)
+let detected=0
+for(const [file,bad,replace,check] of [
+  [shared,'data.freeAttemptUnavailable === true)))','false)))',async r=>editor(await refusedFilm(r,422,used),'free_attempt_unavailable')],
+  [shared,"? data.reason : fallback","? 'no_balance' : fallback",async r=>editor(await refusedFilm(r,402,plan),plan.reason)],
+  [dispatcher,"details.refunded ? 'Credits were returned. '","false ? 'Credits were returned. '",async r=>assert.match((await refusedFilm(r,402,returned)).content[0].text,/Credits were returned/)],
+  [shared,'inPluginFilm() && !await hollywoodAllowed(p)','false',async r=>assert.equal(await premium(r),false)],
+  [dispatcher,"input.engine === 'hollywood' && !balance.hollywoodAllowed","false",async r=>editor(await ask(r,token,kling),'plan_studio_engine')],
+  [callback,"login.searchParams.set('redirect', destination)","login.searchParams.delete('redirect')",async (_,key)=>assert.equal(await cancelled(key,destination),destination)],
+]){
+  const key='exit'+detected
+  changes.set(key,{[file]:[[bad,replace]]})
+  const r=await route(film,key)
+  if(file===callback) await load(file,key)
+  await assert.rejects(check(r,key),{code:'ERR_ASSERTION'})
+  detected++
+}
+assert.equal(detected,6)
+const pending=await refusedFilm(open,402,{...returned,refundConfirmed:false})
+noSales(pending)
+assert.ok(pending.isError)
+assert.match(pending.content[0].text,/Check kineo_video_status/)
+assert.doesNotMatch(pending.content[0].text,/Nothing was charged|Credits were returned/)
+console.log('PASS · editor, late refusals, refunds, engine access, login and 6 mutants')
+profile.video_credits=0
 assert.equal(w.posts.length,0)
 await guard(dispatcher,'if (!balance.canRender || balance.credits < credits)','if (false)',async r=>{
-  assert.equal((await ask(r,token)).isError,true)
+  assert.equal((await ask(r,token)).structuredContent.status,'open_in_kineo')
 })
 profile.video_credits=10
 await guard(dispatcher,'const credits = estimateCredits(', 'const credits = 1 + estimateCredits(',async r=>{
@@ -413,7 +532,7 @@ await guard('lib/safety/portaDoFilme2912.ts','if (!v.ok &&','if (false &&',async
 console.log('PASS · '+guardCount+' mutants rejected for pricing, limits, moderation and country')
 assert.equal(filmeGratisPermitido('IN'),false)
 profile.trial_status=REGION_PAID_ONLY_TRIAL_STATUS
-assert.ok((await render('region fixture')).isError)
+editor(await render('region fixture'),'region_paid_only')
 assert.equal(region,1)
 assert.equal(filmeGratisPermitido('BR'),true)
 Object.assign(profile,{plan:'creator',has_paid:true,trial_status:'converted'})
@@ -442,4 +561,10 @@ assert.equal(await filmGrantCountry(w.db,outside,grant),'XX')
 await external.revoke(token)
 assert.ok((await result(current,tool(acct),token)).isError)
 hook.deregister()
+// The plugin and the film route ask who may use the premium engines: both answers must stay the same.
+const paidPlans = text => [...text.match(/const PAID_PLANS[^=]*= new Set\(\[([^\]]*)\]\)/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1])
+const planGate = source('lib/enginePlanGate.ts')
+assert.equal(paidPlans(siteSource).length,10)
+assert.deepEqual(paidPlans(planGate),paidPlans(siteSource))
+for (const text of [planGate,siteSource]) assert.match(text,/const TRIAL_UNLOCKS_PREMIUM = true\n/)
 console.log('PASS · zero balance, hourly limit, country, moderation, double click and replay = one dispatch, job and debit per account')
