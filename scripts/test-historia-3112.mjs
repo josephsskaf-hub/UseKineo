@@ -13,7 +13,7 @@ assert.match(atual,chave)
 const comModo = modo => atual.replace(chave,"$1'"+modo+"'")
 const fonte = comModo('internal')
 const sha = texto => createHash('sha256').update(texto).digest('hex')
-const shaSistema = 'ea43bb778a79b7cf52709b8c6f95f8203c216aa98760cbd5804fd61128d738d5'
+const shaSistema = 'e8f16b09740b0424b4ab876c0e3d8c9918166394a10fb403112554b10d6b8dd3'
 const shaSchema = '9129d172c345a7e17d7435689fa73494154f17e1c8aa5b6b66e717c70965b61d'
 assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
@@ -115,6 +115,16 @@ async function regras(h) {
   assert.equal(h.faixaHistoria3112('pt',{min:31,max:32}).max,48)
   assert.deepEqual(['en','tr','de'].map(l=>h.faixaHistoria3112(l).max),[48,45,47])
   assert.ok(entra(ideia,{engine:'seedance'}))
+  // Conta que paga pede mais palavras já na primeira escrita.
+  const tamanhoPedido=async min=>{let s;await h.escreverHistoria3112({...base,faixa:{min,max:48},chamar:async c=>{if(c.max_completion_tokens===900) s??=c.messages[0].content;return base.chamar(c)}});return s.match(/l1, l2, l3: ([^\n]*? together)/)[1]}
+  assert.deepEqual([await tamanhoPedido(34),await tamanhoPedido(39),await tamanhoPedido(40)],['11 to 15 words each, 36 to 42 words together','11 to 15 words each, 36 to 42 words together','13 to 15 words each, 41 to 44 words together'])
+  // A pista que passa de 200 perde o meio do lugar e continua igual nas três cenas.
+  const meio='tall wooden shelves with copper pans and old clocks behind the baker', comprido=await tentar({place:'A small bakery, '+meio+', under one warm lamp',s1:'The gray-haired baker in a white apron and a red scarf carries a long wooden tray of fresh bread rolls slowly to the open back door'})
+  assert.equal(comprido.historia.motivo,'ok')
+  assert.equal(comprido.script.split(', a small bakery, under one warm lamp]').length,4)
+  assert.ok(!comprido.script.includes(meio))
+  const curtinho=await tentar({place:'A small bakery, brick wall behind him, under one warm lamp'})
+  assert.equal(curtinho.script.split(', a small bakery, brick wall behind him, under one warm lamp]').length,4)
   const ja = await tentar({l1:'パン屋は毎晩パンを置く。',l2:'彼は袋をドアに結びつける。',l3:'隣の老人が杖で袋を取る。'},{lingua:'ja',faixa:{min:1,max:56}})
   assert.equal(ja.historia.motivo,'ok')
   const proibida = await tentar({l2:'He ties the bag to the knob with eternal love and hope.'})
@@ -362,7 +372,7 @@ for (const id of ['u-guardiao',contaSol]) {
 }
 console.log('OK POST real, prova, grupos, moderação, texto da pessoa e off contra b71dc59af')
 const mutantes=[
-  ["acao + ', ' + lugar","acao"],['letra.toLowerCase()','letra'],['.map(semPonto)','.map(t => t.trim())'],
+  ["const cenas = acoes.map(acao => acao + ', ' + lugar)","const cenas = acoes.map(acao => acao)"],['letra.toLowerCase()','letra'],['.map(semPonto)','.map(t => t.trim())'],
   ['Array.from(t).length > 200','false'],['Array.from(t).length > 200','Array.from(t).length >= 200'],
   ['...acoes, lugar].some','...acoes].some'],["menorCerto(cenas.join(' '), 'en')","menorCerto(acoes.join(' '), 'en')"],
   ["cenas.join(' / ')","acoes.join(' / ')"],
@@ -374,7 +384,7 @@ const mutantes=[
   ['l && l !== lingua','false'],['decideSexualContentRefusal(script).refuse','false'],
   ["'[Pexels: ' + cena.trim()","'[' + cena.trim()"],
   ["body.engine !== 'cinematic_ai' && body.engine !== 'seedance'","false"],
-  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
+  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
   ["'ja', 'zh', 'yue', 'th'","'ja', 'zh', 'th'"],['!comando.test(cena.trim())','true'],
   ['ideia ? 60 : 40','ideia ? 60 : 60'],['relato.letras > tetoLetras','relato.letras >= tetoLetras'],
   ["menorCerto(fala, lingua)","false"],["(?![^\\r\\n]*\\[[ \\t]*Pexels\\b)",""],
