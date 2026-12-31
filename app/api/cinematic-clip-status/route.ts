@@ -34,7 +34,7 @@ import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // 
 import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 import { quedaDoMotor2812 } from '@/lib/cinematic/motorCaiu2812'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
-import { esperaAtiva3112, repetiu3112 } from '@/lib/espera3112'
+import { esperaAtiva3112, repetiu3112, retryCount3112 } from '@/lib/espera3112'
 import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
 export const dynamic = 'force-dynamic'
@@ -349,7 +349,7 @@ async function consultarCenas3112(req: NextRequest) {
     // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
     const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
     const waitReceipt = esperaAtiva3112(contaDaCasaExata(user.email)) && reservaUnica?.motor_do_clipe === 'gemini_omni_flash'
-      ? { takeRepeated: repetiu3112(reservaUnica) } : {}
+      ? { takeRepeated: repetiu3112(reservaUnica), takeRetries: retryCount3112(reservaUnica) } : {}
     const trocouUmClipe = claim.falRequestIds.length === 1 && (
       (reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4') ||
       (reservaUnica?.motor_do_clipe === 'gemini_omni_flash' && 'motor_2912' in reservaUnica && trial.kind !== 'ordinary'))

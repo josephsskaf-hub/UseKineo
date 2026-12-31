@@ -23,7 +23,11 @@
     "Camera rolling": "Camera rolling",
     "Stay a few more seconds": "Stay a few more seconds",
     "Scene #": "Scene #",
-    "# s elapsed": "# s elapsed"
+    "# s elapsed": "# s elapsed",
+    "We switched cameras to keep your film moving": "We switched cameras to keep your film moving",
+    "Taking a little longer.": "Taking a little longer.",
+    "Your film is still being made.": "Your film is still being made.",
+    "Updated for your camera.": "Updated for your camera."
   },
   "pt": {
     "Hear the first line": "Ouvir a primeira frase",
@@ -49,7 +53,11 @@
     "Camera rolling": "Câmera rodando",
     "Stay a few more seconds": "Fique mais alguns segundos",
     "Scene #": "Cena #",
-    "# s elapsed": "# s decorridos"
+    "# s elapsed": "# s decorridos",
+    "We switched cameras to keep your film moving": "Trocamos de câmera para continuar filmando",
+    "Taking a little longer.": "Está demorando um pouco mais.",
+    "Your film is still being made.": "Seu filme continua em produção.",
+    "Updated for your camera.": "Tempo atualizado para sua câmera."
   },
   "es": {
     "Hear the first line": "Oír la primera frase",
@@ -75,7 +83,11 @@
     "Camera rolling": "Cámara en marcha",
     "Stay a few more seconds": "Quédate unos segundos más",
     "Scene #": "Escena #",
-    "# s elapsed": "# s transcurridos"
+    "# s elapsed": "# s transcurridos",
+    "We switched cameras to keep your film moving": "Cambiamos de cámara para seguir filmando",
+    "Taking a little longer.": "Está tardando un poco más.",
+    "Your film is still being made.": "Seguimos haciendo tu película.",
+    "Updated for your camera.": "Tiempo actualizado para tu cámara."
   },
   "fr": {
     "Hear the first line": "Écouter la première phrase",
@@ -101,7 +113,11 @@
     "Camera rolling": "Ça tourne",
     "Stay a few more seconds": "Restez encore quelques secondes",
     "Scene #": "Scène #",
-    "# s elapsed": "# s écoulées"
+    "# s elapsed": "# s écoulées",
+    "We switched cameras to keep your film moving": "Nous avons changé de caméra pour continuer",
+    "Taking a little longer.": "Cela prend un peu plus de temps.",
+    "Your film is still being made.": "Votre film est toujours en cours.",
+    "Updated for your camera.": "Délai ajusté à votre caméra."
   },
   "de": {
     "Hear the first line": "Ersten Satz anhören",
@@ -127,7 +143,11 @@
     "Camera rolling": "Kamera läuft",
     "Stay a few more seconds": "Bleib noch ein paar Sekunden",
     "Scene #": "Szene #",
-    "# s elapsed": "# s vergangen"
+    "# s elapsed": "# s vergangen",
+    "We switched cameras to keep your film moving": "Wir haben die Kamera gewechselt und drehen weiter",
+    "Taking a little longer.": "Es dauert etwas länger.",
+    "Your film is still being made.": "Dein Film wird weiter produziert.",
+    "Updated for your camera.": "Zeit für deine Kamera aktualisiert."
   },
   "it": {
     "Hear the first line": "Ascolta la prima frase",
@@ -153,7 +173,11 @@
     "Camera rolling": "Si gira",
     "Stay a few more seconds": "Resta ancora qualche secondo",
     "Scene #": "Scena #",
-    "# s elapsed": "# s trascorsi"
+    "# s elapsed": "# s trascorsi",
+    "We switched cameras to keep your film moving": "Abbiamo cambiato videocamera per continuare a girare",
+    "Taking a little longer.": "Serve ancora un po’ di tempo.",
+    "Your film is still being made.": "Il tuo film è ancora in lavorazione.",
+    "Updated for your camera.": "Tempo aggiornato per la tua videocamera."
   },
   "nl": {
     "Hear the first line": "Hoor de eerste zin",
@@ -179,7 +203,11 @@
     "Camera rolling": "Camera loopt",
     "Stay a few more seconds": "Blijf nog een paar seconden",
     "Scene #": "Scène #",
-    "# s elapsed": "# s verstreken"
+    "# s elapsed": "# s verstreken",
+    "We switched cameras to keep your film moving": "We wisselden van camera om door te filmen",
+    "Taking a little longer.": "Het duurt iets langer.",
+    "Your film is still being made.": "We maken je film nog steeds.",
+    "Updated for your camera.": "Tijd aangepast aan je camera."
   },
   "pl": {
     "Hear the first line": "Posłuchaj pierwszego zdania",
@@ -205,7 +233,11 @@
     "Camera rolling": "Kamera pracuje",
     "Stay a few more seconds": "Zostań jeszcze kilka sekund",
     "Scene #": "Scena #",
-    "# s elapsed": "Minęło # s"
+    "# s elapsed": "Minęło # s",
+    "We switched cameras to keep your film moving": "Zmieniliśmy kamerę, aby kontynuować zdjęcia",
+    "Taking a little longer.": "To potrwa trochę dłużej.",
+    "Your film is still being made.": "Twój film nadal powstaje.",
+    "Updated for your camera.": "Czas dostosowany do kamery."
   },
   "tr": {
     "Hear the first line": "İlk cümleyi dinle",
@@ -231,7 +263,11 @@
     "Camera rolling": "Kamera kayıtta",
     "Stay a few more seconds": "Birkaç saniye daha kal",
     "Scene #": "Sahne #",
-    "# s elapsed": "# sn geçti"
+    "# s elapsed": "# sn geçti",
+    "We switched cameras to keep your film moving": "Çekime devam etmek için kamerayı değiştirdik",
+    "Taking a little longer.": "Biraz daha uzun sürüyor.",
+    "Your film is still being made.": "Filminiz hâlâ hazırlanıyor.",
+    "Updated for your camera.": "Süre kameranıza göre güncellendi."
   },
   "ru": {
     "Hear the first line": "Послушать первую фразу",
@@ -257,7 +293,11 @@
     "Camera rolling": "Камера работает",
     "Stay a few more seconds": "Останьтесь ещё на несколько секунд",
     "Scene #": "Сцена #",
-    "# s elapsed": "Прошло # с"
+    "# s elapsed": "Прошло # с",
+    "We switched cameras to keep your film moving": "Мы сменили камеру, чтобы продолжить съёмку",
+    "Taking a little longer.": "Это займёт немного больше времени.",
+    "Your film is still being made.": "Ваш фильм всё ещё создаётся.",
+    "Updated for your camera.": "Время уточнено для вашей камеры."
   },
   "uk": {
     "Hear the first line": "Почути першу фразу",
@@ -283,7 +323,11 @@
     "Camera rolling": "Камера працює",
     "Stay a few more seconds": "Залиштеся ще на кілька секунд",
     "Scene #": "Сцена #",
-    "# s elapsed": "Минуло # с"
+    "# s elapsed": "Минуло # с",
+    "We switched cameras to keep your film moving": "Ми змінили камеру, щоб продовжити зйомку",
+    "Taking a little longer.": "Це займе трохи більше часу.",
+    "Your film is still being made.": "Ваш фільм ще створюється.",
+    "Updated for your camera.": "Час уточнено для вашої камери."
   },
   "ar": {
     "Hear the first line": "اسمع الجملة الأولى",
@@ -309,7 +353,11 @@
     "Camera rolling": "بدأ التصوير",
     "Stay a few more seconds": "ابقَ لبضع ثوانٍ أخرى",
     "Scene #": "المشهد #",
-    "# s elapsed": "مرّ # ث"
+    "# s elapsed": "مرّ # ث",
+    "We switched cameras to keep your film moving": "بدّلنا الكاميرا لمواصلة تصوير فيلمك",
+    "Taking a little longer.": "يستغرق الأمر وقتًا أطول قليلًا.",
+    "Your film is still being made.": "ما زلنا نعمل على فيلمك.",
+    "Updated for your camera.": "حدّثنا الوقت حسب الكاميرا."
   },
   "ur": {
     "Hear the first line": "پہلا جملہ سنیں",
@@ -335,7 +383,11 @@
     "Camera rolling": "کیمرہ چل رہا ہے",
     "Stay a few more seconds": "چند سیکنڈ مزید رکیں",
     "Scene #": "منظر #",
-    "# s elapsed": "# سیکنڈ گزرے"
+    "# s elapsed": "# سیکنڈ گزرے",
+    "We switched cameras to keep your film moving": "فلم جاری رکھنے کے لیے کیمرا بدلا",
+    "Taking a little longer.": "کچھ زیادہ وقت لگ رہا ہے۔",
+    "Your film is still being made.": "آپ کی فلم اب بھی بن رہی ہے۔",
+    "Updated for your camera.": "وقت کیمرے کے مطابق بدل گیا۔"
   },
   "hi": {
     "Hear the first line": "पहली पंक्ति सुनें",
@@ -361,7 +413,11 @@
     "Camera rolling": "कैमरा चालू है",
     "Stay a few more seconds": "कुछ सेकंड और रुकें",
     "Scene #": "दृश्य #",
-    "# s elapsed": "# सेकंड बीते"
+    "# s elapsed": "# सेकंड बीते",
+    "We switched cameras to keep your film moving": "फ़िल्म जारी रखने के लिए कैमरा बदला",
+    "Taking a little longer.": "थोड़ा और समय लग रहा है।",
+    "Your film is still being made.": "आपकी फ़िल्म अभी बन रही है।",
+    "Updated for your camera.": "कैमरे के अनुसार समय बदला।"
   },
   "id": {
     "Hear the first line": "Dengar kalimat pertama",
@@ -387,7 +443,11 @@
     "Camera rolling": "Kamera merekam",
     "Stay a few more seconds": "Tunggu beberapa detik lagi",
     "Scene #": "Adegan #",
-    "# s elapsed": "# dtk berlalu"
+    "# s elapsed": "# dtk berlalu",
+    "We switched cameras to keep your film moving": "Kami mengganti kamera untuk melanjutkan syuting",
+    "Taking a little longer.": "Perlu sedikit lebih lama.",
+    "Your film is still being made.": "Film Anda masih dibuat.",
+    "Updated for your camera.": "Waktu disesuaikan dengan kamera Anda."
   },
   "vi": {
     "Hear the first line": "Nghe câu đầu tiên",
@@ -413,7 +473,11 @@
     "Camera rolling": "Máy quay đang chạy",
     "Stay a few more seconds": "Ở lại thêm vài giây",
     "Scene #": "Cảnh #",
-    "# s elapsed": "Đã qua # giây"
+    "# s elapsed": "Đã qua # giây",
+    "We switched cameras to keep your film moving": "Đã đổi máy quay để tiếp tục",
+    "Taking a little longer.": "Cần thêm một chút thời gian.",
+    "Your film is still being made.": "Phim của bạn vẫn đang được làm.",
+    "Updated for your camera.": "Đã cập nhật theo máy quay."
   },
   "he": {
     "Hear the first line": "לשמוע את המשפט הראשון",
@@ -439,6 +503,10 @@
     "Camera rolling": "המצלמה פועלת",
     "Stay a few more seconds": "עוד כמה שניות",
     "Scene #": "סצנה #",
-    "# s elapsed": "עברו # שניות"
+    "# s elapsed": "עברו # שניות",
+    "We switched cameras to keep your film moving": "החלפנו מצלמה כדי להמשיך לצלם את הסרט",
+    "Taking a little longer.": "זה לוקח קצת יותר זמן.",
+    "Your film is still being made.": "אנחנו עדיין עובדים על הסרט שלך.",
+    "Updated for your camera.": "הזמן עודכן בהתאם למצלמה."
   }
 }

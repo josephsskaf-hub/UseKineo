@@ -32,8 +32,12 @@ export async function stream3112(compose: (send: (url: string) => void) => Promi
   }), { headers: { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'private, no-store' } })
 }
 
+export function isNdjson3112(type?: string | null) {
+  return type?.split(';', 1)[0].trim().toLowerCase() === 'application/x-ndjson'
+}
+
 export async function readCompose3112(response: Response, expected: string, show: (url: string) => void) {
-  if (!response.body || response.headers?.get('content-type') !== 'application/x-ndjson') return response
+  if (!response.body || !isNdjson3112(response.headers?.get('content-type'))) return response
   const reader = response.body.getReader(), decoder = new TextDecoder()
   let text = '', received = false
   for (;;) {

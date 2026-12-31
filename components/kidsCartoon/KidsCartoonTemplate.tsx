@@ -48,7 +48,7 @@ import { ShortSpeechHint } from './ShortSpeechHint'
 import { parseVideoQualityFailure, shortNarrationExit } from '@/lib/cinematic/qualityFailureUi'
 import { useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
 import { useFotosDaHistoria2812 } from '@/lib/create/useFilmeEmAndamento2812'
-import { motor3112 } from '@/lib/espera3112'
+import { esperaAtiva3112, motor3112 } from '@/lib/espera3112'
 import type { Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
@@ -305,7 +305,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const resumedDraft = useRef<string | null>(null)
   const submitting = useRef(false)
   const newWait = espera3112 && fluxoA && !!actor
-  const [order, setOrder] = useState<{ id: string; start: number; models: string[]; retry: boolean }>()
+  const [order, setOrder] = useState<{ id: string; start: number; models: string[]; retry: number; retryIds?: string }>()
   const [voice, setVoice] = useState<Historia2912>()
   const motorEspera = motor3112('seedance', order && (stage === 'clips' || stage === 'composing') ? order.models : [])
   const normalEspera = useNormal3112(newWait && ['starting', 'clips', 'composing'].includes(stage), motorEspera, duration, order?.id)
@@ -826,7 +826,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     const generationId = newGenerationId()
     if (newWait) {
       setSceneClips([])
-      setOrder({ id: generationId, start: Date.now(), models: [], retry: false })
+      setOrder({ id: generationId, start: Date.now(), models: [], retry: 0 })
     }
     guardarIdeiaDoDesenho(actor, generationId, editorDraft('review'))
     setStage('starting'); setError(null); setNeedPlans(false); setVideoUrl(null); setClips({ done: 0, total: 0 }); setComposePct(0)
@@ -914,7 +914,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   async function follow(r0: KidsRender) {
     let r = { ...r0 }
     if (newWait) setOrder(old => ({ id: r0.generationId, start: old?.id === r0.generationId ? old.start : r0.startedAt,
-      models: [...(r0.models ?? []), r0.model], retry: r0.retried > 0 }))
+      models: [...(r0.models ?? []), r0.model], retry: Math.max(old?.id === r0.generationId ? old.retry : 0, r0.retried) }))
     setSceneLines(r.captions) // KINEO-ESTREIA-3110
     try {
       if (!r.renderId) {
@@ -937,8 +937,17 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
             if (s.status === 404) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'clips_404'); return }
             continue
           }
-          if (newWait && (s.data.takeRepeated === true || s.data.recuperandoLongo || s.data.takeRepeated !== false && Array.isArray(s.data.sceneRetryIds) &&
-            s.data.sceneRetryIds.some((v, i) => v !== r.ids[i]))) setOrder(old => old && !old.retry ? { ...old, retry: true } : old)
+          if (newWait) {
+            const ids = s.data.sceneRetryIds
+            const changed = Array.isArray(ids) && ids.some((v, i) => v !== r.ids[i])
+            const key = changed && s.data.takeRepeated == null ? JSON.stringify(ids) : undefined
+            const count = typeof s.data.takeRetries === 'number' ? s.data.takeRetries : Number(!!(s.data.takeRepeated || s.data.recuperandoLongo))
+            if (count || key) setOrder(old => {
+              if (!old || old.id !== r.generationId) return old
+              if (key && key !== old.retryIds) return { ...old, retry: old.retry + 1, retryIds: key }
+              return count > old.retry ? { ...old, retry: count } : old
+            })
+          }
           const list = Array.isArray(s.data.clips) ? s.data.clips as { status?: string; url?: string | null }[] : []
           const total = typeof s.data.total === 'number' ? s.data.total : r.ids.length
           setClips({ done: typeof s.data.done === 'number' ? s.data.done : 0, total })
@@ -963,7 +972,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               } catch { /* melhor esforço: a cena segue fora, como no /generate */ }
             }
             save(r)
-            if (changed) { if (newWait) setOrder(old => old && { ...old, retry: true }); r = { ...r, ids: next }; save(r); continue }
+            if (changed) { if (newWait) setOrder(old => old && { ...old, retry: old.retry + 1 }); r = { ...r, ids: next }; save(r); continue }
           }
           const done = list.filter((c) => c.status === 'done' && typeof c.url === 'string' && c.url).map((c) => c.url as string)
           if (done.length === 0) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'all_clips_failed'); return }
@@ -1118,7 +1127,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       key: `k${i}`,
       label: `${translate('Scene')} ${i + 1}`,
       status: pronta ? 'ready' as const : c?.status === 'failed' ? (stage === 'clips' ? 'failed' as const : 'waiting' as const) : stage === 'clips' ? 'working' as const : 'waiting' as const,
-      url: pronta && !newWait ? c!.url : null,
+      url: pronta && !espera3112 && !esperaAtiva3112(false) ? c!.url : null,
       posterUrl: char.portrait || null,
     }
   }).filter((it) => stage !== 'composing' || it.status === 'ready')

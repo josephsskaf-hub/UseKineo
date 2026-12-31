@@ -50,6 +50,7 @@ async function server(order, cookie, preview=false, owner=userId, overrides={}) 
   const pure = loader()
   const load = loader({...mocks,
     '@/lib/cinematic/terminaSemAba3112':pure('lib/cinematic/terminaSemAba3112'),
+    '@/lib/espera3112':pure('lib/espera3112'),
     '@/lib/cinematic/classicDryRun':{isDryRunAccount:()=>false},
     '@/lib/navigation/studioEntry':pure('lib/navigation/studioEntry'),
     '@/lib/create/homeFilmSignupReceipt':pure('lib/create/homeFilmSignupReceipt'),

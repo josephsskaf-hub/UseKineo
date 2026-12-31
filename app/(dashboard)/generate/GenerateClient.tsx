@@ -402,6 +402,7 @@ import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/Outr
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { motor3112 } from '@/lib/espera3112'
+import { isNdjson3112, readCompose3112 } from '@/lib/preview3112'
 import { Espera3112, useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
@@ -1949,7 +1950,15 @@ export default function GenerateClient({
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
   const [early3112, setEarly3112] = useState<{ id: string; url: string }>()
   const [sent3112, setSent3112] = useState<string | null>(null)
-  const [retry3112, setRetry3112] = useState<string | null>(null)
+  const [retry3112, setRetry3112] = useState<{ id: string; count: number }>()
+  function noteRetry3112(id: string | null, reported?: number) {
+    if (!id) return
+    setRetry3112(old => {
+      const count = old?.id === id ? old.count : 0
+      if (reported !== undefined && reported <= count) return old
+      return { id, count: reported ?? count + 1 }
+    })
+  }
   const avatarPollErrorsRef = useRef(0)
   const activeRenderRestoreCheckedRef = useRef(false)
   const activeRenderRestoreResolvedRef = useRef(false)
@@ -5497,12 +5506,12 @@ export default function GenerateClient({
         falPollErrorsRef.current = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
-        if (newWait && data.takeRepeated === true) setRetry3112(generationId)
+        if (newWait && data.takeRepeated === true) noteRetry3112(generationId, data.takeRetries ?? 1)
         if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
           data.sceneRetryIds.every((id: unknown) => id === null || typeof id === 'string' && id.length > 0) &&
           data.sceneRetryIds.some((id: string | null, i: number) => id !== falRequestIds[i])) {
-          if (newWait && data.takeRepeated !== false) setRetry3112(generationId)
+          if (newWait && data.takeRepeated == null) noteRetry3112(generationId)
           setFalRequestIds(data.sceneRetryIds as (string | null)[])
           return
         }
@@ -5514,7 +5523,7 @@ export default function GenerateClient({
             ? kling4PaidReplacement(data.replacement, generationId!)
             : kling4TrialReplacement(data.replacement, generationId!)
           if (!replacement) { scheduleNextPoll(6000); return }
-          if (newWait) setRetry3112(generationId)
+          if (newWait && data.takeRepeated !== true) noteRetry3112(generationId)
           const nextIds = replacement.fal_request_ids as (string | null)[]
           falModelRef.current = typeof replacement.fal_model === 'string' ? replacement.fal_model : ''
           falModelsRef.current = replacement.fal_models as string[]
@@ -5597,7 +5606,6 @@ export default function GenerateClient({
                 const rj = await rr.json().catch(() => ({}))
                 if (rr.ok && typeof rj.requestId === 'string') {
                   nextIds[fi] = rj.requestId
-                  if (newWait) setRetry3112(generationId)
                   changed = true
                   console.log(`[generate] hollywood scene ${fi + 1} re-submitted (retry) → ${rj.requestId}`)
                 }
@@ -5606,6 +5614,7 @@ export default function GenerateClient({
               }
             }
             if (changed) {
+              if (newWait) noteRetry3112(generationId)
               setFalRequestIds(nextIds) // reinicia o polling com os ids novos
               return
             }
@@ -7194,8 +7203,7 @@ export default function GenerateClient({
                   ? { 'x-kineo-first-look': '1', ...(newWait ? { 'x-kineo-wait': 'early' } : {}) } : {}) },
               body: JSON.stringify(composePayload),
             })
-            if (newWait && res.headers?.get('content-type') === 'application/x-ndjson') {
-              const { readCompose3112 } = await import('@/lib/preview3112')
+            if (newWait && isNdjson3112(res.headers?.get('content-type'))) {
               res = await readCompose3112(res, clipUrls[0], url => {
                 if (!cancelled && composeGenerationId && composeGenerationId === generationAttemptRef.current)
                   setEarly3112({ id: composeGenerationId, url })
@@ -18643,7 +18651,7 @@ export default function GenerateClient({
                   motor: motorEspera, normal: normalEspera, pending: !!pendingFilm,
                   sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,
                   script: structuredScriptRef.current ?? submitted?.topic ?? prompt,
-                  retry: recuperandoLongo || firstLook.refilming || retry3112 === generationAttemptRef.current,
+                  retry: Math.max(Number(!!(recuperandoLongo || firstLook.refilming)), retry3112?.id === generationAttemptRef.current ? retry3112?.count ?? 0 : 0),
                   voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
                 } : undefined}
                 firstLook={firstLook.panel}

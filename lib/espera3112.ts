@@ -18,34 +18,47 @@ export function motor3112(selected: string, models: string[]) {
 }
 
 // A changed provider ID may also be a race. Only the signed retry receipt confirms a second take.
-export function repetiu3112(trial: unknown) {
-  const motor = (trial as { motor_2912?: { reenvio?: string; segundaChance?: { estado?: string } } } | null)?.motor_2912
-  return motor?.reenvio === 'aceito' || motor?.segundaChance?.estado === 'aceito'
+export function retryCount3112(trial: unknown) {
+  const motor = (trial as { motor_2912?: { reenvio?: string; reenviosFala?: number; segundaChance?: { estado?: string } } } | null)?.motor_2912
+  const accepted = motor?.reenvio === 'aceito' ? Math.max(1, motor.reenviosFala ?? 1) : 0
+  return accepted + Number(motor?.segundaChance?.estado === 'aceito')
+}
+export const repetiu3112 = (trial: unknown) => retryCount3112(trial) > 0
+
+type Sample = readonly Record<string, unknown>[]
+function secondsFor(row: Record<string, unknown>, duration: number) {
+  const { ate_resposta_ms: end, pedido_ms: start } = row
+  if (row.duracao !== duration || typeof end !== 'number' || typeof start !== 'number') return null
+  const seconds = (end - start) / 1000
+  return start >= 0 && seconds > 0 && seconds <= 86400 ? seconds : null
 }
 
-// Before dispatch the Standard picker does not identify the provider. Use the
-// most frequent recorded provider for that duration, never a pooled percentile.
-export function normal3112(rows: readonly Record<string, unknown>[], motor: string, duration: number) {
+export function normal3112(rows: Sample, motor: string, duration: number) {
   if (motor !== 'standard') return percentil75(rows, motor, duration)
   const counts = new Map<string, number>()
+  let total = 0
   for (const row of rows) {
-    const id = row.motor
-    if (typeof id !== 'string' || !['omni','seedance','kling4','h3_max_turbo'].includes(id)) continue
-    if (percentil75([row], id, duration) !== null) counts.set(id, (counts.get(id) ?? 0) + 1)
+    if (typeof row.motor !== 'string' || secondsFor(row, duration) === null) continue
+    total++
+    counts.set(row.motor, (counts.get(row.motor) ?? 0) + 1)
   }
-  const common = [...counts].sort((a,b) => b[1] - a[1])[0]?.[0]
-  return common ? percentil75(rows, common, duration) : null
+  let longest: number | null = null
+  for (const [id, count] of counts) {
+    if (count * 5 < total) continue
+    const value = percentil75(rows, id, duration)
+    if (value !== null) longest = Math.max(longest ?? 0, value)
+  }
+  return longest
 }
 
-export function percentil75(rows: readonly Record<string, unknown>[], motor: string, duration: number) {
+export function percentil75(rows: Sample, motor: string, duration: number) {
   const times: number[] = []
   for (const row of rows) {
-    const { ate_resposta_ms: end, pedido_ms: start } = row
-    if (row.motor !== motor || row.duracao !== duration || typeof end !== 'number' || typeof start !== 'number') continue
-    const seconds = (end - start) / 1000
-    if (start >= 0 && seconds > 0 && seconds <= 86400) times.push(seconds)
+    if (row.motor !== motor) continue
+    const seconds = secondsFor(row, duration)
+    if (seconds !== null) times.push(seconds)
   }
-  if (!times.length) return null
+  if (times.length < 10) return null
   times.sort((a, b) => a - b)
   return Math.ceil(times[Math.ceil(times.length * 0.75) - 1])
 }
@@ -55,30 +68,47 @@ export const referencia3112 = (motor: string, duration: number) =>
   ['standard', 'seedance', 'omni', 'h3_max_turbo'].includes(motor) && duration === RENDER_WAIT_MEASUREMENT.durationSec
     ? Math.ceil(RENDER_WAIT_MEASUREMENT.p90Min) * 60 : 10 * 60
 
-export type Clock = { elapsed: number; target: number | null; retryAt?: number; motor?: string; progress?: number; origin?: number; fallback?: boolean }
-export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean, motor = 'standard', fallback = false): Clock {
+export type Clock = {
+  elapsed: number; target: number | null; motor?: string; progress?: number; fallback?: boolean
+  attempts?: number; switches?: number; notice?: 'switch' | 'retry' | 'estimate'; noticeAt?: number
+}
+
+export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false): Clock {
   const seconds = Math.max(previous.elapsed, Math.floor(elapsed))
+  const attempts = Math.max(previous.attempts ?? 0, Number(retry) || 0)
+  const delta = attempts - (previous.attempts ?? 0)
   const changed = previous.motor && previous.motor !== motor
-  const firstRetry = retry && previous.retryAt === undefined
-  const origin = changed ? (previous.motor === 'standard' && !firstRetry ? 0 : seconds) : previous.origin ?? 0
-  let target = previous.target
-  if ((changed || (previous.fallback && !fallback && previous.retryAt === undefined)) && estimate) {
-    // Identifying the initial Standard provider is not a fresh dispatch.
-    target = origin + estimate
-  } else if (previous.retryAt === undefined && estimate) {
-    target = Math.min(target ?? Infinity, origin + estimate)
+  const switched = changed && (previous.motor !== 'standard' || delta > 0)
+  let target = previous.target ?? estimate
+  let notice = previous.notice, noticeAt = previous.noticeAt
+  if (switched) {
+    target = seconds + (estimate ?? 600)
+    notice = 'switch'
+    noticeAt = seconds
+  } else if (delta > 0) {
+    target = (target ?? seconds) + delta * 120
+    notice = 'retry'
+    noticeAt = seconds
+  } else if (estimate && !attempts && !previous.switches && (changed || (previous.fallback && !fallback))) {
+    if (estimate > (target ?? Infinity)) {
+      notice = 'estimate'
+      noticeAt = seconds
+    }
+    target = estimate
   }
-  if (firstRetry && !changed) target = Math.max(target ?? seconds, seconds) + 60
   const progress = Math.max(previous.progress ?? 3, Math.min(97, Math.round(100 * seconds / (target || 600))))
-  return { elapsed: seconds, target, progress, motor, origin, fallback, retryAt: firstRetry ? seconds : previous.retryAt }
+  return { elapsed: seconds, target, progress, motor, fallback, attempts, switches: (previous.switches ?? 0) + Number(!!switched), notice, noticeAt }
+}
+
+export function minutes3112(clock: Clock) {
+  return Math.max(1, Math.ceil(((clock.target ?? 600) - clock.elapsed) / 60))
 }
 
 export function tempo3112(clock: Clock) {
   const left = (clock.target ?? 600) - clock.elapsed
-  if (left < -45) return 'Taking a little longer than usual.'
-  if (left < 40) return 'Almost there'
-  const minutes = Math.max(1, Math.round(left / 60))
-  return minutes === 1 ? 'About 1 min left' : 'About # min left'
+  if (left <= -15) return 'Taking a little longer.'
+  if (left <= 30) return 'Almost there'
+  return minutes3112(clock) === 1 ? 'About 1 min left' : 'About # min left'
 }
 
 export function retryNotice3112(storage: Pick<Storage, 'getItem' | 'setItem'>, id: string) {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
-import { momento3112, primeiraFrase3112, referencia3112, retryNotice3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
+import { minutes3112, momento3112, primeiraFrase3112, referencia3112, retryNotice3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
 import { medirEspera3112, carregarVoz3112, type FotoDaEspera, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { useFluxoCopy } from './useFluxoCopy'
 import { storyboard3112 } from '@/lib/storyboard3112'
@@ -14,7 +14,7 @@ const useNoticeEffect = typeof window === 'undefined' ? useEffect : useLayoutEff
 export type Wait = {
   id: string; start?: number | null; duration: number; motor: string
   script: string; sent: boolean; pending: boolean; normal: number | null
-  retry: boolean; voice?: Historia2912 | null; checkedClip?: string
+  retry: boolean | number; voice?: Historia2912 | null; checkedClip?: string
 }
 type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean; touched?: Moment[] }
 
@@ -122,17 +122,19 @@ export function Espera3112({ wait, surface, photos, notify }: {
   const beforeSend = wait.sent ? memory.beforeSend ?? 0 : elapsed
   const estimate = wait.normal ?? referencia3112(wait.motor, wait.duration)
   const prior = memory.clock
-  const clock = tick3112(prior, elapsed - beforeSend, estimate, retry && !hidden, wait.motor, wait.normal == null)
+  const clock = tick3112(prior, elapsed - beforeSend, estimate, retry, wait.motor, wait.normal == null)
   const label = tempo3112(clock)
-  const late = label === 'Taking a little longer than usual.'
-  const eta = t(label).replace('#', String(Math.max(1, Math.round(((clock.target ?? estimate) - clock.elapsed) / 60))))
-  const [notice, showNotice] = useState(false)
+  const late = label === 'Taking a little longer.'
+  const eta = t(label).replace('#', String(minutes3112(clock)))
+  const key = clock.notice ? [id, clock.notice, clock.switches, clock.attempts].join(':') : ''
+  const [notice, showNotice] = useState<{ key: string; at: number }>()
   useNoticeEffect(() => {
-    if (clock.retryAt === undefined || hidden) return
-    try { if (retryNotice3112(localStorage, id)) showNotice(true) } catch { /* no persistent storage */ }
-  }, [clock.retryAt, hidden, id])
-  const again = notice && clock.retryAt !== undefined && clock.elapsed - clock.retryAt < 12
-  const title = again ? t('Filming again') + ' · ' + eta : eta
+    if (!key || hidden) return
+    try { if (!retryNotice3112(localStorage, key)) return } catch { /* optional */ }
+    showNotice({ key, at: clock.elapsed })
+  }, [key, hidden]) // eslint-disable-line react-hooks/exhaustive-deps
+  const explain = notice?.key === key && clock.elapsed - notice.at < 12
+  const title = explain && clock.notice === 'retry' ? t('Filming again') + ' · ' + eta : eta
   const portrait = photos.find(f => f.cena === 0) ?? photos.find(f => f.cena === 1)
   const second = photos.find(f => f.cena === 2 && f.url !== portrait?.url)
   const voice = wait.voice?.geracao === id ? wait.voice : null
@@ -172,7 +174,7 @@ export function Espera3112({ wait, surface, photos, notify }: {
     memory.beforeSend = beforeSend
     memory.heard = heard
     save()
-  }, [elapsed, clock.target, clock.motor, clock.retryAt, beforeSend, heard, memory, save]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [elapsed, clock.target, clock.motor, clock.noticeAt, clock.attempts, clock.fallback, beforeSend, heard, memory, save]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function record(kind: 'espera_momento_visto' | 'espera_momento_tocado', name: Moment) {
     if (document.hidden) return
@@ -221,7 +223,13 @@ export function Espera3112({ wait, surface, photos, notify }: {
             : !hidden && <Voice voice={voice} line={line} touched={() => record('espera_momento_tocado', 'line')} finish={() => finish(true)} />
           : null}
       </div>
-      <div className="ew-note" role="status">{again ? <p>{t('The first take failed.')}<br />{t("We're filming it again:")}<br />{eta}</p> : late && !stay ? <p>{t('You can close this page.')}<br />{t("We'll email you when it's ready.")}</p> : stay ? <p>{t('Stay a few more seconds')}</p> : notify}</div>
+      <div className="ew-note" role="status">
+        {late ? <p>{t('Your film is still being made.')}</p>
+          : explain && clock.notice === 'switch' ? <p>{t('We switched cameras to keep your film moving')}</p>
+          : explain && clock.notice === 'estimate' ? <p>{t('Updated for your camera.')}</p>
+          : explain ? <p>{clock.attempts === 1 && <>{t('The first take failed.')}<br /></>}{t("We're filming it again:")}<br />{eta}</p>
+          : stay ? <p>{t('Stay a few more seconds')}</p> : notify}
+      </div>
     </div>
     <div className="ew-frame">
       {!displayed && (!motion || playingClip !== motion) && <div className="ew-story" key={index} aria-live="polite">

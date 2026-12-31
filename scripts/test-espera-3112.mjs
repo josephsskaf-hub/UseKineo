@@ -1,11 +1,16 @@
-﻿// Offline. node scripts/test-espera-3112.mjs [--photos]
+﻿// Offline. node scripts/test-espera-3112.mjs [--public] [--compare] [--photos]
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawnSync, execFileSync } from 'node:child_process'
 import ts from 'typescript'
-const read = path => readFileSync(path, 'utf8')
+import { mundoDaRota, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
+const publicMode=process.argv.includes('--public')
+const read = path => {
+  const source=readFileSync(path,'utf8')
+  return path==='lib/espera3112.ts' && publicMode ? source.replace(": Release = 'internal'",": Release = 'public'") : source
+}
 const compare=process.argv.includes('--compare')
 const baseline=path=>compare?execFileSync('git',['show','2dcfe52eb:'+path],{encoding:'utf8',windowsHide:true}):read(path)
 const code = (path, text = read(path)) => {
@@ -16,6 +21,8 @@ const code = (path, text = read(path)) => {
   return result.outputText
 }
 const core = 'lib/espera3112.ts'
+assert.match(readFileSync(core,'utf8'),/ESPERA_QUE_PRENDE_3112: Release = 'internal'/)
+console.log(publicMode?'public (simulated)':'internal')
 const compile = (text) => {
   const exports = {}
   Function('exports', 'require', code(core, text))(exports, () => measurement)
@@ -70,7 +77,8 @@ checkStage('components/kidsCartoon/KidsCartoonTemplate.tsx','cartoon')
 checkStage('app/(dashboard)/generate/GenerateClient.tsx','film')
 console.log('React entry points: Film + Cartoon OK')
 function verify(m) {
-  assert.equal(m.esperaAtiva3112(false), false)
+  assert.equal(m.esperaAtiva3112(false), publicMode)
+  assert.equal(m.esperaAtiva3112(false,'internal'),false)
   assert.equal(m.esperaAtiva3112(true), true)
   assert.equal(m.esperaAtiva3112(true, 'off'), false)
   assert.equal(m.esperaAtiva3112(false, 'public'), true)
@@ -78,13 +86,17 @@ function verify(m) {
   assert.equal(m.repetiu3112({motor_2912:{reenvio:'enviando'}}),false)
   assert.equal(m.repetiu3112({motor_2912:{reenvio:'aceito'}}),true)
   assert.equal(m.repetiu3112({motor_2912:{segundaChance:{estado:'aceito'}}}),true)
-  const rows = [170, 200, 180, 190].map(s => ({ motor: 'omni', duracao: 15, pedido_ms: 6000, ate_resposta_ms: 6000 + s * 1000 }))
-  rows.push({ ...rows[0], duracao: 30 }, { ...rows[0], motor: 'kling4' })
-  assert.equal(m.normal3112(rows,'standard',15),190)
-  assert.equal(m.normal3112(rows,'standard',45),null)
-  assert.equal(m.percentil75(rows, 'omni', 15),190)
-  assert.equal(m.percentil75(rows, 'omni', 30), 170)
-  assert.equal(m.percentil75(rows, 'kling4', 30), null)
+  assert.equal(m.retryCount3112({motor_2912:{reenvio:'aceito',reenviosFala:2}}),2)
+  const sample=(n,motor,s)=>Array.from({length:n},(_,i)=>({motor,duracao:15,pedido_ms:6000,ate_resposta_ms:6000+(s+i)*1000}))
+  const rows=sample(12,'omni',170)
+  assert.equal(m.normal3112(rows,'standard',15),178)
+  assert.equal(m.percentil75(rows,'omni',30),null)
+  assert.equal(m.percentil75(rows,'kling4',15),null)
+  assert.equal(m.percentil75(rows.slice(0,9),'omni',15),null)
+  assert.equal(m.percentil75(rows.slice(0,10),'omni',15),177)
+  const pool=[...sample(38,'omni',120),...sample(12,'kling4',210),...sample(10,'h3',400)]
+  assert.equal(m.normal3112(pool,'standard',15),218)
+  assert.equal(m.normal3112(pool,'standard',45),null)
   assert.equal(m.referencia3112('standard', 30), 600)
   assert.equal(m.referencia3112('standard', 15), 300)
   const start=m.tick3112({elapsed:0,target:null},0,150,false,'omni')
@@ -94,6 +106,12 @@ function verify(m) {
   const last=m.tick3112(start,100,150,false,'omni')
   const switched=m.tick3112(last,101,220,true,'kling4')
   assert.equal(switched.target,321)
+  assert.equal(switched.notice,'switch')
+  assert.equal(m.tick3112(switched,102,220,true,'kling4').noticeAt,101)
+  const take=m.tick3112(start,60,150,1,'omni')
+  assert.equal(take.target,270)
+  assert.equal(m.tick3112(take,290,150,2,'omni').target,390)
+  assert.equal(m.tick3112(take,65,150,2,'omni').target,390)
   assert.equal(m.tick3112(switched,102,220,true,'kling4').target,321)
   assert.ok(switched.progress >= last.progress)
   const back=m.tick3112(switched,120,150,true,'omni')
@@ -105,8 +123,8 @@ function verify(m) {
   assert.equal(m.motor3112('seedance', ['google/gemini-omni-flash/v1.2']), 'omni')
   assert.equal(m.tempo3112({ target: 120, elapsed: 0 }), 'About # min left')
   assert.equal(m.tempo3112({ target: 120, elapsed: 60 }), 'About 1 min left')
-  assert.equal(m.tempo3112({ target: 120, elapsed: 165 }), 'Almost there')
-  assert.equal(m.tempo3112({target:120,elapsed:166}),'Taking a little longer than usual.')
+  for(const [left,min] of [[61,2],[120,2],[121,3]])assert.equal(m.minutes3112({target:left,elapsed:0}),min)
+  for(const [left,label] of [[31,'About 1 min left'],[30,'Almost there'],[-14,'Almost there'],[-15,'Taking a little longer.']]) assert.equal(m.tempo3112({target:120,elapsed:120-left}),label)
   const line = m.primeiraFrase3112(voice)
   assert.ok(line)
   assert.equal(line.end, 4.35)
@@ -132,7 +150,7 @@ function verify(m) {
     let state = { elapsed: 0, target: null }
     for (let sec = 0; sec <= 240; sec++) {
       state = m.tick3112(state, sec, sec > 75 ? 350 : target, retry && sec >= 98)
-      assert.equal(state.target, target + (retry && sec >= 98 ? 60 : 0))
+      assert.equal(state.target, target + (retry && sec >= 98 ? 120 : 0))
       assert.equal(state.elapsed, sec)
       assert.doesNotMatch(m.tempo3112(state), /\b0\b/)
       if (sec === 104) state = JSON.parse(JSON.stringify(state))
@@ -155,13 +173,14 @@ for(const messages of Object.values(dict)) {
 }
 verify(compile(read(core)))
 const mutants = [
-  ["b[1] - a[1]","a[1] - b[1]"],
+  ['count * 5 < total','count * 5 <= total'],['count * 5 < total','false'],['Math.max(longest ?? 0','Math.min(longest ?? Infinity'],['times.length < 10','times.length < 9'],
   ["motor?.reenvio === 'aceito'", "motor?.reenvio === 'enviando'"],
   ["mode === 'internal' && internal","mode === 'internal'"], ['second >= 50','second >= 51'],
   ['second >= 75','second >= 74'], ['if (motion)','if (false)'], ['if (ready)','if (false)'],
   ['row.motor !== motor','false'], ['row.duracao !== duration','false'],
-  ['Math.min(target ?? Infinity, origin + estimate)','estimate'], ['+ 60','+ 120'], ['retry && previous.retryAt === undefined','retry'],
-  ['times.length * 0.75','times.length * 0.5'],['left < -45','left < -46'],
+  ['delta * 120','delta * 60'],['else if (delta > 0)','else if (delta > 0 && !previous.attempts)'],['motor.reenviosFala ?? 1','1'],
+  ['times.length * 0.75','times.length * 0.5'],['left <= -15','left < -15'],['left <= 30','left < 30'],
+  ['Math.ceil(((clock.target','Math.round(((clock.target'],["notice = 'switch'","notice = 'retry'"],
   ['previous.motor !== motor','false'],['previous.progress ?? 3','3'],['if (storage.getItem(key))','if (false)'],
   ['first.start + 5','first.start + 8'], ['voice.cenas[1] ?? Infinity','Infinity'],
   ['voice.palavras[words.length]?.start ?? Infinity','Infinity'], ['if (boundary >= 0) { found','if (false) { found'],
@@ -183,6 +202,16 @@ function offline(path, deps={}, globals={}, text=read(path)) {
 const waitPath='app/api/film-preview/wait/route.ts', firstPath='app/api/film-preview/first/route.ts'
 const photosPath='lib/growth/fotosDaEspera2712.ts', previewPath='lib/preview3112.ts'
 const waitModel=compile(read(core))
+const example=waitModel.tick3112({elapsed:0,target:null},0,180,0,'omni')
+for(const at of [0,60,150,195]){
+  const clocks=['normal','retry','switch'].map(kind=>{
+    const switched=at>=60&&kind==='switch', motor=switched?'kling4':'omni', seconds=Number(kind==='retry'&&at>=60)
+    const state=waitModel.tick3112(example,Math.min(at,60),180,seconds,motor)
+    const clock=waitModel.tick3112(state,at,180,seconds,motor)
+    return waitModel.tempo3112(clock).replace('#',waitModel.minutes3112(clock))
+  })
+  console.log(at,...clocks)
+}
 const react=(await import('react')).default
 const {renderToStaticMarkup}=await import('react-dom/server')
 const stagePath='components/premiere/Premiere.tsx', viewPath='components/fluxoA/Espera3112.tsx'
@@ -205,6 +234,36 @@ for(const surface of ['film','cartoon']) {
   assert.throws(()=>proofStage(surface,text.replace('wait={props.wait3112}',"wait={{...props.wait3112,checkedClip:items[0].url}}")),assert.AssertionError)
 }
 const preview=read(previewPath)
+assert.ok(read('app/create/[tab]/page.tsx').includes('espera3112={!!user && esperaAtiva3112(contaDaCasaExata(user.email))}'))
+async function mime(text,client) {
+  const {isNdjson3112,readCompose3112}=offline(previewPath,{}, {},text)
+  const gate=client.match(/if \((newWait && [^\n]+)\) \{\s*res = await readCompose3112/)[1]
+  for(const type of ['application/x-ndjson','application/x-ndjson; charset=utf-8','application/x-ndjson-other']) {
+    const res=new Response('{"checkedClip":"one"}\n{"status":200,"body":"done"}',{headers:{'Content-Type':type}})
+    const ok=!type.endsWith('other')
+    assert.equal(Function('newWait','isNdjson3112','res','return '+gate)(false,isNdjson3112,res),false)
+    assert.equal(Function('newWait','isNdjson3112','res','return '+gate)(true,isNdjson3112,res),ok)
+    const urls=[]
+    const result=await readCompose3112(res,'one',url=>urls.push(url))
+    assert.deepEqual(urls,ok?['one']:[])
+    if(ok)assert.equal(await result.text(),'done')
+  }
+}
+const clientSource=read('app/(dashboard)/generate/GenerateClient.tsx')
+await mime(preview,clientSource)
+await assert.rejects(mime(preview.replace(".split(';', 1)[0]",''),clientSource),assert.AssertionError)
+await assert.rejects(mime(preview,clientSource.replace("isNdjson3112(res.headers?.get('content-type'))","res.headers?.get('content-type') === 'application/x-ndjson'")),assert.AssertionError)
+function cartoonGate(text) {
+  const expr=text.match(/url: (pronta .*? : null),/)[1].replace('c!.','c.')
+  const enabled=waitModel.esperaAtiva3112(!publicMode)
+  const url=Function('pronta','espera3112','esperaAtiva3112','c','return '+expr)
+  assert.equal(url(true,enabled,waitModel.esperaAtiva3112,{url:'#raw'}),null)
+  assert.equal(url(true,false,waitModel.esperaAtiva3112,{url:'#raw'}),publicMode?null:'#raw')
+}
+const cartoonSource=read('components/kidsCartoon/KidsCartoonTemplate.tsx')
+cartoonGate(cartoonSource)
+assert.throws(()=>cartoonGate(cartoonSource.replace('pronta && !espera3112 && !esperaAtiva3112(false)','pronta')),assert.AssertionError)
+
 async function verdictProof(text) {
   let now=0, expire
   const {earlyCheck3112}=offline(previewPath,{}, {Date:{now:()=>now},setTimeout:(fn,ms)=>{assert.equal(ms,8000);expire=fn},clearTimeout(){}},text)
@@ -258,7 +317,7 @@ async function admission(overrides={}, internal=true) {
   return [calls,published,!!original]
 }
 assert.deepEqual(await admission(),[1,['one'],false])
-assert.deepEqual(await admission({},false),[1,[],true])
+assert.deepEqual(await admission({},false),publicMode?[1,['one'],false]:[1,[],true])
 for(const opts of [{clipUrls:['other']},{clipUrls:['one','two']},{falaPedida2611:true},{desenhoDoClaim:()=>true},
   {claimEhMultiBloco0912:()=>true},{authenticatedUserId:'stranger'}]) assert.deepEqual(await admission(opts),[0,[],false])
 const owner='owner'
@@ -275,45 +334,94 @@ for(const fields of [{kling4_paid:true,quality:'cinematic_hollywood'},{kids_song
 }
 assert.ok(read(waitPath).includes("export const fetchCache = 'force-no-store'"))
 assert.match(read('app/api/events/route.ts'),/if \(name === 'espera_momento_tocado'\) \{[^]*?deliveryImpressionId\([^]*?ignoreDuplicates: true/)
-const id='a'.repeat(32)
+const id='22222222-3333-4444-8555-666666666666', uid='11111111-2222-4333-8444-555555555555'
+const {load}=mundoDaRota({usuario:{id:uid},tabelas:{events:[]},rede:async()=>{throw Error('unexpected network')}})
+const signing=load('@/lib/cinematic/claim')
+const storyPath='lib/ouveHistoriaServer2912.ts'
+const narration=Object.fromEntries(['cinematic/claim','vozDoFilmeCurto','narration/generoDoNarrador0112','textLanguage','scriptParser','vozGemini2212','kling4TrialScript','vozDoFilmeLongo2612','audioNoCliqueServer','compose'].map(name=>['@/lib/'+name,load('@/lib/'+name)]))
+function signed(kind,duration) {
+  const ids=duration===15?['one']:['one','two'], models=ids.map(()=>'seedance'), urls=ids.map(()=>null)
+  const r={quality:'cinematic_ai',generationId:id,voiceover_script:words.join(' '),language:'en',verbatim:true,
+    ...(kind==='long'?{}:{narration_voice:{vertical:null,speed_factor:1}}),kids_cartoon:kind==='cartoon',
+    ...(kind==='dialogue'?{kling4_trial:{fala_2511:true}}:{}),fal_request_ids:ids,fal_models:models,clip_word_starts:[0],duration}
+  const a={claimId:signing.cinematicClaimId(uid,id),userId:uid,generationId:id,fingerprint:signing.cinematicValueHash({}),creditCost:1,
+    quality:r.quality,engine:'seedance',status:'done',falRequestIds:ids,falModels:models,authorizedCompletedUrls:urls,responseHash:signing.cinematicValueHash(r)}
+  return {id:a.claimId,user_id:uid,session_id:id,name:signing.CINEMATIC_CLAIM_EVENT,path:signing.CINEMATIC_CLAIM_PATH,created_at:new Date().toISOString(),
+    metadata:{generation_id:id,status:a.status,fingerprint:a.fingerprint,credit_cost:1,quality:r.quality,engine:a.engine,fal_request_ids:ids,
+      fal_models:models,authorized_completed_urls:urls,response:r,response_hash:a.responseHash,authority:signing.signCinematicClaim(ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY,a)}}
+}
+
+async function refused(reason,text) {
+  const row=signed('narrated',15)
+  const saved=row.metadata.response
+  const db={}
+  const {historiaDoDono2912}=offline(storyPath,{...narration,
+    '@/lib/internalAccounts':{contaDaCasaExata:()=>!publicMode},
+    '@/lib/espera3112':{...waitModel,...(reason==='cut'?{primeiraFrase3112:()=>null}:{})},
+    '@/lib/cinematic/claim':{verifyCinematicClaimRow:()=>({ok:true,claim:{status:'done',userId:uid,generationId:id,startedAt:row.created_at,
+      quality:saved.quality,falRequestIds:['one'],response:{...saved,omni_multibloco_0612:reason==='speed'}}})},
+    '@/lib/vozDoFilmeLongo2612':{vozSeraRegravada2612:()=>reason==='retake',ritmoNaMontagem2612:()=>1.2},
+    '@/lib/compose':{...narration['@/lib/compose'],velocidadeDaPersonaNaTts1112:()=>1,lookupCachedVoiceover:async key=>
+      ({voiceoverUrl:'https://offline.invalid/voiceovers/cache/'+key+'.mp3',words:voice.palavras,audioDuration:9})}
+  },{},text)
+  const snapshot={row}
+  assert.equal(await historiaDoDono2912(db,ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY,{id:uid},id,true,snapshot),null)
+  assert.equal(snapshot.semHistoria,true,reason)
+}
+for (const [reason,anchor] of [['cut','if (!cut)'],['speed','!== 1)'],['retake','lingua: language, casa }))']]){
+  await refused(reason,read(storyPath))
+  await assert.rejects(refused(reason,read(storyPath).replace(anchor+' return terminal()',anchor+' return null')),assert.AssertionError)
+}
+async function timeoutProof(text) {
+  let now=0,next,requests=0
+  const lib=offline(photosPath,{}, {Date:{now:()=>now},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{}},text)
+  const stop=lib.vigiaDasFotos2712({line:true,geracao:()=>id,historia(){},recebe(){},escondida:()=>now>=30000&&now<90000,
+    busca:async()=>{requests++;return {ok:true,json:async()=>({singleClip:true})}}})
+  while(next&&next.at<=120000){const item=next;next=null;now=item.at;await item.fn()}
+  stop()
+  assert.equal(requests,2)
+}
+await timeoutProof(read(photosPath))
+await assert.rejects(timeoutProof(read(photosPath).replaceAll('90_000','120_000')),assert.AssertionError)
 const cases=[
-  ['narrated',15,100,44,20,10],['dialogue',15,100,null,20,10],
-  ['long',60,200,76,41,15],['cartoon',35,180,44,0,8],
+  ['narrated',15,100,44,20,12,6],['dialogue',15,100,null,20,9,3],
+  ['long',60,200,null,41,13,9],['cartoon',35,180,44,0,8,7],
 ]
-async function reads([kind,duration,clip,voiceAt],active,source=read(photosPath)) {
-  let now=0,next,queries=0,lines=0,cacheCold=0,heard=0
-  const cartoon=kind==='cartoon'
+async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath),warm=false,noPhotos=false,story=read(storyPath),route=read(waitPath)}={}) {
+  let now=0,next,queries=0,lines=0,heard=0
+  const cartoon=kind==='cartoon', row=signed(kind,duration), refresh=[]
   const clock={Date:class extends Date {static now(){return now}},setTimeout:(fn,ms)=>{next={fn,at:now+ms}},clearTimeout:()=>{next=null}}
-  const lib=offline(photosPath,{},clock,source)
-  const env={...clock,process:{env:{NEXT_PUBLIC_SUPABASE_URL:'offline',SUPABASE_SERVICE_ROLE_KEY:'offline'}}}
+  const env={Date:clock.Date,process:{env:ENV_FALSO}}
   const db={from(table){
     assert.equal(table,'events')
-    const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:n=>{
+    let filter
+    const q={select:()=>q,eq:(k,v)=>{if(k==='metadata->>duracao')filter=Number(v);return q},in:()=>q,gte:()=>q,order:()=>q,limit:n=>{
       queries++
-      if(n===500){cacheCold++;return {data:[]}}
-      const data=[{name:'cinematic_submission_claim'}]
-      for(const [cena,at] of [[0,32],[2,56]]) if(now>=at*1000)data.push({name:'cinematic_still_critic',metadata:{cena,url_final:'https://offline.invalid/'+cena,estado_final:'PASS'}})
+      if(filter){refresh.push([filter,n]);return {data:[]}}
+      const data=n===61?[row]:[]
+      for(const [cena,at] of [[0,32],[2,56]]) if(!noPhotos&&now>=at*1000&&(cena===0||duration!==15))data.push({name:'cinematic_still_critic',metadata:{cena,url_final:'https://offline.invalid/'+cena,estado_final:'PASS'}})
       return {data}
     }}
     return q
   }}
-  const deps={'next/server':{NextResponse:{json:b=>b}},'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'user'}}})}})},
-    '@supabase/supabase-js':{createClient:()=>db},'@/lib/internalAccounts':{contaDaCasaExata:()=>active},
-    '@/lib/engineLabel':{recordedFilmEngine:x=>x},'@/lib/espera3112':waitModel,'@/lib/growth/fotosDaEspera2712':lib,
-    '@/lib/ouveHistoriaServer2912':{historiaDoDono2912:async(_,secret,user,g,line,snapshot)=>{
-      if(!line)return null
-      assert.ok(snapshot.row)
-      if(!voiceAt)snapshot.semHistoria=true
-      return voiceAt&&now>=voiceAt*1000?{geracao:g}:null
-    }}}
+  const deps={'next/server':{NextResponse:{json:b=>b}},'@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:uid}}})}})},
+    '@supabase/supabase-js':{createClient:()=>db},'@/lib/internalAccounts':{contaDaCasaExata:()=>active&&!publicMode},
+    '@/lib/engineLabel':{recordedFilmEngine:x=>x},'@/lib/espera3112':waitModel}
+  const wait=offline(waitPath,deps,env,route)
+  const get=url=>wait.GET({nextUrl:new URL(url,'https://offline.invalid')})
+  const lib=offline(photosPath,{}, {...clock,fetch:async url=>({ok:true,json:()=>get(url)})},source)
+  deps['@/lib/growth/fotosDaEspera2712']=lib
+  deps['@/lib/ouveHistoriaServer2912']=offline(storyPath,{...narration,...deps,
+    '@/lib/compose':{...narration['@/lib/compose'],lookupCachedVoiceover:async key=>voiceAt&&now>=voiceAt*1000?
+      {words:voice.palavras,audioDuration:9,voiceoverUrl:'https://offline.invalid/voiceovers/cache/'+key+'.mp3'}:null}},env,story)
   const first=offline(firstPath,deps,env,active||source===read(photosPath)?read(firstPath):baseline(firstPath))
   if(active){
-    const wait=offline(waitPath,deps,env)
-    const request={nextUrl:new URL('https://offline.invalid/?motor=standard&duration='+duration)}
-    await wait.GET(request)
+    if(warm){await get('?motor=standard&duration=90');queries=0}
+    await lib.medirEspera3112(id,'standard',duration)
     now=599999
-    request.nextUrl.searchParams.set('motor','omni')
-    await wait.GET(request);assert.equal(cacheCold,1)
+    for(const d of [15,30,35,45,60,90])await get('?motor=omni&duration='+d)
+    assert.deepEqual(refresh,[15,30,35,45,60,90].map(d=>[d,60]))
+    assert.equal(queries,warm?0:6)
     now=0
   }
   if(!active&&cartoon){
@@ -329,20 +437,32 @@ async function reads([kind,duration,clip,voiceAt],active,source=read(photosPath)
     }})
   while(next&&next.at<clip*1000) {
     const current=next;next=null;now=current.at
-    assert.ok(now>=20000 && now<=180000)
     await current.fn()
   }
   stop()
-  if(active){assert.equal(heard,Number(!!voiceAt));if(!voiceAt)assert.equal(lines,1)}
+  if(active){
+    assert.equal(heard,Number(!!voiceAt),kind+' voice')
+    if(!voiceAt)assert.equal(lines,1,kind+' terminal')
+    assert.ok(queries<=(cartoon?8:15),kind+' budget '+queries)
+    now=600000
+    assert.equal((await get('?motor=standard&duration=15')).reads,6)
+    queries-=6
+  }
   return queries
 }
 for(const row of cases){
-  const today=await reads(row,false,baseline(photosPath)), fresh=await reads(row,true)
+  const today=await reads(row,false,{source:baseline(photosPath)}), fresh=await reads(row,true), warm=await reads(row,true,{warm:true})
   assert.equal(await reads(row,false),today)
-  console.log(row[0],today,fresh)
-  assert.deepEqual([today,fresh],row.slice(4))
+  console.log(row[0],today,fresh,warm)
+  assert.deepEqual([today,fresh,warm],row.slice(4))
+  for(const warm of [true,false])await reads(row,true,{noPhotos:true,warm})
 }
-await assert.rejects(reads(cases[1],true,read(photosPath).replace('j.semHistoria === true','false')),assert.AssertionError)
+const mutantReads=(i,opts)=>assert.rejects(async()=>assert.equal(await reads(cases[i],true,opts),cases[i][5]),assert.AssertionError)
+await mutantReads(2,{story:read(storyPath).replace('snapshot.semHistoria = true','snapshot.semHistoria = false')})
+await mutantReads(2,{source:read(photosPath).replace('j.semHistoria === true','false')})
+await mutantReads(0,{source:read(photosPath).replace('single === g','false')})
+await mutantReads(3,{noPhotos:true,source:read(photosPath).replace('cartoon ? 8 : 15','15')})
+for(const [a,b] of [['limit(60)','limit(500)'],['600_000','599_000'],['600_000','601_000'],['String(duration)',"'15'"]])await mutantReads(0,{route:read(waitPath).replace(a,b)})
 console.log('Safety, first response, cache, counted reads OK')
 
 const modules = {
@@ -432,7 +552,7 @@ function screen(voice, pics, mode) {
     if(photoEl)flushSync(()=>photoEl.dispatchEvent(new Event('load')))
     if(started){const v=started;started=null;flushSync(()=>v.dispatchEvent(new Event('playing')))}
   }
-  function reset(){flushSync(()=>root.render(null));sessionStorage.clear();localStorage.removeItem('kineo:retry:test');events=[];hidden=false}
+  function reset(){flushSync(()=>root.render(null));sessionStorage.clear();Object.keys(localStorage).filter(k=>k.startsWith('kineo:retry:test:')).forEach(k=>localStorage.removeItem(k));events=[];hidden=false}
   function visibility(value,sec){now=sec;hidden=value;flushSync(()=>document.dispatchEvent(new Event('visibilitychange')))}
   async function run(){
     reset()
@@ -502,7 +622,12 @@ function screen(voice, pics, mode) {
     reset();show(0,{duration:60,clipAt:900})
     check(!host.textContent.includes('elapsed')&&get('.ew-track i').style.width!=='0%','fallback')
     show(660,{duration:60,clipAt:900})
-    check(host.textContent.includes('Taking a little longer than usual.')&&host.textContent.includes('You can close this page.')&&host.textContent.includes("We'll email you when it's ready."),'late')
+    check(host.textContent.includes('Taking a little longer.')&&host.textContent.includes('Your film is still being made.'),'late')
+    reset();show(32,{motor:'omni'});show(60,{motor:'kling4'})
+    check(host.textContent.includes('We switched cameras to keep your film moving'),'switch')
+    visibility(true,61);show(65,{motor:'omni'});visibility(false,85)
+    check(host.textContent.includes('We switched cameras to keep your film moving'),'switch on return')
+    show(99,{motor:'omni'});check(!host.textContent.includes('We switched cameras'),'once')
     reset();show(32,{before:true});check(get('.fa-espera')&&!get('.ew-room'),'baseline')
     if(M.previous){
       for(const surface of ['film','cartoon']) for(const sec of [5,32,50,78,100]){
