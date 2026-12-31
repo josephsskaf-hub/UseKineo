@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/app/api/admin/_shared/db'
 import CeoClient from '@/app/(dashboard)/admin/ceo/CeoClient'
 import { Suspense } from 'react'
+import EstadoOmni from '@/components/admin/painel/EstadoOmni'
 import ClienteFantasma from '@/components/admin/painel/ClienteFantasma'
 import Painel from '@/components/admin/painel/Painel'
 
@@ -27,5 +28,5 @@ export default async function AdminPage({ searchParams }: { searchParams?: Recor
     }
     redirect(`/admin/clientes${resto.size ? `?${resto}` : ''}`)
   }
-  return <Painel><Suspense fallback={null}><ClienteFantasma /></Suspense></Painel>
+  return <Painel><Suspense fallback={null}><EstadoOmni /></Suspense><Suspense fallback={null}><ClienteFantasma /></Suspense></Painel>
 }
