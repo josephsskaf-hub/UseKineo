@@ -12,8 +12,8 @@ import { candidatoLeitor3012, impedimento3012, lerElenco3012, type ChamarLeitor3
 import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDupla3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
-import { comReacao3112, gestoSilencioso3112, MARCA_REACAO_3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
-import { deixa3012, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
+import { comReacao3112, reacoes3112, separarReacao3112, MARCA_REACAO_3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
+import { FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { ATRASO_3112_MS, conversaExplicita3112, EXTRA_3112_MS, solDasFalas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
@@ -884,17 +884,13 @@ export async function escreverDialogo2511(args: {
     if (regua === 'cliente' && c.dialogo.falantes.length > 1 && menorNoDialogo2511('', deOficio ? args.ideia : textoDaHistoria)) return { motivo: 'menor' } // o filme de duas pessoas lê a ideia crua: melhor contar agora
     if (regua === 'casa') c.dialogo = semNomeFamosoInventado2512(c.dialogo, args.ideia) // KINEO-QUADRO-FALADO-2512: o do cliente só usa nome da ideia
     // Só depois das fichas e da direção. A reação nunca participa das contagens nem da escolha de quem fala.
+    // Uma marca embutida na própria ação não pode substituir o campo do schema.
+    if (movimento) c.dialogo.secoes.forEach(s => { s.cue = separarReacao3112(s.cue).cena })
     if (comReacoes) {
-      const fichas = pronto?.fichas ?? c.dialogo.falantes.map(rotulo => ({ rotulo, palavras: rotulo.toLowerCase().split(' ') }))
       const planos = (JSON.parse(bruto) as { shots: { reaction?: unknown }[] }).shots
+      const reacoes = reacoes3112(planos.map(p => p?.reaction))
       c.dialogo.secoes.forEach((s, i) => {
-        const gesto = planos[i]?.reaction
-        if (typeof gesto !== 'string' || !gestoSilencioso3112(gesto.trim())) return
-        const outro = fichas[0].rotulo === s.falas[0].nome ? 1 : 0
-        const prefixo = fichas[outro].rotulo + ' '
-        const lida = deixa3012(gesto, { fichas }, outro ? 'B' : 'A', t => travas.menor(t) || travas.figura(t))
-        const limpa = lida.slice(prefixo.length)
-        if (lida.startsWith(prefixo) && gestoSilencioso3112(limpa)) s.cue += MARCA_REACAO_3112 + limpa
+        if (reacoes[i]) s.cue += MARCA_REACAO_3112 + reacoes[i]
       })
     }
     const script = roteiroDoDialogo2511(c.dialogo)
