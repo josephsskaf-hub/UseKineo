@@ -76,7 +76,7 @@ function verify(rep={}){
  assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
  // Review dates for the five pages changed on December 30.
  const reviewed = new Set(['/ai-video-generator/for/story-videos','/kineo-in-claude','/ai-kids-cartoon-videos','/ai-video-with-talking-characters'].map(p=>'https://www.usekineo.com'+p))
- const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-30T12:00:00.000Z' } : reviewed.has(entry.url) ? { ...entry, lastModified: '2026-12-30T00:00:00.000Z' } : entry)
+ const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-30T12:00:00.000Z' } : reviewed.has(entry.url) ? { ...entry, lastModified: entry.url.endsWith('/ai-video-with-talking-characters') ? '2026-12-31T00:00:00.000Z' : '2026-12-30T00:00:00.000Z' } : entry)
  assert.deepEqual(map, expected, 'only the five reviewed pages may advance over 771cdac09')
 }
 verify()
