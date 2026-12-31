@@ -272,7 +272,8 @@ export async function GET(req: NextRequest) {
     // KINEO-RESGATE-RAPIDO-2026-09-19 — batida de vida da aba: enquanto o navegador consulta as cenas, o resgate
     // sabe que há alguém para montar e não compõe em dobro. Sem batida por CLIENT_ALIVE_MS, a aba morreu e o cron
     // monta assim que as cenas estiverem prontas. 1 linha por minuto por geração (dedupe), nunca bloqueia a resposta.
-    void writeServerEvent({ name: CINEMATIC_CLIENT_POLL_EVENT, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, dedupeMinutes: CLIENT_POLL_DEDUPE_MINUTES, metadata: { v: 1 } })
+    // A aba que não acha o filme não segura o robô: a batida vale só depois de conferir o dono e os pedidos.
+    const abaViva = () => void writeServerEvent({ name: CINEMATIC_CLIENT_POLL_EVENT, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, dedupeMinutes: CLIENT_POLL_DEDUPE_MINUTES, metadata: { v: 1 } })
     const idsParam = req.nextUrl.searchParams.get('ids') ?? ''
     const requestedIds = parseIds(idsParam)
     if (!requestedIds) return NextResponse.json({ error: 'Valid ids are required.' }, { status: 400 })
@@ -309,6 +310,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Generation not found.' }, { status: 404 })
     }
     if (claim.status !== 'settled') {
+      abaViva()
       return NextResponse.json(
         { error: 'This AI generation is still being finalized.', pending: true, retry_after_ms: 2500 },
         { status: 409 },
@@ -318,6 +320,7 @@ export async function GET(req: NextRequest) {
     let paidAdvance: Awaited<ReturnType<typeof advanceKling4PaidStatus>> | null = null
     if (paidMarker) {
       if (!kling4PaidPollIdsMatch(requestedIds, claim)) return NextResponse.json({ error: 'Generation not found.' }, { status: 404 })
+      abaViva()
       paidAdvance = await advanceKling4PaidStatus({ db: admin, secret, userId: user.id, generationId, claim })
       claim = paidAdvance.claim
       if (paidAdvance.kind === 'pending') return NextResponse.json({ pending: true, clips: [], allDone: false,
@@ -327,6 +330,7 @@ export async function GET(req: NextRequest) {
     if (!paidMarker && !kling4TrialPollIdsMatch(requestedIds, claim) && !sceneRetryPollIdsMatch(requestedIds, claim)) {
       return NextResponse.json({ error: 'Generation not found.' }, { status: 404 })
     }
+    if (!paidMarker) abaViva()
     const trial = await advanceKling4TrialStatus({ db: admin, secret, userId: user.id, generationId, claim })
     claim = trial.claim
     if (trial.kind === 'fala_perdida') { // KINEO-DIALOGO-VIRA-FALA-2412 — o motor falhou depois do aceite: sem narrador no lugar

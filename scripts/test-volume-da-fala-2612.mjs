@@ -10,7 +10,7 @@ const suite = async (m) => {
   const V = L('@/' + VOL), C = L('@/' + COMPOSE), G = L('@/' + GANCHO)
   // ── quem recebe
   igual(['off', 'internal', 'public'].map((x) => [V.falaNiveladaLigada2612(true, x), V.falaNiveladaLigada2612(false, x)]), [[false, false], [true, false], [true, true]])
-  assert.equal(V.FALA_NIVELADA_2612, 'internal', 'o cliente só depois do 1º filme da casa')
+  assert.equal(V.FALA_NIVELADA_2612, 'public', 'aberta depois de quatro filmes da casa')
   // a folga: nunca abaixo de 100%, nunca acima de 200%, nunca passa de -14 LUFS nem de -1,5 dBTP
   for (let lufs = -40; lufs <= -5; lufs += 0.7) for (let pico = -20; pico <= 1; pico += 0.6) { const v = V.volumePelaFolga2612(lufs, pico), g = 20 * Math.log10(v / 100); assert.ok(Number.isInteger(v) && v >= 100 && v <= 200); if (v > 100) assert.ok(lufs + g <= -14 + 1e-9 && pico + g <= -1.5 + 1e-9, lufs + ' ' + pico + ' ' + v) }
   igual([V.volumePelaFolga2612(-22.4, -7), V.volumePelaFolga2612(-22.4, -2), V.volumePelaFolga2612(-15, -9), V.volumePelaFolga2612(-30, -20)], [188, 105, 112, 200])
