@@ -27,22 +27,31 @@ function restrito(value: unknown): boolean {
   })
 }
 
-async function fotoDisponivel(value: unknown) {
+export function midiaFal3112(value: unknown) {
   if (typeof value !== 'string') return null
-  const url = new URL(value)
+  let url: URL
+  try { url = new URL(value) } catch { return null }
   if (url.protocol !== 'https:' || url.username || url.password || url.port ||
       !/^(?:[a-z0-9-]+\.)+fal\.media$/.test(url.hostname) || !/^\/files\/.+/.test(url.pathname)) return null
-  const res = await fetch(url.href, {
+  return url.href
+}
+
+async function fotoDisponivel(value: unknown) {
+  const url = midiaFal3112(value)
+  if (!url) return null
+  const res = await fetch(url, {
     method: 'HEAD', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2_000),
   })
   const type = res.headers.get('content-type')
   return res.ok && res.status !== 204 && res.headers.get('content-length') !== '0' &&
-    (!type || /^image\//i.test(type)) ? url.href : null
+    (!type || /^image\//i.test(type)) ? url : null
 }
 
-type Origem = { render: string; textos: unknown[]; pedido?: { generation: unknown; aspect: unknown } }
+type Origem = {
+  aceita?: (response: Record<string, unknown>, clipes: (string | null)[]) => boolean
+  render: string; textos: unknown[]; pedido?: { generation: unknown; aspect: unknown } }
 
-export async function origemDaOferta(db: SupabaseClient, userId: string, { render, textos, pedido }: Origem) {
+export async function origemDaOferta(db: SupabaseClient, userId: string, { render, textos, pedido, aceita }: Origem) {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!secret || !render) return null
   try {
@@ -56,6 +65,7 @@ export async function origemDaOferta(db: SupabaseClient, userId: string, { rende
     const first = Array.isArray(response.scene_fal_inputs) ? response.scene_fal_inputs[0] : null
     if (!first || (first.aspect_ratio != null && first.aspect_ratio !== aspect) ||
         restrito([response, claim.studioOrder, textos])) return { aspect, foto: null }
+    if (aceita && !aceita(response, claim.authorizedCompletedUrls)) return null
     const url = first.image_url ?? (Array.isArray(first.image_urls) ? first.image_urls[0] : null)
     return { aspect, foto: await fotoDisponivel(url).catch(() => null) }
   } catch { return null }

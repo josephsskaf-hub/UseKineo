@@ -471,6 +471,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'omni_cena_http_3112', 'sonda_do_motor_3112', 'onda_do_motor_3112', 'gemini_esteira_reenvio_2912', 'gemini_esteira_queda', 'corrida_dos_motores_2912',
   'aba_filme_3112', 'recibo_fim_3112', 'fim_sem_aba_3112',
   'content_safety_video_checked', 'content_safety_video_unverified',
+  'episodio_da_abertura_3112',
   'hollywood_scene_retried', // KINEO-CENA-RETRY-3010 — browser cannot forge legacy attempt history
   'classic_scene_retry_unconfirmed', // app/api/retry-hollywood-scene — retomada clássica que não confirmou
   'classic_scene_retry_hold_cleared', // app/api/compose — hold clássico desfeito

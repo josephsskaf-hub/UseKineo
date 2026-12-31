@@ -41,12 +41,13 @@ type ModerationResult = { flagged?: boolean; categories?: Record<string, boolean
 
 class ModerationUnprocessable extends Error {}
 
-async function callModeration(input: ModerationInputPart[]): Promise<ModerationResult> {
+async function callModeration(input: ModerationInputPart[], signal?: AbortSignal): Promise<ModerationResult> {
   let res: { results?: unknown[] }
   try {
+    signal?.throwIfAborted()
     res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input },
-      { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 },
+      { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0, ...(signal && { signal }) },
     )
   } catch (error) {
     const status = (error as { status?: unknown })?.status
@@ -106,10 +107,10 @@ export function moderationRescueHost(url: string): boolean {
 // KINEO-MODERACAO-DOWNLOAD-REVISAO-1411 [revisor 2ª rodada, item 8 — bloqueava: /api/images/edit e /upscale aceitam URL da fal vinda do navegador] — o host só vale na URL
 // pedida: redirecionamento é ERRO (o destino de um 302 nunca é buscado). Os 8 MB valem ANTES de baixar (content-length) e DURANTE (o corpo é lido em
 // pedaços e cortado no teto): nunca 64 MB em memória.
-async function imageAsDataUrl(url: string): Promise<string | null> {
+async function imageAsDataUrl(url: string, signal?: AbortSignal): Promise<string | null> {
   if (!moderationRescueHost(url)) return null
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(MODERATION_RESCUE_FETCH_MS), cache: 'no-store', redirect: 'error' })
+    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(MODERATION_RESCUE_FETCH_MS)]) : AbortSignal.timeout(MODERATION_RESCUE_FETCH_MS), cache: 'no-store', redirect: 'error' })
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
     if (!res.ok || !/^image\/(?:jpeg|png|webp|gif)$/.test(type)) { await res.body?.cancel().catch(() => {}); return null }
     const declarado = Number(res.headers.get('content-length') ?? '')
@@ -141,9 +142,9 @@ async function lerAteOTeto(res: Response, max: number): Promise<Uint8Array | nul
 }
 
 /** Uma chamada; se o moderador não baixou a imagem, UMA segunda (em base64 quando dá). `onRescue` avisa o desfecho para o evento. */
-async function callModerationWithRescue(input: ModerationInputPart[], onRescue?: (outcome: 'ok' | 'failed' | 'skipped' | 'no_time', inline: number) => Promise<void>, resta: () => number = () => Infinity): Promise<ModerationResult> { // KINEO-MODERACAO-REVISAO-3-1411 — + resta (o orçamento do pedido) e no_time // KINEO-MODERACAO-DOWNLOAD-REVISAO-1411 — + skipped (a casa não baixou: sem 2ª chamada)
+async function callModerationWithRescue(input: ModerationInputPart[], onRescue?: (outcome: 'ok' | 'failed' | 'skipped' | 'no_time', inline: number) => Promise<void>, resta: () => number = () => Infinity, signal?: AbortSignal): Promise<ModerationResult> { // KINEO-MODERACAO-REVISAO-3-1411 — + resta (o orçamento do pedido) e no_time // KINEO-MODERACAO-DOWNLOAD-REVISAO-1411 — + skipped (a casa não baixou: sem 2ª chamada)
   try {
-    return await callModeration(input)
+    return await callModeration(input, signal)
   } catch (error) {
     if (!moderationDownloadFailure(error)) throw error
     // KINEO-MODERACAO-REVISAO-3-1411 — o resgate (download nosso + 2ª chamada) só começa se cabe no que sobra do orçamento do pedido.
@@ -154,7 +155,7 @@ async function callModerationWithRescue(input: ModerationInputPart[], onRescue?:
     let inline = 0
     const again = await Promise.all(input.map(async (part): Promise<ModerationInputPart> => {
       if (part.type !== 'image_url' || part.image_url.url.startsWith('data:')) return part
-      const data = await imageAsDataUrl(part.image_url.url)
+      const data = await imageAsDataUrl(part.image_url.url, signal)
       if (data) inline += 1
       return data ? { type: 'image_url', image_url: { url: data } } : part
     }))
@@ -166,7 +167,7 @@ async function callModerationWithRescue(input: ModerationInputPart[], onRescue?:
       throw error
     }
     try {
-      const result = await callModeration(again)
+      const result = await callModeration(again, signal)
       await onRescue?.('ok', inline).catch(() => {})
       return result
     } catch (second) {
@@ -188,6 +189,7 @@ export async function moderateContent(args: {
   text?: string | null
   imageUrls?: string[]
   meta?: Record<string, unknown>
+  signal?: AbortSignal
   omitEvidenceText?: boolean
   onWarning?: () => void
   minorContext?: boolean
@@ -213,7 +215,8 @@ export async function moderateContent(args: {
     const resta = () => orcamento - (Date.now() - inicio)
     for (const batch of batches) {
       if (resta() < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted') // KINEO-MODERACAO-REVISAO-3-1411 — sem tempo para a próxima chamada: fora do ar
-      const result = await callModerationWithRescue(batch, (outcome, inline) => writeServerEvent({ name: 'content_moderation_download_retry', userId: args.userId, path: `/moderation/${args.surface}`, metadata: { surface: args.surface, stage: args.stage, outcome, inline_images: inline } }).then(() => undefined), resta) // KINEO-MODERACAO-DOWNLOAD-1411 — era: await callModeration(batch)
+      const result = await callModerationWithRescue(batch, (outcome, inline) => args.signal?.aborted ? Promise.resolve() : writeServerEvent({ name: 'content_moderation_download_retry', userId: args.userId, path: `/moderation/${args.surface}`, metadata: { surface: args.surface, stage: args.stage, outcome, inline_images: inline } }).then(() => undefined), resta, args.signal) // KINEO-MODERACAO-DOWNLOAD-1411 — era: await callModeration(batch)
+      args.signal?.throwIfAborted()
       const hasText = batch.some((p) => p.type === 'text')
       const hasImage = batch.some((p) => p.type === 'image_url')
       if (result.flagged) args.onWarning?.()
@@ -222,6 +225,7 @@ export async function moderateContent(args: {
       if (worst?.minors) break
     }
   } catch (error) {
+    if (args.signal?.aborted) return { ok: false, reason: 'unavailable', error: 'aborted' }
     // Um bloqueio já achado vale mais que a falha da chamada seguinte: barra (e registra) mesmo assim.
     if (!worst) {
       const unprocessable = error instanceof ModerationUnprocessable

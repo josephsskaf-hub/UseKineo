@@ -18,22 +18,26 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 const BYTES_DO_CABECALHO = 65_535
 const BYTES_PRAZO_MS = 5_000
 
-const pedir: DepsStillComFolha['pedir'] = async (input, pollWindowMs, retomar) => {
+type Controle = { signal: AbortSignal; onPost: () => void }
+const pedidoComPrazo = (controle?: Controle): DepsStillComFolha['pedir'] => async (input, pollWindowMs, retomar) => {
   let requestId: string
   try {
-    requestId = retomar || await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
+    controle?.signal.throwIfAborted()
+    requestId = retomar || (controle ? await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input, controle.onPost, controle.signal)
+      : await submitFalQueueOnce(ESTRELA_EDIT_SLUG, input)) // KINEO-ELENCO-TRAVA-0311 — retomar: o pedido já feito (prazo estourado) só é LIDO de novo, sem novo POST pago
   } catch (err) {
     console.warn('[personagem] submit do edit falhou (cena volta ao still de hoje):', err instanceof Error ? err.message : String(err))
     return { url: null, motivo: 'provider_failed', envioFalhou: true } // KINEO-ELENCO-TRAVA-0311 — o POST lançou (ambíguo ou recusado): sem id, NUNCA se posta de novo (lib/falQueue: transporte/5xx podem ter cobrado)
   }
   const prazo = Date.now() + pollWindowMs
   let authFails = 0
-  while (Date.now() < prazo) {
+  while (Date.now() < prazo && !controle?.signal.aborted) {
+    const leitura = controle ? { requestId, abortSignal: controle.signal } : { requestId }
     try {
-      const st = (await fal.queue.status(ESTRELA_EDIT_SLUG, { requestId })) as { status?: string }
-      if (st.status === 'COMPLETED') {
+      const st = (await fal.queue.status(ESTRELA_EDIT_SLUG, leitura)) as { status?: string }
+      if (st.status === 'COMPLETED' && !controle?.signal.aborted) {
         type Img = { url?: string; width?: number | null; height?: number | null }
-        const r = (await fal.queue.result(ESTRELA_EDIT_SLUG, { requestId })) as { data?: { images?: Img[] }; images?: Img[] }
+        const r = (await fal.queue.result(ESTRELA_EDIT_SLUG, leitura)) as { data?: { images?: Img[] }; images?: Img[] }
         const img = r?.data?.images?.[0] ?? r?.images?.[0]
         return img?.url ? { url: img.url, motivo: 'ok', largura: img.width ?? null, altura: img.height ?? null } : { url: null, motivo: 'provider_failed' }
       }
@@ -52,11 +56,12 @@ const pedir: DepsStillComFolha['pedir'] = async (input, pollWindowMs, retomar) =
   return { url: null, motivo: 'provider_timeout', requestId } // KINEO-ELENCO-TRAVA-0311 — o id volta para a 2ª tentativa continuar lendo este pedido
 }
 
-const bytes: DepsStillComFolha['bytes'] = async (url) => {
+const pedir = pedidoComPrazo()
+const bytes = async (url: string, signal?: AbortSignal) => {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), BYTES_PRAZO_MS)
   try {
-    const res = await fetch(url, { headers: { Range: `bytes=0-${BYTES_DO_CABECALHO}` }, signal: ctrl.signal })
+    const res = await fetch(url, { headers: { Range: `bytes=0-${BYTES_DO_CABECALHO}` }, signal: signal ? AbortSignal.any([ctrl.signal, signal]) : ctrl.signal })
     if (!res.ok && res.status !== 206) return null
     return new Uint8Array(await res.arrayBuffer()).slice(0, BYTES_DO_CABECALHO + 1)
   } catch {
@@ -75,6 +80,7 @@ export async function gerarStillComFolha(args: {
   engine: string
   pollWindowMs: number
   fichas: ReadonlyArray<Pick<FichaDePersonagem, 'tipo'>>
+  controle?: Controle
   retomar?: string | null // KINEO-ELENCO-TRAVA-0311 — o pedido do prazo estourado, lido de novo (sem novo POST)
 }): Promise<ResultadoStillComFolha> {
   const key = process.env.FAL_KEY
@@ -83,15 +89,16 @@ export async function gerarStillComFolha(args: {
   const r = await stillComFolha(
     { prompt: args.prompt, imageUrls: args.imageUrls, aspect: args.aspect, fichas: args.fichas, pollWindowMs: args.pollWindowMs, meta: { engine: args.engine }, ...(args.retomar ? { retomar: args.retomar } : {}) }, // KINEO-ELENCO-TRAVA-0311
     {
-      pedir,
-      bytes,
+      pedir: args.controle ? pedidoComPrazo(args.controle) : pedir,
+      bytes: url => bytes(url, args.controle?.signal),
       moderar: async (texto, imageUrls, meta) => {
-        const v = await moderateContent({ surface: 'estrela', stage: 'output', userId: args.userId, text: texto, imageUrls, meta })
+        args.controle?.signal.throwIfAborted()
+        const v = await moderateContent({ ...(args.controle && { signal: args.controle.signal, omitEvidenceText: true }), surface: 'estrela', stage: 'output', userId: args.userId, text: texto, imageUrls, meta })
         return v.ok ? { ok: true } : v.reason === 'blocked' ? { ok: false, reason: 'blocked', decision: v.decision } : { ok: false, reason: v.reason }
       },
     },
   )
-  if (r.motivo !== 'ok') console.warn(`[personagem] still com folha recusado (${r.motivo}${r.razao !== null ? `, razão ${r.razao}` : ''}) — a cena fica com o FLUX de hoje`)
+  if (!args.controle?.signal.aborted && r.motivo !== 'ok') console.warn(`[personagem] still com folha recusado (${r.motivo}${r.razao !== null ? `, razão ${r.razao}` : ''}) — a cena fica com o FLUX de hoje`)
   return r
 }
 
