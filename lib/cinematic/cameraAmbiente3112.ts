@@ -40,11 +40,16 @@ export function lerAmbiente3112(d: Dados, barra: (s: string) => boolean = () => 
 export function marcarAmbiente3112(a: Ambiente3112) {
   return (a.life ? '; life ' + a.life : '') + (a.insert ? '; insert ' + a.insert_line + ' ' + a.insert : '') + (a.corner ? '; corner ' + a.corner : '')
 }
-export function extrairAmbiente3112(t: string) {
+export function extrairAmbiente3112(t: string, barra?: (s: string) => boolean) {
   const [cena, ...partes] = t.split(/;\s*(?=(?:life|insert|corner)\b)/i)
   const campo = (nome: string) => partes.find(p => p.startsWith(nome + ' '))?.slice(nome.length + 1).trim()
   const m = /^([23]) (.+)$/.exec(campo('insert') ?? '')
-  return { cena, dados: lerAmbiente3112({ life: campo('life'), corner: campo('corner'), insert_line: Number(m?.[1]), insert: m?.[2] }) }
+  return { cena, dados: lerAmbiente3112({ life: campo('life'), corner: campo('corner'), insert_line: Number(m?.[1]), insert: m?.[2] }, barra) }
+}
+
+export function citaObjeto3112(objeto: string, texto: string) {
+  const principal = objeto.split(/ (?:of|in|on|at|by|near|beside|behind|beyond|along|under|above|next|inside|from|with) /)[0].split(' ').at(-1)
+  return !!principal && (texto.toLowerCase().match(/[a-z]+/g) ?? []).some(p => p.replace(/s$/, '') === principal.replace(/s$/, ''))
 }
 
 export function ambienteDoFilme3112(marcas: { extras?: Ambiente3112 }[], fixos: { place: string; stays: string[] }, textos: string[]) {
@@ -53,11 +58,11 @@ export function ambienteDoFilme3112(marcas: { extras?: Ambiente3112 }[], fixos: 
   const canto = dados.find(a => a.corner)?.corner ?? ''
   const onde: string[] = fixos.place.match(locais) ?? []
   const corner = (canto.match(locais) ?? []).some(p => onde.length && !onde.includes(p)) ? '' : canto
-  const insercao = dados.find(a => a.insert)
+  const insercao = dados.find(a => a.insert && a.insert_line && citaObjeto3112(a.insert, textos[a.insert_line - 1]))
   if (insercao) return { ...insercao, life, corner }
   // Um objeto da marca editada só vira detalhe se for citado por uma das falas centrais.
   for (const objeto of fixos.stays) for (const n of [2, 3] as const) {
-    if (!textos[n - 1].toLowerCase().match(/[a-z]+/g)?.includes(objeto.split(' ').at(-1)!)) continue
+    if (!citaObjeto3112(objeto, textos[n - 1])) continue
     const candidato = lerAmbiente3112({ insert: objeto, insert_line: n })
     if (candidato.insert) return { ...candidato, life, corner }
   }

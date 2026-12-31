@@ -10,7 +10,8 @@
 // dos personagens COM referência (no máximo 2), até ~2,2 palavras por segundo do plano. Texto fora do formato, nome fora do elenco ou fala longa = narrado.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { ambienteDoFilme3112, cortes3112, enquadrarAmbiente3112, linhasAmbiente3112, type Corte3112 } from './cameraAmbiente3112'
-import { alvo3112, descreverFixos3112, fixosDoFilme3112, pose3112, tempos3112 } from './continuidade3112'
+import { cenaSegura3112 } from './acao3112'
+import { apoioAnimal3112, alvo3112, descreverFixos3112, fixosDoFilme3112, pose3112, tempos3112 } from './continuidade3112'
 import { quadroEmMovimento3112, reacoes3112, separarReacao3112, type Reacao3112 } from './conversaComMovimento3112'
 import { nomeFamoso2512, quadroDoPlano2512, roupaDaFicha2512, semCameraQueAnda2512, semONome2512, trocarNome2512, cabecaSemNome2512, type FichaNoQuadro2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 // [CEO 25/11] o piso do filme FALADO (12 palavras), lido pelos dois portões de tamanho; mora no módulo sem import para o escritor do servidor ler sem a régua
@@ -307,6 +308,18 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
   const linhas: string[] = []
   const emAmbiente = movimento && opcoes.ambiente === true
   const marcas = movimento ? tiros.map((_, k) => separarReacao3112(opcoes.cenasDaDupla?.[k]?.trim() ?? '', emAmbiente)) : undefined
+  if (marcas) {
+    if (marcas.some(m => m.cena.length >= 5000)) return { motivo: 'sem_gemini' }
+    const contexto = [...textos, ...marcas.flatMap(m => m.stays)].join(' ')
+    const gente = opcoes.realista || opcoes.fichas?.some(f => f.tipo === 'humano')
+    const barra = (s: string) => !!gente && apoioAnimal3112(s)
+    marcas.forEach((m, k) => {
+      const r = falas[k][0].ref
+      m.cena = cenaSegura3112(m.cena, nomes2512[r], nomes2512[1 - r], barra, contexto)
+      if (barra(m.place)) m.place = ''
+      m.stays = m.stays.filter(t => !barra(t))
+    })
+  }
   const fixos = marcas && fixosDoFilme3112(marcas, emAmbiente)
   const ambiente = fixos ? descreverFixos3112(fixos) : ''
   const detalhes = emAmbiente && marcas && fixos ? ambienteDoFilme3112(marcas, fixos, textos) : undefined
@@ -359,6 +372,7 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     t += d
   }
   if (t !== 15) return { motivo: 'sem_gemini' }
+  if (movimento && tempos[3] === 5) linhas[3] += ' Begin speaking immediately at the cut, at a brisk pace.'
   if (opcoes.fichas && (falas[falas.length - 1] ?? []).length) linhas[linhas.length - 1] += movimento ? ' Finish the last line at least 0.9 seconds before the film ends.' : ` ${FIM_COM_FOLGA_2512}`
   const humano0 = subRef(0) === 'person'
   const referencias = opcoes.dupla

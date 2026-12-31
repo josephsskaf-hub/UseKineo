@@ -2,7 +2,11 @@
 export function tempoDeFala3112(texto: string, ultimo = false) {
   const letras = texto.match(/\p{L}/gu)?.length ?? 0
   const pausas = texto.match(/[.!?…]+(?=[^\p{L}\p{N}.!?…]*[\p{L}\p{N}])/gu)?.length ?? 0
-  return letras / 16.8 + pausas * 0.35 + 0.4 + (ultimo ? 0.9 : 0)
+  const voz = letras / 16.8 + pausas * 0.35
+  // No limite, a preparação já ocorreu no plano anterior. Até 70 letras
+  // com ataque imediato e dicção de até 70 / 4.1 letras/s.
+  if (ultimo && voz + 1.3 > 5 && voz <= 70 / 16.8) return 5
+  return voz + 0.4 + (ultimo ? 0.9 : 0)
 }
 
 export function tempos3112(textos: readonly string[]): number[] | null {
@@ -15,10 +19,23 @@ export function tempos3112(textos: readonly string[]): number[] | null {
     const i = [0, 1, 2].filter(k => d[k] < 5).sort((a, b) => (alvo[b] - d[b]) - (alvo[a] - d[a]))[0]
     d[i]++
   }
-  return d
+  return alvo.every((t, i) => t <= d[i]) ? d : null
 }
 
+export function excesso3112(textos: readonly string[]) {
+  if (tempos3112(textos)) return -1
+  const alvos = textos.map((t, i) => tempoDeFala3112(t, i === 3))
+  if (alvos[3] > 5) return 3
+  return alvos.indexOf(Math.max(...alvos.slice(0, 3)))
+}
+
+export const apoioAnimal3112 = (texto: string) => /\b(?:dog|cat|mouse)['’]s\b/i.test(texto)
 export const encurtar3112 = 'Shorten only the last line to one or two short sentences, at most six words. Use short words. Keep the other lines unchanged. Return the complete JSON.'
+export function pedirCorte3112(linha?: string) {
+  return linha && /^[123]$/.test(linha)
+    ? 'Shorten only the line in shot' + linha + ' to one short sentence of at most six words. Keep all other lines unchanged. Return the complete JSON.'
+    : encurtar3112
+}
 export const campos3112 = {
   place: { type: 'string', pattern: "^[A-Za-z'-]+( [A-Za-z'-]+){2,7}$" },
   stays: { type: 'array', maxItems: 2, items: { type: 'string', pattern: "^[A-Za-z'-]+( [A-Za-z'-]+){1,5}$" } },
@@ -26,7 +43,7 @@ export const campos3112 = {
 
 // Vocabulário concreto compartilhado pela escrita e pela releitura. Sem nomes próprios,
 // pessoas adicionais, instruções ou texto a desenhar. Se não reconhecermos, omitimos o detalhe.
-const lugares = new Set('room kitchen bakery cafe diner restaurant shop store market garden park street workshop station office library classroom studio house home apartment hallway yard porch patio beach forest bridge farm castle meadow island dock river lake pond boat barn bedroom lounge sofa couch table counter doorway door pantry garage rooftop theater stage train car cabin road sidewalk square village harbor woods hill bank playground living dining'.split(' '))
+const lugares = new Set('room kitchen bakery cafe diner restaurant shop store market garden park street workshop station office library studio house home apartment hallway yard porch patio beach forest bridge farm castle meadow island dock river lake pond boat barn bedroom lounge sofa couch table counter doorway door pantry garage rooftop theater stage train car cabin road sidewalk square village harbor woods hill bank living dining'.split(' '))
 const coisas = new Set('plate platter cake frosting icing cream crumbs pie tin key bowl dish cup mug spoon fork napkin glass bottle box bag gift candle candles balloon balloons bread cheese sandwich cookie cookies flour dough apple apples hat cap scarf apron stain stains spots mud paint dust mark ribbon present tray basket shell phone clock map book chair pillow cushion blanket window oven fridge shelf rug lamp door table sofa couch counter carpet vase flowers pot pan kettle teapot ball shoes boots glasses umbrella carrot carrots pizza slice slices whiskers nose fur paws paw tail ears face cheek cheeks chin sleeve shirt hand hands'.split(' '))
 const apoio = new Set("a an the in on at by beside near under behind above inside outside around next to of with from over against between and its his her their dog's cat's mouse's red orange yellow green blue purple pink brown black gray grey white silver gold golden brass metal ceramic glass wooden wood bright dark light warm sunny cozy small large round empty full broken open closed locked missing whole half birthday chocolate vanilla striped dirty clean shiny old big front back low high left right".split(' '))
 
@@ -48,10 +65,10 @@ export function fixos3112(d: Dados, barra: (t: string) => boolean = () => false,
 export function gravarFixos3112(d: ReturnType<typeof fixos3112>) {
   return (d.place ? '; place ' + d.place : '') + d.stays.map(t => '; stays ' + t).join('')
 }
-export function separarFixos3112(t: string, ambiente = false) {
+export function separarFixos3112(t: string, ambiente = false, barra?: (t: string) => boolean) {
   const [cena, ...partes] = t.split(/;\s*(?=(?:place|stays)\b)/i)
   const ler = (campo: string) => partes.filter(p => p.toLowerCase().startsWith(campo + ' ')).map(p => p.slice(campo.length + 1))
-  return { cena, ...fixos3112({ place: ler('place')[0], stays: ler('stays') }, undefined, ambiente) }
+  return { cena, ...fixos3112({ place: ler('place')[0], stays: ler('stays') }, barra, ambiente) }
 }
 
 export function fixosDoFilme3112(marcas: ReturnType<typeof separarFixos3112>[], ambiente = false) {

@@ -1,3 +1,5 @@
+import { cenaSegura3112 } from './acao3112'
+import { apoioAnimal3112 } from './continuidade3112'
 import { extrairAmbiente3112, marcarAmbiente3112 } from './cameraAmbiente3112'
 import { gravarFixos3112, separarFixos3112 } from './continuidade3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -54,18 +56,37 @@ export function comReacao3112(cena: { required: readonly string[]; properties: o
 export const MARCA_REACAO_3112 = '; listener '
 /** A pessoa lê a cena na tela de revisão: "listener shake head", sem sublinhado. A leitura aceita as duas formas. */
 export const marcarReacao3112 = (r: Reacao3112) => MARCA_REACAO_3112 + r.replace(/_/g, ' ')
-export function separarReacao3112(marca: string, ambiente = false) {
-  const i = marca.search(/;\s*listener\b/i)
-  const codigo = i < 0 ? '' : marca.slice(i).replace(/^;\s*listener\b\s*/i, '').trim().replace(/ +/g, '_')
-  const base = i < 0 ? marca : marca.slice(0, i)
-  const extra = ambiente ? extrairAmbiente3112(base) : undefined
-  return { ...separarFixos3112(extra?.cena ?? base, ambiente), extras: extra?.dados, reacao: gestoSilencioso3112(codigo) ? codigo : undefined }
+export function separarReacao3112(marca: string, ambiente = false, barra?: (s: string) => boolean) {
+  const [cena, ...campos] = marca.split(/;\s*(?=(?:life|insert|corner|place|stays|listener)\b)/i)
+  const partes = (tipo: RegExp) => campos.filter(p => tipo.test(p)).map(p => '; ' + p.trim()).join('')
+  const ouvintes = campos.filter(p => /^listener\b/i.test(p))
+  const codigo = ouvintes.length === 1 ? ouvintes[0].slice(8).trim().replace(/ +/g, '_') : ''
+  const extras = ambiente ? extrairAmbiente3112(partes(/^(?:life|insert|corner)\b/i), barra).dados : undefined
+  return { ...separarFixos3112(partes(/^(?:place|stays)\b/i), ambiente, barra), cena, extras, reacao: gestoSilencioso3112(codigo) ? codigo : undefined }
 }
 
-export function limparMarcas3112(roteiro: string, ambiente = false) {
+export function limparMarcas3112(roteiro: string, ambiente = false, barra?: (s: string) => boolean) {
   return roteiro.replace(/\[\s*pexels\b[^\]]*\]/gi, trecho => {
-    const { cena, reacao, extras, ...fixos } = separarReacao3112(trecho.slice(0, -1), ambiente)
+    const { cena, reacao, extras, ...fixos } = separarReacao3112(trecho.slice(0, -1), ambiente, barra)
     return cena + gravarFixos3112(fixos) + (extras ? marcarAmbiente3112(extras) : '') + (reacao ? marcarReacao3112(reacao) : '') + ']'
+  })
+}
+
+export function cenasSeguras3112(secoes: readonly { voiceover?: string | null; pexelsQuery?: string | null }[], ambiente: boolean, barra: (s: string) => boolean) {
+  const falas = secoes.map(s => s.voiceover ?? '')
+  const nomes = falas.map(t => /^\s*(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,2})\s*:/u.exec(t)?.[1])
+  const dupla = [...new Set(nomes)]
+  const originais = secoes.map(s => s.pexelsQuery ?? '')
+  if (dupla.length !== 2 || dupla.includes(undefined)) return undefined
+  const fichas = originais.map(t => t.split(';', 1)[0])
+  const humanos = fichas.some(t => /\b\d+-year-old\b/i.test(t)) ||
+    !fichas.some(t => /\b(?:cat|dog|mouse)\b(?!['’]s)/i.test(t))
+  const trava = (s: string) => barra(s) || (humanos && apoioAnimal3112(s))
+  const marcas = originais.map(t => separarReacao3112(t, ambiente, trava))
+  const contexto = [...falas, ...marcas.flatMap(m => m.stays)].join(' ')
+  return marcas.map(({ cena, extras, reacao, ...fixos }, i) => {
+    const segura = cenaSegura3112(cena, nomes[i]!, dupla.find(n => n !== nomes[i])!, trava, contexto)
+    return segura + gravarFixos3112(fixos) + (extras ? marcarAmbiente3112(extras) : '') + (reacao ? marcarReacao3112(reacao) : '')
   })
 }
 

@@ -6,6 +6,7 @@
 //   · o que é pontuação ou enfeite, o código limpa;  · ação que não serve vira uma deixa neutra, nunca uma recusa;  · fala que não serve volta ao modelo, com o motivo e a palavra;
 //   · o escritor decide se pode refazer uma resposta com figura. Criança sempre encerra a tentativa.
 // As travas não moram aqui: chegam prontas de quem chama, as mesmas do roteiro final. Puro: sem rede, sem banco.
+import { gesto3112 } from './acao3112'
 import { camposAmbiente3112 } from './cameraAmbiente3112'
 import { campos3112, encurtar3112, tempoDeFala3112 } from './continuidade3112'
 import { comReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
@@ -147,7 +148,7 @@ const LIGADO = new Set('at in on to of with by from for into onto over under beh
 /** O gesto que acompanha a ação: "rolls past Zip, smiling". */
 const GESTO = /^(?:smiling|laughing|grinning|frowning|blushing|winking|waving|shivering|shrugging|nodding|sighing|yawning|trembling)$/i
 /** A deixa: quem fala e o que faz, montada pelo código. Ação que não começa com algo que se vê, fala de outro ou esbarra numa trava = a deixa neutra. */
-export function deixa3012(acao: string, { fichas }: { fichas: readonly Pick<Ficha3012, 'rotulo' | 'palavras'>[] }, minha: 'A' | 'B', barra: (t: string) => boolean): string {
+export function deixaAnterior3012(acao: string, { fichas }: { fichas: readonly Pick<Ficha3012, 'rotulo' | 'palavras'>[] }, minha: 'A' | 'B', barra: (t: string) => boolean): string {
   const [de, para] = minha === 'A' ? fichas : [fichas[1], fichas[0]], eu = de.rotulo, outro = para.rotulo, neutra = eu + ' talks to ' + outro
   const limpa = acao.normalize('NFC').replace(/["“”«»*_#<>|~^`()[\]{}]/gu, ' ').replace(/\s+/gu, ' ').trim()
   if (!limpa || !/^[\x20-\x7F’‘–—…é]*$/u.test(limpa)) return neutra
@@ -169,6 +170,11 @@ export function deixa3012(acao: string, { fichas }: { fichas: readonly Pick<Fich
     if (semTamanho.every((x) => /^[\p{L}\p{N}'’-]+$/u.test(x)) && cue.length <= 78 && !barra(cue)) { const gesto = oracoes.slice(n + 1).find((x) => GESTO.test(x)); return gesto && cue.length <= 66 ? cue + ', ' + gesto.toLowerCase() : cue }
   }
   return neutra
+}
+
+export function deixa3012(acao: string, { fichas }: Pick<Elenco3012, 'fichas'>, minha: 'A' | 'B', barra: (t: string) => boolean, contexto = '') {
+  const i = minha === 'A' ? 0 : 1
+  return gesto3112(acao, fichas[i].rotulo, fichas[1 - i].rotulo, barra, contexto, minha)
 }
 
 /** A resposta do modelo, conferida inteira: todos os problemas de uma vez, para uma nova tentativa só. Sem problema = as falas no formato que o resto do escritor já lê. */
@@ -216,7 +222,7 @@ export function lerFalas3012(raw: string, elenco: Elenco3012, limites: Limites30
   const total = contar(juntas), curto = total < limites.min
   if (curto && !problemas.some((p) => p.motivo === 'fala_vazia')) problemas.push({ motivo: 'curto', frase: `The four texts have ${total} words together (${lidas.map((c, i) => `${CENAS_3012[i]} ${contar(c.texto)}`).join(', ')}) and the film needs at least ${limites.min}: write shot1, shot2 and shot3 with ${ALVO} each and shot4 with ${ALVO_DO_FIM}.` })
   const barra = (t: string): boolean => travas.menor(t) || travas.figura(t)
-  const bruto = JSON.stringify({ ...extras, ...(movimento ? { place: r.place, stays: r.stays } : {}), speakers: nomes, shots: lidas.map((c, i) => { const eu = nomes[c.who === 'A' ? 0 : 1]; return { ...(movimento ? { reaction: campo(r[CENAS_3012[i]])?.reaction } : {}), cue: deixa3012(c.acao, elenco, c.who, barra), lines: [{ speaker: eu, line: c.texto }] } }) })
+  const bruto = JSON.stringify({ ...extras, ...(movimento ? { place: r.place, stays: r.stays } : {}), speakers: nomes, shots: lidas.map((c, i) => { const eu = nomes[c.who === 'A' ? 0 : 1]; return { ...(movimento ? { reaction: campo(r[CENAS_3012[i]])?.reaction } : {}), cue: movimento ? deixa3012(c.acao, elenco, c.who, barra, [elenco.historia, juntas, ...(Array.isArray(r.stays) ? r.stays.filter(s => typeof s === 'string') : [])].join(' ')) : deixaAnterior3012(c.acao, elenco, c.who, barra), lines: [{ speaker: eu, line: c.texto }] } }) })
   return { problemas, bruto }
 }
 

@@ -226,6 +226,13 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
+for (const [i, palavra] of ['first', 'second', 'third', 'last'].entries()) {
+  const t = abrir()
+  await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'long', linha: i + 1, etapa: 'film', aoNarrar() {}, aoEditar() {} }))
+  const aviso = t.texto(t.um(p => p.role === 'dialog', 'aviso'))
+  assert.ok(aviso.includes('The ' + palavra + ' line is too long.') && aviso.includes('Nothing was charged'), aviso)
+}
+assert.ok(ler('app/(dashboard)/generate/GenerateClient.tsx').includes("avisarSemDialogo('long', 'film', trimmed, duration, 'verbatim', false, undefined, data.line)"))
 // depois do débito a frase é a do crédito que voltou
 { const t = abrir(); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'engine', etapa: 'film', devolvido: true, aoNarrar() {}, aoEditar() {} }))
   const f = t.texto(t.um((p) => p.role === 'dialog', 'aviso')); assert.ok(f.includes('could not talk this time') && f.includes('Your credits are back') && !f.includes('Nothing was charged'), 'o aviso depois do estorno') }

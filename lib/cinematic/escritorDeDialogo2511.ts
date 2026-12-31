@@ -13,7 +13,10 @@ import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDup
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { camposAmbiente3112, lerAmbiente3112, marcarAmbiente3112, pedirAmbiente3112 } from './cameraAmbiente3112'
-import { campos3112, encurtar3112, fixos3112, gravarFixos3112, tempoDeFala3112 } from './continuidade3112'
+import { formatoRecusado3112 } from './falasMelhores3112'
+import { citaObjeto3112 } from './cameraAmbiente3112'
+import { cenaSegura3112 } from './acao3112'
+import { apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
 import { comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import { FORMATO_AMBIENTE_3112, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { conversaExplicita3112, corrida3112, PRAZO_DA_CORRIDA_3112_MS, type Medidas3112 } from './falasMelhores3112'
@@ -626,6 +629,11 @@ export function menorNoDialogo2511(ideia: string, roteiro = ''): boolean {
 }
 /** KINEO-DIALOGO-VIRA-FALA-2412 — a trava de menor do CLIENTE: sem os números de produção ("0-3 sec" não é idade) e em todas as formas da ideia (emoji, acento, letra especial). A casa segue na de cima. */
 export const idadePresaNaIdeia2512 = (ideia: string): boolean => escritaEstranha2512(ideia) || formasDaIdeia2412(ideia).some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f)) // IDADE-PRESA-A-PESSOA-2512
+export function barraDaCena3112(t: string) {
+  return menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || figuraNoDialogo2511('', t) ||
+    desenhoFamoso2412(t) || conhecidoNoDesenho2412(t) || dizFilhote2412(semTamanhoDeBicho2812(t)) || /\bschools?\b/i.test(t)
+}
+
 export const menorNaIdeiaDoCliente2412 = (ideia: string): boolean =>
   emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadeDeMenorNaIdeia2511(f) || idadePorOutroCaminho2412(f)) || idadePresaNaIdeia2512(ideia)
 
@@ -891,13 +899,25 @@ export async function escreverDialogo2511(args: {
     if (regua === 'casa') c.dialogo = semNomeFamosoInventado2512(c.dialogo, args.ideia) // KINEO-QUADRO-FALADO-2512: o do cliente só usa nome da ideia
     // Só depois das fichas e da direção. A reação nunca participa das contagens nem da escolha de quem fala.
     // Uma marca embutida na própria ação não pode substituir o campo do schema.
-    if (movimento) c.dialogo.secoes.forEach(s => { s.cue = separarReacao3112(s.cue).cena })
+    const humanos = args.realisticEpisode || apostos.some(a => /\d-year-old/.test(a.aposto))
+    const barra = (t: string) => travas.menor(t) || travas.figura(t) || marcaNoFalante2412(t, c.dialogo.falantes) || (!!humanos && apoioAnimal3112(t))
+    if (movimento) {
+      const contexto = [args.ideia, ...c.dialogo.secoes.flatMap(s => s.falas.map(f => f.fala)),
+        ...fixos3112(JSON.parse(raw), barra, ambiente).stays].join(' ')
+      for (const s of c.dialogo.secoes) {
+        const eu = s.falas[0].nome, outro = c.dialogo.falantes.find(n => n !== eu)!
+        s.cue = cenaSegura3112(separarReacao3112(s.cue, ambiente, barra).cena, eu, outro, barra, contexto)
+      }
+    }
     if (comReacoes) {
       const dados = JSON.parse(raw) as Parameters<typeof lerAmbiente3112>[0] & { place?: unknown; stays?: unknown; shots: { reaction?: unknown }[] }
       const planos = dados.shots
-      const barra = (t: string) => travas.menor(t) || travas.figura(t) || marcaNoFalante2412(t, c.dialogo.falantes)
       c.dialogo.secoes[0].cue += gravarFixos3112(fixos3112(dados, barra, ambiente))
-      if (ambiente) c.dialogo.secoes[0].cue += marcarAmbiente3112(lerAmbiente3112(dados, barra))
+      if (ambiente) {
+        const extra = lerAmbiente3112(dados, barra)
+        if (extra.insert_line && !citaObjeto3112(extra.insert, c.dialogo.secoes[extra.insert_line - 1].falas.map(f => f.fala).join(' '))) extra.insert = ''
+        c.dialogo.secoes[0].cue += marcarAmbiente3112(extra)
+      }
       const reacoes = reacoes3112(planos.map(p => p?.reaction))
       c.dialogo.secoes.forEach((s, i) => {
         if (reacoes[i]) s.cue += marcarReacao3112(reacoes[i]!)
@@ -912,7 +932,10 @@ export async function escreverDialogo2511(args: {
     if (manterDois && (dizFilhote2412(tamanhoNasFalas3012(script, c.dialogo)) || escritaNaoLatina2511(script) || emojiDeCrianca2412(script))) return { motivo: 'menor' }
     if (menorNoDialogo2511(regua === 'cliente' ? '' : textoDaHistoria, bicho && !manterDois && !apostos.some((a) => /\d-year-old/.test(a.aposto)) ? semFilhote2512(script) : script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
     if (dupla && c.dialogo.secoes.flatMap(s => s.falas).reduce((n, f) => n + palavras(f.fala), 0) < limites.min) return { motivo: 'curto' }
-    if (movimento && tempoDeFala3112(c.dialogo.secoes[3].falas.map(f => f.fala).join(' '), true) > 5) return { motivo: 'fala_longa', encurtar: c.dialogo }
+    if (movimento) {
+      const i = excesso3112(c.dialogo.secoes.map(s => s.falas.map(f => f.fala).join(' ')))
+      if (i >= 0) return { motivo: 'fala_longa', encurtar: c.dialogo, falante: String(i + 1) }
+    }
     if (pronto) { const recusa = recusaDoFilme3012(script, args.ideia, movimento); if (recusa) return { motivo: recusa } } // KINEO-DUPLA-3-3012
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
@@ -945,8 +968,9 @@ export async function escreverDialogo2511(args: {
   }
   // Movimento sem corrida. A segunda chamada usa só o saldo dos mesmos sete segundos.
   const limiteSolo = movimento && !args.sol ? Math.min(agora() + PRAZO_DA_CORRIDA_3112_MS, t0 + prazo) : undefined
+  let chamadasSolo = 0, falhouFormato = false
   const chamarSolo: ChamarModelo = async (corpo, timeout) => {
-    if (limiteSolo === undefined) return null
+    if (limiteSolo === undefined || falhouFormato || chamadasSolo >= 2) return null
     const ms = Math.min(timeout, limiteSolo - agora())
     if (ms <= 0) return null
     const controle = new AbortController()
@@ -955,7 +979,18 @@ export async function escreverDialogo2511(args: {
       timer = setTimeout(() => { controle.abort(); resolve(null) }, ms)
     })
     try {
-      const raw = await Promise.race([args.chamar(corpo, ms, controle.signal), fim])
+      chamadasSolo++
+      const resposta = args.chamar(corpo, ms, controle.signal).catch(erro => {
+        const simples = formatoRecusado3112(erro, corpo.response_format)
+        const resta = limiteSolo - agora()
+        if (!simples || chamadasSolo !== 1 || controle.signal.aborted || resta <= 0) {
+          falhouFormato = (erro as { status?: number } | null)?.status === 400
+          throw erro
+        }
+        chamadasSolo++
+        return args.chamar({ ...corpo, response_format: simples }, resta, controle.signal)
+      })
+      const raw = await Promise.race([resposta, fim])
       return agora() < limiteSolo ? raw : null
     } finally { clearTimeout(timer) }
   }
@@ -969,7 +1004,7 @@ export async function escreverDialogo2511(args: {
     if (ambiente) lembrar(conversa)
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
-      if (limiteSolo !== undefined && (vez > 2 || agora() >= limiteSolo)) break
+      if (limiteSolo !== undefined && (vez > 2 || falhouFormato || chamadasSolo >= 2 || agora() >= limiteSolo)) break
       const resta = sobraDoPrazo()
       if (consultou && resta <= 0) break
       if (vez > 1 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
@@ -996,7 +1031,7 @@ export async function escreverDialogo2511(args: {
         bom = pronta; recado = [...conversa, { role: 'assistant', content: raw }, { role: 'user', content: fimComprido3012(fim) }]
         continue
       }
-      const problemas: Problema3012[] = lida?.problemas.length ? lida.problemas : pronta && 'motivo' in pronta ? [movimento && pronta.motivo === 'fala_longa' ? { motivo: 'fala_longa', frase: encurtar3112 } : problemaDoRoteiro3012(String(pronta.motivo))] : []
+      const problemas: Problema3012[] = lida?.problemas.length ? lida.problemas : pronta && 'motivo' in pronta ? [movimento && pronta.motivo === 'fala_longa' ? { motivo: 'fala_longa', frase: pedirCorte3112(pronta.falante) } : problemaDoRoteiro3012(String(pronta.motivo))] : []
       const figura = segundaChance && problemas.some(p => p.motivo === 'fala_figura')
       if (figura) bom = curta = null
       if (bom) break
@@ -1016,7 +1051,7 @@ export async function escreverDialogo2511(args: {
     let reservaCurta: Extract<ReturnType<typeof ler>, { script: string }> | null = null
     let guardado: { script: string; dialogo: Dialogo2511; marcas: number } | null = null // FIM-COM-FOLGA-2512: o roteiro bom de fim comprido; se a nova tentativa não melhorar, é ele que sai
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo. KINEO-DUPLA-3-3012: na conversa de dois, o teto é 4 ao todo
-      if (limiteSolo !== undefined && (vez > 2 || agora() >= limiteSolo)) break
+      if (limiteSolo !== undefined && (vez > 2 || falhouFormato || chamadasSolo >= 2 || agora() >= limiteSolo)) break
       const resta = vez === 1 && !consultou ? prazo : sobraDoPrazo()
       if (consultou && resta <= 0) break // orçamento da rota esgotado
       if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
@@ -1046,7 +1081,7 @@ export async function escreverDialogo2511(args: {
       if (dupla && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo)) && !acerto) break
       if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(String(r.motivo))) break // tamanho e forma ganham a 2ª chamada; segurança nunca
       if (vez >= 2 && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo))) break // ESCRITOR-TENTATIVAS-2512: a 3ª e a 4ª só para o tamanho
-      const instrucao = movimento && r.motivo === 'fala_longa' ? encurtar3112 : acerto || pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites, plano) +
+      const instrucao = movimento && r.motivo === 'fala_longa' ? pedirCorte3112(r.falante) : acerto || pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites, plano) +
         (dupla ? ' Copy speakers, looks, labels and cues unchanged. Keep both participants speaking in separate shots. Change only spoken words and counts.' : '')
       mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]
     }
@@ -1081,7 +1116,7 @@ export async function escreverDialogo2511(args: {
       return !travas.menor(fala) && !travas.figura(fala)
     })
   let motivoAtual: RelatoDoDialogo2511['motivo'] = 'chamada'
-  const lerCandidato = (raw: string, doAtual: boolean): Pronto | 'encurtar' | null => {
+  const lerCandidato = (raw: string, doAtual: boolean): Pronto | 'encurtar' | 'encurtar1' | 'encurtar2' | 'encurtar3' | null => {
     if (movimento) {
       let dados
       try { dados = JSON.parse(raw) } catch { return null }
@@ -1104,7 +1139,8 @@ export async function escreverDialogo2511(args: {
     const r = ler(raw, elenco)
     if ('script' in r) return valida(r.dialogo) ? r : null
     if (doAtual) motivoAtual = r.motivo
-    return r.encurtar && valida(r.encurtar) ? 'encurtar' : null
+    return r.encurtar && valida(r.encurtar)
+      ? (['encurtar1', 'encurtar2', 'encurtar3', 'encurtar'] as const)[Number(r.falante) - 1] : null
   }
   const { valor, medidas, escritor, escritor_ms, corrigiu } = await corrida3112<Pronto>({
     agora, limiteAtual: t0 + prazo, direto: args.sol, chamar: args.chamar, ler: lerCandidato,

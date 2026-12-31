@@ -1,7 +1,7 @@
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { pedirAoCandidato2512, type Cliente } from '@/lib/escritorDeJaneiro2512'
 import type { ChamarModelo } from './escritorDeDialogo2511'
-import { encurtar3112 } from './continuidade3112'
+import { pedirCorte3112 } from './continuidade3112'
 
 type Modo = 'off' | 'internal' | 'public'
 export const FALAS_MELHORES_3112: Modo = 'internal'
@@ -43,11 +43,26 @@ function motivo(erro: unknown): Fim {
   return /timeout|timed out/i.test([e?.name, e?.message].join(' ')) ? 'prazo' : 'erro'
 }
 
+// Restrito ao erro do formato. Preserva strict, campos obrigatórios e enums.
+// Cada escritor tem uma única segunda chamada, inclusive se o formato falhar.
+export function formatoRecusado3112(erro: unknown, formato: unknown) {
+  const e = erro as { status?: number; param?: string; code?: string; message?: string; error?: { param?: string; code?: string; message?: string } } | null
+  if (e?.status !== 400) return null
+  const campo = e.param ?? e.error?.param ?? ''
+  const codigo = e.code ?? e.error?.code
+  const msg = e.message ?? e.error?.message ?? ''
+  if (codigo !== 'invalid_json_schema' && !/invalid (?:json )?schema|schema for response_format/i.test(msg) &&
+    !(/^response_format\b/.test(campo) && /pattern|maxItems|schema/i.test(msg))) return null
+  const original = JSON.stringify(formato)
+  if (!original || !/"(?:pattern|maxItems)":/.test(original)) return null
+  return JSON.parse(original, (k, valor) => k === 'pattern' || k === 'maxItems' ? undefined : valor)
+}
+
 // Cada promessa trata a própria rejeição desde a largada. A ordem de espera é a
 // preferência, nunca a ordem das chamadas. O relógio antigo inclui a leitura do elenco.
 export async function corrida3112<T extends object>(args: {
   agora: () => number; limiteAtual: number; direto: () => object
-  corpo: Parameters<ChamarModelo>[0]; ler: (raw: string, atual: boolean) => T | 'encurtar' | null
+  corpo: Parameters<ChamarModelo>[0]; ler: (raw: string, atual: boolean) => T | 'encurtar' | 'encurtar1' | 'encurtar2' | 'encurtar3' | null
   mensagensComMovimento4o?: unknown[]
   chamar: ChamarModelo; atual: (chamar: ChamarModelo) => Promise<T | null>
 }) {
@@ -78,23 +93,33 @@ export async function corrida3112<T extends object>(args: {
   const mensagens4o = args.mensagensComMovimento4o
   const limite4o = mensagens4o ? ate : args.limiteAtual
   const hoje = pista(limite4o), sol = pista(ate), luna = pista(ate)
+  const restante = () => ate - agora()
   let corrigiu: string | undefined
   // A primeira fala final longa reserva a única correção antes de qualquer await.
   async function escrever(qual: string, signal: AbortSignal, mensagens: unknown[], chamar: ChamarModelo): Promise<T | null> {
+    let repetiu = false
     const pedir = async (messages: unknown[]) => {
-      const ms = ate - agora()
+      const ms = restante()
       if (signal.aborted || ms <= 0) throw new Falha('prazo')
-      const raw = await chamar({ ...args.corpo, messages }, ms, signal)
+      let raw: string | null
+      try { raw = await chamar({ ...args.corpo, messages }, ms, signal) }
+      catch (erro) {
+        const simples = mensagens4o && !repetiu && messages === mensagens && formatoRecusado3112(erro, args.corpo.response_format)
+        const resta = restante()
+        if (!simples || signal.aborted || resta <= 0) throw erro
+        repetiu = true
+        raw = await chamar({ ...args.corpo, messages, response_format: simples }, resta, signal)
+      }
       if (signal.aborted || agora() >= ate || !raw) return null
       return { raw, lida: args.ler(raw, qual === 'gpt-4o') }
     }
     const primeira = await pedir(mensagens)
     if (!primeira) return null
-    if (primeira.lida !== 'encurtar') return primeira.lida
-    if (!mensagens4o || corrigiu || signal.aborted || agora() >= ate) return null
+    if (typeof primeira.lida !== 'string') return primeira.lida
+    if (!mensagens4o || repetiu || corrigiu || signal.aborted || agora() >= ate) return null
     corrigiu = qual
-    const outra = await pedir([...mensagens, { role: 'assistant', content: primeira.raw }, { role: 'user', content: encurtar3112 }])
-    if (!outra || outra.lida === 'encurtar') return null
+    const outra = await pedir([...mensagens, { role: 'assistant', content: primeira.raw }, { role: 'user', content: pedirCorte3112(primeira.lida.slice(-1)) }])
+    if (!outra || typeof outra.lida === 'string') return null
     return outra.lida
   }
   const novo = (qual: 'sol-low' | 'luna-low', pistaNova: ReturnType<typeof pista>) => pistaNova.medir(async signal => {
