@@ -719,7 +719,7 @@ parte('chamadores', async ({ load, fonte }) => {
   ['o conector confere o saldo pela tabela de hoje', CONECTOR, 'const estimate = estimateCredits(input.engine, input.duration, bal.regra)', 'const estimate = estimateCredits(input.engine, input.duration)'],
   ['o conector escolhe o tamanho pela tabela de hoje', CONECTOR, 'estimateCredits(engine, d, bal.regra) <= bal.credits', 'estimateCredits(engine, d) <= bal.credits'],
   ['a lista de ferramentas mostra o preço de hoje', CONECTOR, 'regra: await deps.creditRule?.()', 'regra: undefined'],
-  ['a conta no conector mostra o preço de hoje', FERRAMENTAS, 'engineCatalog(pausedEngines, undefined, regra)', 'engineCatalog(pausedEngines)'],
+  ['a conta no conector mostra o preço de hoje', FERRAMENTAS, ': pausedEngines, undefined, regra)', ': pausedEngines)'],
   ['a conta no conector diz a frase da outra regra', FERRAMENTAS, "regra === 'segundo' ? 'A Standard film costs", "false ? 'A Standard film costs"],
   ['a recusa do roteiro aparece para quem assina', 'app/api/generate/route.ts', 'if (!isTopicMode && !isPro && generationsUsed >= FREE_LIMIT)', 'if (!isTopicMode && generationsUsed >= FREE_LIMIT)'],
   ['a recusa do roteiro anuncia sempre a conta de antes', 'app/api/generate/route.ts', "import { TIER_CREDITS } from '@/lib/credits/vitrine2701'", "import { TIER_CREDITS } from '@/lib/checkoutPricing'"],
