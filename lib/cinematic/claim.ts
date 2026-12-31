@@ -981,7 +981,7 @@ export async function retargetCinematicRequestId(args: {
       inputs[index] = alvo.input
       response = { ...response, fal_request_ids: respIds, fal_models: falModels, scene_fal_inputs: inputs,
         scene_retry_replacements: [...replacements, { ...troca, passo: args.passo3112, destino: alvo.model,
-          ...(response.ativar_vidu_3112 && (args.passo3112 === 'vidu' || args.passo3112 === 'kling') && { enviado_em: Date.now() }),
+          ...(response.ativar_vidu_3112 === true && (args.passo3112 === 'vidu' || args.passo3112 === 'kling') && { enviado_em: Date.now() }),
           ...(args.vidu3112 && { vidu_3112: args.vidu3112 }),
           ...((args.passo3112 === 'kling' || args.passo3112 === 'vidu') && origem && { omni: origem }) }].slice((response.ativar_vidu_3112 ? -6 : -4) * respIds.length) }
     } else {

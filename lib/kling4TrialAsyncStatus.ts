@@ -1,6 +1,6 @@
 import { cancelarReservaUmaVez3112, encerrarNoPrazo3112, prazoVidu3112 } from './cinematic/prazoVidu3112'
 import { acompanharVidu3112 } from './cinematic/acompanharVidu3112'
-import { ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
+import { RESERVA_VIDU_3112, ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
@@ -135,20 +135,22 @@ export async function advanceKling4TrialStatus(
         kling4TrialVideoUrlFromClaim(atual.response)) return { kind: 'pending', claim: atual }
     // Sem verba para a corrida, o ID já é do Kling. A queda do Omni continua sendo do fornecedor.
     const queda = marker.gemini_queda as { motivo?: string; erro?: string } | undefined
+    const veioDoOmni = marker.reserva_de === 'gemini_omni_flash'
+    const motivoPublico = RESERVA_VIDU_3112 !== 'off' && veioDoOmni && queda?.motivo !== 'recusa' ? undefined : motivo
     if (vidu?.kling) {
       const motores = []
       if (vidu.omni) motores.push({ motor: 'omni', erro: /^http_\d{3}\b/.exec(queda?.erro ?? '')?.[0] ?? 'falhou' })
       if (vidu.vidu || vidu.motivo === 'recusado') motores.push({ motor: 'vidu_q4', erro: vidu.motivo ?? 'falhou' })
       motores.push({ motor: 'kling4', erro: motivo ? 'content_policy_violation' : 'falhou' })
       return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] },
-        motores, ...(motivo && { motivo }) }
+        motores, ...(motivoPublico && { motivo: motivoPublico }) }
     }
-    if (marker.reserva_de === 'gemini_omni_flash' && queda?.motivo === 'api_fora') {
+    if (veioDoOmni && (queda?.motivo === 'api_fora' || RESERVA_VIDU_3112 !== 'off' && queda?.motivo === 'prazo')) {
       return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] },
-        motores: [{ motor: 'omni', erro: /^http_5\d\d\b/.exec(queda.erro ?? '')?.[0] ?? 'api_fora' },
+        motores: [{ motor: 'omni', erro: /^http_5\d\d\b/.exec(queda?.erro ?? '')?.[0] ?? queda?.motivo ?? 'api_fora' },
           { motor: 'kling4', erro: motivo ? 'content_policy_violation' : 'falhou' }] }
     }
-    return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] }, ...(motivo ? { motivo } : {}) }
+    return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] }, ...(motivoPublico ? { motivo: motivoPublico } : {}) }
   }
   // A simultaneous completed-URL authorization can win the fallback CAS.
   if (kling4TrialEngineFromClaim(fallback.claim.response) === 'kling4') {

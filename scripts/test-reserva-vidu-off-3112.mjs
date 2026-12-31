@@ -117,7 +117,21 @@ for(const estado of estados)for(const min of [5,8,9,12,15,31]){
       assert.equal(JSON.stringify(comDiagnostico),anterior,'site '+args)
     }
     assert.equal(await off(...args),esperado,'off '+args)
-    assert.equal(await interno(...args),esperado,'sem marca '+args)
+    let atual=esperado
+    if(caminho==='corrida' && min>=8 && !['pronto','falhou','outro ID'].includes(estado)){
+      const {r,chamadas}=JSON.parse(esperado)
+      const gets=chamadas.filter(([metodo])=>metodo==='GET')
+      const semVideo=['sem URL','http'].includes(estado)
+      if(min>=12){
+        const motor=r.claim.response.kling4_trial.motor_2912
+        gets.push(['transição',{...motor,erroKling:'prazo',erroOmni:semVideo?'falhou':'prazo'},{reserva:'corrida_sem_clipe'}])
+        gets.push(['PUT','https://queue.fal.run/kling/v4/requests/k/cancel'])
+        if(!semVideo)gets.push(['PUT','https://queue.fal.run/google/gemini-omni-flash/requests/g/cancel'])
+        gets.push(['reserva','provider_failed'])
+      }
+      atual=JSON.stringify({r:{kind:min>=12?'ordinary':'pending',claim:r.claim},chamadas:gets})
+    }
+    assert.equal(await interno(...args),atual,'sem marca '+args)
     if(caminho==='omni')assert.equal(await off(...args,true),await base(...args,true),'desligado antes da queda '+args)
   }
   n++
@@ -130,4 +144,4 @@ for(const [min,estado] of [[9,'fila'],[12,'rodando'],[9,'lança'],[9,'http']]){
   assert.equal(await interno(...args),esperado)
 }
 console.log('PASS C4, C5, C7, C11 com consulta injetada')
-console.log('PASS',n,'linhas x Kling, Omni e corrida, bytes contra a5fbeea29 e decisões contra',git('rev-parse','--short',referencia))
+console.log('PASS',n,'linhas x Kling, Omni e corrida, off contra a5fbeea29, prazos e referência',git('rev-parse','--short',referencia))

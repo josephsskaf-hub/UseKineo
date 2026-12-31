@@ -28,7 +28,7 @@ const rodada=new Function('d',ts.transpile(`return (async()=>{
 function mundo(mutante) {
   let tempo=t0, row, trava, estornos=0, pedidos=0, entregas=0
   const debito={render_id:'cinematic-'+generationId,amount:10,refunded_at:null}
-  const eventos=[],posts=[],leituras=[],paradas=[]
+  const cancelamentos=[],eventos=[],posts=[],leituras=[],paradas=[]
   const estado={g1:504,g2:504,g3:'IN_PROGRESS',k:'IN_PROGRESS'}
   const outros=[]
   const clock=class extends Date{
@@ -85,7 +85,12 @@ function mundo(mutante) {
       if(id==='g3' && estado.envio==='recusado')return resposta(422,{})
       return resposta(200,{request_id:id})
     }
-    if(o.method==='PUT')return resposta(200,{})
+    if(o.method==='PUT'){
+      assert.equal(estornos,0)
+      cancelamentos.push(u.split('/requests/')[1].split('/')[0])
+      if(estado.k==='rede')throw Error('offline')
+      return resposta(202,{status:'CANCELLATION_REQUESTED'})
+    }
     const id=u.split('/requests/')[1].split('/')[0], st=estado[id]
     const status=u.endsWith('/status')
     leituras.push([id,status?'status':'result'])
@@ -134,7 +139,7 @@ function mundo(mutante) {
     row=trava=null
     pedidos=entregas=estornos=0
     debito.refunded_at=null
-    posts.length=eventos.length=leituras.length=outros.length=paradas.length=0
+    cancelamentos.length=posts.length=eventos.length=leituras.length=outros.length=paradas.length=0
     Object.assign(estado,{semDupla,recusaK,envio:null,g3:'IN_PROGRESS',k:'IN_PROGRESS'})
     const {requestId}=await load('lib/cinematic/geminiNaEsteira2511.ts').submitGeminiTrialVideo(entrada,{apiKey:'offline'},gem)
     const marker={version:'kling4_trial_2810',engine_used:'kling4',motor_do_clipe:'gemini_omni_flash',cost_usd:2.355,country:'BR',
@@ -168,6 +173,13 @@ function mundo(mutante) {
     return rodada({clock,admin:db,secret,userId,genId:generationId,claim:row,writeServerEvent,
       comAviso:load('lib/cinematic/aviso3112.ts').noDespacho3112,...c,...load('lib/kling4TrialClaim.ts'),
       ...load('lib/kling4TrialAsyncStatus.ts'),...load('lib/cinematic/recusaDoMotor2812.ts'),...load('lib/cinematic/blocoPerdido2612.ts'),...load(F)})
+  }
+  async function ajustar(motivo){
+    const {claim}=await c.loadVerifiedCinematicClaim(args)
+    const response=copia(claim.response), marker=response.kling4_trial
+    if(motivo)marker.gemini_queda.motivo=motivo
+    else delete marker.motor_2912.segundaChance
+    row.metadata=c.teste.metadataForClaim(c.teste.withSignature(secret,{...claim,response,responseHash:c.cinematicValueHash(response)}))
   }
   async function prender(nulo){
     const {claim}=await c.loadVerifiedCinematicClaim(args)
@@ -213,7 +225,7 @@ function mundo(mutante) {
     const r=await load('app/api/compose/active/route.ts').GET({url:'https://offline.invalid/?generationId='+generationId})
     return {...r.body,pt:load('lib/ui/interface/pt.ts').DICT[r.body.error]}
   }
-  return {abrir,aba,avancar,cron,prender,avisoComRobo,voltar,buscarAntigo,estado,posts,paradas,eventos,leituras,
+  return {ajustar,cancelamentos,abrir,aba,avancar,cron,prender,avisoComRobo,voltar,buscarAntigo,estado,posts,paradas,eventos,leituras,
     ver:()=>({md:row.metadata,trava,debito,entregas,estornos})}
 }
 
@@ -319,7 +331,60 @@ await fechado(a,149)
 assert.deepEqual(a.eventos.find(e=>e.name==='credits_refunded').metadata.motores,
   [{motor:'omni',erro:'http_504'},{motor:'kling4',erro:'content_policy_violation'}])
 console.log('OK recusa do Kling já no envio após 504')
+async function prazo(a,via,estado,terceiro,entrega=false){
+  await a.abrir()
+  if(terceiro){await a.avancar(194);a.estado.g3=504}
+  else await a.ajustar()
+  a.cancelamentos.length=0
+  a.estado.k=estado
+  const passo=s=>via==='aba'?a.aba(s):a.cron(s)
+  const fim=estado==='IN_QUEUE'?629:entrega?719:720
+  for(const s of [628,629,718,719].filter(x=>x<fim)){
+    await passo(s)
+    assert.equal(a.ver().md.status,'settled')
+    assert.equal(a.ver().estornos,0)
+    assert.deepEqual(a.cancelamentos,[])
+  }
+  if(entrega)a.estado.k='pronto'
+  const r=await passo(fim)
+  assert.equal(a.ver().debito.amount,10)
+  if(entrega){
+    assert.equal(via==='aba'?r.status:r,via==='aba'?200:'ready')
+    assert.equal(a.ver().entregas,1)
+    assert.equal(a.ver().estornos,0)
+    assert.equal(a.cancelamentos.includes('k'),false)
+  }else{
+    assert.equal(via==='aba'?r.status:r,via==='aba'?502:'too_few_refunded:0/1')
+    await fechado(a,fim)
+    assert.deepEqual(a.cancelamentos,['k'])
+  }
+}
+for(const via of ['aba','robo']){
+  for(const terceiro of [true,false]){
+    for(const estado of ['IN_QUEUE','IN_PROGRESS','rede'])await prazo(a,via,estado,terceiro)
+    await prazo(a,via,'IN_PROGRESS',terceiro,true)
+  }
+  for(const motivo of ['prazo','api_fora','recusa']){
+    await a.abrir(true)
+    await a.ajustar(motivo)
+    a.estado.k=422
+    if(via==='aba') {
+      const r=await a.aba(155)
+      assert.equal(r.status,502)
+      assert.equal(r.body.motivo,motivo==='recusa'?'conteudo':undefined)
+    }else assert.equal(await a.cron(155),'too_few_refunded:0/1')
+    assert.equal(a.ver().estornos,1)
+    assert.equal(a.ver().entregas,0)
+    assert.equal(a.ver().debito.amount,10)
+    assert.equal((await a.voltar()).motivo,motivo==='recusa'?'conteudo':undefined)
+    await a.aba(156);await a.cron(215)
+    assert.equal(a.ver().estornos,1)
+  }
+}
+console.log('OK 16 prazos, 6 mensagens')
 const mutantes=[
+  ["if (k.status !== 'failed') await cancelarKling2912(kid)", "if (false) await cancelarKling2912(kid)", a=>prazo(a,'robo','IN_QUEUE',false)],
+  ["const vigente = !prazoFinal &&", "const vigente = ", a=>prazo(a,'aba','rede',true)],
   ['falhaKling: { requestId: gid','falhaKling: { requestId: motor.kling',a=>caso(a,'recusado','robo')],
   ["motor.erroOmni === 'conteudo'","!!motor.erroKling",a=>caso(a,'recusado','aba')],
   ['incerto && !','false && !',a=>caso(a,'incerto','robo')],

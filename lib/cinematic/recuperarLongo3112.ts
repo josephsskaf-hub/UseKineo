@@ -170,11 +170,11 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
       const h = historico3112(claim, f.index)
       const entrada = Array.isArray(claim.response?.scene_fal_inputs) && claim.response.scene_fal_inputs[f.index]
       const traducao = claim.response?.ativar_vidu_3112 === true ? traduzirVidu3112(entrada) : null
-      const marca = claim.response?.ativar_vidu_3112 && (passo === 'vidu' || passo === 'kling')
+      const marca: MarcaVidu | undefined = claim.response?.ativar_vidu_3112 === true && (passo === 'vidu' || passo === 'kling')
         ? custoVidu3112({ ...anterior, caminho: anterior?.caminho ?? 'bloco', bloco: f.index, segundos,
           inicio: anterior?.inicio ?? agora, omni: anterior?.omni ?? h.length + 1,
           vidu: passo === 'vidu' || !!anterior?.vidu, kling: passo === 'kling',
-          ...(passo === 'kling' && { fim: 'falha_tecnica', motivo: anterior || !traducao ? 'falha' : traducao.ok ? 'recusado' : traducao.motivo }) }) : undefined
+          ...(passo === 'kling' && { fim: 'falha_tecnica' as const, motivo: anterior || !traducao ? 'falha' : traducao.ok ? 'recusado' : traducao.motivo }) }) : undefined
       let novo: string
       try {
         novo = await submitFalQueueOnce(alvo.model, alvo.input, undefined, AbortSignal.timeout(15_000))

@@ -208,10 +208,10 @@ for(const [motor,estado] of [['v','conteudo'],['k','conteudo'],['k',504]]){
 }
 for(const motor of ['v','k']){
   const passos=motor==='v'?[[150,{postv:'conteudo'}]]:[...disputa,[155,{v:504,postk:'conteudo'}]]
-  ordem('recusa POST '+motor,[...passos,[160,{g1:504}]],motor==='v'?['v']:['v','k'],null,{prova:motor,recusa:true})
+  ordem('recusa POST '+motor,[...passos,[160,{g1:504}]],motor==='v'?['v']:['v','k'],null,{prova:motor,recusa:true,texto:motor==='v'})
   const prefixo=motor==='v'?terceiro:[...terceiro,[105,{v:504}]]
   ordem('terceiro e recusa '+motor,[...prefixo,[110,{g3:504,[motor]:'conteudo'}]],
-    motor==='v'?['g2','v','g3']:['g2','v','g3','k'],null,{prova:motor,recusa:true,terceiro:true})
+    motor==='v'?['g2','v','g3']:['g2','v','g3','k'],null,{prova:motor,recusa:true,terceiro:true,texto:motor==='v'})
 }
 const kFinal=[...disputa,[160,{v:504}],[170,{g1:422}]]
 ordem('porta paga',[...kFinal,[180,{k:422}]],['v','k'],null,{pago:true})
@@ -273,8 +273,8 @@ async function verificar({nome,passos,envios,vencedor,op},fechada){
       const lista=op.prova==='v'?['omni','vidu_q4']:['omni','vidu_q4','kling4']
       assert.deepEqual(Array.from(motores??[],m=>m.motor),op.terceiro?[...lista,'omni_3']:lista)
       assert.equal(motores[lista.length-1].erro==='content_policy_violation',op.recusa)
-      assert.equal(c.response?.motivo==='conteudo',op.recusa)
-      if(!fechada)assert.equal(r.body.motivo==='conteudo',op.recusa)
+      assert.equal(c.response?.motivo==='conteudo',op.texto??op.recusa)
+      if(!fechada)assert.equal(r.body.motivo==='conteudo',op.texto??op.recusa)
     }
     if(nome==='fila 8 min'||nome==='processamento 12 min'){
       assert.equal(w.consultas.at(-1),'k')

@@ -69,7 +69,7 @@ function dispatch(s) {
     'return kling4Trial',
   ].join('\n')
   let exec
-  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true } = {}) => {
+  return async ({ pais = 'BR', filled = true, code = 'ok', nova = false, spoken = false, house = false, paid = false, porta = false, robo = false, failure = '', race = false, refund = true, vidu = false, excesso = 0 } = {}) => {
     const requests = [], events = [], filters = [], state = {}, refunds = [], releases = []
     let reads = 0, posts = 0
     const db = {
@@ -77,6 +77,16 @@ function dispatch(s) {
       from(table) {
         const q = {
           select(columns, opts) {
+            if (vidu && columns === 'session_id,metadata') {
+              const perda = { session_id: 'film-3012', metadata: { custo_perdido_usd: 3.78 } }
+              q.data = [perda, perda]; q.count = 2
+              return q
+            }
+            if (vidu && columns.startsWith('job_id,country,')) {
+              q.data = [{ job_id: 'film-3012', ...row('BR', 2355) }, row('US', 60000 - 3780 + excesso)]
+              q.count = 2
+              return q
+            }
             if (columns === 'refunded_at') return q
             if (table === 'chaves_de_motor') return q
             if (opts?.count) { q.count = table === 'credit_debits' ? 0 : 2; return q }
@@ -98,7 +108,7 @@ function dispatch(s) {
     }
     const deps = {
       body: { prompt: 'My script', original_idea: 'My idea' }, ...logic, ...budget, ...retry, ...country, orchestrateKling4Trial, cinematicAdmin: db, cost: 1, billingReference: 'cinematic-test',
-      generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
+      vidu3112: { ativo: vidu }, generationId: 'film-3012', user: { id }, req: { headers: { get: () => pais } },
       activeBirthClaim: { debitConfirmed: true, billingReference: 'cinematic-test' },
       refundRenderCredits: async ref => { refunds.push(ref); return refund ? 1 : 0 },
       releaseCinematicClaim: async claim => { releases.push(claim); return { ok: true } },
@@ -150,6 +160,11 @@ async function suite(s) {
   for (const opts of [{ house: true }, { paid: true }, { porta: true }, { robo: true }]) {
     const a = await run(opts)
     assert.deepEqual([a.reads, a.posts, a.events.length, a.refunds.length], [0, 1, 0, 0])
+  }
+  for (const excesso of [0, 1]) {
+    const a = await run({ vidu: true, filled: false, excesso })
+    assert.equal(a.posts, 1 - excesso)
+    assert.equal(a.refunds.length, excesso)
   }
   const pending = await run({ refund: false })
   assert.deepEqual([pending.result.status, pending.result.body.refunded, pending.posts, pending.refunds.length, pending.releases.length], [503, false, 0, 1, 0])

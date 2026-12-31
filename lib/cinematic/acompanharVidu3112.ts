@@ -72,7 +72,7 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   }
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
   if (klingId || omniPendente || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
-  return corrida ? falhaCorridaVidu3112(salvo.claim) : falhou(salvo.claim, fim)
+  return corrida ? falhaCorridaVidu3112(salvo.claim) : falhou(salvo.claim, conteudo && (!v.omni || (m.gemini_queda as { motivo?: string })?.motivo === 'recusa'))
 }
 
 export function falhaCorridaVidu3112(claim: CinematicClaim): Kling4TrialAdvance {
@@ -86,13 +86,15 @@ export function falhaCorridaVidu3112(claim: CinematicClaim): Kling4TrialAdvance 
     erro: !motor.erroKling && v.fim === 'conteudo' ? 'content_policy_violation' : v.id ? 'falhou' : 'recusado' })
   if (motor.erroKling || v.kling) motores.push({ motor: 'kling4', erro: motor.erroKling ?? 'falhou' })
   if (chance && chance.estado !== 'espera') motores.push({ motor: 'omni_3', erro: motor.erroTerceiro ?? chance.estado })
-  const conteudo = v.fim === 'conteudo' || motor.erroOmni === 'conteudo' || motor.erroTerceiro === 'conteudo'
-  return { ...falhou(claim, v), motores, ...(conteudo && { motivo: 'conteudo' as const }) }
+  const recusas = [motor.erroOmni, motor.erroTerceiro]
+  const conteudo = recusas.includes('conteudo') || v.fim === 'conteudo' &&
+    (!motor.erroKling || recusas.some(erro => erro === 'http_400' || erro === 'http_422'))
+  return { ...falhou(claim, conteudo), motores }
 }
 
-function falhou(claim: CinematicClaim, v: MarcaVidu): Kling4TrialAdvance {
+function falhou(claim: CinematicClaim, conteudo: boolean): Kling4TrialAdvance {
   return { kind: 'fallback_empty', claim, falhaKling: { requestId: claim.falRequestIds[0]!, model: claim.falModels[0] },
-    ...(v.fim === 'conteudo' && { motivo: 'conteudo' }) }
+    ...(conteudo && { motivo: 'conteudo' as const }) }
 }
 
 export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4TrialAdvance> {
@@ -100,7 +102,10 @@ export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4T
   const pendente = { kind: 'pending' as const, claim }
   if (claim.authorizedCompletedUrls[0]) return { kind: 'kling_done', claim, url: claim.authorizedCompletedUrls[0] }
   if (v.motivo === 'incerto' || v.motivo === 'kling_incerto' || v.troca && !v.fim) return pendente
-  if (v.fim) return falhou(claim, v)
+  if (v.fim) {
+    const marker = claim.response?.kling4_trial as { gemini_queda?: { motivo?: string } } | undefined
+    return falhou(claim, v.fim === 'conteudo' && (v.motivo !== 'kling_recusado' || !v.omni || marker?.gemini_queda?.motivo === 'recusa'))
+  }
   if (v.id !== id) return pendente
   const p = await consultarReserva3112(id, now - v.inicio, true)
   const prazo = now - v.inicio >= KLING4_TRIAL_TIMEOUT_MS && decisaoNoPrazoDoKling4({
@@ -112,5 +117,5 @@ export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4T
   const salvo = await vincularVidu3112(a, fim, now, { url: p.url ?? undefined })
   if (!salvo.ok) return pendente
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
-  return p.url ? { kind: 'kling_done', claim: salvo.claim, url: p.url } : falhou(salvo.claim, fim)
+  return p.url ? { kind: 'kling_done', claim: salvo.claim, url: p.url } : falhou(salvo.claim, fim.fim === 'conteudo')
 }
