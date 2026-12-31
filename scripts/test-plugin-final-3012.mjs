@@ -148,11 +148,11 @@ for(const id of [outside,'house',synthetic]){
   w.tables.profiles.push({id,email:INTERNAL_EXACT_EMAILS[0],video_credits:10,credit_rule:'filme',plan:'free',trial_status:'active',trial_credits_used:0,has_paid:false})
 }
 // KINEO-VOLTA-DO-PLUGIN-3112 — o portal da OpenAI registra cada plugin com um endereço de volta próprio.
-const PADRAO='https://chatgpt.com/connector_platform_oauth_redirect', PROPRIO='https://chatgpt.com/connector/oauth/vWVput9jRoHU'
+const PADRAO='https://chatgpt.com/connector_platform_oauth_redirect', PROPRIO='https://chatgpt.com/connector/oauth/vWVput9jBoHU'
 const FORA=[PROPRIO+'/',PROPRIO+'?a=1',PROPRIO+'#a',PROPRIO+'\n',PROPRIO+'%2F..',PROPRIO.replace('https','http'),PROPRIO.replace('.com','.com.example.net'),
   PROPRIO.replace('chatgpt.com','chatgpt.com@example.net'),PROPRIO.replace('chatgpt.com','www.chatgpt.com'),PROPRIO.replace('chatgpt.com','chatgpt.com:8443'),PROPRIO.replace('/oauth/','/oauth/../oauth/'),
   PROPRIO.replace('/connector/','/Connector/'),PROPRIO.replace('chatgpt.com','chatgptxcom'),'https://chatgpt.com/connector/oauth/','https://chatgpt.com/connector/oauth/abc','https://chatgpt.com/connector/oauth/'+'a'.repeat(65),
-  'https://chatgpt.com/connector/oauth/vWVput9jRoHV','https://chatgpt.com/connector/oauth/MFqQ3YG_LGPO','https://example.net/connector/oauth/vWVput9jRoHU','https://chatgpt.com/c/vWVput9jRoHU']
+  'https://chatgpt.com/connector/oauth/vWVput9jRoHU','https://chatgpt.com/connector/oauth/vWVput9jBoHV','https://chatgpt.com/connector/oauth/MFqQ3YG_LGPO','https://example.net/connector/oauth/vWVput9jBoHU','https://chatgpt.com/c/vWVput9jBoHU']
 async function connect(p,scope,callback,country="IN"){
   const isFilm=p===film
   const url=www+'/'+p+'/oauth/'
