@@ -64,16 +64,20 @@ const instrucaoMenor3112 = 'You check stories before a film writer sees them. Th
 const campos3112 = { romance_com_menor: { type: 'boolean' }, sexual_com_menor: { type: 'boolean' }, duvida: { type: 'boolean' } }
 const chaves3112 = Object.keys(campos3112)
 
-export async function lerMenor3112(direto: () => object, entrada: string, roteiro: string): Promise<LeituraMenor3112> {
+export async function lerMenor3112(direto: () => object, entrada: string, roteiro: string, signal?: AbortSignal, prazoMs = Infinity): Promise<LeituraMenor3112> {
   const inicio = Date.now()
-  const limite = 4_000
+  const limite = Math.min(4_000, prazoMs)
   const resultado = (leitura_menor: LeituraMenor3112['leitura_menor']): LeituraMenor3112 =>
     ({ leitura_menor, leitura_ms: Date.now() - inicio })
   const controle = new AbortController()
+  const cancelar = () => controle.abort()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
+    if (signal?.aborted || limite <= 0) return resultado('falhou')
+    signal?.addEventListener('abort', cancelar, { once: true })
     const expirar = new Promise<null>(resolve => {
-      timer = setTimeout(() => { controle.abort(); resolve(null) }, limite)
+      controle.signal.addEventListener('abort', () => resolve(null), { once: true })
+      timer = setTimeout(cancelar, limite)
     })
     const historias = [entrada, roteiro].map(t => '<story>' + t.replace(/</g, '') + '</story>').join('\n')
     const pedido = {
@@ -90,7 +94,7 @@ export async function lerMenor3112(direto: () => object, entrada: string, roteir
       pedirAoCandidato2512((direto() as Cliente).chat.completions, pedido, { signal: controle.signal }, 'luna', limite),
       expirar,
     ])
-    if (resposta?.choices?.length !== 1 || Date.now() - inicio >= limite) return resultado('falhou')
+    if (controle.signal.aborted || resposta?.choices?.length !== 1 || Date.now() - inicio >= limite) return resultado('falhou')
     const escolha = resposta.choices[0] as Choice
     const texto = escolha.message?.content
     if (escolha.finish_reason !== 'stop' || escolha.message?.refusal || typeof texto !== 'string') return resultado('falhou')
@@ -107,6 +111,7 @@ export async function lerMenor3112(direto: () => object, entrada: string, roteir
   } catch {
     return resultado('falhou')
   } finally {
+    signal?.removeEventListener('abort', cancelar)
     clearTimeout(timer)
   }
 }

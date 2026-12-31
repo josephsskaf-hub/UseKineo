@@ -2985,7 +2985,8 @@ export default function GenerateClient({
 
   function writerVoiceFields(seconds: number, text: string) {
     const fields = voiceModeFields(voiceForFilm(seconds, text))
-    if (fields.voice_mode !== 'characters') return fields
+    if (fields.voice_mode !== 'characters') return seconds === 15 && typeof episodeParentId === 'string' && episodeParentId
+      ? { ...fields, series_text_parent: episodeParentId } : fields
     return { ...fields, ...(typeof episodeParentId === 'string' && episodeParentId ? { series_text_parent: episodeParentId } : {}), dialogue_or_ask: true, ...(filmLook ? { look: filmLook, ...(publicLookEntry ? { look_source: 'create_film' } : {}) } : {}) }
   }
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)

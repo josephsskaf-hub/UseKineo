@@ -447,9 +447,9 @@ async function suite(change) {
     const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
     // Conferir cada alteração da história antes de reconstituir a rota anterior.
     const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = local(ROTA).split('\n')
-    const reciboHistoria = [[1,2,1,0],[857,1,855,1],[862,1,860,1],[864,29,862,0],[900,1,869,1],[902,2,871,2],[1056,1,1025,1],[1105,1,1074,1],[1230,1,1199,1],[1270,1,1239,1],[1373,1,1342,1],[1413,1,1382,0],[1458,2,1426,1]]
+    const reciboHistoria = [[1,2,1,0],[21,1,19,1],[857,1,855,1],[862,1,860,1],[864,37,862,0],[908,1,869,1],[910,2,871,2],[1064,1,1025,1],[1113,1,1074,1],[1238,1,1199,1],[1278,1,1239,1],[1381,1,1342,1],[1421,1,1382,0],[1426,4,1386,0],[1470,3,1426,1]]
     const trechosHistoria = reciboHistoria.map(([i,n]) => comHistoria.slice(i-1,i-1+n))
-    assert.equal(createHash('sha256').update(JSON.stringify(trechosHistoria)).digest('hex'), '363df32f5e1be1075c81e188e2dd3c026f465c1fdf0bc0c5e8bcc6dd44a023ed')
+    assert.equal(createHash('sha256').update(JSON.stringify(trechosHistoria)).digest('hex'), '3bdc666d96ccbb44bacf1e202487c42102801c7d2d4de700972faa2e14e8b9de')
     const leituraMenor = [
       ...reciboHistoria.map(([, ,j,m], k) => [trechosHistoria[k].join('\n') + '\n', m ? linhas(baseHistoria,j,j+m-1) : '']),
       ["recusou3112, resgatar3112, semLeitura3112 }", "recusou3112, resgatar3112 }"],

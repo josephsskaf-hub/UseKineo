@@ -1,4 +1,4 @@
-import { disputar3112, entraHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
+import { disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
 import { podeResgatar3112, prazoDoSol3112, recusou3112, resgatar3112, semLeitura3112 } from '@/lib/safety/resgate3112'
@@ -18,7 +18,7 @@ import { expansionRequest, fitStats, withinWriterBudget } from '@/lib/scriptAuto
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
-import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
+import { escritorDoFilme2512, grupoDoEscritor2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
 import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
@@ -864,10 +864,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const disputar = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.flagged && !temaModerado.wouldBlock?.length &&
       entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
-    const faixaHistoria = disputar && faixaAceitaNoFilmeCurtoDoMotor(body.engine, alvoSegundos, minCoverageFor(alvoSegundos), language)
+    const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const disputa = faixaHistoria ? await disputar3112({
         ideia: topic, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
-        faixa: { min: faixaHistoria.min, max: Math.min(faixaHistoria.max, tetoDuroFilmeCurto) },
+        faixa: faixaHistoria,
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
@@ -875,21 +875,29 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const escolha = c.choices[0]
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
-        conferir: async (text, orcamentoMs, menor, signal) => {
+        conferir: async (text, resta, menor, signal) => {
           if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
-          if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > tetoDuroFilmeCurto ||
+          if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > faixaHistoria.max ||
               parseUserScript(text).segments.length !== 3) return 'formato'
           let aviso = false
+          const orcamentoMs = Math.min(4000, resta())
+          if (orcamentoMs <= 0 || signal.aborted) return 'prazo'
           const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
-            minorContext: true, omitEvidenceText: true, orcamentoMs, onWarning: () => { aviso = true } })
+            minorContext: true, omitEvidenceText: true, orcamentoMs, signal, onWarning: () => { aviso = true } })
           if (!m.ok || aviso || signal.aborted) return 'moderacao'
-          if (menor && (await lerMenor3112(openaiDireto2512, topicOriginal, text)).leitura_menor !== 'ok') return 'menor'
+          if (menor && (await lerMenor3112(openaiDireto2512, topicOriginal, text, signal, Math.min(4000, resta()))).leitura_menor !== 'ok') return 'menor'
           return null
         },
       }, escreverAtual3112) : null
     const completion = disputa ? disputa.completion : await escreverAtual3112()
     const novaHistoria = disputa?.historia.ok === true
+    // Somente a vencedora recebe a faixa do Omni. A reserva mantém todas as réguas anteriores.
+    if (novaHistoria && faixaHistoria) {
+      pisoFilmeCurto = faixaHistoria.min
+      tetoFilmeCurto = tetoDuroFilmeCurto = faixaHistoria.max
+      faixaDoCinematic = faixaHistoria
+    }
 
     // KINEO-MEIO-INTEIRO-2512 — com 3 partes, a versão que já nasce do tamanho certo vence; fora delas, a única resposta, como sempre
     const melhorVersao2512 = (respostas: ReadonlyArray<{ message?: { content?: string | null } | null } | null | undefined>): string => {
@@ -1415,6 +1423,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const cabe = !curtoParaOAlvo(script) && !acima(script)
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`
     const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe } : {}
+    if (novaHistoria) {
+      const fits = falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto
+      Object.assign(tamanhoFinal, { minWords: pisoFilmeCurto, maxWords: tetoFilmeCurto, fits, short_film_in_band: fits })
+    }
     const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
     // ═══ KINEO-351 — ESTADO HONESTO NO CAMINHO DA AUTORIA ═══════════════════
     // Para os chamadores antigos, nada muda: um roteiro degradado segue adiante
@@ -1457,6 +1469,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       ...(tresPartes2512 ? { tres_partes: TRES_PARTES_2512_VERSAO } : {}), // KINEO-TRES-PARTES-2512 — para medir
       ...(novaHistoria ? { escritor: 'historia_3112' } : escritor2512?.registro?.(script) ?? {}),
       ...(disputa && { historia: disputa.historia }),
+      ...(novaHistoria && { escritor_grupo: grupoDoEscritor2512(user.id) }),
       short_film_parts: palavrasPorSecao(script).filter((s) => s.words > 0).length, // KINEO-MEIO-INTEIRO-2512 — quantas partes chegaram ao filme: 2 = perdeu o meio
       ...(medir2512 ? { medida_da_casa: true, modelo_da_medida: candidatoDeJaneiro2512(medir2512.modelo) } : {}), // KINEO-MEIO-INTEIRO-2512 · ESCRITOR-DE-JANEIRO-2512
     } : escritor2512?.registro?.(script) ?? {} // no filme de 30 a 60 s, só o registro do escritor

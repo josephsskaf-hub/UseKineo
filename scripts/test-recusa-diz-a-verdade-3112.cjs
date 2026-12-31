@@ -564,7 +564,7 @@ async function mutants(refused) {
     ['ignore doubt','if (dados.duvida)','if (false)',reading({duvida:true}),'duvida'],
     ['only input','[entrada, roteiro]','[entrada]',reading(),'ok'],
     ['miss child in script','menorNaEntrada || menorNaSaida','menorNaEntrada',reading(),'ok',kite,family.en[1]],
-    ['long deadline','const limite = 4_000','const limite = 5_000',reading(),'ok'],
+    ['long deadline','const limite = Math.min(4_000, prazoMs)','const limite = Math.min(5_000, prazoMs)',reading(),'ok'],
     ['serial reader','const moderacao = ctx.moderar','const moderacao = await ctx.moderar',reading(),'ok'],
   ]) await kill(name,()=>readerCase(loadSol(mutate(sol,from,to)),reply,expected,input,output))
   const check=async (r,answer=normal)=>{
