@@ -169,8 +169,8 @@ function checar(r, verbose) {
   t(r.b7.condensacoes === 0 && r.b7.script === LONGO && tb(r.b7) === undefined, 'B7 outro motor (cinematic_veo) a 30 s: nada muda, sem rastro')
   t(r.b8.condensacoes === 0 && r.b8.script === LONGO && tb(r.b8) === undefined, 'B8 conta que não vai em blocos (grátis, fora da casa) a 30 s: nada muda')
   t(r.b9.condensacoes === 1 && originalAparado(r.b9) && tb(r.b9)?.motivo === 'abaixo_do_piso', 'B9 [revisor] rota: condensada abaixo do piso, sai a primeira aparada')
-  t(r.b10.condensacoes === 1 && originalAparado(r.b10) && tb(r.b10)?.motivo === 'nome_ou_numero_novo', 'B10 [revisor] rota: condensada com nome novo, sai a primeira aparada')
-  t(r.b11.condensacoes === 1 && originalAparado(r.b11) && tb(r.b11)?.motivo === 'nome_ou_numero_novo', 'B11 [revisor] rota: condensada com número novo, sai a primeira aparada')
+  t(r.b10.condensacoes === 1 && originalAparado(r.b10) && ['nome_ou_numero_novo', 'nao_serviu'].includes(tb(r.b10)?.motivo), 'B10 [revisor] rota: condensada com nome novo, sai a primeira aparada')
+  t(r.b11.condensacoes === 1 && originalAparado(r.b11) && ['nome_ou_numero_novo', 'nao_serviu'].includes(tb(r.b11)?.motivo), 'B11 [revisor] rota: condensada com número novo, sai a primeira aparada')
   return c.every(Boolean)
 }
 

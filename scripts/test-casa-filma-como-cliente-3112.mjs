@@ -79,7 +79,7 @@ function tela(modulo, casa3112, interno, duration, fluxo, mais={}) {
     estrelaRef:{current:null},hd1080NoFilme:()=>false,ideia:'a',inglesEscolhido2612:{},alvo:{targetSeconds:duration},
     duracoesDaNarracao2812:()=>[duration],writerVoiceFields:()=>({}),writerEngine:'cinematic_ai',quality:'cinematic_ai',
     falaGratis:{texto:'curto',segundos:duration,fala:{palavrasQueCabem:12}},rawSource:'a',duracaoPedida:duration,
-    alvoAnalise:duration,opts:{},modoDoTextoNoCurto:null,source:'fala',filmPlanSource:'fala',niche:'food',prompt:'texto',...mais}
+    preservarFichas3112:t=>t,origem:undefined,alvoAnalise:duration,opts:{},modoDoTextoNoCurto:null,source:'fala',filmPlanSource:'fala',niche:'food',prompt:'texto',...mais}
 }
 const duracoes = [15,30,35,45,60,90]
 for (const fluxo of ['Create','segundo','episódio','refazer']) for(const d of duracoes) {
