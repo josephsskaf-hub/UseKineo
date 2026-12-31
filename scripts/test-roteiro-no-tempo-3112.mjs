@@ -6,7 +6,7 @@ import { world } from './test-support/roteiro3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', W = 'lib/escritorDoFilme2512.ts', L = 'lib/roteiroPorLetras3112.ts'
-const base = f => execFileSync('git',['show','f8bd0ea5dea295a79de72fa5a34539d4bcd007ec:'+f],{encoding:'utf8'}).replaceAll('\r\n','\n')
+const base = f => execFileSync('git',['show','89fa820ecdffc005e22c68c758631212752b01b3:'+f],{encoding:'utf8'}).replaceAll('\r\n','\n')
 const old = world({[G]:base(G),[W]:base(W)}), run = world()
 const globals = { AbortController,AbortSignal,setTimeout,clearTimeout,console:{warn(){}} }
 const load = createOfflineLoader({globals})
@@ -72,6 +72,43 @@ function sized(n) {
   assert.equal(chars(out),n)
   return out
 }
+
+// F36. A voz apresenta a personagem. As marcas visuais não contam como fala.
+async function presentation(post) {
+  const topic='Mara at the harbor dock'
+  function harbor(n, words) {
+    const lines = [
+      'Mara finds a small box behind a boat at the dock.',
+      'Mara takes a map from the box and sees a red dot.',
+      'Mara walks past the tall ships and stops at a gate.',
+      'Mara sees a mark by the gate and digs in the mud.',
+      'Mara pulls a key from the mud and wipes it clean.',
+      'Mara puts the key in the lock and turns it to the right.',
+      'The gate opens to reveal the lost boat.',
+    ]
+    const extra=words-lines.join(' ').split(' ').length
+    lines[0]=lines[0].replace('small ','very '.repeat(extra)+'small ')
+    const s=lines.map((line,i)=>titles[i]+': [Pexels: A boat at the dock.] '+line).join('\n')
+    const result=s.replace('small','x'.repeat(n-chars(s)+5))
+    assert.equal(chars(result),n)
+    return result
+  }
+  const revised=harbor(436,82).replaceAll('Mara','She').replace(/x{2,}/,m=>m+'xxxxxx')
+  for (const words of [83,86]) {
+    const first=harbor(606,words)
+    const original=await post(30,[[first],[fail]],{topic})
+    const rejected=await post(30,[[first],[revised]],{topic})
+    assert.equal(rejected.calls.length,2)
+    assert.equal(rejected.script,original.script)
+    assert.match(text(rejected.script),/\bMara\b/)
+    assert.equal(rejected.events.find(e=>e.name==='script_written').metadata.teto_em_blocos_0912.adotada,false)
+    const named=revised.replace('She','Mara')
+    assert.equal((await post(30,[[first],[named]],{topic})).script,named)
+  }
+}
+await presentation(run)
+console.log('F36 · nome na primeira frase, com e sem excesso de palavras')
+
 async function limits(post) {
   for (const n of [470,490,491,505,611]) {
     const answers = [[sized(n)],[sized(490)]]
@@ -160,6 +197,16 @@ const bad = [
   ['„yes“','„no“'],["'yes'","'no'"],['«yes»','«no»'],['it cannot','it can'],['he won’t','he will'],
 ]
 async function facts({guardaFatos3112}) {
+  const first='Mara ran. She hid.'
+  assert.equal(guardaFatos3112(first,'She ran. She hid.','mara at the dock'),false)
+  assert.equal(guardaFatos3112(first,'She ran. She hid.','','[Pexels: Mara leaves.]'),false)
+  assert.equal(guardaFatos3112('Mara ran. Mara hid.','She ran. Mara hid.'),false)
+  assert.equal(guardaFatos3112('Mara ran. Mara hid.','Mara ran. She hid.'),true)
+  assert.equal(guardaFatos3112('She saw Mara. Mara ran.','She saw her. Mara ran.','Mara'),false)
+  assert.equal(guardaFatos3112('It cost $23.','It cost $32.','The $23 key'),false)
+  assert.equal(guardaFatos3112('In 1932 it sank. Then it rose.','It sank. In 1932 it rose.','The 1932 sinking'),false)
+  assert.ok(guardaFatos3112('Unfortunately, it broke.','Sadly, it broke.','Unfortunately'))
+  assert.ok(guardaFatos3112('Alice ran.','Then Alice ran.','alice'))
   for (const [a,b] of good) for (const prefix of ['', 'A bell rang. ']) assert.ok(guardaFatos3112(prefix+a,prefix+b),a)
   for (const [a,b] of bad) assert.ok(!guardaFatos3112(a,b),a)
 }
@@ -197,6 +244,11 @@ await language(load(L))
 await mutate(L,'!inicial || nomes.has(t)','!inicial',facts)
 await mutate(L,'!inicial || nomes.has(t)','true',facts)
 await mutate(L,'if (/^one$/i.test(t)','if (false',facts)
+await mutate(L,'pedido.has(chave) || deixas.has(chave)','deixas.has(chave)',facts)
+await mutate(L,'deixas.has(chave) || ','',facts)
+await mutate(L,'(aberturas.get(t) ?? 0) >= 2','false',facts)
+await mutate(L,'!revisao[i]?.includes(t)','!revisao.flat().includes(t)',facts)
+await mutate(G,'if (excesso) {','if (excesso && !acima(atual)) {',presentation)
 await mutate(L,'no not never without','no not never',facts)
 await mutate(L,"idioma !== 'en' || ",'',language)
 await mutate(W,'p.orcamento ? cliente : p.direto()','p.direto()',transport)
@@ -210,7 +262,7 @@ await mutate(G,'contarLetras3112(fala(menor)) <= limite','true',fallback)
 await mutate(G,'!curtoParaOAlvo(menor)','true',fallback)
 await mutate(G,'!acima(menor)','true',fallback)
 await mutate(G,'!mesmoPayoff3112(atual, salvo)','false',fallback)
-await mutate(G,'!guardaFatos3112(fala(atual), fala(salvo))','false',fallback)
+await mutate(G,'!guardaFatos3112(fala(atual), fala(salvo), topic, atual)','false',fallback)
 await mutate(G,'typeof body.speed ===','typeof body.ignored ===',speed)
 await mutate(G,'restantes: 2','restantes: 3',budget)
 await mutate(W,'p.orcamento.restantes++','p.orcamento.restantes += 0',budget)

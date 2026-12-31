@@ -26,7 +26,7 @@ const normalizar = (s: string) => semChamada(s.normalize('NFC')).replace(/[‘�
   .replace(/\bcannot\b|\bcan't\b/gi, 'can not').replace(/\bwon't\b/gi, 'will not')
   .replace(/n't\b/gi, ' not').replace(/\bit's\b/gi, 'it is')
 
-function marcas(texto: string, nomes: Set<string>) {
+function marcas(texto: string, nomes: Set<string>, apresentados: Set<string>) {
   const normal = normalizar(texto)
   const itens = normal.matchAll(/"[^"]*"|(?<![\p{L}\p{N}])'(?:[^']|'(?=[\p{L}\p{N}]))+'(?![\p{L}\p{N}])|[\p{Sc}%‰％]|[+−-]?\d+(?:[.,:/-]\d+)*|[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu)
   const fatos: string[] = []
@@ -37,6 +37,7 @@ function marcas(texto: string, nomes: Set<string>) {
       fatos.push(t.startsWith("'") ? '"' + t.slice(1, -1) + '"' : t)
     } else if (protegidas.has(t.toLowerCase())) fatos.push(t.toLowerCase())
     else if (/^\p{Lu}/u.test(t) && !/^I(?:'|$)/.test(t)) {
+      if (apresentados.has(t)) continue
       const inicial = /(?:^|[.!?…\n])\s*$/u.test(normal.slice(0, item.index))
       if (!inicial || nomes.has(t) || /\p{Lu}/u.test(t.slice(1))) fatos.push(t)
     }
@@ -44,17 +45,40 @@ function marcas(texto: string, nomes: Set<string>) {
   return fatos
 }
 
-export function guardaFatos3112(antes: string, depois: string): boolean {
-  // A posição do nome pode mudar. A capitalização do pedido não comprova um nome.
-  const nomes = new Set<string>()
-  for (const fala of [antes, depois]) {
-    for (const frase of normalizar(fala).split(/(?<=[.!?…])\s+|\n+/u)) {
-      for (const t of frase.match(/[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu)?.slice(1) ?? []) {
-        if (/^\p{Lu}/u.test(t)) nomes.add(t)
-      }
+// Um nome pode abrir várias frases e virar pronome depois da apresentação.
+// Conferir só a fala. Uma deixa visual não substitui a apresentação na voz.
+const iniciosComuns = new Set(('a an the this that these those i she he it they we you his her its their our my your ' +
+  'and but or so if as at in on from by for with to then when where why what who how while now ' +
+  'each every everybody everyone all unfortunately sadly nevertheless still').split(' '))
+const termos = (s: string) => (s.match(/\d+(?:[.,:/-]\d+)*|[\p{L}\p{M}]+(?:['-][\p{L}\p{M}]+)*/gu) ?? [])
+  .map(t => t.replace(/'s$/i, ''))
+const frases = (s: string) => normalizar(s).split(/(?<=[.!?…])\s+|\n+/u).map(termos).filter(f => f.length)
+
+export function guardaFatos3112(antes: string, depois: string, tema = '', roteiro = ''): boolean {
+  const original = frases(antes), revisao = frases(depois)
+  const pedido = new Set(termos(normalizar(tema)).map(t => t.toLowerCase()))
+  const deixas = new Set(Array.from(roteiro.matchAll(/\[\s*pexels\s*:\s*([^\]]+)\]/gi),
+    m => termos(normalizar(m[1]))).flat().map(t => t.toLowerCase()))
+  const aberturas = new Map<string, number>()
+  for (const [t] of original) aberturas.set(t, (aberturas.get(t) ?? 0) + 1)
+  const apresentados = new Set<string>()
+  for (const [i, frase] of original.entries()) {
+    for (const t of frase) {
+      const chave = t.toLowerCase()
+      const numero = /^\d/.test(t) && pedido.has(chave)
+      const nome = /^\p{Lu}/u.test(t) && !iniciosComuns.has(chave) && !protegidas.has(chave) &&
+        (pedido.has(chave) || deixas.has(chave) || (aberturas.get(t) ?? 0) >= 2)
+      if ((!nome && !numero) || apresentados.has(t)) continue
+      if (!revisao[i]?.includes(t)) return false
+      apresentados.add(t)
     }
   }
-  return JSON.stringify(marcas(antes, nomes)) === JSON.stringify(marcas(depois, nomes))
+
+  const nomes = new Set<string>()
+  for (const frase of [...original, ...revisao]) {
+    for (const t of frase.slice(1)) if (/^\p{Lu}/u.test(t)) nomes.add(t)
+  }
+  return JSON.stringify(marcas(antes, nomes, apresentados)) === JSON.stringify(marcas(depois, nomes, apresentados))
 }
 
 export function mesmoPayoff3112(antes: string, depois: string): boolean {

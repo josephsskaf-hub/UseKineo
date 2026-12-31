@@ -1219,13 +1219,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: atual },
             { role: 'user', content: (acima(atual) ? pedidoDeAparaDoKling4(atual, palavras, { ...faixaNossa, language, voiceWordsPerSecond: null }) : '') +
-              (excesso ? ` Use shorter words to fit ${limite} spoken characters including spaces and punctuation. Keep ${faixaNossa.min}-${faixaNossa.max} spoken words, every fact, name, number, quote, negation, section and cue. Copy the PAYOFF exactly. Return only the complete script.` : '') },
+              (excesso ? ` Use shorter words to fit ${limite} spoken characters including spaces and punctuation. Keep ${faixaNossa.min}-${faixaNossa.max} spoken words, every fact, name, number, quote, negation, section and cue. Keep each name in its first spoken sentence. Copy the PAYOFF exactly. Return only the complete script.` : '') },
           ] }, { timeout: teto(prazo), maxRetries: 0 }))
           const aparado = c.choices[0]?.message?.content?.trim() ?? ''
-          if (excesso && !acima(atual)) {
-            const salvo = preservarCenas3012(atual, aparado)
+          if (excesso) {
+            const salvo = preservarCenas3012(atual, aparado, comCena3012 && acima(atual))
             if (!salvo || parseSpeed(salvo) !== parseSpeed(atual) || !mesmoPayoff3112(atual, salvo) ||
-                !guardaFatos3112(fala(atual), fala(salvo))) return ''
+                !guardaFatos3112(fala(atual), fala(salvo), topic, atual)) return ''
+            if (comCena3012 && problemasDeCena3012(salvo).length && !problemasDeCena3012(atual).length) return ''
             return salvo
           }
           return comCena3012 ? preservarCenas3012(atual, aparado, true) ?? aparado : aparado
