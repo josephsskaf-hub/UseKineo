@@ -684,7 +684,7 @@ function screen(voice, pics, mode) {
           if(i===65)check(get('h1').textContent==='Camera rolling','rolling')
           if(i===32)check(get('.ew-caption')?.textContent===(surface==='film'?'Nobody had ever seen that light.':'Lumi carried a tiny lantern.')&&!get('.ew-action button'),'caption')
           if(i===50)check(host.textContent.includes('Hear the first line'),'line')
-          if(i===78)check(host.textContent.includes('Scene 2, coming up'),'scene')
+          if(i===78)check(host.textContent.includes('Scene 2, coming up')===(duration>15),'scene')
           if(i===90&&retry)check(host.textContent.includes('The first take failed.'),'retry')
           if(i===(retry?200:100)){
             const v=get('video')
@@ -693,12 +693,13 @@ function screen(voice, pics, mode) {
           }
           if(i>=230)check(get('#finished')&&document.title==='▶ Your film is ready','ready')
         }
-        check(events.filter(e=>e.n==='espera_momento_visto').length===4,'impressions '+JSON.stringify(events))
+        check(events.filter(e=>e.n==='espera_momento_visto').length===(duration>15?4:3),'impressions '+JSON.stringify(events))
         check(!cuts.length&&!playing,'unsolicited audio')
         check(events.some(e=>e.moment==='portrait'&&e.seconds===30&&e.surface===surface),'photo')
       }
       reset();show(31,{surface,duration});visibility(true,32);show(55,{surface,duration});visibility(false,77)
-      check(get('h1').textContent==='Scene 2, coming up'&&!events.some(e=>e.moment==='line'),'hidden')
+      check((get('h1').textContent==='Scene 2, coming up')===(duration>15)&&!events.some(e=>e.moment==='line'),'hidden')
+      reset();show(79,{surface,duration,motor:'kling4'});check(host.textContent.includes('Scene 2, coming up'),'pictures of a multi-picture take')
       reset();show(32,{surface,duration});flushSync(()=>root.render(null));show(40,{surface,duration})
       check(get('.ew-caption')&&events.length===1,'reload')
       reset();show(35,{surface,duration,photo:false});check(!get('.ew-action button'),'missing photo')
