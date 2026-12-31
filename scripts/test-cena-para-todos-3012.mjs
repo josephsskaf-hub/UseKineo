@@ -37,6 +37,7 @@ function sala(fontes = {}) {
     rede: async () => { throw Error('rede proibida') },
     ia: async c => {
       const t = JSON.stringify(c.messages)
+      if (/15-second film told in three shots/.test(t)) sistemas.push(c.messages[0].content)
       if (/world-class viral/.test(t)) { sistemas.push(c.messages[0].content); return resposta }
       if (/hook_promises_answer/.test(t)) return '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
       if (/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
@@ -187,8 +188,9 @@ const ideia = {prompt:'Tell a story of a baker who makes one extra loaf every mo
 const semFormato=sala({...modo('public'),[rota]:ler(rota).replace('...corpo, aspect: aspectRequested,','...corpo,')})
 assert.ok((await semFormato(imagens,'',30,{...ideia,aspect:'16:9'})).sistemas[0].includes('12-22 words'))
 for (const [post,extra,ativa] of [[depois,{},false],[depois,{cena_inteira:true},true],[publico,{},true],[publico,{cena_inteira:false},false],[off,{cena_inteira:true},false],[publico,{aspect:'16:9'},false],[publico,{aspect:'1:1'},false]]) {
-  const j=await post(imagens,'',30,{...ideia,...extra})
+  const j=await post(imagens,'',30,{...ideia,...extra,historia_3112:true})
   assert.ok(j.sistemas.length)
+  assert.ok(j.sistemas.every(s=>!s.includes('You write the narration of a 15-second film')))
   assert.equal(j.sistemas[0].includes('12-22 words'),ativa)
 }
 const dialogo=modulo('lib/cinematic/escritorDeDialogo2511.ts')

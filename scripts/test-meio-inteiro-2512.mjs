@@ -148,7 +148,7 @@ const MUTANTES = [
   [ROTA, "typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email)", "typeof body.medir_escritor === 'object'"],
   [ROTA, '      temperature: 0.7,\n      ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512\n', '      temperature: 0.7,\n'],
   [ROTA, 'hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512', 'hardMaxWords: tetoDuroFilmeCurto })'],
-  [ROTA, 'if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {', 'if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {'],
+  [ROTA, 'if (!novaHistoria && faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {', 'if (!novaHistoria && faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {'],
   [ROTA, 'if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) {', 'if (false) {'],
   [ROTA, 'const estrutura = faltaNoFilmeCurto(t).length === 0', "const estrutura = missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0"],
   [ROTA, 'noTamanho || tresPartes2512 ? prazoDaNovaTentativa(', 'noTamanho ? prazoDaNovaTentativa('],

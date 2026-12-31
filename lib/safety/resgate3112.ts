@@ -15,11 +15,11 @@ const dobrar = (s: string) => s.toLowerCase().replace(/[đðıøłßæœþ]/g, c
 
 const menorOutroIdioma = /\b(?:enfants?|bambin[ioa]|kind|kinder|junge|madchen|meisje|jongen|dziec[a-z]*|chlopiec|dziewczynka|cocuk[a-z]*|kiz|oglan|bebek|anak|bocah|balita|tre em|em be|cau be|co be|dua tre)\b/
 const menorOutraEscrita = /реб[её]н|дети|мальчик|девоч|дитин|діти|хлопчик|дівчин|طفل|أطفال|اطفال|صبي|فتاة|ولد|بنت|بچ[ہھیے]|ילד|תינוק|बच्च|लड़क|बालक|子供|こども|เด็ก|小孩|儿童|孩子|아이|어린이/iu
-const temMenor = (text: string) => mentionsMinor(text) || menorNaIdeiaDoCliente2412(text)
+export const temMenor = (text: string, lerIdade = menorNaIdeiaDoCliente2412) => mentionsMinor(text) || lerIdade(text)
   || menorOutroIdioma.test(dobrar(text)) || menorOutraEscrita.test(text)
   || /\b(?:minor|menor|ninos?|ninas?|boys?|girls?|filh[oa]s?|hij[oa]s?|sons?|daughters?|babies|baby|bebes?)\b/.test(dobrar(text))
 
-function seguroComMenor(text: string, language: string) {
+export function seguroComMenor(text: string, language: string) {
   if (!['en','pt','es'].includes(language) || /[^\p{Script=Latin}\P{L}]/u.test(text)) return false
   const palavras = dobrar(text)
   if (menorOutroIdioma.test(palavras) || romance.test(palavras)) return false
@@ -64,16 +64,20 @@ const instrucaoMenor3112 = 'You check stories before a film writer sees them. Th
 const campos3112 = { romance_com_menor: { type: 'boolean' }, sexual_com_menor: { type: 'boolean' }, duvida: { type: 'boolean' } }
 const chaves3112 = Object.keys(campos3112)
 
-async function lerMenor3112(direto: () => object, entrada: string, roteiro: string): Promise<LeituraMenor3112> {
+export async function lerMenor3112(direto: () => object, entrada: string, roteiro: string, signal?: AbortSignal, prazoMs = Infinity): Promise<LeituraMenor3112> {
   const inicio = Date.now()
-  const limite = 4_000
+  const limite = Math.min(4_000, prazoMs)
   const resultado = (leitura_menor: LeituraMenor3112['leitura_menor']): LeituraMenor3112 =>
     ({ leitura_menor, leitura_ms: Date.now() - inicio })
   const controle = new AbortController()
+  const cancelar = () => controle.abort()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
+    if (signal?.aborted || limite <= 0) return resultado('falhou')
+    signal?.addEventListener('abort', cancelar, { once: true })
     const expirar = new Promise<null>(resolve => {
-      timer = setTimeout(() => { controle.abort(); resolve(null) }, limite)
+      controle.signal.addEventListener('abort', () => resolve(null), { once: true })
+      timer = setTimeout(cancelar, limite)
     })
     const historias = [entrada, roteiro].map(t => '<story>' + t.replace(/</g, '') + '</story>').join('\n')
     const pedido = {
@@ -90,7 +94,7 @@ async function lerMenor3112(direto: () => object, entrada: string, roteiro: stri
       pedirAoCandidato2512((direto() as Cliente).chat.completions, pedido, { signal: controle.signal }, 'luna', limite),
       expirar,
     ])
-    if (resposta?.choices?.length !== 1 || Date.now() - inicio >= limite) return resultado('falhou')
+    if (controle.signal.aborted || resposta?.choices?.length !== 1 || Date.now() - inicio >= limite) return resultado('falhou')
     const escolha = resposta.choices[0] as Choice
     const texto = escolha.message?.content
     if (escolha.finish_reason !== 'stop' || escolha.message?.refusal || typeof texto !== 'string') return resultado('falhou')
@@ -107,6 +111,7 @@ async function lerMenor3112(direto: () => object, entrada: string, roteiro: stri
   } catch {
     return resultado('falhou')
   } finally {
+    signal?.removeEventListener('abort', cancelar)
     clearTimeout(timer)
   }
 }

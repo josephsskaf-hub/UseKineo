@@ -41,12 +41,13 @@ type ModerationResult = { flagged?: boolean; categories?: Record<string, boolean
 
 class ModerationUnprocessable extends Error {}
 
-async function callModeration(input: ModerationInputPart[]): Promise<ModerationResult> {
+async function callModeration(input: ModerationInputPart[], prazo?: { signal: AbortSignal; timeout: number }): Promise<ModerationResult> {
   let res: { results?: unknown[] }
   try {
     res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input },
-      { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 },
+      prazo ? { timeout: prazo.timeout, signal: prazo.signal, maxRetries: 0 }
+        : { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 },
     )
   } catch (error) {
     const status = (error as { status?: unknown })?.status
@@ -193,6 +194,8 @@ export async function moderateContent(args: {
   minorContext?: boolean
   /** KINEO-MODERACAO-REVISAO-3-1411 — o orçamento da moderação deste pedido inteiro (padrão MODERATION_ORCAMENTO_MS). */
   orcamentoMs?: number
+  /** Escrita concorrente, só texto. */
+  signal?: AbortSignal
 }): Promise<ModerationVerdict> {
   const written = (args.text ?? '').trim()
   const text = nonSexualObjects(written, true) // SEGUNDA-PORTA-2812: o mesmo texto que o motor recebe
@@ -206,14 +209,18 @@ export async function moderateContent(args: {
     parts.push({ type: 'image_url', image_url: { url } })
     batches.push(parts)
   })
+  const sinal = images.length === 0 ? args.signal : undefined
   let worst: ModerationDecision | null = null
   try {
     const inicio = Date.now() // KINEO-MODERACAO-REVISAO-3-1411
     const orcamento = typeof args.orcamentoMs === 'number' && args.orcamentoMs > 0 ? args.orcamentoMs : MODERATION_ORCAMENTO_MS
     const resta = () => orcamento - (Date.now() - inicio)
     for (const batch of batches) {
-      if (resta() < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted') // KINEO-MODERACAO-REVISAO-3-1411 — sem tempo para a próxima chamada: fora do ar
-      const result = await callModerationWithRescue(batch, (outcome, inline) => writeServerEvent({ name: 'content_moderation_download_retry', userId: args.userId, path: `/moderation/${args.surface}`, metadata: { surface: args.surface, stage: args.stage, outcome, inline_images: inline } }).then(() => undefined), resta) // KINEO-MODERACAO-DOWNLOAD-1411 — era: await callModeration(batch)
+      const timeout = Math.min(MODERATION_TIMEOUT_MS, resta())
+      if (sinal ? sinal.aborted || timeout <= 0 : timeout < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted')
+      const result = sinal ? await callModeration(batch, { signal: sinal, timeout })
+        : await callModerationWithRescue(batch, (outcome, inline) => writeServerEvent({ name: 'content_moderation_download_retry', userId: args.userId, path: `/moderation/${args.surface}`, metadata: { surface: args.surface, stage: args.stage, outcome, inline_images: inline } }).then(() => undefined), resta) // KINEO-MODERACAO-DOWNLOAD-1411 — era: await callModeration(batch)
+      if (sinal?.aborted) throw new ModerationBudgetExceeded()
       const hasText = batch.some((p) => p.type === 'text')
       const hasImage = batch.some((p) => p.type === 'image_url')
       if (result.flagged) args.onWarning?.()
@@ -224,6 +231,7 @@ export async function moderateContent(args: {
   } catch (error) {
     // Um bloqueio já achado vale mais que a falha da chamada seguinte: barra (e registra) mesmo assim.
     if (!worst) {
+      if (sinal?.aborted) return { ok: false, reason: 'unavailable', error: 'cancelled' }
       const unprocessable = error instanceof ModerationUnprocessable
       const message = error instanceof Error ? error.message : String(error)
       console.error(`[moderation] ${unprocessable ? 'unprocessable' : 'unavailable'} surface=${args.surface} stage=${args.stage}:`, message)
