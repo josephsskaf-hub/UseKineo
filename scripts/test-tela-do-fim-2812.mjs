@@ -297,7 +297,7 @@ ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal
   'decideSexualContentRefusal(topicOriginal)', 'if (sexual.refuse) {', 'return await recusar(400,',
   'const parentPair = episodeDialogue', 'm.writerPair(supabase, user.id, body.series_text_parent)',
   "if (parentPair === 'minor') return", 'const temaModerado = await moderateTopic(',
-  'text: topicOriginal, language', 'if (!temaModerado.ok) return await recusar(', 'detectPastedScript(topic)',
+  'text: topicOriginal, language', 'if (!temaModerado.ok) return await recusar(', 'detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)',
   'const returning = alvoSegundos === 15 ? parentPair : null',
   'const realisticPair = returning && !desenhado2412 ? returning : null',
   'const story = realisticPair ?', "+ '\\n' + topic : topic",

@@ -49,7 +49,7 @@ for (const [look,idea] of [['anime',flat[0]],['animated3d','Photorealistic film 
       CONTINUACAO_CEDO_2912:load('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912,hasPaid:false,dispatchedPromptRef:{current:entry.text},
       trimmed:entry.text,filmLook:url.searchParams.get('look'),publicLookEntry:url.searchParams.get('look_source')==='create_film',
       duration,language:'en',aiEngine:'seedance',voiceForFilm:()=>'narrator',hd1080NoFilme:()=>false,voiceModeFields:()=>({}),myVoiceUrl:null,
-      useClonedVoice:false,searchParams:null,resumedStyle:()=>undefined,cinematicGenerationId:'offline',aspectRequested:'9:16',scriptMode:'ai',
+      useClonedVoice:false,searchParams:null,resumedStyle:()=>undefined,cinematicGenerationId:'offline',aspectRequested:'9:16',scriptMode:'ai',revisao3012:null,
       telaFinal2812:false,originalComTela2812:load('lib/telaDoFim2812.ts').originalComTela2812,ideiaDoPlanoRef:{current:null},
       initialUserId:null,segundaNarracao2912:()=>false,analysis:null,cineBrollScenes:undefined,cineUsable:false,ideiaDoRoteiroRef:{current:null},estrelaRef:{current:null},kidsCartoonId:null,
     },{timeout:2000})

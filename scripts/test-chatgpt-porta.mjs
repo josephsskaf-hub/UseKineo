@@ -139,7 +139,7 @@ const guarda = bloco(tela, 'if (looksLikeInstruction(explicitPrompt)) {')
 // em 14 dias tiveram a propria ordem narrada; so 3 viram o aviso do
 // auto-start). O invariante continua: nenhum acendimento sem motivo explicito.
 // Predicado e tabela-verdade ficam em scripts/test-verbatim-order-warning.mjs.
-const armaNaAnalise = bloco(tela, "if (leituraColada.looksPasted && scriptMode === 'verbatim') {")
+const armaNaAnalise = bloco(tela, "if (!textoRevisado3012 && leituraColada.looksPasted && scriptMode === 'verbatim') {")
 check('setShowInstructionPasteNotice(true) so acontece sob shouldShowInstructionPasteNotice(\'prompt_looks_like_instruction\') ou sob a ordem colada em verbatim',
   guarda.includes("if (shouldShowInstructionPasteNotice('prompt_looks_like_instruction')) {") &&
   bloco(guarda, "if (shouldShowInstructionPasteNotice('prompt_looks_like_instruction')) {").includes('setShowInstructionPasteNotice(true)') &&

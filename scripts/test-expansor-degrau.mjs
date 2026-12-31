@@ -267,7 +267,12 @@ checa('MAX_GROWTH_FACTOR continua 2,5x', P.MAX_GROWTH_FACTOR === 2.5, String(P.M
 // ═══ 9. QUEM CHAMA — o route.ts REAL, nao a minha reproducao ══════════════
 const rota = readFileSync(join(raiz, 'app', 'api', 'expand-script', 'route.ts'), 'utf8')
 checa('a rota importa o veredito', /judgeTrimmedCandidate,/.test(rota))
-checa('a rota CHAMA o veredito', /const veredito = judgeTrimmedCandidate\(\{/.test(rota))
+checa('a rota consulta a autoria e os marcadores antes de medir a duração', /const prova = judgeTrimmedCandidate\(\{/.test(rota))
+checa('acima de 15 s a fala aparada precisa caber no próprio alvo',
+  rota.includes('const medidaCorte = narrationFit(falaCortada, target)') &&
+  rota.includes('accepted: prova.authorOk && prova.markersOk && medidaCorte.speech > antes.speech &&') &&
+  rota.includes('dentro && medidaCorte.ok,') && rota.includes('effectiveSeconds: target, reason:') &&
+  rota.includes("'too_short_even_lower' } : prova"))
 checa('a rota passa a base do teto para o veredito', /baseSpeechSeconds: speechBase/.test(rota))
 checa('a rota passa o alvo pedido', /targetSeconds: target/.test(rota))
 checa('a rota so aceita com veredito.accepted', /if \(veredito\.accepted\)/.test(rota))
@@ -294,7 +299,8 @@ checa(
 )
 checa(
   'o teto continua sendo cobrado na rota (a linha do growth_limit nao sumiu)',
-  /if \(!withinGrowthLimit\(speechBase, depois\.speech\)\) \{/.test(rota),
+  rota.includes('if (!withinGrowthLimit(speechBase, depois.speech)) return recusarCrescimento()') &&
+    rota.includes('if (longa && !withinGrowthLimit(speechBase, depois.speech)) return recusarCrescimento()'),
 )
 checa(
   'a checagem do autor continua na rota depois do teto',

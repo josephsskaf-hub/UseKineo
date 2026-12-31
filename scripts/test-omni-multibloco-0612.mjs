@@ -8,6 +8,8 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const MOD = 'lib/cinematic/omniMultiBloco0612.ts'
+// A divisão do tempo em blocos é um arquivo puro, usado também pela tela (30/12). Um defeito plantado vale nos dois.
+const CONTA = 'lib/cinematic/duracoesDosBlocos0612.ts'
 
 let ok = 0, fail = 0
 const falhas = []
@@ -18,7 +20,7 @@ const checa = (nome, cond) => {
 
 const carrega = (mut) => createOfflineLoader({
   root: ROOT,
-  source: (rel, text) => (rel.replace(/\\/g, '/') === MOD && mut ? mut(text) : text),
+  source: (rel, text) => ([MOD, CONTA].includes(rel.replace(/\\/g, '/')) && mut ? mut(text) : text),
 })(MOD)
 
 const M = carrega()
@@ -95,7 +97,7 @@ const mutantes = [
   ['M7 perde cabeçalho de continuidade da Parte 2', (t) => t.replace('CONTINUING IMMEDIATELY AFTER:', 'NEXT:'), (m) => String(m.montarBlocosOmni0612({ ...MARY_17S, modo: 'internal', casaExata: true }).blocos[1].input.prompt).includes('CONTINUING IMMEDIATELY AFTER:')],
   ['M8 perde trava upright', (t) => t.replaceAll('Camera upright, level horizontal horizon.', ''), (m) => m.montarBlocosOmni0612({ ...MARY_17S, modo: 'internal', casaExata: true }).blocos.every((b) => String(b.input.prompt).includes('Camera upright, level horizontal horizon.'))],
 ]
-const srcOrig = readFileSync(path.join(ROOT, MOD), 'utf8')
+const srcOrig = [MOD, CONTA].map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n')
 let mortos = 0
 for (const [nome, fn, prova] of mutantes) {
   const mutado = fn(srcOrig)

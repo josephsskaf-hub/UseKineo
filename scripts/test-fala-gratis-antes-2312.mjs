@@ -55,7 +55,7 @@ checa('D fato novo é recusado', (await pede([['In 1999 divers found gold ships 
 checa('D erro do serviço: nada volta, nada quebra', (await pede([new Error('x'), null])).r === null)
 checa('D só números inteiros de 8 a 60 são este pedido', E.palavrasPedidas(26) === 26 && [undefined, null, '26', 7, 61, 26.5, true].every(v => E.palavrasPedidas(v) === null))
 const G = ler('app/(dashboard)/generate/GenerateClient.tsx'), R = ler('app/api/generate-video-cinematic/route.ts'), W = ler('app/api/generate-script/route.ts')
-checa('D a rota do escritor modera antes e responde antes do escritor', W.indexOf('await moderateTopic({ entry:') < W.indexOf('const caber2312 =') && W.indexOf('const caber2312 =') < W.indexOf('const colado = detectPastedScript(topic)') && uma(W, 'const caber2312 ='))
+checa('D a rota do escritor modera antes e responde antes do escritor', W.indexOf('await moderateTopic({ entry:') >= 0 && W.indexOf('await moderateTopic({ entry:') < W.indexOf('const caber2312 =') && W.indexOf('const caber2312 =') < W.indexOf('const colado = detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)') && uma(W, 'const caber2312 ='))
 
 // E — servidor: mede antes das imagens, devolve os créditos e usa o número certo
 const bloco = R.slice(R.indexOf('const pedido2312 = body.prompt'), R.indexOf('const falaAoLado2712 ='))

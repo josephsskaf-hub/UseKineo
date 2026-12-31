@@ -12,7 +12,7 @@
 //   P3  visão: 2 leituras (média), gpt-4o detail low, custo de 1 vídeo ≤ US$ 0,03 com uso realista;
 //   R1  o coletor só ESCREVE em events (coherence_v2 / pixel_score) e não toca em rota de render;
 //   R2  cron: Bearer CRON_SECRET, force-no-store, vercel.json agenda /api/cron/regua-95; botão admin com portão antes do serviço;
-//   R3  /api/generate-script grava original_idea + script_head no script_written e a resposta da rota não mudou;
+//   R3  /api/generate-script grava original_idea + script_head no script_written e a resposta mantém os campos anteriores e o tamanho medido;
 //   R4  painel: última nota por entrega na versão vigente, corte por data, "% ≥ 95" e média; nota = menor das duas;
 //       /admin/coerencia mostra o placar por produto e por motor; a tela da pessoa mostra a nota nova; fast_coherence intocado;
 //   M   mutantes: cada regra quebrada fica vermelha, e cada mutante prova que aplicou.
@@ -214,7 +214,9 @@ async function provas(L) {
       && !temRastro(bloco.replace('original_idea:', 'outra_ideia:'))
       && !temRastro(bloco.replace('script_head:', 'outro_roteiro:'))
       && /\[TRAVA 8\.2 — vai do fundador 19\/10 "Vai pra meta do 95"\]/.test(bloco)
-    const resposta = s.includes('return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })')
+    const resposta = s.includes('return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: palavrasFinais, ...tamanhoFinal, pastedScript: colado.pasted, pastedReason: colado.reason })')
+      && s.includes('const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)')
+      && s.includes('const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe } : {}')
     return rastro && resposta
   })
 
@@ -293,7 +295,7 @@ const NOMES = {
   E1: 'E1 resposta vazia e leitura única são incompletas, nunca aprovação',
   R1: 'R1 coletor só escreve em events (coherence_v2/pixel_score), grava a evidência inteira e não toca em rota de render',
   R2: 'R2 cron com Bearer CRON_SECRET + force-no-store + agenda no vercel.json; botão admin com portão antes do serviço',
-  R3: 'R3 /api/generate-script grava original_idea + script_head ([TRAVA 8.2]) e a resposta não mudou',
+  R3: 'R3 /api/generate-script grava original_idea + script_head ([TRAVA 8.2]) e a resposta mantém os campos anteriores e o tamanho medido',
   R4: 'R4 painel: última nota/versão vigente/corte por data, % ≥ 95 e média, nota = menor; telas ligadas; fast_coherence intocado',
   A1: 'A1 falha vira evento: espera 1 h e tenta de novo, desiste em 3; nota de versão velha não conta (KINEO-META95-REGUA-AJUSTE-1910)',
   A2: 'A2 cron loga 1 linha por giro (contagens por produto, mesmo sem nada), loga 401, janela padrão de 7 dias; falha diz quadros × visão',
