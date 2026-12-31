@@ -147,17 +147,17 @@ function conferirRevisao(base,edicoes,editado) {
     assert.ok(a>=0 && b>a,de)
     return fonte.slice(a,b)
   }
-  const capturar = trecho('revisaoDoDialogo.current = showDialoguePlan','setFilmPlanEdit(null)')
+  const capturar = trecho('const origemDaEdicao = filmPlanEditOrigin.current','setFilmPlanEdit(null)')
   const recusar = trecho('const nosso = ideiaDoRoteiroRef.current','return\n        }',fonte.indexOf("data?.reason === 'dialogue_not_possible'"))
   const editar = trecho('function reabrirDialogoEditado','function encurtarRoteiro')
   const estado = {}
   const ref = current => ({current})
-  const origin={language:'pt',visuals:['original']}
+  const origemVista={language:'pt',visuals:['original']}, origemRef=ref(origemVista)
   const tela = ambiente((f,s)=>f.endsWith('/dialogoIndisponivel.ts')
     ? 'export function testar(){'+capturar+'\n'+recusar+'\n'+editar+'\nmudarIdeiaDoDialogo()}' : s,{
     revisaoDoDialogo:ref(null), generationAttemptRef:ref('job'), confirmouNaRevisaoRef:ref(42),
-    structuredScriptRef:ref(null), filmPlanEditOrigin:ref(null), narrarDepois2412:ref(null),
-    showDialoguePlan:true, duration:15, revised:editado, filmPlanSource:base, filmPlanEdit:edicoes, cenaAberta:2, origin, scriptMode:'ai',
+    structuredScriptRef:ref(null), filmPlanEditOrigin:origemRef, narrarDepois2412:ref(null),
+    showDialoguePlan:true, duration:15, revised:editado, filmPlanSource:base, filmPlanEdit:edicoes, cenaAberta:2, scriptMode:'ai',
     ideiaDoRoteiroRef:ref({ideia:'Initial idea',roteiro:editado}),trimmed:editado,data:{dialogueUnavailable:'describe'},devolvido:false,
     avisarSemDialogo:(razao,etapa,texto)=>Object.assign(estado,{razao,etapa,texto}),semDialogo:estado,
     cleanScriptPreview:s=>s, setPrompt:s=>estado.prompt=s, setPhase:s=>estado.phase=s, setFilmPlanEdit:s=>estado.edicoes=s,
@@ -169,6 +169,7 @@ function conferirRevisao(base,edicoes,editado) {
   assert.equal(estado.prompt,editado)
   assert.deepEqual(estado.edicoes,edicoes)
   assert.equal(estado.cena,2)
+  assert.equal(origemRef.current,origemVista,'a cena reaberta sabe qual texto a pessoa viu')
 }
 function resposta(c,falantes) {
   const {trechos} = JSON.parse(c.messages[1].content)
