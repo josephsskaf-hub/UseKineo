@@ -99,11 +99,12 @@ const DIALOGUE_LINE = /^\s*[^\n:：]{1,40}[:：]\s*\S/
 
 // Só há alternância quando alguém retoma a palavra depois de outra pessoa.
 // Perguntas e contrastes editoriais também se alternam, mesmo sem numeração.
-function listaRotulada(rotulos: string[]): boolean {
+function listaRotulada(rotulos: string[], words: number): boolean {
   if (rotulos.some(r => /\p{N}/u.test(r))) return true
   const turnos = rotulos.filter((r, i) => r !== rotulos[i - 1])
   const distintos = new Set(turnos)
-  if (distintos.size === turnos.length) return true
+  // Duas linhas curtas, cada um fala uma vez: é conversa. Dois rótulos com texto longo, ou três ou mais que não se repetem: é lista.
+  if (distintos.size === turnos.length && (distintos.size > 2 || words >= PASTED_SCRIPT_MIN_WORDS)) return true
   if (distintos.size !== 2) return false
   const par = [...distintos].sort().join('/')
   return /^(?:a\/q|p\/r|q\/r|a\/f|answer\/question|pregunta\/respuesta|pergunta\/resposta|question\/réponse|antwort\/frage|myth\/truth|fact\/myth|mito\/verdad|mito\/verdade|mythe\/vérité|mythos\/wahrheit)$/u.test(par)
@@ -122,7 +123,7 @@ export function countSpokenWords(text: string): number {
   return narrationTokens((text ?? '').replace(/\[[^\]]*\]/g, ' ')).filter((w) => /[\p{L}\p{N}]/u.test(w)).length // KINEO-IDIOMAS-FORMATOS-2410
 }
 
-export function detectPastedScript(text: string, distinguirListas = true): PastedScriptDecision {
+export function detectPastedScript(text: string, distinguirListas = false): PastedScriptDecision {
   const version = PASTED_SCRIPT_VERSION
   const t = (text ?? '').trim()
   const words = countSpokenWords(t)
@@ -132,7 +133,7 @@ export function detectPastedScript(text: string, distinguirListas = true): Paste
   if (isSceneDescription(t)) return { pasted: false, words, dialogueLines, reason: 'scene_description', version } // KINEO-NARRADOR-DESCRICAO-0111 — descrição do que VER vira ideia do escritor, nunca roteiro colado
   const rotulos = distinguirListas && dialogueLines >= 2
     ? linhas.map(l => l.split(/[:：]/, 1)[0].replace(/\*\*/g, '').trim().toLowerCase()) : []
-  if (rotulos.length && listaRotulada(rotulos)) {
+  if (rotulos.length && listaRotulada(rotulos, words)) {
     return { pasted: true, words, dialogueLines: 0, listaRotulada: true, reason: 'long_prose', version }
   }
   if (dialogueLines >= 2) return { pasted: true, words, dialogueLines, reason: 'dialogue', version }

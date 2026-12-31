@@ -108,7 +108,9 @@ assert.ok(aceitos&&imagens&&curtos&&longos)
 console.log({intactos:casos.length*tempos.length,imagens,aceitos,curtos,longos})
 const {detectPastedScript}=load('lib/pastedScript.ts')
 let listas=0, conversas=0
-for(const text of ['10. Get ready.\n9. Hold tight.', 'Start: Open the box.\nFinish: Keep the pearl.']){
+// Duas linhas curtas em que cada um fala uma vez seguem conversa, também para quem usa o caminho novo.
+for(const t of ['Cat: Pay the rent!\nMouse: Never!','Grandma: You are late again.\nTom: The dragon ate my map.'])assert.equal(detectPastedScript(t,true).reason,'dialogue',t)
+for(const text of ['10. Get ready.\n9. Hold tight.', 'Morning: '+fala(30)+'\nNight: '+fala(30)]){
   const r=await preservar(run,35,'en',text)
   assert.equal(normal(falaColada3012(r.script)),normal(text))
   listas++
@@ -128,7 +130,7 @@ for(const [l,rule,step,day,tip,fact,qa,myth,sections] of [
       return label+' '+fala(11+i,l)
     })
     const pasted=plain.map(line=>bold?line.replace(/^(.+?[:.]) (\S+) (\S+)/,'**$1** $2 **$3**'):line).join('\n')
-    assert.equal(detectPastedScript(pasted).reason,'long_prose')
+    assert.equal(detectPastedScript(pasted,true).reason,'long_prose')
     const r=await preservar(run,35,l,pasted)
     assert.equal(normal(falaColada3012(r.script)),normal(plain.join(' ')),pasted)
     listas++
@@ -145,7 +147,7 @@ for(const [a,b,q,r] of [
   ['मोटू','चुटकी','भीम घर पर है क्या?','हाँ।']
 ]){
   const text=[a+': '+q,b+': '+r,a+': '+q,b+': '+r].join('\n')
-  assert.equal(detectPastedScript(text).reason,'dialogue',a)
+  assert.equal(detectPastedScript(text,true).reason,'dialogue',a)
   const result=await run(35,[[text],[text],[text]],{topic:text})
   assert.equal(result.pastedReason,'dialogue',a)
   assert.ok(!result.palavras3012)

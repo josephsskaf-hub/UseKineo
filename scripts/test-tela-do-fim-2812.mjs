@@ -293,7 +293,7 @@ function ordem(fonte, ...marcos) {
     assert.ok(i >= 0, 'ordem: ' + marco)
   }
 }
-ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal', 'decideSexualContentRefusal(topicOriginal)', 'text: topicOriginal, language', 'detectPastedScript(bordas3012?.fala ?? topic)', 'escreverDialogo2511({ ideia: topic')
+ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal', 'decideSexualContentRefusal(topicOriginal)', 'text: topicOriginal, language', 'detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)', 'escreverDialogo2511({ ideia: topic')
 ordem(arquivo('app/api/analyze-idea/route.ts'), 'await moderateTopic(', 'prompt = separarTela2812(', 'const pedirUltimoPlano')
 ordem(arquivo('app/api/generate-broll-plan/route.ts'), 'const script = separarTela2812(', 'await brollEngine(input')
 ordem(nascer, 'prepararTela2812(body', 'body = tela2812.limpo', 'const promptRaw', 'decideSexualContentRefusal([prompt', 'tela2812?.linhas ?? []', 'await moderateTopic(', 'escreverIdeiaNoServidor(', 'cinematicRequestFingerprint({', 'tela_do_fim_2812: tela2812.linhas', 'response.tela_do_fim_2812 = tela2812.linhas', 'await completeCinematicClaim(')

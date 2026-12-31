@@ -452,7 +452,7 @@ async function suite(change) {
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
     // CENA-PARA-TODOS-3012 só limita a escrita com cena. O diálogo mantém os prazos de f022e82d3. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
-    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '7bdc88ac8171ceef05d736a3e1f94d6b85848969138441a2fe22d88c882efcd1', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '6954df28f93fa051dfaa9214cdbe9fba1129277143dbe3098caf1702458b5b92', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))
