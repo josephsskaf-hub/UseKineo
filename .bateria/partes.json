@@ -1,0 +1,34 @@
+[
+ [
+  "test-capa-snapshot.mjs",
+  "test-motor-bom-de-novo-3012.mjs",
+  "test-reserva-fecha-na-hora-3112.mjs",
+  "test-acao-ate-o-fim-3011.mjs"
+ ],
+ [
+  "test-casa-filma-como-cliente-3112.mjs",
+  "test-motor-caiu-2912.mjs",
+  "test-retorno-oferta-mesmo-filme-0712.mjs",
+  "test-filtro-nudez-3011.mjs"
+ ],
+ [
+  "test-cinematic-poll-diagnostic-2026-09-11.mjs",
+  "test-musica-no-ponto-2712.mjs",
+  "test-scene-repair-1412.mjs"
+ ],
+ [
+  "test-cinematic-terminal-proof-2026-09-11.mjs",
+  "test-onda-do-motor-3112.mjs",
+  "test-stranded-extra-attempt-4xx.mjs"
+ ],
+ [
+  "test-filme-pronto-na-frente-3112.mjs",
+  "test-recarga-volta-ao-filme-3012.mjs",
+  "test-termina-sem-a-aba-3112.mjs"
+ ],
+ [
+  "test-longo-nao-cai-3112.mjs",
+  "test-render-morto.mjs",
+  "test-trial-omni-0212.mjs"
+ ]
+]
