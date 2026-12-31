@@ -420,6 +420,7 @@ export type EnsaioDaFala2611 = {
 }
 type FichaDoEnsaio2611 = { nome?: unknown; nucleo?: unknown; canonica?: unknown; tipo?: unknown; protagonista?: unknown }
 export function ensaioDaFala2611(a: {
+  vozesDoEpisodio?: ReadonlyMap<string, string>
   pedida: boolean; ligada: boolean; ingles: boolean; gemini: boolean; estilizado: boolean
   falasDosPlanos: ReadonlyArray<string>; elenco: ReadonlyArray<FichaDoEnsaio2611>; mencionaPessoaReal: (texto: string) => boolean
   bicho?: boolean /* KINEO-BICHO-FALA-2412: a conta tem a chave de quem não é gente falar */
@@ -453,7 +454,8 @@ export function ensaioDaFala2611(a: {
   const segundos = duracoesDaFala2511(falas, 15)
   if (!segundos) return nao('duracao', { falas, palavras: n, segundos_dos_planos: segundos })
   if (a.dupla) {
-    const vozes = a.movimento && !a.estilizado ? humanos.map(f => vozDaFicha2511(f, false, a.bicho === true)) : vozesDaDupla2812(humanos)
+    const padrao = a.movimento && !a.estilizado ? humanos.map(f => vozDaFicha2511(f, false, a.bicho === true)) : vozesDaDupla2812(humanos)
+    const vozes = padrao.map((v,i) => a.vozesDoEpisodio?.get(falantes[i].normalize('NFC').toLowerCase()) ?? v)
     const multi_prompt = falas.map((_, i) => ({ duration: segundos[i],
       prompt: [a.dupla?.[i]?.trim().replace(/([^.!?])$/u, '$1.'), FRASE_REFERENCIA_DESENHO, FRASE_SEGUNDA_DESENHO].filter(Boolean).join(' ') + CAUDA_DA_BOCA_2511 }))
     const image_urls = falantes.map((_, i) => `https://folha.invalid/prevista-${i}.png`)

@@ -133,6 +133,7 @@ export interface ReferenciaOmni0612 {
   tipo?: 'humano' | 'animal' | 'criatura'
   descricao?: string
   identityOnly?: boolean
+  episodio3112?: { roupa?: string }
   /** FOTO-SO-DE-QUEM-APARECE-2912 — a foto é de alguém do elenco da história, e não do personagem fixo do desenho: a leitura de quem aparece vale para ela */
   doElenco2912?: boolean
 }
@@ -1220,7 +1221,7 @@ export function montarBlocosOmni0612(args: {
       const ultima2912 = continuidade0912 ? ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) : resumoContextoAnterior(ultimoPromptAnterior) // KINEO-ULTIMA-ACAO-2912 — a última AÇÃO, ou nada: nunca o estilo nem outra frase da casa
       if (ultima2912) cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultima2912) : ultima2912}${sufixoLugar}`)
     }
-    const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, semFoto2812: p.leitura2912?.fora, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
+    const refsDoBloco = refs.some(r => r.episodio3112) ? refs : fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, semFoto2812: p.leitura2912?.fora, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
     // Sem a foto, o resumo da parte anterior também não pode trazer a pessoa pelo nome.
     const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && refs.some((r) => nomePrincipalDaRef0612(r)?.tokens.some((k) => semAcento2812(p).toLowerCase().includes(semAcento2812(k).toLowerCase()))))
     if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)
@@ -1234,7 +1235,11 @@ export function montarBlocosOmni0612(args: {
       const listaRefs = refNatural0812
         ? refsDoBloco.map((r, idx) => rotuloRefNaturalOmni0812(r, idx)).join('; ')
         : refsDoBloco.map((r, idx) => rotuloRef(r, idx)).join('; ')
-      if (cast) {
+      if (refsDoBloco.some(r => r.episodio3112?.roupa)) {
+        const wardrobe = refsDoBloco.map((r, i) => r.episodio3112?.roupa
+          ? 'Reference ' + (i + 1) + ' wears ' + r.episodio3112.roupa + '.' : '').join(' ')
+        cabecalhoPartes.push('REFERENCES: ' + listaRefs + '. Keep faces and hair fixed. ' + wardrobe)
+      } else if (cast) {
         cast.references = 'REFERENCES: ' + listaRefs + '.'
         cabecalhoPartes.push(cast.references)
       } else cabecalhoPartes.push(acaoPrimeiro0912
@@ -1250,7 +1255,7 @@ export function montarBlocosOmni0612(args: {
       const continuo0812 = clausulaContinuoBlocoOmni0812(planosCurtos.length, { casaExata: casa0812, modo: modos0812.g3 })
       if (continuo0812) cabecalhoPartes.push(continuo0812)
       const heranca0812 = clausulaHerancaPersonagensOmni0812(refsDoBloco, { casaExata: casa0812, modo: modos0812.g7 })
-      if (!cast && heranca0812) cabecalhoPartes.push(heranca0812)
+      if (!cast && heranca0812 && !refsDoBloco.some(r => r.episodio3112?.roupa)) cabecalhoPartes.push(heranca0812)
     }
 
     if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte

@@ -133,8 +133,8 @@ export function cueSemFicha2412(cue: string, elenco: ReadonlyArray<{ nome: strin
 
 /** O timbre escrito junto da voz da ficha: mais detalhe = menos espaço para o motor inventar outra voz no 2º trecho, e duas pessoas nunca com o mesmo timbre. */
 const TIMBRE = ['low and warm, with an even, unhurried pace', 'lighter and crisp, with a steady pace'] as const
-export const vozesDaFalaLonga2412 = (elenco: ReadonlyArray<FichaDePersonagem>, estilizado: boolean): string[] =>
-  elenco.map((f, k) => `${vozDaFicha2511(f, estilizado, f.tipo !== 'humano')}, ${TIMBRE[k] ?? TIMBRE[0]}`)
+export const vozesDaFalaLonga2412 = (elenco: ReadonlyArray<FichaDePersonagem>, estilizado: boolean, herdadas?: ReadonlyMap<string, string>): string[] =>
+  elenco.map((f, k) => herdadas?.get(f.nome.normalize('NFC').toLowerCase()) ?? `${vozDaFicha2511(f, estilizado, f.tipo !== 'humano')}, ${TIMBRE[k] ?? TIMBRE[0]}`)
 
 /** O fecho dos dois pedidos. Igual nos dois, letra por letra, fora a 1ª frase (a metade). */
 const METADE = ['This clip is the first half of one continuous 30-second scene.', 'This clip is the second half of one continuous 30-second scene and goes on from the first half without a new introduction.'] as const
@@ -144,8 +144,8 @@ const CONTINUIDADE = 'Both halves share the same place, the same light, the same
   'No subtitles, no captions and no text on the image.'
 
 /** Os dois pedidos ao motor, prontos para o envio. `fotos[k]` = a imagem de `elenco[k]`. */
-export function pedidosDaFalaLonga2412(a: { plano: PlanoDaFalaLonga2412; elenco: ReadonlyArray<FichaDePersonagem>; fotos: ReadonlyArray<string>; look: string; estilizado: boolean; /** KINEO-CENARIO-DO-FALADO-2612 — o lugar e os objetos, iguais nas duas metades, e a foto do lugar vazio */ cenario?: Cenario2612 | null; fotoDoLugar?: string | null }): { pedidos: [EntradaFaladaDoGemini, EntradaFaladaDoGemini] } | { motivo: string } {
-  const vozes = vozesDaFalaLonga2412(a.elenco, a.estilizado), nomes = a.elenco.map((f) => f.nome)
+export function pedidosDaFalaLonga2412(a: { vozesDoEpisodio?: ReadonlyMap<string, string>; plano: PlanoDaFalaLonga2412; elenco: ReadonlyArray<FichaDePersonagem>; fotos: ReadonlyArray<string>; look: string; estilizado: boolean; /** KINEO-CENARIO-DO-FALADO-2612 — o lugar e os objetos, iguais nas duas metades, e a foto do lugar vazio */ cenario?: Cenario2612 | null; fotoDoLugar?: string | null }): { pedidos: [EntradaFaladaDoGemini, EntradaFaladaDoGemini] } | { motivo: string } {
+  const vozes = vozesDaFalaLonga2412(a.elenco, a.estilizado, a.vozesDoEpisodio), nomes = a.elenco.map((f) => f.nome)
   const cita = (cue: string, nome: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(cue)
   const lugar = a.plano.trechos[0].planos[0].cue, look = a.look.replace(/\s+/g, ' ').trim()
   const fotoDoLugar = a.cenario?.lugar && a.fotoDoLugar ? a.fotoDoLugar : null, cenario = textoDoCenario2612(a.cenario, fotoDoLugar ? a.fotos.length : null) // KINEO-CENARIO-DO-FALADO-2612
@@ -176,12 +176,12 @@ export function custoDaFalaLonga2412(falantes: number): { gemini_dois_trechos: {
 }
 
 /** O ensaio sem gasto: o texto de cada trecho, o pedido exato (com o lugar das imagens marcado), o custo previsto e o que NÃO está garantido. */
-export function ensaioDaFalaLonga2412(plano: PlanoDaFalaLonga2412, elenco: ReadonlyArray<FichaDePersonagem>, look: string, estilizado: boolean, cenario: Cenario2612 | null = null): Record<string, unknown> {
+export function ensaioDaFalaLonga2412(plano: PlanoDaFalaLonga2412, elenco: ReadonlyArray<FichaDePersonagem>, look: string, estilizado: boolean, cenario: Cenario2612 | null = null, vozesDoEpisodio?: ReadonlyMap<string, string>): Record<string, unknown> {
   const fotos = elenco.map((_, k) => `https://imagem.invalid/quem-fala-${k + 1}`)
-  const p = pedidosDaFalaLonga2412({ plano, elenco, fotos, look, estilizado, cenario, fotoDoLugar: cenario?.lugar ? 'https://imagem.invalid/lugar-vazio' : null })
+  const p = pedidosDaFalaLonga2412({ vozesDoEpisodio, plano, elenco, fotos, look, estilizado, cenario, fotoDoLugar: cenario?.lugar ? 'https://imagem.invalid/lugar-vazio' : null })
   return {
     versao: FALA_LONGA_30_2412_VERSAO, veredito: 'motivo' in p ? 'FAIL' : 'PASS', ...('motivo' in p ? { motivo: p.motivo } : {}),
-    quem_fala: elenco.map((f) => ({ nome: f.nome, ficha: f.canonica, tipo: f.tipo })), vozes: vozesDaFalaLonga2412(elenco, estilizado),
+    quem_fala: elenco.map((f) => ({ nome: f.nome, ficha: f.canonica, tipo: f.tipo })), vozes: vozesDaFalaLonga2412(elenco, estilizado, vozesDoEpisodio),
     cenario: cenario ?? 'não lido: os dois pedidos levam só a frase que abre a história', // KINEO-CENARIO-DO-FALADO-2612
     trechos: plano.trechos.map((t, k) => ({ trecho: k + 1, segundos: SEGUNDOS_DO_TRECHO_2412, palavras: t.palavras,
       planos: t.planos.map((x) => ({ segundos: x.segundos, imagem: x.cue, falas: x.falas.map((l) => `${l.nome}: ${l.texto}`) })), ...('pedidos' in p ? { pedido: p.pedidos[k].prompt } : {}) })),

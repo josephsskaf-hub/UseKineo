@@ -73,7 +73,7 @@ export async function writerPair(db: Parameters<typeof claimForEpisode>[0], user
 
 // Reuse only an explicitly named returning cast. Never turn a URL, still, voice,
 // previous narration or whole prompt into an automatic reference.
-export function namedCast(claim: CinematicClaim, userId: string, parent: string, text: string, sanitize: (s:string)=>string) {
+export function namedCast(claim: CinematicClaim, userId: string, parent: string, text: string, sanitize: (s:string)=>string, speakers?: readonly FichaDePersonagem[]) {
   if (!userId || claim.userId !== userId || claim.status !== 'settled' || claim.response?.kids_cartoon) return null
   const snapshot = readFilmQualitySnapshot(claim.response?.quality_snapshot)
   if (!snapshot || snapshot.sourceGenerationId !== claim.generationId || !text) return null
@@ -95,7 +95,11 @@ export function namedCast(claim: CinematicClaim, userId: string, parent: string,
   const characters = snapshot.characters.filter(c => {
     const authored = c.origem === 'autor' && c.protagonista && c.canonica.startsWith(c.nome + ', ') &&
       /^[\p{L}][\p{L}\p{M}\p{N}'’ -]{0,47}$/u.test(c.nome)
-    if ((!authored && !/^[\p{Lu}][\p{L}'’ -]{1,39}$/u.test(c.nome)) || !returning.has(normalize(c.nome))) return false
+    if (speakers) {
+      const match = speakers.find(f => normalize(f.nome) === normalize(c.nome))
+      if (!match || match.tipo !== c.tipo || (c.tipo !== 'humano' && normalize(match.nucleo) !== normalize(c.nucleo))) return false
+    }
+    if ((!authored && !/^[\p{Lu}][\p{L}'’ -]{1,39}$/u.test(c.nome) && !(speakers && /^[\p{L}][\p{L}'’ -]{0,47}$/u.test(c.nome))) || !returning.has(normalize(c.nome))) return false
     return safe(c.canonica) && safe(c.nucleo)
   })
   const cleaned = characters.map(c=>normalize(sanitize(c.nome)))
