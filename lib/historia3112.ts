@@ -21,7 +21,7 @@ Fill the fields in this order.
 kind: "story" when the idea can be told as something that happens to a character. "other" when it asks for facts, tips, a how-to, news, an advertisement, a prayer, a speech or advice: then leave every other field empty.
 why: the secret of the story in one plain sentence: the small, warm, funny or strange reason behind what we see. Something a person could really do. Never a general feeling.
 object: the one thing the story turns on.
-l1, l2, l3: 12 to 16 words each, 40 to 45 words together. Write them in the language named in LANGUAGE, as a native speaker would say it out loud. Write every other field in English.
+l1, l2, l3: 11 to 15 words each, 36 to 42 words together. Write them in the language named in LANGUAGE, as a native speaker would say it out loud. Write every other field in English.
 l1: the character does something that does not add up.
 l2: it gets stranger, or somebody gets it wrong. Do not explain.
 l3: the secret walks in: one action or one arrival that answers l1. Nothing after it.
@@ -275,7 +275,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
 // Só uma história já conferida pode interromper a escrita normal. Uma reprovação
 // não decide a corrida.
 // Se a normal chega primeiro, a história ainda tem este tempo para fechar.
-export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSignal) => Promise<T>, toleranciaMs = 1500) {
+export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSignal) => Promise<T>, toleranciaMs = 4000) {
   const inicio = Date.now(), relato = inicioDoRelato()
   const antigo = new AbortController(), nova = new AbortController()
   const normal = atual(antigo.signal).then(completion => ({ completion }), erro => ({ erro }))
