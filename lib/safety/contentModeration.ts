@@ -189,6 +189,8 @@ export async function moderateContent(args: {
   imageUrls?: string[]
   meta?: Record<string, unknown>
   omitEvidenceText?: boolean
+  onWarning?: () => void
+  minorContext?: boolean
   /** KINEO-MODERACAO-REVISAO-3-1411 — o orçamento da moderação deste pedido inteiro (padrão MODERATION_ORCAMENTO_MS). */
   orcamentoMs?: number
 }): Promise<ModerationVerdict> {
@@ -214,7 +216,8 @@ export async function moderateContent(args: {
       const result = await callModerationWithRescue(batch, (outcome, inline) => writeServerEvent({ name: 'content_moderation_download_retry', userId: args.userId, path: `/moderation/${args.surface}`, metadata: { surface: args.surface, stage: args.stage, outcome, inline_images: inline } }).then(() => undefined), resta) // KINEO-MODERACAO-DOWNLOAD-1411 — era: await callModeration(batch)
       const hasText = batch.some((p) => p.type === 'text')
       const hasImage = batch.some((p) => p.type === 'image_url')
-      const decision = decideModeration(result, hasText ? text : null, { hasImage })
+      if (result.flagged) args.onWarning?.()
+      const decision = decideModeration(result, hasText ? text : null, { hasImage, minorContext: args.minorContext })
       if (decision.block && (!worst || (decision.minors && !worst.minors))) worst = decision
       if (worst?.minors) break
     }
