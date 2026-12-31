@@ -70,29 +70,163 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
   return fotos > 0 && !itens.some((i) => i.clipeNitido) && fotos > itens.filter((i) => i.capaNitida).length
 }
 
+type Snapshot3112 = {
+  requests?: number; started?: number; recovered?: boolean; single?: boolean
+  photos?: FotoDaEspera[]; voice?: Historia2912; silent?: boolean
+}
+const mediaKey = (id: string) => 'kineo:photo-reads:' + id
+function snapshot3112(id: string): Snapshot3112 {
+  try { return JSON.parse(sessionStorage.getItem(mediaKey(id)) || '{}') ?? {} } catch { return {} }
+}
+function save3112(id: string, fields: Snapshot3112) {
+  try { sessionStorage.setItem(mediaKey(id), JSON.stringify({ ...snapshot3112(id), ...fields })) } catch { /* optional */ }
+}
+export function forget3112(id: string) {
+  try { sessionStorage.removeItem(mediaKey(id)) } catch { /* optional */ }
+}
+export function confirmed3112(id: string, vistas: readonly FotoDaEspera[], checked: Readonly<Record<string, boolean>>) {
+  save3112(id, { photos: fotosNitidas2712(vistas, checked) })
+}
+export function restorePhotos3112(id: string) {
+  const photos = listaDeFotos2712(snapshot3112(id).photos)
+  return { photos, checked: Object.fromEntries(photos.map(p => [p.url, true])) as Record<string, boolean> }
+}
+
+// Reserve the cold clock query budget until its response arrives.
+const costs = new Map<string, number>()
+function rememberCost(id: string, cost: number) {
+  if (costs.size >= 32) costs.delete(costs.keys().next().value!)
+  costs.set(id, cost)
+}
+
+function photoBudget(id: string, cartoon: boolean) {
+  const limit = cartoon ? 8 : 15
+  return limit - (costs.get(id) ?? 6)
+}
+
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; ateOuvir?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; line?: boolean; semVoz?: boolean; cartoon?: boolean; ateOuvir?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
   let recebida: string | undefined
+  let foto: string | undefined, segunda: string | undefined, single: string | undefined
+  let current: string | null = null, requests = 0, started = comeco
   let relogio: ReturnType<typeof setTimeout>
+  let hidden = !!o.line && typeof document !== 'undefined' && document.hidden
+  let recovered = false, busy = false
+  function resume(g: string) {
+    current = g
+    const saved = snapshot3112(g)
+    requests = saved.requests ?? 0
+    started = saved.started ?? comeco
+    recovered = !!saved.recovered
+    const photos = listaDeFotos2712(saved.photos)
+    if (photos.some(f => f.cena < 2)) foto = g
+    if (photos.some(f => f.cena === 2)) segunda = g
+    if (saved.single) single = g
+    if (saved.silent) recebida = g
+    if (saved.voice?.geracao === g && Array.isArray(saved.voice.palavras) && endereco(saved.voice.url)) {
+      recebida = g
+      o.historia?.(saved.voice)
+    }
+  }
+  const complete = (g: string) => foto === g && (o.cartoon || single === g || segunda === g) && (!o.historia || recebida === g)
+  const initial = o.line && o.geracao()
+  if (initial) resume(initial)
   const pergunta = async () => {
-    // Aba escondida não tem quem veja: a pergunta espera a pessoa voltar.
-    const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
-    const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && o.historia && recebida !== g
+    if (parar.signal.aborted || busy) return
+    const away = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))()
+    const g = away ? null : o.geracao()
+    if (o.line && away) hidden = true
+    if (o.line && g) {
+      if (current !== g) resume(g)
+      if (requests >= photoBudget(g, !!o.cartoon)) return
+      if (Date.now() - started >= 90_000) {
+        if (!hidden || recovered || snapshot3112(g).photos?.length) return
+        recovered = true
+      } else if (complete(g) || (o.ateOuvir && recebida === g)) return
+      hidden = false
+      requests++
+      save3112(g, { requests, started, recovered })
+    }
+    busy = true
+    const ouvir = (o.line || OUVE_A_HISTORIA_2912 !== 'off') && o.historia && recebida !== g
     try {
-      const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': '1' } } : {}) }) : null
-      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912 } : {}
+      const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': o.line ? 'line' : '1', ...(o.line && o.semVoz ? { 'X-Story-Unavailable': '1' } : {}) } } : {}) }) : null
+      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912; semHistoria?: boolean; singleClip?: boolean } : {}
       const lista = listaDeFotos2712(j.fotos), fora = Array.isArray(j.fora) ? j.fora.filter(endereco) : []
       if (g && !parar.signal.aborted && g === o.geracao()) {
         if (lista.length || fora.length) o.recebe(lista, g, fora)
+        if (o.line) {
+          if (lista.some(f => f.cena < 2)) foto = g
+          if (lista.some(f => f.cena === 2)) segunda = g
+          if (j.singleClip || j.semHistoria || j.historia?.geracao === g) save3112(g, {
+            ...(j.singleClip ? { single: true } : {}), ...(j.semHistoria ? { silent: true } : {}),
+            ...(j.historia?.geracao === g ? { voice: j.historia } : {}),
+          })
+          if (j.singleClip === true) single = g
+          if (j.semHistoria === true) recebida = g
+        }
         if (ouvir && j.historia?.geracao === g) {
           recebida = g
           o.historia?.(j.historia)
         }
+        if (o.line && complete(g)) return
       }
-    } catch { /* sem foto, a sala segue como estava */ }
-    if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
+    } catch { /* sem foto, a sala segue como estava */ } finally { busy = false }
+    let interval = ENTRE_PERGUNTAS_MS
+    if (o.line && g) {
+      const left = photoBudget(g, !!o.cartoon) - requests
+      if (left <= 0) return
+      if (o.cartoon && left === 1) interval = Math.max(interval, 60_000 - (Date.now() - started))
+      if (!o.cartoon && left <= 3) interval = 12_000
+    }
+    if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, interval)
   }
-  relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
-  return () => { parar.abort(); clearTimeout(relogio) }
+  // On Film the estimate replaces one photo poll, even when no picture arrives.
+  // Whoever comes back to a film under way asks at once: its pictures exist.
+  const delay = o.line && !o.cartoon && !o.ateOuvir && o.antes === undefined ? ENTRE_PERGUNTAS_MS : 0
+  relogio = setTimeout(pergunta, (o.antes ?? ANTES_DE_PERGUNTAR_MS) + delay)
+  function visibility() {
+    if (document.hidden) hidden = true
+    else if (hidden && !busy && Date.now() - started >= 90_000) { clearTimeout(relogio); void pergunta() }
+  }
+  if (o.line && typeof document !== 'undefined') document.addEventListener('visibilitychange', visibility)
+  return () => { parar.abort(); clearTimeout(relogio); if (o.line && typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibility) }
+}
+
+const estimates = new Map<string, Promise<Record<string, number | null>>>()
+export function medirEspera3112(id: string, motor: string, duration: number) {
+  const key = id + '/' + duration
+  const existing = estimates.get(key)
+  if (existing) return existing
+  const storage = 'kineo:estimate:' + key
+  try {
+    const saved = sessionStorage.getItem(storage)
+    if (saved) {
+      const value = JSON.parse(saved)
+      if (value.motors) {
+        rememberCost(id, value.cost)
+        return Promise.resolve(value.motors as Record<string, number | null>)
+      }
+    }
+  } catch { /* in-memory cache remains available */ }
+  const reading = fetch('/api/film-preview/wait?motor=' + encodeURIComponent(motor) + '&duration=' + duration)
+    .then(res => res.ok ? res.json() : null)
+    .then(data => {
+      const motors: Record<string, number | null> = data?.motors ?? { [motor]: data?.seconds ?? null }
+      const cost = data?.reads === 0 ? 0 : 6
+      rememberCost(id, cost)
+      try { sessionStorage.setItem(storage, JSON.stringify({ motors, cost })) } catch { /* optional */ }
+      return motors
+    })
+    .catch(() => ({}))
+  if (estimates.size >= 32) estimates.delete(estimates.keys().next().value!)
+  estimates.set(key, reading)
+  return reading
+}
+
+export async function carregarVoz3112(voice: Historia2912, signal: AbortSignal) {
+  const res = await fetch(voice.url, { signal })
+  if (!res.ok) throw Error()
+  return res.arrayBuffer()
 }
