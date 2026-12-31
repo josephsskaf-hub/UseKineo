@@ -1,0 +1,19 @@
+execucao 52877737543 · tipos success · montagem success
+
+## RESUMO
+total 6 · verdes 5 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-motores-limpos-0212.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
