@@ -52,6 +52,7 @@ import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
+import { COMECO_3112_MS, falasMelhores3112 } from '@/lib/cinematic/falasMelhores3112'
 import { resgateDaRecusa, instrucaoDoResgate, motorDoEscritor } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — recusa sem diretiva ganha a nova tentativa; 15 s sem motor na régua do 15 s
 import { moderationRefusalMessage } from '@/lib/safety/moderationPolicy' // KINEO-MOTOR-15S-1510 — a frase da moderação quando ela barra de verdade
 import { reguaSemMotorLonga } from '@/lib/growth/reguaSemMotor' // KINEO-REGUA-35-60-90-1410 [TRAVA 8.2 — vai do fundador 14/10] — 35/60/90 s sem motor na régua da voz real (persona mais rápida × 0,95), não na histórica
@@ -486,8 +487,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
     // Even moderation calls a model. Reject an ineligible parent before sending any text.
     const episodeDialogue = body.series_text_parent && lerVoiceMode(body.voice_mode) === 'characters'
+    const usarSol = lerVoiceMode(body.voice_mode) === 'characters' && falasMelhores3112(user.email, body.como_cliente, body.falas_melhores_3112)
+    const controle3112 = !usarSol && body.como_cliente === true && falasMelhores3112(user.email, false, false)
+    let anteriores: string | undefined
     const parentPair = episodeDialogue
-      ? await import('@/lib/cinematic/episodeCast').then(m => m.writerPair(supabase, user.id, body.series_text_parent)) : null
+      ? await import('@/lib/cinematic/episodeCast').then(m => usarSol
+        ? m.writerPair(supabase, user.id, body.series_text_parent, lines => { anteriores = lines })
+        : m.writerPair(supabase, user.id, body.series_text_parent)) : null
     if (parentPair === 'minor') return NextResponse.json({ dialogueUnavailable: 'minor' })
     if (episodeDialogue && language === 'en' && crowdedDialogue(topic)) return NextResponse.json({ dialogueUnavailable: 'crowd' })
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
@@ -645,6 +651,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
       const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
+        ...(usarSol && Date.now() - inicioDaRota <= COMECO_3112_MS ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : usarSol || controle3112 ? { sol: null } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
@@ -652,7 +659,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511) => {
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0 }) as { choices?: Array<{ message?: { content?: string | null } }> }
         return c.choices?.[0]?.message?.content ?? null } })
-      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
+      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho || dialogo2511.relato.escritor ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
       }

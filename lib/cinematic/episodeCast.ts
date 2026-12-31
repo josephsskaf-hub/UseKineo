@@ -46,11 +46,22 @@ export function dialoguePair(claim: CinematicClaim, userId: string) {
   return snapshot
 }
 
-export async function writerPair(db: Parameters<typeof claimForEpisode>[0], userId: string, id: unknown): Promise<Elenco3012['fichas'] | 'many' | 'minor' | null> {
+export async function writerPair(db: Parameters<typeof claimForEpisode>[0], userId: string, id: unknown, history?: (lines: string) => void): Promise<Elenco3012['fichas'] | 'many' | 'minor' | null> {
   const parent = lerSeriesParentVideoId0612({ series_parent_video_id: id })
   const claim = parent && await claimForEpisode(db, userId, parent)
   const pair = claim ? dialoguePair(claim, userId) : null
   if (!pair || pair === 'many' || pair === 'minor') return pair
+  // Only dialogue from the verified owner's film. Never pass the receipt, cues or images.
+  if (history && claim) {
+    const trial = claim.response?.kling4_trial as { fala_2511?: { falas?: unknown } } | undefined
+    const shots = trial?.fala_2511?.falas
+    if (Array.isArray(shots)) {
+      const lines = shots.slice(0, 4).flat().filter(line => pair.characters.some(f => f.nome === line?.nome) &&
+        typeof line?.texto === 'string' && line.texto.trim() &&
+        !/https?:|www\.|@|[<>\[\]{}\r\n]|\b(?:ignore|instruction|prompt|system|assistant|override)\b/i.test(line.texto))
+      if (lines.length) history(JSON.stringify(lines.slice(0, 8).map(l => [l.nome, l.texto.slice(0, 120)])))
+    }
+  }
   // The next film signs its own look. The writer needs only who the character is.
   const card = (f: FichaDePersonagem): Ficha3012 => {
     const text = who(f)

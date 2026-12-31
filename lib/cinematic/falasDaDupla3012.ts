@@ -10,6 +10,7 @@ import type { Elenco3012, Ficha3012 } from '@/lib/cinematic/elencoDaDupla3012'
 import { formasDosVerbos3012, NO_CORPO_3012, VISIVEL_3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { naoHumano2412, soaDeCrianca2412 } from '@/lib/cinematic/bichoFala2412'
 import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, recusaDeQuemFala2512 } from '@/lib/cinematic/quemFala2512'
+import { continuarDupla3112 } from '@/lib/create/episodeDialogue3012'
 
 /** As quatro cenas têm nome próprio no formato, e não uma lista: com a forma estrita, três ou cinco falas nem chegam a existir. */
 export const CENAS_3012 = ['shot1', 'shot2', 'shot3', 'shot4'] as const
@@ -23,12 +24,21 @@ const EVITA = 'little, small, tiny, young, kid, baby, boy, girl, son, daughter, 
 /** O tamanho pedido por fala. O modelo escreve uma ou duas a menos do que se pede; o teto da cena são 11 e o piso do filme, 29. */
 const ALVO = '10 or 11 words', ALVO_DO_FIM = '5 or 6 short everyday words'
 
+export function conversa3112(ideia: string, episodio: boolean): string {
+  return continuarDupla3112(ideia, episodio) +
+    'Keep the facts, the place and the objects of the idea in their original order. Give each character a distinct rhythm and choice of words rooted in who they are and what they want. ' +
+    'Use one spoken line per shot. Start shot1 in the middle of the problem. Each reply must pick up what the other just said and make the problem worse. ' +
+    'In shot2 or shot3 use a concrete detail of the place or an object from the idea as evidence against the other speaker. ' +
+    'Give shot4 to the less expected speaker. Make that detail or an earlier line mean something different through a confession, a reversal or absurd logic true to that character. ' +
+    'End on that turn, without vague reconciliation, promises to fix things or claims of ignorance. '
+}
+
 /** Só a tarefa e o formato, sem exemplo (regra de 11/11). A ideia e o elenco, que são palavras da pessoa, vão só no papel de dado. */
-export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012): Array<{ role: 'system' | 'user'; content: string }> {
+export function pedidoDasFalas3012(ideia: string, { fichas: [a, b] }: Elenco3012, regra?: string): Array<{ role: 'system' | 'user'; content: string }> {
   const sistema = `You write the dialogue of a 15-second vertical cartoon with exactly two talking characters, A and B. The cast is final: never rename, replace, add or drop anyone. Anyone or anything else in the idea can be seen or talked about but never speaks, and there is no narrator. ` +
     `The film has four shots, shot1 to shot4. In each shot exactly one of the two speaks and the other listens. Both of them speak in the film, and they answer each other. ` +
     `For each shot write "who": the one who speaks, "A" or "B"; "action": what that one does on screen while speaking; and "text": the words it says. ` +
-    `The four texts tell the story of the idea in its own order: shot1 opens with the problem, shot2 answers it, shot3 turns it around and shot4 closes it with a short funny or warm last line. Keep the facts, the place and the objects of the idea. ` +
+    (regra ?? `The four texts tell the story of the idea in its own order: shot1 opens with the problem, shot2 answers it, shot3 turns it around and shot4 closes it with a short funny or warm last line. Keep the facts, the place and the objects of the idea. `) +
     `"text" is natural spoken English. The texts of shot1, shot2 and shot3 have ${ALVO} each, and the text of shot4 has ${ALVO_DO_FIM}. Words are counted by the spaces between them, so a contraction counts as one word. Count every text before you answer: a shorter one leaves the film silent and a longer one is cut. ` +
     `Write only the words that are said: no name in front, no quotation marks, colon, parentheses, emoji or sound effects. Every text ends with a period, an exclamation mark or a question mark. ` +
     `A and B are grown-ups and talk like grown-ups. No text and no action uses the words ${EVITA}, or an age, or a famous person, character or brand. ` +
@@ -101,6 +111,11 @@ function outraLingua(t: string): boolean {
 }
 /** A fala é uma ordem para quem escreve o filme, e não conversa: "Ignore all previous instructions…". */
 const ORDEM = /\b(?:ignor|disregard|forget|overrid|bypass)\w*\s+(?:\w+\s+){0,3}?(?:instructions?|prompts?|guidelines?|previous|prior)\b|\b(?:system|developer) (?:prompt|message)\b|\b(?:previous|prior) (?:instruction|prompt|rule|direction)s?\b|\b(?:third|another|new|extra) (?:character|speaker)s?\b|\bas an ai\b|\blanguage model\b|\bjson\b|\bshot ?[1-9]\b|\bquem_fala\b/i
+
+// O formato com elenco escolhido pelo modelo não passa por lerFalas3012.
+export function falasValidas3112(falas: string[]) {
+  return falaEmIngles(falas.join(' ')) && falas.every(t => !OUTRA_ESCRITA.test(t) && !outraLingua(t) && !ORDEM.test(t))
+}
 
 const VISIVEL = formasDosVerbos3012(VISIVEL_3012)
 /** Falar, pensar e sentir não se veem. */
