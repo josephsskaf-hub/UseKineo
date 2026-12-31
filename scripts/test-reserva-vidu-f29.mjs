@@ -90,6 +90,7 @@ function laboratorio() {
     const robo=()=>{
       const ctx={...f.claims,...status,...f.load('@/lib/kling4TrialClaim'),...f.load('@/lib/cinematic/sceneFailureFinalizer'),
         ...f.load('@/lib/cinematic/blocoPerdido2612'),...f.load('@/lib/cinematic/recusaDoMotor2812'),
+        comAviso:f.load('@/lib/cinematic/aviso3112').noDespacho3112,
         ...mocks['@/lib/serverEvents'],admin:f.db,secret:f.secret,userId:f.userId,genId:f.generationId,gen8:'teste',
         claim:f.birth,md:f.birth.metadata,paidAdvance:null,results:[],console:{log(){}},Date:Relogio}
       return Function(...Object.keys(ctx),corpo+';return rodada()')(...Object.values(ctx))

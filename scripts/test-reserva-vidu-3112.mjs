@@ -220,7 +220,8 @@ for(const op of [{httpStatus:503},{http:422,corpo:{request_id:'outro'}},{id:'out
   assert.equal((await w.ler()).status,'settled');assert.equal(w.chamadas.length,0)
 })
 for(const min of [7,8,12,50])await caso('B2 Kling '+min,async()=>{
-  const w=montarFilme(false)({min,http:200,corpo:{}})
+  const w=montarFilme(false)({min,http:200,corpo:{},marca:{vidu_3112:custoVidu3112({
+    caminho:'queda',inicio:1,segundos:15,omni:1,vidu:true,kling:true,fim:'falha_tecnica'})}})
   await Promise.all([w.robo(),w.aba()])
   assert.equal(w.chamadas.length,min>=8?1:0)
 })

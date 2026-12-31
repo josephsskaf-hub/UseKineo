@@ -3,7 +3,8 @@ import { ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { acertarTeto2912, cancelarKling2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
-import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
+import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
+import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
 import { consultarReserva3112 } from './cinematic/envioVidu3112'
 import { kling4TrialEngineFromClaim, kling4TrialVideoUrlFromClaim } from '@/lib/kling4TrialClaim'
 import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
@@ -86,6 +87,9 @@ export async function advanceKling4TrialStatus(
   const submittedAt = typeof marker.submitted_at === 'string' ? Date.parse(marker.submitted_at) : NaN
   if (marker.original_request_id !== requestId || !Number.isFinite(submittedAt)) return { kind: 'pending', claim }
   const now = args.now ?? Date.now()
+  const consultar = deps.poll ?? (vidu
+    ? (id: string) => consultarReserva3112(id, now - submittedAt, false, true)
+    : (id: string) => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f })))
   let motivo: 'conteudo' | undefined
   let reason: 'provider_failed' | 'timeout' | null = storedMarker?.fallback_started === true
     ? storedMarker.fallback_reason === 'timeout' ? 'timeout' : 'provider_failed'
@@ -94,18 +98,18 @@ export async function advanceKling4TrialStatus(
   // por falha; ainda rodando = espera até K4_ESPERA_EXTRA_MS a mais; na fila, sem resposta ou além disso = reserva por tempo, como antes.
   if (reason === 'timeout' && storedMarker?.fallback_started !== true && (deps.esperaQuemRoda ?? K4_ESPERA_QUEM_RODA_1911)) {
     let noPrazo: PollResult | null = null
-    try { noPrazo = await (deps.poll ?? (id => consultarReserva3112(id, now - submittedAt, false)))(requestId) } catch { noPrazo = null }
+    try { noPrazo = await consultar(requestId) } catch { noPrazo = null }
     const decisao = noPrazo ? decisaoNoPrazoDoKling4({ status: noPrazo.status, temUrl: typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://'), idadeMs: now - submittedAt, prazoMs: KLING4_TRIAL_FALLBACK_AFTER_MS }) : 'timeout'
     if (decisao === 'kling_done' && noPrazo?.url) return pronto(noPrazo.url)
     if (decisao === 'esperar') return { kind: 'pending', claim }
-    if (decisao === 'timeout' && (!noPrazo?.vivo ||
+    if (vidu && decisao === 'timeout' && (!noPrazo?.vivo ||
         !await cancelarKling2912(requestId, false, true).catch(() => false))) return { kind: 'pending', claim }
-    if (decisao === 'timeout') reason = 'provider_failed'
+    if (vidu && decisao === 'timeout') reason = 'provider_failed'
     if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }
   }
   if (!reason) {
     let result: PollResult
-    try { result = await (deps.poll ?? (id => consultarReserva3112(id, now - submittedAt, false)))(requestId) }
+    try { result = await consultar(requestId) }
     catch { return { kind: 'pending', claim } }
     if (result.status === 'done' && typeof result.url === 'string' && result.url.startsWith('https://')) {
       return pronto(result.url)

@@ -53,7 +53,7 @@ export function reservaDoBloco3112(model: string) {
 }
 export function resultadoVazio3112(response: Record<string, unknown> | null | undefined, inicio: string | undefined,
   index: number, id: string, model: string) {
-  if (!filmeEmBlocos2612(response) || !reservaDoBloco3112(model)) return false
+  if (!response?.ativar_vidu_3112 || !filmeEmBlocos2612(response) || !reservaDoBloco3112(model)) return false
   const h = response?.scene_retry_replacements
   const troca = Array.isArray(h) && h.find(t => t.index === index && t.new_request_id === id)
   const enviado = troca ? troca.enviado_em : Date.parse(inicio ?? '')

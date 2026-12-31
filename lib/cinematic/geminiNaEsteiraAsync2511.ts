@@ -5,9 +5,9 @@
 //   a queda = (1) UM servidor ganha a vez no claim, (2) UM POST do Kling 4 reference com a entrada EXATA guardada no nascimento, (3) o claim troca para o
 //   Kling 4 (daí, a lógica de hoje: prazo de 8 min e a reserva das cenas). Sem recibo do Kling 4 (recusado, incerto, ou o dono da vez sumido) = a reserva de
 //   hoje, direto. Nenhuma linha aqui debita crédito. Cada queda grava o evento gemini_esteira_queda (motivo, erro da fal, sem texto de cliente).
-import { enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
+import { consultarOmniVidu3112, cancelarOmniVidu3112, enviarVidu3112, consultarReserva3112, medirVidu3112 } from './envioVidu3112'
 import { complementoVidu3112, fecharVidu3112, ultimoKling3112 } from './acompanharVidu3112'
-import { custoVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { RESERVA_VIDU_3112, custoVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { loadVerifiedCinematicClaim, transicaoMotor2912, vincularVidu3112 } from './claim'
 import { ONDA_DO_MOTOR_3112, falhaOmni3112, lerOnda3112 } from './ondaDoMotor3112'
 import {
@@ -16,7 +16,7 @@ import {
 } from './motorCaiu2912'
 import { GEMINI_TETO_FILA_MS, GeminiRecusadoNoEnvio, submitGeminiTrialVideo, type EntradaDoGemini } from './geminiNaEsteira2511'
 import { decisaoNoPrazoDoKling4, K4_ESPERA_QUEM_RODA_1911 } from '@/lib/kling4TrialReserva1911'
-import { KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
+import { KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
 import { corridaCabe3112 } from '@/lib/limiteCampanha3012'
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -99,7 +99,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     original?.duration === 15 && !!original.prompt
   const falha = falado ? motor?.falhaFala : narrado && motor?.falhaNarrada
   const pendente: Avanco = { kind: 'pending', claim }
-  const poll = deps.pollGemini ?? ((id: string) => pollGeminiTrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
+  const poll = deps.pollGemini ?? (motor?.vidu ? consultarOmniVidu3112 : (id: string) => pollGeminiTrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
   const cancelar = deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' }))
   const registrar = (name: string, dados: Record<string, unknown>) => writeServerEvent({ name, userId: args.userId,
     path: '/api/cinematic-clip-status', sessionId: args.generationId, metadata: { generation_id: args.generationId, ...dados } }).catch(() => false)
@@ -121,11 +121,11 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const omniPendente = async (g: ConsultaDoGemini | null) => {
     const chance = motor?.segundaChance
     if (semRecibo || chance?.estado === 'incerto' || chance?.estado === 'enviando') return true
-    if (!g || g.status === 'failed' || g.cancelado) return false
+    if (!g || g.status === 'failed') return false
     if (!limiteFilme || g.apiFora || g.ilegivel || g.erro || g.status === 'done') return true
     // Só um cancelamento confirmado do recibo em disputa permite encerrar o filme.
     const id = chance?.estado === 'aceito' ? chance.id : gid
-    return !await cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '', confirmar: true })
+    return !await cancelarOmniVidu3112(id)
   }
   if (motor && marca && (motor.semKling || marca.troca && !marca.fim)) {
     const chance = motor.segundaChance
@@ -158,7 +158,9 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
         return await Promise.race([ler(terceiro), new Promise<ConsultaDoGemini>(resolve => {
-          timer = setTimeout(() => resolve({ status: 'processing', url: null, erro: null, apiFora: true }), 5000)
+          timer = setTimeout(() => resolve(marca
+            ? { status: 'processing', url: null, erro: null, apiFora: true }
+            : { status: 'processing', url: null, erro: null }), 5000)
         })])
       } finally { clearTimeout(timer) }
     }
@@ -170,7 +172,8 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
       .then(r => ({ ...r, motor: 'omni' as const }))
     let klingFalhou = chance?.estado === 'aceito' && !!chance.klingFalhou
     const kling = (klingFalhou ? Promise.resolve({ status: 'failed' as const, url: null })
-      : consultarReserva3112(kid, now - motor.inicioKling!, !!v, !!motor.vidu))
+      : motor.vidu ? consultarReserva3112(kid, now - motor.inicioKling!, !!v, true)
+      : pollKling4TrialVideo(kid, { apiKey: process.env.FAL_KEY ?? '' }))
       .then(r => { klingNaFila = r.status === 'pending'; klingFalhou = !!chance && r.status === 'failed'; return r })
       .then(r => ({ ...r, motor: 'kling4' as const }))
     const primeiro = await Promise.race([omni, kling])
@@ -402,7 +405,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
   }
   let vidu: MarcaVidu | undefined
-  if (marker.ativar_vidu_3112 === true && motor && narrado && marker.fala_2511 == null && claim.response?.aspect === '9:16') {
+  if (RESERVA_VIDU_3112 !== 'off' && marker.ativar_vidu_3112 === true && motor && narrado && marker.fala_2511 == null && claim.response?.aspect === '9:16') {
     const caminho = corrida ? 'corrida' : onda ? 'onda' : 'queda'
     const omni = motor.reenvio === 'aceito' || semRecibo ? 2 : 1
     // Antes de qualquer segundo motor, garantir o complemento global e o do país.

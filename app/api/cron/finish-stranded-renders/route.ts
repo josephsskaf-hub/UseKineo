@@ -259,7 +259,7 @@ async function collectFinishedClips(
         }
         const url = data?.video?.url ?? data?.output?.video?.url ?? null
         const ids = [(res as { request_id?: string }).request_id, (data as { request_id?: string }).request_id]
-        if (ids.some(x => x !== undefined && x !== id)) { stillRunning++; return }
+        if (response?.ativar_vidu_3112 && ids.some(x => x !== undefined && x !== id)) { stillRunning++; return }
         if (url) rastro.prontas.push({ requestId: id, model, url })
         else if (status === 'COMPLETED' && response && resultadoVazio3112(response, inicio, i, id, model)) {
           dead++

@@ -1,4 +1,4 @@
-import { custoVidu3112, dadosVidu3112, ehVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { RESERVA_VIDU_3112, custoVidu3112, dadosVidu3112, ehVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { recusaDeConteudo } from './recusaDoMotor2812'
 import { HOLLYWOOD_SCENE_RETRIED_EVENT } from '../stuckScene'
 import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, loadVerifiedCinematicClaim,
@@ -87,7 +87,7 @@ function plano(c: CinematicClaim, f: FalhaDeCena, eventos: Evento[], onda: boole
   if (!h.length && !onda) return proximo('omni_2', 25_000)
   if (!achar('teto_3112') && !String(ultimo).startsWith('teto_')) {
     const k = proximo('kling', 0)
-    if (k.alvo && c.response?.ativar_vidu_3112 === true && !achar('vidu_recusado')) {
+    if (RESERVA_VIDU_3112 !== 'off' && k.alvo && c.response?.ativar_vidu_3112 === true && !achar('vidu_recusado')) {
       const v = proximo('vidu', 0)
       if (v.alvo) return v
     }
@@ -165,12 +165,12 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
       await evento(a, f, passo === 'vidu' || passo === 'kling' || passo === 'omni_2' ? passo : 'omni_3', desde)
       const h = historico3112(claim, f.index)
       const entrada = Array.isArray(claim.response?.scene_fal_inputs) && claim.response.scene_fal_inputs[f.index]
-      const traducao = traduzirVidu3112(entrada)
+      const traducao = claim.response?.ativar_vidu_3112 === true ? traduzirVidu3112(entrada) : null
       const marca = claim.response?.ativar_vidu_3112 && (passo === 'vidu' || passo === 'kling')
         ? custoVidu3112({ ...anterior, caminho: anterior?.caminho ?? 'bloco', bloco: f.index, segundos,
           inicio: anterior?.inicio ?? agora, omni: anterior?.omni ?? h.length + 1,
           vidu: passo === 'vidu' || !!anterior?.vidu, kling: passo === 'kling',
-          ...(passo === 'kling' && { fim: 'falha_tecnica', motivo: anterior ? 'falha' : traducao.ok ? 'recusado' : traducao.motivo }) }) : undefined
+          ...(passo === 'kling' && { fim: 'falha_tecnica', motivo: anterior || !traducao ? 'falha' : traducao.ok ? 'recusado' : traducao.motivo }) }) : undefined
       let novo: string
       try {
         novo = await submitFalQueueOnce(alvo.model, alvo.input, undefined, AbortSignal.timeout(15_000))
