@@ -1,0 +1,112 @@
+execucao 53019600709 · tipos success · montagem success
+
+## RESUMO
+total 89 · verdes 44 · novos 3 · vermelhos nos dois 42 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-story-video-page-0911.mjs
+test-volta-pelo-email-3012.mjs
+test-historias-personagem-2912.mjs
+
+## NOS_DOIS
+test-kids-sem-oferta-0411.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paginas-leves-2912.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-pricing-confianca-3011.mts
+test-quadro-real-2026-09-02.mjs
+test-achados-trem2-0712.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-ctr-titulos-1012.mjs
+test-google-brand-1012.mjs
+test-hero-conversao-6-paginas-0712.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-motores-limpos-0212.mjs
+test-paginas-citaveis-1011.mjs
+test-paginas-lote1-1210.mjs
+test-pricing-hero-faceless-0612.mjs
+test-remix-paginas-3110.mjs
+test-cartoon-tracao.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-filme-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-examples-gallery.mjs
+test-laco-viral-2026-09-17.mjs
+test-marca-kineo-2026-10-06.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-public-video-remix.mjs
+test-trafego-pages-2310.mjs
+test-vitrine-filmes-2610.mjs
+test-idiomas-15-2026-09-17.mjs
+test-paginas-ugc-2010.mjs
+test-bing-seo-1510.mjs
+test-citacoes-compradores-2111.mjs
+test-citacoes-formatos-2411.mjs
+test-paginas-ia-claras-2110.mjs
+test-paginas-que-vendem-1210.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-trending-1310.mjs
+test-vitrine-paginas-1011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-vitrine-filmes-2610.mjs
+   Error: Unmocked dependency @/lib/seo/dataDoVideo#
+
+## AUSENTES
+nenhum
+
+## test-story-video-page-0911.mjs
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: 'The lake that turns animals to stone',
+        description: 'A short film made with Kineo on Seedance 1.5: The lake that turns animals to stone.',
+        contentUrl: 'https://www.usekineo.com/previews/692a6e98-6ed5-4c8d-8fa5-89ab21fbbcff.mp4',
+        uploadDate: '2026-09-07'
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: 'The wave at North Sentinel Island',
+        description: 'A short film made with Kineo on Seedance 1.5: The wave at North Sentinel Island.',
+        thumbnailUrl: 'https://www.usekineo.com/posters/arena-seedance.webp',
+        contentUrl: 'https://www.usekineo.com/previews/75728dfb-3b29-47fa-aea8-b806d549a2b9.mp4',
+        uploadDate: '2026-09-07'
+      }
+    ]
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-volta-pelo-email-3012.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:30
+    throw Error('Missing dependency ' + d)
+          ^
+
+Error: Missing dependency @/lib/seo/dataDoVideo3112
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:30:11
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:27:3), <anonymous>:45:27)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:27:72)
+    at page (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:204:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-pelo-email-3012.mjs:218:14
+
+Node.js v24.24.0
+
+## test-historias-personagem-2912.mjs
+idth="1920" height="1080" alt="" decoding="async" fetchPriority="high"/></picture></div><div class="hz-sombra" aria-hidden="true"></div><div class="hz-ideia"><h1 id="text-to-video-title">AI text-to-video generator</h1><p class="cena-lead">Your words in, a narrated vertical video with captions out.</p><form><label class="hz-leitor" for="arrival-film-idea">What should your film be about?</label><div class="hz-campo" style="--f:1"><span class="hz-exemplo" aria-hidden="true">She was about to drive away when the upstairs light came on.<i></i></span><textarea id="arrival-film-idea" required="" rows="1" placeholder="Type your idea" spellcheck="false" autoComplete="off"></textarea></div><div class="hz-linha"><button class="hz-vai" type="submit">Generate video<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button><p class="hz-gratis" data-home-free="">1st 15 s film free in supported countries · No credit card</p><button type="button" class="cena-roteiro">Use my script</button></div></form></div><div class="hz-escolhe"><div class="hz-abas" role="group" aria-label="Choose a scene"><button type="button" data-kind="film" aria-pressed="true">Realistic</button><button type="button" data-kind="cartoon" aria-pressed="false">Cartoon</button><button type="button" class="hz-ver" data-showcase-play="carro" aria-label="Watch · She was about to drive away when the upstairs light came on."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Watch</button></div><div class="hz-fitas"><button type="button" data-id="carro" aria-pressed="true" aria-label="She was about to drive away when the upstairs light came on."><img src="/home-zero/carro-t.webp" width="640" height="360" alt="" loading="lazy" decoding="async" fetchPriority="low"/><i aria-hidden="true"></i></button><button type="button" data-id="cao" aria-pressed="false" aria-label="Every night he waits for the same train. Tonight it stops."><img src="/home-zero/cao-t.webp" width="640" height="360" alt="" loading="lazy" decoding="async" fetchPriority="low"/></button><button type="button" data-id="rancho" aria-pressed="false" aria-label="After eleven years, a truck turns up her road."><img src="/home-zero/rancho-t.webp" width="640" height="360" alt="" loading="lazy" decoding="async" fetchPriority="low"/></button><button type="button" data-id="capitao" aria-pressed="false" aria-label="An old fisherman sees a light where no boat should be."><img src="/home-zero/capitao-t.webp" width="640" height="360" alt="" loading="lazy" decoding="async" fetchPriority="low"/></button></div></div></section><dialog class="cena-previa"></dialog></div></div></div><section class="cena-bloco"><p class="cena-resposta">Kineo turns text into a vertical MP4 with AI narration, scenes and captions. Choose Story idea for a draft or Exact script for your own words.</p><p>Already have a ChatGPT '... 5984 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
