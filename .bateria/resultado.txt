@@ -1,0 +1,60 @@
+execucao 52994647399 · tipos success · montagem success
+
+## RESUMO
+total 124 · verdes 83 · novos 0 · vermelhos nos dois 41 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-mcp-studio-2010.mjs
+test-retentar-cena-1410.mjs
+test-seedance-sai-1111.mjs
+test-velocidade-3011.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-kids-venda-2010.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-varredura-limites-2026-09-23.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-data-cache-no-store.mjs
+test-compra-sem-seedance-1111.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-motores-pausados-2026-09-15.mjs
+test-reserva-com-imagem-2011.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-clique-perdido.mjs
+test-filme-recibo-motor-1811.mjs
+test-kids-sem-oferta-0411.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-caixa-nova-1511.mjs
+test-filme-rapido-1710.mjs
+test-h3max-motor-2026-10-13.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-avatar-estorno-2010.mjs
+test-k4-despacho-0211.mts
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-oferta-retomada-2912.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-serie-auto-etapa1-0111.mts
+test-stranded-ready-footer.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-afiliados-40-2026-10-06.mjs
+test-avatar-preso-2010.mjs
+test-h3-turbo-0511.mjs
+test-billing-drift.mjs
+test-k4-personagem-fixo-1811.mjs
+test-reserva-h3-0611.mjs
+test-retomada-sem-rajada-2511.mts
+test-cena-recovery-3010.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+
+## AUSENTES
+nenhum
