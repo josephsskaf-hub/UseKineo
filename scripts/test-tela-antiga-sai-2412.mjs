@@ -8,6 +8,7 @@ import { abrir } from './test-support/tela-viva-2312.mjs'
 const ler = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const REGRA = 'lib/create/chegadaNaTelaNova2412.ts', TELA = 'components/studio/StudioSimples.tsx', STUDIO = 'app/(dashboard)/studio/page.tsx', CRIAR = 'app/create/[tab]/page.tsx'
 const PAI = 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457'
+const ORIGEM = 'lib/library/episodeLookServer.ts'
 const ideia = p => p.id === 'cx-ideia', gerarBotao = p => p['data-testid'] === 'studio-simple-generate'
 const EPISODIO = { engine: 'seedance', duration: '35', script_mode: 'ai', language: 'en', prompt: 'Next episode of my series. The keeper finds a second logbook.', series: '1', continuation_source: 'next_episode_button', series_parent: PAI, look: 'anime', look_source: 'create_film' }
 const QUICK = { engine: 'seedance', duration: '35', script_mode: 'verbatim', intent_campaign: 'chatgpt_quickstart_v6', chatgpt_quickstart: 'finished_script', prompt: 'The keeper walks down to the shore. He waits for the boat. Nobody comes back tonight.' }
@@ -159,12 +160,28 @@ async function rodar(fontes = {}, so = null) {
   const studio = fontes[STUDIO] ?? ler(STUDIO), criar = fontes[CRIAR] ?? ler(CRIAR)
   checa('/studio decide pela leitura nova', studio.includes('const pedido = semMotorForaDaOferta(publicFilmEditor() ? assuntoComoIdeia(searchParams) : searchParams)') && studio.includes('chegadaNaTelaNova(pedido).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
   checa('/create/film parte da mesma leitura e entrega a origem', criar.includes('{ ...(chegada?.limpos ?? searchParams) }') && criar.includes('entry.origem = chegada.origem'))
-  checa('o estilo do filme anterior só é lido do dono', /lookForEpisode\(supabase, user\.id, /.test(criar) && /\.eq\('user_id', userId\)/.test(ler('lib/library/episodeLookServer.ts').split('export async function lookForEpisode')[1].split('\n}')[0]))
+  const origem = fontes[ORIGEM] ?? ler(ORIGEM)
+  const trecho = nome => origem.split('async function ' + nome + '(')[1]?.split('\n}')[0] ?? ''
+  checa('o estilo e a voz do episódio vêm da conta autenticada',
+    criar.includes('const loggedIn = Boolean(user && !authError)') &&
+    criar.includes('if (user && loggedIn && entry.origem?.episodioDe &&') &&
+    criar.includes('await settingsForEpisode(supabase, user.id, entry.origem.episodioDe)') &&
+    trecho('lookForEpisode').includes('await settingsForEpisode(db, userId, videoId)') &&
+    trecho('settingsForEpisode').includes('await claimForEpisode(db, userId, videoId)'))
+  checa('o vídeo concluído e seu recibo pertencem ao mesmo dono',
+    trecho('claimForEpisode').includes(".eq('id', videoId).eq('user_id', userId).eq('status', 'completed')") &&
+    trecho('claimForEpisode').includes('await claimForRender(userId, data.render_id)') &&
+    trecho('lookForRender').includes('await settingsForRender(userId, renderId)') &&
+    trecho('settingsForRender').includes('await claimForRender(userId, renderId)') &&
+    trecho('claimForRender').includes('await loadSettledCinematicClaimForRender({ db, secret, userId, renderId })') &&
+    trecho('claimForRender').includes("if (!receipt.ok || receipt.claim?.status !== 'settled' || receipt.claim.userId !== userId) return"))
   return erros
 }
 
 const falhas = await rodar()
 const MUTANTES = [
+  ['episódio sem filtro do dono', 'dono', ORIGEM, ".eq('user_id', userId)", ''],
+  ['recibo de outra conta', 'dono', ORIGEM, ' || receipt.claim.userId !== userId', ''],
   ['série some do pedido', 'regra', REGRA, "q.set(SERIES_PARENT_PARAM, origem.episodioDe)", 'void 0'],
   ['fonte da série some', 'regra', REGRA, "else if (origem.serieDe) q.set('continuation_source', origem.serieDe)", ''],
   ['episódio segue na tela antiga', 'regra', REGRA, 'if (origem.episodioDe || origem.serieDe) for (const k of SERIE) delete limpos[k]', ''],

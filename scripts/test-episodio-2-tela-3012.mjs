@@ -153,7 +153,10 @@ try {
  await voice('Narrator')
  assert.equal(await page.locator('#cx-ideia').inputValue(),idea)
  console.log('PASS narrator after reopening')
- for(const [lang,text,account,reason] of [['es',idea,true,'English'],['en','A cat, a mouse and a dog argue about rent.',true,'two characters'],['en',idea,false,'account']]){
+ for(const [lang,text,account,reason] of [['es',idea,true,'English'],['en','A cat, a mouse and a dog argue about rent.',true,'two characters'],
+   ['en','Nori, Pip, and a big brown bear argue about the rent.',true,'only two characters can talk'],
+   ['en','Nori and Pip meet a wise old owl, and the owl warns them about the storm.',true,'only two characters can talk'],
+   ['en',idea,false,'account']]){
    await start()
    const path='/create/film?'+new URLSearchParams({duration:15,engine:'seedance',voice_mode:'characters',prompt:text,language:lang,look:'animated3d',series_parent:id,series:1,continuation_source:'next_episode_button'})
    await page.evaluate(a=>window.go(...a),[path,account])

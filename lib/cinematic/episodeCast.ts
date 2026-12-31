@@ -3,34 +3,38 @@ import { loadSettledCinematicClaimForRender, type CinematicClaim } from './claim
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { extrairHerancaDoFilme1_0612, lerSeriesParentVideoId0612, type HerancaDoPersonagem0612 } from './herancaPersonagem0612'
 import { claimForEpisode, episodeWasDialogue } from '@/lib/library/episodeLookServer'
-import { especieDaFicha2412 } from './bichoFala2412'
+import { dizFilhote2412, especieDaFicha2412 } from './bichoFala2412'
+import { semTamanhoDeBicho2812 } from './quemFala2512'
 import { adultoProvado2511, pareceMenor2511 } from './referenciaUnica2411'
 import type { Elenco3012, Ficha3012 } from './elencoDaDupla3012'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 /** A signed talking film has one card per speaker. No stills, portraits or scene text. */
 export function dialoguePair(claim: CinematicClaim, userId: string) {
-  if (!userId || claim.userId !== userId || !episodeWasDialogue(claim)) return null
+  if (!userId || claim.userId !== userId || claim.status !== 'settled') return null
   const snapshot = readFilmQualitySnapshot(claim.response?.quality_snapshot)
   if (!snapshot || snapshot.sourceGenerationId !== claim.generationId) return null
   const cast = snapshot.characters
+  // A narrated film can still establish age. Check every card before selecting speakers.
+  if (cast.some(f => pareceMenor2511(f) || dizFilhote2412(semTamanhoDeBicho2812(f.canonica)))) return 'minor'
+  if (!episodeWasDialogue(claim)) return null
   if (cast.length > 2) return 'many'
   if (cast.length !== 2 || cast[0].nome.toLowerCase() === cast[1].nome.toLowerCase()) return null
   for (const f of cast) {
     if (!/^[\p{L}][\p{L}\p{M}'’ -]{0,47}$/u.test(f.nome) || !f.canonica.startsWith(f.nome + ', ') ||
         f.canonica.length > 480 || /https?:|www\.|@|[<>\[\]{}\r\n]|\b(?:ignore|instruction|prompt|system|assistant|override)\b/i.test(f.canonica)) return null
     const species = especieDaFicha2412(f.canonica, true)
-    if (f.tipo === 'humano' ? (!adultoProvado2511(f) || pareceMenor2511(f)) :
+    if (f.tipo === 'humano' ? !adultoProvado2511(f) :
       (!species || species.tipo !== f.tipo || species.palavra !== f.nucleo.toLowerCase())) return null
   }
   return snapshot
 }
 
-export async function writerPair(db: Parameters<typeof claimForEpisode>[0], userId: string, id: unknown): Promise<Elenco3012['fichas'] | 'many' | null> {
+export async function writerPair(db: Parameters<typeof claimForEpisode>[0], userId: string, id: unknown): Promise<Elenco3012['fichas'] | 'many' | 'minor' | null> {
   const parent = lerSeriesParentVideoId0612({ series_parent_video_id: id })
   const claim = parent && await claimForEpisode(db, userId, parent)
   const pair = claim ? dialoguePair(claim, userId) : null
-  if (!pair || pair === 'many') return pair
+  if (!pair || pair === 'many' || pair === 'minor') return pair
   const card = (f: FichaDePersonagem): Ficha3012 => ({
     rotulo: f.nome, aposto: f.canonica, apresentacao: f.canonica, semNome: f.nome.toLowerCase() === f.nucleo.toLowerCase(),
     palavras: f.canonica.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean),
@@ -79,8 +83,9 @@ export async function readEpisodeCast(db: SupabaseClient, secret: string, userId
     if (error || !data?.render_id) return null
     const receipt = await loadSettledCinematicClaimForRender({ db, secret, userId, renderId:data.render_id })
     if (!receipt.ok || !receipt.claim) return null
+    const pair = dialoguePair(receipt.claim, userId)
+    if (pair === 'minor') return null
     if (speakers?.length === 2) {
-      const pair = dialoguePair(receipt.claim, userId)
       // Match names AND species, independent of who speaks first. Only this pair can reuse photos.
       if (pair && pair !== 'many' && pair.characters.every(f => speakers.some(s =>
         s.nome.toLowerCase() === f.nome.toLowerCase() && s.tipo === f.tipo && s.nucleo === f.nucleo))) {

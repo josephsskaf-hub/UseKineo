@@ -47,6 +47,7 @@ import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/revers
 import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal' // KINEO1-JUIZ-HONESTO-2026-09-21
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
+import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
 import { resgateDaRecusa, instrucaoDoResgate, motorDoEscritor } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — recusa sem diretiva ganha a nova tentativa; 15 s sem motor na régua do 15 s
 import { moderationRefusalMessage } from '@/lib/safety/moderationPolicy' // KINEO-MOTOR-15S-1510 — a frase da moderação quando ela barra de verdade
 import { reguaSemMotorLonga } from '@/lib/growth/reguaSemMotor' // KINEO-REGUA-35-60-90-1410 [TRAVA 8.2 — vai do fundador 14/10] — 35/60/90 s sem motor na régua da voz real (persona mais rápida × 0,95), não na histórica
@@ -477,6 +478,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (sexual.refuse) {
       return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
     }
+    // Even moderation calls a model. Reject an ineligible parent before sending any text.
+    const episodeDialogue = body.series_text_parent && lerVoiceMode(body.voice_mode) === 'characters'
+    const parentPair = episodeDialogue
+      ? await import('@/lib/cinematic/episodeCast').then(m => m.writerPair(supabase, user.id, body.series_text_parent)) : null
+    if (parentPair === 'minor') return NextResponse.json({ dialogueUnavailable: 'minor' })
+    if (episodeDialogue && language === 'en' && crowdedDialogue(topic)) return NextResponse.json({ dialogueUnavailable: 'crowd' })
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
@@ -620,8 +627,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
       const permiteDupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos)
       const lerDupla = permiteDupla && leitorLigado3012(casa2912)
-      const returning = body.series_text_parent && alvoSegundos === 15
-        ? await import('@/lib/cinematic/episodeCast').then(m => m.writerPair(supabase, user.id, body.series_text_parent)) : null
+      const returning = alvoSegundos === 15 ? parentPair : null
       if (returning === 'many') return NextResponse.json({ dialogueUnavailable: 'crowd' })
       if (returning && desenhado2412 && !permiteDupla) return NextResponse.json({ dialogueUnavailable: 'account' })
       // Keep the realistic writer's own adult checks and response format.

@@ -383,6 +383,7 @@ async function suite(change) {
       lerVoiceMode: E.lerVoiceMode, DIALOGO_ESCRITO_EVENTO: E.DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO: E.ROTEIRO_ESCRITO_EVENTO, reguaDoDialogo2511: chavesOff ? (email, pedido) => E.reguaDoDialogo2511(email, pedido, { casa: 'off', cliente: 'off' }) : E.reguaDoDialogo2511, recusadosParaACasa2511: E.recusadosParaACasa2511, escreverDialogo2511: E.escreverDialogo2511,
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
+      parentPair: null, // Sem episódio de origem neste recorte da rota.
       colado: { pasted: false }, gravarComTeto0212: async (gravar) => gravar(), provarRoteiro2212: async (...a) => { provas.push(a) }, // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é nosso
       writeServerEvent: async (e) => { eventos.push(e); return true }, NextResponse: { json: (b) => ({ __resposta: b }) } }
     const corpo = ts.transpile(`${hv}\nreturn (async () => {\n${bloco}\nreturn null })()`, { target: ts.ScriptTarget.ES2022 })
@@ -430,9 +431,8 @@ async function suite(change) {
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const semLeitor = local(ROTA)
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
-      .replace('const permiteDupla = umPersonagem2412', 'const dupla = umPersonagem2412')
-      .replace("alvoSegundos)\n      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n      const dupla = permiteDupla && ((", 'alvoSegundos) && ')
-      .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))','ideiaComDupla2812(topic)')
+      .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
+      .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')
       .replace([
         '',
         '        ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {',
@@ -448,8 +448,8 @@ async function suite(change) {
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
-    // CENA-PARA-TODOS-3012 só limita a escrita com cena. O diálogo mantém os prazos de f022e82d3. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
-    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '018ec587eca826c691efdfed695c33ea5ea157d02d8f5eb90c808085f81f8400', 'fora da narração pronta e da recusa explícita o escritor continua idêntico ao revisado')
+    // EPISODIO-2-CONVERSA-3012: permiteDupla também decide a volta da dupla. O resumo inclui a permissão, a ficha, returning e story.
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '1a2e524662a7b71e32834c3d0cb00188424feb841d277aceb049216d7e8a5abc', 'fora das inserções conferidas a rota continua idêntica à revisada')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

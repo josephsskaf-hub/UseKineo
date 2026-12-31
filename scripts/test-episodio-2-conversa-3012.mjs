@@ -118,7 +118,49 @@ assert.equal(dialoguePair(claim,'another'),null)
 assert.equal(dialoguePair({...claim,status:'pending'},uid),null)
 for(const changes of [{kids_cartoon:true},{quality_snapshot:{...claim.response.quality_snapshot,sourceGenerationId:'other'}},
   {kling4_trial:{...claim.response.kling4_trial,gemini_queda:{}}}]) assert.equal(dialoguePair({...claim,response:{...claim.response,...changes}},uid),null)
-assert.equal((await write(null,'A cat, a mouse and a dog argue about the rent.')).result.dialogueUnavailable,'crowd')
+const alex={...people[0],nome:'Alex',nucleo:'barista',canonica:'Alex, a 17-year-old barista with an apron'}
+const baker={...people[0],canonica:'Baker, a 16-year-old baker with an apron'}
+const girl={...cards[0],canonica:'Nori, an orange cat with a little girl holding a basket'}
+const kitten={...cards[0],nucleo:'kitten',canonica:'Nori, a kitten with a green scarf'}
+for(const [characters,idea,narrated] of [
+  [[alex,people[0]],'The barista and the baker argue over the coffee machine.',false],
+  [[baker,people[1]],'The baker and the pilot argue at the gate about the delayed luggage.',false],
+  [[people[1],baker],'The baker and the pilot argue at the gate about the delayed luggage.',true],
+  [[girl,cards[1]],topic,false], [[kitten,cards[1]],topic,false], [[...cards,alex],topic,true],
+]) {
+  const receipt={...claim,response:{...claim.response,...(narrated?{kling4_trial:undefined,voice_mode:'narrator'}:{}),
+    quality_snapshot:{...claim.response.quality_snapshot,characters}}}
+  assert.equal(dialoguePair(receipt,'another'),null)
+  assert.equal(dialoguePair(receipt,uid),'minor')
+  const {result,w}=await write(null,idea,receipt,characters[0].tipo==='humano'?'photoreal':'animated3d')
+  assert.deepEqual(result,{dialogueUnavailable:'minor'})
+  assert.equal(w.registro.filter(x=>x.tipo==='ia'||x.tipo==='moderacao').length,0)
+  const {writerPair,readEpisodeCast}=w.load(castFile)
+  assert.equal(await writerPair(w.db,uid,parent),'minor')
+  const names=characters.map(f=>f.nome).join(' and ')
+  for(const speakers of [characters.slice(0,2),undefined])
+    assert.equal(await readEpisodeCast(w.db,'offline',uid,parent,names,s=>s,speakers),null)
+}
+console.log('PASS minor before moderation or writing, no named fallback or photos')
+const {crowdedDialogue}=load('lib/create/episodeDialogue3012')
+for(const idea of ['A cat, a mouse and a dog argue about the rent.',
+  'Nori, Pip, and a big brown bear argue about the rent.',
+  'Nori and Pip meet a wise old owl, and the owl warns them about the storm.',
+  'The gray street cat, a proud field mouse and a very large brown bear debate rent.',
+  'Nori and Pip argue. A wise old owl replies.',
+  'Nori speaks, Pip answers, and Rex interrupts.',
+  'Nori and Pip and Rex discuss the rent.']) {
+  assert.equal(crowdedDialogue(idea),true,idea)
+  const {result,calls}=await write(null,idea)
+  assert.deepEqual(result,{dialogueUnavailable:'crowd'},idea)
+  assert.equal(calls.length,0)
+}
+for(const idea of [topic,'Nori and Pip discuss bread, milk and cheese.',
+  'After lunch, Nori and Pip argue about rent.',
+  'Nori and Pip meet a wise old owl, and Pip warns Nori about the storm.',
+  'Nori asks. Pip replies. Nori answers. Pip laughs.',
+  'Nori and Pip argue while the owl watches silently.']) assert.equal(crowdedDialogue(idea),false,idea)
+console.log('PASS compound subjects and separate speakers, repeated names and objects')
 const settings = load('lib/library/episodeLookServer').settingsFromDelivery(claim)
 assert.equal(settings.voiceMode,'characters')
 assert.equal(settings.look,'animated3d')
