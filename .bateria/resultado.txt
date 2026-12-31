@@ -1,0 +1,43 @@
+execucao 52929009147 · tipos success · montagem success
+
+## RESUMO
+total 4 · verdes 2 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-gemini-blocos-2611.mjs
+
+## NOS_DOIS
+test-sonda-motores-2311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-sonda-motores-2311.mjs
+   FALHOU a conta de #/# (KINEO-SONDA-COM-VOZ-#): #,# na janela; dois Gemini e dois Vidu com voz de # s cabem; o quinto pedido não: dependência sem dublê: @/lib/cinematic/newFilmPolicy
+   FALHOU Vidu com fala: vai como pedido e custa o mesmo que mudo: dependência sem dublê: @/lib/cinematic/newFilmPolicy
+   FALHOU Vidu com audio que não é sim nem não: # sem envio: dependência sem dublê: @/lib/cinematic/newFilmPolicy
+   FALHOU Vidu com audio vazio: # sem envio: dependência sem dublê: @/lib/cinematic/newFilmPolicy
+
+## AUSENTES
+nenhum
+
+## test-gemini-blocos-2611.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+200 !== 429
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-gemini-blocos-2611.mjs:156:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 429,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
