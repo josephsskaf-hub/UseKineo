@@ -1,0 +1,121 @@
+execucao 52985479205 · tipos success · montagem success
+
+## RESUMO
+total 97 · verdes 61 · novos 3 · vermelhos nos dois 33 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-conversa-com-movimento-3112.mjs
+test-roteiro-no-tempo-3112.mjs
+test-escritor-de-dialogo-2511.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-sujeito-final-0111.mts
+test-meta95-ideia-1910.mjs
+test-narracao-41b-2912.mjs
+test-parser-voice-1510.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-fala-para-cliente-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-escritor-teto-blocos-0912.mjs
+test-personagens-falam-tela-2511.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-idiomas-15-2026-09-17.mjs
+test-fluxo-leva1-3010.mts
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-modelos-openai-inventario-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-regua-35-60-90-1410.mjs
+test-desenho-fala-publico-2412.mjs
+test-k4-faixa-teto-0511.mjs
+test-primeiro-filme-1310.mjs
+test-k4-narracao-cabe-0111.mts
+test-llm-fallback-2026-09-28.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-dupla-abre-3012.mjs
+test-k4-pago-cabe-0211.mts
+test-recusa-com-nome-2026-08-31.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-fala-no-ensaio-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-dupla-abre-3012.mjs
+   AssertionError [ERR_ASSERTION]: ["A baker named Lina and a pilot named Saul talk by the river.",{"look":"photoreal"}]
+
+## AUSENTES
+nenhum
+
+## test-conversa-com-movimento-3112.mjs
+. In this shot Dog speaks and Cat listens. Main subject of this shot: Dog. Track Dog moving on the same side to a different spot beside the kitchen counter. Side view with Dog in the foreground and Cat visible in the background. While Dog speaks, Cat blinks and shifts weight naturally, mouth closed. Cat hunches its shoulders, mouth closed. Keep the reaction subtle. Setting: in the kitchen, keep visible throughout: an empty white cake plate and white frosting on the cat's whiskers. Dog points to the frosting, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Dog speaks in a high, light, quick adult cartoon voice, warm, open, eager. Only Dog speaks, with the mouth moving in sync with the words; Cat stays silent with the mouth closed. Dog says: Why is there frosting on your whiskers, then?\n11-15 s (shot 6, hard cut): On the left, Dog, a brown dog with a blue collar; on the right, Cat, an orange cat with a green scarf. In this shot Cat speaks and Dog listens. Main subject of this shot: Cat. Fresh high three-quarter angle, both together with the surroundings clearly visible. While Cat speaks, Dog blinks and shifts weight naturally, mouth closed. Only after the last word, Dog draws its head back sharply, mouth closed. Make this the strongest reaction and hold it to the end of this same shot. Setting: in the kitchen, keep visible throughout: an empty white cake plate and white frosting on the cat's whiskers. Cat lowers one paw slowly, 3D animated film. Keep the exact character design of the animal in the first reference image. Keep the exact character design of the animal in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Cat speaks in a dry, low adult cartoon voice, lazy and unimpressed. Only Cat speaks, with the mouth moving in sync with the words; Dog stays silent with the mouth closed. Cat says: Fine. Happy birthday. It was delicious. Finish the last line at least 0.9 seconds before the film ends.",
+  "image_urls": [
+    "https://fal.media/img1.png",
+    "https://fal.media/img2.png"
+  ],
+  "duration": 15,
+  "resolution": "720p",
+  "aspect_ratio": "9:16"
+}
+FIM
+PASS dois pedidos completos no transporte
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-com-movimento-3112.mjs:735
+        assert.equal(e.segundos_por_fala.length,4)
+                                         ^
+
+TypeError: Cannot read properties of undefined (reading 'length')
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-com-movimento-3112.mjs:735:42)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processTimers (node:internal/timers:615:9)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-conversa-com-movimento-3112.mjs:839:18
+
+Node.js v24.24.0
+
+## test-roteiro-no-tempo-3112.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45
+    if ((!fs.existsSync(filename) && !fromBase(filename)) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                                                        ^
+
+Error: Unexpected import: @/lib/cinematic/falasMelhores3112
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45:95)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:61:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-script/route.ts:89:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:60:8)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/roteiro3012.mjs:41:23
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-no-tempo-3112.mjs:50:21
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+
+Node.js v24.24.0
+
+## test-escritor-de-dialogo-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'd95b75c11dc48f2e3f9450922e2d04c10b768b15ad76e4cb7c30a9ce1fda2a86'
+- '2fbf6955e36417c9d40dde15ebbbce6378944d45a96d84b1bef0229065dadfbc'
+
+    at suite (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:459:12)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:555:1) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'd95b75c11dc48f2e3f9450922e2d04c10b768b15ad76e4cb7c30a9ce1fda2a86',
+  expected: '2fbf6955e36417c9d40dde15ebbbce6378944d45a96d84b1bef0229065dadfbc',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
