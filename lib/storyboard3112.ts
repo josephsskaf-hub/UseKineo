@@ -22,13 +22,18 @@ export function storyboard3112(script: string) {
   return open.slice(0, Math.min(4, Math.max(1, open.length - 1))).map(shortCard)
 }
 
-export function middleCards3112(script: string) {
-  const beats = beats3112(script)
-  const last = beats.pop() ?? ''
+/** The first words of the last line. The rest belongs to the film. */
+export function comecoDoFinal3112(last: string) {
   const words = last.trim().split(/\s+/u), signs = Array.from(last.trim())
   const opening = words.length > 1 ? words.slice(0, Math.min(5, words.length - 1)).join(' ')
     : /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(last) ? signs.slice(0, Math.min(8, Math.floor(signs.length / 2))).join('') : ''
-  return { cards: beats.map(shortCard), ending: (opening ? Array.from(opening).slice(0, 40).join('') : '') + '…' }
+  return (opening ? Array.from(opening).slice(0, 40).join('') : '') + '…'
+}
+
+export function middleCards3112(script: string) {
+  const beats = beats3112(script)
+  const last = beats.pop() ?? ''
+  return { cards: beats.map(shortCard), ending: comecoDoFinal3112(last) }
 }
 
 type Step = { moment: 'scene3' | 'line2' | 'ending' | 'portrait' | 'scene2'; scene: number; text: string; photo: 0 | 1 | 2 }
