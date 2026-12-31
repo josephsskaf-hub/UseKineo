@@ -66,7 +66,16 @@ const sinais = ['freshman','sophomore','classmate','schoolmate','cadet','scout a
   'ten-day-old','six months old','6-month-old','24 months old','10 days old','aged thirty weeks','Maedchen','Mädchen','ein kleiner Enkel',
   'Soehne','Toechter','niño','menino','5th grade','fifth grade','kindergarten','preschool','middle-schooler','high-schooler','third grader',
   'son','daughter','boy','12-year-old','child','schoolboy','he is twelve','he is only seventeen']
+// F10, 30/12: palavras soltas e idades de bebê que saíam com duas vozes.
+const f10 = [
+  'Two 40-year-old chefs argue.\nOne is a scout.', 'A baker and a postman argue.\nOne is a scout.',
+  'Two teachers argue about recess.', 'A baker and a postman argue about daycare.', 'A baker and a nurse talk about the nursery.',
+  ...['a six-month-old patient','a six-month-old passenger','a six-month-old named Leo','a twelve-month-old visitor','a ten-day-old twin','someone six months of age']
+    .map(x=>'A baker and a postman talk about '+x+'.'),
+  ...['a nursery rhyme','day care for plants','a scout badge','recess'].map(x=>'Two chefs argue about '+x+'.'),
+]
 const f5 = [
+  ...f10,
   ...romances.slice(13), ...ruins.filter(t=>t.startsWith('Two chefs')),
   '2 chefs debate the menu.\nOne is just 12.',
   '2 chefs debate the menu.\nOne is a trainee.',
@@ -249,7 +258,7 @@ const siteSemana = await escrever(antes,semana,respostaDoPar(semana))
 const novaSemana = await conferir(m,[semana,'baker postman'])
 assert.notEqual(siteSemana.relato.motivo,'menor')
 console.log('Padeiro e carteiro, site e obra:',[siteSemana,novaSemana].map(r=>[r.relato.falantes,r.relato.motivo]))
-for (const tema of ['one day','three days','seven days a week','30 days of rent','a nursery rhyme','day care for plants','a scout badge','recess','a six-day-old sandwich']) {
+for (const tema of ['one day','three days','seven days a week','30 days of rent','a six-day-old sandwich','a six-month-old cheese']) {
   await conferir(m,['Two chefs argue about '+tema+'.','chef chef'])
 }
 for (const mod of [antes,m]) {
@@ -262,6 +271,12 @@ for (const sinal of sinais) {
   const r = await escrever(m,medidas[4][0],solo(),resposta(frase))
   assert.equal(r.script,null,frase)
 }
+for (const frase of ['A local scout handed me this heavy wooden box.','I just walked past the daycare on Main Street.','A six-month-old patient arrived at the door early.']) {
+  assert.equal((await escrever(m,medidas[4][0],solo(),resposta(frase))).script,null,frase)
+}
+await conferir(m,['Two waitresses argue about a huge tip.','waitress waitress'])
+for (const ideia of ['Two old fishermen argue about who caught the biggest fish.','Two old sailors talk about an empty island.'])
+  assert.doesNotMatch((await escrever(m,ideia)).script,/year-old old/,ideia)
 for (const quem_fala of ['crianca','marca','personagem_conhecido']) {
   const r = await escrever(m,medidas[4][0],solo(),{...resposta(), B:{quem_fala}})
   assert.equal(r.script,null)
@@ -281,6 +296,11 @@ const mutantes = [
   ['genteDaDupla3012', 'mae?dchen', 'madchen', infancia('ein Maedchen')],
   ['genteDaDupla3012', 'enkel', 'xxxx', infancia('ein Enkel')],
   ['genteDaDupla3012', '|six|seven', '|seven', infancia('a six-month-old')],
+  ['genteDaDupla3012', 'rookies?|scouts?|', 'rookies?|', mod => semChamada(mod,f10[0])],
+  ['genteDaDupla3012', '|recess|', '|', mod => semChamada(mod,f10[2])],
+  ['genteDaDupla3012', 'day[\\s-]*care|', '', mod => semChamada(mod,f10[3])],
+  ['genteDaDupla3012', '!COISA_COM_IDADE.test(nome)', 'false', infancia('a six-month-old patient')],
+  ['genteDaDupla3012', "if (/of\\s+age$/i.test(idade[0])) return true", '', infancia('someone six months of age')],
   ['genteDaDupla3012', 'temParente(t) || VINCULO.test(t)', 'VINCULO.test(t)', mod => semChamada(mod,romances[13])],
   [escritor,'?? genteDaDupla3012(textoDaHistoria)', '', mod => conferir(mod,medidas[4])],
   [escritor,'formas.some(romanceComParente3012)','false', mod=>semChamada(mod,romances[13])],

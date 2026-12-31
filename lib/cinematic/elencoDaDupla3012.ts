@@ -9,6 +9,7 @@ import { adjetivo, apostoDoBicho2412, bichoComOficio2412, naoHumano2412 } from '
 import { formaDeGente2512 } from '@/lib/cinematic/quemFala2512'
 import { apostoDeQuemFala2412 } from '@/lib/cinematic/dialogoVira2412'
 import { comCerteza3012 } from '@/lib/cinematic/certezaDaDupla3012'
+import { acaoReciproca3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { ABRE, ACHA, ADVERBIO, AUX_PLURAL, CALAR, COISA_COM_NOME_DE_BICHO, COISA_FAZ, CORPO, COM_ALGUEM, CONVERSA, DAR, DET, DE_BRINQUEDO, DIRETO, FALAR, FILME, GENTE, GRUDA, IRREGULAR, LACO, LIDA_COM_BICHO, LUGAR_NATURAL, NAO_E_ALGUEM, NAO_E_NOME, NAO_SE_LEVA, NAO_SE_VE_EM, NOME_E_COISA, AOS_PARES, NO_CORPO_3012, OFICIO, OFICIO_COM_MAN, PARA, PARENTE, PORCAO, PREPOSICAO, RELACAO, ROUPA, SEM_PLURAL, SENTE, SINGULAR, SO_GOSTO, SO_IMAGINA, SUBORDINA, TITULO, VASILHA, VERBO, VISTO, singular, animado, artigo, auxiliar, bicho, gente, maiuscula, pessoa } from '@/lib/cinematic/palavrasDaDupla3012'
 
 /** Quem escolhe os dois. 'off' = a chamada antiga em tudo, como antes de 30/12 (é o que desfaz esta obra). */
@@ -63,6 +64,7 @@ function leitor(texto: string) {
    *  "a magpie watch a parade", depois de um "and", é verbo. */
   function verboAqui(i: number, cabeca: number, forma: Forma): boolean {
     const x = w(i), seguinte = w(i + 1)
+    if (forma === 'base' && (seguinte === 'each' || seguinte === 'one') && acaoReciproca3012(texto.slice(T[i].ini))) return true
     if (x === 'vacuum') return false // "a robot vacuum"
     const flexao = !VERBO.has(x) || /ing$/.test(x) ? '' : SINGULAR.has(x) ? (/s$/.test(x) ? 's' : '') : 'base', verbo = VERBO.has(x) && (!flexao || forma === 'ambas' || flexao === forma)
     if (bicho(x)) return verbo && (forma === 's' || animado(bicho(w(cabeca))?.palavra ?? '') || DET.has(seguinte))

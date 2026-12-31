@@ -4,6 +4,7 @@
 // O que é só história (assunto, lugar, humor) fica: o modelo lê a ideia. Puro: sem rede, sem banco.
 import { adjetivo } from '@/lib/cinematic/bichoFala2412'
 import type { Leitor, Personagem3012 } from '@/lib/cinematic/elencoDaDupla3012'
+import { acaoReciproca3012, reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { ACONTECE, ADVERBIO, animado, AOS_PARES, artigo, auxiliar, bicho, CALAR, COISA_FAZ, COM_ALGUEM, CORPO, DA_CENA, DAR, DET, DIRETO, DISPUTA, FALAR, FILME, FEMEA, formas, gente, IRREGULAR, LUGAR_EM, MACHO, MAIUSCULA_COMUM, maiuscula, MATERIAL, NAO_E_NOME, NAO_SE_LEVA, NAO_SE_VE_EM, NOME_E_COISA, OFICIO, PARA, PARENTE, PARTICIPIO, POR_DENTRO, PREPOSICAO, RELACAO, ROUPA, singular, SINGULAR, SUJEITO_NEUTRO, TEMA, TITULO, VERBO, VISTO, VISTO_E_OUTRO } from '@/lib/cinematic/palavrasDaDupla3012'
 
 type Dono = 'a' | 'b' | 'ab'
@@ -38,6 +39,9 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
   const posto = T.map((t) => [p.a, p.b].some((x) => t.ini >= x.ini && t.fim <= x.fim))
   const por = (de: number, ate: number): number => { for (let i = de; i < ate; i++) posto[i] = true; return ate }
   const depois = (x: Personagem3012): number => { let i = N; while (i > 0 && T[i - 1].ini >= x.fim) i--; return i }
+  const acao = depois(p.b)
+  const reciproca = lado && !juntoIgual && w(depois(p.a)) === 'and' && acao < N && acaoReciproca3012(texto.slice(T[acao].ini))
+  if (reciproca && reciprocidadeSemFala3012(texto)) return null
   const ponto = (i: number): boolean => i < 0 || i >= N || /^[.!?;:\n]$/.test(cru(i)), pausa = (i: number): boolean => i < 0 || i >= N || T[i].p
   let falhou = false
   /** Onde acaba cada peça lida: o que vem colado nela ("that says boss", "on every finger") ainda é dela. */
@@ -351,7 +355,9 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
     let k = i + 2; while (k < i + 6 && !pausa(k) && !(k > i + 2 && (CALAR.has(w(k)) || w(k) === 'pretends' || w(k) === 'pretend' || auxiliar(w(k))))) k++
     if (CALAR.has(w(k)) || (/^pretends?$/.test(w(k)) && w(k + 1) === 'to' && CALAR.has(w(k + 2))) || (/^(?:is|are)$/.test(w(k)) && (CALAR.has(w(k + 1)) || w(k + 1) === 'asleep'))) { let f = k; while (!pausa(f) && !/^(?:and|but)$/.test(w(f))) f++; por(i, f) }
   }
-  const livre = (i: number): boolean => i >= 0 && i < N && !posto[i] && !T[i].p, resto = T.map((t, i) => (posto[i] ? ' ' : t.p ? ' ' + t.cru + ' ' : ' ' + t.w)).join('').replace(/\s+/g, ' ')
+  const livre = (i: number): boolean => i >= 0 && i < N && !posto[i] && !T[i].p
+  // "ignore each other" por si só não impõe silêncio. O restante da ideia continua valendo.
+  const resto = T.map((t, i) => (posto[i] || (reciproca && i === acao && t.w === 'ignore') ? ' ' : t.p ? ' ' + t.cru + ' ' : ' ' + t.w)).join('').replace(/\s+/g, ' ')
   if (CALADO.some((re) => re.test(resto)) || SEM_LUGAR.test(resto)) return null
   /** Aqui acaba uma oração e começa outra: "about lunch | and a possum laughs". Em "about lunch and dinner", não. */
   const ondeFica = (k: number): boolean => w(k) === 'where' && /^(?:about|over|on|of|know|knows|forgot|forgets|remember|remembers|ask|asks|asking|wonder|wonders|discuss|debate|decide|out|see|tell|tells|explain|explains)$/.test(w(k - 1)) // "disagree about where the ice went": é assunto
@@ -360,6 +366,9 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
   const emAssunto = (i: number): boolean => {
     for (let k = i - 1; k >= 0 && !ponto(k); k--) {
       if (posto[k]) return false // "brags about his night to a bear | who snores": o bear acabou o assunto
+      // Em "teach each other new tricks", o adjetivo descreve o que se ensina.
+      if (reciproca && k === acao + 2 && i === k + 1 && VISTO.has(w(i)) && !pausa(i + 1) && !PARA.has(w(i + 1))) return true
+      if (reciproca && k === acao + 3 && w(k) === 'for' && /ing$/.test(w(k + 1))) return true // "blame each other for waking everyone up"
       if (/^(?:about|over|whether|why|how|what)$/.test(w(k)) || ondeFica(k) || (w(k) === 'whose' && !posto[k - 1] && !(cru(k - 1) === ',' && posto[k - 2])) || (w(k) === 'which' && cru(k - 1) !== ',' && !posto[k - 1]) || (/^(?:who|whoever)$/.test(w(k)) && (ponto(k - 1) || VERBO.has(w(k - 1)) || PREPOSICAO.has(w(k - 1))))) return true
       if (fronteira(k)) return false
     }
@@ -464,6 +473,8 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
       const n = manda(DET.has(segue) || /^(?:two|three|four|no|each|\d+)$/.test(segue) ? i + 2 : i + 1), h = w(n), hs = singular(h)
       const lugar = x === 'in' && (LUGAR_EM.has(h) || LUGAR_EM.has(hs) || /^(?:front|\d+)$/.test(segue) || (segue === 'the' && !ROUPA.has(h) && !VISTO.has(h) && !posto[i - 1]) || PARA.has(segue) || /ing$/.test(segue) || gente(h)), junto = x === 'with' && (/^(?:each|one|him|her|them|it)$/.test(segue) || NAO_SE_VE_EM.has(h) || NAO_SE_VE_EM.has(hs) || (bicho(h) !== null && !posto[i - 1] && !pausa(i - 1)))
       const deOutro = x === 'in' ? !posto[i - 1] && !deles(i - 1) && !pausa(i - 1) && !PARA.has(antes) && !VERBO.has(antes) && !VISTO.has(antes) && !/ly$/.test(antes) && DET.has(w(inicio(i - 1))) && !CORPO.has(h) && !CORPO.has(hs) && !/^(?:hands?|mouth|tow|lap|head|arms?|grip|pocket)$/.test(h) : x === 'with' && (/^(?:help|helps|problem|trouble|issue|wrong)$/.test(antes) || (/^(?:his|her|its|their)$/.test(segue) && n === i + 2 && CORPO.has(h) && !posto[i - 1] && (!deles(i - 1) || objeto(i - 1)) && !pausa(i - 1))) // "the hair in his soup", "help with his math homework"
+      // "with riddles" modifica a ação recíproca. Pessoas, animais e acessórios continuam pelas regras próprias.
+      if (reciproca && i === acao + 3 && x === 'with' && !gente(h) && !bicho(h) && !ROUPA.has(h) && !CORPO.has(h)) continue
       if (!lugar && !junto && !deOutro && !ROUPA.has(h)) return null
     }
     // depois de um detalhe já lido, "and a tin thermos" ou ", a silver cane" ainda é da lista
@@ -492,6 +503,7 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
   for (const d of ['a', 'b'] as const) {
     let k = depois(p[d]); while (k < N && posto[k]) k++
     const x = w(k), y = w(k + 1); if (k >= N || !x) continue
+    if (reciproca && k === acao) continue
     if (cru(k) === ',' && /^(?:a|an|the|two|both|all|just|your|our)$/.test(y) && !quem(k + 1)) { let f = k + 2; while (f < k + 9 && f < N && !T[f].p && !VERBO.has(w(f)) && !auxiliar(w(f))) f++; if ((f >= N || cru(f) === ',' || ponto(f)) && !T.slice(k + 1, f).some((_, j) => posto[k + 1 + j])) return null } // ", a retired cook,"
     if (T[k].p) continue
     const dita = !lado && d === 'b' && DET.has(x) && /\b(?:sell|offer|show|give|tell|ask|buy|lend|teach|bring|send|read|write|promise|owe|hand|rent)(?:s|es|ing)?$|\b(?:told|gave|sold|taught)$/.test(w(T.findIndex((t) => t.ini >= p.b.ini) - 1)) // "sells a duck an umbrella"

@@ -1,4 +1,5 @@
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
+import { acaoReciproca3012, reciprocidadeSemFala3012 } from './palavrasDaDupla3012'
 import { decidirRomanceAdulto, temParente } from './romanceGuard'
 
 const OFICIO = /^(?:knight|king|queen|pirate|chef|soldier|sailor|detective|fisherman|fisherwoman|pilot|baker|postman|driver|keeper|nurse|doctor|farmer|teacher|librarian|firefighter|astronaut|captain|guard|mechanic|carpenter|barber|plumber|waiter|waitress|scientist|engineer|cook|blacksmith|merchant|tailor|professor|lawyer|painter|artist|musician|cowboy|sheriff)$/
@@ -16,7 +17,7 @@ function grupo(ideia: string, ini: number) {
   if (!m) return null
   const [, numero, marca, qualidade, substantivo] = m
   const plural = !!numero, palavra = substantivo.toLowerCase()
-  const papel = plural ? palavra.replace(/men$/, 'man').replace(/s$/, '') : palavra
+  const papel = plural ? palavra.replace(/men$/, 'man').replace(/sses$/, 'ss').replace(/(?<!s)s$/, '') : palavra
   if (plural && papel === palavra) return null
   const especie = papel.split(' ').at(-1)!
   const bicho = CRIATURA.test(especie)
@@ -26,7 +27,7 @@ function grupo(ideia: string, ini: number) {
   const genero = especie === 'king' ? 'man' : especie === 'queen' ? 'woman' : null
   const p: Personagem3012 = {
     ini, fim: ini + m[0].length, nome: null, especie, papel, genero, oficio: '', traje: '',
-    adjetivos: qualidade ? [qualidade.toLowerCase()] : [],
+    adjetivos: qualidade && (bicho || qualidade.toLowerCase() !== 'old') ? [qualidade.toLowerCase()] : [], // a idade da ficha já diz "old"
     ...(bicho ? {} : { idade: anos ? Number(anos) : velho ? 68 : 38 }),
   }
   return { p, plural, bicho }
@@ -45,7 +46,9 @@ export function genteDaDupla3012(ideia: string): DoisDaIdeia3012 | null {
   if ((!x.plural && y.plural) || (x.bicho && y.bicho)) return null
   const resto = ideia.slice(y.p.fim).trim()
   if (TERCEIRO.test(ideia) || /^(?:and|or|of|named|called|from|who|that)\b|^[,&]/i.test(resto)) return null
-  if (!ACAO.test(resto) && !/^[.!?]?$/.test(resto) &&
+  const reciproca = /^and$/i.test(liga?.[1] ?? '') && !x.plural && acaoReciproca3012(resto)
+  if (reciproca && reciprocidadeSemFala3012(ideia)) return null
+  if (!reciproca && !ACAO.test(resto) && !/^[.!?]?$/.test(resto) &&
     !((ini > 0 || liga && !/^and$/i.test(liga[1])) && /^(?:about|over|why|what|whose|how|to)\b/i.test(resto))) return null
   return { a: x.p, b: { ...y.p }, iguais: x.p.especie === y.p.especie }
 }
@@ -58,18 +61,21 @@ export function romanceComParente3012(t: string): boolean {
 }
 
 // O papel de aluno vale mesmo quando a outra pessoa tem idade adulta explícita.
-// Escola e lazer por si sós não identificam uma criança.
-const PAPEL_INCERTO = /(?<!\p{L})(?:students?|fresh(?:man|men)|sophomores?|undergrad\p{L}*|pupils?|class\s*mates?|school\s*mates?|apprentices?|trainees?|interns?|novices?|cadets?|juniors?|rookies?|school\s*yards?)(?!\p{L})/iu
-const INCERTO = /\b(?:grand(?:son|daughter|child|kid)s?|grandchildren|nieces?|nephews?|pa?ediatricians?|mae?dchen|mädchen|enkel\p{L}*|soehne|sohne|toechter|schueler\p{L}*)\b/iu
-const IDADE_CURTA = /\b(aged\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\s\p{Pd}]*(?:months?|mos?|weeks?|wks?|days?)\b(?:[\s\p{Pd}]+old\b)?/giu
+// Creche, berçário e recreio também contam: aqui a conversa é só de dois adultos, e o site já recusava.
+const PAPEL_INCERTO = /(?<!\p{L})(?:students?|fresh(?:man|men)|sophomores?|undergrad\p{L}*|pupils?|class\s*mates?|school\s*mates?|apprentices?|trainees?|interns?|novices?|cadets?|juniors?|rookies?|scouts?|school\s*yards?)(?!\p{L})/iu
+const INCERTO = /\b(?:grand(?:son|daughter|child|kid)s?|grandchildren|nieces?|nephews?|pa?ediatricians?|day[\s-]*care|nurser(?:y|ies)|recess|mae?dchen|mädchen|enkel\p{L}*|soehne|sohne|toechter|schueler\p{L}*)\b/iu
+const IDADE_CURTA = /\b(aged\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\s\p{Pd}]*(?:months?|mos?|weeks?|wks?|days?)\b(?:[\s\p{Pd}]+old\b|\s+of\s+age\b)?/giu
+// "a six-month-old cheese" fala da coisa. Qualquer outra palavra depois da idade recusa.
+const COISA_COM_IDADE = /^(?:cheese|bread|wine|milk|dough|loaf|cake|pie|soup|stew|sandwich|pizza|coffee|sauce|jam|pickles?|beer|whiskey|vinegar|receipt|bill|invoice|ticket|contract|report|letter|package|parcel|box|newspaper|magazine|wood|rope|tire|battery|phone|car|boat|ship|map)$/
 export function sinalDeInfancia3012(t: string): boolean {
   if (INCERTO.test(t)) return true
   for (const idade of t.matchAll(IDADE_CURTA)) {
     if (idade[1]) return true // aged thirty weeks
+    if (/of\s+age$/i.test(idade[0])) return true
     if (!/old$/i.test(idade[0])) continue
     const depois = t.slice(idade.index! + idade[0].length)
     const nome = /^\s+([a-z]+)/i.exec(depois)?.[1].toLowerCase()
-    if (!nome || OFICIO.test(nome) || /^(?:baby|child|kid|boy|girl|guest|person|infant|toddler|student|pupil|who|and|in|at|with|today)$/.test(nome)) return true
+    if (!nome || !COISA_COM_IDADE.test(nome)) return true
   }
   return false
 }
