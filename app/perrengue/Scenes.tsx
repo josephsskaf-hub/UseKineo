@@ -8,7 +8,7 @@ const scenes = [
   { id: 'balao-confete', title: 'Surpresa!', alt: 'Duas amigas se assustam com uma chuva de confetes e caem na risada.', idea: 'Duas amigas ensaiam uma festa surpresa. O balão estoura antes da hora, cobre as duas de confetes e elas caem na risada. A aniversariante abre a porta com uma vassoura na mão.' },
 ]
 
-export default function Scenes() {
+export default function Scenes({ utms }: { utms: string }) {
   const [index, select] = useState<number | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const current = index === null ? null : scenes[index]
@@ -30,9 +30,9 @@ export default function Scenes() {
         <button type="button" aria-label="Fechar vídeo" onClick={() => dialog.current?.close()}>×</button>
         <video key={current.id} aria-label={current.alt} muted controls playsInline autoPlay loop
           poster={'/posters/galeria/' + current.id + '.webp'} src={'/previews/galeria/' + current.id + '.mp4'} />
-        <a className="prg-go" href={current.idea
+        <a className="prg-go" href={(current.idea
           ? '/create/film?' + new URLSearchParams({ intent_campaign: 'perrengue', language: 'pt', prompt: current.idea })
-          : '/create/cartoon?intent_campaign=perrengue&character=fynn'}>
+          : '/create/cartoon?intent_campaign=perrengue&character=fynn') + utms}>
           {current.idea ? 'Usar esta ideia' : 'Criar com o Fynn'} <span aria-hidden="true">→</span>
         </a>
       </div>}

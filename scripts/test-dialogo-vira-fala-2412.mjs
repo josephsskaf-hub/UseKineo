@@ -129,18 +129,18 @@ async function suite(change) {
   const R = { requestId: 'r', submittedAt: 'x' }, cenas = [{ clipSeconds: 6 }, { clipSeconds: 7 }, { clipSeconds: 8 }]
   const { segs: segsG, e: eG } = await filme(PADEIRO, UM), vozesG = segsG.map((x) => x.voiceover)
   const doEnvio = (o = {}) => ({ escopo: (m) => { const vozes = o.vozes ?? vozesG, body = o.body ?? FALA, refs = [{ nomes: [eG.elenco[0].nome, eG.elenco[0].nucleo] }]
-    return { falaExigida2412: pedido(body), body, scenes: cenas, kling4TrialCandidate: true, kling4Fala: o.fala ?? { cabe: true }, porta0212: o.porta ?? null, retomadaSemH3_1012: false, casaExata0212: false, narrationLanguage: { language: 'en' }, process: { env: {} }, req: { headers: {} }, paisDoRequest: () => 'US',
+    return { isPaidUser: false, grupoCheio: async () => false, falaExigida2412: pedido(body), body, scenes: cenas, kling4TrialCandidate: true, kling4Fala: o.fala ?? { cabe: true }, porta0212: o.porta ?? null, retomadaSemH3_1012: false, casaExata0212: false, narrationLanguage: { language: 'en' }, process: { env: {} }, req: { headers: {} }, paisDoRequest: () => 'US',
       falaDosPersonagensLigada: F.falaDosPersonagensLigada, FALA_DOS_PERSONAGENS_2511: 'public', FALA_DOS_PERSONAGENS_2511_VERSAO: 'f', vozPedida2511: F.vozPedida2511, lerFalas2511: F.lerFalas2511, vozDaFicha2511: F.vozDaFicha2511, admitirFalantes2511: F.admitirFalantes2511, nomesDaFala2511: F.nomesDaFala2511, geminiFaladoDoKling4: F.geminiFaladoDoKling4,
       motorDoFilmeGratis2511: async () => o.chave ?? null, geminiNaEsteiraLigado: () => true, GEMINI_NA_ESTEIRA_2511: 'public', kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: { voiceovers: vozes, referenciaUnica: refs[0] }, KLING4_REFERENCE_MODEL: 'k4r', geminiDoKling4: GE.geminiDoKling4,
       geminiDoGratis0212: () => ({ model: 'g-i2v', entrada: { prompt: 'narrado' } }), TRIAL_OMNI_0212: 'public',
       buildKling4TrialInput: () => ({ model: o.modelo ?? 'k4r', input: { duration: 15, resolution: '720p', aspect_ratio: '9:16', image_urls: ['https://x.example/0.png'], multi_prompt: [4, 4, 4, 3].map((duration) => ({ duration, prompt: 'Wide shot. @Image1 acts. Mouth closed, no speaking.' })) } }),
       submitGeminiTrialVideo: async (x) => { m.gemini.push(x); if (o.gemini) throw o.gemini(); return { ...R, model: 'g' } }, submitKling4TrialVideo: async () => { m.kling++; return { ...R, model: 'k4r' } }, GeminiRecusadoNoEnvio: GE.GeminiRecusadoNoEnvio, GEMINI_ENVIO_EVENTO: 'envio',
       mentionsRealPerson: () => false, isStylizedLook: () => false, styleAnchor: { look: 'photoreal' }, desenhoInfantil: { ativo: false }, qualitySnapshot: { characters: eG.elenco }, orchestrateKling4Trial: K.orchestrateKling4Trial, Kling4TrialRefusedError: K.Kling4TrialRefusedError,
-      reserveKling4Trial: async () => (o.semReserva ? { allowed: false, reason: 'cap' } : { allowed: true, release: async () => { m.liberou++ } }), reservarKling4DaPorta0212: async () => ({ ok: true }), aplicarSujeitoNoKling4: async () => {} } } })
+      reserveKling4Trial: async () => (o.semReserva ? { allowed: false, reason: o.semReserva === 'cap' ? 'cap' : 'unavailable' } : { allowed: true, release: async () => { m.liberou++ } }), reservarKling4DaPorta0212: async () => ({ ok: true }), aplicarSujeitoNoKling4: async () => {} } } })
   const recusa = () => new GE.GeminiRecusadoNoEnvio(422), NARRADOR = { voice_mode: 'narrator' }, SEM_CAMPO = { voice_mode: 'characters' }
   { const m = await executa(envio, doEnvio()); igual([m.saida, m.gemini.length, m.kling, m.estornos], ['seguiu', 1, 0, 0], 'a fala que dá certo segue, sem estorno'); assert.ok(/ says: /.test(m.gemini[0].prompt), 'e vai falada') }
   for (const [nome, o, motivo, razao, posts] of [['o motor recusou a referência', { gemini: recusa }, 'gemini_recusou_no_envio', 'engine', 1], ['o plano perdeu a referência', { modelo: 'k4-i2v' }, 'sem_referencia', 'engine', 0], ['as falas se perderam', { vozes: ['The lamp went dark.', 'Baker: Hi there.', '', ''] }, 'fala_fora_do_formato', 'engine', 0],
-    ['a chave mandou o Kling 4', { chave: 'kling4' }, 'sem_gemini', 'engine', 0], ['sem reserva', { semReserva: true }, 'cap', 'engine', 0], ['a fala não cabe', { fala: { cabe: false, reason: 'narration_over_kling4_15s' }, porta: 'pago' }, 'fala_longa', 'long', 0]]) {
+    ['a chave mandou o Kling 4', { chave: 'kling4' }, 'sem_gemini', 'engine', 0], ['sem reserva', { semReserva: true }, 'unavailable', 'engine', 0], ['a fala não cabe', { fala: { cabe: false, reason: 'narration_over_kling4_15s' }, porta: 'pago' }, 'fala_longa', 'long', 0]]) {
     const m = await executa(envio, doEnvio(o)), ev = m.eventos.filter((x) => x.name === 'dialogue_not_possible')
     igual([m.gemini.length, m.kling], [posts, 0], nome + ': nenhum filme narrado vai ao motor')
     igual([m.estornos, m.creditos, m.soltas], [1, 12, ['dialogue_not_possible_refunded']], nome + ': um estorno, e o pedido é solto')
@@ -150,6 +150,13 @@ async function suite(change) {
     igual([m.ctx.claimAction, m.ctx.refundConfirmed], ['released', true], nome + ': o desfecho do despacho')
   }
   { const m = await executa(envio, doEnvio({ gemini: () => new Error('504') })); igual([m.kling, m.estornos, m.soltas, m.saida.status, m.liberou], [0, 1, ['provider_rejected_refunded'], 422, 0], 'sem resposta do motor: para, estorna e conta no resfriamento de sempre') }
+  // O teto diário tem a mesma saída com e sem fala, antes da pergunta sobre o narrador.
+  for (const body of [FALA, NARRADOR, SEM_CAMPO]) {
+    const m = await executa(envio, doEnvio({ body, semReserva: 'cap' }))
+    igual([m.gemini.length, m.kling, m.estornos, m.soltas], [0, 0, 1, ['free_films_full_today_refunded']], 'cap: nenhum envio e um estorno')
+    igual(m.saida.corpo, { reason: 'free_films_full_today', refunded: true, saved: true }, 'cap: roteiro guardado')
+    igual(m.eventos.map(e => e.name), ['free_film_cap_reached'], 'cap: sem convite para trocar de voz')
+  }
   // quem pediu narrador, ou não manda o campo, segue igual
   for (const [nome, body] of [['narrador', NARRADOR], ['sem o campo', SEM_CAMPO], ['narrador com o campo', { ...NARRADOR, dialogue_or_ask: true }]]) {
     const a = await executa(envio, doEnvio({ body, gemini: recusa })), b = await executa(envio, doEnvio({ body, modelo: 'k4-i2v' })), c = await executa(envio, doEnvio({ body, semReserva: true }))
