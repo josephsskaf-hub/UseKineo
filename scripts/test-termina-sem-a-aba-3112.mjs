@@ -114,7 +114,7 @@ async function mundo(mutacao, modo='internal') {
     Request,Response,Headers,AbortSignal, setTimeout: fn=>{fn();return 1},
     console:{log(){},warn(){},error(...a){erros.push(a.join(' '))}},
     fetch:async(url,init)=>{
-      if(url==='https://rest.alpha.fal.ai/.well-known/jwks.json') return res({keys:[publicKey.export({format:'jwk'})]})
+      if(url==='https://rest.fal.ai/.well-known/jwks.json') return res({keys:[publicKey.export({format:'jwk'})]})
       assert.equal(init.method,'POST')
       posts.push([url,init.body])
       return res({request_id:'bloco1',id:reqRender})

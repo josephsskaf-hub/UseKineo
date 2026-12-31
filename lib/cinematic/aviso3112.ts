@@ -43,7 +43,7 @@ export function identificar3112(q: URLSearchParams) {
 let cache: { ate: number; chaves: string[] } | undefined
 async function chavesFal() {
   if (cache && cache.ate > Date.now()) return cache.chaves
-  const r = await fetch('https://rest.alpha.fal.ai/.well-known/jwks.json', {
+  const r = await fetch('https://rest.fal.ai/.well-known/jwks.json', {
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(3000),
   })
   if (!r.ok) throw Error('JWKS indisponível')
