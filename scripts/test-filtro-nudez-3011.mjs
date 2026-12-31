@@ -243,7 +243,7 @@ function provaFios(src) {
   chk(iFalha > iSettle && st.slice(iFalha).includes('creditsRefunded = await refundRenderCredits(billingReference)') && st.slice(iFalha).includes("failure_reason: barradoPorNudez ? 'content_safety_blocked'"), 'compose/status: ramo de falha estorna e diz o motivo')
   const fq = src.falQueue
   const iV = fq.indexOf('const vestido = vestirPedidoAoMotor(input, model)')
-  chk(iV > 0 && iV < fq.indexOf('response = await fetch(`https://queue.fal.run/${model}`'), 'falQueue: veste antes do POST')
+  chk(iV > 0 && iV < fq.indexOf('response = await fetch(filaComAviso3112(`https://queue.fal.run/${model}`), {'), 'falQueue: veste antes do POST')
   chk(fq.includes('const vestido = vestirPedidoAoMotor(input, model)'), 'falQueue: passa o modelo (voz não é vestida)')
   chk(/if \(Date\.now\(\) - inicioDaConsulta > 20_000\) return NextResponse\.json\(\{ phase: 'processing'/.test(st), 'compose/status: corte em 20 s (54 s < 60 s)')
   const fr = src.freeRedo

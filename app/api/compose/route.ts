@@ -424,11 +424,13 @@ type SubmissionClaimResult =
 // racing/retried requests for the same authenticated generation inside a warm
 // server instance, and retain the resolved render id briefly so a lost HTTP
 // response can be replayed without creating another paid job.
+import { endereco3112 } from '@/lib/cinematic/aviso3112'
 function submitCreatomateOnce(
   source: Record<string, unknown>,
   key?: string,
+  webhook?: string,
 ): Promise<string> {
-  if (!key) return submitCreatomateRender(source)
+  if (!key) return submitCreatomateRender(source, webhook)
   const now = Date.now()
   for (const [cachedKey, entry] of composeSubmissionCache) {
     if (entry.expiresAt <= now) composeSubmissionCache.delete(cachedKey)
@@ -440,7 +442,7 @@ function submitCreatomateOnce(
     promise: Promise.resolve(''),
     expiresAt: now + 30_000,
   }
-  entry.promise = submitCreatomateRender(source).then(
+  entry.promise = submitCreatomateRender(source, webhook).then(
     (renderId) => {
       entry.expiresAt = Date.now() + 5 * 60 * 1000
       return renderId
@@ -887,6 +889,7 @@ export async function POST(req: NextRequest) {
       )
     }
     cinematicBirthClaim = cinematicClaimLoad.claim
+    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, user.email) : undefined
     // KINEO-FALA-PARA-CLIENTE-2611 [CEO 26/11] (4) o filme que vai sair FALADO (o claim pediu, o Gemini entregou sem queda, um clipe só) não gera nem guarda o TTS
     // da narração, que não toca: sem custo à toa e sem o 502 do upload. (1) O filme pedido falado que sai NARRADO lê a narração sem os rótulos "Nome:".
     // Sem a fala pedida no claim, nada muda (byte a byte).
@@ -2927,7 +2930,7 @@ export async function POST(req: NextRequest) {
       try {
         composeProviderAttempted = true
         tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
-        hollywoodRenderId = await submitCreatomateOnce(hollywoodSource, submissionKey)
+        hollywoodRenderId = await submitCreatomateOnce(hollywoodSource, submissionKey, avisoMontagem())
         aceito2912 = Date.now()
         registrarTela2812()
         tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
@@ -4105,7 +4108,7 @@ export async function POST(req: NextRequest) {
     try {
       composeProviderAttempted = true
       tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
-      renderId = await submitCreatomateOnce(source, submissionKey)
+      renderId = await submitCreatomateOnce(source, submissionKey, avisoMontagem())
       aceito2912 = Date.now()
       registrarTela2812()
       tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
