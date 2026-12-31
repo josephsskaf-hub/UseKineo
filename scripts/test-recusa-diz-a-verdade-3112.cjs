@@ -1,0 +1,320 @@
+// Offline, serial. Execute the route branches with synthetic completions, no application clients.
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const ts = require('typescript')
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r/g, '')
+const script = read('app/api/generate-script/route.ts')
+const film = read('app/api/generate-video-cinematic/route.ts')
+const ui = read('app/(dashboard)/generate/GenerateClient.tsx')
+const started = Date.now()
+const example = 'Dos abuelas inventan una receta.'
+const between = (s, from, to) => {
+  const start = s.indexOf(from), end = s.indexOf(to, start + 1)
+  assert(start >= 0 && end > start, from + ' .. ' + to)
+  return s.slice(start, end)
+}
+function run(source, deps = {}) {
+  const out = {}
+  const js = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+  Function('exports', ...Object.keys(deps), js)(out, ...Object.values(deps))
+  return out
+}
+const refusal = "I'm sorry, I can't assist with that request."
+const topic = 'Camera: vertical\n' + 'Dos abuelas compiten por preparar la mejor tortilla. '.repeat(83) + 'Al final abren juntas un restaurante.'
+assert.equal(topic.trim().split(/\s+/).length, 672)
+const {looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE} = run(read('lib/modelRefusal.ts'))
+const path = require('node:path')
+const cache = new Map()
+function local(file) {
+  if (!file.endsWith('.ts')) file += '.ts'
+  if (cache.has(file)) return cache.get(file)
+  const out = {}
+  cache.set(file,out)
+  const resolve = id => {
+    if (id.startsWith('@/lib/')) return local(id.slice(2))
+    if (id.startsWith('.')) return local(path.posix.join(path.posix.dirname(file),id))
+    if (id === 'crypto' || id === 'node:crypto') return require(id)
+    throw Error('Unexpected dependency '+id+' in '+file)
+  }
+  Object.assign(out,run(read(file),{require:resolve}))
+  return out
+}
+const policy = local('lib/safety/recusa3112')
+const gateLib = local('lib/safety/portaDoFilme2912')
+const rescue = local('lib/safety/resgate3112')
+const zero = local('lib/cinematic/semEnvio3112')
+const notice = local('lib/create/avisoRecusa3112')
+const idea = local('lib/meta95/ideiaNoEscritor')
+const normal = 'HOOK: Dos abuelas compiten por la mejor tortilla.\nPAYOFF: El jurado pide otra ronda y ellas abren un restaurante.'
+const approved = {ok:true,mode:'enforce',wouldBlock:[],unavailable:false,flagged:false}
+const off = run(read('lib/safety/recusa3112.ts').replace("= 'public'\n","= 'off'\n"))
+assert.equal(off.recusaAtiva3112(),false)
+assert.equal(policy.recusaAtiva3112(),true)
+function direct(answer, log) {
+  return ()=>({chat:{completions:{create:async (p,op)=>{
+    log.push({p,op})
+    if (answer instanceof Error) throw answer
+    return {choices:[typeof answer === 'string' ? {message:{content:answer},finish_reason:'stop'} : answer]}
+  }}}})
+}
+
+async function writer(source, extra = {}) {
+  const calls = [], events = []
+  const deps = {
+    ...policy,...rescue, temaModerado:approved, medir2512:null, openaiDireto2512:direct(refusal,[]),
+    inicioDaRota:Date.now(), restante:()=>57000, gravarComTeto0212:f=>f(), moderationRefusalMessage:()=> 'blocked',
+    language:'es', ESCRITOR_CONDENSA_EVENT:'condense', prazoDaTerceiraTentativa:()=>15000, temaCondensado:()=>topic,
+    pisoFilmeCurto:15,tetoFilmeCurto:45, topic, topicOriginal:topic, temaDoEscritor:topic, PROMPT_DO_ROTEIRO:'film', SYSTEM_PROMPT:'film',
+    user:{id:'offline'}, body:{}, alvoSegundos:35, filmeCurto:false, comCena3012:false,
+    OPENAI_SCRIPT_TIMEOUT_MS:35000, teto:n=>n, instrucaoDoResgate:()=>'', semTempo:()=>false,
+    SCRIPT_DECLINED_RETRY_EVENT:'script_declined_retry', scriptWordCount:()=>672,
+    decidirNovaTentativaDoRoteiro:local('lib/storyFromDirectives').decidirNovaTentativaDoRoteiro,
+    resgateDaRecusa:local('lib/growth/motor15s').resgateDaRecusa,
+    NextResponse:{json:(json,{status})=>({status,json})}, buildRefusalEvent:e=>({metadata:e.extra}), moderateContent:async()=>({ok:true}),
+    writeServerEvent:async e=>events.push(e.metadata), tentaCondensar:()=>false,
+    openai:{chat:{completions:{create: async p=>{calls.push(p);return {choices:[{message:{content:refusal}}]}}}}},
+    tresPartes2512:false, tokensDoRoteiro:700, looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE, ...extra
+  }
+  const {invoke} = run(between(source,'async function recusar(', 'const prazos3012') + 'exports.invoke = async function(){\n' +
+    between(source,'const pedido3112 = {','tentativaDaHistoria = true') +
+    'tentativaDaHistoria = true }\n return {status:200,json:{script}} }',deps)
+  return {response:await invoke(), calls, events}
+}
+
+function screen(s, response, flags=policy) {
+  let phase = 'scripting', text = '  '+topic+'  ', stop = null
+  const events = []
+  const deps = {...flags, prompt:text, override:undefined, rawSource:topic, scriptMode:'ai', voiceMode:'narrator',
+    revision:1,editorRevisionRef:{current:1},leitura2912:null,sgData:response.json,sgRes:{ok:false,status:response.status},
+    revisarNarracao2812:()=>false,trackGenerationFailure:()=>{}, trackClosedEvent:(name,data,route)=>events.push({...data,route}),
+    setPrompt:t=>{text=t},setPhase:p=>{phase=p},setParada3112:r=>{stop=r}}
+  const helpers = between(s,'function pararRecusa3112(', 'function abrirRoteiroLongo(')
+  for (const [,name] of helpers.matchAll(/\b(\w+)\.current\b/g)) deps[name] ??= {current:null}
+  for (const [,name] of helpers.matchAll(/\b(set\w+)\(/g)) deps[name] ??= ()=>{}
+  const route = between(s,'leitura2912?.roteiro(abriu2912','// Push #311 — show script preview')
+  const api = run(helpers+'\nexports.edit=registrarEdicao3112; exports.repeat=repetirRecusa3112; exports.action=function(){try {'+
+    route.replace('catch (err) {','catch (err) { throw err;')+'return "raw" }',deps)
+  const outcome=api.action()
+  return {phase,text,stop,events,api,outcome}
+}
+async function cinematic(source, response, paid, flags=policy, mode='ai') {
+  const ledger = [],events=[]
+  const deps = {...gateLib,...flags, prompt:topic,body:{script_mode:mode,engine:'seedance'},faladoPedido2511:false, revisado3012:false,
+    duration:35,narrationLanguage:{language:'es'},user:{id:paid?'subscriber':'free'},generationId:'offline',
+    reconexao2912:false,julgar2912:true, marcado2912:false, pregunta:null,perguntaDaFala2412:{razao:null},
+    escreverIdeiaNoServidor:idea.escreverIdeiaNoServidor, req:{url:'https://offline.invalid'}, NextRequest:class {},
+    aspectRequested:'9:16',vertical3112:()=>true,formato3112:{},NextResponse:{json:(json,{status})=>({status,json})},
+    escritorMarcadoDoGenerateScript:async()=>{ledger.push('write');if(response instanceof Error)throw response
+      return {status:response.status,json:async()=>response.json}},
+    writeServerEvent:async e=>events.push(e.metadata),logCinematicRefusal:async()=>{}, isPaidUser:paid,
+    charge:()=>ledger.push(paid?'paid debit':'free slot','photo')}
+  const body = between(source,'const ideiaNoEscritor = await escreverIdeiaNoServidor(', 'if (lineArt15 &&')
+  const {invoke} = run('exports.invoke=async function(){let escritaRecusada2912=null, prompt='+JSON.stringify(topic)+';\n'+body+'\ncharge(); return prompt}',deps)
+  const result=await invoke()
+  return {ledger,events,result}
+}
+async function main() {
+  const old = await writer(script,off)
+  assert.equal(old.calls.length,2)
+  assert.equal(old.events[0].modo,'story_only')
+  assert.equal(old.events[0].reason,'declined_again')
+  assert.equal(old.response.status,422)
+  assert.equal(old.response.json.reason,'model_refused_topic')
+  assert.equal(screen(ui,old.response,off).outcome,'raw')
+  assert.equal((await cinematic(film,old.response,false,off)).result,topic)
+  console.log('OFF: original two refusals / moderation OK / story_only / declined_again / HTTP 422 / raw')
+  const directCalls = []
+  const ok = await writer(script,{openaiDireto2512:direct(normal,directCalls)})
+  assert.equal(ok.response.json.script,normal)
+  assert.equal(ok.events.at(-1).saved_by,'gpt-6.1-sol')
+  assert.equal(directCalls.length,1)
+  const [{p,op}] = directCalls
+  assert.equal(p.model,'gpt-6.1-sol')
+  assert.equal(p.reasoning_effort,'none')
+  assert.deepEqual(p.messages,ok.calls[0].messages)
+  assert.equal(p.n,undefined)
+  assert.equal(op.maxRetries,0)
+  assert(op.timeout <= 8000)
+  assert(!JSON.stringify(ok.events).includes('abuelas'))
+  const refused = await writer(script)
+  assert.equal(refused.response.status,422)
+  assert.equal(refused.response.json.sol,'declined')
+  assert.equal(refused.events.find(e=>'saved_by' in e).saved_by,null)
+  assert.equal(refused.response.json.retryable,false)
+  assert.equal(refused.response.json.charged,false)
+  assert(!JSON.stringify(refused.events).includes('abuelas'))
+  assert.equal(old.events.at(-1).head,refusal)
+  assert.deepEqual(old.response.json,{error:MODEL_REFUSAL_MESSAGE,reason:'model_refused_topic',retryable:false})
+  const condensed = await writer(script,{filmeCurto:true,tentaCondensar:()=>true,openaiDireto2512:direct(normal,[])})
+  assert.equal(condensed.calls.length,3)
+  assert.equal(condensed.response.status,200)
+  const firstPass = await writer(script,{openai:direct(normal,[])()})
+  assert.equal(firstPass.events.length,0)
+  const blocked = await writer(script,{moderateContent:async()=>({ok:false,reason:'blocked',decision:{minors:true}})})
+  assert.equal(blocked.response.json.reason,'content_not_allowed')
+  assert.equal(blocked.calls.length,1)
+  assert.equal(blocked.response.json.sol,undefined)
+  for (const extra of [{temaModerado:{...approved,flagged:true}},{temaModerado:{...approved,unavailable:true}},
+    {temaModerado:{...approved,mode:'off'}},{temaModerado:{...approved,wouldBlock:['hate']}},
+    {topicOriginal:'A child draws a flower.'},{topicOriginal:'A public lecture by Taylor Swift.'},
+    {moderateContent:async()=>({ok:false,reason:'unavailable'})},{restante:()=>2800}]) {
+    const attempts=[]
+    const x=await writer(script,{topicOriginal:example,...extra,openaiDireto2512:direct(normal,attempts)})
+    assert.equal(attempts.length,0,JSON.stringify(extra)); assert.equal(x.response.status,422)
+  }
+  for (const response of [new Error('offline'),{message:{refusal:'no'}},{message:{content:normal},finish_reason:'length'},'']) {
+    const x=await writer(script,{topicOriginal:example,openaiDireto2512:direct(response,[])})
+    assert.equal(x.response.status,422)
+  }
+  console.log('Sol: original request once, no reasoning, output, time, moderation, refusal, offline')
+  for(const {response} of [refused,blocked]) {
+    const s=screen(ui,response)
+    assert.equal(s.phase,'idle')
+    assert.equal(s.outcome,undefined)
+    assert.equal(s.text,'  '+topic+'  ')
+    assert.equal(s.events[0].route,'/generate')
+    assert.equal(s.api.repeat(topic),true)
+    assert.equal(s.api.repeat(topic+' Otra escena.'),false)
+    s.api.edit(topic);s.api.edit(topic+' Otra escena.');s.api.edit('Cambio')
+    assert.deepEqual(s.events.map(e=>e.edited),[false,true])
+    assert(!JSON.stringify(s.events).includes('abuelas'))
+    for(const paid of [false,true]){
+      const {ledger,result,events}=await cinematic(film,response,paid)
+      assert.deepEqual(ledger,['write'])
+      assert.equal(result.json.reason,response.json.reason)
+      assert.equal(result.json.charged,false)
+      assert.equal(result.json.retryable,false)
+      assert.equal(events.at(-1).reason,'writer_http_422')
+      assert.equal(events.at(-1).outcome,'refused')
+    }
+  }
+  for(const paid of [false,true]){
+    assert.equal((await cinematic(film,new Error('offline'),paid)).result,topic)
+    assert.equal((await cinematic(film,{status:503,json:{}},paid)).result,topic)
+    assert.equal((await cinematic(film,{status:200,json:{}},paid)).result.json.reason,'script_not_ready')
+    assert.equal((await cinematic(film,refused.response,paid,policy,'verbatim')).ledger.includes('write'),false)
+  }
+  assert.equal(screen(ui,{status:503,json:{}}).outcome,'raw')
+  for(const code of ['en','pt','es','fr','it','de','nl','pl','ru','uk','tr','he','ar','ur','id','hi','vi']){
+    const a=notice.aviso3112(code,'writer'),b=notice.aviso3112(code,'moderation','sexual_minors')
+    assert(a.edit && a.message!==b.message && b.message!==notice.aviso3112(code,'moderation').message)
+    if(code!=='en')assert.notEqual(a.edit,'Edit my idea')
+  }
+  console.log('Studio and server: stop, edit once, no raw retry, free/paid, offline, verbatim, languages')
+  await mutants(refused.response)
+}
+
+
+async function zeroBranch(source,flags=policy,posts=0,speech='narration_unmeasured_kling4') {
+  const ctx={totalPosts:posts,balanceExhausted:false,attempts:[],outcomes:[]}
+  const src=between(source,'const planoVazio = scenes.length === 0','const voiceoverScript = verbatim && parsedScript.narration')
+  const deps={...flags,...zero,ctxDespacho:()=>ctx,scenes:[{}],kling4Fala:{reason:speech},motivoAntesBloqueio0712:null,
+    viaMultiBloco0612:{ativa:false},despachoMultiBloco0612:null,retiredVideoModel:()=>false,usedModel:'test',ehStandardMultiBloco0612:true,
+    recusasViramDesfecho2512:()=>{},releaseBirthClaim:async()=>true,estacionarSePossivel:async()=>null,
+    alertDispatchDefect:async()=>{},user:{id:'unit'},generationId:'test',NextResponse:{json:(json,{status})=>({status,json})}}
+  return run('exports.invoke=async function(){\n'+src,deps).invoke()
+}
+function verbatim(src) {
+  return run('exports.shouldWrite=()=>{'+between(src,'const isHollywoodRaw = mode','let colado3012 = false')+'return needsStructuring}',
+    {mode:'cinematic_ai',aiEngine:'seedance',opts:{structureFirst:true},modoDoTextoNoCurto:null,scriptMode:'verbatim'}).shouldWrite()
+}
+async function mutants(refused) {
+  // A mutant counts only when a behavioural assertion fails. A crash fails the suite.
+  let killed=0
+  const kill=async (name,test)=>{
+    try { await test() } catch(e) {
+      if(e instanceof assert.AssertionError){killed++;return}
+      throw e
+    }
+    throw Error('survived: '+name)
+  }
+  const mutate=(s,from,to)=>{assert(s.includes(from),from);return s.replace(from,to)}
+  const sol=read('lib/safety/resgate3112.ts')
+  const loadSol=s=>run(s,{require:id=>local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2))})
+  const check=async (r,answer=normal)=>{
+    const log=[]
+    const result=await r.resgatar3112(direct(answer,log),{model:'gpt-4o',n:3},5000)
+    assert.equal(log.length,1)
+    assert.equal(log[0].p.reasoning_effort,'none')
+    assert.equal(log[0].p.model,'gpt-6.1-sol')
+    assert.equal(log[0].op.timeout,3000)
+    assert.equal(result.outcome,answer===normal?'accepted':'declined')
+  }
+  await check(rescue)
+  await check(rescue,refusal)
+  for(const [a,b] of [["'sol', prazo","'sol-low', prazo"],['n: 1','n: 2'],['restante - 2_000','restante']])
+    await kill(a,()=>check(loadSol(mutate(sol,a,b))))
+  await kill('refusal became script',()=>check(loadSol(mutate(sol,'looksLikeModelRefusal(script)','false')),refusal))
+  for(const [a,b,text] of [
+    ['!decideSexualContentRefusal(text).refuse','true','A glossary defines the word nudity.'],
+    ['!mentionsMinor(text) &&\n    !menorNaIdeiaDoCliente2412(text)','true','A child paints a tree.'],
+    ['!figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)','true','Taylor Swift reads a book.']]){
+    assert.equal(rescue.podeResgatar3112(text),false,a)
+    await kill(a,()=>assert.equal(loadSol(mutate(sol,a,b)).podeResgatar3112(text),false))
+  }
+  const brief={topicOriginal:'Dos abuelas abren un restaurante.'}
+  await kill('moderation',async()=>assert.equal((await writer(mutate(script,'!temaModerado.unavailable','true'),
+    {...brief,temaModerado:{...approved,unavailable:true}})).response.json.sol,undefined))
+  await kill('rescued without refusal',async()=>assert.equal((await writer(mutate(script,'recusado3112 || looksLikeModelRefusal(script)','true'),
+    {...brief,openai:direct(normal,[])()})).events.length,0))
+  await kill('unconditional raw',()=>assert.equal(screen(mutate(ui,'if (!sgRes.ok && pararRecusa3112','if (false && pararRecusa3112'),refused).stop?.source,'writer'))
+  await kill('no stop',()=>assert.equal(screen(mutate(ui,'if (!source) return false','if (source) return false'),refused).stop?.source,'writer'))
+  await kill('lost text',()=>assert.equal(screen(mutate(ui,'pararNaCaixa(original)','pararNaCaixa("")'),refused).text,'  '+topic+'  '))
+  await kill('blind retry',()=>assert.equal(screen(mutate(ui,'!mesmaIdeia3112(text, stop.text)','true'),refused).api.repeat(topic),true))
+  await kill('leak',()=>assert(!JSON.stringify(screen(mutate(ui,'edited: false','edited: false, original'),refused).events).includes('abuelas')))
+  await kill('edit not counted',()=>{
+    const s=screen(mutate(ui,'edited: true','edited: false'),refused)
+    s.api.edit('Changed')
+    assert.equal(s.events[1].edited,true)
+  })
+  for(const paid of [true,false]){
+    await kill('charge',async()=>assert.deepEqual((await cinematic(mutate(film,'recusaAtiva3112() && !reconexao2912','false'),refused,paid)).ledger,['write']))
+    await kill('verbatim',async()=>assert(!((await cinematic(mutate(film,"'verbatim' : body.script_mode","'verbatim' : 'ai'"),refused,paid,policy,'verbatim')).ledger.includes('write'))))
+  }
+  await kill('network',async()=>assert.equal((await cinematic(film,new Error('offline'),false,
+    { ...policy,pararEscrita3112:()=>({status:422,corpo:{}}) })).result,topic))
+  const z=read('lib/cinematic/semEnvio3112.ts')
+  for (const [input,reason] of [
+    [{empty:true},'empty_plan'],[{speech:'narration_measure_timeout_kling4'},'voice_unmeasured'],
+    [{speech:'narration_unmeasured_kling4'},'voice_unmeasured'],[{speech:'narration_short_unscaled_kling4'},'voice_short'],
+    [{speech:'narration_over_kling4_15s'},'voice_long'],[{multi:true},'scene_split_failed'],
+    [{trial:'cap'},'reservation_unavailable'],[{trial:'provider_not_submitted'},'submission_not_ready'],
+    [{retired:true},'engine_unavailable'],[{noFallback:true},'no_compatible_plan'],[{},'before_submission']]){
+    const checkZero=fn=>{
+      const result=fn(input)
+      assert.equal(result.reason,reason);assert.equal(result.refunded,true)
+      assert(!/provider|queued/i.test(result.error))
+    }
+    checkZero(zero.semEnvio3112)
+    await kill(reason,()=>checkZero(run(mutate(z,"stop('"+reason+"'", "stop('incorrect'")).semEnvio3112))
+  }
+  assert.equal((await zeroBranch(film)).json.reason,'voice_unmeasured')
+  assert.match((await zeroBranch(film,off)).json.error,/Our video provider did not accept/)
+  assert.equal((await zeroBranch(film,policy,1)).status,502)
+  await kill('zero blamed provider',async()=>assert.equal((await zeroBranch(mutate(film,
+    'const semEnvio = recusaAtiva3112()', 'const semEnvio = false'))).json.reason,'voice_unmeasured'))
+  assert.equal(verbatim(ui),false)
+  await kill('studio verbatim',()=>assert.equal(verbatim(mutate(ui,"modoDoTextoNoCurto ?? scriptMode) === 'ai'", "modoDoTextoNoCurto ?? scriptMode) === 'verbatim'")),false))
+  const order=src=>{
+    const idx=src.indexOf('const parada = pararEscrita3112(')
+    assert(idx>0)
+    for(const name of ['await reserveKling4Promo(', 'await debitVideoCredits(', 'await acquireCinematicClaim(', 'await generateCinematicSceneStill('])
+      assert(src.indexOf(name)>idx,name)
+  }
+  order(film)
+  await kill('early debit',()=>order('await debitVideoCredits('+film))
+  const view=src=>{
+    const box=between(src,'if (parada3112) {','const avisosDaCriacao')
+    assert.equal((box.match(/<button/g)||[]).length,1)
+    assert.match(box,/<textarea autoFocus[^>]*value=\{prompt\}/)
+    assert.doesNotMatch(box,/Try again|handleAnalyze|handleGenerate/)
+  }
+  view(ui)
+  await kill('cursor',()=>view(ui.replace('<textarea autoFocus dir="auto" rows={8}','<textarea rows={8}')))
+  for(const file of ['app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts','app/(dashboard)/generate/GenerateClient.tsx']){
+    const ast=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,false)
+    assert.deepEqual(ast.parseDiagnostics.map(x=>x.messageText),[])
+  }
+  console.log(killed+' mutants killed, syntax OK in '+(Date.now()-started)+' ms')
+}
+main()

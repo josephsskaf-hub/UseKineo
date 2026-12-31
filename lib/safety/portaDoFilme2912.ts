@@ -2,14 +2,14 @@
 //
 // O app do iPhone, os conectores e quem manda o roteiro pronto chegam direto a /api/generate-video-cinematic, sem o roteirista e a análise do
 // site no caminho. Aqui a régua completa vale para todo pedido novo, e a recusa do roteirista pelo conteúdo chega à pessoa em vez de virar
-// tropeço técnico. A recusa do MODELO ("não consigo escrever isto") também sai para história comum e briefing longo: sozinha ela não barra.
-// Barra quando o moderador marcou o mesmo texto: dois sinais.
+// tropeço técnico. A medição histórica e a chave off usam dois sinais. A porta pública também respeita a recusa do escritor sozinho.
 //
 // Quem não é julgado de novo: a reconexão com um filme que o servidor já aceitou, o serviço que retoma um filme parado e o pedido da casa em
 // nome de quem já pagou (./pedidoDaCasa2912).
+import { foraDoAr3112, origem3112, WRITER_MESSAGE_3112 } from './recusa3112'
 import type { TopicVerdict } from './topicModeration'
 
-export type EscritaRecusada2912 = { status: number; reason: string | null; error: string | null }
+export type EscritaRecusada2912 = { status: number; reason: string | null; error: string | null; category?: string; sol?: string }
 export type VeredictoDaPorta2912 = { ok: true; marcado: boolean } | { ok: false; status: number; reason: string; category: string; message: string }
 
 const PELA_REGRA = new Set(['content_not_allowed', 'sexual_content_refused'])
@@ -57,7 +57,32 @@ export async function conferirPorta2912(p: { prompt: unknown; ideia: unknown; ce
 export function lerRecusaDoEscritor2912(status: number, json: unknown): EscritaRecusada2912 | null {
   if (!(status >= 400 && status < 500)) return null
   const c = (json && typeof json === 'object' ? json : {}) as Record<string, unknown>
-  return { status, reason: typeof c.reason === 'string' ? c.reason : null, error: typeof c.error === 'string' && c.error.trim() ? c.error.trim() : null }
+  return { status, ...(typeof c.category === 'string' && { category: c.category }), ...(typeof c.sol === 'string' && { sol: c.sol }),
+    reason: typeof c.reason === 'string' ? c.reason : null, error: typeof c.error === 'string' && c.error.trim() ? c.error.trim() : null }
+}
+
+// The 2912 two-signal rule remains available for historical measurements and off.
+// A failed optional list rewrite must not erase a refusal either.
+export function pararEscrita3112(escrita: EscritaRecusada2912 | null, resultado: { outcome: string; motivo: string | null }, dialogo: unknown) {
+  const origem = origem3112(escrita?.reason)
+  if (escrita && origem) {
+    const writer = origem === 'writer'
+    return { status: escrita.status, corpo: {
+      error: writer ? WRITER_MESSAGE_3112 : escrita.error || FRASE_DA_PORTA_2912,
+      reason: writer ? 'model_refused_topic' : escrita.reason!,
+      ...(escrita.category && { category: escrita.category }),
+      ...(escrita.sol && { sol: escrita.sol }),
+      content_refused: true, retryable: false, charged: false,
+    } }
+  }
+  if (resultado.outcome !== 'fallback') return null
+  const motivo = resultado.motivo ?? ''
+  const http = /^writer_http_(\d+)$/.exec(motivo)
+  if (motivo === 'writer_threw' || motivo === 'writer_http_none' || (http && foraDoAr3112(Number(http[1])))) return null
+  if (dialogo) return { status: 422, corpo: { reason: 'dialogue_not_possible', dialogueUnavailable: dialogo,
+    error: "We couldn't write the dialogue. Review the speakers and their lines.", charged: false, retryable: false } }
+  return { status: escrita?.status ?? 422, corpo: { reason: 'script_not_ready',
+    error: "We couldn't fit the script to this film. Simplify the idea or choose another duration.", charged: false, retryable: false } }
 }
 
 export function recusaPorConteudo2912(escrita: EscritaRecusada2912 | null, marcado: boolean): { status: number; corpo: { error: string; reason: string; content_refused: true; retryable: false; charged: false } } | null {

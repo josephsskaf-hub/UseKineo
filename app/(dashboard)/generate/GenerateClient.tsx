@@ -1,5 +1,7 @@
 'use client'
 
+import { recusaAtiva3112, origem3112, foraDoAr3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
+import { aviso3112 } from '@/lib/create/avisoRecusa3112'
 import { useMensagem } from '@/components/Maestro2912'
 
 import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
@@ -2030,6 +2032,9 @@ export default function GenerateClient({
   const [tasks, setTasks] = useState<TaskHandle[]>([])
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({})
   const [error, setError] = useState<string | null>(null)
+  const [parada3112, setParada3112] = useState<{ text: string; source: 'writer' | 'moderation'; category?: unknown; solDeclined: boolean } | null>(null)
+  const recusada3112 = useRef<typeof parada3112>(null)
+  const editou3112 = useRef(false)
   const [dialogueEditHint, setDialogueEditHint] = useState('')
   const [recusaResposta, setRecusaResposta] = useState<Record<string, unknown> | null>(null) // KINEO-RECUSA-BOTAO-3110 — o corpo da última recusa (o `fix` do servidor)
   const recusaDespachoRef = useRef<{ at: number; started: boolean } | null>(null) // KINEO-RECUSA-BOTAO-3110 — o conserto reanalisou: despacha UMA vez quando a análise chegar em 'options'
@@ -8678,6 +8683,7 @@ export default function GenerateClient({
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
       if (staleIdea()) return
+      if (!res.ok && pararRecusa3112(data, ideia)) return
       if (voiceMode === 'characters' && res.ok && (data?.dialogueUnavailable || data?.voiceMode !== 'characters' || data?.narracaoPronta)) {
         avisarSemDialogo(data?.dialogueUnavailable, 'script', ideia, alvo.targetSeconds as Duration, 'ai')
         return
@@ -9040,6 +9046,51 @@ export default function GenerateClient({
     return limiteDoRoteiro({ script: texto, engine: aiEngine, language: linguaDaFala ?? language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor, narracaoPronta: !!linguaDaFala })
   }
+  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string) {
+    if (!recusaAtiva3112()) return false
+    const source = origem3112(data?.reason)
+    if (!source) return false
+    const original = prompt.trim() === text.trim() ? prompt : pedidoOriginal.current?.trim() === text.trim() ? pedidoOriginal.current : text
+    const stop = { text: original, source, category: data?.category ?? (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
+    recusada3112.current = stop
+    editou3112.current = false
+    setParada3112(stop)
+    generationAttemptRef.current = null
+    confirmouNaRevisaoRef.current = 0
+    ideiaDoRoteiroRef.current = null
+    ideiaDoPlanoRef.current = null
+    writtenPlan.current = null
+    autoFilm.current = null
+    pedidoOriginal.current = original
+    setRecusaResposta(null)
+    setScriptTooShort(null)
+    setFalaGratis(null)
+    setSemDialogo(null)
+    setDialogueEditHint('')
+    setParadaDireta(null)
+    setCaixaDoRoteiro(true)
+    pararNaCaixa(original)
+    setScriptMode(scriptMode)
+    void trackClosedEvent('script_refusal_3112', { refused_by: source, sol_declined: stop.solDeclined, edited: false }, '/generate')
+    return true
+  }
+
+  function registrarEdicao3112(text: string) {
+    const stop = recusada3112.current
+    if (!stop || editou3112.current || mesmaIdeia3112(text, stop.text)) return
+    editou3112.current = true
+    void trackClosedEvent('script_refusal_3112', { refused_by: stop.source, sol_declined: stop.solDeclined, edited: true }, '/generate')
+  }
+
+  function repetirRecusa3112(text: string) {
+    const stop = recusada3112.current
+    if (!stop || !mesmaIdeia3112(text, stop.text)) return false
+    setParada3112(stop)
+    generationInFlightRef.current = false
+    setPhase('idle')
+    return true
+  }
+
   function pararNaCaixa(texto: string) {
     duracaoConfirmadaRef.current = null
     generationInFlightRef.current = false
@@ -9094,6 +9145,7 @@ export default function GenerateClient({
       method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic: falaGratis.texto, language, targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words: falaGratis.fala.palavrasQueCabem, ...pedidoComoCliente3112() }),
     }), 45_000)
+    if (!res.ok && pararRecusa3112(data, falaGratis.texto)) return null
     return res.ok && typeof data?.script === 'string' && data.script.trim() ? { texto: data.script.trim(), reescrita: data.rewritten === true, frases: data.omitted === true } : null
   }
   const semGuardaAvisadoRef = useRef<string | null>(null) // o texto e a conta de que a pessoa já foi avisada: outro texto avisa de novo
@@ -9336,6 +9388,7 @@ export default function GenerateClient({
       fixarDuracao?: boolean // KINEO-FILME-GRATIS-COMECA-0211b — o clique do filme grátis prometeu ESTA duração (15 s · custo no botão): nenhuma subida automática nesta chamada
     },
   ) {
+    if (repetirRecusa3112(overridePrompt ?? structuredScriptRef.current ?? prompt)) return
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
     const abriu2912 = Date.now()
     if (!opts?.skipPreview) confirmouNaRevisaoRef.current = 0
@@ -9773,6 +9826,7 @@ export default function GenerateClient({
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
+        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource)) return
         if (voiceMode === 'characters' && sgRes.status !== 401 &&
             (!sgRes.ok || sgData?.dialogueUnavailable || sgData?.voiceMode !== 'characters' || !sgData.script?.trim() || sgData.narracaoPronta)) {
           avisarSemDialogo(sgData?.dialogueUnavailable ?? (sgRes.status === 400 ? 'blocked' : 'retry'), 'script', rawSource, duracaoPedida, 'ai')
@@ -9780,6 +9834,13 @@ export default function GenerateClient({
         }
         if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
+        if (recusaAtiva3112() && sgRes.ok && (typeof sgData?.script !== 'string' || !sgData.script.trim())) {
+          pararNaCaixa(override ?? rawSource)
+          setScriptMode(scriptMode)
+          setError("The writer returned an empty script. Review your idea before continuing.")
+          setCaixaDoRoteiro(true)
+          return
+        }
         if (sgRes.ok) {
           if (typeof sgData?.script === 'string' && sgData.script.trim()) {
             source = sgData.script.trim()
@@ -9814,6 +9875,13 @@ export default function GenerateClient({
             return
           }
           if (sgRes.status === 401) { redirectToLoginPreservingPrompt(); return }
+          if (recusaAtiva3112() && !foraDoAr3112(sgRes.status)) {
+            pararNaCaixa(override ?? rawSource)
+            setScriptMode(scriptMode)
+            setError(sgData?.error || 'Check the idea and duration before continuing.')
+            setCaixaDoRoteiro(true)
+            return
+          }
           // PUSH #96 — a degraded auto-structure pass is invisible today, so a
           // spike in unstructured scripts (the #310 fast-path input) cannot be
           // told apart from healthy traffic.
@@ -9864,8 +9932,7 @@ export default function GenerateClient({
             return
           }
         }
-        // If generate-script fails for any reason, we fall through with the
-        // original raw prompt — degraded but not broken.
+        // Only transient writer failures can continue with raw input in public mode.
       } catch (err) {
         if (revision !== editorRevisionRef.current) return
         if (voiceMode === 'characters') { avisarSemDialogo('retry', 'script', rawSource, duracaoPedida, 'ai'); return }
@@ -10047,6 +10114,7 @@ export default function GenerateClient({
         return
       }
       if (res.ok && (!data || typeof data !== 'object' || Array.isArray(data))) throw new Error('invalid_analysis_response')
+      if (!res.ok && pararRecusa3112(data, ideiaDoRoteiroRef.current?.roteiro === source ? ideiaDoRoteiroRef.current.ideia : override ?? rawSource)) return
       if (!res.ok) setRecusaResposta(data && typeof data === 'object' ? data : null) // KINEO-RECUSA-BOTAO-3110
       if (!res.ok) {
         console.error('[generate] analyze failed:', refusalLogDetail(data?.error))
@@ -10935,6 +11003,7 @@ export default function GenerateClient({
   }
 
   async function handleGenerate() {
+    if (repetirRecusa3112(structuredScriptRef.current ?? prompt)) return
     if (duration > MAX_NEW_FILM_SECONDS) {
       setDuration(MAX_NEW_FILM_SECONDS)
       setError('New films are available up to 60 seconds. Review the new duration before generating.')
@@ -11632,6 +11701,17 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason) || data.before_submission === true || data.reason === 'script_not_ready')) {
+          if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
+          if (data.refunded === true) window.dispatchEvent(new Event('creditsChanged'))
+          if (pararRecusa3112(data, original)) return
+          generationAttemptRef.current = null
+          pararNaCaixa(original)
+          setScriptMode(scriptMode)
+          setCaixaDoRoteiro(true)
+          setError(String(data.error))
+          return
+        }
         // Preserve the explicit pending and unconfirmed-debit protocols above and below.
         if (res.status === 402 && data?.resume_same_generation !== true && await followSubmission(data)) return
         if ((res.ok && !data?.generationId || res.status >= 500 && !data?.queued && !data?.qualityCheckFailed) &&
@@ -16136,6 +16216,22 @@ export default function GenerateClient({
     irParaACaixa('/create/film?checkout_return=' + id)
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
+  if (parada3112) {
+    const aviso = aviso3112(capacityLocale, parada3112.source, parada3112.category)
+    return <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" data-fluxo-a-filme="script" dir="auto">
+      <p role="alert" id="script-stop-3112" className="mb-4 text-lg font-semibold">{aviso.message}</p>
+      <textarea autoFocus dir="auto" rows={8} value={prompt} aria-label={aviso.edit} aria-describedby="script-stop-3112"
+        className="w-full rounded-xl border p-4 text-base" style={{ background: 'var(--surface)', color: 'inherit' }}
+        onChange={e => { setPrompt(e.target.value); registrarEdicao3112(e.target.value) }} />
+      <button type="button" className="mt-4 rounded-full px-5 py-3 font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+        onClick={() => {
+          pedidoOriginal.current = prompt
+          setParada3112(null)
+          window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#cx-ideia, textarea[data-idea-3112]')?.focus())
+        }}>{aviso.edit}</button>
+    </main>
+  }
+
   const avisosDaCriacao = <>
       {filmeAdiado?.aberto && <FilmesGratisEsgotados
         guardar={() => setFilmeAdiado({ ...filmeAdiado, aberto: false })}
@@ -16285,7 +16381,9 @@ export default function GenerateClient({
     const q = Object.fromEntries(searchParams.entries())
     const entrada = filmEntry(q, false, paisConfirmado)
     const original = pedidoOriginal.current.trim() ? pedidoOriginal.current : prompt
-    const salvo = porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
+    const draft3112 = recusada3112.current
+    const salvo = draft3112 ? { ...pedidoParaEditar(draft3112.text), text: prompt }
+      : porta === 'pedido' || caixaDoRoteiro ? rascunhoDoPedido(initialUserId, original, true) : null
     const texto = salvo?.text ?? (caixaDoRoteiro ? prompt : roteiroLongo?.texto ?? falaGratis?.texto ?? semDialogo?.texto ?? prompt)
     const { origem } = chegadaNaTelaNova({ ...q, studio_continuation: q.studio_continuation ?? 'topic-v1' })
     const motor = motorDaCaixa(salvo?.engine ?? q.engine)
@@ -16297,9 +16395,12 @@ export default function GenerateClient({
       naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
-    return <>
-      <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+    const studio = <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
+    return <>
+      {draft3112 ? <div style={{ display: 'contents' }} onInputCapture={e => {
+        if (e.target instanceof HTMLTextAreaElement && e.target.id === 'cx-ideia') registrarEdicao3112(e.target.value)
+      }}>{studio}</div> : studio}
       {recusaBotaoNaTela}
       {avisosDaCriacao}
     </>
@@ -16876,10 +16977,12 @@ export default function GenerateClient({
           )}
           {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold">{dialogueEditHint}</p>}
           <textarea
+            data-idea-3112={recusada3112.current ? '' : undefined}
             aria-describedby={dialogueEditHint ? 'dialogue-edit-hint' : undefined}
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value)
+              registrarEdicao3112(e.target.value)
               if (editorNovo) {
                 pedidoOriginal.current = e.target.value
                 if (caixaDoRoteiro && error) setError(null)
