@@ -1,0 +1,58 @@
+execucao 52925074099 · tipos success · montagem success
+
+## RESUMO
+total 121 · verdes 83 · novos 0 · vermelhos nos dois 38 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-stranded-ready-footer.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-filme-rapido-1710.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-seedance-sai-1111.mjs
+test-varredura-limites-2026-09-23.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-gemini-15s-publico-0212.mjs
+test-juiz-plano-0111.mts
+test-k4-faixa-teto-0511.mjs
+test-k4-pago-silencio-0211.mts
+test-k4-sujeito-final-0111.mts
+test-mcp-studio-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-velocidade-3011.mjs
+test-h3max-motor-2026-10-13.mjs
+test-clique-perdido.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-venda-2010.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-h3-letreiro-0611.mjs
+test-k4-despacho-0211.mts
+test-k4-gratis-20s-1711.mjs
+test-k4-personagem-fixo-1811.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reserva-h3-0611.mjs
+test-reserva-com-imagem-2011.mjs
+test-caixa-nova-1511.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+   FALHA # lib/kling#Trial.ts = origin/main ou origin/main + o recibo exato desta entrega
+
+## AUSENTES
+nenhum
