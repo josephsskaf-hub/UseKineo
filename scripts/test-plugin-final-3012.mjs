@@ -49,6 +49,9 @@ const mocks = {
   '@/lib/avatar/reservation':'export const loadVerifiedAvatarClaimForBillingReference=()=>{throw Error("avatar")}',
 }
 const changes = new Map()
+// Production is open. The demo cases below keep proving the closed door by setting it back.
+const flags='lib/mcp/pluginFilma.ts', mode=m=>["'off' = 'all'","'off' = '"+m+"'"]
+changes.set('real',{[flags]:[mode('demo')]})
 function replaceOnce(s, [needle,value]) {
   assert.equal(s.split(needle).length,2,needle)
   return s.replace(needle,value)
@@ -236,10 +239,9 @@ const accountToken = (id,client_id='kineo-film_local')=>{
 const house=accountToken('house'), demo=accountToken(synthetic)
 for(const client of ['kineo-review_local','kineo-video_local','kineo_local'])
   assert.ok((await result(current,tool(acct),accountToken('house',client))).isError)
-const flags='lib/mcp/pluginFilma.ts', permissions='lib/mcp/pluginOauth.ts', dispatcher='lib/mcp/pluginMcp.ts'
-assert.match(source(flags),/PLUGIN_FILME_ABERTO_3012: 'demo' \| 'all' \| 'off' = 'demo'/)
+const permissions='lib/mcp/pluginOauth.ts', dispatcher='lib/mcp/pluginMcp.ts'
+assert.match(source(flags),/PLUGIN_FILME_ABERTO_3012: 'demo' \| 'all' \| 'off' = 'all'/)
 assert.ok(source(permissions).includes(demoMark))
-const mode=m=>["'off' = 'demo'","'off' = '"+m+"'"]
 const mark=[demoMark,digest(synthetic.toLowerCase())]
 const ask=(r,t,args={idea})=>result(r,tool(create,args),t)
 const approve=q=>({...q._meta.kineoConfirm.args,confirmed:true,confirmation:q._meta.kineoConfirm.confirmation})
@@ -280,7 +282,7 @@ async function policy(key,m){
     assert.equal((await ask(endpoint,house)).structuredContent.status,'confirmation_required')
   } else assert.equal((await ask(endpoint,external.bearer)).structuredContent.status,'confirmation_required')
 }
-changes.set('demo',{[permissions]:[mark]})
+changes.set('demo',{[flags]:[mode('demo')],[permissions]:[mark]})
 for(const m of ['all','off']) changes.set(m,{[flags]:[mode(m)]})
 for(const m of ['demo','all','off']) await policy(m,m)
 await fallback(current,demo) // synthetic identity does not match production digest
