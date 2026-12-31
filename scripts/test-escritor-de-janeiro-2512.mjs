@@ -30,7 +30,8 @@ async function suite(f = {}) {
   // 5. o cliente direto: a chave do servidor, sem repetir sozinho, sem o plano B
   { const feitos = [], D = carregar({ openai: { __esModule: true, default: class { constructor(o) { feitos.push(o); this.eu = 'direto' } } } }, { OPENAI_API_KEY: 'chave-de-teste' })(DIRETO); assert.equal(D.openaiDireto2512(), D.openaiDireto2512()); assert.deepEqual(puro(feitos), [{ apiKey: 'chave-de-teste', timeout: 35_000, maxRetries: 0 }]); assert.doesNotMatch((f[DIRETO] ?? lf(DIRETO)).replace(/^\s*\/\/.*$/gm, ''), /llmFallback|@\/lib\/openai'/) }
   // 6. a rota: só a conta da casa troca, e a troca vem antes da primeira chamada do escritor
-  const r = f[ROTA] ?? lf(ROTA), porta = r.indexOf("typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ?"), troca = r.indexOf('openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo, { direto: openaiDireto2512, inicio: inicioDaRota })'), escreve = r.indexOf("    const completion = await openai.chat.completions.create(\n      {\n        model: 'gpt-4o',")
+  const r = f[ROTA] ?? lf(ROTA), porta = r.indexOf("typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ?"), troca = r.indexOf('openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo, { direto: openaiDireto2512, inicio: inicioDaRota })'), pedido = r.indexOf("    const pedido3112 = {\n      model: 'gpt-4o' as const,"), escreve = r.indexOf("    const completion = await openai.chat.completions.create(\n      pedido3112,")
+  assert.ok(pedido > troca && escreve > pedido)
   assert.ok(porta > 0 && troca > porta && escreve > troca); assert.equal(r.split('escritorDeJaneiro2512(').length, 2)
   assert.match(r.slice(0,porta), /export async function POST\(req: NextRequest\) \{[\s\S]*?Promise\.race\(\[gerarRoteiro\(req, inicio, armar\), limite\]\)/)
   assert.match(r.slice(0,porta), /async function gerarRoteiro\(req: NextRequest,[^\n]+\) \{\n  let openai = openaiDoSite /)

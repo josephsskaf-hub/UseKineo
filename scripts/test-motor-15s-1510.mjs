@@ -95,7 +95,15 @@ async function postar({ routeSrc = ROUTE, helperSrc = HELPER, body, gpt, moderac
       },
       '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } },
       '@/lib/openaiAlert': { looksOpenAiQuotaDead: () => false, looksOpenAiHanging: () => false, alertOpenAiExhausted: async () => {}, openAiAlertKind: () => 'x', ENGINE_CAPACITY_MESSAGE: 'capacity' },
-      '@/lib/safety/contentModeration': { moderateContent: async () => moderacao },
+      '@/lib/safety/contentModeration': { MODERATION_TIMEOUT_MS: 8000, moderateContent: async () => moderacao },
+      '@/lib/safety/topicModeration': { moderateTopic: async () => ({ok:true,mode:'enforce',unavailable:false,wouldBlock:[],flagged:false}) },
+      '@/lib/openaiDireto2512': { openaiDireto2512: () => ({ chat: { completions: { create: async req => {
+        // O adaptador de filmes longos já tentava sol-low antes do gpt-4o.
+        // Mantenha esse cliente indisponível como na prova original.
+        if (req.reasoning_effort !== 'none') throw Error('sol-low offline')
+        chamadas.push({ model:req.model, system:req.messages[0].content, user:req.messages[1].content })
+        return { choices:[{ message:{ content:RECUSA } }] }
+      } } } }) },
       '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
     },
     source: (rel, src) => (rel === ROUTE_REL ? routeSrc : rel === HELPER_REL ? helperSrc : src),
@@ -139,7 +147,7 @@ ok(r1c.status === 200 && r1c.chamadas.length === 3 && /SECOND ATTEMPT/.test(r1c.
   '60 s: após uma recusa e um resgate curto, uma tentativa de tamanho e medida verdadeira')
 
 console.log('2 — A1: conteúdo proibido de verdade continua recusado')
-const r2 = await postar({ body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'blocked' } })
+const r2 = await postar({ body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'blocked', decision: { minors:false } } })
 ok(r2.status === 422 && r2.body?.reason === 'content_not_allowed' && r2.chamadas.length === 1, `moderação barra → 422 content_not_allowed, sem nova chamada (status ${r2.status}, ${r2.chamadas.length} chamada)`)
 ok(r2.body?.error === 'This request cannot be created on Kineo. Nothing was charged.', 'a frase é a da moderação (MODERATION_BLOCKED_MESSAGE), honesta e sem ensinar a contornar')
 const r2b = await postar({ body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'unavailable' } })
@@ -147,8 +155,8 @@ ok(r2b.status === 422 && r2b.body?.reason === 'model_refused_topic' && r2b.chama
 const r2c = await postar({ body: temaComum, gpt: recusaSempre })
 const r2original = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), body: temaComum, gpt: recusaSempre })
 ok(r2original.status === 422 && r2original.body?.reason === 'model_refused_topic' && r2original.chamadas.length === 2, 'na entrega de outubro a recusa dupla encerrava o fluxo')
-ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 3 && r2c.eventos.filter(e => e.name === 'script_condense_retry').length === 1 && /Condense this whole story/i.test(r2c.chamadas[2].user), 'desde 13/11 depois de duas recusas só pode condensar uma vez com moderação aprovada')
-ok(/Use my script as is/.test(r2c.body?.error ?? '') && /Nothing was charged/.test(r2c.body?.error ?? ''), 'a recusa final diz o que fazer (reescrever ou colar o próprio roteiro) e que nada foi cobrado')
+ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 4 && r2c.chamadas[3].model === 'gpt-6-luna' && r2c.body.sol === 'declined' && r2c.eventos.filter(e => e.name === 'script_condense_retry').length === 1 && /Condense this whole story/i.test(r2c.chamadas[2].user), 'desde 13/11 depois de duas recusas só pode condensar uma vez com moderação aprovada')
+ok(r2c.body?.error === puro('lib/safety/recusa3112.ts').WRITER_MESSAGE_3112 && r2c.body.charged === false && r2c.body.retryable === false, 'a recusa final diz o que fazer (resumir em uma ou duas frases), sem cobrança ou repetição automática')
 const r2d = await postar({ body: { ...temaComum, topic: 'A pornographic sex scene with naked strangers' }, gpt: recusaDepoisRoteiro })
 ok(r2d.status === 400 && r2d.chamadas.length === 0, `sexo explícito → 400 antes de qualquer OpenAI (status ${r2d.status}, ${r2d.chamadas.length} chamadas)`)
 
@@ -177,6 +185,9 @@ const r3outubro = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), bo
 ok(/between 36 and 41 spoken words/.test(r3outubro.chamadas[1]?.system ?? '') && r3outubro.chamadas.length === 2, 'na entrega do motor a segunda tentativa leva a faixa de 36–41')
 ok(/between 40 and 44 spoken words/.test(r3d.chamadas[1]?.system ?? '') && r3d.chamadas.length === 2, 'a faixa atual de en é 40–44, sem terceira chamada se o resgate funciona')
 const faixaAtual = r1.eventos.find(e => e.name === 'script_written')?.metadata
+ok(faixaAtual?.original_idea === temaComum.topic && faixaAtual.script_head === r1.body.script.slice(0,200)
+  && faixaAtual.refused_by === 'gpt-4o' && faixaAtual.escritor === 'gpt-4o' && faixaAtual.sol === 'skipped',
+  'script_written conserva ideia e roteiro e acrescenta a autoria do resgate')
 const controle = await postar({ body: temaComum, gpt: ({ n }) => n === 1 ? RECUSA : ROTEIRO_15S.replace('Hydrothermal vents on the seafloor pump in even more chlorine and sodium.', 'Vents add chlorine and sodium, too.') })
 ok(controle.status === 200 && controle.chamadas.length === 2 && controle.eventos.some(e => e.name === 'script_written' && e.metadata.short_film_in_band), 'controle com bloco menor e a mesma recusa chega ao piso e ao teto')
 ok(palavrasFaladas(ROTEIRO_15S) === 47 && palavrasFaladas(r3outubro.body.script) >= 36, 'a resposta do modelo tem 47 palavras e a entrega original respeitava o piso')
@@ -221,9 +232,9 @@ ok(GEN.includes('if (sub.custoPara !== null) setNotaSubidaSegura({') && H.subida
 ok(GEN.includes("message: res.status === 422 && typeof data?.error === 'string' && data.error.trim() ? data.error.trim() : 'The writer could not finish right now. Try again in a moment.'"), 'autoria recusada: a frase do servidor (o que fazer), não "Try again in a moment"')
 
 console.log('7 — a rota: ordem e selo')
-ok(ordem(ROUTE, 'if (looksLikeModelRefusal(script)) {', 'resgateDaRecusa(decidirNovaTentativaDoRoteiro(topic), topic)', 'await moderateContent({', "conteudoBarrado = moderacao.reason === 'blocked'", 'SYSTEM_PROMPT + instrucaoDoResgate(', 'if (historiaAceita === null) {', "if (conteudoBarrado) return await recusar(422, { error: moderationRefusalMessage('blocked')", 'return await recusar(422, { error: MODEL_REFUSAL_MESSAGE'), 'recusa → resgate → moderação → 1 chamada reenquadrada → recusa (barrada ou não)')
+ok(ordem(ROUTE, 'if (recusado3112 || looksLikeModelRefusal(script)) {', 'const conferirConteudo = async () => {', 'await moderateContent({', 'resgateDaRecusa(decidirNovaTentativaDoRoteiro(topic), topic)', 'const moderacao = await conferirConteudo()', "conteudoBarrado = moderacao.reason === 'blocked'", 'SYSTEM_PROMPT + instrucaoDoResgate(', 'if (historiaAceita === null) {', "if (conteudoBarrado) return await recusar(422, { error: moderationRefusalMessage('blocked')", 'return await recusar(422, { error: MODEL_REFUSAL_MESSAGE'), 'recusa → resgate → moderação → 1 chamada reenquadrada → recusa (barrada ou não)')
 {
-  const bloco = ROUTE.slice(ROUTE.indexOf('if (looksLikeModelRefusal(script)) {'), ROUTE.indexOf('tentativaDaHistoria = true'))
+  const bloco = ROUTE.slice(ROUTE.indexOf('if (recusado3112 || looksLikeModelRefusal(script)) {'), ROUTE.indexOf('tentativaDaHistoria = true'))
   const resgate = bloco.split('if (historiaAceita === null && tentaCondensar(')
   ok(resgate.length === 2 && resgate.every(parte => (parte.match(/chat\.completions\.create/g) || []).length === 1), 'uma tentativa de resgate e uma de condensação condicionada à recusa do resgate')
 }
@@ -269,7 +280,7 @@ console.log('9 — mutantes')
 {
   // M4 — moderação barrando sem efeito: o conteúdo proibido ganharia a nova chamada
   const m = mut(ROUTE, '        if (!moderacao.ok) {', '        if (false) {')
-  const r = await postar({ routeSrc: m, body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'blocked' } })
+  const r = await postar({ routeSrc: m, body: temaComum, gpt: recusaDepoisRoteiro, moderacao: { ok: false, reason: 'blocked', decision: { minors:false } } })
   ok(r.status === 200 && r.chamadas.length === 2, `mutante pego: sem a trava da moderação, o conteúdo barrado viraria roteiro (status ${r.status})`)
 }
 {
