@@ -31,7 +31,8 @@ for (const [before,after,reason] of [
  ['if (finished) return','','duplicate'],['!document.hidden','true','hidden'],['healthy ?','true ?','backoff'],
 ]) assert.throws(()=>check(source.replace(before,after)),new RegExp(reason))
 const gen=read('app/(dashboard)/generate/GenerateClient.tsx')
-assert.match(gen,/notify=\{Boolean\(initialUserId && generationAttemptRef.current\)\}/)
+// A tela só oferece o aviso depois que o pedido foi aceito.
+assert.match(gen,/notify=\{Boolean\(initialUserId && generationAttemptRef.current && !pendingFilm\)\}/)
 assert.equal((gen.match(/stopWake\?\.\(\)/g)||[]).length,2)
 assert.equal((gen.match(/scheduleProgressCheck\(/g)||[]).length,2)
 const cartoon=read('components/kidsCartoon/KidsCartoonTemplate.tsx')
