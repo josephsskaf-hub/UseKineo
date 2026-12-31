@@ -174,6 +174,7 @@ const BARRIGA = ['a cream belly', 'a pale yellow belly', 'a white chest patch', 
 const CABELO = ['short dark hair', 'messy brown hair', 'curly black hair', 'straight sandy-blond hair', 'wavy chestnut hair', 'short reddish hair']
 const ROUPA_CRIANCA = ['a red t-shirt and blue shorts', 'a yellow hoodie and dark jeans', 'a green striped shirt and khaki shorts', 'a blue jacket over a white t-shirt', 'a purple sweater and grey trousers']
 const ROUPA_ADULTO = ['a dark blue jacket over a grey t-shirt', 'a brown leather jacket and dark jeans', 'a white shirt with rolled sleeves and dark trousers', 'an olive field jacket and jeans', 'a grey wool coat and a black scarf']
+export const roupasDaFolha3112 = { adulto: ROUPA_ADULTO, crianca: ROUPA_CRIANCA } as const
 const ROSTO = ['round face and big expressive eyes', 'narrow face and sharp eyes', 'freckles and a small nose', 'thick eyebrows and a warm smile', 'high cheekbones and dark eyes']
 
 const FEM_RE = /\b(?:girl|woman|queen|princess|mother|mom|grandmother|sister|daughter|heroine|witch|mermaid|fairy|bride|widow|nurse|she|her|hers|herself)\b/i

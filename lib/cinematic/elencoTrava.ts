@@ -167,7 +167,16 @@ export function linhaDeEstilo(f: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'ca
 export function travarEstiloDaFicha(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
   return fichaComRoupaDoPapel0312(travarComEpoca0312(f, style, textoDoPedido), textoDoPedido) // KINEO-ROUPA-DO-PAPEL-0312 — o estilo, a época e a roupa do papel
 }
-function travarComEpoca0312(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
+// Só na memória deste filme. A ficha assinada já leva a frase completa em canonica.
+export const ROUPA_ESCOLHIDA_3112 = Symbol('roupaDaHistoria3112')
+function travarComEpoca0312(f: FichaDePersonagem & { [ROUPA_ESCOLHIDA_3112]?: string }, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
+  const roupa = f[ROUPA_ESCOLHIDA_3112]
+  if (roupa && f.canonica.includes('wearing ' + roupa)) {
+    const vestida = travarSoEstiloDaFicha(f, style, textoDoPedido)
+    const epoca = epocaDaHistoria(textoDoPedido)
+    return epoca && !vestida.canonica.includes(MARCA_EPOCA_NA_FICHA)
+      ? { ...vestida, canonica: vestida.canonica + '; period look: period-accurate ' + epoca.rotulo + ' hairstyle' } : vestida
+  }
   const f2512 = fichaSemData2512(f, textoDoPedido) // KINEO-EPOCA-SEM-DATA-2512 — história antiga sem ano: a roupa de hoje que nós inventamos sai
   if (f2512 !== f) return travarSoEstiloDaFicha(f2512, style, textoDoPedido)
   return fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época

@@ -464,6 +464,7 @@ const ROSTO = ['round face and big expressive eyes', 'narrow face and sharp eyes
 const ROUPA_CRIANCA = ['a red tunic and blue trousers', 'a yellow dress with a small embroidered collar', 'a green striped shirt and khaki shorts', 'a blue jacket over a white shirt', 'a purple sweater and grey trousers'] // KINEO-ELENCO-EPOCA-2710
 const ROUPA_ADULTO = ['a dark blue jacket over a grey shirt', 'a brown coat and dark trousers', 'a white shirt with rolled sleeves and dark trousers', 'an olive jacket and plain trousers', 'a grey wool coat and a dark scarf'] // KINEO-ELENCO-EPOCA-2710
 const ROUPA_VELHO = ['a long loose cream tunic and a woven shawl', 'a brown cardigan over a white shirt', 'a grey waistcoat and a wool cap', 'a long dark coat and a flat cap'] // KINEO-ELENCO-EPOCA-2710
+export const roupasDaCena3112 = { adulto: ROUPA_ADULTO, crianca: ROUPA_CRIANCA, velho: ROUPA_VELHO } as const
 const CORES_SER = ['bright green', 'sky blue', 'warm orange', 'soft purple', 'sunny yellow', 'teal'] // KINEO-ELENCO-EPOCA-2710
 
 function generoDe(texto: string): 'man' | 'woman' | null { // KINEO-ELENCO-EPOCA-2710
@@ -833,6 +834,7 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
   /** KINEO-QUEM-APARECE-2511 — a leitura de quem aparece: quem ela leu não entra no plano em que ela diz que a pessoa não está. Ausente = o de sempre. */
   presenca?: { elenco: readonly string[]; planos: ReadonlyArray<ReadonlyArray<string> | null> } | null
   /** KINEO-ORIGEM-DO-ELENCO-0311 — de onde é quem está em cena (lib/cinematic/origemDoElenco, por injeção: esta camada segue sem rede); null/ausente = byte a byte o de antes. */
+  roupaDaHistoria?: (p: PersonagemNomeado) => string
   origemDoElenco?: {
     descricao: (p: { nome: string; genero: 'man' | 'woman' | null; tipo: string; descricao: string }, povoDaTabela: string | null) => string | null
     frase: (prompt: string) => string
@@ -885,6 +887,9 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
     for (const p of elenco) { // KINEO-ELENCO-EPOCA-2710
       const fichaDoAutor = p.tipo === 'humano' ? fichaDoAutorDaPessoa(p, elenco, args.fichasDoAutor) : undefined // KINEO-FICHA-DO-AUTOR-MANDA-1411 v2 — o nome aponta UMA pessoa só
       if (fichaDoAutor) p.descricao = fichaDoAutor.canonica // KINEO-FICHA-DO-AUTOR-MANDA-1411 — a aparência escrita pelo autor manda sobre a sorteada
+      const vestir = () => {
+        if (!fichaDoAutor && args.roupaDaHistoria && p.tipo === 'humano') p.descricao = args.roupaDaHistoria(p)
+      }
       const presente = prompts.map((pr) => (p.nomeado ? p.nome.split(' ').filter((w) => !TITULO_RE.test(w) && !PARTICULAS.has(w.toLowerCase())).some((w) => citaPalavra(pr, w)) : p.possessivo ? cenaMostraPessoa(pr, p.possessivo.nucleo) : citaPalavra(pr, p.nome.split(' ').pop() ?? p.nome))) // KINEO-ELENCO-MARCADOR-2910 — "girl's teddy" no prompt não prova menina visível.
       const { pelaFala, porPosicao } = cenasDoPersonagem(p, args.falas) // KINEO-ELENCO-EPOCA-2710
       const alvo = fichaNasCenasComGente.length > 0 && !p.nomeado ? fichaNasCenasComGente : p.possessivo ? pelaFala : pelaFala.length > 0 ? pelaFala : porPosicao.length > 0 ? porPosicao : [0] // KINEO-ELENCO-MARCADOR-2910 // KINEO-PROTAGONISTA-DOC-0311 — protagonista sem nome já em cena: as cenas de uma pessoa
@@ -896,10 +901,11 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
         if (presencaNoPlano2511(args.presenca, i, p.nome) === false) continue // KINEO-QUEM-APARECE-2511: o plano que o roteiro pede sem a pessoa não a recebe
         if (marcadaSemGente1411(prompts[i])) continue // KINEO-QUEM-ESTA-NA-CENA-1411 v2 — cena marcada sem gente não recebe ninguém
         const objeto = p.possessivo ? pessoasPossessivas(args.falas[i]).find((dono) => dono.nucleo === p.possessivo!.nucleo)?.objeto : null // KINEO-ELENCO-MARCADOR-2910
+        if (!inseridas.length) vestir()
         porCena[i].push(`${p.descricao}${objeto ? ` ${objeto}` : ''}`); inseridas.push(i) // KINEO-ELENCO-MARCADOR-2910
       } // KINEO-ELENCO-MARCADOR-2910
       const primeira1411 = MARCA_MANDA_NA_EPOCA_1411 === 'all' ? prompts.findIndex((pr) => !marcadaSemGente1411(pr)) : 0 // KINEO-QUEM-ESTA-NA-CENA-1411 v2 — a 1ª cena NÃO marcada
-      if (p.protagonista && inseridas.length === 0 && !jaPresente && primeira1411 >= 0 && porCena[primeira1411].length < ELENCO_EPOCA_MAX_POR_CENA) { porCena[primeira1411].push(p.descricao); inseridas.push(primeira1411) } // KINEO-ELENCO-EPOCA-2710 // KINEO-QUEM-ESTA-NA-CENA-1411 v2
+      if (p.protagonista && inseridas.length === 0 && !jaPresente && primeira1411 >= 0 && porCena[primeira1411].length < ELENCO_EPOCA_MAX_POR_CENA) { vestir(); porCena[primeira1411].push(p.descricao); inseridas.push(primeira1411) } // KINEO-ELENCO-EPOCA-2710 // KINEO-QUEM-ESTA-NA-CENA-1411 v2
       relato.elenco.push({ nome: p.nome, nomeado: p.nomeado, tipo: p.tipo, protagonista: p.protagonista, descricao: p.descricao, cenas_pela_fala: pelaFala.map((i) => i + 1), cenas_inseridas: inseridas.map((i) => i + 1), ja_presente: jaPresente }) // KINEO-ELENCO-EPOCA-2710
     } // KINEO-ELENCO-EPOCA-2710
     for (let i = 0; i < n; i++) { // KINEO-ELENCO-EPOCA-2710

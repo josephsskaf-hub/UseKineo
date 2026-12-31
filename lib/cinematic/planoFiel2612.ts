@@ -7,6 +7,7 @@ import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDeP
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
 import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912'
+import { ROUPA_ESCOLHIDA_3112 } from '@/lib/cinematic/elencoTrava'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
 const SEM_GENTE = /\s*No people, no human figures and no faces anywhere in this shot\./gu, BOCA = /\s*Mouth closed, no speaking\./gu
@@ -104,7 +105,9 @@ export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[
   const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
   if (!primeiro) return prompt
   // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
-  const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2], elenco.map((f) => f.canonica)), elenco, []).nomes : []
+  // A foto continua sendo a referência. Repetir a roupa aprovada também no texto de cada plano.
+  const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2], elenco.map((f) => f.canonica)), elenco, []).nomes
+    .filter(nome => !elenco.some(f => f.nome === nome && ROUPA_ESCOLHIDA_3112 in f)) : []
   const valem = leituras?.length === planos.filter(Boolean).length ? leituras : null // outro número de linhas: não se sabe de quem é cada leitura
   let k = -1
   return linhas.map((l, i) => { const m = planos[i]; if (!m) return l; k++; return m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, ...(valem?.[k] ? { leitura: valem[k] } : {}) }) }).join('\n')

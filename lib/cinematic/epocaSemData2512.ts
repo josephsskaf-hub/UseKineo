@@ -147,8 +147,8 @@ const ROUPA_DE_HOJE = /\b(?:jackets?|coats?|overcoats?|trousers|pants|jeans|deni
 /** O autor falou de roupa, em qualquer uma das línguas de sempre: a dele manda. */
 const ROUPA_DO_AUTOR = re('wear(?:s|ing)?|dressed|clothes|clothing|jackets?|coats?|trousers|pants|shirts?|hoodie|suit|vest(?:e|em|ido|ida|indo|ía|ía|es|ir)|usa(?:ndo)?|roupas?|ropa|casacos?|jaquetas?|chaquetas?|abrigos?|camis\\p{L}*|calças?|pantal\\p{L}*|kleid\\p{L}*|jacke|mantel|hose|porte|manteau|вдягн\\p{L}*|одет\\p{L}*|куртк\\p{L}*|пальт\\p{L}*|плащ\\p{L}*')
 
-const trocaRoupa = (trecho: string, e: EpocaSemData2512): string =>
-  trecho.replace(/\bwearing ([^;.()—]+?)(?=\s*(?:;|\.|\(|\)|—|$))/giu, (m, roupa: string) => (ROUPA_DE_HOJE.test(roupa) ? `wearing period-accurate ${e.rotulo} clothing` : m))
+const trocaRoupa = (trecho: string, e: EpocaSemData2512, preservar?: (roupa: string) => boolean): string =>
+  trecho.replace(/\bwearing ([^;.()—]+?)(?=\s*(?:;|\.|\(|\)|—|$))/giu, (m, roupa: string) => (ROUPA_DE_HOJE.test(roupa) && !preservar?.(roupa) ? `wearing period-accurate ${e.rotulo} clothing` : m))
 
 /** A ficha de gente: sai a roupa de hoje que nós inventamos. A que o autor escreveu, nunca. */
 export function fichaSemData2512<T extends { canonica: string; tipo?: string }>(f: T, textoDoPedido: string, modo: ModoEpocaSemData2512 = EPOCA_SEM_DATA_2512): T {
@@ -162,11 +162,11 @@ export function fichaSemData2512<T extends { canonica: string; tipo?: string }>(
 }
 
 /** O plano da cena: sai a trava vaga, entra a época com nome; quem a linha de elenco descreve veste a época. */
-export function vestirEpocaSemData2512(prompt: string, e: EpocaSemData2512 | null | undefined, textoDoPedido = '', visual?: string | null): string {
+export function vestirEpocaSemData2512(prompt: string, e: EpocaSemData2512 | null | undefined, textoDoPedido = '', visual?: string | null, preservar?: (roupa: string) => boolean): string {
   const p = String(prompt ?? '')
   if (!e || p.includes('Period setting:')) return p
   let t = p.replace(TRAVA_VAGA, '').replace(/\s+$/, '')
-  if (!ROUPA_DO_AUTOR.test(textoDoPedido)) t = t.replace(/Named characters? in this shot: [^—]+—/giu, (m) => trocaRoupa(m, e))
+  if (!ROUPA_DO_AUTOR.test(textoDoPedido)) t = t.replace(/Named characters? in this shot: [^—]+—/giu, (m) => trocaRoupa(m, e, preservar))
   const gente = !p.includes(SEM_GENTE) && (visual == null || visualMostraPessoa(visual) || TEM_GENTE.test(visual)) // cena de bicho, comida ou objeto leva só a época, sem gente vestida
   const linha = `${/[.!?;]$/.test(t) ? '' : '.'} Period setting: ${e.nome}.${gente ? ` People in the shot wear period-accurate ${e.rotulo} clothing true to their own place and role${e.roupa ? `, such as ${e.roupa}` : ''}, with period props.` : ''}`
   return t + linha

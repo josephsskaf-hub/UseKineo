@@ -83,6 +83,7 @@ const ROUPA_NA_LINGUA = [/(?<![\p{L}])(?:ein|eine|einen|einem|der|die|das|den|de
 /** A loja, a fábrica e o bolso não são a roupa: "in a coat factory", "a hat shop". */
 const DE_COISA = pal('shops?|stores?|factory|factories|company|companies|designers?|makers?|racks?|hooks?|closets?|boutiques?|brands?|models?|sellers?|salesm[ae]n|store|departments?|hangers?')
 const temRoupa = (t: string) => { const m = ROUPA.exec(t); return ROUPA_NA_LINGUA.some((re) => re.test(t)) || (!!m && !(DE_COISA.exec(t.slice(m.index + m[0].length))?.index === 1 && !ROUPA.test(t.slice(m.index + m[0].length)))) }, temCabelo = (t: string) => CABELO.test(t)
+export { temRoupa as temRoupaEscrita3112 }
 /** A frase até onde ela ainda descreve: para no verbo da cena e na oração seguinte, sem deixar ligação solta no fim. */
 const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '').replace(FAZENDO, '')).replace(/^(?:and|e|y|et|und)\s+/iu, '').replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
 const semArtigo = (t: string) => t.replace(new RegExp('^' + ARTIGO + '\\s+', 'iu'), '')
