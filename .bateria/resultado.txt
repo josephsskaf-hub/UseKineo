@@ -1,0 +1,20 @@
+execucao 53057446904 · tipos success · montagem success
+
+## RESUMO
+total 17 · verdes 15 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-k4-faixa-teto-0511.mjs
+test-motor-15s-1510.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
