@@ -11351,11 +11351,13 @@ export default function GenerateClient({
         if (res.status === 422 && data?.reason === 'free_films_full_today' && data.refunded === true && data.saved === true) {
           if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
           try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* apenas o saldo na tela */ }
-          const roteiro = { ...dispatchedDraft, text: trimmed, verbatim: true }
+          // A caixa de amanhã mostra só o que a pessoa lê, sem as marcas de cena do roteiro.
+          const textoLimpo = cleanScriptPreview(trimmed) || trimmed
+          const roteiro = { ...dispatchedDraft, text: textoLimpo, verbatim: true }
           guardarFilmeAdiado(initialUserId, original, roteiro)
           generationAttemptRef.current = null
           confirmouNaRevisaoRef.current = 0
-          pararNaCaixa(cleanScriptPreview(trimmed) || trimmed)
+          pararNaCaixa(textoLimpo)
           structuredScriptRef.current = trimmed
           ideiaDoPlanoRef.current = original
           setScriptMode(scriptMode)

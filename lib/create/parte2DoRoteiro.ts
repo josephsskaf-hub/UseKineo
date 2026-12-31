@@ -100,5 +100,6 @@ function parte2DoTexto(owner: string | null | undefined, texto: string): GuestFi
 export function esquecerParte2(owner: string | null | undefined, texto: string): void {
   // Só o registro daquele texto: outro texto guardado na mesma conta continua lá, mesmo que um comece igual ao outro.
   const limpo = semCamera(texto)
-  for (const onde of [chave, chaveInteiro, chaveAdiado]) for (const r of registros(owner, onde)) if (limpo === semCamera(r.draft.text)) try { r.apagar() } catch { /* sem armazenamento */ }
+  // O adiado também sai pela ideia: quem vai aos planos e volta filma a partir dela.
+  for (const onde of [chave, chaveInteiro, chaveAdiado]) for (const r of registros(owner, onde)) if (limpo === semCamera(r.draft.text) || (onde === chaveAdiado && limpo === semCamera(r.parte1))) try { r.apagar() } catch { /* sem armazenamento */ }
 }

@@ -228,24 +228,32 @@ const ui = read(client)
 assert.ok(ui.indexOf("data?.reason === 'free_films_full_today'") < ui.indexOf("data?.reason === 'dialogue_not_possible'", ui.indexOf("fetch('/api/generate-video-cinematic'")))
 assert.ok(ui.includes("editorPlansHref(destino, initialUserId, 'film', id)") && ui.includes('showFilmPlan && !filmeAdiado'))
 // Execute the real client refusal and callbacks, including the existing opaque pricing receipt.
-async function editor(click, stale = false) {
-  const tab = abrir({ fontes: langStub('en') })
+async function editor(click, stale = false, tela = ui, gaveta = {}) {
+  const tab = abrir({ fontes: { ...langStub('en'), ...gaveta } })
   window.location.origin = 'https://example.org'
-  let state, phase
+  let state, phase, naCaixa
   const dispatchedDraft = { ...pedido, text: 'My idea', verbatim: false }
   const env = {
     res: { status: 422 }, data: full, initialUserId: id, dispatchOwner: id, currentUserIdRef: { current: id },
     generationAttemptRef: { current: stale ? 'different' : 'film-3012' }, cinematicGenerationId: 'film-3012',
-    dispatchedDraft, trimmed: 'My script', original: dispatchedDraft.text, scriptMode: 'ai',
+    dispatchedDraft, trimmed: 'HOOK (0-4s): [Pexels: old lighthouse] My script', original: dispatchedDraft.text, scriptMode: 'ai',
     guardarFilmeAdiado: tab.m('lib/create/parte2DoRoteiro').guardarFilmeAdiado,
     confirmouNaRevisaoRef: { current: 1 }, structuredScriptRef: { current: '' }, ideiaDoPlanoRef: { current: '' },
-    pararNaCaixa() {}, cleanScriptPreview: s => s, setPhase(p) { phase = p }, setScriptMode() {}, setFilmeAdiado(s) { state = s },
+    pararNaCaixa(s) { naCaixa = s }, cleanScriptPreview: s => s.replace(/\[Pexels:[^\]]*\]/g, '').replace(/^HOOK \([^)]*\):/, '').trim(), setPhase(p) { phase = p }, setScriptMode() {}, setFilmeAdiado(s) { state = s },
   }
-  await compile(slice(ui, "if (res.status === 422 && data?.reason === 'free_films_full_today'", "if (res.status === 422 && data?.motivo === 'conteudo'"), Object.keys(env))(env)
+  await compile(slice(tela, "if (res.status === 422 && data?.reason === 'free_films_full_today'", "if (res.status === 422 && data?.motivo === 'conteudo'"), Object.keys(env))(env)
   if (stale) { assert.equal(state, undefined); return }
   assert.equal(phase, 'script_preview')
   assert.equal(env.generationAttemptRef.current, null)
-  assert.equal(env.structuredScriptRef.current, 'My script')
+  assert.equal(env.structuredScriptRef.current, 'HOOK (0-4s): [Pexels: old lighthouse] My script')
+  // O que volta amanhã é o texto que a pessoa lê, e some depois do filme pelos dois botões: pelo texto da caixa ou pela ideia que voltou dos planos.
+  const guardado = tab.m('lib/create/parte2DoRoteiro')
+  assert.equal(naCaixa, 'My script')
+  assert.equal(guardado.filmeAdiadoGuardado(id).draft.text, 'My script')
+  guardado.esquecerParte2(id, 'another idea')
+  assert.ok(guardado.filmeAdiadoGuardado(id))
+  guardado.esquecerParte2(id, click ? 'My script' : 'My idea')
+  assert.equal(guardado.filmeAdiadoGuardado(id), null)
   assert.equal(env.ideiaDoPlanoRef.current, 'My idea')
   assert.equal(state.aberto, true)
   const planCode = slice(ui, 'planos={() => {\n          setFilmeAdiado', '}} />}').replace('planos={() => {', '')
@@ -320,6 +328,10 @@ for (const [a,b] of [['const cheio = gratis3012 ?', 'const cheio = !novaTentativ
   await assert.rejects(() => suite(change(source, a, b)), assert.AssertionError, a)
   killed++
 }
+await assert.rejects(() => editor(1, false, change(ui, 'text: textoLimpo, verbatim: true', 'text: trimmed, verbatim: true')), assert.AssertionError)
+const parte2 = 'lib/create/parte2DoRoteiro.ts'
+await assert.rejects(() => editor(0, false, ui, { [parte2]: change(read(parte2), 'onde === chaveAdiado && limpo === semCamera(r.parte1)', 'false') }), assert.AssertionError)
+killed += 2
 await assert.rejects(() => mount({ [sheet]: change(read(sheet), 'escolher(planos)', 'escolher(guardar)') }), assert.AssertionError)
 await assert.rejects(() => arrival({ 'app/perrengue/page.tsx': change(read('app/perrengue/page.tsx'), "'utm_medium'", "'utm_content'") }), assert.AssertionError)
 console.log('OK', killed + 2, 'mutants rejected')
