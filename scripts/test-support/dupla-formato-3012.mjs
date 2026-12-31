@@ -1,6 +1,20 @@
 // KINEO-DUPLA-3-3012 — os guardiões antigos respondem no formato da chamada antiga (speakers + shots). Quando o escritor pede só as quatro falas, a MESMA resposta vira esse formato:
 // quem fala vira A ou B, a deixa vira a ação, a linha vira o texto. Idade, papel, aparência e nome somem, porque o modelo não os escreve mais.
 export const pedeAsFalas = (corpo) => corpo?.response_format?.json_schema?.name === 'falas_da_dupla'
+// Só nos transportes simulados que receberam o novo esquema da dupla.
+export const gestosDaProva = ['lean_back', 'point', 'freeze', 'recoil']
+export function comGestosPedidos(corpo, resposta) {
+  const props = corpo.response_format?.json_schema?.schema?.properties
+  if (props?.shots?.items?.required?.includes('reaction'))
+    return { ...resposta, shots: resposta.shots.map((s, i) => ({ ...s, reaction: gestosDaProva[i] })) }
+  if (!props?.shot1?.required?.includes('reaction')) return resposta
+  const r = { ...resposta }
+  gestosDaProva.forEach((reaction, i) => {
+    const chave = 'shot' + (i + 1)
+    r[chave] = { ...r[chave], reaction }
+  })
+  return r
+}
 export function noFormatoPedido(corpo, antiga) {
   if (!pedeAsFalas(corpo)) return antiga
   const [, a, b] = corpo.messages[1].content.toLowerCase().split('\n')

@@ -1033,8 +1033,9 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId, generationId: genId,
           motivo, ids: requestIds, models, allFailed: false, completed: rastroDaColeta.prontas,
           // Se o POST de reserva falhou, o ID ainda pode ser do Omni. Só o próprio motor confirma seu fim.
-          failed: trialAdvance?.motivo === 'conteudo' && requestIds.length === 1 && requestIds[0] &&
-            (models[0]?.startsWith('kling/v4/') || (trialAdvance.claim.response?.kling4_trial as { gemini_queda?: { motivo?: string } } | undefined)?.gemini_queda?.motivo === 'recusa')
+          failed: trialAdvance?.falhaKling ? [trialAdvance.falhaKling]
+            : trialAdvance?.motivo === 'conteudo' && requestIds.length === 1 && requestIds[0] &&
+            (trialAdvance.claim.response?.kling4_trial as { gemini_queda?: { motivo?: string } } | undefined)?.gemini_queda?.motivo === 'recusa'
             ? [{ requestId: requestIds[0], model: models[0] }]
             : [...rastroDaColeta.falhas, ...(blocoPerdido2612 ? rastroDaColeta.mortasPorIdade ?? [] : []) /* KINEO-BLOCO-PERDIDO-2612 */].map(f => ({ requestId: f.requestId, model: f.model })) })
         if (blocoPerdido2612 && finalized.closed) await writeServerEvent({ name: BLOCO_PERDIDO_EVENTO_2612, userId, path: '/api/cron/finish-stranded-renders', sessionId: genId, metadata: { generation_id: genId, prontos: collected.done, total: collected.total, devolvido: finalized.refunded } }) // KINEO-BLOCO-PERDIDO-2612

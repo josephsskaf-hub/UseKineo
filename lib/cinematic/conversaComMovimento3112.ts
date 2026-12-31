@@ -1,0 +1,86 @@
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+
+type Modo = 'off' | 'internal' | 'public'
+export const CONVERSA_COM_MOVIMENTO_3112: Modo = 'internal'
+
+export function conversaComMovimento3112(email: string | null | undefined, comoCliente: unknown, pedido: unknown, modo: Modo = CONVERSA_COM_MOVIMENTO_3112) {
+  return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && (comoCliente !== true || pedido === true))
+}
+
+// A ausência dos dois campos é o padrão vertical do Studio. Não herdar uma conversão do ensaio.
+export function vertical3112({ aspect, aspect_ratio }: { aspect?: unknown; aspect_ratio?: unknown }) {
+  return (aspect ?? '9:16') === '9:16' && (aspect_ratio ?? '9:16') === '9:16'
+}
+
+// Uma linha por intenção. Colunas na ordem pessoa, bicho, ave, objeto sem membros.
+const gestos = {
+  lean_back: ['leans back', 'leans back on its haunches', 'leans back with wings tucked', 'tilts backward'],
+  lean_in: ['leans forward', 'leans forward on its forepaws', 'leans forward with wings tucked', 'tilts forward'],
+  fold_arms: ['folds both arms', 'tucks both front paws close', 'folds both wings tight', 'draws upright and holds still'],
+  shake_head: ['shakes their head', 'shakes its head', 'shakes its head', 'twists twice in place'],
+  shrug: ['shrugs both shoulders', 'hunches its shoulders', 'lifts both wings slightly', 'bobs up and settles'],
+  step_back: ['takes a short step back in place', 'shifts its weight onto its hind paws', 'rocks back on its feet', 'rocks backward and settles'],
+  wide_eyes: ['widens both eyes', 'widens both eyes', 'widens both eyes', 'pops upright in surprise'],
+  look_back: ['turns their face slightly then looks back', 'turns its head slightly then looks back', 'turns its head slightly then looks back', 'pivots slightly then turns back'],
+  freeze: ['freezes mid-gesture', 'freezes with one paw raised', 'freezes with wings half raised', 'freezes mid-tilt'],
+  stamp: ['stamps one foot in place', 'stamps one front paw in place', 'taps one foot in place', 'bounces once in place'],
+  brows_up: ['raises both eyebrows', 'lifts its chin', 'raises its head', 'tips upward'],
+  point: ['points at the speaker', 'points one paw at the speaker', 'angles one wing toward the speaker', 'angles toward the speaker'],
+  hand_on_hip: ['plants one hand on their hip', 'braces its front paws apart', 'holds one wing akimbo', 'tilts to one side and holds'],
+  look_down: ['slowly looks down', 'slowly lowers its head', 'slowly lowers its head', 'slowly tips downward'],
+  double_take: ['does a quick double take', 'tilts its head twice', 'tilts its head twice', 'rocks twice in place'],
+  recoil: ['recoils in place', 'draws its head back sharply', 'pulls its head back sharply', 'snaps backward in place'],
+} as const
+export type Reacao3112 = keyof typeof gestos
+const codigos = Object.keys(gestos) as Reacao3112[]
+export const gestoSilencioso3112 = (valor: unknown): valor is Reacao3112 =>
+  typeof valor === 'string' && (codigos as string[]).includes(valor)
+
+export const movimentoDoEscritor3112 = (campo: 'action' | 'cue') =>
+  `Exactly one speaker per shot. In "${campo}" give the speaker a clear move or a whole-body gesture with a story prop while speaking, never just a feeling. Move within the same side in shot1 and make the gesture big in shot3. ` +
+  `For the silent listener choose one "reaction" code per shot from ${codigos.join(', ')}. Use four different codes. Save the strongest reaction for shot4, only after the last word. `
+
+export function comReacao3112(cena: { required: readonly string[]; properties: object }) {
+  return { ...cena, required: [...cena.required, 'reaction'], properties: { ...cena.properties, reaction: { type: 'string', enum: codigos } } }
+}
+
+// A marca atravessa o editor. Uma segunda marca também invalida o sufixo inteiro.
+export const MARCA_REACAO_3112 = '; listener '
+export function separarReacao3112(marca: string) {
+  const i = marca.search(/;\s*listener\b/i)
+  const codigo = i < 0 ? '' : marca.slice(i).replace(/^;\s*listener\b\s*/i, '').trim()
+  return { cena: i < 0 ? marca : marca.slice(0, i), reacao: gestoSilencioso3112(codigo) ? codigo : undefined }
+}
+
+export function limparMarcas3112(roteiro: string) {
+  return roteiro.replace(/\[\s*pexels\b[^\]]*\]/gi, trecho => {
+    const { cena, reacao } = separarReacao3112(trecho.slice(0, -1))
+    return cena + (reacao ? MARCA_REACAO_3112 + reacao : '') + ']'
+  })
+}
+
+// No roteiro só gravamos escolhas válidas. No motor, até cenas sem marca ganham direção local.
+export function reacoes3112(valores: readonly unknown[], preencher = false) {
+  const usadas = new Set<Reacao3112>()
+  return valores.slice(0, 4).map((valor, i) => {
+    if (!preencher && !gestoSilencioso3112(valor)) return undefined
+    let pos = gestoSilencioso3112(valor) ? codigos.indexOf(valor) : i === 3 ? codigos.length - 1 : i
+    while (usadas.has(codigos[pos])) pos = (pos + 1) % codigos.length
+    usadas.add(codigos[pos])
+    return codigos[pos]
+  })
+}
+
+export function quadroEmMovimento3112(k: number, fala: string, escuta: string, reacao: Reacao3112, boca: string, humano: boolean) {
+  const quadro = [
+    `Medium-wide full-body two-shot. ${fala} moves forward on the same side while speaking.`,
+    `Closer medium two-shot. Slowly push in toward ${fala}.`,
+    `Low-angle two-shot. ${fala} makes a sweeping whole-body gesture toward ${escuta}.`,
+    'Tightest two-shot, both faces and upper bodies clear. Include the full reaction in frame.',
+  ][k]
+  const coluna = boca === 'face still' ? 3 : boca === 'beak closed' ? 2 : humano ? 0 : 1
+  const gesto = gestos[reacao][coluna]
+  return `${quadro} Keep both characters in frame throughout. ${fala} faces the camera while speaking. ` +
+    (k === 3 ? 'Only after the last word, ' : '') + `${escuta} ${gesto}, ${boca}. ` +
+    (k === 3 ? 'Make this the strongest reaction and hold it until the cut. ' : 'Keep the reaction subtle. ')
+}

@@ -12,7 +12,8 @@ import { candidatoLeitor3012, impedimento3012, lerElenco3012, type ChamarLeitor3
 import { genteDaDupla3012, romanceComParente3012, riscoDeReducao3012, riscoNaDupla3012 } from '@/lib/cinematic/genteDaDupla3012'
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
-import { conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
+import { comReacao3112, reacoes3112, separarReacao3112, MARCA_REACAO_3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
+import { FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { conversaExplicita3112, corrida3112, type Medidas3112 } from './falasMelhores3112'
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
@@ -763,7 +764,7 @@ export type ChamarModelo = (corpo: { model: string; temperature: number; max_tok
 export async function escreverDialogo2511(args: {
   ideia: string; segundos: number; chamar: ChamarModelo; leitor?: ChamarLeitor3012; casa?: boolean; agora?: () => number
   prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean; dupla?: boolean
-  realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
+  movimento?: boolean; realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
   sol?: (() => object) | null // ausente = fora do ensaio, null = controle da casa
   anteriores?: string; parRealista?: readonly string[]
 }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
@@ -834,14 +835,28 @@ export async function escreverDialogo2511(args: {
     elenco = elencoDosDois3012(textoDaHistoria, lidos, cast === 'reader')
   }
   if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }
-  const manterDois = dupla
+  const parNaFoto = !bicho && !!(args.realisticEpisode || ideiaComDupla2812(args.ideia) || conversaExplicita3112(args.ideia))
+  const movimento = args.movimento === true && !plano && args.segundos === 15 && (dupla || parNaFoto)
+  const manterDois = dupla || movimento
   const original = (bicho ? pedidoDeUmPersonagem2412(args.ideia, args.segundos, plano, dupla) : regua === 'cliente' ? pedidoDoDialogoDoCliente2511(args.ideia, args.segundos, plano) : pedidoDoDialogo2511(args.ideia, args.segundos)).messages
   if (args.realisticEpisode) original[0].content += ' Only the two adults described at the start of the idea speak. Show anyone else silently.'
-  const formato = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
+  const base = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
+  const formatoComReacoes = () => {
+    const { schema } = base.json_schema, { shots } = schema.properties
+    return { ...base, json_schema: { ...base.json_schema, schema: { ...schema, properties: {
+      ...schema.properties, shots: { ...shots, items: comReacao3112(shots.items) },
+    } } } }
+  }
+  const formato = movimento ? formatoComReacoes() : base
+  if (movimento) original[0].content = original[0].content.replace('"cue": string,', '"cue": string, "reaction": string,') + ' ' + movimentoDoEscritor3112('cue')
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   type Pronto = { script: string; dialogo: Dialogo2511; marcas: number }
-  const ler = (raw: string, pronto: Elenco3012 | null = null): Pronto | { motivo: RelatoDoDialogo2511['motivo']; falante?: string } => {
+  const travas = {
+    menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
+    figura: (t: string) => figuraNoDialogo2511('', t) || desenhoFamoso2412(t) || conhecidoNoDesenho2412(t),
+  }
+  const conferir = (raw: string, pronto: Elenco3012 | null, comReacoes: boolean): Pronto | { motivo: RelatoDoDialogo2511['motivo']; falante?: string } => {
     let bruto = raw, historia: string | undefined, papeis: string[] = [], apostos: Array<{ rotulo: string; aposto: string }> = []
     if (regua === 'cliente') { // volta 5: cada falante com papel da ideia, nome só da ideia, adulto provado ou não humano
       const f = pronto ? { raw, historia: pronto.historia, papeis: pronto.fichas.filter((x) => x.semNome).map((x) => x.rotulo), apostos: pronto.fichas.map(({ rotulo, aposto }) => ({ rotulo, aposto })) } : falantesDoCliente2511(raw, textoDaHistoria, undefined, bicho, dupla)
@@ -856,7 +871,7 @@ export async function escreverDialogo2511(args: {
     if ('motivo' in c) return { motivo: c.motivo }
     if (manterDois && (c.dialogo.secoes.some((s) => new Set(s.falas.map((l) => l.nome)).size !== 1)
       || new Set(c.dialogo.secoes.map((s) => s.falas[0].nome)).size !== 2)) return { motivo: 'falas_na_secao' }
-    if (historia && manterDois) {
+    if (historia && dupla) {
       const cru = roteiroDoDialogo2511(c.dialogo)
       if (deOficio && formasDaIdeia2412(cru).some(riscoNaDupla3012)) return { motivo: 'menor' }
       if (dizFilhote2412(tamanhoNasFalas3012(cru, c.dialogo)) || menorNaIdeiaDoCliente2412(cru) || /\bschools?\b/i.test(cru) || escritaNaoLatina2511(cru)) return { motivo: 'menor' }
@@ -868,6 +883,16 @@ export async function escreverDialogo2511(args: {
     if (apostos.length) { const cues = cuesComAparencia2412(c.dialogo.secoes.map((s) => s.cue), apostos); c.dialogo.secoes.forEach((s, i) => { s.cue = cues[i] }) } // KINEO-DIALOGO-VIRA-FALA-2412: idade e aparência na 1ª marca de cada um
     if (regua === 'cliente' && c.dialogo.falantes.length > 1 && menorNoDialogo2511('', deOficio ? args.ideia : textoDaHistoria)) return { motivo: 'menor' } // o filme de duas pessoas lê a ideia crua: melhor contar agora
     if (regua === 'casa') c.dialogo = semNomeFamosoInventado2512(c.dialogo, args.ideia) // KINEO-QUADRO-FALADO-2512: o do cliente só usa nome da ideia
+    // Só depois das fichas e da direção. A reação nunca participa das contagens nem da escolha de quem fala.
+    // Uma marca embutida na própria ação não pode substituir o campo do schema.
+    if (movimento) c.dialogo.secoes.forEach(s => { s.cue = separarReacao3112(s.cue).cena })
+    if (comReacoes) {
+      const planos = (JSON.parse(bruto) as { shots: { reaction?: unknown }[] }).shots
+      const reacoes = reacoes3112(planos.map(p => p?.reaction))
+      c.dialogo.secoes.forEach((s, i) => {
+        if (reacoes[i]) s.cue += MARCA_REACAO_3112 + reacoes[i]
+      })
+    }
     const script = roteiroDoDialogo2511(c.dialogo)
     // volta 6: o rótulo que veio do PAPEL volta à caixa baixa da ideia antes da régua de figura ("Pirate Captain" com maiúscula a régua lê como nome)
     if (figuraNoDialogo2511(args.ideia, papeis.reduce((s, p) => s.split(p).join(p.toLowerCase()), script))) return { motivo: 'figura' } // T1: o nome que ele escolheu ou o que a fala cita
@@ -879,6 +904,11 @@ export async function escreverDialogo2511(args: {
     if (dupla && c.dialogo.secoes.flatMap(s => s.falas).reduce((n, f) => n + palavras(f.fala), 0) < limites.min) return { motivo: 'curto' }
     if (pronto) { const recusa = recusaDoFilme3012(script, args.ideia); if (recusa) return { motivo: recusa } } // KINEO-DUPLA-3-3012
     return { script, dialogo: c.dialogo, marcas: c.marcas }
+  }
+  const ler = (raw: string, pronto: Elenco3012 | null = null) => {
+    const resultado = conferir(raw, pronto, movimento)
+    // Se a combinação com o resto da cena esbarrar numa trava final, reconfira o mesmo roteiro sem gestos.
+    return movimento && 'motivo' in resultado && raw.includes('"reaction"') ? conferir(raw, pronto, false) : resultado
   }
   const entrega = (r: { script: string; dialogo: Dialogo2511; marcas: number }) => { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
   const sobraDoPrazo = (): number => Math.floor(t0 + prazo - agora())
@@ -895,17 +925,14 @@ export async function escreverDialogo2511(args: {
     elenco = null // o rótulo ou a folha não coube nas réguas: quem lê é o modelo
   }
   if (dupla && !elenco && DUPLA_PELO_CODIGO_3012 === 'on') cast = 'model' // com a chave em 'off', o evento é o de antes
-  const travas = {
-    menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
-    figura: (t: string) => figuraNoDialogo2511('', t) || desenhoFamoso2412(t) || conhecidoNoDesenho2412(t),
-  }
+  const formatoDaDupla = movimento ? FORMATO_MOVIMENTO_3112 : FORMATO_DAS_FALAS_3012
   const comElenco = async (falado: Elenco3012, chamar: ChamarModelo) => {
     // Só no caminho "codigo", com a ideia inteira conferida acima. Preserva o leitor antigo, os ofícios e o elenco assinado.
     const segundaChance = leitor && cast === 'code' && !deOficio && !args.returning
     // A classificação vale para o elenco inteiro, mesmo com outros erros entre duas respostas.
     let figuraClassificada = false
     const semFigura = 'Do not mention any real person, brand, film, song or known character.'
-    const conversa = pedidoDasFalas3012(args.ideia, falado)
+    const conversa = pedidoDasFalas3012(args.ideia, falado, undefined, movimento)
     let recado: unknown[] = conversa, fimDaLinha: RelatoDoDialogo2511['motivo'] = 'chamada', bom: Pronto | null = null, curta: Pronto | null = null
     for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
       const resta = sobraDoPrazo()
@@ -913,8 +940,8 @@ export async function escreverDialogo2511(args: {
       if (vez > 1 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
       tentativas = vez
       let raw: string | null = null
-      try { raw = await chamar({ model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700, response_format: FORMATO_DAS_FALAS_3012, messages: recado }, Math.min(resta, PRAZO_DA_CHAMADA_3012_MS)) } catch { raw = null }
-      const lida = typeof raw === 'string' ? lerFalas3012(raw, falado, limites, travas) : null
+      try { raw = await chamar({ model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700, response_format: formatoDaDupla, messages: recado }, Math.min(resta, PRAZO_DA_CHAMADA_3012_MS)) } catch { raw = null }
+      const lida = typeof raw === 'string' ? lerFalas3012(raw, falado, limites, travas, movimento) : null
       if (lida && 'recusa' in lida) {
         recusados.push(raw as string); motivos.push(lida.recusa); motivo1 ??= lida.recusa
         if (segundaChance && lida.recusa === 'figura' && !figuraClassificada) {
@@ -993,7 +1020,6 @@ export async function escreverDialogo2511(args: {
 
   const atual = (chamar = args.chamar) => elenco ? comElenco(elenco, chamar) : semElenco(original, chamar)
   if (args.sol === undefined || plano || args.segundos !== 15) return atual()
-  const parNaFoto = !bicho && (args.realisticEpisode || ideiaComDupla2812(args.ideia) || conversaExplicita3112(args.ideia))
   if (!dupla && !parNaFoto) return atual()
   if (args.sol === null) {
     const inicio = agora()
@@ -1005,10 +1031,12 @@ export async function escreverDialogo2511(args: {
   // Só o escritor antigo tem correções, contadores e reservas. Os dois novos
   // passam pelos mesmos leitores, uma vez, sem escrever no estado dele.
   const regra = conversa3112(args.ideia, !!(args.returning || args.realisticEpisode))
-  const pedido = elenco ? pedidoDasFalas3012(args.ideia, elenco, regra) : original.map(m => ({ ...m }))
+  const pedido = elenco ? pedidoDasFalas3012(args.ideia, elenco, regra, movimento) : original.map(m => ({ ...m }))
   if (!elenco) pedido[0].content += ' ' + regra
   lembrar(pedido)
   const valida = (d: Dialogo2511) => d.falantes.length === 2 &&
+    // Na corrida, só vence quem conservou um código do cardápio por cena após todas as travas.
+    (!movimento || d.secoes.every(s => separarReacao3112(s.cue).reacao !== undefined)) &&
     d.secoes.every(s => s.falas.length === 1) && new Set(d.secoes.map(s => s.falas[0].nome)).size === 2 &&
     !args.parRealista?.some(nome => !d.falantes.includes(nome)) &&
     (!!elenco || falasValidas3112(d.secoes.map(s => s.falas[0].fala))) &&
@@ -1018,7 +1046,7 @@ export async function escreverDialogo2511(args: {
     })
   const lerNovo = (raw: string): Pronto | null => {
     if (elenco) {
-      const lida = lerFalas3012(raw, elenco, limites, travas)
+      const lida = lerFalas3012(raw, elenco, limites, travas, movimento)
       if ('recusa' in lida || !lida.bruto || lida.problemas.length) return null
       raw = lida.bruto
     }
@@ -1029,7 +1057,7 @@ export async function escreverDialogo2511(args: {
   const { valor, medidas, escritor, escritor_ms } = await corrida3112<Pronto>({
     agora, limiteAtual: t0 + prazo, direto: args.sol, chamar: args.chamar, ler: lerNovo,
     corpo: { model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700,
-      response_format: elenco ? FORMATO_DAS_FALAS_3012 : formato, messages: pedido },
+      response_format: elenco ? formatoDaDupla : formato, messages: pedido },
     atual: async chamar => {
       const r = await atual(chamar)
       motivoAtual = r.relato.motivo ?? 'formato'

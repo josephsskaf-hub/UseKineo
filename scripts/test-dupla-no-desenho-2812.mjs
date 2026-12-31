@@ -4,7 +4,7 @@ import { naCasa, fonteGit } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
+import { comGestosPedidos, gestosDaProva, noFormatoPedido } from './test-support/dupla-formato-3012.mjs'
 
 // Volta atrás com as duas chaves internas, com o código e também com a reserva.
 const soReserva = (p, s) => p === 'lib/cinematic/elencoDaDupla3012.ts' ? s.replace("DUPLA_PELO_CODIGO_3012 = 'on'", "DUPLA_PELO_CODIGO_3012 = 'off'") : s
@@ -222,14 +222,16 @@ function conferirCabeca(p, elenco) {
   assert.ok(p.includes('REFERENCES: The first reference image shows ' + elenco[0].nome + ' on the left and the second reference image shows ' + elenco[1].nome + ' on the right.'), p)
   assert.doesNotMatch(p, /with the lips in sync|\btheir\b/i)
 }
-function conferirPlano(p, elenco, r) {
+function conferirPlano(p, elenco, r, cenaDaCasa) {
   const fala = elenco[r], escuta = elenco[1 - r]
   const inicio = 'On the left, ' + elenco[0].canonica + '; on the right, ' + elenco[1].canonica + '. In this shot ' + fala.nome + ' speaks and ' + escuta.nome + ' listens. Main subject of this shot: ' + fala.nome + '.'
   assert.ok(p.split('hard cut): ')[1]?.startsWith(inicio), p)
   assert.doesNotMatch(p, /Identity:|Recurring characters|the orim is|aerial|wide shot|low-angle tracking shot|close-up|with the lips in sync|\btheir\b/i)
   for (const f of elenco) assert.equal(p.split(f.canonica).length, 2, p)
   assert.equal(p.split('Main subject of this shot:').length, 2, p)
-  assert.ok(p.includes('Medium shot with both characters in frame throughout') && p.includes(fala.nome + ' faces the camera while speaking.'), p)
+  const quadro = cenaDaCasa === undefined ? 'Medium shot with both characters in frame throughout'
+    : ['Medium-wide full-body two-shot', 'Closer medium two-shot', 'Low-angle two-shot', 'Tightest two-shot'][cenaDaCasa]
+  assert.ok(p.includes(quadro) && p.includes('both characters in frame throughout') && p.includes(fala.nome + ' faces the camera while speaking.'), p)
   assert.equal(p.split('Setting:').length, 2, p)
   assert.equal(p.match(/no readable text/gi)?.length, 1, p)
   assert.equal(p.match(/anywhere in the frame\b/gi)?.length, 1, p)
@@ -820,8 +822,8 @@ async function rota() {
   assert.match(cabeca, /Lila speaks in a high, light, quick.*Orim speaks in a low, deep, slow/)
   assert.equal(linhas.length, 4)
   for (const [i, linha] of linhas.entries()) {
-    conferirPlano(ensaio.planos[i], fichas, i % 2)
-    conferirPlano(linha, fichas, i % 2)
+    conferirPlano(ensaio.planos[i], fichas, i % 2, i)
+    conferirPlano(linha, fichas, i % 2, i)
     const acao = par.shots[i].cue
     assert.ok(linha.includes(acao) && ensaio.planos[i].includes(acao), linha)
     for (const item of [coelha.look, coruja.look]) assert.equal(linha.split(item).length, 2, linha)
@@ -872,7 +874,7 @@ async function roboPadeira() {
   assert.match(cabeca, /Robot speaks in a light metallic.*Baker speaks in a clear, natural adult cartoon woman's voice/)
   assert.equal(linhas.length, 4)
   for (const [i, linha] of linhas.entries()) {
-    conferirPlano(linha, elenco, i % 2)
+    conferirPlano(linha, elenco, i % 2, i)
     assert.ok(linha.includes(acoes[i]), linha)
     assert.ok(linha.includes(elenco[i % 2].nome + ' says: ' + frases[i]), linha)
   }
@@ -894,7 +896,7 @@ await contraprovas()
 async function rotaDoEscritor() {
   const pedir = async (email, extra = {}, resposta = par, enviados = []) => {
     const { load, NextRequest } = mundoDaRota({ source: naCasa, usuario: { id: '11111111-1111-4111-8111-111111111111', email },
-      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(noFormatoPedido(corpo, resposta)) } })
+      tabelas: {}, rpc: {}, rede: async () => null, ia: async (corpo) => { enviados.push(corpo); return JSON.stringify(comGestosPedidos(corpo, noFormatoPedido(corpo, resposta))) } })
     const body = { topic: ideia, language: 'en', engine: 'seedance', targetSeconds: 15, voice_mode: 'characters', dialogue_or_ask: true, ...extra }
     const r = await load('@/app/api/generate-script/route.ts').POST(new NextRequest('https://example.invalid/api/generate-script', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -921,7 +923,10 @@ async function rotaDoEscritor() {
   equals(enviados, antes.pedidos, 'rota da casa com um falante, corpo enviado ao escritor')
   const dupla = await pedir(casa)
   assert.equal(dupla.speakers, 2, JSON.stringify(dupla).slice(0, 180))
-  assert.equal(dupla.script, (await escrever(real, ideia, par)).script)
+  let cena = 0
+  const esperado = (await escrever(real, ideia, par)).script.replace(/\[Pexels:[^\]]*\]/g, trecho => trecho.slice(0,-1) + '; listener ' + gestosDaProva[cena++] + ']')
+  assert.equal(cena, 4)
+  assert.equal(dupla.script, esperado)
   const menor = structuredClone(par)
   menor.speakers[1].quem_fala = 'crianca'
   assert.equal((await pedir(casa, { dialogue_or_ask: undefined }, menor)).dialogueUnavailable, 'minor')

@@ -16,6 +16,7 @@ export type Kling4TrialAdvance = {
   claim: CinematicClaim
   url?: string
   motivo?: 'conteudo'
+  falhaKling?: { requestId: string; model: string }
 }
 
 /** Call only with a verified owner claim. A former Kling ID authorizes only its signed fallback generation. */
@@ -101,9 +102,15 @@ export async function advanceKling4TrialStatus(
   try { fallback = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, reason }) }
   catch { return { kind: 'pending', claim } }
   if (!fallback.ok || fallback.pending) return { kind: 'pending', claim: fallback.claim }
-  if (fallback.noAccepted && !fallback.claim.authorizedCompletedUrls.some(Boolean)) return {
-    kind: 'fallback_empty', claim: fallback.claim,
-    ...(motivo && !fallback.ambiguous && fallback.claim.falRequestIds[0] === requestId ? { motivo } : {}),
+  if (fallback.noAccepted && !fallback.claim.authorizedCompletedUrls.some(Boolean)) {
+    const atual = fallback.claim
+    if (kling4TrialEngineFromClaim(atual.response) !== 'kling4') return { kind: 'fallback_empty', claim: atual }
+    // Sem outro reserva, só a consulta desta rodada prova o fim do pedido.
+    // A releitura do fallback pode ter encontrado o recibo de outro motor.
+    if (reason !== 'provider_failed' || storedMarker?.fallback_started === true || fallback.ambiguous ||
+        atual.falRequestIds.length !== 1 || atual.falRequestIds[0] !== requestId || atual.falModels[0] !== claim.falModels[0] ||
+        kling4TrialVideoUrlFromClaim(atual.response)) return { kind: 'pending', claim: atual }
+    return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] }, ...(motivo ? { motivo } : {}) }
   }
   // A simultaneous completed-URL authorization can win the fallback CAS.
   if (kling4TrialEngineFromClaim(fallback.claim.response) === 'kling4') {

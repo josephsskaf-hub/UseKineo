@@ -8,7 +8,7 @@ import { naCasa, disponivel } from './test-support/dupla-abre-3012.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { noFormatoPedido, pedeAsFalas } from './test-support/dupla-formato-3012.mjs'
+import { comGestosPedidos, noFormatoPedido, pedeAsFalas } from './test-support/dupla-formato-3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
@@ -481,7 +481,7 @@ async function rotas(m) {
     return { json: await r.json(), status: r.status, enviados, evento: (tabelas.events ?? []).find((e) => e.name === 'dialogue_script_written')?.metadata }
   }
   for (const i of [0, 4, 7, 10]) { // com nome, dois iguais, com ofício, dois objetos
-    const ideia = reais.ideias[i], { json, evento, enviados } = await pedir(ideia, boa())
+    const ideia = reais.ideias[i], { json, evento, enviados } = await pedir(ideia, c => comGestosPedidos(c, boa()))
     // FALAS-MELHORES-3112: uma chamada de cada escritor, todas com o elenco do código.
     igual([json.speakers, json.voiceMode, evento?.cast, enviados.map(c => c.model)],
       [2, 'characters', 'code', ['gpt-4o', 'gpt-6.1-sol', 'gpt-6-luna']], ideia + ' ' + JSON.stringify(json).slice(0, 200))

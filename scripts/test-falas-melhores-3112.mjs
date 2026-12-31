@@ -238,14 +238,55 @@ const volta=await escrever(load,{...realista,S:trocado,U:foto,G:trocado})
 igual([volta.relato.escritor,volta.relato.sol_fim,volta.relato.gpt4o_fim],['luna-low','torta','torta'])
 for(const {c} of volta.novos) assert.ok(c.messages[1].content.includes(passado))
 assert.ok(!volta.velhos[0].c.messages[1].content.includes(passado))
+const gestos=['fold_arms','point','freeze','recoil']
+function animar(raw, codigos=gestos) {
+  const obj=JSON.parse(raw)
+  const cenas=obj.shots ?? gestos.map((_,i)=>obj['shot'+(i+1)])
+  cenas.forEach((c,i)=>{c.reaction=codigos[i]})
+  return JSON.stringify(obj)
+}
+function conferirMovimento(c, ligado) {
+  const props=c.response_format.json_schema.schema.properties
+  const cenas=props.shots?[props.shots.items]:gestos.map((_,i)=>props['shot'+(i+1)])
+  assert.equal(c.messages[0].content.includes('"reaction" code'),ligado)
+  for(const cena of cenas){
+    assert.equal(cena.required.includes('reaction'),ligado)
+    assert.equal('reaction' in cena.properties,ligado)
+    if(ligado) assert.ok(gestos.every(g=>cena.properties.reaction.enum.includes(g)))
+  }
+}
+async function movimentoNaCorrida(l) {
+  for(const [raw,extra] of [[boa,{}],[inteira,modelo],[foto,realista]]) {
+    const certa=animar(raw), falsa=animar(raw,['freeze; listener shrug',...gestos.slice(1)])
+    for(const [S,U,G,ganha] of [[certa,falsa,raw,'sol-low'],[falsa,certa,raw,'luna-low'],[raw,falsa,certa,'gpt-4o'],[falsa,raw,falsa,'nenhum']]){
+      const r=await escrever(l,{...extra,movimento:true,S,U,G})
+      for(const {c} of [...r.velhos,...r.novos]) conferirMovimento(c,true)
+      igual([r.relato.escritor,r.relato.sol_fim,r.relato.luna_fim,r.relato.gpt4o_fim],
+        [ganha,...[S,U,G].map(x=>x===certa?'ok':'torta')])
+      if(ganha==='nenhum') assert.equal(r.script,null)
+      else igual(r.dialogo.secoes.map(s=>s.cue.split('; listener ')[1]),gestos)
+    }
+  }
+  const r=await escrever(l,{movimento:true,s:7100,S:animar(boa),U:animar(daLuna),G:animar(antiga)})
+  igual([r.t,r.relato.escritor,r.relato.sol_fim],[7000,'luna-low','prazo'])
+  for(const ruim of [crianca,figura,outra,ordem]){
+    const x=animar(ruim)
+    const y=await escrever(l,{movimento:true,S:x,U:x,G:x})
+    assert.equal(y.script,null)
+  }
+}
+await movimentoNaCorrida(load)
+console.log('PASS reação conferida nos três escritores, desenho, elenco do modelo e episódio realista')
 function rota(email, fonte = (_,s)=>s, falha = false) {
   const mundo = mundoDaRota({
     usuario:{id:uid,email}, tabelas:{profiles:[{id:uid,email,plan:'creator',has_paid:true,video_credits:150}],
       videos:[{id:parent,user_id:uid,status:'completed',render_id:'film-one'}]},
     rpc:{}, rede:async()=>null, ia:async c=>{
       if (falha && c.reasoning_effort==='low') return '{"recusado":"texto privado"}'
-      if (c.response_format?.json_schema?.name==='dialogo_do_filme') return foto
-      return c.reasoning_effort==='low'?boa:antiga
+      const schema=c.response_format.json_schema
+      const raw=schema.name==='dialogo_do_filme'?foto:c.reasoning_effort==='low'?boa:antiga
+      const cena=schema.schema.properties.shots?.items ?? schema.schema.properties.shot1
+      return cena.properties.reaction ? animar(raw) : raw
     },
     source:(p,s)=>p==='lib/cinematic/claim.ts'?s.replace('if (!args.renderId) return { ok: true, claim: null }',
       "if(args.renderId==='film-one') return {ok:true,claim:"+JSON.stringify(claim)+"}; $&"):fonte(p,s),
@@ -283,8 +324,11 @@ for(const extra of [{como_cliente:true},{como_cliente:true,falas_melhores_3112:'
   assert.equal(a.evento.escritor,'gpt-4o')
   assert.ok(a.evento.escritor_ms>=0 && !('sol_ms' in a.evento) && !('rejected_text' in a.evento))
 }
-for (const extra of [{},{como_cliente:true,falas_melhores_3112:true},ep]) {
+for (const extra of [{},{como_cliente:true,falas_melhores_3112:true},{como_cliente:true,falas_melhores_3112:true,conversa_com_movimento_3112:true},ep]) {
   const {evento,bytes,calls} = await interno(extra)
+  const movimento=!extra.como_cliente || !!extra.conversa_com_movimento_3112
+  for(const c of calls) conferirMovimento(c,movimento)
+  assert.equal((bytes.match(/; listener /g)??[]).length,movimento?4:0)
   igual([evento.escritor,calls.length],['sol-low',3])
   assert.ok(evento.escritor_ms>=0 && bytes.includes(falas[3]))
   assert.doesNotMatch(JSON.stringify(evento),/rejected_text|vase|floor|Pip|Nori|got me again/)
@@ -313,7 +357,8 @@ for (const topic of reais) {
   calls.slice(1).forEach(conferir)
   assert.ok(calls[0].messages[1].content.includes(topic))
 }
-const controle = await interno({topic:reais[0],look:'photoreal',como_cliente:true})
+// Isole a troca do escritor mantendo a mesma direção de cena nos dois braços.
+const controle = await interno({topic:reais[0],look:'photoreal',como_cliente:true,conversa_com_movimento_3112:true})
 const queda = await rota(casa,undefined,true)({topic:reais[0],look:'photoreal'})
 igual([queda.bytes,queda.calls.slice(0,1)],[controle.bytes,controle.calls])
 igual([queda.evento.escritor,queda.evento.sol_fim,queda.evento.luna_fim,queda.evento.gpt4o_fim],['gpt-4o','torta','torta','ok'])
@@ -322,6 +367,8 @@ assert.doesNotMatch(JSON.stringify(queda.evento),/texto privado|rejected_text|pa
 console.log('PASS três ideias da casa no formato realista e queda sem texto')
 
 const mutantes = [
+  [escritor,'separarReacao3112(s.cue).reacao !== undefined','true',movimentoNaCorrida],
+  [escritor,'pedidoDasFalas3012(args.ideia, elenco, regra, movimento)','pedidoDasFalas3012(args.ideia, elenco, regra)',movimentoNaCorrida],
   [sol,'contaDaCasaExata(email)','true',portao],
   [sol,'pedido === true','!!pedido',portao],
   [sol,"novo('sol-low', sol)","novo('luna-low', sol)",sucesso],
