@@ -4,6 +4,8 @@ import { PortaDaConta } from '@/components/growth/PortaDaConta2912'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { Suspense } from 'react'
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+import { InternoNaAba3112 } from '@/components/create/InternoNaAba3112'
 import DashboardShell from './DashboardShell'
 import { readAnnualWelcomeBar } from '@/lib/billing/annualWelcomeBarServer' // KINEO-OFERTA-3H-0411
 // Push #423 — mobile users see a one-tap "Install app" banner (Android)
@@ -232,6 +234,7 @@ export default async function DashboardLayout({
       {user && <ActiveRenderPill />}
       {/* A linha de fim do teste fica no fluxo e usa a mesma chave por conta. */}
       {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
+      {user && isDryRunAccount(user.email) && <Suspense fallback={null}><InternoNaAba3112 dono={user.id} /></Suspense>}
       <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}>{children}</PortaDaConta>
       <WorkspaceSecondaryNotice>
         {user && <ReferralPromoBanner />}
