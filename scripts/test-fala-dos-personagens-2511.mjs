@@ -20,7 +20,7 @@ const PISO = 'lib/cinematic/roteiroFalado2511.ts', IDEIA = 'lib/meta95/ideiaNoEs
 const MOD = 'lib/cinematic/falaDosPersonagens2511.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts', COMPOSE = 'app/api/compose/route.ts', BUILDER = 'lib/compose.ts'
 const BUDGET = 'lib/kling4TrialBudget.ts', CLAIM = 'lib/cinematic/claim.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n')
-const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
+const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 || (body.como_cliente === true && contaDaCasaExata2511(user.email)) ? { como_cliente: true } : {}), ...(movimento3112 && body.conversa_com_movimento_3112 === true ? { conversa_com_movimento_3112: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
 const local = (f) => lf(readFileSync(f, 'utf8'))
 const daMain = (f) => { try { return lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { return null } }
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
@@ -364,7 +364,7 @@ const mutantes = [
   [MOD, "Only the lines written below are spoken, exactly as written${opcoes.dupla ? '' : ', with the lips in sync'}; no narrator, no other speech, no singing.", ''],
   [MOD, "    if (!p.endsWith(CAUDA_DA_BOCA_2511) || p.slice(0, -CAUDA_DA_BOCA_2511.length).includes('Mouth closed')) return { motivo: 'plano_sem_cauda' }\n", ''],
   [MOD, "    if (doPlano.some((l) => l.ref >= fotos.length || !refs.has(l.ref))) return { motivo: 'falante_fora_do_plano' }\n", ''],
-  [MOD, ".join(' ') : p.slice(0, -CAUDA_DA_BOCA_2511.length)", ".join(' ') : p"],
+  [MOD, ".join(' ') : gesto?.cena || p.slice(0, -CAUDA_DA_BOCA_2511.length)", ".join(' ') : gesto?.cena || p"],
   [MOD, "${quem[r]} listens with the mouth closed.", '${quem[r]} listens.'],
   [MOD, "nota >= 0.9 && inventadas", "nota >= 0.5 && inventadas"],
   // (equivalente: "m > 0" — sem falas a nota já é 0)

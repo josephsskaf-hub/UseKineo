@@ -386,6 +386,10 @@ export function buildKling4TrialInput(
       })
     }
   }
+  // Última barreira após todas as transformações, inclusive as guias internas.
+  for (const plano of envio.input.multi_prompt as Array<{ prompt: string }>) {
+    plano.prompt = cabeComProtecao2611(plano.prompt)
+  }
   return envio
 }
 
@@ -475,9 +479,11 @@ export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps)
     if (state.status !== 'COMPLETED') return processing
     const result = await get(base)
     if (!result.ok) return result.status === 422 || result.status === 400 ? { status: 'failed', url: null } : processing
-    const data = await result.json() as { video?: { url?: unknown }; error?: unknown }
+    const data = await result.json() as { request_id?: unknown; video?: { url?: unknown }; error?: unknown }
+    if (data.request_id !== undefined && data.request_id !== requestId) return processing
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
-    return url && !data.error ? { status: 'done', url } : { status: 'failed', url: null }
+    if (data.error) return { status: 'failed', url: null }
+    return url ? { status: 'done', url } : processing
   } catch { return processing }
 }
 
