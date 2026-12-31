@@ -179,7 +179,9 @@ const iAnalyze = client.indexOf('async function handleAnalyze(')
 const iUso = client.indexOf('readPastedDirectives(')
 check('11.2 a chamada existe', iUso > 0)
 check('11.3 a chamada está DENTRO de handleAnalyze', iUso > iAnalyze && iAnalyze > 0)
-const trecho = client.slice(iAnalyze, iAnalyze + 9000)
+const fim = client.indexOf('// ═══ KINEO-ORDEM-NARRADA-2026-09-07', iUso)
+check('11.3b fim do bloco das diretrizes', fim > iUso)
+const trecho = client.slice(iUso, fim)
 check('11.4 emite pasted_directives_detected', /pasted_directives_detected/.test(trecho))
 // reancorado KINEO-MOTOR-15S-1510: a sugestão passa pela regra do saldo (subidaQueOSaldoPaga) e o resultado vai ao setDuration — test-motor-15s-1510
 check('11.5 a sugestão de duração passa por setDuration',

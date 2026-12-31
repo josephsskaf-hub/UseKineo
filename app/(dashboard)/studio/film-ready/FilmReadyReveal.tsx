@@ -5,7 +5,10 @@ import { useMensagem } from '@/components/Maestro2912'
 // KINEO-FILME-PRONTO-0912 — a tela da revelação aberta pelo e-mail de filme pronto. Ver o cabeçalho de page.tsx.
 // O filme toca na estreia de sempre (PremiereResult: player, Download, Share) e a oferta da tela de pronto vem logo abaixo.
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { EpisodeSettings } from '@/lib/growth/episodeGuide'
+import FilmDirections from '@/components/library/FilmDirections'
+import ProximosEpisodios, { type Episodio } from '@/components/growth/ProximosEpisodios2512'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
@@ -28,6 +31,19 @@ export interface FilmeDaRevelacao {
   poster: string | null
   title: string
   seconds: number | null
+  settings?: EpisodeSettings
+}
+
+export function EmailDirections({ film }: { film: FilmeDaRevelacao }) {
+  const [season, setSeason] = useState<{ videoId: string; episodios: Episodio[] }>()
+  const settings = film.settings
+  if (settings?.voiceMode !== 'characters') return null
+  return <>
+    <ProximosEpisodios videoId={film.id} engine={settings.engine ?? 'seedance'} duration={settings.seconds ?? film.seconds ?? 0}
+      readOnly soBusca aoChegar={setSeason} />
+    <FilmDirections videoId={film.id} title={film.title} poster={film.poster} surface="delivery" settings={settings}
+      duration={film.seconds} episodios={season?.videoId === film.id ? season.episodios : undefined} />
+  </>
 }
 
 export default function FilmReadyReveal({ film, actor, requestedId, oferta, from, retryOwner, campaign }: {
@@ -147,6 +163,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
+      {mostrar && !retryOwner && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>
         <a href="/library" style={{ color: 'var(--muted2)' }}>{labels.films}</a>

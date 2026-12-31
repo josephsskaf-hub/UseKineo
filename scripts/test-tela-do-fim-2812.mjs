@@ -293,7 +293,16 @@ function ordem(fonte, ...marcos) {
     assert.ok(i >= 0, 'ordem: ' + marco)
   }
 }
-ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal', 'decideSexualContentRefusal(topicOriginal)', 'text: topicOriginal, language', 'detectPastedScript(topic)', 'escreverDialogo2511({ ideia: topic')
+ordem(escritor, 'const { pedido: topic, linhas } = separarTela2812(topicOriginal',
+  'decideSexualContentRefusal(topicOriginal)', 'if (sexual.refuse) {', 'return await recusar(400,',
+  'const parentPair = episodeDialogue', 'm.writerPair(supabase, user.id, body.series_text_parent)',
+  "if (parentPair === 'minor') return", 'const temaModerado = await moderateTopic(',
+  'text: topicOriginal, language', 'if (!temaModerado.ok) return await recusar(', 'detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)',
+  'const returning = alvoSegundos === 15 ? parentPair : null',
+  'const realisticPair = returning && !desenhado2412 ? returning : null',
+  'const story = realisticPair ?', "+ '\\n' + topic : topic",
+  'escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {})')
+assert.equal(escritor.match(/\bescreverDialogo2511\s*\(/g)?.length, 1, 'uma única entrada no escritor, depois das duas recusas')
 ordem(arquivo('app/api/analyze-idea/route.ts'), 'await moderateTopic(', 'prompt = separarTela2812(', 'const pedirUltimoPlano')
 ordem(arquivo('app/api/generate-broll-plan/route.ts'), 'const script = separarTela2812(', 'await brollEngine(input')
 ordem(nascer, 'prepararTela2812(body', 'body = tela2812.limpo', 'const promptRaw', 'decideSexualContentRefusal([prompt', 'tela2812?.linhas ?? []', 'await moderateTopic(', 'escreverIdeiaNoServidor(', 'cinematicRequestFingerprint({', 'tela_do_fim_2812: tela2812.linhas', 'response.tela_do_fim_2812 = tela2812.linhas', 'await completeCinematicClaim(')

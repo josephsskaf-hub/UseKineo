@@ -40,7 +40,7 @@ function moduleFromDisk(rel) {
 function setup(extra = {}, sf = null) {
   const log = { setters: [], events: [], failures: [], writes: [], analyzes: [], generates: 0, expands: 0, requests: [], focus: 0 }
   const b = {
-    phase: 'script_completion', mode: 'cinematic_ai', aiEngine: 'seedance', quality: 'cinematic_ai', duration: 60, language: 'en', inglesEscolhido2612: {}, prompt: 'An original idea', scriptMode: 'verbatim', authoring: false, expanding: false,
+    phase: 'script_completion', voiceMode: 'narrator', revisao3012: null, mode: 'cinematic_ai', aiEngine: 'seedance', quality: 'cinematic_ai', duration: 60, language: 'en', inglesEscolhido2612: {}, prompt: 'An original idea', scriptMode: 'verbatim', authoring: false, expanding: false,
     authoredScript: null, authoredStillShort: null, expandedScript: null, expandedDurationAdjustment: null, expandState: null,
     scriptTooShort: { speechSeconds: 2, targetSeconds: 60, missingWords: 80 }, analysis: { title: 'Fresh analysis' },
     generationInFlightRef: { current: true }, approvedCompletionRef: { current: false }, completionClickRef: { current: false }, activationAutoGenerateRef: { current: true }, onboardingAutoGenerateRef: { current: true },
@@ -122,12 +122,13 @@ async function checks() {
   await group('Ramos 422 reais', async () => {
     const gen = callable(functionNode(G, 'handleGenerate'))
     const shortBranches = nodes(gen, n => ts.isIfStatement(n) && n.expression.getText(G).includes('res.status === 422') && n.expression.getText(G).includes('narrationTooShort'))
-    const cinematic = shortBranches.find(n => !n.expression.getText(G).includes('fala_curta_cliente'))
+    const cinematic = shortBranches.find(n => n.expression.getText(G) === 'res.status === 422 && data?.narrationTooShort === true')
+    const revisao = shortBranches.find(n => n.expression.getText(G).includes('revisao3012'))
     const dialogue = shortBranches.find(n => n.expression.getText(G).includes('fala_curta_cliente'))
-    check(dialogue && cinematic && dialogue.pos < cinematic.pos, 'Fala literal tem prioridade sobre o autor automático')
+    check(dialogue && cinematic && revisao && dialogue.pos < revisao.pos && revisao.pos < cinematic.pos, 'Fala literal tem prioridade sobre o autor automático')
     if (dialogue && cinematic) {
-      const w = withInput({ res: { status: 422 }, data: { narrationTooShort: true, reason: 'fala_curta_cliente', missingWords: 3 }, trimmed: 'Keep my dialogue.' })
-      const wrapper = parse('literal.ts', 'async function handle(){' + dialogue.getText(G) + '\n' + cinematic.getText(G) + '\n globalThis.__fellThrough=true }')
+      const w = withInput({ res: { status: 422 }, data: { narrationTooShort: true, reason: 'fala_curta_cliente', missingWords: 3 }, revisao3012: { colado: true }, trimmed: 'Keep my dialogue.' })
+      const wrapper = parse('literal.ts', 'async function handle(){' + dialogue.getText(G) + '\n' + revisao.getText(G) + '\n' + cinematic.getText(G) + '\n globalThis.__fellThrough=true }')
       await invoke(wrapper, 'handle', w)
       check(!w.box.__fellThrough && w.b.prompt === 'Keep my dialogue.' && w.b.phase === 'idle' && w.b.scriptMode === 'verbatim' &&
         w.b.dialogueEditHint === 'Add about 3 more spoken words.' && w.b.error === null &&
@@ -204,14 +205,17 @@ async function checks() {
 
   await group('C1: aceite, duração e nova tentativa', async () => {
     for (const [name, field] of [['acceptAuthoredScript', 'authoredScript'], ['acceptExpandedScript', 'expandedScript']]) {
-      const text = 'The exact script visible to the customer.'
-      const w = withInput({ [field]: text, expandedDurationAdjustment: name === 'acceptExpandedScript' ? { requestedSeconds: 60, effectiveSeconds: 35 } : null })
-      await invoke(G, name, w)
-      await invoke(G, name, w)
-      const accepted = w.log.analyzes[0]
-      check(w.log.analyzes.length === 1 && accepted[0] === text && accepted[1].completionApproved === true && accepted[1].skipPreview === true && accepted[1].scriptModeOverride === 'verbatim' && w.box.structuredScriptRef.current === text, name + ': só o clique aprova exatamente o texto mostrado')
-      check(w.log.generates === 0 && w.log.setters.some(([n, v]) => n === 'setScriptMode' && v === 'verbatim'), name + ': análise vem antes do envio e modo literal é preservado')
-      if (name === 'acceptExpandedScript') check(accepted[1].targetSeconds === 35 && w.log.setters.some(([n, v]) => n === 'setDuration' && v === 35), 'Expansão 60→35s: duração visível persistida no estado E no override da análise')
+      for (const [voiceMode, expected] of [['narrator', 'ai'], ['characters', 'verbatim']]) {
+        const text = 'The exact script visible to the customer.'
+        const w = withInput({ voiceMode, [field]: text, expandedDurationAdjustment: name === 'acceptExpandedScript' ? { requestedSeconds: 60, effectiveSeconds: 35 } : null })
+        compiledFunction(G, functionNode(G, 'modoDaConclusao3012'), w)
+        await invoke(G, name, w)
+        await invoke(G, name, w)
+        const accepted = w.log.analyzes[0]
+        check(w.log.analyzes.length === 1 && accepted[0] === text && accepted[1].completionApproved === true && accepted[1].skipPreview === true && accepted[1].scriptModeOverride === expected && w.box.structuredScriptRef.current === text, name + ': só o clique aprova exatamente o texto mostrado')
+        check(w.log.generates === 0 && w.log.setters.some(([n, v]) => n === 'setScriptMode' && v === expected), name + ': análise vem antes do envio e modo correto é preservado')
+        if (name === 'acceptExpandedScript') check(accepted[1].targetSeconds === 35 && w.log.setters.some(([n, v]) => n === 'setDuration' && v === 35), 'Expansão 60→35s: duração visível persistida no estado E no override da análise')
+      }
       for (const value of ['', 'https://chatgpt.com/s/p_123']) {
         const invalid = withInput({ [field]: value })
         await invoke(G, name, invalid)

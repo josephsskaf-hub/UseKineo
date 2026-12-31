@@ -197,7 +197,7 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
       parentVideoId: draft.parentVideoId,
       engine: studioEngine,
       duration: studioDuration,
-      look: draft.parentSettings?.look, language: draft.parentSettings?.language, aspect: draft.parentSettings?.aspect,
+      look: draft.parentSettings?.look, voiceMode: draft.parentSettings?.voiceMode, language: draft.parentSettings?.language, aspect: draft.parentSettings?.aspect,
     }) ?? `/create/film?ideia=${encodeURIComponent(draft.parentTitle)}&intent_campaign=library_episode2`
 
   const written = draft.source === 'next_episode_written'

@@ -16,7 +16,7 @@ const episodiosDe = (r: Resposta | null): Episodio[] => (Array.isArray(r?.season
   .slice(0, EPISODIOS_NA_TELA)
 
 /** `soBusca`: a tela já tem o bloco com as fotos do filme; aqui só se busca a série e se entrega a ele por `aoChegar`. */
-export default function ProximosEpisodios({ videoId, engine, duration, language, aspect, soBusca = false, placement = 'ready_offer', aoChegar }: { videoId: string | null; engine: string; duration: number; language?: string | null; aspect?: string | null; soBusca?: boolean; placement?: 'ready_offer' | 'library'; aoChegar?: (v: { videoId: string; episodios: Episodio[] }) => void }) {
+export default function ProximosEpisodios({ videoId, engine, duration, language, aspect, voiceMode, readOnly = false, soBusca = false, placement = 'ready_offer', aoChegar }: { videoId: string | null; engine: string; duration: number; language?: string | null; aspect?: string | null; voiceMode?: 'characters'; readOnly?: boolean; soBusca?: boolean; placement?: 'ready_offer' | 'library'; aoChegar?: (v: { videoId: string; episodios: Episodio[] }) => void }) {
   const t = useFluxoCopy()
   const [lido, setLido] = useState<{ videoId: string; episodios: Episodio[] } | null>(null)
   const raiz = useRef<HTMLElement>(null)
@@ -29,7 +29,9 @@ export default function ProximosEpisodios({ videoId, engine, duration, language,
     let vivo = true
     // POST escreve a série uma vez por filme e depois só a devolve. Não cobra crédito. Falhou: a parte não aparece, nem com ideia genérica.
     if (pedido.current?.id !== videoId) {
-      const result = fetch('/api/season?videoId=' + encodeURIComponent(videoId), { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }), signal: AbortSignal.timeout?.(30_000) })
+      const result = fetch('/api/season?videoId=' + encodeURIComponent(videoId), readOnly
+        ? { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout?.(12_000) }
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }), signal: AbortSignal.timeout?.(30_000) })
         .then(r => r.ok ? r.json() as Promise<Resposta> : null)
       pedido.current = { id: videoId, result }
     }
@@ -61,7 +63,7 @@ export default function ProximosEpisodios({ videoId, engine, duration, language,
   return <section ref={raiz} className="pe-serie" data-proximos-episodios="" aria-labelledby="pe-titulo">
     <h2 id="pe-titulo">{t('What happens next?')}</h2>
     <ol>{episodios.map(e => {
-      const href = linkDoProximoEpisodio({ prompt: e.seed, parentVideoId: videoId, engine, duration, language: language ?? undefined, aspect: aspect ?? undefined })
+      const href = linkDoProximoEpisodio({ prompt: e.seed, voiceMode, parentVideoId: videoId, engine, duration, language: language ?? undefined, aspect: aspect ?? undefined })
       return href ? <li key={e.n}><a href={href} data-episodio-pronto={e.n} onClick={() => { void trackEvent('season_episode_clicked', { episode: e.n, placement: 'ready_offer' }) }}>
         <small>{t('Episode {n}').replace('{n}', String(e.n))}</small><b dir="auto">{e.title}</b>
       </a></li> : null

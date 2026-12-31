@@ -38,21 +38,26 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
     redirect(`/login?redirect=${encodeURIComponent(`${REVELACAO_PATH}${qs.size ? `?${qs.toString()}` : ''}`)}`)
   }
 
-  let film: { id: string; url: string; poster: string | null; title: string; seconds: number | null } | null = null
+  let film: import('./FilmReadyReveal').FilmeDaRevelacao | null = null
   let oferta: OfertaDaRevelacao = 'none'
   let retryOwner: string | null = null
   const retry = um(searchParams.cancelled) === 'wm'
   if (videoId) {
     const [{ data: v }, { data: p }] = await Promise.all([
       supabase.from('videos')
-        .select('id, video_url, thumbnail_url, title, topic, status, quality_mode, duration')
+        .select('id, video_url, thumbnail_url, title, topic, status, quality_mode, duration, render_id')
         .eq('id', videoId).eq('user_id', user.id).maybeSingle(),
       supabase.from('profiles').select('has_paid, plan').eq('id', user.id).maybeSingle(),
     ])
-    const row = v as { id: string; video_url: string | null; thumbnail_url: string | null; title: string | null; topic: string | null; status: string | null; quality_mode: string | null; duration: number | null } | null
+    const row = v as { render_id?: string; id: string; video_url: string | null; thumbnail_url: string | null; title: string | null; topic: string | null; status: string | null; quality_mode: string | null; duration: number | null } | null
     if (row && row.status === 'completed' && typeof row.video_url === 'string' && row.video_url.startsWith('https://')) {
       const titulo = (row.title ?? '').trim() || (row.topic ?? '').split('\n')[0].trim().slice(0, 120) || 'Your film'
       film = { id: row.id, url: row.video_url, poster: row.thumbnail_url, title: titulo, seconds: typeof row.duration === 'number' ? row.duration : null }
+      if (!retry && row.render_id) {
+        const { settingsForRender } = await import('@/lib/library/episodeLookServer')
+        const settings = await settingsForRender(user.id, row.render_id)
+        if (settings?.voiceMode === 'characters') film.settings = settings
+      }
       const perfil = p as { has_paid?: unknown; plan?: unknown } | null
       if (retry && perfil?.plan === 'free' && perfil.has_paid === false &&
           sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers()))) {

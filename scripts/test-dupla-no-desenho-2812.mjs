@@ -731,7 +731,7 @@ const mutantes = [
   ['S', 'prevista-${i}.png', 'prevista.png', pares],
   ['S', 'a.dupla && a.falantes?.length === 2', 'false', pares],
   ['E', 'const dupla = permiteDupla && segundos === 15 && !plano && ideiaComDupla2812(ideia)', 'const dupla = permiteDupla', ideias],
-  ['E', ' && ideiaComDupla2812(args.ideia)', '', ideias],
+  ['E', 'permite && (!!args.returning || ideiaComDupla2812(args.ideia))', 'permite', ideias],
   ['E', 'if (plural &&', 'if (false &&', ideias],
   ['E', 'i = termos.indexOf(candidato[1].toLowerCase())', 'continue', ideias],
   ['E', 'return vistos.size > 1', 'return vistos.size > 0', ideias],

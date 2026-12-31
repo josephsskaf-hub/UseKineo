@@ -68,9 +68,9 @@ function roundTrip(overrides = {}) {
   assert(view.wait && view.phase === 'idle' && !/handleGenerate|router\.push/.test(restore), 'payment does not generate')
   const payloadStart = code.indexOf('        const cinematicPayload = {')
   const payload = code.slice(payloadStart, code.indexOf('          vertical: analysis?.niche', payloadStart))
-  assert(payload.includes('script_mode: scriptMode'), 'real POST payload')
+  assert(payload.includes("script_mode: revisao3012 ? revisao3012.colado ? 'verbatim' : 'ai' : scriptMode"), 'real POST payload')
   const result = vm.runInNewContext(payload + '}; cinematicPayload', {
-    requestId: null, freeFilmFrom: null, // a normal order has no saved Studio request
+    revisao3012: null, requestId: null, freeFilmFrom: null, // a normal order has no saved Studio request
     CONTINUACAO_CEDO_2912: load('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912, hasPaid: true,
     telaFinal2812: false, originalComTela2812: load('lib/telaDoFim2812.ts').originalComTela2812,
     ideiaDoPlanoRef: { current: null }, ideiaDoRoteiroRef: { current: null },

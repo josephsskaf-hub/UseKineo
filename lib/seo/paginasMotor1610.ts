@@ -408,7 +408,7 @@ export function cheapestAnswer(): CheapestAnswer {
 export interface DecisionRow { name: string; path: string; considerFor: string; credits60: number; usdCents60: number; limitation: string }
 export function decisionRows1610(): DecisionRow[] {
   const spec: { key: EngineKey; considerFor: string; limitation: string }[] = [
-    { key: 'seedance', considerFor: 'Frequent narrated history, mystery and unusual-fact Shorts', limitation: 'Narrated — no character speaking on camera' },
+    { key: 'seedance', considerFor: 'Frequent narrated history, mystery and unusual-fact Shorts', limitation: 'Characters talk is for 15-second vertical films in English only. Longer films use a narrator.' },
     { key: 'h3', considerFor: 'Short stories where a character speaks on camera', limitation: 'Spoken lines in English, Portuguese or Spanish' },
     { key: 'hollywood', considerFor: 'Premium directed films where the look is the product', limitation: 'Vertical 9:16, 15, 30 or 60 s; narrated, no on-camera dialogue' },
     { key: 's25', considerFor: 'Spectacle: weather, machines, crowds, set pieces', limitation: 'Paid plans only; slower to render' },

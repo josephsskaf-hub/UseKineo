@@ -87,33 +87,26 @@ equal(closedCta(imageSignup, 'image'), imageSignup, 'closing public entry restor
 ok(pages.audio.includes('href={VOICE_SIGNUP_HREF}'), 'voice CTA uses bounded handoff')
 ok(pages.engine.includes('href={ENGINE_HUB_SIGNUP_HREF}'), 'engine hub CTA uses bounded handoff')
 ok(pages.upscaler.includes('href={publicCreateCtaHref(UPSCALER_SIGNUP_HREF)}'), 'upscaler creation CTA uses the bounded handoff')
-equal((pages.talking.match(/href=\{TALKING_CHARACTERS_SIGNUP_HREF\}/g) ?? []).length, 2, 'both talking-character CTAs use the Standard handoff')
-ok(!pages.talking.includes('Make one free'), 'talking-character CTA no longer promises an unaffordable free render')
-// The approved FAQ now describes the credit grant in plural; bind the
-// disclosure to canonical inputs and execute the actual FAQ template.
-ok(/import \{[^}]*TRIAL_CREDITS_SHOWN[^}]*\} from '@\/lib\/credits\/vitrine2701'/.test(pages.talking), 'trial disclosure imports the canonical grant')
-const talkingAst = ts.createSourceFile('talking.tsx', pages.talking, 99, true, ts.ScriptKind.TSX)
-let faq
-for (const node of talkingAst.statements) if (ts.isVariableStatement(node)) for (const decl of node.declarationList.declarations) if (decl.name.getText(talkingAst) === 'FAQ') faq = decl.initializer
-ok(faq && ts.isArrayLiteralExpression(faq), 'real talking-character FAQ is located')
-const costNode = faq.elements.find(node => ts.isObjectLiteralExpression(node) && node.properties.some(p => p.name?.getText(talkingAst) === 'q' && p.initializer?.text === 'How much does it cost?'))
-const answer = costNode?.properties.find(p => p.name?.getText(talkingAst) === 'a')?.initializer
-// The current offer is narrated Standard. H3 is historical and Kling is a backup, not a second character offer.
-ok(answer && ts.isTemplateExpression(answer) && ['STANDARD_60_CREDITS', 'TRIAL_CREDITS_SHOWN', 'STARTER_MONTH'].every(name => answer.templateSpans.some(span => span.expression.getText(talkingAst) === name)), 'FAQ derives the grant, Standard film cost and plan price from canonical bindings')
-const renderAnswer = (grant, cost) => new Function('STANDARD_60_CREDITS','TRIAL_CREDITS_SHOWN','STARTER_MONTH', 'return ' + answer.getText(talkingAst))(cost,grant,'fixture-plan-price')
-const disclosure = renderAnswer(10,45)
-ok(!/Kling 3|MiniMax|H3/.test(disclosure), 'FAQ cost does not sell a retired engine')
-ok(disclosure.includes('45 credits') && disclosure.includes('10 trial credits') && disclosure.includes('fixture-plan-price') && disclosure.includes('do not cover a full 60-second Standard film'), 'FAQ exposes the trial shortfall before signup')
-ok(renderAnswer(11,46).includes('46 credits') && renderAnswer(11,46).includes('11 trial credits'), 'mutant control: changing canonical inputs changes the actual FAQ output')
-ok(pages.talking.includes('Eligible accounts receive {TRIAL_CREDITS_SHOWN} trial credits. A 60-second Standard film costs {STANDARD_60_CREDITS} credits and needs additional balance.'), 'hero states the trial shortfall before signup')
-ok(pages.talking.includes("const STANDARD_60_CREDITS = creditCostForDuration('cinematic_ai', true, 60)"), 'Standard cost is derived from the billing source')
-ok(pages.talking.includes("import { STARTER_MONTH } from '@/lib/marketingPrice'"), 'Starter price comes from the marketing price source')
-ok(pages.talking.includes("const TALKING_CHARACTERS_SIGNUP_HREF = buildEngineLandingSignupHref({ engine: 'seedance', campaign: INTENT_CAMPAIGN })"), 'both CTAs hand off the Standard editor key')
-const loadTalking = createOfflineLoader()
-const rates = loadTalking('@/lib/credits/vitrine2701')
-ok(rates.TRIAL_CREDITS_SHOWN < rates.creditCostForDuration('cinematic_ai', true, 60), 'the canonical trial is actually smaller than a full 60-second Standard film')
-equal(loadTalking('@/lib/seo/citacoesRotina1711').STANDARD_FILM_ROUTE, 'Gemini Omni Flash 1.2 first, with Kling 4.0 as backup', 'current Standard route and backup')
-ok(pages.talking.includes('Standard uses ${STANDARD_FILM_ROUTE}.') && pages.talking.includes('MiniMax H3 is no longer available for new films.'), 'route shown and historical MiniMax explicitly retired')
+// This entry now opens the public editor before signup. Exercise the offer with
+// both sufficient and insufficient credit balances, using the actual page.
+const { mundo } = await import('./test-support/vitrine-credito-2612.mjs')
+const when = Date.parse('2026-12-30T20:32:00-03:00')
+const rates = mundo({ quando: when }).carrega('lib/credits/vitrine2701')
+const cost = rates.creditCostForDuration('cinematic_ai', true, 15)
+for (const [grant, price] of [[rates.TRIAL_CREDITS_SHOWN, cost], [11, 46], [47, 46]]) {
+  const site = mundo({ quando: when, proprios: {
+    '@/lib/credits/vitrine2701': { ...rates, TRIAL_CREDITS_SHOWN: grant, creditCostForDuration: (quality, paid, seconds) =>
+      quality === 'cinematic_ai' && paid && seconds === 15 ? price : rates.creditCostForDuration(quality, paid, seconds) },
+  } })
+  const { html } = await site.pagina('app/ai-video-with-talking-characters/page.tsx')
+  const text = html.replace(/<!--.*?-->/g, '')
+  ok(text.includes('action="/create/film"') && text.includes('value="seo_talking_characters"'), 'attributed editor form')
+  ok(text.includes('costs ' + price + ' credits on Standard'), 'actual Standard price before signup')
+  ok(text.includes(grant + ' trial credits'), 'real grant in the FAQ')
+  ok(text.includes('That covers one') === (grant >= price), 'free film depends on coverage')
+  ok(grant >= price ? text.includes('Eligible new accounts in supported countries') : text.includes('trial credits do not cover it'), 'regional and balance limits')
+  ok(!/Kling 3|MiniMax|Make one free/.test(text), 'no retired offer or unconditional free CTA')
+}
 ok(!/creditCostForDuration\('cinematic_(?:h3|hollywood)'/.test(pages.talking), 'retired H3 and backup Kling are not quoted separately')
 ok(!Object.values(pages).some((page) => /href="\/signup\?utm_source=(img_seo|voice_seo|upscaler)/.test(page)), 'three legacy generic signup links are gone')
 ok(!source('lib/growth/productSurfaceIntent.ts').includes('fetch('), 'handoff helper adds no network call')

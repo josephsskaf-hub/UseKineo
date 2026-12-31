@@ -17,6 +17,10 @@
 .kc-story.k-direction .kd-options :is(a,button):focus-visible,.kc-story.k-direction .kc-custom:focus-visible{outline:2px solid #ffbc6c;outline-offset:2px}
 .k-direction .kd-options button{font:inherit;text-align:start;padding:0;cursor:pointer}
 .k-direction .kd-options strong{overflow-wrap:anywhere}
+[data-film-ready-reveal="ok"] .k-direction .kc-custom {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px; margin-top:8px;
+  font-weight:600; color:var(--accent,#ffbc6c); text-underline-offset:4px;
+}
 
 .k-direction.kc-story .kd-options {
   grid-template-columns:minmax(0,1fr); gap:10px;

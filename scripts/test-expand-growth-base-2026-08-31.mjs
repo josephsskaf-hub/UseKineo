@@ -100,7 +100,7 @@ t('C10: a rota continua sem render e sem debito',
 
 // ═══ D. LIGADO NO CLIENTE ═════════════════════════════════════════════════
 const cli = ler('app/(dashboard)/generate/GenerateClient.tsx')
-t('D1: auto-structure passa a fixar a base', /structuredScriptRef\.current = source[\s\S]{0,900}?expandBaseRef\.current = source/.test(cli))
+t('D1: auto-structure passa a fixar a base', /structuredScriptRef\.current = source\s+colado3012 = sgData\.palavras3012 === true\s+ideiaDoRoteiroRef\.current = \{[^;]+?\}\s+expandBaseRef\.current = source/.test(cli.replace(/\/\/[^\n]*/g, '')))
 t('D2: a base antiga (ideia crua) continua no inicio da analise',
   /expandBaseRef\.current = \(overridePrompt \?\? prompt \?\? ''\)\.trim\(\)/.test(cli))
 t('D3: o corpo do POST segue mandando baseScript', /baseScript:\s*base,/.test(cli))
