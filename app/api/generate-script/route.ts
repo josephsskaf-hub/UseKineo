@@ -644,7 +644,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
-      const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(dupla ? { dupla } : {}),
+      const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })

@@ -444,16 +444,36 @@ async function suite(change) {
       .replace('...(dialogo2511.relato.caminho ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))','...recusadosParaACasa2511(user.email, dialogo2511.recusados)')
     // Sem as inserções do leitor, o resumo abaixo confere o resto da rota contra o arquivo já revisado.
     assert.doesNotMatch(semLeitor, /lerDupla|(?:candidato|ligado)Leitor3012|leitorLigado3012|modoLeitor3012/, 'o leitor de elenco só entra nestes pontos')
-    // ROTEIRO-NOSSO-NO-TAMANHO-3012 revisou o tamanho no narrado. Fora as inserções do leitor, o bloco do diálogo é o da base anterior.
+    // ROTEIRO-NOSSO-NO-TAMANHO-3012 revisou o tamanho no narrado. Fora as inserções do leitor e do episódio 2, o bloco do diálogo é o da base anterior.
     const trechoDoDialogo = (t) => { const p = t.indexOf('const dialogo2511 = await escreverDialogo2511('); assert.ok(p > 0); return t.slice(t.lastIndexOf('\n    if (', p), t.indexOf('    if (!forceAuthoring && hasViralMarkers(topic)) {', p)) }
-    assert.equal(trechoDoDialogo(semLeitor), trechoDoDialogo(fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')), 'diálogo intacto em 30/12')
+    // EPISODIO-2-CONVERSA-3012. Desfazer apenas os dois trechos exatos, depois de retirar o leitor.
+    const entrada = String.raw`      const permiteDupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos)
+      const returning = alvoSegundos === 15 ? parentPair : null
+      if (returning === 'many') return NextResponse.json({ dialogueUnavailable: 'crowd' })
+      if (returning && desenhado2412 && !permiteDupla) return NextResponse.json({ dialogueUnavailable: 'account' })
+      // Keep the realistic writer's own adult checks and response format.
+      const realisticPair = returning && !desenhado2412 ? returning : null
+      if (realisticPair?.some(f => !/\d{2}-year-old/.test(f.aposto))) return NextResponse.json({ dialogueUnavailable: 'style' })
+      const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
+      const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)))
+      const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), `
+    const anterior = String.raw`      const dupla = umPersonagem2412 && typeof doisComBicho2412 === 'function' && doisComBicho2412(body.como_cliente === true ? null : user.email, desenhado2412, alvoSegundos) && typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)
+      const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, `
+    const conferencia = String.raw`      if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
+        return NextResponse.json({ dialogueUnavailable: 'describe' })
+      }
+`
+    const dialogo = trechoDoDialogo(semLeitor)
+    for (const trecho of [entrada, conferencia]) assert.equal(dialogo.split(trecho).length, 2, 'recibo único do episódio 2')
+    const semEpisodio = dialogo.replace(entrada, anterior).replace(conferencia, '')
+    assert.equal(semEpisodio, trechoDoDialogo(fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')), 'diálogo intacto em 30/12')
     const semMudanca = semLeitor
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
     // EPISODIO-2-CONVERSA-3012: permiteDupla também decide a volta da dupla. O resumo inclui a permissão, a ficha, returning e story.
     // CENA-PARA-TODOS-3012 só limita a escrita com cena. O diálogo mantém os prazos de f022e82d3. O resumo é o do arquivo revisado: qualquer outra mudança tem de passar por aqui.
-    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '2296f840a81e48af98ea9752578e0a3b8f4892b2da80b1c604be6f3c1b0e72b4', 'fora das inserções conferidas a rota continua idêntica à revisada')
+    assert.equal(createHash('sha256').update(semMudanca).digest('hex'), '96b96f722a2be73b7632d29d1df28dfce2a16db6edc842dd57964e94ebc94d43', 'fora das inserções conferidas a rota continua idêntica à revisada')
     const historica = fonte('b8d081f2c')
     const diff = execSync(`git diff --no-color -U0 ${BASE} b8d081f2c -- ${ROTA}`, {encoding:'utf8'}).split(/\r?\n/)
     const tirou = diff.filter(l => /^-(?!--)/.test(l)), pos = diff.filter(l => /^\+(?!\+\+)/.test(l))

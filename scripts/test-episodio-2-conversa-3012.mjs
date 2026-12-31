@@ -1,6 +1,7 @@
 // All transports are in memory. Substitute only the signed receipt lookup, never the cast or the writer.
 import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
@@ -36,23 +37,29 @@ const answer = {A:{quem_fala:'original'}, B:{quem_fala:'original'}, ...Object.fr
 async function write(mutant, idea=topic, receipt=claim, look='animated3d', reply=answer) {
   const w=mundoDaRota({usuario:{id:uid,email},tabelas:{profiles:[{id:uid,email,...perfil}],videos},rpc:{},rede:async()=>null,
     source:sourceFor(mutant,receipt),ia:async()=>JSON.stringify(reply)})
+  return request(w,idea,look)
+}
+async function request(w,idea,look='animated3d') {
+  const start=w.registro.length
   const body={topic:idea,language:'en',engine:'seedance',look,look_source:'create_film',targetSeconds:15,
     voice_mode:'characters',dialogue_or_ask:true,series_text_parent:parent}
   const res=await w.load('@/app/api/generate-script/route.ts').POST(new w.NextRequest('https://offline.invalid/api/generate-script',{
     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}))
-  const result=await res.json(), calls=w.registro.filter(x=>x.tipo==='ia').map(x=>x.corpo)
-  return {result,calls,w}
+  const result=await res.json(), calls=w.registro.slice(start).filter(x=>x.tipo==='ia').map(x=>x.corpo)
+  return {result,calls,w,status:res.status}
 }
-async function proveWriter(mutant) {
-  const {result,calls,w}=await write(mutant)
+async function proveWriter(mutant,idea=topic,world) {
+  const {result,calls,w,status}=world ? await request(world,idea) : await write(mutant,idea)
+  assert.equal(status,200,idea)
+  assert.equal(result.speakers,2,idea+' '+JSON.stringify(result))
+  assert.match(calls.find(c=>c.response_format?.json_schema?.name==='falas_da_dupla')?.messages[0].content ?? '',/Anyone or anything else .* never speaks/)
   const prompt=calls.find(c=>c.response_format?.json_schema?.name==='falas_da_dupla')?.messages[1].content || ''
   if(!mutant && !result.script) console.log(result, calls.map(c=>c.response_format?.json_schema?.name),w.registro.filter(x=>x.tipo==='erro'))
   for(const f of cards) {
     assert.ok(prompt.includes(f.canonica),prompt)
     assert.ok(result.script?.includes(f.canonica),result.script)
   }
-  assert.ok(!prompt.includes('https:') && prompt.includes(topic))
-  assert.equal(result.speakers,2)
+  assert.ok(!prompt.includes('https:') && prompt.includes(idea))
   assert.equal(result.voiceMode,'characters')
   assert.equal(result.targetSeconds,15)
   return result.script
@@ -85,12 +92,16 @@ console.log('PASS Cat and Mouse rent discount')
 const adults=[['Baker','baker','woman'],['Pilot','pilot','man']].map(([name,role,gender])=>({name,role,gender,age:41,look:'a green scarf and boots',quem_fala:'original'}))
 const people=adults.map(({name,role,gender},i)=>({nome:name,nucleo:name.toLowerCase(),tipo:'humano',origem:'autor',genero:gender,protagonista:i===0,
   canonica:name+', a 41-year-old '+(i?'male':'female')+' '+role+' with a green scarf and boots'}))
-const real=await write(null,'Baker and Pilot argue over the missing box at the airport.',{...claim,response:{...claim.response,
-  quality_snapshot:{...claim.response.quality_snapshot,characters:people,style:{look:'photoreal',suffix:'film',lookPhrase:'film'}}}},'photoreal',
-  {speakers:adults,shots:lines.map((line,i)=>({cue:adults[i%2].name+' '+actions[i],lines:[{speaker:adults[i%2].name,line}],words:line.split(' ').length}))})
-if (!real.result.script) console.log(real.w.tabelas.events?.map(e=>e.metadata))
-assert.equal(real.result.speakers,2,JSON.stringify(real.result))
-for(const f of people) assert.ok(real.calls.some(c=>JSON.stringify(c.messages).includes(f.canonica)),f.nome)
+async function proveReal(mutant){
+  const real=await write(mutant,'Baker and Pilot argue over the missing box at the airport.',{...claim,response:{...claim.response,
+    quality_snapshot:{...claim.response.quality_snapshot,characters:people,style:{look:'photoreal',suffix:'film',lookPhrase:'film'}}}},'photoreal',
+    {speakers:adults,shots:lines.map((line,i)=>({cue:adults[i%2].name+' '+actions[i],lines:[{speaker:adults[i%2].name,line}],words:line.split(' ').length}))})
+  if (!real.result.script) console.log(real.w.tabelas.events?.map(e=>e.metadata))
+  assert.equal(real.result.speakers,2,JSON.stringify(real.result))
+  for(const f of people) assert.ok(real.calls.some(c=>JSON.stringify(c.messages).includes(f.canonica)),f.nome)
+  assert.ok(real.calls.some(c=>c.messages[0].content.includes('Only the two adults described at the start of the idea speak. Show anyone else silently.')))
+}
+await proveReal()
 console.log('PASS returning adults with roles')
 async function render(mutant) {
   const r=await pedirFilme({email,perfil,idea:topic,script,tabelas:{videos},source:sourceFor(mutant),
@@ -122,17 +133,42 @@ const alex={...people[0],nome:'Alex',nucleo:'barista',canonica:'Alex, a 17-year-
 const baker={...people[0],canonica:'Baker, a 16-year-old baker with an apron'}
 const girl={...cards[0],canonica:'Nori, an orange cat with a little girl holding a basket'}
 const kitten={...cards[0],nucleo:'kitten',canonica:'Nori, a kitten with a green scarf'}
-for(const [characters,idea,narrated] of [
+const cardReceipt=(characters,narrated=false)=>({...claim,response:{...claim.response,
+  ...(narrated?{kling4_trial:undefined,voice_mode:'narrator'}:{}),quality_snapshot:{...claim.response.quality_snapshot,characters}}})
+const catWith=detail=>({...cards[0],canonica:cards[0].canonica+', '+detail})
+const ages=[
+  [alex,'pareceMenor2511(f)'],
+  [{...kitten,nucleo:'cat'},'dizFilhote2412(semTamanhoDeBicho2812(f.canonica))'],
+  [{...cards[0],nucleo:'kitten',canonica:'Nori, a fluffy orange cat with a green scarf'},'dizFilhote2412(f.nucleo)'],
+  [{...alex,canonica:'Alex, a barista 👶 with an apron'},'emojiDeCrianca2412(text)'],
+  [{...alex,canonica:'Alex, a barista born in 2012 with an apron'},'idadePorOutroCaminho2412(text)'],
+  [{...alex,nucleo:'freshman',canonica:'Alex, a college freshman with a backpack'},'podeSerMenor2412(text)'],
+  [{...alex,canonica:'Alex, a six-month-old holding a rattle'},'monthsOld.test(text)'],
+]
+const minorCases=[
   [[alex,people[0]],'The barista and the baker argue over the coffee machine.',false],
   [[baker,people[1]],'The baker and the pilot argue at the gate about the delayed luggage.',false],
   [[people[1],baker],'The baker and the pilot argue at the gate about the delayed luggage.',true],
   [[girl,cards[1]],topic,false], [[kitten,cards[1]],topic,false], [[...cards,alex],topic,true],
-]) {
-  const receipt={...claim,response:{...claim.response,...(narrated?{kling4_trial:undefined,voice_mode:'narrator'}:{}),
-    quality_snapshot:{...claim.response.quality_snapshot,characters}}}
+  [[alex,people[0]],topic,false,true],
+  // F7: even a narrated film must stop references by name and by matching pair.
+  ...[...ages.slice(1).map(([card])=>card),{...alex,nucleo:'sophomore',canonica:'Alex, a sophomore with glasses'}]
+    .map(card=>card.tipo==='humano'
+      ? [[card,people[0]],'The barista and the baker argue over the coffee machine.',true]
+      : [[card,cards[1]],topic,true]),
+  [[catWith('who is 6 months old'),cards[1]],topic,false],
+  [[catWith('in her 10s'),cards[1]],topic,false],
+]
+const world=(await write(null)).w
+for(const [characters,idea,narrated,kids] of minorCases) {
+  const receipt=cardReceipt(characters,narrated)
+  if(kids) receipt.response.kids_cartoon=true
   assert.equal(dialoguePair(receipt,'another'),null)
-  assert.equal(dialoguePair(receipt,uid),'minor')
-  const {result,w}=await write(null,idea,receipt,characters[0].tipo==='humano'?'photoreal':'animated3d')
+  assert.equal(dialoguePair(receipt,uid),'minor',characters[0].canonica)
+  world.load('lib/cinematic/claim').loadSettledCinematicClaimForRender=async({renderId})=>({ok:true,claim:renderId==='film-one'?receipt:null})
+  world.registro.length=0
+  const {result,w,status}=await request(world,idea,characters[0].tipo==='humano'?'photoreal':'animated3d')
+  assert.equal(status,200)
   assert.deepEqual(result,{dialogueUnavailable:'minor'})
   assert.equal(w.registro.filter(x=>x.tipo==='ia'||x.tipo==='moderacao').length,0)
   const {writerPair,readEpisodeCast}=w.load(castFile)
@@ -141,26 +177,90 @@ for(const [characters,idea,narrated] of [
   for(const speakers of [characters.slice(0,2),undefined])
     assert.equal(await readEpisodeCast(w.db,'offline',uid,parent,names,s=>s,speakers),null)
 }
-console.log('PASS minor before moderation or writing, no named fallback or photos')
-const {crowdedDialogue}=load('lib/create/episodeDialogue3012')
-for(const idea of ['A cat, a mouse and a dog argue about the rent.',
+for(const card of [catWith('waiting three days'),catWith('owing one month of rent'),catWith('wearing an apprentice badge'),
+  {...cards[0],canonica:'Nori, a tiny cat with a scarf'}]) {
+  assert.equal(dialoguePair(cardReceipt([card,cards[1]]),uid)?.characters.length,2,card.canonica)
+}
+console.log('PASS minor before moderation or writing, no named fallback or photos',minorCases.length)
+function changed(file,from,to) {
+  return createOfflineLoader({source:sourceFor([file,from,to])})(file)
+}
+for(const [card,rule] of ages) {
+  const mutated=changed(castFile,rule,'false')
+  assert.notEqual(mutated.dialoguePair(cardReceipt([card,cards[1]]),uid),'minor',rule)
+  console.log('KILLED',rule)
+}
+for(const [from,to,card] of [
+  ['semTamanhoDeBicho2812(f.canonica)','f.canonica',{...cards[0],canonica:'Nori, a tiny cat with a scarf'}],
+  ["f.tipo === 'humano' && podeSerMenor2412(text)",'podeSerMenor2412(text)',catWith('wearing an apprentice badge')],
+  ['monthsOld.test(text)','/months?/i.test(text)',catWith('owing one month of rent')],
+]) {
+  assert.equal(changed(castFile,from,to).dialoguePair(cardReceipt([card,cards[1]]),uid),'minor',from)
+  console.log('KILLED',from)
+}
+const crowdFile='lib/create/episodeDialogue3012.ts'
+const {crowdedDialogue}=load(crowdFile)
+const blocked=['A cat named Nori, a mouse called Pip and a dog named Rex talk about rent.',
+  'Three characters look at the missing coin.', '4 friends argue about rent.']
+const episodes=(await write(null)).w
+for(const idea of blocked) {
+  assert.equal(crowdedDialogue(idea),true,idea)
+  const {result,calls}=await request(episodes,idea)
+  assert.deepEqual(result,{dialogueUnavailable:'crowd'},idea)
+  assert.equal(calls.length,0)
+}
+for(const [from,to,index] of [['named.length > 2','named.length > 3',0],['three|four','four',1],['[3-9]','[5-9]',2]]) {
+  assert.equal(changed(crowdFile,from,to).crowdedDialogue(blocked[index]),false)
+  console.log('KILLED',from)
+}
+const extras=['A cat, a mouse and a dog argue about the rent.',
   'Nori, Pip, and a big brown bear argue about the rent.',
   'Nori and Pip meet a wise old owl, and the owl warns them about the storm.',
   'The gray street cat, a proud field mouse and a very large brown bear debate rent.',
   'Nori and Pip argue. A wise old owl replies.',
   'Nori speaks, Pip answers, and Rex interrupts.',
-  'Nori and Pip and Rex discuss the rent.']) {
-  assert.equal(crowdedDialogue(idea),true,idea)
-  const {result,calls}=await write(null,idea)
-  assert.deepEqual(result,{dialogueUnavailable:'crowd'},idea)
-  assert.equal(calls.length,0)
-}
-for(const idea of [topic,'Nori and Pip discuss bread, milk and cheese.',
+  'Nori and Pip and Rex discuss the rent.']
+// Gemini F7, 30/12. Keep the sentences verbatim, including the two sounds.
+const ordinary=['Nori and Pip argue and refuse to apologize.',
+  'Nori and Pip argue and start to shout.',
+  'Nori and Pip talk and begin to whisper.',
+  'Nori and Pip argue. Nori tries to explain what happened.',
+  'Nori and Pip argue. Nori does not want to talk.',
+  'Nori and Pip argue. Pip refuses to answer.',
+  'Nori and Pip argue. They want to talk about the broken clock.',
+  'Nori and Pip argue about the map and decide to talk later.',
+  'Nori and Pip argue about who forgot the keys, and Pip keeps complaining.',
+  'Next episode: Nori and Pip argue about the roof and decide to call a plumber.',
+  'Nori and Pip chat in the kitchen. Suddenly Nori yells about the oven.',
+  'Nori and Pip debate the map. First Nori speaks, then Pip replies.',
+  'Nori and Pip argue about the cake. One complains and the other apologizes.',
+  'A cat named Nori and a mouse named Pip argue about the rain. Nori says it is cold.',
+  'Nori and Pip argue about the soup and the dinner bill, and Nori tells a joke.',
+  'Nori and Pip argue when the clock chimes.',
+  'Nori and Pip talk while the wind whispers outside.']
+const guests=['Nori and Pip talk with a grumpy bear about the rent.',
+  'Nori and Pip argue with a tall bear over the bridge.',
+  'Nori and Pip chat with a wise owl by the river.',
+  'Nori talks to Pip and a grumpy bear about the bridge.',
+  'Nori and Pip invite a grumpy toad to discuss the broken bridge.',
+  'Between Nori, Pip, and Rex, the argument gets loud.',
+  'Nori argues with Pip, while Rex argues with both of them.']
+// Reinsert the rejected counter. Every ordinary F7 example must catch the regression.
+const former=execFileSync('git',['show','f1c07cfc6:'+crowdFile],{encoding:'utf8'})
+const oldCounter=changed(crowdFile,readFileSync(crowdFile,'utf8').replaceAll('\r\n','\n'),former)
+for(const idea of ordinary) assert.equal(oldCounter.crowdedDialogue(idea),true,idea)
+console.log('KILLED prior counter',ordinary.length)
+for(const idea of [...ordinary,...guests,...extras,'Nori and Pip argue about the rent.','Nori and Pip talk about rent. An owl chimes in.',
+  'A cat named Nori and a mouse called Pip talk about rent.',
+  'Nori and Pip discuss bread, milk and cheese.',
   'After lunch, Nori and Pip argue about rent.',
   'Nori and Pip meet a wise old owl, and Pip warns Nori about the storm.',
   'Nori asks. Pip replies. Nori answers. Pip laughs.',
-  'Nori and Pip argue while the owl watches silently.']) assert.equal(crowdedDialogue(idea),false,idea)
-console.log('PASS compound subjects and separate speakers, repeated names and objects')
+  'Nori and Pip argue while the owl watches silently.']) {
+  assert.equal(crowdedDialogue(idea),false,idea)
+  await proveWriter(null,idea,episodes)
+}
+console.log('PASS F7 HTTP 200 with original pair',ordinary.length,guests.length)
 const settings = load('lib/library/episodeLookServer').settingsFromDelivery(claim)
 assert.equal(settings.voiceMode,'characters')
 assert.equal(settings.look,'animated3d')
@@ -184,7 +284,12 @@ async function season(mutant) {
 await season()
 console.log('PASS season + weekly prompt, retries, narrator, owner, crowd')
 for (const [prove,...mutant] of [
-  [proveWriter,writerFile,'if (permite && args.returning && lidos', 'if (false && args.returning && lidos'],
+  [m=>proveWriter(m,'Nori and Pip talk about rent. An owl chimes in.'),writerFile,
+    'if (crowdedDialogue(textoDaHistoria))',"if (crowdedDialogue(textoDaHistoria) || impedimento3012(textoDaHistoria) === 'muitos')"],
+  [m=>proveWriter(m,extras[0]),writerFile,'dupla && !args.returning && DUPLA_PELO_CODIGO_3012','dupla && DUPLA_PELO_CODIGO_3012'],
+  [proveWriter,writerFile,'if (permite && args.returning)', 'if (false && args.returning)'],
+  [proveReal,writerFile,'if (args.realisticEpisode)', 'if (false)'],
+  [proveWriter,'lib/cinematic/falasDaDupla3012.ts','but never speaks','and speaks'],
   [proveWriter,castFile,'apresentacao: f.canonica','apresentacao: f.nome'],
   [render,'app/api/generate-video-cinematic/route.ts',"faladoPedido2511 && elencoFalado2412 && 'elenco' in elencoFalado2412 ? elencoFalado2412.elenco : undefined",'undefined'],
   [render,castFile,'...pair, portraitUrl: null','...pair, characterReferences: pair.characterReferences.slice(0,1), portraitUrl: null'],

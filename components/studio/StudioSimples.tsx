@@ -357,8 +357,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         setVoiceMode('characters')
         setVoiceNotice('Cartoon dialogue needs access on this account.')
       } : undefined
+  const episodeNotice = origem?.episodioDe && voiceMode === 'characters' && !voiceNotice
+    ? 'Up to two characters talk. Anyone else stays silent.' : voiceNotice
   const filmVoicePicker = filmVoiceEnabled() && <FilmVoicePicker value={voiceMode} onSelect={selectVoice} available={voiceAvailable}
-    adjustOnSelect={Boolean(moldura)} notice={voiceNotice} undo={beforeDialogue ? undoDialogue : retryVoice} {...(cartoonTalk && drawnFilm2412(texto, selectedLook) ? { drawn: true } : {})} />
+    adjustOnSelect={Boolean(moldura)} notice={episodeNotice} undo={beforeDialogue ? undoDialogue : retryVoice} {...(cartoonTalk && drawnFilm2412(texto, selectedLook) ? { drawn: true } : {})} />
   const limite = useMemo(() => promptLimitState(texto, analyzePromptMaxChars(palavraPorPalavra ? 'verbatim' : 'ai')), [texto, palavraPorPalavra])
 
   useEffect(() => { void trackEvent('studio_simple_viewed', { engine: motorDoLink, campaign: campanha }) }, [motorDoLink, campanha]) // KINEO-MOTOR-OPCIONAL-1011: o motor do link (trocar no passo não recarrega nada)

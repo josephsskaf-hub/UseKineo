@@ -6,8 +6,18 @@ import { claimForEpisode, episodeWasDialogue } from '@/lib/library/episodeLookSe
 import { dizFilhote2412, especieDaFicha2412 } from './bichoFala2412'
 import { semTamanhoDeBicho2812 } from './quemFala2512'
 import { adultoProvado2511, pareceMenor2511 } from './referenciaUnica2411'
+import { emojiDeCrianca2412, idadePorOutroCaminho2412, podeSerMenor2412 } from './dialogoVira2412'
 import type { Elenco3012, Ficha3012 } from './elencoDaDupla3012'
 import type { FichaDePersonagem } from './folhaDePersonagem'
+
+// Require an age marker. A time span in the story ("one month of rent") is not an age.
+const monthsOld = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\s-]+months?[\s-]+old\b/i
+function minorCard(f: FichaDePersonagem) {
+  const text = [f.nome, f.nucleo, f.canonica].join(', ')
+  return pareceMenor2511(f) || dizFilhote2412(semTamanhoDeBicho2812(f.canonica)) || dizFilhote2412(f.nucleo) ||
+    emojiDeCrianca2412(text) || idadePorOutroCaminho2412(text) || monthsOld.test(text) ||
+    (f.tipo === 'humano' && podeSerMenor2412(text))
+}
 
 /** A signed talking film has one card per speaker. No stills, portraits or scene text. */
 export function dialoguePair(claim: CinematicClaim, userId: string) {
@@ -16,7 +26,7 @@ export function dialoguePair(claim: CinematicClaim, userId: string) {
   if (!snapshot || snapshot.sourceGenerationId !== claim.generationId) return null
   const cast = snapshot.characters
   // A narrated film can still establish age. Check every card before selecting speakers.
-  if (cast.some(f => pareceMenor2511(f) || dizFilhote2412(semTamanhoDeBicho2812(f.canonica)))) return 'minor'
+  if (cast.some(minorCard)) return 'minor'
   if (!episodeWasDialogue(claim)) return null
   if (cast.length > 2) return 'many'
   if (cast.length !== 2 || cast[0].nome.toLowerCase() === cast[1].nome.toLowerCase()) return null

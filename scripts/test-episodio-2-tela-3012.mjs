@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+const pairNotice='Up to two characters talk. Anyone else stays silent.'
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_CORE || 'playwright-core')
 const esbuild=require(process.env.ESBUILD || 'esbuild')
@@ -105,6 +106,7 @@ try {
    const link=page.locator(n===0?'.kc-custom':'[data-episodio-pronto="'+n+'"]')
    await link.click()
    await voice(index && mode==='characters'?'Characters talk':'Narrator')
+   assert.equal(await page.getByText(pairNotice,{exact:true}).count(),index && mode==='characters'?1:0)
    const text=await page.locator('#cx-ideia').inputValue()
    if(n===2)assert.equal(text,idea)
    const labels=await page.locator('[data-cx-chip]').allTextContents()
@@ -119,7 +121,8 @@ try {
      await open(index,'page',2)
      const box=page.locator('.fa-caixa').first()
      assert.match(await box.innerText(),/10 credits/)
-     images.push([width,index?'Depois':'Antes',await box.screenshot({animations:'disabled'})])
+     const bounds=await box.boundingBox(), notice=index && await page.locator('[data-sv-voz]').boundingBox()
+     images.push([width,index?'Depois':'Antes',await page.screenshot({animations:'disabled',clip:{...bounds,height:notice?notice.y+notice.height-bounds.y:bounds.height}})])
    }
    await start()
    await page.evaluate(()=>window.ready(1,'email'))
@@ -153,9 +156,9 @@ try {
  await voice('Narrator')
  assert.equal(await page.locator('#cx-ideia').inputValue(),idea)
  console.log('PASS narrator after reopening')
- for(const [lang,text,account,reason] of [['es',idea,true,'English'],['en','A cat, a mouse and a dog argue about rent.',true,'two characters'],
-   ['en','Nori, Pip, and a big brown bear argue about the rent.',true,'only two characters can talk'],
-   ['en','Nori and Pip meet a wise old owl, and the owl warns them about the storm.',true,'only two characters can talk'],
+ for(const [lang,text,account,reason] of [['es',idea,true,'English'],['en','Three characters argue about rent.',true,'two characters'],
+   ['en','4 friends argue about the rent.',true,'only two characters can talk'],
+   ['en','A cat named Nori, a mouse called Pip and a bear named Rex talk.',true,'only two characters can talk'],
    ['en',idea,false,'account']]){
    await start()
    const path='/create/film?'+new URLSearchParams({duration:15,engine:'seedance',voice_mode:'characters',prompt:text,language:lang,look:'animated3d',series_parent:id,series:1,continuation_source:'next_episode_button'})
