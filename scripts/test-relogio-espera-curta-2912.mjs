@@ -133,7 +133,8 @@ for (const [m,motivo] of [[null,'sem_pedido'],[{prompt_sha:'x'},'outro_prompt'],
   const a=audio.montagemComAudioDoClique({db,generationId:'g',orcamentoLyriaMs:1})
   const r=await a.musica('p')
   assert.equal(a.relato.motivo_musica,motivo)
-  assert.equal(r,['falhou','url_invalida','sem_job'].includes(motivo)?null:motivo?undefined:m.url)
+  // Vazio = o clique pediu e não veio: a montagem ainda sabe que precisa de música. null fica para quem não pediu.
+  assert.equal(r,['falhou','url_invalida','sem_job'].includes(motivo)?'':motivo?undefined:m.url)
 }
 const comece=trecho(rota,'const lerOrigem2912 =','const textoSujeito1311 =')
 const leia=trecho(rota,'const origemPedida =','const elencoBaseDoPedido')
