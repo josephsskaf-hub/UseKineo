@@ -28,9 +28,17 @@ const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true],
 const MOD = 'lib/acaoAteOFim3011.ts', K4 = 'lib/kling4Trial.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 // KINEO-ABRE-ESQUECIDAS-2712 — o aviso da recusa (KINEO-SALDO-GUARDA-FILME-2512) já está na main desde 25/12: o recibo tira o mesmo trecho dos DOIS lados. Só do lado novo, este teste ficava vermelho em toda árvore, sem mudança nenhuma.
-const baseK4Crua = lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+// Normaliza somente o par exato de mudanças no envio. Uma alteração no modelo ou no corpo continua visível.
+function semAviso3112(texto) {
+  const cabecalho = "import { filaComAviso3112 } from '@/lib/cinematic/filaComAviso3112'\n"
+  const url = '`https://queue.fal.run/${model}`'
+  const envio = '  const response = await (deps.fetchImpl ?? fetch)(filaComAviso3112(' + url + '), {'
+  if (!texto.startsWith(cabecalho) || texto.split(envio).length !== 2) return texto
+  return texto.slice(cabecalho.length).replace(envio, '  const response = await (deps.fetchImpl ?? fetch)(' + url + ', {')
+}
+const baseK4Crua = semAviso3112(lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 })))
 const BASE_K4 = semLimiteCampanha3012(semSaldoGuarda2512(semReservaFecha3112(baseK4Crua, K4)))
-const k4PresoAoRecibo = (cru) => { const texto = semReservaFecha3112(cru, K4), k4 = semLimiteCampanha3012(semSaldoGuarda2512(texto)); return k4 === BASE_K4 || deltaCorte2712(texto, semReservaFecha3112(baseK4Crua, K4), K4) || deltaMotoresGuias0812Exato(k4, BASE_K4, K4) }
+const k4PresoAoRecibo = (cru) => { const texto = semReservaFecha3112(semAviso3112(cru), K4), k4 = semLimiteCampanha3012(semSaldoGuarda2512(texto)); return k4 === BASE_K4 || deltaCorte2712(texto, semReservaFecha3112(baseK4Crua, K4), K4) || deltaMotoresGuias0812Exato(k4, BASE_K4, K4) }
 const carrega = (trocas = {}) => { const ld = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (trocas[rel] ? trocas[rel](lf(text)) : text) }); return { A: ld('@/' + MOD), K: ld('@/' + K4) } }
 const P = (x) => `Photoreal film. ${x}, no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.`
 const PLANOS = [P('A hand opens an old drawer'), P('A pair of lungs glows inside a chest'), P('Red blood cells rush through a vein'), P('A close-up of fingernails under soft light')]
@@ -55,6 +63,7 @@ function checagens({ A, K }, rota) {
   ok(!mp(hoje)[mp(hoje).length - 1].prompt.includes(A.FRASE_ACAO_ATE_O_FIM), 'A2 sem a frase não é o de hoje')
   ok(JSON.stringify(A.planosComAcaoAteOFim(PLANOS, undefined)) === JSON.stringify(PLANOS) && JSON.stringify(A.planosComAcaoAteOFim(PLANOS, { ...t, voiceovers: FALAS.slice(1) })) === JSON.stringify(PLANOS), 'A2 sem timing (ou de outro tamanho) deveria devolver os planos')
   { const k4Hoje = lf(fs.readFileSync(K4, 'utf8')) // KINEO-MOTORES-GUIAS-0812 [CEO 08/12]: + o recibo EXATO dos guias (o mesmo que o test-k4-despacho-0211 aceita); edição a mais continua reprovando
+    ok(!k4PresoAoRecibo(k4Hoje.replace('filaComAviso3112(`https://queue.fal.run/${model}`)', 'filaComAviso3112(`https://queue.fal.run/outro`)')), 'A2 o recibo aceitou outro modelo')
     ok(k4PresoAoRecibo(k4Hoje), 'A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)')
     ok(!k4PresoAoRecibo(k4Hoje + '\n// edição a mais\n') && !k4PresoAoRecibo(k4Hoje.replace('no readable text', 'readable text')), 'A2 o recibo aceitou uma edição a mais em lib/kling4Trial.ts') }
   // A6 · [KINEO-ABRE-ESQUECIDAS-2712] com a limpeza do último plano aberta ao cliente, plano sem nada a limpar só ganha a frase: igual ao de antes, letra por letra
