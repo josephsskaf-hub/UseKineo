@@ -1410,7 +1410,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       if (restantes.length) console.warn('[generate-script] ROTEIRO-COM-CENA-3012', prazo === null ? 'deadline' : 'unrepaired', restantes)
     }
 
-    if (!colado.pasted && body.revisao_3012 !== 'colado' && String(body.script_mode).toLowerCase() !== 'verbatim') script = marcarCenas3112(script)
+    if (!colado.pasted && body.revisao_3012 !== 'colado' && !/^verbatim$/i.test(String(body.script_mode))) script = marcarCenas3112(script)
     const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)
     const cabe = !curtoParaOAlvo(script) && !acima(script)
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`

@@ -116,7 +116,7 @@ const L_ANCORAS = [
   '      const so4 = keepShortFilmSections(script)',
   "    if (missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script) || leuADescricao(script) || finalFraco) {",
   "                ? `Your script had problems: ${problems.join('; ')}. ${comTresPartes2512(shortFilmRetryInstruction(tetoFilmeCurto, pisoFilmeCurto, alvoSegundos), tresPartes2512, false)}`",
-  "    if (filmeCurto && palavrasDoFilmeCurto(script) > tetoFilmeCurto && !coladoNaFaixaDoK4 && !aparaDoK4?.adopted) {",
+  "    if (!novaHistoria && filmeCurto && palavrasDoFilmeCurto(script) > tetoFilmeCurto && !coladoNaFaixaDoK4 && !aparaDoK4?.adopted) {",
   // reancorado 29/09 (KINEO-ROTEIRO-15S-FRASE-INTEIRA): o corte ganhou o teto duro da guarda (hardMaxWords) — frases inteiras
   "      const ajuste = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) })",
   // KINEO-ROTEIRO-15S-FRASE-INTEIRA: o fecho (4 seções → sem CTA → frases inteiras) corre logo depois da 1ª geração
