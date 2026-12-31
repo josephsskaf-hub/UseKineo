@@ -42,7 +42,8 @@ function Delivery({ film, close }: { film: Props; close: () => void }) {
       playing() {
         if (watched.current) return
         watched.current = true
-        record('video_ready_viewed', { video_id: film.id, surface: 'film_waiting_card' }, film.onde)
+        // "Já assistiu" é estado da conta, como na Library: é ele que impede o cartão de voltar em outro aparelho.
+        void trackClosedEvent('video_ready_viewed', { video_id: film.id, surface: 'film_waiting_card' }, film.onde)
       },
     }}
     onDownload={event => {
