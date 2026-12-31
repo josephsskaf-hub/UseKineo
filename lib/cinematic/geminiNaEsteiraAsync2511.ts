@@ -94,7 +94,9 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
           (incerto ? 'sem_recibo_prazo' : chance.estado === 'recusado' ? 'recusado' : 'sem_detalhe') })
         // falhaKling é a prova do slot cobrado. Na corrida esse ID continua sendo do Omni.
         return { kind: 'fallback_empty', claim: r.claim, falhaKling: { requestId: gid, model: claim.falModels[0] },
-          motores, ...(motor.erroOmni === 'conteudo' || motor.erroTerceiro === 'conteudo' ? { motivo: 'conteudo' } : {}) }
+          // O texto é a causa quando o Omni o recusou, sozinho ou junto com o Kling. Omni fora do ar nunca culpa a pessoa.
+          motores, ...(motor.erroOmni === 'conteudo' || motor.erroTerceiro === 'conteudo' ||
+            (motor.erroKling === 'content_policy_violation' && [motor.erroOmni, motor.erroTerceiro].some(e => /^http_4(?:00|22)\b/.test(e ?? ''))) ? { motivo: 'conteudo' } : {}) }
       }
       const queda = m?.gemini_queda
       const recusado = !r.ambiguous && r.claim.falRequestIds[0] === gid && queda?.sem_kling4 === 'kling4_conteudo'
@@ -104,7 +106,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         return { kind: 'fallback_empty', claim: r.claim, falhaKling: { requestId: gid, model: claim.falModels[0] },
           motores: [{ motor: 'omni', erro: http }, { motor: 'kling4', erro: 'content_policy_violation' }] }
       }
-      return { kind: 'fallback_empty', claim: r.claim, ...(recusado && queda?.motivo === 'recusa' && recusaDeConteudo({ message: queda.erro }) ? { motivo: 'conteudo' } : {}) }
+      return { kind: 'fallback_empty', claim: r.claim, ...(recusado && queda?.motivo === 'recusa' ? { motivo: 'conteudo' } : {}) }
     }
     return { kind: 'ordinary', claim: r.claim }
   }
