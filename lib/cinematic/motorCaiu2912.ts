@@ -18,6 +18,9 @@ export type Motor2912 = {
   anteriores?: string[]
   falhaFala?: { erro: string; apos: number; semSinal?: boolean }
   falhaNarrada?: { erro: string; apos: number }
+  erroKling?: string
+  erroOmni?: string
+  erroTerceiro?: string
   segundaChance?: { apos: number } & (
     | { estado: 'espera' | 'incerto' | 'recusado' | 'falhou' }
     | { estado: 'enviando'; desde?: number }

@@ -335,7 +335,10 @@ function validResponseBinding(claim: CinematicClaim): boolean {
     if (!validModel(responseModel)) return false
     if (!claim.falModels.every((model) => model === responseModel)) return false
   }
-  const failed = terminalFailures(claim.response.terminal_failed_jobs)
+  // Uma corrida antiga pode ter null em vez de campo ausente. Ambos significam zero provas.
+  const trial = claim.response.kling4_trial as { gemini_queda?: { sem_kling4?: string } } | undefined
+  const failed = claim.response.terminal_failed_jobs === null && trial?.gemini_queda?.sem_kling4 === 'corrida_sem_clipe'
+    ? [] : terminalFailures(claim.response.terminal_failed_jobs)
   if (!failed || failed.some(job => claim.falRequestIds.filter((id, i) =>
     id === job.requestId && claim.falModels[i] === job.model).length !== 1)) return false
   return true

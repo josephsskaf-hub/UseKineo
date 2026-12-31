@@ -10355,8 +10355,9 @@ export default function GenerateClient({
         telaEditadaRef.current = { origem: origemTela, roteiro: revised.trim() }
       }
       // Guarde também a deixa como foi digitada, antes da tradução para o filme.
-      revisaoDoDialogo.current = showDialoguePlan && duration === 15
-        ? { roteiro: revised.trim(), base: filmPlanSource, edicoes: filmPlanEdit, cena: cenaAberta, origem: origin, modo: scriptMode }
+      const origemDaEdicao = filmPlanEditOrigin.current
+      revisaoDoDialogo.current = showDialoguePlan && duration === 15 && origemDaEdicao
+        ? { roteiro: revised.trim(), base: filmPlanSource, edicoes: filmPlanEdit, cena: cenaAberta, origem: origemDaEdicao, modo: scriptMode }
         : null
       setFilmPlanEdit(null)
       if (planoConfirmadoRef.current) planoConfirmadoRef.current = { ...planoConfirmadoRef.current, roteiro: revised.trim() }

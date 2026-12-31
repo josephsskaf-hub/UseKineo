@@ -147,17 +147,17 @@ function conferirRevisao(base,edicoes,editado) {
     assert.ok(a>=0 && b>a,de)
     return fonte.slice(a,b)
   }
-  const capturar = trecho('revisaoDoDialogo.current = showDialoguePlan','setFilmPlanEdit(null)')
+  const capturar = trecho('const origemDaEdicao = filmPlanEditOrigin.current','setFilmPlanEdit(null)')
   const recusar = trecho('const nosso = ideiaDoRoteiroRef.current','return\n        }',fonte.indexOf("data?.reason === 'dialogue_not_possible'"))
   const editar = trecho('function reabrirDialogoEditado','function encurtarRoteiro')
   const estado = {}
   const ref = current => ({current})
-  const origin={language:'pt',visuals:['original']}
+  const origemVista={language:'pt',visuals:['original']}, origemRef=ref(origemVista)
   const tela = ambiente((f,s)=>f.endsWith('/dialogoIndisponivel.ts')
     ? 'export function testar(){'+capturar+'\n'+recusar+'\n'+editar+'\nmudarIdeiaDoDialogo()}' : s,{
     revisaoDoDialogo:ref(null), generationAttemptRef:ref('job'), confirmouNaRevisaoRef:ref(42),
-    structuredScriptRef:ref(null), filmPlanEditOrigin:ref(null), narrarDepois2412:ref(null),
-    showDialoguePlan:true, duration:15, revised:editado, filmPlanSource:base, filmPlanEdit:edicoes, cenaAberta:2, origin, scriptMode:'ai',
+    structuredScriptRef:ref(null), filmPlanEditOrigin:origemRef, narrarDepois2412:ref(null),
+    showDialoguePlan:true, duration:15, revised:editado, filmPlanSource:base, filmPlanEdit:edicoes, cenaAberta:2, scriptMode:'ai',
     ideiaDoRoteiroRef:ref({ideia:'Initial idea',roteiro:editado}),trimmed:editado,data:{dialogueUnavailable:'describe'},devolvido:false,
     avisarSemDialogo:(razao,etapa,texto)=>Object.assign(estado,{razao,etapa,texto}),semDialogo:estado,
     cleanScriptPreview:s=>s, setPrompt:s=>estado.prompt=s, setPhase:s=>estado.phase=s, setFilmPlanEdit:s=>estado.edicoes=s,
@@ -169,6 +169,7 @@ function conferirRevisao(base,edicoes,editado) {
   assert.equal(estado.prompt,editado)
   assert.deepEqual(estado.edicoes,edicoes)
   assert.equal(estado.cena,2)
+  assert.equal(origemRef.current,origemVista,'a cena reaberta sabe qual texto a pessoa viu')
 }
 function resposta(c,falantes) {
   const {trechos} = JSON.parse(c.messages[1].content)
@@ -234,11 +235,13 @@ const leitura=(mudar,rotulos=['cat','mouse'])=>Q.relerIdade3112(caso,true,3000,r
 assert.equal(await leitura(()=>{}),caso.replace('tiny ',''))
 for(const mudar of [
   x=>x.falantes.pop(), x=>x.falantes[0].idade='menor',x=>x.falantes[0].tipo='gente',
-  x=>x.falantes[0].trecho='adult mouse', x=>x.falantes[1].trecho='mouse',
+  x=>x.falantes[0].trecho='adult mouse',
   x=>x.falantes[1].nome='cat', x=>x.falantes[0].nome='owl',
   x=>x.sinais[0].trecho='Tiny cup',x=>x.sinais[0].classe='falante',
-  x=>x.sinais[0].classe='coisa', x=>x.sinais.pop(), x=>x.extra=true
+  x=>x.sinais[0].classe='outra', x=>x.sinais.pop(), x=>x.extra=true
 ]) assert.equal(await leitura(mudar),null)
+// Trocar uma classe inocente por outra não segura ninguém: só a idade de quem fala segura.
+for(const mudar of [x=>x.sinais[0].classe='coisa', x=>x.falantes[1].trecho='mouse', x=>{x.falantes[1].idade='adulto';x.falantes[1].trecho=''}]) assert.equal(await leitura(mudar),caso.replace('tiny ',''))
 let prazo,abortado
 const relogio=ambiente(undefined,{setTimeout:(fn,ms)=>{prazo=ms;queueMicrotask(fn)},clearTimeout(){}})(modulo)
 assert.equal(await relogio.relerIdade3112(caso,true,3000,undefined,(c,ms,signal)=>{
@@ -361,5 +364,13 @@ for(const modo of modos){
     assert.deepEqual([codigo,recusa.dialogueUnavailable],[422,'minor'])
   }
   assert.equal(chamadas,3)
-  console.log('PASS rotas, paridade com o site, avisos e revisão')
+  {
+  // A cena reaberta volta com o texto que a pessoa viu. Um nome solto aqui seria o endereço da página.
+  const tela=readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8').replace(/\r\n/g,'\n')
+  const confirma=tela.slice(tela.indexOf('async function handleConfirmScript()'),tela.indexOf('setFilmPlanEdit(null)',tela.indexOf('async function handleConfirmScript()')))
+  assert.match(confirma,/const origemDaEdicao = filmPlanEditOrigin\.current\n/)
+  assert.match(confirma,/showDialoguePlan && duration === 15 && origemDaEdicao\n/)
+  assert.ok(!/(?<![\w.])origin(?!\w)/.test(confirma),'nome solto na confirmação')
+}
+console.log('PASS rotas, paridade com o site, avisos e revisão')
 }

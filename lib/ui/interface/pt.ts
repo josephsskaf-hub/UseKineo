@@ -2,6 +2,8 @@
 // título, resultado, nome de motor ou erro de API. Frase fora daqui cai em inglês (components/InterfaceLanguage.tsx).
 // Gerado de scratchpad/tr-pt.js sobre o corpus vivo de frases (415); números e "Kineo" preservados por construção.
 export const DICT: Record<string, string> = {
+  'This cinematic generation was closed and its credits were refunded.': 'O motor não conseguiu terminar o filme. Créditos devolvidos.',
+  'All AI clips failed. Your credits were refunded automatically.': 'O motor não conseguiu terminar o filme. Créditos devolvidos.',
   'Preparing your scenes': 'Preparando as cenas',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'A Kineo não faz vídeos sexuais. Troque “{word}” e toque em Gerar de novo. Nada foi cobrado.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Não foi possível acessar a Kineo. Seu filme pode estar pronto na Biblioteca.',
