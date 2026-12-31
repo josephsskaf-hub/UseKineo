@@ -1,3 +1,4 @@
+import { filaComAviso3112 } from '@/lib/cinematic/filaComAviso3112'
 // KINEO-GEMINI-NA-ESTEIRA-2511 [CEO 25/11 11:05, desenho aprovado: docs/semana-2/DESENHO-GEMINI-NA-ESTEIRA-2511.md; dono 25/11: o filme do Gemini Omni Flash 1.2
 // com as duas fichas do 499143ac levou NOTA 10, "melhor que o Kling"] — no filme grátis com foto de referência, a casa manda o pedido ao Gemini Omni Flash 1.2
 // (google/gemini-omni-flash/v1.2/reference-to-video) em vez do Kling 4 reference. O PEDIDO nasce dos planos que já montamos para o Kling 4, sem reescrever plano:
@@ -165,7 +166,7 @@ export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaG
   if (!ehModeloGeminiDoGratis(model)) throw new Error('gemini_modelo_fora_da_lista') // KINEO-TRIAL-OMNI-0212 — só os três endpoints v1.2 (antes de qualquer POST)
   const submittedAt = new Date((deps.now ?? Date.now)()).toISOString()
   deps.onPost?.()
-  const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {
+  const r = await (deps.fetchImpl ?? fetch)(filaComAviso3112(`https://queue.fal.run/${model}`), {
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entrada), signal: AbortSignal.timeout(deps.prazoDoReciboMs ?? 10_000), cache: 'no-store',
   })
@@ -266,7 +267,7 @@ export async function submitKling4DaQueda(model: string, input: Record<string, u
   if (!deps.apiKey) throw new EnvioDoKling4Incerto(false, null)
   let r: Response
   try {
-    r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, { method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
+    r = await (deps.fetchImpl ?? fetch)(filaComAviso3112(`https://queue.fal.run/${model}`), { method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store' })
   } catch { throw new EnvioDoKling4Incerto(true, null) }
   if (!r.ok) {

@@ -1,3 +1,4 @@
+import { filaComAviso3112 } from '@/lib/cinematic/filaComAviso3112'
 import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
@@ -447,7 +448,7 @@ export async function submitKling4TrialVideo(
   const { model, input } = buildKling4TrialInput(args.prompts, args.approvedStills, args.timing)
   const submittedAt = new Date((deps.now ?? Date.now)()).toISOString()
   deps.onPost?.()
-  const response = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {
+  const response = await (deps.fetchImpl ?? fetch)(filaComAviso3112(`https://queue.fal.run/${model}`), {
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })

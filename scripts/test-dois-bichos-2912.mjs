@@ -237,7 +237,9 @@ function limites() {
     return s.slice(i,j)
   }
   for (const [de,ate] of [['const quais2812 =', 'const combinam2612'],['const duasFotosDaCena2812 =','const soAAbertura2812']]) {
-    const original = trecho(git(ROTA), de, ate)
+    const antigo = trecho(git(ROTA), de, ate)
+    assert.equal(antigo.split('casa: casa2612, comoCliente:').length, de === 'const quais2812 =' ? 2 : 1)
+    const original = antigo.replace('casa: casa2612, comoCliente:', 'casa: !!contaDaCasaNoEnsaio2412 || casa2612, comoCliente:')
     assert.equal(trecho(fonte(ROTA), de, ate), original)
     assert.notEqual(trecho(fonte(ROTA).replace(de, de+' /*extra*/'), de, ate), original)
   }

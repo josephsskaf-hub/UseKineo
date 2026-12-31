@@ -49,7 +49,7 @@ assert.equal(await gate('en', false, authentic, 'off'), undefined)
 assert.equal(await gate('de', true, authentic, I), undefined)
 assert.equal(reads, 1, 'no extra identity lookup for external, disabled or unsupported')
 const route = fs.readFileSync('app/api/compose/route.ts', 'utf8')
-assert.match(route, /faceless15\.formato\s*\?\s*await idiomaDaLegendaDeSentido\(language, contaDaCasaExata\(user\.email\), isServiceFinish/)
+assert.match(route, /faceless15\.formato\s*\?\s*await idiomaDaLegendaDeSentido\(language, contaDaCasaExata\(user\.email\), !comoCliente3112 && isServiceFinish/)
 assert.match(route, /composeAdmin\.auth\.admin\.getUserById\(authenticatedUserId\)\s*return !error && contaDaCasaExata\(data\?\.user\?\.email\)/)
 assert.equal((route.match(/buildFree15CanonicalCaptions\(\{[^{}]+idiomaDeSentido \}\)/g) ?? []).length, 2)
 assert.equal((route.match(/aplicarFaceless15\([^\n]+\{ idiomaDeSentido, whisperWords:/g) ?? []).length, 2)
@@ -57,7 +57,7 @@ assert.equal((route.match(/aplicarFaceless15\([^\n]+\{ idiomaDeSentido, whisperW
 const { contaDaCasaExata, INTERNAL_EXACT_EMAILS } = load('@/lib/internalAccounts')
 const statement = route.slice(route.indexOf('    const idiomaDeSentido ='), route.indexOf('    const faceless15Relato ='))
 const runRouteGate = new (Object.getPrototypeOf(async function() {}).constructor)(
-  'faceless15','language','user','isServiceFinish','composeAdmin','authenticatedUserId','idiomaDaLegendaDeSentido','contaDaCasaExata',
+  'faceless15','language','user','isServiceFinish','composeAdmin','authenticatedUserId','idiomaDaLegendaDeSentido','contaDaCasaExata','comoCliente3112',
   statement + '\nreturn idiomaDeSentido'
 )
 const realInternal = INTERNAL_EXACT_EMAILS[0], fakeInternal = 'test-preview@example.org'
@@ -74,6 +74,9 @@ let verifiedId
 const serviceAdmin = {auth:{admin:{getUserById:async id => {verifiedId=id;return {data:{user:{email:fakeInternal}}}}}}}
 assert.equal(await runRouteGate({formato:true},'en',{email:realInternal},true,serviceAdmin,'id-1',gateI,contaDaCasaExata),undefined)
 assert.equal(verifiedId,'id-1')
+verifiedId = undefined
+assert.equal(await runRouteGate({formato:true},'en',{email:null},true,serviceAdmin,'id-1',gateI,contaDaCasaExata,true),undefined)
+assert.equal(verifiedId,undefined, 'a montagem assinada como cliente não volta a consultar o e-mail da casa')
 assert.equal(await runRouteGate({formato:false},'en',{email:realInternal},false,noLookup,'id-1',gateI,contaDaCasaExata),undefined)
 
 const segment = (list, cuts) => {

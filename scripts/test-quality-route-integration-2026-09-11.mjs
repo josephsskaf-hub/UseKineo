@@ -186,6 +186,7 @@ findPublisher(generationAst);assert.ok(publishNode)
 // KINEO-QUALIDADE-REGRESSOES-2910 (a): o publicador passou a sanear/copiar o snapshot.
 // Injeta o leitor REAL e prova publicação/cache/claim com e sem identidade herdada.
 const { readFilmQualitySnapshot } = load('@/lib/filmComplete/qualityInheritance')
+for(const contaDaCasaNoEnsaio2412 of [null,'autorizada@example.org'])
 for(const snapshotMode of ['none', 'current', 'resume'])
 for(const estrelaAtiva of [false,true])
 for(const uncertain of [true,false]){
@@ -196,6 +197,7 @@ for(const uncertain of [true,false]){
     ? { estilo: 'animated3d', cenas: [{ cena: 1, nomes: ['Nori'], referencia: 'ok' }] }
     : null
   const module=evaluate(`export const publish=${publishNode.getText(generationAst)}`,{
+    contaDaCasaNoEnsaio2412,
     elencoTravaRelato,qualitySnapshot,readFilmQualitySnapshot,
     estrelaAtiva,estrelaSobretaxaDe:(s)=>(s===15?6:0),duracaoCobrada:15,hd1080Decisao:{ok:true,ligado:false},
     regraDoCredito:'filme',carimboDaRegra:load('@/lib/credits/regraDoCredito2701').carimboDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -210,6 +212,10 @@ for(const uncertain of [true,false]){
   const response=await module.publish({submission_uncertain:!uncertain,...(snapshotMode === 'resume' ? { quality_snapshot: snapshot } : {})},['fixture-request',null],['fixture-model','fixture-model'])
   const published = await response.json()
   eq(published.submission_uncertain,uncertain)
+  for (const value of [published, cached[0].response, signed[0].response]) {
+    eq(Object.hasOwn(value,'como_cliente'),!!contaDaCasaNoEnsaio2412)
+    eq(value.como_cliente,contaDaCasaNoEnsaio2412 ? true : undefined)
+  }
   for (const value of [published, cached[0].response, signed[0].response]) eq(value.quality_snapshot, snapshotMode === 'none' ? undefined : JSON.parse(JSON.stringify(snapshot)))
   for (const value of [published, cached[0].response, signed[0].response]) eq(value.elenco_trava, elencoTravaRelato ?? undefined)
   eq(cached[0].response.submission_uncertain,uncertain);eq(signed[0].response.submission_uncertain,uncertain)

@@ -261,7 +261,12 @@ function sameArray<T>(left: T[], right: T[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index])
 }
 
+import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 export async function GET(req: NextRequest) {
+  return noDespacho3112(() => consultarCenas3112(req))
+}
+
+async function consultarCenas3112(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -275,6 +280,7 @@ export async function GET(req: NextRequest) {
     // sabe que há alguém para montar e não compõe em dobro. Sem batida por CLIENT_ALIVE_MS, a aba morreu e o cron
     // monta assim que as cenas estiverem prontas. 1 linha por minuto por geração (dedupe), nunca bloqueia a resposta.
     // A aba que não acha o filme não segura o robô: a batida vale só depois de conferir o dono e os pedidos.
+    vincularFila3112(user.id, generationId, user.email)
     const abaViva = () => void writeServerEvent({ name: CINEMATIC_CLIENT_POLL_EVENT, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, dedupeMinutes: CLIENT_POLL_DEDUPE_MINUTES, metadata: { v: 1 } })
     const idsParam = req.nextUrl.searchParams.get('ids') ?? ''
     const requestedIds = parseIds(idsParam)

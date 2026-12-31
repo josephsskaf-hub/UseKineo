@@ -15,8 +15,10 @@ for (const [file, t] of base) assert.notEqual(t, readFileSync(file,'utf8').repla
 const cp = s => Array.from(s).length
 const cauda = ' Mouth closed, no speaking.', protecao = ', no readable text.'
 const texto = (n, fim) => '@Image1 🎬 ' + 'a'.repeat(n - cp('@Image1 🎬 ' + fim)) + fim
-const timing = { voiceovers: ['', '', ''], wordsPerSecond: 2, manualShots: true }
-const guia = { shotIndex: 2, numRefs: 0, temFolhaRef: false, casaExata: true }
+// Reproduz o incidente de 31/12 mesmo com as cinco guias desativadas no produto.
+const modos = { k1:'internal', k2:'internal', k3:'internal', k4:'internal', k7:'internal' }
+const timing = { modosGuias0812: modos, voiceovers: ['', '', ''], wordsPerSecond: 2, manualShots: true }
+const guia = { modos, shotIndex: 2, numRefs: 0, temFolhaRef: false, casaExata: true }
 const antes = createOfflineLoader({ source: (f,s) => base.get(f) ?? s, evaluationTimeoutMs: 90000 })
 const sufixo = ' ' + antes(G).KLING4_CLAUSULA_SEM_LEGENDA_MUSICA_0812
 // Mesma aritmética do terceiro plano de 15 s. O texto privado da conta não está no repositório.
@@ -122,6 +124,7 @@ function filme(op={}, source=(_,s)=>s) {
       ...f.claims, ...status,...f.load('@/lib/kling4TrialClaim'),...f.load('@/lib/cinematic/sceneFailureFinalizer'),
       ...f.load('@/lib/cinematic/blocoPerdido2612'),...f.load('@/lib/cinematic/recusaDoMotor2812'),
       ...mocks['@/lib/serverEvents'],admin:f.db,secret:f.secret,userId:f.userId,genId:f.generationId,gen8:'teste',
+      comAviso:f.load('@/lib/cinematic/aviso3112').noDespacho3112,
       claim:f.birth,md:f.birth.metadata,paidAdvance:null,results:[],console:{log(){}},
     }
     return Function(...Object.keys(ctx),corpoCron+';return rodada()')(...Object.values(ctx))
