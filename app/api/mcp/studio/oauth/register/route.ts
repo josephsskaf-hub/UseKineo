@@ -2,7 +2,7 @@ import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode } from '@/lib/mcp/studioLaunch'
 import { DCR_PER_HOUR_CAP, validateRegistration } from '@/lib/mcp/studioOauth'
-import { pluginOauthPath, PLUGIN_REDIRECT, PLUGIN_SCOPE, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
+import { pluginOauthPath, pluginRedirectOk, PLUGIN_SCOPE, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
 import { countRecentRegistrations, registerClient, studioAdmin } from '@/lib/mcp/studioOauthStore'
 
 // ═══ KINEO-MCP-STUDIO-2010 — Dynamic Client Registration (RFC 7591) do conector "Kineo Studio" ═══════════════
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const v = validateRegistration(body)
   if (!v.ok) return json({ error: v.error, error_description: v.description }, 400)
   if (plugin) {
-    if (v.value.redirect_uris.length !== 1 || v.value.redirect_uris[0] !== PLUGIN_REDIRECT) {
+    if (v.value.redirect_uris.length !== 1 || !pluginRedirectOk(v.value.redirect_uris[0])) {
       return json({ error: 'invalid_redirect_uri', error_description: 'Register the exact ChatGPT callback.' }, 400)
     }
     v.value.scope = PLUGIN_SCOPE

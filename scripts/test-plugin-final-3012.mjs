@@ -147,6 +147,12 @@ for(const id of [outside,'house',synthetic]){
   auth.set(id,{id,email})
   w.tables.profiles.push({id,email:INTERNAL_EXACT_EMAILS[0],video_credits:10,credit_rule:'filme',plan:'free',trial_status:'active',trial_credits_used:0,has_paid:false})
 }
+// KINEO-VOLTA-DO-PLUGIN-3112 — o portal da OpenAI registra cada plugin com um endereço de volta próprio.
+const PADRAO='https://chatgpt.com/connector_platform_oauth_redirect', PROPRIO='https://chatgpt.com/connector/oauth/vWVput9jRoHU'
+const FORA=[PROPRIO+'/',PROPRIO+'?a=1',PROPRIO+'#a',PROPRIO+'\n',PROPRIO+'%2F..',PROPRIO.replace('https','http'),PROPRIO.replace('.com','.com.example.net'),
+  PROPRIO.replace('chatgpt.com','chatgpt.com@example.net'),PROPRIO.replace('chatgpt.com','www.chatgpt.com'),PROPRIO.replace('chatgpt.com','chatgpt.com:8443'),PROPRIO.replace('/oauth/','/oauth/../oauth/'),
+  PROPRIO.replace('/connector/','/Connector/'),PROPRIO.replace('chatgpt.com','chatgptxcom'),'https://chatgpt.com/connector/oauth/','https://chatgpt.com/connector/oauth/abc','https://chatgpt.com/connector/oauth/'+'a'.repeat(65),
+  'https://example.net/connector/oauth/vWVput9jRoHU','https://chatgpt.com/c/vWVput9jRoHU']
 async function connect(p,scope,callback,country="IN"){
   const isFilm=p===film
   const url=www+'/'+p+'/oauth/'
@@ -159,7 +165,8 @@ async function connect(p,scope,callback,country="IN"){
   }
   const register=uri=>form('register',{redirect_uris:[uri]})
   if(isFilm) {
-    assert.equal((await register(callback+'/')).status,400)
+    for(const uri of [callback+'/',...FORA]) assert.equal((await register(uri)).status,400,uri)
+    assert.equal((await form('register',{redirect_uris:[PADRAO,PROPRIO]})).status,400)
     assert.equal(mixed.registrationUrl,url+'register')
     assert.equal(mixed.authorizationUrl,url+'authorize')
     assert.equal(mixed.tokenUrl,url+'token')
@@ -195,9 +202,19 @@ async function connect(p,scope,callback,country="IN"){
   const pair=await (await form('token',refresh)).json()
   assert.ok(pair.access_token && pair.refresh_token)
   assert.equal((await form('token',refresh)).status,400)
+  if(isFilm) {
+    // O cliente continua preso ao endereço que registrou, na permissão e na troca do código.
+    const outro=callback===PADRAO?PROPRIO:PADRAO
+    assert.equal((await begin({redirect_uri:outro})).status,400)
+    const de_novo=await begin(), prova=(await de_novo.text()).match(/name="nonce" value="([^"]+)"/)[1]
+    const volta=location(await form('authorize',{...params,nonce:prova,action:'allow'},de_novo.headers.get('set-cookie').split(';')[0]))
+    assert.equal((await form('token',{...grant,code:volta.searchParams.get('code'),redirect_uri:outro})).status,400)
+  }
   return {bearer:pair.access_token,revoke:token=>form('revoke',{token})}
 }
-const external=await connect(film,'kineo:video','https://chatgpt.com/connector_platform_oauth_redirect')
+const external=await connect(film,'kineo:video',PADRAO)
+const portal=await connect(film,'kineo:video',PROPRIO)
+assert.equal((await result(current,tool(acct),portal.bearer)).structuredContent.credits,10)
 const studio=await connect('api/mcp/studio','kineo:studio','https://claude.ai/api/mcp/auth_callback')
 await studio.revoke(external.bearer)
 assert.equal((await result(current,tool(acct),external.bearer)).structuredContent.credits,10)
