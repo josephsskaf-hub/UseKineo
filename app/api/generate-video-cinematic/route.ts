@@ -508,7 +508,7 @@ import {
   type CinematicClaim,
   type CinematicRequestId,
 } from '@/lib/cinematic/claim'
-import { decideEngineGate, engineGateMessage } from '@/lib/enginePlanGate'
+import { decideEngineGate, engineGateMessage, PAID_PLANS, premiumAllowed } from '@/lib/enginePlanGate'
 import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
 import { debitosDoSaldo2612 } from '@/lib/temporada2612/reserva' // TEMPORADA-2612
@@ -2834,10 +2834,6 @@ ${prompt}`) } catch { return null } })()
     // user with an active plan, or a previous buyer with remaining purchased
     // credits, can use any engine as long as the balance covers the full cost.
     const planVal = (profile?.plan ?? 'free') as string
-    const PAID_PLANS = new Set([
-      'starter', 'starter_trial', 'basic', 'basic_trial',
-      'pro', 'pro_trial', 'creator', 'creator_trial', 'studio', 'studio_trial',
-    ])
     const isPaidUser = profile?.has_paid === true || PAID_PLANS.has(planVal)
     // KINEO-TESTE-FIEL-2512 — gravar como cliente só com plano pago na conta da casa: sem ele o e-mail neutro chegaria à trava e ao teto do filme grátis. Antes de reserva e débito.
     if (typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 && body.dry_run !== true && !isPaidUser) return NextResponse.json({ error: 'This rehearsal needs a paid plan on the account.', reason: 'rehearsal_needs_paid_plan', retryable: false, charged: false }, { status: 409 })
@@ -2917,8 +2913,7 @@ ${prompt}`) } catch { return null } })()
     // Marca d'água ligada para trial: KINEO-TETO no compose. Se um dia isso
     // for revertido, REVERTER OS DOIS JUNTOS — liberar motor caro sem marca
     // d'água é dar o produto inteiro de graça.
-    const TRIAL_UNLOCKS_PREMIUM = true
-    if ((wantsKling || wantsVeo || hollywoodPath) && !isPaidUser && !(TRIAL_UNLOCKS_PREMIUM && trialActive)) {
+    if ((wantsKling || wantsVeo || hollywoodPath) && !premiumAllowed(isPaidUser, trialActive)) {
       return NextResponse.json(
         {
           error: trialActive
@@ -3364,7 +3359,7 @@ ${prompt}`) } catch { return null } })()
       // numero que o seletor nao oferece e exatamente o defeito que a #11
       // caçou — por isso a lista fica em constante nomeada, com o par citado.
       const DURACOES_DO_SELETOR = [35, 60, 90] as const
-      const premiumLiberado = isPaidUser || (TRIAL_UNLOCKS_PREMIUM && trialActive)
+      const premiumLiberado = premiumAllowed(isPaidUser, trialActive)
       const MOTOR_PARA_QUALIDADE: Record<string, Quality> = {
         seedance: 'cinematic_ai',
         h3: 'cinematic_h3',

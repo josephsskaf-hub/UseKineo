@@ -284,11 +284,13 @@ footer>:first-child{color:Canvas;background:CanvasText}
     actions.replaceChildren()
     byId('long').hidden = true
     for (const key of ['detail', 'quote', 'job', 'note', 'full', 'reference']) text(key, '')
-    ${canConfirm && inPluginFilm() ? `if (data.status === 'opening_soon') {
-      text('heading', 'Filming inside ChatGPT is opening soon.')
-      note('You can make the film on Kineo now.')
+    ${canConfirm && inPluginFilm() ? `if (data.status === 'opening_soon' || data.status === 'open_in_kineo') {
+      const soon = data.status === 'opening_soon'
+      text('heading', soon ? 'Filming inside ChatGPT is opening soon.' : 'Open this film in Kineo')
       const editor = 'https://www.usekineo.com/create/film'
       const href = typeof data.editor_url === 'string' && data.editor_url.startsWith(editor + '?') ? data.editor_url : editor
+      const message = result.content?.[0]?.text?.split(href)[0].trim().replace(/:$/, '.')
+      note(soon ? 'You can make the film on Kineo now.' : (message || '') + (href === editor ? ' Paste your text in the editor.' : ''))
       link('Open in Kineo', href)
       return
     }` : ''}

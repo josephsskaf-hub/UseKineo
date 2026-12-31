@@ -70,9 +70,13 @@ export async function authenticate(headers: Headers) {
 
 // Project only reviewed fields. Studio summaries and error messages can contain
 // a pricing link, vendor URLs, raw API errors or instructions specific to Claude.
-async function jobResult(ctx: StudioCtx, r: StudioToolResult, played?: unknown): Promise<Outcome> {
+async function jobResult(ctx: StudioCtx, r: StudioToolResult, played?: unknown, args?: Fields): Promise<Outcome> {
   if (!r.ok) {
     const details = r.details ?? {}
+    if (args && inPluginFilm() && details.open_in_kineo) {
+      const notice = details.refunded ? 'Credits were returned. ' : details.uncharged ? 'Nothing was charged. ' : ''
+      return openEditor(args, String(details.reason), notice, details.needed, details.balance)
+    }
     if (inPluginFilm() && ['content_not_allowed', 'sexual_content_refused', 'real_person_blocked'].includes(String(details.reason))) {
       return fail('Kineo declined this content. Change the idea before requesting a new review.', { job_id: details.job_id })
     }
@@ -132,13 +136,20 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
   }
   input.idempotencyKey = pluginRequestKey(ctx.userId, input)
   const existing = await studioRepeatedRequest(ctx, input)
-  if (existing) return jobResult(ctx, existing)
+  if (existing) return jobResult(ctx, existing, undefined, args)
   if (limit) return fail(limit)
   const balance = await studioBalance(ctx)
   if (!balance) return fail('The credit balance could not be checked. Nothing was charged.')
   const credits = estimateCredits(input.engine, input.duration, balance.regra)
-  if (!balance.canRender || balance.credits < credits) return insufficient({ credits_needed: credits, credits_available: balance.credits })
+  if (!balance.canRender || balance.credits < credits) {
+    if (inPluginFilm()) return openEditor(args, 'no_balance', 'Nothing was charged. ', credits, balance.credits)
+    return insufficient({ credits_needed: credits, credits_available: balance.credits })
+  }
+  if (inPluginFilm() && input.engine === 'hollywood' && !balance.hollywoodAllowed) {
+    return openEditor(args, 'plan_studio_engine', 'Nothing was charged. ')
+  }
   if (!lengthsFor(input.engine, input.aspect, balance.payingPlan).includes(input.duration)) {
+    if (inPluginFilm()) return openEditor(args, 'duration_unavailable', 'Nothing was charged. ')
     return fail('This length and frame shape are unavailable for the account. Try 15 seconds in 9:16.')
   }
   if (!args.confirmed && args.confirmation === undefined) {
@@ -159,7 +170,7 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
   }
   if (inPluginFilm()) ctx.filmCountry = await filmGrantCountry(ctx.db, ctx.userId, ctx.filmGrant)
   const r = await studioCreateVideo(ctx, input, credits)
-  const outcome = await jobResult(ctx, r)
+  const outcome = await jobResult(ctx, r, undefined, args)
   const data = r.ok ? r.data : r.details
   if (data?.replayed !== true && typeof data?.job_id === 'string') outcome.approvedJob = data.job_id
   outcome.charged = !!outcome.approvedJob && r.ok && typeof r.data.credits_charged === 'number' && r.data.credits_charged > 0
@@ -168,18 +179,35 @@ async function create(ctx: StudioCtx, args: Fields, paused: readonly string[], l
 
 const EDITOR_LINK_CHARS = 500
 
+function editorLink(args: Fields) {
+  const editor = new URL('/create/film', STUDIO_CANONICAL_ORIGIN)
+  const script = typeof args.script === 'string' && args.script.trim() ? args.script : ''
+  const idea = script || (typeof args.idea === 'string' ? args.idea : '')
+  // An address stays in history and access logs, so only a short text travels in one.
+  const fits = idea.length <= EDITOR_LINK_CHARS
+  if (idea && fits) editor.searchParams.set('ideia', idea)
+  if (script && fits) editor.searchParams.set('script_mode', 'verbatim')
+  return { url: editor.href, fits }
+}
+
+function openEditor(args: Fields, reason: string, notice: string, needed?: unknown, available?: unknown): Outcome {
+  const { url, fits } = editorLink(args)
+  const low = ['no_balance', 'insufficient_credits', 'trial_credits_spent', 'trial_credits_stalled'].includes(reason) &&
+    typeof needed === 'number' && typeof available === 'number' && needed > available
+  const summary = low
+    ? `This film uses ${needed} credits and this account has ${available}. ${notice}You can open this idea in Kineo: `
+    : `This account cannot start this film from ChatGPT. ${notice}Open the idea in Kineo to see what is available: `
+  return answer({ status: 'open_in_kineo', reason, editor_url: url,
+    ...(low ? { credits_needed: needed, credits_available: available } : {}) },
+    summary + url + (!fits ? ' Paste your text in the editor.' : ''))
+}
+
 async function runTool(ctx: StudioCtx, name: string, args: Fields, paused: readonly string[], meta: Fields): Promise<Outcome> {
   if (inPluginFilm() && name === TOOL_CREATE && !canFilm(ctx.email, ctx.userId)) {
-    const editor = new URL('/create/film', STUDIO_CANONICAL_ORIGIN)
-    const script = typeof args.script === 'string' && args.script.trim() ? args.script : ''
-    const idea = script || (typeof args.idea === 'string' ? args.idea : '')
-    // An address stays in history and access logs, so only a short text travels in one.
-    const fits = idea.length <= EDITOR_LINK_CHARS
-    if (idea && fits) editor.searchParams.set('ideia', idea)
-    if (script && fits) editor.searchParams.set('script_mode', 'verbatim')
-    return answer({ status: 'opening_soon', editor_url: editor.href },
+    const { url, fits } = editorLink(args)
+    return answer({ status: 'opening_soon', editor_url: url },
       'Filming inside ChatGPT is opening soon. You can make the film on Kineo now. ' + (fits ? '' :
-        'This text is too long for a link. Paste it in the editor, or save an approved narration with create_video_handoff and open that link. ') + editor.href)
+        'This text is too long for a link. Paste it in the editor, or save an approved narration with create_video_handoff and open that link. ') + url)
   }
   const counts = await studioCounts(ctx, name === TOOL_CREATE)
   const limit = counts && limitDecision(name, counts)

@@ -299,7 +299,12 @@ export async function GET(request: Request) {
     },
   })
 
-  const response = NextResponse.redirect(new URL(failureHandoff.loginPath, origin))
+  const login = new URL(failureHandoff.loginPath, origin)
+  const destination = resolveAuthRedirect(rawNext)
+  if (new URL(destination, origin).pathname === '/api/mcp/chatgpt/film/oauth/authorize') {
+    login.searchParams.set('redirect', destination)
+  }
+  const response = NextResponse.redirect(login)
   if (failureHandoff.telemetry.is_checkout_destination) {
     response.cookies.set(CHECKOUT_AUTH_SESSION_COOKIE, '', {
       maxAge: 0,
