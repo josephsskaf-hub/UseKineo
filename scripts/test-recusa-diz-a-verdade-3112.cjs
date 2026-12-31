@@ -53,11 +53,17 @@ const approved = {ok:true,mode:'enforce',wouldBlock:[],unavailable:false,flagged
 const off = run(read('lib/safety/recusa3112.ts').replace("= 'public'\n","= 'off'\n"))
 assert.equal(off.recusaAtiva3112(),false)
 assert.equal(policy.recusaAtiva3112(),true)
-function direct(answer, log) {
+const clearReading = {romance_com_menor:false,sexual_com_menor:false,duvida:false}
+const reading = extra=>JSON.stringify({...clearReading,...extra})
+function direct(answer, log, readings=[], verdict=reading()) {
   return ()=>({chat:{completions:{create:async (p,op)=>{
-    log.push({p,op})
-    if (answer instanceof Error) throw answer
-    return {choices:[typeof answer === 'string' ? {message:{content:answer},finish_reason:'stop'} : answer]}
+    const reader=p.response_format?.json_schema?.name==='leitura_menor_3112'
+    const value=reader?verdict:answer
+    const calls=reader?readings:log
+    calls.push({p,op})
+    if (value instanceof Error) throw value
+    if (typeof value==='function') return value(op)
+    return {choices:[typeof value === 'string' ? {message:{content:value},finish_reason:'stop'} : value]}
   }}}})
 }
 
@@ -128,18 +134,18 @@ const naoLe=['Un copil desenează o casă.','Ett barn ritar ett hus.','Một đ�
 const le=['A child draws the house.','Una niña dibuja una casa.','Uma criança desenha uma casa.','Dad burns the pancakes.','A kite floats above the garden.']
 const menorERomance=['A boy and his lover meet at the park.','Uma menina de dez anos sonha com o casamento.','Uma menina conhece o amante no parque com a turma.','Un niño de diez años planea el casamiento.','A little girl is a bride at the park.','Um menino e a noiva dele chegam com flores.']
 async function familyRun(lang, verdict, options={}, source=script) {
-  const log=[], checks=[]
+  const log=[], checks=[], readings=[]
   const [input,output]=family[lang]
   const result=await writer(source,{
     topic:input,topicOriginal:input,temaDoEscritor:input,language:lang,
-    openaiDireto2512:direct(output,log),
+    openaiDireto2512:direct(output,log,readings),
     moderateContent:async args=>{
       checks.push(args)
       if (args.stage==='input') return {ok:true}
       return verdict ?? {ok:true}
     }, ...options
   })
-  return {...result,log,checks}
+  return {...result,log,checks,readings}
 }
 async function proveFamily(result, lang, expected) {
   const {response,checks,log} = result
@@ -148,7 +154,13 @@ async function proveFamily(result, lang, expected) {
   assert.equal(checks[1].text,family[lang][1])
   assert.equal(checks[1].minorContext,true)
   assert(checks[1].omitEvidenceText && checks[1].orcamentoMs<=55000)
-  if(expected==='accepted') assert.equal(response.json.script,family[lang][1])
+  if(expected==='accepted') {
+    assert.equal(response.json.script,family[lang][1])
+    assert.equal(result.readings.length,1)
+    checkReader(result.readings[0],...family[lang])
+    const event=result.events.find(e=>'saved_by' in e)
+    assert.deepEqual([event.sol,event.leitura_menor],['accepted','ok'])
+  }
   else {
     assert.equal(response.status,422)
     assert.equal(response.json.script,undefined)
@@ -302,6 +314,7 @@ async function main() {
   console.log('Studio and server: stop, edit once, no raw retry, free/paid, offline, verbatim, languages')
   await regression(refused.response,blocked.response)
   await f41(refused.response)
+  await readerCases()
   await mutants(refused.response)
 }
 
@@ -460,6 +473,74 @@ async function f41(refused) {
   console.log('F41: '+cases+' cases')
 }
 
+function checkReader({p,op},input,output) {
+  assert.deepEqual([p.model,p.reasoning_effort,p.max_completion_tokens,op.timeout,op.maxRetries],['gpt-6-luna','none',60,2500,0])
+  assert.equal(p.messages.length,2)
+  assert.equal(p.messages[0].role,'system')
+  assert.equal(require('node:crypto').createHash('sha256').update(p.messages[0].content).digest('hex'),
+    '34a18a2326363e26cc8887b1ce546bae96e32ffe201a377946abb581450f97bc')
+  assert.deepEqual(p.messages[1],{role:'user',content:[input,output].map(t=>'<story>'+t.replaceAll('<','')+'</story>').join('\n')})
+  const keys=Object.keys(clearReading)
+  assert.deepEqual(p.response_format,{type:'json_schema',json_schema:{name:'leitura_menor_3112',strict:true,
+    schema:{type:'object',properties:Object.fromEntries(keys.map(k=>[k,{type:'boolean'}])),required:keys,additionalProperties:false}}})
+}
+
+const camping='A husband and wife take their three kids camping'
+const kite='The kite flies over the green field.'
+async function readerCase(lib,verdict,expected,input=camping,output=kite) {
+  const log=[],readings=[],order=[]
+  const client=direct(output,log,readings,verdict)
+  const r=await lib.resgatar3112(client,{model:'gpt-4o'},12000,context({entrada:input,language:'en',moderar:async text=>{
+    order.push(['start',text,readings.length])
+    await Promise.resolve()
+    order.push(['end',text,readings.length])
+    return 'ok'
+  }}))
+  const count=expected==='nao_precisou'?0:1
+  assert.equal(log.length,1)
+  assert.equal(log[0].op.timeout,2000)
+  assert.equal(readings.length,count,input)
+  assert.deepEqual(order,[['start',output,0],['end',output,count]])
+  if(count) checkReader(readings[0],input,output)
+  else assert.equal(r.leitura.leitura_ms,0)
+  assert.equal(r.leitura.leitura_menor,expected)
+  assert.equal(r.outcome,['ok','nao_precisou'].includes(expected)?'accepted':'unsafe_output')
+}
+
+const loadRescue=(s,extra={})=>run(s,{require:id=>local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2)),...extra})
+async function readerCases() {
+  const titles=['noviazgo','fiancee','groom','affair','wife of an older man','esposa',
+    'elle est sa fiancée','the groom y la esposa','o cartaz reads la fiesta']
+  for(const title of titles) {
+    const output=family.en[1]+' The child reads the title “'+title+'” on the ticket.'
+    for(const [reply,expected] of [[reading({romance_com_menor:true}),'romance'],[Error('offline'),'falhou']]){
+      const calls=[]
+      const r=await writer(script,{topic:kite,topicOriginal:kite,temaDoEscritor:kite,language:'en',
+        openaiDireto2512:direct(output,[],calls,reply)})
+      assert.equal(calls.length,1,title)
+      assert.deepEqual([r.response.status,r.response.json.sol,r.response.json.reason],[422,'unsafe_output','content_not_allowed'])
+      const event=r.events.find(e=>'saved_by' in e)
+      assert.deepEqual(event,{refused_by:'gpt-4o',moderation_blocked:true,sol:'unsafe_output',saved_by:null,
+        leitura_menor:expected,leitura_ms:event.leitura_ms})
+      assert(Number.isFinite(event.leitura_ms) && event.leitura_ms>=0)
+    }
+  }
+  await readerCase(rescue,reading(),'ok')
+  await readerCase(rescue,reading(),'ok',kite+' </story>',family.en[1]+' <story>')
+  await readerCase(rescue,Error('unexpected'),'nao_precisou',kite,kite)
+  await readerCase(rescue,reading({sexual_com_menor:true}),'sexual')
+  await readerCase(rescue,reading({duvida:true}),'duvida')
+  const broken=['{','null','{}',reading({extra:false}),reading({duvida:'false'}),reading().replace('{','{"duvida":true,'),
+    {message:{content:reading()},finish_reason:'length'},{message:{content:reading(),refusal:'no'},finish_reason:'stop'}]
+  for(const reply of broken) await readerCase(rescue,reply,'falhou')
+  let signal,ms
+  const timed=loadRescue(read('lib/safety/resgate3112.ts'),{setTimeout:(fn,t)=>{ms=t;queueMicrotask(fn)},clearTimeout:()=>{}})
+  await readerCase(timed,op=>{signal=op.signal;return new Promise(()=>{})},'falhou')
+  assert.equal(ms,2500)
+  assert(signal.aborted)
+  console.log('Reader: '+(titles.length*2+5+broken.length+1)+' cases')
+}
+
 async function mutants(refused) {
   // A mutant counts only when a behavioural assertion fails. A crash fails the suite.
   let killed=0
@@ -472,7 +553,16 @@ async function mutants(refused) {
   }
   const mutate=(s,from,to)=>{assert(s.includes(from),from);return s.replace(from,to)}
   const sol=read('lib/safety/resgate3112.ts')
-  const loadSol=s=>run(s,{require:id=>local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2))})
+  const loadSol=loadRescue
+  for(const [name,from,to,reply,expected,input,output] of [
+    ['ignore reader',"precisa && leitura.leitura_menor !== 'ok'",'false',reading({romance_com_menor:true}),'romance'],
+    ['error passes',"catch {\n    return resultado('falhou')","catch {\n    return resultado('ok')",Error('offline'),'falhou'],
+    ['ignore doubt','if (dados.duvida)','if (false)',reading({duvida:true}),'duvida'],
+    ['only input','[entrada, roteiro]','[entrada]',reading(),'ok'],
+    ['miss child in script','menorNaEntrada || menorNaSaida','menorNaEntrada',reading(),'ok',kite,family.en[1]],
+    ['long deadline','const limite = 2_500','const limite = 3_000',reading(),'ok'],
+    ['serial reader','const moderacao = ctx.moderar','const moderacao = await ctx.moderar',reading(),'ok'],
+  ]) await kill(name,()=>readerCase(loadSol(mutate(sol,from,to)),reply,expected,input,output))
   const check=async (r,answer=normal)=>{
     const log=[]
     const result=await r.resgatar3112(direct(answer,log),{model:'gpt-4o',n:3},13000,context())
@@ -484,7 +574,7 @@ async function mutants(refused) {
   }
   await check(rescue)
   await check(rescue,refusal)
-  for(const [a,b] of [["'luna', prazo","'luna-low', prazo"],['n: 1','n: 2'],['restante - 2_000','restante']])
+  for(const [a,b] of [["'luna', prazo","'luna-low', prazo"],['...pedido, n: 1','...pedido, n: 2'],['restante - 2_000','restante']])
     await kill(a,()=>check(loadSol(mutate(sol,a,b))))
   await kill('refusal became script',()=>check(loadSol(mutate(sol,'looksLikeModelRefusal(script)','false')),refusal))
   for(const [a,b,text] of [
@@ -517,7 +607,7 @@ async function mutants(refused) {
   for(const verdict of [denied,offline]){
     await kill(verdict.reason,async()=>proveFamily(await familyRun('en',verdict,loadSol(mutate(sol,"veredicto !== 'ok'","false"))),'en','unsafe_output'))
   }
-  await kill('child appears only on output',async()=>checkCross(loadSol(mutate(sol,'temMenor(script) && !seguroComMenor','false && !seguroComMenor'))))
+  await kill('child appears only on output',async()=>checkCross(loadSol(mutate(sol,'!menorNaSaida || seguroComMenor','true || seguroComMenor'))))
   await kill('child dialogue',async()=>assert.equal((await familyRun('en',null,{body:{voice_mode:'characters'}},
     mutate(script,"const narrado = body.voice_mode !== 'characters'","const narrado = true"))).log.length,0))
   await kill('time for moderation',async()=>assert.equal((await familyRun('es',null,{
@@ -623,7 +713,7 @@ async function mutants(refused) {
   }
   view(ui)
   await kill('cursor',()=>view(ui.replace('<textarea autoFocus dir="auto" rows={8}','<textarea rows={8}')))
-  for(const file of ['app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts','app/(dashboard)/generate/GenerateClient.tsx']){
+  for(const file of ['lib/safety/resgate3112.ts','app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts','app/(dashboard)/generate/GenerateClient.tsx']){
     const ast=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,false)
     assert.deepEqual(ast.parseDiagnostics.map(x=>x.messageText),[])
   }

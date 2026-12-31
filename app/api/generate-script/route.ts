@@ -1,5 +1,5 @@
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
-import { podeResgatar3112, prazoDoSol3112, recusou3112, resgatar3112 } from '@/lib/safety/resgate3112'
+import { podeResgatar3112, prazoDoSol3112, recusou3112, resgatar3112, semLeitura3112 } from '@/lib/safety/resgate3112'
 import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { ROTEIRO_COM_CENA_3012, ordenarCenas3012, cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
@@ -877,6 +877,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const filtrado3112 = ativa3112 && completion.choices.some(c => c.finish_reason === 'content_filter')
     const recusado3112 = ativa3112 && (!script || completion.choices.length === 1) && completion.choices.some(recusou3112)
     let sol3112: string | undefined
+    let leitura3112 = semLeitura3112
     if (!script && !recusado3112) {
       if (restante() <= 0) return tempoEsgotado3012()
       return await recusar(500, { error: 'Script generation failed' }, user.id, { empty_completion: true })
@@ -985,13 +986,14 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           })
           if (resgate.outcome === 'unsafe_output') conteudoBarrado = true
           sol3112 = resgate.outcome
+          leitura3112 = resgate.leitura
           if (resgate.outcome === 'accepted') historiaAceita = melhorVersao2512([{ message: { content: resgate.script } }]) || null
         }
       }
       if (ativa3112) {
         const savedBy = historiaAceita ? (sol3112 === 'accepted' ? 'gpt-6-luna' : 'gpt-4o') : null
         await gravarComTeto0212(() => writeServerEvent({ name: 'script_rescue_3112', userId: user.id, path: '/api/generate-script',
-          metadata: { refused_by: 'gpt-4o', moderation_blocked: conteudoBarrado, sol: sol3112 ?? 'skipped', saved_by: savedBy } })).catch(() => undefined)
+          metadata: { refused_by: 'gpt-4o', moderation_blocked: conteudoBarrado, sol: sol3112 ?? 'skipped', saved_by: savedBy, ...leitura3112 } })).catch(() => undefined)
         if (!historiaAceita) {
           const reason = conteudoBarrado ? 'content_not_allowed' : 'model_refused_topic'
           return await recusar(422, { reason, category: categoria3112, error: conteudoBarrado ? moderationRefusalMessage('blocked') : WRITER_MESSAGE_3112,
