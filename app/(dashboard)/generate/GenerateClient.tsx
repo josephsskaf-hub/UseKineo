@@ -852,17 +852,10 @@ const GENERATING_CINEMATIC_DEADLINE_MS = 45 * 60 * 1000
 // caminho de resposta ao usuário nasce com AbortSignal.timeout". Sem isto, uma
 // lambda que morre sem responder deixa o `await fetch` pendurado para sempre: o
 // retry limitado do Fast nunca chega a rodar e o estágio inteiro fica cego.
-// Dimensionado pelo `maxDuration` da PRÓPRIA rota + margem de rede
-// (generate-video-fast declara 120s; generate-video-cinematic declara 60s), com
-// folga sobre o pior caso REAL medido de uma chamada legítima. Com o teto, o
-// pendurado vira `TimeoutError`, cai no retry que já existe e, se insistir, sai
-// como falha NOMEADA com `elapsed_ms` — em vez de silêncio.
-// Referência da medição (30 dias): 647 tentativas que SAÍRAM de `generating`
-// para o estágio seguinte levaram p50 27,2s, p90 46,1s, p95 62,5s, p99 240,8s e
-// MÁXIMO 601,4s de estágio inteiro (plano de b-roll + dispatch + retries) —
-// nenhuma CHAMADA isolada pode passar do maxDuration da rota.
 const FAST_DISPATCH_TIMEOUT_MS = 150 * 1000
-const CINEMATIC_DISPATCH_TIMEOUT_MS = 90 * 1000
+// FIO-DA-TELA-3112 — máximo observado de 148 s no POST (Joseph, 31/12).
+// O mesmo prazo reserva o pedido na aba. A rota pode continuar por até 300 s.
+const CINEMATIC_DISPATCH_TIMEOUT_MS = 150 * 1000
 
 // Achado da 2ª passada da revisão adversarial: `AbortSignal.timeout` só existe a
 // partir de Chrome 103 / Firefox 100 / Safari 16. Num navegador mais velho a
@@ -2076,7 +2069,9 @@ export default function GenerateClient({
   const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
-  const returningFilm = Boolean(submitted && submitted.generation === generationId)
+  const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
+  const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
+    (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
   const qualityFailureRef = useRef<VideoQualityFailure | null>(null)
   const [shortEditReview, setShortEditReview] = useState<{ script: string; failure: VideoQualityFailure } | null>(null)
@@ -5271,15 +5266,17 @@ export default function GenerateClient({
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
   // Only the server can advance this generation to a verified cut.
   useEffect(() => {
-    if (scriptTooShort?.pendingFit || !submitted || !requestId || generationId !== submitted.generation ||
+    if (scriptTooShort?.pendingFit || !initialUserId || !submitted || !requestId || generationId !== submitted.generation ||
         phase !== 'fal_polling') return
     const { generation: id, started } = submitted
     let stopped = false
     let timer: ReturnType<typeof setTimeout>
     async function check() {
+      const stale = () => stopped || generationAttemptRef.current !== id || currentUserIdRef.current !== initialUserId ||
+        (liveActor.current !== undefined && liveActor.current !== initialUserId)
+      if (stale()) return
       const job = await submittedFilm(id, initialUserId)
-      if (stopped || generationAttemptRef.current !== id || currentUserIdRef.current !== initialUserId ||
-          (liveActor.current !== undefined && liveActor.current !== initialUserId)) return
+      if (stale()) return
       if (job?.state === 'done' || job?.state === 'composing') {
         offerRenderRef.current = job.render
         setRenderId(job.render)
@@ -11488,7 +11485,7 @@ export default function GenerateClient({
             generationAttemptRef.current !== cinematicGenerationId
           if (stale()) return true
           let id = cinematicGenerationId
-          let job = await submittedFilm(id)
+          let job = await submittedFilm(id, dispatchOwner, 'post')
           if (stale()) return true
           if ((!job || job.state === 'failed') && gate) {
             const recent = await recentTrialFilm(gate)
@@ -11496,13 +11493,20 @@ export default function GenerateClient({
             if (!recent) return false
             id = recent
             // The account list already confirmed the job, even if the next GET drops.
-            job = await submittedFilm(id) ?? { state: 'waiting', starting: false, slow: false }
+            job = await submittedFilm(id, dispatchOwner, 'post') ?? { state: 'waiting', starting: true, slow: false }
           }
           if (stale()) return true
           if (!job || job.state === 'failed') return false
           setGenerationId(id)
           setError(null)
           while (!stale()) {
+            // Mesma espera da recarga. Sem ids de cena, só este laço acompanha o pedido.
+            if (job?.state === 'waiting') {
+              setFollowedGeneration(id)
+              setCheckingSubmission(job.starting)
+              setSlowSubmission(job.slow)
+              setPhase('fal_polling')
+            }
             if (job?.state === 'done' || job?.state === 'composing') {
               generationAttemptRef.current = id
               setRenderId(job.render)
@@ -11537,7 +11541,7 @@ export default function GenerateClient({
             }
             await new Promise(resolve => setTimeout(resolve, 10000))
             if (stale()) return true
-            job = await submittedFilm(id)
+            job = await submittedFilm(id, dispatchOwner, 'post')
           }
           return true
         }
