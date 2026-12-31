@@ -49,6 +49,7 @@ async function server(order, cookie, preview=false, owner=userId, overrides={}) 
   const db = {auth:{getUser:async()=>({data:{user:{id:owner,email:'user@example.test'}}})},from(){return this},select(){return this},eq(){return this},maybeSingle(){return {data:{}}}}
   const pure = loader()
   const load = loader({...mocks,
+    '@/lib/cinematic/terminaSemAba3112':pure('lib/cinematic/terminaSemAba3112'),
     '@/lib/navigation/studioEntry':pure('lib/navigation/studioEntry'),
     '@/lib/create/homeFilmSignupReceipt':pure('lib/create/homeFilmSignupReceipt'),
     '@/lib/create/pedidoNaAba2912':pure('lib/create/pedidoNaAba2912'),
