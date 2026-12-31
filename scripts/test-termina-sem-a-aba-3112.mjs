@@ -132,7 +132,7 @@ async function mundo(mutacao, modo='internal', segundos=30, relogio=Date, extern
       return res({request_id:'bloco1',id:reqRender})
     },
   },source:(f,s)=>{
-    if(f.endsWith('/terminaSemAba3112.ts')) s=s.replace("Modo3112 = 'internal'", "Modo3112 = '"+modo+"'")
+    if(f.endsWith('/terminaSemAba3112.ts')) s=s.replace("Modo3112 = 'public'", "Modo3112 = '"+modo+"'")
     if(mutacao && f.endsWith(mutacao[0])) {
       assert.ok(s.includes(mutacao[1]),'mutação ancorada')
       s=s.replace(mutacao[1],mutacao[2])
@@ -491,6 +491,11 @@ await load('@/lib/falQueue').submitFalQueueOnce(model,{prompt:'A tree in the win
 await load('@/lib/compose').submitCreatomateRender({elements:[]})
 assert.deepEqual(off.posts,base,'off: URLs e corpos byte a byte')
 assert.deepEqual((await fio('internal',null,true)).posts,base,'conta externa: URLs e corpos byte a byte')
+// 31/12: aberta para todas as contas. A conta de fora leva o aviso nos quatro envios da fal e na montagem.
+const aberta=await fio('public',null,true)
+for (const [url] of aberta.posts.slice(0,4)) assert.ok(new URL(url).searchParams.has('fal_webhook'))
+assert.ok(JSON.parse(aberta.posts[4][1]).webhook_url)
+assert.match(fs.readFileSync('lib/cinematic/terminaSemAba3112.ts','utf8'),/TERMINA_SEM_A_ABA_3112: Modo3112 = 'public'/)
 const quebrado=await fio('off',['terminaSemAba3112.ts',"modo === 'public'","modo === 'off'"])
 assert.notDeepEqual(quebrado.posts,base)
 console.log('OK off e conta externa byte a byte contra 4e017cce7, mutante morto')
