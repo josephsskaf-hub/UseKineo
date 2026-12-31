@@ -5,8 +5,8 @@ import { gerador, pessoa, FILMES, GERADOR } from './test-support/pessoa-na-tela-
 const filme = '11111111-2222-4333-8444-555555555555'
 const outro = '33333333-3333-4333-8333-333333333333'
 const expirou = { error: 'trial expired', reason: 'trial_ended', trialCreditsUsed: 10, balance: 0, upsell: 'creator' }
-const espera = { state: 'rendering' }
-const entregue = { state: 'completed', video_id: filme, video_url: '/teste.mp4', render_id: 'montagem' }
+const espera = { state: 'rendering', starting: false }
+const entregue = { state: 'completed', owner_id: 'u1', video_id: filme, video_url: '/teste.mp4', render_id: 'montagem' }
 const vivo = (age = 95) => ({ id: outro, stage: 'scenes', started_at: new Date(Date.now() - age * 1000).toISOString() })
 
 async function caso({ perdeu, gate = expirou, lista = [], consultas = [], esperaFilme = true, troca, esperado = 1, status = 402, pending = false }) {
