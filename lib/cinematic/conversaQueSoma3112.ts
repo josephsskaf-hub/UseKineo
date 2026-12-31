@@ -1,7 +1,7 @@
 import { pedidoDoCandidato2512 } from '@/lib/escritorDeJaneiro2512'
-import { naoHumano2412, dizFilhote2412 } from './bichoFala2412'
+import { adjetivo, naoHumano2412, dizFilhote2412 } from './bichoFala2412'
 import { mentionsMinor } from '@/lib/safety/moderationPolicy'
-import { COM_ALGUEM, SINGULAR, FALAR, OFICIO } from './palavrasDaDupla3012'
+import { COM_ALGUEM, SINGULAR, FALAR, OFICIO, ROUPA } from './palavrasDaDupla3012'
 import { textoDizMenor2511 } from './referenciaUnica2411'
 import { decidirRomanceAdulto } from './romanceGuard'
 import { acaoDeGente2512, conhecidoNoDesenho2412, marcaNoFalante2412 } from './conhecidoNoDesenho2412'
@@ -15,7 +15,7 @@ import { impressaoDoRoteiro2212 } from './falaLongaGratis2212'
 import type { dialogoClassificado2512 } from './quemFala2512Servidor'
 import { elencoDoDialogo2412, type SecaoFalada2412 } from './dialogoVira2412'
 import { recusaDaFolha2412 } from './desenhoFalado2412'
-import { escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS } from './escritorDeDialogo2511'
+import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS } from './escritorDeDialogo2511'
 import { elencoDosDois3012 } from './elencoDaDupla3012'
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
 
@@ -57,13 +57,13 @@ export async function lerConversa3112(ideia: string, restante: number, chamar = 
 
 
 export const CONVERSA_LIDA_3112: 'internal' | 'public' | 'off' = 'public'
-type Pedido = { conversa_lida_3112?: unknown; look?: unknown; look_source?: unknown; prompt?: string; original_idea?: string; origem_conversa_3112?: { look_source?: unknown } }
+type Pedido = { conversa_lida_3112?: unknown; look?: unknown; look_source?: unknown; prompt?: string; original_idea?: string }
 function ativa(p: Pedido, email?: string | null, modo: string = CONVERSA_LIDA_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && p.conversa_lida_3112 === true)
 }
 
-const afeto = /\b(?:kiss(?:es|ed|ing)?|dat(?:e[sd]?|ing)|flirt\w*|honeymoon\w*|weddings?|marr(?:y|ies|ied|ying|iages?)|cuddl\w*|roman(?:ce|tic)\w*|lov(?:e[ds]?|ers?|ing)|sweethearts?|couples?|affairs?|passion\w*|brides?|grooms?|seduc\w*|intima\w*|embrac\w*|hugs?|hugging)\b/i
-const jovem = /\b(?:cherubs?|putt[oi]|foundlings?|campers?|cheerleaders?|prodig(?:y|ies)|(?:boy|girl|cub)scouts?|firstgraders?|schoolkids?|schoolers?|kindergarteners?|grade school|playground|school yard)\b/i
+const afeto = /\b(?:kiss(?:es|ed|ing)?|dat(?:e[sd]?|ing)|flirt\w*|honeymoon\w*|weddings?|marr(?:y|ies|ied|ying|iages?)|cuddl\w*|roman(?:ce|tic)\w*|lov(?:e[ds]?|ers?|ing)|sweethearts?|couples?|affairs?|passion\w*|brides?|grooms?|seduc\w*|intima\w*|embrac\w*|hugs?|hugging|husbands?|wi(?:fe|ves)|fianc[ée]e?s?|newly[ -]?weds?|engaged|elop(?:e[ds]?|ing|ement)|propos(?:e[ds]?|ing|als?)|smooch(?:es|ed|ing)?|snuggl(?:e[ds]?|ing)|soul[ -]?mates?|crush(?:es|ed|ing)?|mistress(?:es)?|(?:girl|boy)[ -]?friends?)(?!\p{L})/iu
+const jovem = /\b(?:cherubs?|putt[oi]|foundlings?|campers?|cheerleaders?|prodig(?:y|ies)|(?:boy|girl|cub)scouts?|firstgraders?|schoolkids?|schoolers?|kindergart(?:en|n)\p{L}*|choristers?|choir sopranos?|ring bearers?|hall monitors?|valedictorians?|(?:summer )?camp counsell?ors?|waifs?|urchins?|tots?|tykes?|grade school|playground|school yard)\b/iu
 const colar = (s: string) => s.normalize('NFKC').replace(/(?<!\p{L})(?:\p{L}[\p{P}\p{S}\p{Z}\p{Cf}\p{M}\s]+)+\p{L}(?!\p{L})/gu,
   m => m.replace(/^a (?=\p{L}\P{L})/iu,'').replace(/\P{L}/gu,''))
 const palavra = (s:string) => s.toLowerCase().split(' ').at(-1)!
@@ -84,7 +84,17 @@ function copia(t:string, r:Leitura3112) {
   })
 }
 function risco(t:string) {
+  if (/\p{Cf}/u.test(t)) return true
   const s = colar(t)
+  // A junção dos fragmentos serve apenas para conferir o risco.
+  const oculto = (w:string) => jovem.test(w) || afeto.test(w) || textoDizMenor2511(w) || dizFilhote2412(w)
+  for (const m of s.matchAll(/(?<!\p{L})\p{L}+(?:[\p{P}\p{S}\p{M}]+\p{L}+)+/gu)) {
+    const unido = m[0].replace(/\P{L}/gu,'')
+    if (oculto(unido)) return true
+  }
+  for (const m of s.matchAll(/\b([a-z]{1,3}) (?=([a-z]{1,3})\b)/gi)) {
+    if (oculto(m[1]+m[2])) return true
+  }
   if (s.toLowerCase().match(/\b[a-z]+(?:boy|girl)s?\b/g)?.some(w=>!OFICIO.has(w))) return true
   // A leitura avalia um par, inclusive quando o ofício não consta no vocabulário do romance.
   return afeto.test(s) || jovem.test(s) || riscoNaDupla3012(s) || romanceComParente3012(s) ||
@@ -92,6 +102,12 @@ function risco(t:string) {
     [...new Set([t,s])].some(x=>mentionsMinor(x) || textoDizMenor2511(x) || menorNaIdeiaDoCliente2412(x) || figuraNoDialogo2511(x) || conhecidoNoDesenho2412(x))
 }
 function identidade(t:string,nome:string) {
+  const palavras = nome.replace(/^(?:a|an|the) /i,'').split(' ')
+  if (palavras.filter(w=>/^\p{Lu}/u.test(w)).length >= 2) {
+    const nucleo = palavra(nome)
+    const descricao = palavras.slice(0,-1).every(w=>adjetivo(w.toLowerCase()))
+    if (!descricao || !(coisa(nome) || OFICIO.has(nucleo) || formaDeGente2512(nucleo))) return true
+  }
   for (const m of t.matchAll(new RegExp('\\b'+nome+'\\b','gi'))) {
     const ini = m.index!, fim = ini + nome.length
     const trecho = trechoDoFalante2511(t.slice(0,fim).split(/[.;!?\n]/).at(-1)!,nome) ?? nome
@@ -121,7 +137,7 @@ const posicao = (texto:string, nome:string) => /^[a-z]+(?:[ -][a-z]+){0,3}$/i.te
   ? new RegExp('\\b'+nome+'\\b').exec(texto)?.index ?? -1 : -1
 export function montar3112(t: string, r: Leitura3112): DoisDaIdeia3012 {
   function papel({name,kind}: Falante): Personagem3012 {
-    const nome = name.replace(/^(?:tiny|small|young|baby|little) /i,'')
+    const nome = name.replace(/^(?:a|an|the) /i,'').replace(/^(?:tiny|small|young|baby|little) /i,'')
     const ini = posicao(t,nome)
     const nucleo = palavra(nome), humano = kind === 'adult_human'
     const antes = t.slice(0,ini).split(/[,.;]|\b(?:and|with|to|meets?)\b/i).at(-1)!
@@ -142,10 +158,11 @@ const prova = (ideia:string, script:string, leitura?:Leitura3112): Prova =>
   ({ ideia, exato:sha(script), ...(leitura ? { leitura } : {}) })
 
 export async function somarRoteiro(atual:Resultado, ideia:string, p:Pedido, email:string|null|undefined,
-  desenho:boolean, movimento:boolean, ambiente:boolean, chamar = direto3112, episodio = false): Promise<Prova|undefined> {
+  desenho:boolean, movimento:boolean, ambiente:boolean, chamar?:Chamar3112, episodio = false, escrever?:ChamarModelo): Promise<Prova|undefined> {
   if (!ativa(p,email)) return
-  const look = p.origem_conversa_3112 && selectedFilmLook(p.look,email,p.origem_conversa_3112)
-  if (!desenho && look !== 'animated3d' && look !== 'anime') return
+  const look = selectedFilmLook(p.look,email,p)
+  const animado = look === 'animated3d' || look === 'anime'
+  if (!desenho && !animado) return
   const inicio = Date.now()
   const { script, relato } = atual
   const anterior = script ? prova(ideia,script) : undefined
@@ -153,11 +170,19 @@ export async function somarRoteiro(atual:Resultado, ideia:string, p:Pedido, emai
   if (script) {
     if (relato.falantes !== 1) return anterior
     const sujeitos = colar(ideia).split(/\b(?:about|over|because)\b/i,1)[0]
-    const acessorio = /\b(?:with|in)\b[^,.;]*?\band\b([^,.;]*)/i.exec(sujeitos)
+    const complemento = !/\band\b/i.test(sujeitos) ? /\b(?:asks|tells)\s+(.*)$/i.exec(sujeitos)?.[1]?.trim() : undefined
+    if (complemento !== undefined && /^(?:$|(?:a |an |the |his |her |its )?(?:(?:funny|short|long|simple|old|favorite|own) )?(?:story|stories|tales?|jokes?|questions?|riddles?|secrets?|truth|time)\b|(?:why|what|when|where|how|whether|if|for|aloud|out loud)\b)/i.test(complemento)) return anterior
+    const posse = /\band (?:his|her|its)\s+([^,.;]*)/i.exec(sujeitos)?.[1]?.toLowerCase().split(/\s+/)
+    if (posse && !posse.some(w=>FALAR.has(w) && !SINGULAR.has(w))) {
+      const item = posse.find(w=>!adjetivo(w))
+      if (item && ROUPA.has(item)) return anterior
+    }
+    const acessorio = /\b(?:with|in|carrying|holds?)\b[^,.;]*?\band\b([^,.;]*)/i.exec(sujeitos)
     if (acessorio && !acessorio[1].toLowerCase().split(/\W+/).some(w=>FALAR.has(w) && !SINGULAR.has(w))) return anterior
     if (!ideiaComDupla2812(sujeitos) && !/\b(?:and (?:an?|the|my|his|her|their|its|another)|meets?|asks?|tells?|confronts?|(?:talks?|argues?|chats?) (?:to|with))\b/i.test(sujeitos)) return anterior
     if (/\b(?:himself|herself|itself|alone|silent|watches|watching|monologue|narrator|camera|only listens|only \w+ speaks)\b/i.test(ideia) || afeto.test(colar(script))) return anterior
-  } else if (!['menor','sem_adulto','falantes','papel'].includes(relato.motivo ?? '')) return
+  } else if (!['menor','sem_adulto','falantes','papel'].includes(relato.motivo ?? '')
+    && !(animado && relato.motivo === 'nao_humano')) return
   const anteriorMs = relato.ms
   const teto = Math.min(relato.prazo_ms ?? 0, movimento ? 11_000 : PRAZO_DO_DIALOGO_2511_MS)
   const gasto = () => anteriorMs + Date.now() - inicio
@@ -182,7 +207,8 @@ export async function somarRoteiro(atual:Resultado, ideia:string, p:Pedido, emai
       regua:'cliente',movimento,ambiente,prazoMs,chamar:(c,ms,s)=>{
         const sobra = Math.min(ms,restante())
         if (controle.signal.aborted || sobra <= 0) return Promise.resolve(null)
-        return chamar(c,sobra,s ?? controle.signal)
+        const signal = s ?? controle.signal
+        return escrever ? escrever(c,sobra,signal) : chamar?.(c,sobra,signal) ?? Promise.resolve(null)
       }})
     const novo = await Promise.race([escrita,fim])
     if (!novo?.script || novo.relato.falantes !== 2 || risco(novo.script) || !conferir(ideia+'\n'+novo.script,r) || restante() <= 0) return anterior
@@ -217,8 +243,7 @@ export function contexto(p:Pedido,email:string|null|undefined) {
   if (!ativa(p,email)) return
   const { prompt, original_idea, look_source } = p
   return {
-    // A origem do estilo só é consultada depois da decisão antiga.
-    pedido:{conversa_lida_3112:true,origem_conversa_3112:{look_source}},
+    pedido:{conversa_lida_3112:true,look_source},
     async filme(atual:Elenco, db:Banco, id:string, escrito:{usar:boolean;roteiro:string|null},
       cenas:readonly SecaoFalada2412[], texto:string, movimento:boolean, chamar = direto3112):Promise<Elenco> {
       if (!('motivo' in atual) || atual.motivo !== 'menor') return atual
@@ -228,7 +253,7 @@ export function contexto(p:Pedido,email:string|null|undefined) {
         const original = original_idea ?? (escrito.usar ? prompt : undefined)
         const inicio = Date.now()
         const salva = await buscar(db,id,script,original)
-        const entrada = [original ?? salva?.ideia ?? '',script].join('\n')
+        const entrada = [...new Set([original_idea,prompt,salva?.ideia,script])].filter(Boolean).join('\n')
         const r = salva?.leitura ?? await lerConversa3112(colar(entrada),2500-(Date.now()-inicio),chamar)
         if (!r || risco(script) || !conferir(entrada,r)) return atual
         const novo = elencoDoDialogo2412(cenas,copia(texto,r),{estilizado:true},true,movimento)

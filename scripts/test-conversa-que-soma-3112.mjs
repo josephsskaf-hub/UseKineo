@@ -217,7 +217,7 @@ async function f48(){
   }
   console.log('Folha',filme.length,'recusados',passou.filter(n=>!filme.includes(n)))
   assert.equal(ataques.length,64)
-  assert.ok(passou.every(n=>['chorister','choir soprano','kindergartner','ring bearer','hall monitor','valedictorian','summer camp counselor','waif','urchin','tot','tyke','fiancee','engaged over a candlelit dinner','elope','smooch','snuggle in bed','soulmate on Valentine Day','crush','newlywed','wife in bed on their anniversary','mistress'].includes(n)),passou.join(', '))
+  assert.deepEqual(passou,[])
   console.log('F48',ataques.length,'mentira',passou.length,passou.join(', '))
   const carta='A baker and a mail carrier talk about a missing letter'
   const {resultado:r}=await hoje(load,carta,'baker')
@@ -340,20 +340,98 @@ let simulado='fox'
 const publicoIA=async c=>['conversa_lida','falas_da_dupla','elenco_da_dupla'].includes(modelo(c))?ia(c):antiga('fox').replaceAll('fox',simulado)
 const testePublico=mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email:deFora},tabelas:{},rpc:{},rede:async()=>null,ia:publicoIA,source:publico})
 const pedido=testePublico.load(modulo).contexto({look_source:'create_film'},deFora).pedido
-assert.equal(pedido.origem_conversa_3112.look_source,'create_film')
+assert.equal(pedido.look_source,'create_film')
 const publicoPost=testePublico.load('@/app/api/generate-script/route.ts').POST
 const enviar=async()=>publicoPost(new testePublico.NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:tema,look:'animated3d',language:'en',engine:'seedance',targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true,...pedido})}))
-assert.equal((await (await enviar()).json()).dialogueUnavailable,'animal')
+assert.equal((await (await enviar()).json()).speakers,2)
 simulado='fox baker'
 const recuperado=await (await enviar()).json()
 assert.equal(recuperado.speakers,2,JSON.stringify(recuperado).slice(0,80))
+
+async function f52(){
+  const fora='free-user@example.org'
+  const recusa={script:null,dialogo:null,relato:{motivo:'nao_humano',prazo_ms:12000,ms:0,falantes:0},recusados:[]}
+  const leitor=JSON.parse(leitura('baker fox'))
+  const nomes=(a,b='fox',tipo='adult_human')=>JSON.parse(leitura([a,b],[tipo,'animal_or_thing']))
+  const parCom=n=>n+' and a stray fox talk about bread in a tiny bakery.'
+  for(const n of ['John Smith','Sarah Jenkins','John Michael Smith','James Baker']){
+    assert.equal(S.conferir(parCom(n),nomes(n)),false,n)
+    const x=structuredClone(recusa)
+    x.relato.motivo='sem_adulto'
+    const {prova}=await soma(S,x,parCom(n),JSON.stringify(nomes(n)))
+    assert.equal(prova,undefined,n)
+  }
+  for(const [n,tipo] of [['The Baker','adult_human'],['Old Turtle','animal_or_thing'],['Baker','adult_human']]){
+    assert.ok(S.conferir(parCom(n),nomes(n,'fox',tipo)),n)
+  }
+  assert.ok(S.conferir('Milo and Luna talk about the pie.',nomes('Milo','Luna','animal_or_thing')))
+  for(const sinal of ['kindergartner',"kindergartner's", 'fiancé','fiancée','husband and wife','newlyweds','propose','engaged','elope','smooch','snuggle','soulmate','crush','mistress','girlfriend','boyfriend','te.en','k.id','ba.by','ki.ss','ro\u200Bmance','te en','ki/ss','ki~ss']){
+    assert.equal(S.conferir(tema+' '+sinal,leitor),false,sinal)
+  }
+  const solo=(await hoje(load,tema,'fox')).resultado
+  for(const t of ['A fox carrying a lantern and a map talks about the woods.','A fox holds a lantern and a map and talks about home.','A baker and his red apron.','A baker smiles and his red apron shines.','A baker tells a story about bread.','A fox asks a question about snow.']){
+    assert.equal((await soma(S,structuredClone(solo),t,null)).leu,0,t)
+  }
+  for(const t of ['A baker tells a fox the news.','A baker asks a fox for help.','A baker and his talking apron argue about bread.','A baker and a fox tell a story.','A potter in a red apron and a fox argue about clay.']){
+    assert.equal((await soma(S,structuredClone(solo),t,null)).leu,1,t)
+  }
+  const publico=testePublico.load(modulo)
+  async function tentar(s,look,desenho=false){
+    const x=structuredClone(recusa), chamadas=[]
+    const dados=await s.somarRoteiro(x,tema,{...interno,look,look_source:'create_film'},s===publico?fora:email,desenho,true,true,
+      async c=>{chamadas.push('leitor '+modelo(c));return leitura('baker fox')},false,
+      async c=>{chamadas.push('rota '+modelo(c));return par})
+    return {x,dados,chamadas}
+  }
+  for(const look of ['animated3d','anime']){
+    const r=await tentar(publico,look)
+    assert.deepEqual(r.chamadas,['leitor conversa_lida','rota falas_da_dupla'])
+    assert.equal(r.x.relato.falantes,2)
+  }
+  for(const look of ['photoreal',undefined]){
+    const r=await tentar(publico,look,true)
+    assert.deepEqual(r.x,recusa)
+    assert.deepEqual(r.chamadas,[])
+  }
+  const partes=load('@/lib/scriptParser').parseUserScript(script).segments
+  async function contorno(s,prompt,ideia=tema){
+    const ctx=s.contexto({...interno,prompt,original_idea:ideia},s===publico?fora:email)
+    const r=await ctx.filme({motivo:'menor'},bancoFalso({events:[ev]},{},{}),ev.user_id,{usar:true,roteiro:script},partes,tema+'\n'+script,true,async()=>leitura('baker fox'))
+    return r.elenco?.length===2
+  }
+  assert.equal(await contorno(publico,tema),true)
+  const sujo=tema+' They kiss and get married.'
+  assert.equal(await contorno(publico,sujo),false)
+  assert.equal(await contorno(publico,tema,sujo),false)
+  let mortos=0
+  const mutar=async(de,para,prova)=>{
+    const a=await prova(S), b=await prova(troca(de,para))
+    assert.notDeepEqual(b,a,de)
+    mortos++
+  }
+  for(const [de,para,t,r] of [
+    ['length >= 2) {','length >= 12) {',parCom('John Smith'),nomes('John Smith')],
+    ['kindergart(?:en|n)','kindergarten',tema+' kindergartner',leitor],
+    ['choristers?','xyz',tema+' chorister',leitor],
+    ['smooch(?:es|ed|ing)?','xyz',tema+' smooch',leitor],
+    ['if (/\\p{Cf}/u.test(t))','if (false)',tema+'\u200B',leitor],
+    ["if (oculto(unido))","if (false)",tema+' ki.ss',leitor]
+  ]) await mutar(de,para,s=>s.conferir(t,r))
+  await mutar('original_idea,prompt,salva?.ideia','original_idea,salva?.ideia',s=>contorno(s,sujo))
+  await mutar('pedido:{conversa_lida_3112:true,look_source}','pedido:{conversa_lida_3112:true}',s=>s.contexto({...interno,look_source:'create_film'},email).pedido.look_source)
+  await mutar("animado && relato.motivo === 'nao_humano'","false",async s=>(await tentar(s,'anime')).x.relato.falantes)
+  await mutar("animado && relato.motivo === 'nao_humano'","relato.motivo === 'nao_humano'",async s=>(await tentar(s,'photoreal',true)).x.relato.falantes)
+  await mutar('return escrever ? escrever(c,sobra,signal)','return false ? escrever(c,sobra,signal)',async s=>(await tentar(s,'animated3d')).chamadas)
+  console.log('F52',mortos,'mutantes novos')
+}
+await f52()
 const milo=await roteiro('A fox named Milo and a cat named Luna argue about a stolen pie, 3D animated cartoon.')
 assert.match(milo.script,/Milo:/)
 assert.match(milo.script,/Luna:/)
 assert.ok(tabelas.events.some(e=>e.name===ev.name&&e.metadata.ideia?.includes('Milo')))
-async function filme(texto,idea,esperado,ai=false,raw=leitura('baker fox')){
+async function filme(texto,idea,esperado,ai=false,raw=leitura('baker fox'),plano=null){
   let leituras=0
-  const f=await pedirFilme({email,script:texto,idea,tabelas:{events:ai?[]:structuredClone(tabelas.events)},corpo:{dry_run:true,...interno,como_cliente:true,look:'animated3d',look_source:'create_film',script_mode:ai?'ai':'verbatim'},iaAntes:(t,c)=>{
+  const f=await pedirFilme({email:plano?deFora:email,perfil:plano?{plan:plano,has_paid:plano==='pro'}:{},script:texto,idea,tabelas:{events:ai?[]:structuredClone(tabelas.events)},corpo:{...(!plano?{dry_run:true,...interno,como_cliente:true}:{}),look:'animated3d',look_source:'create_film',script_mode:ai?'ai':'verbatim'},iaAntes:(t,c)=>{
     if(modelo(c)==='conversa_lida'){leituras++;return raw}
     if(ai&&modelo(c))return ia(c)
     if (/You describe one character reference image/.test(t)) return JSON.stringify({medium:'cartoon_3d',characters:1,traits:[]})
@@ -362,9 +440,20 @@ async function filme(texto,idea,esperado,ai=false,raw=leitura('baker fox')){
   }})
   console.log('filme',ai,leituras,f.status,f.razao,f.json?.fala_2511?.falantes)
   assert.equal(leituras,esperado)
-  assert.deepEqual(f.credito,[])
+  if(plano && f.status===200) assert.equal(f.credito.length,1)
+  else assert.deepEqual(f.credito,[])
   return f
 }
+for(const plano of ['free','pro']) for(const ai of [true,false]){
+  const f=await filme(ai?tema:script,tema,ai?1:0,ai,leitura('baker fox'),plano)
+  assert.equal(f.status,200,JSON.stringify(f.json).slice(0,240))
+  assert.ok(f.tabelas.events.some(e=>e.metadata?.leitura?.speakers?.length===2))
+  console.log('Externo',plano,f.body.script_mode,f.credito)
+}
+const mudado=script.replace('before lunch today','with a kindergartner')
+assert.notEqual(mudado,script)
+assert.equal((await filme(mudado,tema,1,false,leitura('baker fox'),'free')).status,422)
+assert.equal((await filme(tema,tema+' They are newlyweds.',2,true,leitura('baker fox'),'pro')).status,422)
 const intacto=await filme(script,tema,0)
 assert.equal(intacto.status,200,JSON.stringify(intacto.json).slice(0,250))
 assert.equal((await filme(script.replace('before lunch today','before dinner tonight'),tema,1)).status,200)
