@@ -249,7 +249,8 @@ for (const topic of reais) {
   conferir(calls[0])
   assert.ok(calls[0].messages[1].content.includes(topic))
 }
-const controle = await interno({topic:reais[0],look:'photoreal',como_cliente:true})
+// Isole a troca do escritor mantendo a mesma direção de cena nos dois braços.
+const controle = await interno({topic:reais[0],look:'photoreal',como_cliente:true,conversa_com_movimento_3112:true})
 const queda = await rota(casa,undefined,true)({topic:reais[0],look:'photoreal'})
 igual([queda.bytes,queda.calls.slice(-1)],[controle.bytes,controle.calls])
 assert.equal(queda.evento.escritor,'gpt-4o')
