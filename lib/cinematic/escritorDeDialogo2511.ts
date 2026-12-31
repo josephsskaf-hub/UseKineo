@@ -837,7 +837,8 @@ export async function escreverDialogo2511(args: {
   const exigePar = novo && !['um', 'instrucao'].includes(impedimento3012(textoDaHistoria) ?? '') && (!!mista || (duplaOriginal && citaNaoHumano2412(sujeitos)))
   // Só o leitor de ofícios preenche idade. O elenco antigo e o leitor do modelo não passam pelas regras novas.
   const deOficio = lidos && lidos !== 'muitos' && (lidos.a.idade !== undefined || lidos.b.idade !== undefined)
-  if (exigePar && (mista || !lidos) && sinalDeMenor3112(args.ideia, menorNaIdeiaDoCliente2412)) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados }
+  // Com gente na conversa, um sinal de idade basta. O par de bichos segue pela regra de sempre.
+  if (mista && sinalDeMenor3112(args.ideia, menorNaIdeiaDoCliente2412)) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados }
   if (deOficio) {
     const formas = formasDaIdeia2412(args.ideia)
     if (formas.some(riscoNaDupla3012) || (!mista && riscoDeReducao3012(args.ideia))) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados }

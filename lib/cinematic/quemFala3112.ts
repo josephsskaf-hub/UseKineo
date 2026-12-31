@@ -8,7 +8,7 @@ import { menorNaIdeiaDoCliente2412 } from './escritorDeDialogo2511'
 import { escritaNaoLatina2511 } from './referenciaUnica2411'
 
 type Modo = 'off' | 'internal' | 'public'
-export const QUEM_FALA_3112: Modo = 'internal'
+export const QUEM_FALA_3112: Modo = 'public'
 export function usarQuemFala3112(casa: boolean, pedido: unknown, segundos: number, modo: Modo = QUEM_FALA_3112) {
   return segundos === 15 && (modo === 'public' || (modo === 'internal' && casa && pedido === true))
 }

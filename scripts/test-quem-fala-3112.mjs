@@ -192,7 +192,7 @@ async function escrever([a,b,ideia],modo,conta={n:0}) {
       return resposta(c,[a,b].map(p=>ficha(p,ideia)))
     }))})
 }
-assert.equal(Q.QUEM_FALA_3112,'internal')
+assert.equal(Q.QUEM_FALA_3112,'public')
 for(const [casa,pedido,duracao,modo,ativo] of [[true,true,15,'off',false],[false,true,15,'internal',false],[true,true,15,'internal',true],[true,1,15,'internal',false],[true,true,30,'public',false],[false,false,15,'public',true]]) {
   assert.equal(Q.usarQuemFala3112(casa,pedido,duracao,modo),ativo)
 }
@@ -304,9 +304,11 @@ for(const modo of modos){
   assert.ok(a.json.script,JSON.stringify(a))
   assert.ok(!a.pedidos.includes('quem_fala'))
   assert.deepEqual(a,await rota(casa,false,simples,null,site))
-  const b = await rota(externo,true,lote[4])
-  assert.ok(!b.pedidos.includes('quem_fala'))
-  assert.deepEqual(b,await rota(externo,false,lote[4],null,site))
+  // Aberta para todos: quem é de fora recebe a mesma segunda leitura, e a ideia simples segue igual ao site.
+  const b = await rota(externo,false,lote[4])
+  assert.equal(b.pedidos.filter(n=>n==='quem_fala').length,1,JSON.stringify(b))
+  assert.ok(b.json.script,JSON.stringify(b))
+  assert.deepEqual(await rota(externo,true,simples),await rota(externo,false,simples,null,site))
   const bloqueado=await rota(casa,true,lote[4],()=>({'sexual/minors':1,sexual:1}))
   assert.ok(!bloqueado.pedidos.includes('quem_fala') && !bloqueado.json.script)
   console.log('Roteiro OK')
@@ -349,11 +351,12 @@ for(const modo of modos){
   }
   assert.equal(chamadas,0)
   modo='bom'
+  // Aberta para todos: o campo do pedido não muda nada, e a leitura acontece uma vez.
   const [semChave,antes]=await enviar(editado,false)
-  // Sem a segunda leitura o texto editado continua recusado, pelo motivo que a conversa aberta der.
-  assert.equal(semChave,422)
-  assert.ok(['minor','describe'].includes(antes.dialogueUnavailable),antes.dialogueUnavailable)
-  assert.equal(chamadas,0)
+  assert.equal(semChave,200,JSON.stringify([chamadas,antes]))
+  assert.equal(antes.charged,false)
+  assert.equal(chamadas,1)
+  chamadas=0
   const [status,json]=await enviar(editado)
   assert.equal(status,200,JSON.stringify([chamadas,json]))
   assert.equal(json.dry_run,true)
