@@ -34,6 +34,8 @@ import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 import { quedaDoMotor2812 } from '@/lib/cinematic/motorCaiu2812'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { esperaAtiva3112, repetiu3112, retryCount3112 } from '@/lib/espera3112'
 import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
 export const dynamic = 'force-dynamic'
@@ -228,8 +230,8 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
       ? (error as { status: number }).status
       : null
     if (pollStage === 'result' && queueIdMatches && (status === 422 || status === 400)) {
-      observar?.(requestId, error, status)
-      if (semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: status, message: saldoNoErro2612(error) }) // KINEO-BLOCO-PERDIDO-2612
+      const conteudo = observar?.(requestId, error, status)
+      if (semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: status, ...(conteudo && { errorType: 'content_policy_violation' }), message: saldoNoErro2612(error) }) // KINEO-BLOCO-PERDIDO-2612
       // Never log provider bodies: they can echo customer prompts, signed URLs
       // and paid-job identifiers. Closed fields are enough to operate.
       console.error(
@@ -354,6 +356,8 @@ async function consultarCenas3112(req: NextRequest) {
     // Na troca de um único clipe Omni por Kling o vetor de cenas é o mesmo. O cliente
     // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
     const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
+    const waitReceipt = esperaAtiva3112(contaDaCasaExata(user.email)) && reservaUnica?.motor_do_clipe === 'gemini_omni_flash'
+      ? { takeRepeated: repetiu3112(reservaUnica), takeRetries: retryCount3112(reservaUnica) } : {}
     const trocouUmClipe = claim.falRequestIds.length === 1 && (
       !!reservaUnica && 'vidu_3112' in reservaUnica ||
       (reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4') ||
@@ -361,6 +365,7 @@ async function consultarCenas3112(req: NextRequest) {
     if (trial.kind === 'pending') {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,
+        ...waitReceipt,
         ...(!sameArray(requestedIds, claim.falRequestIds) ? trocouUmClipe
           ? { sceneRetryIds: claim.falRequestIds } : { replacement: semDetalheDaQueda(claim.response) } : {}),
       })
@@ -481,7 +486,7 @@ async function consultarCenas3112(req: NextRequest) {
     // KINEO-FALA-LONGA-30-2412 — o filme falado de dois trechos só existe inteiro: um que falhou devolve o crédito, pelo mesmo finalizador
     const trechoPerdido2412 = failedCount > 0 && Boolean(durableClaim.response?.fala_longa_2412)
     const blocoPerdido2612 = failedCount > 0 && filmeEmBlocos2612(durableClaim.response) // KINEO-BLOCO-PERDIDO-2612 — refeito uma vez e falhou de novo, ou sem falha confirmada para refazer: o filme não sai com um bloco a menos
-    const motivo = trial.motivo ?? paidAdvance?.motivo ?? recusas.motivo(durableClaim.falRequestIds, completed)
+    const motivo = trial.motivo ?? paidAdvance?.motivo ?? recusas.motivo(durableClaim.falRequestIds, completed, durableClaim)
     if (allDone && !paidMarker && failedCount < clips.length && (trechoPerdido2412 || blocoPerdido2612 || portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length))) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
       const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId, // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
@@ -544,6 +549,7 @@ async function consultarCenas3112(req: NextRequest) {
 
     return NextResponse.json({
       clips,
+      ...waitReceipt,
       ...(longo3112(durableClaim.response) && Array.isArray(durableClaim.response?.scene_retry_replacements) && { recuperandoLongo: true }),
       allDone,
       anyDone: clips.some((clip) => clip.status === 'done'),

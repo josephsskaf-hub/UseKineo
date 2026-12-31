@@ -72,7 +72,7 @@ function plano(c: CinematicClaim, f: FalhaDeCena, eventos: Evento[], onda: boole
   const classe = classificarFalhaDeCena(f)
   const proximo = (passo: Passo3112, espera: number) => ({ f, passo, desde, espera, alvo: destino3112(c, f.index, passo) })
   if (ehVidu3112(f.model)) {
-    if (classe === 'conteudo' || classe === 'saldo' || recusado || achar('teto_3112')) return null
+    if (classe === 'saldo' || recusado || achar('teto_3112')) return null
     return { ...proximo('kling', 0), desde: 0 }
   }
   if (ultimo === 'omni_3' || ultimo === 'teto_3' || classe === 'saldo') return null
@@ -132,28 +132,26 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
     const onda = eventos.some(e => e.metadata.fase === 'observada' && e.metadata.classe === 'retentavel' &&
       historico3112(claim, Number(e.metadata.scene_index)).some(x => x.new_request_id === e.metadata.old_request_id))
     const planos = falhas.map(f => plano(claim, f, eventos, onda, agora, claim.authorizedCompletedUrls.filter(Boolean).length))
-    for (const f of falhas) {
-      const v = marcaBloco3112(claim, f.index)
-      if (v && ehVidu3112(f.model) && classificarFalhaDeCena(f) === 'conteudo')
-        await medirBloco3112(a, { ...v, fim: 'conteudo' })
-    }
     if (planos.some(p => !p?.alvo)) return fim(false)
     // O primeiro evento pode estar alguns ms à frente do relógio desta consulta.
     // Nunca envie antes da hora, nem fique comprando blocos se o filme já é irrecuperável.
-    const marcar = async (f: FalhaDeCena, fase: string, passo: Passo3112, http?: number) => {
+    const marcar = async (f: FalhaDeCena, fase: string, passo: Passo3112, http?: number, conteudo = false) => {
       const r = await a.db.from('events').insert({ id: id3112(a, f.index, fase + passo, f.requestId),
         user_id: a.userId, session_id: a.generationId, path, name: CENA_RETRY_EVENT,
-        metadata: { fase, passo, ...(http && { http }), scene_index: f.index, old_request_id: f.requestId } })
+        metadata: { fase, passo, ...(conteudo && { conteudo }), ...(http && { http }), scene_index: f.index, old_request_id: f.requestId } })
       return !r.error
     }
     for (const p of planos) {
       if (!p?.alvo || !Number.isFinite(p.desde) || p.desde < p.espera) continue
       const { f, passo, alvo, desde } = p
-      if (Date.now() >= prazoLongo3112(claim, passo === 'vidu' ? [f.requestId] : [])) return fim(false)
+      const recusouVidu = eventos.find(e => e.metadata.fase === 'vidu_recusado' && e.metadata.old_request_id === f.requestId)
+      const limite = prazoLongo3112(claim, passo === 'vidu' || recusouVidu ? [f.requestId] : [])
+      if (Date.now() >= limite) return fim(false)
       const anterior = marcaBloco3112(claim, f.index)
       const segundos = Number(alvo.input.duration)
       if (passo === 'kling' && !await reservarLongo3112(a, f.index, segundos) ||
           passo === 'vidu' && !await reservarLongo3112(a, f.index, segundos, true)) {
+        if (recusouVidu) return fim(false)
         if (anterior && ehVidu3112(f.model)) {
           await medirBloco3112(a, { ...anterior, fim: 'falha_tecnica', motivo: 'teto' })
           return fim(false)
@@ -170,11 +168,16 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
       const h = historico3112(claim, f.index)
       const entrada = Array.isArray(claim.response?.scene_fal_inputs) && claim.response.scene_fal_inputs[f.index]
       const traducao = claim.response?.ativar_vidu_3112 === true ? traduzirVidu3112(entrada) : null
+      const conteudo = recusaDeConteudo({ error_type: f.errorType, message: f.message }, f.http)
+      const recusaKling = f.model.startsWith('kling/v4/') && conteudo || eventos.some(e =>
+        e.metadata.fase === 'recusado_3112' && e.metadata.old_request_id === f.requestId && e.metadata.conteudo === true)
       const marca: MarcaVidu | undefined = claim.response?.ativar_vidu_3112 === true && (passo === 'vidu' || passo === 'kling')
         ? custoVidu3112({ ...anterior, caminho: anterior?.caminho ?? 'bloco', bloco: f.index, segundos,
           inicio: anterior?.inicio ?? agora, omni: anterior?.omni ?? h.length + 1,
+          ...((ehVidu3112(f.model) && conteudo || recusouVidu?.metadata.conteudo === true) && { recusaVidu: true }),
           vidu: passo === 'vidu' || !!anterior?.vidu, kling: passo === 'kling',
           ...(passo === 'kling' && { fim: 'falha_tecnica' as const, motivo: anterior || !traducao ? 'falha' : traducao.ok ? 'recusado' : traducao.motivo }) }) : undefined
+      if (Date.now() >= limite) return fim(false)
       let novo: string
       try {
         novo = await submitFalQueueOnce(alvo.model, alvo.input, undefined, AbortSignal.timeout(15_000))
@@ -186,20 +189,21 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
         if (marca && passo === 'vidu') {
           const recusa = e instanceof FalQueueSubmitError && !e.ambiguous
           const conteudo = recusa && recusaDeConteudo(e.providerBody, e.status)
-          if (recusa && !conteudo && !looksExhausted(e) && await marcar(f, 'vidu_recusado', passo)) continue
+          if (recusa && !looksExhausted(e) && await marcar(f, 'vidu_recusado', passo, e.status ?? undefined, conteudo)) continue
           await medirBloco3112(a, custoVidu3112({ ...marca, vidu: !recusa, fim: conteudo ? 'conteudo' : 'falha_tecnica' }))
         }
         if (claim.response?.ativar_vidu_3112 && (!(e instanceof FalQueueSubmitError) || e.ambiguous))
           return fim(Date.now() < prazoLongo3112(claim, [f.requestId]))
         if (e instanceof FalQueueSubmitError && !e.ambiguous) {
           if (looksExhausted(e)) await alertFalExhausted({ source: 'retry_scene', engine: alvo.model, userId: a.userId, generationId: a.generationId })
-          else if (passo === 'kling' && e.status && ![401,402,403].includes(e.status) && await marcar(f, 'recusado_3112', passo, e.status)) continue
+          else if (passo === 'kling' && e.status && ![401,402,403].includes(e.status) && await marcar(f, 'recusado_3112', passo, e.status, recusaDeConteudo(e.providerBody, e.status))) continue
         }
         return fim(reenviadas > 0)
       }
       if (marca && passo === 'kling') await medirBloco3112(a, marca)
       const trocar = () => retargetCinematicRequestId({ ...a, index: f.index, oldRequestId: f.requestId,
-        model: f.model, newRequestId: novo, passo3112: passo, vidu3112: marca })
+        model: f.model, newRequestId: novo, passo3112: passo,
+        vidu3112: passo === 'omni_3' && anterior && recusaKling ? { ...anterior, recusaKling } : marca })
       let trocado = await trocar()
       if (!trocado.ok) trocado = await trocar()
       if (!trocado.ok) {

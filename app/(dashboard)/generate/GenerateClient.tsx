@@ -405,7 +405,10 @@ import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/c
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
-import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
+import { motor3112 } from '@/lib/espera3112'
+import { isNdjson3112, readCompose3112 } from '@/lib/preview3112'
+import { Espera3112, useNormal3112, useReadyTitle3112 } from '@/components/fluxoA/Espera3112'
+import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, confirmed3112, restorePhotos3112, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { firstLookBrowser, useFirstLook } from '@/components/premiere/FirstLook2912'
 import { ESTREIA_NA_HORA_2912 } from '@/lib/firstLook2912'
@@ -1271,6 +1274,7 @@ export default function GenerateClient({
   cartoonTalk = false,
   sameFilmOfferEnabled = false,
   fluxoA = false,
+  espera3112 = false,
 }: {
   localRequest?: string
   requestId?: string
@@ -1307,6 +1311,7 @@ export default function GenerateClient({
   sameFilmOfferEnabled?: boolean
   /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
   fluxoA?: boolean
+  espera3112?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -1947,6 +1952,17 @@ export default function GenerateClient({
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
+  const [early3112, setEarly3112] = useState<{ id: string; url: string; watermark: boolean; width: number; y: string }>()
+  const [sent3112, setSent3112] = useState<string | null>(null)
+  const [retry3112, setRetry3112] = useState<{ id: string; count: number }>()
+  function noteRetry3112(id: string | null, reported?: number) {
+    if (!id) return
+    setRetry3112(old => {
+      const count = old?.id === id ? old.count : 0
+      if (reported !== undefined && reported <= count) return old
+      return { id, count: reported ?? count + 1 }
+    })
+  }
   const avatarPollErrorsRef = useRef(0)
   const activeRenderRestoreCheckedRef = useRef(false)
   const activeRenderRestoreResolvedRef = useRef(false)
@@ -2093,13 +2109,13 @@ export default function GenerateClient({
   const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
   const faseDaAba3112 = useRef(phase)
   useEffect(() => { faseDaAba3112.current = phase }, [phase])
-  const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+  const esperaDoFilme3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
     : phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing' && quality.startsWith('cinematic')
       ? generationId ?? generationAttemptRef.current : null
   useEffect(() => {
-    if (acompanharAba && espera3112) return acompanharAba3112(espera3112,
+    if (acompanharAba && esperaDoFilme3112) return acompanharAba3112(esperaDoFilme3112,
       () => faseDaAba3112.current === 'generating' || faseDaAba3112.current === 'composing')
-  }, [acompanharAba, espera3112])
+  }, [acompanharAba, esperaDoFilme3112])
   const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
     (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
@@ -2238,6 +2254,7 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
+  const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
   const [brollPlanLoading, setBrollPlanLoading] = useState(false)
@@ -3089,10 +3106,14 @@ export default function GenerateClient({
   // restaurado quando a tela volta ao repouso e no unmount.
   const confirmouNaRevisaoRef = useRef(0) // KINEO-LOOKS-RIGHT-CRIA-0112 — hora do "Looks right — create my film" (0 = não confirmou)
   const preparingScenes = confirmouNaRevisaoRef.current > 0 && (phase === 'analyzing' || phase === 'options' || phase === 'scripting')
+  const motorEspera = motor3112(aiEngine, phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing'
+    ? [...falModelsRef.current, falModelRef.current] : [])
+  const normalEspera = useNormal3112(newWait && (preparingScenes || isProcessingPhase(phase)), motorEspera, duration, generationAttemptRef.current, newWait && (phase === 'failed' || phase === 'done'))
   const baseTabTitleRef = useRef<string | null>(null)
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (baseTabTitleRef.current === null) baseTabTitleRef.current = document.title
+    if (newWait && (preparingScenes || ['generating', 'fal_polling', 'clips_ready', 'composing', 'done'].includes(phase))) return
     const base = baseTabTitleRef.current || 'Create a Video — Kineo'
     if (preparingScenes) {
       document.title = filmSubmissionNotice(capacityLocale, true).text + ' — Kineo'
@@ -3107,7 +3128,7 @@ export default function GenerateClient({
     } else {
       document.title = base
     }
-  }, [phase, preparingScenes, capacityLocale])
+  }, [phase, preparingScenes, capacityLocale, newWait])
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined' && baseTabTitleRef.current) {
@@ -5390,7 +5411,7 @@ export default function GenerateClient({
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         if (firstLook.active) {
-          await firstLook.waitForEnd()
+          if (!newWait) await firstLook.waitForEnd()
           if (saiu) return
           firstLook.delivered()
         }
@@ -5492,10 +5513,12 @@ export default function GenerateClient({
         falPollErrorsRef.current = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
+        if (newWait && data.takeRepeated === true) noteRetry3112(generationId, data.takeRetries ?? 1)
         if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
           data.sceneRetryIds.every((id: unknown) => id === null || typeof id === 'string' && id.length > 0) &&
           data.sceneRetryIds.some((id: string | null, i: number) => id !== falRequestIds[i])) {
+          if (newWait && data.takeRepeated == null) noteRetry3112(generationId)
           setFalRequestIds(data.sceneRetryIds as (string | null)[])
           return
         }
@@ -5507,6 +5530,7 @@ export default function GenerateClient({
             ? kling4PaidReplacement(data.replacement, generationId!)
             : kling4TrialReplacement(data.replacement, generationId!)
           if (!replacement) { scheduleNextPoll(6000); return }
+          if (newWait && data.takeRepeated !== true) noteRetry3112(generationId)
           const nextIds = replacement.fal_request_ids as (string | null)[]
           falModelRef.current = typeof replacement.fal_model === 'string' ? replacement.fal_model : ''
           falModelsRef.current = replacement.fal_models as string[]
@@ -5597,6 +5621,7 @@ export default function GenerateClient({
               }
             }
             if (changed) {
+              if (newWait) noteRetry3112(generationId)
               setFalRequestIds(nextIds) // reinicia o polling com os ids novos
               return
             }
@@ -5860,7 +5885,7 @@ export default function GenerateClient({
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
   const historia2912 = useHistoria2912(generationAttemptRef.current, phase === 'done',
-    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current)
+    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current, newWait)
   const escutandoNoPronto = historia2912.aguarda
   const filmReadyPermission = useFilmReadyPermission()
   const filmReadyReveal = useFilmReadyReveal({
@@ -5870,7 +5895,8 @@ export default function GenerateClient({
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
-  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true, steady: newWait })
+  useReadyTitle3112(newWait && phase === 'done' && !!finalVideoUrl)
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -7181,9 +7207,15 @@ export default function GenerateClient({
               method: 'POST',
               headers: { 'Content-Type': 'application/json',
                 ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1 && firstLookBrowser()
-                  ? { 'x-kineo-first-look': '1' } : {}) },
+                  ? { 'x-kineo-first-look': '1', ...(newWait ? { 'x-kineo-wait': 'early' } : {}) } : {}) },
               body: JSON.stringify(composePayload),
             })
+            if (newWait && isNdjson3112(res.headers?.get('content-type'))) {
+              res = await readCompose3112(res, clipUrls[0], (url, watermark, width, y) => {
+                if (!cancelled && composeGenerationId && composeGenerationId === generationAttemptRef.current)
+                  setEarly3112({ id: composeGenerationId, url, watermark, width, y })
+              }, () => { if (!cancelled) setEarly3112(undefined) })
+            }
             data = await res.json().catch(() => null) as Record<string, unknown> | null
             {
               // KINEO-CLAMP-FALADO-2026-08-28 — o corte do free viaja na resposta
@@ -7195,6 +7227,7 @@ export default function GenerateClient({
               if (typeof data?.watermark === 'boolean') setServerWatermark(data.watermark)
             }
           } catch (requestError) {
+            if (newWait) setEarly3112(undefined)
             // Only a server-correlated generation can be retried safely. The
             // distributed claim makes every retry converge on the same render.
             reconnectAttempt += 1
@@ -7203,6 +7236,7 @@ export default function GenerateClient({
             continue
           }
 
+          if (newWait && !res.ok) setEarly3112(undefined)
           // KINEO-RECUSA-COM-NOME-2026-09-25 — a recusa de qualidade do compose (422 com `reason`) chegava à tela e ao
           // painel, mas o banco só ganhava `unreported_stage_failure` sintetizado pela transição de fase (render H3
           // 7127d8b4, 25/09: scene_speech_exceeds_footage sem nenhuma linha com o nome). A causa é relatada ANTES da
@@ -7425,7 +7459,7 @@ export default function GenerateClient({
             return
           }
           if (lookAction === 'deliver' && !data.free15_gate_failed) {
-            await firstLook.waitForEnd()
+            if (!newWait) await firstLook.waitForEnd()
             if (cancelled) return
             firstLook.delivered()
           }
@@ -11691,6 +11725,7 @@ export default function GenerateClient({
               if (automatic) savePendingFit(requestId, null)
             }
             if (!reconnectAttempt) pedido2912?.pediu(language, duration)
+            if (newWait) setSent3112(cinematicGenerationId)
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
               headers: {
@@ -16112,6 +16147,19 @@ export default function GenerateClient({
   // KINEO-UM-QUADRO-3011 [revisor] — o "More" volta fechado a cada filme (o <details> desmonta fora do 'done' sem disparar onToggle)
   useEffect(() => { setMaisAberto(false) }, [phase === 'done', publicVideoId])
 
+  const mediaId3112 = newWait && isProcessingPhase(phase) ? generationAttemptRef.current : null
+  useEffect(() => {
+    if (!mediaId3112) return
+    const { photos, checked } = restorePhotos3112(mediaId3112)
+    if (!photos.length) return
+    photos.forEach(p => capasPedidasRef.current.add(p.url))
+    setCapasConferidas(old => ({ ...old, ...checked }))
+    setFotosDaEspera(old => juntaFotos2712(old, mediaId3112, photos))
+  }, [mediaId3112])
+  useEffect(() => {
+    if (mediaId3112 && fotosDaEspera.pedido === mediaId3112) confirmed3112(mediaId3112, fotosDaEspera.vistas, capasConferidas)
+  }, [mediaId3112, fotosDaEspera, capasConferidas])
+
   // KINEO-CAPA-CONFERIDA-3011 [CEO 30/11] — assim que as cenas têm capa (scene_anchor_urls), o servidor confere cada uma no moderador com a
   // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
   useEffect(() => {
@@ -16135,18 +16183,17 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
-  }, [esperandoFoto, historia2912.recebe]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
-  // até encontrar a voz do mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+    return vigiaDasFotos2712({ line: newWait, semVoz: newWait && (voiceMode === 'characters' || aiEngine === 'hollywood'), historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
+  }, [esperandoFoto, historia2912.recebe, newWait, newWait && voiceMode, newWait && aiEngine]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Na recarga durante a montagem, recupera a voz do mesmo pedido.
   useEffect(() => {
     if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
     return vigiaDasFotos2712({
       geracao: () => generationAttemptRef.current, antes: 0, ateOuvir: true,
-      historia: historia2912.recebe,
+      line: newWait, historia: historia2912.recebe,
       recebe: (fotos, pedido, fora) => setFotosDaEspera(a => juntaFotos2712(a, pedido, fotos, fora)),
     })
-  }, [phase, historia2912.recebe])
+  }, [phase, historia2912.recebe, newWait])
   // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
   const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
 
@@ -16162,8 +16209,8 @@ export default function GenerateClient({
   })
   useEffect(() => {
     if (typeof document === 'undefined' || !isProcessingPhase(phase)) return
-    document.title = tituloDaEspera(pctDaAba)
-  }, [phase, pctDaAba])
+    if (!newWait) document.title = tituloDaEspera(pctDaAba)
+  }, [phase, pctDaAba, newWait])
   // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
   const espera3012 = duration > 15 && !isProcessingPhase(phase) && (
@@ -16407,6 +16454,17 @@ export default function GenerateClient({
     !aindaNoForno && !dialogueEditHint && // SAIDA-DA-PAREDE-2712 — estes dois avisos também param a tela, e ficavam por baixo da cortina
     !semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
+    if (newWait && preparingScenes && generationAttemptRef.current && !voltandoACaixa) {
+      return <main className="fluxo-filme render-workspace" data-fluxo-a-filme="filming">
+        <TopoDoFilme passo="Filming" />
+        <SalaDoFilme>
+          <Espera3112 key={generationAttemptRef.current} surface="film" photos={[]} wait={{
+            id: generationAttemptRef.current, start: confirmouNaRevisaoRef.current, duration, motor: motorEspera,
+            script: structuredScriptRef.current ?? prompt, retry: false, pending: true, sent: false, normal: normalEspera,
+          }} />
+        </SalaDoFilme>
+      </main>
+    }
     const starting = preparingScenes || phase === 'options'
     const header = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: !starting, podeComecarSozinho: vaiPoderComecar })
     const e = voltandoACaixa ? { ...header, titulo: 'Your text is saved', sub: '', semCobranca: null }
@@ -18691,7 +18749,7 @@ export default function GenerateClient({
               className="gv-card render-workspace-primary rounded-2xl mb-6"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
-              {autoFilm.current && autoFilm.current.pending.generation === generationAttemptRef.current &&
+              {!newWait && autoFilm.current && autoFilm.current.pending.generation === generationAttemptRef.current &&
                 <details className="px-5 py-3 text-sm" data-script-autofit="">
                   <summary className="cursor-pointer">{capacityLocale === 'pt' ? 'Completamos o roteiro. Leia aqui.' : 'We completed your script. Read it here.'}</summary>
                   <p className="mt-2 whitespace-pre-wrap">{parseUserScript(autoFilm.current.text).narration}</p>
@@ -18704,6 +18762,17 @@ export default function GenerateClient({
                 <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
+                wait3112={newWait && generationAttemptRef.current ? {
+                  id: generationAttemptRef.current, start: geracaoInicioRef.current, duration,
+                  motor: motorEspera, normal: normalEspera, pending: !!pendingFilm,
+                  sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,
+                  script: structuredScriptRef.current ?? submitted?.topic ?? prompt,
+                  retry: Math.max(Number(!!(recuperandoLongo || firstLook.refilming)), retry3112?.id === generationAttemptRef.current ? retry3112?.count ?? 0 : 0),
+                  watermark: firstLook.checkedClip ? !!firstLook.checkedMark || serverWatermark !== false : early3112?.watermark,
+                  markWidth: firstLook.checkedClip ? firstLook.checkedWidth : early3112?.width,
+                  markY: firstLook.checkedClip ? firstLook.checkedMark?.y : early3112?.y,
+                  voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
+                } : undefined}
                 firstLook={firstLook.panel}
                 pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
@@ -18714,7 +18783,7 @@ export default function GenerateClient({
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={escutandoNoPronto ? 'Your film is ready' : returningFilm && phase === 'fal_polling' && !checkingSubmission ? 'Filming your scenes' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={trechoDaEspera(analysis?.title || (returningFilm && submitted?.topic) || prompt || 'Your film', language)}
-                historia={historia2912.painel(fotosNaSala, premiereItems, () => {
+                historia={!newWait && historia2912.painel(fotosNaSala, premiereItems, () => {
                   watchFilmRef.current?.()
                   videoRef.current?.focus({ preventScroll: true })
                 })}
