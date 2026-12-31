@@ -160,7 +160,7 @@ assert.equal((await partial.post(p)).status,200);assert.equal(partial.sent.lengt
 const lost=environment({breakPost:2});assert.equal((await lost.post(p)).status,409)
 assert.equal((await lost.post(p)).body.error,'reconcile_block');assert.equal(lost.sent.length,2)
 const refused=environment({rejectPost:1});assert.equal((await refused.post(p)).status,409);assert.equal((await refused.post(p)).status,409);assert.equal(refused.sent.length,1)
-const capRace=environment({spent:4.0})
+const capRace=environment({spent:9.0})
 const first=await Promise.all([capRace.post({...body(30),dry_run:false}),capRace.post({...body(30,'B'),dry_run:false})]);assert.deepEqual(first.map(x=>x.status).sort(),[200,409])
 assert.equal((await capRace.post({...body(30,'B'),dry_run:false})).status,429);assert.equal(capRace.sent.length,2)
 console.log('PASS: authorized dry run 2/4 ordered blocks and shared references, caps, conflicts, replay, partial/resume, ambiguous receipt, auth before JSON, no actual I/O.')

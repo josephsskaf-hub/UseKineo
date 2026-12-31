@@ -97,10 +97,12 @@ function fakeFal({ submitThrows = false, status = 'COMPLETED', resultThrows = fa
 }
 
 const offModules = createOfflineLoader()
-function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull = false } = {}) {
+// O H3 foi aposentado em 03/12: a política de verdade o recusa com 410 antes de tudo. As travas da ficha dele seguem provadas com a política aberta.
+function harness(source, { user = ADMIN, db = fakeDb(), fal = fakeFal(), dbNull = false, aposentado = () => false } = {}) {
   const deps = {
     'node:crypto': offModules('node:crypto'),
     '@/lib/cinematic/geminiBlocos2611': offModules('@/lib/cinematic/geminiBlocos2611.ts'),
+    '@/lib/cinematic/newFilmPolicy': { retiredVideoModel: aposentado },
     '@/lib/cinematic/geminiNaEsteira2511': offModules('@/lib/cinematic/geminiNaEsteira2511.ts'),
     'next/server': { NextResponse: { json: (body, init) => Object.defineProperties({ status: init?.status ?? 200, body: plain(body) }, { ok: { value: (init?.status ?? 200) < 300 }, clone: { value: () => ({ json: async () => plain(body) }) } }) }, NextRequest: class {} },
     '@fal-ai/client': { fal: fal.fal },
@@ -284,7 +286,7 @@ test('modo antigo (engine kling4_flash) envia a mesma entrada de antes e não to
 test('modo antigo recusa motor desconhecido e não-administrador como antes', async () => {
   const h = harness(ROUTE)
   const r = await h.post('', { engine: 'kling/v4/reference-to-video', prompt: 'walk', image_url: OUR_IMG, seconds: 5 })
-  assert.equal(r.status, 400); assert.equal(r.body.error, 'unknown_engine'); assert.deepEqual(r.body.engines, ['h3_max_turbo', 'kling4_flash', 'wan3'])
+  assert.equal(r.status, 400); assert.equal(r.body.error, 'unknown_engine'); assert.deepEqual(r.body.engines, ['h3_max_turbo', 'kling4_flash', 'wan3', 'kling4_loop'])
   const s = harness(ROUTE, { user: STRANGER })
   assert.deepEqual(await s.post('', { engine: 'wan3', prompt: 'walk', image_url: OUR_IMG, seconds: 5 }), { status: 403, body: { error: 'Forbidden' } })
 })
@@ -363,6 +365,11 @@ test('Vidu com fala: vai como pedido e custa o mesmo que mudo', async () => {
   }
   assert.equal(custos[0], custos[1])
 })
+test('motor aposentado: 410 sem envio; os que ficaram passam', async () => {
+  const aposentado = offModules('@/lib/cinematic/newFilmPolicy.ts').retiredVideoModel
+  await refusedWithoutSend(harness(ROUTE, { aposentado }), 'probe=1', probe(H3, h3()), 410, 'engine_retired')
+  for (const [e, i] of [[VIDU, vidu({ audio: true })], [GEM, kling({ duration: 15 })], [K4, kling()]]) assert.equal((await harness(ROUTE, { aposentado }).post('probe=1', probe(e, i))).status, 200, e)
+})
 test('Vidu e H3: cliente 403, nada enviado', async () => {
   for (const [e, i] of [[VIDU, vidu()], [H3, h3()]]) { const h = harness(ROUTE, { user: STRANGER }); await refusedWithoutSend(h, 'probe=1', probe(e, i), 403); assert.equal(h.db.reads.length, 0) }
 })
@@ -433,7 +440,7 @@ const MUTANTS = [
   ['perfil até 12 fotos', "imgs.length < 1 || imgs.length > 3 || !imgs.every((u) => imageAllowed(u, storageBase))) return 'image_not_allowed'\n  if (!probeText(input.prompt, PROBE_PROMPT_MAX))", "imgs.length < 1 || imgs.length > 12 || !imgs.every((u) => imageAllowed(u, storageBase))) return 'image_not_allowed'\n  if (!probeText(input.prompt, PROBE_PROMPT_MAX))"],
   ['perfil sem conferir a citação da foto', "  return (input.prompt as string).includes(p.citaFoto) ? null : 'prompt_sem_a_foto'", '  return null'],
   ['Vidu sempre no preço do desconto', 'agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511', 'VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511'],
-  ['Vidu sempre no preço cheio', 'agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511', 'VIDU_Q4_REF_USD_PER_S_720P_2511'],
+  ...(EM_PROMO_VIDU ? [['Vidu sempre no preço cheio', 'agora < VIDU_Q4_PROMO_ATE_2511 ? VIDU_Q4_REF_USD_PER_S_720P_PROMO_2511 : VIDU_Q4_REF_USD_PER_S_720P_2511', 'VIDU_Q4_REF_USD_PER_S_720P_2511']] : []), // o desconto acabou em 30/11: depois disso o preço cheio é o certo
   ['H3 sem a reserva das fotos', ' + (input.reference_image_urls as unknown[]).length * H3_REF_RESERVA_USD_POR_FOTO_2511', ''],
   ['H3 sem o 1 s a mais da saída (§9.1)', '(seconds + 1) * H3_MAX_TURBO_REF_USD_PER_S_768P_2511', 'seconds * H3_MAX_TURBO_REF_USD_PER_S_768P_2511'],
   ['o teto antigo de 20,75 (§9.2)', 'const PROBE_DAILY_CAP_USD = 13.3', 'const PROBE_DAILY_CAP_USD = 20.75'],
@@ -445,6 +452,7 @@ const MUTANTS = [
   ['o Vidu no preço do desconto até 01/12 (§9.3)', 'const VIDU_Q4_PROMO_ATE_2511 = Date.UTC(2026, 10, 30)', 'const VIDU_Q4_PROMO_ATE_2511 = Date.UTC(2026, 11, 1)'],
   ['H3 no preço de 1080P', 'const H3_MAX_TURBO_REF_USD_PER_S_768P_2511 = 0.08', 'const H3_MAX_TURBO_REF_USD_PER_S_768P_2511 = 0.16'],
   ['H3 deixa a expansão do texto', "fixas: { prompt_expansion_mode: 'disabled' }", "fixas: {}"],
+  ['motor aposentado volta a gastar', "if (retiredVideoModel(model)) return NextResponse.json({ error: 'engine_retired' }, { status: 410 })", ''],
   ['Vidu com qualquer coisa no áudio', "typeof input.audio !== 'boolean'", 'false'],
   ['Vidu sempre mudo', "typeof input.audio !== 'boolean'", 'input.audio !== false'],
   ['sonda engole o modo antigo', "if (req.nextUrl.searchParams.get('probe') === '1') return probePost(req)", 'return probePost(req)'],
