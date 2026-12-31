@@ -17,6 +17,7 @@ export function world(changes = {}, plan='pro') {
     return {choices:[{message:{content}}]}
   }}}}
   const load = createOfflineLoader({
+    evaluationTimeoutMs: process.platform === 'win32' ? 60_000 : undefined,
     source: (r,s) => changes[r] ?? s,
     globals:{ console: { log(){}, warn(){}, error: console.error }, setTimeout,clearTimeout,AbortController,AbortSignal,
       Date: class extends Date { static now(){return 1798632000000+(clock||0)} } },
