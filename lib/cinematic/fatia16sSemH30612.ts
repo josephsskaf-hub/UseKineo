@@ -11,7 +11,7 @@
 // Nunca toca preço, trial, trava antifraude ou razão do grátis (kling4_trial_films).
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import type { PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212'
-import { CENARIO_FIXO_3112, CLAUSULA_CENARIO_FIXO_3112 } from './cenarioFixo3112'
+import { CENARIO_FIXO_3112, clausulaCenarioFixo3112 } from './cenarioFixo3112'
 import { aplicarCabecalhoSemDialogoOmni0812, type ModoMotorGuia0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 G2 (também em 16:9)
 
 export type ModoFatia16sSemH30612 = 'off' | 'internal' | 'public'
@@ -186,8 +186,9 @@ export function adaptarEntradaGemini16x9_0612(args: {
   const cabecaTexto = aplicarCabecalhoSemDialogoOmni0812(cabecaPartes.join(' '), { casaExata: args.casaExata === true, modo: args.modoG2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 · KINEO-MOTORES-GUIAS-0812 G2 (16:9 narrado)
   let prompt = [cabecaTexto, ...linhas].join('\n')
   if (prompt.length > 20_000) return null
-  if (CENARIO_FIXO_3112 === 'public' && linhas.length > 1 && prompt.length + 1 + CLAUSULA_CENARIO_FIXO_3112.length <= 20_000) {
-    prompt = prompt.replace('\n', ' ' + CLAUSULA_CENARIO_FIXO_3112 + '\n')
+  if (CENARIO_FIXO_3112 === 'public' && linhas.length > 1) {
+    const cenario = clausulaCenarioFixo3112(linhas.join(' '), /: (?:3D animated|Anime|Illustrated) film\./.test(linhas[0]))
+    if (prompt.length + 1 + cenario.length <= 20_000) prompt = prompt.replace('\n', () => ' ' + cenario + '\n')
   }
 
   if (ehRef) {

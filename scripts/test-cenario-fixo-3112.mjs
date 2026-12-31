@@ -9,7 +9,9 @@ const dir = 'lib/cinematic/'
 const chave = dir + 'cenarioFixo3112.ts', vertical = dir + 'omni15Nota95_0812.ts'
 const horizontal = dir + 'fatia16sSemH30612.ts', vidu = dir + 'reservaVidu3112.ts'
 const base = '204bb141b51e1f3564aa55111d06a8bb776535e6'
-const frase = 'FIXED SET: unless the story moves elsewhere, every shot is in the same place: walls, doors, windows, furniture and lamps stay where they were first seen, and the light keeps the same colour. If someone new arrives, they walk into frame from the side and are clearly another person: another face, another build, clothes of another colour.'
+const frase = 'FIXED SET: unless the story moves elsewhere, every shot is in the same place: walls, doors, windows, furniture and lamps stay where they were first seen, and the light keeps the same colour unless the story changes it. If someone new arrives, they walk into frame from the side and are clearly another person: another face, another build, clothes of another colour.'
+const lugar = frase.slice(0, frase.indexOf(' If someone new arrives'))
+const figura = frase.replace('another person: another face, another build, clothes of another colour.', 'a different character: another face, another shape, other colours.')
 const foto = 'https://foto.invalid/boxer'
 const ler = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 const mundo = (fontes = {}) => createOfflineLoader({ source: (file, src) => fontes[file] ?? src })
@@ -72,21 +74,32 @@ const tamanhos = casos.map((args, i) => {
   const entrada = pedido(on, ...args)
   const { prompt } = entrada
   const esperado = JSON.parse(antigos[i])
-  esperado.prompt = args[0] === '16:9' ? esperado.prompt.replace('\n', ' ' + frase + '\n') : esperado.prompt.replace(corte, corte + ' ' + frase)
+  const dita = args[0] !== '16:9' && args[2] !== 'photoreal' ? figura : frase
+  esperado.prompt = args[0] === '16:9' ? esperado.prompt.replace('\n', ' ' + dita + '\n') : esperado.prompt.replace(corte, corte + ' ' + dita)
   assert.equal(JSON.stringify(entrada), JSON.stringify(esperado))
-  assert.equal(prompt.split(frase).length, 2)
+  assert.equal(prompt.split(dita).length, 2)
   assert.ok(prompt.length <= 20_000)
   if (args[1] === viagem) viagem.forEach((acao, j) => assert.ok(prompt.split('\n')[j+1].includes(acao)))
   const reserva = on(vidu).traduzirVidu3112(entrada)
   if (entrada.image_url || entrada.image_urls) {
     assert.equal(reserva.ok, true, args[0] + ': ' + reserva.motivo)
-    assert.ok(reserva.pedido.input.prompt.includes(frase))
+    assert.ok(reserva.pedido.input.prompt.includes(dita))
   } else assert.equal(reserva.motivo, 'foto')
   return prompt.length
 })
 for (const tipo of ['foto', 'ref', 'texto', '16:9']) {
   assert.equal(pedido(on, tipo, [boxeador[0]]).prompt, pedido(off, tipo, [boxeador[0]]).prompt)
 }
+// Gêmeos, reflexo e porta que a história abre: só o lugar e a luz ficam presos.
+const gemeos = ['A tired baker waits at the counter.', 'Her twin sister walks in with the same coat.', 'The twins laugh at the mirror.']
+const visita = ['She opens the blue door.', 'A stranger comes out through the open doorway into the room.', 'They sit down at the table.']
+for (const falas of [gemeos, visita, ['Uma menina vê o espelho.', 'O reflexo acena para ela.', 'Ela acena de volta.']]) {
+  const { prompt } = pedido(on, 'foto', falas)
+  assert.ok(prompt.includes(lugar), falas[1])
+  assert.ok(!prompt.includes('If someone new arrives'), falas[1])
+}
+// Um pedido assinado com a frase continua cabendo na reserva depois que a chave é desligada.
+for (const f of [frase, figura, lugar]) assert.equal(off(chave).semCenarioFixo3112('Film. ' + f + '\nA rose.'), 'Film.\nA rose.')
 const dois = pedido(on, 'foto', boxeador.slice(0, 2))
 assert.ok(dois.prompt.includes(frase))
 const rota = ler('app/api/generate-video-cinematic/route.ts')
@@ -134,9 +147,13 @@ const mutantes = [
   [chave, 'unless the story moves elsewhere', 'without exception'],
   [chave, 'the light keeps the same colour', 'change the light'],
   [chave, 'walk into frame from the side', 'open a new door'],
-  [chave, 'clearly another person', 'the same person'],
+  [chave, 'another person:', 'the same person:'],
+  [chave, 'porta || iguais.test(historia)', 'porta', load => pedido(load, 'foto', gemeos).prompt],
+  [chave, 'porta || iguais.test(historia)', 'iguais.test(historia)', load => load(chave).clausulaCenarioFixo3112('A stranger arrives.', false, true)],
+  [chave, 'desenho ? FIGURA : PESSOA', 'PESSOA', load => pedido(load, 'foto', boxeador, 'anime').prompt],
   [chave, 'clothes of another colour', 'the same clothes'],
   [vertical, "if (CENARIO_FIXO_3112 === 'public')", 'if (ctx.casaExata)'],
+  [vertical, 'porta = !!reveal', 'porta = false', load => pedido(load, 'foto', visita).prompt],
   [vertical, 'if (corte && corpo.length > 1)', 'if (corte && corpo.length > 2)', load => pedido(load, 'foto', boxeador.slice(0,2)).prompt],
   [horizontal, '&& linhas.length > 1', '&& linhas.length > 3', load => pedido(load, '16:9').prompt],
   [vidu, 'semCenarioFixo3112(pedido.prompt)', 'pedido.prompt', load => load(vidu).traduzirVidu3112(grande).ok],

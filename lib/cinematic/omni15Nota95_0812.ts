@@ -13,7 +13,7 @@ import { cast, fold, restoreReturningSubject } from './shotBeat'
 import { directAfterOpening, directReturningAction, independentBeats, repeatedMiddleBeat, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
-import { CENARIO_FIXO_3112, CLAUSULA_CENARIO_FIXO_3112, semCenarioFixo3112 } from './cenarioFixo3112'
+import { CENARIO_FIXO_3112, clausulaCenarioFixo3112, semCenarioFixo3112 } from './cenarioFixo3112'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
 /** 1 · CENA_FORA_DO_PEDIDO — o que a narração diz (quem, quantos, qual marca, o que falta) entra no plano em que é dito. */
@@ -403,6 +403,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     ((autoCast && ctx.noVisualReference === true) || (photoDirected && ctx.openingStillOnly === true))
     ? repeatedIdentity(memoryShots,falas) : undefined
   const claims = visualClaims(falas)
+  let porta = false
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
     const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null
@@ -415,6 +416,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     if (directMotion && falas.length === corpo.length) {
       const reveal = doorRevealDirection(falas)
       if (reveal) cabeca = anexa0812(cabeca, reveal)
+      porta = !!reveal
     }
     // Do not invent glyphs on incidental displays. Preserve explicitly requested text.
     if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboards?|neon signs?|street signs?|road signs?|shop signs?|price tags?|luggage tags?|posters?|newspapers?|storefronts?|departure boards?)\b/i.test(s))) {
@@ -428,7 +430,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   }
   if (corte && corpo.length > 1) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)
-    if (CENARIO_FIXO_3112 === 'public') cabeca = anexa0812(cabeca, CLAUSULA_CENARIO_FIXO_3112)
+    if (CENARIO_FIXO_3112 === 'public') {
+      cabeca = anexa0812(cabeca, clausulaCenarioFixo3112([...falas, ...corpo].join(' '), ctx.look === 'animated3d' || ctx.look === 'anime' || ctx.look === 'illustration', porta))
+    }
     const movement = autoCast ? matchMovement(memoryShots, falas.join(' ')) : ''
     if (movement) cabeca = anexa0812(cabeca, movement)
     let anterior: Enquadramento0812 | null = null
