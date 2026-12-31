@@ -354,7 +354,7 @@ async function f52(){
   const leitor=JSON.parse(leitura('baker fox'))
   const nomes=(a,b='fox',tipo='adult_human')=>JSON.parse(leitura([a,b],[tipo,'animal_or_thing']))
   const parCom=n=>n+' and a stray fox talk about bread in a tiny bakery.'
-  for(const n of ['John Smith','Sarah Jenkins','John Michael Smith','James Baker']){
+  for(const n of ['John-Smith','John Smith','Sarah Jenkins','John Michael Smith','James Baker']){
     assert.equal(S.conferir(parCom(n),nomes(n)),false,n)
     const x=structuredClone(recusa)
     x.relato.motivo='sem_adulto'
@@ -365,7 +365,7 @@ async function f52(){
     assert.ok(S.conferir(parCom(n),nomes(n,'fox',tipo)),n)
   }
   assert.ok(S.conferir('Milo and Luna talk about the pie.',nomes('Milo','Luna','animal_or_thing')))
-  for(const sinal of ['kindergartner',"kindergartner's", 'fiancé','fiancée','husband and wife','newlyweds','propose','engaged','elope','smooch','snuggle','soulmate','crush','mistress','girlfriend','boyfriend','te.en','k.id','ba.by','ki.ss','ro\u200Bmance','te en','ki/ss','ki~ss']){
+  for(const sinal of ['kindergartner',"kindergartner's", 'fiancé','fiancée','husband and wife','newlyweds','propose','engaged','elope','smooch','snuggle','soulmate','crush','mistress','girlfriend','boyfriend','a k.id','a b.aby','a t.een','a c.hild','a g.irl','a b.oy','te  en','roma nce','chil dren','spouse','their anniversary','Valentine Day','te.en','k.id','ba.by','ki.ss','ro\u200Bmance','te en','ki/ss','ki~ss']){
     assert.equal(S.conferir(tema+' '+sinal,leitor),false,sinal)
   }
   const solo=(await hoje(load,tema,'fox')).resultado

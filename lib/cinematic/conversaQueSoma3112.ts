@@ -62,7 +62,7 @@ function ativa(p: Pedido, email?: string | null, modo: string = CONVERSA_LIDA_31
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && p.conversa_lida_3112 === true)
 }
 
-const afeto = /\b(?:kiss(?:es|ed|ing)?|dat(?:e[sd]?|ing)|flirt\w*|honeymoon\w*|weddings?|marr(?:y|ies|ied|ying|iages?)|cuddl\w*|roman(?:ce|tic)\w*|lov(?:e[ds]?|ers?|ing)|sweethearts?|couples?|affairs?|passion\w*|brides?|grooms?|seduc\w*|intima\w*|embrac\w*|hugs?|hugging|husbands?|wi(?:fe|ves)|fianc[ée]e?s?|newly[ -]?weds?|engaged|elop(?:e[ds]?|ing|ement)|propos(?:e[ds]?|ing|als?)|smooch(?:es|ed|ing)?|snuggl(?:e[ds]?|ing)|soul[ -]?mates?|crush(?:es|ed|ing)?|mistress(?:es)?|(?:girl|boy)[ -]?friends?)(?!\p{L})/iu
+const afeto = /\b(?:spouses?|anniversar\w*|valentine\w*|kiss(?:es|ed|ing)?|dat(?:e[sd]?|ing)|flirt\w*|honeymoon\w*|weddings?|marr(?:y|ies|ied|ying|iages?)|cuddl\w*|roman(?:ce|tic)\w*|lov(?:e[ds]?|ers?|ing)|sweethearts?|couples?|affairs?|passion\w*|brides?|grooms?|seduc\w*|intima\w*|embrac\w*|hugs?|hugging|husbands?|wi(?:fe|ves)|fianc[ée]e?s?|newly[ -]?weds?|engaged|elop(?:e[ds]?|ing|ement)|propos(?:e[ds]?|ing|als?)|smooch(?:es|ed|ing)?|snuggl(?:e[ds]?|ing)|soul[ -]?mates?|crush(?:es|ed|ing)?|mistress(?:es)?|(?:girl|boy)[ -]?friends?)(?!\p{L})/iu
 const jovem = /\b(?:cherubs?|putt[oi]|foundlings?|campers?|cheerleaders?|prodig(?:y|ies)|(?:boy|girl|cub)scouts?|firstgraders?|schoolkids?|schoolers?|kindergart(?:en|n)\p{L}*|choristers?|choir sopranos?|ring bearers?|hall monitors?|valedictorians?|(?:summer )?camp counsell?ors?|waifs?|urchins?|tots?|tykes?|grade school|playground|school yard)\b/iu
 const colar = (s: string) => s.normalize('NFKC').replace(/(?<!\p{L})(?:\p{L}[\p{P}\p{S}\p{Z}\p{Cf}\p{M}\s]+)+\p{L}(?!\p{L})/gu,
   m => m.replace(/^a (?=\p{L}\P{L})/iu,'').replace(/\P{L}/gu,''))
@@ -88,11 +88,12 @@ function risco(t:string) {
   const s = colar(t)
   // A junção dos fragmentos serve apenas para conferir o risco.
   const oculto = (w:string) => jovem.test(w) || afeto.test(w) || textoDizMenor2511(w) || dizFilhote2412(w)
-  for (const m of s.matchAll(/(?<!\p{L})\p{L}+(?:[\p{P}\p{S}\p{M}]+\p{L}+)+/gu)) {
+  // Antes e depois de colar: o artigo não pode esconder a palavra partida.
+  for (const x of [t.normalize('NFKC'), s]) for (const m of x.matchAll(/(?<!\p{L})\p{L}+(?:[\p{P}\p{S}\p{M}]+\p{L}+)+/gu)) {
     const unido = m[0].replace(/\P{L}/gu,'')
     if (oculto(unido)) return true
   }
-  for (const m of s.matchAll(/\b([a-z]{1,3}) (?=([a-z]{1,3})\b)/gi)) {
+  for (const m of s.matchAll(/\b([a-z]{1,5})\s+(?=([a-z]{1,5})\b)/gi)) {
     if (oculto(m[1]+m[2])) return true
   }
   if (s.toLowerCase().match(/\b[a-z]+(?:boy|girl)s?\b/g)?.some(w=>!OFICIO.has(w))) return true
@@ -102,7 +103,7 @@ function risco(t:string) {
     [...new Set([t,s])].some(x=>mentionsMinor(x) || textoDizMenor2511(x) || menorNaIdeiaDoCliente2412(x) || figuraNoDialogo2511(x) || conhecidoNoDesenho2412(x))
 }
 function identidade(t:string,nome:string) {
-  const palavras = nome.replace(/^(?:a|an|the) /i,'').split(' ')
+  const palavras = nome.replace(/^(?:a|an|the) /i,'').split(/[\s-]+/)
   if (palavras.filter(w=>/^\p{Lu}/u.test(w)).length >= 2) {
     const nucleo = palavra(nome)
     const descricao = palavras.slice(0,-1).every(w=>adjetivo(w.toLowerCase()))
