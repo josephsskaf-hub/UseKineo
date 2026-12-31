@@ -195,7 +195,8 @@ check('C2. contentModeration: erro da chamada (o 500) vira ok:false — os únic
   MOD.includes('if (!text && images.length === 0) return { ok: true }') && MOD.includes('if (!worst) return { ok: true }') &&
   MOD.indexOf('} catch (error) {') < MOD.indexOf('if (!worst) return { ok: true }'))
 check('C3. contentModeration: sem retry nem "passa se falhar" (maxRetries 0; o catch só sai com ok:false ou segue ao bloqueio)',
-  MOD.includes('{ timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 }') && !/catch[^{]*\{[^}]*ok: true/.test(MOD))
+  MOD.includes('prazo ? { timeout: prazo.timeout, signal: prazo.signal, maxRetries: 0 }') &&
+  MOD.includes(': { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 }') && !/catch[^{]*\{[^}]*ok: true/.test(MOD))
 
 if (falhas.length) {
   console.error(`\n✗ ${falhas.length} falha(s), ${ok} ok — test-logo-png-cinza-moderacao`)

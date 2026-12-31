@@ -28,7 +28,8 @@ Tell it like a person telling a friend: present tense, short words, a little hum
 Most secrets are about people. Do not bring in an animal unless the idea has one.
 Filmable: one place, one or two objects, simple actions. Nothing that must be read on screen: no letters, notes, names, labels, signs or dates, unless the idea has them. No children, sons or daughters unless the idea has them. Things behave as in real life unless the idea is fantasy.
 Never name the meaning. Do not use: symbol, honor, legacy, memory, tradition, eternal, hope, reminder, history, past, silence, echo, forgotten, timeless, love. No question marks.
-s1, s2, s3: what the camera sees in each shot, 10 to 16 words each: who (same looks every time), doing what, where, light.
+place: the one place where all three shots happen and its light, 8 to 12 words. It never changes.
+s1, s2, s3: what the camera sees in each shot, 8 to 14 words each: who (same looks every time), doing what. Do not describe the place or the light again. Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.
 
 Examples of the level we want (never reuse their plots):
 IDEA: A woman sets two plates every night
@@ -48,7 +49,9 @@ l2: He has not eaten all day, though the seat behind him is full of warm bread.
 l3: The clouds open, he drops down low, and the whole village runs out with baskets.
 Answer only JSON.`
 
-const schema = {"type":"object","additionalProperties":false,"required":["kind","why","object","l1","l2","l3","s1","s2","s3"],"properties":{"kind":{"type":"string","enum":["story","other"]},"why":{"type":"string"},"object":{"type":"string"},"l1":{"type":"string"},"l2":{"type":"string"},"l3":{"type":"string"},"s1":{"type":"string"},"s2":{"type":"string"},"s3":{"type":"string"}}}
+const schema = {"type":"object","additionalProperties":false,"required":["kind","why","object","l1","l2","l3","place","s1","s2","s3"],"properties":{"kind":{"type":"string","enum":["story","other"]},"why":{"type":"string"},"object":{"type":"string"},"l1":{"type":"string"},"l2":{"type":"string"},"l3":{"type":"string"},"place":{"type":"string"},"s1":{"type":"string"},"s2":{"type":"string"},"s3":{"type":"string"}}}
+
+const semPonto = (texto: string) => texto.trim().replace(/\.$/, '').trimEnd()
 
 const rotulo = /^(?![^\r\n]*\[[ \t]*Pexels\b)([ \t]*(?:HOOK|MICRO REWARD ?[123]|ESCALATION|RHYTHM|PAYOFF)[ \t]*(?:\([^\r\n)]*\))?[ \t]*:[ \t]*)\[([^\[\]\r\n]+)\]/gim
 const comando = /^(?:(?:sfx|speed|music)\s*:|pause\b|\d+(?::\d+)*(?:[.,]\d+)?\s*(?:s(?:ec)?|ms)?(?:\s*[-–—]\s*\d+(?::\d+)*(?:[.,]\d+)?\s*(?:s(?:ec)?|ms)?)?$)/i
@@ -207,8 +210,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const d = ler(raw)
       if (!d) return fim('json')
       if (d.kind === 'other') return fim('other')
-      const linhas = [d.l1, d.l2, d.l3].map(t => t.trim()), cenas = [d.s1, d.s2, d.s3].map(t => t.trim())
-      if ([...linhas, ...cenas].some(t => /[\r\n\[\]]/.test(t))) return fim('formato')
+      const linhas = [d.l1, d.l2, d.l3].map(t => t.trim())
+      const lugar = semPonto(d.place).replace(/^./u, letra => letra.toLowerCase())
+      const acoes = [d.s1, d.s2, d.s3].map(semPonto)
+      if (!lugar || acoes.some(t => !t) || [...linhas, ...acoes, lugar].some(t => /[\r\n\[\]]/.test(t))) return fim('formato')
+      const cenas = acoes.map(acao => acao + ', ' + lugar)
+      if (cenas.some(t => Array.from(t).length > 200)) return fim('formato')
       const fala = linhas.join(' ')
       relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en')
       relato.palavras = narrationWordCount(fala, lingua)
@@ -217,7 +224,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const script = ['HOOK', 'MICRO REWARD 1', 'PAYOFF'].map((r, j) => r + ': [Pexels: ' + cenas[j] + '] ' + linhas[j]).join('\n')
       const menor = relato.menor_ideia
       if ((!menor && relato.menor_saida) || (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua)))) return fim('menor')
-      if ([...linhas, ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
+      if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
       if (decideSexualContentRefusal(script).refuse) return fim('sexual')
       if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return fim('figura')
       if (idioma(fala, lingua) !== lingua || linhas.some(t => {

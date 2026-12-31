@@ -46,7 +46,8 @@ async function callModeration(input: ModerationInputPart[], prazo?: { signal: Ab
   try {
     res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input },
-      { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0, ...prazo },
+      prazo ? { timeout: prazo.timeout, signal: prazo.signal, maxRetries: 0 }
+        : { timeout: MODERATION_TIMEOUT_MS, maxRetries: 0 },
     )
   } catch (error) {
     const status = (error as { status?: unknown })?.status
@@ -208,13 +209,13 @@ export async function moderateContent(args: {
     parts.push({ type: 'image_url', image_url: { url } })
     batches.push(parts)
   })
+  const sinal = images.length === 0 ? args.signal : undefined
   let worst: ModerationDecision | null = null
   try {
     const inicio = Date.now() // KINEO-MODERACAO-REVISAO-3-1411
     const orcamento = typeof args.orcamentoMs === 'number' && args.orcamentoMs > 0 ? args.orcamentoMs : MODERATION_ORCAMENTO_MS
     const resta = () => orcamento - (Date.now() - inicio)
     for (const batch of batches) {
-      const sinal = images.length === 0 ? args.signal : undefined
       const timeout = Math.min(MODERATION_TIMEOUT_MS, resta())
       if (sinal ? sinal.aborted || timeout <= 0 : timeout < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted')
       const result = sinal ? await callModeration(batch, { signal: sinal, timeout })
@@ -230,7 +231,7 @@ export async function moderateContent(args: {
   } catch (error) {
     // Um bloqueio já achado vale mais que a falha da chamada seguinte: barra (e registra) mesmo assim.
     if (!worst) {
-      if (args.signal?.aborted) return { ok: false, reason: 'unavailable', error: 'cancelled' }
+      if (sinal?.aborted) return { ok: false, reason: 'unavailable', error: 'cancelled' }
       const unprocessable = error instanceof ModerationUnprocessable
       const message = error instanceof Error ? error.message : String(error)
       console.error(`[moderation] ${unprocessable ? 'unprocessable' : 'unavailable'} surface=${args.surface} stage=${args.stage}:`, message)

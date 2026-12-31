@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semHistoria3112 } from './test-support/sem-historia-3112.mjs'
 
 const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.ts', L = 'lib/roteiroComCena3012.ts'
 const W = 'lib/escritorDoFilme2512.ts', base = 'f022e82d3'
@@ -94,7 +95,7 @@ function mundo(fontes = modo("internal"), relogio = {}) {
   }}}}
   const local = createOfflineLoader({
     evaluationTimeoutMs: process.platform === 'win32' ? 60_000 : undefined,
-    source: Object.assign((r,s) => fontes[r] ?? s, {gitFiles:new Set(Object.keys(fontes))}),
+    source: Object.assign((r,s) => semHistoria3112[r] ?? fontes[r] ?? s, {gitFiles:new Set(Object.keys(fontes))}),
     globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{

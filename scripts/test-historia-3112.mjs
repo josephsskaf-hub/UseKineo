@@ -13,8 +13,8 @@ assert.match(atual,chave)
 const comModo = modo => atual.replace(chave,"$1'"+modo+"'")
 const fonte = comModo('internal')
 const sha = texto => createHash('sha256').update(texto).digest('hex')
-const shaSistema = '5cba5f670cf351bb936b5cb3bf9b7c8cb207af2a265732320595468400c9aaa0'
-const shaSchema = '1bdd641577f96eab658c705bc579681a3199b0a4521afec2d8b66377edd2b033'
+const shaSistema = '1c39504842f7951f29ee714943a49ba74545dae142d906727fd582bf35f7b75c'
+const shaSchema = '9129d172c345a7e17d7435689fa73494154f17e1c8aa5b6b66e717c70965b61d'
 assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
 const dependencias = createOfflineLoader({globals})
@@ -32,10 +32,16 @@ const boa = {
   l1: 'The baker leaves a loaf by the door each night and walks away.',
   l2: 'He ties the bag to the knob so it swings in the wind.',
   l3: 'At dawn the old man next door pulls it in with his cane.',
-  s1: 'A baker leaves a loaf on the step in the moonlight.',
-  s2: 'The baker ties the bag to a brass knob at dusk.',
-  s3: 'An old man hooks the bag with a cane at dawn.',
+  place: 'On a narrow street lit by one Blue Moon lamp.',
+  s1: 'A baker leaves a loaf on the step.',
+  s2: 'The baker ties the bag to a brass knob',
+  s3: 'An old man hooks the bag with a cane.',
 }
+const pistas = [
+  'A baker leaves a loaf on the step, on a narrow street lit by one Blue Moon lamp',
+  'The baker ties the bag to a brass knob, on a narrow street lit by one Blue Moon lamp',
+  'An old man hooks the bag with a cane, on a narrow street lit by one Blue Moon lamp',
+]
 const texto = JSON.stringify(boa)
 const velho = 'HOOK: [Pexels: baker at night] A quiet baker leaves one warm loaf outside every night.\nMICRO REWARD 1: [Pexels: empty basket] One morning the basket holds only an old iron key.\nPAYOFF: [Pexels: shop door] The key opens the empty shop next door, and it is hers.'
 const base = { ideia, lingua:'en', faixa:{min:30,max:45}, prazoMs:5000, chamar:modelo(async()=>texto) }
@@ -58,7 +64,7 @@ async function regras(h) {
   const pedidos = []
   const r = await h.escreverHistoria3112({...base,chamar:async c=>{pedidos.push(c);return base.chamar(c)}})
   assert.equal(r.historia.motivo,'ok',JSON.stringify(r.historia))
-  assert.equal(r.script,'HOOK: [Pexels: '+boa.s1+'] '+boa.l1+'\nMICRO REWARD 1: [Pexels: '+boa.s2+'] '+boa.l2+'\nPAYOFF: [Pexels: '+boa.s3+'] '+boa.l3)
+  assert.equal(r.script,'HOOK: [Pexels: '+pistas[0]+'] '+boa.l1+'\nMICRO REWARD 1: [Pexels: '+pistas[1]+'] '+boa.l2+'\nPAYOFF: [Pexels: '+pistas[2]+'] '+boa.l3)
   assert.equal(pedidos.length,3)
   const [entrada,p,saida] = pedidos
   assert.equal(sha(p.messages[0].content),shaSistema)
@@ -72,7 +78,7 @@ async function regras(h) {
   }
   assert.equal(entrada.response_format.json_schema.schema.properties.kind.enum.join(','),'ready,other,story')
   assert.equal(entrada.messages[1].content,'<idea>'+ideia+'</idea>')
-  assert.equal(saida.messages[1].content,'<story>'+[boa.l1,boa.l2,boa.l3].join(' ')+'\nShots: '+[boa.s1,boa.s2,boa.s3].join(' / ')+'</story>')
+  assert.equal(saida.messages[1].content,'<story>'+[boa.l1,boa.l2,boa.l3].join(' ')+'\nShots: '+pistas.join(' / ')+'</story>')
   assert.deepEqual([p.model,p.reasoning_effort,p.max_completion_tokens,p.response_format.type,p.response_format.json_schema.strict],['gpt-6-luna','none',900,'json_schema',true])
   assert.equal(p.messages[1].content,'LANGUAGE: English\nIDEA: '+ideia)
   const schema = p.response_format.json_schema.schema
@@ -80,10 +86,18 @@ async function regras(h) {
   assert.equal(schema.required.join(','),Object.keys(boa).join(','))
   const tentar = (dados, extra={})=>h.escreverHistoria3112({...base,...extra,chamar:modelo(extra.chamar ?? (async()=>JSON.stringify({...boa,...dados})))})
   for (const k of Object.keys(boa)) assert.equal((await tentar({[k]:undefined})).script,null,k)
+  for (const campo of ['s1','s2','s3']) {
+    const limite = 'a'.repeat(200 - 2 - (boa.place.length - 1))
+    assert.ok((await tentar({[campo]:limite+'.'})).script)
+    assert.equal((await tentar({[campo]:limite+'b.'})).historia.motivo,'formato')
+  }
   for (const [patch,motivo] of [[{kind:'other'},'other'],[{why:''},'json'],[{s2:1},'json'],[{x:1},'json'],[{s1:'foo]\nHOOK: ['},'formato'],
     [{l1:'The man sets the bag down here.'},'linha'],[{l3:'He puts it in a bag and he sits in the sun by the fire as he eats it all.'},'linha'],
     [{s2:'A teenage girl walks by.'},'menor'],[{l1:'The child leaves a loaf by the door each night and walks away.'},'menor'],
     [{s1:'A naked woman standing outside.'},'sexual'],[{s1:'A man in a Mickey Mouse shirt.'},'figura'],
+    [{place:"I'm sorry, but I can't assist with that request."},'recusa'],
+    [{place:'By a teenage girl in a blue dress.'},'menor'],[{place:'A room [warm light].'},'formato'],
+    [{place:'By a naked woman standing outside.'},'sexual'],[{place:'Under a Mickey Mouse sign.'},'figura'],
     [{l2:"I'm sorry, but I can't assist with that request."},'recusa'],
     [{l3:'Ele pega o saco com a mão e o leva para casa.'},'lingua']]) {
     const x = await tentar(patch,{faixa:{min:24,max:56}})
@@ -254,6 +268,11 @@ function sala(modo) {
     const res=await post({json:async()=>({topic:ideia,language:'en',language_chosen:true,engine:'cinematic_ai',targetSeconds:15,align_short_plan:true,...ligado,...b}),headers:new Headers()})
     const meta=a.eventos.find(x=>x.name==='script_written')?.metadata
     const prova=a.eventos.find(x=>x.name==='script_proof_2212')?.metadata
+    if (meta?.historia) {
+      assert.equal(res.status,200)
+      assert.ok(res.body.script)
+      for (const nome of ['script_written','script_proof_2212']) assert.equal(a.eventos.filter(e=>e.name===nome).length,1,nome)
+    }
     if(prova) assert.equal(prova.sha256,load('lib/cinematic/falaLongaGratis2212.ts').impressaoDoRoteiro2212(res.body.script))
     return {...a,res,meta,prova}
   }
@@ -276,6 +295,9 @@ for(const id of ['u-guardiao',contaSol]){
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 const mais = JSON.stringify({...boa,l1:'The baker always leaves a loaf by the door each night and walks away.'})
 for (const pago of [true,false]) {
+  const longa = await publico({historia_3112:false},{user:fora,pago,nova:()=>devolver(JSON.stringify({...boa,place:'x'.repeat(190)}))})
+  assert.equal(longa.meta.historia.motivo,'formato')
+  assert.ok(longa.res.body.script.includes('quiet baker') && longa.prova)
   const x = await publico({historia_3112:false,engine:'seedance'},{user:fora,pago,nova:()=>devolver(mais)})
   assert.ok(x.meta.historia.ok && x.res.body.script.includes('always leaves'),JSON.stringify(x.meta.historia))
   assert.deepEqual([x.meta.min_words,x.meta.short_film_floor,x.res.body.minWords,x.res.body.maxWords],[pago?40:34,pago?40:34,pago?40:34,48])
@@ -339,6 +361,10 @@ for (const id of ['u-guardiao',contaSol]) {
 }
 console.log('OK POST real, prova, grupos, moderação, texto da pessoa e off contra b71dc59af')
 const mutantes=[
+  ["acao + ', ' + lugar","acao"],['letra.toLowerCase()','letra'],['.map(semPonto)','.map(t => t.trim())'],
+  ['Array.from(t).length > 200','false'],['Array.from(t).length > 200','Array.from(t).length >= 200'],
+  ['...acoes, lugar].some','...acoes].some'],["menorCerto(cenas.join(' '), 'en')","menorCerto(acoes.join(' '), 'en')"],
+  ["cenas.join(' / ')","acoes.join(' / ')"],
   ['casa && body.historia_3112','body.historia_3112'],['segundos !== 15','false'],['> 160','> 161'],['> 30','> 31'],
   ['|| body.returning',''],['|| body.forceAuthoring',''],['!aspas.test(ideia)','true'],['!noticia.test(ideia)','true'],
   ['!ideiaEmLista2512(ideia)','true'],['!falasRotuladas2512(ideia)','true'],['strict: true, schema','strict: false, schema'],

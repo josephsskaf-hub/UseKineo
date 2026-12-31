@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semHistoria3112 } from './test-support/sem-historia-3112.mjs'
 
 const LIB = 'lib/cinematic/falaLongaGratis2212.ts', FILME = 'app/api/generate-video-cinematic/route.ts'
 const ESCRITOR = 'app/api/generate-script/route.ts', EVENTOS = 'app/api/events/route.ts'
@@ -284,7 +285,7 @@ function montarEscritor(F) {
   const perfil = (tabela) => { const q = new Proxy({ maybeSingle: async () => ({ data: tabela === 'profiles' ? { plan: 'free', has_paid: false } : null, error: null }), then: (ok) => ok({ count: 0, data: [], error: null }) }, { get: (alvo, p) => alvo[p] ?? (() => q) }); return q }
   const POST = createOfflineLoader({
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://exemplo.invalid', SUPABASE_SERVICE_ROLE_KEY: 'de-mentira' }, globals: { setTimeout, clearTimeout },
-    source: (rel, src) => (rel === LIB || rel === ESCRITOR ? F[rel] : desligada(rel, src)),
+    source: (rel, src) => (rel === LIB || rel === ESCRITOR ? F[rel] : semHistoria3112[rel] ?? desligada(rel, src)),
     mocks: {
       'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, NextRequest: class {} },
       '@supabase/supabase-js': { createClient: () => ({ from: (t) => est.db.from(t) }) },

@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import { world } from './test-support/roteiro3012.mjs'
+import { world as criarMundo } from './test-support/roteiro3012.mjs'
+import { semHistoria3112 } from './test-support/sem-historia-3112.mjs'
+const world = fontes => criarMundo({ ...fontes, ...semHistoria3112 })
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', W = 'lib/escritorDoFilme2512.ts', L = 'lib/roteiroPorLetras3112.ts'
