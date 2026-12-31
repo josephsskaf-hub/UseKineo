@@ -135,7 +135,8 @@ export async function advanceKling4TrialStatus(
     // Sem verba para a corrida, o ID já é do Kling. A queda do Omni continua sendo do fornecedor.
     const queda = marker.gemini_queda as { motivo?: string; erro?: string } | undefined
     const veioDoOmni = marker.reserva_de === 'gemini_omni_flash'
-    const motivoPublico = RESERVA_VIDU_3112 === 'off' ? motivo :
+    // Sem Omni e sem Vidu no pedido, o Kling foi o único motor: a recusa dele continua explicando o filme.
+    const motivoPublico = RESERVA_VIDU_3112 === 'off' || !veioDoOmni && !vidu ? motivo :
       textoRecusado3112(queda, !!motivo || !!vidu?.recusaVidu) ? 'conteudo' : undefined
     if (vidu?.kling) {
       const motores = []

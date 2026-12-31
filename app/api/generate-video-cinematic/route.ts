@@ -11397,11 +11397,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const conteudo = textoRecusado3112([nascimentoVidu.omniConteudo ? 'conteudo' : 'http_' + gemini2511.recusaNoEnvio],
           !!marca.recusaVidu || !!ctxDespacho().recusasDoEnvio?.some(r => r.model.startsWith('kling/') &&
             recusaDeConteudo({ message: r.message }, r.status)))
-        const refunded = await releaseBirthClaim(conteudo ? 'provider_rejected' : 'provider_submit_failed').catch(() => false)
-        Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
-        return NextResponse.json({ generationId, refunded, retryable: false, ...(conteudo
-          ? { motivo: 'conteudo', ...MOTOR_RECUSOU_2912 } : { error: 'Video submission could not be confirmed.' }) },
-          { status: refunded ? conteudo ? 422 : 502 : 503 })
+        // Recusa certa e sem culpa do texto (saldo, acesso) segue o caminho de sempre, que guarda o filme.
+        if (conteudo || marca.motivo === 'incerto' || kling4Trial.reason === 'provider_submit_failed') {
+          const refunded = await releaseBirthClaim(conteudo ? 'provider_rejected' : 'provider_submit_failed').catch(() => false)
+          Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
+          return NextResponse.json({ generationId, refunded, retryable: false, ...(conteudo
+            ? { motivo: 'conteudo', ...MOTOR_RECUSOU_2912 } : { error: 'Video submission could not be confirmed.' }) },
+            { status: refunded ? conteudo ? 422 : 502 : 503 })
+        }
       }
       if (gratis3012 && kling4Trial.reason === 'group_cap') return await pararNoTeto('outros')
       if (gratis3012 && kling4Trial.reason === 'cap') return await pararNoTeto('geral')
