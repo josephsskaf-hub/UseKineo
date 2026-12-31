@@ -55,6 +55,9 @@ export type MarcaVidu = {
   cost_usd: number
   motivo?: string
   id?: string
+  recusaKling?: boolean
+  recusaVidu?: boolean
+  limiteMilliusd?: number
   fim?: 'ok' | 'falha_tecnica' | 'conteudo' | 'cancelado'
   troca?: string
   troca_em?: number
@@ -65,9 +68,15 @@ export function custoVidu3112(m: Omit<MarcaVidu, 'cost_usd'>): MarcaVidu {
   // Vidu + Kling, com ou sem Omni, ultrapassa 3584. Preservar aqui o custo dos envios, sem tokens.
   return { ...m, cost_usd: m.segundos * (819 * m.omni + (m.vidu ? 950 : 0) + (m.kling ? 1570 : 0)) / 10000 }
 }
+export function cabeEnvio3112(m: MarcaVidu, motor: 'kling' | 'omni') {
+  if (m.limiteMilliusd === undefined) return true
+  const total = custoVidu3112({ ...m, kling: motor === 'kling' || m.kling, omni: m.omni + Number(motor === 'omni') })
+  return Math.round(total.cost_usd * 10000) <= m.limiteMilliusd * 10
+}
+
 export function dadosVidu3112(m: MarcaVidu, agora: number) {
   return { caminho: m.caminho, traduziu: !m.motivo || !['foto','texto','citacao','proporcao','duracao'].includes(m.motivo),
     motivo: m.motivo ?? null, bloco: m.bloco ?? null, segundos: m.segundos, fim: m.fim ?? null,
     segundos_ate_pronto: m.fim === 'ok' ? Math.max(0, agora - m.inicio) / 1000 : null,
-    caiu_no_kling: m.kling, cost_usd: m.cost_usd, omni_envios: m.omni }
+    caiu_no_kling: m.kling, ...(m.recusaVidu && { recusa_vidu: true }), cost_usd: m.cost_usd, omni_envios: m.omni }
 }

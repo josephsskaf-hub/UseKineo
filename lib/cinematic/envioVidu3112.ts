@@ -68,6 +68,6 @@ export async function enviarVidu3112(a: Id, entrada: unknown, caminho: MarcaVidu
     const recusa = e instanceof EnvioDoKling4Incerto && !e.ambiguo
     const conteudo = e instanceof EnvioDoKling4Incerto && e.conteudo
     return { marca: custoVidu3112({ ...base, fim: conteudo ? 'conteudo' : 'falha_tecnica',
-      motivo: recusa ? 'recusado' : 'incerto', vidu: !recusa, kling: recusa && !conteudo }) }
+      motivo: recusa ? 'recusado' : 'incerto', vidu: !recusa, kling: recusa, ...(conteudo && { recusaVidu: true }) }) }
   }
 }

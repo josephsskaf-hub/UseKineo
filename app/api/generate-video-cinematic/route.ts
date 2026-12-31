@@ -494,7 +494,7 @@ import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINE
 import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
-import { semDetalheDaQueda } from '@/lib/cinematic/recusaDoMotor2812'
+import { semDetalheDaQueda, textoRecusado3112, recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
 import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import {
@@ -11111,7 +11111,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       !faladoPedido2511 && !estrelaAtiva && aspectRequested === '9:16'
       ? acessoVidu3112(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body)
       : { ativo: false, forcado: false }
-    const nascimentoVidu: { envio?: Awaited<ReturnType<typeof enviarVidu3112>> } = {}
+    const nascimentoVidu: { omniConteudo?: boolean; envio?: Awaited<ReturnType<typeof enviarVidu3112>> } = {}
     const disputa2912 = typeof MOTOR_CAIU_2912 !== 'undefined' && MOTOR_CAIU_2912 === 'public' &&
       duration === 15 && !desenhoInfantil.ativo && (kling4Timing.clipSeconds ?? 15) === 15
     const tentarGemini2511 = async () => {
@@ -11149,6 +11149,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             .then(r => r.ok).catch(() => false)
           if (!envio0212.vagaOnda3112) throw new Kling4TrialRefusedError(0)
         }
+        if (caminho === 'queda') nascimentoVidu.omniConteudo = ctxDespacho().recusasDoEnvio?.some(
+          r => r.model.includes('gemini-omni') && recusaDeConteudo({ message: r.message }, r.status))
         const id = { userId: user.id, generationId }
         const envio = nascimentoVidu.envio = await enviarVidu3112(id, entrada, caminho, 0,
           () => { tempos2912.envio(); kling4Posts++; ctxDespacho().totalPosts++ })
@@ -11158,14 +11160,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             const porta = !!(porta0212 || retomadaSemH3_1012)
             const a = { ...id, db: cinematicAdmin }
             if (porta || await complementoVidu3112(a, { motor_2912: { conta: true }, country: paisDoRequest(req.headers),
-              submitted_at: new Date(envio.marca.inicio).toISOString() })) {
+              submitted_at: new Date(envio.marca.inicio).toISOString() }, limite =>
+              custoVidu3112({ ...envio.marca, kling: true }).cost_usd * 1000 <= limite)) {
               envio.marca = custoVidu3112({ ...envio.marca, kling: true })
               if (!porta) await acertarTeto2912(a, 'both')
             }
           }
-          await medirVidu3112(id, envio.marca)
           if (envio.marca.kling) return null
-          if (envio.marca.fim === 'conteudo') throw new Kling4TrialRefusedError(422)
+          await medirVidu3112(id, envio.marca)
           throw new Error('vidu_envio_incerto')
         }
         gemini2511.kling4 = casa0812K4 ? buildKling4TrialInput(e.prompts, e.approvedStills, { ...e.timing, casaExata0812: true }) : wire
@@ -11385,20 +11387,24 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           tentar: tentarGemini2511, recusouNoEnvio: () => gemini2511.recusaNoEnvio !== null, recusa: () => new Kling4TrialRefusedError(0),
         }) } : {}),
       })
-      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio && !nascimentoVidu.envio.job && !kling4Trial.job &&
-          (nascimentoVidu.envio.marca.motivo === 'incerto' || kling4Trial.reason === 'provider_submit_failed')) {
-        // Sem recibo de nenhum motor, não há ID para consultar.
-        const refunded = await releaseBirthClaim('provider_submit_failed').catch(() => false)
-        Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
-        return NextResponse.json({ generationId, refunded, retryable: false, error: 'Video submission could not be confirmed.' }, { status: refunded ? 502 : 503 })
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.kling) {
+        const marca = nascimentoVidu.envio.marca
+        await medirVidu3112({ userId: user.id, generationId }, kling4Trial.reason === 'provider_refused'
+          ? custoVidu3112({ ...marca, kling: false }) : marca)
       }
-      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio?.marca.fim === 'conteudo') {
-        const conteudo = nascimentoVidu.envio.marca.fim === 'conteudo'
-        const refunded = await releaseBirthClaim('provider_rejected').catch(() => false)
-        Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
-        return NextResponse.json({ generationId, refunded, retryable: false, ...(conteudo
-          ? { motivo: 'conteudo', ...MOTOR_RECUSOU_2912 } : { error: 'Video submission could not be confirmed.' }) },
-          { status: refunded && conteudo ? 422 : 503 })
+      if (typeof nascimentoVidu !== 'undefined' && nascimentoVidu.envio && !nascimentoVidu.envio.job && !kling4Trial.job) {
+        const marca = nascimentoVidu.envio.marca
+        const conteudo = textoRecusado3112([nascimentoVidu.omniConteudo ? 'conteudo' : 'http_' + gemini2511.recusaNoEnvio],
+          !!marca.recusaVidu || !!ctxDespacho().recusasDoEnvio?.some(r => r.model.startsWith('kling/') &&
+            recusaDeConteudo({ message: r.message }, r.status)))
+        // Recusa certa e sem culpa do texto (saldo, acesso) segue o caminho de sempre, que guarda o filme.
+        if (conteudo || marca.motivo === 'incerto' || kling4Trial.reason === 'provider_submit_failed') {
+          const refunded = await releaseBirthClaim(conteudo ? 'provider_rejected' : 'provider_submit_failed').catch(() => false)
+          Object.assign(ctxDespacho(), { claimAction: refunded ? 'released' : 'release_failed', refundConfirmed: refunded })
+          return NextResponse.json({ generationId, refunded, retryable: false, ...(conteudo
+            ? { motivo: 'conteudo', ...MOTOR_RECUSOU_2912 } : { error: 'Video submission could not be confirmed.' }) },
+            { status: refunded ? conteudo ? 422 : 502 : 503 })
+        }
       }
       if (gratis3012 && kling4Trial.reason === 'group_cap') return await pararNoTeto('outros')
       if (gratis3012 && kling4Trial.reason === 'cap') return await pararNoTeto('geral')
@@ -12100,11 +12106,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         void writeServerEvent({ name: 'fala_dos_personagens_2511', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: f2511.versao, voice_mode: 'characters', modo: f2511.modo, motivo: f2511.motivo, ...(f2511.modo !== 'falado' && kling4Timing.referenciaUnicaRecusa ? { recusa_da_referencia: kling4Timing.referenciaUnicaRecusa } : {}) /* KINEO-DIALOGO-VIRA-FALA-2412 */, planos_com_fala: (f2511.falas ?? []).filter((l) => l.length > 0).length, falantes: new Set((f2511.falas ?? []).flat().map((l) => l.ref)).size, palavras: (f2511.falas ?? []).flat().reduce((s, l) => s + l.texto.split(/\s+/).filter(Boolean).length, 0) } }).catch(() => false)
       }
       if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && kling4Trial.job) response.fala_exigida_2412 = registroDaFala2412(body) // KINEO-DIALOGO-VIRA-FALA-2412 — a consulta roda minutos depois: a marca e a ideia ficam no registro assinado do filme
-      if (gemini2511.recusaNoEnvio !== null) (response.kling4_trial as Record<string, unknown>).gemini_queda = { estado: 'no_envio', motivo: 'recusa_no_envio', erro: `http_${gemini2511.recusaNoEnvio}` } // KINEO-GEMINI-NA-ESTEIRA-2511: o Kling 4 foi na hora
+      if (gemini2511.recusaNoEnvio !== null) (response.kling4_trial as Record<string, unknown>).gemini_queda = { estado: 'no_envio', motivo: 'recusa_no_envio', erro: typeof nascimentoVidu !== 'undefined' && nascimentoVidu.omniConteudo ? 'conteudo' : `http_${gemini2511.recusaNoEnvio}` } // KINEO-GEMINI-NA-ESTEIRA-2511: o Kling 4 foi na hora
       if (typeof vidu3112 !== 'undefined' && vidu3112.ativo && disputa2912 && kling4Trial.job) {
         const marca = nascimentoVidu.envio?.marca
         if (marca) Object.assign(response.kling4_trial as Record<string, unknown>, {
-          vidu_3112: marca, ...(marca.motivo === 'incerto' && { primeiro_envio_3112: new Date(marca.inicio).toISOString() }), motor_do_clipe: marca.id ? 'vidu_q4' : 'kling4',
+          vidu_3112: marca, ...(marca.kling && { primeiro_envio_3112: new Date(marca.inicio).toISOString() }), motor_do_clipe: marca.id ? 'vidu_q4' : 'kling4',
           ...(marca.id && { kling4_reserva: gemini2511.kling4,
             motor_2912: { primeiro: marca.id, conta: true, porta: !!retomadaSemH3_1012 } }) })
         else if (gemini2511.entrada && gemini2511.kling4) (response.kling4_trial as Record<string, unknown>).ativar_vidu_3112 = true
