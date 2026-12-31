@@ -14,6 +14,7 @@ import vm from 'node:vm'
 import crypto from 'node:crypto'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 let checks = 0
 const eq = (a, b, label) => { assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), label); checks++ }
@@ -32,7 +33,10 @@ function load(file, imports, extras = {}) {
 const composeClaim = load('lib/composeClaim.ts', { 'node:crypto': crypto })
 const reservaComImagem = load('lib/cinematic/reservaComImagem2011.ts', {}) // KINEO-RESERVA-COM-IMAGEM-2011 — o claim importa a lib pura da reserva com imagem (só funções puras; desligada = o claim de sempre)
 const trialOmni0212 = load('lib/cinematic/trialOmni0212.ts', {}) // KINEO-TRIAL-OMNI-0212 — o claim importa as listas do Gemini do grátis (módulo puro, sem import)
-const claimLib = load('lib/cinematic/claim.ts', { 'node:crypto': crypto, '@/lib/composeClaim': composeClaim, '@/lib/cinematic/reservaComImagem2011': reservaComImagem, '@/lib/cinematic/trialOmni0212': trialOmni0212 })
+const claimLib = load('lib/cinematic/claim.ts', {
+  'node:crypto': crypto, '@/lib/composeClaim': composeClaim, '@/lib/cinematic/reservaComImagem2011': reservaComImagem, '@/lib/cinematic/trialOmni0212': trialOmni0212,
+  './longoNaoCai3112': createOfflineLoader()('@/lib/cinematic/longoNaoCai3112'),
+})
 const morte = load('lib/cinematic/staleSceneDeath.ts', { './claim': claimLib })
 
 // ── formato REAL do claim 0535d5e5 (ids, modelos e URLs copiados do banco, leitura de 03/11) ──

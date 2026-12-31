@@ -24,10 +24,10 @@ function signMarker(args: Identity, id: string, authority: string, marker: Omit<
   ])).digest('hex')
 }
 
-/** Read-only, fail-closed support state. Mutable JSON is not proof that a paid
+/** Fail-closed support state. Only the long-film coordinator may clear a stale verified owner. Mutable JSON is not proof that a paid
  * submit happened. Bind the whole marker to the authenticated compose mutex.
  * Provider ids are deliberately excluded from the returned UI contract. */
-export async function readVerifiedSceneRetryHold(args: Identity): Promise<SceneRetryHold | null> {
+export async function readVerifiedSceneRetryHold(args: Identity, limparLongo = false): Promise<SceneRetryHold | null> {
   if (!args.secret || !args.userId || !validComposeGenerationId(args.generationId)) return null
   try {
     const id = composeClaimId(args.userId, args.generationId)
@@ -50,6 +50,11 @@ export async function readVerifiedSceneRetryHold(args: Identity): Promise<SceneR
       typeof marker.authority !== 'string' || !/^[a-f0-9]{64}$/.test(marker.authority)) return null
     const expected = signMarker(args, id, meta.authority as string, marker as unknown as Marker)
     if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(marker.authority, 'hex'))) return null
+    // Só a escada longa, após verificar ambas as assinaturas. O registro de envio sobrevive ao mutex.
+    if (limparLongo && Date.now() - Date.parse(marker.startedAt as string) >= 120_000 &&
+        String(marker.model).startsWith('google/gemini-omni-flash/')) {
+      if (await releaseSceneRetryMutex(args, { id, authority: meta.authority as string, metadata: meta, marker: marker as unknown as Marker })) return null
+    }
     return { generationId: args.generationId, reason: 'scene_retry_unresolved', phase: marker.phase as Phase, startedAt: marker.startedAt,
       retryable: false, refunded: false, refundConfirmed: false, claimReleased: false }
   } catch { return null }

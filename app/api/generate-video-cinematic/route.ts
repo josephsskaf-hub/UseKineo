@@ -1,3 +1,5 @@
+import { LONGO_NAO_CAI_3112 } from '@/lib/cinematic/longoNaoCai3112'
+import { reservaLongo3112 } from '@/lib/cinematic/reservaLongo3112'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'
@@ -11367,6 +11369,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           openingStillOnly: typeof singleOpening !== 'undefined' && singleOpening,
           ...(privatePair && { privatePair }),
           modo: viaMultiBloco0612.modoDespacho,
+          ...(LONGO_NAO_CAI_3112 === 'public' && duration > 15 && !faladoPedido2511 && { reservar3112: reservaLongo3112 }),
           ...(typeof pessoas3012 !== 'undefined' && pessoas3012.length && {
             editarAbertura3012: async (bloco) => {
               const plano = bloco.planosCurtos[0]
@@ -11831,6 +11834,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.fal_models = despachoMultiBloco0612.models
       response.scene_prompts = despachoMultiBloco0612.prompts
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
+      if (LONGO_NAO_CAI_3112 === 'public' && duration > 15) {
+        response.narrado_3112 = !faladoPedido2511 && !despachoFalaLongaAssinante0712?.ok
+        if (response.narrado_3112 && despachoMultiBloco0612.reservas3112) response.reservas_3112 = despachoMultiBloco0612.reservas3112
+      }
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
       response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, ...(despachoMultiBloco0612.shotAudit ? { acao_final: despachoMultiBloco0612.shotAudit } : {}), ...untimedAuditSummary(despachoMultiBloco0612.untimedSceneChecks), blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, ...(despachoMultiBloco0612.resolucao ? { resolucao: despachoMultiBloco0612.resolucao } : {}) /* KINEO-HD1080-2412 — a que foi à fal */, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null /* KINEO-ESCRITA-EM-OBJETO-1112: planos com objeto, textos tirados, pedidos legíveis, pedido longo */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, ...(typeof vozDoLongo2612 !== 'undefined' ? { corte_na_fala_2612: { ...(despachoMultiBloco0612.corteNaFala2612 ?? { versao: null }), voz: vozDoLongo2612.relato(), ...(autorMarcouTempo2612 ? { tempo_do_autor: true } : {}) } } : {}) /* CORTE-NA-FALA-LONGO-2612: versao null = blocos planejados como antes; o motivo está em voz.estado ('medida' aqui = o texto não casou com a voz) */, ...(despachoMultiBloco0612.partesDoAutor2612 && parsedScript.hasMarkers ? { partes_do_autor_2612: { escritas: parsedScript.segments.length, ...despachoMultiBloco0612.partesDoAutor2612 } } : {}) /* PARTE-DO-AUTOR-2612: comPlano menor que escritas = o autor escreveu uma imagem que não aparece */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }

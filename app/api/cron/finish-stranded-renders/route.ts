@@ -1,3 +1,4 @@
+import { lembrarQueda3112 } from '@/lib/cinematic/recuperarLongo3112'
 import { sendReadyOnce } from '@/lib/lifecycle/sendReadyOnce1012'
 import { readAll } from '@/lib/supabase/readAll'
 import { retryPaidFilmCompleteIntents } from '@/lib/filmComplete/server'
@@ -987,6 +988,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
         : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar) // KINEO-RETENTAR-CENA-1410
     const collectionFinishedAt = Date.now()
+    if (collected.state === 'pending' && sourceClaim.claim.response?.omni_multibloco_0612) {
+      const provadas = await lembrarQueda3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.falhas)
+      rastroDaColeta.falhas.push(...provadas.filter(f => !rastroDaColeta.prontas.some(p => p.requestId === f.requestId)))
+      if (provadas.length && rastroDaColeta.prontas.length + rastroDaColeta.falhas.length === requestIds.length)
+        collected = { state: 'too_few', done: rastroDaColeta.prontas.length, total: requestIds.length, dead: rastroDaColeta.falhas.length }
+    }
     if ((frozenTrialFallback || frozenPaidFallback) && rastroDaColeta.falhas.length > 0) {
       const failures = await authorizeCinematicTerminalFailures({ db: admin, secret, userId, generationId: genId,
         failed: rastroDaColeta.falhas.map(f => ({ requestId: f.requestId, model: f.model })) })

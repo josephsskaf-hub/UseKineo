@@ -90,6 +90,7 @@ export type DespachoOmniMultiBlocoResultado0612 =
       models: string[]
       clipSeconds: number[]
       inputs: Record<string, unknown>[]
+      reservas3112?: (import('./longoNaoCai3112').Pedido3112 | null)[]
       prompts: string[]
       descricoes: string[]
       legendas: string[]
@@ -369,6 +370,7 @@ export async function despacharOmniMultiBloco0612(args: {
   casaExata: boolean
   ehStandard: boolean
   estrelaAtiva: boolean
+  reservar3112?: typeof import('./reservaLongo3112').reservaLongo3112
   segundosAlvo: number
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
@@ -610,6 +612,10 @@ export async function despacharOmniMultiBloco0612(args: {
     models: aceitos.map((r) => r.job.model),
     clipSeconds: aceitos.map((r) => r.bloco.duration),
     inputs: aceitos.map((r) => r.inputUsado),
+    ...(args.reservar3112 && { reservas3112: aceitos.map(r => {
+      try { return args.reservar3112!(r.bloco, r.inputUsado, cenasDoPlano1112) }
+      catch { return null } // Sem reserva válida, só o Omni. Nunca perca o recibo já aceito.
+    }) }),
     prompts: aceitos.map((r) => String(r.inputUsado.prompt ?? '')),
     descricoes: aceitos.map((r) => `Block ${r.bloco.indice}/${plano.blocos.length} (${r.bloco.duration}s)`),
     legendas: aceitos.map((r) => r.bloco.narracaoDoBloco.slice(0, 120)),

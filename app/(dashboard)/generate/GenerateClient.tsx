@@ -1942,6 +1942,7 @@ export default function GenerateClient({
   // forever with no counter and no event, so a stuck clip queue was
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
+  const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
   const avatarPollErrorsRef = useRef(0)
   const activeRenderRestoreCheckedRef = useRef(false)
   const activeRenderRestoreResolvedRef = useRef(false)
@@ -5464,6 +5465,7 @@ export default function GenerateClient({
         falPollErrorsRef.current = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
+        if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
           data.sceneRetryIds.every((id: unknown) => id === null || typeof id === 'string' && id.length > 0) &&
           data.sceneRetryIds.some((id: string | null, i: number) => id !== falRequestIds[i])) {
@@ -16280,6 +16282,7 @@ export default function GenerateClient({
   const pendingFilm = mode === 'cinematic_ai' && (phase === 'generating' || (returningFilm && phase === 'fal_polling' && checkingSubmission)) && !avatarImageUrl
     ? filmSubmissionNotice(capacityLocale, brollPlanLoading) : null
   // O Kling leva cerca do dobro do tempo medido: fica com a faixa larga de sempre. Antes do aceite só o motor pago é conhecido.
+  const recuperandoLongo = !!longRetryGeneration && longRetryGeneration === generationId && phase === 'fal_polling'
   const filmagemLenta = aiEngine === 'hollywood' || (returningFilm && slowSubmission) || (!pendingFilm && [falModelRef.current, ...falModelsRef.current].some((m) => /kling/i.test(m)))
   const premiereNow = phase === 'fal_polling' && premiereFala
     ? { label: premiereProxima >= 0 ? `Scene ${premiereProxima + 1} · the narrator says` : 'Now', text: `“${premiereFala}”` }
@@ -18518,7 +18521,7 @@ export default function GenerateClient({
                 pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
-                wait={timingOrder ? linhaDoFilme2812({ comecouEm: geracaoInicioRef.current!, agora: waitNow, segundos: duration,
+                wait={recuperandoLongo ? null : timingOrder ? linhaDoFilme2812({ comecouEm: geracaoInicioRef.current!, agora: waitNow, segundos: duration,
                   motor: filmagemLenta || aiEngine !== 'seedance' ? null : 'cinematic_ai' }) : pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
@@ -18538,7 +18541,7 @@ export default function GenerateClient({
                   confirmedFree: activationAccountStatus === 'free' && notPaidProven,
                   activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
                 }) && <FirstFilmWaitOffer currency={postVideoCurrency} region={postVideoRegion} />}
-                footnote={(mode === 'fast' || mode === 'creator')
+                footnote={recuperandoLongo ? 'We’re still filming your scenes. You can leave this page and find the finished film in your Library.' : (mode === 'fast' || mode === 'creator')
                   ? "Typically ready in ~3 min. Keeping this tab open is fastest — if you close it, we finish the film and email you the link."
                   : pendingFilm ? pendingFilm.note
                   : renderWaitStageFootnoteForDuration(

@@ -51,6 +51,7 @@ export async function comMotivoDaRecusa2812<T extends { status: string }>(ler: (
 
 /** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
 export function semDetalheDaQueda(response: Record<string, unknown> | null) {
+  if (response?.reservas_3112) { const { reservas_3112: _reservas, ...publico } = response; response = publico }
   const trial = response?.kling4_trial as Record<string, unknown> | undefined
   if (!trial?.gemini_queda && !trial?.motor_2912) return response
   const { gemini_queda: _privado, motor_2912: _motor, ...publico } = trial

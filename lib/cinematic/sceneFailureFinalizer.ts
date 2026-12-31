@@ -1,3 +1,5 @@
+import { longo3112 } from './longoNaoCai3112'
+import { devolveu3112 } from './recuperarLongo3112'
 // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10].
 // Serialize the existing idempotent refund with scene retries using their SAME compose PK.
 // A lost refund/release response retains a resumable signed lock, never permission for another paid POST.
@@ -81,5 +83,6 @@ export async function finalizeSceneFailure(a: {
   const released = await releaseCinematicClaim({ ...a, reason: a.allFailed ? 'provider_all_failed_refunded' : 'provider_failed_refunded', reference: claim.resolutionReference })
   if (!released.ok) return pending
   await unlock()
+  if (longo3112(claim.response)) await devolveu3112(a, claim)
   return { closed: true, refunded }
 }
