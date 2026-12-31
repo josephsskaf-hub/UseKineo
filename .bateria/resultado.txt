@@ -1,0 +1,94 @@
+execucao 52941220589 · tipos success · montagem success
+
+## RESUMO
+total 137 · verdes 95 · novos 2 · vermelhos nos dois 40 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-linha-de-janeiro-3012.mjs
+test-parede-nascendo-2512.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-google-brand-1012.mjs
+test-home-clips-first-2026-10-05.mjs
+test-oferta-3h-0411.mjs
+test-paginas-lote1-1210.mjs
+test-pessoa-falando-tela-1211.mjs
+test-regiao-filme-199-1011.mjs
+test-selo-filme15-0212.mjs
+test-temas-iguais-1811.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-entradas-tela-nova-1011.mjs
+test-clip-na-moldura-1011.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-novo-3011.mts
+test-caixa-nova-1511.mjs
+test-clipes-tres-2026-10-06.mjs
+test-desenho-fala-publico-2412.mjs
+test-marca-kineo-2026-10-06.mjs
+test-studio-na-moldura-1011.mjs
+test-tela-nova-1011.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-estilo-filme-ui-2511.mjs
+test-ads-consertos-1410.mjs
+test-ads-moldura-1311.cjs
+test-bing-seo-1510.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-five-improvements.mjs
+test-home-welcome-goal-router.mjs
+test-oferta-retomada-2912.mjs
+test-pais-sem-gratis-1310.mjs
+test-ready-notice-studio-review.mjs
+test-regiao-paga-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-cls-painel-1310.mjs
+test-trafego-pages-2310.mjs
+test-watch-home-1311.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-linha-de-janeiro-3012.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-linha-de-janeiro-3012.mjs:67:115)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-linha-de-janeiro-3012.mjs:75:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-parede-nascendo-2512.mjs
+evalmachine.<anonymous>:29
+    else if (data && data.state === 'completed' && (!entrega || (data.nao_visto === true && data.owner_id === entrega))) {
+                                                     ^
+
+ReferenceError: entrega is not defined
+    at le (evalmachine.<anonymous>:29:54)
+    at evalmachine.<anonymous>:52:2
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at runInNewContext (node:vm:311:38)
+    at pilula (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:76:28)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:79:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:85:1
+
+Node.js v24.24.0
