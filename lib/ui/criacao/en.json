@@ -56,6 +56,7 @@
     "falaMuitos": "Up to two characters can talk in a film. Your idea is saved: choose who talks, or use a narrator.",
     "falaLinhas": "Write one line for each person, like “Anna: We made it.”",
     "falaDescreva": "Describe each person who talks: their age and what they look like.",
+    "falaLinhaLonga": "Line {linha} is too long. Try a shorter sentence.",
     "falaLonga": "The lines are too long for 15 seconds. About 30 words in total fit.",
     "falaBarrada": "One of the lines goes against our content rules. Change the idea and try again.",
     "falaDeNovo": "We could not write the lines this time. You can try again.",

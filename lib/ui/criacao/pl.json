@@ -329,6 +329,7 @@
     "falaMuitos": "W filmie mogą mówić maksymalnie dwie postacie. Twój pomysł jest zapisany: wybierz, kto mówi, albo użyj narratora.",
     "falaLinhas": "Napisz po jednej linijce dla każdej osoby, np. „Anna: We made it.”",
     "falaDescreva": "Opisz każdą osobę, która mówi: wiek i wygląd.",
+    "falaLinhaLonga": "Kwestia {linha} jest za długa. Spróbuj krótszego zdania.",
     "falaLonga": "Kwestie są za długie na 15 sekund. Zmieści się łącznie około 30 słów.",
     "falaBarrada": "Jedna z kwestii narusza nasze zasady dotyczące treści. Zmień pomysł i spróbuj ponownie.",
     "falaDeNovo": "Tym razem nie udało się napisać dialogu. Możesz spróbować ponownie.",

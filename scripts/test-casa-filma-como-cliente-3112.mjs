@@ -53,6 +53,14 @@ const corpos = src => {
   const escritor = [...src.matchAll(/fetchResilienteSemDinheiro\('\/api\/generate-script', \{[\s\S]*?body: JSON.stringify\((\{[\s\S]*?\})\),\n/g)].map(m=>m[1])
   const analise = [...src.matchAll(/(?:analyzeBody|corpo) = JSON.stringify\((\{ prompt: (?:source|filmPlanSource.trim\(\)), duration[^\n]+?\})\)/g)].map(m=>m[1])
   const planos = [...src.matchAll(/startScenePlanning\((\{ script:[^\n]*?\}),/g)].map(m=>m[1])
+  // O corpo do clique e o da leitura antecipada saem da mesma função (31/12). Os dois levam a marca da nossa conta.
+  const chamadas = [...src.matchAll(/corpoAnalise3112\((?:source|texto)[^\n]*/g)].map(m=>m[0])
+  if (chamadas.length) {
+    assert.equal(chamadas.length,2)
+    for (const c of chamadas) assert.match(c,/, pedidoComoCliente3112\(\)\)/)
+    assert.match(fs.readFileSync('lib/create/analiseNaRevisao2912.ts','utf8'),/JSON\.stringify\(\{ prompt: prompt\.trim\(\), duration, language, scriptMode, \.\.\.extra,/)
+    analise.unshift('{ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode, ...pedidoComoCliente3112() }')
+  }
   assert.deepEqual([escritor.length,analise.length,planos.length],[3,2,4])
   const codigo = decisao+'\nreturn ['+[filme,...escritor,...analise,...planos].join(',\n')+'].map(x=>JSON.stringify(x))'
   const js = ts.transpile(codigo,{target:ts.ScriptTarget.ES2022})
@@ -71,7 +79,7 @@ function tela(modulo, casa3112, interno, duration, fluxo, mais={}) {
     estrelaRef:{current:null},hd1080NoFilme:()=>false,ideia:'a',inglesEscolhido2612:{},alvo:{targetSeconds:duration},
     duracoesDaNarracao2812:()=>[duration],writerVoiceFields:()=>({}),writerEngine:'cinematic_ai',quality:'cinematic_ai',
     falaGratis:{texto:'curto',segundos:duration,fala:{palavrasQueCabem:12}},rawSource:'a',duracaoPedida:duration,
-    alvoAnalise:duration,opts:{},modoDoTextoNoCurto:null,source:'fala',filmPlanSource:'fala',niche:'food',prompt:'texto',...mais}
+    preservarFichas3112:t=>t,origem:undefined,alvoAnalise:duration,opts:{},modoDoTextoNoCurto:null,source:'fala',filmPlanSource:'fala',niche:'food',prompt:'texto',...mais}
 }
 const duracoes = [15,30,35,45,60,90]
 for (const fluxo of ['Create','segundo','episódio','refazer']) for(const d of duracoes) {

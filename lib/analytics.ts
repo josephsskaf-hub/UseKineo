@@ -632,6 +632,7 @@ async function persistBrowserEvent(
     })
     const response = await fetch('/api/events', {
       ...((event_name === 'film_voice_switched' || event_name === 'piece_load_failed' || event_name === 'legacy_block_seen' || event_name === 'page_crashed' || event_name === 'dom_trocado_contido' || event_name === 'espera_do_filme_2912' || event_name === 'espera_momento_visto' || event_name === 'espera_momento_tocado') && { referrerPolicy: 'no-referrer' as const }),
+      ...((event_name === 'film_voice_switched' || event_name === 'piece_load_failed' || event_name === 'legacy_block_seen' || event_name === 'page_crashed' || event_name === 'dom_trocado_contido' || event_name === 'analise_na_revisao_3112' || event_name === 'espera_do_filme_2912') && { referrerPolicy: 'no-referrer' as const }),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,

@@ -585,6 +585,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'analise_na_revisao_3112') {
+      const { motivo, esperou_ms } = body.metadata ?? {}
+      if (!['aproveitada', 'sem_antecipada', 'corpo_diferente', 'vencida', 'erro'].includes(motivo) ||
+          !Number.isSafeInteger(esperou_ms) || esperou_ms < 0) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { motivo, esperou_ms }
+      body.path = '/generate'
+      body.session_id = null
+    }
     if (name === 'roteiro_parou_o_filme') {
       const { motivo, colado, palavras, piso, segundos, aba_escondida } = body.metadata ?? {}
       if (!['curto', 'longo', 'preco', 'expansao'].includes(motivo) || typeof colado !== 'boolean' ||
