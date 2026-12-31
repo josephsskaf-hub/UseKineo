@@ -106,18 +106,28 @@ v('C1: o caminho do teto nao debita credito', !/credit/i.test(bloco))
 v('C1: o caminho do teto nao chama submitToFal', !/submitToFal/.test(bloco))
 const expandTree = ts.createSourceFile('expand.ts', rota, ts.ScriptTarget.Latest, true)
 let growthRejection
-function findGrowth(node) { if (ts.isIfStatement(node) && node.expression.getText(expandTree) === '!withinGrowthLimit(speechBase, depois.speech)') growthRejection = node.thenStatement; ts.forEachChild(node, findGrowth) }
+let growthHandler
+function findGrowth(node) {
+  if (ts.isVariableDeclaration(node) && node.name.getText(expandTree) === 'recusarCrescimento' &&
+      node.initializer && ts.isArrowFunction(node.initializer)) growthHandler = node.initializer.body
+  if (ts.isIfStatement(node) && node.expression.getText(expandTree) === '!withinGrowthLimit(speechBase, depois.speech)' &&
+      ts.isReturnStatement(node.thenStatement) && node.thenStatement.expression?.getText(expandTree) === 'recusarCrescimento()') {
+    growthRejection = growthHandler
+  }
+  ts.forEachChild(node, findGrowth)
+}
 findGrowth(expandTree)
 const growthReturn = growthRejection && ts.isBlock(growthRejection) ? growthRejection.statements.find(ts.isReturnStatement)?.expression : null
 const growthPayload = growthReturn && ts.isCallExpression(growthReturn) ? growthReturn.arguments[0]?.getText(expandTree) ?? '' : ''
 const growthOptions = growthReturn && ts.isCallExpression(growthReturn) ? growthReturn.arguments[1]?.getText(expandTree) ?? '' : ''
 v('growth_limit continua devolvendo 422', growthPayload.includes("outcome: 'growth_limit' as ExpandOutcome") && /status:\s*422/.test(growthOptions))
 v('o candidato da #30 continua voltando na resposta', /candidate: expandido,/.test(rota))
-v('candidateFits da #30 continua na resposta', /candidateFits: depois\.ok,/.test(rota))
+v('candidateFits da #30 continua na resposta', /candidateFits: depois\.ok &&/.test(growthPayload))
 v('needs_authoring (preflight D1) continua vivo', /if \(needsAuthoring\(antes\.speech, target\)\)/.test(rota))
 
 // --- (7) A TELEMETRIA JULGA A RODADA -------------------------------------
-v('resposta 422 carrega maxWords', /maxWords: palavrasTeto,/.test(rota))
+v('resposta 422 carrega o menor teto entre autoria e duração', /const limite = Math\.min\(palavrasTeto, tetoDoFilme\)/.test(rota) && /maxWords: limite,/.test(growthPayload))
+v('estouro da duração não se apresenta como pronto', /candidateFits: depois\.ok && !excedeDuracao\(depois\.speech\)/.test(growthPayload))
 v('resposta 422 carrega candidateWords', /candidateWords: Math\.round\(depois\.speech \* WORDS_PER_SECOND\),/.test(rota))
 v('cliente registra max_words', /max_words: typeof data\?\.maxWords === 'number'/.test(cliente))
 v('cliente registra candidate_words', /candidate_words: typeof data\?\.candidateWords === 'number'/.test(cliente))

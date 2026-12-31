@@ -84,7 +84,7 @@ caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
   const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, showFilmPlan: true, isStarter: false, isCreator: false, isStudio: false, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
-    freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, signupReview: false, ...muda }
+    origemColada: null, freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, signupReview: false, ...muda }
   return new Function(...Object.keys(escopo), js(bloco) + '\nreturn comecaSozinho')(...Object.values(escopo))
 }
 caso('a conta de teste sem filme entra', () => assert.equal(naTela(), true))
@@ -99,7 +99,7 @@ caso('com um aviso na tela, quem decide é a pessoa', () => assert.equal(naTela(
 caso('o filme grátis depois do teste entra', () => assert.equal(naTela({ trialActive: false, freeFilmFrom: 35 }), true))
 for (const [nome, muda] of Object.entries({
   'plano pago': { planTier: 'pro' }, 'já comprou': { hasPaid: true }, 'segundo filme': { filmsDelivered: 1 }, 'contador não lido': { filmsDelivered: null }, 'outro motor': { aiEngine: 'hollywood' }, 'modo antigo': { mode: 'fast' }, '35 s': { duration: 35 },
-  'editando': { filmPlanEdit: [{ texto: 'a', visual: 'b' }] }, 'salvando': { filmPlanSaving: true }, 'voltou de uma recusa': { shortEditReview: { script: 'x' } }, 'sem saldo': { outOfCredits: () => true }, 'com foto': { avatarImageUrl: 'https://x/y.jpg' },
+  'palavras da pessoa': { origemColada: { palavras3012: true } }, 'editando': { filmPlanEdit: [{ texto: 'a', visual: 'b' }] }, 'salvando': { filmPlanSaving: true }, 'voltou de uma recusa': { shortEditReview: { script: 'x' } }, 'sem saldo': { outOfCredits: () => true }, 'com foto': { avatarImageUrl: 'https://x/y.jpg' },
   'com estrela': { estrelaRef: { current: { paths: ['a'], consent: true } } }, 'desenho': { kidsCartoonId: 'pipa' }, 'sem direito ao grátis': { trialActive: false }, 'outra tela': { showScriptPreview: false }, 'sem o plano na tela, sem o aviso': { showFilmPlan: false }, 'Starter': { isStarter: true }, 'Creator': { isCreator: true }, 'Studio': { isStudio: true },
 })) caso(`na tela, não entra: ${nome}`, () => assert.equal(naTela(muda), false))
 caso('desligada, a tela é a de hoje', () => assert.equal(naTela({}, 'off'), false))

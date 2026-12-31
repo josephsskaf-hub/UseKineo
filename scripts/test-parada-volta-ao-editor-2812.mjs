@@ -290,7 +290,7 @@ function casos(src) {
   const prazo = trecho(src,'function returnToScriptAfterPlanTimeout','function handleApproveVisualDirector')
   const cine = trecho(src,"if (mode === 'cinematic_ai' && trimmed.length > CINEMATIC_DISPATCH_MAX_CHARS)",'// Bug 12/06')
   const servidor = trecho(src,"if (res.status === 400 && data?.reason === 'prompt_too_long')",'if (!res.ok)')
-  const fala = trecho(src, "if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente')",'if (res.status === 422 && data?.narrationTooShort === true) {')
+  const fala = trecho(src, "if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente')",'if (res.status === 422 && revisao3012 &&')
   const direta = trecho(src,'if (!segundos || !pronta.plano)', 'ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano')
   const curta = trecho(src,'if (versao && !guardarTextoInteiro', 'falaConferidaRef.current = texto')
   const segunda = trecho(src, "if (limite.tipo === 'divide' && !guardarParte2", 'const aprovada = ideiaDoRoteiroRef.current')
@@ -314,7 +314,7 @@ function casos(src) {
     ['semInteiro',direta,{pronta:{inteira:IDEIA,plano:ROTEIRO}}],
     ['semInteiro',curta,{versao:ROTEIRO,falaGratis:{texto:IDEIA,segundos:15}}],
     ['semGuarda',segunda,{limite:{tipo:'divide'}}],
-    ['script_already_fits',cabe,{data:{outcome:'already_fits'}},''],
+    ['script_already_fits',cabe,{scriptTooShort:{targetSeconds:35,pendingFit:null},data:{outcome:'already_fits'}},''],
   ]
 }
 
@@ -344,7 +344,7 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
       filmLook:'animated3d',aspectRequested:'9:16',language:'en',lingua:'en',texto:ROTEIRO,segundos:15,
       data:{script:ROTEIRO},trimmed:ROTEIRO,scriptMode:'verbatim',CINEMATIC_DISPATCH_MAX_CHARS:12000, opts:{fromTopic:true},sourceLen:20,
       console:{error:nada},refusalLogDetail:x=>x,analyzeResponded:false,analyzeHttpStatus:null,analyzeStartedAt:Date.now(),
-      setExpandState:nada,setExpandedScript:nada,setExpandedIsRewrite:nada,setExpandedDurationAdjustment:nada,setScriptTooShort:nada,
+      setExpandState:nada,setExpandedScript:nada,setExpandedIsRewrite:nada,setExpandedDurationAdjustment:nada,setScriptTooShort:value=>{estado.scriptTooShort=value},
       setPrompt:x=>{estado.prompt=x},setScriptMode:nada,setPhase:x=>{estado.phase=x},setError:x=>{estado.error=x},
       setParadaDireta:x=>{estado.paradaDireta=x},setDialogueEditHint:x=>{estado.dialogueEditHint=x},setFalaGratis:f=>{estado.falaGratis=f},
       setCaixaDoRoteiro:x=>{estado.caixaDoRoteiro=x},guardarParte2:()=>false,guardarTextoInteiro:()=>false,motivoSemParte2:()=>'semGuarda',
@@ -359,6 +359,7 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
     const parar = trecho(src,'function pararNaCaixa(', 'function abrirRoteiroLongo(')
     if (['semGuarda','analyze_empty_prompt','generate_empty_prompt'].includes(motivo)) estado.phase='idle'
     try { executar(parar+trechoReal,ctx) } catch (err) { err.message += " · "+motivo; throw err }
+    if (motivo==='script_already_fits') assert.equal(estado.scriptTooShort,null)
     assert.equal(estado.phase,'idle',motivo)
     const rodar=mais=>executar(edicao+efeito,{...ctx,...estado,...mais})
     for (const bloqueio of [{editorNovo:false},{phase:'generating'},{showUpgradeModal:true},{engineFit:{}},{roteiroLongo:{}},{falaGratis:{}},{scriptTooShort:{}},{semDialogo:{}},{aindaNoForno:{}},{resumedRenderRef:ref(true)},{serverActiveRenderRef:ref({state:'rendering'})},{currentUserIdRef:ref('outra')},{activeRenderGateBlockedRef:ref(true)}]) {

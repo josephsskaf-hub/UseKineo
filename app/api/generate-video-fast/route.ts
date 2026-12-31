@@ -48,8 +48,10 @@ import { classicDryRunReport, isDryRunAccount } from '@/lib/cinematic/classicDry
 import { resolveNarrationLanguage } from '@/lib/textLanguage'
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping' // KINEO-RITMO-POR-VOZ-KINEO1-2026-09-15
 import { stripIdeaPrefix } from '@/lib/cinematic/promptIntake'
+import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
+import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraDaConta, regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-ENTREGA-SERVIDOR-2026-09-09 — o MESMO saneador e o MESMO nome de
 // evento que a rota do cliente usa. Importar (em vez de copiar as regras) é o
 // que garante que servidor e cliente gravem exatamente o mesmo bilhete para a
@@ -475,6 +477,9 @@ export async function POST(req: NextRequest) {
       // KINEO-DRYRUN-CLASSICO-2026-09-12 — validador de $0 (só contas do fundador).
       dry_run?: boolean
       // KINEO1-VERBATIM-ESTICA-2026-09-22 — "Use my script as is" ('verbatim') vale também para prosa sem marcadores.
+      revisao_3012?: unknown
+      segundos_3012?: unknown
+      custo_3012?: unknown
       script_mode?: string
     }
     try {
@@ -764,7 +769,9 @@ export async function POST(req: NextRequest) {
     // autor fica palavra por palavra, pelo MESMO parser de hoje) e vão como briefing para quem escolhe a imagem
     // (planSceneQueries); sem fala de verdade sobrando, o texto É um briefing — a rota o trata como "a IA estrutura" e o
     // escritor de cenas lê o briefing inteiro (o prompt não muda).
-    const briefColado = KINEO1_IMAGEM_V2 && KINEO1_BRIEF_COLADO && body.script_mode === 'verbatim' && !marcadoresValidos ? splitPastedBrief(prompt) : null
+    const revisao3012 = body.revisao_3012 === 'colado' && body.script_mode === 'verbatim' && duration > 15
+    if (revisao3012 && !marcadoresValidos) parsedScript.narration = falaColada3012(prompt)
+    const briefColado = !revisao3012 && KINEO1_IMAGEM_V2 && KINEO1_BRIEF_COLADO && body.script_mode === 'verbatim' && !marcadoresValidos ? splitPastedBrief(prompt) : null
     if (briefColado?.mode === 'narration_kept') parsedScript.narration = parseUserScript(briefColado.narration).narration || briefColado.narration
     if (briefColado?.mode === 'brief_only') return NextResponse.json(briefRequiresReview(body.language), { status: 422 }) // PEDIDO-FIEL-2610 — never switch the author's mode silently.
     if (briefColado && briefColado.mode !== 'none' && !(body.dry_run === true && isDryRunAccount(user.email))) {
@@ -807,7 +814,19 @@ export async function POST(req: NextRequest) {
     const ownScript = verbatim || body.script_mode === 'verbatim'
     const prosaVerbatim = ownScript && !verbatim
     const falaPropria = verbatim ? parsedScript.segments.map((seg) => seg.voiceover ?? '').join(' ') : (parsedScript.narration && parsedScript.narration.trim().length > 0 ? parsedScript.narration : prompt)
-    if (ownScript) {
+    if (revisao3012) {
+      const m = guardaDaFala3012({ fala: falaPropria, segundos: duration, rate: fastRate, opcoes: SUPPORTED_DURATIONS }, true)
+      const regra = await regraDaConta(supabase, user.id)
+      const mudou = regra === null || body.segundos_3012 !== duration || body.custo_3012 !== creditCostForDuration('fast', true, duration, regra)
+      if (mudou || m.motivo) return NextResponse.json({ reason: 'revisao_3012', motivo: mudou ? 'preco' : m.motivo,
+        piso: m.piso, palavras: m.palavras, charged: false,
+        error: mudou ? 'The price or duration changed. Nothing was charged.' :
+          'This voice is too ' + (m.motivo === 'curto' ? 'short' : 'long') + ' for the confirmed duration. Nothing was charged.' }, { status: 422 })
+      if (m.ritmo.speed !== fastRate.speed) {
+        parsedScript.speed = m.ritmo.speed
+        Object.assign(fastRate, m.ritmo)
+      }
+    } else if (ownScript) {
       const speechSeconds = narrationWordCount(falaPropria) / fastRate.wordsPerSecond
       const sobe = decideDurationFollowsScriptUp({ ownScript, requestedSeconds: duration, speechSeconds, largestFitting: largestFittingDuration(speechSeconds, SUPPORTED_DURATIONS) })
       if (sobe?.kind === 'too_long') {

@@ -17,7 +17,7 @@ type FilmReview = {
   kind: 'review'
   script: string
   idea: string
-  source: { ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; fora?: string; look?: FilmLook } | null
+  source: { ideia: string; roteiro: string; segundos?: number; pronta?: boolean; palavras3012?: boolean; postagem?: string; inteira?: string; fora?: string; look?: FilmLook } | null
   edits: EdicaoDeCena[] | null
   open: number | null
   origin: { language: string; visuals: string[] } | null
