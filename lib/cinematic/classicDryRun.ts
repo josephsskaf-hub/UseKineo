@@ -125,15 +125,16 @@ export function classicDryRunReport(input: {
     const useful = Math.round(Math.max(0, perScene[i] - loss) * 100) / 100
     return { ...base, useful_seconds: useful, ...(fitWps > 0 ? { fits_plan: words / fitWps <= useful + 1e-6 } : {}) }
   })
-  const totalWords = scenes.reduce((a, s) => a + s.words, 0)
-  const medida = letras?.medir(input.narracao ?? input.scenes.map(s => s.voiceover).join(' '), totalWords, wps)
+  const fala = input.narracao ?? input.scenes.map(s => s.voiceover).join(' ')
+  const totalWords = letras ? wordsOf(fala) : scenes.reduce((a, s) => a + s.words, 0)
+  const medida = letras?.medir(fala, totalWords, wps)
   const speechSeconds = round1(medida?.segundos ?? totalWords / wps)
   const mb = input.multiBloco && input.multiBloco.maxPalavras > 0 && input.multiBloco.alvoPalavras > 0 ? input.multiBloco : null // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
   const expectedWords = mb ? mb.alvoPalavras : Math.round(target * wps)
   // KINEO-ENSAIO-PISO-BLOCOS-0912 [revisor 09/12, volta 4] — o piso do ESCRITOR de roteiro em blocos (lib/cinematic/reguaMultiBloco0912 pisoDoEscritorEmBlocos0912):
   // ele escreve sem a persona (o Studio não a manda) e a persona escolhida depois fala mais rápido (até 3,23 pal/s). O ensaio nunca é mais duro que o
   // escritor: chegou ao piso dele, o piso e o lado de baixo do escalador não reprovam. Ausente = o ensaio de antes.
-  const pisoDoEscritor0912 = mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
+  const pisoDoEscritor0912 = letras ? letras.faixa.min : mb && typeof mb.pisoPalavrasDoEscritor === 'number' && Number.isFinite(mb.pisoPalavrasDoEscritor) && mb.pisoPalavrasDoEscritor > 0 ? mb.pisoPalavrasDoEscritor : null
   const drift = expectedWords > 0 ? round1((totalWords / expectedWords - 1) * 100) / 100 : 0
   // KINEO-VOZ-NAO-ARRASTA-2026-09-15 — o escalador expande abaixo de 92 % (lib/compose) e condensa acima de 115 %: o ensaio avisa nos dois limiares reais.
   const rescaleRisk = mb // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos o escalador condensa acima do teto (lib/compose, opts.teto)
@@ -146,9 +147,11 @@ export function classicDryRunReport(input: {
   const footageUseful = mb ? round1(mb.imagemUtilSegundos) : perScene ? round1(perScene.reduce((a, b) => a + Math.max(0, b - loss), 0)) : footageSeconds
 
   const problems: string[] = []
-  const limite = mb?.tetoSegundos ?? letras?.util
-  if (medida && limite != null && medida.segundos > limite && !(mb && totalWords > mb.maxPalavras)) {
-    problems.push(`fala estimada em ${speechSeconds}s pelo maior cálculo, acima do teto de ${round1(limite)}s em blocos`)
+  if (letras && !letras.cabe(fala, totalWords)) {
+    const { min, max } = letras.faixa
+    problems.push(totalWords < min || totalWords > max
+      ? 'narração com ' + totalWords + ' palavras fora da faixa ' + min + '–' + max + ' do escritor'
+      : 'fala com ' + letras.contar(fala) + ' caracteres acima do teto de ' + letras.teto + ' em blocos')
   }
   if (scenes.length === 0) problems.push('nenhuma cena planejada — o despacho sairia vazio')
   // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos: o teto duro (o fim da narração seria cortado) e o piso medido contra o alvo calibrado.

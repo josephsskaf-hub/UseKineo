@@ -9,7 +9,7 @@ const G = 'app/api/generate-script/route.ts', E = 'app/api/expand-script/route.t
 const R = 'lib/cinematic/reguaMultiBloco0912.ts', L = 'lib/roteiroPorLetras3112.ts'
 const D = 'lib/cinematic/classicDryRun.ts', C = 'lib/roteiroComCena3012.ts'
 const read = f => readFileSync(f,'utf8').replaceAll('\r\n','\n')
-const base = f => execFileSync('git',['show','e64a784e2:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r\n','\n')
+const base = f => execFileSync('git',['show','e2da2d64e:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\r\n','\n')
 const load = createOfflineLoader()
 const {parseUserScript} = load('lib/scriptParser.ts')
 const {reguaPorLetras3112, guardaFatos3112} = load(L)
@@ -29,10 +29,10 @@ const pie = fixture('roteiro-nosso-no-tamanho-3012','const cues','import { world
 const bread = fixture('roteiro-com-cena-3012','const planos','const ideias','roteiro')
 const lake = fixture('escritor-teto-blocos-0912','const PAYOFF','let pass','roteiro')
 let changes=0
-for (const [s,teto] of [[30,498],[35,579],[45,747],[60,997]]) {
+for (const [s,teto] of [[30,490],[35,571],[45,739],[60,988]]) {
   const {min,max}=faixa(s), r=regua(s)
   assert.equal(r.teto,teto)
-  assert.equal(r.piso({min,max}), Math.ceil(teto*min/max))
+  assert.deepEqual(bytes(r.faixa), bytes({min,max}))
   for (const raw of [pie(min),pie(max),bread(82),lake(min),lake(max)]) {
     const n=fala(raw),w=n.split(' ').length
     const {speech_seconds_by:m,segundos}=r.medir(n,w,2.85)
@@ -50,7 +50,7 @@ for (const [s,real,w,n,v,erro] of [[30,36.6,82,611,1,-.23],[30,29,82,506,1,1.12]
   console.log('medido',s,w,n,erro)
 }
 for (const language of 'ja zh yue ko th ar he hi ru uk el bg bn ur'.split(' ')) assert.equal(regua(30,{language}),null)
-for (const language of 'en es pt fr de it vi'.split(' ')) assert.ok(regua(30,{language}))
+for (const language of 'es pt fr de it vi'.split(' ')) assert.equal(regua(30,{language}),null)
 for (const opts of [{emBlocos:false},{nosso:false},{modo:'off'},{modo:'internal'}]) assert.equal(regua(30,opts),null)
 assert.ok(regua(30,{modo:'internal',casa:true}))
 assert.equal(regua(15),null)
@@ -71,7 +71,7 @@ function make(chars,words=82) {
   assert.equal(fala(s).split(' ').length,words)
   return s
 }
-const longo=make(611), justo=make(506), cabe=make(495,80), menor=make(550)
+const longo=make(611), justo=make(490), cabe=make(489), menor=make(550)
 const opts={scenes:[{voiceover:fala(longo)}],targetSeconds:30,secondsPerClip:10,verbatim:true,wordsPerSecond:2.85,
   multiBloco:{alvoPalavras:82,maxPalavras:83,imagemUtilSegundos:29.68,tetoSegundos:29.18}}
 const report=classicDryRunReport({...opts,letras:regua()})
@@ -84,7 +84,7 @@ const anterior=createOfflineLoader({source:(f,s)=>f===D?base(D):s})(D).classicDr
 assert.equal(anterior(opts).pass,true)
 assert.deepEqual(bytes(anterior(opts)),bytes(classicDryRunReport(opts)))
 assert.equal(classicDryRunReport({...opts,letras:regua(),scenes:[{voiceover:fala(bread(82))}]}).pass,true)
-assert.equal(classicDryRunReport({...opts,letras:regua(),scenes:[{voiceover:fala(make(490,80))}]}).pass,true)
+assert.equal(classicDryRunReport({...opts,letras:regua(),scenes:[{voiceover:fala(make(490,80))}]}).pass,false)
 assert.equal(classicDryRunReport({...opts,letras:regua(),scenes:[{voiceover:fala(bread(65))}]}).pass,false)
 const mutate=(f,a,b)=>{
   const s=read(f)
@@ -100,15 +100,15 @@ async function proof(post) {
   assert.equal(good.script,cabe)
   assert.ok(good.fits)
   assert.equal(event(good).letras.antes,611)
-  assert.equal(event(good).letras.depois,495)
-  assert.equal(good.minWords,80)
+  assert.equal(event(good).letras.depois,489)
+  assert.equal(good.minWords,82)
   assert.equal(good.writerLetters,true)
-  assert.match(good.calls[0].req.messages[0].content,/83 spoken words and 498 characters/)
+  assert.match(good.calls[0].req.messages[0].content,/83 spoken words and 490 characters/)
   assert.match(good.calls[0].req.messages[0].content,/short, everyday words/)
   assert.equal(good.calls[1].op.maxRetries,0)
   assert.equal((await post(30,[[justo]])).calls.length,1)
   const still=await post(30,[[longo],[menor]])
-  assert.equal(still.script,menor)
+  assert.equal(still.script,longo)
   assert.equal(still.fits,false)
 }
 await proof(run)
@@ -136,30 +136,191 @@ const tarde=await run(30,[[longo,48000],[cabe]])
 assert.equal(tarde.calls.length,1)
 assert.equal(tarde.script,longo)
 assert.equal((await run(30,[[longo,30000],[cabe,27001]])).script,longo)
-assert.equal((await run(30,[[justo],[cabe]],{speed:.92})).calls.length,2)
-const old=world({[G]:base(G),[E]:base(E),[R]:base(R)})
+assert.match((await run(30,[[justo],[cabe]],{speed:.92})).calls[0].req.messages[0].content, /451 characters/)
+const V='app/api/generate-video-cinematic/route.ts'
+const fontes=Object.fromEntries([G,E,R,V,D,C,'lib/pastedScript.ts','lib/escritorDoFilme2512.ts'].map(f=>[f,base(f)]))
+const old=world(fontes)
 const off=world(mode('off')), internal=world(mode('internal'))
 const args=[30,[[longo],[cabe]]]
 for(const fn of [off,internal]) assert.deepEqual(bytes(await fn(...args)),bytes(await old(...args)))
 for (const extra of [{targetSeconds:15},{targetSeconds:90},{engine:'fast'},{script_mode:'verbatim'},
-  {topic:'Use my exact words for this short film.'},{series_text_parent:'episode'},
+  ...['Use my exact words','word for word','exactly as written','verbatim','use my text','Use minhas palavras exatas'].map(t=>({topic:t+' for this short film.'})),
+  {engine:'cinematic_kling'},{engine:'cinematic_veo'},{aspect:'1:1'},{series_text_parent:'episode'},
   {voice_mode:'characters'}, {topic:bread(82)}, {topic:fala(longo)}, {revisao_3012:'colado'},
-  ...'ja zh ko th ar he hi ru'.split(' ').map(language=>({language}))]) {
+  ...'de fi fr es pt ja zh ko th ar he hi ru'.split(' ').map(language=>({language}))]) {
   assert.deepEqual(bytes(await run(...args,extra)),bytes(await old(...args,extra)),JSON.stringify(extra))
 }
-for(const f of ['lib/checkoutPricing.ts','lib/durationByEngine.ts','lib/credits/refund.ts']) assert.equal(read(f),base(f))
+for(const f of ['lib/checkoutPricing.ts','lib/durationByEngine.ts','lib/credits/refund.ts','lib/standardDurations.ts']) assert.equal(read(f),base(f))
 const sentence=(n,len)=>Array(n).fill('x'.repeat(len)).join(' ')+'.'
-const script=sentence(74,4), baseScript=script, expanded=script+' '+sentence(18,9), excess=expanded+' '+sentence(3,12)
-const input={script,baseScript,gateWordsPerSecond:2.7,writerMinWords:90,writerMaxWords:95}
+const script=sentence(74,4), baseScript=script, expanded=script+' '+sentence(21,8), excess=expanded+' '+sentence(3,12)
+const input={script,baseScript,gateWordsPerSecond:2.7,writerMinWords:95,writerMaxWords:96}
 const expand=(post,extra={})=>post(35,[[excess]],{...input,...extra},E)
 assert.deepEqual(bytes(await expand(run)),bytes(await expand(old)))
 const auto=await expand(run,{writerLetters:true})
 assert.equal(auto.script,expanded)
 assert.equal(auto.calls.length,1)
-assert.match(auto.calls[0].req.messages[1].content,/579 characters/)
+assert.match(auto.calls[0].req.messages[1].content,/571 characters/)
 for (const mutation of [mutate(G,'        letras,\n        piso: faixaNossa.min','        piso: faixaNossa.min'),
   mutate(G,'preservarCenas3012(atual, aparado)','aparado'), mutate(L,'16.8 * velocidade','18 * velocidade'),
-  mutate(R,'restantes < l.piso','true')]) {
+  mutate(R,'if (l && l.contar(texto) > l.teto)', 'if (false)')]) {
   await assert.rejects(proof(world(mutation)), assert.AssertionError)
 }
-console.log('PASS 3112')
+
+// O candidato cabe sem as frases supérfluas. Se perder uma marca, deve
+// vencer exatamente o mesmo corte local do site, até quando a IA cai.
+const erro = new Error('offline')
+const recusa = "I'm sorry, but I can't assist with that request."
+async function limite(post) {
+  for (const inicio of [make(340,60), recusa, erro]) {
+    const x = await post(30,[[inicio],[make(560)],[cabe]])
+    assert.equal(x.calls.length,2)
+    assert.equal(x.fits,false)
+    assert.equal(x.script,inicio===recusa || inicio===erro ? make(560) : inicio)
+  }
+  const abaixo=await post(30,[[longo],[make(490,80)]])
+  assert.equal(abaixo.fits,false)
+  assert.equal(abaixo.script,longo)
+}
+await limite(run)
+const caro=make(703,105)
+async function corte(post) {
+  const resultado=await post(30,[[caro],[erro]])
+  assert.equal(resultado.calls.length,2)
+  assert.equal(resultado.script,(await old(30,[[caro],[erro]])).script)
+  assert.equal(resultado.words,74)
+  assert.equal(fala(resultado.script).length,490)
+  assert.equal(resultado.fits,false)
+}
+await corte(run)
+
+const nomes='Armstrong landed first. Aldrin followed closely.'
+const preco='It cost $500 million and never failed for fifty years.'
+const citacoes="She shouted «liberté totale» and 'never quit' twice."
+for(const [a,b] of [[nomes,'He landed first. One followed closely.'],[preco,'It cost 500 and failed for years.'],
+  [citacoes,'She shouted loudly twice.'],['He said „turn left“ now.', 'He said „turn right“ now.'],
+  ["He said 'we can't go' here.", "He said 'we can't stay' here."],
+  ...'no not never without nobody billion thousand million hundred fifty 1956 € $ %'.split(' ').map(x=>['It was '+x+' here.', 'It was here.'])]) assert.equal(guardaFatos3112(a,b),false,a)
+for(const quote of ['“42%”','«42%»','„42%“',"'42%'",'‘42%’','「42%」']) assert.ok(guardaFatos3112(quote,'"42%"'))
+const meter=(t,frase)=>t.replace(/Red(?: a+){10}/,frase+' '+Array(11-frase.split(' ').length).fill('a').join(' '))
+async function fatos(post) {
+  for(const [a,b] of [[nomes,'He landed first. One followed closely.'],[citacoes,'She shouted loudly twice.'],
+    [preco,'It cost 500 and failed for years.'],['She said „hold tight“ twice.','She said it twice.'],
+    ["She said 'hold tight' twice.",'She said it twice.']]) {
+    const o=meter(caro,a), x=await post(30,[[o],[meter(make(430),b)]])
+    assert.equal(x.script,(await old(30,[[o],[erro]])).script,a)
+  }
+  const ouro=t=>t.replace('Mara brings','The secret vault held zero gold bars at all. Mara brings')
+  const original=ouro(caro), sem=await post(30,[[original],[cabe]])
+  assert.equal(sem.script,(await old(30,[[original],[erro]])).script)
+  const aspas=await post(30,[[dado(longo)],[dado(cabe).replace('“42%”','"42%"')]])
+  assert.equal(aspas.fits,true)
+  assert.equal(aspas.script,dado(cabe).replace('“42%”','"42%"'))
+}
+await fatos(run)
+for (const [m,check] of [
+  [mutate(G,'{ restantes: 2 }','{ restantes: 3 }'),limite],
+  [mutate(G,'if (acima(script) || excedeLetras(script))','if (false)'),corte],
+  [mutate(G,'!guardaFatos3112(', 'false && !guardaFatos3112('),fatos],
+  [mutate(G,'!detectPastedScript(topic, true, true).pasted','true'),async post=>
+    assert.equal((await post(...args,{topic:'Use my text word for word.'})).writerLetters,undefined)]
+]) await assert.rejects(check(world(m)),assert.AssertionError)
+console.log('PASS 3112 · ataques, corte e mutantes')
+
+// POSTs reais. Só os serviços externos, a conta e o áudio são simulados.
+import { mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
+const email=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const usuario={ id:'11111111-1111-4111-8111-111111111111', email, email_confirmed_at:'2026-01-01',created_at:'2026-01-01' }
+function cinema(fontes={}) {
+  const tabelas={profiles:[{...usuario,plan:'creator',has_paid:true,video_credits:400,credit_rule:null,trial_status:null}],events:[],videos:[],credit_debits:[]}
+  const registro=[]
+  const mundo=mundoDaRota({usuario,tabelas,registro,relogio:class extends Date { static now(){return 1798632000000} },source:(f,s)=>fontes[f]??s,segundosDaVoz:28.5,
+    rpc:{debit_video_credits_service:()=>({data:400,error:null}),refund_render_credits:()=>({data:400,error:null})},
+    rede:async()=>{throw Error('offline')},ia:async c=>{
+      const texto=JSON.stringify(c.messages)
+      if (/return its CAST/.test(texto)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
+      if (/props master of a short film/.test(texto)) return '{"object":null}'
+      if (/continuity supervisor/.test(texto)) return '{"scenes":[]}'
+      if (/You are the casting director/.test(texto)) return '{"characters":[]}'
+      return null
+    }})
+  const post=mundo.load(V).POST
+  let id=0
+  return async (prompt,duration=30,language='en',extra={})=>{
+    registro.length=0
+    const generationId='11111111-1111-4111-8111-'+String(++id).padStart(12,'0')
+    const body={generationId,prompt,duration,engine:'seedance',voice_mode:'narrator',language,language_chosen:true,
+      script_mode:'ai',look:'photoreal',look_source:'create_film',dry_run:true,como_cliente:true,...extra}
+    const req=new mundo.NextRequest('https://www.usekineo.com/api/generate-video-cinematic',
+      {method:'POST',headers:{'content-type':'application/json','x-vercel-ip-country':'US'},body:JSON.stringify(body)})
+    const res=await post(req)
+    const json=await res.json()
+    assert.ok([200,422].includes(res.status),JSON.stringify(json).slice(0,320))
+    assert.equal(tabelas.credit_debits.length,0)
+    return {status:res.status,...json}
+  }
+}
+const film=cinema()
+const expandir=(post,s,w,answers=[],language='en')=>post(s,answers,{script:w.script,baseScript:w.script,
+  language,writerMinWords:w.minWords,writerMaxWords:w.maxWords,gateWordsPerSecond:2.81,
+  ...(w.writerLetters?{writerLetters:true}:{})},E,true)
+if (Number(process.env.PARTE || 0) === 0) {
+  const baseFilm=cinema(fontes)
+  for (const [language,w,c] of [['de',58,716],['fi',52,840]]) {
+    const a=make(494,w), b=make(c,75)
+    async function fluxo(post,movie) {
+      const x=await post(30,[[a],[a]],{language},G,true)
+      assert.equal(x.writerLetters,undefined)
+      const y=await movie(x.script,30,language)
+      const z=await expandir(post,30,x,[[b]],language)
+      const d=await movie(make(490),30,language)
+      assert.equal(d.status,200)
+      assert.equal(d.speech_seconds_by,undefined)
+      return [x,y,z,d]
+    }
+    const atual=await fluxo(run,film),original=await fluxo(old,baseFilm)
+    for (let i=0;i<4;i++) assert.ok(bytes(atual[i]).equals(bytes(original[i])),language+' '+i+' '+Object.keys(atual[i]).filter(k=>JSON.stringify(atual[i][k])!==JSON.stringify(original[i][k])))
+    console.log(language,'bytes OK',atual.map(x=>x.status))
+  }
+  async function cadeia(answers) {
+    const w=await run(30,answers)
+    const v=await film(w.script)
+    const e=await expandir(run,30,w,[[w.script]])
+    assert.ok(w.calls.length<=2)
+    assert.equal(v.status===200 && v.pass,w.fits,JSON.stringify([w.words,fala(w.script).length,v.status,v.problems]))
+    assert.equal(e.outcome==='already_fits',w.fits)
+    return [w,v,e]
+  }
+  for (const answers of [[[longo],[cabe]],[[longo],[erro]],[[make(490,80)],[erro]],[[caro],[erro]],[[make(340,60)],[make(560)],[cabe]],[[recusa],[make(560)],[cabe]]]) {
+    const [w,v,e]=await cadeia(answers)
+    console.log('fluxo',w.words,fala(w.script).length,w.fits,v.status,v.pass,e.outcome,w.calls.length)
+  }
+  const curto80=make(466,80), completo=curto80.replace('\nPAYOFF:', '\nHot food.\nPAYOFF:')
+  const ampliado=await expandir(run,30,{script:curto80,minWords:82,maxWords:83,writerLetters:true},[[completo]])
+  assert.equal(ampliado.outcome,'expanded_ready',JSON.stringify(ampliado).slice(0,290))
+  assert.equal((await film(ampliado.script)).pass,true)
+}
+// A rota completa nas quatro durações pode passar de 120 s no PC em jogo.
+// PARTE=0..3 com PARTES=4 executa uma duração por vez, sem amostrar o intervalo.
+const duracoes=[[30,490],[35,571],[45,739],[60,988]]
+for(const [i,[s,max]] of duracoes.entries()) {
+  if (i % Number(process.env.PARTES || 1) !== Number(process.env.PARTE || 0)) continue
+  const {min}=faixa(s)
+  const ns=new Set([...Array.from({length:141},(_,i)=>480+i),max-1,max,max+1])
+  let quantos=0
+  for(const n of ns) {
+    const texto=make(n,min)
+    const w=await run(s,[[texto],[erro]])
+    assert.equal(w.script,texto)
+    const e=await expandir(run,s,w)
+    const v=await film(w.script,s)
+    const label=JSON.stringify([s,min,n,w.fits,e.status,e.outcome,v.status,v.pass,v.problems])
+    assert.equal(w.fits,n<=max,label)
+    assert.equal(w.calls.length,n<=max?1:2,label)
+    assert.equal(e.outcome==='already_fits',w.fits,label)
+    assert.equal(v.status,200,label)
+    assert.equal(v.pass,w.fits,label)
+    assert.equal(v.speech_seconds_by.letters,Math.round(n/16.8*10)/10,label)
+    quantos++
+  }
+  console.log('PASS 3112',s,min,max,quantos)
+}

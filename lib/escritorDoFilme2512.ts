@@ -54,12 +54,30 @@ function sinalAte(ms: number, antes: AbortSignal | undefined): { signal: AbortSi
 
 /** O cliente que a rota usa para escrever. `vale`: o filme de 15 s que nós escrevemos, com sorteio: a partir de uma ideia, em três momentos, ou da história longa que a pessoa trouxe, condensada (25/12: em nove textos em inglês, três juízes às cegas deram 7,5 ao novo e 5,3 ao de sempre). `longo`: o de 30 a 60 s, todas as contas. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
 export function escritorDoFilme2512<T extends object>(
-  cliente: T, p: { userId: string; vale: boolean; longo?: boolean; textoDaPessoa?: string | null; direto: () => object; inicio: number; limiteMs?: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
+  cliente: T, p: { userId: string; vale: boolean; longo?: boolean; orcamento?: { restantes: number }; textoDaPessoa?: string | null; direto: () => object; inicio: number; limiteMs?: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
 ): { cliente: T; registro: ((roteiro: string) => RegistroDoEscritor2512) | null } {
-  if (!p.longo && (modo === 'off' || !p.vale)) return { cliente, registro: null }
+  if (!p.longo && (modo === 'off' || !p.vale)) {
+    if (!p.orcamento) return { cliente, registro: null }
+    // Fora da seleção de modelo, a mesma cota continua valendo para a escrita simples.
+    const criar: Criar = async (corpo, opcoes) => {
+      reservar()
+      return (p.direto() as Cliente).chat.completions.create(corpo, opcoes)
+    }
+    return { cliente: new Proxy(cliente, { get: (alvo, k) => k === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, k, alvo) }), registro: null }
+  }
   const limite = Math.min(ROTA_MS, p.limiteMs ?? ROTA_MS)
   const novo = p.longo === true || modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo', prazoDoNovo = p.longo ? PRAZO_DO_NOVO_LONGO_MS_2512 : PRAZO_DO_NOVO_MS_2512
-  const doSite = () => (cliente as unknown as Cliente).chat.completions
+  // Reservar antes da chamada física, inclusive quando o primeiro modelo cai.
+  // No pedido limitado, a segunda tentativa vai direto, sem outro fallback do SDK.
+  function reservar() {
+    if (!p.orcamento) return
+    if (p.orcamento.restantes <= 0) throw new Error('writer call limit')
+    p.orcamento.restantes--
+  }
+  const doSite = () => {
+    reservar()
+    return ((p.orcamento ? p.direto() : cliente) as Cliente).chat.completions
+  }
   const versoes: Array<{ frases: ReadonlySet<string>; quem: string }> = [], chamadas: Record<string, number> = {}
   let ms: number | null = null, caiu: string | null = null
   const criar: Criar = async (corpo, opcoes) => {
@@ -71,6 +89,7 @@ export function escritorDoFilme2512<T extends object>(
       const prazo = Math.min(prazoDoNovo, limite - (doNovoJa ? 0 : GUARDADO_PARA_O_DE_SEMPRE_MS) - gasto())
       if (prazo < MINIMO_MS) caiu = 'sem_tempo'
       else try {
+        reservar()
         const r = await pedirAoCandidato2512((p.direto() as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
         if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r, ESCRITOR_NOVO_2512)
         caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'

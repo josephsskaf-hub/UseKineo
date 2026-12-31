@@ -506,12 +506,12 @@ const mutantes=[
   ['fora',G,'colado.pasted ? null : await (async','false ? null : await (async'],
   ['fora',G,"lerVoiceMode(body.voice_mode) !== 'characters' &&\n          !falasRotuladas2512","true &&\n          !falasRotuladas2512"],
   ['fora',G,'!falasRotuladas2512(topic) && !hasViralMarkers(topic)','true && !hasViralMarkers(topic)'],
-  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic)','true'],
+  ['fora',G,'!/\\[\\s*pexels\\s*:/i.test(topic) &&\n          cenaInteira3012','true &&\n          cenaInteira3012'],
   ['legado',E,'!planosCheios3012(original)','false'],
   ['legado',E,"body.voice_mode === 'characters' ||","false ||"],
   ['secoes',L,'return tentativa ? novo : null','return null'],
   ['verbos',L,"if (letras.test(plano)","if (plano.includes('whispers')) return 'verb'\n  if (letras.test(plano)"],
-  ['semReparo',G,'const prazo = prazoParaReescrever()','const prazo = 35000'],
+  ['semReparo',G,'const prazo = podeEscrever() ? prazoParaReescrever() : null','const prazo = 35000'],
   ['publico',L,'!(casa && campo === false)','campo === true'],
   ['publico',L,'!(casa && campo === false)','true'],
   ['publico',L,'!(casa && campo === false)','campo !== false'],
@@ -539,7 +539,9 @@ const mutantes=[
   ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
   ['repara',G,'if (erros.length && prazo !== null)','for (let i=0; i<2 && erros.length && prazo !== null; i++)'],
 ]
-for(const [q,r,a,b] of mutantes) {
+const parte=Number(process.env.PARTE || 0), partes=Number(process.env.PARTES || 1)
+const grupo=mutantes.filter((_,i)=>i%partes===parte)
+for(const [q,r,a,b] of grupo) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)
   const pub=['publico','fora','legado','secoes','verbos','semReparo'].includes(q)
@@ -547,5 +549,5 @@ for(const [q,r,a,b] of mutantes) {
   await assert.rejects(async()=>q==='confere'?conferir(mutado):pub&&q!=='publico'?limites(mundo(fontes,cenarios[q]),q):passagem(mundo(fontes),q),
     e=>e.code==='ERR_ASSERTION','mutante vivo: '+a)
 }
-console.log('OK · '+mutantes.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')
+console.log('OK · '+grupo.length+'/'+mutantes.length+' mutantes mortos · 10 ideias na via · fala, prévia, fim, expansão e corte')
 

@@ -284,6 +284,7 @@ import { veoFootageNeededAI, veoShotCountAI, veoAverageShotSecondsAI, veoAiPlan,
 import { veoMaxShots, veoMarkedBeats, veoMarkedPlan } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-MARCADO-2026-09-29 — só wantsVeo && verbatim && parsedScript.segments.length > 0 (linha própria: a rota só GANHA linhas)
 import { detectarPlanoNaRota0612 as detectShotSpec } from '@/lib/cinematic/roteiroDaCasaNaoEPlano0612' // KINEO-ROTEIRO-DA-CASA-NAO-E-PLANO-0612 — roteiro da casa com fala nunca é plano de câmera nas chamadas da rota (shotSpec.ts intacto)
 import { classicDryRunReport, isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+import { detectPastedScript } from '@/lib/pastedScript'
 import { reguaPorLetras3112 } from '@/lib/roteiroPorLetras3112'
 import { wordsPerSceneFor } from '@/lib/cinematic/sceneWords'
 import { FREE15_GATE_VERSION } from '@/lib/free15Gate' // KINEO-FILME15-PERFEITO-2610 — signed birth opt-in; old films never trigger retroactive refunds
@@ -9612,12 +9613,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (lerPlanos3012) juntar3012(buscarPessoas3012(medida3012))
       // Marcadores também deixam o roteiro do escritor em verbatim. A escolha
       // explícita da pessoa e a revisão de texto colado têm precedência.
+      const origem3112 = typeof body.original_idea === 'string' && body.original_idea.trim()
+        ? body.original_idea : parsedScript.hasMarkers && !ideiaNoEscritor.usar ? '' : promptDoPedido
       const letras3112 = reguaPorLetras3112({
         emBlocos: vaiEmBlocos2612, segundos: duration, casa: casaExata0212,
         language: narrationLanguage.language, speed: parsedScript.speed ?? narrationRate.speed,
         nosso: !verbatimDoCliente2011 && !faladoPedido2511 && !falantes2412 &&
           !(body as { series_text_parent?: unknown }).series_text_parent && body.revisao_3012 !== 'colado' &&
-          !pronta2912 && !/\bexact words\b/i.test(promptDoPedido) &&
+          !pronta2912 && !detectPastedScript(origem3112, true, true).pasted &&
           (ideiaNoEscritor.usar || body.revisao_3012 === 'nosso' || body.script_mode === 'ai'),
       })
       const classicReport = classicDryRunReport({

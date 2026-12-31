@@ -33,11 +33,12 @@ export function world(changes = {}, plan='pro') {
       '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),TRIAL_ENTITLEMENT_COLUMNS:'plan'},
     }
   })
-  return async (seconds, answers, extra = {}, route = G) => {
+  return async (seconds, answers, extra = {}, route = G, raw = false) => {
     clock = 0; queue = [...answers]; calls = []; events = []
     const body = {topic:'Mara bakes a pie for the family next door', targetSeconds:seconds, language:'en',
       language_chosen:true, engine:'seedance', ...extra}
     const res = await load(route).POST({json:async()=>body,headers:new Headers()})
+    if (raw) return { status: res.status, ...res.body, calls, events }
     assert.equal(res.status,200, JSON.stringify([seconds,extra.language,extra.topic?.slice(0,40),res.body]))
     const event = events.find(e=>e.name==='script_autofit_3012')
     if (event) assert.deepEqual(Object.keys(event.metadata).sort(),

@@ -58,7 +58,7 @@ import { reguaSemMotorLonga } from '@/lib/growth/reguaSemMotor' // KINEO-REGUA-3
 import { moderateTopic } from '@/lib/safety/topicModeration' // KINEO-MODERACAO-1410 [TRAVA 8.2 — vai do fundador 14/10] — a régua completa do texto (violência gráfica, ódio, automutilação, instruções perigosas, deepfake sexual, menores)
 // KINEO-ROTEIRO-CURTO-15S-2026-09-29 [TRAVA 8.2 — "vai" do 15 s] — o roteiro de ≤ 20 s nunca sai acima do teto que a guarda
 // do filme curto da rota do cinematic aceita (lib/durationByEngine.ts), contado na MESMA régua dela (parseUserScript).
-import { reguaPorLetras3112, guardaFatos3112 } from '@/lib/roteiroPorLetras3112'
+import { reguaPorLetras3112, guardaFatos3112, mesmoPayoff3112 } from '@/lib/roteiroPorLetras3112'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
 import { newShortPlan, joinWriterBeats } from '@/lib/cinematic/shortScenePlan'
 import { comTresPartes2512, tresPartesVale2512, melhorDosCandidatos2512, fimAberto2512, CANDIDATOS_2512, TRES_PARTES_2512_VERSAO } from '@/lib/roteiroTresPartes2512' // KINEO-TRES-PARTES-2512 · KINEO-MEIO-INTEIRO-2512
@@ -791,19 +791,21 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }) ? faixaK4 : null
     // KINEO-TRES-PARTES-2512 — ideia escrita por nós para o filme de 15 s: 3 momentos, um por cena, em vez de 4
     const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic }, medir2512?.tres_partes === true ? 'public' : medir2512?.tres_partes === false ? 'off' : undefined) /* a casa compara com o molde antigo */
-    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, limiteMs: prazos?.escrita, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
-    if (escritor2512) openai = escritor2512.cliente // KINEO-ESCRITOR-DO-FILME-2512
-    const nosso3112 = emBlocos3112 && !colado.pasted && !body.series_text_parent && body.script_mode !== 'verbatim' &&
+    const nosso3112 = !!faixaEmBlocos0912 && !colado.pasted && !body.series_text_parent && String(body.script_mode).toLowerCase() !== 'verbatim' &&
       body.revisao_3012 !== 'colado' && lerVoiceMode(body.voice_mode) !== 'characters' &&
-      !falasRotuladas2512(topic) && !/(?:\bexact words\b|\[\s*pexels\s*:)/i.test(topic) && !hasViralMarkers(topic)
+      !falasRotuladas2512(topic) && !detectPastedScript(topic, true, true).pasted && !/\[\s*pexels\s*:/i.test(topic) && !hasViralMarkers(topic)
     const velocidade3112 = nosso3112 ? parseSpeed(topic) ?? body.speed : null
     const porLetras = (speed: number | null) => reguaPorLetras3112({
       segundos: alvoSegundos, emBlocos: emBlocos3112, nosso: nosso3112, language, casa: casa2912, speed,
     })
     const pedido3112 = porLetras(velocidade3112)
-    const faixa3112 = { min: alvoPalavras, max: faixaEmBlocos0912?.max ?? maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo) }
+    const orcamento = pedido3112 ? { restantes: 2 } : undefined
+    const podeEscrever = () => !orcamento || orcamento.restantes > 0
+    const escritor2512 = medir2512 ? null : escritorDoFilme2512(openai, { userId: user.id, orcamento, vale: tresPartes2512 || (coladoNaFaixaDoK4 && colado.reason === 'long_prose' && !falasRotuladas2512(topic) && lerVoiceMode(body.voice_mode) !== 'characters'), textoDaPessoa: colado.pasted ? topic : null, longo: valeLongo2512({ segundos: alvoSegundos, engine: body.engine, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto: openaiDireto2512, inicio: inicioDaRota, limiteMs: prazos?.escrita, recusa: looksLikeModelRefusal }) // KINEO-ESCRITOR-DO-FILME-2512 — a casa escolhe pelo medir_escritor
+    if (escritor2512) openai = escritor2512.cliente // KINEO-ESCRITOR-DO-FILME-2512
+    const faixa3112 = pedido3112?.faixa ?? { min: alvoPalavras, max: faixaEmBlocos0912?.max ?? maxWordsFor(alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo) }
     const limite3112 = pedido3112
-      ? `\n- HARD MAXIMUM: ${faixa3112.max} spoken words and ${pedido3112.teto} characters including spaces and punctuation, excluding headers and cues. Use short, everyday words. You may go below the word floor only if the narration reaches ${pedido3112.piso(faixa3112)} characters.`
+      ? `\n- HARD MAXIMUM: ${faixa3112.max} spoken words and ${pedido3112.teto} characters including spaces and punctuation, excluding headers and cues. Use short, everyday words. Keep at least ${faixa3112.min} spoken words. If the text is too long, choose shorter words.`
       : ''
     const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan, comCena3012), tresPartes2512, false) + storyOrder + limite3112 // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
@@ -865,7 +867,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const rastroDaTentativa = async (outcome: 'ok' | 'failed' | 'skipped', reason: string, extra: Record<string, unknown> = {}) => // KINEO-PRIMEIRO-FILME-2026-10-13
         writeServerEvent({ name: SCRIPT_DECLINED_RETRY_EVENT, userId: user.id, path: '/api/generate-script', metadata: { outcome, reason, removed_lines: novaTentativa.removedLines, story_words: novaTentativa.words, topic_words: scriptWordCount(topic), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, ...extra } }).catch(() => false) // KINEO-PRIMEIRO-FILME-2026-10-13
       let historiaAceita: string | null = null // KINEO-PRIMEIRO-FILME-2026-10-13
-      if (!novaTentativa.tentar) { // KINEO-PRIMEIRO-FILME-2026-10-13
+      if (!novaTentativa.tentar || !podeEscrever()) { // KINEO-PRIMEIRO-FILME-2026-10-13
         await rastroDaTentativa('skipped', novaTentativa.motivo) // KINEO-PRIMEIRO-FILME-2026-10-13
       } else { // KINEO-PRIMEIRO-FILME-2026-10-13
         const moderacao = await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: topic }) // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -888,7 +890,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // KINEO-ESCRITOR-CONDENSA-1311 [dono 13/11; caso 13/11 22:59Z, briefing de 447 palavras recusado 2× e aceito 2 min depois como "Condense this
       // whole story…"] — filme curto, moderação aprovando, tempo no maxDuration: a 3ª tentativa leva o texto embrulhado no MESMO "condensar" do
       // caminho do servidor (lib/escritorCondensa.ts). Só então a recusa ("declined the topic") — que passa a ser recusa de verdade.
-      if (historiaAceita === null && tentaCondensar({ conteudoBarrado, filmeCurto, topic })) {
+      if (historiaAceita === null && podeEscrever() && tentaCondensar({ conteudoBarrado, filmeCurto, topic })) {
         const t0 = Date.now()
         const prazo = prazoDaTerceiraTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
         const rastroCondensa = (outcome: 'ok' | 'failed' | 'skipped', reason: string) => writeServerEvent({ name: ESCRITOR_CONDENSA_EVENT, userId: user.id, path: '/api/generate-script', metadata: { outcome, reason, topic_words: scriptWordCount(topic), target_seconds: alvoSegundos, ms: Date.now() - t0 } })
@@ -945,13 +947,13 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       script = fimDoFilmeCurto.script
       versoesDoFilmeCurto.push(versaoDoFilmeCurto(script)) // KINEO-PONTAS-15S-IDIOMA: a 1ª versão, já fechada
     }
-    const faixaNossa = filmeCurto || colado.pasted || /kling|hollywood/i.test(String(body.engine)) ? null : faixa3112
-    const regua3112 = pedido3112 && porLetras(parseSpeed(script) ?? velocidade3112)
+    const regua3112 = pedido3112 && porLetras(parseSpeed(script))
+    const faixaNossa = filmeCurto || colado.pasted || /kling|hollywood/i.test(String(body.engine)) ? null : regua3112?.faixa ?? faixa3112
     const letras = regua3112 && faixaNossa ? {
-      teto: regua3112.teto, limiteApara: regua3112.limiteApara, piso: regua3112.piso(faixaNossa),
+      teto: regua3112.teto,
       contar: (t: string) => regua3112.contar(parseUserScript(t).narration),
     } : undefined
-    const excedeLetras = (t: string) => !!letras && letras.contar(t) > letras.limiteApara
+    const excedeLetras = (t: string) => !!letras && letras.contar(t) > letras.teto
     const contarPiso = (t: string) => Math.min(scriptWordCount(t), falaNaReguaDaGuarda(t))
     const acima = (t: string) => !!faixaNossa && palavrasDoFilmeCurto(t) > faixaNossa.max
     const antesDoAjuste = falaNaReguaDaGuarda(script)
@@ -980,7 +982,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // short, proceed with what we have (degraded — never blocks the flow).
     // KINEO-351 — o "curto" agora é medido contra a duração PEDIDA, não contra
     // 60s fixos. Sem targetSeconds, alvoPalavras === MIN_SCRIPT_WORDS.
-    const curtoParaOAlvo = (t: string) => faixaNossa ? contarPiso(t) < faixaNossa.min && !(letras && letras.contar(t) >= letras.piso) : faixaK4 ? Math.min(palavrasNoPortao(t), falaNaReguaDaGuarda(t)) < faixaK4.min : scriptWordCount(t) < alvoPalavras // KINEO-K4-NARRACAO-CABE-0111: no Kling 4 grátis, o piso da faixa contado COMO O PORTÃO CONTA (e na língua — o menor dos dois)
+    const curtoParaOAlvo = (t: string) => faixaNossa ? contarPiso(t) < faixaNossa.min : faixaK4 ? Math.min(palavrasNoPortao(t), falaNaReguaDaGuarda(t)) < faixaK4.min : scriptWordCount(t) < alvoPalavras // KINEO-K4-NARRACAO-CABE-0111: no Kling 4 grátis, o piso da faixa contado COMO O PORTÃO CONTA (e na língua — o menor dos dois)
     // KINEO1-ROTEIRO-DA-COTA — o formato curto (≤ 20 s) dispensa ESCALATION/RHYTHM/MICRO REWARD 3 de propósito.
     let aparaDoK4: { from: number; to: number | null; adopted: boolean; skipped_deadline: boolean } | null = null // KINEO-K4-FAIXA-TETO-0511 — rastro da apara
     let tentativaDeTamanho: { first_words: number; retry_words: number | null; kept: 'first' | 'retry' } | null = null // KINEO-ROTEIRO-NO-TAMANHO-0111 — rastro da 2ª tentativa por tamanho
@@ -990,7 +992,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     let tetoNoEscritor0912: RelatoDoTetoNoEscritor0912 | null = null // KINEO-ESCRITOR-TETO-BLOCOS-0912 — rastro da condensação ao teto (só na duração em blocos)
     let limiteDoEscrito0212Ms: number | null = null // KINEO-FALA-15S-GRATIS-0212 volta 3 — só quando a reescrita chamou o modelo: até onde o script_written de sempre segura a resposta (null = o de sempre)
     // Acima do teto, a segunda chamada é a condensação abaixo.
-    if ((!tentativaDaHistoria || (faixaNossa && curtoParaOAlvo(script))) && !acima(script) && !excedeLetras(script)) { // KINEO-PRIMEIRO-FILME-2026-10-13: depois da tentativa da história, sem 3ª chamada (teto de 60 s da rota); o fecho determinístico do filme curto segue valendo
+    if (podeEscrever() && (!tentativaDaHistoria || (faixaNossa && curtoParaOAlvo(script))) && !acima(script) && !excedeLetras(script)) { // KINEO-PRIMEIRO-FILME-2026-10-13: depois da tentativa da história, sem 3ª chamada (teto de 60 s da rota); o fecho determinístico do filme curto segue valendo
     const leuADescricao = (t: string) => descricaoDeCena && leuADescricaoEmVozAlta(t, topic) // KINEO-NARRADOR-DESCRICAO-0111
     let finalFraco: FinalFraco | null = colado.pasted ? null : finalFracoDoRoteiro(script) ?? (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(script)) ? 'sem_resposta' : null) /* KINEO-FIM-FECHADO-2512 */ // KINEO-FINAL-RESPOSTA-0111 — revisor 01/11 (FINAL_FRACO, "o que a NASA nunca anunciou sobre Marte" sem revelar nada): fim em pergunta ou eco do HOOK entra na MESMA nova tentativa; roteiro colado da pessoa: o fim é dela (fidelidade)
     // KINEO-FINAL-RESPOSTA-0111 v5 — o juiz semântico ("o gancho deve uma resposta? o fim a entrega?") só roda no roteiro da IA e só quando NENHUM outro motivo já pede a nova tentativa;
@@ -1088,7 +1090,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           } else if (!rastroDoFinal?.retry_so_pelo_final || retryNaoPiora(retryScript)) { // KINEO-FINAL-RESPOSTA-0111 v5 — reescrita só pelo juiz do fim: só entra se não piorar
             // KINEO-ROTEIRO-NO-TAMANHO-0111 — as duas curtas e a 2ª menor (sem estrutura nem fim melhores): fica a 1ª. Senão, a 2ª, como sempre (e sempre a 2ª a 90 s, como na base).
             const problemasDe = (t: string) => missingElements(t).length + (payoffIsEmpty(t) ? 1 : 0) + (!colado.pasted && finalFracoDoRoteiro(t) ? 1 : 0)
-            const pior = faixaNossa && (looksLikeModelRefusal(retryScript) || acima(retryScript) ||
+            const pior = faixaNossa && (looksLikeModelRefusal(retryScript) || acima(retryScript) || excedeLetras(retryScript) ||
+              (letras && parseSpeed(retryScript) !== parseSpeed(script)) ||
               (leuADescricao(retryScript) && !leuADescricao(script)) ||
               problemasDe(retryScript) > problemasDe(script) ||
               (curtoParaOAlvo(retryScript) && contarPiso(retryScript) < contarPiso(script) &&
@@ -1200,22 +1203,22 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         teto: faixaNossa.max,
         contar: palavrasDoFilmeCurto, // o teto conta pelo MAIOR (como a guarda do cinematic)
         contarPiso: (t) => Math.min(scriptWordCount(t), falaNaReguaDaGuarda(t)), // o piso conta pelo MENOR (como o portão de narração curta)
-        prazoMs: () => prazoParaReescrever(),
+        prazoMs: () => podeEscrever() ? prazoParaReescrever() : null,
         condensar: async (atual, palavras, prazo) => {
           const c = await withinWriterBudget(prazo, () => openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.6, max_tokens: tokensDoRoteiro, messages: [
             { role: 'system', content: PROMPT_DO_ROTEIRO },
             { role: 'user', content: 'Write a viral YouTube Short script about this topic:\n\n' + temaDoEscritor },
             { role: 'assistant', content: atual },
             { role: 'user', content: letras
-              ? `Shorten the narration from ${letras.contar(atual)} characters to at most ${letras.teto} including spaces, with at most ${faixaNossa.max} spoken words. Reach ${letras.piso} characters or ${faixaNossa.min} words. Use short everyday words. Preserve every fact, name, number, quote, section and the ending. Keep sentences complete. Return only the full script.${GUARDAR_CENAS_3012}`
+              ? `Shorten the narration from ${letras.contar(atual)} characters to at most ${letras.teto} including spaces, with at most ${faixaNossa.max} spoken words. Keep at least ${faixaNossa.min} spoken words. Choose shorter words without going below that floor. Preserve every fact, name, number, unit, negation, quote and section. Copy the entire PAYOFF verbatim. Keep sentences complete. Return only the full script.${GUARDAR_CENAS_3012}`
               : pedidoDeAparaDoKling4(atual, palavras, { ...faixaNossa, language, voiceWordsPerSecond: null }) },
           ] }, { timeout: teto(prazo), maxRetries: 0 }))
           const aparado = c.choices[0]?.message?.content?.trim() ?? ''
           if (letras) {
             const salvo = preservarCenas3012(atual, aparado)
             if (!salvo || parseSpeed(salvo) !== parseSpeed(atual) ||
-                ultimaFraseDoRoteiro(salvo) !== ultimaFraseDoRoteiro(atual) ||
-                !guardaFatos3112(parseUserScript(atual).narration, parseUserScript(salvo).narration, topic)) return ''
+                !mesmoPayoff3112(atual, salvo) ||
+                !guardaFatos3112(parseUserScript(atual).narration, parseUserScript(salvo).narration)) return ''
             return salvo
           }
           return comCena3012 ? preservarCenas3012(atual, aparado, true) ?? aparado : aparado
@@ -1223,9 +1226,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         integra: (t) => !looksLikeModelRefusal(t) && missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0 && !payoffIsEmpty(t) && truncatedSentences(t).length === 0 && palavrasPorSecao(t).filter((s) => s.words > 0).length >= palavrasPorSecao(inteiro0912).filter((s) => s.words > 0).length && aparaGuardaARevelacao(inteiro0912, t) && !finalFracoDoRoteiro(t),
       })
       script = r0912.script
-      if (letras) r0912.relato.letras = { antes: letras.contar(inteiro0912), depois: letras.contar(script), teto: letras.teto, piso: letras.piso }
       if (faixaEmBlocos0912 || letras) tetoNoEscritor0912 = r0912.relato
-      if (!letras && acima(script)) {
+      if (acima(script) || excedeLetras(script)) {
         // Falha ou prazo esgotado. Só retiramos frases inteiras do nosso texto.
         const corte = fitShortFilmScript(script, { minWords: faixaNossa.min, maxWords: faixaNossa.max, countWords: palavrasDoFilmeCurto })
         if (acima(corte.script) || !corte.script.trim()) {
@@ -1233,6 +1235,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         }
         script = corte.script
       }
+      if (letras) r0912.relato.letras = { antes: letras.contar(inteiro0912), depois: letras.contar(script), teto: letras.teto }
       if (r0912.relato.motivo !== 'cabe') console.log(`[generate-script] KINEO-ESCRITOR-TETO-BLOCOS-0912: ${r0912.relato.antes} → ${r0912.relato.depois} palavras (teto ${r0912.relato.teto}), ${r0912.relato.motivo}`)
     }
     // KINEO-ROTEIRO-CURTO-15S-2026-09-29 — a trava final, antes do forceAuthoring e do retorno normal (vale para os dois).
@@ -1259,7 +1262,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // Uma correção das marcas. Não adotar a narração devolvida pelo corretor.
     if (comCena3012) {
       const erros = problemasDeCena3012(script)
-      const prazo = prazoParaReescrever()
+      const prazo = podeEscrever() ? prazoParaReescrever() : null
       if (erros.length && prazo !== null) {
         try {
           const ajuste = await withinWriterBudget(prazo, () => openai.chat.completions.create({
@@ -1280,8 +1283,9 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
 
     const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)
-    const cabe = !curtoParaOAlvo(script) && !acima(script) && !excedeLetras(script)
-    const minimoFinal = letras && letras.contar(script) >= letras.piso ? Math.min(alvoPalavras, palavrasFinais) : alvoPalavras
+    const cabe = !curtoParaOAlvo(script) && !acima(script) &&
+      (!regua3112 || regua3112.cabe(parseUserScript(script).narration, palavrasFinais))
+    const minimoFinal = regua3112?.faixa.min ?? alvoPalavras
     const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe, ...(letras ? { writerLetters: true } : {}) } : {}
     const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
     // ═══ KINEO-351 — ESTADO HONESTO NO CAMINHO DA AUTORIA ═══════════════════

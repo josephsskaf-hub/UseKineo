@@ -140,8 +140,20 @@ export async function POST(req: NextRequest) {
       // desistiu por teto. O número só muda o tamanho do texto proposto: o portão do render mede de novo antes de qualquer débito.
       regua.wordsPerSecond = gateRulerFor(target, body.gateWordsPerSecond) as number
     }
+    // Só o plano do escritor ainda confirmado traz esta marca. A expansão
+    // comum preserva o pedido e o contrato do autor, inclusive com marcadores.
+    const letras = body.writerLetters === true && body.writerMinWords && body.writerMaxWords && body.voice_mode !== 'characters'
+      ? reguaPorLetras3112({ segundos: target, language: body.language ?? '', speed: regua.speed,
+          casa: contaDaCasaExata(user.email), nosso: true, emBlocos: isSeedance15(body.engine) && ['9:16', '16:9'].includes(body.aspect ?? body.aspect_ratio ?? '9:16') }) : null
+    const excesso = (fala: string) => !!letras && letras.contar(fala) > letras.teto
+    if (letras) regua.wordsPerSecond = letras.palavrasPorSegundo
     const WORDS_PER_SECOND = regua.wordsPerSecond
-    const narrationFit = (texto: string, alvo: number) => narrationFitAt(texto, alvo, regua)
+    const narrationFit = (texto: string, alvo: number) => {
+      const fit = narrationFitAt(texto, alvo, regua)
+      if (!letras) return fit
+      const palavras = Math.round(fit.speech * WORDS_PER_SECOND)
+      return { ...fit, ok: letras.cabe(texto, palavras), missingWords: Math.max(0, letras.faixa.min - palavras) }
+    }
     const speechSeconds = (texto: string) => speechSecondsAt(texto, regua)
     if (!original) return NextResponse.json({ error: 'script is required' }, { status: 400 })
     if (!Number.isFinite(target) || target <= 0) {
@@ -192,6 +204,10 @@ export async function POST(req: NextRequest) {
     // e DIZ que nada mudou (expanded:false + stillShort:false explícitos), com
     // as medidas — o cliente precisa saber que não houve expansão para não
     // oferecer "Use this script" como se houvesse.
+    if (letras && (excesso(falaOriginal) || Math.round(antes.speech * WORDS_PER_SECOND) > letras.faixa.max)) {
+      return NextResponse.json({ outcome: 'growth_limit', candidateFits: false, script: original,
+        error: 'The narration is already too long to expand. Your original was left untouched.' }, { status: 422 })
+    }
     if (antes.ok) {
       return NextResponse.json({
         outcome: 'already_fits' as ExpandOutcome,
@@ -271,9 +287,9 @@ export async function POST(req: NextRequest) {
     const longa = target > SEEDANCE_SHORT_SECONDS
     const pisoDaVoz = Math.ceil(target * minCoverageFor(target) * WORDS_PER_SECOND - 1e-9)
     const { writerMinWords, writerMaxWords } = body
-    const tetoDoFilme = longa ? Math.min(palavrasAlvo,
+    const tetoDoFilme = letras ? letras.faixa.max : longa ? Math.min(palavrasAlvo,
       writerMaxWords && Number.isSafeInteger(writerMaxWords) && writerMaxWords >= pisoDaVoz ? writerMaxWords : Infinity) : Infinity
-    const piso = longa && writerMinWords && Number.isSafeInteger(writerMinWords) && writerMinWords <= tetoDoFilme
+    const piso = letras ? letras.faixa.min : longa && writerMinWords && Number.isSafeInteger(writerMinWords) && writerMinWords <= tetoDoFilme
       ? Math.max(pisoDaVoz, writerMinWords) : pisoDaVoz
     const limite = Math.min(palavrasTeto, tetoDoFilme)
     const excedeDuracao = (s: number) => Math.round(s * WORDS_PER_SECOND) > tetoDoFilme
@@ -285,12 +301,6 @@ export async function POST(req: NextRequest) {
     const palavrasPedido = Math.min(palavrasAlvo, palavrasTeto)
     const palavrasAdicionar = Math.max(0, palavrasPedido - palavrasAtuais)
 
-    // Só o plano do escritor ainda confirmado traz esta marca. A expansão
-    // comum preserva o pedido e o contrato do autor, inclusive com marcadores.
-    const letras = body.writerLetters === true && writerMinWords && writerMaxWords && body.voice_mode !== 'characters'
-      ? reguaPorLetras3112({ segundos: target, language: body.language ?? 'en', speed: regua.speed,
-          casa: contaDaCasaExata(user.email), nosso: true, emBlocos: isSeedance15(body.engine) }) : null
-    const excesso = (fala: string) => !!letras && letras.contar(fala) > letras.limiteApara
     const usuario = longa ? expansionRequest(palavrasAtuais, target, { min: Math.min(piso, limite), max: limite })
       + (letras ? ` Keep the narration within ${letras.teto} characters including spaces and punctuation. Use short, everyday words.` : '')
       + '\nEvery sentence already in this script must survive untouched.\n\nSCRIPT:\n' + original : `The script below is ${palavrasAtuais} spoken words, which is about ${Math.round(antes.speech)} seconds of narration. It needs to fill a ${target}-second video, so it needs roughly ${palavrasPedido} spoken words in total.
@@ -398,9 +408,9 @@ ${original}`
     // e jogar fora: e cortar o excesso por frase, preservando cada frase do
     // autor (C1), ate o orcamento do alvo. So se depois de aparar ainda nao
     // couber (ou o autor tiver sido reescrito) e que cai na recusa antiga.
-    if (!withinGrowthLimit(speechBase, depois.speech) && depois.ok) {
+    if (!withinGrowthLimit(speechBase, depois.speech) && (letras || depois.ok)) {
       const orcamento = letras && excesso(falaExpandida)
-        ? Math.min(limite, Math.floor(depois.speech * WORDS_PER_SECOND * letras.teto / letras.contar(falaExpandida)))
+        ? Math.min(limite, Math.max(piso, Math.floor(depois.speech * WORDS_PER_SECOND * letras.teto / letras.contar(falaExpandida))))
         : longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
       const corte = trimCandidateToBudget(expandido, falaOriginal, orcamento)
       // Se a tesoura perdeu uma seção, o original não passa na prova de crescimento.

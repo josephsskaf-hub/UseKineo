@@ -89,7 +89,7 @@ checa('rastro script_written com AWAIT (void antes do return morre na Vercel), c
 checa('resposta devolve wordsPerSecond/family/minWords/words (medição no cliente e no dry-run)',
   rt.includes("return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: minimoFinal, words: palavrasFinais, ...tamanhoFinal, pastedScript: colado.pasted, pastedReason: colado.reason })") &&
   rt.includes("const palavrasFinais = faixaNossa ? falaNaReguaDaGuarda(script) : scriptWordCount(script)") &&
-  rt.includes("const minimoFinal = letras && letras.contar(script) >= letras.piso ? Math.min(alvoPalavras, palavrasFinais) : alvoPalavras"))
+  rt.includes("const minimoFinal = regua3112?.faixa.min ?? alvoPalavras"))
 
 console.log('== (f) o portão do roteiro PRÓPRIO segue (C1: não reescrever o autor em silêncio) ==')
 const fast = rd('app/api/generate-video-fast/route.ts')

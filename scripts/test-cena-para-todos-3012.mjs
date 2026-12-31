@@ -168,6 +168,8 @@ for (const [f,de,para] of mutantes) {
 console.log('OK',casos.length,'lugares, zero apagados,',mutantes.length,'mutantes mortos')
 const L = 'lib/roteiroComCena3012.ts'
 const modo=m=>({[L]:ler(L).replace(/^(export const ROTEIRO_COM_CENA_3012: .* = )'[^']+'/m,"$1'"+m+"'")})
+const parte=Number(process.env.PARTE || 0), partes=Number(process.env.PARTES || 1)
+if(parte===0) {
 const antes=sala(base), depois=sala(modo('internal'))
 const a=linhas(await antes()), b=linhas(await depois())
 assert.equal(a.length,7)
@@ -200,7 +202,10 @@ for (const [post,extra,ativa] of [[depois,{},false],[depois,{cena_inteira:true},
   const j=await post(imagens,'',30,{...ideia,...extra})
   assert.ok(j.sistemas.length)
   assert.equal(j.sistemas[0].includes('12-22 words'),ativa)
+  assert.equal(j.sistemas[0].includes('Open the first shot with a visible action'),ativa)
 }
+}
+if (partes===1 || parte===1) {
 const dialogo=modulo('lib/cinematic/escritorDeDialogo2511.ts')
 const frases=['I found this shell first, my dear friend.','Nobody ever gave me something this very nice.','Fine. Maybe we can share it today.','It looks better with two of us.']
 const fala=(await dialogo.escreverDialogo2511({ideia:'An otter refuses to share a shell in a 3D cartoon',segundos:15,regua:'cliente',umPersonagem:true,chamar:async()=>JSON.stringify({
@@ -222,4 +227,5 @@ for(const pago of [true,false]) for(const falado of [true,false]) {
   }
   assert.deepEqual(await rodar(modo('public')),await rodar(base))
   console.log('15 s',pago,falado,'idêntico')
+}
 }
