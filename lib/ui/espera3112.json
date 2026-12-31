@@ -27,7 +27,9 @@
     "We switched cameras to keep your film moving": "We switched cameras to keep your film moving",
     "Taking a little longer.": "Taking a little longer.",
     "Your film is still being made.": "Your film is still being made.",
-    "Updated for your camera.": "Updated for your camera."
+    "Updated for your camera.": "Updated for your camera.",
+    "How it ends": "How it ends",
+    "Hear the next line": "Hear the next line"
   },
   "pt": {
     "Hear the first line": "Ouvir a primeira frase",
@@ -57,7 +59,9 @@
     "We switched cameras to keep your film moving": "Trocamos de câmera para continuar filmando",
     "Taking a little longer.": "Está demorando um pouco mais.",
     "Your film is still being made.": "Seu filme continua em produção.",
-    "Updated for your camera.": "Tempo atualizado para sua câmera."
+    "Updated for your camera.": "Tempo atualizado para sua câmera.",
+    "How it ends": "Como termina",
+    "Hear the next line": "Ouvir a próxima frase"
   },
   "es": {
     "Hear the first line": "Oír la primera frase",
@@ -87,7 +91,9 @@
     "We switched cameras to keep your film moving": "Cambiamos de cámara para seguir filmando",
     "Taking a little longer.": "Está tardando un poco más.",
     "Your film is still being made.": "Seguimos haciendo tu película.",
-    "Updated for your camera.": "Tiempo actualizado para tu cámara."
+    "Updated for your camera.": "Tiempo actualizado para tu cámara.",
+    "How it ends": "Cómo termina",
+    "Hear the next line": "Escuchar la siguiente frase"
   },
   "fr": {
     "Hear the first line": "Écouter la première phrase",
@@ -117,7 +123,9 @@
     "We switched cameras to keep your film moving": "Nous avons changé de caméra pour continuer",
     "Taking a little longer.": "Cela prend un peu plus de temps.",
     "Your film is still being made.": "Votre film est toujours en cours.",
-    "Updated for your camera.": "Délai ajusté à votre caméra."
+    "Updated for your camera.": "Délai ajusté à votre caméra.",
+    "How it ends": "Comment ça se termine",
+    "Hear the next line": "Écouter la phrase suivante"
   },
   "de": {
     "Hear the first line": "Ersten Satz anhören",
@@ -147,7 +155,9 @@
     "We switched cameras to keep your film moving": "Wir haben die Kamera gewechselt und drehen weiter",
     "Taking a little longer.": "Es dauert etwas länger.",
     "Your film is still being made.": "Dein Film wird weiter produziert.",
-    "Updated for your camera.": "Zeit für deine Kamera aktualisiert."
+    "Updated for your camera.": "Zeit für deine Kamera aktualisiert.",
+    "How it ends": "Wie es endet",
+    "Hear the next line": "Nächsten Satz hören"
   },
   "it": {
     "Hear the first line": "Ascolta la prima frase",
@@ -177,7 +187,9 @@
     "We switched cameras to keep your film moving": "Abbiamo cambiato videocamera per continuare a girare",
     "Taking a little longer.": "Serve ancora un po’ di tempo.",
     "Your film is still being made.": "Il tuo film è ancora in lavorazione.",
-    "Updated for your camera.": "Tempo aggiornato per la tua videocamera."
+    "Updated for your camera.": "Tempo aggiornato per la tua videocamera.",
+    "How it ends": "Come finisce",
+    "Hear the next line": "Ascolta la frase successiva"
   },
   "nl": {
     "Hear the first line": "Hoor de eerste zin",
@@ -207,7 +219,9 @@
     "We switched cameras to keep your film moving": "We wisselden van camera om door te filmen",
     "Taking a little longer.": "Het duurt iets langer.",
     "Your film is still being made.": "We maken je film nog steeds.",
-    "Updated for your camera.": "Tijd aangepast aan je camera."
+    "Updated for your camera.": "Tijd aangepast aan je camera.",
+    "How it ends": "Hoe het afloopt",
+    "Hear the next line": "Luister naar de volgende zin"
   },
   "pl": {
     "Hear the first line": "Posłuchaj pierwszego zdania",
@@ -237,7 +251,9 @@
     "We switched cameras to keep your film moving": "Zmieniliśmy kamerę, aby kontynuować zdjęcia",
     "Taking a little longer.": "To potrwa trochę dłużej.",
     "Your film is still being made.": "Twój film nadal powstaje.",
-    "Updated for your camera.": "Czas dostosowany do kamery."
+    "Updated for your camera.": "Czas dostosowany do kamery.",
+    "How it ends": "Jak to się kończy",
+    "Hear the next line": "Posłuchaj kolejnego zdania"
   },
   "tr": {
     "Hear the first line": "İlk cümleyi dinle",
@@ -267,7 +283,9 @@
     "We switched cameras to keep your film moving": "Çekime devam etmek için kamerayı değiştirdik",
     "Taking a little longer.": "Biraz daha uzun sürüyor.",
     "Your film is still being made.": "Filminiz hâlâ hazırlanıyor.",
-    "Updated for your camera.": "Süre kameranıza göre güncellendi."
+    "Updated for your camera.": "Süre kameranıza göre güncellendi.",
+    "How it ends": "Nasıl bitiyor",
+    "Hear the next line": "Sonraki cümleyi dinle"
   },
   "ru": {
     "Hear the first line": "Послушать первую фразу",
@@ -297,7 +315,9 @@
     "We switched cameras to keep your film moving": "Мы сменили камеру, чтобы продолжить съёмку",
     "Taking a little longer.": "Это займёт немного больше времени.",
     "Your film is still being made.": "Ваш фильм всё ещё создаётся.",
-    "Updated for your camera.": "Время уточнено для вашей камеры."
+    "Updated for your camera.": "Время уточнено для вашей камеры.",
+    "How it ends": "Чем всё закончится",
+    "Hear the next line": "Послушать следующую фразу"
   },
   "uk": {
     "Hear the first line": "Почути першу фразу",
@@ -327,7 +347,9 @@
     "We switched cameras to keep your film moving": "Ми змінили камеру, щоб продовжити зйомку",
     "Taking a little longer.": "Це займе трохи більше часу.",
     "Your film is still being made.": "Ваш фільм ще створюється.",
-    "Updated for your camera.": "Час уточнено для вашої камери."
+    "Updated for your camera.": "Час уточнено для вашої камери.",
+    "How it ends": "Чим усе закінчиться",
+    "Hear the next line": "Послухати наступну фразу"
   },
   "ar": {
     "Hear the first line": "اسمع الجملة الأولى",
@@ -357,7 +379,9 @@
     "We switched cameras to keep your film moving": "بدّلنا الكاميرا لمواصلة تصوير فيلمك",
     "Taking a little longer.": "يستغرق الأمر وقتًا أطول قليلًا.",
     "Your film is still being made.": "ما زلنا نعمل على فيلمك.",
-    "Updated for your camera.": "حدّثنا الوقت حسب الكاميرا."
+    "Updated for your camera.": "حدّثنا الوقت حسب الكاميرا.",
+    "How it ends": "كيف تنتهي القصة",
+    "Hear the next line": "استمع إلى الجملة التالية"
   },
   "ur": {
     "Hear the first line": "پہلا جملہ سنیں",
@@ -387,7 +411,9 @@
     "We switched cameras to keep your film moving": "فلم جاری رکھنے کے لیے کیمرا بدلا",
     "Taking a little longer.": "کچھ زیادہ وقت لگ رہا ہے۔",
     "Your film is still being made.": "آپ کی فلم اب بھی بن رہی ہے۔",
-    "Updated for your camera.": "وقت کیمرے کے مطابق بدل گیا۔"
+    "Updated for your camera.": "وقت کیمرے کے مطابق بدل گیا۔",
+    "How it ends": "کہانی کیسے ختم ہوتی ہے",
+    "Hear the next line": "اگلا جملہ سنیں"
   },
   "hi": {
     "Hear the first line": "पहली पंक्ति सुनें",
@@ -417,7 +443,9 @@
     "We switched cameras to keep your film moving": "फ़िल्म जारी रखने के लिए कैमरा बदला",
     "Taking a little longer.": "थोड़ा और समय लग रहा है।",
     "Your film is still being made.": "आपकी फ़िल्म अभी बन रही है।",
-    "Updated for your camera.": "कैमरे के अनुसार समय बदला।"
+    "Updated for your camera.": "कैमरे के अनुसार समय बदला।",
+    "How it ends": "अंत कैसे होगा",
+    "Hear the next line": "अगला वाक्य सुनें"
   },
   "id": {
     "Hear the first line": "Dengar kalimat pertama",
@@ -447,7 +475,9 @@
     "We switched cameras to keep your film moving": "Kami mengganti kamera untuk melanjutkan syuting",
     "Taking a little longer.": "Perlu sedikit lebih lama.",
     "Your film is still being made.": "Film Anda masih dibuat.",
-    "Updated for your camera.": "Waktu disesuaikan dengan kamera Anda."
+    "Updated for your camera.": "Waktu disesuaikan dengan kamera Anda.",
+    "How it ends": "Bagaimana akhirnya",
+    "Hear the next line": "Dengarkan kalimat berikutnya"
   },
   "vi": {
     "Hear the first line": "Nghe câu đầu tiên",
@@ -477,7 +507,9 @@
     "We switched cameras to keep your film moving": "Đã đổi máy quay để tiếp tục",
     "Taking a little longer.": "Cần thêm một chút thời gian.",
     "Your film is still being made.": "Phim của bạn vẫn đang được làm.",
-    "Updated for your camera.": "Đã cập nhật theo máy quay."
+    "Updated for your camera.": "Đã cập nhật theo máy quay.",
+    "How it ends": "Câu chuyện kết thúc ra sao",
+    "Hear the next line": "Nghe câu tiếp theo"
   },
   "he": {
     "Hear the first line": "לשמוע את המשפט הראשון",
@@ -507,6 +539,8 @@
     "We switched cameras to keep your film moving": "החלפנו מצלמה כדי להמשיך לצלם את הסרט",
     "Taking a little longer.": "זה לוקח קצת יותר זמן.",
     "Your film is still being made.": "אנחנו עדיין עובדים על הסרט שלך.",
-    "Updated for your camera.": "הזמן עודכן בהתאם למצלמה."
+    "Updated for your camera.": "הזמן עודכן בהתאם למצלמה.",
+    "How it ends": "איך זה נגמר",
+    "Hear the next line": "האזינו למשפט הבא"
   }
 }

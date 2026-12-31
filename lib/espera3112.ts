@@ -3,6 +3,8 @@ import { RENDER_WAIT_MEASUREMENT } from './renderWaitCopy'
 
 type Release = 'off' | 'internal' | 'public'
 export const ESPERA_QUE_PRENDE_3112: Release = 'public'
+export const MEIO_DA_ESPERA_3112: Release = 'public'
+export const meioAtivo3112 = (internal = false) => esperaAtiva3112(internal, MEIO_DA_ESPERA_3112)
 export const esperaAtiva3112 = (internal: boolean, mode: Release = ESPERA_QUE_PRENDE_3112) =>
   mode === 'public' || (mode === 'internal' && internal)
 
@@ -124,7 +126,7 @@ export function retryNotice3112(storage: Pick<Storage, 'getItem' | 'setItem'>, i
   return true
 }
 
-export type Moment = 'portrait' | 'line' | 'scene2' | 'motion'
+export type Moment = 'portrait' | 'line' | 'scene2' | 'scene3' | 'line2' | 'ending' | 'motion'
 export function momento3112(second: number, photo: boolean, line: boolean, scene2: boolean, motion: boolean, ready: boolean): Moment | 'ready' | null {
   if (ready) return 'ready'
   if (motion) return 'motion'
@@ -156,4 +158,38 @@ export function primeiraFrase3112(voice: Historia2912): Line | null {
   const end = Math.min(words[words.length - 1].end, voice.palavras[words.length]?.start ?? Infinity, limit)
   if (!(end > first.start) || (end >= voice.duracao && words.length === voice.palavras.length)) return null
   return { start: first.start, end, words }
+}
+
+// Align both boundaries with the signed script before releasing a second cut.
+export function segundaFrase3112(voice: Historia2912, script: string): Line | null {
+  const sentences = script.trim().match(/^([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([\s\S]+)/u)
+  if (!sentences || !/[\p{L}\p{N}]/u.test(sentences[3])) return null
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  let start = 0, end = 0
+  for (const sentence of sentences.slice(1, 3)) {
+    const target = normalize(sentence)
+    if (!target) return null
+    start = end
+    let prefix = ''
+    while (prefix !== target) {
+      const w = voice.palavras[end++]
+      if (!w || !normalize(w.word)) return null
+      prefix += normalize(w.word)
+      if (!target.startsWith(prefix) || (prefix !== target && /[.!?…。！？؟।۔]/u.test(w.word))) return null
+    }
+  }
+  const words = voice.palavras.slice(start, end)
+  const next = voice.palavras[end]
+  if (!words.length || !next || voice.palavras[start - 1].end > words[0].start || words[words.length - 1].end > next.start) return null
+  const last = words[words.length - 1]
+  if (!/[.!?…。！？؟।۔]/u.test(last.word)) words[words.length - 1] = { ...last, word: last.word + sentences[2].slice(-1) }
+  return cortarFrase3112(voice, words)
+}
+
+export function cortarFrase3112(voice: Historia2912, palavras: Historia2912['palavras']) {
+  if (!palavras.length) return null
+  const start = palavras[0].start
+  const boundary = voice.cenas.find(s => s > start) ?? voice.duracao
+  const cut = primeiraFrase3112({ ...voice, palavras, cenas: [start, boundary] })
+  return cut && cut.words.length === palavras.length ? cut : null
 }

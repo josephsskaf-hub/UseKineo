@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadVerifiedCinematicClaim, verifyCinematicClaimRow } from '@/lib/cinematic/claim'
-import { esperaAtiva3112, primeiraFrase3112 } from '@/lib/espera3112'
+import { esperaAtiva3112, primeiraFrase3112, meioAtivo3112, segundaFrase3112 } from '@/lib/espera3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { OUVE_A_HISTORIA_2912, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto'
@@ -81,6 +81,7 @@ export async function historiaDoDono2912(db: SupabaseClient, secret: string, use
   }
   const cut = primeiraFrase3112(voice)
   if (!cut) return terminal()
-  return { ...voice, palavras: cut.words.map((w, i) => i === cut.words.length - 1
+  const segunda = meioAtivo3112(casa) ? segundaFrase3112(voice, script) : null
+  return { ...voice, ...(segunda ? { segunda: segunda.words } : {}), palavras: cut.words.map((w, i) => i === cut.words.length - 1
     ? { ...w, word: /[.!?…。！？؟۔।]/u.test(w.word) ? w.word : w.word + '…', end: cut.end } : w) }
 }

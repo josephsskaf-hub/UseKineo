@@ -11,6 +11,7 @@ const MAXIMO = 4
 export const OUVE_A_HISTORIA_2912 = 'casa' as 'off' | 'casa' | 'public'
 export type Historia2912 = {
   geracao: string; inicio: number; url: string; duracao: number
+  segunda?: { word: string; start: number; end: number }[]
   palavras: { word: string; start: number; end: number }[]
   cenas: number[] // segundo de entrada de cada cena, começando na 1
 }

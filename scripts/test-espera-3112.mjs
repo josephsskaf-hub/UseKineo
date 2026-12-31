@@ -57,7 +57,7 @@ function checkStage(path, surface) {
   assert.equal(bindings.length,1)
   const model=compile(read(core))
   const id='test'
-  const args={motorEspera:'standard',normalEspera:165,pendingFilm:true,stage:'starting',sent3112:id,
+  const args={internalWait3112:false,motorEspera:'standard',normalEspera:165,pendingFilm:true,stage:'starting',sent3112:id,
     structuredScriptRef:{current:'Approved script'},script:'Approved script',waiting:{id,start:10,models:[],retry:false},newWait:true,generationAttemptRef:{current:id},
     geracaoInicioRef:{current:10},duration:15,motor3112:model.motor3112,aiEngine:'seedance',phase:'generating',
     early3112:undefined,serverWatermark:null,recuperandoLongo:false,firstLook:{refilming:false},retry3112:null,historia2912:{voz:voice},voice}
@@ -212,6 +212,68 @@ function offline(path, deps={}, globals={}, text=read(path)) {
 const waitPath='app/api/film-preview/wait/route.ts', firstPath='app/api/film-preview/first/route.ts'
 const photosPath='lib/growth/fotosDaEspera2712.ts', previewPath='lib/preview3112.ts'
 const waitModel=compile(read(core))
+
+const storyPath3112='lib/storyboard3112.ts'
+const storyboard=text=>offline(storyPath3112,{'./scriptParser':{parseUserScript:narration=>({segments:[],narration})}}, {},text)
+function steps(api) {
+  for(const n of [3,5,9])for(const sound of [false,true])for(const photos of [[],[1],[2],[1,2]])for(const seen of [[],[2,3]]) {
+    const board=api.middleCards3112(Array.from({length:n},(_,i)=>i===n-1?'Behind the last door there was a secret.':'Beat '+(i+1)+' arrived.').join(' '))
+    const sequence=[]
+    let turn=0
+    const still=scene=>[scene===1?'portrait':'scene2',scene,photos.includes(scene)?scene:0]
+    for(let scene=3;scene<n;scene++){
+      if(seen.includes(scene-1))continue
+      sequence.push(['scene3',scene,0])
+      if(photos.length)sequence.push(still(photos[turn++%photos.length]))
+    }
+    if(sound)sequence.push(['line2',2,photos.includes(1)?1:0])
+    sequence.push(['ending',n,0])
+    while(sequence.length<24)sequence.push(still(1),still(2))
+    assert.equal(board.ending,'Behind the last door there\u2026')
+    let previous
+    for(let sec=0;sec<=600;sec++){
+      const pick=(motion,data=board)=>api.middleStep3112(sec,data,seen,sound,motion,photos.includes(1),photos.includes(2))
+      if(sec<97){assert.equal(pick(false),null);continue}
+      const step=pick(false), slot=Math.floor((sec-97)/22)
+      assert.ok(step)
+      assert.deepEqual(step,pick(false,JSON.parse(JSON.stringify(board))))
+      assert.equal(pick(true),null)
+      assert.deepEqual([step.moment,step.scene,step.photo],sequence[slot])
+      if(step.moment!=='line2')assert.equal(step.text,step.moment==='ending'?board.ending:board.cards[step.scene-1])
+      if((sec-97)%22===0)assert.notDeepEqual(step,previous)
+      previous=step
+      assert.ok(!step.text.includes('secret'))
+    }
+  }
+  for(const end of ['He won.','Gone.','A single bell rings.'])assert.ok(!api.middleCards3112('First. Next. '+end).ending.includes(end))
+}
+steps(storyboard(read(storyPath3112)))
+for(const [from,to] of [['seconds < 97','seconds < 98'],['/ 22','/ 21'],['!shown.includes(i)','true'],['slot % 2 === 1','false'],['text: cards[index], photo: 0','text: cards[index], photo: 1'],
+  ['Math.min(5,','Math.min(6,'],['if (next &&','if (false &&'],['|| motion','|| false'],['words.length - 1','words.length']]){
+  assert.throws(()=>steps(storyboard(read(storyPath3112).replace(from,to))),assert.AssertionError,from)
+}
+function cutProof(api){
+  const script='Nobody had ever seen that light. Until today. She opened it.'
+  const full={...voice,cenas:[0,4.5,6],palavras:[...voice.palavras,{word:'She',start:6,end:6.4}]}
+  const second=api.segundaFrase3112(full,script)
+  assert.deepEqual([second.start,second.end,second.words.map(w=>w.word)],[4.5,5.85,['Until','today.']])
+  assert.equal(api.segundaFrase3112(full,script.split(' She')[0]),null)
+  assert.equal(api.segundaFrase3112(full,script.replace('Until','Later')),null)
+  assert.equal(api.segundaFrase3112({...full,cenas:[0,4.5,5.4]},script),null)
+  for(const [i,k,v] of [[8,'start',5.6],[5,'end',4.8],[7,'end',11],[6,'word','Un.til']]){
+    const altered=structuredClone(full);altered.palavras[i][k]=v
+    assert.equal(api.segundaFrase3112(altered,script),null)
+  }
+}
+cutProof(waitModel)
+for(const from of ['voice.palavras[start - 1].end > words[0].start','words[words.length - 1].end > next.start']){
+  assert.throws(()=>cutProof(compile(read(core).replace(from,'false'))),assert.AssertionError)
+}
+for(const path of ['lib/analytics.ts','app/api/events/route.ts'])assert.ok(read(path).includes("'scene2', 'scene3', 'line2', 'ending'"))
+assert.equal(waitModel.meioAtivo3112(false),true)
+const house=compile(read(core).replace("MEIO_DA_ESPERA_3112: Release = 'public'","MEIO_DA_ESPERA_3112: Release = 'internal'"))
+assert.ok(house.meioAtivo3112(true)&&!house.meioAtivo3112(false))
+console.log('Middle 0-600, second cut, flags and 11 mutants OK')
 const example=waitModel.tick3112({elapsed:0,target:null},0,180,0,'omni')
 for(const at of [0,60,150,195]){
   const clocks=['normal','retry','switch'].map(kind=>{
@@ -227,12 +289,12 @@ const {renderToStaticMarkup}=await import('react-dom/server')
 const stagePath='components/premiere/Premiere.tsx', viewPath='components/fluxoA/Espera3112.tsx'
 const globals={React:react}
 const view=offline(viewPath,{react,'@/lib/espera3112':waitModel,'./useFluxoCopy':{useFluxoCopy:()=>s=>s},
-  '@/lib/storyboard3112':{storyboard3112:()=>['Opening']}},globals)
+  '@/lib/storyboard3112':{...storyboard(read(storyPath3112))}},globals)
 function proofStage(surface,text) {
   const {PremiereStage}=offline(stagePath,{react,'@/components/fluxoA/Espera3112':view},globals,text)
   for (const checkedClip of [undefined,'#approved']) {
     const html=renderToStaticMarkup(react.createElement(PremiereStage,{surface,layout:'fluxo',notify:false,
-      items:[{status:'ready',url:'#unchecked'}],wait3112:{id:'stage',duration:15,motor:'omni',checkedClip}}))
+      items:[{status:'ready',url:'#unchecked'}],wait3112:{id:'stage',script:'Opening.',duration:15,motor:'omni',checkedClip}}))
     assert.ok(!html.includes('#unchecked'))
     assert.equal(html.includes('First look'),!!checkedClip)
     assert.equal(html.includes('<video'),!!checkedClip)
@@ -297,9 +359,9 @@ for(const [from,to] of [["v.veredito === 'limpo'",'true'],['remaining() > 0','tr
 const {stream3112,readCompose3112}=offline(previewPath)
 function markProof(text) {
   const {Espera3112}=offline(viewPath,{react,'@/lib/espera3112':waitModel,'./useFluxoCopy':{useFluxoCopy:()=>s=>s},
-    '@/lib/storyboard3112':{storyboard3112:()=>['Opening']}},globals,text)
+    '@/lib/storyboard3112':{...storyboard(read(storyPath3112))}},globals,text)
   for(const watermark of [undefined,true,false]){
-    const wait={id:'marked',duration:15,motor:'standard',checkedClip:'one',markWidth:1600,markY:'6%',watermark}
+    const wait={id:'marked',script:'Opening.',duration:15,motor:'standard',checkedClip:'one',markWidth:1600,markY:'6%',watermark}
     const html=renderToStaticMarkup(react.createElement(Espera3112,{wait,surface:'film',photos:[]}))
     assert.ok(html.includes('<video'))
     assert.equal(html.includes('usekineo.com/free'),watermark!==false)
@@ -389,7 +451,7 @@ const storyPath='lib/ouveHistoriaServer2912.ts'
 const narration=Object.fromEntries(['cinematic/claim','vozDoFilmeCurto','narration/generoDoNarrador0112','textLanguage','scriptParser','vozGemini2212','kling4TrialScript','vozDoFilmeLongo2612','audioNoCliqueServer','compose'].map(name=>['@/lib/'+name,load('@/lib/'+name)]))
 function signed(kind,duration) {
   const ids=duration===15&&kind!=='pair'?['one']:['one','two'], models=ids.map(()=>'seedance'), urls=ids.map(()=>null)
-  const r={quality:'cinematic_ai',generationId:id,voiceover_script:words.join(' '),language:'en',verbatim:true,
+  const r={quality:'cinematic_ai',generationId:id,voiceover_script:words.join(' ')+(kind==='pair'?' She opened it.':''),language:'en',verbatim:true,
     ...(kind==='long'?{}:{narration_voice:{vertical:null,speed_factor:1}}),kids_cartoon:kind==='cartoon',
     ...(kind==='dialogue'?{kling4_trial:{fala_2511:true}}:{}),fal_request_ids:ids,fal_models:models,clip_word_starts:[0],duration}
   const a={claimId:signing.cinematicClaimId(uid,id),userId:uid,generationId:id,fingerprint:signing.cinematicValueHash({}),creditCost:1,
@@ -506,7 +568,7 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
   deps['@/lib/growth/fotosDaEspera2712']=lib
   deps['@/lib/ouveHistoriaServer2912']=offline(storyPath,{...narration,...deps,
     '@/lib/compose':{...narration['@/lib/compose'],lookupCachedVoiceover:async key=>voiceAt&&now>=voiceAt*1000?
-      {words:voice.palavras,audioDuration:9,voiceoverUrl:'https://offline.invalid/voiceovers/cache/'+key+'.mp3'}:null}},env,story)
+      {words:kind==='pair'?[...voice.palavras,{word:'She',start:6,end:6.5},{word:'opened',start:6.6,end:7.1},{word:'it.',start:7.2,end:7.6}]:voice.palavras,audioDuration:9,voiceoverUrl:'https://offline.invalid/voiceovers/cache/'+key+'.mp3'}:null}},env,story)
   const first=offline(firstPath,deps,env,active||source===read(photosPath)?read(firstPath):baseline(firstPath))
   if(active){
     if(warm){await get('?motor=standard&duration=90');queries=0}
@@ -552,6 +614,8 @@ async function reads([kind,duration,clip,voiceAt],active,{source=read(photosPath
     assert.equal(queries,before,kind+' no read on reload')
     assert.equal(replay?.geracao,voiceAt?id:undefined)
     if(voiceAt)assert.equal(replay.palavras.at(-1).word,'light.')
+    if(kind==='pair')assert.deepEqual(replay.segunda?.map(w=>w.word),['Until','today.'])
+    else assert.equal(replay?.segunda,undefined)
   }
   if(active){
     assert.equal(heard,Number(!!voiceAt),kind+' voice')
@@ -585,11 +649,13 @@ const modules = {
   '@/components/KineoBolt':'components/KineoBolt.tsx', './useFluxoCopy':'components/fluxoA/useFluxoCopy.ts',
   './Palco':'components/fluxoA/Palco.tsx', '@/components/fluxoA/Espera':'components/fluxoA/Espera.tsx',
   '@/components/fluxoA/Espera3112':'components/fluxoA/Espera3112.tsx',
+  wrongCaption:viewPath,
   ...(compare?{previous:stagePath}:{}),
+  ...((process.argv.includes('--main')||process.argv.includes('--meio'))?{mainView:viewPath}:{}),
   film:'components/fluxoA/FilmeReal.tsx', premiere:'components/premiere/Premiere.tsx',
 }
 const bundle = Object.entries(modules).map(([key,path]) => 'M[' + JSON.stringify(key) + ']={};((exports,require)=>{' +
-  code(path, key==='previous'?baseline(path):read(path)) + '\n})(M[' + JSON.stringify(key) + '],k=>M[k]||{});').join('\n')
+  code(path, key==='wrongCaption'?read(path).replace('board?.cards[photo.cena === 2 ? 1 : 0]','board?.cards[2]'):key==='previous'?baseline(path):key==='mainView'?execFileSync('git',['show','2213af569:'+path],{encoding:'utf8',windowsHide:true}):read(path)) + '\n})(M[' + JSON.stringify(key) + '],k=>M[k]||{});').join('\n')
 const dir = resolve('scripts/.obra-local/espera3112')
 mkdirSync(dir,{recursive:true})
 const css = ['app/recreate/recreate.css','components/create/create.css','components/create/caixa-nova.css',
@@ -628,7 +694,8 @@ function screen(voice, pics, mode) {
   const {TopoDoFilme,SalaDoFilme}=M.film
   const {useNormal3112,useReadyTitle3112}=M['@/components/fluxoA/Espera3112']
   M['@/lib/analytics'].trackClosedEvent=async(n,d)=>events.push({n,...d})
-  function App({surface,duration,done,retry,before,photo,sound,second,clipAt,unchecked,motor='standard'}) {
+  const story='[Pexels: robot] Nobody had ever seen that light. [Pexels: signal] A signal came from the hills. [Pexels: sky] A small light crosses the sky. [Pexels: glass] Something stirs beneath the glass. [Pexels: door] When the door opens, the robot discovers the answer.'
+  function App({sample,scriptText,surface,duration,done,retry,before,photo,sound,second,clipAt,unchecked,motor='standard'}) {
     useReadyTitle3112(done)
     const measured=useNormal3112(!done&&!before,motor,duration,'test-'+motor)
     const script=surface==='film'
@@ -643,7 +710,7 @@ function screen(voice, pics, mode) {
       now:now<65?{text:'Waiting for confirmation'}:null,
       footnote:now<65?'Keep this tab open until we confirm your film request.':undefined,
       wait:'3–5 min left',status:now<65?'Getting your scenes ready to film':'Filming your scenes',desfocarPrevia:surface==='film',
-      wait3112:before?undefined:{id:'test',start:base,duration,retry,motor,normal:mode==='test'?measured:165,script,pending:now<65,sent:now>=8,voice:sound&&now>=43?voice:null,checkedClip:moving&&!unchecked?'#clip':undefined}})
+      wait3112:before?undefined:{id:'test',start:base,duration,retry,motor,normal:mode==='test'?measured:320,script:scriptText||script,pending:now<65,sent:now>=8,voice:sound&&now>=43?(sample||voice):null,checkedClip:moving&&!unchecked?'#clip':undefined}})
     return surface==='film'?h('main',{'data-fluxo-a-filme':'filming',className:'fluxo-filme render-workspace'},
       h(TopoDoFilme,{passo:'Filming'}),h('section',{className:'gv-card render-workspace-primary'},h(SalaDoFilme,{capa:one},stage)))
       : h(M['./Palco'].Palco,{tela:'filming',dados:{'data-create-shell':'cartoon'}},
@@ -661,8 +728,7 @@ function screen(voice, pics, mode) {
     now=sec
     flushSync(()=>{for(const tick of ticks)tick()
       root.render(h(App,{surface:'film',duration:15,sound:true,photo:true,second:true,clipAt:100,...options}))})
-    const photoEl=get('.ew-photo[hidden] img')
-    if(photoEl)flushSync(()=>photoEl.dispatchEvent(new Event('load')))
+    for(const photoEl of host.querySelectorAll('.ew-photo[hidden] img'))flushSync(()=>photoEl.dispatchEvent(new Event('load')))
     if(started){const v=started;started=null;flushSync(()=>v.dispatchEvent(new Event('playing')))}
   }
   function reset(){flushSync(()=>root.render(null));sessionStorage.clear();Object.keys(localStorage).filter(k=>k.startsWith('kineo:retry:test:')).forEach(k=>localStorage.removeItem(k));events=[];hidden=false}
@@ -693,7 +759,7 @@ function screen(voice, pics, mode) {
           }
           if(i>=230)check(get('#finished')&&document.title==='▶ Your film is ready','ready')
         }
-        check(events.filter(e=>e.n==='espera_momento_visto').length===4,'impressions '+JSON.stringify(events))
+        check(events.filter(e=>e.n==='espera_momento_visto').length===5,'impressions '+JSON.stringify(events))
         check(!cuts.length&&!playing,'unsolicited audio')
         check(events.some(e=>e.moment==='portrait'&&e.seconds===30&&e.surface===surface),'photo')
       }
@@ -720,7 +786,7 @@ function screen(voice, pics, mode) {
     sessionStorage.setItem(cachedKey('second'),'{}')
     mount('second',true)
     check(!sessionStorage.getItem(cachedKey('second')),'discard finished film')
-    reset();show(32);flushSync(()=>get('.ew-photo img').dispatchEvent(new Event('error')))
+    reset();show(32); flushSync(()=>get('.ew-photo img').dispatchEvent(new Event('error')))
     check(!get('.ew-photo img'),'expired photo')
     reset();show(50);click('Hear the first line');await new Promise(r=>setTimeout(r,5))
     check(host.textContent.includes('Nobody')&&!host.textContent.includes('Until')&&cuts.at(-1)[2]===4.35,'cut')
@@ -766,6 +832,77 @@ function screen(voice, pics, mode) {
         check(host.innerHTML===html&&n===requests,'unchanged '+surface)
       }
     }
+    const cutVoice={...voice,cenas:[0,4.5,6],segunda:voice.palavras.slice(6)}
+    const late={clipAt:900,sample:cutVoice,scriptText:story}
+    function captionMatches(surface){
+      const src=get('.ew-photo:not([hidden]) img')?.src
+      return get('.ew-caption')?.textContent===['Nobody had ever seen that light.','A signal came from the hills.'][pics[surface].indexOf(src)]
+    }
+    const view=M['@/components/fluxoA/Espera3112'],correct=view.Espera3112
+    view.Espera3112=M.wrongCaption.Espera3112
+    reset();show(119,late)
+    check(get('.ew-caption')?.textContent==='A small light crosses the sky.'&&!captionMatches('film'),'caption mutant survived')
+    view.Espera3112=correct
+    for(const surface of ['film','cartoon']){
+      reset()
+      const at=sec=>show(sec,{...late,surface})
+      for(const [sec,title,image,bars] of [[75,'Scene 2, coming up',2],[97,'Scene 3',0,3],[119,'Scene 1',1],[141,'Scene 4',0,4],
+        [163,'Scene 2',2],[185,'Camera rolling',1],[207,'How it ends',0,5],[229,'Scene 1',1],[251,'Scene 2',2]]){
+        at(sec)
+        check(get('h1').textContent===title,'step '+title)
+        const visible=get('.ew-photo:not([hidden]) img')?.src
+        check(visible===(image?pics[surface][image-1]:undefined),'wrong image')
+        if(bars)check(host.querySelectorAll('.ew-story b').length===5&&host.querySelectorAll('.ew-story b[data-lit]').length===bars,'progress')
+        if(sec===185)check(get('.ew-action button')&&!get('.ew-caption')&&!host.textContent.includes('Scene 2'),'next voice')
+        if(sec>=97&&sec!==185&&image)check(captionMatches(surface),'caption')
+        const count=events.length
+        flushSync(()=>root.render(null));at(sec+1)
+        check(get('h1').textContent===title&&events.length===count&&get('.ew-photo:not([hidden]) img')?.src===visible,'same step on reload')
+      }
+      for(const name of ['line2','ending'])check(events.filter(e=>e.moment===name).length===1,name+' once')
+      check(events.filter(e=>e.moment==='scene3').length===1,'scene impression once')
+      reset();at(97);visibility(true,102);at(150);visibility(false,180)
+      check(get('h1').textContent==='Scene 3'&&!events.some(e=>e.moment==='line2'),'hidden step')
+      at(197);check(get('h1').textContent==='Scene 1','visible seconds')
+      reset();at(206);click('Hear the next line');await new Promise(r=>setTimeout(r,5))
+      at(208);check(get('.ew-sub')?.textContent.includes('Until')&&cuts.at(-1)[1]===4.5,'second only')
+      check(events.filter(e=>e.moment==='line2'&&e.n==='espera_momento_tocado').length===1,'line2 tap')
+      show(209,{...late,surface,clipAt:209})
+      check(get('video')&&!playing,'motion during line2')
+      reset();at(106);show(107,{...late,surface,clipAt:107})
+      check(get('video')&&!get('.ew-caption'),'motion during scene')
+      reset();at(74);click('Hear the first line');await new Promise(r=>setTimeout(r,5))
+      at(76);check(get('.ew-sub')?.textContent.includes('Nobody'),'held first')
+      flushSync(()=>latest.onended());check(get('h1').textContent==='Scene 2, coming up','after held')
+      at(185);const total=requests;click('Hear the next line');await new Promise(r=>setTimeout(r,5))
+      check(requests===total&&playing,'reuse audio')
+      show(186,{...late,surface,done:true});check(!playing,'ready during line2')
+    }
+    reset();show(80,late);show(100,late);show(120,late);show(208,late)
+    check(!host.textContent.includes('the answer')&&host.textContent.includes('When the door opens, the…'),'teaser')
+    reset();show(97,{...late,photo:false,second:false})
+    check(get('.ew-story p')?.textContent==='A small light crosses the sky.','no photos')
+    for(const [photo,second] of [[false,false],[true,false],[false,true],[true,true]]){
+      reset()
+      const config={...late,photo,second,sound:false}
+      const end=photo||second?185:141
+      for(let sec=97;sec<=end+88;sec+=22){
+        show(sec,config)
+        const img=get('.ew-photo:not([hidden]) img')
+        check(!get('.ew-action button')&&(img?captionMatches('film'):!!get('.ew-story')),'silent scene')
+        if(sec===end)check(get('h1').textContent==='How it ends'&&!img,'silent ending')
+      }
+    }
+    if(M.mainView) {
+      const module=M['@/components/fluxoA/Espera3112'], original=module.Espera3112, policy=M['@/lib/espera3112']
+      policy.MEIO_DA_ESPERA_3112='off'
+      for(const surface of ['film','cartoon'])for(const sec of [10,32,50,75,97,119,141,163,207,600]){
+        reset();module.Espera3112=M.mainView.Espera3112;show(sec,{...late,surface});const html=host.innerHTML
+        reset();module.Espera3112=original;show(sec,{...late,surface})
+        check(host.innerHTML===html,'off vs main '+surface)
+      }
+      policy.MEIO_DA_ESPERA_3112='public'
+    }
     // Use the browser's native offline audio graph. Mark the next sentence
     // with a different sample value so that even a single leaked sample fails.
     reset()
@@ -793,6 +930,54 @@ function screen(voice, pics, mode) {
     const rendered=(await render).getChannelData(0)
     check(rendered[hz]===.25&&rendered.slice(Math.ceil(4.35*hz)).every(v=>v===0),'offline cut')
     document.body.innerHTML='<b>WAIT_OK</b>'
+  }
+  if(mode[0]==='middle'){
+    const [,width,height,capture,offset]=mode
+    const extra='[Pexels: stairs] A spiral staircase unfolds. [Pexels: tunnel] The signal grows louder underground. [Pexels: key] A silver key turns by itself. [Pexels: silence] Suddenly, the signal stops. '
+    const scriptText=capture===15?story.slice(0,story.indexOf('[Pexels: sky]'))+story.slice(story.indexOf('[Pexels: door]'))
+      :capture===60?story.replace('[Pexels: door]',extra+'[Pexels: door]'):story
+    const late={clipAt:900,sample:{...voice,cenas:[0,4.5,6],segunda:voice.palavras.slice(6)},scriptText,duration:capture||30}
+    const frames=[]
+    const head=document.head.innerHTML
+    const viewport=document.createElement('iframe')
+    viewport.style='position:absolute;left:0;top:0;width:'+width+'px;height:'+height+'px;border:none'
+    document.body.appendChild(viewport)
+    const doc=viewport.contentDocument
+    doc.open();doc.write('<!doctype html>'+head+'<body><div id="app"></div>');doc.close()
+    const module=M['@/components/fluxoA/Espera3112'], original=module.Espera3112
+    for(const surface of capture?['film']:['film','cartoon'])for(const lang of capture?['en']:['en','ar']){
+      window.locale=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'
+      let previous
+      const times=Array.from({length:6},(_,i)=>offset+i===0?97:75+(offset+i-1)*22)
+      for(const sec of capture?times:[97,119,141,163,185,207,229,251]){
+        const old=capture&&!offset&&!frames.length
+        module.Espera3112=old?M.mainView.Espera3112:original
+        reset()
+        show(sec,{...late,surface})
+        if(!capture){
+          doc.documentElement.dir=document.documentElement.dir
+          doc.getElementById('app').innerHTML=host.innerHTML
+          const bounds=s=>doc.querySelector(s).getBoundingClientRect()
+          const rects=['.ew-frame','.ew-action','.ew-time','h1'].map(s=>{const r=bounds(s);return [Math.round(r.top+r.height/2),Math.round(r.left+r.width/2)]})
+          check(!previous||JSON.stringify(previous)===JSON.stringify(rects),'layout moved '+width+' '+surface+' '+JSON.stringify([previous,rects]))
+          previous=rects
+          check(viewport.contentWindow.innerWidth===width&&bounds('.ew-frame').right<=width+1&&bounds('.ew-frame').left>=-1,'width '+innerWidth)
+          const c=get('.ew-action button')
+          if(c)check(bounds('.ew-action button').width<=bounds('.ew-action').width+1&&bounds('.ew-action button').bottom<=bounds('.ew-note').top+1,'button overflow')
+          if(lang==='ar'&&sec===207)check(get('h1').textContent==='كيف تنتهي القصة','Arabic title')
+        }else frames.push(host.innerHTML)
+      }
+    }
+    if(!capture){document.body.innerHTML='<b>WAIT_OK</b>';return}
+    document.body.innerHTML=''
+    document.body.style='display:grid;grid-template-columns:repeat(2,'+width+'px)'
+    for(const html of frames){
+      const frame=document.createElement('iframe')
+      frame.style='display:block;width:'+width+'px;height:'+height+'px;border:none'
+      frame.srcdoc='<!doctype html>'+head+'<body><div id="app">'+html+'</div>'
+      document.body.appendChild(frame)
+    }
+    return
   }
   if(mode==='test'){run().catch(e=>{document.body.textContent='WAIT_ERROR '+e.stack});return}
   const [width,height]=mode
@@ -837,7 +1022,7 @@ const init = {
 const edge=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 function browser(mode,width,height,output) {
   const html=base+'<body><div id="app"></div>'+libs+'<script>window.onerror=(m)=>{document.body.textContent="WAIT_ERROR "+m};const M=Object.assign('+JSON.stringify(init)+',{' +
-    "react:React,'next/link':'a','@/lib/ui/useTextosCriacao':{useTextosCriacao:()=>null},'@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en',useUiCopy:()=>s=>s},"+
+    "react:React,'next/link':'a','@/lib/ui/useTextosCriacao':{useTextosCriacao:()=>null},'@/components/InterfaceLanguage':{useInterfaceLanguage:()=> window.locale||'en',useUiCopy:()=>s=>s},"+
     "'@/lib/analytics':{trackEvent:async()=>{}},'@/lib/siteNovoContext':{useSiteNovoActive:()=>false},'@/components/homeZero/emCena':{useMovimento:()=>true},"+
     "'./luz':{useLuzDoFilme:()=>'#ff934e'},'./EsperaPerguntas0511':()=>null});"+bundle+'\n;('+screen.toString()+')('+JSON.stringify(voice)+','+JSON.stringify(pics)+','+JSON.stringify(mode)+')</script>'
   writeFileSync(dir+'/stage.html',html)
@@ -850,10 +1035,43 @@ function browser(mode,width,height,output) {
   assert.equal(result.status,0,[result.error?.message,result.stderr?.slice(-400)].join(' '))
   if(!output)assert.ok(result.stdout.includes('<body><b>WAIT_OK</b>'),result.stdout.split('<body>').at(-1).slice(0,720)||result.stderr?.slice(-400))
 }
+function middleSheet() {
+  const target='docs/obra-meio-3112'
+  mkdirSync(target,{recursive:true})
+  const images=[]
+  for(const [w,h] of [[390,844],[1568,900]]){
+    images.push('<section id="w'+w+'"><h2>'+w+' &times; '+h+'</h2>')
+    for(const duration of [15,60]){
+      const scenes=duration===15?3:9
+      const labels=['Antes','Segunda foto']
+      for(let i=3;i<scenes;i++)labels.push('Cena '+i,i%2?'Retrato':'Segunda foto')
+      labels.push('Segunda fala','Come&ccedil;o do final','Retrato','Segunda foto')
+      images.push('<h3>'+duration+' s &middot; '+scenes+' cenas</h3><div class="grid">')
+      for(let start=0;start<labels.length;start+=6){
+        const file=dir+'/middle-'+w+'-'+duration+'-'+start+'.png'
+        browser(['middle',w,h,duration,start],2*w,h*3,file)
+        const bytes=readFileSync(file), cls='f'+w+'-'+duration+'-'+start
+        assert.equal(bytes.readUInt32BE(16),2*w);assert.equal(bytes.readUInt32BE(20),h*3)
+        images.push('<style>.'+cls+'{background-image:url(data:image/png;base64,'+bytes.toString('base64')+')}</style>')
+        labels.slice(start,start+6).forEach((label,i)=>{
+          const sec=start+i?75+(start+i-1)*22:97
+          images.push('<figure><figcaption>'+sec+' s &middot; '+label+'</figcaption><div class="'+cls+'" style="aspect-ratio:'+w+'/'+h+';background-position:'+(i%2)*100+'% '+Math.floor(i/2)*50+'%"></div></figure>')
+        })
+      }
+      images.push('</div>')
+    }
+    images.push('</section>')
+  }
+  writeFileSync(target+'/index.html','<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kineo | Meio da espera</title><style>body{background:#09090b;color:#eee;margin:4vw auto;max-width:1660px;padding:0 3vw;font:16px system-ui}h1{font-size:clamp(32px,5vw,68px);letter-spacing:-.05em;margin:0}p{color:#ccc}a,figcaption{color:#ff984f;font-weight:700}section{margin:42px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}#w390 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}figure{margin:0}figcaption{padding:12px 0}figure div{background-size:200% 300%;border:1px solid #38383b;border-radius:12px}@media(max-width:800px){.grid,#w390 .grid{grid-template-columns:1fr}}</style><h1>Meio da espera</h1><p>Filmes de 15 e 60 segundos. Dois primeiros quadros por filme para comparar a espera anterior e a segunda foto. Depois, um passo a cada 22 segundos.</p><a href="#w390">Celular</a> · <a href="#w1568">Computador</a>'+images.join('')+'</html>')
+}
 if(process.argv.includes('--gallery')) gallery()
 else if(!existsSync(edge)) console.log('PULEI: sem navegador')
 else if(!process.argv.includes('--photos')) {
   browser('test',390,844)
+  for(const [w,h] of [[320,700],[390,844],[768,1024],[1568,900]]){
+    browser(['middle',w,h,false],w,h);console.log('Layout and RTL',w,'OK')
+  }
+  if(process.argv.includes('--meio'))middleSheet()
   if(compare)console.log('Off: 10 DOM snapshots and read counts match 2dcfe52eb')
   console.log('Film + Cartoon: React, visibility, reload, sound, delivery, events OK')
 } else {
