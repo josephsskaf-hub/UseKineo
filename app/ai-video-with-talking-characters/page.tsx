@@ -1,175 +1,129 @@
-// #289 — KINEO-SEO-FALA-2026-08-23. Página de intenção alta para o cluster
-// Narrated character films. MiniMax H3 is no longer offered.
-// Nenhuma promessa que o produto não entregue hoje.
-import { STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 import type { Metadata } from 'next'
-import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
-import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { TRIAL_CREDITS_SHOWN, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { STARTER_MONTH } from '@/lib/marketingPrice'
-import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
+import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
+import { TRIAL_CREDITS_SHOWN, creditCostForDuration } from '@/lib/credits/vitrine2701'
+import { FREE_FILM_POLICY, PAISES_FILME_GRATIS } from '@/lib/freeFilmPolicy'
+import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
 
-const BASE = 'https://www.usekineo.com'
-const INTENT_CAMPAIGN = 'seo_talking_characters'
-const STANDARD_60_CREDITS = creditCostForDuration('cinematic_ai', true, 60)
-const TALKING_CHARACTERS_SIGNUP_HREF = buildEngineLandingSignupHref({ engine: 'seedance', campaign: INTENT_CAMPAIGN })
+const TITLE = 'Make two cartoon characters talk to each other'
+const URL = 'https://www.usekineo.com/ai-video-with-talking-characters'
+const DESCRIPTION = 'Write a scene for two cartoon animals or objects. Make a 15-second vertical video in English with a different voice for each character.'
+const COST = creditCostForDuration('cinematic_ai', true, 15)
+const EXAMPLE = 'A tired gray cat and a cheeky brown mouse argue about who pays the rent this month.'
+const IDEAS = [
+  'A fox and an owl argue about who gets the night shift.',
+  'A toaster and a kettle argue about who woke everyone up.',
+  'A penguin asks a fridge why it feels so warm inside.',
+]
 
-export const metadata: Metadata = {
-  title: 'AI Character Videos With Narration | Kineo',
-  description:
-    'Turn a character and a script into a narrated film. Check how Standard handles dialogue and what a 60-second film costs.',
-  alternates: { canonical: `${BASE}/ai-video-with-talking-characters` },
-  openGraph: {
-    title: 'Make a narrated character film',
-    description:
-      'Give your character a goal and tell the story with scenes, narration and captions.',
-    url: `${BASE}/ai-video-with-talking-characters`,
-    type: 'website',
-    images: [{ url: `${BASE}/og-image.png`, width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Make a narrated character film | Kineo',
-    description: 'Turn one script into a narrated character film.',
-    images: [`${BASE}/og-image.png`],
-  },
+type Film = { src: string; poster: string; title: string; caption: string }
+// Only enable the new film after the owner approves it for publication.
+const FILME_DO_GATO_3012: Film | null = null
+const film: Film = FILME_DO_GATO_3012 ?? {
+  src: trechoDaIdeia('lumi'), poster: capaDaIdeia('lumi'), title: 'Lumi and the lantern',
+  caption: 'Cartoon style sample. This clip shows Lumi’s story without a conversation.',
 }
 
-const HOW: { n: string; t: string; d: string }[] = [
-  { n: '1', t: 'Introduce your character', d: 'Name the character and describe one thing they want.' },
-  { n: '2', t: 'Write for a narrator', d: 'Give each scene one visible action. Let the voice explain why it matters.' },
-  { n: '3', t: 'Review and create', d: 'Check your script, format and credit estimate before making the film.' },
+export const metadata: Metadata = {
+  title: TITLE, description: DESCRIPTION, alternates: { canonical: URL },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: URL, type: 'website', images: [film.poster] },
+  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: [film.poster] },
+}
+
+const regions = new Intl.DisplayNames(['en'], { type: 'region' })
+const countries = PAISES_FILME_GRATIS.map(code => regions.of(code) ?? code).sort().join(', ')
+const FAQ = [
+  { q: 'How do I make two animals talk in an AI video?', a: 'Name both animals and give them one thing to disagree about. Edit the cat and mouse story above, then open the Film editor. Cartoon and Characters talk are already selected.' },
+  { q: 'Can each character have a different voice?', a: 'Yes. With Characters talk, each speaker gets a different voice. Play the film back to check who says each line and how the mouths move.' },
+  { q: 'How long is the video?', a: 'You get a 15-second vertical film. Longer films use a narrator.' },
+  { q: 'Which languages can the characters speak?', a: 'English only. Write your idea in English. Other languages use a narrator.' },
+  { q: 'Is the first one free?', a: TRIAL_CREDITS_SHOWN >= COST
+    ? `Eligible new accounts${FREE_FILM_POLICY === 'pais_rico' ? ' in supported countries' : ''} get ${TRIAL_CREDITS_SHOWN} trial credits. That covers one 15-second Standard film with a watermark if you have at least ${COST} credits left.`
+    : `A 15-second Standard film costs ${COST} credits. The ${TRIAL_CREDITS_SHOWN} trial credits do not cover it.` },
+  { q: 'Can people talk too?', a: 'You can try cartoon adults or choose Realistic for up to two adults. Dialogue between people can fail, especially in family scenes. Animals and objects work more reliably.' },
 ]
 
-const WHY: { t: string; d: string }[] = [
-  { t: 'Start with an action', d: 'A fox hiding a letter gives the viewer a question to follow.' },
-  { t: 'Add a reason', d: 'The narrator reveals that the letter is a birthday surprise.' },
-  { t: 'Finish with a reveal', d: 'Show the friend finding the letter.' },
-]
-
-const ENGINES: { name: string; credits: string; d: string }[] = [
-  { name: "Standard", credits: `${STANDARD_60_CREDITS} credits / 60s`, d: `Standard uses ${STANDARD_FILM_ROUTE}.` },
-]
-
-const FAQ: { q: string; a: string }[] = [
-  { q: 'Can I make a character speak on camera?', a: 'Standard creates narrated scenes. It does not guarantee lip sync or a separate voice for each character.' },
-  { q: 'Can I choose MiniMax H3?', a: 'MiniMax H3 is no longer available for new films. You may see its label on older examples.' },
-  { q: 'How much does it cost?', a: `A 60-second Standard film costs ${STANDARD_60_CREDITS} credits. Eligible accounts receive ${TRIAL_CREDITS_SHOWN} trial credits. These do not cover a full 60-second Standard film. Paid plans start at ${STARTER_MONTH}. Check the credit estimate before submitting.` },
-]
+const css = `
+.talk-page{background:radial-gradient(ellipse 1100px 650px at 0 0,#12233b,transparent 72%),#090e16;color:#edf3fc;--kpl-text:#edf3fc;--kpl-bg:#090e16;--kpl-border:#3b4f6b;font:16px/1.55 var(--font-sans,Arial),sans-serif;color-scheme:dark}
+.talk-page *{box-sizing:border-box}
+.talk-wrap{max-width:1024px;margin:auto;padding:24px clamp(16px,4vw,40px) 64px}
+.talk-wrap a{color:#91bcff;text-underline-offset:4px}
+.talk-wrap nav{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
+.talk-wrap nav a:first-child{font-size:23px;font-weight:800;letter-spacing:-.05em;color:inherit;text-decoration:none}
+.talk-hero{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:clamp(24px,5vw,64px);align-items:center;margin:48px 0}
+.talk-wrap h1,.talk-wrap h2,.talk-wrap h3,.talk-wrap p,.talk-wrap figure{margin:0}
+.talk-wrap h1{font-size:clamp(32px,4.3vw,56px);letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
+.talk-wrap h2{font-size:26px;letter-spacing:-.03em;line-height:1.25;margin-bottom:16px}
+.talk-wrap h3{font-size:17px;line-height:1.4;margin-bottom:6px}
+.talk-wrap p,.talk-wrap li,.talk-wrap figcaption{color:#bccbe0}
+.talk-hero p{margin:14px 0 22px}
+.talk-hero form{border:1px solid #324966;border-radius:20px;background:#111b29;padding:clamp(12px,2vw,22px);box-shadow:0 12px 42px #0002}
+.talk-hero textarea{resize:vertical;line-height:1.5!important}
+.talk-settings,.talk-ideas{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;align-items:center}
+.talk-settings{padding:4px 0 10px;color:#d3deed}
+.talk-settings strong{color:#92c1ff}
+.talk-hero button[type=submit]{width:100%;min-height:48px!important;background:#8abaff!important;color:#071a34!important}
+.talk-hero button:hover{filter:brightness(1.12)}
+.talk-ideas{margin-top:10px;gap:0}
+.talk-ideas>strong{color:#a8b8ce}
+.talk-ideas button{background:none;color:#c9dbf5;text-align:left;border:none;border-bottom:1px solid #2a3b52;width:100%;font:inherit;line-height:1.4;cursor:pointer;min-height:44px;padding:10px 0;display:flex;gap:10px;align-items:center}
+.talk-ideas button:last-child{border:0}
+.talk-ideas button:before{content:'↖';font-size:18px;color:#91bcff}
+.talk-ideas button[aria-pressed=true]{color:#91bcff}
+.talk-wrap video{display:block;width:100%;height:auto;aspect-ratio:9/16;border:1px solid #324966;background:#080c12;border-radius:18px}
+.talk-wrap figcaption{font-size:14px;margin-top:10px}
+.talk-wrap figcaption strong{display:block;color:#edf3fc;font-size:16px}
+.talk-info{border-top:1px solid #2a3b52;padding:32px 0;max-width:760px}
+.talk-info ul{padding-left:20px;margin:0}
+.talk-info li{margin-bottom:8px}
+.talk-info li::marker,.talk-info summary{color:#91bcff}
+.talk-info summary{cursor:pointer;padding:12px 0}
+.talk-info article{margin-top:22px}
+@media(max-width:720px){.talk-hero{grid-template-columns:minmax(0,1fr);margin:28px 0;gap:24px}.talk-hero figure{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:16px}.talk-hero p{margin:12px 0 16px}.talk-wrap{padding-top:16px}}
+`
 
 export default function TalkingCharactersPage() {
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  const schema = {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: FAQ.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
   }
-  const howToJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'How to make a narrated character film',
-    description: 'Tell a character story with narration and generated scenes.',
-    totalTime: 'PT20M',
-    step: HOW.map((s) => ({
-      '@type': 'HowToStep',
-      position: Number(s.n),
-      name: s.t,
-      text: s.d,
-      url: `${BASE}/ai-video-with-talking-characters#step-${s.n}`,
-    })),
-  }
-  const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.7rem)', fontWeight: 800, margin: '44px 0 12px' }
-  const p: CSSProperties = { fontSize: '1rem', color: '#86868b', lineHeight: 1.65, margin: '0 0 12px' }
-  const card: CSSProperties = { background: '#161618', border: '1px solid #2a2a2d', borderRadius: 14, padding: '16px 18px' }
-
   return (
-    <main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd).replace(/</g, '\\u003c') }} />
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '64px 20px 88px' }}>
-        <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
-          Talking Characters
-        </span>
-        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.8rem)', fontWeight: 900, lineHeight: 1.12, margin: '18px 0 0' }}>
-          Make a narrated character film
-        </h1>
-        <p style={{ fontSize: '1.08rem', color: '#86868b', lineHeight: 1.6, margin: '16px 0 0' }}>
-          Give your character a goal and show what happens next. Standard uses narration over the action. It does not guarantee lip sync.
-        </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '26px 0 0' }}>
-          <OrganicCtaLink href={TALKING_CHARACTERS_SIGNUP_HREF} source={INTENT_CAMPAIGN} placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>Open Standard →</OrganicCtaLink>
-          <Link href="/pricing" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>See pricing</Link>
-        </div>
-        <p style={{ fontSize: 13, color: '#2997ff', fontWeight: 700, margin: '12px 0 0' }}>
-          Narrated scenes · Captions · No voice cloning needed
-        </p>
-        <p style={{ fontSize: 12.5, color: '#86868b', lineHeight: 1.55, margin: '8px 0 0', maxWidth: 650 }}>
-          Eligible accounts receive {TRIAL_CREDITS_SHOWN} trial credits. A 60-second Standard film costs {STANDARD_60_CREDITS} credits and needs additional balance.
-        </p>
-
-        <h2 style={h2}>How to build your film</h2>
-        <div style={{ display: 'grid', gap: 12 }}>
-          {HOW.map((s) => (
-            <div id={`step-${s.n}`} key={s.n} style={{ ...card, display: 'flex', gap: 14, scrollMarginTop: 24 }}>
-              <span style={{ flex: 'none', width: 30, height: 30, borderRadius: 8, background: 'rgba(41,151,255,0.18)', color: '#2997ff', fontWeight: 800, display: 'grid', placeItems: 'center' }}>{s.n}</span>
-              <div>
-                <h3 style={{ margin: '2px 0 6px', fontSize: '1.02rem', fontWeight: 800 }}>{s.t}</h3>
-                <p style={{ ...p, margin: 0, fontSize: '0.95rem' }}>{s.d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <h2 style={h2}>A story in three scenes</h2>
-        <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-          {WHY.map((w) => (
-            <div key={w.t} style={card}>
-              <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>{w.t}</h3>
-              <p style={{ ...p, margin: 0, fontSize: '0.94rem' }}>{w.d}</p>
-            </div>
-          ))}
-        </div>
-
-        <h2 style={h2}>Standard film cost</h2>
-        <div style={{ display: 'grid', gap: 12 }}>
-          {ENGINES.map((e) => (
-            <div key={e.name} style={card}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900 }}>{e.name}</h3>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#2997ff' }}>{e.credits}</span>
-              </div>
-              <p style={{ ...p, margin: '6px 0 0', fontSize: '0.95rem' }}>{e.d}</p>
-            </div>
-          ))}
-        </div>
-        <p style={{ ...p, fontSize: 13, marginTop: 12 }}>
-          Every finished video is labelled with the engine that rendered it — the badge is never decorative.{' '}
-          <Link href="/ai-video-generator" style={{ color: '#2997ff' }}>Compare video models</Link>.
-        </p>
-
-        <h2 style={h2}>Questions</h2>
-        <div style={{ display: 'grid', gap: 10 }}>
-          {FAQ.map((f) => (
-            <div key={f.q} style={card}>
-              <h3 style={{ margin: '0 0 6px', fontSize: '0.98rem', fontWeight: 800 }}>{f.q}</h3>
-              <p style={{ ...p, margin: 0, fontSize: '0.94rem' }}>{f.a}</p>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginTop: 44, padding: 24, background: '#101012', border: '1px solid #2a2a2d', borderRadius: 18, textAlign: 'center' }}>
-          <h2 style={{ margin: '0 0 8px', fontSize: 'clamp(1.25rem, 4vw, 1.6rem)', fontWeight: 900 }}>
-            Start your character story
-          </h2>
-          <p style={{ ...p, margin: '0 auto 18px', maxWidth: 520 }}>
-            Review the cost in Studio before submitting. Paid plans start at {STARTER_MONTH}.
-          </p>
-          <OrganicCtaLink href={TALKING_CHARACTERS_SIGNUP_HREF} source={INTENT_CAMPAIGN} placement="footer" style={{ background: '#2997ff', color: '#fff', fontWeight: 800, padding: '14px 28px', borderRadius: 980, textDecoration: 'none', display: 'inline-block' }}>
-            Open Standard →
-          </OrganicCtaLink>
-        </div>
+    <main className="talk-page">
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="talk-wrap">
+        <nav aria-label="Main"><Link href="/">Kineo</Link><Link href="/pricing">See plans</Link></nav>
+        <section className="talk-hero">
+          <div>
+            <h1>{TITLE}</h1>
+            <p>Give the cat and the mouse their own voices in a 15-second vertical film, in English. {TRIAL_CREDITS_SHOWN >= COST
+              ? `The first one is free for new accounts${FREE_FILM_POLICY === 'pais_rico' ? ' in supported countries' : ''}. After that, it costs ${COST} credits on Standard.`
+              : `It costs ${COST} credits on Standard.`}</p>
+            <ArrivalIdeaForm campaign="seo_talking_characters" example={EXAMPLE} talkingCartoon={IDEAS} />
+          </div>
+          <figure>
+            <video controls playsInline preload="none" src={film.src} poster={film.poster} aria-label={film.title} width={360} height={640} />
+            <figcaption><strong>{film.title}</strong>{film.caption}</figcaption>
+          </figure>
+        </section>
+        <section className="talk-info">
+          <h2>What to expect</h2>
+          <ul>
+            <li>One or two grown-up cartoon characters can speak. Try animals, creatures, objects or adults.</li>
+            <li>Keep it to one short exchange. Longer films and other languages use a narrator.</li>
+            <li>Family conversations can fail. Check the voices and lip sync before sharing.</li>
+          </ul>
+        </section>
+        <section className="talk-info">
+          <h2>Questions</h2>
+          {FAQ.map(({ q, a }) => <article key={q}>
+            <h3>{q}</h3><p>{a}</p>
+            {q === 'Is the first one free?' && FREE_FILM_POLICY === 'pais_rico' && <details><summary>Supported countries and regions</summary><p>{countries}</p></details>}
+          </article>)}
+        </section>
+        <a href="#talking-cartoon-idea">Edit your story ↑</a>
       </div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       <Footer />
     </main>
   )

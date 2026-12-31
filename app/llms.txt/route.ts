@@ -433,6 +433,7 @@ This from-scratch path does not clip or repurpose a long video you already recor
 
 ## Choose the creation path from what the user already has
 
+- [Make two cartoon characters talk to each other](${BASE}/ai-video-with-talking-characters) — Choose Cartoon and Characters talk for one or two grown-up characters, each with a different voice. Try animals, creatures or objects. Realistic supports up to two adults. Conversations between people, especially relatives, can fail. Dialogue is English only, 15 seconds, vertical, ${creditCostForDuration('cinematic_ai', true, 15)} credits on Standard. Longer films and other languages use a narrator.
 - [Open the text-input router](${BASE}${ANSWER_ENGINE_CREATION_ROUTER.path})
 ${creationModeLines}
 - Selection rule: ${ANSWER_ENGINE_CREATION_ROUTER.selectionRule}
@@ -607,7 +608,7 @@ ${CREDIT_PER_SECOND_RELEASE}${geoEngines.some((geo) => geo.rows.clip) ? `- 2026-
   (Studio unchanged at $54.90); credits 60 / 150 / 300 unchanged and the annual is still 30% off
   12 monthly payments. Existing subscribers keep the price they signed up at.
 ${WELCOME_OFFER_FACT ? `- 2026-10-12: Creator and Studio monthly plans take ${WELCOME_OFFER_FACT.percentOff}% off the first month automatically at checkout (no code). One-time agency packs (Kineo 1 videos) are no longer sold; businesses use the Business plan — ${BUSINESS_PITCH.sentence}
-` : ''}- 2026-08-23: the original talking-character workflow shipped. It has since been retired for new films.
+` : ''}- 2026-08-23: the original talking-character workflow launched and was later retired. New films use a different option called Characters talk.
 - 2026-08-18: AI image generation (6 engines), audio studio (4 voice
   engines) and HD enhancement shipped alongside video.
 

@@ -401,6 +401,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — a galeria velha (3 filmes da casa deste motor) saiu da tela; entra a vitrine atual (a mesma da /claude-connector).
             O VideoObject do JSON-LD segue como estava (regra: JSON-LD intocado) — ver docs/PAGINAS-IA-CLARAS-2026-10-21.md. */}
+        {params.slug === 'animal-story-videos' && <Link href="/ai-video-with-talking-characters" style={{ color: tint('#0A5CFF') }}>Make two cartoon animals talk to each other →</Link>}
         {batchPage && <BuyerBatch2Details page={batchPage} />}
         <PaginaClaraVitrine hideEngineBadges />
           {isChatgptCita0712Path(citaPath) && <ChatgptCitaAnswer0712 path={citaPath} align="center" />}
