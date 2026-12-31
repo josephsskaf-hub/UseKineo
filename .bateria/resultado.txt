@@ -1,0 +1,355 @@
+execucao 52995554267 · tipos failure · montagem success
+
+## RESUMO
+total 761 · verdes 499 · novos 3 · vermelhos nos dois 259 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-motor-15s-1510.mjs
+test-scene-planning-1812.mjs
+test-roteiro-com-cena-3012.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-ficha-2710.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-private-file-share.mjs
+test-qualidade-camadas-2910.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-trial-best-activation.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-filmes-2610.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-estorno-explicado-2026-09-02.mjs
+test-fala-15s-gratis-0212.mjs
+test-clips-visitante-2026-10-06.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-estreia-3110.mjs
+test-fluxo-leva2-3010.mts
+test-gpt-loja-2026-09-24.mjs
+test-k4-narracao-cabe-0111.mts
+test-meta95-ideia-1910.mjs
+test-motores-pausados-2026-09-15.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-studio-na-moldura-1011.mjs
+test-trial-watermark.mjs
+test-versao-60s-1310.mjs
+test-estorno-narracao-1310.mjs
+test-ancora-legenda-1410.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-botao-35s-0411.mjs
+test-filme15-rosto-2610.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-clipes-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-compra-avulsa-ui-2410.mjs
+test-espera-curta-2912.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-rebase-2610.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-saem-0511.mjs
+test-narracao-41b-2912.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-personagens-falam-tela-2511.mjs
+test-proximo-episodio-0111.mts
+test-recusa-com-nome-2026-08-31.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-s25-clipes-2026-10-06.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-prompt-limit.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-h3max-motor-2026-10-13.mjs
+test-decisoes-preco-3110.mjs
+test-clique-perdido.mjs
+test-ads-lista-1510.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regua-35-60-90-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-velocidade-3011.mjs
+test-caixa-nova-1511.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-elenco-2610.mjs
+test-folha-pagante-0311.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-cena-com-acao-1112.mjs
+test-ads-cena-1310.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-roteiros-1310.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-dupla-abre-3012.mjs
+test-escritor-teto-blocos-0912.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-pago-cabe-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-personagem-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-precos-clipes-kling25-1610.mjs
+test-protagonista-seedance-0111.mts
+test-recusa-botao-3110.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-studio-novo-3011.mts
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-banco-prova-2710.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-turbo-abre-0511.mjs
+test-h3-turbo-0511.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-packshot-1410.mjs
+test-avatar-fora-2026-09-28.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-download-oferta-2810.mjs
+test-fluxo-leva1-3010.mts
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-assunto-1910.mjs
+test-olho-do-conferente-2712.mjs
+test-parede-episodio-0712.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-repeticao-free15-1011.mjs
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-trial-repeat-before-checkout.mjs
+test-verbatim-scene-plan.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contrato-classicos-1410.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-equipe-business-2026-10-10.mjs
+test-avulso-unico-3110.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-escolha-2310.mjs
+test-ficha-cedo-2712.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-narracao-degrau.mjs
+test-parser-voice-1510.mjs
+test-plano-sem-lugar-2511.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-gemini-15s-publico-0212.mjs
+test-fim-inteiro-1112.mjs
+test-escritor-monumento-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-gemini-ref-natural-3011.mjs
+test-ads-consertos-1410.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-formatos-1410.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-k4-despacho-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-primeiro-filme-1310.mjs
+test-refazer-cena-2710.mjs
+test-revisor-d-1411.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-som-2110.mjs
+test-ficha-sem-nome-2511.mjs
+test-clipes-tres-2026-10-06.mjs
+test-bebe-que-fala-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-fala-limpa-2712.mjs
+test-film-ready-reveal-notif-0912.mts
+test-juiz-estados-3010.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parceiro-eyebible-1410.mjs
+test-quadro-real-2026-09-02.mjs
+test-recarga-pagante-0111.mts
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trial-balance-bridge.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-home-welcome-goal-router.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-laco-viral-2026-09-17.mjs
+test-local-business-ad-brief.mjs
+test-monumento-real-1310.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-oferta-3h-0411.mjs
+test-paid-upgrade-reason.mjs
+test-parede-v1-2026-09-23.mjs
+test-reserva-h3-0611.mjs
+test-s25-foto-clipes-1610.mjs
+test-seedance-sai-1111.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-series-review.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-estilo-filme-ui-2511.mjs
+test-filme-rapido-1710.mjs
+test-ano-inventado-0211.mts
+test-dryrun-classico-2026-09-12.mjs
+test-h3-letreiro-0611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-dupla-abre-3012.mjs
+   AssertionError [ERR_ASSERTION]: A wolf and a bear fight until there is blood on the snow.
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+
+## AUSENTES
+nenhum
+
+## test-motor-15s-1510.mjs
+  ok  roteiro longo de quem não paga a subida: fica em 15 s e o escritor do 15 s o encaixa
+  ok  a nota aparece na tela
+  ok  saldo que nem o 15 s paga: segura, mas sem a nota de "filme grátis" (a parede de sempre explica)
+  ok  autoria recusada: a frase do servidor (o que fazer), não "Try again in a moment"
+7 — a rota: ordem e selo
+  ok  recusa → resgate → moderação → 1 chamada reenquadrada → recusa (barrada ou não)
+  ok  uma tentativa de resgate e uma de condensação condicionada à recusa do resgate
+  ok  selo da trava nos três arquivos
+  ok  o módulo novo não digita preço nenhum
+8 — o desfaz da entrega de 15/10 reproduz o pai
+  ok  app/api/generate-script/route.ts: tiradas as linhas KINEO-MOTOR-15S-1510, é byte a byte a base
+  ok  app/api/generate-script/route.ts: o desfaz é idempotente sobre a base
+  ok  app/api/generate-script/route.ts: 9 linhas marcadas = a forma do desfaz
+  ok  app/(dashboard)/generate/GenerateClient.tsx: tiradas as linhas KINEO-MOTOR-15S-1510, é byte a byte a base
+  ok  app/(dashboard)/generate/GenerateClient.tsx: o desfaz é idempotente sobre a base
+  ok  app/(dashboard)/generate/GenerateClient.tsx: 24 linhas marcadas = a forma do desfaz
+  ok  linha marcada inesperada → o desfaz lança
+9 — mutantes
+  ok  mutante pego: sem o resgate, o tema comum de 15 s volta ao 422 (status 422)
+  ok  mutante pego: sem o motor do 15 s, o piso cai para 33
+  ok  mutante pego: sem a regra do saldo, 14 cr subiriam para 60 s
+  ok  mutante pego: sem a trava da moderação, o conteúdo barrado viraria roteiro (status 200)
+  ok  mutante pego: a diretiva colada sem o predicado de quem paga
+
+66 ok, 1 falha(s)
+
+## test-scene-planning-1812.mjs
+PASS 93 bounded scene planning and dispatch guard cases across five durations
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+
+evalmachine.<anonymous>:181
+    if (repetirRecusa3112(ideia, alvo.targetSeconds, 'ai'))
+    ^
+
+ReferenceError: repetirRecusa3112 is not defined
+    at Object.handleWriteFullScript (evalmachine.<anonymous>:181:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:342:11
+
+Node.js v24.24.0
+
+## test-roteiro-com-cena-3012.mjs
+e4 internal = base, public 200 82 47000 [ 35000, 35000 ]
+e5 200 82 47000 [ 11000 ] false
+e5 internal = base, public 200 82 47000 [ 11000 ]
+e6 200 26 46500 [ 11000, 35000, 10500 ] false
+e6 internal = base, public 200 26 46500 [ 11000, 35000, 10500 ]
+e8 200 82 48000 [ 32000, 30000 ] false
+e8 internal = base, public 200 82 48000 [ 32000, 30000 ]
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45
+    if ((!fs.existsSync(filename) && !fromBase(filename)) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                                                        ^
+
+Error: Unexpected import: @/lib/cinematic/falasMelhores3112
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:45:95)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:61:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-script/route.ts:89:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:60:8)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-com-cena-3012.mjs:116:21
+    at simular (file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-com-cena-3012.mjs:234:57)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-com-cena-3012.mjs:290:38
+
+Node.js v24.24.0
+
+## TIPOS
+app/(dashboard)/generate/GenerateClient.tsx(11740,41): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'string'.
