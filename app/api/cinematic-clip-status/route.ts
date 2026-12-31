@@ -1,3 +1,5 @@
+import { lembrarQueda3112 } from '@/lib/cinematic/recuperarLongo3112'
+import { longo3112 } from '@/lib/cinematic/longoNaoCai3112'
 // Authenticated Fal polling for one signed cinematic generation. Request IDs,
 // models and completed URLs are bound to the owner claim before any URL leaves
 // the server; the birth route has already debited the deterministic job key.
@@ -388,6 +390,8 @@ export async function GET(req: NextRequest) {
         void writeServerEvent({ name: CINEMATIC_SCENE_STUCK_EVENT, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, metadata: { scene_index: i, request_id: antes.id, model: claim.falModels[i], elapsed_min: Math.round(elapsedMin), any_done: clips.some((c) => c.status === 'done'), was: antes.status, since_retry: !!lastRetry } })
       }
     }
+    if (longo3112(claim.response)) recoveryFailures.push(...await lembrarQueda3112(
+      { db: admin, secret, userId: user.id, generationId }, claim, recoveryFailures))
     let durableClaim = claim
     const completed = clips
       .filter((clip): clip is ClipStatus & { id: string; url: string } => clip.status === 'done' && !!clip.id && !!clip.url)
@@ -436,6 +440,7 @@ export async function GET(req: NextRequest) {
       if (recovery.segurar) {
         return NextResponse.json({ clips: clips.map(c => c.status === 'failed' ? { ...c, status: 'processing', url: null } : c),
           allDone: false, anyDone: completed.length > 0, done: completed.length, total: clips.length, failed: 0,
+          ...(longo3112(durableClaim.response) && { recuperandoLongo: true }),
           sceneRetryIds: recovery.claim?.falRequestIds ?? durableClaim.falRequestIds, retry_after_ms: 6000 })
       }
       if (recovery.claim) durableClaim = recovery.claim
@@ -501,6 +506,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       clips,
+      ...(longo3112(durableClaim.response) && Array.isArray(durableClaim.response?.scene_retry_replacements) && { recuperandoLongo: true }),
       allDone,
       anyDone: clips.some((clip) => clip.status === 'done'),
       done: clips.filter((clip) => clip.status === 'done').length,

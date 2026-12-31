@@ -14,10 +14,10 @@ const load = createOfflineLoader()
 const waitCopy = measured ? load(helper) : null
 
 function check(screen, copy = waitCopy) {
-  const expression = screen.match(/footnote=\{(\(mode === 'fast' \|\| mode === 'creator'\)[^}]+)\}/)?.[1]
+  const expression = screen.match(/footnote=\{(recuperandoLongo \? [^}]+ : \(mode === 'fast' \|\| mode === 'creator'\)[^}]+)\}/)?.[1]
   assert(expression, 'O rodapé da estreia está ligado ao componente')
   const footnote = (mode, duration) => runInNewContext(expression, {
-    mode, duration, pendingFilm: null, filmagemLenta: false, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
+    mode, duration, recuperandoLongo: false, pendingFilm: null, filmagemLenta: false, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
   })
   for (const seconds of [15, 35, 60, 90, undefined]) {
     const text = footnote('cinematic_ai', seconds)

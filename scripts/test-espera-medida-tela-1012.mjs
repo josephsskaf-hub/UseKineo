@@ -11,7 +11,10 @@ const fast = 'Typically ready in ~3 min. Keeping this tab open is fastest — if
 function check(text) {
   const stage = text.match(/className="gv-card render-workspace-primary[\s\S]*?<PremiereStage[\s\S]*?footnote=\{([^}]+)\}/)?.[1]
   assert.ok(stage, 'Mounted footnote in the main render stage')
-  const footnote = (mode, duration, pendingFilm = null, filmagemLenta = false) => runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration, pendingFilm, filmagemLenta })
+  const footnote = (mode, duration, pendingFilm = null, filmagemLenta = false, recuperandoLongo = false) =>
+    runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration, pendingFilm, filmagemLenta, recuperandoLongo })
+  assert.equal(footnote('cinematic_ai', 35, null, false, true),
+    'We’re still filming your scenes. You can leave this page and find the finished film in your Library.', 'Recovery keeps filming without a time promise')
   for (const duration of [15,30,35,45,60]) {
     assert.equal(footnote('cinematic_ai', duration, {note:'wait'}), 'wait', 'No email promise before confirmation')
   }
@@ -26,6 +29,7 @@ function check(text) {
 
 check(source)
 for (const [target, replacement, reason] of [
+  ['footnote={recuperandoLongo ?', 'footnote={false ?', /Recovery keeps filming/],
   ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", 'duration,', /Slow engine|Unmeasured mode/],
   ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", "mode === 'cinematic_ai' && !filmagemLenta ? 15 : null,", /Unmeasured duration/],
   ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", "mode === 'cinematic_ai' ? duration : null,", /Slow engine/],
@@ -34,4 +38,4 @@ for (const [target, replacement, reason] of [
   assert.notEqual(mutant, source)
   assert.throws(() => check(mutant), reason)
 }
-console.log('PASS · frase na espera real do Film de 15 s · 3/3 mutantes')
+console.log('PASS · espera de 15 s e recuperação do longo · 4/4 mutantes')

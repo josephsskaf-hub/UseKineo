@@ -1,3 +1,4 @@
+import { destino3112, type Passo3112 } from './longoNaoCai3112'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -918,6 +919,7 @@ export async function retargetCinematicRequestId(args: {
   oldRequestId: string | null
   newRequestId: string
   model: string
+  passo3112?: Passo3112
 }): Promise<CinematicClaimMutation> {
   if (!validRequestId(args.newRequestId) || !args.newRequestId) {
     return { ok: false, error: 'invalid new request id' }
@@ -932,7 +934,11 @@ export async function retargetCinematicRequestId(args: {
     return { ok: false, error: `cannot retarget ${current.status} claim`, conflict: true }
   }
   // Idempotência: o id novo já está no claim (retry duplo/replay) → ok.
-  if (current.falRequestIds.includes(args.newRequestId)) return { ok: true, claim: current }
+  if (current.falRequestIds.includes(args.newRequestId)) {
+    if (args.passo3112 && (current.falRequestIds[args.index] !== args.newRequestId || args.oldRequestId === args.newRequestId))
+      return { ok: false, error: 'duplicate receipt', conflict: true }
+    return { ok: true, claim: current }
+  }
   const index = args.index
   if (index >= current.falRequestIds.length) return { ok: false, error: 'scene index out of range', conflict: true }
   if (current.falRequestIds[index] !== args.oldRequestId) {
@@ -944,6 +950,10 @@ export async function retargetCinematicRequestId(args: {
   if (current.authorizedCompletedUrls[index]) {
     return { ok: false, error: 'scene already has an authorized URL', conflict: true }
   }
+  const alvo = args.passo3112 && destino3112(current, index, args.passo3112)
+  if (args.passo3112 && !alvo) return { ok: false, error: 'invalid block replacement', conflict: true }
+  const falModels = [...current.falModels]
+  if (alvo) falModels[index] = alvo.model
   const falRequestIds = [...current.falRequestIds]
   falRequestIds[index] = args.newRequestId
   let response = current.response
@@ -956,8 +966,17 @@ export async function retargetCinematicRequestId(args: {
     respIds[index] = args.newRequestId
     const replacements = Array.isArray(response.scene_retry_replacements) ? response.scene_retry_replacements : []
     // Signed slot lineage lets an authenticated old poll adopt a server retry; never trust arbitrary request ids.
-    response = { ...response, fal_request_ids: respIds, scene_retry_replacements: [...replacements,
-      { index, old_request_id: args.oldRequestId, new_request_id: args.newRequestId, model: args.model }].slice(-2 * respIds.length) }
+    const troca = { index, old_request_id: args.oldRequestId, new_request_id: args.newRequestId, model: args.model }
+    if (alvo && Array.isArray(response.scene_fal_inputs)) {
+      const inputs = [...response.scene_fal_inputs]
+      const origem = { model: args.model, input: inputs[index] }
+      inputs[index] = alvo.input
+      response = { ...response, fal_request_ids: respIds, fal_models: falModels, scene_fal_inputs: inputs,
+        scene_retry_replacements: [...replacements, { ...troca, passo: args.passo3112, destino: alvo.model,
+          ...(args.passo3112 === 'kling' && { omni: origem }) }].slice(-4 * respIds.length) }
+    } else {
+      response = { ...response, fal_request_ids: respIds, scene_retry_replacements: [...replacements, troca].slice(-2 * respIds.length) }
+    }
     // A replacement starts unresolved. Never transfer the old job's terminal
     // evidence to its slot (or keep stale proofs that could later be reused).
     if (response.terminal_failed_jobs !== undefined) {
@@ -966,7 +985,7 @@ export async function retargetCinematicRequestId(args: {
     }
     responseHash = cinematicValueHash(response)
   }
-  const next = withSignature(args.secret, { ...current, falRequestIds, response, responseHash })
+  const next = withSignature(args.secret, { ...current, falRequestIds, falModels, response, responseHash })
   return updateClaim({ db: args.db, secret: args.secret, previous: current, next })
 }
 

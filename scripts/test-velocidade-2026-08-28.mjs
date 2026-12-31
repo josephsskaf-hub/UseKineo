@@ -34,7 +34,7 @@ chk('só com speed explícito', g.includes("typeof data.speed === 'number'"))
 chk('a falha do prewarm é engolida (catch vazio)', g.includes('}).catch(() => {})'))
 
 console.log('\nD) O prazo honesto na espera')
-chk('o prazo segue a duração do filme', g.includes('wait={timingOrder ? linhaDoFilme2812(') && g.includes('agora: waitNow, segundos: duration'))
+chk('o prazo segue a duração do filme e some na recuperação', g.includes('wait={recuperandoLongo ? null : timingOrder ? linhaDoFilme2812(') && g.includes('agora: waitNow, segundos: duration'))
 chk('o progresso fica na barra e o texto da espera não expõe a etapa interna',
   g.includes('setGenerateProgress(total > 0 ? Math.round((done / total) * 85) : 0)') &&
   ler('components/fluxoA/Espera.tsx').includes('aria-valuenow={pct}') && !g.includes('Generating AI clips'))
