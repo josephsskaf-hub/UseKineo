@@ -39,6 +39,15 @@ async function matrix(run, seconds, language='en') {
     const r = await run(seconds, [[script(first),spent],[typeof second === 'number'?script(second):second,delay]], options)
     assert.equal(r.words,expected, JSON.stringify({seconds,language,min,max,first,second,expected,actual:r.words,spent,delay}))
     assert.equal(r.fits,expected>=min && expected<=max)
+    if (first > max) {
+      assert.match(r.calls[1].req.messages.at(-1).content,/must lose \d+ words/)
+      assert.equal(r.script,script(second))
+    }
+    if (first < min && second > max) {
+      // A segunda tentativa comprida não pode substituir a primeira e ser cortada em seguida.
+      assert.equal(r.script,script(first))
+      if (language==='en') assert.equal(r.events.find(e=>e.name==='script_written').metadata.length_retry.kept,'first')
+    }
     assert.equal(r.event?.metadata.after_words,expected)
     assert.equal(r.calls.length,spent===48000?1:2)
     if (r.calls[1]) {

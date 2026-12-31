@@ -730,7 +730,7 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     if(corpo.dry_run) {
       assert.equal(r.json.charged,false)
       assert.equal(r.json.fala_2511?.veredito,'PASS',JSON.stringify(r.json).slice(0,400))
-      if(extra.camera_3112==='ambiente'){
+      if(extra.camera_3112==='ambiente' && !exemplo.semAmbiente){
         const e=r.json.fala_2511
         assert.equal(e.segundos_por_fala.length,4)
         assert.equal(e.planos.length,e.segundos_dos_planos.length)
@@ -836,8 +836,9 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     assert.equal(ensaio.length,6)
     assert.ok(ensaio.some(p=>p.includes('Insert only: the brass key')))
     const colado=script.replace(/; life [^\]]+?(?=; listener)/g,'; life a child approaches; insert 2 the nike store; corner beside a stranger')
-    const planos=await filmar(casa,undefined,colado,{...camera,dry_run:true,...simula})
-    assert.equal(planos.length,5)
+    // Todo o ambiente do ataque é barrado. Sem marca que sirva, o filme volta aos quatro planos da conversa.
+    const planos=await filmar(casa,undefined,colado,{...camera,dry_run:true,...simula},{semAmbiente:true})
+    assert.equal(planos.length,4)
     assert.doesNotMatch(planos.join(' '),/child|nike|stranger|Insert only/i)
     console.log('PASS ambiente nas duas rotas, ensaio e colado')
   }
