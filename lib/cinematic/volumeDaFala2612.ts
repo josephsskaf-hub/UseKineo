@@ -4,8 +4,8 @@
 //   2. mediu, mas o som novo não serve (cópia, duração, volume fora do pedido): o clipe sobe só até onde o pico dele deixa;
 //   3. não mediu: o clipe toca como sempre, a 100%.
 
-/** 'internal' até o 1º filme da casa confirmar o som e a sincronia da boca; depois 'public'. 'off' = 100% para todos. */
-export const FALA_NIVELADA_2612: 'off' | 'internal' | 'public' = 'internal'
+/** Aberta em 31/12: quatro filmes da casa saíram entre -13,7 e -14,7 LUFS, com a boca certa; sem ela, entre -18 e -20,5. 'off' = 100% para todos. */
+export const FALA_NIVELADA_2612: 'off' | 'internal' | 'public' = 'public'
 export const falaNiveladaLigada2612 = (contaDaCasa: boolean, modo: 'off' | 'internal' | 'public' = FALA_NIVELADA_2612): boolean => modo === 'public' || (modo === 'internal' && contaDaCasa === true)
 export const ALVO_DA_FALA_LUFS_2612 = -14
 export const TETO_DA_FALA_DBTP_2612 = -1.5
