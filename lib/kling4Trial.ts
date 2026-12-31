@@ -489,6 +489,8 @@ export type Kling4TrialResult = {
 /** Reserve first. A submit refusal selects Seedance without repeating Kling. */
 export async function orchestrateKling4Trial(deps: {
   reserve: () => Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }>
+  // Concorrência entre a consulta do grupo e a reserva global. Só o grátis por país usa esta confirmação.
+  grupoExcedido?: () => Promise<boolean | null>
   submit: () => Promise<Kling4TrialJob>
 }): Promise<Kling4TrialResult> {
   let reservation: { allowed: boolean; reason?: string; release?: () => Promise<unknown> }
@@ -497,10 +499,17 @@ export async function orchestrateKling4Trial(deps: {
   if (!reservation.allowed) return {
     engineUsed: reservation.reason === 'cap' ? 'seedance15_cap' : 'seedance15_fallback', costUsd: 0, reason: reservation.reason,
   }
+  const devolver = async () => {
+    try { await reservation.release?.() } catch { /* devolução é melhor esforço: falhar só deixa a reserva presa */ }
+  }
+  if (deps.grupoExcedido && await deps.grupoExcedido()) {
+    await devolver()
+    return { engineUsed: 'seedance15_cap', costUsd: 0, reason: 'group_cap' }
+  }
   try { return { engineUsed: 'kling4', costUsd: KLING4_TRIAL_COST_USD, job: await deps.submit() } }
   catch (error) {
     if (error instanceof Kling4TrialRefusedError) { // KINEO-K4-DEVOLUCAO-1111 — recusa explícita: nada cobrado → a reserva volta ao dia; o filme sai no motor barato
-      try { await reservation.release?.() } catch { /* devolução é melhor esforço: falhar só deixa a reserva presa, como antes */ }
+      await devolver()
       return { engineUsed: 'seedance15_fallback', costUsd: 0, reason: 'provider_refused' }
     }
     return { engineUsed: 'seedance15_fallback', costUsd: error instanceof Kling4TrialPreflightError ? 0 : KLING4_TRIAL_COST_USD,

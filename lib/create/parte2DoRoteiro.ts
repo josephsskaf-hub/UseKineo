@@ -4,6 +4,7 @@ import { CAMERA_PRESETS } from './filmCameraPresets'
 import { validEditorFilmDraft, type GuestFilmDraft } from './publicEditor'
 
 const chave = 'kineo:script-part-2:v1'
+const chaveAdiado = 'kineo:free-film-saved:v1'
 const chaveInteiro = 'kineo:own-full-text:v1'
 const PEDIDO_CORTADO = 1000 // normalizeFastRenderInputs, em GenerateClient
 const prazo = 7 * 24 * 3600_000
@@ -18,7 +19,7 @@ function gravar(onde: string, owner: string, parte1: string, draft: GuestFilmDra
     localStorage.setItem(gaveta(onde, owner), valor)
     return true
   } catch { /* cheio ou fechado: o que já estava guardado continua como estava */ }
-  if (onde !== chaveInteiro) return false
+  if (onde !== chaveInteiro && onde !== chaveAdiado) return false
   // O texto inteiro ainda tenta a memória desta aba: a pessoa volta à caixa do Film e o encontra.
   try { sessionStorage.setItem(gaveta(onde, owner), valor); return true } catch { return false }
 }
@@ -55,6 +56,15 @@ function registros(owner: string | null | undefined, onde: string): Registro[] {
 /** Vale o mais recente, onde quer que esteja. */
 const ler = (owner: string | null | undefined, onde = chave): Guardado | null => registros(owner, onde).sort((a, b) => b.vez - a.vez || b.at - a.at)[0] ?? null
 
+// Mesmo prazo e isolamento por conta. A ideia acompanha o roteiro sem substituir uma parte 2.
+export function guardarFilmeAdiado(owner: string, ideia: string, roteiro: GuestFilmDraft) {
+  return !!owner && validEditorFilmDraft(roteiro) && gravar(chaveAdiado, owner, ideia, roteiro)
+}
+export function filmeAdiadoGuardado(owner: string | null | undefined) {
+  const salvo = ler(owner, chaveAdiado)
+  return salvo ? { ideia: salvo.parte1, draft: salvo.draft } : null
+}
+
 export const parte2Guardada = (owner: string | null | undefined) => ler(owner)?.draft ?? null
 export function segundaNarracao2912(owner: string | null | undefined, texto: string, segundos: number) {
   const segunda = parte2Guardada(owner)
@@ -90,5 +100,6 @@ function parte2DoTexto(owner: string | null | undefined, texto: string): GuestFi
 export function esquecerParte2(owner: string | null | undefined, texto: string): void {
   // Só o registro daquele texto: outro texto guardado na mesma conta continua lá, mesmo que um comece igual ao outro.
   const limpo = semCamera(texto)
-  for (const onde of [chave, chaveInteiro]) for (const r of registros(owner, onde)) if (limpo === semCamera(r.draft.text)) try { r.apagar() } catch { /* sem armazenamento */ }
+  // O adiado também sai pela ideia: quem vai aos planos e volta filma a partir dela.
+  for (const onde of [chave, chaveInteiro, chaveAdiado]) for (const r of registros(owner, onde)) if (limpo === semCamera(r.draft.text) || (onde === chaveAdiado && limpo === semCamera(r.parte1))) try { r.apagar() } catch { /* sem armazenamento */ }
 }

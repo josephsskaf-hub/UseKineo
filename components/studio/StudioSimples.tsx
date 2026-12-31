@@ -56,7 +56,7 @@ import FilmVoicePicker from './FilmVoicePicker'
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
-import { esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
+import { filmeAdiadoGuardado, esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { PROXIMO_EVENTOS, PROXIMO_NA_CAIXA_2612, aindaEhOProximo, guardarProximoDaAba, lerProximo, marcarProximoPedido, proximoDaAba, proximoPedidoHaPouco, type ProximoNaCaixa } from '@/lib/create/proximoNaCaixa2612' // EPISODIO-NA-CAIXA-2612
 import { lerOferta, type Oferta } from '@/lib/temporada2612/portas'
@@ -518,7 +518,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     // A última escolha explícita da voz vence: o toque, ou a voz de um link diferente do que abriu este rascunho. O texto volta; a voz e os ajustes que ela pede ficam.
     const vozNova = voiceTap.current ?? (initialVoiceMode && !draftId && !checkoutId && comAjustes?.vozDoLink !== initialVoiceMode ? initialVoiceMode : null)
     if (daAba && comAjustes && vozNova && Boolean(comAjustes.dialogue) !== (vozNova === 'characters')) { setTexto(daAba.texto); religar(daAba.texto, false); return }
-    const saved = libraryReturn ?? comAjustes ?? (draftId
+    const adiado = !checkoutId && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !naCaixa
+      ? filmeAdiadoGuardado(actor)?.draft : null
+    const saved = libraryReturn ?? comAjustes ?? adiado ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.

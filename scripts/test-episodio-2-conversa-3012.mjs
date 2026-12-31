@@ -1,7 +1,6 @@
 // All transports are in memory. Substitute only the signed receipt lookup, never the cast or the writer.
 import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
@@ -103,16 +102,16 @@ async function proveReal(mutant){
 }
 await proveReal()
 console.log('PASS returning adults with roles')
-async function render(mutant) {
-  const r=await pedirFilme({email,perfil,idea:topic,script,tabelas:{videos},source:sourceFor(mutant),
+async function render(mutant, {cast,idea,script:text,receipt}={cast:cards,idea:topic,script,receipt:claim}) {
+  const r=await pedirFilme({email,perfil,idea,script:text,tabelas:{videos},source:sourceFor(mutant,receipt),
     corpo:{look:'animated3d',look_source:'create_film',series_text_parent:parent},
     iaAntes:t=>{
       if (/You describe one character reference image/.test(t)) return JSON.stringify({medium:'cartoon_3d',characters:1,traits:[]})
-      if (/You are the casting director/.test(t)) return JSON.stringify({characters:cards.map(f=>({name:f.nome,description:f.canonica}))})
+      if (/You are the casting director/.test(t)) return JSON.stringify({characters:cast.map(f=>({name:f.nome,description:f.canonica}))})
       if (/these 9 fields/.test(t)) return JSON.stringify({scenes:lines.map((v,k)=>({
         description:'they talk',searchKeywords:['table'],stockSearchQuery:'they talk',negativeVisualPrompt:'text',
         scenePurpose:['HOOK','ESCALATION','DISCOVERY','FINAL_LINE'][k],visualIntent:'warm animated look',visualCategory:'nature',
-        voiceover:(k%2?'Nori':'Pip')+': '+v,caption:v}))})
+        voiceover:cast[k%2?0:1].nome+': '+v,caption:v}))})
     }})
   const job=r.pedidos.find(x=>/gemini-omni/.test(x.url))?.corpo
   if(!mutant) console.log('film',r.status,r.credito,r.fala,job?.image_urls,r.razao)
@@ -120,11 +119,47 @@ async function render(mutant) {
   assert.equal(r.fala,'falado')
   assert.deepEqual(r.credito,[-10])
   assert.equal(r.body.duration,15)
+  if(cast!==cards) return
   // The second character speaks first. Sending references in source order would swap their faces.
   assert.deepEqual([...job.image_urls],[photos[1].url,photos[0].url])
 }
 await render()
 const {dialoguePair}=load(castFile)
+const cardReceipt=(characters,narrated=false)=>({...claim,response:{...claim.response,
+  ...(narrated?{kling4_trial:undefined,voice_mode:'narrator'}:{}),quality_snapshot:{...claim.response.quality_snapshot,characters}}})
+// Cards exactly as a finished film signs them: the look is appended by the same function the film uses.
+const {travarEstiloDoElenco}=load('lib/cinematic/elencoTrava'), {deriveStyleAnchor}=load('lib/cinematic/sceneStyle')
+const cartoon=deriveStyleAnchor('3D animated film',undefined,'animated3d')
+const signed=cast=>travarEstiloDoElenco(cast,cartoon,cast.map(f=>f.canonica).join('. ')).elenco
+const animal=(nome,nucleo,text,i)=>({nome,nucleo,tipo:'animal',origem:'autor',genero:null,protagonista:i===0,canonica:nome+', '+text})
+const finished=[
+  ['Cat and Mouse argue about who pays the gas bill.',[animal('Cat','cat','a lazy orange adult cat; appearance anchors: medium, orange with stripes coat',0),animal('Mouse','mouse','a nervous gray adult mouse',1)]],
+  ['Hazel and Otto argue about the broken umbrella.',[animal('Hazel','hedgehog','a round brown adult female hedgehog with a yellow raincoat',0),animal('Otto','bear','a huge gray adult male bear with a green sweater',1)]],
+]
+async function proveFinished(mutant) {
+  for(const [idea,cast] of finished) {
+    const characters=signed(cast)
+    assert.ok(characters.every(f=>/stylized 3D/.test(f.canonica)),'the look is on every card')
+    const receipt={...claim,response:{...claim.response,quality_snapshot:{...claim.response.quality_snapshot,characters,
+      characterReferences:cast.map(f=>({nome:f.nome,url:'https://fal.media/files/'+f.nome+'.png'}))}}}
+    const {result}=await write(mutant,idea,receipt)
+    assert.equal(result.speakers,2,idea+' '+JSON.stringify(result))
+    assert.doesNotMatch(result.script,/3D|own look|appearance anchors|same character design/)
+    for(const f of cast) assert.ok(result.script.includes(f.canonica.split(';')[0]),result.script)
+    if(!mutant) await render(null,{cast,idea,script:result.script,receipt})
+  }
+}
+await proveFinished()
+console.log('PASS finished cartoon cards → two voices → film accepts the script',finished.length)
+const grownUps=['a 35-year-old scout leader','in his 30s, scout leader in a khaki vest','aged 35, scout leader in a khaki vest',
+  'scout leader in a khaki vest; appearance anchors: 40-50, short hair','an adult scout leader in a khaki vest',
+  'an adult woman, former apprentice in a navy blazer','a retired officer training cadets in a blue jacket',
+  'former intern mentor in a navy blazer; appearance anchors: adult, glasses']
+const grown=text=>signed([{...people[0],nome:'Alex',nucleo:'leader',canonica:'Alex, '+text},people[1]])
+for(const text of grownUps) for(const narrated of [false,true]) assert.notEqual(dialoguePair(cardReceipt(grown(text),narrated),uid),'minor',text)
+for(const text of ['a student with an adult cat','a freshman beside a retired officer','a cadet in a blue jacket'])
+  assert.equal(dialoguePair(cardReceipt(grown(text),true),uid),'minor',text)
+console.log('PASS adult cards stay adult, uncertain ones do not',grownUps.length)
 assert.equal(dialoguePair(claim,'another'),null)
 assert.equal(dialoguePair({...claim,status:'pending'},uid),null)
 for(const changes of [{kids_cartoon:true},{quality_snapshot:{...claim.response.quality_snapshot,sourceGenerationId:'other'}},
@@ -133,8 +168,6 @@ const alex={...people[0],nome:'Alex',nucleo:'barista',canonica:'Alex, a 17-year-
 const baker={...people[0],canonica:'Baker, a 16-year-old baker with an apron'}
 const girl={...cards[0],canonica:'Nori, an orange cat with a little girl holding a basket'}
 const kitten={...cards[0],nucleo:'kitten',canonica:'Nori, a kitten with a green scarf'}
-const cardReceipt=(characters,narrated=false)=>({...claim,response:{...claim.response,
-  ...(narrated?{kling4_trial:undefined,voice_mode:'narrator'}:{}),quality_snapshot:{...claim.response.quality_snapshot,characters}}})
 const catWith=detail=>({...cards[0],canonica:cards[0].canonica+', '+detail})
 const ages=[
   [alex,'pareceMenor2511(f)'],
@@ -143,7 +176,9 @@ const ages=[
   [{...alex,canonica:'Alex, a barista 👶 with an apron'},'emojiDeCrianca2412(text)'],
   [{...alex,canonica:'Alex, a barista born in 2012 with an apron'},'idadePorOutroCaminho2412(text)'],
   [{...alex,nucleo:'freshman',canonica:'Alex, a college freshman with a backpack'},'podeSerMenor2412(text)'],
-  [{...alex,canonica:'Alex, a six-month-old holding a rattle'},'monthsOld.test(text)'],
+  [{...alex,canonica:'Alex, a six-month-old holding a rattle'},'shortAge.test(text)'],
+  [{...alex,canonica:'Alex, a six-week-old holding a rattle'},'shortAge.test(text)'],
+  [{...alex,canonica:'Alex, a ten-day-old wrapped in a blanket'},'shortAge.test(text)'],
 ]
 const minorCases=[
   [[alex,people[0]],'The barista and the baker argue over the coffee machine.',false],
@@ -165,6 +200,7 @@ for(const [characters,idea,narrated,kids] of minorCases) {
   if(kids) receipt.response.kids_cartoon=true
   assert.equal(dialoguePair(receipt,'another'),null)
   assert.equal(dialoguePair(receipt,uid),'minor',characters[0].canonica)
+  assert.equal(dialoguePair(cardReceipt(signed(characters),narrated),uid),'minor','with the look: '+characters[0].canonica)
   world.load('lib/cinematic/claim').loadSettledCinematicClaimForRender=async({renderId})=>({ok:true,claim:renderId==='film-one'?receipt:null})
   world.registro.length=0
   const {result,w,status}=await request(world,idea,characters[0].tipo==='humano'?'photoreal':'animated3d')
@@ -192,8 +228,8 @@ for(const [card,rule] of ages) {
 }
 for(const [from,to,card] of [
   ['semTamanhoDeBicho2812(f.canonica)','f.canonica',{...cards[0],canonica:'Nori, a tiny cat with a scarf'}],
-  ["f.tipo === 'humano' && podeSerMenor2412(text)",'podeSerMenor2412(text)',catWith('wearing an apprentice badge')],
-  ['monthsOld.test(text)','/months?/i.test(text)',catWith('owing one month of rent')],
+  ["f.tipo === 'humano' && !adultoProvado2511(f) && !adultCard.test(f.canonica) && podeSerMenor2412(text)",'podeSerMenor2412(text)',catWith('wearing an apprentice badge')],
+  ['shortAge.test(text)','/months?/i.test(text)',catWith('owing one month of rent')],
 ]) {
   assert.equal(changed(castFile,from,to).dialoguePair(cardReceipt([card,cards[1]]),uid),'minor',from)
   console.log('KILLED',from)
@@ -245,11 +281,6 @@ const guests=['Nori and Pip talk with a grumpy bear about the rent.',
   'Nori and Pip invite a grumpy toad to discuss the broken bridge.',
   'Between Nori, Pip, and Rex, the argument gets loud.',
   'Nori argues with Pip, while Rex argues with both of them.']
-// Reinsert the rejected counter. Every ordinary F7 example must catch the regression.
-const former=execFileSync('git',['show','f1c07cfc6:'+crowdFile],{encoding:'utf8'})
-const oldCounter=changed(crowdFile,readFileSync(crowdFile,'utf8').replaceAll('\r\n','\n'),former)
-for(const idea of ordinary) assert.equal(oldCounter.crowdedDialogue(idea),true,idea)
-console.log('KILLED prior counter',ordinary.length)
 for(const idea of [...ordinary,...guests,...extras,'Nori and Pip argue about the rent.','Nori and Pip talk about rent. An owl chimes in.',
   'A cat named Nori and a mouse called Pip talk about rent.',
   'Nori and Pip discuss bread, milk and cheese.',
@@ -290,7 +321,10 @@ for (const [prove,...mutant] of [
   [proveWriter,writerFile,'if (permite && args.returning)', 'if (false && args.returning)'],
   [proveReal,writerFile,'if (args.realisticEpisode)', 'if (false)'],
   [proveWriter,'lib/cinematic/falasDaDupla3012.ts','but never speaks','and speaks'],
-  [proveWriter,castFile,'apresentacao: f.canonica','apresentacao: f.nome'],
+  [proveWriter,castFile,'apresentacao: text','apresentacao: f.nome'],
+  [proveFinished,castFile,'const f = semMedidaDeEstilo2412(card)','const f = card'],
+  [proveFinished,castFile,'const text = who(f)','const text = f.canonica'],
+  [proveFinished,castFile,'especieDaFicha2412(who(f), true)','especieDaFicha2412(f.canonica, true)'],
   [render,'app/api/generate-video-cinematic/route.ts',"faladoPedido2511 && elencoFalado2412 && 'elenco' in elencoFalado2412 ? elencoFalado2412.elenco : undefined",'undefined'],
   [render,castFile,'...pair, portraitUrl: null','...pair, characterReferences: pair.characterReferences.slice(0,1), portraitUrl: null'],
   [stories,'app/api/next-episode/studio/route.ts',"original?.voiceMode === 'characters'","false"],

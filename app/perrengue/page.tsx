@@ -12,7 +12,14 @@ export const metadata: Metadata = {
   ...perrengueSocial,
 }
 
-export default function PerrenguePage() {
+export default function PerrenguePage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+  const tracking = new URLSearchParams()
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+    const value = searchParams[key]
+    const first = Array.isArray(value) ? value[0] : value
+    if (first) tracking.set(key, first)
+  }
+  const utms = tracking.size ? '&' + tracking.toString() : ''
   return <main lang="pt-BR" className="prg">
     <div className="prg-inner">
       <nav aria-label="Kineo">
@@ -25,12 +32,12 @@ export default function PerrenguePage() {
           <h1>Seu perrengue<br/><em>daria um filme?</em></h1>
           <p>Conta o que aconteceu. A Kineo transforma a sua história em filme ou desenho.</p>
           <div className="prg-actions">
-            <a className="prg-go" href="/create/film?intent_campaign=perrengue&language=pt">Criar meu filme <span aria-hidden="true">→</span></a>
-            <a href="/create/cartoon?intent_campaign=perrengue&character=fynn">Criar desenho</a>
+            <a className="prg-go" href={'/create/film?intent_campaign=perrengue&language=pt' + utms}>Criar meu filme <span aria-hidden="true">→</span></a>
+            <a href={'/create/cartoon?intent_campaign=perrengue&character=fynn' + utms}>Criar desenho</a>
           </div>
           <small>Abrir o editor não gasta créditos.</small>
         </div>
-        <Scenes />
+        <Scenes utms={utms} />
       </div>
     </div>
   </main>
