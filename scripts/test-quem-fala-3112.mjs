@@ -6,7 +6,7 @@ const anteriores = new Map()
 function site(f,s) {
   if (!['app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts',
     'lib/cinematic/escritorDeDialogo2511.ts','lib/create/dialogoIndisponivel.ts'].includes(f)) return s
-  if (!anteriores.has(f)) anteriores.set(f,execFileSync('git',['show','947718b44:'+f],{encoding:'utf8',maxBuffer:4e6}))
+  if (!anteriores.has(f)) anteriores.set(f,execFileSync('git',['show','f0ed34290:'+f],{encoding:'utf8',maxBuffer:4e6}))
   return anteriores.get(f)
 }
 import { readFileSync } from 'node:fs'
