@@ -3,7 +3,8 @@ export const RECUSA_DIZ_A_VERDADE_3112: 'public' | 'off' = 'public'
 export const recusaAtiva3112 = () => RECUSA_DIZ_A_VERDADE_3112 === 'public'
 export const WRITER_MESSAGE_3112 = "Our writer couldn't turn this into a film. Tell us in one or two sentences who is in it and what happens."
 
-export function origem3112(reason: unknown): 'moderation' | 'writer' | null {
+export function origem3112(reason: unknown, sol?: unknown): 'moderation' | 'writer' | null {
+  if (sol === 'unsafe_output') return 'moderation'
   switch (reason) {
     case 'model_refused_topic': case 'declined_again': return 'writer'
     case 'content_moderation_blocked': case 'content_not_allowed': case 'sexual_content_refused': return 'moderation'

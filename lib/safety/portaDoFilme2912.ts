@@ -64,13 +64,13 @@ export function lerRecusaDoEscritor2912(status: number, json: unknown): EscritaR
 // The 2912 two-signal rule remains available for historical measurements and off.
 // A failed optional list rewrite must not erase a refusal either.
 export function pararEscrita3112(escrita: EscritaRecusada2912 | null, cabe: () => boolean) {
-  const origem = origem3112(escrita?.reason)
+  const origem = origem3112(escrita?.reason, escrita?.sol)
   if (escrita && origem) {
     const writer = origem === 'writer'
     if (writer && cabe()) return null
     return { status: escrita.status, corpo: {
       error: writer ? WRITER_MESSAGE_3112 : escrita.error || FRASE_DA_PORTA_2912,
-      reason: writer ? 'model_refused_topic' : escrita.reason!,
+      reason: writer ? 'model_refused_topic' : escrita.sol === 'unsafe_output' ? 'content_not_allowed' : escrita.reason!,
       ...(escrita.category && { category: escrita.category }),
       ...(escrita.sol && { sol: escrita.sol }),
       content_refused: true, retryable: false, charged: false,

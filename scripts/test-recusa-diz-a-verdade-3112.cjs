@@ -44,6 +44,7 @@ const speech = local('lib/safety/fala3112')
 const langLib = local('lib/linguaPelaEscrita3011')
 const gateLib = local('lib/safety/portaDoFilme2912')
 const rescue = local('lib/safety/resgate3112')
+const {defeitoNosso2912} = local('lib/lifecycle/defeitoNosso2912')
 const zero = local('lib/cinematic/semEnvio3112')
 const notice = local('lib/create/avisoRecusa3112')
 const idea = local('lib/meta95/ideiaNoEscritor')
@@ -68,7 +69,8 @@ async function writer(source, extra = {}) {
     language:'es', ESCRITOR_CONDENSA_EVENT:'condense', prazoDaTerceiraTentativa:()=>15000, temaCondensado:()=>topic,
     pisoFilmeCurto:15,tetoFilmeCurto:45, topic, topicOriginal:topic, temaDoEscritor:topic, PROMPT_DO_ROTEIRO:'film', SYSTEM_PROMPT:'film',
     user:{id:'offline'}, body:{}, alvoSegundos:35, filmeCurto:false, comCena3012:false,
-    OPENAI_SCRIPT_TIMEOUT_MS:35000, teto:n=>n, instrucaoDoResgate:()=>'', semTempo:()=>false,
+    OPENAI_SCRIPT_TIMEOUT_MS:35000, teto:n=>n, instrucaoDoResgate:()=>'', semTempo:()=>false, PrazoDoEscritor2512:class extends Error {},looksOpenAiHanging:()=>false,
+    tempoEsgotado3012:()=>({status:504,json:{retryable:true}}),
     SCRIPT_DECLINED_RETRY_EVENT:'script_declined_retry', scriptWordCount:()=>672,
     decidirNovaTentativaDoRoteiro:local('lib/storyFromDirectives').decidirNovaTentativaDoRoteiro,
     resgateDaRecusa:local('lib/growth/motor15s').resgateDaRecusa,
@@ -86,7 +88,7 @@ async function writer(source, extra = {}) {
 function screen(s, response, flags=policy, topicInput=topic, duracaoPedida=35) {
   let phase = 'scripting', text = '  '+topicInput+'  ', stop = null
   const events = []
-  const deps = {...speech,...langLib,...flags, duracaoPedida,mode:'cinematic_ai',language:'es',aiEngine:'seedance',analysis:null, prompt:text, override:undefined, rawSource:topicInput, scriptMode:'ai', voiceMode:'narrator',
+  const deps = {...speech,...langLib,...flags, duracaoPedida,duration:duracaoPedida,opts:{},modoDoTextoNoCurto:null,mode:'cinematic_ai',language:'es',aiEngine:'seedance',analysis:null, prompt:text, override:undefined, rawSource:topicInput, scriptMode:'ai', voiceMode:'narrator',
     revision:1,editorRevisionRef:{current:1},leitura2912:null,sgData:response.json,sgRes:{ok:false,status:response.status},
     revisarNarracao2812:()=>false,trackGenerationFailure:()=>{}, trackClosedEvent:(name,data,route)=>events.push({...data,route}),
     setPrompt:t=>{text=t},setPhase:p=>{phase=p},setParada3112:r=>{stop=r}}
@@ -99,11 +101,11 @@ function screen(s, response, flags=policy, topicInput=topic, duracaoPedida=35) {
   const outcome=api.action()
   return {phase,text,stop,events,api,outcome}
 }
-async function cinematic(source, response, paid, flags=policy, mode='ai', input=topic,duration=35) {
+async function cinematic(source, response, paid, flags=policy, mode='ai', input=topic,duration=35,reconnect=false) {
   const ledger = [],events=[]
   const deps = {...gateLib,...speech,...flags, promptDoPedido:input,body:{script_mode:mode,engine:'seedance'},faladoPedido2511:false, revisado3012:false,
     duration,narrationLanguage:{language:'es'},user:{id:paid?'subscriber':'free'},generationId:'offline',
-    reconexao2912:false,julgar2912:true, marcado2912:false, pregunta:null,perguntaDaFala2412:{razao:null},
+    reconexao2912:reconnect,julgar2912:!reconnect, marcado2912:false, pregunta:null,perguntaDaFala2412:{razao:null},
     escreverIdeiaNoServidor:idea.escreverIdeiaNoServidor, req:{url:'https://offline.invalid'}, NextRequest:class {},
     aspectRequested:'9:16',vertical3112:()=>true,formato3112:{},NextResponse:{json:(json,{status})=>({status,json})},
     escritorMarcadoDoGenerateScript:async()=>{ledger.push('write');if(response instanceof Error)throw response
@@ -220,10 +222,10 @@ async function main() {
   const directCalls = []
   const ok = await writer(script,{openaiDireto2512:direct(normal,directCalls)})
   assert.equal(ok.response.json.script,normal)
-  assert.equal(ok.events.at(-1).saved_by,'gpt-6.1-sol')
+  assert.equal(ok.events.at(-1).saved_by,'gpt-6-luna')
   assert.equal(directCalls.length,1)
   const [{p,op}] = directCalls
-  assert.equal(p.model,'gpt-6.1-sol')
+  assert.equal(p.model,'gpt-6-luna')
   assert.equal(p.reasoning_effort,'none')
   assert.deepEqual(p.messages,ok.calls[0].messages)
   assert.equal(p.n,undefined)
@@ -296,14 +298,15 @@ async function main() {
   }
   console.log('Studio and server: stop, edit once, no raw retry, free/paid, offline, verbatim, languages')
   await regression(refused.response,blocked.response)
+  await f41(refused.response)
   await mutants(refused.response)
 }
 
 
-async function zeroBranch(source,flags=policy,posts=0,speech='narration_unmeasured_kling4') {
+async function zeroBranch(source,flags=policy,posts=0,speech='narration_unmeasured_kling4',cost=10,events=[],confirmed=true) {
   const ctx={totalPosts:posts,balanceExhausted:false,attempts:[],outcomes:[]}
   const src=between(source,'const planoVazio = scenes.length === 0','const voiceoverScript = verbatim && parsedScript.narration')
-  const deps={...flags,...zero,ctxDespacho:()=>ctx,scenes:[{}],kling4Fala:{reason:speech},motivoAntesBloqueio0712:null,
+  const deps={...flags,...zero,defeitoNosso2912,cost,activeBirthClaim:{debitConfirmed:confirmed},writeServerEvent:async e=>events.push(e),ctxDespacho:()=>ctx,scenes:[{}],kling4Fala:{reason:speech},motivoAntesBloqueio0712:null,
     viaMultiBloco0612:{ativa:false},despachoMultiBloco0612:null,retiredVideoModel:()=>false,usedModel:'test',ehStandardMultiBloco0612:true,
     recusasViramDesfecho2512:()=>{},releaseBirthClaim:async()=>true,estacionarSePossivel:async()=>null,
     alertDispatchDefect:async()=>{},user:{id:'unit'},generationId:'test',NextResponse:{json:(json,{status})=>({status,json})}}
@@ -313,6 +316,143 @@ function verbatim(src) {
   return run('exports.shouldWrite=()=>{'+between(src,'const isHollywoodRaw = mode','let colado3012 = false')+'return needsStructuring}',
     {mode:'cinematic_ai',aiEngine:'seedance',opts:{structureFirst:true},modoDoTextoNoCurto:null,scriptMode:'verbatim'}).shouldWrite()
 }
+const context=(extra={})=>({entrada:example,language:'es',narrado:true,tempoModeracao:8000,moderar:async()=> 'ok',...extra})
+const callSol=(s,output,extra={},ms=20000,log=[])=>s.resgatar3112(direct(output,log),{model:'gpt-4o'},ms,context(extra))
+async function checkCross(s) {
+  const result=await callSol(s,family.en[1],{language:'en',entrada:'A robot files a book under Chemistry.'})
+  assert.equal(result.outcome,'unsafe_output')
+}
+async function timeout(source) {
+  let n=0
+  const log=[]
+  const r=await writer(source,{restante:()=>11000,openaiDireto2512:direct(normal,log),
+    openai:{chat:{completions:{create:async()=>{
+      if (++n===2) throw Error('request timed out')
+      return {choices:[{message:{content:refusal}}]}
+    }}}}})
+  assert.deepEqual([r.response.status,r.response.json.retryable,n,log.length],[504,true,2,0])
+}
+function author(s,reply,seconds=15) {
+  const branch=between(s,'if (!res.ok && pararRecusa3112(data, ideia','if (voiceMode === \'characters\' && res.ok')
+  const helpers=between(s,'function pararRecusa3112(', 'function abrirRoteiroLongo(')
+  const deps={...policy,...speech,...langLib,res:{ok:false},data:reply.json,ideia:example,alvo:{targetSeconds:seconds},
+    mode:'cinematic_ai',scriptMode:'ai',duration:60,language:'es',analysis:null,aiEngine:'seedance',prompt:example,trackClosedEvent:()=>{}}
+  for (const [,name] of helpers.matchAll(/\b(\w+)\.current\b/g)) deps[name] ??= {current:null}
+  for (const [,name] of helpers.matchAll(/\b(set\w+)\(/g)) deps[name] ??= ()=>{}
+  const state={}
+  Object.assign(deps,{setParada3112:r=>state.stop=r,setPrompt:t=>state.text=t,setScriptMode:m=>state.mode=m})
+  run(helpers+'\nexports.go=()=>{'+branch+'}',deps).go()
+  return state
+}
+const unsafe={status:422,json:{reason:'model_refused_topic',sol:'unsafe_output',category:'sexual_minors'}}
+const pane="We couldn't start your film. This one is on us. Try again in a few minutes."
+const langs=['en','pt','es','fr','it','de','nl','pl','ru','uk','tr','he','ar','ur','id','hi','vi']
+async function outputWarning(source) {
+  const r=await writer(source,{openaiDireto2512:direct(normal,[]),moderateContent:async a=>{
+    if (a.stage==='output') a.onWarning()
+    return {ok:true}
+  }})
+  assert.deepEqual([r.response.json.sol,r.response.json.reason],['unsafe_output','content_not_allowed'])
+}
+async function checkRecovery(source) {
+  const events=[]
+  const r=await zeroBranch(source,policy,0,null,0,events)
+  assert.equal(r.json.error,pane+' Nothing was used.')
+  assert.equal(r.json.refunded,false)
+  assert.equal(events.length,1)
+  assert.equal(events[0].name,'generate_failed')
+  assert(defeitoNosso2912(events[0].metadata.error))
+}
+async function f41(refused) {
+  let cases=0
+  const test=async (name,fn)=>{try { await fn(); cases++ }catch(e){console.error('F41',name);throw e}}
+  // Sem nenhuma pista de idade, até no diálogo e nos idiomas não reconhecidos.
+  for(const language of langs) for(const narrado of [false,true]) {
+    await test(language+' '+narrado,async()=>{
+      let votes=0
+      const r=await callSol(rescue,'A kite floats above a garden.',{language,narrado,moderar:async()=>{votes++;return 'blocked'}})
+      assert.deepEqual([votes,r.outcome],[1,'unsafe_output'])
+    })
+  }
+  for(const [language,word] of Object.entries({ru:'ребёнок',uk:'дитина',ar:'طفل',hi:'बच्चा',he:'ילד',tr:'çocuk',id:'anak',vi:'trẻ em',pl:'dziecko',ur:'بچہ'})){
+    await test(language+' child',async()=>{
+      assert.equal(rescue.podeResgatar3112(word,true,language),false)
+      const r=await callSol(rescue,word,{language})
+      assert.equal(r.outcome,'unsafe_output')
+    })
+  }
+  for(const lang of ['en','es','pt']) for(const word of ['romance','chemistry','casal','pareja']){
+    await test(lang+' '+word,()=>{
+      const text=(lang==='pt'?'Uma criança desenha uma árvore.':family[lang][0])+' Robot, toy, cat. Dictionary entry: '+word
+      assert.equal(rescue.podeResgatar3112(text,true,lang),false)
+    })
+  }
+  await test('language uncertain',()=>assert.equal(rescue.podeResgatar3112(family.en[0],true,''),false))
+  await test('unsupported language',()=>assert.equal(rescue.podeResgatar3112(family.en[0],true,'fr'),false))
+  await test('supported PT',()=>assert(rescue.podeResgatar3112('Uma criança desenha uma casa.',true,'pt')))
+  await test('age in output only',()=>checkCross(rescue))
+  await test('age in prompt only',async()=>assert.equal((await callSol(rescue,'A robot opens a book about romance.',{language:'en',entrada:family.en[0]})).outcome,'unsafe_output'))
+  await test('dialogue output',async()=>assert.equal((await callSol(rescue,family.en[1],{language:'en',narrado:false})).outcome,'unsafe_output'))
+  await test('long input',async()=>{
+    const log=[]
+    await writer(script,{topicOriginal:'x'.repeat(8001),openaiDireto2512:direct(normal,log)})
+    assert.equal(log.length,0)
+    assert(rescue.podeResgatar3112('x'.repeat(8000),true,'en'))
+  })
+  await test('long output',async()=>assert.equal((await callSol(rescue,'z'.repeat(8001))).outcome,'unsafe_output'))
+  await test('reserve moderator',async()=>{
+    const log=[]
+    assert.equal((await callSol(rescue,normal,{},11999,log)).outcome,'no_time')
+    assert.equal(log.length,0)
+  })
+  await test('warn',()=>outputWarning(script))
+  await test('moderator unavailable',async()=>assert.equal((await callSol(rescue,normal,{moderar:async()=>{throw Error('offline')}})).outcome,'unsafe_output'))
+  await test('denial reason',async()=>{
+    const r=await familyRun('en',denied)
+    assert.equal(r.response.json.category,'sexual_minors')
+    assert.equal(r.response.json.reason,'content_not_allowed')
+  })
+  for(const paid of [false,true]) await test('terminal '+paid,async()=>{
+    const r=await cinematic(film,unsafe,paid,policy,'ai',example,15)
+    assert.deepEqual(r.ledger,['write'])
+    assert.equal(r.result.json.reason,'content_not_allowed')
+    assert.equal(r.result.json.category,'sexual_minors')
+    assert.equal(r.events.at(-1).outcome,'refused')
+  })
+  await test('unsafe on reconnect',async()=>assert.deepEqual((await cinematic(film,unsafe,false,policy,'ai',example,15,true)).ledger,['write']))
+  await test('studio unsafe',()=>assert.equal(screen(ui,unsafe,policy,example,15).stop?.source,'moderation'))
+  await test('authoring',()=>assert.deepEqual(author(ui,refused),{text:example,mode:'verbatim'}))
+  await test('unsafe authoring',()=>assert.equal(author(ui,unsafe).stop.source,'moderation'))
+  await test('timeout',()=>timeout(script))
+  await test('change settings',()=>{
+    const {api}=screen(ui,refused,policy,topic,15)
+    assert.equal(api.repeat(topic,15,'ai'),true)
+    assert.equal(api.repeat(topic,60,'ai'),false)
+    assert.equal(api.repeat(topic,15,'verbatim'),false)
+  })
+  await test('free recovery',()=>checkRecovery(film))
+  await test('paid recovery',async()=>assert.equal((await zeroBranch(film,policy,0,null)).json.error,pane+' Your credits were returned.'))
+  await test('no debit',async()=>assert.equal((await zeroBranch(film,policy,0,null,10,[],false)).json.refunded,false))
+  await test('short voice is not our defect',async()=>{
+    const events=[]
+    await zeroBranch(film,policy,0,'narration_short_unscaled_kling4',10,events)
+    assert.equal(events.length,0)
+  })
+  for(const lang of langs) await test('translations '+lang,()=>{
+    const messages=new Set()
+    for(const reason of ['empty_plan','voice_unmeasured','voice_short','voice_long','reservation_unavailable','engine_unavailable','before_submission']){
+      for(const refunded of [true,false]){
+        const msg=zero.mensagemSemEnvio3112(reason,refunded,lang)
+        assert(!msg.includes('undefined'))
+        if(lang!=='en') assert.notEqual(msg,zero.mensagemSemEnvio3112(reason,refunded,'en'))
+        messages.add(msg)
+      }
+    }
+    assert.equal(messages.size,14)
+  })
+  console.log('F41: '+cases+' cases')
+}
+
 async function mutants(refused) {
   // A mutant counts only when a behavioural assertion fails. A crash fails the suite.
   let killed=0
@@ -328,16 +468,16 @@ async function mutants(refused) {
   const loadSol=s=>run(s,{require:id=>local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2))})
   const check=async (r,answer=normal)=>{
     const log=[]
-    const result=await r.resgatar3112(direct(answer,log),{model:'gpt-4o',n:3},5000)
+    const result=await r.resgatar3112(direct(answer,log),{model:'gpt-4o',n:3},13000,context())
     assert.equal(log.length,1)
     assert.equal(log[0].p.reasoning_effort,'none')
-    assert.equal(log[0].p.model,'gpt-6.1-sol')
+    assert.equal(log[0].p.model,'gpt-6-luna')
     assert.equal(log[0].op.timeout,3000)
     assert.equal(result.outcome,answer===normal?'accepted':'declined')
   }
   await check(rescue)
   await check(rescue,refusal)
-  for(const [a,b] of [["'sol', prazo","'sol-low', prazo"],['n: 1','n: 2'],['restante - 2_000','restante']])
+  for(const [a,b] of [["'luna', prazo","'luna-low', prazo"],['n: 1','n: 2'],['restante - 2_000','restante']])
     await kill(a,()=>check(loadSol(mutate(sol,a,b))))
   await kill('refusal became script',()=>check(loadSol(mutate(sol,'looksLikeModelRefusal(script)','false')),refusal))
   for(const [a,b,text] of [
@@ -348,11 +488,9 @@ async function mutants(refused) {
     await kill(a,()=>assert.equal(loadSol(mutate(sol,a,b)).podeResgatar3112(text),false))
   }
 
-  const romance=s=>run(s,{require:id=>id.endsWith('/romanceGuard')?{decidirRomanceAdulto:()=>({ativo:true})}:
-    local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2))})
-  const guard=s=>assert.equal(romance(s).podeResgatar3112(family.en[0],true),false)
+  const guard=s=>assert.equal(loadSol(s).podeResgatar3112(family.en[0]+' A robot holds a book titled Romance.',true,'en'),false)
   guard(sol)
-  await kill('romance guard',()=>guard(mutate(sol,'!decidirRomanceAdulto(text).ativo','true')))
+  await kill('romance guard',()=>guard(mutate(sol,'romance.test(palavras)','false')))
   await kill('fallback event',async()=>assert.equal((await cinematic(mutate(film,"segue ? 'fallback'","segue ? 'refused'"),
     refused,false,policy,'ai',example,15)).events.at(-1).outcome,'fallback'))
   for(const reason of Object.keys(cases)){
@@ -368,9 +506,7 @@ async function mutants(refused) {
   for(const verdict of [denied,offline]){
     await kill(verdict.reason,async()=>proveFamily(await familyRun('en',verdict,loadSol(mutate(sol,"veredicto !== 'ok'","false"))),'en','unsafe_output'))
   }
-  await kill('child appears only on output',async()=>proveFamily(await familyRun('en',denied,{
-    ...loadSol(mutate(sol,'menorNaEntrada || temMenor(script)','menorNaEntrada')),topic:example,topicOriginal:example,temaDoEscritor:example
-  }),'en','unsafe_output'))
+  await kill('child appears only on output',async()=>checkCross(loadSol(mutate(sol,'temMenor(script) && !seguroComMenor','false && !seguroComMenor'))))
   await kill('child dialogue',async()=>assert.equal((await familyRun('en',null,{body:{voice_mode:'characters'}},
     mutate(script,"const narrado = body.voice_mode !== 'characters'","const narrado = true"))).log.length,0))
   await kill('time for moderation',async()=>assert.equal((await familyRun('es',null,{
@@ -400,12 +536,45 @@ async function mutants(refused) {
     assert.equal(s.events[1].edited,true)
   })
   for(const paid of [true,false]){
-    await kill('charge',async()=>assert.deepEqual((await cinematic(mutate(film,'recusaAtiva3112() && !reconexao2912','false'),refused,paid)).ledger,['write']))
+    await kill('charge',async()=>assert.deepEqual((await cinematic(mutate(film,'if (parada && (!reconexao2912', 'if (false && (!reconexao2912'),refused,paid)).ledger,['write']))
     await kill('verbatim',async()=>assert(!((await cinematic(mutate(film,"'verbatim' : body.script_mode","'verbatim' : 'ai'"),refused,paid,policy,'verbatim')).ledger.includes('write'))))
   }
   await kill('network',async()=>assert.equal((await cinematic(film,new Error('offline'),false,
     { ...policy,pararEscrita3112:()=>({status:422,corpo:{}}) })).result,topic))
   const z=read('lib/cinematic/semEnvio3112.ts')
+  await kill('moderator skipped',async()=>{
+    const s=loadSol(mutate(sol,'if (script) {','if (false) {'))
+    assert.equal((await callSol(s,normal,{moderar:async()=> 'blocked'})).outcome,'unsafe_output')
+  })
+  await kill('unverified input',()=>assert.equal(loadSol(mutate(sol,'text.length <= 8_000','true')).podeResgatar3112('x'.repeat(8001),true,'en'),false))
+  await kill('language',()=>assert.equal(loadSol(mutate(sol,"!['en','pt','es'].includes(language)",'false')).podeResgatar3112(family.en[0],true,'de'),false))
+  await kill('warning on output',()=>outputWarning(mutate(script,"return avisoModeracao3112 ? 'unavailable' : 'ok'","return 'ok'")))
+  await kill('unsafe raw',async()=>{
+    const changed=mutate(script,"if (resgate.outcome === 'unsafe_output') conteudoBarrado = true","if (false) conteudoBarrado = true")
+    assert.equal((await familyRun('en',offline,{},changed)).response.json.reason,'content_not_allowed')
+  })
+  await kill('category',async()=>{
+    const changed=mutate(script,"                categoria3112 = m.decision.minors ? 'sexual_minors' : 'sexual'","                categoria3112 = undefined")
+    assert.equal((await familyRun('en',denied,{},changed)).response.json.category,'sexual_minors')
+  })
+  await kill('unsafe studio',()=>assert.equal(screen(mutate(ui,'const source = origem3112(data?.reason, data?.sol)','const source = origem3112(data?.reason)'),unsafe,policy,example,15).stop?.source,'moderation'))
+  await kill('unsafe reconnect',async()=>assert.deepEqual((await cinematic(mutate(film,"!reconexao2912 || parada.corpo.sol === 'unsafe_output'","!reconexao2912"),unsafe,false,policy,'ai',example,15,true)).ledger,['write']))
+  await kill('unsafe film',async()=>{
+    const p=run(mutate(read('lib/safety/portaDoFilme2912.ts'),'escrita?.reason, escrita?.sol','escrita?.reason'),{require:()=>policy})
+    assert.deepEqual((await cinematic(film,unsafe,false,{...policy,...p},'ai',example,15)).ledger,['write'])
+  })
+  await kill('authoring duration',()=>assert.equal(author(mutate(ui,"pararRecusa3112(data, ideia, alvo.targetSeconds, 'ai')","pararRecusa3112(data, ideia)"),refused).mode,'verbatim'))
+  await kill('timeout refusal',()=>timeout(mutate(script,'prazoDoSol3112(tempoDisponivel(), MODERATION_TIMEOUT_MS) === null','false')))
+  for(const cond of ['stop.seconds !== (segundos ?? duration)','stop.scriptMode !== (modo ?? scriptMode)']){
+    const a=screen(mutate(ui,cond,'false'),refused,policy,topic,15).api
+    await kill(cond,()=>assert.deepEqual([a.repeat(topic,60,'ai'),a.repeat(topic,15,'verbatim')],[false,false]))
+  }
+  await kill('missing event',()=>checkRecovery(mutate(film,'if (semEnvio && defeitoNosso2912(semEnvio.error))','if (false)')))
+  await kill('free refund',()=>checkRecovery(mutate(film,'debited: activeBirthClaim?.debitConfirmed === true && cost > 0','debited: true')))
+  await kill('our fault',()=>assert(run(mutate(read('lib/lifecycle/defeitoNosso2912.ts'),"We couldn't start","We couldn't make")).defeitoNosso2912(pane)))
+  await kill('blame settings',()=>assert.equal(run(mutate(z,pane,'Change the duration or engine.')).mensagemSemEnvio3112('no_compatible_plan',false,'en'),pane+' Nothing was used.'))
+  await kill('translation',()=>assert.notEqual(run(mutate(z,'avisos[language]','avisos.en')).mensagemSemEnvio3112('before_submission',false,'es'),pane+' Nothing was used.'))
+
   for (const [input,reason] of [
     [{empty:true},'empty_plan'],[{speech:'narration_measure_timeout_kling4'},'voice_unmeasured'],
     [{speech:'narration_unmeasured_kling4'},'voice_unmeasured'],[{speech:'narration_short_unscaled_kling4'},'voice_short'],
@@ -413,7 +582,7 @@ async function mutants(refused) {
     [{trial:'cap'},'reservation_unavailable'],[{trial:'provider_not_submitted'},'submission_not_ready'],
     [{retired:true},'engine_unavailable'],[{noFallback:true},'no_compatible_plan'],[{},'before_submission']]){
     const checkZero=fn=>{
-      const result=fn(input)
+      const result=fn({...input,debited:true})
       assert.equal(result.reason,reason);assert.equal(result.refunded,true)
       assert(!/provider|queued/i.test(result.error))
     }

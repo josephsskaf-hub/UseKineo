@@ -1,5 +1,5 @@
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
-import { podeResgatar3112, recusou3112, resgatar3112 } from '@/lib/safety/resgate3112'
+import { podeResgatar3112, prazoDoSol3112, recusou3112, resgatar3112 } from '@/lib/safety/resgate3112'
 import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { ROTEIRO_COM_CENA_3012, ordenarCenas3012, cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
@@ -924,6 +924,11 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
             await rastroDaTentativa(historiaAceita ? 'ok' : 'failed', historiaAceita ? 'story_only_accepted' : roteiroDeNovo ? 'declined_again' : 'empty_completion', { modo: novaTentativa.modo }) // KINEO-PRIMEIRO-FILME-2026-10-13 · KINEO-MOTOR-15S-1510: modo story_only | reframe
           } catch (erroDaTentativa) { // KINEO-PRIMEIRO-FILME-2026-10-13
             if (semTempo(erroDaTentativa)) return tempoEsgotado3012()
+            if (ativa3112 && prazoDoSol3112(tempoDisponivel(), MODERATION_TIMEOUT_MS) === null) {
+              const expirou = erroDaTentativa instanceof PrazoDoEscritor2512 || looksOpenAiHanging(erroDaTentativa) ||
+                (erroDaTentativa instanceof Error && /timeout|timed out|AbortError/i.test(erroDaTentativa.name + ' ' + erroDaTentativa.message))
+              if (expirou || tempoDisponivel() <= 0) return tempoEsgotado3012()
+            }
             await rastroDaTentativa('failed', 'retry_error', { error_name: erroDaTentativa instanceof Error ? erroDaTentativa.name : 'unknown' }) // KINEO-PRIMEIRO-FILME-2026-10-13
           } // KINEO-PRIMEIRO-FILME-2026-10-13
         } // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -956,25 +961,29 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       }
       if (ativa3112 && historiaAceita === null && !conteudoBarrado) {
         const narrado = body.voice_mode !== 'characters'
-        const liberado = !semResgate3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
-          !temaModerado.flagged && !temaModerado.wouldBlock.length && podeResgatar3112(topicOriginal, narrado)
+        const liberado = !semResgate3112 && (typeof body.topic !== 'string' || body.topic.length <= 8_000) && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
+          !temaModerado.flagged && !temaModerado.wouldBlock.length && podeResgatar3112(topicOriginal, narrado, language)
         if (liberado && (moderacaoAprovou ?? (await conferirConteudo()).ok) && !avisoModeracao3112) {
-          const resgate = await resgatar3112(openaiDireto2512, pedido3112, tempoDisponivel(), narrado ? {
-            entrada: topicOriginal, tempoModeracao: MODERATION_TIMEOUT_MS,
+          const resgate = await resgatar3112(openaiDireto2512, pedido3112, tempoDisponivel(), {
+            entrada: topicOriginal, narrado, language, tempoModeracao: MODERATION_TIMEOUT_MS,
             moderar: async (text, orcamentoMs) => {
               const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
                 minorContext: true, omitEvidenceText: true, orcamentoMs, onWarning: marcarAviso3112 })
-              if (!m.ok) return m.reason === 'blocked' ? 'blocked' : 'unavailable'
+              if (!m.ok) {
+                if (m.reason !== 'blocked') return 'unavailable'
+                categoria3112 = m.decision.minors ? 'sexual_minors' : 'sexual'
+                return 'blocked'
+              }
               return avisoModeracao3112 ? 'unavailable' : 'ok'
             },
-          } : undefined)
-          if (resgate.outcome === 'unsafe_output' && 'blocked' in resgate && resgate.blocked) conteudoBarrado = true
+          })
+          if (resgate.outcome === 'unsafe_output') conteudoBarrado = true
           sol3112 = resgate.outcome
           if (resgate.outcome === 'accepted') historiaAceita = melhorVersao2512([{ message: { content: resgate.script } }]) || null
         }
       }
       if (ativa3112) {
-        const savedBy = historiaAceita ? (sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o') : null
+        const savedBy = historiaAceita ? (sol3112 === 'accepted' ? 'gpt-6-luna' : 'gpt-4o') : null
         await gravarComTeto0212(() => writeServerEvent({ name: 'script_rescue_3112', userId: user.id, path: '/api/generate-script',
           metadata: { refused_by: 'gpt-4o', moderation_blocked: conteudoBarrado, sol: sol3112 ?? 'skipped', saved_by: savedBy } })).catch(() => undefined)
         if (!historiaAceita) {
@@ -1435,7 +1444,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // ORIGINAL que a pessoa digitou, antes da IA escrever o roteiro, e o começo do roteiro que saiu (para o juiz coherence_v2
       // casar este evento com o nascimento do filme e julgar a fidelidade à ideia, não ao roteiro que a própria IA escreveu).
       metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), ...cartao2812(script),
-        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),
+        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6-luna' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),
         engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: palavrasFinais, ...(faixaNossa ? { max_words: faixaNossa.max } : {}), fits: faixaNossa ? cabe : filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
     })
     if (ajusteGravado) await ajusteGravado

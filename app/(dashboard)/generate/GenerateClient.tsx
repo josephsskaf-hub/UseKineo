@@ -2,6 +2,7 @@
 
 import { recusaAtiva3112, origem3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
 import { cabeFalado3112 } from '@/lib/safety/fala3112'
+import { mensagemSemEnvio3112 } from '@/lib/cinematic/semEnvio3112'
 import { aviso3112 } from '@/lib/create/avisoRecusa3112'
 import { useMensagem } from '@/components/Maestro2912'
 
@@ -2036,7 +2037,7 @@ export default function GenerateClient({
   const [tasks, setTasks] = useState<TaskHandle[]>([])
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({})
   const [error, setError] = useState<string | null>(null)
-  const [parada3112, setParada3112] = useState<{ text: string; source: 'writer' | 'moderation'; category?: string; solDeclined: boolean } | null>(null)
+  const [parada3112, setParada3112] = useState<{ text: string; seconds: number; scriptMode: 'ai' | 'verbatim'; source: 'writer' | 'moderation'; category?: string; solDeclined: boolean } | null>(null)
   const recusada3112 = useRef<typeof parada3112>(null)
   const editou3112 = useRef(false)
   const [dialogueEditHint, setDialogueEditHint] = useState('')
@@ -8654,6 +8655,7 @@ export default function GenerateClient({
     if (!ideia) return
     if (isStandaloneHttpUrl(ideia)) { setScriptLinkRejected(true); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     const revision = editorRevisionRef.current
+    if (repetirRecusa3112(ideia, alvo.targetSeconds, 'ai')) return
     if (pararDialogoIncompativel(ideia, alvo.targetSeconds as Duration, 'ai')) return
     const staleIdea = () => revision !== editorRevisionRef.current || (structuredScriptRef.current ?? prompt).trim() !== ideia
     setAuthoring(true)
@@ -8687,7 +8689,14 @@ export default function GenerateClient({
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
       if (staleIdea()) return
-      if (!res.ok && pararRecusa3112(data, ideia)) return
+      if (!res.ok && pararRecusa3112(data, ideia, alvo.targetSeconds, 'ai')) return
+      // A autoria é opcional. Volta com a fala original pronta para a pessoa revisar.
+      if (!res.ok && recusaAtiva3112() && origem3112(data?.reason, data?.sol) === 'writer') {
+        setScriptTooShort(null)
+        pararNaCaixa(ideia)
+        setCaixaDoRoteiro(true)
+        return
+      }
       if (voiceMode === 'characters' && res.ok && (data?.dialogueUnavailable || data?.voiceMode !== 'characters' || data?.narracaoPronta)) {
         avisarSemDialogo(data?.dialogueUnavailable, 'script', ideia, alvo.targetSeconds as Duration, 'ai')
         return
@@ -9050,9 +9059,9 @@ export default function GenerateClient({
     return limiteDoRoteiro({ script: texto, engine: aiEngine, language: linguaDaFala ?? language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor, narracaoPronta: !!linguaDaFala })
   }
-  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string, segundos?: number) {
+  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string, segundos?: number, modo: 'ai' | 'verbatim' = scriptMode, duracaoDoPedido = segundos ?? duration) {
     if (!recusaAtiva3112()) return false
-    const source = origem3112(data?.reason)
+    const source = origem3112(data?.reason, data?.sol)
     if (!source) return false
     // Só a escrita inicial pode continuar com a ideia. Uma parada vinda do filme já é definitiva.
     if (source === 'writer' && segundos && cabeFalado3112({
@@ -9060,7 +9069,7 @@ export default function GenerateClient({
       language: linguaDaNarracao(language, text, true).language, vertical: analysis?.niche,
     })) return false
     const original = prompt.trim() === text.trim() ? prompt : pedidoOriginal.current?.trim() === text.trim() ? pedidoOriginal.current : text
-    const stop = { text: original, source, category: typeof data?.category === 'string' ? data.category : (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
+    const stop = { text: original, seconds: duracaoDoPedido, scriptMode: modo, source, category: typeof data?.category === 'string' ? data.category : (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
     recusada3112.current = stop
     editou3112.current = false
     setParada3112(stop)
@@ -9079,7 +9088,7 @@ export default function GenerateClient({
     setParadaDireta(null)
     setCaixaDoRoteiro(true)
     pararNaCaixa(original)
-    setScriptMode(scriptMode)
+    setScriptMode(modo)
     void trackClosedEvent('script_refusal_3112', { refused_by: source, sol_declined: stop.solDeclined, edited: false }, '/generate')
     return true
   }
@@ -9091,9 +9100,9 @@ export default function GenerateClient({
     void trackClosedEvent('script_refusal_3112', { refused_by: stop.source, sol_declined: stop.solDeclined, edited: true }, '/generate')
   }
 
-  function repetirRecusa3112(text: string) {
+  function repetirRecusa3112(text: string, segundos?: number, modo?: 'ai' | 'verbatim') {
     const stop = recusada3112.current
-    if (!stop || !mesmaIdeia3112(text, stop.text)) return false
+    if (!stop || !mesmaIdeia3112(text, stop.text) || stop.seconds !== (segundos ?? duration) || stop.scriptMode !== (modo ?? scriptMode)) return false
     setParada3112(stop)
     generationInFlightRef.current = false
     setPhase('idle')
@@ -9397,7 +9406,7 @@ export default function GenerateClient({
       fixarDuracao?: boolean // KINEO-FILME-GRATIS-COMECA-0211b — o clique do filme grátis prometeu ESTA duração (15 s · custo no botão): nenhuma subida automática nesta chamada
     },
   ) {
-    if (repetirRecusa3112(overridePrompt ?? structuredScriptRef.current ?? prompt)) return
+    if (repetirRecusa3112(overridePrompt ?? structuredScriptRef.current ?? prompt, opts?.targetSeconds, opts?.scriptModeOverride)) return
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
     const abriu2912 = Date.now()
     if (!opts?.skipPreview) confirmouNaRevisaoRef.current = 0
@@ -9835,7 +9844,7 @@ export default function GenerateClient({
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
-        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource, duracaoPedida)) return
+        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource, duracaoPedida, opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode)) return
         if (voiceMode === 'characters' && sgRes.status !== 401 &&
             (!sgRes.ok || sgData?.dialogueUnavailable || sgData?.voiceMode !== 'characters' || !sgData.script?.trim() || sgData.narracaoPronta)) {
           avisarSemDialogo(sgData?.dialogueUnavailable ?? (sgRes.status === 400 ? 'blocked' : 'retry'), 'script', rawSource, duracaoPedida, 'ai')
@@ -10118,7 +10127,7 @@ export default function GenerateClient({
         return
       }
       if (res.ok && (!data || typeof data !== 'object' || Array.isArray(data))) throw new Error('invalid_analysis_response')
-      if (!res.ok && pararRecusa3112(data, ideiaDoRoteiroRef.current?.roteiro === source ? ideiaDoRoteiroRef.current.ideia : override ?? rawSource)) return
+      if (!res.ok && pararRecusa3112(data, ideiaDoRoteiroRef.current?.roteiro === source ? ideiaDoRoteiroRef.current.ideia : override ?? rawSource, undefined, opts?.scriptModeOverride ?? scriptMode, duracaoPedida)) return
       if (!res.ok) setRecusaResposta(data && typeof data === 'object' ? data : null) // KINEO-RECUSA-BOTAO-3110
       if (!res.ok) {
         console.error('[generate] analyze failed:', refusalLogDetail(data?.error))
@@ -11720,7 +11729,7 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
-        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason) || data.before_submission === true)) {
+        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason, data.sol) || data.before_submission === true)) {
           if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
           if (data.refunded === true) window.dispatchEvent(new Event('creditsChanged'))
           if (pararRecusa3112(data, original)) return
@@ -11728,7 +11737,7 @@ export default function GenerateClient({
           pararNaCaixa(original)
           setScriptMode(scriptMode)
           setCaixaDoRoteiro(true)
-          setError(String(data.error))
+          setError(mensagemSemEnvio3112(data.reason, data.refunded === true, capacityLocale))
           return
         }
         // Preserve the explicit pending and unconfirmed-debit protocols above and below.
