@@ -41,6 +41,7 @@ export async function moderateTopic(args: {
   text: string | null | undefined
   language?: string | null
   meta?: Record<string, unknown>
+  onWarning?: () => void
   /** Apenas a prova interna de casos fixos. Nunca recebe campos do corpo HTTP. */
   probe?: {
     signal: AbortSignal
@@ -75,6 +76,7 @@ export async function moderateTopic(args: {
     return { ok: true, mode, wouldBlock: [], unavailable: true }
   }
   const decision = decideTopicModeration(result, text)
+  if (decision.observed.length) args.onWarning?.()
   if (!args.probe && decision.observed.length) {
     await writeServerEvent({
       name: 'content_moderation_would_block', userId: args.userId, path: `/moderation/topic/${args.entry}`,
