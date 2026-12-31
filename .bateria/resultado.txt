@@ -1,0 +1,379 @@
+execucao 52954465158 · tipos failure · montagem failure
+
+## RESUMO
+total 837 · verdes 579 · novos 1 · vermelhos nos dois 257 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-escritor-de-dialogo-2511.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-gpt-loja-2026-09-24.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-protagonista-seedance-0111.mts
+test-recusa-botao-3110.mjs
+test-regiao-paga-1011.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-na-moldura-1011.mjs
+test-trial-balance-bridge.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-estilo-filme-ui-2511.mjs
+test-ancora-legenda-1410.mjs
+test-fala-para-cliente-2611.mjs
+test-contrato-classicos-1410.mjs
+test-bebe-que-fala-2010.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-h3-letreiro-0611.mjs
+test-fala-15s-gratis-0212.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-cabe-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-oferta-3h-0411.mjs
+test-parede-episodio-0712.mjs
+test-repeticao-free15-1011.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-prompt-limit.mjs
+test-tela-nova-1011.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-cena-negacao-1510.mjs
+test-escritor-monumento-1310.mjs
+test-filmes-f1f4-1910.mjs
+test-h3max-motor-2026-10-13.mjs
+test-entradas-tela-nova-1011.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-monumento-real-1310.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-parceiro-eyebible-1410.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regiao-filme-199-1011.mjs
+test-revisor-d-1411.mjs
+test-s25-nota95-2026-10-06.mjs
+test-serie-auto-etapa1-0111.mts
+test-veo-card-honesto-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-botao-35s-0411.mjs
+test-banco-prova-2710.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-compra-avulsa-ui-2410.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-download-oferta-2810.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-modelos-openai-inventario-1410.mjs
+test-multiformato-2026-09-02.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-studio-series-review.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-filmes-f1-virgula-1910.mjs
+test-fim-inteiro-1112.mjs
+test-ano-inventado-0211.mts
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-first-film-free-offer.mjs
+test-film-ready-reveal-notif-0912.mts
+test-k4-narracao-cabe-0111.mts
+test-kling25-variedade-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-narracao-degrau.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeiro-filme-1310.mjs
+test-proximo-episodio-0111.mts
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-35-60-90-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-studio-novo-3011.mts
+test-trial-best-activation.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-data-cache-no-store.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-gemini-ref-natural-3011.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-escrita-em-objeto-1112.mjs
+test-desenho-ficha-rota-0312.mjs
+test-clip-na-moldura-1011.mjs
+test-fluxo-leva1-3010.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-estados-3010.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-meta95-personagem-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parser-voice-1510.mjs
+test-pessoa-falando-tela-1211.mjs
+test-qualidade-camadas-2910.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-curto-undo-2210.mjs
+test-s25-abre-2026-10-06.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-cls-painel-1310.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-ultimo-plano-acontece-1111.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-desenho-som-2110.mjs
+test-filme-rapido-1710.mjs
+test-estorno-narracao-1310.mjs
+test-clipes-tres-2026-10-06.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-mao-juiz-1610.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-avulso-unico-3110.mjs
+test-ads-moldura-1311.cjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-fluxo-leva2-3010.mts
+test-juiz-ficha-2710.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-saem-0511.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-sai-1111.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-conferida-2212.mts
+test-desenho-nota9-2110.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-estreia-3110.mjs
+test-k4-despacho-0211.mts
+test-kling-duracao-2026-09-15.mjs
+test-laco-viral-2026-09-17.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-ideia-1910.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parede-v1-2026-09-23.mjs
+test-precos-clipes-kling25-1610.mjs
+test-quadro-real-2026-09-02.mjs
+test-recarga-pagante-0111.mts
+test-refazer-cena-2710.mjs
+test-reserva-h3-0611.mjs
+test-retomada-sem-rajada-2511.mts
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-cadeia-2411.mjs
+test-trilha-15s-1610.mjs
+test-versao-60s-1310.mjs
+test-ficha-sem-nome-2511.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-folha-pagante-0311.mjs
+test-decisoes-preco-3110.mjs
+test-cena-com-acao-1112.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-local-business-ad-brief.mjs
+test-meta95-escrita-2010.mjs
+test-motores-dia-2026-09-22.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-pais-sem-gratis-1310.mjs
+test-personagens-falam-tela-2511.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-temas-iguais-1811.mjs
+test-trial-watermark.mjs
+test-velocidade-3011.mjs
+test-verbatim-scene-plan.mjs
+test-gemini-15s-publico-0212.mjs
+test-contador-voz-2026-09-28.mjs
+test-enche-silencio-2026-09-13.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-gancho-1q-2026-10-03.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-desenho-fala-publico-2412.mjs
+test-avatar-fora-2026-09-28.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-five-improvements.mjs
+test-home-welcome-goal-router.mjs
+test-k4-personagem-fixo-1811.mjs
+test-legenda-rtl-2710.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-paid-upgrade-reason.mjs
+test-private-file-share.mjs
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trial-repeat-before-checkout.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-filmes-2610.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-filme15-elenco-2610.mjs
+test-avatar-preso-2010.mjs
+test-desenho-leo-0111.mts
+test-clique-perdido.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: pedidoComoCliente# is not defined
+
+## AUSENTES
+nenhum
+
+## test-escritor-de-dialogo-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: recibo único: import { isDryRunAccount } from '@/lib/cinematic/classicDryR
+
+3 !== 2
+
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:512:61)
+    at Array.reduce (<anonymous>)
+    at suite (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:512:26)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:539:1) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## TIPOS
+app/api/generate-script/route.ts(1,10): error TS2300: Duplicate identifier 'isDryRunAccount'.
+app/api/generate-script/route.ts(56,10): error TS2300: Duplicate identifier 'isDryRunAccount'.
+
+## MONTAGEM
+Error: 
+  [31mx[0m the name `isDryRunAccount` is defined multiple times
+    ,-[[36;1;4m/home/runner/work/UseKineo/UseKineo/app/api/generate-script/route.ts[0m:1:1]
+ [2m 1[0m | import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+    : [31;1m         ^^^^^^^|^^^^^^^[0m
+    :                 [31;1m`-- [31;1mprevious definition of `isDryRunAccount` here[0m[0m
+ [2m 2[0m | import { ROTEIRO_COM_CENA_3012, ordenarCenas3012, cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
+ [2m 3[0m | import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+ [2m 4[0m | import { separarPostagem3012, partesInteiras3012, pedidoDeImagens3012, juntarImagens3012 } from '@/lib/create/palavrasDaPessoa3012'
+ [2m 5[0m | import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
+ [2m 6[0m | import { reguaDoServidorNaTela, type ContadorMotor } from '@/lib/contadorVoz'
+ [2m 7[0m | import { narrationWordCount } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
+ [2m 8[0m | import { NextRequest, NextResponse } from 'next/server'
+ [2m 9[0m | import { createClient } from '@/lib/supabase/server'
+ [2m10[0m | import { MIN_COVERAGE, WORDS_PER_SECOND } from '@/lib/narrationFit'
+ [2m11[0m | import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-0111 — a cobertura do portão de 15 s na faixa do Kling 4 grátis
+ [2m12[0m | // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — o escritor dimensiona na régua do motor que VAI falar (a mesma do portão).
+ [2m13[0m | import { expansionRequest, fitStats, withinWriterBudget } from '@/lib/scriptAutofit3012'
+ [2m14[0m | import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
+ [2m15[0m | import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
+ [2m16[0m | import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
+ [2m17[0m | import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
+ [2m18[0m | import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
+ [2m19[0m | import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
+ [2m20[0m | import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
+ [2m21[0m | import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
+ [2m22[0m | import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
+ [2m23[0m | import { pedeUmPersonagem2412, ideiaComDupla2812 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
+ [2m24[0m | import { PLANO_DE_30S_2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-FALA-LONGA-30-2412
+ [2m25[0m | import { falaLongaPedida2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
+ [2m26[0m | import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
+ [2m27[0m | import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
+ [2m28[0m | import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+ [2m29[0m | import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
+ [2m30[0m | import { writeServerEvent } from '@/lib/serverEvents'
+ [2m31[0m | import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
+ [2m32[0m | import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
+ [2m33[0m | import { lerNarracao2812, planoNarracao2812 } from '@/lib/create/planoNarracao2812'
+ [2m34[0m | import { imagens2912 } from '@/lib/create/imagensNarracao2912'
+ [2m35[0m | import { semTempos2812 } from '@/lib/narracaoPronta2812'
+ [2m36[0m | import { narracaoAtiva2912 } from '@/lib/create/ritmoNarracao2912'
+ [2m37[0m | import { buildRefusalEvent } from '@/lib/stageRefusal'
+ [2m38[0m | import {
+ [2m39[0m |   looksOpenAiQuotaDead,
+ [2m40[0m |   looksOpenAiHanging,
+ [2m41[0m |   alertOpenAiExhausted,
+ [2m42[0m |   openAiAlertKind,
+ [2m43[0m |   ENGINE_CAPACITY_MESSAGE,
+ [2m44[0m | } from '@/lib/openaiAlert'
+ [2m45[0m | import { LANGUAGE_NAMES, narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17
+ [2m46[0m | // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 + KINEO-ROTEIRO-COLADO-NAO-ENGORDA-2026-09-18 (fundador: "Vai no 4 e no não engordar")
+ [2m47[0m | import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent'
+ [2m48[0m | import { detectPastedScript, pastedScriptMinWords, PASTED_SCRIPT_RULE, PRODUCTION_BRIEF_RULE, semPreambuloDeChat } from '@/lib/pastedScript' // KINEO-BRIEF-NAO-E-FALA-3010: + regra do pedido de produção
+ [2m49[0m | import { SCENE_DESCRIPTION_RULE, temaDaDescricao, leuADescricaoEmVozAlta, notaDeDescricaoDeCena } from '@/lib/pastedScript' // KINEO-NARRADOR-DESCRICAO-0111 — descrição de imagem vira ideia + imagem, nunca a fala
+ [2m50[0m | // KINEO1-ROTEIRO-DA-COTA-2026-09-18 — a cota de duração do filme grátis, lida pelo predicado do cobrador.
+ [2m51[0m | import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
+ [2m52[0m | import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal' // KINEO1-JUIZ-HONESTO-2026-09-21
+ [2m53[0m | import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
+ [2m54[0m | import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
+ [2m55[0m | import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
+ [2m56[0m | import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+    : [33;1m         ^^^^^^^|^^^^^^^[0m
+    :                 [33;1m`-- [33;1m`isDryRunAccount` redefined here[0m[0m
+ [2m57[0m | import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'
+ [2m58[0m | import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
+ [2m59[0m | import { falasMelhores3112, textoDaCorrida3112 } from '@/lib/cinematic/falasMelhores3112'
+    `----
+Import trace for requested module:
+./app/api/generate-script/route.ts
+> Build failed because of webpack errors
