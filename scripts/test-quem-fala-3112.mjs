@@ -6,7 +6,7 @@ const anteriores = new Map()
 function site(f,s) {
   if (!['app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts',
     'lib/cinematic/escritorDeDialogo2511.ts','lib/create/dialogoIndisponivel.ts'].includes(f)) return s
-  if (!anteriores.has(f)) anteriores.set(f,execFileSync('git',['show','f8bd0ea5d:'+f],{encoding:'utf8',maxBuffer:4e6}))
+  if (!anteriores.has(f)) anteriores.set(f,execFileSync('git',['show','947718b44:'+f],{encoding:'utf8',maxBuffer:4e6}))
   return anteriores.get(f)
 }
 import { readFileSync } from 'node:fs'
@@ -338,14 +338,18 @@ for(const modo of modos){
   for(modo of modos){
     for(const script of edicoesF31){
       const [status,json]=await enviar(script)
-      assert.deepEqual([status,json.dialogueUnavailable],[422,'minor'],JSON.stringify([script,json]))
+      // A cena editada passa antes pela limpeza da conversa aberta: 'girl baker' some e o par deixa de ser reconhecido. Continua recusado.
+      assert.equal(status,422,JSON.stringify([script,json]))
+      assert.ok(['minor',...(script===edicoesF31.at(-1)?['describe']:[])].includes(json.dialogueUnavailable),JSON.stringify([script,json]))
     }
     console.log(modo,'7 edições')
   }
   assert.equal(chamadas,0)
   modo='bom'
   const [semChave,antes]=await enviar(editado,false)
-  assert.deepEqual([semChave,antes.dialogueUnavailable],[422,'minor'])
+  // Sem a segunda leitura o texto editado continua recusado, pelo motivo que a conversa aberta der.
+  assert.equal(semChave,422)
+  assert.ok(['minor','describe'].includes(antes.dialogueUnavailable),antes.dialogueUnavailable)
   assert.equal(chamadas,0)
   const [status,json]=await enviar(editado)
   assert.equal(status,200,JSON.stringify([chamadas,json]))
