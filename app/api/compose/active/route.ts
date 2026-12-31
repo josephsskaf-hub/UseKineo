@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { filmeNaFrente } from '@/lib/create/filmeProntoNaFrente3112'
+import { filmeNaoVisto } from '@/lib/create/filmeNaoVisto3112'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
@@ -445,6 +447,19 @@ export async function GET(req: Request) {
       }
     } else if (cinematicResult.error) {
       console.warn('[compose/active] cinematic claim lookup failed:', cinematicResult.error.message)
+    }
+
+    // Só depois das decisões de andamento. A janela das claims e o contrato
+    // dos demais leitores continuam os mesmos, inclusive para filmes vistos.
+    if (busca?.get('nao_visto') === '1' && filmeNaFrente(user.email)) {
+      const film = !cinematicResult.error && !videoResult.error && !nascendo
+        ? await filmeNaoVisto(admin, user.id) : null
+      if (!film) return NextResponse.json({ ...comecando, state: 'none' })
+      return NextResponse.json({
+        state: 'completed', nao_visto: true, owner_id: user.id, video_id: film.id,
+        video_url: film.video_url, thumbnail_url: film.thumbnail_url, title: film.title,
+        completed_at: film.created_at, render_id: film.render_id,
+      })
     }
 
     if (recentVideo && typeof recentVideo.video_url === 'string' && recentVideo.video_url) {

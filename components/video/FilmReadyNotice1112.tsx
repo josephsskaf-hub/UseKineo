@@ -101,7 +101,7 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
   onWatch?: () => void
   onDownload: (event: MouseEvent<HTMLAnchorElement>) => void
   /** A returning editor has no player underneath the notice. Use this same video. */
-  inline?: { canOpen: () => boolean; shown: () => void; playing: () => void }
+  inline?: { canOpen: () => boolean; shown: () => void; playing: () => void; requestedPlay?: boolean }
 }) {
   const t = useUiCopy()
   const [watching, setWatching] = useState(false)
@@ -120,6 +120,7 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
     if (inline) {
       dialog.querySelector<HTMLButtonElement>('.film-ready-watch')?.focus({ preventScroll: true })
       inline.shown()
+      if (inline.requestedPlay) watch()
     }
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => setMotion(!preference.matches)

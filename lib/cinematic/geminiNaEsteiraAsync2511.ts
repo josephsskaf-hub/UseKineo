@@ -332,7 +332,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
         return r?.ok ? { kind: 'pending', claim: r.claim } : pendente
       }
       const { falhaFala: anterior, falhaNarrada, ...base } = motor
-      const envio = { ...base, ...(falado ? { reenviosFala: feitos + 1 } : {}), reenvio: 'enviando' as const, desde: falado ? agora() : now }
+      const envio = { ...base, ...(falado ? { reenviosFala: feitos + 1, anteriores: [...(base.anteriores ?? []), gid].slice(-6) } : {}), reenvio: 'enviando' as const, desde: falado ? agora() : now }
       const ini = await transicaoMotor2912(args, envio).catch(() => null)
       if (!ini?.ok) return pendente
       // A própria transição pode atravessar o limite. A consulta seguinte fecha pela queda habitual.
