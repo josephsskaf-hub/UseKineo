@@ -714,7 +714,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const pedidos = !alvo && claims && claims.length < 200
     ? [...claims, ...(await jovensEscondidos(admin, maxIso)).slice(0, 200 - claims.length)]
     : claims ?? []
-  const candidates = pedidos.filter((row) => {
+  // Corridas já encerradas pelos motores podem ter saído das 20 h ou dos 200 mais recentes.
+  // De dez em dez minutos e só nas últimas 48 h: a leitura não pode crescer com o banco. A seleção não autoriza estorno: o claim será verificado de novo.
+  const presas = alvo || new Date().getUTCMinutes() % 10 ? [] : (await admin.from('events').select('user_id, session_id, created_at, metadata')
+    .eq('name', CINEMATIC_CLAIM_EVENT).gte('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString()).lte('created_at', maxIso)
+    .eq('metadata->>status', 'settled')
+    .eq('metadata->response->kling4_trial->gemini_queda->>sem_kling4', 'corrida_sem_clipe')
+    .order('created_at', { ascending: true }).limit(20)).data ?? []
+  const lote = [...presas, ...pedidos.filter(p => !presas.some(r =>
+    r.user_id === p.user_id && r.session_id === p.session_id))].slice(0, 200)
+  const candidates = lote.filter((row) => {
     if (alvo && (row.user_id !== alvo.userId || row.session_id !== alvo.generationId)) return false
     const md = row.metadata as Record<string, unknown> | null
     return md && md.status === 'settled'
@@ -1122,7 +1131,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: finalized.closed ? `too_few_refunded:${collected.done}/${collected.total}` : 'scene_finalization_pending' })
         if (finalized.closed && finalized.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId,
           path: '/api/cron/finish-stranded-renders', sessionId: genId,
-          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true } })
+          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true,
+            ...(trialAdvance?.motores && { motores: trialAdvance.motores }) } })
         continue
       }
       if (trialAdvance?.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: genId, reason: 'fallback_no_accepted_scenes' })
