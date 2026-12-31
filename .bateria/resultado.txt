@@ -1,0 +1,20 @@
+execucao 53056273533 · tipos success · montagem success
+
+## RESUMO
+total 9 · verdes 7 · novos 0 · vermelhos nos dois 0 · sararam 0 · sem resultado 2 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+test-recusa-diz-a-verdade-3112.cjs
+test-support/sem-historia-3112.mjs
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
