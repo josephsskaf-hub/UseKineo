@@ -8,7 +8,6 @@ export type Caso = {
   colado?: boolean
   fala?: string
   personagens?: 1 | 2
-  gratis?: boolean
 }
 
 const titulo = 'What makes a shadow turn blue?'
@@ -48,7 +47,6 @@ export const casos: Caso[] = [
   { caso: '9', segundos: 15, lingua: 'en', personagens: 2, texto: 'A cat and a mouse argue about the rent' },
   { caso: '10', segundos: 15, lingua: 'en', personagens: 1, texto: 'A cartoon bear talks to the camera about his first day as a baker.' },
   { caso: '11', segundos: 35, lingua: 'en', texto: 'Create a video about how paper is made from old notebooks. Start with a torn page, follow the pulp through the press and end with a child drawing on the new sheet.' },
-  { caso: '12', segundos: 15, lingua: 'en', gratis: true, texto: 'A tiny snail wins a race across a wet window.' },
   { caso: '13', segundos: 60, lingua: 'en', colado: true,
     texto: 'Every evening the lighthouse keeper climbed the narrow wooden stairs and lit the lamp before the sun touched the sea. One winter night he noticed a second light blinking far beyond the rocks. He flashed his lantern twice. The distant light answered twice. For weeks they traded signals across the water. Then a storm shattered the lamp and the tower went dark. By morning a little fishing boat was waiting at the foot of the stairs. A girl stepped ashore carrying a box of matches and a note. It said that tonight it was her turn to keep the light burning.' },
   { caso: '14', segundos: 35, lingua: 'en', colado: true, texto: [

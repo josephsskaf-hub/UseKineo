@@ -25,9 +25,14 @@ const cena = (n) => ({ voiceover: Array(n).fill('word').join(' '), prompt: 'p' }
 const bom = L.classicDryRunReport({ scenes: [cena(31), cena(31), cena(31), cena(31), cena(31), cena(31)], targetSeconds: 60, secondsPerClip: 10, verbatim: false })
 checa('186 palavras/60 s: PASS, drift 0, sem risco de reescrita', bom.pass && bom.rescale_risk === false && bom.expected_words === 186 && bom.total_words === 186 && /^PASS/.test(bom.verdict))
 checa('fala por cena = palavras/3,1 (31 → 10 s)', bom.scenes[0].speech_seconds === 10 && bom.scenes.length === 6 && bom.footage_seconds === 60)
-// o caso do vigia (c636e7a0): "as is" com 143 palavras para 60 s → 143/186 = −23% → o compose reescreve
-const asIs = L.classicDryRunReport({ scenes: [cena(48), cena(48), cena(47)], targetSeconds: 60, secondsPerClip: 10, verbatim: true })
-checa('143 palavras "as is" para 60 s: FAIL com risco de reescrita e aviso de verbatim', !asIs.pass && asIs.rescale_risk === true && /REESCREVE/.test(asIs.verdict) && /Use my script as is/.test(asIs.verdict))
+const entrada = { scenes: [cena(48), cena(48), cena(47)], targetSeconds: 60, secondsPerClip: 10 }
+const asIs = L.classicDryRunReport({ ...entrada, verbatim: true })
+const ia = L.classicDryRunReport({ ...entrada, verbatim: false })
+const aviso = 'o compose REESCREVE o corpo da narração'
+checa('IA mantém o aviso no problema e no veredito', ia.problems.filter(p => p.includes(aviso)).length === 1 && ia.verdict.includes(aviso))
+const restantes = ia.problems.filter(p => !p.includes(aviso))
+checa('143 palavras "as is": só o aviso de reescrita sai do relatório', !asIs.pass && asIs.rescale_risk === true &&
+  JSON.stringify(asIs) === JSON.stringify({ ...ia, problems: restantes, verdict: 'FAIL — ' + restantes.join(' · ') }))
 checa('e a narração curta é nomeada (46 s < piso 57 s)', asIs.problems.some((p) => /narração de 46.*alvo de 60.*piso 57/.test(p)))
 // o caso do Kineo 1 antes do conserto de 19:30: 114 palavras para 90 s
 const k1 = L.classicDryRunReport({ scenes: Array(9).fill(cena(13)).map((s) => ({ ...s })), targetSeconds: 90, secondsPerClip: 10, verbatim: false })

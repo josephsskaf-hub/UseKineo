@@ -135,8 +135,12 @@ async function suite(muts = {}) {
     if (!faixaW || ppsRota == null) { personasOk = false; ruinsP.push(`sem régua ${p.id} ${s}s`); continue }
     if (ppsRota > ppsEscritor && s === 30) rapidas++
     const mbRota = { ...mb(s, ppsRota), pisoPalavrasDoEscritor: regua.pisoDoEscritorEmBlocos0912({ segundos: s, language: 'en' }) }
-    const ensR = (n) => dry.classicDryRunReport({ scenes: cenas(n), targetSeconds: s, secondsPerClip: 10, verbatim: true, wordsPerSecond: ppsRota, multiBloco: mbRota })
-    for (let n = faixaW.min; n <= faixaW.max; n++) if (ensR(n).pass !== true) { personasOk = false; ruinsP.push(`${p.id} ${s}s:${n} (${ensR(n).problems[0]?.slice(0, 60)})`) }
+    const ensR = (n, verbatim = true) => dry.classicDryRunReport({ scenes: cenas(n), targetSeconds: s, secondsPerClip: 10, verbatim, wordsPerSecond: ppsRota, multiBloco: mbRota })
+    // Só no modo IA o escalador pode reprovar o texto do escritor.
+    for (let n = faixaW.min; n <= faixaW.max; n++) for (const verbatim of [true, false]) {
+      const rep = ensR(n, verbatim)
+      if (rep.pass !== true) { personasOk = false; ruinsP.push(`${p.id} ${s}s:${n} verbatim=${verbatim} (${rep.problems[0]?.slice(0, 60)})`) }
+    }
     if ([30, 35, 45, 60].includes(s)) { // uma palavra abaixo do MENOR dos dois pisos (o do escritor e o de 95 % do filme na voz da persona) reprova
       const pisoS = Math.min(Math.round(s * 0.95 * 10) / 10, Math.round((mbRota.maxPalavras / ppsRota) * 10) / 10)
       let nP = 1; while (Math.round((nP / ppsRota) * 10) / 10 < pisoS) nP++

@@ -1,67 +1,80 @@
-import { NextRequest } from 'next/server'
-import type { User } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
-import { POST as escrever, maxDuration as prazoServidor } from '@/app/api/generate-script/route'
-import { POST as filmar } from '@/app/api/generate-video-cinematic/route'
-import { temFaixaDoEscritor, decisaoDaTela, esperaCinematico, esperaRoteiro } from '@/lib/create/revisaoDaTela3012'
+import { callAsUser, type UserSession } from '@/lib/autopilot/session'
+import { CRON_PUBLIC_ORIGIN } from '@/lib/cronSelfOrigin'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+import { castingIdea } from '@/lib/cinematic/characterContinuity'
+import { temFaixaDoEscritor, decisaoDaTela, esperaRoteiro } from '@/lib/create/revisaoDaTela3012'
 import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
 import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
 import { custoNoBotao } from '@/lib/create/motorOpcional'
-import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701'
 import { STANDARD_DURATIONS, isStandardDuration } from '@/lib/standardDurations'
 import { parseUserScript } from '@/lib/scriptParser'
 import { reguaDoServidorNaTela } from '@/lib/contadorVoz'
 import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611 } from '@/lib/cinematic/roteiroFalado2511'
-import { interno, perfil } from './contexto'
-import { Orcamento, usd } from './modelo'
 import type { Caso } from './casos'
 
 type Passo = 'roteiro' | 'duracao' | 'fala' | 'filme'
-type Motivo = 'tempo' | 'teto' | 'sem_medicao' | 'recusa' | 'palavras' | 'opcoes' | 'curto' | 'longo'
-  | 'dialogo' | 'preco' | 'idioma' | 'plano' | 'ensaio' | 'erro'
-export type Resultado = { caso: string; ok: boolean; parou_em: Passo | null; motivo: Motivo | null; ms: number; custo: number }
+type Motivo = 'tempo' | 'teto' | 'recusa' | 'palavras' | 'opcoes' | 'curto' | 'longo'
+  | 'dialogo' | 'preco' | 'plano' | 'ensaio' | 'cenas' | 'erro'
+export type Resultado = { caso: string; ok: boolean; parou_em: Passo | null; motivo: Motivo | null; ms: number; filme_ms?: number; custo: number }
+type Conta = { session: UserSession; regra: RegraDoCredito; saldo: number }
+type Roteiro = {
+  script?: string; postagem?: string; palavras3012?: boolean; dialogueUnavailable?: unknown; voiceMode?: string
+  targetSeconds?: number; pastedScript?: boolean; alreadyStructured?: boolean; narracaoPronta?: boolean
+  minWords?: number; maxWords?: number
+}
+type Filme = {
+  dry_run?: boolean; charged?: boolean; refunded?: boolean; family?: string; engine?: string
+  target_seconds?: number; pass?: boolean; problems?: string[]; motivo?: string; reason?: string
+  scenes?: { speech: string }[]; prompt_do_motor?: { etapas?: string[] }
+  fala_2511?: { modo?: string; veredito?: string; falantes?: string[] }
+}
 const normal = (s: string) => s.trim().replace(/\s+/gu, ' ')
+const teto = new Error('teto')
 const tempo = new Error('tempo')
-async function ate<T>(prazo: number, acao: () => Promise<T>) {
-  const inicio = Date.now()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    const r = await Promise.race([acao(), new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(tempo), prazo)
-    })])
-    if (Date.now() - inicio > prazo) throw tempo
-    return r
-  } finally { clearTimeout(timer) }
+const MAX_CHAMADAS = 40
+
+// Reserva síncrona antes do POST. Uma tentativa sem resposta também conta.
+export function chamadasDaRodada() {
+  let feitas = 0
+  return {
+    total: () => feitas,
+    reservar() {
+      if (feitas >= MAX_CHAMADAS) throw teto
+      feitas++
+    },
+  }
 }
 
-export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promise<Resultado> {
-  const inicio = Date.now(), modelo = limite.porCaso(), regra = c.caso === '13' ? 'filme' : regraDeQuemChega(inicio)
-  let passo: Passo = 'roteiro'
-  const ctx = { pessoa, banco: perfil(pessoa, !!c.gratis, regra), modelo }
-  const comum = { como_cliente: true, engine: 'seedance', aspect: '9:16', language: c.lingua, language_chosen: true,
+export async function executar(c: Caso, conta: Conta, limite: ReturnType<typeof chamadasDaRodada>): Promise<Resultado> {
+  const inicio = Date.now()
+  const { session, regra, saldo } = conta
+  let passo: Passo = 'roteiro', custo = 0
+  let filmeMs: number | undefined
+  const comum = { engine: 'seedance', language: c.lingua,
     ...(c.personagens ? { voice_mode: 'characters', dialogue_or_ask: true, look: 'animated3d', look_source: 'create_film' }
       : { voice_mode: 'narrator' }) }
-  const enviar = async (rota: string, post: typeof escrever | typeof filmar, corpo: object) => {
-    const req = new NextRequest('https://www.usekineo.com/api/' + rota, {
-      method: 'POST', body: JSON.stringify({ ...comum, ...corpo }), headers: {
-        'content-type': 'application/json', authorization: 'Bearer ' + process.env.CRON_SECRET,
-        'x-kineo-fantasma': '1', 'x-kineo-service-user': pessoa.id, 'x-kineo-service-credit-rule': regra, 'x-vercel-ip-country': 'US',
-      },
-    })
-    const r = await post(interno(req, ctx))
-    if (r.status === 504) throw tempo
-    return { ok: r.ok, dados: await r.json() }
+
+  async function enviar<T>(rota: 'generate-script' | 'generate-video-cinematic', campos: object) {
+    const filme = rota === 'generate-video-cinematic'
+    const body = { ...comum, ...campos, como_cliente: true, ...(filme ? { dry_run: true } : {}) }
+    limite.reservar()
+    custo++
+    const inicioPost = Date.now()
+    const r = await callAsUser<T>({ baseUrl: CRON_PUBLIC_ORIGIN, path: '/api/' + rota, session, body,
+      timeoutMs: filme ? 150_000 : esperaRoteiro })
+    if (filme) filmeMs = Date.now() - inicioPost
+    if (r.status === 504 || r.status === 408 || (r.status === 0 && /abort|timeout|timed out/i.test(r.errorText ?? ''))) throw tempo
+    return r
   }
 
   async function percorrer(): Promise<Motivo | null> {
-    if (limite.parou) return limite.parou
-    const { ok, dados: r } = await ate(Math.min(esperaRoteiro, prazoServidor * 1000), () => enviar('generate-script', escrever, {
-      topic: c.texto, targetSeconds: c.segundos, duration_options: STANDARD_DURATIONS, align_short_plan: c.segundos === 15,
-    }))
-    if (limite.parou) return limite.parou
-    if (c.personagens && (r.dialogueUnavailable || r.voiceMode !== 'characters')) return 'dialogo'
-    if (!ok || typeof r.script !== 'string' || !r.script.trim()) return 'recusa'
-    if (!modelo.custo()) return 'sem_medicao'
+    const { ok, body: r } = await enviar<Roteiro>('generate-script', {
+      topic: c.texto, targetSeconds: c.segundos, duration_options: STANDARD_DURATIONS, language_chosen: true,
+      ...(c.segundos === 15 && !c.personagens ? { align_short_plan: true } : {}),
+    })
+    if (r?.dialogueUnavailable || (c.personagens && ok && r?.voiceMode !== 'characters')) return 'dialogo'
+    if (!ok || typeof r?.script !== 'string' || !r.script.trim()) return 'recusa'
     let script: string = r.script.trim()
     // A referência não passa pelo separador sob teste.
     const original = normal(c.fala ?? c.texto)
@@ -74,7 +87,7 @@ export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promis
     if (!c.colado && duration > 15 && (r.pastedScript !== false || !temFaixaDoEscritor(r, duration))) return 'opcoes'
     if (c.colado) {
       const escolha = decisaoDaTela({ script, engine: 'seedance', language: c.lingua,
-        duration, opcoes: STANDARD_DURATIONS, saldo: 500, custo: s => custoNoBotao('seedance',s,null,regra)! })
+        duration, opcoes: STANDARD_DURATIONS, saldo, custo: s => custoNoBotao('seedance',s,null,regra)! })
       if (c.caso === '3' && escolha.acao !== 'alongar_ou_dividir') return 'opcoes'
       if (escolha.acao === 'alongar_ou_dividir' && ['2','3','4'].includes(c.caso)) {
         const opcao = escolha.limite
@@ -91,7 +104,8 @@ export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promis
       } else if (escolha.acao !== 'confirmar') return 'opcoes'
     }
     const preco = custoNoBotao('seedance', duration, null, regra)
-    if (preco == null || (c.caso === '13' && preco !== 21)) return 'preco'
+    if (preco == null) return 'preco'
+    if (saldo < preco) return 'plano'
     passo = 'fala'
     const lido = parseUserScript(script)
     if (c.personagens) {
@@ -106,24 +120,45 @@ export async function executar(c: Caso, pessoa: User, limite: Orcamento): Promis
       if (guarda.motivo) return guarda.motivo
     }
     passo = 'filme'
-    const { ok: aceito, dados: f } = await ate(esperaCinematico, () => enviar('generate-video-cinematic', filmar, {
-      generationId: randomUUID(), prompt: script, original_idea: c.texto, duration, dry_run: true,
-      script_mode: c.colado ? 'verbatim' : 'ai',
-      ...(duration > 15 ? { revisao_3012: c.colado ? 'colado' : 'nosso', custo_3012: preco, segundos_3012: duration } : {}),
-    }))
-    if (!aceito) return f.motivo === 'preco' ? 'preco' : 'recusa'
-    if (!f.dry_run || !f.como_cliente || f.charged !== false) return 'ensaio'
-    if (f.duration !== duration || preco !== f.credits) return 'preco'
-    if (!f.saldo || !!c.gratis !== f.gratis) return 'plano'
-    if (c.colado && normal(f.fala) !== esperado) return 'palavras'
-    if (c.personagens && !f.falado) return 'dialogo'
-    if (f.language !== c.lingua) return 'idioma'
-    return null
+    const { ok: aceito, body: f, status } = await enviar<Filme>('generate-video-cinematic', {
+      generationId: randomUUID(), prompt: script, duration, script_mode: c.colado ? 'verbatim' : 'ai',
+      ...(c.personagens ? { dialogue_idea: c.texto } : {}),
+      ...(script === r.script.trim() ? { original_idea: castingIdea(c.texto, script) } : {}),
+      custo_3012: preco, segundos_3012: duration,
+      ...(duration > 15 ? { revisao_3012: c.colado ? 'colado' : 'nosso' } : {}),
+    })
+    if (!aceito) {
+      if (f?.motivo === 'preco' || f?.motivo === 'curto' || f?.motivo === 'longo') return f.motivo
+      if (f?.reason === 'dialogue_not_possible') return 'dialogo'
+      if (f?.reason === 'scene_description_requires_review') return 'cenas'
+      return status === 402 || f?.reason === 'plan_ai_engine' ? 'plano' : 'recusa'
+    }
+    if (f?.dry_run !== true || f.charged === true || f.refunded === false) return 'ensaio'
+    if (c.personagens) {
+      const fala = f.fala_2511
+      if (fala?.veredito !== 'PASS' || fala.modo !== 'falado' || !Array.isArray(fala.falantes) ||
+          fala.falantes.length !== c.personagens) return 'dialogo'
+      // A saída antecipada da dupla precede o débito e o relatório clássico.
+      if (c.personagens === 2 && f.charged === false && !f.family) return null
+    }
+    if (f.family !== 'classic' || f.engine !== 'seedance' || f.refunded !== true) return 'ensaio'
+    if (f.target_seconds !== duration) return 'opcoes'
+    if (c.personagens) return null // pass é o veredito do narrador.
+    if (!Array.isArray(f.scenes) || !f.scenes.length || f.scenes.some(s => typeof s?.speech !== 'string')) return 'ensaio'
+    const fala = normal(f.scenes.map(s => s.speech).join(' '))
+    if (!fala || (c.colado && fala !== esperado)) return 'palavras'
+    if (c.caso === '7-15' && !f.prompt_do_motor?.etapas?.includes('eixos_do_filme_gratis')) return 'ensaio'
+    if (f.pass === true) return null
+    // A pessoa confirmou a duração na tela. Só o aviso de fala curta é aceitável.
+    if (c.colado) {
+      const apenasCurto = f.pass === false && Array.isArray(f.problems) && f.problems.length > 0 &&
+        f.problems.every(p => typeof p === 'string' && /(?:^|: )o filme sairia curto$/.test(p))
+      return apenasCurto ? null : 'ensaio'
+    }
+    return f.problems?.some(p => p.includes('filme sairia curto')) ? 'curto' : 'ensaio'
   }
   let motivo: Motivo | null
   try { motivo = await percorrer() }
-  catch (e) { motivo = e === tempo ? 'tempo' : limite.parou ?? 'erro' }
-  finally { await modelo.fechar() }
-  return { caso: c.caso, ok: !motivo, parou_em: motivo ? passo : null, motivo,
-    ms: Date.now() - inicio, custo: usd(modelo.custo()) }
+  catch (e) { motivo = e === tempo ? 'tempo' : e === teto ? 'teto' : 'erro' }
+  return { caso: c.caso, ok: !motivo, parou_em: motivo ? passo : null, motivo, ms: Date.now() - inicio, filme_ms: filmeMs, custo }
 }

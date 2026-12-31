@@ -11,10 +11,10 @@ import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-01
 // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — o escritor dimensiona na régua do motor que VAI falar (a mesma do portão).
 import { expansionRequest, fitStats, withinWriterBudget } from '@/lib/scriptAutofit3012'
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
-import { openai as clienteDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
+import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
 import { escritorDoFilme2512, falasRotuladas2512, valeLongo2512, PrazoDoEscritor2512 } from '@/lib/escritorDoFilme2512' // KINEO-ESCRITOR-DO-FILME-2512
-import { openaiDireto2512 as diretoDoSite } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
+import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
@@ -26,9 +26,7 @@ import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
-import { fantasma, recusarEnsaio } from '@/lib/clienteFantasma/contexto'
 import { writeServerEvent } from '@/lib/serverEvents'
-const eventoDoSite = writeServerEvent
 import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
 import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
 import { lerNarracao2812, planoNarracao2812 } from '@/lib/create/planoNarracao2812'
@@ -377,7 +375,6 @@ const prazos3012 = (modo: string) => modo === 'public'
 const tempoEsgotado3012 = () => NextResponse.json({ error: 'Script timed out', retryable: true }, { status: 504 })
 
 export async function POST(req: NextRequest) {
-  if (recusarEnsaio(req)) return NextResponse.json({}, { status: 403 })
   const inicio = Date.now()
   let soltar = () => {}
   let expirar!: () => void
@@ -395,10 +392,6 @@ export async function POST(req: NextRequest) {
 }
 
 async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (prazoMs: number) => void) {
-  const ensaio = fantasma(req)
-  const openaiDoSite = ensaio?.modelo.cliente ?? clienteDoSite
-  const openaiDireto2512 = ensaio ? () => ensaio.modelo.cliente : diretoDoSite
-  const writeServerEvent: typeof eventoDoSite = ensaio ? async () => true : eventoDoSite
   let openai = openaiDoSite // ESCRITOR-DE-JANEIRO-2512
   let prazos: ReturnType<typeof prazos3012> | undefined
   const restante = () => prazos ? prazos.escrita - (Date.now() - inicioDaRota) : Infinity
@@ -412,7 +405,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
   const prazoParaReescrever = () => prazoDaNovaTentativa(Date.now() - inicioDaRota, Math.min(OPENAI_SCRIPT_TIMEOUT_MS, restante()))
   try {
     // Auth check — same pattern as other routes
-    const supabase = ensaio?.banco ?? await createClient()
+    const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
@@ -420,8 +413,6 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     }
 
     const body = await req.json()
-    if (ensaio && (body.como_cliente !== true || body.shorten_to_words != null || user.id !== ensaio.pessoa.id))
-      return NextResponse.json({}, { status: 403 })
     const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
     const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
     const topicOriginalSemTempos = narracaoAtiva2912(casa2912) ? semTempos2812(topicOriginal) : topicOriginal
@@ -498,7 +489,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (plano2812) {
       const { script, targetSeconds, narracaoPronta } = plano2812.resposta
       const imagens = targetSeconds > 15 && narracaoPronta.plano && ['seedance', 'cinematic_ai'].includes(body.engine)
-        ? await imagens2912(topic, script, targetSeconds, narracaoPronta, openaiDireto2512) : null
+        ? await imagens2912(topic, script, targetSeconds, narracaoPronta) : null
       await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
         metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), ...(targetSeconds > 15 && { imagens }),
           engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
@@ -976,7 +967,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       const orcamentoDoJuiz = outroMotivoDeRetry ? null : orcamentoDoJuizDoFinal(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
       if (!outroMotivoDeRetry && !orcamentoDoJuiz) rastroDoFinal.semantico = { ok: false, hook_promises_answer: null, ends_with_concrete_answer: null, erro: 'sem_tempo_na_rota', ms: 0, tentativas: 0 }
       if (!outroMotivoDeRetry && orcamentoDoJuiz) {
-        const juiz = await finalTemRespostaConcreta(script, { pedido: temaDoEscritor, ...orcamentoDoJuiz, fetchImpl: ensaio?.modelo.juiz })
+        const juiz = await finalTemRespostaConcreta(script, { pedido: temaDoEscritor, ...orcamentoDoJuiz })
         rastroDoFinal.semantico = juiz.ok ? { ok: true, hook_promises_answer: juiz.valor.hook_promises_answer, ends_with_concrete_answer: juiz.valor.ends_with_concrete_answer, erro: null, ms: juiz.ms, tentativas: juiz.tentativas } : { ok: false, hook_promises_answer: null, ends_with_concrete_answer: null, erro: juiz.erro, ms: juiz.ms, tentativas: juiz.tentativas }
         // a reescrita pedida só pelo juiz só sai se ainda couber inteira quando ele responde; senão o roteiro segue como está (com rastro)
         if (juiz.ok && fimSemResposta(juiz.valor)) {
@@ -1319,7 +1310,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // KINEO-OPENAI-QUOTA-2026-07-31 — out-of-credits must never be a mute 500:
     // page the founder and tell the user the truth (503 + honest copy).
     if (looksOpenAiQuotaDead(err)) {
-      if (!ensaio) await alertOpenAiExhausted('/api/generate-script', openAiAlertKind(err))
+      await alertOpenAiExhausted('/api/generate-script', openAiAlertKind(err))
       // KINEO-OPENAI-429-BLINDSPOT-2026-08-14 — esta rota pagava o founder e
       // devolvia a copy honesta, mas NÃO deixava rastro no banco. A falha de
       // quota aqui só existia como `console.error` (que ninguém lê depois) e
@@ -1347,7 +1338,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // lambda, so the user gets the same honest 503 the empty-wallet case gets
     // (and the founder gets a page that says "slow", not "out of credits").
     if (looksOpenAiHanging(err)) {
-      if (!ensaio) await alertOpenAiExhausted('/api/generate-script', 'hang')
+      await alertOpenAiExhausted('/api/generate-script', 'hang')
       // #18 — este 503 era o ÚNICO da rota sem rastro no banco: o irmão de
       // quota grava `openai_quota_dead` desde 14/08, e o hang não gravava nada.
       return await recusar(
