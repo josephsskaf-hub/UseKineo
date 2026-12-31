@@ -138,7 +138,7 @@ export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<F
 }
 /** Uma ficha de criança só vira de adulto quando uma pergunta à parte, só com o texto da pessoa, diz que sim e copia as palavras que provam (confirmaAdulto2912). Lista de palavras não resolve ("após 6 anos de
  *  estudo", "at 25", "la estudiante de 25 años"). Sem a confirmação: a ficha que o filme teria hoje, letra por letra. */
-const MENOR_NA_FICHA_2812_RE = /\b(?:child|kid|toddler|baby|infant|newborn|girl|boy|teen(?:ager|age|s)?|age[d]?(?: of)? (?:[1-9]|1[0-7])|(?:[1-9]|1[0-7]) ?yo|(?:[1-9]|1[0-7])[- ]years?[- ]old|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]years?[- ]old)\b/i
+const MENOR_NA_FICHA_2812_RE = /(?<![\p{L}\p{N}-])(?<!(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s)(?:child|kid|toddler|baby|infant|newborn|girl|boy|teen(?:ager|age|s)?|age[d]?(?: of)? (?:[1-9]|1[0-7])|(?:[1-9]|1[0-7]) ?yo|(?:[1-9]|1[0-7])[- ]years?[- ]old|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]years?[- ]old)\b/iu // "twenty-five-year-old" é adulta
 const cabecaDaFicha2812 = (f: FichaDePersonagem) => (f.canonica.startsWith(f.nome) ? f.canonica.slice(f.nome.length) : f.canonica).split(/,\s*(?:with|wearing)|;|\s(?:with|wearing|wears|dressed)\s/i)[0]
 const eraMenor2812 = (f: FichaDePersonagem) => f.tipo === 'humano' && MENOR_NA_FICHA_2812_RE.test(cabecaDaFicha2812(f))
 const plano2812 = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
