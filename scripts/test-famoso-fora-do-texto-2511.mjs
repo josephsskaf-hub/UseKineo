@@ -13,6 +13,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semReservaFecha3112 } from './test-support/desfaz-reserva-fecha-3112.mjs'
 
 const LISTA = 'lib/hollywood/realPeople.ts', ENVIO = 'lib/kling4Trial.ts', GEMINI = 'lib/cinematic/geminiNaEsteira2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const local = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
@@ -161,7 +162,7 @@ const MUTANTES = [
   [ENVIO, "    const contexto = [...prompts, ...timing.voiceovers].join('\\n'), ordem", "    const contexto = '', ordem", 'D3 sem o contexto do filme'],
   [ENVIO, 'ordem = [timing.referenciaUnica?.nomes?.[0], timing.referenciaUnica?.segundo?.nomes?.[0]]', 'ordem = []', 'D4 sem a ordem das referências'],
   [ENVIO, 'plano.prompt = cabeComProtecao2611(limpo) }', 'plano.prompt = cabeNoTetoDoPlano(limpo) }', 'D1 o corte de antes (a proteção sai)'],
-  [ENVIO, 'plano.prompt = cabeComProtecao2611(limpo) }', 'plano.prompt = limpo }', 'sem o teto de 512'],
+  [ENVIO, 'plano.prompt = cabeComProtecao2611(limpo) }', 'plano.prompt = limpo }', 'sem o teto de 512', (t) => semReservaFecha3112(t, ENVIO)], // RESERVA-FECHA-NA-HORA-3112: a trava do fim também segura; o mutante cai as duas
   [ENVIO, "  if (Array.from(corpo).length < orcamento / 2 || refs.some((r) => !corpo.includes(r))) corpo =", "  if (false) corpo =", 'D1b o corpo vazio (113 cp)'],
   [ENVIO, "  if (Array.from(corpo).length < orcamento / 2 || refs.some((r) => !corpo.includes(r))) corpo =", "  if (refs.some((r) => !corpo.includes(r))) corpo =", 'D1b só a referência (sem @Image o corpo esvazia)'],
   [ENVIO, "ponto = /^\\s*,/u.test(fim) ? '' : '.'", "ponto = ''", 'D1b sem o ponto antes da proteção sem vírgula'],
@@ -181,10 +182,10 @@ const MUTANTES = [
   [ROTA, "semFamosoNoTextoDoMotor2511(p, { contexto: refs2511.filter(Boolean).join('\\n'), ordem: refs2511 })", 'semFamosoNoTextoDoMotor2511(p)', 'D4 o cabeçalho sem o outro nome'],
 ]
 let mortos = 0
-for (const [arq, de, para, nome] of MUTANTES) {
+for (const [arq, de, para, nome, antes = (t) => t] of MUTANTES) {
   const n = local(arq).split(de).length - 1
   assert.equal(n, 1, `mutante "${nome}": âncora achada ${n} vezes`)
-  const muda = (rel, t) => (rel === arq ? t.replace(de, () => para) : t)
+  const muda = (rel, t) => (rel === arq ? antes(t).replace(de, () => para) : t)
   try {
     prova(mundo(muda), arq === ROTA ? local(ROTA).replace(de, () => para) : local(ROTA))
     assert.fail(`MUTANTE VIVO: ${nome}`)
