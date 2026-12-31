@@ -282,7 +282,7 @@ const MUTANTS = [
   ['M7 CitationComparisonDecision volta Seedance 1.5', () => sub('components/CitationComparisonDecision.tsx', 'on {CITATION_COST_ENGINE_NAME}', 'on Seedance 1.5')],
   ['M8 kineo-vs-higgsfield volta Seedance 1.5', () => sub('app/kineo-vs-higgsfield/page.tsx', 'made with ${STANDARD_FILM_NAME}', 'made with Seedance 1.5')],
   ['M9 ai-video-generator hub volta Seedance 1.5', () => sub('app/ai-video-generator/page.tsx', '${STANDARD_FILM_NAME}, MiniMax H3', 'Seedance 1.5, MiniMax H3')],
-  ['M10 talking-characters volta Kling 3', () => sub('app/ai-video-with-talking-characters/page.tsx', 'MiniMax H3 at ${H3_60_CREDITS}', 'Kling 3 at 150')],
+  ['M10 talking-characters volta Kling 3', () => sub('app/ai-video-with-talking-characters/page.tsx', 'Make two cartoon characters talk to each other', 'Kling 3 at 150')],
   ['M11 valorNoCheckout volta Seedance 1.5', () => sub('lib/valorNoCheckout.ts', "H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5'", "'Seedance 1.5'")],
   ['M12 citationAnswers trialFaq volta Seedance 1.5', () => sub('lib/growth/citationAnswers.ts', 'with ${CITATION_COST_ENGINE_NAME}.', 'with Seedance 1.5.')],
   ['M13 citableHubPages volta Seedance 1.5', () => sub('lib/seo/citableHubPages.ts', "slug === 'seedance' ? STANDARD_FILM_NAME : geo.name", 'geo.name')],
