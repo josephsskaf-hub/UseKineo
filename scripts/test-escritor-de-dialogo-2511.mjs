@@ -430,8 +430,26 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
+    // Recibo 3112. Desfazer a correção de tipo e comparar cada trecho com a revisão gravada.
+    // [primeira linha em 29172af20, linhas novas, primeira linha no site, linhas antigas].
+    const antes3112 = fonte('45b1966905ad47e7043a53b96c6bb4171b16f0db').split('\n')
+    const gravada3112 = fonte('29172af20c8e309a4b9944d47bb22916b00bb7d1').split('\n')
+    const motivo = "novaTentativa.tentar ? 'writer_call_limit' : novaTentativa.motivo"
+    const atual = local(ROTA)
+    assert.equal(atual.split(motivo).length, 2, 'desvio de orçamento único')
+    const linhas = atual.replace(motivo, 'novaTentativa.motivo').split('\n')
+    const recibo3112 = [
+      [63,2,63,1], [547,1,546,0], [561,1,559,0], [803,11,800,1], [815,5,802,1],
+      [879,1,862,1], [902,1,885,1], [959,7,942,4], [1004,1,984,1], [1102,2,1082,1],
+      [1210,1,1189,0], [1215,1,1193,1], [1221,3,1199,1], [1226,7,1202,0], [1238,2,1207,2],
+      [1247,1,1216,0], [1274,1,1242,1], [1295,4,1263,2], [1324,1,1290,1], [1366,1,1332,1],
+    ]
+    for (const [i, n, j, m] of recibo3112.reverse()) {
+      assert.deepEqual(linhas.slice(i-1, i-1+n), gravada3112.slice(i-1, i-1+n), 'recibo 3112 na linha ' + i)
+      linhas.splice(i-1, n, ...antes3112.slice(j-1, j-1+m))
+    }
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
-    const semLeitor = local(ROTA)
+    const semLeitor = linhas.join('\n')
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
       .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
       .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')

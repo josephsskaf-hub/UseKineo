@@ -8,8 +8,11 @@ const chk = (n, c) => { c ? ok++ : bad++; console.log(`  ${c ? '✓' : '✗'} ${
 const pol = readFileSync(join(R, 'lib/expandPolicy.ts'), 'utf8')
 const rota = readFileSync(join(R, 'app/api/expand-script/route.ts'), 'utf8')
 chk('tesoura existe e preserva frases do autor (Set de authorSentences)', pol.includes('export function trimCandidateToBudget') && pol.includes('const autor = new Set(authorSentences(falaOriginal))'))
-chk('rota apara ANTES de recusar por growth_limit', rota.indexOf('trimCandidateToBudget(expandido') < rota.indexOf("outcome: 'growth_limit'"))
-chk('so apara quando o candidato ENCHE o alvo (depois.ok)', rota.includes('if (!withinGrowthLimit(speechBase, depois.speech) && depois.ok) {'))
+const apara = rota.indexOf('trimCandidateToBudget(expandido')
+chk('rota apara ANTES de recusar por growth_limit', apara >= 0 && apara < rota.indexOf("outcome: 'growth_limit'"))
+chk('so apara ao atingir o piso, mesmo quando passa do teto de letras',
+  rota.includes('missingWords: Math.max(0, letras.faixa.min - palavras)') &&
+  rota.includes('if (!withinGrowthLimit(speechBase, depois.speech) && (letras ? depois.missingWords === 0 : depois.ok)) {'))
 // KINEO-EXPANSOR-DEGRAU-2026-09-03 centralized these checks in the real verdict; the route must pass all original/trimmed inputs.
 const judge = pol.slice(pol.indexOf('export function judgeTrimmedCandidate('), pol.indexOf('export const SEED_MAX_SENTENCES'))
 chk('depois de aparar exige: teto ok + alvo real ok + autor preservado + marcadores intactos',

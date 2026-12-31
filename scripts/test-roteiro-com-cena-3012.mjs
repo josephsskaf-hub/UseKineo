@@ -539,8 +539,8 @@ const mutantes=[
   ['repara',G,'if (erros.length && prazo !== null)','if (false)'],
   ['repara',G,'if (erros.length && prazo !== null)','for (let i=0; i<2 && erros.length && prazo !== null; i++)'],
 ]
-const parte=Number(process.env.PARTE || 0), partes=Number(process.env.PARTES || 1)
-const grupo=mutantes.filter((_,i)=>i%partes===parte)
+const parte=Number(process.env.PARTE || 0), totalGrupos=Number(process.env.PARTES || 1)
+const grupo=mutantes.filter((_,i)=>i%totalGrupos===parte)
 for(const [q,r,a,b] of grupo) {
   const fontes=muda(r,a,b)
   const mutado=createOfflineLoader({source:(nome,s)=>fontes[nome]??s})(L)

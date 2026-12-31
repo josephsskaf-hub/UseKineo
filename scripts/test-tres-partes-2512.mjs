@@ -24,8 +24,8 @@ function prova(troca) {
   const linhas = rota.split('\n')
   const emenda = (x) => { const l = linhas.find((y) => y.includes(x)); assert.ok(l, 'linha da rota: ' + x); return l }
   const instrucao = (curta, tres) => {
-    const amb = { buildSystemPrompt: monta, comTresPartes2512: M.comTresPartes2512, tresPartes2512: tres, language: 'en', alvoSegundos: 15, regua: { wordsPerSecond: 2.5, coverage: 0.95 }, idiomaDoRitmo: undefined, faixaEmBlocos0912: null, comCena3012: false, shortPlan: curta ? faixa : null, storyOrder: '', colado: { pasted: false }, planoDoTamanho: null, faixaK4: faixa, instrucaoDoKling4NoEscritor: K.instrucaoDoKling4NoEscritor, instrucaoDoColadoNoKling4: () => '', PASTED_SCRIPT_RULE: '', PRODUCTION_BRIEF_RULE: '', SCENE_DESCRIPTION_RULE: '', instrucaoDoPlano: () => '' }
-    const a = linhas.findIndex((l) => l.includes('const SYSTEM_PROMPT = ')), b = linhas.findIndex((l) => l.includes('const temaDoEscritor = '))
+    const amb = { pedido3112: null, buildSystemPrompt: monta, comTresPartes2512: M.comTresPartes2512, tresPartes2512: tres, language: 'en', alvoSegundos: 15, regua: { wordsPerSecond: 2.5, coverage: 0.95 }, idiomaDoRitmo: undefined, faixaEmBlocos0912: null, comCena3012: false, shortPlan: curta ? faixa : null, storyOrder: '', colado: { pasted: false }, planoDoTamanho: null, faixaK4: faixa, instrucaoDoKling4NoEscritor: K.instrucaoDoKling4NoEscritor, instrucaoDoColadoNoKling4: () => '', PASTED_SCRIPT_RULE: '', PRODUCTION_BRIEF_RULE: '', SCENE_DESCRIPTION_RULE: '', instrucaoDoPlano: () => '' }
+    const a = linhas.findIndex((l) => l.includes('const limite3112 = ')), b = linhas.findIndex((l) => l.includes('const temaDoEscritor = '))
     return new Function(...Object.keys(amb), `${ts.transpile(linhas.slice(a, b).join('\n'), { target: ts.ScriptTarget.ES2022 })};return PROMPT_DO_ROTEIRO`)(...Object.values(amb))
   }
   for (const curta of [true, false]) {

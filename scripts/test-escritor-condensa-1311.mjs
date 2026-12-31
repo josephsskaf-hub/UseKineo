@@ -42,7 +42,7 @@ function bateria(lib, rota) {
     if (!/^Condense this whole story into a 15-second film — /.test(curto) || /\[segredo\]/.test(curto) || !/\n\[um segredo curto\]$/.test(curto)) throw new Error('curto: ' + curto)
   })
   const r = rota.replace(/\/\/[^\n]*/g, '')
-  const ini = r.indexOf('if (historiaAceita === null && tentaCondensar(')
+  const ini = r.indexOf('if (historiaAceita === null && podeEscrever() && tentaCondensar(')
   const recusa = r.indexOf("reason: 'model_refused_topic'")
   const bloco = ini >= 0 ? r.slice(ini, recusa) : ''
   check('na rota: 3ª tentativa antes da recusa', () => {

@@ -281,6 +281,13 @@ if (Number(process.env.PARTE || 0) === 0) {
     for (let i=0;i<4;i++) assert.ok(bytes(atual[i]).equals(bytes(original[i])),language+' '+i+' '+Object.keys(atual[i]).filter(k=>JSON.stringify(atual[i][k])!==JSON.stringify(original[i][k])))
     console.log(language,'bytes OK',atual.map(x=>x.status))
   }
+  // A entrada acima do teto continua intacta. Só há apara se o piso já foi atingido.
+  for (const [script,atingiuPiso] of [[longo,true],[make(611,80),false]]) {
+    const e=await expandir(run,30,{script,minWords:82,maxWords:83,writerLetters:true})
+    assert.deepEqual([e.status,e.outcome,e.calls.length,e.script,e.candidate,e.candidateFits],
+      [422,'growth_limit',0,script,script,false])
+    assert.equal(!!e.trimAttempt,atingiuPiso)
+  }
   async function cadeia(answers) {
     const w=await run(30,answers)
     const v=await film(w.script)

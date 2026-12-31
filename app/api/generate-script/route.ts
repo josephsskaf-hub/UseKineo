@@ -877,7 +877,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         writeServerEvent({ name: SCRIPT_DECLINED_RETRY_EVENT, userId: user.id, path: '/api/generate-script', metadata: { outcome, reason, removed_lines: novaTentativa.removedLines, story_words: novaTentativa.words, topic_words: scriptWordCount(topic), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null, ...extra } }).catch(() => false) // KINEO-PRIMEIRO-FILME-2026-10-13
       let historiaAceita: string | null = null // KINEO-PRIMEIRO-FILME-2026-10-13
       if (!novaTentativa.tentar || !podeEscrever()) { // KINEO-PRIMEIRO-FILME-2026-10-13
-        await rastroDaTentativa('skipped', novaTentativa.motivo) // KINEO-PRIMEIRO-FILME-2026-10-13
+        await rastroDaTentativa('skipped', novaTentativa.tentar ? 'writer_call_limit' : novaTentativa.motivo) // KINEO-PRIMEIRO-FILME-2026-10-13
       } else { // KINEO-PRIMEIRO-FILME-2026-10-13
         const moderacao = await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: topic }) // KINEO-PRIMEIRO-FILME-2026-10-13
         moderacaoAprovou = moderacao.ok // KINEO-ESCRITOR-CONDENSA-1311

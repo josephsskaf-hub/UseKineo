@@ -204,10 +204,6 @@ export async function POST(req: NextRequest) {
     // e DIZ que nada mudou (expanded:false + stillShort:false explícitos), com
     // as medidas — o cliente precisa saber que não houve expansão para não
     // oferecer "Use this script" como se houvesse.
-    if (letras && (excesso(falaOriginal) || Math.round(antes.speech * WORDS_PER_SECOND) > letras.faixa.max)) {
-      return NextResponse.json({ outcome: 'growth_limit', candidateFits: false, script: original,
-        error: 'The narration is already too long to expand. Your original was left untouched.' }, { status: 422 })
-    }
     if (antes.ok) {
       return NextResponse.json({
         outcome: 'already_fits' as ExpandOutcome,
@@ -333,26 +329,31 @@ ${original}`
       } catch { return false }
     })()
 
-    const res = await openai.chat.completions.create(
-      {
-        model: 'gpt-4o',
-        temperature: 0.5, // baixa: expandir fato pede precisão, não criatividade
-        max_tokens: comCena3012 ? 1180 : 900,
-        messages: [
-          { role: 'system', content: comCena3012 ? SISTEMA.replace(/ If you add a beat[^\n]+/, GUARDAR_CENAS_3012) : SISTEMA },
-          { role: 'user', content: usuario },
-        ],
-      },
-      { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
-    )
-
-    let expandido = (res.choices[0]?.message?.content ?? '').trim()
-    if (expandido && looksLikeModelRefusal(expandido)) registrarRecusaDoModelo(writeServerEvent, { guarda: 'expandir', rota: '/api/expand-script', texto: expandido, refunded: null, userId: user.id }) // KINEO-RECUSA-IA-2011 VOLTA 4
-    if (!expandido || looksLikeModelRefusal(expandido)) { // KINEO-RECUSA-IA-2011 — a recusa do modelo não substitui o roteiro do cliente: falha transitória, o texto dele fica
-      return NextResponse.json(
-        { outcome: 'transient_failure' as ExpandOutcome, error: 'Could not expand the script. Please try again.' },
-        { status: 502 },
+    // Se a entrada já excede o teto, passa pela mesma tesoura e pelo mesmo veredito sem pedir mais texto.
+    const originalLongo = excesso(falaOriginal) || (!!letras && excedeDuracao(antes.speech))
+    let expandido = original
+    if (!originalLongo) {
+      const res = await openai.chat.completions.create(
+        {
+          model: 'gpt-4o',
+          temperature: 0.5, // baixa: expandir fato pede precisão, não criatividade
+          max_tokens: comCena3012 ? 1180 : 900,
+          messages: [
+            { role: 'system', content: comCena3012 ? SISTEMA.replace(/ If you add a beat[^\n]+/, GUARDAR_CENAS_3012) : SISTEMA },
+            { role: 'user', content: usuario },
+          ],
+        },
+        { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
       )
+
+      expandido = (res.choices[0]?.message?.content ?? '').trim()
+      if (expandido && looksLikeModelRefusal(expandido)) registrarRecusaDoModelo(writeServerEvent, { guarda: 'expandir', rota: '/api/expand-script', texto: expandido, refunded: null, userId: user.id }) // KINEO-RECUSA-IA-2011 VOLTA 4
+      if (!expandido || looksLikeModelRefusal(expandido)) { // KINEO-RECUSA-IA-2011 — a recusa do modelo não substitui o roteiro do cliente: falha transitória, o texto dele fica
+        return NextResponse.json(
+          { outcome: 'transient_failure' as ExpandOutcome, error: 'Could not expand the script. Please try again.' },
+          { status: 502 },
+        )
+      }
     }
 
     // KINEO-350-DIRETIVAS (D3, segunda metade) — `Voice:`, `Music:`, `Format:`
@@ -392,9 +393,9 @@ ${original}`
     // régua do guard). Medir o texto cru aqui aprovaria expansões que o guard
     // recusaria em seguida: era metade do loop.
     let falaExpandida = parseUserScript(expandido).narration || expandido
+    let depois = narrationFit(falaExpandida, target)
     const withinGrowthLimit = (base: number, speech: number, fala = falaExpandida) =>
       withinAuthorLimit(base, speech) && !excedeDuracao(speech) && !excesso(fala)
-    let depois = narrationFit(falaExpandida, target)
     let aparado = false
     // KINEO-EXPANSOR-DEGRAU-2026-09-03 — a duração que o RENDER vai usar. Só
     // difere de `target` quando a apara foi aceita pela descida do #1.
@@ -408,7 +409,7 @@ ${original}`
     // e jogar fora: e cortar o excesso por frase, preservando cada frase do
     // autor (C1), ate o orcamento do alvo. So se depois de aparar ainda nao
     // couber (ou o autor tiver sido reescrito) e que cai na recusa antiga.
-    if (!withinGrowthLimit(speechBase, depois.speech) && (letras || depois.ok)) {
+    if (!withinGrowthLimit(speechBase, depois.speech) && (letras ? depois.missingWords === 0 : depois.ok)) {
       const orcamento = letras && excesso(falaExpandida)
         ? Math.min(limite, Math.max(piso, Math.floor(depois.speech * WORDS_PER_SECOND * letras.teto / letras.contar(falaExpandida))))
         : longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
@@ -492,7 +493,9 @@ ${original}`
       return NextResponse.json(
         {
           outcome: 'growth_limit' as ExpandOutcome,
-          error: 'The expansion changed too much of your script. Please add the extra lines yourself.',
+          ...(originalLongo ? { script: original } : {}),
+          error: originalLongo ? 'The narration is already too long to expand. Your original was left untouched.'
+            : 'The expansion changed too much of your script. Please add the extra lines yourself.',
           before: medida(antes.speech, target),
           after: medida(depois.speech, target),
           baseSeconds: Math.round(speechBase),
