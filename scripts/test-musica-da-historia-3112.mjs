@@ -1,6 +1,7 @@
 // node scripts/test-musica-da-historia-3112.mjs — somente simuladores, em série.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -17,7 +18,7 @@ const roteiro = 'O mapa começa na estação. SINAL_PRIVADO'
 const resposta = (clima, extra={}) => ({clima, segundo:clima==='tender'?'wonder':'tender', intensidade:'medium', infantil_ou_fofo:false, medo:false, ...extra})
 const ligacao = "MUSICA_DA_HISTORIA_3112: 'public' | 'off' = 'public'"
 const mundo = (source) => {
-  let tempo=10, timer, leitor, registro, executar, post, sinal
+  let tempo=10, timer, leitor, registro, executar, post, sinal, atraso=17
   const pedidos=[], envios=[], eventos=[], logs=[]
   const db = { from: () => ({
     insert: async row => {registro=row.metadata;eventos.push(row);return {}},
@@ -41,7 +42,7 @@ const mundo = (source) => {
         post=JSON.parse(init.body);pedidos.push(post);sinal=init.signal
         const dado=leitor
         if(dado==='atraso'){tempo+=timer.ms;timer.f();return new Promise(()=>{})}
-        tempo+=17
+        tempo+=atraso
         if(dado==='rede') throw Error(roteiro)
         return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:dado==='lixo'?'???':JSON.stringify(dado)}}]})}
       }
@@ -69,7 +70,7 @@ const mundo = (source) => {
   }
   const ler=async (x,input={},id='g1')=>{leitor=x;return m.decidirMusica3112({script:roteiro,...input},id)}
   return {a,m,p,loader,ler,agendar,tocar,montar,job,pedidos,envios,eventos,logs,antiga,l,
-    get post(){return post},get sinal(){return sinal},get reg(){return registro},set reg(r){registro=r},
+    get tempo(){return tempo}, set tempo(t){tempo=t}, set atraso(t){atraso=t}, get timer(){return timer}, db, get post(){return post},get sinal(){return sinal},get reg(){return registro},set reg(r){registro=r},
     get recalculos(){return recalculos},get compras(){return compras}}
 }
 
@@ -103,25 +104,38 @@ async function provar(source, todos=false) {
   }
   assert.equal(textos.size,36)
   const lista=async c=>({data:[{name:'a.txt'},{name:c+' 01.mp3'}]})
+  w.p.atualizarPasta3112('wonder')
   assert.match(await w.p.faixaDaHistoria3112('wonder','s',lista),/music\/wonder\/wonder%2001.mp3$/)
+  w.p.atualizarPasta3112('wonder')
   assert.match(await w.p.faixaDaHistoria3112('wonder','s',async()=>{throw Error()}),/nature-/)
-  for(const c of ['eerie','battle','tense']){
+  for(const c of ['eerie','battle','tense','mysterious']){
     const erro=resposta(c,{infantil_ou_fofo:true})
     assert.equal((await w.ler(erro))[0].clima,'tender')
     assert.equal((await w.ler(resposta(c),{vertical:'kids_story'}))[0].clima,'tender')
     assert.equal((await w.ler({...erro,segundo:c==='battle'?'tense':'battle'}))[0].clima,'playful')
     assert.equal((await w.ler({...erro,medo:true}))[0].clima,c)
+    assert.equal((await w.ler({...erro,medo:true},{vertical:'kids_story'}))[0].clima,'playful')
+    assert.equal((await w.ler(resposta('wonder',{segundo:c,medo:true}),{vertical:'kids_story'}))[0].segundo,'tender')
+    assert.equal((await w.ler(resposta('tender',{infantil_ou_fofo:true,segundo:c})))[0].segundo,'wonder')
   }
   assert.equal(w.recalculos,0)
   for(const x of ['rede','lixo',resposta('suspense'),resposta('funny',{intensidade:'high'}),resposta('funny',{segundo:'x'}),resposta('funny',{segundo:'funny'}),resposta('funny',{medo:0}),resposta('funny',{infantil_ou_fofo:null}),resposta('funny',{extra:1}),'atraso']){
     let r
     await assert.doesNotReject(async()=>{[r]=await w.ler(x,{script:'war battle'})})
     assert.equal(r.origem,'regra_antiga')
-    assert.equal(r.clima,'battle')
+    assert.equal(r.clima,'calm');assert.match(r.prompt,/Neutral cinematic/)
     if(x==='atraso'){assert.equal(r.leitura_ms,2000);assert.ok(w.sinal.aborted)}
   }
+  for (const [sinais,c] of [[{vertical:'mystery'},'mysterious'],[{look:'animated3d'},'wonder'],[{nicho:'technology'},'modern_tech'],[{vertical:'kids_story',nicho:'horror'},'playful']]){
+    assert.equal((await w.ler('lixo',sinais))[0].clima,c)
+  }
+  w.atraso=2000
+  assert.equal((await w.ler(resposta('funny')))[0].clima,'funny')
+  w.atraso=2001
+  assert.equal((await w.ler(resposta('funny')))[0].clima,'calm')
+  w.atraso=17
   const n=w.pedidos.length
-  for(const [rawScript,c] of [['Música: alegre','celebration'],['[sem música]',null],['Music: epic','epic']]){
+  for(const [rawScript,c] of [['Música: alegre','celebration'],['[sem música]',null],['Music: epic','epic'],['Music: suspense','playful']]){
     const [r]=await w.ler(resposta('battle'),{rawScript,vertical:'kids_story'})
     assert.equal(r.clima,c);assert.equal(r.origem,'instrucao');assert.equal(r.leitura_ms,0)
   }
@@ -163,11 +177,12 @@ async function provar(source, todos=false) {
   const pago=mundo(source)
   await pago.agendar({somenteCatalogo:true,quality:'cinematic_hollywood'})
   assert.equal(pago.envios.length,0);assert.match(await pago.tocar(undefined,{allowGeneration:false}),/nature-/)
-  const z=w.loader(ponto), clipe={type:'video',volume:'100%'}, filme={elements:[clipe],duration:30}
-  const mix=z.trilhaNaFala3112(filme,'https://som')
-  const el=z.entrarNaMusica2712(mix,'https://som',{entra:21,segundos:100}).elements
-  assert.equal(el[0],clipe);assert.equal(el[1]?.volume,'7%');assert.equal(el[1]?.trim_start,21)
-  assert.equal(z.trilhaNaFala3112(mix,'https://som').elements.length,2)
+  const dialogo=mundo(source)
+  await dialogo.agendar({response:{voiceover_script:''}})
+  assert.equal(dialogo.post?.messages.at(-1).content,'PRIMEIRA_FALA')
+  assert.equal(dialogo.reg.musica.escolha.clima,'wonder')
+  assert.equal(dialogo.reg.voz,null)
+  assert.equal(w.loader(ponto).trilhaNaFala3112,undefined)
 }
 
 await provar(undefined,true)
@@ -196,22 +211,277 @@ const mutantes=[
   [historia,'content: historia','content: historia.slice(0,100)'],[historia,'}, 2000)','}, 2900)'],[historia,'ctrl.abort();',''],
   [historia,'!clima(x.clima)','false'],[historia,'!clima(x.segundo)','false'],[historia,'x.clima === x.segundo','false'],
   [historia,"x.intensidade !== 'medium'","false"],[historia,'Object.keys(x).length !== Object.keys(properties).length','false'],
-  [historia,'infantil || x.infantil_ou_fofo','infantil'],[historia,'infantil || x.infantil_ou_fofo','x.infantil_ou_fofo'],
-  [historia,'&& !x.medo',''],...['eerie','battle','tense'].map(c=>[historia,"c === '"+c+"'","false"]),
+  [historia,'infantil || (x.infantil_ou_fofo && !x.medo)','infantil'],[historia,'infantil || (x.infantil_ou_fofo && !x.medo)','x.infantil_ou_fofo && !x.medo'],
+  [historia,'infantil || (x.infantil_ou_fofo && !x.medo)','(infantil || x.infantil_ou_fofo) && !x.medo'],
+  [historia,'proibido(x.segundo) || x.segundo === principal','x.segundo === principal'],
+  [historia,'ms <= 2000','ms < 2000'],[historia,"  return 'calm'\n}","  return 'tense'\n}"],
+  [historia,"input.look === 'animated3d'","false"],[historia,'input.vertical, input.nicho','input.vertical'],
+  [server,'!voiceoverScript && (!historia || !roteiro)','!voiceoverScript'],
+  [historia,'&& !x.medo',''],...['eerie','battle','tense','mysterious'].map(c=>[historia,"c === '"+c+"'","false"]),
   [historia,"? 'playful' : x.segundo","? 'battle' : x.segundo"],[historia,'instrucaoDeMusica3112(input)','null'],
   [historia,'versao - 1','0'],[historia,'h & 1','true'],[historia,'first second','minute'],[historia,'Instrumental only','vocals'],
   [historia,'no competing lead melody','solo'],[historia,"intensidade === 'low'","true"],
   [server,'a.roteiro, topic, rawVoiceover','topic, rawVoiceover'],[server,'pedido.somenteCatalogo = a.somenteCatalogo','pedido.somenteCatalogo = false'],
   [audio,'(tentativas - 1) % 2','0'],[audio,'shaDoPrompt(promptMusica), job: null',"shaDoPrompt('outro'), job: null"],
   [audio,'m.escolha.prompt, reg','m.escolha.prompt, undefined'],[audio,'m.escolha.clima, url: url','m.escolha.clima, url: null'],
-  [audio,'comEscolha = true','comEscolha = false'],
+  [audio,'comEscolha = true\n      const url','comEscolha = false\n      const url'],
   [score,'if (escolha) {','if (false) {'],[score,'if (!escolha.clima) return null',"if (!escolha.clima) return 'x'"],
   [score,'const escolha =','resolveMusicDirection(input); const escolha ='],
-  [pix,'listar(c)',"listar('tense')"],[ponto,"volume: '7%'","volume: '70%'"],[ponto,"track: 8","track: 6"],
+  [pix,'listar(c)',"listar('tense')"],
   ...['tender','playful','funny','hopeful','romantic','celebration','calm','wonder'].map(c=>[pix,c+": '"+ponte[climas.indexOf(c)]+"'",c+": 'suspense'"]),
 ]
 for(const [file,de,para] of mutantes){
-  assert.equal(fs.readFileSync(file,'utf8').split(de).length,2,'alvo único '+de)
+  assert.equal(fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n').split(de).length,2,'alvo único '+de)
   await assert.rejects(()=>provar(troca(file,de,para)),{code:'ERR_ASSERTION'},'sobreviveu '+de)
 }
 console.log('OK 60 histórias, 8 línguas, 240 leituras simuladas, 36 textos, 18 pontes, clique e montagem, off, '+mutantes.length+' mutantes')
+
+const entrega='lib/trilhaEntregue3112.ts'
+async function espera(source, base=false) {
+  const w=mundo(source)
+  await w.agendar()
+  const inicial=w.reg,m=inicial.musica
+  const medir=async(patch,fn,idade=0)=>{
+    w.reg={...inicial,iniciado_em:new Date(w.tempo-idade).toISOString(),musica:{...m,...patch}}
+    const t=w.tempo
+    await w.tocar(w.montar(fn))
+    return w.tempo-t
+  }
+  const job={status:'pendente',url:null,job:w.job('j'),tentativas:1}
+  const tempos={
+    pronta:await medir({}),
+    falhou:await medir({status:'falhou',url:null,job:null}),
+    entre:await medir(job,async()=>null),
+    semMotor:await medir({...job,job:null,falha:{tipo:'rede',http:null}}),
+    emCurso:await medir(job,async(_,prazo)=>{w.tempo=prazo;return null}),
+  }
+  if (base) return tempos
+  assert.deepEqual(tempos,{pronta:0,falhou:0,entre:2500,semMotor:2500,emCurso:15000})
+  assert.equal(await medir(job,async()=>{w.tempo+=5;return null},250000),0)
+  assert.equal(await medir({...job,tentativas:3},async()=>null),0)
+  const lendo={lendo:true,escolha:undefined,job:null,status:'pendente',tentativas:0}
+  assert.equal(await medir(lendo,async()=>null,250000),0)
+  assert.equal(await medir(lendo,async()=>null),2500)
+  assert.equal(w.compras,0)
+  let id=0
+  assert.equal(await medir(job,async()=>{
+    if (++id<3) w.reg.musica={...w.reg.musica,job:w.job('j'+id)}
+    return null
+  }),0)
+  assert.equal(id,3)
+  const pedido={generationId:'g1',userId:'p',decidirMusica:async()=>{throw Error(roteiro)},cenas:[],voz:null}
+  const deps={db:w.db,agora:()=>w.tempo}
+  const registro=(await w.a.reservarAquecimento(w.db,pedido,w.tempo)).registro
+  await assert.doesNotReject(()=>w.a.executarAquecimento(deps,pedido,registro))
+  assert.equal(w.reg.musica.status,'falhou')
+  assert.equal(w.reg.musica.lendo,false)
+  assert.match(await w.tocar(),/nature-/)
+  return tempos
+}
+
+async function cache(source){
+  const w=mundo(source)
+  let chamadas=0
+  const listar=async()=>({data:++chamadas===1?[]:[{name:'b.mp3'}]})
+  const faixa=()=>w.p.faixaDaHistoria3112('funny','s',listar)
+  assert.match(await faixa(),/nature-/)
+  assert.equal(w.timer.ms,300)
+  w.tempo+=599999
+  assert.match(await faixa(),/nature-/)
+  assert.equal(chamadas,1)
+  w.tempo++
+  assert.match(await faixa(),/funny\/b.mp3/)
+  assert.match(await faixa(),/funny\/b.mp3/)
+  assert.equal(chamadas,2)
+  assert.match(await w.p.faixaDaHistoria3112('epic','s',async()=>{w.timer.f();return new Promise(()=>{})}),/epic-/)
+}
+
+async function arquivo(source){
+  const url='https://v3.fal.media/files/demo.mp3', c='wonder', nome=c+'/'+createHash('sha256').update(url).digest('hex')+'.mp3'
+  let marcado, timer, copia=false, status=200, inicio, head=0, downloads=0, erro=false, tamanho=4, declarados=4, modo='normal', trava=false
+  const arquivos=new Set(), opcoes=[]
+  const pasta={
+    exists:async path=>({data:copia && path===nome}),
+    list:async()=>({data:[...arquivos].map(path=>({name:path.split('/').at(-1)}))}),
+    upload:async(path,bytes,opts)=>{
+      opcoes.push(opts)
+      if(!path.endsWith('.mp3')){
+        if(trava)return {error:true}
+        trava=true
+      }else{
+        if(erro)throw Error('mock')
+        arquivos.add(path)
+      }
+      return {data:{path}}
+    },
+    remove:async()=>{trava=false},
+  }
+  const load=createOfflineLoader({source,globals:{
+    AbortController,AbortSignal, setTimeout:(f,ms)=>{timer={f,ms};return 1},clearTimeout(){},
+    fetch:async (alvo,init)=>{
+      opcoes.push(init)
+      if(init.method==='HEAD'){
+        head++
+        if(modo==='lento'){timer.f();return new Promise(()=>{})}
+        return {ok:status===200}
+      }
+      downloads++
+      const bytes=new Uint8Array(tamanho)
+      bytes.set([73,68,51])
+      return new Response(bytes,{headers:{'content-length':String(declarados)}})
+    }
+  },mocks:{'@/lib/posResposta':{depoisDaResposta:(_,fn)=>{marcado=fn;return true}}}})
+  const api=load(entrega), p=load(pix), own=p.SUPABASE_MUSIC_BASE+'/nature-01.mp3'
+  const fonte=u=>({duration:15,elements:[{type:'audio',track:1,source:'voz'},{type:'audio',track:8,source:u,trim_start:19,volume:'14%',loop:false}]})
+  const recibo=u=>api.reciboDaTrilha3112(fonte(u),{clima:c,gerada:u})
+  const md={generation_id:'g1',render_id:'r',status:'done',trilha3112:recibo(url)}
+  const db={storage:{from:()=>pasta},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{metadata:md}})})}
+  const original=()=>api.trilhaDoOriginal3112(db,'u','g1')
+  const agendar=(result={ok:true,id:'v'},render='r')=>{
+    marcado=null
+    const r=api.catalogarNaEntrega3112(db,'u','g1',render,result)
+    assert.equal(r,undefined)
+    return marcado
+  }
+  assert.equal(api.medirTrilha3112(own),false)
+  assert.equal(api.medirTrilha3112(url),true)
+  assert.equal(api.reciboDaTrilha3112({elements:[{type:'video'}]},{clima:c,gerada:url}),null)
+  assert.equal(api.reciboDaTrilha3112(fonte(url),{clima:c,gerada:'https://v3.fal.media/outro.mp3'}),null)
+  assert.equal(md.trilha3112.inicio,19)
+  copia=true
+  let t=await original()
+  assert.equal(t.url,p.SUPABASE_MUSIC_BASE+'/'+nome)
+  assert.equal(head,0)
+  const f=fonte(t.url)
+  delete f.elements[1].trim_start
+  f.elements[1].loop=true
+  const el=api.restaurarInicio3112(f,t.url,t.inicio).elements
+  assert.equal(el[0],f.elements[0])
+  assert.deepEqual([el[1].trim_start,el[1].volume,el[1].loop],[19,'14%',false])
+  copia=false
+  t=await original()
+  assert.equal(t.url,url);assert.equal(t.inicio,19)
+  assert.equal(head,1);assert.equal(timer.ms,1500)
+  status=403
+  t=await original()
+  assert.equal(t.url,null);assert.equal(t.clima,c)
+  assert.match(await load(score).selectMusicForScript({script:'x',escolhaDoClique:original,allowGeneration:false}),/nature-/)
+  modo='lento'
+  assert.equal((await original()).url,null)
+  modo='normal'
+  assert.equal(agendar({ok:false,id:'v'}),null)
+  assert.equal(agendar({ok:true}),null)
+  assert.equal(agendar({ok:true,id:'v',duplicate:true}),null)
+  await agendar(undefined,'outro')()
+  md.trilha3112=recibo(own)
+  assert.equal((await original()).url,own)
+  await agendar()()
+  md.trilha3112=null
+  assert.equal((await original()).url,null)
+  for(const falso of ['https://fal.media.example.org/x','http://fal.media/x','https://fakefal.media/x','https://fal.media@outro.test/x']){
+    md.trilha3112={clima:c,inicio:0,url:falso,lyria:true}
+    await agendar()()
+    assert.equal((await original()).url,null)
+  }
+  assert.equal(downloads,0)
+  md.trilha3112=recibo(url)
+  const tarefa=agendar()
+  assert.equal(typeof tarefa,'function')
+  assert.equal(downloads,0)
+  await tarefa()
+  assert.equal(downloads,1)
+  assert.deepEqual([...arquivos],[nome])
+  assert.ok(opcoes.every(o=>'upsert' in o ? o.upsert===false : o.redirect==='error'))
+  await agendar()()
+  assert.equal(downloads,1)
+  arquivos.clear()
+  for(let i=0;i<12;i++) arquivos.add(c+'/'+i+'.mp3')
+  await agendar()()
+  assert.equal(downloads,1)
+  arquivos.clear()
+  trava=true
+  await agendar()()
+  assert.equal(downloads,1)
+  trava=false
+  declarados=12000001
+  await agendar()()
+  assert.equal(arquivos.size,0)
+  declarados=0;tamanho=12000001
+  await agendar()()
+  assert.equal(arquivos.size,0)
+  tamanho=4;erro=true
+  await assert.doesNotReject(agendar())
+  assert.equal(trava,false)
+  assert.equal(arquivos.size,0)
+}
+
+const depois=await espera()
+await cache()
+await arquivo()
+if(process.argv.includes('--base')){
+  const antes=new Map([audio,server,historia,pix,score].map(f=>[f,execFileSync('git',['show','44e35dab3:'+f],{encoding:'utf8'})]))
+  const desligado=mundo((f,s)=>(antes.get(f)??s).replace(ligacao,ligacao.replace("= 'public'","= 'off'")))
+  await desligado.agendar()
+  assert.equal(JSON.stringify([off.eventos,off.envios]),JSON.stringify([desligado.eventos,desligado.envios]))
+  assert.equal(await off.tocar(),await desligado.tocar())
+  const sem=off.loader(entrega)
+  assert.equal(sem.medirTrilha3112(off.p.SUPABASE_MUSIC_BASE+'/nature-01.mp3'),true)
+  assert.equal(await sem.trilhaDoOriginal3112(null,'u','g1'),null)
+  assert.equal(sem.reciboDaTrilha3112({elements:[]},{clima:'calm'}),null)
+  console.log('off: 44e35dab3 OK')
+  console.log('ms',await espera((f,s)=>antes.get(f)??s,true),depois)
+}
+const blocos=[
+  [espera,audio,[
+    ['Math.min(limite, agora() + 2500)','Math.min(limite, agora() + 5000)'],
+    ['m.lendo || (m.lendo === false','false || (m.lendo === false'],
+    ['agora + 2500','agora + 3000'],['a.agora() + 2500','a.agora() + 3000'],
+    ['!reg || !vivo(reg, agora)))','!reg))'],
+    ['vistos.size >= 3 || m.tentativas === 3','m.tentativas === 3'],
+    ['|| m.tentativas === 3',''],["lendo: false, status: 'falhou'","lendo: true, status: 'pendente'"],
+  ]],
+  [cache,pix,[['600_000','1000'],['resolve(null), 300','resolve(null), 1000'],['return atual.nomes','return []']]],
+  [arquivo,entrega,[
+    ['|| !doCatalogo(url)','|| true'],['Number(e.track) === 8 && e.source === url','false'],
+    ["u.protocol === 'https:'","true"],["u.hostname.endsWith('.fal.media')","u.hostname.includes('fal.media')"],
+    ['copia.data === true','false'],['head.then(r => r.ok)','head.then(r => true)'],['}, 1500)','}, 3000)'],
+    ['!resultado.ok','false'],['resultado.duplicate','false'],['!resultado.id','false'],
+    ['render && md.render_id !== render','false'],['url === escolha.gerada','true'],
+    ['t?.lyria === true && daFal(t.url)','t?.lyria === true'],['data.length >= 12','data.length > 12'],
+    ['data.some(f =>','false && data.some(f =>'],['reserva.error || !reserva.data','false'],
+    ['total > limite','false'],["Number(res.headers.get('content-length')) > limite","false"],
+    ["update(url)","update('x')"],["upsert: false, contentType: 'audio/mpeg'","upsert: true, contentType: 'audio/mpeg'"],
+    ['await pasta.remove([trava])','void 0'],["method: 'HEAD'","method: 'GET'"],
+    ["depoisDaResposta('catalogo-musica', async () =>","return depoisDaResposta('catalogo-musica', async () =>"],
+  ]]
+]
+let extras=0
+for(const [prova,file,pares] of blocos) for(const [de,para] of pares){
+  assert.equal(fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n').split(de).length,2,'alvo '+de)
+  await assert.rejects(()=>prova(troca(file,de,para)),{code:'ERR_ASSERTION'},'sobreviveu '+de)
+  extras++
+}
+const rota=fs.readFileSync('app/api/compose/route.ts','utf8')
+function conferir(r){
+  const inicio=r.indexOf('medirPonto2712(hollywoodMusicUrl')
+  const logo=r.indexOf('await findBrandLogoUrl(',inicio)
+  const fim=r.indexOf('await pontoHollywood')
+  assert.ok(inicio>0 && inicio<logo && logo<fim && fim<r.indexOf('await submitCreatomateOnce(hollywoodSource'))
+  assert.ok(!r.includes('await medirPonto2712(hollywoodMusicUrl'))
+  assert.match(r,/medirTrilha3112\(musicUrl\)/)
+  assert.match(r,/medirTrilha3112\(hollywoodMusicUrl\)/)
+  assert.doesNotMatch(r,/trilhaNaFala3112/)
+  assert.equal(r.split('= reciboDaTrilha3112(').length,3)
+  assert.ok(r.includes('trilha3112 !== undefined ? { trilha3112 }'))
+}
+conferir(rota)
+for(const [de,para] of [['medirPonto2712(hollywoodMusicUrl','await medirPonto2712(hollywoodMusicUrl'],['medirTrilha3112(musicUrl)','true'],['medirTrilha3112(hollywoodMusicUrl)','true'],['source = captionSelection.source','source = trilhaNaFala3112(source, musicUrl)'],['= reciboDaTrilha3112(','= outra(']]){
+  assert.throws(()=>conferir(rota.replace(de,para)),{code:'ERR_ASSERTION'})
+  extras++
+}
+const status=fs.readFileSync('app/api/compose/status/[renderId]/route.ts','utf8')
+assert.ok(status.indexOf('catalogarNaEntrega3112(cinematicAdmin')>status.indexOf('const result = await persistCompletedVideo('))
+const unlock=fs.readFileSync('app/api/compose/unlock/route.ts','utf8')
+assert.match(unlock,/await trilhaDoOriginal3112\(admin, user.id, geracaoVerificada3112\)/)
+assert.match(unlock,/source = restaurarInicio3112\(source, musicUrl, inicioTrilha3112\)/)
+console.log('OK '+extras+' mutantes adicionais')

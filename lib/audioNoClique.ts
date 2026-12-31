@@ -41,7 +41,7 @@ export interface RegistroDoAquecimento {
   versao: string
   generation_id: string
   iniciado_em: string
-  musica: { lendo?: boolean; escolha?: Escolha3112; prompt_sha: string; tentativas?: number; falha?: FalhaLyria; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
+  musica: { enviando?: boolean; lendo?: boolean; escolha?: Escolha3112; prompt_sha: string; tentativas?: number; falha?: FalhaLyria; status: EstadoDaParte; job?: LyriaJob | null; url?: string | null; ms?: number } | null
   voz: { chave: string; status: EstadoDaParte; ms?: number } | null
   cenas: { status: EstadoDaParte | 'parcial'; total: number; prontas?: number; ms?: number } | null
 }
@@ -121,7 +121,12 @@ export async function executarAquecimento(deps: DepsDoAquecimento, pedido: Pedid
   const partes: Promise<unknown>[] = []
   if ((pedido.promptMusica || pedido.decidirMusica) && estado.musica) {
     partes.push((async () => {
-      const versoes = pedido.decidirMusica ? await pedido.decidirMusica() : undefined
+      let versoes: [Escolha3112, Escolha3112] | undefined
+      try {
+        if (pedido.decidirMusica) versoes = await pedido.decidirMusica()
+      } catch {
+        return gravar({ musica: { ...estado.musica!, lendo: false, status: 'falhou', ms: deps.agora() - t0 } })
+      }
       let promptMusica = versoes?.[0].prompt ?? pedido.promptMusica
       if (versoes) {
         const escolha = versoes[0]
@@ -143,7 +148,7 @@ export async function executarAquecimento(deps: DepsDoAquecimento, pedido: Pedid
           }
           if (tentativas === 1 || versoes) {
             // Registrar o envio antes do POST: a montagem pode chegar enquanto a fal ainda não devolveu o id.
-            await gravar({ musica: { ...musica, tentativas } })
+            await gravar({ musica: { ...musica, tentativas, ...(versoes ? { enviando: true } : {}) } })
           }
           const job = await deps.submeterLyria(promptMusica, prazo, motivo).catch(() => null)
           musica = { ...musica, tentativas, job }
@@ -238,25 +243,31 @@ export async function musicaAquecida(a: {
     const catalogo = (motivo: string) => { a.motivo?.(motivo); return SEM_FAIXA_DO_CLIQUE_3112 }
     const vistos = new Set<string>()
     const limitePost = Math.min(prazo, a.agora() + 10_000)
+    let trocaAte: number | undefined
     while (m) {
       if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : catalogo('url_invalida')
       if (m.status === 'falhou') return m.tentativas === 0 ? sem('sem_pedido') : catalogo('falhou')
       const job = m.job
-      if (!job) {
-        // Só o POST inicial pode ainda não ter saído. Depois de uma falha, sem substituto vivo, não esperar.
-        if ((!m.escolha && (vistos.size || m.falha)) || !reg || !vivo(reg, a.agora()) || a.agora() >= limitePost)
+      const agora = a.agora()
+      if (m.escolha && (!reg || !vivo(reg, agora))) return catalogo('sem_job')
+      if (job && !m.escolha && vistos.has(job.requestId)) return catalogo('falhou')
+      if (m.escolha && (m.falha || vistos.size) && (!job || vistos.has(job.requestId))) {
+        if (m.tentativas === 3 && !job && !m.enviando) return catalogo('falhou')
+        trocaAte ??= Math.min(prazo, agora + 2500)
+        if (agora >= trocaAte) return catalogo('falhou')
+        await a.dormir(Math.min(500, trocaAte - agora))
+      } else if (!job) {
+        if (vistos.size || m.falha || !reg || !vivo(reg, agora) || agora >= limitePost)
           return m.tentativas === 0 && !vistos.size ? sem('sem_pedido') : catalogo('sem_job')
-        await a.dormir(Math.min(1000, limitePost - a.agora()))
+        await a.dormir(Math.min(1000, limitePost - agora))
       } else {
         if (!job.statusUrl?.startsWith('https://') || !job.responseUrl?.startsWith('https://')) return catalogo('sem_job')
-        if (vistos.has(job.requestId) || vistos.size >= 3 || a.agora() >= prazo) {
-          if (!m.escolha || a.agora() >= prazo) return catalogo('falhou')
-          await a.dormir(Math.min(500, prazo - a.agora()))
-        } else {
-          vistos.add(job.requestId)
-          const url = await a.esperarLyria(job, prazo, () => {}).catch(() => null)
-          if (url) return url
-        }
+        if (vistos.size >= 3 || agora >= prazo) return catalogo('falhou')
+        vistos.add(job.requestId)
+        const url = await a.esperarLyria(job, prazo, () => {}).catch(() => null)
+        if (url) return url
+        trocaAte = Math.min(prazo, a.agora() + 2500)
+        if (m.escolha && (vistos.size >= 3 || m.tentativas === 3)) return catalogo('falhou')
       }
       reg = await lerAquecimento(a.db, a.generationId)
       m = daqui(reg)
@@ -335,6 +346,8 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
   const dormir = a.dormir ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   let prazoDaVoz: number | null = null
   let comEscolha = false
+  let clima: Escolha3112['clima'] = null
+  let gerada: string | null = null
   // O que a montagem achou do clique (vai no evento compose_stage_timing): sem = nada aquecido; pronta/esperada = reaproveitou.
   const relato: { motivo_musica?: string; musica: 'sem' | 'pronta' | 'nao_veio'; voz: 'sem' | 'esperada'; cenas: number } = { musica: 'sem', voz: 'sem', cenas: 0 }
   const esperar = (parte: 'voz' | 'cenas', chave: string): Promise<E | null> => {
@@ -351,18 +364,27 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
     relato,
     musica,
     get comEscolha() { return comEscolha },
+    get trilha() { return { clima, gerada } },
     escolhaDoClique: async () => {
       if (!musicaDaHistoriaLigada()) return null
       const limite = agora() + Math.min(15_000, a.orcamentoLyriaMs)
+      const leituraAte = Math.min(limite, agora() + 2500)
       let reg = await lerAquecimento(a.db, a.generationId)
-      while (reg?.musica?.lendo && reg.musica.status === 'pendente' && vivo(reg, agora()) && agora() < limite) {
-        await dormir(Math.min(250, limite - agora()))
+      while (reg?.musica?.lendo && reg.musica.status === 'pendente' && vivo(reg, agora()) && agora() < leituraAte) {
+        await dormir(Math.min(250, leituraAte - agora()))
         reg = await lerAquecimento(a.db, a.generationId)
       }
       const m = reg?.musica
+      if (m && !m.escolha && (m.lendo || (m.lendo === false && m.status === 'falhou'))) {
+        comEscolha = true
+        clima = 'calm'
+        return { clima, url: null }
+      }
       if (!reg || !m?.escolha || typeof m.escolha.prompt !== 'string' || m.prompt_sha !== shaDoPrompt(m.escolha.prompt)) return null
       comEscolha = true
       const url = m.escolha.clima && m.tentativas ? await musica(m.escolha.prompt, reg, Math.max(0, limite - agora())) : null
+      clima = m.escolha.clima
+      gerada = url || null
       return { clima: m.escolha.clima, url: url || null }
     },
     voz: async (chave: string) => {

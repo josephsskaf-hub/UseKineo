@@ -3752,7 +3752,7 @@ ${prompt}`) } catch { return null } })()
       const somenteCatalogo = (resp.kling4_paid as Record<string, unknown> | undefined)?.version === 'kling4_paid_2810'
       if (body.dry_run === true || (somenteCatalogo && !musicaDaHistoriaLigada())) return Promise.resolve(false)
       return agendarAudioNoClique({ generationId, userId: user.id, quality: claimQuality, response: resp, bodyVertical: body.vertical, bodyLanguage: body.language,
-        ...(musicaDaHistoriaLigada() ? { somenteCatalogo, roteiro: promptDoPedido, original: body.original_idea,
+        ...(musicaDaHistoriaLigada() ? { somenteCatalogo, look: explicitFilmLook, roteiro: promptDoPedido, original: body.original_idea,
           musicMood: (body as { music_mood?: unknown }).music_mood, infantil: desenhoInfantil.ativo } : {}) })
     }
     const settleDebitAndRespond = async (

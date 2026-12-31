@@ -23,7 +23,8 @@ import {
 import { narrationLanguage } from '@/lib/textLanguage' // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23
 import { normalizeAspect } from '@/lib/aspect' // LOTE2-EXPORT-LIMPO-FIEL-2026-09-23
 import { salvageScriptNarration, stripScriptMarkers } from '@/lib/scriptParser'
-import { lerAquecimento, musicaDaHistoriaLigada, shaDoPrompt } from '@/lib/audioNoClique'
+import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712'
+import { medirTrilha3112, restaurarInicio3112, trilhaDoOriginal3112 } from '@/lib/trilhaEntregue3112'
 import { selectMusicForScript } from '@/lib/musicScore'
 import { grafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { escritaDivergente } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
@@ -596,6 +597,7 @@ export async function POST(req: NextRequest) {
     }
 
     let musicUrl: string | null = null
+    let inicioTrilha3112: number | null = 0
     try {
       // Same original narration/directives/mood as the first composition.
       // Never buy another generated track merely to remove a watermark.
@@ -607,10 +609,10 @@ export async function POST(req: NextRequest) {
         allowGeneration: false,
         listarFaixas: pasta => admin.storage.from('music').list(pasta),
         escolhaDoClique: async () => {
-          if (typeof geracaoVerificada3112 === 'undefined' || !geracaoVerificada3112 || !musicaDaHistoriaLigada()) return null
-          const m = (await lerAquecimento(admin, geracaoVerificada3112))?.musica
-          if (!m?.escolha || m.prompt_sha !== shaDoPrompt(m.escolha.prompt)) return null
-          return { clima: m.escolha.clima, url: m.status === 'pronta' && m.url?.startsWith('https://') ? m.url : null }
+          if (typeof geracaoVerificada3112 === 'undefined' || !geracaoVerificada3112) return null
+          const t = await trilhaDoOriginal3112(admin, user.id, geracaoVerificada3112)
+          inicioTrilha3112 = t?.url ? t.inicio : 0
+          return t
         },
       })
     } catch {
@@ -650,6 +652,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Could not assemble the render: ${msg}` }, { status: 500 })
     }
     const faceless15 = resolverFaceless15({ interna: isInternalEmail(user.email), pedido: (body as { formatFlags?: unknown }).formatFlags ?? (body as { format_flags?: unknown }).format_flags, quality: rebuildQuality, duration, aspect, avatar: false, studioAds: false }) // KINEO-FILMES-F1-VIRGULA-1910 — a mesma decisão do /api/compose: só Seedance 1.5 de 15 s em 9:16; conta interna vem do servidor; cliente que manda formatFlags é ignorado
+    const pontoAnterior = musicUrl && inicioTrilha3112 === null && medirTrilha3112(musicUrl) && musicaNoPontoLigada2712(false)
+      ? medirPonto2712(musicUrl, Number(source.duration) + 3) : null
     const faceless15Relato = aplicarFaceless15(source, faceless15, { captionLanguage: language, whisperWords: whisperWords ? grafiaDoRoteiro(whisperWords, scaledScript) : null, clipSeconds: null, font: captionFontFor(language) }) // KINEO-FILMES-F1-VIRGULA-1910 — F1/F3/F4 em cima do source montado, SÍNCRONO, antes de qualquer espera (mesmo Whisper com a grafia do roteiro que o builder recebeu); desligado = source intacto, byte a byte
     if (faceless15.ativo) console.log(`[compose/unlock] KINEO-FILMES-F1-VIRGULA-1910 fases=${faceless15.fases.join(',')} ${JSON.stringify(faceless15Relato)}`) // KINEO-FILMES-F1-VIRGULA-1910
     // KINEO-LOGO-DA-MARCA-2026-10-01 — a versão limpa mantém o logo da empresa, igual ao filme original.
@@ -660,6 +664,8 @@ export async function POST(req: NextRequest) {
 
     let renderId: string
     try {
+      if (musicUrl && pontoAnterior) source = entrarNaMusica2712(source, musicUrl, await pontoAnterior)
+      if (musicUrl && inicioTrilha3112) source = restaurarInicio3112(source, musicUrl, inicioTrilha3112)
       renderId = await submitUnlockOnce(source, submissionCacheKey)
     } catch (err) {
       console.error('[compose/unlock] Creatomate submit failed:', err instanceof Error ? err.message : String(err))
