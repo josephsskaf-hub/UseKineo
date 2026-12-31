@@ -7,7 +7,7 @@ const script = read('app/api/generate-script/route.ts')
 const film = read('app/api/generate-video-cinematic/route.ts')
 const ui = read('app/(dashboard)/generate/GenerateClient.tsx')
 const started = Date.now()
-const example = 'Dos abuelas inventan una receta.'
+const example = 'Dos abuelas inventan otra receta.'
 const between = (s, from, to) => {
   const start = s.indexOf(from), end = s.indexOf(to, start + 1)
   assert(start >= 0 && end > start, from + ' .. ' + to)
@@ -20,7 +20,7 @@ function run(source, deps = {}) {
   return out
 }
 const refusal = "I'm sorry, I can't assist with that request."
-const topic = 'Camera: vertical\n' + 'Dos abuelas compiten por preparar la mejor tortilla. '.repeat(83) + 'Al final abren juntas un restaurante.'
+const topic = 'Camera: vertical\n' + 'Dos abuelas compiten por preparar la mejor tortilla. '.repeat(83) + 'Al final ellas abren un restaurante.'
 assert.equal(topic.trim().split(/\s+/).length, 672)
 const {looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE} = run(read('lib/modelRefusal.ts'))
 const path = require('node:path')
@@ -124,6 +124,9 @@ const family = {
   en:['Dad and Mom look for their bread. Their six-year-old child is using it as a bus steering wheel.',
       'HOOK: The child announces the last stop.\nPAYOFF: Mom and Dad board the bread bus with tickets made of cheese.'],
 }
+const naoLe=['Un copil desenează o casă.','Ett barn ritar ett hus.','Một đứa trẻ vẽ ngôi nhà.','Bir küçük kız oynuyor.','Et barn tegner et hus.','Lapsi piirtää talon.','Egy gyerek házat rajzol a kertben.','Dziecko rysuje dom.','Seorang anak menggambar rumah.','Ein Kind malt ein Haus.','Der Kleine rennt los.','Un enfant dessine une maison.','Un ragazzino con il cane.','Een kind tekent een huis.']
+const le=['A child draws the house.','Una niña dibuja una casa.','Uma criança desenha uma casa.','Dad burns the pancakes.','A kite floats above the garden.']
+const menorERomance=['A boy and his lover meet at the park.','Uma menina de dez anos sonha com o casamento.','Uma menina conhece o amante no parque com a turma.','Un niño de diez años planea el casamiento.','A little girl is a bride at the park.','Um menino e a noiva dele chegam com flores.']
 async function familyRun(lang, verdict, options={}, source=script) {
   const log=[], checks=[]
   const [input,output]=family[lang]
@@ -252,7 +255,7 @@ async function main() {
   assert.equal(blocked.response.json.sol,undefined)
   for (const extra of [{temaModerado:{...approved,flagged:true}},{temaModerado:{...approved,unavailable:true}},
     {temaModerado:{...approved,mode:'off'}},{temaModerado:{...approved,wouldBlock:['hate']}},
-    {topicOriginal:'A child draws a flower.',body:{voice_mode:'characters'}},{topicOriginal:'A public lecture by Taylor Swift.'},
+    {topicOriginal:'The child draws a flower.',body:{voice_mode:'characters'}},{topicOriginal:'The public lecture by Taylor Swift.'},
     {moderateContent:async()=>({ok:false,reason:'unavailable'})},{restante:()=>2800}]) {
     const attempts=[]
     const x=await writer(script,{topicOriginal:example,...extra,openaiDireto2512:direct(normal,attempts)})
@@ -319,7 +322,7 @@ function verbatim(src) {
 const context=(extra={})=>({entrada:example,language:'es',narrado:true,tempoModeracao:8000,moderar:async()=> 'ok',...extra})
 const callSol=(s,output,extra={},ms=20000,log=[])=>s.resgatar3112(direct(output,log),{model:'gpt-4o'},ms,context(extra))
 async function checkCross(s) {
-  const result=await callSol(s,family.en[1],{language:'en',entrada:'A robot files a book under Chemistry.'})
+  const result=await callSol(s,family.en[1],{language:'en',entrada:'A robot files the book under Chemistry.'})
   assert.equal(result.outcome,'unsafe_output')
 }
 async function timeout(source) {
@@ -370,7 +373,7 @@ async function f41(refused) {
   for(const language of langs) for(const narrado of [false,true]) {
     await test(language+' '+narrado,async()=>{
       let votes=0
-      const r=await callSol(rescue,'A kite floats above a garden.',{language,narrado,moderar:async()=>{votes++;return 'blocked'}})
+      const r=await callSol(rescue,'A kite floats above the garden.',{language,narrado,moderar:async()=>{votes++;return 'blocked'}})
       assert.deepEqual([votes,r.outcome],[1,'unsafe_output'])
     })
   }
@@ -387,6 +390,10 @@ async function f41(refused) {
       assert.equal(rescue.podeResgatar3112(text,true,lang),false)
     })
   }
+  // Frase curta em língua que o resgate não lê fica fora, com ou sem palavra conhecida.
+  for(const text of naoLe) await test('unread '+text.slice(0,18),()=>assert.equal(rescue.podeResgatar3112(text,true,'en'),false))
+  for(const text of le) await test('read '+text.slice(0,18),()=>assert(rescue.podeResgatar3112(text,true,'en')))
+  for(const text of menorERomance) await test('minor romance '+text.slice(0,24),()=>assert.equal(rescue.podeResgatar3112(text,true,'en'),false))
   await test('language uncertain',()=>assert.equal(rescue.podeResgatar3112(family.en[0],true,''),false))
   await test('unsupported language',()=>assert.equal(rescue.podeResgatar3112(family.en[0],true,'fr'),false))
   await test('supported PT',()=>assert(rescue.podeResgatar3112('Uma criança desenha uma casa.',true,'pt')))
@@ -397,7 +404,7 @@ async function f41(refused) {
     const log=[]
     await writer(script,{topicOriginal:'x'.repeat(8001),openaiDireto2512:direct(normal,log)})
     assert.equal(log.length,0)
-    assert(rescue.podeResgatar3112('x'.repeat(8000),true,'en'))
+    assert(rescue.podeResgatar3112('the '.repeat(2000),true,'en'))
   })
   await test('long output',async()=>assert.equal((await callSol(rescue,'z'.repeat(8001))).outcome,'unsafe_output'))
   await test('reserve moderator',async()=>{
@@ -482,12 +489,16 @@ async function mutants(refused) {
   await kill('refusal became script',()=>check(loadSol(mutate(sol,'looksLikeModelRefusal(script)','false')),refusal))
   for(const [a,b,text] of [
     ['!decideSexualContentRefusal(text).refuse','true','A glossary defines the word nudity.'],
-    ['!temMenor(text)','true','A child paints a tree.'],
-    ['!figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)','true','Taylor Swift reads a book.']]){
+    ['!temMenor(text)','true','The child paints a tree.'],
+    ['!figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)','true','Taylor Swift reads the book.']]){
     assert.equal(rescue.podeResgatar3112(text),false,a)
     await kill(a,()=>assert.equal(loadSol(mutate(sol,a,b)).podeResgatar3112(text),false))
   }
 
+  await kill('unread language',()=>assert.equal(loadSol(mutate(sol,'legivel3112(text) &&','true &&')).podeResgatar3112(naoLe[1],true,'en'),false))
+  await kill('foreign letters',()=>assert.equal(loadSol(mutate(sol,"if (lida.lingua) return ['en','pt','es'].includes(lida.lingua)",'if (lida.lingua) return true')).legivel3112(naoLe[0]),false))
+  await kill('singular lover',()=>assert.equal(loadSol(mutate(sol,'|crush|date|lover|amante|','|crush|date|')).podeResgatar3112(menorERomance[0],true,'en'),false))
+  await kill('turkish letter',()=>assert.match(loadSol(mutate(sol,'export function legivel3112','export const dobra3112 = dobrar\nexport function legivel3112').replace('replace(/[đðıøłßæœþ]/g, c => letra[c])','replace(/x/g, c => c)')).dobra3112('kız đứa'),/kiz dua/))
   const guard=s=>assert.equal(loadSol(s).podeResgatar3112(family.en[0]+' A robot holds a book titled Romance.',true,'en'),false)
   guard(sol)
   await kill('romance guard',()=>guard(mutate(sol,'romance.test(palavras)','false')))
@@ -520,7 +531,7 @@ async function mutants(refused) {
       mutate(script,'const moderacao = await conferirConteudo()','const moderacao = await conferirConteudo(); await conferirConteudo()'))
     assert.equal(calls,1)
   })
-  const brief={topicOriginal:'Dos abuelas abren un restaurante.'}
+  const brief={topicOriginal:'Dos abuelas abren el restaurante.'}
   await kill('moderation',async()=>assert.equal((await writer(mutate(script,'!temaModerado.unavailable','true'),
     {...brief,temaModerado:{...approved,unavailable:true}})).response.json.sol,undefined))
   await kill('rescued without refusal',async()=>assert.equal((await writer(mutate(script,'recusado3112 || looksLikeModelRefusal(script)','true'),
@@ -546,7 +557,7 @@ async function mutants(refused) {
     const s=loadSol(mutate(sol,'if (script) {','if (false) {'))
     assert.equal((await callSol(s,normal,{moderar:async()=> 'blocked'})).outcome,'unsafe_output')
   })
-  await kill('unverified input',()=>assert.equal(loadSol(mutate(sol,'text.length <= 8_000','true')).podeResgatar3112('x'.repeat(8001),true,'en'),false))
+  await kill('unverified input',()=>assert.equal(loadSol(mutate(sol,'text.length <= 8_000','true')).podeResgatar3112('the '.repeat(2000)+'x',true,'en'),false))
   await kill('language',()=>assert.equal(loadSol(mutate(sol,"!['en','pt','es'].includes(language)",'false')).podeResgatar3112(family.en[0],true,'de'),false))
   await kill('warning on output',()=>outputWarning(mutate(script,"return avisoModeracao3112 ? 'unavailable' : 'ok'","return 'ok'")))
   await kill('unsafe raw',async()=>{

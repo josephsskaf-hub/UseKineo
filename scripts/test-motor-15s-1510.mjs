@@ -155,7 +155,7 @@ ok(r2b.status === 422 && r2b.body?.reason === 'model_refused_topic' && r2b.chama
 const r2c = await postar({ body: temaComum, gpt: recusaSempre })
 const r2original = await postar({ routeSrc: fontes(ENTREGA + ':' + ROUTE_REL), body: temaComum, gpt: recusaSempre })
 ok(r2original.status === 422 && r2original.body?.reason === 'model_refused_topic' && r2original.chamadas.length === 2, 'na entrega de outubro a recusa dupla encerrava o fluxo')
-ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 4 && r2c.chamadas[3].model === 'gpt-6.1-sol' && r2c.body.sol === 'declined' && r2c.eventos.filter(e => e.name === 'script_condense_retry').length === 1 && /Condense this whole story/i.test(r2c.chamadas[2].user), 'desde 13/11 depois de duas recusas só pode condensar uma vez com moderação aprovada')
+ok(r2c.status === 422 && r2c.body?.reason === 'model_refused_topic' && r2c.chamadas.length === 4 && r2c.chamadas[3].model === 'gpt-6-luna' && r2c.body.sol === 'declined' && r2c.eventos.filter(e => e.name === 'script_condense_retry').length === 1 && /Condense this whole story/i.test(r2c.chamadas[2].user), 'desde 13/11 depois de duas recusas só pode condensar uma vez com moderação aprovada')
 ok(r2c.body?.error === puro('lib/safety/recusa3112.ts').WRITER_MESSAGE_3112 && r2c.body.charged === false && r2c.body.retryable === false, 'a recusa final diz o que fazer (resumir em uma ou duas frases), sem cobrança ou repetição automática')
 const r2d = await postar({ body: { ...temaComum, topic: 'A pornographic sex scene with naked strangers' }, gpt: recusaDepoisRoteiro })
 ok(r2d.status === 400 && r2d.chamadas.length === 0, `sexo explícito → 400 antes de qualquer OpenAI (status ${r2d.status}, ${r2d.chamadas.length} chamadas)`)

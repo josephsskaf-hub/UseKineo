@@ -11737,7 +11737,7 @@ export default function GenerateClient({
           pararNaCaixa(original)
           setScriptMode(scriptMode)
           setCaixaDoRoteiro(true)
-          setError(mensagemSemEnvio3112(data.reason, data.refunded === true, capacityLocale))
+          setError(mensagemSemEnvio3112(typeof data.reason === 'string' ? data.reason : 'before_submission', data.refunded === true, capacityLocale))
           return
         }
         // Preserve the explicit pending and unconfirmed-debit protocols above and below.

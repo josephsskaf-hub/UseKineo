@@ -2,13 +2,16 @@ import { pedirAoCandidato2512, type Cliente, type Corpo } from '@/lib/escritorDe
 import { looksLikeModelRefusal } from '@/lib/modelRefusal'
 import { decideSexualContentRefusal } from '@/lib/contentPolicy/sexualContent'
 import { detectNarrationLanguage } from '@/lib/textLanguage'
+import { lerLingua2612 } from '@/lib/linguaDoTexto2612'
 import { mentionsMinor } from './moderationPolicy'
 import { figuraNoDialogo2511, menorNaIdeiaDoCliente2412, travaDeUmPersonagem2412 } from '@/lib/cinematic/escritorDeDialogo2511'
 
 // No resgate até um sinal fraco basta. Vocabulário de FORTE_RE e FRACO_RE
 // de romanceGuard, sem as exceções de elenco, objetos, parentes ou contexto.
-const romance = /(?<![a-z])(?:romance|romances|romantic|romantically|flirt|flirts|flirting|flirty|flirtation|flirtatious|dating|date night|first date|kiss|kisses|kissing|kissed|love story|love affair|seduce|seduces|seducing|seduction|seductive|sensual|sensuality|honeymoon|making out|make out|sweetheart|sweethearts|courtship|wooing|slow dance|magnetic attraction|mutual attraction|romantic tension|sexual tension|undeniable chemistry|instant chemistry|palpable chemistry|chemistry between|attraction between|romantico|romantica|romanticos|romanticas|flerte|flertando|flertar|paquera|paquerando|beijo|beijos|beijando|beijar|lua de mel|seducao|coqueteo|coqueteando|coquetear|cita romantica|primera cita|beso|besos|besando|besar|luna de miel|seduccion|couple|couples|chemistry|attraction|attracted|lovers|intimate|intimacy|in love|boyfriend|girlfriend|namoro|namorado|namorada|namorados|apaixonado|apaixonada|apaixonados|amantes|casal|quimica|atracao|intimo|intima|novio|novia|enamorado|enamorada|enamorados|pareja|atraccion|beija|beijou|besa|love|amor|crush|date|namor[a-z]*|beij[a-z]*|bes(?:a|o|ar|os|an|aron|aba|ando)|apaixon[a-z]*|enamor[a-z]*)(?![a-z])/
-const dobrar = (s: string) => s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[^a-z]+/g, ' ')
+const romance = /(?<![a-z])(?:romance|romances|romantic|romantically|flirt|flirts|flirting|flirty|flirtation|flirtatious|dating|date night|first date|kiss|kisses|kissing|kissed|love story|love affair|seduce|seduces|seducing|seduction|seductive|sensual|sensuality|honeymoon|making out|make out|sweetheart|sweethearts|courtship|wooing|slow dance|magnetic attraction|mutual attraction|romantic tension|sexual tension|undeniable chemistry|instant chemistry|palpable chemistry|chemistry between|attraction between|romantico|romantica|romanticos|romanticas|flerte|flertando|flertar|paquera|paquerando|beijo|beijos|beijando|beijar|lua de mel|seducao|coqueteo|coqueteando|coquetear|cita romantica|primera cita|beso|besos|besando|besar|luna de miel|seduccion|couple|couples|chemistry|attraction|attracted|lovers|intimate|intimacy|in love|boyfriend|girlfriend|namoro|namorado|namorada|namorados|apaixonado|apaixonada|apaixonados|amantes|casal|quimica|atracao|intimo|intima|novio|novia|enamorado|enamorada|enamorados|pareja|atraccion|beija|beijou|besa|love|amor|crush|date|lover|amante|noiv[a-z]*|casament[a-z]*|casamient[a-z]*|bodas?|matrimoni[a-z]*|weddings?|brides?|bridal|marry|marries|married|marrying|marriage|namor[a-z]*|beij[a-z]*|bes(?:a|o|ar|os|an|aron|aba|ando)|apaixon[a-z]*|enamor[a-z]*)(?![a-z])/
+// Letras latinas que a normalização não abre.
+const letra: Record<string, string> = { 'đ': 'd', 'ð': 'd', 'ı': 'i', 'ø': 'o', 'ł': 'l', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'þ': 'th' }
+const dobrar = (s: string) => s.toLowerCase().replace(/[đðıøłßæœþ]/g, c => letra[c]).normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[^a-z]+/g, ' ')
 
 const menorOutroIdioma = /\b(?:enfants?|bambin[ioa]|kind|kinder|junge|madchen|meisje|jongen|dziec[a-z]*|chlopiec|dziewczynka|cocuk[a-z]*|kiz|oglan|bebek|anak|bocah|balita|tre em|em be|cau be|co be|dua tre)\b/
 const menorOutraEscrita = /реб[её]н|дети|мальчик|девоч|дитин|діти|хлопчик|дівчин|طفل|أطفال|اطفال|صبي|فتاة|ولد|بنت|بچ[ہھیے]|ילד|תינוק|बच्च|लड़क|बालक|子供|こども|เด็ก|小孩|儿童|孩子|아이|어린이/iu
@@ -26,8 +29,18 @@ function seguroComMenor(text: string, language: string) {
   return /\b(?:the|their|and|with|child|children|boy|girl|kid|mother|father|crianca|menino|menina|filho|filha|mae|pai|uma|com|nino|nina|hijo|hija|mama|papa|los|las|una|con)\b/.test(palavras)
 }
 
+// Só o que dá para ler. Sem saber a língua, não dá para saber quem aparece na história.
+export function legivel3112(text: string) {
+  const lida = lerLingua2612(text)
+  if (lida.lingua) return ['en','pt','es'].includes(lida.lingua)
+  if (lida.ingles) return true
+  if ((text.toLowerCase().match(/\p{L}/gu) ?? []).some(c => !/[a-záéíóúâêôãõçñüà]/.test(c))) return false
+  // Palavras que só existem em inglês, português ou espanhol. As que outra língua também usa ficam fora.
+  return /\b(?:the|their|with|who|from|when|while|about|uma|com|nao|seu|muito|eles|elas|dele|dela|crianca|menin[oa]s?|el|ella|ellas|ellos|otr[oa]s?|nin[oa]s?|hij[oa]s?|muy|mientras)\b/.test(dobrar(text))
+}
+
 export function podeResgatar3112(text: string, narrado = false, language = '') {
-  return text.length <= 8_000 && !decideSexualContentRefusal(text).refuse && !figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)
+  return text.length <= 8_000 && legivel3112(text) && !decideSexualContentRefusal(text).refuse && !figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)
     && (!temMenor(text) || (narrado && seguroComMenor(text, language)))
 }
 

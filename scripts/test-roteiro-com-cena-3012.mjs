@@ -94,7 +94,7 @@ function mundo(fontes = modo("internal"), relogio = {}) {
   }}}}
   const local = createOfflineLoader({
     evaluationTimeoutMs: process.platform === 'win32' ? 60_000 : undefined,
-    source: (r,s) => fontes[r] ?? s,
+    source: Object.assign((r,s) => fontes[r] ?? s, {gitFiles:new Set(Object.keys(fontes))}),
     globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{
@@ -283,12 +283,15 @@ for(const [esperado,tempo,textos] of [
     assert.equal(a.body.sol,'incomplete')
     assert.deepEqual(a.tetos,[8000])
     // Sem o resgate, a recusa anterior à obra conserva chamadas, prazos, eventos e resposta.
-    const baseRecusa=mundo({...modo('internal'),[G]:execFileSync('git',['show','983970dd6:'+G],{encoding:'utf8'}).replaceAll('\r\n','\n')})
+    const shaRecusa='983970dd6'
+    const historicoRecusa=Object.fromEntries([G,'lib/cinematic/falasMelhores3112.ts'].map(r=>
+      [r,execFileSync('git',['show',shaRecusa+':'+r],{encoding:'utf8'}).replaceAll('\r\n','\n')]))
+    const baseRecusa=mundo({...modo('internal'),...historicoRecusa})
     const semResgate=mundo({...modo('internal'),...muda('lib/safety/recusa3112.ts',"RECUSA_DIZ_A_VERDADE_3112: 'public' | 'off' = 'public'","RECUSA_DIZ_A_VERDADE_3112: 'public' | 'off' = 'off'")})
     const legado=await simular(semResgate,caso)
     assert.deepEqual(legado.tetos,[])
     assert.equal(legado.bytes,(await simular(baseRecusa,caso)).bytes)
-    assert.equal(a.chamadas.at(-1).req.model,'gpt-6.1-sol')
+    assert.equal(a.chamadas.at(-1).req.model,'gpt-6-luna')
   }
   await comparar(atual,caso,a)
 }
