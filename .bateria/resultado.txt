@@ -1,0 +1,45 @@
+execucao 53029386200 · tipos success · montagem success
+
+## RESUMO
+total 54 · verdes 30 · novos 0 · vermelhos nos dois 24 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-login-modal-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-mcp-studio-2010.mjs
+test-rotulo-conector-h3-1411.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-rotulo-porta-15s-0212.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-clips-visitante-2026-10-06.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-precos-clipes-kling25-1610.mjs
+test-s25-abre-2026-10-06.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-avatar-fora-2026-09-28.mjs
+test-saida-regiao-2026-10-07.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-business-84-2026-10-09.mjs
+test-conta-trancada-2212.mjs
+test-regiao-paga-1011.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-h3max-motor-2026-10-13.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-login-modal-1410.mjs
+   FAIL R# — blob do callback #befe#c#c#fbdf#ee#c#df#cceb#c difere da base db#c#e#d#e#f#ff#a#d#
+test-regiao-paga-1011.mjs
+   FAIL lib/enginePlanGate.ts idêntico à main
+
+## AUSENTES
+nenhum
