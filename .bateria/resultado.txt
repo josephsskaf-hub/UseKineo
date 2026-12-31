@@ -1,0 +1,23 @@
+execucao 52872330368 · tipos success · montagem success
+
+## RESUMO
+total 40 · verdes 35 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-no-ensaio-2611.mjs
+test-desenho-fala-publico-2412.mjs
+test-desenho-ficha-rota-0312.mjs
+test-personagens-falam-tela-2511.mjs
+test-fala-para-cliente-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
