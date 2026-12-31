@@ -2,7 +2,7 @@ import type { Historia2912 } from './growth/fotosDaEspera2712'
 import { RENDER_WAIT_MEASUREMENT } from './renderWaitCopy'
 
 type Release = 'off' | 'internal' | 'public'
-export const ESPERA_QUE_PRENDE_3112: Release = 'internal'
+export const ESPERA_QUE_PRENDE_3112: Release = 'public'
 export const esperaAtiva3112 = (internal: boolean, mode: Release = ESPERA_QUE_PRENDE_3112) =>
   mode === 'public' || (mode === 'internal' && internal)
 

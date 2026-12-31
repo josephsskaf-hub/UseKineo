@@ -9,7 +9,7 @@ import { mundoDaRota, ENV_FALSO } from './test-support/rota-do-filme-2412.mjs'
 const publicMode=process.argv.includes('--public')
 const read = path => {
   const source=readFileSync(path,'utf8')
-  return path==='lib/espera3112.ts' && publicMode ? source.replace(": Release = 'internal'",": Release = 'public'") : source
+  return path==='lib/espera3112.ts' && !publicMode ? source.replace(": Release = 'public'",": Release = 'internal'") : source
 }
 const compare=process.argv.includes('--compare')
 const baseline=path=>compare?execFileSync('git',['show','2dcfe52eb:'+path],{encoding:'utf8',windowsHide:true}):read(path)
@@ -21,8 +21,8 @@ const code = (path, text = read(path)) => {
   return result.outputText
 }
 const core = 'lib/espera3112.ts'
-assert.match(readFileSync(core,'utf8'),/ESPERA_QUE_PRENDE_3112: Release = 'internal'/)
-console.log(publicMode?'public (simulated)':'internal')
+assert.match(readFileSync(core,'utf8'),/ESPERA_QUE_PRENDE_3112: Release = 'public'/)
+console.log(publicMode?'public':'internal (simulated)')
 const compile = (text) => {
   const exports = {}
   Function('exports', 'require', code(core, text))(exports, () => measurement)
