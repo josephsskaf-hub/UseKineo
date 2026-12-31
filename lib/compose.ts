@@ -4367,7 +4367,7 @@ export function withSnapshotRequest(source: Record<string, unknown>): Record<str
   return { ...source, snapshot_time: snapshotTimeFor(source.duration) }
 }
 
-export async function submitCreatomateRender(source: Record<string, unknown>): Promise<string> {
+export async function submitCreatomateRender(source: Record<string, unknown>, webhook?: string): Promise<string> {
   const key = process.env.CREATOMATE_API_KEY
   if (!key) throw new Error('CREATOMATE_API_KEY is not configured.')
 
@@ -4402,7 +4402,7 @@ export async function submitCreatomateRender(source: Record<string, unknown>): P
         // KINEO-CAPA-NASCE-NO-RENDER-2026-09-08 — `snapshot_time` vai DENTRO do
         // `source` (propriedade de topo do RenderScript), não no corpo do POST.
         // Ver o bloco sobre a tentativa de 28/08 acima de `snapshotTimeFor`.
-        body: JSON.stringify({ source: withSnapshotRequest(source) }),
+        body: JSON.stringify({ source: withSnapshotRequest(source), ...(webhook ? { webhook_url: webhook } : {}) }),
       })
     } catch (error) {
       throw new CreatomateSubmitError(

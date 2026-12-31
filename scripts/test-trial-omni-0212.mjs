@@ -298,7 +298,7 @@ const MUTANTES = [
   [M, "  if (!i || i.duration !== 15 || i.resolution !== '720p') return null\n  const tiros = i.multi_prompt", "  if (!i) return null\n  const tiros = i.multi_prompt"],
   [M, "    if (typeof d !== 'number' || !Number.isInteger(d) || d < 1 || !p || /@Image\\d|<IMAGE_REF_\\d+>/.test(p)) return null", "    if (typeof d !== 'number') return null"],
   [M, " The provided image is the first frame of shot 1.", ''],
-  [M, "const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, {", "const r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${GEMINI_OMNI_REF_MODEL}`, {"],
+  [M, "const r = await (deps.fetchImpl ?? fetch)(filaComAviso3112(`https://queue.fal.run/${model}`), {", "const r = await (deps.fetchImpl ?? fetch)(filaComAviso3112(`https://queue.fal.run/${GEMINI_OMNI_REF_MODEL}`), {"],
   [M, "  return { requestId, model, submittedAt }", '  return { requestId, model: GEMINI_OMNI_REF_MODEL, submittedAt }'],
   [M, "  if (!ehModeloGeminiDoGratis(model)) throw new Error('gemini_modelo_fora_da_lista')", ''],
   [M, "  if (modo === 'on') {\n", "  if (modo === 'on') { return { acao: 'esperar' }\n"],

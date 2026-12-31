@@ -124,6 +124,7 @@ function filme(op={}, source=(_,s)=>s) {
       ...f.claims, ...status,...f.load('@/lib/kling4TrialClaim'),...f.load('@/lib/cinematic/sceneFailureFinalizer'),
       ...f.load('@/lib/cinematic/blocoPerdido2612'),...f.load('@/lib/cinematic/recusaDoMotor2812'),
       ...mocks['@/lib/serverEvents'],admin:f.db,secret:f.secret,userId:f.userId,genId:f.generationId,gen8:'teste',
+      comAviso:f.load('@/lib/cinematic/aviso3112').noDespacho3112,
       claim:f.birth,md:f.birth.metadata,paidAdvance:null,results:[],console:{log(){}},
     }
     return Function(...Object.keys(ctx),corpoCron+';return rodada()')(...Object.values(ctx))

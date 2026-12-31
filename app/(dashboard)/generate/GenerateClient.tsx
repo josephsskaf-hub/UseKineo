@@ -578,6 +578,7 @@ interface Analysis {
 // Push #311 — added 'script_preview': shown after auto-structure completes
 // but before analyze-idea fires, so the user can review/edit the structured
 // script before burning a credit. Auto-skipped when ?autogenerate=1 (Viral Now).
+import { acompanharAba3112 } from '@/lib/cinematic/aba3112'
 type Phase =
   | 'idle'
   | 'scripting'     // generate-script is running (auto-structure step)
@@ -1251,6 +1252,7 @@ export default function GenerateClient({
   localRequest, requestId, filmReturn,
   initialViralPrompt = '',
   initialUserId,
+  acompanharAba = false,
   paisConfirmado = false,
   telaFinal2812 = false,
   casa3112 = false,
@@ -1270,6 +1272,7 @@ export default function GenerateClient({
   filmReturn?: FilmReturn
   initialViralPrompt?: string
   initialUserId: string
+  acompanharAba?: boolean
   paisConfirmado?: boolean
   telaFinal2812?: boolean
   casa3112?: boolean
@@ -2078,6 +2081,15 @@ export default function GenerateClient({
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
   const [followedGeneration, setFollowedGeneration] = useState<string | null>(null)
+  const faseDaAba3112 = useRef(phase)
+  useEffect(() => { faseDaAba3112.current = phase }, [phase])
+  const espera3112 = phase === 'generating' && quality === 'cinematic_ai' ? generationAttemptRef.current
+    : phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing' && quality.startsWith('cinematic')
+      ? generationId ?? generationAttemptRef.current : null
+  useEffect(() => {
+    if (acompanharAba && espera3112) return acompanharAba3112(espera3112,
+      () => faseDaAba3112.current === 'generating' || faseDaAba3112.current === 'composing')
+  }, [acompanharAba, espera3112])
   const returningFilm = Boolean(submitted && submitted.generation === generationId) ||
     (phase === 'fal_polling' && !!generationId && generationId === followedGeneration)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)

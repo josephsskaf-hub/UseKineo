@@ -131,7 +131,29 @@ export function promptsDoClaim0311(response: unknown): string[] | null {
   return prompts.some(Boolean) ? prompts : null
 }
 
-export async function runFree15Gate(a: Context & { claim: CinematicClaim; media: GateMedia; onState?: (state: GateState) => void }): Promise<GateOutcome> {
+// Uma correção tem IDs próprios. Só o estado assinado da etapa corrente
+// pode vincular um desses avisos ao render original.
+export async function reciboDoConserto3112(a: Context, fal: boolean, pedido: string) {
+  const { data, error } = await a.db.from('events').select('metadata').eq('id', gateId(a))
+    .eq('user_id', a.userId).eq('name', FREE15_GATE_EVENT).maybeSingle()
+  const estado = !error && verified(a, data?.metadata)?.state
+  if (!estado) return false
+  if (!fal) return estado.status === 'render' && estado.repairRenderId === pedido
+  return (estado.status === 'scene' && estado.requestId === pedido) ||
+    (estado.status === 'still' && estado.stillRequestId === pedido)
+}
+
+type ConsultaDoPortao = Context & { claim: CinematicClaim; media: GateMedia; onState?: (state: GateState) => void }
+export async function runFree15Gate(a: ConsultaDoPortao & { email3112?: string | null }): Promise<GateOutcome> {
+  if (!a.email3112) return consultarPortao(a)
+  const { noDespacho3112, vincularFila3112, endereco3112 } = await import('@/lib/cinematic/aviso3112')
+  return noDespacho3112(() => {
+    vincularFila3112(a.userId, a.claim.generationId, a.email3112)
+    return consultarPortao(a, endereco3112('creatomate', a.userId, a.claim.generationId, a.email3112))
+  })
+}
+
+async function consultarPortao(a: ConsultaDoPortao, webhook?: string): Promise<GateOutcome> {
   let checked = false
   const outcome = await advanceFree15Gate({
     now: Date.now,
@@ -195,7 +217,7 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
     submitStillSemFolha0311: (scene, refaz0311) => postarStillSemFolha0311(a, scene, refaz0311), // KINEO-GRATIS-REFAZ-IMAGEM-0311 — época/pessoa em cena i2v sem folha
     pollStillSemFolha0311: (_scene, requestId) => lerStillSemFolha0311(requestId), // KINEO-GRATIS-REFAZ-IMAGEM-0311
     pollScene: (scene, requestId) => pollScene(scene.model, requestId),
-    submitRender: submitCreatomateRender,
+    submitRender: source => submitCreatomateRender(source, webhook),
     pollRender: async id => {
       const result = await pollCreatomateRender(id)
       return { ...result, durationSeconds: result.exactDurationSeconds ?? null }
