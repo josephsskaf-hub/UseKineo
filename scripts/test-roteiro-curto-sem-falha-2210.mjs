@@ -29,7 +29,7 @@ const effectFor = (sf, event) => calls(sf, 'useEffect').map((n) => n.arguments[0
 const transpile = (source) => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText
 const forbidden = (name) => () => { throw new Error('Offline guardian forbids ' + name) }
 function sandbox(extra = {}) {
-  return vm.createContext({ URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, fetch: forbidden('network'), setTimeout: forbidden('timer'), clearTimeout() {}, process: { env: { NODE_ENV: 'test' } }, ...extra })
+  return vm.createContext({ pedidoComoCliente3112: () => ({}), URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, fetch: forbidden('network'), setTimeout: forbidden('timer'), clearTimeout() {}, process: { env: { NODE_ENV: 'test' } }, ...extra })
 }
 function moduleFromDisk(rel) {
   const exports = {}
