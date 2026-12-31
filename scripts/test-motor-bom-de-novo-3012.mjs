@@ -22,7 +22,7 @@ const cron = ler('app/api/cron/finish-stranded-renders/route.ts')
 // Executar a decisão do cron até a saída por pending, antes de qualquer coleta/estorno.
 const trecho = cron.slice(cron.indexOf('    const trialEngine = kling4TrialEngineFromClaim(md.response'), cron.indexOf('    const requestIds = paidAdvance?.claim'))
 const resgate = new Function('deps', ts.transpile(`return (async () => {
-  const { admin, secret, userId, genId, md, loadVerifiedCinematicClaim, advanceKling4TrialStatus, kling4TrialEngineFromClaim } = deps
+  const { admin, secret, userId, genId, md, comAviso, loadVerifiedCinematicClaim, advanceKling4TrialStatus, kling4TrialEngineFromClaim } = deps
   const results = [], gen8 = genId.slice(0,8)
   let trialAdvance
   do { ${trecho} } while(false)
@@ -155,7 +155,7 @@ function mundo({modo='public', mutante, fala, porta, dia={total:0}, semRpc=false
   }
   const cronEm=async ms=>{
     tempo=t0+ms
-    return resgate({admin:db,secret,userId,genId:generationId,md:row.metadata,...c,...load(S),
+    return resgate({comAviso:load('@/lib/cinematic/aviso3112').noDespacho3112,admin:db,secret,userId,genId:generationId,md:row.metadata,...c,...load(S),
       kling4TrialEngineFromClaim:load('lib/kling4TrialClaim.ts').kling4TrialEngineFromClaim})
   }
   const vigia=()=>load('lib/cinematic/vigiaMotor2912.ts').vigiaMotor2912(args,t0,async ms=>{
