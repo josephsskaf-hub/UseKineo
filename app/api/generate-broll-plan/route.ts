@@ -1,3 +1,4 @@
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { AI_TEXT_MODELS } from '@/lib/aiModels' // KINEO-MIGRACAO-OPENAI-F1-1410
@@ -131,14 +132,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }
 
-    let body: Partial<BrollEngineInput>
+    let body: Partial<BrollEngineInput> & { como_cliente?: unknown }
     try {
       body = await req.json()
     } catch {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
     }
 
-    const script = separarTela2812((body.script ?? '').trim(), contaDaCasaExata(user.email)).pedido
+    const script = separarTela2812((body.script ?? '').trim(), contaDaCasaExata(user.email) && !(body.como_cliente === true && isDryRunAccount(user.email))).pedido
     if (!script) {
       return NextResponse.json({ error: 'script is required.' }, { status: 400 })
     }

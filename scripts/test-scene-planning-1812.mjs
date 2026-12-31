@@ -105,7 +105,7 @@ function world(duration=15) {
   vars.document=target()
   const mod = createOfflineLoader({globals:vars})('lib/create/scenePlanning.ts')
   let detach
-  const state = {
+  const state = { pedidoComoCliente3112: () => ({}),
     planoDescartado2912,avatarImageUrl:null,analiseNaRevisaoRef:ref(null),leitura2912:{roteiro(){}},abriu2912:0,phase:'idle',
     storedDelivery: createOfflineLoader()('lib/create/resumeSubmittedFilm2912.ts').storedDelivery,
     relogio2912:ref(null),geracaoInicioRef:ref(null),espera2912:id=>({id,pediu(){},recebido(){}}),

@@ -843,10 +843,6 @@ export async function POST(req: NextRequest) {
     }
     const generationId = rawGenerationId
     composeCtx.userId = authenticatedUserId; composeCtx.generationId = generationId; composeCtx.quality = quality; composeCtx.stage = 'claimed' // KINEO-COMPOSE-FALHA-COM-NOME
-    // KINEO-SEM-LEGENDA-2026-10-06 — captions:false = versão B (sem legenda e sem título-gancho) SÓ para conta interna; o Studio Ads segue tirando a legenda
-    // como desde 26/09 (modo serviço + narration_source 'tts'); cliente que mandar é ignorado — filme como hoje — e o servidor grava o rastro. KINEO-SEM-LEGENDA-2026-10-06
-    const semLegenda = decidirLegenda({ captions: body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts' }) // KINEO-SEM-LEGENDA-2026-10-06
-    if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
     const submissionKey = `${authenticatedUserId}:${generationId}`
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -889,7 +885,15 @@ export async function POST(req: NextRequest) {
       )
     }
     cinematicBirthClaim = cinematicClaimLoad.claim
-    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, user.email) : undefined
+    // A conta autenticada continua dona da montagem. Só a direção segue o modo do filme.
+    const comoCliente3112 = cinematicBirthClaim?.response?.como_cliente === true
+    const emailDaConta = user.email
+    if (comoCliente3112) user = { ...user, email: null }
+    // KINEO-SEM-LEGENDA-2026-10-06 — captions:false = versão B (sem legenda e sem título-gancho) SÓ para conta interna; o Studio Ads segue tirando a legenda
+    // como desde 26/09 (modo serviço + narration_source 'tts'); cliente que mandar é ignorado — filme como hoje — e o servidor grava o rastro. KINEO-SEM-LEGENDA-2026-10-06
+    const semLegenda = decidirLegenda({ captions: body.captions, interna: isInternalEmail(user.email), studioAds: isServiceFinish && body.narration_source === 'tts' }) // KINEO-SEM-LEGENDA-2026-10-06
+    if (semLegenda.motivo === 'ignorado_cliente') { await registrarSemLegendaIgnorado({ userId: authenticatedUserId, generationId, quality }); delete body.captions } // KINEO-SEM-LEGENDA-2026-10-06
+    const avisoMontagem = () => cinematicBirthClaim ? endereco3112('creatomate', authenticatedUserId, generationId, emailDaConta) : undefined
     // KINEO-FALA-PARA-CLIENTE-2611 [CEO 26/11] (4) o filme que vai sair FALADO (o claim pediu, o Gemini entregou sem queda, um clipe só) não gera nem guarda o TTS
     // da narração, que não toca: sem custo à toa e sem o 502 do upload. (1) O filme pedido falado que sai NARRADO lê a narração sem os rótulos "Nome:".
     // Sem a fala pedida no claim, nada muda (byte a byte).
@@ -2114,7 +2118,7 @@ export async function POST(req: NextRequest) {
         //   (2) em modo serviço o e-mail que decide "casa" é o do AUTH (auth.admin.getUserById), nunca o de profiles
         //       (editável). Anular o e-mail barrava o Studio Ads da conta da casa em plano grátis que o adsAccessReason
         //       já tinha liberado pelo e-mail do auth. Só é lido quando o resto recusaria (custo zero no caso comum).
-        let kineo1Porta = kineo1GateReason({ email: isServiceFinish ? null : user.email ?? null, plan: prof?.plan ?? null, hasPaid })
+        let kineo1Porta = kineo1GateReason({ email: isServiceFinish ? null : emailDaConta ?? null, plan: prof?.plan ?? null, hasPaid })
         if (kineo1Porta === 'retired' && isServiceFinish) {
           const { data: authData, error: authErr } = await supabase.auth.admin.getUserById(user.id)
           if (!authErr) kineo1Porta = kineo1GateReason({ email: authData?.user?.email ?? null, plan: prof?.plan ?? null, hasPaid })
@@ -2862,7 +2866,7 @@ export async function POST(req: NextRequest) {
       // Watermark / end card: hollywood users are paying Studio users, so only
       // the FORCE list (Joseph's self-promo accounts) applies — same behavior
       // as the other premium fal engines.
-      const forced = FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase())
+      const forced = FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
 
 
       // Emotion before theme; same immutable narration and author directives
@@ -3120,7 +3124,7 @@ export async function POST(req: NextRequest) {
         `[compose] verbatim narration (speed=${explicitSpeed ?? 'default'}, claim_verbatim=${claimVerbatim}) — skipping word-count scaling`,
       )
     } else {
-      const casaCorteFrase1012 = contaDaCasaExata(user.email) || (isServiceFinish ? await (async () => {
+      const casaCorteFrase1012 = contaDaCasaExata(user.email) || (!comoCliente3112 && isServiceFinish ? await (async () => {
         try {
           const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
           return !error && contaDaCasaExata(data?.user?.email)
@@ -3899,7 +3903,7 @@ export async function POST(req: NextRequest) {
       isFreePlanFast ||
       isTrialRender ||
       isFreePlanCinematic ||
-      FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase())
+      FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase())
     let source: Record<string, unknown>
     let composeInputs: ComposeInputs
     try {
@@ -3958,7 +3962,7 @@ export async function POST(req: NextRequest) {
         // end card. Every paid export is clean.
         endCard:
           withEndCard ||
-          FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase()),
+          FORCE_WATERMARK_EMAILS.has((emailDaConta ?? '').toLowerCase()),
       }
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme FALADO: a legenda vem do Whisper do som do motor (reserva: o texto das falas), e o builder liga a fala do motor
       if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) composeInputs = { ...composeInputs, whisperWords: falaLongaPronta2412.palavras, voiceoverScript: falaLongaPronta2412.texto, falaDoMotor: true, falaLonga: falaLongaPronta2412.emenda, clipSeconds: null, clipSpeech: null } // KINEO-FALA-LONGA-30-2412
@@ -3981,7 +3985,7 @@ export async function POST(req: NextRequest) {
     if (typeof falaMontada2511 !== 'undefined' && falaMontada2511) faceless15.fases = faceless15.fases.filter(f => f !== 'f1' && f !== 'f3')
     if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) faceless15.fases = [] // KINEO-FALA-LONGA-30-2412 — idem no falado de dois trechos
     const idiomaDeSentido = faceless15.formato
-      ? await idiomaDaLegendaDeSentido(language, contaDaCasaExata(user.email), isServiceFinish ? async () => {
+      ? await idiomaDaLegendaDeSentido(language, contaDaCasaExata(user.email), !comoCliente3112 && isServiceFinish ? async () => {
           const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
           return !error && contaDaCasaExata(data?.user?.email)
         } : undefined)
@@ -4276,7 +4280,7 @@ export async function POST(req: NextRequest) {
     // assim o medidor tem teto de 6s próprio, porque durante um incidente o
     // Supabase é lento e o instrumento não pode virar latência para o usuário.
     // Throttle de 15 min por lambda; um e-mail por patamar por ciclo.
-    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: user.email, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
+    await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — filme COM marca: o mesmo RenderScript sem a plaqueta vai ao Creatomate DEPOIS da resposta; chave 'off' = volta na hora, sem I/O
     await checkCreatomateQuota(composeAdmin)
 
     const preview = previewClip && previewCheck && !filmeFalado2612

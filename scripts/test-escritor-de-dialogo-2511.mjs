@@ -502,7 +502,13 @@ async function suite(change) {
       [recibo, '...recusadosParaACasa2511(user.email, dialogo2511.recusados)'],
     ]
     const semMovimento = doMovimento.reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, 'recibo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }, semLeitor)
-    const semMudanca = semMovimento
+    // Conferir cada inserção antes de reconstituir a rota do recibo original.
+    const semMudanca = [
+      // a importação da conta da casa já saiu em doMovimento: as duas peças usam a mesma
+      ["    let { data: { user } } = await supabase.auth.getUser()","    const { data: { user } } = await supabase.auth.getUser()"],
+      ["    const emailDaConta = user.email\n    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }\n",""],
+      ["cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta),","cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email),"],
+    ].reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, de); return t.replace(de, () => para) }, semMovimento)
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")

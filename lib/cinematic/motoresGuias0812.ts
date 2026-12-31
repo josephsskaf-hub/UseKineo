@@ -30,11 +30,12 @@ export const OMNI_CONTINUO_E_SINCRONIA_0812: ModoMotorGuia0812 = 'internal'
 export const OMNI_HERANCA_SEGUNDO_0812: ModoMotorGuia0812 = 'public' // KINEO-LONGO-JA-1112 [CEO 11/12 15:40 + Fable] — G7 para todas as contas (só texto, US$ 0); G1 e G3 seguem 'internal'
 
 // ── 5 chaves Kling 4 (todas nascem 'internal': só contas da casa) ──
-export const KLING4_SEM_LEGENDA_MUSICA_0812: ModoMotorGuia0812 = 'internal'
-export const KLING4_PAPEL_SEM_TRAVAR_ROUPA_0812: ModoMotorGuia0812 = 'internal'
-export const KLING4_ELENCO_FECHADO_0812: ModoMotorGuia0812 = 'internal'
-export const KLING4_QUADRO_FINAL_FOLHA_0812: ModoMotorGuia0812 = 'internal'
-export const KLING4_MID_GESTURE_HARD_CUTS_0812: ModoMotorGuia0812 = 'internal'
+// 31/12: as cinco somavam perto de 200 letras num plano de 512 e tiravam a ação da cena, só nos filmes da casa. Desligadas, a casa recebe o texto do cliente.
+export const KLING4_SEM_LEGENDA_MUSICA_0812: ModoMotorGuia0812 = 'off'
+export const KLING4_PAPEL_SEM_TRAVAR_ROUPA_0812: ModoMotorGuia0812 = 'off'
+export const KLING4_ELENCO_FECHADO_0812: ModoMotorGuia0812 = 'off'
+export const KLING4_QUADRO_FINAL_FOLHA_0812: ModoMotorGuia0812 = 'off'
+export const KLING4_MID_GESTURE_HARD_CUTS_0812: ModoMotorGuia0812 = 'off'
 
 export type ModosGuias0812 = {
   g1?: ModoMotorGuia0812

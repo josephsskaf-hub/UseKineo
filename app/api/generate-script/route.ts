@@ -1,3 +1,4 @@
+import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { ROTEIRO_COM_CENA_3012, ordenarCenas3012, cenaInteira3012, corrigirCenas3012, GUARDAR_CENAS_3012, preservarCenas3012, problemasDeCena3012, REGRA_DA_CENA_3012 } from '@/lib/roteiroComCena3012'
 import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { separarPostagem3012, partesInteiras3012, pedidoDeImagens3012, juntarImagens3012 } from '@/lib/create/palavrasDaPessoa3012'
@@ -52,7 +53,6 @@ import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
-import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'
 import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
 import { resgateDaRecusa, instrucaoDoResgate, motorDoEscritor } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — recusa sem diretiva ganha a nova tentativa; 15 s sem motor na régua do 15 s
@@ -410,7 +410,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
   try {
     // Auth check — same pattern as other routes
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    let { data: { user } } = await supabase.auth.getUser()
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return await recusar(401, { error: 'Unauthorized' }, null)
@@ -418,6 +418,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
 
     const body = await req.json()
     const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
+    const emailDaConta = user.email
+    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }
     const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
     const topicOriginalSemTempos = narracaoAtiva2912(casa2912) ? semTempos2812(topicOriginal) : topicOriginal
     const { pedido: topic, linhas } = separarTela2812(topicOriginalSemTempos, casa2912)
@@ -561,7 +563,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const faixa = pps != null ? faixaDoRoteiroEmBlocos0912({ segundos: alvoSegundos, palavrasPorSegundo: pps }) : null
         comCena3012 = language === 'en' && aspecto === '9:16' && lerVoiceMode(body.voice_mode) !== 'characters' &&
           !falasRotuladas2512(topic) && !hasViralMarkers(topic) && !/\[\s*pexels\s*:/i.test(topic) &&
-          cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa)
+          cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta), alvoSegundos, ehMultiBloco, ROTEIRO_COM_CENA_3012, !!faixa)
         return faixa && pps != null ? { ...faixa, palavrasPorSegundo: pps } : null
       } catch { return null }
     })()
