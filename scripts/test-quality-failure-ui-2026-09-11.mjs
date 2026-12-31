@@ -1,6 +1,7 @@
 // Pure parser, SSR of the real panel, and actual GenerateClient callback nodes.
 // No browser account, network, database, render, automatic retry or paid call.
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { qualityEditor } from './test-support/gerador-2912.mjs'
 import vm from 'node:vm'
 import ts from 'typescript'
@@ -137,7 +138,9 @@ evaluate(`export const run = ${cleanupEffect.arguments[0].getText(ast)}`, {
 checks++
 for (const name of ['handleGenerate', 'handleGenerateGuarded']) {
   const fn = nodes.find(n => ts.isFunctionDeclaration(n) && n.name?.text === name)
-  const exports = evaluate(`export ${fn.getText(ast)}`, {
+  const repeat = nodes.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'repetirRecusa3112')
+  const exports = evaluate(`${repeat.getText(ast)}\nexport ${fn.getText(ast)}`, {
+    recusada3112: { current:null },
     duration: 15, MAX_NEW_FILM_SECONDS: 60, mode: 'cinematic_ai', aiEngine: 'seedance',
     isPublicFilmEngine: m => m === 'seedance', isStandaloneHttpUrl: () => false,
     structuredScriptRef: {current: null}, prompt: 'A boat at sea', setScriptLinkRejected: v => assert.equal(v,false),
@@ -297,7 +300,10 @@ ok(renderPanel('en', confirmed).includes('>Edit my idea<') && renderPanel('en', 
 // (Pulado só na própria regeração, que ainda está produzindo o arquivo.)
 if (!process.argv.includes('--preview')) {
   const previewPath = 'docs/coordination/motores/previews/s25-recusa-na-tela-2026-09-14.html'
-  const preview = fs.existsSync(previewPath) ? fs.readFileSync(previewPath, 'utf8') : ''
+  // Só o sparse checkout pode ler a cópia exata do índice. Uma exclusão local continua falhando.
+  const git = (...args) => execFileSync('git',args,{encoding:'utf8',windowsHide:true})
+  const preview = fs.existsSync(previewPath) ? fs.readFileSync(previewPath,'utf8')
+    : git('ls-files','-t','--',previewPath).trim() === 'S '+previewPath ? git('show',':'+previewPath) : ''
   const settledEn = renderPanel('en', s25Settled, s25Exit)
   ok(preview.includes(settledEn), 'Versioned preview carries the exact SSR of the settled S25 card (regenerate with --preview after any copy change)')
   ok(preview.includes(renderPanel('es', s25Settled, s25Exit)) && preview.includes(renderPanel('hi', s25Settled, s25Exit)), 'Versioned preview carries the exact ES/HI SSR of the S25 card')

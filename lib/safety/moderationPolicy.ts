@@ -209,7 +209,7 @@ export function mentionsMinor(text: string | null | undefined): boolean {
 export function decideModeration(
   result: ModerationResultLike | null | undefined,
   text?: string | null,
-  opts: { hasImage?: boolean } = {},
+  opts: { hasImage?: boolean; minorContext?: boolean } = {},
 ): ModerationDecision {
   const cats = result?.categories ?? {}
   const scores = result?.category_scores ?? {}
@@ -220,7 +220,7 @@ export function decideModeration(
   let minors = false
   if (cats['sexual/minors'] === true || sexualMinorsScore >= MINORS_SCORE) { reasons.push('sexual/minors'); minors = true }
   if (cats['sexual'] === true || sexualScore >= sexualThreshold) reasons.push('sexual')
-  if (mentionsMinor(text) && sexualScore >= MINOR_TERM_SEXUAL_SCORE) {
+  if ((opts.minorContext || mentionsMinor(text)) && sexualScore >= MINOR_TERM_SEXUAL_SCORE) {
     reasons.push('minor_term')
     minors = true
   }
