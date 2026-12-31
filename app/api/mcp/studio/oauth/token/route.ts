@@ -2,7 +2,7 @@ import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { STUDIO_MCP_PATH, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
 import { hashToken, matchesOauthClient, pkceVerify, redirectUriMatches, resourceMatches, studioTokenScope, tokenResponse } from '@/lib/mcp/studioOauth'
-import { pluginOauthPath, PLUGIN_REDIRECT, pluginResource, reviewIdentity, pluginOauthEnabled, pluginTokenScope } from '@/lib/mcp/pluginOauth'
+import { pluginOauthPath, pluginRedirectOk, pluginResource, reviewIdentity, pluginOauthEnabled, pluginTokenScope } from '@/lib/mcp/pluginOauth'
 import { pluginEvent } from '@/lib/mcp/pluginEvents'
 import { clientSecretOk, consumeCode, findByRefresh, getClient, issueTokens, revokeTokensOfCode, rotateRefresh, studioAdmin } from '@/lib/mcp/studioOauthStore'
 import { STUDIO_TOKEN_EVENT, recordStudioEvent } from '@/lib/mcp/studioTools'
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return oauthError('invalid_grant', replayed ? 'This code was already used; its tokens were revoked.' : 'Unknown or expired code.')
     }
     if (row.client_id !== client.client_id) return oauthError('invalid_grant', 'This code belongs to another client.')
-    if (!correctScope(row.scope) || (plugin && (row.resource !== mcpUrl || row.redirect_uri !== PLUGIN_REDIRECT))) {
+    if (!correctScope(row.scope) || (plugin && (row.resource !== mcpUrl || !pluginRedirectOk(row.redirect_uri)))) {
       return oauthError('invalid_grant', 'The authorization code is for another resource.')
     }
     if (Date.parse(row.expires_at) <= Date.now()) return oauthError('invalid_grant', 'This code expired. Start the connection again.')

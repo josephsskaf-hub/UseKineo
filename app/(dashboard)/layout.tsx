@@ -36,6 +36,8 @@ import ReferralPromoBanner from '@/components/ReferralPromoBanner'
 // QUALQUER página do app (o /generate já tinha esse card, o resto não tinha).
 // Só para usuário logado: a probe exige sessão e devolveria 401.
 import ActiveRenderPill from '@/components/ActiveRenderPill'
+import { filmeNaFrente } from '@/lib/create/filmeProntoNaFrente3112'
+import { Entrega3112 } from '@/components/video/Entrega3112'
 // KINEO-TRIAL-PAYWALL-2026-08-06 (fase 2, item 2b) - modal comparativo de
 // downgrade do reverse trial. Montado aqui porque e a unica superficie que
 // TODA tela autenticada atravessa, e quem saiu do trial volta pelo dashboard,
@@ -231,7 +233,9 @@ export default async function DashboardLayout({
       <Suspense fallback={null}>
         <ChatGptWelcomeBanner />
       </Suspense>
-      {user && <ActiveRenderPill />}
+      {user && (filmeNaFrente(user.email)
+        ? <Entrega3112 actor={user.id}><ActiveRenderPill /></Entrega3112>
+        : <ActiveRenderPill />)}
       {/* A linha de fim do teste fica no fluxo e usa a mesma chave por conta. */}
       {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
       {user && isDryRunAccount(user.email) && <Suspense fallback={null}><InternoNaAba3112 dono={user.id} /></Suspense>}

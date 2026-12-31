@@ -95,7 +95,13 @@ const pausa = 20_000
 export default function Maestro({ children }: { children: ReactNode }) {
   const rota = usePathname().replace(/\/$/, '')
   const conta = useAccountActor()
-  const coordenar = telas.has(rota)
+  // A home pública não participa da fila. Só a home com a entrega autorizada
+  // pelo servidor precisa que os avisos de venda cedam a vez.
+  const [home, marcarHome] = useState<string | null>(null)
+  useEffect(() => {
+    marcarHome(!rota && conta && document.querySelector('[data-entrega-3112]') ? conta : null)
+  }, [rota, conta])
+  const coordenar = telas.has(rota) || (!rota && !!home && home === conta)
   const html = useSyncExternalStore(assinar, cliente, servidor)
   // TELA-PRETA-3012 — trocar o contexto enquanto o editor baixa jogaria fora a página pronta (React 421).
   const adiado = useDeferredValue(html)

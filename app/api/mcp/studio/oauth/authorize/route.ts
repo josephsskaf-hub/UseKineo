@@ -5,7 +5,7 @@ import { randomBytes } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { STUDIO_CANONICAL_ORIGIN, STUDIO_MCP_PATH, STUDIO_OAUTH_BASE_PATH, studioAllowsEmail, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
 import { hashToken, matchesOauthClient, oauthRedirectUrl, studioBackTo, studioClientApp, studioRevokeWhere, validateAuthorizeParams, type AuthorizeParams } from '@/lib/mcp/studioOauth' // KINEO-MCP-STUDIO-AJUSTE-2010: + o nome do app que pediu (Claude, ChatGPT…)
-import { pluginIssuer, pluginOauthPath, PLUGIN_REDIRECT, pluginResource, PLUGIN_SCOPES, pluginAllowsEmail, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
+import { pluginIssuer, pluginOauthPath, pluginRedirectOk, pluginResource, PLUGIN_SCOPES, pluginAllowsEmail, pluginOauthEnabled } from '@/lib/mcp/pluginOauth'
 import { getClient, issueCode, studioAdmin } from '@/lib/mcp/studioOauthStore'
 import { STUDIO_AUTH_EVENT, recordStudioEvent } from '@/lib/mcp/studioTools'
 
@@ -56,7 +56,7 @@ async function prepare(search: URLSearchParams, req: NextRequest): Promise<Prepa
   const mcpUrl = plugin ? pluginResource() : `${studioPublicOrigin(req.nextUrl.origin)}${STUDIO_MCP_PATH}`
   const clientId = (search.get('client_id') ?? '').trim()
   const client = matchesOauthClient(clientId, plugin, inPluginReview(), inPluginFilm()) ? await getClient(db, clientId) : null
-  const v = validateAuthorizeParams(search, client, mcpUrl, plugin ? { redirect: PLUGIN_REDIRECT, scopes: PLUGIN_SCOPES } : undefined)
+  const v = validateAuthorizeParams(search, client, mcpUrl, plugin ? { redirect: pluginRedirectOk, scopes: PLUGIN_SCOPES } : undefined)
   if (!v.ok) return { ok: false, response: v.redirect ? redirectWithError(v, plugin) : errorPage(v.error, v.description) }
   const path = `${plugin ? pluginOauthPath() : STUDIO_OAUTH_BASE_PATH}/authorize`
   return { ok: true, params: v.value, clientName: plugin ? 'ChatGPT' : client?.client_name ?? null, plugin, path }

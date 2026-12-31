@@ -1,4 +1,6 @@
 import { WATCH_HOME_ENABLED } from '@/lib/home/watchRelease'
+import { filmeNaFrente } from '@/lib/create/filmeProntoNaFrente3112'
+import WaitingHome from '@/components/home/WaitingHome3112'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import HomeProjection from '@/components/home/HomeProjection'
@@ -177,6 +179,7 @@ export default async function HomePage({
 
   const annualWelcomeBar = await readAnnualWelcomeBar(supabase, user) // KINEO-OFERTA-3H-0411 — no HTML, para a tela não pular
   const siteNovoActive = isSiteNovoExposedForEmail(user?.email)
+  const entrega = user && filmeNaFrente(user.email) ? user.id : null
   const regras = await regrasNaTela(supabase, user) // KINEO-CREDITO-POR-SEGUNDO-2612 — os planos da home mostram o que vale na compra
   return (
     <RegrasDoCredito valor={regras}>
@@ -187,13 +190,14 @@ export default async function HomePage({
       />
       <FaqStructuredData />
       {siteNovoActive && !clipsFirst && <HouseVideoSchema src={videoZero(cenasDaHome()[0].nome)} />}
+      {entrega && <WaitingHome actor={entrega} />}
       {(!WATCH_HOME_ENABLED || Boolean(user)) && <AnnualWelcomeBar initial={annualWelcomeBar} placement="home" />}
       <JaneiroNaPagina valor={user ? null : janeiroParaVisitante(Date.now())}>
       <KineoLanding
         initialUser={user ? { id: user.id } : null}
         initialEmail={email}
         initialIsPro={isPro}
-        recentFilm={recentFilm}
+        recentFilm={entrega ? null : recentFilm}
         resume={resume}
         showWelcomeGoalRouter={showWelcomeGoalRouter}
         clipsFirst={clipsFirst}

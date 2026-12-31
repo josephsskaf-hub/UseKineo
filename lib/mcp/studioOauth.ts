@@ -205,7 +205,7 @@ export function resourceMatches(resource: string, mcpUrl: string): boolean {
   }
 }
 
-type FixedClientPolicy = { redirect: string; scopes: readonly [string, ...string[]] }
+type FixedClientPolicy = { redirect: (uri: string) => boolean; scopes: readonly [string, ...string[]] }
 
 export function validateAuthorizeParams(raw: URLSearchParams, client: StoredClient | null, mcpUrl: string, fixed?: FixedClientPolicy): AuthorizeValidation {
   const clientId = (raw.get('client_id') ?? '').trim()
@@ -214,7 +214,7 @@ export function validateAuthorizeParams(raw: URLSearchParams, client: StoredClie
   }
   const redirectUri = (raw.get('redirect_uri') ?? '').trim()
   if (!redirectUri || !redirectUriAllowed(client.redirect_uris, redirectUri) ||
-      (fixed && (raw.getAll('redirect_uri').length !== 1 || raw.get('redirect_uri') !== fixed.redirect))) {
+      (fixed && (raw.getAll('redirect_uri').length !== 1 || !fixed.redirect(raw.get('redirect_uri') ?? '')))) {
     return { ok: false, redirect: false, error: 'invalid_request', description: 'redirect_uri is not registered for this client.' }
   }
   const state = raw.get('state')

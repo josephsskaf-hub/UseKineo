@@ -73,11 +73,15 @@ async function suite(f = {}) {
   // 5. a pílula mostra o filme que está começando e leva à Library
   const pil = f[PILULA] ?? lf(PILULA), p0 = pil.indexOf('        let next: Probe = null'), p1 = pil.indexOf('        setProbe(next)', p0); assert.ok(p0 > 0 && p1 > p0)
   const acompanhando = { current: false }
-  const pilula = (data) => runInNewContext(js('function le(data: any) {\n' + pil.slice(p0, p1).replace('let next: Probe', 'let next: any') + '\nreturn next }') + ';le(d)', { d: data, Date, Number, Boolean, acompanhando }), alvo = L('lib/renderPillTarget.ts').alvoDaPilula
+  const pilula = (data, entrega = null) => runInNewContext(js('function le(data: any) {\n' + pil.slice(p0, p1).replace('let next: Probe', 'let next: any') + '\nreturn next }') + ';le(d)', { d: data, Date, Number, Boolean, acompanhando, entrega }), alvo = L('lib/renderPillTarget.ts').alvoDaPilula
   const p = pilula(comeca); assert.deepEqual({ ...p }, { state: 'rendering', renderId: null, resumable: false, startedAtMs: AGORA - 35_000 }); assert.equal(alvo(p).href, '/library')
   assert.equal(acompanhando.current, true)
   pilula({ state: 'completed', video_id: 'v' })
   assert.equal(acompanhando.current, true, 'o término não apaga o acompanhamento')
+  // FILME-PRONTO-NA-FRENTE-3112 — com o cartão ligado, só vale o filme que o servidor disse não visto e desta conta.
+  assert.equal(pilula({ state: 'completed', video_id: 'v' }, 'a'), null)
+  assert.equal(pilula({ state: 'completed', video_id: 'v', nao_visto: true, owner_id: 'b' }, 'a'), null)
+  assert.equal(pilula({ state: 'completed', video_id: 'v', nao_visto: true, owner_id: 'a' }, 'a').videoId, 'v')
   pilula(nada)
   assert.equal(acompanhando.current, false)
   assert.equal(pilula(nada), null); assert.equal(pilula({ state: 'rendering', render_id: 'r', started_at: ha(60), starting_at: ha(5) }).renderId, 'r'); assert.equal(pilula({ state: 'failed', message: 'x', starting_at: ha(5) }).state, 'failed'); assert.equal(pilula({ state: 'completed', video_id: 'v' }).state, 'completed'); assert.equal(pilula({ state: 'completed', video_id: 'v', completed_at: ha(20), starting_at: ha(100) }).state, 'completed', 'acabou de ficar pronto: é isso que a pílula diz'); assert.equal(pilula({ state: 'completed', video_id: 'v', completed_at: ha(300), starting_at: ha(35) }).state, 'rendering')
@@ -87,7 +91,7 @@ const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length
 const MUTANTES = [
   muda(REGRA, "status === 'pending' || status === 'done'", "status === 'pending'"), muda(REGRA, "(status === 'pending' || status === 'done') && ", ''), muda(REGRA, ' && idade < JANELA_NASCENDO_MS', ''), muda(REGRA, '3 * 60 * 1000', '15 * 60 * 1000'), muda(REGRA, "m.status !== 'settled' && !estaNascendo(row, agoraMs)", "m.status !== 'settled'"),
   muda(ROTA, ' && !geracaoMorreu(row, failureRows ?? [])', ''), muda(ROTA, '.limit(20) //', '.limit(1) //'), muda(ROTA, "        ...comecando,\n        state: 'failed',", "        state: 'failed',"), muda(REGRA, 'return (falhasPorGeracao(falhas).get(idDa(row)) ?? -Infinity) > quando(row)', 'return Math.max(-Infinity, ...falhasPorGeracao(falhas).values()) > quando(row)'), muda(REGRA, 'return (falhasPorGeracao(falhas).get(idDa(row)) ?? -Infinity) > quando(row)', 'return falhasPorGeracao(falhas).has(idDa(row))'), muda(PILULA, " && !(data?.state === 'completed' && Date.parse(String(data.completed_at)) > comecouEmMs)", ''),
-  muda(ROTA, "{ ...comecando, state: 'none' }", "{ state: 'none' }"), muda(ROTA, "        ...comecando,\n        state: 'completed',", "        state: 'completed',"), muda(ROTA, "{ ...comecando, state: 'none' }", "{ ...comecando, state: nascendo ? 'rendering' : 'none' }"),
+  muda(ROTA, "\n    return NextResponse.json({ ...comecando, state: 'none' })", "\n    return NextResponse.json({ state: 'none' })"), muda(ROTA, "        ...comecando,\n        state: 'completed',", "        state: 'completed',"), muda(ROTA, "\n    return NextResponse.json({ ...comecando, state: 'none' })", "\n    return NextResponse.json({ ...comecando, state: nascendo ? 'rendering' : 'none' })"),
   muda(TELA, "filme?.state === 'rendering' ? filme : nascendo ?? filme", 'filme'), muda(TELA, 'if (aoLerNascendo && Number.isFinite(comecouEmMs)) aoLerNascendo(', 'if (Number.isFinite(comecouEmMs)) aoLerNascendo!('), muda(TELA, "aoLerNascendo({ state: 'rendering', startedAtMs: comecouEmMs })", "aoLerNascendo({ state: 'rendering', startedAtMs: 0 })"),
   { [TELA]: lf(TELA).replace('if (aoLerNascendo && Number.isFinite(comecouEmMs)) aoLerNascendo({', 'if (Number.isFinite(comecouEmMs)) (globalThis as any).canal = ({').replace('nascendo ?? filme }', '(globalThis as any).canal ?? filme }') }, // o canal compartilhado que o Gemini pegou
   muda(PILULA, 'if (Number.isFinite(comecouEmMs) &&', 'if (false &&'), muda(PILULA, "data.state !== 'rendering' && data.state !== 'failed' && ", ''), muda(PILULA, "renderId: null, resumable: false, startedAtMs: comecouEmMs }", "renderId: null, resumable: true, startedAtMs: comecouEmMs }"),
