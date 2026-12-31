@@ -4695,7 +4695,7 @@ ${prompt}`) } catch { return null } })()
       if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       return styleAnchor
     }
-    const pai3112 = !qualidadeHerdada && !herancaDaTemporada2612 && !desenhoInfantil.ativo && !body.characterId &&
+    const pai3112 = typeof origem3112 === 'function' && !qualidadeHerdada && !herancaDaTemporada2612 && !desenhoInfantil.ativo && !body.characterId &&
       !estrelaAtiva && !tagFacelessPresente && !privatePair && !hollywoodPath && ehStandardMultiBloco0612
       ? origem3112(body, req.nextUrl?.searchParams.get('series_parent'), contaDaCasaExata2511(contaDaCasaNoEnsaio2412 ?? user.email)) : null
     const estiloDoEpisodio3112 = pai3112 ? estiloDoPedido3112() : null
@@ -10374,7 +10374,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (juizDaFolhaLigado(JUIZ_DA_FOLHA_2411, user.email) && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo /* [revisora, v3] o ensaio do personagem fixo fica como hoje */ && folhaDe.size > 0
         || (typeof desenhoFicha0312 !== 'undefined' && desenhoFicha0312.juiz && kling4TrialCandidate && !qualidadeHerdada && !ensaioPersonagemFixo && folhaDe.size > 0) /* KINEO-DESENHO-FICHA-ROTA-0312 — o desenho de 1 protagonista com a chave: a mesma leitura e a mesma folha nova (as fatias que os guardiões executam não têm a decisão no escopo) */) {
         const formaDoFilme2511 = formaNoFilme(FORMA_DA_FOLHA_2511, user.email) // KINEO-FORMA-NOS-FILMES-2511: a casa com 'internal' = 'on' (o head_check vai ao leitor e decide); o resto = 'off', o de antes
-        const julgadas = await Promise.all(elencoP.filter((f) => folhaDe.has(f.nome) && !rosto3112?.heranca.referencias.some(r => r.url === folhaDe.get(f.nome))).map((f, i) => julgarAFolha({ ficha: f, url: folhaDe.get(f.nome) as string, filmeFotorreal: !isStylizedLook(styleAnchor) && !desenhoInfantil.ativo, lookPhrase: styleAnchor.lookPhrase, forma: formaDoFilme2511 },
+        const herdadas3112 = typeof rosto3112 !== 'undefined' ? rosto3112?.heranca.referencias : undefined
+        const julgadas = await Promise.all(elencoP.filter((f) => folhaDe.has(f.nome) && !herdadas3112?.some(r => r.url === folhaDe.get(f.nome))).map((f, i) => julgarAFolha({ ficha: f, url: folhaDe.get(f.nome) as string, filmeFotorreal: !isStylizedLook(styleAnchor) && !desenhoInfantil.ativo, lookPhrase: styleAnchor.lookPhrase, forma: formaDoFilme2511 },
           { ler: (descricao, url) => lerAFolha(descricao, url, { forma: formaDoFilme2511 }), gerar: (instrucao) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true) + instrucao), styleSuffix: '', seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) })))
         for (const j of julgadas) { if (j.url) folhaDe.set(j.nome, j.url); else folhasReprovadas2411.add(j.nome) }
         juizDaFolhaRelato2411 = julgadas.map((j) => j.relato)
@@ -10920,11 +10921,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const duplaNaReferencia2812 = typeof dupla2812 !== 'undefined' && dupla2812
         if (desenho0312?.admissao && filme2411) ru2411 = // KINEO-DESENHO-FICHA-ROTA-0312 — o desenho de 1 protagonista com a chave: a régua do desenho e a folha do desenho de volta à admissão (a reprovada pelo juiz, não)
           admitirReferenciaComDesenho0312(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512 !== 'undefined' && bichoDoFilme2412 && elencoFalado2412 && 'elenco' in elencoFalado2412 ? { ...filme2411, dupla: duplaNaReferencia2812, textoDoFilme: !duplaNaReferencia2812 && elencoFalado2412.elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(textoDaFala2512) : textoDaFala2512 } /* KINEO-QUEM-FALA-2512: o mesmo texto da régua de antes da cobrança */ : filme2411)
-        if (rosto3112 && filme2411 && filme2411.estilizado && qualitySnapshot) {
-          ru2411 = admitirReferenciaComDesenho0312(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(qualitySnapshot, folhasReprovadas2411),
-            { ...filme2411, dupla: qualitySnapshot.characters.length === 2 })
+        if (typeof rosto3112 !== 'undefined' && rosto3112) {
+          if (filme2411 && filme2411.estilizado && qualitySnapshot) {
+            ru2411 = admitirReferenciaComDesenho0312(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(qualitySnapshot, folhasReprovadas2411),
+              { ...filme2411, dupla: qualitySnapshot.characters.length === 2 })
+          }
+          if (ru2411 && 'referencia' in ru2411) vestirReferencia3112(rosto3112, ru2411.referencia)
         }
-        if (rosto3112 && ru2411 && 'referencia' in ru2411) vestirReferencia3112(rosto3112, ru2411.referencia)
         if (ru2411 && 'referencia' in ru2411) { kling4Timing.referenciaUnica = ru2411.referencia; if (ru2411.cliente) kling4Timing.referenciaUnicaDoCliente = true }
         else if (ru2411) kling4Timing.referenciaUnicaRecusa = ru2411.motivo
         if (desenho0312?.admissao) console.log(`[cinematic] ${DESENHO_FICHA_ROTA_0312_VERSAO} gen=${generationId} ${ru2411 && 'referencia' in ru2411 ? `referencia=${ru2411.referencia.tipo}` : `motivo=${ru2411 && 'motivo' in ru2411 ? ru2411.motivo : 'nenhum'}`}`) // KINEO-DESENHO-FICHA-ROTA-0312 — só código, nunca texto do cliente

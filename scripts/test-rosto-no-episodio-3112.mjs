@@ -40,7 +40,7 @@ function sourceFor(claim, mutant, base = false) {
     return s
   }
 }
-async function render({dry=false,off=false,base=false,missing=false,expired=false,narrated=false,solo=false,guest=false}={}) {
+async function render({dry=false,off=false,base=false,missing=false,expired=false,narrated=false,solo=false,guest=false,customer=false}={}) {
   const cast = solo ? [nori] : [nori,pip]
   const idea = solo ? 'Nori the cat finds a lost pie.' : 'Nori the cat and Pip the mouse argue about a missing pie in a bakery.'
   const actions=['points at a pie','looks away with a grin','steps closer to the table','shakes his head']
@@ -50,7 +50,7 @@ async function render({dry=false,off=false,base=false,missing=false,expired=fals
   const words=i=>narrated ? actor(i).nome+' '+actions[i]+' in the bakery.' : actor(i).nome+': '+lines[i]
   const script=['HOOK','MICRO REWARD 1','MICRO REWARD 2','PAYOFF'].map((label,i)=>
     label+': [Pexels: '+(i<cast.length ? actor(i).canonica+',' : actor(i).nome)+' '+actions[i]+']\n'+words(i)).join('\n\n')
-  const r=await pedirFilme({email,perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150},idea,script,tabelas:{videos:[video]},
+  const r=await pedirFilme({email:customer ? 'customer@example.invalid' : email,perfil:{plan:'creator',has_paid:true,trial_status:null,video_credits:150},idea,script,tabelas:{videos:[video]},
     source:sourceFor(receipt(guest ? [nori] : cast),off?[file,"'public' = 'internal'","'public' = 'off'"]:null,base),
     corpo:{look:'animated3d',look_source:'create_film',series_text_parent:parent,
       ...(narrated ? {voice_mode:'narrator', dialogue_or_ask:false, dialogue_idea:undefined} : {}),
@@ -217,6 +217,23 @@ assert.deepEqual(plain(after.gem),plain(before.gem))
 assert.equal(JSON.stringify(after.r.envios),JSON.stringify(before.r.envios))
 assert.deepEqual(after.event,[])
 console.log('PASS off vs b48b4ad22, identical requests')
+
+// Exercise the full POST with a paying customer, including the legacy dialogue pair.
+// A caught exception can still return 200, so check the actual references and the reserve.
+assert.equal(load(file).ROSTO_NO_EPISODIO_3112,'internal')
+const customerBase=await render({customer:true,base:true})
+const customer=await render({customer:true})
+for (const {r,gem,event} of [customerBase,customer]) {
+  assert.equal(r.fala,'falado')
+  assert.deepEqual(event,[])
+  assert.ok(!r.mundo.registro.some(x=>x.tipo==='aviso' && /referência não montada|ReferenceError/i.test(x.texto)))
+  assert.deepEqual(plain(gem.image_urls),['https://fal.media/files/Nori.png','https://fal.media/files/Pip.png'])
+  const response=r.claim.map(c=>c.metadata?.response).find(c=>c?.quality_snapshot)
+  assert.deepEqual(plain(response.kling4_trial.kling4_reserva.input.image_urls),plain(gem.image_urls))
+}
+assert.equal(JSON.stringify(customer.gem),JSON.stringify(customerBase.gem))
+assert.equal(JSON.stringify(customer.r.envios),JSON.stringify(customerBase.r.envios))
+console.log('PASS internal: customer retains both references and identical requests')
 
 async function spoken30() {
   const elias={...mara,nome:'Elias',nucleo:'elias',genero:'man',canonica:'Elias, a 62-year-old man with a grey beard, wearing a wool coat'}
