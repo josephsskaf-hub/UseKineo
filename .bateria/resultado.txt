@@ -1,0 +1,144 @@
+execucao 53038681063 · tipos success · montagem success
+
+## RESUMO
+total 77 · verdes 43 · novos 4 · vermelhos nos dois 30 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-meio-inteiro-2512.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-escritor-de-janeiro-2512.mjs
+test-roteiro-no-tempo-3112.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-pago-cabe-0211.mts
+test-narracao-41b-2912.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-k4-sujeito-final-0111.mts
+test-meta95-ideia-1910.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-fala-que-cabe-2712.mjs
+test-primeiro-filme-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-modelos-openai-inventario-1410.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-dupla-abre-3012.mjs
+test-fluxo-leva1-3010.mts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-escritor-teto-blocos-0912.mjs
+test-k4-faixa-teto-0511.mjs
+test-motor-15s-1510.mjs
+test-parser-voice-1510.mjs
+test-k4-narracao-cabe-0111.mts
+test-llm-fallback-2026-09-28.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-35-60-90-1410.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-faixa-teto-0511.mjs
+   FALHA a apara só no grátis (e no roteiro de # partes, para não perder o meio)
+
+## AUSENTES
+nenhum
+
+## test-meio-inteiro-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único: if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {
+
+1 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-meio-inteiro-2512.mjs:164:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-entrada-seedance15-2026-09-29.mjs
+  ✓ ja ativação: a fala longa deve virar teaser (cabe=false, modo=ai)
+  ✓ th controle curto: aceita fala curta sem reescrever
+  ✓ th controle: 180 palavras narradas não cabem em 15 s, recusa antes da cobrança
+  ✓ th GPT: a entrada deve recusar a fala longa (validado=false, bloqueouMotor=false, veredito=Ready for a 15-second film., modo=verbatim)
+  ✓ th ativação: a fala longa deve virar teaser (cabe=false, modo=ai)
+G) a frase de saldo da tela de pronto
+  ✓ com a entrada nova: "not enough for another 35s Seedance 1.5 video (it takes 21). A 15s Seedance 1.5 video takes 10 — enough for about 1." — oferece o Seedance de 15 s e não cita o Kineo 1
+  ✓ sem a entrada nova, a frase é a de antes (saída pelo Kineo 1)
+  ✓ 3 cr sem Kineo 1: só a parede, sem oferecer Kineo 1
+H) a trava da entrega e os espelhos do 15
+  ✓ SEEDANCE_15S_PUBLIC ligado no commit de junção (entrada + textos juntos)
+  ✓ TRIAL_SEEDANCE15_FILMS derivado (1) = floor(grant ÷ custo de 15 s) e o 15 espelha SEEDANCE_SHORT_SECONDS
+  ✓ TRIAL_CREDIT_CAP intocado em 10 (a entrada nova não mexe no trial)
+  ✓ 29/09: o texto original do 15 s vinha de uma só constante
+  ✓ motor público do trial e reserva refletem o Gemini e o Kling 4.0
+  ✓ ExitIntentOffer segue desligado (04/11), preserva a frase única e não volta a oferecer Kineo 1
+  ✓ entrada e primeira entrega concordam com a cobrança por filme
+  ✓ um crédito a menos que o preço não arma uma entrega por filme
+  ✓ entrada e primeira entrega concordam com a cobrança por segundo
+  ✓ um crédito a menos que o preço não arma uma entrega por segundo
+
+91/92 verificações
+FALHOU: a rota do escritor liga as 4 peças na ordem (seções → tentativa com reforço → corte final), teto derivado da guarda
+
+  ✗ a rota do escritor liga as 4 peças na ordem (seções → tentativa com reforço → corte final), teto derivado da guarda
+
+## test-escritor-de-janeiro-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-janeiro-2512.mjs:34:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-janeiro-2512.mjs:43:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-no-tempo-3112.mjs
+35s 5 -> 0 / 10 acima do tempo
+45s 5 -> 0 / 10 acima do tempo
+60s 5 -> 0 / 10 acima do tempo
+F36 · nome na primeira frase, com e sem excesso de palavras
+F32, bytes, velocidade, falhas, chamadas e prazo OK
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: String(body.script_mode).toLowerCase() !== 'verbatim'
+
+3 !== 2
+
+    at mutate (file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-no-tempo-3112.mjs:235:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-no-tempo-3112.mjs:258:7 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
