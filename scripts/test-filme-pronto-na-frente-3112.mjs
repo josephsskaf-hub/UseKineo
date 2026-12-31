@@ -195,7 +195,8 @@ const s = await contract()
 if (process.argv[2] === 'janela') {
   for (const path of ['/create/film','/','/library']) await assistindo(undefined,path)
   for (const m of [[pill,'if (suppressed || assistindo.current) return','if (suppressed) return'],
-    [pill,'(assistindo.current || (visto !== finishedId && !jaViu2812(actor, finishedId)))','visto !== finishedId && !jaViu2812(actor, finishedId)'],
+    [pill,'const [aberta, abrir] = useState(false)','const [, abrir] = useState(false); const aberta = false'],
+    [pill,'assistindo.current = sim; abrir(sim)','assistindo.current = sim; if (sim) abrir(sim)'],
     [card,'    film.onOpen(true)\n','']]) {
     await assert.rejects(assistindo(m), e=>e instanceof assert.AssertionError && !e.message.includes('alvo do mutante'), m.join(' '))
   }
@@ -316,8 +317,9 @@ async function assistindo(mutation, path = '/create/film') {
     await act(async () => t.win.dispatchEvent(outra))
     assert.ok(t.element('dialog')?.open,'outra aba fechou a janela')
     await act(async () => t.win.dispatchEvent(new Event('popstate')))
-    assert.equal(t.element('dialog'),null)
-    assert.equal(t.element('.waiting-film'),null)
+    // comparação solta de propósito: imprimir a árvore inteira na falha não termina
+    assert.ok(t.element('dialog') === null,'fechar não fechou')
+    assert.ok(t.element('.waiting-film') === null,'o cartão ficou depois de visto')
     await act(async () => t.doc.dispatchEvent(new Event('visibilitychange')))
     await act(async () => {})
     assert.ok(t.calls.length > lidas,'depois de fechar, volta a ler')
