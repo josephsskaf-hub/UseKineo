@@ -47,16 +47,17 @@ function bateria(lib, rota) {
   const bloco = ini >= 0 ? r.slice(ini, recusa) : ''
   check('na rota: 3ª tentativa antes da recusa', () => {
     if (ini < 0 || recusa < 0 || ini > recusa) throw new Error('bloco fora do lugar')
-    if (r.indexOf('const moderacao = await moderateContent(') > ini) throw new Error('antes da moderação da 2ª tentativa')
+    const segunda = r.indexOf('const moderacao = await conferirConteudo()')
+    if (segunda < 0 || segunda > ini) throw new Error('antes da moderação da 2ª tentativa')
   })
   check('na rota: só com moderação aprovando', () => {
-    if (!/moderacaoAprovou = moderacao\.ok/.test(r)) throw new Error('não guarda a moderação da 2ª tentativa')
-    if (!/const aprovado = moderacaoAprovou \?\? \(await moderateContent\(/.test(bloco)) throw new Error('não modera quando a 2ª não moderou')
+    if (!/const conferirConteudo = async \(\) => \{\s*const m = await moderateContent\([\s\S]*?\)\s*moderacaoAprovou = m\.ok/.test(r)) throw new Error('não guarda a moderação da 2ª tentativa')
+    if (!/const aprovado = moderacaoAprovou \?\? \(await conferirConteudo\(\)\)\.ok/.test(bloco)) throw new Error('não modera quando a 2ª não moderou')
     if (!/if \(!aprovado\) \{\s*await rastroCondensa\('skipped'/.test(bloco)) throw new Error('sem a trava da moderação')
   })
   check('na rota: recusa do modelo nunca vira roteiro; prazo respeitado; tema condensado', () => {
     if (!/if \(texto && !looksLikeModelRefusal\(texto\)\) historiaAceita = texto/.test(bloco)) throw new Error('aceita recusa como roteiro')
-    if (!/if \(prazo === null\)/.test(bloco) || !/timeout: prazo/.test(bloco)) throw new Error('sem prazo')
+    if (!/if \(prazo === null\)/.test(bloco) || !bloco.includes('timeout: ativa3112 ? prazoResgate(prazo) : prazo, maxRetries: 0') || !r.includes('return Math.min(ms, disponivel)')) throw new Error('sem prazo')
     if (!/temaCondensado\(\{ topic, seconds: alvoSegundos/.test(bloco)) throw new Error('sem o tema condensado')
     if (!/ESCRITOR_CONDENSA_EVENT/.test(bloco)) throw new Error('sem rastro')
   })

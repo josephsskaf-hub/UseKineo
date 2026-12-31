@@ -286,8 +286,13 @@ async function test(){
   for(const prefix of ['sexualContentRefusalMessage(pedidoSexual','crivo.message']){
     const line=cinema.split('\n').find(l=>l.includes('error: '+prefix))
     const expr=line.slice(line.indexOf('NextResponse.json(')).split(' //')[0]
-    const response=new Function('NextResponse','sexualContentRefusalMessage','pedidoSexual','crivo','return '+expr)(Response,()=> 'No',{reason:'sexual'},{message:'No',reason:'topic',status:422})
-    await check(response,prefix==='crivo.message'?422:400,{error:'No',reason:prefix==='crivo.message'?'topic':'sexual',charged:false,retryable:false,content_refused:true})
+    const respond=new Function('NextResponse','sexualContentRefusalMessage','pedidoSexual','crivo','recusaAtiva3112','return '+expr)
+    for(const active of [false,true]){
+      const topic=prefix==='crivo.message'
+      const response=respond(Response,()=> 'No',{reason:'sexual'},{message:'No',reason:'topic',category:'graphic_violence',status:422},()=>active)
+      await check(response,topic?422:400,{error:'No',reason:topic?'topic':'sexual',charged:false,retryable:false,content_refused:true,
+        ...(active && {category:topic?'graphic_violence':'sexual'})})
+    }
   }
   console.log('2 OK · refusal responses vs technical failure')
   const now=Date.parse('2026-12-29T12:00:00Z')

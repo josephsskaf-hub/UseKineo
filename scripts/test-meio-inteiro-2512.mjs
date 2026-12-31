@@ -146,7 +146,7 @@ const MUTANTES = [
   [PARTES, ', -fora, -i]', ', 0, -i]'],
   [PARTES, '${orcamentoDasTresPartes2512(faixa)}', ''],
   [ROTA, "typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email)", "typeof body.medir_escritor === 'object'"],
-  [ROTA, '        temperature: 0.7,\n        ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512\n', '        temperature: 0.7,\n'],
+  [ROTA, '      temperature: 0.7,\n      ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512\n', '      temperature: 0.7,\n'],
   [ROTA, 'hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512', 'hardMaxWords: tetoDuroFilmeCurto })'],
   [ROTA, 'if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {', 'if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {'],
   [ROTA, 'if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) {', 'if (false) {'],
@@ -159,11 +159,10 @@ const MUTANTES = [
   [ROTA, 'if (medir2512?.gratis === true) return false', 'if (false) return false'],
 ]
 const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-// seis por vez: todas juntas, cada uma com a rota inteira aberta, passavam da memória do Node
 const resultado = []
-for (let i = 0; i < MUTANTES.length; i += 6) resultado.push(...await Promise.all(MUTANTES.slice(i, i + 6).map(async (m) => {
+for (const m of MUTANTES) {
   assert.equal(lf(m[0]).split(m[1]).length, 2, 'contraprova sem alvo único: ' + m[1].slice(0, 90))
-  try { await suite(m); return m[1] } catch { return null }
-})))
+  try { await suite(m); resultado.push(m[1]) } catch { resultado.push(null) }
+}
 assert.deepEqual(resultado.filter(Boolean), [], 'contraprova sobreviveu')
 console.log(`ok: o meio da história fica (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
