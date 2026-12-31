@@ -382,7 +382,7 @@ async function verificar(fontes) {
   // F — fiação
   const linhasMarcadas = (s) => s.split('\n').filter((l) => l.includes('KINEO-COPIA-LIMPA-0712'))
   const mc = linhasMarcadas(srcCompose), ms = linhasMarcadas(srcStatus), mk = linhasMarcadas(srcCheckout), mw = linhasMarcadas(srcWebhook)
-  checa('F1 compose: 1 import + 1 chamada, nada mais', mc.length === 2 && /^import \{ pedirCopiaLimpaNoCompose \} from '@\/lib\/copiaLimpa0712Server'/.test(mc[0]) && /^\s+await pedirCopiaLimpaNoCompose\(\{ userId: authenticatedUserId, email: user\.email, renderMarcado: renderId, watermark: watermarkApplied, source \}\)/.test(mc[1]))
+  checa('F1 compose: 1 import + 1 chamada, nada mais', mc.length === 2 && /^import \{ pedirCopiaLimpaNoCompose \} from '@\/lib\/copiaLimpa0712Server'/.test(mc[0]) && /^\s+await pedirCopiaLimpaNoCompose\(\{ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source \}\)/.test(mc[1]))
   const iChamada = srcCompose.indexOf('await pedirCopiaLimpaNoCompose(')
   checa('F2 compose: chamada depois do 503 de recuperação e antes do medidor de cota', iChamada > srcCompose.indexOf("{ error: 'Your render was accepted and is being recovered safely.'") && iChamada > srcCompose.indexOf('await guardarFonteDoFilme(') && iChamada < srcCompose.indexOf('await checkCreatomateQuota(composeAdmin)'))
   checa('F3 status: 1 import + 1 gancho fora do modo serviço, depois da cópia ao bucket público', ms.length === 2 && /^\s+if \(!isServiceFinish\) agendarGuardaDaCopiaLimpa0712\(\{ userId: user\.id, email: user\.email, renderMarcado: renderId \}\)/.test(ms[1]) && srcStatus.indexOf(ms[1]) > srcStatus.indexOf('if (!adiarEntrega) await copiarParaOBucket()'))

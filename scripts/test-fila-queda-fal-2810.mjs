@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url)
 const ROOT = path.resolve(import.meta.dirname, '..')
 const ts = require(path.join(ROOT, 'node_modules', 'typescript'))
 const MARCA = 'KINEO-FILA-QUEDA-FAL-2810'
-const COPIA_PEDIDO = 'const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook })'
+const COPIA_PEDIDO = 'const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook, como_cliente: !!contaDaCasaNoEnsaio2412 })'
 const ERRO_ORDEM = 'a cópia do pedido precisa usar o estilo validado antes de normalizar o roteiro'
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 let pass = 0

@@ -152,9 +152,11 @@ assert.doesNotMatch(resolve('cartoon guard', 'photoreal', true, false, 'cartoon 
 
 const parking = src.match(/^    const pedidoEstacionado = .+$/m)?.[0]
 assert.ok(parking)
-const parked = (value, email) => exec(selected + '\n' + parking + '\npedidoEstacionado', {
-  ...gate, user: { email }, pedidoEstacionavel, body: { prompt: alcatraz, duration: 15, look: value },
+const parked = (value, email, contaDaCasaNoEnsaio2412 = null, extra = {}) => exec(selected + '\n' + parking + '\npedidoEstacionado', {
+  ...gate, contaDaCasaNoEnsaio2412, user: { email }, pedidoEstacionavel, body: { prompt: alcatraz, duration: 15, look: value, ...extra },
 })
+assert.equal(parked('photoreal', 'a@example.org', null, {como_cliente:true}).como_cliente, undefined)
+assert.equal(corpoDaRetomada(parked('photoreal', null, internalEmail, {como_cliente:true}), 'retry').como_cliente, true)
 const salvage = src.match(/const salvageFp = createHash[\s\S]*?\.digest\('hex'\)/)?.[0]
 assert.ok(salvage)
 const key = (explicitFilmLook, prompt = alcatraz) => exec(salvage + '\nsalvageFp', { createHash, user: { id: 'synthetic' }, duration: 15, prompt, explicitFilmLook })

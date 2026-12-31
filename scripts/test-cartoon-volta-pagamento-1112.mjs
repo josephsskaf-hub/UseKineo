@@ -69,7 +69,7 @@ function roundTrip(overrides = {}) {
   const payloadStart = code.indexOf('        const cinematicPayload = {')
   const payload = code.slice(payloadStart, code.indexOf('          vertical: analysis?.niche', payloadStart))
   assert(payload.includes("script_mode: revisao3012 ? revisao3012.colado ? 'verbatim' : 'ai' : scriptMode"), 'real POST payload')
-  const result = vm.runInNewContext(payload + '}; cinematicPayload', {
+  const result = vm.runInNewContext(payload + '}; cinematicPayload', { pedidoComoCliente3112: () => ({}),
     revisao3012: null, requestId: null, freeFilmFrom: null, // a normal order has no saved Studio request
     CONTINUACAO_CEDO_2912: load('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912, hasPaid: true,
     telaFinal2812: false, originalComTela2812: load('lib/telaDoFim2812.ts').originalComTela2812,
