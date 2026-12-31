@@ -17,6 +17,7 @@ import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import type { EstadoDaContinuacao } from './ContinuacaoDoFilme'
 import type { useSameFilmQuote } from './useSameFilmQuote'
 import { usePortaFotos } from './usePortaFotos2912'
+import { comecoDoFinal3112 } from '@/lib/storyboard3112'
 
 type Props = {
   videoId: string; seconds: number | null; texto: EstadoDaContinuacao
@@ -38,6 +39,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     ? { next: 'הסצנה הבאה', then: 'בהמשך', end: 'הסיום', writing: 'המשך הסיפור בכתיבה' }
     : continuacaoCopy(language, done, length)
   const scenes = [story.next, story.then, story.end]
+  // The ending only begins here, as on the waiting screen. How it closes is for the film.
+  const lines = texto.scenes.map((line, i) => i === texto.scenes.length - 1 ? comecoDoFinal3112(line) : line)
   const confirmed = quote.confirmed && !!quote.currency
   const discounted = confirmed && quote.remaining() > 0
   const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted ? quote.percentOff : 0, regra)
@@ -122,7 +125,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     <section className="pf-card" ref={pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
       <h3>{he ? 'הגרסה המלאה של הסרט' : title}</h3>
       {texto.state === 'ready' && <ol className="pf-strip">
-        {texto.scenes.map((line, i) => {
+        {lines.map((line, i) => {
           const url = photos[i]
           return <li key={i}>
             {url && <img alt="" referrerPolicy="no-referrer" src={url} onLoad={() => pictures.onLoad(i, url)} onError={() => pictures.onError(i)} />}
@@ -157,7 +160,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
             <button type="button" className="pf-retry" onClick={texto.retry}>{t.retryScenes}</button>
           </div>}
           {texto.state === 'ready' && <ol className="pf-scenes">
-            {texto.scenes.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
+            {lines.map((line, i) => <li key={i} data-photo={!!loaded[i]}>
               {loaded[i] && <img alt="" src={loaded[i]!} referrerPolicy="no-referrer" onError={() => pictures.onError(i)} />}
               <div><small><bdi>0{i + 1}</bdi> {scenes[i]}</small><p dir="auto">{line}</p></div>
             </li>)}
