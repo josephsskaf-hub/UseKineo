@@ -192,7 +192,7 @@ export function conferirLeitor3012(ideia: string, raw: string | null): Resultado
 export type ChamarLeitor3012 = (corpo: ReturnType<typeof pedidoLeitor3012>, prazo: number) => Promise<string|null>
 export async function lerElenco3012(ideia: string, chamar: ChamarLeitor3012, agora: () => number, prazo: number): Promise<Resultado> {
   const fim = agora() + Math.min(7000, prazo)
-  for (const modelo of ['sol','luna'] as const) {
+  for (const modelo of ['luna','sol'] as const) {
     const corpo = pedidoLeitor3012(ideia, modelo), resta = fim - agora()
     if (resta <= 0) return { motivo: 'prazo' }
     try {

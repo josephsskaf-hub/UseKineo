@@ -75,6 +75,7 @@ export const MARCA_SUJEITO_NA_CENA = 'Main subject clearly visible in frame:'
 // ─── A chamada semântica (compartilhada com o juiz do fim, lib/cinematic/finalResposta.ts) ──────────────────────────────────────
 export const MODELO_SEMANTICO_0111 = AI_TEXT_MODELS.scenePlannerLight // gpt-4o-mini (registro único: lib/aiModels.ts)
 export interface OpcoesSemanticas {
+  memo3112?: <T>(chave: string, ler: () => Promise<T>) => Promise<T>
   /** Guardião offline injeta a resposta gravada; produção usa o fetch global. */
   fetchImpl?: typeof fetch
   timeoutMs?: number
@@ -100,6 +101,12 @@ export async function perguntaSemantica<T>(
   opts: OpcoesSemanticas = {},
 ): Promise<ResultadoSemantico<T>> {
   const model = opts.model ?? MODELO_SEMANTICO_0111
+  if (opts.memo3112 && !opts.fetchImpl && opts.apiKey === undefined) {
+    // args inclui a pergunta já normalizada, exemplos, esquema e limite.
+    // As tentativas e seus prazos pertencem à leitura inteira.
+    const chave = JSON.stringify([model, args, opts.timeoutMs, opts.prazoTotalMs, opts.tentativasExtras])
+    return opts.memo3112(chave, () => perguntaSemantica(args, { ...opts, memo3112: undefined }))
+  }
   const inicio = Date.now()
   const key = opts.apiKey ?? process.env.OPENAI_API_KEY
   if (!key) return { ok: false, erro: 'sem_chave', ms: 0, model, tentativas: 0 }
@@ -433,7 +440,7 @@ function validarAncora(leitura: LeituraDoSujeito, pedido: string, descarta: (mot
 export async function lerSujeitoDoPedido(pedido: string, opts: OpcoesSemanticas = {}): Promise<ResultadoSemantico<LeituraDoSujeito>> {
   const texto = String(pedido ?? '').replace(/\s+/g, ' ').trim().slice(0, 600)
   // KINEO-PROTAGONISTA-1311 (item 4) — a leitura deste mesmo texto já foi feita neste filme: ela mesma, sem perguntar de novo
-  if (opts.leituraPronta && String(opts.leituraPronta.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 600) === texto) return opts.leituraPronta.resultado
+  if (!opts.memo3112 && opts.leituraPronta && String(opts.leituraPronta.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 600) === texto) return opts.leituraPronta.resultado
   return perguntaSemantica(
     { system: SYSTEM_SUJEITO_0111, user: `Video request:\n${texto}`, nome: 'sujeito_do_pedido', schema: SCHEMA_SUJEITO as unknown as Record<string, unknown>, maxTokens: 320, exemplos: EXEMPLOS_SUJEITO_0111, ler: (o) => lerLeituraDoSujeito(o, texto) },
     { timeoutMs: 4_000, tentativasExtras: 1, prazoTotalMs: 8_500, ...opts },
@@ -776,7 +783,8 @@ export async function sujeitoNoKling4(args: {
   pedido: PedidoDoSujeito; falas: ReadonlyArray<string>; prompts: ReadonlyArray<string>; stills?: ReadonlyArray<string | null>; pessoaPermitida?: boolean
 }, opts: OpcoesSemanticas = {}): Promise<{ prompts: string[]; stills: (string | null)[]; relato: RelatoSujeitoK4; /** [ensaio A2 19/11] o sujeito avaliado (chaves de presença), para exigir o último plano do A2 */ obrigatorio?: SujeitoObrigatorio | null }> {
   try {
-    const leitura = args.pedido.pedido ? await lerSujeitoDoPedido(args.pedido.pedido, opts) : null
+    const bruta = args.pedido.pedido ? await lerSujeitoDoPedido(args.pedido.pedido, opts) : null
+    const leitura = opts.memo3112 && bruta?.ok ? { ...bruta, valor: { ...bruta.valor } } : bruta
     // KINEO-SUJEITO-APARENCIA-1311 (a) — com o sujeito decidido e válido, a pergunta separada da aparência; falha = sem aparência (nada muda)
     const ligado = sujeitoAparenciaLigada()
     if (ligado && leitura?.ok && leitura.valor.subject_visual && !leitura.valor.descartado && args.pedido.pedido) {
