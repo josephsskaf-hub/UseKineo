@@ -65,6 +65,7 @@ async function run(rows, { statement = statementSource, user = true, rate = sett
     },
   }
   const route = compile(routeSource, {
+    '@/lib/affiliatePaidViews': { readPaidViews: async () => [] },
     '@/lib/supabase/readAll': compile(fs.readFileSync('lib/supabase/readAll.ts', 'utf8'), { '../serverEvents': { writeServerEvent: prohibit } }),
     '@/lib/partnerStatement': compile(statement, {}),
     'next/server': { NextResponse: { json: (body, opts) => ({ body, status: opts?.status ?? 200 }) } },

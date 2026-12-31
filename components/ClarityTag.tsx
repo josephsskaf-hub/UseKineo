@@ -5,8 +5,8 @@
 // permitida; em /admin, login/cadastro/senha, /auth/*, /account/billing e no login do convidado ele não baixa, e se a
 // pessoa navegar para uma delas depois de gravada, a gravação para (clarity('stop')) até ela voltar.
 import Script from 'next/script'
-import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { clarityAllowedPath, clarityPageKind, claritySnippet } from '@/lib/clarityTag'
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[] }
@@ -25,7 +25,9 @@ function clarityQueue(): ClarityFn {
 }
 
 export default function ClarityTag({ projectId }: { projectId: string }) {
-  const pathname = usePathname() ?? '/'
+  const path = usePathname() ?? '/'
+  const search = useSearchParams()
+  const pathname = path.startsWith('/v/') && search ? path + '?' + search.toString() : path
   const allowed = clarityAllowedPath(pathname)
   // Uma vez carregado, o script fica (o next/script não "descarrega"); o que muda por página é stop/start.
   const [armed, setArmed] = useState(false)
@@ -36,7 +38,7 @@ export default function ClarityTag({ projectId }: { projectId: string }) {
     if (allowed && snippet) setArmed(true)
   }, [allowed, snippet])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!armed) return
     try {
       const clarity = clarityQueue()
@@ -52,12 +54,12 @@ export default function ClarityTag({ projectId }: { projectId: string }) {
         stopped.current = false
       }
       // Só a categoria da página — nunca identify, nunca e-mail, nunca id de usuário.
-      const kind = clarityPageKind(pathname)
+      const kind = clarityPageKind(path)
       if (kind) clarity('set', 'page_kind', kind)
     } catch {
       /* telemetria nunca derruba a página */
     }
-  }, [armed, allowed, pathname])
+  }, [armed, allowed, path])
 
   if (!armed || !snippet) return null
   return (

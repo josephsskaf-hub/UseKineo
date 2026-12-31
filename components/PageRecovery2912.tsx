@@ -18,6 +18,12 @@ const copy: { en: Copy } & Partial<Record<MenuLanguage, Copy>> = {
   pl: ['Nie udało się wczytać strony.', 'Twój film i kredyty są bezpieczne.', 'Spróbuj ponownie', 'Utwórz film', 'Do biblioteki', 'Kod błędu'],
 }
 
+/** Refazer a árvore por cima de um roteador quebrado derruba a página outra vez, e um pedaço de código que sumiu não volta sozinho (30/12).
+    Recarregar traz tudo do servidor; a ideia escrita volta do rascunho desta aba. */
+export function recomecar(reset: () => void) {
+  try { window.location.reload() } catch { reset() }
+}
+
 export default function PageRecovery({ language, actor, reset, digest }: {
   language: MenuLanguage
   actor?: string | null
@@ -68,7 +74,7 @@ export default function PageRecovery({ language, actor, reset, digest }: {
       <h1>{title}</h1>
       <p>{safe}</p>
       <div>
-        <button type="button" onClick={reset}>
+        <button type="button" onClick={() => recomecar(reset)}>
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6.5" />
           </svg>

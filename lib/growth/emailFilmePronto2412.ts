@@ -1,6 +1,5 @@
-// O aviso de filme pronto com o próprio filme: o nome no assunto, um quadro dele no corpo e um botão que abre aquele filme.
-// Troca só o topo dos dois avisos que já existem (a rota de entrega e a reserva do cron finish-stranded-renders). Destinatário,
-// remetente, momento, frequência e tudo o que vem depois do botão (oferta, rodapé, partilha, pacote, voto) seguem os de hoje.
+// O aviso de 30/12 usa a chave de leitura e só o quadro e o link para o filme.
+// Sem chave, a montagem de 24/12 preserva o botão e os blocos dos assinantes.
 //
 // 'off' = os e-mails de hoje, byte a byte · 'internal' = só as contas da casa · 'all' = clientes. Ligado para todos em 24/12 com o sim do dono.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -10,6 +9,7 @@ import { nomeDoFilme } from '@/lib/library/filmName2312'
 export type EmailFilme2412Modo = 'off' | 'internal' | 'all'
 export const EMAIL_FILME_2412_MODO: EmailFilme2412Modo = 'all'
 export const EMAIL_FILME_2412_VERSAO = 'email_filme_2412_v1'
+export const VOLTA_EMAIL_3012 = 'volta_pelo_email_3012_v1'
 /** Para onde o botão leva, sempre pela rota que conta o clique: 'library' = /library?v=<id>; null = a revelação de hoje. */
 export const EMAIL_FILME_2412_DESTINO: 'library' | null = 'library'
 
@@ -56,16 +56,33 @@ export function emailFilme2412(input: {
   /** AVISO-CURTO-2712 — no lugar dos blocos de hoje, uma linha para responder. `rodape`: o que a lei pede em quem envia pelo cron. */
   curto?: boolean
   rodape?: string
+  /** Só no aviso transacional de quem não assina. A assinatura é feita no servidor. */
+  chave?: string | null
 }): EmailFilme2412 | null {
-  if (!videoIdValido(input.videoId) || (input.depois === null && !input.curto)) return null
+  if (!videoIdValido(input.videoId) || (input.depois === null && !input.curto && !input.chave)) return null
   // O mesmo nome que a pessoa vê na Library. Vazio = o filme não tem nome de verdade, e nada é inventado.
   const nome = nomeDoFilme({ title: input.title ?? '', topic: input.topic }).replace(/\s+/g, ' ').trim()
   const href = emailFilmeHref(input.appUrl, input.videoId, null, EMAIL_FILME_2412_DESTINO)
   const quadro = endereco(input.frameUrl)
   const arquivo = endereco(input.rawUrl)
   const titulo = nome || 'Your film'
+  const subject = nome ? `Your film is ready: ${nome}` : 'Your film is ready to watch'
+  if (input.chave) {
+    const watch = href + '&k=' + encodeURIComponent(input.chave)
+    const sentence = 'We finished your film and it’s ready to watch.'
+    const link = html(watch)
+    return {
+      subject,
+      text: `${sentence}\n\nWatch your film: ${watch}\n\n${CONVITE_CURTO}\n\nKineo`,
+      html: `<p>${sentence}</p>
+<p><a href="${link}">Watch your film</a></p>${quadro ? `
+<p><a href="${link}"><img src="${html(quadro)}" width="144" alt="A frame from your film" style="max-width:100%;height:auto"></a></p>` : ''}
+<p>${CONVITE_CURTO}</p>
+<p>Kineo</p>`,
+    }
+  }
   return {
-    subject: nome ? `Your film is ready: ${nome}` : 'Your film is ready to watch',
+    subject,
     text: `${nome ? `Your film is ready: ${nome}` : 'Your film is ready.'}\n\nWatch your film: ${href}\n${arquivo ? `Download the file: ${arquivo}\n` : ''}${input.curto ? `\n${CONVITE_CURTO}\n` : input.depoisTexto ?? ''}`,
     html: `
 <div style="background:#050607;padding:28px 16px;">
