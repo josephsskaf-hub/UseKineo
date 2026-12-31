@@ -27,7 +27,10 @@ import { world } from './test-support/roteiro3012.mjs'
 const run = world()
 async function matrix(run, seconds, language='en') {
   const options = { language }
-  const initial = await run(seconds, [[script(50)],[script(51)]], options)
+  // Isolar o piso de palavras com palavras breves. O teste de 31/12 mede
+  // também o gerador original ("apples") e cobre o estouro de caracteres.
+  const breve = n => script(n).replaceAll('apples','fig')
+  const initial = await run(seconds, [[breve(50)],[breve(51)]], options)
   const {minWords: min, maxWords: max} = initial
   assert.ok(max >= min && min > 51)
   const short = min - 10
@@ -36,7 +39,7 @@ async function matrix(run, seconds, language='en') {
     [short,max+25,short], [short,new Error('offline'),short], [short,min,short,30_000,27_001],
     [short,min,min,30_000,26_999], [short,min,short,48_000,0],
   ]) {
-    const r = await run(seconds, [[script(first),spent],[typeof second === 'number'?script(second):second,delay]], options)
+    const r = await run(seconds, [[breve(first),spent],[typeof second === 'number'?breve(second):second,delay]], options)
     assert.equal(r.words,expected, JSON.stringify({seconds,language,min,max,first,second,expected,actual:r.words,spent,delay}))
     assert.equal(r.fits,expected>=min && expected<=max)
     assert.equal(r.event?.metadata.after_words,expected)

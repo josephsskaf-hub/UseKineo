@@ -93,7 +93,11 @@ function mundo(fontes = modo("internal"), relogio = {}) {
     return {choices:[{message:{content:content ?? ''}}]}
   }}}}
   const local = createOfflineLoader({
-    source: (r,s) => fontes[r] ?? s,
+    // Comparação histórica de pedidos e da apara anterior. A combinação
+    // com a régua pública fica em test-roteiro-no-tempo-3112.
+    source: (r,s) => r === 'lib/roteiroPorLetras3112.ts'
+      ? s.replace("ROTEIRO_POR_LETRAS_3112: Modo = 'public'", "ROTEIRO_POR_LETRAS_3112: Modo = 'off'")
+      : fontes[r] ?? s,
     globals:{ setTimeout,clearTimeout,AbortController,AbortSignal:sinal, console:{ log(){},warn(...a){avisos.push(a)},error(...a){avisos.push(a)} },
       Date: class extends Date { static now(){return 1798632000000+(ms||0)} constructor(...a){super(...(a.length?a:[1798632000000]))} } },
     mocks:{

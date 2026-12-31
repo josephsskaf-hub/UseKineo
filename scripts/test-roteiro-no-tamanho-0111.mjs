@@ -151,9 +151,9 @@ ok(L.prazoDaNovaTentativa(0, 35000) === 35000 && L.prazoDaNovaTentativa(30000, 3
 // O relógio que a rota vê (Date.now): o guardião adianta `atrasoDoRelogio` para simular uma 1ª chamada lenta.
 let atrasoDoRelogio = 0
 class RelogioDoGuardiao extends Date { static now() { return Date.now() + atrasoDoRelogio } }
-async function postar({ routeSrc = null, libSrc = null, body, gpt }) {
-  const chamadas = []
-  const eventos = []
+// Reutilizar apenas a rota sem mutações. Cada mutante tem uma sala própria.
+function sala(routeSrc = null, libSrc = null) {
+  let chamadas, eventos, gpt
   const NextResponse = { json: (b, init) => ({ __res: true, body: b, status: init?.status ?? 200 }) }
   const load = createOfflineLoader({
     globals: { Date: RelogioDoGuardiao, setTimeout, clearTimeout, AbortController },
@@ -183,8 +183,15 @@ async function postar({ routeSrc = null, libSrc = null, body, gpt }) {
     source: (rel, src) => (rel === ROUTE_REL && routeSrc !== null ? routeSrc : rel === LIB_REL && libSrc !== null ? libSrc : src),
   })
   const route = load('@/' + ROUTE_REL)
-  const res = await route.POST({ json: async () => body })
-  return { status: res.status, body: res.body, chamadas, eventos, escrito: eventos.find((e) => e.name === 'script_written')?.metadata }
+  return async ({body, gpt: responder}) => {
+    chamadas = []; eventos = []; gpt = responder
+    const res = await route.POST({ json: async () => body })
+    return { status: res.status, body: res.body, chamadas, eventos, escrito: eventos.find((e) => e.name === 'script_written')?.metadata }
+  }
+}
+const atual = sala()
+function postar(p) {
+  return (p.routeSrc || p.libSrc ? sala(p.routeSrc, p.libSrc) : atual)(p)
 }
 const falaDe = (t) => lf(t).replace(/^\s*(HOOK|MICRO REWARD ?\d*|ESCALATION|RHYTHM|PAYOFF)\s*(\([^)]*\))?\s*:?/gim, ' ').replace(/\[[^\]]*\]/g, ' ').trim().split(/\s+/).filter(Boolean).length
 const PEDIDO_RICK = { topic: IDEIA_RICK, language: 'en', targetSeconds: 60, engine: 'fast' } // o corpo que o Studio mandou (engine=fast, log da Vercel)

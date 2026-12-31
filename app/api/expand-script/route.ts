@@ -1,4 +1,5 @@
 import { expansionRequest } from '@/lib/scriptAutofit3012'
+import { reguaPorLetras3112 } from '@/lib/roteiroPorLetras3112'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { cenaInteira3012, GUARDAR_CENAS_3012, preservarCenas3012, planosCheios3012 } from '@/lib/roteiroComCena3012'
 import { reguaDoEscritorEmBlocos0912, vaiEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
     if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
-    let body: { cena_inteira?: unknown; aspect?: string; aspect_ratio?: string; voice_mode?: string; script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number; writerMinWords?: number; writerMaxWords?: number }
+    let body: { cena_inteira?: unknown; aspect?: string; aspect_ratio?: string; voice_mode?: string; script?: string; targetSeconds?: number; baseScript?: string; engine?: string; language?: string; gateWordsPerSecond?: number; writerMinWords?: number; writerMaxWords?: number; writerLetters?: boolean }
     try {
       body = await req.json()
     } catch {
@@ -276,7 +277,6 @@ export async function POST(req: NextRequest) {
       ? Math.max(pisoDaVoz, writerMinWords) : pisoDaVoz
     const limite = Math.min(palavrasTeto, tetoDoFilme)
     const excedeDuracao = (s: number) => Math.round(s * WORDS_PER_SECOND) > tetoDoFilme
-    const withinGrowthLimit = (base: number, speech: number) => withinAuthorLimit(base, speech) && !excedeDuracao(speech)
 
     // O alvo NUNCA pode ser maior que o teto — pedir 104 palavras e recusar
     // acima de 100 é mandar a pessoa numa viagem que já está reprovada. O
@@ -285,7 +285,14 @@ export async function POST(req: NextRequest) {
     const palavrasPedido = Math.min(palavrasAlvo, palavrasTeto)
     const palavrasAdicionar = Math.max(0, palavrasPedido - palavrasAtuais)
 
+    // Só o plano do escritor ainda confirmado traz esta marca. A expansão
+    // comum preserva o pedido e o contrato do autor, inclusive com marcadores.
+    const letras = body.writerLetters === true && writerMinWords && writerMaxWords && body.voice_mode !== 'characters'
+      ? reguaPorLetras3112({ segundos: target, language: body.language ?? 'en', speed: regua.speed,
+          casa: contaDaCasaExata(user.email), nosso: true, emBlocos: isSeedance15(body.engine) }) : null
+    const excesso = (fala: string) => !!letras && letras.contar(fala) > letras.limiteApara
     const usuario = longa ? expansionRequest(palavrasAtuais, target, { min: Math.min(piso, limite), max: limite })
+      + (letras ? ` Keep the narration within ${letras.teto} characters including spaces and punctuation. Use short, everyday words.` : '')
       + '\nEvery sentence already in this script must survive untouched.\n\nSCRIPT:\n' + original : `The script below is ${palavrasAtuais} spoken words, which is about ${Math.round(antes.speech)} seconds of narration. It needs to fill a ${target}-second video, so it needs roughly ${palavrasPedido} spoken words in total.
 
 Add about ${palavrasAdicionar} words of NEW, TRUE material that deepens this same story — more of the specific facts, the mechanism, the consequences. Do not pad with generalities, rhetorical questions or filler.
@@ -375,6 +382,8 @@ ${original}`
     // régua do guard). Medir o texto cru aqui aprovaria expansões que o guard
     // recusaria em seguida: era metade do loop.
     let falaExpandida = parseUserScript(expandido).narration || expandido
+    const withinGrowthLimit = (base: number, speech: number, fala = falaExpandida) =>
+      withinAuthorLimit(base, speech) && !excedeDuracao(speech) && !excesso(fala)
     let depois = narrationFit(falaExpandida, target)
     let aparado = false
     // KINEO-EXPANSOR-DEGRAU-2026-09-03 — a duração que o RENDER vai usar. Só
@@ -390,10 +399,12 @@ ${original}`
     // autor (C1), ate o orcamento do alvo. So se depois de aparar ainda nao
     // couber (ou o autor tiver sido reescrito) e que cai na recusa antiga.
     if (!withinGrowthLimit(speechBase, depois.speech) && depois.ok) {
-      const orcamento = longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
+      const orcamento = letras && excesso(falaExpandida)
+        ? Math.min(limite, Math.floor(depois.speech * WORDS_PER_SECOND * letras.teto / letras.contar(falaExpandida)))
+        : longa ? limite : Math.min(palavrasTeto, Math.ceil(target * WORDS_PER_SECOND) + 8)
       const corte = trimCandidateToBudget(expandido, falaOriginal, orcamento)
       // Se a tesoura perdeu uma seção, o original não passa na prova de crescimento.
-      const cortado = comCena3012 ? preservarCenas3012(original, corte) ?? original : corte
+      const cortado = comCena3012 || (letras && parseUserScript(original).hasMarkers) ? preservarCenas3012(original, corte) ?? original : corte
       const falaCortada = parseUserScript(cortado).narration || cortado
       // ═══ KINEO-EXPANSOR-DEGRAU-2026-09-03 — A RÉGUA VIROU UMA SÓ ═════════
       // MEDIDO (03/09 22:08 BRT, 14d, externos): 32 pessoas com expansão
@@ -425,7 +436,7 @@ ${original}`
       // A prova antiga mede segundos na voz padrão. Na duração longa voltamos
       // a medir a fala na mesma voz que recusou o roteiro.
       const medidaCorte = narrationFit(falaCortada, target)
-      const dentro = withinGrowthLimit(speechBase, medidaCorte.speech)
+      const dentro = withinGrowthLimit(speechBase, medidaCorte.speech, falaCortada)
       const veredito: TrimVerdict = longa ? { ...prova, trimmedSpeechSeconds: medidaCorte.speech,
         withinCap: dentro, fitsTarget: medidaCorte.ok,
         accepted: prova.authorOk && prova.markersOk && medidaCorte.speech > antes.speech &&
@@ -504,7 +515,7 @@ ${original}`
           // we render"): olhos humanos antes do render.
           candidate: expandido,
           candidateSeconds: Math.round(depois.speech),
-          candidateFits: depois.ok && !excedeDuracao(depois.speech),
+          candidateFits: depois.ok && !excedeDuracao(depois.speech) && !excesso(falaExpandida),
           // KINEO-EXPANSOR-DEGRAU-2026-09-03 — POR QUE A TESOURA NAO SALVOU.
           // A apara existe desde 02/09 e continuava falhando em silencio; sem
           // este campo, so restava aritmetica de botequim sobre o evento.

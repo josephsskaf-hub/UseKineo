@@ -8239,6 +8239,7 @@ export default function GenerateClient({
           // O teto de crescimento é SEMPRE medido contra o que a pessoa escreveu.
           baseScript: base,
           ...(scriptTooShort.pendingFit ? { writerMinWords: scriptTooShort.pendingFit.plan.min, writerMaxWords: scriptTooShort.pendingFit.plan.max } : {}),
+          ...(scriptTooShort.pendingFit?.plan.writerLetters ? { writerLetters: true } : {}),
           targetSeconds: scriptTooShort.targetSeconds,
           // KINEO-REGUA-UNICA-2026-09-14 — a expansão mede na régua do motor escolhido
           engine: quality,
@@ -9729,7 +9730,7 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && duracaoPedida > 15 && sgData.targetSeconds === duracaoPedida &&
               Number.isInteger(sgData.minWords) && sgData.minWords > 0 && Number.isInteger(sgData.maxWords) && sgData.maxWords >= sgData.minWords
               ? { owner, attempt: generationAttemptRef.current, script: source, engine: planEngine(), seconds: duracaoPedida,
-                  language, min: sgData.minWords, max: sgData.maxWords } : null
+                  language, min: sgData.minWords, max: sgData.maxWords, ...(sgData.writerLetters === true ? { writerLetters: true } : {}) } : null
             structuredScriptRef.current = source
             colado3012 = sgData.palavras3012 === true
             ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida,

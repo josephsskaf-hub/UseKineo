@@ -282,6 +282,7 @@ import { veoFootageNeededAI, veoShotCountAI, veoAverageShotSecondsAI, veoAiPlan,
 import { veoMaxShots, veoMarkedBeats, veoMarkedPlan } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-MARCADO-2026-09-29 — só wantsVeo && verbatim && parsedScript.segments.length > 0 (linha própria: a rota só GANHA linhas)
 import { detectarPlanoNaRota0612 as detectShotSpec } from '@/lib/cinematic/roteiroDaCasaNaoEPlano0612' // KINEO-ROTEIRO-DA-CASA-NAO-E-PLANO-0612 — roteiro da casa com fala nunca é plano de câmera nas chamadas da rota (shotSpec.ts intacto)
 import { classicDryRunReport, isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+import { reguaPorLetras3112 } from '@/lib/roteiroPorLetras3112'
 import { wordsPerSceneFor } from '@/lib/cinematic/sceneWords'
 import { FREE15_GATE_VERSION } from '@/lib/free15Gate' // KINEO-FILME15-PERFEITO-2610 — signed birth opt-in; old films never trigger retroactive refunds
 import { sanitizarObjetos15 } from '@/lib/cinematic/objetosSemTexto15' // KINEO-FILME15-PERFEITO-2610
@@ -9605,6 +9606,16 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (body.dry_run === true && isDryRunAccount(user.email)) {
       const medida3012 = lerPlanos3012 && casaExata0212 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null
       if (lerPlanos3012) juntar3012(buscarPessoas3012(medida3012))
+      // Marcadores também deixam o roteiro do escritor em verbatim. A escolha
+      // explícita da pessoa e a revisão de texto colado têm precedência.
+      const letras3112 = reguaPorLetras3112({
+        emBlocos: vaiEmBlocos2612, segundos: duration, casa: casaExata0212,
+        language: narrationLanguage.language, speed: parsedScript.speed ?? narrationRate.speed,
+        nosso: !verbatimDoCliente2011 && !faladoPedido2511 && !falantes2412 &&
+          !(body as { series_text_parent?: unknown }).series_text_parent && body.revisao_3012 !== 'colado' &&
+          !pronta2912 && !/\bexact words\b/i.test(promptDoPedido) &&
+          (ideiaNoEscritor.usar || body.revisao_3012 === 'nosso' || body.script_mode === 'ai'),
+      })
       const classicReport = classicDryRunReport({
         scenes: scenes.map((s, i) => ({ voiceover: s.voiceover, prompt: classicScenePrompts[i] })),
         targetSeconds: duration,
@@ -9612,6 +9623,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         verbatim,
         wordsPerSecond: narrationRate.wordsPerSecond,
         multiBloco: multiBlocoCalibrado0912, // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — em blocos: alvo calibrado e teto duro (fala > imagem − 0,5 s reprova)
+        ...(letras3112 ? { letras: letras3112, narracao: narracaoDoFilme2612() } : {}),
       })
       // KINEO-KLING25-PLANOS-5S-2026-09-28 — no Kling 2.5 o ensaio refaz a conta com os segundos de CADA plano (5|10), os
       // mesmos que vão no payload pago; Seedance/Veo/Sora seguem com o relatório acima, sem mudança.
