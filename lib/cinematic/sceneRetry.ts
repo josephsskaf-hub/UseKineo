@@ -52,7 +52,7 @@ export async function readVerifiedSceneRetryHold(args: Identity, limparLongo = f
     if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(marker.authority, 'hex'))) return null
     // Só a escada longa, após verificar ambas as assinaturas. O registro de envio sobrevive ao mutex.
     if (limparLongo && Date.now() - Date.parse(marker.startedAt as string) >= 120_000 &&
-        String(marker.model).startsWith('google/gemini-omni-flash/')) {
+        (String(marker.model).startsWith('google/gemini-omni-flash/') || String(marker.model).startsWith('fal-ai/vidu/q4/'))) {
       if (await releaseSceneRetryMutex(args, { id, authority: meta.authority as string, metadata: meta, marker: marker as unknown as Marker })) return null
     }
     return { generationId: args.generationId, reason: 'scene_retry_unresolved', phase: marker.phase as Phase, startedAt: marker.startedAt,

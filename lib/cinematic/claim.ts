@@ -1,3 +1,4 @@
+import { ehVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { destino3112, type Passo3112 } from './longoNaoCai3112'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -920,6 +921,7 @@ export async function retargetCinematicRequestId(args: {
   newRequestId: string
   model: string
   passo3112?: Passo3112
+  vidu3112?: MarcaVidu
 }): Promise<CinematicClaimMutation> {
   if (!validRequestId(args.newRequestId) || !args.newRequestId) {
     return { ok: false, error: 'invalid new request id' }
@@ -973,7 +975,8 @@ export async function retargetCinematicRequestId(args: {
       inputs[index] = alvo.input
       response = { ...response, fal_request_ids: respIds, fal_models: falModels, scene_fal_inputs: inputs,
         scene_retry_replacements: [...replacements, { ...troca, passo: args.passo3112, destino: alvo.model,
-          ...(args.passo3112 === 'kling' && { omni: origem }) }].slice(-4 * respIds.length) }
+          ...(args.vidu3112 && { vidu_3112: args.vidu3112 }),
+          ...((args.passo3112 === 'kling' || args.passo3112 === 'vidu') && { omni: origem }) }].slice((response.ativar_vidu_3112 ? -6 : -4) * respIds.length) }
     } else {
       response = { ...response, fal_request_ids: respIds, scene_retry_replacements: [...replacements, troca].slice(-2 * respIds.length) }
     }
@@ -1076,19 +1079,23 @@ export async function transicaoMotor2912(args: {
   const erro = { ok: false as const, error: 'invalid motor transition', conflict: true }
   if (!gid || !m || !m.motor_2912 || c.userId !== args.userId || c.generationId !== args.generationId ||
       m.fallback_started || !validCompletedUrl(mudanca.url ?? null)) return erro
-  const kling = motor.vencedor === 'kling4'
+  const kling = motor.vencedor === 'kling4' || motor.vencedor === 'vidu_q4'
   const id = kling ? motor.kling : mudanca.omni ?? gid
-  const wire = m.kling4_reserva as { model: string; input: Record<string, unknown> }
-  if (!id || !validRequestId(id) || (kling && (!wire || !MODELOS_KLING4_DA_QUEDA.includes(wire.model) || !mudanca.url))) return erro
+  const vidu = motor.vidu && !motor.vidu.kling && motor.vidu.id === motor.kling
+  const t = vidu && Array.isArray(c.response?.scene_fal_inputs) && traduzirVidu3112(c.response.scene_fal_inputs[0])
+  if ((motor.vencedor === 'vidu_q4' && !vidu) || (vidu && (!t || !t.ok || !m.ativar_vidu_3112))) return erro
+  const wire = t && t.ok ? t.pedido : m.kling4_reserva as { model: string; input: Record<string, unknown> }
+  if (!id || !validRequestId(id) || (kling && (!wire || (!vidu && !MODELOS_KLING4_DA_QUEDA.includes(wire.model)) || !mudanca.url))) return erro
   const model = kling ? wire.model : c.falModels[0]
   const { gemini_queda: anterior, ...marker } = m
   const r = normalizeResponse({ ...c.response, fal_request_ids: [id], fal_model: model,
     ...(Array.isArray(c.response?.fal_models) ? { fal_models: [model] } : {}),
-    ...(kling ? { scene_fal_inputs: [motor.entradaKling ?? wire.input] } : {}),
+    ...(kling ? { scene_fal_inputs: [vidu ? wire.input : motor.entradaKling ?? wire.input] } : {}),
     kling4_trial: { ...marker, original_request_id: id, motor_2912: motor,
-      ...(kling ? { motor_do_clipe: 'kling4', reserva_de: 'gemini_omni_flash', gemini_request_id: gid,
+      ...(motor.vidu && { vidu_3112: motor.vidu }),
+      ...(kling ? { motor_do_clipe: vidu ? 'vidu_q4' : 'kling4', reserva_de: 'gemini_omni_flash', gemini_request_id: gid,
         submitted_at: new Date(motor.inicioKling!).toISOString(),
-        gemini_queda: { estado: 'feita', motivo: 'silencio', kling4_request_id: id } } : {}),
+        gemini_queda: { estado: 'feita', motivo: 'silencio', ...(vidu ? { vidu_request_id: id } : { kling4_request_id: id }) } } : {}),
       ...(mudanca.reserva ? { gemini_queda: { estado: 'sem_kling4', sem_kling4: mudanca.reserva } } : {}),
     } })
   if (!r) return erro
@@ -1114,6 +1121,45 @@ export async function iniciarQuedaDoGemini2511(args: { claim?: CinematicClaim; d
   const candidate = withSignature(args.secret, { ...current, response: nextResponse, responseHash: cinematicValueHash(nextResponse) })
   return updateClaim({ db: args.db, secret: args.secret, previous: current, next: candidate })
 }
+// CAS sobre a assinatura anterior. Só o dono da queda pode instalar o Vidu.
+// Para comprar o último motor é preciso ganhar outra vez, desta vez sobre o ID do Vidu.
+export async function vincularVidu3112(a: {
+  db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
+}, v: MarcaVidu, agora: number, op: { token?: string; klingId?: string; entrada?: Record<string, unknown>; url?: string } = {}): Promise<CinematicClaimMutation> {
+  const c = a.claim, atual = c.falRequestIds[0], m = c.response?.kling4_trial as Record<string, unknown>
+  const erro = { ok: false as const, error: 'invalid Vidu transition', conflict: true }
+  if (!atual || !m || c.userId !== a.userId || c.generationId !== a.generationId || c.status !== 'settled' ||
+      c.falRequestIds.length !== 1 || c.authorizedCompletedUrls[0] || m.original_request_id !== atual ||
+      m.fallback_started || !validCompletedUrl(op.url ?? null)) return erro
+  const queda = m.gemini_queda as QuedaDoGemini2511 | undefined
+  const antes = m.vidu_3112 as MarcaVidu | undefined
+  let id = atual, model = c.falModels[0], input = Array.isArray(c.response?.scene_fal_inputs) && c.response.scene_fal_inputs[0]
+  if (op.token) {
+    if (!geminiDoClaim2511(c, atual) || !m.ativar_vidu_3112 || queda?.estado !== 'iniciada' || queda.token !== op.token) return erro
+    if (v.id) {
+      const t = traduzirVidu3112(input)
+      if (!t.ok) return erro
+      id = v.id; model = t.pedido.model; input = t.pedido.input
+    }
+  } else if (!ehVidu3112(model) || antes?.id !== atual || v.id !== atual || antes.fim ||
+      (antes.troca && antes.troca !== v.troca)) return erro
+  if (op.klingId) {
+    const k = m.kling4_reserva as { model: string; input: Record<string, unknown> }
+    if (!k || !MODELOS_KLING4_DA_QUEDA.includes(k.model) || (!op.token && !antes?.troca)) return erro
+    model = k.model; input = op.entrada ?? k.input; id = op.klingId
+  }
+  if (!validRequestId(id) || !input) return erro
+  const response = normalizeResponse({ ...c.response, fal_request_ids: [id], fal_model: model, fal_models: [model],
+    scene_fal_inputs: [input], terminal_failed_jobs: [], kling4_trial: { ...m, vidu_3112: v, original_request_id: id,
+      ...(op.token && { reserva_de: 'gemini_omni_flash', gemini_request_id: atual, gemini_queda: { ...queda, estado: 'feita' } }),
+      ...(id !== atual && { submitted_at: new Date(agora).toISOString() }),
+      motor_do_clipe: op.klingId ? 'kling4' : 'vidu_q4' } })
+  if (!response) return erro
+  const next = withSignature(a.secret, { ...c, response, responseHash: cinematicValueHash(response),
+    falRequestIds: [id], falModels: [model], authorizedCompletedUrls: [op.url ?? null] })
+  return validResponseBinding(next) ? updateClaim({ db: a.db, secret: a.secret, previous: c, next }) : erro
+}
+
 export async function trocarGeminiPorKling4_2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; kling4RequestId: string; agoraIso: string; /** SO-A-FOTO-QUE-VAI-2712 — o pedido que foi, quando não é o guardado */ entrada?: Record<string, unknown> }): Promise<CinematicClaimMutation> {
   if (!validRequestId(args.kling4RequestId) || !args.kling4RequestId) return { ok: false, error: 'invalid kling4 receipt' }
   const loaded = await loadVerifiedCinematicClaim(args)

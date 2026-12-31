@@ -61,7 +61,7 @@ export type FastCoherenceRow = {
   juiz_still: JuizStillPainel | null
 }
 
-type VideoRow = { id: string; user_id: string; created_at: string; topic: string | null; video_url: string | null; duration: number | null; credits_used: number | null; render_id: string | null; quality_mode: string | null }
+type VideoRow = { id: string; user_id: string; created_at: string; topic: string | null; video_url: string | null; duration: number | null; credits_used: number | null; render_id: string | null; quality_mode: string | null; engine_used?: string | null }
 type EventRow = { created_at: string; session_id: string | null; user_id: string | null; metadata: Record<string, unknown> | null }
 
 export const ENGINE_LABEL: Record<string, string> = {
@@ -123,7 +123,7 @@ export async function listFastCoherence(
 
   let vq = admin
     .from('videos')
-    .select('id, user_id, created_at, topic, video_url, duration, credits_used, render_id, quality_mode')
+    .select('id, user_id, created_at, topic, video_url, duration, credits_used, render_id, quality_mode, engine_used')
     .neq('quality_mode', 'clip') // "Just this clip" não tem narração: nada para ser coerente com
     .gte('created_at', since)
     .order('created_at', { ascending: false })
@@ -269,7 +269,7 @@ export async function listFastCoherence(
   for (const v of videos) {
     const email = emailOf.get(v.user_id) ?? null
     if (email && excluded.has(email.toLowerCase())) continue
-    const engine = v.quality_mode ?? 'unknown'
+    const engine = v.engine_used?.includes('vidu_q4') ? v.engine_used : v.quality_mode ?? 'unknown'
     const claim = v.render_id ? claimByRender.get(v.render_id) : undefined
     const gen = typeof claim?.metadata?.generation_id === 'string' ? (claim.metadata.generation_id as string) : null
     const plan = gen ? planByGen.get(gen) : undefined

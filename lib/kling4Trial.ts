@@ -437,7 +437,7 @@ class Kling4TrialPreflightError extends Error {}
 export class Kling4TrialRefusedError extends Error {
   constructor(readonly status: number) { super(`kling4_http_${status}`) }
 }
-type NetworkDeps = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void; onRecusa?: (status: number, corpo: string, model: string) => void } // onRecusa: KINEO-SALDO-GUARDA-FILME-2512
+type NetworkDeps = { vidu3112?: boolean; apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void; onRecusa?: (status: number, corpo: string, model: string) => void } // onRecusa: KINEO-SALDO-GUARDA-FILME-2512
 
 /** Exactly one POST. No status GET, rendering wait or provider retry. */
 export async function submitKling4TrialVideo(
@@ -465,7 +465,7 @@ export type Kling4TrialPoll = { status: 'pending' | 'processing' | 'done' | 'fai
 export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps): Promise<Kling4TrialPoll> {
   const processing: Kling4TrialPoll = { status: 'processing', url: null }
   if (!deps.apiKey || !requestId) return processing
-  const base = `https://queue.fal.run/kling/v4/requests/${encodeURIComponent(requestId)}`
+  const base = `https://queue.fal.run/${deps.vidu3112 ? 'fal-ai/vidu' : 'kling/v4'}/requests/${encodeURIComponent(requestId)}`
   const get = (url: string) => (deps.fetchImpl ?? fetch)(url, {
     headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(8_000), cache: 'no-store',
   })

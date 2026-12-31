@@ -8,6 +8,7 @@ export const ESPERA_NARRADO_MS = 25_000
 export const ESPERA_CORRIDA_MS = 45_000
 export const SILENCIO_2912 = 150_000
 export type Motor2912 = {
+  vidu?: import('./reservaVidu3112').MarcaVidu
   primeiro: string
   conta?: boolean
   semCorrida?: boolean
@@ -26,7 +27,7 @@ export type Motor2912 = {
   inicioKling?: number
   entradaKling?: Record<string, unknown>
   semKling?: string
-  vencedor?: 'omni' | 'kling4'
+  vencedor?: 'omni' | 'kling4' | 'vidu_q4'
 }
 
 // Somente o grátis com reserva de 2355. A porta de assinantes tem orçamento próprio.
@@ -68,10 +69,10 @@ export function erroNarrado3012(c: ConsultaDoGemini, gratis = true) {
   return erroFornecedor2912(c)
 }
 
-export async function cancelarKling2912(id: string) {
+export async function cancelarKling2912(id: string, vidu = false) {
   const key = process.env.FAL_KEY
   if (!key) return false
-  const r = await fetch('https://queue.fal.run/kling/v4/requests/' + encodeURIComponent(id) + '/cancel', {
+  const r = await fetch('https://queue.fal.run/' + (vidu ? 'fal-ai/vidu' : 'kling/v4') + '/requests/' + encodeURIComponent(id) + '/cancel', {
     method: 'PUT', headers: { Authorization: 'Key ' + key }, signal: AbortSignal.timeout(5000), cache: 'no-store',
   })
   return r.ok

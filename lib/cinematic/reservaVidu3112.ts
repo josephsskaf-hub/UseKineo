@@ -1,0 +1,72 @@
+type Chave = 'off' | 'internal' | 'public'
+export const RESERVA_VIDU_3112: Chave = 'internal'
+export const VIDU_REF = 'fal-ai/vidu/q4/reference-to-video'
+export const VIDU_INICIAL = 'fal-ai/vidu/q4/image-to-video'
+export const ehVidu3112 = (m: unknown) => m === VIDU_REF || m === VIDU_INICIAL
+
+export function acessoVidu3112(casa: boolean, corpo: unknown, chave: Chave = RESERVA_VIDU_3112) {
+  const b = corpo as { como_cliente?: unknown; reserva_vidu_3112?: unknown; reserva_forcada_3112?: unknown }
+  const ativo = chave === 'public' || chave === 'internal' && casa &&
+    (b.como_cliente !== true || b.reserva_vidu_3112 === true)
+  return { ativo, forcado: ativo && casa && b.reserva_forcada_3112 === true }
+}
+
+export type PedidoVidu = { model: string; input: Record<string, unknown> }
+type Traducao = { ok: true; pedido: PedidoVidu } | { ok: false; motivo: string }
+function https(u: unknown) {
+  if (typeof u !== 'string' || !/^https:\/\/[^/\s]/i.test(u) || /\s/.test(u)) return false
+  try { return !!new URL(u).hostname } catch { return false }
+}
+
+// Trabalha sobre a entrada final, já com os planos, sem reescrever nem truncar.
+export function traduzirVidu3112(entrada: unknown): Traducao {
+  const { prompt, duration, aspect_ratio, image_urls, image_url, end_image_url } = (entrada ?? {}) as Record<string, unknown>
+  const nao = (motivo: string): Traducao => ({ ok: false, motivo })
+  if (typeof duration !== 'number' || !Number.isInteger(duration) || duration < 3 || duration > 16) return nao('duracao')
+  if (aspect_ratio !== '9:16' && aspect_ratio !== '16:9' && !(image_url && aspect_ratio === undefined)) return nao('proporcao')
+  if (typeof prompt !== 'string' || !prompt.trim() || [...prompt].length > 5000) return nao('texto')
+  const fotos = image_urls === undefined ? [] : image_urls
+  if (!Array.isArray(fotos) || fotos.length > 12 || !fotos.every(https) || end_image_url !== undefined ||
+      image_url !== undefined && (!https(image_url) || fotos.length)) return nao('foto')
+  if (/@(?:reference_image|image\d)|<(?:(?:FIRST|LAST)_FRAME|VIDEO_REF_)/i.test(prompt)) return nao('citacao')
+  const citadas = new Set<number>()
+  const texto = prompt.replace(/<IMAGE_REF_(0|[1-9]\d*)>|\b(first|second) reference image\b/gi, (_, n, ord) => {
+    const i = ord ? (ord.toLowerCase() === 'first' ? 0 : 1) : Number(n)
+    citadas.add(i)
+    return '[@reference_image_' + (i + 1) + ']'
+  })
+  if (/<\s*image_ref|(?:third|fourth|fifth|\d+(?:st|nd|rd|th)?) reference image\b/i.test(texto) ||
+      citadas.size !== fotos.length || fotos.some((_, i) => !citadas.has(i))) return nao('citacao')
+  if ([...texto].length > 5000) return nao('texto')
+  const base = { prompt: texto, duration, resolution: '720p' }
+  return { ok: true, pedido: image_url
+    ? { model: VIDU_INICIAL, input: { ...base, image_url } }
+    : { model: VIDU_REF, input: { ...base, ...(fotos.length && { reference_image_urls: [...fotos] }), aspect_ratio, audio: false } } }
+}
+
+export type MarcaVidu = {
+  caminho: 'onda' | 'forcado' | 'queda' | 'corrida' | 'bloco'
+  inicio: number
+  segundos: number
+  omni: number
+  vidu: boolean
+  kling: boolean
+  cost_usd: number
+  motivo?: string
+  id?: string
+  fim?: 'ok' | 'falha_tecnica' | 'conteudo' | 'cancelado'
+  troca?: string
+  troca_em?: number
+  bloco?: number
+}
+export function custoVidu3112(m: Omit<MarcaVidu, 'cost_usd'>): MarcaVidu {
+  // O razão só aceita 2355 (Vidu sozinho) ou 3584 (combinações).
+  // Vidu + Kling, com ou sem Omni, ultrapassa 3584. Preservar aqui o custo dos envios, sem tokens.
+  return { ...m, cost_usd: m.segundos * (819 * m.omni + (m.vidu ? 950 : 0) + (m.kling ? 1570 : 0)) / 10000 }
+}
+export function dadosVidu3112(m: MarcaVidu, agora: number) {
+  return { caminho: m.caminho, traduziu: !m.motivo || !['foto','texto','citacao','proporcao','duracao'].includes(m.motivo),
+    motivo: m.motivo ?? null, bloco: m.bloco ?? null, segundos: m.segundos, fim: m.fim ?? null,
+    segundos_ate_pronto: m.fim === 'ok' ? Math.max(0, agora - m.inicio) / 1000 : null,
+    caiu_no_kling: m.kling, cost_usd: m.cost_usd, omni_envios: m.omni }
+}

@@ -1,3 +1,5 @@
+import { acompanharVidu3112 } from './cinematic/acompanharVidu3112'
+import { ehVidu3112, type MarcaVidu } from './cinematic/reservaVidu3112'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
@@ -23,6 +25,8 @@ export type Kling4TrialAdvance = {
 export function kling4TrialPollIdsMatch(ids: readonly (string | null)[], claim: CinematicClaim): boolean {
   if (ids.length === claim.falRequestIds.length && ids.every((id, i) => id === claim.falRequestIds[i])) return true
   { const m = claim.response?.kling4_trial as Record<string, unknown> | undefined // KINEO-GEMINI-NA-ESTEIRA-2511: depois da queda, o id antigo do Gemini ainda acha o filme (o navegador recebe o claim novo em `replacement`)
+    const vidu = m?.vidu_3112 as MarcaVidu | undefined
+    if (vidu?.id && ids.length === 1 && ids[0] === vidu.id && kling4TrialEngineFromClaim(claim.response)) return true
     const primeiro = (m?.motor_2912 as { primeiro?: string } | undefined)?.primeiro
     if (primeiro && ids.length === 1 && ids[0] === primeiro && kling4TrialEngineFromClaim(claim.response)) return true
     if (m && m.reserva_de === 'gemini_omni_flash' && typeof m.gemini_request_id === 'string' && m.gemini_request_id.length > 0 && ids.length === 1 && ids[0] === m.gemini_request_id &&
@@ -57,6 +61,10 @@ export async function advanceKling4TrialStatus(
     return { kind: current.falRequestIds.some(Boolean) ? 'ordinary' : 'fallback_empty', claim: current }
   }
   if (engine !== 'kling4') return { kind: 'ordinary', claim: args.claim }
+  const vidu = storedMarker?.vidu_3112 as MarcaVidu | undefined
+  if (vidu && (ehVidu3112(args.claim.falModels[0]) ||
+      !args.claim.authorizedCompletedUrls[0] && !vidu.kling && vidu.fim && vidu.fim !== 'cancelado' ||
+      vidu.fim === 'conteudo')) return acompanharVidu3112(args, vidu)
   if (filmeNoGemini2511(args.claim)) return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) }) // KINEO-GEMINI-NA-ESTEIRA-2511: o Gemini; a queda leva ao Kling 4 e daí à lógica abaixo
   const claim = args.claim
   if (claim.falRequestIds.length !== 1 || !claim.falRequestIds[0] ||
@@ -67,7 +75,7 @@ export async function advanceKling4TrialStatus(
   if (completed) return { kind: 'kling_done', claim, url: completed }
   const marker = claim.response!.kling4_trial as Record<string, unknown>
   const pronto = async (url: string): Promise<Kling4TrialAdvance> => {
-    if (marker.reserva_de === 'gemini_omni_flash' && usaTeto2912(marker)) await acertarTeto2912(args, 'kling4')
+    if (!vidu && marker.reserva_de === 'gemini_omni_flash' && usaTeto2912(marker)) await acertarTeto2912(args, 'kling4')
     return { kind: 'kling_done', claim, url }
   }
   const submittedAt = typeof marker.submitted_at === 'string' ? Date.parse(marker.submitted_at) : NaN

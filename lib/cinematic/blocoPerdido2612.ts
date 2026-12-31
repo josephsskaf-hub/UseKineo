@@ -18,7 +18,7 @@ export function filmeEmBlocos2612(response: Record<string, unknown> | null | und
   // 'casa': quem diz que o filme é da casa é o registro dele, assinado no nascimento; a consulta, o cron e o finalizador não precisam saber o e-mail
   if (!response || typeof response !== 'object' || !vale2612(modo, response.casa_2612 === true)) return false
   const marca = response.omni_multibloco_0612, modelo = response.fal_model
-  return !!marca && typeof marca === 'object' && typeof modelo === 'string' && modelo.startsWith('google/gemini-omni-flash/')
+  return !!marca && typeof marca === 'object' && typeof modelo === 'string' && (modelo.startsWith('google/gemini-omni-flash/') || Array.isArray(response.vidu_blocos_3112) && /^(fal-ai\/vidu\/q4|kling\/v4)\//.test(modelo))
 }
 
 /** Falta algum bloco? Só o filme em blocos responde sim. */

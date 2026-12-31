@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto'
+import { vincularVidu3112, transicaoMotor2912, type CinematicClaim } from './claim'
+import { acertarTeto2912, cancelarKling2912, usaTeto2912, type Motor2912 } from './motorCaiu2912'
+import { corridaCabe3112 } from '@/lib/limiteCampanha3012'
+import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget'
+import { KLING4_TRIAL_TIMEOUT_MS } from '@/lib/kling4Trial'
+import { decisaoNoPrazoDoKling4 } from '../kling4TrialReserva1911'
+import type { Kling4TrialAdvance } from '../kling4TrialAsyncStatus'
+import { consultarVidu3112, medirVidu3112 } from './envioVidu3112'
+import { custoVidu3112, type MarcaVidu, type PedidoVidu } from './reservaVidu3112'
+import { EnvioDoKling4Incerto, submitKling4DaQueda } from './geminiNaEsteira2511'
+import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712'
+import type { Identidade3112 } from './tetoLongo3112'
+
+type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
+export async function complementoVidu3112(a: Args, m: Record<string, unknown>) {
+  if (!usaTeto2912(m)) return true
+  if (!await acertarTeto2912(a, 'reserve_race')) return false
+  if (await corridaCabe3112(a.db, typeof m.country === 'string' ? m.country : null, a.generationId, Date.parse(String(m.submitted_at)))) return true
+  await acertarTeto2912(a, 'cancelled_omni')
+  return false
+}
+
+export async function fecharVidu3112(a: Args, v: MarcaVidu) {
+  const marker = a.claim.response?.kling4_trial as Record<string, unknown>
+  if (usaTeto2912(marker)) await acertarTeto2912(a, v.omni || v.kling ? 'both' : 'kling4')
+  await medirVidu3112(a, v)
+  await gravarSeloDoFilmeGratis2511(a.db, { userId: a.userId, jobId: a.generationId, marker })
+}
+
+export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912): Promise<Kling4TrialAdvance> {
+  const { claim } = a, m = claim.response!.kling4_trial as Record<string, unknown>
+  const now = a.now ?? Date.now()
+  const pendente = { kind: 'pending' as const, claim }
+  const trava = { ...v, troca: randomUUID(), troca_em: now }
+  const dono = corrida ? await transicaoMotor2912(a, { ...corrida, vidu: trava }) : await vincularVidu3112(a, trava, now)
+  if (!dono.ok) return pendente
+  const k = m.kling4_reserva as PedidoVidu
+  const pode = !!k && (v.omni > 0 || await complementoVidu3112(a, m))
+  let input = k?.input, klingId: string | undefined, motivo = pode ? 'falha' : 'teto', conteudo = false
+  if (pode) {
+    const fotos = lerReservaGuardada2712(m.reserva_com_fotos_2712)
+    if (fotos) {
+      try {
+        const deps = (await import('./soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: a.userId, casa: fotos.casa })
+        input = reservaComFotos2712(input, fotos.com, await fazFotosNaQueda2712(fotos.fotos, deps))
+      } catch { /* conservar o pedido assinado sem fotos tardias */ }
+    }
+    try { klingId = await submitKling4DaQueda(k.model, input, { apiKey: process.env.FAL_KEY ?? '' }) }
+    catch (e) {
+      conteudo = e instanceof EnvioDoKling4Incerto && e.conteudo
+      motivo = e instanceof EnvioDoKling4Incerto && !e.ambiguo ? 'kling_recusado' : 'kling_incerto'
+    }
+  }
+  const fim = custoVidu3112({ ...trava, fim: conteudo ? 'conteudo' : 'falha_tecnica', motivo, kling: !!klingId || motivo === 'kling_incerto' })
+  const base = { ...a, claim: dono.claim }
+  // O POST nunca se repete. Só a escrita do recibo pode ser repetida.
+  const salvar = () => corrida && klingId
+    ? transicaoMotor2912(base, { ...corrida, vidu: fim, kling: klingId, entradaKling: input, inicioKling: now })
+    : corrida ? transicaoMotor2912(base, { ...corrida, vidu: fim, semKling: motivo, kling: undefined })
+      : vincularVidu3112(base, fim, now, { klingId, entrada: input })
+  let salvo = await salvar().catch(() => null)
+  if (!salvo?.ok) salvo = await salvar().catch(() => null)
+  if (!salvo?.ok) return pendente
+  await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
+  if (klingId || corrida && !conteudo) return { ...pendente, claim: salvo.claim }
+  return falhou(salvo.claim, fim)
+}
+
+function falhou(claim: CinematicClaim, v: MarcaVidu): Kling4TrialAdvance {
+  return { kind: 'fallback_empty', claim, falhaKling: { requestId: claim.falRequestIds[0]!, model: claim.falModels[0] },
+    ...(v.fim === 'conteudo' && { motivo: 'conteudo' }) }
+}
+
+export async function acompanharVidu3112(a: Args, v: MarcaVidu): Promise<Kling4TrialAdvance> {
+  const { claim } = a, id = claim.falRequestIds[0]!, now = a.now ?? Date.now()
+  const pendente = { kind: 'pending' as const, claim }
+  if (claim.authorizedCompletedUrls[0]) return { kind: 'kling_done', claim, url: claim.authorizedCompletedUrls[0] }
+  if (v.fim) return falhou(claim, v)
+  if (v.id !== id) return pendente
+  if (v.troca) return now - (v.troca_em ?? now) >= 120000
+    ? falhou(claim, v) : pendente
+  const p = await consultarVidu3112(id)
+  const prazo = now - v.inicio >= KLING4_TRIAL_TIMEOUT_MS && decisaoNoPrazoDoKling4({
+    status: p.status, temUrl: !!p.url, idadeMs: now - v.inicio, prazoMs: KLING4_TRIAL_TIMEOUT_MS }) === 'timeout'
+  if (p.status === 'failed' && !p.motivo) return ultimoKling3112(a, v)
+  if (!p.url && !p.motivo && !prazo) return pendente
+  const fim: MarcaVidu = { ...v, fim: p.url ? 'ok' : p.motivo ?? 'falha_tecnica', ...(prazo && { motivo: 'prazo' }) }
+  const salvo = await vincularVidu3112(a, fim, now, { url: p.url ?? undefined })
+  if (!salvo.ok) return pendente
+  if (prazo) await cancelarKling2912(id, true).catch(() => false)
+  await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
+  return p.url ? { kind: 'kling_done', claim: salvo.claim, url: p.url } : falhou(salvo.claim, fim)
+}

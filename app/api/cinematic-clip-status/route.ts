@@ -1,4 +1,4 @@
-import { lembrarQueda3112 } from '@/lib/cinematic/recuperarLongo3112'
+import { lembrarQueda3112, prontosVidu3112 } from '@/lib/cinematic/recuperarLongo3112'
 import { longo3112 } from '@/lib/cinematic/longoNaoCai3112'
 // Authenticated Fal polling for one signed cinematic generation. Request IDs,
 // models and completed URLs are bound to the owner claim before any URL leaves
@@ -91,6 +91,7 @@ const S25_I2V_MODEL = 'fal-ai/seedance-2.5/image-to-video'
 const S25_T2V_MODEL = 'fal-ai/seedance-2.5/text-to-video'
 const ALLOWED_MODELS = new Set([
   KLING4_REFERENCE_MODEL,
+  'fal-ai/vidu/q4/reference-to-video', 'fal-ai/vidu/q4/image-to-video',
   'google/gemini-omni-flash/v1.2/reference-to-video', // KINEO-GEMINI-NA-ESTEIRA-2511 (o filme grátis com foto, só a casa)
   'google/gemini-omni-flash/v1.2/image-to-video', // KINEO-TRIAL-OMNI-0212 [dono 02/12] — o filme grátis sem foto de referência, com a imagem-chave
   'google/gemini-omni-flash/v1.2/text-to-video', // KINEO-TRIAL-OMNI-0212 — o filme grátis sem imagem nenhuma
@@ -337,6 +338,7 @@ export async function GET(req: NextRequest) {
     // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
     const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
     const trocouUmClipe = claim.falRequestIds.length === 1 && (
+      !!reservaUnica && 'vidu_3112' in reservaUnica ||
       (reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4') ||
       (reservaUnica?.motor_do_clipe === 'gemini_omni_flash' && 'motor_2912' in reservaUnica && trial.kind !== 'ordinary'))
     if (trial.kind === 'pending') {
@@ -413,6 +415,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: 'Completed clips could not be verified.' }, { status: 503 })
       }
       durableClaim = authorized.claim
+      if (claim.response?.ativar_vidu_3112) await prontosVidu3112({ db: admin, secret, userId: user.id, generationId }, claim, completed)
     }
 
     const failed = clips.filter((clip): clip is ClipStatus & { id: string } => clip.status === 'failed' && !!clip.id)
