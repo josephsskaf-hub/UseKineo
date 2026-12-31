@@ -53,6 +53,14 @@ const corpos = src => {
   const escritor = [...src.matchAll(/fetchResilienteSemDinheiro\('\/api\/generate-script', \{[\s\S]*?body: JSON.stringify\((\{[\s\S]*?\})\),\n/g)].map(m=>m[1])
   const analise = [...src.matchAll(/(?:analyzeBody|corpo) = JSON.stringify\((\{ prompt: (?:source|filmPlanSource.trim\(\)), duration[^\n]+?\})\)/g)].map(m=>m[1])
   const planos = [...src.matchAll(/startScenePlanning\((\{ script:[^\n]*?\}),/g)].map(m=>m[1])
+  // O corpo do clique e o da leitura antecipada saem da mesma função (31/12). Os dois levam a marca da nossa conta.
+  const chamadas = [...src.matchAll(/corpoAnalise3112\((?:source|texto)[^\n]*/g)].map(m=>m[0])
+  if (chamadas.length) {
+    assert.equal(chamadas.length,2)
+    for (const c of chamadas) assert.match(c,/, pedidoComoCliente3112\(\)\)/)
+    assert.match(fs.readFileSync('lib/create/analiseNaRevisao2912.ts','utf8'),/JSON\.stringify\(\{ prompt: prompt\.trim\(\), duration, language, scriptMode, \.\.\.extra,/)
+    analise.unshift('{ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode, ...pedidoComoCliente3112() }')
+  }
   assert.deepEqual([escritor.length,analise.length,planos.length],[3,2,4])
   const codigo = decisao+'\nreturn ['+[filme,...escritor,...analise,...planos].join(',\n')+'].map(x=>JSON.stringify(x))'
   const js = ts.transpile(codigo,{target:ts.ScriptTarget.ES2022})
@@ -148,7 +156,9 @@ for(const duration of [15,30,35,45,60]){
   assert.deepEqual(b.credito,a.credito)
   assert.ok(a.envios.length>0)
   assert.equal(b.envios.length,a.envios.length)
-  for(const [i,p] of a.envios.entries()) assert.ok(p===b.envios[i],'pedido ao motor '+duration+'s #'+i)
+  // O endereço do aviso é assinado por filme e muda a cada pedido; o resto tem de ser igual, letra por letra.
+  const semAviso=s=>String(s).replace(/fal_webhook=[^"&\s]*/g,'fal_webhook')
+  for(const [i,p] of a.envios.entries()) assert.ok(semAviso(p)===semAviso(b.envios[i]),'pedido ao motor '+duration+'s #'+i)
   const ensaio=await faz(duration,casa,{...marca,dry_run:true})
   ok(ensaio); assert.equal(ensaio.json.dry_run,true)
   if (duration > 15) {

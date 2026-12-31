@@ -423,7 +423,7 @@ import { parseUserScript } from '@/lib/scriptParser'
 import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
 import { espera2912, retomarEspera2912, inicioStudio2912, intervalo2912 } from '@/lib/esperaDoFilme2912'
 import { velocidade2912 } from '@/lib/velocidade2912'
-import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
+import { analiseNaRevisao2912, ANALISE_NA_REVISAO_3112, corpoAnalise3112, agendarAnalise3112, consumirAnalise3112 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
@@ -1997,6 +1997,8 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const analise3112 = useRef<ReturnType<typeof agendarAnalise3112> | null>(null)
+  useEffect(() => () => analise3112.current?.cancelar(), [])
   const analiseNaRevisaoRef = useRef<ReturnType<typeof analiseNaRevisao2912> | null>(null)
   const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
@@ -10002,7 +10004,7 @@ export default function GenerateClient({
         return
       }
 
-      const analyzeBody = JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode, ...pedidoComoCliente3112() }) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — analyze the exact approved narration, even before React commits the mode
+      const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current, pedidoComoCliente3112()) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — analyze the exact approved narration, even before React commits the mode
       const analyzeOnce = (signal: AbortSignal) =>
         fetch('/api/analyze-idea', {
           method: 'POST',
@@ -10013,12 +10015,21 @@ export default function GenerateClient({
           // user's words VERBATIM in the AI engines too (server splits scenes
           // in code; GPT only generates the visual layer).
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — com a estrela, só a MARCA estrela:true (liga a exceção estreita da regra REAL PEOPLE), nunca as fotos.
-          body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
+          body: analyzeBody,
           signal,
         })
       const revisao2912 = analiseNaRevisaoRef.current
       const inicioAnalise2912 = Date.now()
-      const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
+      const nova3112 = phase === 'script_preview' && opts?.skipPreview && mode === 'cinematic_ai' &&
+        !showDialoguePlan && ANALISE_NA_REVISAO_3112 === 'public'
+      const tarefa3112 = nova3112 ? analise3112.current : null
+      let tempoUsado3112 = 0
+      const antecipada2912 = nova3112
+        ? consumirAnalise3112(tarefa3112, currentUserIdRef.current, analyzeBody, analyzeOnce, medida => {
+            if (medida.motivo === 'aproveitada') tempoUsado3112 = tarefa3112?.duracaoMs ?? 0
+            void trackClosedEvent('analise_na_revisao_3112', medida, '/generate')
+          })
+        : typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
         ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
       const previa2912 = antecipada2912 && await antecipada2912
       const restante2912 = 50_000 - (Date.now() - analyzeStartedAt)
@@ -10039,7 +10050,7 @@ export default function GenerateClient({
       }, restante2912)
       if (revision !== editorRevisionRef.current) return
       const esperou2912 = Date.now() - inicioAnalise2912
-      leitura2912?.analise(previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912, esperou2912)
+      leitura2912?.analise(tempoUsado3112 || (previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912), esperou2912)
       if (res.status === 401) {
         // PUSH #96 — an expired session silently bounces the user to /login.
         // It never reached the funnel, so it looked like abandonment.
@@ -10259,6 +10270,32 @@ export default function GenerateClient({
     void handleConfirmScript()
   }
 
+  async function prepararEdicao3112(signal?: AbortSignal) {
+    const origin = filmPlanEditOrigin.current
+    if (!origin || !filmPlanEdit) return null
+    const changed = filmPlanEdit.map((edit, i) => edit.visual.trim() !== origin.visuals[i])
+    const edits = filmPlanEdit.map((edit, i) => ({ ...edit, visual: changed[i] ? edit.visual.trim() : filmPlan[i].visual }))
+    if (origin.language !== 'en' && changed.some(Boolean)) {
+      const cues = await translateFilmPlanVisuals(edits.filter((_, i) => changed[i]).map(edit => edit.visual), 'en', signal)
+      if (!cues) return null
+      let cursor = 0
+      edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
+    }
+    if (structuredScriptRef.current !== filmPlanSource || signal?.aborted) return null
+    let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
+    if (!revised || revised.length > filmPlanLimit) return null
+    const origemDaEdicao = ideiaDoRoteiroRef.current
+    const ritmoPronto = duration > 15 && aiEngine === 'seedance' && language === 'en'
+    if (origemDaEdicao?.pronta && origemDaEdicao.roteiro === filmPlanSource && origemDaEdicao.segundos === duration && (ritmoPronto || devolvida)) {
+      const fala = parseUserScript(revised).narration
+      if (ritmoPronto) revised = acertarRitmo2912(revised, fala, duration)
+      if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
+        return null
+      }
+    }
+    return revised
+  }
+
   async function handleConfirmScript() {
     if (filmPlanEditInvalid || filmPlanSaveLock.current) return
     // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
@@ -10276,28 +10313,17 @@ export default function GenerateClient({
     setFilmPlanSaving(true)
     setFilmPlanSaveError(false)
     try {
-      const origin = filmPlanEditOrigin.current
-      if (!origin) return
-      const changed = filmPlanEdit.map((edit, i) => edit.visual.trim() !== origin.visuals[i])
-      const edits = filmPlanEdit.map((edit, i) => ({ ...edit, visual: changed[i] ? edit.visual.trim() : filmPlan[i].visual }))
-      if (origin.language !== 'en' && changed.some(Boolean)) {
-        const cues = await translateFilmPlanVisuals(edits.filter((_, i) => changed[i]).map(edit => edit.visual), 'en')
-        if (!cues) { setFilmPlanSaveError(true); return }
-        let cursor = 0
-        edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
-      }
+      const tarefa = analise3112.current
+      const revised = await (tarefa?.edicao === filmPlanEdit ? tarefa.texto() : prepararEdicao3112())
       if (structuredScriptRef.current !== filmPlanSource) return
-      let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
-      if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
+      if (!revised) {
+        if (analise3112.current === tarefa) analise3112.current = null
+        setFilmPlanSaveError(true)
+        return
+      }
       const origemTela = ideiaDoRoteiroRef.current
       const ritmoPronto = duration > 15 && aiEngine === 'seedance' && language === 'en'
       if (origemTela?.pronta && origemTela.roteiro === filmPlanSource && origemTela.segundos === duration && (ritmoPronto || devolvida)) {
-        const fala = parseUserScript(revised).narration
-        if (ritmoPronto) revised = acertarRitmo2912(revised, fala, duration)
-        if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
-          setFilmPlanSaveError(true)
-          return
-        }
         const ideia = devolvida && fora ? origemTela.ideia.replace(fora, '').trim() : origemTela.ideia
         ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised, ideia, fora: devolvida ? undefined : fora }
         structuredScriptRef.current = revised
@@ -15420,7 +15446,38 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  const filmPlanLimit = analyzePromptMaxChars(scriptMode)
+  const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
+  const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
+    /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
+    filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
+
+  const edicao3112 = filmPlanEdit?.some((c, i) => c.texto.trim() !== filmPlan[i]?.texto ||
+    c.visual.trim() !== filmPlanEditOrigin.current?.visuals[i]) ? filmPlanEdit : null
+  const estrela = !!estrelaRef.current
   useEffect(() => {
+    const conta = currentUserIdRef.current
+    if (ANALISE_NA_REVISAO_3112 === 'public') {
+      const anterior = analise3112.current
+      if (showScriptPreview && mode === 'cinematic_ai' && !showDialoguePlan && conta && filmPlanSource.trim()) {
+        if (filmPlanSaveLock.current) return
+        const modo = narracaoDoPlano || (origemColada && duration > 15) ? 'verbatim' : scriptMode
+        const montar = (texto: string) => texto.trim().length > analyzePromptMaxChars(modo) ? null
+          : corpoAnalise3112(texto, duration, language, modo, estrela, pedidoComoCliente3112())
+        if (!edicao3112 && anterior?.mesma(conta, montar(filmPlanSource) ?? '')) return
+        anterior?.cancelar()
+        analise3112.current = filmPlanEditInvalid ? null : agendarAnalise3112(conta, edicao3112,
+          signal => edicao3112 ? prepararEdicao3112(signal) : Promise.resolve(filmPlanSource), montar)
+      } else {
+        anterior?.cancelar()
+        analise3112.current = null
+      }
+      return
+    }
+  }, [showScriptPreview, mode, edicao3112, filmPlanEditInvalid, !!narracaoDoPlano, !!origemColada, estrela, aiEngine,
+    filmPlanSource, duration, language, scriptMode, showDialoguePlan, currentUserIdRef.current])
+  useEffect(() => {
+    if (ANALISE_NA_REVISAO_3112 !== 'off') return
     const conta = currentUserIdRef.current
     if (restoredReview) return
     if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
@@ -15447,12 +15504,6 @@ export default function GenerateClient({
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
   const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null && !restoredReview
   const displayVisual = (index: number) => filmPlanLanguage === 'en' || (restoredReview && !localization) ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
-  const filmPlanLimit = analyzePromptMaxChars(scriptMode)
-  const temHash = !!narracaoDoPlano && filmPlanEdit?.some(c => /#[\p{L}\p{N}_#]/u.test(c.texto))
-  const filmPlanEditInvalid = filmPlanEdit !== null && (temHash || filmPlanEdit.length !== filmPlan.length || filmPlanEdit.some((row, i) => !row.texto.trim() ||
-    /\[\s*pexels\b/i.test(row.texto) || (row.visual.trim() !== filmPlanEditOrigin.current?.visuals[i] && !visualCueValues([row.visual]))) ||
-    filmPlanEdit.reduce((length, row, i) => length + row.texto.trim().length - filmPlan[i].texto.length, filmPlanSource.length) > filmPlanLimit)
-
   useEffect(() => {
     if (!showFilmPlan || filmPlanLanguage === 'en' || restoredReview) return
     const controller = new AbortController()
