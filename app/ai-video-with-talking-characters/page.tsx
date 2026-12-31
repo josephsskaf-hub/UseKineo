@@ -13,7 +13,7 @@ const COST = creditCostForDuration('cinematic_ai', true, 15)
 const EXAMPLE = 'A tired gray cat and a cheeky brown mouse argue about who pays the rent this month.'
 const IDEAS = [
   'A fox and an owl argue about who gets the night shift.',
-  'A toaster and a kettle blame each other for waking everyone up.',
+  'A toaster and a kettle argue about who woke everyone up.',
   'A penguin asks a fridge why it feels so warm inside.',
 ]
 
