@@ -151,7 +151,7 @@ function checagens({ P, I }, rotaSrc) {
   ok(P.SCENE_DESCRIPTION_RULE.includes('NEVER narrate stage directions'), 'C4b SCENE_DESCRIPTION_RULE inclui trava anti-rubrica')
   ok(!P.semPreambuloDeChat(briefEmbrulhado).startsWith('Condense this whole story'), 'C4c semPreambuloDeChat desembrulha moldura de condensar para temaDoEscritor')
   ok(P.leuADescricaoEmVozAlta(NARRACAO_REAL_0512_1029, 'unrelated short description') === true, 'C4d leuADescricaoEmVozAlta pega rubrica na fala mesmo parafraseada')
-  ok(rotaSrc.includes('detectPastedScript(topic)') && rotaSrc.includes('PRODUCTION_BRIEF_RULE') && rotaSrc.includes('semPreambuloDeChat(topic)') && rotaSrc.includes('leuADescricaoEmVozAlta(t, topic)'), 'C4e rota já consome todas as exportações sem alteração de linha')
+  ok(rotaSrc.includes('detectPastedScript(bordas3012?.fala ?? topic, !!bordas3012)') && rotaSrc.includes('PRODUCTION_BRIEF_RULE') && rotaSrc.includes('semPreambuloDeChat(topic)') && rotaSrc.includes('leuADescricaoEmVozAlta(t, topic)'), 'C4e rota já consome todas as exportações sem alteração de linha')
 
   return f
 }

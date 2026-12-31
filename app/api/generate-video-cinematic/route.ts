@@ -188,6 +188,8 @@ import { CARTOON_DUAS_PORTAS_0612, CARTOON_TIPO_POR_ID_0612, filtrarQuadrosRepro
 import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerprintSuffix, formatoComEstrela, fichaDaEstrela, planoDaEstrela, promptRetratoEstrela, relatoDaEstrela, motorDaEstrela, ESTRELA_VERSION } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
+import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
+import { guardaDaFala3012 } from '@/lib/create/guardaDaFala3012'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { narracaoAtiva2912, ritmo2912, vozIngles2912 } from '@/lib/create/ritmoNarracao2912'
 import { checarDuracao, checarFalaDoFilmeCurto, supportedDurationsFor, mensagemDaRecusaDeDuracao, scriptTooLongForShortFilmMessage } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
@@ -1881,7 +1883,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // user's own clips.
     // KINEO-VERBATIM-SEM-MARCADOR-2026-08-24: `script_mode` ('verbatim'|'ai')
     // e `dry_run` (validador de $0, só contas do fundador) entram no contrato.
-    let body: { como_cliente?: unknown; cena_inteira?: unknown; studio_order?: unknown; reduced_from?: unknown; look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
+    let body: { revisao_3012?: unknown; custo_3012?: unknown; segundos_3012?: unknown; como_cliente?: unknown; cena_inteira?: unknown; studio_order?: unknown; reduced_from?: unknown; look?: unknown; generationId?: string; prompt?: string; duration?: number; allow_shorter_duration?: boolean; engine?: string; language?: string; vertical?: string; characterId?: string; script_mode?: string; k4_personagem_fixo?: boolean; k4_reference_plan?: unknown; k4_gratis_ensaio?: boolean; /* KINEO-K4-GRATIS-20S-1711 — só isDryRunAccount: o filme grátis do Kling 4 com teto de 20 s neste pedido */ dry_run?: boolean | 'stills'; /* KINEO-BANCO-PROVA-2710 — 'stills' = o banco de pedidos-prova (para no still, só conta do ensaio) */ brollScenes?: Array<{ sceneNumber?: number; brollPrompt?: string; shotType?: string; negativePrompt?: string; userFootageUrl?: string }>; globalStyle?: { mood?: string; lighting?: string; cameraStyle?: string }; /* KINEO-K4-SUJEITO-0111 — a ideia de onde o roteiro estruturado pelo cliente nasceu (só o sujeito obrigatório do Kling 4 lê) */ original_idea?: string }
     try {
       body = await req.json()
     } catch {
@@ -2423,7 +2425,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     }
     const perguntaDaFala2412: { razao: unknown } = { razao: null } // KINEO-DIALOGO-VIRA-FALA-2412 — o motivo do escritor, quando a tela pediu para ser avisada
     tempos2912.fim('regras')
-    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    const revisado3012 = duration > 15 && !faladoPedido2511 && !body.allow_shorter_duration &&
+      !/kling|hollywood/i.test(String(body.engine)) && (body.revisao_3012 === 'colado' || body.revisao_3012 === 'nosso')
+    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: revisado3012 ? 'verbatim' : body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, aspect: aspectRequested, ...(duration > 15 && typeof body.cena_inteira === 'boolean' ? { cena_inteira: body.cena_inteira } : {}), language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
     else if (julgar2912) { // PORTA-DO-FILME-2912 — a recusa pelo conteúdo chega à pessoa; antes a rota seguia com o texto cru
       const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)
@@ -2462,6 +2466,8 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
     const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
+    if (revisado3012 && body.revisao_3012 === 'colado' && !parsedScript.hasMarkers)
+      parsedScript.narration = falaColada3012(prompt)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     if (typeof recadosNaFala2712 === 'function') { // KINEO-FALA-LIMPA-2712 — quantos recados ao editor o parser tirou da voz: só números
       const recados2712 = recadosNaFala2712(prompt)
@@ -2533,7 +2539,26 @@ ${prompt}`) } catch { return null } })()
     // doce…" como fala, 25cr). Vira modo IA: o escritor recebe o brief inteiro.
     const briefDetected = userSaysVerbatim && !parsedScript.hasMarkers && looksLikeBrief(prompt)
     if (briefDetected) await writeServerEvent({ name: 'brief_detected_ai_mode', userId: user.id, path: '/api/generate-video-cinematic', metadata: { prompt_length: prompt.length, engine: body.engine ?? 'seedance' } })
-    const verbatim = (parsedScript.hasMarkers && parsedScript.segments.length > 0) || (userSaysVerbatim && !briefDetected)
+    const verbatim = (parsedScript.hasMarkers && parsedScript.segments.length > 0) || (userSaysVerbatim && !briefDetected) || revisado3012
+    // The approved narration is immutable. Adjust real TTS speed only, before claim/debit.
+    const medida3012 = revisado3012 ? guardaDaFala3012({
+      fala: parsedScript.narration, segundos: duration, rate: narrationRate,
+      opcoes: supportedDurationsFor(body.engine ?? null), persona: classicPersona?.defaultSpeed,
+      blocos: body.engine === 'seedance' && body.revisao_3012 === 'colado' && aspectRequested === '9:16',
+    }, true) : null
+    if (medida3012) {
+      const { motivo, palavras, piso, ritmo } = medida3012
+      if (motivo) return NextResponse.json({
+        reason: 'revisao_3012', motivo, palavras, piso, charged: false,
+        wordsPerSecond: ritmo.wordsPerSecond, speechSeconds: medida3012.fit.speech, missingWords: medida3012.fit.missingWords,
+        error: motivo === 'curto' ? 'The voice is too short for the confirmed duration. Nothing was charged.'
+          : 'The voice would cut off the ending at the confirmed duration. Nothing was charged.',
+      }, { status: 422 })
+      if (ritmo.speed !== narrationRate.speed) {
+        parsedScript.speed = ritmo.speed
+        Object.assign(narrationRate, ritmo)
+      }
+    }
     // Recalcular com a fala efetivamente recebida. O sinal da tela sozinho nunca autoriza a exceção.
     const pronta2912 = (body as { narracao_pronta_2912?: unknown }).narracao_pronta_2912 === true &&
       userSaysVerbatim && verbatim && (parsedScript.hasMarkers || parsedScript.speed == null) && !faladoPedido2511 && narracaoAtiva2912(contaDaCasaExata2511(user.email)) &&
@@ -3052,6 +3077,10 @@ ${prompt}`) } catch { return null } })()
     const episodio2612 = await episodioDaTemporada2612(bancoDaTemporada2612(), user.id, body as Record<string, unknown>, generationId, idDaRetomada2612)
     if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
     const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
+    if (medida3012 && !episodioPago2612 && (body.custo_3012 !== cost || body.segundos_3012 !== duration)) {
+      return NextResponse.json({ reason: 'revisao_3012', motivo: 'preco', palavras: medida3012.palavras, piso: medida3012.piso,
+        error: 'The price or duration changed. Review the film again. Nothing was charged.', charged: false }, { status: 422 })
+    }
     if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
     if (episodioPago2612) regraDoCredito = 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — a temporada é vendida e reservada pela tabela por filme, seja qual for a regra da conta: o episódio sai assinado por ela, senão a montagem confere 18 por 30 e recusa
     // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.

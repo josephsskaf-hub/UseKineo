@@ -335,11 +335,13 @@ console.log('== D. os outros caminhos ==')
     const leitura = trecho(codigo, '  useEffect(() => {', '  const vaiPoderComecar = ')
     const guarda = '    if (restoredReview) return\n'
     return leitura.includes('    const conta = currentUserIdRef.current\n' + guarda) && hash(leitura.replace(guarda, '')) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
-      hash(codigo.replace(leitura, '')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7'
+      codigo.includes('mexendo: !!origemColada || filmPlanEdit !== null') &&
+      hash(codigo.replace(leitura, '').replace('mexendo: !!origemColada || ', 'mexendo: ')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7'
   }
-  checa('D2b primeiro filme e temporizador de 176f205b6, só pré-análise na revisão', intacto(primeiro))
+  checa('D2b primeiro filme e temporizador de 176f205b6, com pré-análise e bloqueio da prosa colada', intacto(primeiro))
   checa('D2c disparo no efeito e remoção da guarda são detectados', !intacto(primeiro.replace('const tarefa =', 'void handleConfirmScript(); const tarefa =')) &&
     !intacto(primeiro.replace('if (restoredReview) return', '')) &&
+    !intacto(primeiro.replace('!!origemColada || ', '')) &&
     !intacto(primeiro.replace('if (!comecaSozinho) return', '')))
   checa('D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)', !/activation_autostart_held_for_click|confirmarPrimeiroFilme|activationAguardandoClique/.test(GC))
 

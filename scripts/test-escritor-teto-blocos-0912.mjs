@@ -154,18 +154,23 @@ function checar(r, verbose) {
   t(JSON.stringify(r.n1) === '[]', 'N1 rótulos de seção, deixas [Pexels] e nome no início de frase não contam como novos')
   t(JSON.stringify(r.n2) === '["Oslo","2001"]', 'N2 nome e número novos são listados')
   const tb = (x) => x.escrito?.teto_em_blocos_0912
+  // 30/12: descarta a versão ruim, mas o original de 110 palavras também precisa caber.
+  const originalAparado = x => x.status === 200 && x.escrito.words <= tb(x).teto &&
+    x.escrito.fits === (x.escrito.words >= tb(x).piso) && x.script.includes(PAYOFF) &&
+    x.script.replace(/\[[^\]]*\]/g, '').split(/[.?!\n]/).every(f =>
+      LONGO.replace(/\[[^\]]*\]/g, '').includes(f.trim()))
   t(r.b1.status === 200 && r.b1.condensacoes === 1 && r.b1.script === CABE && tb(r.b1)?.adotada === true && tb(r.b1)?.motivo === 'condensada_cabe' && tb(r.b1)?.antes >= 108 && tb(r.b1)?.depois <= tb(r.b1)?.teto && tb(r.b1)?.depois >= tb(r.b1)?.piso, 'B1 rota 30 s em blocos, 110 palavras: UMA condensação, sai a que cabe em [piso, teto], rastro no script_written')
   t(tb(r.b1)?.teto >= 80 && tb(r.b1)?.teto <= 86 && tb(r.b1)?.piso >= 78 && tb(r.b1)?.piso <= tb(r.b1)?.teto, 'B1 piso e teto são os da régua calibrada de 30 s (~81–83)')
-  t(r.b2.condensacoes === 1 && r.b2.script === LONGO && tb(r.b2)?.motivo === 'acima_do_teto', 'B2 [revisor] a condensada ainda passa do teto: sai a de antes')
-  t(r.b3.condensacoes === 1 && r.b3.script === LONGO && tb(r.b3)?.adotada === false, 'B3 a condensada é mais longa: sai a de antes')
-  t(r.b4.condensacoes === 1 && r.b4.script === LONGO && tb(r.b4)?.adotada === false && tb(r.b4)?.motivo === 'nao_serviu', 'B4 a condensada perde a revelação do PAYOFF: sai a de antes (íntegra vence)')
+  t(r.b2.condensacoes === 1 && originalAparado(r.b2) && tb(r.b2)?.motivo === 'acima_do_teto', 'B2 [revisor] a condensada ainda passa do teto: sai a primeira aparada')
+  t(r.b3.condensacoes === 1 && originalAparado(r.b3) && tb(r.b3)?.adotada === false, 'B3 a condensada é mais longa: sai a primeira aparada')
+  t(r.b4.condensacoes === 1 && originalAparado(r.b4) && tb(r.b4)?.adotada === false && tb(r.b4)?.motivo === 'nao_serviu', 'B4 a condensada perde a revelação do PAYOFF: sai a primeira aparada (íntegra vence)')
   t(r.b5.condensacoes === 0 && r.b5.script === CABE && tb(r.b5)?.motivo === 'cabe', 'B5 dentro do teto: nenhuma chamada a mais')
   t(r.b6.condensacoes === 0 && r.b6.script === LONGO && tb(r.b6) === undefined, 'B6 90 s (não vai em blocos): nada muda, sem rastro')
   t(r.b7.condensacoes === 0 && r.b7.script === LONGO && tb(r.b7) === undefined, 'B7 outro motor (cinematic_veo) a 30 s: nada muda, sem rastro')
   t(r.b8.condensacoes === 0 && r.b8.script === LONGO && tb(r.b8) === undefined, 'B8 conta que não vai em blocos (grátis, fora da casa) a 30 s: nada muda')
-  t(r.b9.condensacoes === 1 && r.b9.script === LONGO && tb(r.b9)?.motivo === 'abaixo_do_piso', 'B9 [revisor] rota: condensada abaixo do piso, sai a de antes')
-  t(r.b10.condensacoes === 1 && r.b10.script === LONGO && tb(r.b10)?.motivo === 'nome_ou_numero_novo', 'B10 [revisor] rota: condensada com nome novo, sai a de antes')
-  t(r.b11.condensacoes === 1 && r.b11.script === LONGO && tb(r.b11)?.motivo === 'nome_ou_numero_novo', 'B11 [revisor] rota: condensada com número novo, sai a de antes')
+  t(r.b9.condensacoes === 1 && originalAparado(r.b9) && tb(r.b9)?.motivo === 'abaixo_do_piso', 'B9 [revisor] rota: condensada abaixo do piso, sai a primeira aparada')
+  t(r.b10.condensacoes === 1 && originalAparado(r.b10) && tb(r.b10)?.motivo === 'nome_ou_numero_novo', 'B10 [revisor] rota: condensada com nome novo, sai a primeira aparada')
+  t(r.b11.condensacoes === 1 && originalAparado(r.b11) && tb(r.b11)?.motivo === 'nome_ou_numero_novo', 'B11 [revisor] rota: condensada com número novo, sai a primeira aparada')
   return c.every(Boolean)
 }
 
@@ -180,9 +185,9 @@ for (const [duration,engine,wanted] of [[15,'cinematic_ai',true],[35,'cinematic_
 
 const muta = (rel, de, para) => { const s = fonte(rel); if (s.split(de).length !== 2) throw new Error('âncora do mutante ausente/ambígua: ' + de.slice(0, 80)); return s.replace(de, para) }
 const MUTANTES = [
-  ['a rota não condensa', 'route', '    if (faixaEmBlocos0912) {\n      const inteiro0912 = script', '    if (false) {\n      const inteiro0912 = script'],
-  ['o teto da rota não é o da régua', 'route', '        teto: faixaEmBlocos0912.max,', '        teto: faixaEmBlocos0912.max + 500,'],
-  ['o piso da rota não é o da régua', 'route', '        piso: faixaEmBlocos0912.min,', '        piso: faixaEmBlocos0912.min - 500,'],
+  ['a rota não condensa', 'route', '    if (faixaNossa) {\n      const inteiro0912 = script', '    if (false) {\n      const inteiro0912 = script'],
+  ['o teto da rota não é o da régua', 'route', '        teto: faixaNossa.max,', '        teto: faixaNossa.max + 500,'],
+  ['o piso da rota não é o da régua', 'route', '        piso: faixaNossa.min,', '        piso: faixaNossa.min - 500,'],
   ['a rota não confere a integridade', 'route', '        integra: (t) => !looksLikeModelRefusal(t) &&', '        integra: (t) => true || !looksLikeModelRefusal(t) &&'],
   ['a rota não confere a revelação', 'route', ' && aparaGuardaARevelacao(inteiro0912, t) && !finalFracoDoRoteiro(t),', ' && !finalFracoDoRoteiro(t),'],
   ['a rota não adota a condensada', 'route', '      script = r0912.script\n', '      void r0912.script\n'],

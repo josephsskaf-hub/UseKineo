@@ -33,7 +33,7 @@
 // palavras-alvo = (imagem útil − 1,2 s) × taxa; teto = (imagem útil − 0,5 s) × taxa. Toda conta mora aqui: a rota (escritor, ensaio,
 // recusa do roteiro literal longo) e a montagem (escalador) chamam estas funções.
 
-import { duracoesDosBlocosOmni0612 } from '@/lib/cinematic/omniMultiBloco0612'
+import { duracoesDosBlocosOmni0612 } from '@/lib/cinematic/duracoesDosBlocos0612'
 
 export type ModoReguaMultiBloco0912 = 'public' | 'off'
 export const REGUA_MULTIBLOCO_0912: ModoReguaMultiBloco0912 = 'public'

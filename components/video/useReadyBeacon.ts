@@ -67,7 +67,7 @@ function ouvirInteracao() {
 }
 
 type CtxDeAudio = typeof AudioContext
-function tocarSomDePronto() {
+export function tocarSomDePronto() {
   try {
     const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }) : null
     if (!podeTocarSom({ hasBeenActive: nav?.userActivation?.hasBeenActive ?? null, marcouInteracao })) return

@@ -90,7 +90,7 @@ equal(verbatimOpeningLine('<b>Create</b> a short'), '<b>Create</b> a short', 'de
 const client = read('app/(dashboard)/generate/GenerateClient.tsx')
 const iAnalyze = client.indexOf('async function handleAnalyze(')
 ok(iAnalyze > 0, 'handleAnalyze existe')
-const iLeitura = client.indexOf('const leituraColada = readPastedDirectives(expandBaseRef.current, opcoesDeDuracao.map((o) => o.value))', iAnalyze)
+const iLeitura = client.indexOf('const leituraColada = readPastedDirectives(textoRevisado3012 ? \'\' : expandBaseRef.current, opcoesDeDuracao.map((o) => o.value))', iAnalyze)
 ok(iLeitura > iAnalyze, 'o detector da analise (readPastedDirectives) roda dentro de handleAnalyze')
 const iChecagem = client.indexOf('const baseChecagem = expandBaseRef.current', iLeitura)
 ok(iChecagem > iLeitura, 'o espelho verbatim vem depois do detector')
@@ -106,7 +106,7 @@ ok(predicado.includes("scriptMode === 'verbatim'"), `o predicado le scriptMode =
 
 // tabela-verdade: o predicado e uma funcao de (looksPasted, scriptMode) e so e
 // verdadeiro no cruzamento colado × verbatim.
-const avalia = new Function('leituraColada', 'scriptMode', `return Boolean(${predicado})`)
+const avalia = new Function('leituraColada', 'scriptMode', 'textoRevisado3012', `return Boolean(${predicado})`)
 const tabela = [
   [true, 'verbatim', true],
   [true, 'ai', false],
@@ -114,7 +114,8 @@ const tabela = [
   [false, 'ai', false],
 ]
 for (const [looksPasted, modo, esperado] of tabela) {
-  equal(avalia({ looksPasted }, modo), esperado, `predicado(looksPasted=${looksPasted}, scriptMode=${modo}) === ${esperado}`)
+  equal(avalia({ looksPasted }, modo, true), false, 'revisão aprovada não dispara o aviso')
+  equal(avalia({ looksPasted }, modo, false), esperado, `predicado(looksPasted=${looksPasted}, scriptMode=${modo}) === ${esperado}`)
 }
 
 // o aviso NAO pode estar dentro de `if (directives.length > 0)`: a ordem
@@ -143,9 +144,10 @@ ok(!corpoIf.includes("setScriptMode('ai')"), 'a analise NAO troca o modo sozinha
 // ROTEIRO-LONGO-2312: o clique do aviso manda scriptModeOverride 'verbatim' antes de o estado da tela mudar; o espelho mede esse texto também.
 const espelho = client.slice(iChecagem, iChecagem + 260).match(/^const baseChecagem = expandBaseRef\.current\n\s*if \((.+)\) \{\n/)
 ok(espelho, 'espelho de roteiro longo intacto: mede o texto que a pessoa mandou, sem passo no meio')
-const mede = new Function('scriptMode', 'opts', 'baseChecagem', `return Boolean(${espelho[1]})`)
+const mede = new Function('scriptMode', 'opts', 'baseChecagem', 'textoRevisado3012', `return Boolean(${espelho[1]})`)
 for (const [modo, override, texto, esperado] of [['verbatim', undefined, 'x', true], ['ai', 'verbatim', 'x', true], ['ai', undefined, 'x', false], ['ai', 'ai', 'x', false], ['verbatim', undefined, '', false]]) {
-  equal(mede(modo, { scriptModeOverride: override }, texto), esperado, `espelho(${modo}, ${override}, ${texto ? 'texto' : 'vazio'}) === ${esperado}`)
+  equal(mede(modo, { scriptModeOverride: override }, texto, true), false, 'revisão já mediu o texto')
+  equal(mede(modo, { scriptModeOverride: override }, texto, false), esperado, `espelho(${modo}, ${override}, ${texto ? 'texto' : 'vazio'}) === ${esperado}`)
 }
 ok(client.includes('JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode })'), '/api/analyze-idea recebe o scriptMode como antes')
 

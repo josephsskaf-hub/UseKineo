@@ -388,7 +388,12 @@ import {
   normalizarIdeia,
   type IdeiaNaFila,
 } from '@/lib/proximoEpisodioFila'
-import useReadyBeacon from '@/components/video/useReadyBeacon'
+import { falaColada3012 } from '@/lib/create/palavrasDaPessoa3012'
+import { guardaDaFala3012, alarme3012 } from '@/lib/create/guardaDaFala3012'
+import { custoNoBotao } from '@/lib/create/motorOpcional'
+import { fitStats, fitsConfirmation, samePlan, savePendingFit, readPendingFit, type WrittenPlan, type ConfirmedPlan, type PendingFit } from '@/lib/scriptAutofit3012'
+import { narrationWordCount } from '@/lib/textLanguage'
+import useReadyBeacon, { tocarSomDePronto } from '@/components/video/useReadyBeacon'
 import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
@@ -575,7 +580,7 @@ type Phase =
   | 'idle'
   | 'scripting'     // generate-script is running (auto-structure step)
   | 'script_preview' // structured script ready — user reviews before generating
-  | 'script_completion' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — neutral review, no render until click
+  | 'script_completion' // Roteiro da pessoa espera clique. O nosso exige plano confirmado e preço preservado.
   | 'analyzing'
   | 'options'
   | 'generating'    // Runway producing clips (or fal.ai submission)
@@ -2294,6 +2299,7 @@ export default function GenerateClient({
     suggestedDuration: number
     missingWords: number
     targetSeconds: number
+    pendingFit?: PendingFit
     /** KINEO-REGUA-DO-PORTAO-0812 — régua (pal/s) que o portão do servidor usou na recusa; a expansão mede com ela. */
     gateWordsPerSecond?: number
   } | null>(null)
@@ -2433,7 +2439,14 @@ export default function GenerateClient({
   /** Roteiro completo escrito pela IA, esperando leitura e consentimento. */
   const [authoredScript, setAuthoredScript] = useState<string | null>(null)
   const [authoring, setAuthoring] = useState(false)
-  const approvedCompletionRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — armed only by review's Generate click
+  const [falhaRevisao3012, setFalhaRevisao3012] = useState<string | null>(null)
+  const aprovacao3012 = useRef<{ script: string; seconds: number; cost: number; engine: string; language: string; colado: boolean } | null>(null)
+  const writtenPlan = useRef<WrittenPlan | null>(null)
+  const confirmedPlan = useRef<ConfirmedPlan | null>(null)
+  const autoFilm = useRef<{ pending: PendingFit; text: string } | null>(null)
+  const expandedReady = useRef<string | null>(null)
+  const waitAlert = useRef<object | null>(null)
+  const approvedCompletionRef = useRef(false) // A revisão precisa ter sido confirmada antes de prosseguir.
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
   const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; plano?: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
   const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration; recusada?: boolean } | null>(null) // FALA-GRATIS-ANTES-2312
@@ -2879,7 +2892,7 @@ export default function GenerateClient({
   const structuredScriptRef = useRef<string | null>(null)
   // KINEO-K4-SUJEITO-0111 — a ideia que a pessoa digitou e o roteiro que o /api/generate-script escreveu a partir DELA. Vai ao servidor
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
-  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
+  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; palavras3012?: boolean; postagem?: string; inteira?: string; fora?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
 
   const [restoredPreview, setRestoredPreview] = useState<{ prompt: string; style?: PreviewStyle }>(() => ({ prompt: initialPrompt, style: previewStyle(searchParams.get('preview_style')) }))
   function resumedStyle(text: string) {
@@ -3177,6 +3190,18 @@ export default function GenerateClient({
           setPrompt(cleanScriptPreview(filmReturn.script))
           setPhase('script_preview')
         } else {
+          const pending = initialUserId && readPendingFit(requestId, initialUserId, filmReturn.generation)
+          if (pending && pending.plan.seconds === filmReturn.duration && filmReturn.scriptMode === 'ai') {
+            structuredScriptRef.current = expandBaseRef.current = pending.plan.script
+            setPrompt(cleanScriptPreview(pending.plan.script))
+            setScriptMode('ai')
+            setScriptTooShort({ message: '', speechSeconds: pending.speech, missingWords: pending.missing,
+              targetSeconds: pending.plan.seconds, suggestedDuration: largestFittingDuration(pending.speech) ?? 0,
+              gateWordsPerSecond: pending.rate, pendingFit: pending })
+            setPhase('script_completion')
+            setActiveRenderRestoreResolved(true)
+            return
+          }
           resumedRenderRef.current = true
           composeStartedRef.current = true
           falUsedRef.current = true
@@ -5243,7 +5268,7 @@ export default function GenerateClient({
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
   // Only the server can advance this generation to a verified cut.
   useEffect(() => {
-    if (!submitted || !requestId || generationId !== submitted.generation ||
+    if (scriptTooShort?.pendingFit || !submitted || !requestId || generationId !== submitted.generation ||
         phase !== 'fal_polling') return
     const { generation: id, started } = submitted
     let stopped = false
@@ -8177,6 +8202,8 @@ export default function GenerateClient({
     // ═══ KINEO-350-RODADAS-POR-BASE ═══════════════════════════════════════
     // O teto é por (base imutável, duração). A base é o que a PESSOA escreveu:
     // expandBaseRef só muda quando ela aceita um texto ou digita outra coisa.
+    const attempt = generationAttemptRef.current
+    const revision = scriptTooShort.pendingFit && editorRevisionRef.current
     const base = expandBaseRef.current || structuredScriptRef.current || prompt
     const chave = attemptKey(base, scriptTooShort.targetSeconds)
     if (expandRoundsRef.current.key !== chave) expandRoundsRef.current = { key: chave, used: 0 }
@@ -8207,6 +8234,7 @@ export default function GenerateClient({
           script: expandCandidateRef.current ?? structuredScriptRef.current ?? prompt,
           // O teto de crescimento é SEMPRE medido contra o que a pessoa escreveu.
           baseScript: base,
+          ...(scriptTooShort.pendingFit ? { writerMinWords: scriptTooShort.pendingFit.plan.min, writerMaxWords: scriptTooShort.pendingFit.plan.max } : {}),
           targetSeconds: scriptTooShort.targetSeconds,
           // KINEO-REGUA-UNICA-2026-09-14 — a expansão mede na régua do motor escolhido
           engine: quality,
@@ -8217,6 +8245,7 @@ export default function GenerateClient({
         }),
       })
       const data = await res.json().catch(() => ({}))
+      if (attempt !== generationAttemptRef.current || (scriptTooShort.pendingFit && (editorDetachedRef.current || revision !== editorRevisionRef.current))) return
 
       // ── 401: é autenticação, não roteiro. Segue o fluxo de login. ────────
       if (res.status === 401) {
@@ -8264,6 +8293,11 @@ export default function GenerateClient({
       // `still_short` lá embaixo (porque `expanded` vem false), e a tela dizia
       // que o roteiro não enchia bem na hora em que o servidor dizia que enche.
       if (data?.outcome === 'already_fits') {
+        if (scriptTooShort.pendingFit) {
+          setExpandState({ kind: 'transient_failure', canRetry: true, retryOp: 'expand',
+            message: capacityLocale === 'pt' ? 'Revise a narração antes de filmar.' : 'Review the narration before filming.' })
+          return
+        }
         setExpandState(null)
         setExpandedScript(null); setExpandedIsRewrite(false)
         setExpandedDurationAdjustment(null)
@@ -8461,6 +8495,8 @@ export default function GenerateClient({
       }
       expandCandidateRef.current = null
       setExpandState(null)
+      if (scriptTooShort.pendingFit) expandedReady.current = res.ok && data.outcome === 'expanded_ready' && data.stillShort === false &&
+        data.autofitDown === false && data.effectiveDuration === scriptTooShort.targetSeconds ? data.script : null
       setExpandedScript(data.script)
       const effectiveDuration = Number(data?.effectiveDuration)
       setExpandedDurationAdjustment(
@@ -8492,6 +8528,21 @@ export default function GenerateClient({
 
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — completing narration is preparation, not a failed film.
   function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) {
+    // O envio automático já consumiu a confirmação. Uma nova recusa fica para a pessoa.
+    if (scriptMode === 'verbatim' && structuredScriptRef.current && phase === 'options') autoFilm.current = null
+    const plan = scriptMode === 'ai' && duration > 15 ? confirmedPlan.current : null
+    if (plan) {
+      confirmedPlan.current = null
+      expandedReady.current = null
+    }
+    const pendingFit = plan && samePlan(plan, currentPlan())
+      ? { plan, generation: newGenerationAttemptId(), speech: speechSeconds, missing: missingWords, rate: gateWordsPerSecond, started: Date.now() }
+      : undefined
+    if (pendingFit) {
+      expandBaseRef.current = pendingFit.plan.script
+      expandCandidateRef.current = null
+      savePendingFit(requestId, pendingFit)
+    }
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     completionClickRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — one approval per review
@@ -8504,7 +8555,7 @@ export default function GenerateClient({
     setExpandedDurationAdjustment(null)
     setAuthoredScript(null)
     setAuthoredStillShort(null)
-    setScriptTooShort({ message: '', speechSeconds, missingWords, targetSeconds: duration, suggestedDuration: largestFittingDuration(speechSeconds) ?? 0, ...(typeof gateWordsPerSecond === 'number' && Number.isFinite(gateWordsPerSecond) ? { gateWordsPerSecond } : {}) }) // KINEO-REGUA-DO-PORTAO-0812
+    setScriptTooShort({ pendingFit, message: '', speechSeconds, missingWords, targetSeconds: duration, suggestedDuration: largestFittingDuration(speechSeconds) ?? 0, ...(typeof gateWordsPerSecond === 'number' && Number.isFinite(gateWordsPerSecond) ? { gateWordsPerSecond } : {}) }) // KINEO-REGUA-DO-PORTAO-0812
     setPhase('script_completion')
     if (speechSeconds <= 12) {
       void trackEvent('script_authoring_auto_started', { speech_seconds: speechSeconds, target_seconds: duration, engine: mode === 'cinematic_ai' ? aiEngine : 'fast' })
@@ -8596,6 +8647,8 @@ export default function GenerateClient({
         min_words: data?.minWords ?? null,
         target_seconds: data?.targetSeconds ?? null,
       })
+      if (autoAlvo && scriptMode === 'ai' && data.outcome === 'authored_ready' &&
+          data.fits === true && data.targetSeconds === duration) expandedReady.current = data.script.trim()
       setAuthoredScript(data.script.trim())
     } catch (error) {
       if (staleIdea()) return
@@ -8616,6 +8669,10 @@ export default function GenerateClient({
    * uma ANÁLISE NOVA começa do zero (rodadas zeradas, guard aplicado de novo).
    * Nada foi renderizado nem debitado até este clique.
    */
+  function modoDaConclusao3012(segundos: number): 'ai' | 'verbatim' {
+    return segundos > 15 && mode === 'cinematic_ai' && aiEngine !== 'kling' &&
+      aiEngine !== 'hollywood' && voiceMode !== 'characters' ? 'ai' : 'verbatim'
+  }
   function acceptAuthoredScript() {
     if (!authoredScript?.trim() || isStandaloneHttpUrl(authoredScript) || completionClickRef.current) return // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     completionClickRef.current = true // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -8639,8 +8696,9 @@ export default function GenerateClient({
     setError(null)
     setPhase('idle')
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — the single Generate click approves the visible script, then refreshes its plan.
-    setScriptMode('verbatim')
-    void handleAnalyze(aceito, { skipPreview: true, scriptModeOverride: 'verbatim', completionApproved: true })
+    const modo = modoDaConclusao3012(duration)
+    setScriptMode(modo)
+    void handleAnalyze(aceito, { skipPreview: true, scriptModeOverride: modo, completionApproved: true })
   }
 
   // ═══ KINEO-AUTO-COMPLETAR-2026-08-25 (decisão do fundador, caso do cliente
@@ -8655,6 +8713,12 @@ export default function GenerateClient({
   const autoExpandFiredRef = useRef<object | null>(null)
   useEffect(() => {
     if (!scriptTooShort || expandedScript || expanding) return
+    if (scriptTooShort.pendingFit && scriptTooShort.speechSeconds <= 12 && !authoring &&
+        !authoredScript && !expandState && autoExpandFiredRef.current !== scriptTooShort) {
+      autoExpandFiredRef.current = scriptTooShort
+      void handleWriteFullScript(scriptTooShort)
+      return
+    }
     if (scriptTooShort.speechSeconds <= 12 || authoring) return // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — authoring already runs; no competing expansion
     if (autoExpandFiredRef.current === scriptTooShort) return
     // KINEO-P0A-SEM-LOOP-2026-08-26 — trava dupla contra o loop do
@@ -8681,10 +8745,69 @@ export default function GenerateClient({
   }, [scriptTooShort])
 
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — offer means a ready script is visibly reviewable, not a render.
+  function currentPlan() {
+    return { owner: currentUserIdRef.current ?? '', attempt: generationAttemptRef.current ?? '',
+      script: structuredScriptRef.current ?? '', engine: planEngine(), seconds: duration, mode: scriptMode, language }
+  }
+
+  function planEngine() {
+    return mode === 'cinematic_ai' ? writerEngine + '/' + aiEngine : writerEngine
+  }
+  function priceMatches(plan: ConfirmedPlan, text: string) {
+    return plan.cost === selectedCost && plan.hd === hd1080NoFilme(duration, text) &&
+      plan.engine === planEngine() && plan.language === language && plan.seconds === duration &&
+      plan.owner === currentUserIdRef.current && !outOfCredits()
+  }
+
+  useEffect(() => {
+    if (phase !== 'script_completion' || !scriptTooShort || expanding || authoring) return
+    const ready = !expandState && (expandedScript || authoredScript)
+    if (!ready && !expandState && !authoredStillShort) return
+    if (waitAlert.current === scriptTooShort || completionClickRef.current) return
+    waitAlert.current = scriptTooShort
+    const pending = scriptTooShort.pendingFit
+    if (pending) {
+      const { plan } = pending
+      const text = ready || ''
+      const words = (s: string) => narrationWordCount(parseUserScript(s).narration, language)
+      const after = words(text)
+      const proceed = !!text && samePlan(plan, currentPlan()) && !editorDetachedRef.current &&
+        text === expandedReady.current && !expandedIsRewrite && !isStandaloneHttpUrl(text) &&
+        priceMatches(plan, text) && fitsConfirmation(plan, { cost: selectedCost, hd: hd1080NoFilme(duration, text),
+          words: after, seconds: duration, adjusted: !!expandedDurationAdjustment, tooLong: !!medirRoteiro(text, duration) })
+      if (proceed) {
+        // The new analysis owns the single approved dispatch.
+        completionClickRef.current = true
+        autoFilm.current = { pending, text }
+        // O clique do Studio já foi consumido, inclusive se a aba acabou de recarregar.
+        confirmouNaRevisaoRef.current = 0
+        studioOneClickFiredRef.current = true
+        studioAutoFirePendingRef.current = false
+        duracaoConfirmadaRef.current = duration
+        structuredScriptRef.current = text
+        if (planoConfirmadoRef.current?.roteiro === plan.script) planoConfirmadoRef.current.roteiro = text
+        setPrompt(text)
+        const modo = modoDaConclusao3012(duration)
+        setScriptMode(modo)
+        setScriptTooShort(null)
+        setExpandedScript(null)
+        setPhase('analyzing')
+        void handleAnalyze(text, { afterExpandAccept: true, skipPreview: true, scriptModeOverride: modo,
+          completionApproved: true, fixarDuracao: true, targetSeconds: duration, autoGeneration: pending.generation })
+        return
+      }
+      savePendingFit(requestId, null)
+      void trackEvent('script_autofit_3012', { stage: 'completion', ...fitStats(words(plan.script), after, plan, plan.seconds, false) })
+    }
+    if (pending && samePlan(pending.plan, currentPlan()) && !editorDetachedRef.current) {
+      pararRevisao3012(priceMatches(pending.plan, ready || pending.plan.script) ? 'expansao' : 'preco',
+        false, pending.plan.script)
+    }
+  }, [phase, scriptTooShort, expanding, authoring, expandedScript, authoredScript, expandState, authoredStillShort, expandedDurationAdjustment])
   const completionOfferedRef = useRef<object | null>(null)
   useEffect(() => {
     const ready = authoredStillShort ? null : authoredScript ?? (expandState ? null : expandedScript)
-    if (phase !== 'script_completion' || !scriptTooShort || !ready || completionOfferedRef.current === scriptTooShort) return
+    if (completionClickRef.current || phase !== 'script_completion' || !scriptTooShort || !ready || completionOfferedRef.current === scriptTooShort) return
     completionOfferedRef.current = scriptTooShort
     void trackEvent('script_completion_offered', {
       speech_seconds: scriptTooShort.speechSeconds,
@@ -8760,8 +8883,9 @@ export default function GenerateClient({
     // que morreu foi o clique de "analisar de novo o texto que voce acabou
     // de aprovar", que nunca teve resposta possivel alem de sim.
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — same one-click approval for completed existing scripts.
-    setScriptMode('verbatim')
-    void handleAnalyze(aprovado, { afterExpandAccept: true, skipPreview: true, scriptModeOverride: 'verbatim', completionApproved: true, targetSeconds: (ajusteDuracao?.effectiveSeconds ?? duration) as Duration })
+    const modo = modoDaConclusao3012(ajusteDuracao?.effectiveSeconds ?? duration)
+    setScriptMode(modo)
+    void handleAnalyze(aprovado, { afterExpandAccept: true, skipPreview: true, scriptModeOverride: modo, completionApproved: true, targetSeconds: (ajusteDuracao?.effectiveSeconds ?? duration) as Duration })
   }
 
   // ═══ ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe em nenhuma duração da tela ═══
@@ -8946,6 +9070,12 @@ export default function GenerateClient({
       proximo = acertarRitmo2912(aprovada.roteiro, texto, limite.segundos)
       ideiaDoRoteiroRef.current = { ...aprovada, roteiro: proximo, segundos: limite.segundos }
       if (planoConfirmadoRef.current?.roteiro === aprovada.roteiro) planoConfirmadoRef.current.roteiro = proximo
+    }
+    if (aprovada?.palavras3012 && roteiroLongo.plano === aprovada.roteiro && limite.segundos > 15) {
+      if (limite.tipo === 'sobe') proximo = aprovada.roteiro
+      ideiaDoRoteiroRef.current = { ...aprovada, roteiro: proximo, segundos: limite.segundos }
+      aprovacao3012.current = { script: proximo, seconds: limite.segundos, cost: limite.creditos, engine: planEngine(), language, colado: true }
+      confirmouNaRevisaoRef.current = Date.now()
     }
     filmarTextoEscolhido(proximo, limite.segundos as Duration)
   }
@@ -9138,6 +9268,7 @@ export default function GenerateClient({
       targetSeconds?: Duration
       scriptModeOverride?: 'ai' | 'verbatim'
       completionApproved?: boolean // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — explicit review click, never autoauthoring
+      autoGeneration?: string
       fixarDuracao?: boolean // KINEO-FILME-GRATIS-COMECA-0211b — o clique do filme grátis prometeu ESTA duração (15 s · custo no botão): nenhuma subida automática nesta chamada
     },
   ) {
@@ -9151,7 +9282,20 @@ export default function GenerateClient({
     }
     setScriptLinkRejected(false)
     // A confirmação (inclusive com cenas editadas) vale para o preço visto no plano, não para a duração da URL.
+    setFalhaRevisao3012(null)
     const aprovada = ideiaDoRoteiroRef.current
+    const nosso3012 = opts?.completionApproved && modoDaConclusao3012(opts.targetSeconds ?? duration) === 'ai'
+    if (nosso3012 && overridePrompt) {
+      // AI provenance and an immutable soundtrack are independent decisions.
+      const seconds = opts?.targetSeconds ?? duration
+      aprovacao3012.current = { script: overridePrompt.trim(), seconds, cost: costForDurationOption(seconds),
+        engine: planEngine(), language, colado: false }
+      duracaoConfirmadaRef.current = seconds
+      confirmouNaRevisaoRef.current = 0
+      studioOneClickFiredRef.current = true
+      studioAutoFirePendingRef.current = false
+      opts = { ...opts, scriptModeOverride: 'ai', fixarDuracao: true, targetSeconds: seconds }
+    } else if (!opts?.skipPreview) aprovacao3012.current = null
     if (phase === 'script_preview' && opts?.skipPreview && aprovada?.pronta && aprovada.roteiro === structuredScriptRef.current) {
       if (aprovada.segundos !== duration) return
       duracaoConfirmadaRef.current = duration
@@ -9218,7 +9362,9 @@ export default function GenerateClient({
     // TRAVA DE QUALIDADE (fundador 03/09): nada aqui toca motor, prompt de
     // cena, regua de palavras por segundo ou gerador de roteiro. So o botao de
     // duracao — o mesmo que o autofit logo abaixo ja movia — e um aviso.
-    const leituraColada = readPastedDirectives(expandBaseRef.current, opcoesDeDuracao.map((o) => o.value)) // KINEO-SEEDANCE-15S-2026-09-29: "15-second" fica em 15 no Seedance
+    const textoRevisado3012 = !!nosso3012 || (opts?.skipPreview && !!aprovacao3012.current &&
+      aprovacao3012.current.script === (overridePrompt ?? structuredScriptRef.current)?.trim())
+    const leituraColada = readPastedDirectives(textoRevisado3012 ? '' : expandBaseRef.current, opcoesDeDuracao.map((o) => o.value)) // KINEO-SEEDANCE-15S-2026-09-29: "15-second" fica em 15 no Seedance
     if (leituraColada.directives.length > 0) {
       const subidaColada = leituraColada.suggestedDuration !== null && !opts?.fixarDuracao /* KINEO-FILME-GRATIS-COMECA-0211b */ ? subidaQueOSaldoPaga({ atual: duration, alvo: leituraColada.suggestedDuration, opcoes: opcoesDeDuracao.map((o) => o.value), saldo: credits, paga: contaPagaNaSubida, custo: custoDaOpcao }) : null // KINEO-MOTOR-15S-1510 — "60-second" colado sobe só até onde o saldo paga (conta que não paga)
       const duracaoColada = subidaColada ? subidaColada.para : null // KINEO-MOTOR-15S-1510
@@ -9272,7 +9418,7 @@ export default function GenerateClient({
     // narration" nao pede duracao nenhuma e mesmo assim foi narrada.
     // Contrato C1 intacto: a analise continua sem debitar nada.
     verbatimOrderHoldRef.current = false
-    if (leituraColada.looksPasted && scriptMode === 'verbatim') {
+    if (!textoRevisado3012 && leituraColada.looksPasted && scriptMode === 'verbatim') {
       verbatimOrderHoldRef.current = true
       setShowInstructionPasteNotice(true)
       const aberturaFalada = verbatimOpeningLine(expandBaseRef.current)
@@ -9290,7 +9436,7 @@ export default function GenerateClient({
 
     {
       const baseChecagem = expandBaseRef.current
-      if ((scriptMode === 'verbatim' || opts?.scriptModeOverride === 'verbatim') && baseChecagem) {
+      if (!textoRevisado3012 && (scriptMode === 'verbatim' || opts?.scriptModeOverride === 'verbatim') && baseChecagem) {
         // STUDIO-CONTADOR-VOZ-2026-09-28: a checagem da análise mede na MESMA régua do contador e do servidor — a voz
         // que vai narrar (persona por nicho no clássico, 2,3 no hollywood), não a da família. Antes, 3,1 aqui e 2,3 lá.
         // KINEO-PONTAS-15S-IDIOMA-2026-09-29: com `seconds`, o 15 s do Seedance mede na voz do portão, no ritmo da língua.
@@ -9458,8 +9604,13 @@ export default function GenerateClient({
     // Push #060 / #061 — fire-and-forget event tracking. Endpoint silently
     // Analyze is its own funnel step. The legacy generation-start events now
     // fire only in handleGenerate, when a render is actually dispatched.
+    if (!opts?.autoGeneration && (phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion')) {
+      writtenPlan.current = confirmedPlan.current = autoFilm.current = null
+    }
     if (!generationAttemptRef.current || phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion') { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a released claim cannot own the approved new script
-      generationAttemptRef.current = newGenerationAttemptId()
+      if (opts?.autoGeneration) generationAttemptRef.current = opts.autoGeneration
+      else generationAttemptRef.current = newGenerationAttemptId()
+
       const vindo2912 = velocidade2912.medida && opts?.fromTopic ? inicioStudio2912(rawSource, abriu2912) : null
       relogio2912.current = espera2912(generationAttemptRef.current, vindo2912 ?? abriu2912, vindo2912 !== null ? 'studio' : 'editor')
       relogio2912.current?.roteiro(abriu2912, 0)
@@ -9525,6 +9676,7 @@ export default function GenerateClient({
       ? false
       : (opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode) === 'ai' && (opts?.structureFirst === true || modoDoTextoNoCurto !== null || !opts?.skipPreview) // KINEO-MOTOR-15S-1510
 
+    let colado3012 = false
     if (isHollywoodRaw) {
       // Keep the raw idea as the submission source; do NOT rewrite the textarea.
       structuredScriptRef.current = rawSource
@@ -9567,8 +9719,17 @@ export default function GenerateClient({
           if (typeof sgData?.script === 'string' && sgData.script.trim()) {
             source = sgData.script.trim()
             // #362 — keep the marked script for submission; show clean text.
+            const owner = currentUserIdRef.current
+            writtenPlan.current = owner && generationAttemptRef.current && sgData.pastedScript === false &&
+              sgData.alreadyStructured === false && !sgData.narracaoPronta && scriptMode === 'ai' &&
+              (opts?.scriptModeOverride ?? scriptMode) === 'ai' && duracaoPedida > 15 && sgData.targetSeconds === duracaoPedida &&
+              Number.isInteger(sgData.minWords) && sgData.minWords > 0 && Number.isInteger(sgData.maxWords) && sgData.maxWords >= sgData.minWords
+              ? { owner, attempt: generationAttemptRef.current, script: source, engine: planEngine(), seconds: duracaoPedida,
+                  language, min: sgData.minWords, max: sgData.maxWords } : null
             structuredScriptRef.current = source
-            ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida } // KINEO-K4-SUJEITO-0111
+            colado3012 = sgData.palavras3012 === true
+            ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida,
+              ...(colado3012 ? { palavras3012: true, postagem: sgData.postagem } : {}) } // KINEO-K4-SUJEITO-0111
             // ═══ KINEO-BASE-DE-CRESCIMENTO-2026-08-31 (sprint v1-v4 #9) ═════
             // A BASE IMUTAVEL do teto de 2,5x tinha ficado na IDEIA CRUA que a
             // pessoa digitou, enquanto o texto mandado para completar passava a
@@ -9582,6 +9743,11 @@ export default function GenerateClient({
             setPrompt(cleanScriptPreview(source))
           }
         } else {
+          if (sgData?.code === 'script_fit_failed') {
+            setError(sgData.error)
+            setPhase('idle')
+            return
+          }
           if (sgRes.status === 401) { redirectToLoginPreservingPrompt(); return }
           // PUSH #96 — a degraded auto-structure pass is invisible today, so a
           // spike in unstructured scripts (the #310 fast-path input) cannot be
@@ -9655,7 +9821,7 @@ export default function GenerateClient({
 
       // Push #311 — show script preview for manual flow unless caller requests
       // skip (autoanalyze from Viral Now cards, where the script is pre-written).
-      if (!opts?.skipPreview && source !== rawSource) {
+      if (colado3012 || (!opts?.skipPreview && source !== rawSource)) {
         ideiaDoPlanoRef.current = rawSource // KINEO-PLANO-ANTES-DE-GASTAR-3010
         planoVistoRef.current = false
         setFilmPlanEdit(null)
@@ -9904,6 +10070,8 @@ export default function GenerateClient({
         }
       }
 
+      const origem3012 = ideiaDoRoteiroRef.current
+      const extra3012 = origem3012?.palavras3012 && (origem3012.roteiro === source || nosso3012) ? origem3012.postagem : ''
       const analysisResult: Analysis = {
         title: data.title ?? '',
         summary: data.summary ?? '',
@@ -9912,8 +10080,8 @@ export default function GenerateClient({
         hook: typeof data.hook === 'string' ? data.hook : '',
         voiceoverScript:
           typeof data.voiceover_script === 'string' ? data.voiceover_script : '',
-        hashtags,
-        youtubeDescription,
+        hashtags: extra3012 ? [...new Set([...hashtags, ...(extra3012.match(/#[\p{L}\p{N}_]+/gu) ?? [])])] : hashtags,
+        youtubeDescription: extra3012 ? [youtubeDescription, extra3012].filter(Boolean).join('\n\n') : youtubeDescription,
         cta,
         viralIntelligence,
       }
@@ -10009,6 +10177,22 @@ export default function GenerateClient({
 
   // Push #311 — continue from script_preview phase when user confirms.
   // Called by the "Looks good, generate →" button in the preview card.
+  function confirmReviewedPlan() {
+    if (filmPlanEditInvalid || filmPlanSaveLock.current) return
+    if (!filmPlanEdit && palavrasNaRevisao) {
+      if (palavrasNaRevisao.motivo) return
+      confirmarPalavras3012(duration)
+      return
+    }
+    const written = writtenPlan.current
+    confirmedPlan.current = !filmPlanEdit && written && samePlan(written, currentPlan())
+      ? { ...written, cost: selectedCost, hd: hd1080NoFilme(duration, written.script) } : null
+    if (confirmedPlan.current && mode === 'cinematic_ai' && aiEngine === 'seedance') {
+      aprovacao3012.current = { ...confirmedPlan.current, colado: false }
+    }
+    void handleConfirmScript()
+  }
+
   async function handleConfirmScript() {
     if (filmPlanEditInvalid || filmPlanSaveLock.current) return
     // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
@@ -10058,6 +10242,13 @@ export default function GenerateClient({
       }
       setFilmPlanEdit(null)
       if (planoConfirmadoRef.current) planoConfirmadoRef.current = { ...planoConfirmadoRef.current, roteiro: revised.trim() }
+      if (origemTela?.palavras3012) {
+        confirmouNaRevisaoRef.current = 0
+        structuredScriptRef.current = revised.trim()
+        ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised.trim() }
+        setPrompt(cleanScriptPreview(revised))
+        return
+      }
       await handleAnalyze(revised, { skipPreview: true })
     } finally {
       filmPlanSaveLock.current = false
@@ -10695,6 +10886,8 @@ export default function GenerateClient({
     // A terminal quality response never authorizes a blind paid retry. The
     // explicit edit action clears a safely settled state; pending stays blocked.
     if (qualityFailureRef.current) return
+    const film = autoFilm.current
+    if (film && !priceMatches(film.pending.plan, film.text)) { returnToCompletion(film); return }
     if (pararDialogoIncompativel(structuredScriptRef.current ?? prompt, duration, scriptMode)) return
     // KINEO-GATE-STALE-SNAPSHOT-2026-08-07 — this used to read the ref
     // synchronously while handleAnalyze awaited waitForActiveRenderRestore().
@@ -10877,7 +11070,13 @@ export default function GenerateClient({
     // VARREDURA-LIMITES-2026-09-23 — vale também para os motores de IA (teto 12.000 no envio).
     const motorDoEnvio = mode === 'fast' || mode === 'creator' ? 'fast' : mode === 'cinematic_ai' ? aiEngine : null
     const tetoEnvio = (motorDoEnvio ? diretorCharLimit(motorDoEnvio) : null) ?? Infinity
-    if (motorDoEnvio && scriptMode === 'ai' && trimmed.length > tetoEnvio) {
+    const revisao3012 = aprovacao3012.current?.script === trimmed ? aprovacao3012.current : null
+    if (revisao3012 && (duration !== revisao3012.seconds || selectedCost !== revisao3012.cost ||
+        planEngine() !== revisao3012.engine || language !== revisao3012.language)) {
+      pararRevisao3012('preco', revisao3012.colado, trimmed)
+      return
+    }
+    if (!revisao3012 && motorDoEnvio && scriptMode === 'ai' && trimmed.length > tetoEnvio) {
       const inChars = trimmed.length
       let outChars = 0
       try {
@@ -10922,6 +11121,14 @@ export default function GenerateClient({
       trackGenerationFailure('idle', 'generate_avatar_not_attached')
       return
     }
+    if (confirmedPlan.current && trimmed !== confirmedPlan.current.script) confirmedPlan.current = null
+    const automatic = autoFilm.current
+    if (automatic && (automatic.pending.generation !== generationAttemptRef.current || automatic.text !== trimmed ||
+        !priceMatches(automatic.pending.plan, trimmed))) {
+      generationInFlightRef.current = false
+      returnToCompletion(automatic)
+      return
+    }
     const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
       ? reserveFilmSubmission(currentUserIdRef.current) : undefined
     if (filmSubmission === null) {
@@ -10945,6 +11152,13 @@ export default function GenerateClient({
     }
     // Client intent only. Confirm dispatch separately after scene planning.
     geracaoInicioRef.current = Date.now() // KINEO-STUDIO-FANTASMA-1510
+    if (automatic && phase !== 'failed') {
+      if (mode !== 'cinematic_ai') savePendingFit(requestId, null)
+      const { plan } = automatic.pending
+      void trackEvent('script_autofit_3012', { stage: 'completion', ...fitStats(
+        narrationWordCount(parseUserScript(plan.script).narration, language),
+        narrationWordCount(parseUserScript(trimmed).narration, language), plan, duration, true) })
+    }
     trackEvent('generate_started', dispatchMetadata)
     if (SEGUNDA_IDEIA_2812 === 'public' && mode === 'cinematic_ai' && autoAnalyzeKeyRef.current) guardarIdeiaDoFilme(currentUserIdRef.current ?? initialUserId, autoAnalyzeKeyRef.current, Date.now()) // SEGUNDA-IDEIA-2812: a marca é a do filme que saiu, e não a da última prévia aberta
     trackEvent('video_generation_started', dispatchMetadata)
@@ -11152,7 +11366,9 @@ export default function GenerateClient({
           // que usou 4 de 9 cenas e deixou 24s MUDOS no render do fundador
           // desta noite (Cyclops, 63s, história morta aos 38s). O modo viaja;
           // o servidor decide com a informação inteira.
-          script_mode: scriptMode,
+          script_mode: revisao3012 ? revisao3012.colado ? 'verbatim' : 'ai' : scriptMode,
+          ...(revisao3012 ? { revisao_3012: revisao3012.colado ? 'colado' : 'nosso',
+            custo_3012: revisao3012.cost, segundos_3012: revisao3012.seconds } : {}),
           vertical: analysis?.niche ?? undefined,
           engine: aiEngine,
           ...(aiEngine === 'hollywood' ? { kling4_expect_promo: kling4PromoZeroCredits(kling4DispatchAvailability, duration), kling4_expected_engine: kling4DispatchAvailability?.paidLive ? 'kling4' : 'kling3' } : {}),
@@ -11302,6 +11518,7 @@ export default function GenerateClient({
                 duration, engine: aiEngine, language, scriptMode, voice: voiceMode, look: filmLook,
                 topic: dispatchedPromptRef.current ?? trimmed, title: analysis?.title, reducedFrom: freeFilmFrom?.toString(),
               })
+              if (automatic) savePendingFit(requestId, null)
             }
             if (!reconnectAttempt) pedido2912?.pediu(language, duration)
             res = await fetch('/api/generate-video-cinematic', {
@@ -11519,6 +11736,22 @@ export default function GenerateClient({
         // Oferecer + mostrar antes de renderizar preserva o C1 (ela autoriza)
         // e põe olhos humanos no texto novo antes de virar vídeo.
         // KINEO-DIALOGO-VIRA-FALA-2412 — o filme não pode sair falado: volta a ideia da pessoa (não o roteiro que nós escrevemos) e ela escolhe
+        // Uma recusa anterior à reserva também pode trazer a medida em palavras.
+        // Só a primeira recusa de um plano nosso, intacto e confirmado pode continuar.
+        if (res.status === 422 && data?.charged !== true && confirmedPlan.current && !autoFilm.current &&
+            samePlan(confirmedPlan.current, currentPlan()) && confirmedPlan.current.script === trimmed) {
+          const short = (data.reason === 'revisao_3012' && data.motivo === 'curto' && data.charged === false) ||
+              (data.narrationTooShort === true && data.reason !== 'fala_curta_cliente' && data.reason !== 'revisao_3012')
+          if (short) {
+            const { rate } = reguaDoServidorNaTela({ engine: aiEngine, script: trimmed, language,
+              vertical: analysis?.niche ?? null, seconds: duration, curtas: curtasOk })
+            const wps = Number(data.wordsPerSecond) || rate.wordsPerSecond
+            const words = Number(data.palavras) || narrationWordCount(parseUserScript(trimmed).narration, language)
+            offerScriptCompletion(Number(data.speechSeconds) || words / wps,
+              Number(data.missingWords) || Math.max(0, (Number(data.piso) || confirmedPlan.current.min) - words), wps)
+            return
+          }
+        }
         if (res.status === 422 && data?.reason === 'dialogue_not_possible') {
           const devolvido = data.refunded === true
           if (devolvido) { // o filme parou depois do débito: o saldo da tela volta junto, e uma resposta atrasada não mexe na tentativa nova
@@ -11542,6 +11775,12 @@ export default function GenerateClient({
             : 'Add more spoken words to the dialogue.')
           setError(null)
           setPhase('idle')
+          return
+        }
+        if (res.status === 422 && revisao3012 && (data.reason === 'revisao_3012' || data.narrationTooShort ||
+            data.reason === 'script_too_long_for_duration' || data.reason === 'multibloco_verbatim_over_image')) {
+          pararRevisao3012(data.motivo === 'preco' ? 'preco' : data.motivo === 'curto' || data.narrationTooShort ? 'curto' : 'longo',
+            revisao3012.colado, trimmed, data)
           return
         }
         if (res.status === 422 && data?.narrationTooShort === true) {
@@ -11778,7 +12017,8 @@ export default function GenerateClient({
               headers: { 'Content-Type': 'application/json' },
               // KINEO-MULTIFORMATO-2026-09-02 — `aspect` só viaja quando não é
               // 9:16: link antigo e sessão sem escolha continuam idênticos.
-              body: JSON.stringify({ prompt: trimmed, duration, language, script_mode: scriptMode /* VARREDURA-LIMITES-2026-09-23: sem isto o "Use my script as is" em prosa era reescrito (caso Emily só valia no resgate) */, brollQueries, brollScenes, brollDegraded: plan?.degraded, ...(aspectRequested !== '9:16' ? { aspect: aspectRequested } : {}), ...(sendEngineFitOverride ? { engineFitOverride: true } : {}) }),
+              body: JSON.stringify({ prompt: trimmed, duration, language, ...(revisao3012?.colado
+                ? { revisao_3012: 'colado', segundos_3012: revisao3012.seconds, custo_3012: revisao3012.cost } : {}), script_mode: revisao3012?.colado ? 'verbatim' : scriptMode /* VARREDURA-LIMITES-2026-09-23: sem isto o "Use my script as is" em prosa era reescrito (caso Emily só valia no resgate) */, brollQueries, brollScenes, brollDegraded: plan?.degraded, ...(aspectRequested !== '9:16' ? { aspect: aspectRequested } : {}), ...(sendEngineFitOverride ? { engineFitOverride: true } : {}) }),
               signal: dispatchTimeoutSignal(FAST_DISPATCH_TIMEOUT_MS),
             })
             data = await res.json().catch(() => { parseFailed = true; return null }) as Record<string, unknown> | null
@@ -11834,6 +12074,10 @@ export default function GenerateClient({
         // curto caía em fast_dispatch_not_ok (erro genérico). Agora cai na MESMA
         // caixa da cinematic: expandir ("Finish it for me") ou uma duração menor
         // que cabe. Nada cobrado; o autor não é tocado.
+        if (revisao3012 && res.status === 422 && data?.reason === 'revisao_3012') {
+          pararRevisao3012(data.motivo === 'preco' ? 'preco' : data.motivo === 'curto' ? 'curto' : 'longo', true, trimmed, data)
+          return
+        }
         if (res.status === 422 && data?.reason === 'narration_too_short') {
           // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — Kineo 1 uses the same review contract.
           offerScriptCompletion(Number(data?.speech_seconds) || 0, Number(data?.missing_words) || 0)
@@ -12125,7 +12369,19 @@ export default function GenerateClient({
     }
   }
 
-  // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — only the review Generate click can arm this continuation.
+  // Se o preço ou o texto mudar antes do envio, devolve a decisão à pessoa.
+  function returnToCompletion(film: NonNullable<typeof autoFilm.current>) {
+    autoFilm.current = null
+    void trackEvent('script_autofit_3012', { stage: 'completion', ...fitStats(
+      narrationWordCount(parseUserScript(film.pending.plan.script).narration, language),
+      narrationWordCount(parseUserScript(film.text).narration, language), film.pending.plan, film.pending.plan.seconds, false) })
+    savePendingFit(requestId, null)
+    completionClickRef.current = false
+    const { plan, speech, missing } = film.pending
+    setScriptTooShort({ message: '', speechSeconds: speech, missingWords: missing, targetSeconds: plan.seconds, suggestedDuration: 0 })
+    setExpandedScript(film.text)
+    setPhase('script_completion')
+  }
   useEffect(() => {
     if (phase !== 'options' || !approvedCompletionRef.current || !analysis) return
     approvedCompletionRef.current = false
@@ -14967,6 +15223,64 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
+  const origemColada = ideiaDoRoteiroRef.current?.palavras3012 && ideiaDoRoteiroRef.current.roteiro === filmPlanSource
+    ? ideiaDoRoteiroRef.current : null
+  function medirPalavras3012(script: string, segundos: number) {
+    const engine = mode === 'cinematic_ai' ? aiEngine : 'fast'
+    const { rate, persona } = reguaDoServidorNaTela({ engine, script, language, seconds: segundos, curtas: curtasOk })
+    return guardaDaFala3012({ fala: falaColada3012(script), segundos, rate,
+      opcoes: opcoesDeDuracao.map(o => o.value), persona: persona?.defaultSpeed,
+      blocos: engine === 'seedance' && aspectRequested === '9:16' })
+  }
+  const palavrasNaRevisao = origemColada && !filmPlanEdit && duration > 15 ? medirPalavras3012(filmPlanSource, duration) : null
+  const curta3012 = palavrasNaRevisao?.motivo === 'curto' ? opcoesDeDuracao.map(o => o.value)
+    .filter(s => s > 15 && s < duration).sort((a,b) => b-a).find(s => !medirPalavras3012(filmPlanSource, s).motivo) : undefined
+  function preco3012(s: Duration) {
+    if (mode !== 'cinematic_ai') return costForDurationOption(s)
+    const base = custoNoBotao(aiEngine, s, kling4DispatchAvailability, regraDaConta)
+    return base == null ? costForDurationOption(s) : base +
+      sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080NoFilme(s, filmPlanSource))
+  }
+  function confirmarPalavras3012(seconds: Duration) {
+    if (!origemColada || filmPlanSaveLock.current || medirPalavras3012(filmPlanSource, seconds).motivo) return
+    const cost = preco3012(seconds)
+    if (credits !== null && credits < cost) { openOutOfCreditsModal('credits'); return }
+    filmPlanSaveLock.current = true
+    aprovacao3012.current = { script: filmPlanSource, seconds, cost, engine: planEngine(), language, colado: true }
+    duracaoConfirmadaRef.current = seconds
+    confirmouNaRevisaoRef.current = Date.now()
+    planoConfirmadoRef.current = { ideia: origemColada.ideia, roteiro: filmPlanSource }
+    setDuration(seconds)
+    setScriptMode('verbatim')
+    void handleAnalyze(filmPlanSource, { skipPreview: true, fixarDuracao: true, targetSeconds: seconds,
+      scriptModeOverride: 'verbatim' }).finally(() => { filmPlanSaveLock.current = false })
+  }
+  function pararRevisao3012(motivo: 'preco' | 'curto' | 'longo' | 'expansao', colado: boolean, script: string, data?: Record<string, unknown>) {
+    const medida = medirPalavras3012(script, duration)
+    const meta = alarme3012(motivo, colado, { ...medida,
+      piso: typeof data?.piso === 'number' ? data.piso : medida.piso,
+      palavras: typeof data?.palavras === 'number' ? data.palavras : medida.palavras }, document.hidden)
+    void trackClosedEvent('roteiro_parou_o_filme', meta, '/generate')
+    const motivoTela = typeof data?.error === 'string' ? data.error : motivo === 'preco'
+      ? 'The price or settings changed. Review your film again. Nothing was charged.'
+      : 'The narration could not fit the confirmed duration. Nothing was charged.'
+    aprovacao3012.current = null
+    generationInFlightRef.current = false
+    approvedCompletionRef.current = false
+    setScriptTooShort(null)
+    setFalhaRevisao3012(motivoTela)
+    setError(motivoTela)
+    setPhase('failed')
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const aviso = new Notification('Your film is waiting for you', { body: motivoTela, tag: 'film-review' })
+        aviso.onclick = () => { window.focus(); aviso.close() }
+      }
+    } catch { /* The on-screen alert and tab beacon remain available. */ }
+  }
+  const falaLonga3012 = palavrasNaRevisao?.motivo === 'longo' ? falaColada3012(filmPlanSource) : ''
+  const limiteLongo3012 = falaLonga3012 && mode === 'cinematic_ai'
+    ? medirRoteiro(falaLonga3012, duration, palavrasNaRevisao?.fit.speech) : null
   const narracaoDoPlano = ideiaDoRoteiroRef.current?.pronta && ideiaDoRoteiroRef.current.roteiro === filmPlanSource ? ideiaDoRoteiroRef.current : null
   const fora = narracaoDoPlano?.fora
   const devolvida = fora && filmPlanEdit?.some(c => c.texto.includes(fora))
@@ -15007,7 +15321,7 @@ export default function GenerateClient({
     pagante: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     temFilmeGratis: trialActive === true || freeFilmFrom !== null,
     semCredito: showScriptPreview && outOfCredits(),
-    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null || !!error, // com um aviso na tela, quem decide é a pessoa
+    mexendo: !!origemColada || filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null || !!error, // com um aviso na tela, quem decide é a pessoa
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
@@ -15625,6 +15939,32 @@ export default function GenerateClient({
   }, [phase, pctDaAba])
   // KINEO-ESTREIA-3110 — a sala ao vivo do Filme: um cartão por cena, que vira o clipe real no poll em que a cena fica pronta.
   // Antes da montagem: falRequestIds + o status de cada cena (premiereClips). Depois (clips_ready/composing): os clipes que sobreviveram.
+  const espera3012 = duration > 15 && !isProcessingPhase(phase) && (
+    (phase === 'script_completion' && !expanding && !authoring && !!scriptTooShort &&
+      !!(expandedScript || authoredScript || expandState || authoredStillShort)) ||
+    (showScriptPreview && !comecaSozinho && !filmPlanSaving) || !!roteiroLongo || !!semDialogo || !!engineFit ||
+    (phase === 'options' && !generationInFlightRef.current && !approvedCompletionRef.current &&
+      (verbatimOrderHoldRef.current || !studioAutoFirePendingRef.current)) ||
+    phase === 'visual_director' || (phase === 'failed' && !!error && falhaRevisao3012 === error))
+  useEffect(() => {
+    if (!espera3012 || (phase === 'script_completion' && (completionClickRef.current || scriptTooShort?.pendingFit && falhaRevisao3012))) return
+    let anterior: string | null = null
+    const titulo = capacityLocale === 'pt' ? 'Seu filme aguarda sua confirmação — Kineo' : 'Your film is waiting for you'
+    const restaurar = () => {
+      if (anterior !== null && document.title === titulo) document.title = anterior
+      anterior = null
+    }
+    const avisar = () => {
+      if (!document.hidden) return restaurar()
+      if (anterior !== null) return
+      anterior = document.title
+      document.title = titulo
+      tocarSomDePronto()
+    }
+    avisar()
+    document.addEventListener('visibilitychange', avisar)
+    return () => { document.removeEventListener('visibilitychange', avisar); restaurar() }
+  }, [espera3012, phase, capacityLocale, falhaRevisao3012])
   const premiereMontando = phase === 'clips_ready' || phase === 'composing'
   const premiereItems: PremiereItem[] = firstLook.withdrawn ? [] : premiereMontando
     ? clipUrls.map((url, i) => ({ key: `c${i}`, label: `Scene ${i + 1}`, status: 'ready' as const, url, posterUrl: clipUrls.length === sceneAnchorsRef.current.length ? sceneAnchorsRef.current[i] ?? null : null, posterLimpo: clipUrls.length === sceneAnchorsRef.current.length && capasConferidas[sceneAnchorsRef.current[i] ?? ''] === true })) // KINEO-CAPA-CONFERIDA-3011 — com cena caída a capa trocaria de cena: sem capa, desfocado
@@ -17129,11 +17469,11 @@ export default function GenerateClient({
           <div className="flex items-center gap-2 mb-4">
             <span style={{ fontSize: 20 }}>✍️</span>
             <span className="font-black text-sm" style={{ color: 'var(--text)' }}>
-              AI wrote this script for your video — review and edit before generating
+              {origemColada ? 'Your words · review before filming' : 'AI wrote this script for your video — review and edit before generating'}
             </span>
           </div>
           <textarea
-            value={cleanScriptPreview(prompt)}
+            value={origemColada ? falaColada3012(filmPlanSource) : cleanScriptPreview(prompt)}
             readOnly
             className="w-full rounded-xl px-4 py-4 text-sm leading-relaxed min-h-[280px] sm:min-h-[380px] mb-4"
             style={{
@@ -17155,11 +17495,30 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {escolha ? <>
+          {palavrasNaRevisao?.motivo === 'curto' ? <>
+            <p className="w-full text-sm" role="status">Your words finish before {duration} s. Choose how to tell the story.</p>
+            {curta3012 && <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
+              onClick={() => confirmarPalavras3012(curta3012)}>Film your words as they are · {curta3012} s · {preco3012(curta3012)} credits</button>}
+            <button type="button" className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm" onClick={() => {
+              expandBaseRef.current = filmPlanSource
+              expandCandidateRef.current = null
+              confirmedPlan.current = null
+              offerScriptCompletion(palavrasNaRevisao.fit.speech, palavrasNaRevisao.fit.missingWords, palavrasNaRevisao.ritmo.wordsPerSecond)
+            }}>Keep {duration} s and let us add a few lines · {preco3012(duration)} credits</button>
+          </> : palavrasNaRevisao?.motivo === 'longo' ? <>
+            <p className="w-full text-sm" role="status">Your words need more than {duration} s. {limiteLongo3012
+              ? 'Keep the ending by choosing a longer film or splitting the script.'
+              : 'Go back to edit your script or change the duration.'}</p>
+            {limiteLongo3012
+              ? <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
+                  onClick={() => abrirRoteiroLongo(limiteLongo3012, falaLonga3012, 'studio_create', filmPlanSource)}>Review length options</button>
+              : <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm"
+                  onClick={() => pararNaCaixa(falaLonga3012)}>Edit my script</button>}
+          </> : escolha ? <>
             {escolha.corte && <button type="button" className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm" onClick={() => escolha.escolher(true)}>{roteiroCopy('fazer', { s: 15 })}</button>}
             <button type="button" className="ff-gerar rounded-xl px-4 py-3 font-bold text-sm" onClick={() => escolha.escolher(false)}>{roteiroCopy('fazer', { s: 30 })}</button>
           </> : <>
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>{narracaoDoPlano && `${duration}s · `}✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace('{n}', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
+          {palavrasNaRevisao ? <p className="ff-gratis ff-gratis-botoes">{duration} s · {preco3012(duration)} credits</p> : showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>{narracaoDoPlano && `${duration}s · `}✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace('{n}', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
@@ -17169,7 +17528,7 @@ export default function GenerateClient({
               // objeto do clique. Chamar explicitamente devolve a mensagem
               // certa na tela que decide se o usuário compra ou desiste.
               disabled={filmPlanEditInvalid || filmPlanSaving}
-              onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); void handleConfirmScript() }} // KINEO-PLANO-ANTES-DE-GASTAR-3010: medido
+              onClick={outOfCredits() ? () => openOutOfCreditsModal('credits') : () => { void trackEvent(PLANO_EVENTOS.confirmed, { engine: aiEngine, mode, duration }); confirmReviewedPlan() }} // KINEO-PLANO-ANTES-DE-GASTAR-3010: medido
               className="ff-gerar rounded-xl px-6 py-3 font-black text-sm" data-fluxo-filme-criar=""
               style={{
                 // ONDA5 #5 (14/08) — mesmo peso do CTA gemeo do Step 1.
@@ -17180,7 +17539,7 @@ export default function GenerateClient({
                 boxShadow: '0 10px 34px rgba(41,151,255,.45)',
               }}
             >
-              {showFilmPlan ? planoCopy(capacityLocale).confirm : 'Looks good — create my Short'}
+              {origemColada && filmPlanEdit ? 'Review changes' : showFilmPlan ? planoCopy(capacityLocale).confirm : 'Looks good — create my Short'}
             </button>
             </>}
             <button
@@ -18069,6 +18428,11 @@ export default function GenerateClient({
               className="gv-card render-workspace-primary rounded-2xl mb-6"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
+              {autoFilm.current && autoFilm.current.pending.generation === generationAttemptRef.current &&
+                <details className="px-5 py-3 text-sm" data-script-autofit="">
+                  <summary className="cursor-pointer">{capacityLocale === 'pt' ? 'Completamos o roteiro. Leia aqui.' : 'We completed your script. Read it here.'}</summary>
+                  <p className="mt-2 whitespace-pre-wrap">{parseUserScript(autoFilm.current.text).narration}</p>
+                </details>}
               {/* PUSH #71 — show the real API phase instead of rotating
                   cosmetic steps after that work has already finished. */}
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
@@ -18240,7 +18604,7 @@ export default function GenerateClient({
               )}
               {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — a saída da recusa, em 1 clique, logo embaixo da frase */}
               {!falhaDoPoll && <div className="falha-nota text-sm mb-2" style={{ color: '#fca5a5' }}>
-                {selectedCost > 0 && !sinalDaFalha?.semCobranca
+                {falhaRevisao3012 === error && error ? null : selectedCost > 0 && !sinalDaFalha?.semCobranca
                   ? `Your ${selectedCost} credit${selectedCost === 1 ? '' : 's'} ${selectedCost === 1 ? 'has' : 'have'} been returned to your balance.`
                   : 'No credits were charged for this attempt.'}
                 {' '}
@@ -18268,7 +18632,7 @@ export default function GenerateClient({
                     const original = structuredScriptRef.current ?? prompt
                     const revision = editorRevisionRef.current
                     const vigente = () => !editorDetachedRef.current && editorRevisionRef.current === revision
-                    void import('@/lib/hollywood/router').then(({ sanitizeRealPeople }) => {
+                    void import('@/lib/hollywood/realPeople').then(({ sanitizeRealPeople }) => {
                       if (!vigente() || (structuredScriptRef.current ?? prompt) !== original) return
                       const fixed = sanitizeRealPeople(original)
                       if (fixed && fixed !== original) {
