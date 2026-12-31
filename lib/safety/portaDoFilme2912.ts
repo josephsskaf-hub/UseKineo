@@ -6,7 +6,7 @@
 //
 // Quem não é julgado de novo: a reconexão com um filme que o servidor já aceitou, o serviço que retoma um filme parado e o pedido da casa em
 // nome de quem já pagou (./pedidoDaCasa2912).
-import { foraDoAr3112, origem3112, WRITER_MESSAGE_3112 } from './recusa3112'
+import { origem3112, WRITER_MESSAGE_3112 } from './recusa3112'
 import type { TopicVerdict } from './topicModeration'
 
 export type EscritaRecusada2912 = { status: number; reason: string | null; error: string | null; category?: string; sol?: string }
@@ -63,10 +63,11 @@ export function lerRecusaDoEscritor2912(status: number, json: unknown): EscritaR
 
 // The 2912 two-signal rule remains available for historical measurements and off.
 // A failed optional list rewrite must not erase a refusal either.
-export function pararEscrita3112(escrita: EscritaRecusada2912 | null, resultado: { outcome: string; motivo: string | null }, dialogo: unknown) {
+export function pararEscrita3112(escrita: EscritaRecusada2912 | null, cabe: () => boolean) {
   const origem = origem3112(escrita?.reason)
   if (escrita && origem) {
     const writer = origem === 'writer'
+    if (writer && cabe()) return null
     return { status: escrita.status, corpo: {
       error: writer ? WRITER_MESSAGE_3112 : escrita.error || FRASE_DA_PORTA_2912,
       reason: writer ? 'model_refused_topic' : escrita.reason!,
@@ -75,14 +76,7 @@ export function pararEscrita3112(escrita: EscritaRecusada2912 | null, resultado:
       content_refused: true, retryable: false, charged: false,
     } }
   }
-  if (resultado.outcome !== 'fallback') return null
-  const motivo = resultado.motivo ?? ''
-  const http = /^writer_http_(\d+)$/.exec(motivo)
-  if (motivo === 'writer_threw' || motivo === 'writer_http_none' || (http && foraDoAr3112(Number(http[1])))) return null
-  if (dialogo) return { status: 422, corpo: { reason: 'dialogue_not_possible', dialogueUnavailable: dialogo,
-    error: "We couldn't write the dialogue. Review the speakers and their lines.", charged: false, retryable: false } }
-  return { status: escrita?.status ?? 422, corpo: { reason: 'script_not_ready',
-    error: "We couldn't fit the script to this film. Simplify the idea or choose another duration.", charged: false, retryable: false } }
+  return null
 }
 
 export function recusaPorConteudo2912(escrita: EscritaRecusada2912 | null, marcado: boolean): { status: number; corpo: { error: string; reason: string; content_refused: true; retryable: false; charged: false } } | null {

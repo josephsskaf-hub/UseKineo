@@ -1,6 +1,7 @@
 'use client'
 
-import { recusaAtiva3112, origem3112, foraDoAr3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
+import { recusaAtiva3112, origem3112, mesmaIdeia3112 } from '@/lib/safety/recusa3112'
+import { cabeFalado3112 } from '@/lib/safety/fala3112'
 import { aviso3112 } from '@/lib/create/avisoRecusa3112'
 import { useMensagem } from '@/components/Maestro2912'
 
@@ -9046,10 +9047,15 @@ export default function GenerateClient({
     return limiteDoRoteiro({ script: texto, engine: aiEngine, language: linguaDaFala ?? language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor, narracaoPronta: !!linguaDaFala })
   }
-  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string) {
+  function pararRecusa3112(data: { reason?: unknown; category?: unknown; sol?: unknown } | null, text: string, segundos?: number) {
     if (!recusaAtiva3112()) return false
     const source = origem3112(data?.reason)
     if (!source) return false
+    // Só a escrita inicial pode continuar com a ideia. Uma parada vinda do filme já é definitiva.
+    if (source === 'writer' && segundos && cabeFalado3112({
+      script: text, seconds: segundos, engine: mode === 'fast' || mode === 'creator' ? 'fast' : aiEngine,
+      language: linguaDaNarracao(language, text, true).language, vertical: analysis?.niche,
+    })) return false
     const original = prompt.trim() === text.trim() ? prompt : pedidoOriginal.current?.trim() === text.trim() ? pedidoOriginal.current : text
     const stop = { text: original, source, category: data?.category ?? (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
     recusada3112.current = stop
@@ -9826,7 +9832,7 @@ export default function GenerateClient({
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
         leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
-        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource)) return
+        if (!sgRes.ok && pararRecusa3112(sgData, override ?? rawSource, duracaoPedida)) return
         if (voiceMode === 'characters' && sgRes.status !== 401 &&
             (!sgRes.ok || sgData?.dialogueUnavailable || sgData?.voiceMode !== 'characters' || !sgData.script?.trim() || sgData.narracaoPronta)) {
           avisarSemDialogo(sgData?.dialogueUnavailable ?? (sgRes.status === 400 ? 'blocked' : 'retry'), 'script', rawSource, duracaoPedida, 'ai')
@@ -9834,13 +9840,6 @@ export default function GenerateClient({
         }
         if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
-        if (recusaAtiva3112() && sgRes.ok && (typeof sgData?.script !== 'string' || !sgData.script.trim())) {
-          pararNaCaixa(override ?? rawSource)
-          setScriptMode(scriptMode)
-          setError("The writer returned an empty script. Review your idea before continuing.")
-          setCaixaDoRoteiro(true)
-          return
-        }
         if (sgRes.ok) {
           if (typeof sgData?.script === 'string' && sgData.script.trim()) {
             source = sgData.script.trim()
@@ -9875,13 +9874,6 @@ export default function GenerateClient({
             return
           }
           if (sgRes.status === 401) { redirectToLoginPreservingPrompt(); return }
-          if (recusaAtiva3112() && !foraDoAr3112(sgRes.status)) {
-            pararNaCaixa(override ?? rawSource)
-            setScriptMode(scriptMode)
-            setError(sgData?.error || 'Check the idea and duration before continuing.')
-            setCaixaDoRoteiro(true)
-            return
-          }
           // PUSH #96 — a degraded auto-structure pass is invisible today, so a
           // spike in unstructured scripts (the #310 fast-path input) cannot be
           // told apart from healthy traffic.
@@ -9932,7 +9924,7 @@ export default function GenerateClient({
             return
           }
         }
-        // Only transient writer failures can continue with raw input in public mode.
+        // Sem recusa, e na recusa do escritor com fala que cabe, vale a ideia original.
       } catch (err) {
         if (revision !== editorRevisionRef.current) return
         if (voiceMode === 'characters') { avisarSemDialogo('retry', 'script', rawSource, duracaoPedida, 'ai'); return }
@@ -11701,7 +11693,7 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
-        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason) || data.before_submission === true || data.reason === 'script_not_ready')) {
+        if (!res.ok && data && data.refundConfirmed !== false && recusaAtiva3112() && (origem3112(data.reason) || data.before_submission === true)) {
           if (generationAttemptRef.current !== cinematicGenerationId || dispatchOwner !== currentUserIdRef.current) return
           if (data.refunded === true) window.dispatchEvent(new Event('creditsChanged'))
           if (pararRecusa3112(data, original)) return

@@ -53,7 +53,7 @@ import { SCENE_DESCRIPTION_RULE, temaDaDescricao, leuADescricaoEmVozAlta, notaDe
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal' // KINEO1-JUIZ-HONESTO-2026-09-21
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
-import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
+import { moderateContent, MODERATION_TIMEOUT_MS } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
 import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'
 import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
@@ -512,8 +512,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         : m.writerPair(supabase, user.id, body.series_text_parent)) : null
     if (parentPair === 'minor') return NextResponse.json({ dialogueUnavailable: 'minor' })
     if (episodeDialogue && language === 'en' && crowdedDialogue(topic)) return NextResponse.json({ dialogueUnavailable: 'crowd' })
+    let avisoModeracao3112 = false
+    const marcarAviso3112 = () => { avisoModeracao3112 = true }
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language,
-      ...(recusaAtiva3112() && { meta: { text: undefined } }) }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
+      ...(recusaAtiva3112() && { meta: { text: undefined }, onWarning: marcarAviso3112 }) }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
     if (plano2812) {
@@ -864,7 +866,6 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     let sol3112: string | undefined
     if (!script && !recusado3112) {
       if (restante() <= 0) return tempoEsgotado3012()
-      if (ativa3112) return await recusar(422, { error: 'The writer returned an empty script. Review your idea.', reason: 'script_not_ready', retryable: false }, user.id, { empty_completion: true })
       return await recusar(500, { error: 'Script generation failed' }, user.id, { empty_completion: true })
     }
     // KINEO1-JUIZ-HONESTO-2026-09-21 — a RECUSA do modelo não é roteiro: antes (33c24d46, 17/09) "I'm sorry, but I can't
@@ -888,7 +889,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       }
       const conferirConteudo = async () => {
         const m = await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: topic,
-          ...(ativa3112 && { omitEvidenceText: true, orcamentoMs: Math.max(1, tempoDisponivel()) }) })
+          ...(ativa3112 && { omitEvidenceText: true, onWarning: marcarAviso3112, orcamentoMs: Math.max(1, tempoDisponivel()) }) })
         moderacaoAprovou = m.ok
         if (ativa3112 && !m.ok && m.reason === 'blocked') {
           conteudoBarrado = true
@@ -947,10 +948,20 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         }
       }
       if (ativa3112 && historiaAceita === null && !conteudoBarrado) {
+        const narrado = body.voice_mode !== 'characters'
         const liberado = !semResgate3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
-          !temaModerado.flagged && !temaModerado.wouldBlock.length && podeResgatar3112(topicOriginal)
-        if (liberado && (moderacaoAprovou ?? (await conferirConteudo()).ok)) {
-          const resgate = await resgatar3112(openaiDireto2512, pedido3112, tempoDisponivel())
+          !temaModerado.flagged && !temaModerado.wouldBlock.length && podeResgatar3112(topicOriginal, narrado)
+        if (liberado && (moderacaoAprovou ?? (await conferirConteudo()).ok) && !avisoModeracao3112) {
+          const resgate = await resgatar3112(openaiDireto2512, pedido3112, tempoDisponivel(), narrado ? {
+            entrada: topicOriginal, tempoModeracao: MODERATION_TIMEOUT_MS,
+            moderar: async (text, orcamentoMs) => {
+              const m = await moderateContent({ surface: 'script', stage: 'output', text, userId: user.id,
+                minorContext: true, omitEvidenceText: true, orcamentoMs, onWarning: marcarAviso3112 })
+              if (!m.ok) return m.reason === 'blocked' ? 'blocked' : 'unavailable'
+              return avisoModeracao3112 ? 'unavailable' : 'ok'
+            },
+          } : undefined)
+          if (resgate.outcome === 'unsafe_output' && 'blocked' in resgate && resgate.blocked) conteudoBarrado = true
           sol3112 = resgate.outcome
           if (resgate.outcome === 'accepted') historiaAceita = melhorVersao2512([{ message: { content: resgate.script } }]) || null
         }

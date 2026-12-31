@@ -11,11 +11,6 @@ export function origem3112(reason: unknown) {
   }
 }
 
-// Only a transport error or an unavailable service permits raw input.
-export function foraDoAr3112(status: number) {
-  return status === 408 || status === 429 || status >= 500
-}
-
 export function mesmaIdeia3112(a: string, b: string) {
   const normal = (s: string) => s.trim().replace(/\s+/g, ' ')
   return normal(a) === normal(b)

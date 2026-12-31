@@ -40,6 +40,8 @@ function local(file) {
   return out
 }
 const policy = local('lib/safety/recusa3112')
+const speech = local('lib/safety/fala3112')
+const langLib = local('lib/linguaPelaEscrita3011')
 const gateLib = local('lib/safety/portaDoFilme2912')
 const rescue = local('lib/safety/resgate3112')
 const zero = local('lib/cinematic/semEnvio3112')
@@ -61,7 +63,7 @@ function direct(answer, log) {
 async function writer(source, extra = {}) {
   const calls = [], events = []
   const deps = {
-    ...policy,...rescue, temaModerado:approved, medir2512:null, openaiDireto2512:direct(refusal,[]),
+    ...policy,...rescue, MODERATION_TIMEOUT_MS:8000, temaModerado:approved, medir2512:null, openaiDireto2512:direct(refusal,[]),
     inicioDaRota:Date.now(), restante:()=>57000, gravarComTeto0212:f=>f(), moderationRefusalMessage:()=> 'blocked',
     language:'es', ESCRITOR_CONDENSA_EVENT:'condense', prazoDaTerceiraTentativa:()=>15000, temaCondensado:()=>topic,
     pisoFilmeCurto:15,tetoFilmeCurto:45, topic, topicOriginal:topic, temaDoEscritor:topic, PROMPT_DO_ROTEIRO:'film', SYSTEM_PROMPT:'film',
@@ -76,15 +78,15 @@ async function writer(source, extra = {}) {
     tresPartes2512:false, tokensDoRoteiro:700, looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE, ...extra
   }
   const {invoke} = run(between(source,'async function recusar(', 'const prazos3012') + 'exports.invoke = async function(){\n' +
-    between(source,'const pedido3112 = {','tentativaDaHistoria = true') +
+    between(source,'let avisoModeracao3112 = false','const temaModerado = await moderateTopic') + between(source,'const pedido3112 = {','tentativaDaHistoria = true') +
     'tentativaDaHistoria = true }\n return {status:200,json:{script}} }',deps)
   return {response:await invoke(), calls, events}
 }
 
-function screen(s, response, flags=policy) {
-  let phase = 'scripting', text = '  '+topic+'  ', stop = null
+function screen(s, response, flags=policy, topicInput=topic, duracaoPedida=35) {
+  let phase = 'scripting', text = '  '+topicInput+'  ', stop = null
   const events = []
-  const deps = {...flags, prompt:text, override:undefined, rawSource:topic, scriptMode:'ai', voiceMode:'narrator',
+  const deps = {...speech,...langLib,...flags, duracaoPedida,mode:'cinematic_ai',language:'es',aiEngine:'seedance',analysis:null, prompt:text, override:undefined, rawSource:topicInput, scriptMode:'ai', voiceMode:'narrator',
     revision:1,editorRevisionRef:{current:1},leitura2912:null,sgData:response.json,sgRes:{ok:false,status:response.status},
     revisarNarracao2812:()=>false,trackGenerationFailure:()=>{}, trackClosedEvent:(name,data,route)=>events.push({...data,route}),
     setPrompt:t=>{text=t},setPhase:p=>{phase=p},setParada3112:r=>{stop=r}}
@@ -97,10 +99,10 @@ function screen(s, response, flags=policy) {
   const outcome=api.action()
   return {phase,text,stop,events,api,outcome}
 }
-async function cinematic(source, response, paid, flags=policy, mode='ai') {
+async function cinematic(source, response, paid, flags=policy, mode='ai', input=topic,duration=35) {
   const ledger = [],events=[]
-  const deps = {...gateLib,...flags, prompt:topic,body:{script_mode:mode,engine:'seedance'},faladoPedido2511:false, revisado3012:false,
-    duration:35,narrationLanguage:{language:'es'},user:{id:paid?'subscriber':'free'},generationId:'offline',
+  const deps = {...gateLib,...speech,...flags, promptDoPedido:input,body:{script_mode:mode,engine:'seedance'},faladoPedido2511:false, revisado3012:false,
+    duration,narrationLanguage:{language:'es'},user:{id:paid?'subscriber':'free'},generationId:'offline',
     reconexao2912:false,julgar2912:true, marcado2912:false, pregunta:null,perguntaDaFala2412:{razao:null},
     escreverIdeiaNoServidor:idea.escreverIdeiaNoServidor, req:{url:'https://offline.invalid'}, NextRequest:class {},
     aspectRequested:'9:16',vertical3112:()=>true,formato3112:{},NextResponse:{json:(json,{status})=>({status,json})},
@@ -108,11 +110,103 @@ async function cinematic(source, response, paid, flags=policy, mode='ai') {
       return {status:response.status,json:async()=>response.json}},
     writeServerEvent:async e=>events.push(e.metadata),logCinematicRefusal:async()=>{}, isPaidUser:paid,
     charge:()=>ledger.push(paid?'paid debit':'free slot','photo')}
-  const body = between(source,'const ideiaNoEscritor = await escreverIdeiaNoServidor(', 'if (lineArt15 &&')
-  const {invoke} = run('exports.invoke=async function(){let escritaRecusada2912=null, prompt='+JSON.stringify(topic)+';\n'+body+'\ncharge(); return prompt}',deps)
+  const body = between(source,'let cabe3112: boolean | undefined', 'if (lineArt15 &&')
+  const {invoke} = run('exports.invoke=async function(){let escritaRecusada2912=null, prompt='+JSON.stringify(input)+';\n'+body+'\ncharge(); return prompt}',deps)
   const result=await invoke()
   return {ledger,events,result}
 }
+
+const family = {
+  es:['Papá y mamá buscan el pan. Su hijo pequeño, un niño de seis años, lo usa como volante de autobús.',
+      'HOOK: El niño anuncia la última parada.\nPAYOFF: Mamá y papá suben al autobús de pan con billetes de queso.'],
+  en:['Dad and Mom look for their bread. Their six-year-old child is using it as a bus steering wheel.',
+      'HOOK: The child announces the last stop.\nPAYOFF: Mom and Dad board the bread bus with tickets made of cheese.'],
+}
+async function familyRun(lang, verdict, options={}, source=script) {
+  const log=[], checks=[]
+  const [input,output]=family[lang]
+  const result=await writer(source,{
+    topic:input,topicOriginal:input,temaDoEscritor:input,language:lang,
+    openaiDireto2512:direct(output,log),
+    moderateContent:async args=>{
+      checks.push(args)
+      if (args.stage==='input') return {ok:true}
+      return verdict ?? {ok:true}
+    }, ...options
+  })
+  return {...result,log,checks}
+}
+async function proveFamily(result, lang, expected) {
+  const {response,checks,log} = result
+  assert.equal(log.length,1)
+  assert.deepEqual(checks.map(c=>c.stage),['input','output'])
+  assert.equal(checks[1].text,family[lang][1])
+  assert.equal(checks[1].minorContext,true)
+  assert(checks[1].omitEvidenceText && checks[1].orcamentoMs<=55000)
+  if(expected==='accepted') assert.equal(response.json.script,family[lang][1])
+  else {
+    assert.equal(response.status,422)
+    assert.equal(response.json.script,undefined)
+    assert.equal(response.json.sol,'unsafe_output')
+  }
+}
+const denied={ok:false,reason:'blocked',decision:{minors:true}}, offline={ok:false,reason:'unavailable'}
+const cases = {
+  sem_marcadores: {status:200,json:{script:'Una abuela prepara una tortilla.'}},
+  curto: {status:200,json:{script:'[Pexels: chef] Una tortilla.'}},
+}
+async function plainFallback(reason,flags=policy) {
+  const x=await cinematic(film,cases[reason],false,flags)
+  assert.equal(x.events.at(-1).reason,reason)
+  assert.equal(x.result,topic)
+  assert.deepEqual(x,await cinematic(film,cases[reason],false,off))
+}
+async function regression(refused,blocked) {
+  for (const reason of Object.keys(cases)) await plainFallback(reason)
+  for(const paid of [false,true]) {
+    for(const [input,seconds] of [[example,15],['La casa canta. '.repeat(25),60]]) {
+      const raw=await cinematic(film,refused,paid,policy,'ai',input,seconds)
+      assert.equal(raw.result,input)
+      assert.equal(raw.events.at(-1).outcome,'fallback')
+      assert.equal(raw.events.at(-1).refused_by,'writer')
+      assert.equal(screen(ui,refused,policy,input,seconds).outcome,'raw')
+      assert.equal(screen(ui,blocked,policy,input,seconds).stop.source,'moderation')
+      const stop=await cinematic(film,blocked,paid,policy,'ai',input,seconds)
+      assert.equal(stop.result.json.reason,'content_not_allowed')
+      assert.deepEqual(stop.ledger,['write'])
+    }
+    for (const input of [topic,'La casa canta. '.repeat(25)]) {
+      const stop=await cinematic(film,refused,paid,policy,'ai',input,15)
+      assert.equal(stop.result.json.charged,false)
+      assert.deepEqual(stop.ledger,['write'])
+      assert.equal(screen(ui,refused,policy,input,15).stop.source,'writer')
+    }
+    const dialogue={status:200,json:{dialogueUnavailable:'minor'}}
+    assert.deepEqual(await cinematic(film,dialogue,paid),await cinematic(film,dialogue,paid,off))
+  }
+  for (const lang of ['es','en']) await proveFamily(await familyRun(lang),lang,'accepted')
+  for (const verdict of [denied,offline]) await proveFamily(await familyRun('en',verdict),'en','unsafe_output')
+  const onlyOutput=await familyRun('en',denied,{topic:example,topicOriginal:example,temaDoEscritor:example})
+  await proveFamily(onlyOutput,'en','unsafe_output')
+  assert.equal(onlyOutput.response.json.reason,'content_not_allowed')
+  const onlyInput=await familyRun('es',offline,{openaiDireto2512:direct(normal,[])})
+  assert.equal(onlyInput.response.json.sol,'unsafe_output')
+  assert.equal(onlyInput.checks[1].text,normal)
+  for (const options of [{body:{voice_mode:'characters'}},{temaModerado:{...approved,flagged:true}},
+    {moderateContent:async a=>{a.onWarning();return {ok:true}}},{restante:()=>9000}]) {
+    assert.equal((await familyRun('es',null,options)).log.length,0)
+  }
+  let n=0
+  const once=await familyRun('es',null,{filmeCurto:true,
+    tentaCondensar:({conteudoBarrado})=>!conteudoBarrado,
+    moderateContent:async()=>++n===1?denied:{ok:true}})
+  assert.equal(n,1)
+  assert.equal(once.response.json.reason,'content_not_allowed')
+  assert.equal(once.log.length,0)
+  assert.equal(once.calls.length,1)
+  console.log('Fallback unchanged, speech fit, family ES/EN, input and output moderation, no second vote')
+}
+
 async function main() {
   const old = await writer(script,off)
   assert.equal(old.calls.length,2)
@@ -156,7 +250,7 @@ async function main() {
   assert.equal(blocked.response.json.sol,undefined)
   for (const extra of [{temaModerado:{...approved,flagged:true}},{temaModerado:{...approved,unavailable:true}},
     {temaModerado:{...approved,mode:'off'}},{temaModerado:{...approved,wouldBlock:['hate']}},
-    {topicOriginal:'A child draws a flower.'},{topicOriginal:'A public lecture by Taylor Swift.'},
+    {topicOriginal:'A child draws a flower.',body:{voice_mode:'characters'}},{topicOriginal:'A public lecture by Taylor Swift.'},
     {moderateContent:async()=>({ok:false,reason:'unavailable'})},{restante:()=>2800}]) {
     const attempts=[]
     const x=await writer(script,{topicOriginal:example,...extra,openaiDireto2512:direct(normal,attempts)})
@@ -191,7 +285,7 @@ async function main() {
   for(const paid of [false,true]){
     assert.equal((await cinematic(film,new Error('offline'),paid)).result,topic)
     assert.equal((await cinematic(film,{status:503,json:{}},paid)).result,topic)
-    assert.equal((await cinematic(film,{status:200,json:{}},paid)).result.json.reason,'script_not_ready')
+    assert.equal((await cinematic(film,{status:200,json:{}},paid)).result,topic)
     assert.equal((await cinematic(film,refused.response,paid,policy,'verbatim')).ledger.includes('write'),false)
   }
   assert.equal(screen(ui,{status:503,json:{}}).outcome,'raw')
@@ -201,6 +295,7 @@ async function main() {
     if(code!=='en')assert.notEqual(a.edit,'Edit my idea')
   }
   console.log('Studio and server: stop, edit once, no raw retry, free/paid, offline, verbatim, languages')
+  await regression(refused.response,blocked.response)
   await mutants(refused.response)
 }
 
@@ -247,11 +342,48 @@ async function mutants(refused) {
   await kill('refusal became script',()=>check(loadSol(mutate(sol,'looksLikeModelRefusal(script)','false')),refusal))
   for(const [a,b,text] of [
     ['!decideSexualContentRefusal(text).refuse','true','A glossary defines the word nudity.'],
-    ['!mentionsMinor(text) &&\n    !menorNaIdeiaDoCliente2412(text)','true','A child paints a tree.'],
+    ['!temMenor(text)','true','A child paints a tree.'],
     ['!figuraNoDialogo2511(text) && !travaDeUmPersonagem2412(text)','true','Taylor Swift reads a book.']]){
     assert.equal(rescue.podeResgatar3112(text),false,a)
     await kill(a,()=>assert.equal(loadSol(mutate(sol,a,b)).podeResgatar3112(text),false))
   }
+
+  const romance=s=>run(s,{require:id=>id.endsWith('/romanceGuard')?{decidirRomanceAdulto:()=>({ativo:true})}:
+    local(id.startsWith('.')?'lib/safety/'+id.slice(2):id.slice(2))})
+  const guard=s=>assert.equal(romance(s).podeResgatar3112(family.en[0],true),false)
+  guard(sol)
+  await kill('romance guard',()=>guard(mutate(sol,'!decidirRomanceAdulto(text).ativo','true')))
+  await kill('fallback event',async()=>assert.equal((await cinematic(mutate(film,"segue ? 'fallback'","segue ? 'refused'"),
+    refused,false,policy,'ai',example,15)).events.at(-1).outcome,'fallback'))
+  for(const reason of Object.keys(cases)){
+    await kill(reason,()=>plainFallback(reason,{...policy,pararEscrita3112:()=>({status:422,corpo:{}})}))
+  }
+  const short=(flags,response=refused)=>cinematic(film,response,false,flags,'ai',example,15)
+  await kill('short refused',async()=>assert.equal((await short({...policy,cabeFalado3112:()=>false})).result,example))
+  await kill('screen short refused',()=>assert.equal(screen(ui,refused,{...policy,cabeFalado3112:()=>false},example,15).outcome,'raw'))
+  await kill('long filmed',async()=>assert.deepEqual((await cinematic(film,refused,false,{...policy,cabeFalado3112:()=>true},'ai',topic,15)).ledger,['write']))
+  await kill('moderation bypassed',async()=>assert.deepEqual((await short({...policy,pararEscrita3112:()=>null,recusaPorConteudo2912:()=>null},
+    {status:422,json:{reason:'content_not_allowed'}})).ledger,['write']))
+  for(const lang of ['es','en']) await kill('family '+lang,async()=>proveFamily(await familyRun(lang,null,{podeResgatar3112:()=>false}),lang,'accepted'))
+  for(const verdict of [denied,offline]){
+    await kill(verdict.reason,async()=>proveFamily(await familyRun('en',verdict,loadSol(mutate(sol,"veredicto !== 'ok'","false"))),'en','unsafe_output'))
+  }
+  await kill('child appears only on output',async()=>proveFamily(await familyRun('en',denied,{
+    ...loadSol(mutate(sol,'menorNaEntrada || temMenor(script)','menorNaEntrada')),topic:example,topicOriginal:example,temaDoEscritor:example
+  }),'en','unsafe_output'))
+  await kill('child dialogue',async()=>assert.equal((await familyRun('en',null,{body:{voice_mode:'characters'}},
+    mutate(script,"const narrado = body.voice_mode !== 'characters'","const narrado = true"))).log.length,0))
+  await kill('time for moderation',async()=>assert.equal((await familyRun('es',null,{
+    restante:()=>9000,...loadSol(mutate(sol,'restante - 2_000 - reserva','restante - 2_000'))
+  })).log.length,0))
+  await kill('warning ignored',async()=>assert.equal((await familyRun('es',null,{moderateContent:async a=>{a.onWarning();return {ok:true}}},
+    mutate(script,' && !avisoModeracao3112)',' )'))).log.length,0))
+  await kill('repeat after block',async()=>{
+    let calls=0
+    await familyRun('en',null,{moderateContent:async()=>++calls===1?denied:{ok:true}},
+      mutate(script,'const moderacao = await conferirConteudo()','const moderacao = await conferirConteudo(); await conferirConteudo()'))
+    assert.equal(calls,1)
+  })
   const brief={topicOriginal:'Dos abuelas abren un restaurante.'}
   await kill('moderation',async()=>assert.equal((await writer(mutate(script,'!temaModerado.unavailable','true'),
     {...brief,temaModerado:{...approved,unavailable:true}})).response.json.sol,undefined))
