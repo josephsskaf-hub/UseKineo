@@ -8,8 +8,11 @@ const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts'
 const V = 'lib/cinematic/reservaVidu3112.ts'
 const git = (...args) => execFileSync('git',args,{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}).trimEnd()
 const referencia = 'origin/main'
-const site = new Map([K,A,'lib/cinematic/geminiNaEsteira2511.ts','lib/cinematic/motorCaiu2912.ts',
+const lerBase = referencia => new Map([K,A,'lib/cinematic/geminiNaEsteira2511.ts','lib/cinematic/motorCaiu2912.ts',
   'lib/kling4Trial.ts','lib/cinematic/recusaDoMotor2812.ts'].map(f=>[f,git('show',referencia+':'+f)]))
+const site = lerBase(referencia)
+// A juncao acrescenta o diagnóstico dos motores também com a reserva desligada.
+const juncao = lerBase('a5fbeea29')
 const inicio = Date.parse('2026-12-31T10:00:00Z')
 const modelo = 'kling/v4/image-to-video'
 const omni = 'google/gemini-omni-flash/v1.2/image-to-video'
@@ -49,7 +52,7 @@ function versao(modo) {
     }
   }
   const load=createOfflineLoader({
-    source:(file,s)=>modo==='site' ? site.get(file) ?? s : file===V && modo==='off'
+    source:(file,s)=>modo==='site' ? site.get(file) ?? s : modo==='juncao' ? juncao.get(file) ?? s : file===V && modo==='off'
       ? s.replace("Chave = 'internal'","Chave = 'off'") : s,
     env:{FAL_KEY:'fake'},globals:{fetch:fila,AbortSignal,setTimeout,clearTimeout,Date:class extends Date{static now(){return agora}}},
     mocks:{'@/lib/cinematic/claim':claimStore,'./claim':claimStore,
@@ -61,7 +64,7 @@ function versao(modo) {
     }
   })
   const kling=load(K).advanceKling4TrialStatus, gemini=load(A).avancarGemini2511
-  if(modo!=='site') assert.equal(load(V).RESERVA_VIDU_3112,modo)
+  if(modo==='internal'||modo==='off') assert.equal(load(V).RESERVA_VIDU_3112,modo)
   return async (min,resposta,caminho,ativado=false,direto=false)=>{
     estado=resposta
     agora=inicio+min*60000
@@ -97,12 +100,22 @@ function versao(modo) {
     return JSON.stringify({r,chamadas})
   }
 }
-const base=versao('site'), off=versao('off'), interno=versao('internal')
+const conjunto=versao('juncao'), base=versao('site'), off=versao('off'), interno=versao('internal')
 let n=0
 for(const estado of estados)for(const min of [5,8,9,12,15,31]){
   for(const caminho of ['kling','omni','corrida']){
     const args=[min,estado,caminho]
-    const esperado=await base(...args)
+    const esperado=await conjunto(...args)
+    const anterior=await base(...args)
+    if(esperado!==anterior){
+      assert.equal(caminho,'corrida')
+      const comDiagnostico=JSON.parse(esperado)
+      for(const [tipo,motor] of comDiagnostico.chamadas)if(tipo==='transição'){
+        delete motor.erroKling
+        delete motor.erroOmni
+      }
+      assert.equal(JSON.stringify(comDiagnostico),anterior,'site '+args)
+    }
     assert.equal(await off(...args),esperado,'off '+args)
     assert.equal(await interno(...args),esperado,'sem marca '+args)
     if(caminho==='omni')assert.equal(await off(...args,true),await base(...args,true),'desligado antes da queda '+args)
@@ -117,4 +130,4 @@ for(const [min,estado] of [[9,'fila'],[12,'rodando'],[9,'lança'],[9,'http']]){
   assert.equal(await interno(...args),esperado)
 }
 console.log('PASS C4, C5, C7, C11 com consulta injetada')
-console.log('PASS',n,'linhas x Kling, Omni e corrida sem marca, byte a byte contra',git('rev-parse','--short',referencia))
+console.log('PASS',n,'linhas x Kling, Omni e corrida, bytes contra a5fbeea29 e decisões contra',git('rev-parse','--short',referencia))

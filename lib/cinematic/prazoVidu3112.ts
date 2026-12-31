@@ -9,7 +9,7 @@ import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget'
 import type { Kling4TrialAdvance } from '../kling4TrialAsyncStatus'
 import { writeServerEvent } from '@/lib/serverEvents'
 
-type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
+type Args = Identidade3112 & { claim: CinematicClaim; now?: number; ate?: number }
 type Motor = 'omni' | 'vidu_q4' | 'kling4'
 type Pedido = { id: string; motor: Motor }
 const limite = Math.min(GEMINI_TETO_FILA_MS, KLING4_TRIAL_TIMEOUT_MS + K4_ESPERA_EXTRA_MS, 720_000)
@@ -23,12 +23,12 @@ export function prazoVidu3112(response: Record<string, unknown> | null | undefin
 }
 
 // A tentativa dos oito minutos e a rodada final compartilham o mesmo ID.
-export async function cancelarReservaUmaVez3112(a: Identidade3112, id: string, vidu: boolean, confirmar = true) {
+export async function cancelarReservaUmaVez3112(a: Identidade3112, id: string, vidu: boolean, confirmar = true, ate?: number) {
   const r = await a.db.from('events').insert({ id: id3112(a, 0, 'cancelar_reserva', id),
     name: 'cancelamento_reserva_3112', path: '/api/cinematic-clip-status',
     user_id: a.userId, session_id: a.generationId, metadata: { vidu } })
   if (r.error) return false
-  return cancelarKling2912(id, vidu, confirmar)
+  return cancelarKling2912(id, vidu, confirmar, ate)
 }
 
 function pedidos(c: CinematicClaim, motor?: Motor2912): Pedido[] {
@@ -45,8 +45,8 @@ function pedidos(c: CinematicClaim, motor?: Motor2912): Pedido[] {
 }
 
 // Uma última leitura limitada, sem reenvio. O leitor confere o ID e exige HTTPS.
-function consultar(p: Pedido) {
-  const sinal = AbortSignal.timeout(3000)
+export function consultarNoPrazo3112(p: Pedido, ate?: number) {
+  const sinal = AbortSignal.timeout(ate ? Math.max(1, Math.min(3000, ate - Date.now())) : 3000)
   const rota = p.motor === 'omni' ? 'google/gemini-omni-flash' : p.motor === 'vidu_q4' ? 'fal-ai/vidu' : 'kling/v4'
   return pollKling4TrialVideo(p.id, { apiKey: process.env.FAL_KEY ?? '',
     fetchImpl: (url, init) => fetch(String(url).replace('/kling/v4/', '/' + rota + '/'), { ...init, signal: sinal }) })
@@ -64,7 +64,8 @@ export async function encerrarNoPrazo3112(a: Args): Promise<Kling4TrialAdvance> 
   const motor = m.motor_2912 as Motor2912 | undefined
   const v = m.vidu_3112 as MarcaVidu | undefined
   const tentativas = pedidos(c, motor)
-  const lidos = await Promise.all(tentativas.map(async p => ({ ...p, ...await consultar(p) })))
+  const lidos = await Promise.all(tentativas.map(async p => ({ ...p, ...await consultarNoPrazo3112(p, a.ate) })))
+  if (a.ate && Date.now() >= a.ate - 3000) return pendente
   const pronto = lidos.find(p => p.status === 'done' && p.url)
   const custo = v?.cost_usd ?? custoVidu3112({ caminho: 'queda', inicio: 0, segundos: 15,
     omni: motor?.reenvio === 'aceito' || motor?.reenvio === 'incerto' ? 2 : 1, vidu: false, kling: false }).cost_usd
@@ -75,10 +76,12 @@ export async function encerrarNoPrazo3112(a: Args): Promise<Kling4TrialAdvance> 
     : await expirarFilmeVidu3112(a, custo)
   if (!salvo.ok) return pendente
   // Apenas o dono da transição pede cancelamento. Não há espera por mudança de estado.
-  for (const p of lidos) {
+  for (const [i, p] of lidos.entries()) {
     if (p.status === 'failed' || p.status === 'done') continue
-    await (p.motor === 'omni' ? cancelarGeminiNaFal(p.id, { apiKey: process.env.FAL_KEY ?? '' })
-      : cancelarReservaUmaVez3112(a, p.id, p.motor === 'vidu_q4', false)).catch(() => false)
+    const agora = Date.now()
+    const ate = a.ate && agora + Math.floor((a.ate - 2000 - agora) / (lidos.length - i))
+    await (p.motor === 'omni' ? cancelarGeminiNaFal(p.id, { apiKey: process.env.FAL_KEY ?? '', ate })
+      : cancelarReservaUmaVez3112(a, p.id, p.motor === 'vidu_q4', false, ate)).catch(() => false)
   }
   if (usaTeto2912(m)) await acertarTeto2912(a, !v ? 'omni' : v.omni || v.kling ? 'both' : 'kling4')
   if (pronto?.url) {

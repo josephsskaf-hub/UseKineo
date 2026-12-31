@@ -113,7 +113,10 @@ const PROBE_EVENT = 'admin_engine_probe'
 // KINEO-SONDA-TETO-830-2511 [CEO 25/11 à noite, dentro do teto dela de US$ 10 por dia de teste] — US$ 6,10 → US$ 8,30 para o filme com PERSONAGEM FALANDO
 // (o Gemini Omni Flash 1.2 devolve o áudio nativo no mesmo pedido e no mesmo preço): dois pedidos de 15 s (um fotorreal, um desenho). A conta: a janela de 24 h
 // tem 5,7895; + 2 Gemini de 15 s (2 × 1,2285) = 8,2465 ≤ 8,30; um 3º pedido (outro Gemini, Vidu, H3 ou o Kling flash de 5 s) passaria de 8,30 e é recusado.
-const PROBE_DAILY_CAP_USD = 8.3
+// KINEO-SONDA-COM-VOZ-3112 [CEO 31/12, dentro dos US$ 50 de provas de filme que o dono aprovou em 30/12 às 23:39] — US$ 8,30 → US$ 13,30 para provar a câmera nova da
+// conversa e o Vidu FALANDO (audio true, o preço não muda). A conta: a janela de 24 h tem 7,9605 (uma delas caiu no fornecedor e não foi cobrada); + 2 Gemini de
+// 15 s (2 × 1,2285) + 2 Vidu de 15 s (2 × 1,425) = 13,2675 ≤ 13,30; qualquer pedido seguinte passaria de 13,30 e é recusado.
+const PROBE_DAILY_CAP_USD = 13.3
 const PROBE_WINDOW_MS = 24 * 60 * 60 * 1000 // "dia" = 24 h corridas antes do pedido (mais apertado que o dia do calendário)
 // Preço por segundo a 720p, lido em 23/11/2026 na página de cada modelo na fal (fal.ai/models/<endpoint>).
 const KLING4_REF_USD_PER_S_720P_2311 = 0.157
@@ -144,7 +147,7 @@ const PROBE_ENDPOINTS: Record<string, { usdPerSecond: number; multiPrompt: boole
 // KINEO-SONDA-DOIS-MOTORES-2511 — a entrada de cada perfil novo: as chaves exatas da ficha, todas obrigatórias (o padrão do fornecedor podia custar mais ou
 // mudar o texto), e o texto cita a 1ª foto do jeito daquele motor (sem isso a foto não amarra ninguém e o render pago se perde).
 const PERFIS_DA_SONDA_2511: Record<PerfilDaSonda2511, { chaves: readonly string[]; resolution: string; fixas: Record<string, unknown>; citaFoto: string }> = {
-  vidu_q4: { chaves: ['prompt', 'duration', 'resolution', 'aspect_ratio', 'reference_image_urls', 'audio'], resolution: '720p', fixas: { audio: false }, citaFoto: '[@reference_image_1]' },
+  vidu_q4: { chaves: ['prompt', 'duration', 'resolution', 'aspect_ratio', 'reference_image_urls', 'audio'], resolution: '720p', fixas: {}, citaFoto: '[@reference_image_1]' },
   h3_max_turbo: { chaves: ['prompt', 'duration', 'resolution', 'aspect_ratio', 'reference_image_urls', 'prompt_expansion_mode'], resolution: '768P', fixas: { prompt_expansion_mode: 'disabled' }, citaFoto: 'Image 1' },
 }
 function probePerfilInputError(perfil: PerfilDaSonda2511, input: Record<string, unknown>): string | null {
@@ -157,6 +160,7 @@ function probePerfilInputError(perfil: PerfilDaSonda2511, input: Record<string, 
   if (input.resolution !== p.resolution) return 'bad_resolution'
   if (input.aspect_ratio !== '9:16') return 'bad_aspect_ratio'
   for (const [k, v] of Object.entries(p.fixas)) if (input[k] !== v) return 'bad_' + k
+  if (perfil === 'vidu_q4' && typeof input.audio !== 'boolean') return 'bad_audio' // KINEO-SONDA-COM-VOZ-3112 — mudo ou com fala, sempre dito por quem pede
   const imgs = input.reference_image_urls
   const storageBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/`
   if (!Array.isArray(imgs) || imgs.length < 1 || imgs.length > 3 || !imgs.every((u) => imageAllowed(u, storageBase))) return 'image_not_allowed'

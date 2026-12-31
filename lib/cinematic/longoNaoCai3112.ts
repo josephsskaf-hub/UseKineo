@@ -1,4 +1,4 @@
-import { ehVidu3112, traduzirVidu3112 } from './reservaVidu3112'
+import { RESERVA_VIDU_3112, ehVidu3112, traduzirVidu3112 } from './reservaVidu3112'
 import { filmeEmBlocos2612, pedidoDoBloco2612 } from './blocoPerdido2612'
 import { BLOCO_GEMINI_2612 } from '../classicSceneRetry'
 import type { CinematicClaim } from './claim'
@@ -13,6 +13,21 @@ export function longo3112(r: CinematicClaim['response']) {
     !r.estrela_sobretaxa_cr && !r.fala_longa_2412 && !r.kling4_trial && !r.kling4_paid && !r.fala_exigida_2412 &&
     marca?.via !== 'assinante_15s_fala_longa_0712' && r.narrado_3112 !== false &&
     (r.duration === undefined || Number(r.duration) > 15) && r.submission_uncertain !== true
+}
+
+export function prazoLongo3112(c: CinematicClaim, incertos: unknown[] = []) {
+  if (RESERVA_VIDU_3112 === 'off' || !c.response?.ativar_vidu_3112 || !longo3112(c.response)) return Infinity
+  const envios = c.response.envios_blocos_3112
+  const iniciais = c.response.vidu_blocos_3112
+  const inicio = c.falRequestIds.map((_, i) => Array.isArray(envios) && Number.isFinite(envios[i])
+    ? Number(envios[i]) : Date.parse(c.startedAt))
+  let limite = Math.min(...inicio) + 20 * 60_000
+  c.falRequestIds.forEach((id, i) => {
+    if (!c.authorizedCompletedUrls[i] && (ehVidu3112(c.falModels[i]) || incertos.includes(id) ||
+        Array.isArray(iniciais) && iniciais[i]?.vidu || historico3112(c, i).some(h => h.vidu_3112?.vidu)))
+      limite = Math.min(limite, inicio[i] + 12 * 60_000)
+  })
+  return limite
 }
 
 export function historico3112(c: CinematicClaim, index: number) {

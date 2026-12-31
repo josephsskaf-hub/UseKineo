@@ -14,7 +14,7 @@ import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from
 import type { Identidade3112 } from './tetoLongo3112'
 
 type Args = Identidade3112 & { claim: CinematicClaim; now?: number }
-export async function complementoVidu3112(a: Args, m: Record<string, unknown>) {
+export async function complementoVidu3112(a: Pick<Identidade3112, 'db' | 'userId' | 'generationId'>, m: Record<string, unknown>) {
   if (!usaTeto2912(m)) return true
   if (!await acertarTeto2912(a, 'reserve_race')) return false
   if (await corridaCabe3112(a.db, typeof m.country === 'string' ? m.country : null, a.generationId, Date.parse(String(m.primeiro_envio_3112 ?? m.submitted_at)), true)) return true
@@ -58,7 +58,9 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   // O POST nunca se repete. Só a escrita do recibo pode ser repetida.
   const salvar = () => corrida && klingId
     ? transicaoMotor2912(base, { ...corrida, vidu: fim, kling: klingId, entradaKling: input, inicioKling: now })
-    : corrida ? transicaoMotor2912(base, { ...corrida, vidu: fim, semKling: motivo, kling: undefined })
+    : corrida ? transicaoMotor2912(base, { ...corrida, vidu: fim, semKling: motivo, kling: undefined,
+      ...(pode && { erroKling: conteudo ? 'content_policy_violation' : motivo }) },
+      omniPendente || motivo === 'kling_incerto' ? {} : { reserva: 'corrida_sem_clipe' })
       : vincularVidu3112(base, fim, now, { klingId, entrada: input })
   let salvo = await salvar().catch(() => null)
   if (!salvo?.ok) salvo = await salvar().catch(() => null)
@@ -70,7 +72,22 @@ export async function ultimoKling3112(a: Args, v: MarcaVidu, corrida?: Motor2912
   }
   await fecharVidu3112({ ...a, claim: salvo.claim }, fim)
   if (klingId || omniPendente || motivo === 'kling_incerto') return { ...pendente, claim: salvo.claim }
-  return falhou(salvo.claim, fim)
+  return corrida ? falhaCorridaVidu3112(salvo.claim) : falhou(salvo.claim, fim)
+}
+
+export function falhaCorridaVidu3112(claim: CinematicClaim): Kling4TrialAdvance {
+  const m = claim.response?.kling4_trial as { motor_2912?: Motor2912; gemini_queda?: { sem_kling4?: string }; fallback_started?: boolean } | undefined
+  const motor = m?.motor_2912, v = motor?.vidu, chance = motor?.segundaChance
+  if (!v?.fim || motor?.vencedor || !motor || m?.fallback_started || m?.gemini_queda?.sem_kling4 !== 'corrida_sem_clipe' ||
+      v.motivo === 'incerto' || v.motivo === 'kling_incerto' || claim.authorizedCompletedUrls[0] ||
+      chance?.estado === 'enviando' || chance?.estado === 'incerto') return { kind: 'pending', claim }
+  const motores = [{ motor: 'omni', erro: motor.erroOmni ?? (chance ? 'http_5xx' : 'falhou') }]
+  if (v.vidu || v.motivo === 'recusado') motores.push({ motor: 'vidu_q4',
+    erro: !motor.erroKling && v.fim === 'conteudo' ? 'content_policy_violation' : v.id ? 'falhou' : 'recusado' })
+  if (motor.erroKling || v.kling) motores.push({ motor: 'kling4', erro: motor.erroKling ?? 'falhou' })
+  if (chance && chance.estado !== 'espera') motores.push({ motor: 'omni_3', erro: motor.erroTerceiro ?? chance.estado })
+  const conteudo = v.fim === 'conteudo' || motor.erroOmni === 'conteudo' || motor.erroTerceiro === 'conteudo'
+  return { ...falhou(claim, v), motores, ...(conteudo && { motivo: 'conteudo' as const }) }
 }
 
 function falhou(claim: CinematicClaim, v: MarcaVidu): Kling4TrialAdvance {

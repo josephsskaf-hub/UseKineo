@@ -21,6 +21,7 @@ export type Kling4TrialAdvance = {
   url?: string
   motivo?: 'conteudo'
   falhaKling?: { requestId: string; model: string }
+  motores?: Array<{ motor: string; erro: string }>
 }
 
 /** Call only with a verified owner claim. A former Kling ID authorizes only its signed fallback generation. */
@@ -132,6 +133,21 @@ export async function advanceKling4TrialStatus(
     if (reason !== 'provider_failed' || storedMarker?.fallback_started === true || fallback.ambiguous ||
         atual.falRequestIds.length !== 1 || atual.falRequestIds[0] !== requestId || atual.falModels[0] !== claim.falModels[0] ||
         kling4TrialVideoUrlFromClaim(atual.response)) return { kind: 'pending', claim: atual }
+    // Sem verba para a corrida, o ID já é do Kling. A queda do Omni continua sendo do fornecedor.
+    const queda = marker.gemini_queda as { motivo?: string; erro?: string } | undefined
+    if (vidu?.kling) {
+      const motores = []
+      if (vidu.omni) motores.push({ motor: 'omni', erro: /^http_\d{3}\b/.exec(queda?.erro ?? '')?.[0] ?? 'falhou' })
+      if (vidu.vidu || vidu.motivo === 'recusado') motores.push({ motor: 'vidu_q4', erro: vidu.motivo ?? 'falhou' })
+      motores.push({ motor: 'kling4', erro: motivo ? 'content_policy_violation' : 'falhou' })
+      return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] },
+        motores, ...(motivo && { motivo }) }
+    }
+    if (marker.reserva_de === 'gemini_omni_flash' && queda?.motivo === 'api_fora') {
+      return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] },
+        motores: [{ motor: 'omni', erro: /^http_5\d\d\b/.exec(queda.erro ?? '')?.[0] ?? 'api_fora' },
+          { motor: 'kling4', erro: motivo ? 'content_policy_violation' : 'falhou' }] }
+    }
     return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] }, ...(motivo ? { motivo } : {}) }
   }
   // A simultaneous completed-URL authorization can win the fallback CAS.

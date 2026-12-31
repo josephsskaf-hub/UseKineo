@@ -26,6 +26,8 @@ function laboratorio() {
     if(init.method==='POST'){
       const id=url.endsWith(gem)?'g'+proximo++:url.endsWith(kling)?'k':url.includes('/vidu/q4/')?'v':'?'
       posts.push(id)
+      if(id==='v'&&estado.perdeu)f.updateBirth(m=>{m.response.outra_aba=true})
+      if(estado['post'+id]==='conteudo')return json({detail:[{type:'content_policy_violation',msg:'content policy violation'}]},422)
       if(estado['post'+id])return json({},estado['post'+id])
       return json({request_id:id})
     }
@@ -44,6 +46,7 @@ function laboratorio() {
     }
     const request_id=estado.trocado===id?'outro':id
     if(v==='ok')return json({request_id,video:{url:clipe(request_id)}})
+    if(v==='conteudo')return json({request_id,detail:[{type:'content_policy_violation',msg:'flagged by a content checker'}]},422)
     if(v==='vazio')return json({request_id})
     return json({request_id,detail:[{type:'downstream_service_unavailable',msg:'Downstream service unavailable'}]},v)
   }
@@ -53,16 +56,19 @@ function laboratorio() {
     '@/lib/serverEvents':{writeServerEvent:async e=>{eventos.push(e);return true}},
     '@/lib/credits/refund':{refundRenderCredits:async ref=>{devolucoes.push(ref);return 45}},
   }
-  const motor=createOfflineLoader({env:{FAL_KEY:'fake'},globals:{fetch:fila,Date:Relogio,AbortSignal,AbortController,setTimeout,clearTimeout},mocks:{
+  const source=(f,s)=>f.endsWith('/reservaVidu3112.ts')?s.replace("Chave = 'internal'","Chave = 'public'"):s
+  const motor=createOfflineLoader({source,env:{FAL_KEY:'fake'},globals:{fetch:fila,Date:Relogio,AbortSignal,AbortController,setTimeout,clearTimeout},mocks:{
     ...mocks,'@/lib/cinematic/shotFidelity':{},'@/lib/cinematic/personagemAjuste':{},'@/lib/cinematic/folhaDePersonagem':{},
     '@/lib/hollywood/realPeople':{},'@/lib/kling4TrialScript':{},'@/lib/cinematic/motoresGuias0812':{},
     '@/lib/cinematic/soAFotoQueVai2712':{lerReservaGuardada2712:()=>null},
     '@/lib/limiteCampanha3012':{corridaCabe3112:async()=>true},
     '@/lib/cinematic/filme15sSemH30212Server':{reservarKling4DaPorta0212:async()=>({ok:true})},
   }})
+  const acesso=motor('@/lib/cinematic/reservaVidu3112').acessoVidu3112(false,{reserva_forcada_3112:true})
+  assert.ok(acesso.ativo&&!acesso.forcado)
   const status=motor('@/lib/kling4TrialAsyncStatus')
   const debits=[]
-  const f=fixture({debits,model:gem,notTerminal:true,noReadyClip:true,mocks:{
+  const f=fixture({source,debits,model:gem,notTerminal:true,noReadyClip:true,mocks:{
     ...mocks,'@/lib/kling4TrialAsyncStatus':status,'@/lib/kling4Trial':motor('@/lib/kling4Trial'),
     '@/lib/kling4PaidAsyncStatus':motor('@/lib/kling4PaidAsyncStatus'),
   }})
@@ -71,7 +77,7 @@ function laboratorio() {
   f.load('@/lib/cinematic/falaPerdida2412')
   const quality='cinematic_ai', ids=['g1'], models=[gem]
   const nascimento=structuredClone(f.birth)
-  return function filme({pago=false,vidu=true}={}) {
+  return function filme({pago=false,vidu=acesso.ativo}={}) {
     Object.assign(f.birth,structuredClone(nascimento))
     f.events.splice(0,f.events.length,f.birth)
     for(const lista of [eventos,posts,puts,devolucoes,consultas,f.operations,f.logs])lista.length=0
@@ -112,14 +118,39 @@ function laboratorio() {
       if(c.status==='settled')assert.equal(c.resolutionReference,referencia)
       return r
     }
-    const relogioRobo=async s=>{
+    const relogioRobo=async (s,demora=0,lote=false)=>{
+      f.birth.created_at=new Date(inicio).toISOString()
+      const prontos=Array.from({length:201},(_,i)=>({...f.birth,id:'id'+i,session_id:'filme-pronto-'+i,
+        metadata:{...f.birth.metadata,authorized_completed_urls:[clipe('v')]}}))
+      if(lote)for(const row of prontos.slice(0,8)){
+        row.metadata.authorized_completed_urls=[null]
+        row.created_at=new Date(inicio-60000).toISOString()
+      }
+      f.events.unshift(...prontos)
+      let leituras=0
       agora=inicio+s*1000
       const db={...f.db,from(table){
-        const q=f.db.from(table), or=q.or
-        q.or=expr=>expr.startsWith('metadata->response->kling4_trial') ? q : or(expr)
+        const q=f.db.from(table), or=q.or,select=q.select
+        q.select=campos=>{
+          if(campos==='user_id,session_id'){
+            q.lte=(k,v)=>q.lt(k,new Date(Date.parse(v)+1).toISOString())
+            q.filter=(k,op,v)=>{
+              assert.deepEqual([k,op,v],['metadata->authorized_completed_urls','cs','[null]'])
+              return q.is(k+'->0',null)
+            }
+            q.or=expr=>expr.startsWith('metadata->response->kling4_trial') ? q : or(expr)
+            const order=q.order,limit=q.limit
+            q.order=(k,o)=>{assert.equal(k,'created_at');assert.equal(o.ascending,true);return order(k,o)}
+            q.limit=n=>{assert.equal(n,30);return limit(n)}
+          }else if(campos.includes('metadata')){leituras++;agora+=demora}
+          return select(campos)
+        }
         return q
       }}
-      await motor('@/lib/cinematic/prazosDoRobo3112').prazosDoRobo3112(db,f.secret,async ms=>{agora+=ms})
+      await motor('@/lib/cinematic/prazosDoRobo3112').prazosDoRobo3112(db,f.secret)
+      f.events.splice(0,prontos.length)
+      if(demora)assert.equal(leituras,1)
+      if(lote)assert.equal(leituras,5)
       return (agora-inicio)/1000
     }
     return {robo,aba,ler,passo,posts,puts,consultas,devolucoes,referencia,eventos,debits,relogioRobo}
@@ -166,6 +197,21 @@ ordem('Kling antes do 3',[...chance,[60,{v:504}],[70,{k:'ok'}]],['g2','v','k'],'
 ordem('Kling cai antes do 3',[...chance,[60,{v:504}],[70,{k:422}]],['g2','v','k'])
 for(const id of ['k','g3']){
   ordem('Vidu cai antes do 3 e vence '+id,[...chance,[60,{v:504}],[90,{}],[100,{[id]:'ok'}]],['g2','v','k','g3'],id)
+}
+for(const [motor,estado] of [['v','conteudo'],['k','conteudo'],['k',504]]){
+  for(const antes of [true,false]){
+    const passos=motor==='v'?disputa:[...disputa,[155,{v:504}]]
+    const queda={g1:422}, fim={[motor]:estado}
+    ordem('público '+motor+' '+estado+' '+antes,[...passos,[160,antes?queda:fim],[170,antes?fim:queda]],
+      motor==='v'?['v']:['v','k'],null,{prova:motor,recusa:estado==='conteudo'})
+  }
+}
+for(const motor of ['v','k']){
+  const passos=motor==='v'?[[150,{postv:'conteudo'}]]:[...disputa,[155,{v:504,postk:'conteudo'}]]
+  ordem('recusa POST '+motor,[...passos,[160,{g1:504}]],motor==='v'?['v']:['v','k'],null,{prova:motor,recusa:true})
+  const prefixo=motor==='v'?terceiro:[...terceiro,[105,{v:504}]]
+  ordem('terceiro e recusa '+motor,[...prefixo,[110,{g3:504,[motor]:'conteudo'}]],
+    motor==='v'?['g2','v','g3']:['g2','v','g3','k'],null,{prova:motor,recusa:true,terceiro:true})
 }
 const kFinal=[...disputa,[160,{v:504}],[170,{g1:422}]]
 ordem('porta paga',[...kFinal,[180,{k:422}]],['v','k'],null,{pago:true})
@@ -222,6 +268,14 @@ async function verificar({nome,passos,envios,vencedor,op},fechada){
     assert.equal(fechada?r:r.status,fechada?'too_few_refunded:0/1':502,JSON.stringify(r))
     assert.equal(c.status,'released')
     assert.deepEqual(w.devolucoes,[w.referencia])
+    if(op.prova){
+      const motores=w.eventos.find(e=>e.name==='credits_refunded')?.metadata.motores
+      const lista=op.prova==='v'?['omni','vidu_q4']:['omni','vidu_q4','kling4']
+      assert.deepEqual(Array.from(motores??[],m=>m.motor),op.terceiro?[...lista,'omni_3']:lista)
+      assert.equal(motores[lista.length-1].erro==='content_policy_violation',op.recusa)
+      assert.equal(c.response?.motivo==='conteudo',op.recusa)
+      if(!fechada)assert.equal(r.body.motivo==='conteudo',op.recusa)
+    }
     if(nome==='fila 8 min'||nome==='processamento 12 min'){
       assert.equal(w.consultas.at(-1),'k')
       assert.deepEqual(w.puts,['k'])
@@ -293,14 +347,28 @@ for(const modo of [false,true,'simultaneas']){
   }
 }
 
+assert.ok(cron.indexOf('await prazosDoRobo3112(')>cron.indexOf('resposta3011 = await rodadaDoResgate('))
+{
+  const w=filme()
+  await w.passo(150,{},true)
+  await w.relogioRobo(720,15000)
+  await w.relogioRobo(720,0,true)
+  assert.equal(w.devolucoes.length,0)
+}
+{
+  const w=filme()
+  await w.passo(150,{perdeu:true},false)
+  assert.deepEqual(w.puts,['v'])
+  assert.equal(w.devolucoes.length,0)
+}
 for(const fase of [0,9,10,27,45,59]){
   const w=filme()
   await w.passo(150,{},true)
   await w.passo(640,{rede:true},true)
-  for(let s=660+fase;s<=750;s+=60){
+  for(let s=660+fase;s<=790;s+=60){
     const fim=await w.relogioRobo(s)
     if(w.devolucoes.length){
-      assert.ok(fim>=720 && fim<=750)
+      assert.ok(fim===s && fim>=720 && fim<=790)
       break
     }
   }

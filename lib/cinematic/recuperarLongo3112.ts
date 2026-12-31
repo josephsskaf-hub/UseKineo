@@ -1,11 +1,12 @@
 import { RESERVA_VIDU_3112, custoVidu3112, dadosVidu3112, ehVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { cancelarReservaUmaVez3112 } from './prazoVidu3112'
 import { recusaDeConteudo } from './recusaDoMotor2812'
 import { HOLLYWOOD_SCENE_RETRIED_EVENT } from '../stuckScene'
 import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, loadVerifiedCinematicClaim,
   retargetCinematicRequestId, type CinematicClaim } from './claim'
 import { acquireSceneRetryMutex, releaseSceneRetryMutex } from './sceneRetry'
 import { CENA_RETRY_EVENT, classificarFalhaDeCena, type FalhaDeCena } from './sceneRetryPolicy'
-import { destino3112, historico3112, longo3112, type Passo3112 } from './longoNaoCai3112'
+import { destino3112, historico3112, longo3112, prazoLongo3112, type Passo3112 } from './longoNaoCai3112'
 import { reservarLongo3112, id3112, type Identidade3112 } from './tetoLongo3112'
 import { FalQueueSubmitError, submitFalQueueOnce } from '../falQueue'
 import { alertFalExhausted, looksExhausted } from '../falAlert'
@@ -102,6 +103,7 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
   prontas: Array<{ requestId: string; model: string; url: string }>, agora: number) {
   let claim = nascimento, reenviadas = 0
   const fim = (segurar: boolean) => ({ claim, reenviadas, segurar })
+  if (claim.response?.prazo_longo_3112 || agora >= prazoLongo3112(claim)) return fim(false)
   const f0 = falhas[0]
   // O mesmo mutex do compose e do estorno. Uma rodada inteira cabe sob este dono.
   const lock = await acquireSceneRetryMutex({ ...a, quality: claim.quality, cost: claim.creditCost,
@@ -125,7 +127,8 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
     const semRecibo = eventos.find(e => ativo(e) && (e.metadata.fase === 'tentativa' ||
         e.metadata.fase === 'envio_3112' && !eventos.some(x => x.metadata.old_request_id === e.metadata.old_request_id &&
           (x.metadata.fase === 'recusado_3112' && e.metadata.passo === 'kling' || x.metadata.fase === 'vidu_recusado' && e.metadata.passo === 'vidu'))))
-    if (semRecibo) return fim(claim.response?.ativar_vidu_3112 === true)
+    if (semRecibo) return fim(claim.response?.ativar_vidu_3112 === true &&
+      agora < prazoLongo3112(claim, [semRecibo.metadata.old_request_id]))
     const onda = eventos.some(e => e.metadata.fase === 'observada' && e.metadata.classe === 'retentavel' &&
       historico3112(claim, Number(e.metadata.scene_index)).some(x => x.new_request_id === e.metadata.old_request_id))
     const planos = falhas.map(f => plano(claim, f, eventos, onda, agora, claim.authorizedCompletedUrls.filter(Boolean).length))
@@ -146,6 +149,7 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
     for (const p of planos) {
       if (!p?.alvo || !Number.isFinite(p.desde) || p.desde < p.espera) continue
       const { f, passo, alvo, desde } = p
+      if (Date.now() >= prazoLongo3112(claim, passo === 'vidu' ? [f.requestId] : [])) return fim(false)
       const anterior = marcaBloco3112(claim, f.index)
       const segundos = Number(alvo.input.duration)
       if (passo === 'kling' && !await reservarLongo3112(a, f.index, segundos) ||
@@ -185,7 +189,8 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
           if (recusa && !conteudo && !looksExhausted(e) && await marcar(f, 'vidu_recusado', passo)) continue
           await medirBloco3112(a, custoVidu3112({ ...marca, vidu: !recusa, fim: conteudo ? 'conteudo' : 'falha_tecnica' }))
         }
-        if (claim.response?.ativar_vidu_3112 && (!(e instanceof FalQueueSubmitError) || e.ambiguous)) return fim(true)
+        if (claim.response?.ativar_vidu_3112 && (!(e instanceof FalQueueSubmitError) || e.ambiguous))
+          return fim(Date.now() < prazoLongo3112(claim, [f.requestId]))
         if (e instanceof FalQueueSubmitError && !e.ambiguous) {
           if (looksExhausted(e)) await alertFalExhausted({ source: 'retry_scene', engine: alvo.model, userId: a.userId, generationId: a.generationId })
           else if (passo === 'kling' && e.status && ![401,402,403].includes(e.status) && await marcar(f, 'recusado_3112', passo, e.status)) continue
@@ -197,7 +202,14 @@ export async function recuperarLongo3112(a: Identidade3112, nascimento: Cinemati
         model: f.model, newRequestId: novo, passo3112: passo, vidu3112: marca })
       let trocado = await trocar()
       if (!trocado.ok) trocado = await trocar()
-      if (!trocado.ok) return fim(true)
+      if (!trocado.ok) {
+        if (marca) {
+          const atual = await loadVerifiedCinematicClaim(a)
+          if (atual.ok && atual.claim && !atual.claim.falRequestIds.includes(novo))
+            await cancelarReservaUmaVez3112(a, novo, passo === 'vidu', false).catch(() => false)
+        }
+        return fim(true)
+      }
       claim = trocado.claim
       reenviadas++
       // lastSceneRetryAt reinicia o relógio de cena presa inclusive para o último Omni.

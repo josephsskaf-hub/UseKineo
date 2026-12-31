@@ -19,6 +19,9 @@ export type Motor2912 = {
   anteriores?: string[]
   falhaFala?: { erro: string; apos: number; semSinal?: boolean }
   falhaNarrada?: { erro: string; apos: number }
+  erroKling?: string
+  erroOmni?: string
+  erroTerceiro?: string
   segundaChance?: { apos: number } & (
     | { estado: 'espera' | 'incerto' | 'recusado' | 'falhou' }
     | { estado: 'enviando'; desde?: number }
@@ -71,11 +74,11 @@ export function erroNarrado3012(c: ConsultaDoGemini, gratis = true) {
   return erroFornecedor2912(c)
 }
 
-export async function cancelarKling2912(id: string, vidu = false, confirmar = false) {
+export async function cancelarKling2912(id: string, vidu = false, confirmar = false, ate?: number) {
   const key = process.env.FAL_KEY
   if (!key) return false
   const r = await fetch('https://queue.fal.run/' + (vidu ? 'fal-ai/vidu' : 'kling/v4') + '/requests/' + encodeURIComponent(id) + '/cancel', {
-    method: 'PUT', headers: { Authorization: 'Key ' + key }, signal: AbortSignal.timeout(5000), cache: 'no-store',
+    method: 'PUT', headers: { Authorization: 'Key ' + key }, signal: AbortSignal.timeout(ate ? Math.max(1, Math.min(5000, ate - Date.now())) : 5000), cache: 'no-store',
   })
   if (!confirmar || !r.ok) return r.ok
   // Um aceite do pedido de cancelamento não confirma que o trabalho parou.

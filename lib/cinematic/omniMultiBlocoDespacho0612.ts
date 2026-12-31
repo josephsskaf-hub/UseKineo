@@ -406,6 +406,7 @@ export async function despacharOmniMultiBloco0612(args: {
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — em que cenas o objeto está (0 = a primeira). 'outro' = a foto da cena mostra outro, e não vai ao motor. */
   objetoNasCenas?: ReadonlyMap<number, 'ele' | 'outro'> | null
   submit: SubmitBlocoOmni0612
+  primeiroEnvio3112?: (index: number) => void
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
   revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
@@ -533,6 +534,7 @@ export async function despacharOmniMultiBloco0612(args: {
       const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco)), bloco.model, hd)
       try {
         posts++
+        args.primeiroEnvio3112?.(index)
         args.onPost?.()
         if (pair) {
           const { request, receipt, model } = pair[index]

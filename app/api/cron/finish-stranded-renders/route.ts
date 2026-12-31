@@ -68,6 +68,7 @@ import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
+import { encerrarLongo3112 } from '@/lib/cinematic/prazoLongoVidu3112'
 import { prazosDoRobo3112 } from '@/lib/cinematic/prazosDoRobo3112'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
 import { chaveDoFilme } from '@/lib/growth/filmePorEmail3012'
@@ -667,7 +668,6 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY // KINEO-FILME-RAPIDO-1710
   if (!url || !secret || !RESEND_API_KEY) return rodadaDoResgate(req) // as mesmas recusas de sempre, lá dentro // KINEO-FILME-RAPIDO-1710
   const trava = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) // KINEO-FILME-RAPIDO-1710
-  await prazosDoRobo3112(trava, secret).catch(() => console.warn('[stranded] prazo Vidu indisponível'))
   const vez = await tomarVezDoCron(trava, 'finish-stranded-renders', STRANDED_RUN_LEASE_MS) // KINEO-FILME-RAPIDO-1710
   if (!vez.ok) { // KINEO-FILME-RAPIDO-1710
     console.log(`[stranded] rodada pulada: ${vez.motivo}`) // KINEO-FILME-RAPIDO-1710
@@ -680,6 +680,11 @@ export async function GET(req: NextRequest) { // KINEO-FILME-RAPIDO-1710 — a t
     try { await retryPaidFilmCompleteIntents(trava, req.nextUrl.origin) }
     catch { console.warn('[stranded] complete-film retry deferred until the next run') }
     resposta3011 = await rodadaDoResgate(req, montadosAgora3011, inicioDaRodada3011) // KINEO-VELOCIDADE-3011 — era: return await rodadaDoResgate(req) // KINEO-FILME-RAPIDO-1710
+    // O limite desta leitura não se aplica ao resgate normal nem à liberação da vez.
+    const limite = AbortSignal.timeout(15_000)
+    const prazos = createAdminClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: limite }) } })
+    await prazosDoRobo3112(prazos, secret).catch(() => console.warn('[stranded] prazo Vidu indisponível'))
   } finally { // KINEO-FILME-RAPIDO-1710
     await vez.liberar() // KINEO-FILME-RAPIDO-1710
   } // KINEO-FILME-RAPIDO-1710
@@ -723,7 +728,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
   const pedidos = !alvo && claims && claims.length < 200
     ? [...claims, ...(await jovensEscondidos(admin, maxIso)).slice(0, 200 - claims.length)]
     : claims ?? []
-  const candidates = pedidos.filter((row) => {
+  // Corridas já encerradas pelos motores podem ter saído das 20 h ou dos 200 mais recentes.
+  // De dez em dez minutos e só nas últimas 48 h: a leitura não pode crescer com o banco. A seleção não autoriza estorno: o claim será verificado de novo.
+  const presas = alvo || new Date().getUTCMinutes() % 10 ? [] : (await admin.from('events').select('user_id, session_id, created_at, metadata')
+    .eq('name', CINEMATIC_CLAIM_EVENT).gte('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString()).lte('created_at', maxIso)
+    .eq('metadata->>status', 'settled')
+    .eq('metadata->response->kling4_trial->gemini_queda->>sem_kling4', 'corrida_sem_clipe')
+    .order('created_at', { ascending: true }).limit(20)).data ?? []
+  const lote = [...presas, ...pedidos.filter(p => !presas.some(r =>
+    r.user_id === p.user_id && r.session_id === p.session_id))].slice(0, 200)
+  const candidates = lote.filter((row) => {
     if (alvo && (row.user_id !== alvo.userId || row.session_id !== alvo.generationId)) return false
     const md = row.metadata as Record<string, unknown> | null
     return md && md.status === 'settled'
@@ -1077,6 +1091,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         ? { state: 'too_few', done: 0, total: requestIds.length, dead: requestIds.length }
         : await collectFinishedClips(requestIds, models, claimAgeMin, rastroDaColeta, (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) || frozenPaidFallback, sourceClaim.claim.authorizedCompletedUrls, portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 4 */, recusas.observar, sourceClaim.claim.response, sourceClaim.claim.startedAt) // KINEO-RETENTAR-CENA-1410
     const collectionFinishedAt = Date.now()
+    if (sourceClaim.claim.response?.ativar_vidu_3112) {
+      const fim = await encerrarLongo3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, 'robo', rastroDaColeta.prontas)
+      if (fim) {
+        results.push({ generation: gen8, outcome: fim.closed ? 'block_deadline_refunded' : 'scene_finalization_pending' })
+        continue
+      }
+    }
     if (sourceClaim.claim.response?.ativar_vidu_3112) await prontosVidu3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.prontas)
     if (collected.state === 'pending' && sourceClaim.claim.response?.omni_multibloco_0612) {
       const provadas = await lembrarQueda3112({ db: admin, secret, userId, generationId: genId }, sourceClaim.claim, rastroDaColeta.falhas)
@@ -1132,7 +1153,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: finalized.closed ? `too_few_refunded:${collected.done}/${collected.total}` : 'scene_finalization_pending' })
         if (finalized.closed && finalized.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId,
           path: '/api/cron/finish-stranded-renders', sessionId: genId,
-          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true } })
+          metadata: { render_id: sourceClaim.claim.resolutionReference, amount: finalized.refunded, reason: 'provider_failed_refunded', why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead, released: true,
+            ...(trialAdvance?.motores && { motores: trialAdvance.motores }) } })
         continue
       }
       if (trialAdvance?.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: genId, reason: 'fallback_no_accepted_scenes' })

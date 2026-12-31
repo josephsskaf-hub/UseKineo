@@ -4,32 +4,34 @@ import { RESERVA_VIDU_3112 } from './reservaVidu3112'
 import { encerrarNoPrazo3112, prazoVidu3112 } from './prazoVidu3112'
 import { finalizeSceneFailure } from './sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { encerrarLongo3112 } from './prazoLongoVidu3112'
 
-// O cron é por minuto. Uma aba recém-fechada ainda tem batimento por 90 s.
-// Esta passagem usa a assinatura e o mutex por filme, inclusive com outra montagem em andamento.
-export async function prazosDoRobo3112(db: SupabaseClient, secret: string,
-  dormir = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {
+// Só IDs na triagem. A decisão usa a versão assinada, relida imediatamente antes de agir.
+export async function prazosDoRobo3112(db: SupabaseClient, secret: string) {
   if (RESERVA_VIDU_3112 === 'off') return
-  const agora = Date.now()
+  const agora = Date.now(), ate = agora + 15_000
   const { data, error } = await db.from('events')
-    .select('user_id,session_id,metadata').eq('name', CINEMATIC_CLAIM_EVENT).eq('metadata->>status', 'settled')
+    .select('user_id,session_id').eq('name', CINEMATIC_CLAIM_EVENT).eq('metadata->>status', 'settled')
+    .filter('metadata->authorized_completed_urls', 'cs', '[null]')
     .gte('created_at', new Date(agora - 100 * 60_000).toISOString())
-    .or('metadata->response->kling4_trial->>ativar_vidu_3112.eq.true,metadata->response->kling4_trial->vidu_3112.not.is.null')
-    .limit(200)
+    .lte('created_at', new Date(agora - 10 * 60_000).toISOString())
+    .or('metadata->response->kling4_trial->>ativar_vidu_3112.eq.true,metadata->response->kling4_trial->vidu_3112.not.is.null,metadata->response->>ativar_vidu_3112.eq.true')
+    .order('created_at', { ascending: true }).limit(30)
   if (error || !data) return
-  const fila = data.map(row => ({ row, prazo: prazoVidu3112(row.metadata?.response) }))
-    .filter(x => x.prazo <= agora + 50_000 && !x.row.metadata?.authorized_completed_urls?.[0])
-    .sort((a, b) => a.prazo - b.prazo)
-  for (const { row, prazo } of fila) {
-    if (Date.now() - agora > 80_000) break
+  for (const row of data.slice(0, 5)) {
+    if (Date.now() >= ate) break
     if (!row.user_id || !row.session_id) continue
-    const falta = prazo - Date.now()
-    if (falta > 0) await dormir(falta)
     const a = { db, secret, userId: row.user_id, generationId: row.session_id }
     const lida = await loadVerifiedCinematicClaim(a)
-    if (!lida.ok || !lida.claim || lida.claim.status !== 'settled' ||
-        Date.now() < prazoVidu3112(lida.claim.response)) continue
-    const r = await encerrarNoPrazo3112({ ...a, claim: lida.claim })
+    if (Date.now() >= ate) break
+    if (!lida.ok || !lida.claim || lida.claim.status !== 'settled') continue
+    if (lida.claim.response?.ativar_vidu_3112) {
+      await encerrarLongo3112(a, lida.claim, 'robo', undefined, ate)
+      continue
+    }
+    if (Date.now() < prazoVidu3112(lida.claim.response)) continue
+    const r = await encerrarNoPrazo3112({ ...a, claim: lida.claim, ate })
+    if (Date.now() >= ate) break
     if (r.kind !== 'fallback_empty' || !r.falhaKling) continue
     const fim = await finalizeSceneFailure({ ...a, ids: r.claim.falRequestIds, models: r.claim.falModels,
       failed: [r.falhaKling], allFailed: false })

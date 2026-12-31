@@ -51,7 +51,7 @@ export async function comMotivoDaRecusa2812<T extends { status: string }>(ler: (
 
 /** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
 export function semDetalheDaQueda(response: Record<string, unknown> | null) {
-  if (response?.ativar_vidu_3112) { const { ativar_vidu_3112: _ativo, vidu_blocos_3112: _blocos, ...resto } = response; response = resto }
+  if (response?.ativar_vidu_3112) { const { ativar_vidu_3112: _ativo, vidu_blocos_3112: _blocos, envios_blocos_3112: _envios, prazo_longo_3112: _prazo, ...resto } = response; response = resto }
   if (response?.reservas_3112) { const { reservas_3112: _reservas, ...publico } = response; response = publico }
   const trial = response?.kling4_trial as Record<string, unknown> | undefined
   if (!trial?.gemini_queda && !trial?.motor_2912 && !trial?.vidu_3112 && !trial?.ativar_vidu_3112) return response

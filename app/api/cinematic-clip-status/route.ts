@@ -11,6 +11,7 @@ import { stuckSceneIndexes, stuckClockStart, lastSceneRetryAt, CINEMATIC_SCENE_S
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { fal } from '@fal-ai/client'
+import { encerrarLongo3112 } from '@/lib/cinematic/prazoLongoVidu3112'
 import { BLOCO_PERDIDO_EVENTO_2612, filmeEmBlocos2612, reservaDoBloco3112, resultadoVazio3112, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import {
   authorizeCinematicCompletedUrls,
@@ -412,6 +413,13 @@ async function consultarCenas3112(req: NextRequest) {
     }
     if (longo3112(claim.response)) recoveryFailures.push(...await lembrarQueda3112(
       { db: admin, secret, userId: user.id, generationId }, claim, recoveryFailures))
+    if (claim.response?.ativar_vidu_3112) {
+      const fim = await encerrarLongo3112({ db: admin, secret, userId: user.id, generationId }, claim, 'aba',
+        clips.flatMap((c, i) => c.status === 'done' && c.id && c.url ? [{ requestId: c.id, model: claim.falModels[i], url: c.url }] : []))
+      if (fim) return fim.closed
+        ? NextResponse.json({ error: 'Too few AI clips finished. Your credits were refunded automatically.', clips }, { status: 502 })
+        : NextResponse.json({ pending: true, clips, allDone: false, retry_after_ms: 6000 })
+    }
     let durableClaim = claim
     const completed = clips
       .filter((clip): clip is ClipStatus & { id: string; url: string } => clip.status === 'done' && !!clip.id && !!clip.url)
@@ -487,6 +495,10 @@ async function consultarCenas3112(req: NextRequest) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId,
           motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true,
           failed: trial.falhaKling ? [trial.falhaKling] : undefined })
+        if (trial.motores && finalized.closed && finalized.refunded > 0) await writeServerEvent({
+          name: 'credits_refunded', userId: user.id, sessionId: generationId, path: '/api/cinematic-clip-status',
+          metadata: { render_id: durableClaim.resolutionReference, amount: finalized.refunded,
+            reason: 'provider_all_failed_refunded', why: 'too_few', released: true, motores: trial.motores } })
         if (trial.falhaKling && !finalized.closed) {
           return NextResponse.json({ error: 'All AI clips failed, but the automatic refund is still being confirmed. Please retry.',
             pending: true, retry_after_ms: 6000 }, { status: 503 })

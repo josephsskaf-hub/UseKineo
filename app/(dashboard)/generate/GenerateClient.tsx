@@ -35,6 +35,7 @@ import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLon
 import FilmesGratisEsgotados from '@/components/create/FilmesGratisEsgotados'
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
+import { preservarFichas3112 } from '@/lib/cinematic/acao3112'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -2472,7 +2473,7 @@ export default function GenerateClient({
   const textoRecusadoRef = useRef<{ texto: string; geracao: string } | null>(null) // PEDIDO-FECHADO-2412 — o texto exato que o servidor mediu e recusou
   const estornoDaFalaRef = useRef(0) // KINEO-DIALOGO-VIRA-FALA-2412
   const [filmeAdiado, setFilmeAdiado] = useState<{ pedido: GuestFilmDraft; aberto: boolean } | null>(null)
-  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
+  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string; linha?: number } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   // SAIDA-DA-PAREDE-2712 — o pedido que parou antes do roteiro, o endereço da caixa que o abre de novo, e se a página já está de saída.
@@ -9172,11 +9173,11 @@ export default function GenerateClient({
   }
   // KINEO-DIALOGO-VIRA-FALA-2412 — os personagens não podem falar neste filme: a tela para, diz por quê e a pessoa escolhe. Nada foi cobrado.
   const narrarDepois2412 = useRef<{ texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; filmar: boolean } | null>(null)
-  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim', devolvido: EstornoDaFala2412 = false, filme?: string) {
+  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim', devolvido: EstornoDaFala2412 = false, filme?: string, linha?: number) {
     narrarDepois2412.current = null
     pararNaCaixa(texto)
     setScriptMode(modo)
-    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo, devolvido, filme })
+    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo, devolvido, filme, linha })
   }
   function seguirComNarrador() {
     if (!semDialogo) return
@@ -11442,7 +11443,7 @@ export default function GenerateClient({
           ...(voiceForFilm(duration, trimmed) === 'characters' && filmVoiceEnabled() ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           ...(requestId ? { studio_order: requestId, reduced_from: freeFilmFrom?.toString() } : {}),
-          prompt: trimmed,
+          prompt: duration === 15 && voiceForFilm(duration, trimmed) === 'characters' ? preservarFichas3112(trimmed, origem?.roteiro) : trimmed,
           duration,
           language,
           // KINEO-MULTIFORMATO-2026-09-02 — o motor precisa GERAR no quadro
@@ -11876,6 +11877,10 @@ export default function GenerateClient({
           }
           const nosso = ideiaDoRoteiroRef.current
           const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
+          if (data.detail === 'fala_longa' && data.charged === false && typeof data.line === 'number' && [1, 2, 3, 4].includes(data.line)) {
+            avisarSemDialogo('long', 'film', trimmed, duration, 'verbatim', false, undefined, data.line)
+            return
+          }
           avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode, devolvido)
           return
         }
@@ -16200,7 +16205,7 @@ export default function GenerateClient({
           }
           window.location.assign(editorPlansHref(destino, initialUserId, 'film', id))
         }} />}
-      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
+      {semDialogo && <DialogoNaoDeu linha={semDialogo.linha} razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}

@@ -336,7 +336,10 @@ function validResponseBinding(claim: CinematicClaim): boolean {
     if (!validModel(responseModel)) return false
     if (!claim.falModels.every((model) => model === responseModel)) return false
   }
-  const failed = terminalFailures(claim.response.terminal_failed_jobs)
+  // Uma corrida antiga pode ter null em vez de campo ausente. Ambos significam zero provas.
+  const trial = claim.response.kling4_trial as { gemini_queda?: { sem_kling4?: string } } | undefined
+  const failed = claim.response.terminal_failed_jobs === null && trial?.gemini_queda?.sem_kling4 === 'corrida_sem_clipe'
+    ? [] : terminalFailures(claim.response.terminal_failed_jobs)
   if (!failed || failed.some(job => claim.falRequestIds.filter((id, i) =>
     id === job.requestId && claim.falModels[i] === job.model).length !== 1)) return false
   return true
@@ -935,6 +938,7 @@ export async function retargetCinematicRequestId(args: {
   if (current.status !== 'done' && current.status !== 'settled') {
     return { ok: false, error: `cannot retarget ${current.status} claim`, conflict: true }
   }
+  if (current.response?.prazo_longo_3112) return { ok: false, error: 'block deadline closed', conflict: true }
   // Idempotência: o id novo já está no claim (retry duplo/replay) → ok.
   if (current.falRequestIds.includes(args.newRequestId)) {
     if (args.passo3112 && (current.falRequestIds[args.index] !== args.newRequestId || args.oldRequestId === args.newRequestId))
@@ -1279,6 +1283,18 @@ export async function switchKling4TrialToSeedanceFallback(args: {
 
 // A expiração e a entrega disputam a mesma assinatura. A decisão sobrevive à
 // interrupção entre a gravação e o estorno pelo finalizador comum.
+export async function expirarLongoVidu3112(a: {
+  db: SupabaseClient; secret: string; userId: string; generationId: string
+}, c: CinematicClaim): Promise<CinematicClaimMutation> {
+  const faltam = c.falRequestIds.flatMap((requestId, i) => requestId && !c.authorizedCompletedUrls[i]
+    ? [{ requestId, model: c.falModels[i] }] : [])
+  if (!faltam.length || !c.response?.ativar_vidu_3112 || c.response.prazo_longo_3112 || c.status !== 'settled' ||
+      c.generationId !== a.generationId || c.userId !== a.userId) return { ok: false, error: 'invalid block deadline', conflict: true }
+  const response = { ...c.response, prazo_longo_3112: true, terminal_failed_jobs: faltam }
+  const next = withSignature(a.secret, { ...c, response, responseHash: cinematicValueHash(response) })
+  return updateClaim({ db: a.db, secret: a.secret, previous: c, next })
+}
+
 export async function expirarFilmeVidu3112(a: {
   db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim
 }, custo: number): Promise<CinematicClaimMutation> {
@@ -1309,7 +1325,7 @@ export async function authorizeCinematicCompletedUrls(args: {
     return { ok: false, error: `cannot authorize URLs for ${current.status} claim`, conflict: true }
   }
   const trial = current.response?.kling4_trial as Record<string, unknown> | undefined
-  if (trial?.prazo_final_3112) return { ok: false, error: 'trial deadline closed', conflict: true }
+  if (trial?.prazo_final_3112 || current.response?.prazo_longo_3112) return { ok: false, error: 'trial deadline closed', conflict: true }
   if (trial?.version === 'kling4_trial_2810' && trial.fallback_started === true &&
       args.completed.some(item => item.requestId === trial.original_request_id)) {
     return { ok: false, error: 'Kling source excluded by started fallback', conflict: true }
