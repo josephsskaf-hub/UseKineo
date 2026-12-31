@@ -445,7 +445,25 @@ async function suite(change) {
     ]
     const linhas = (fonte, de, ate) => fonte.slice(de-1,ate).join('\n') + '\n'
     const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
+    // A conversa entrou depois da história: sai primeiro, trecho por trecho.
+    const conversa3112 = [
+      ["      const chamarDialogo3112: import('@/lib/cinematic/escritorDeDialogo2511').ChamarModelo = async (corpo, prazoDialogo2511, signal) => {\n        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }\n        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null\n        return c.choices?.[0]?.message?.content ?? null }\n", ""],
+      ["chamar: chamarDialogo3112", "chamar: async (corpo, prazoDialogo2511, signal) => {\n        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }\n        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null\n        return c.choices?.[0]?.message?.content ?? null }"],
+      ["import { somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'\n", ""],
+      ["      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined\n", ""],
+      ["        if ((umPersonagem2412 || provaSoma3112) && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...provaSoma3112 } })).catch(() => undefined)", "        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro"],
+    ]
+    const semConversa = conversa3112.reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho único da conversa')
+      return t.replace(de, () => para)
+    }, local(ROTA))
+    // Conferir cada alteração da história antes de reconstituir a rota anterior.
+    const baseHistoria = fonte('b71dc59af').split('\n'), comHistoria = semConversa.split('\n')
+    const reciboHistoria = [[1,2,1,0],[21,1,19,1],[857,1,855,1],[862,1,860,1],[864,37,862,0],[908,1,869,1],[910,2,871,2],[1064,1,1025,1],[1113,1,1074,1],[1238,1,1199,1],[1278,1,1239,1],[1381,1,1342,1],[1421,1,1382,0],[1426,4,1386,0],[1470,3,1426,1]]
+    const trechosHistoria = reciboHistoria.map(([i,n]) => comHistoria.slice(i-1,i-1+n))
+    assert.equal(createHash('sha256').update(JSON.stringify(trechosHistoria)).digest('hex'), '3bdc666d96ccbb44bacf1e202487c42102801c7d2d4de700972faa2e14e8b9de')
     const leituraMenor = [
+      ...reciboHistoria.map(([, ,j,m], k) => [trechosHistoria[k].join('\n') + '\n', m ? linhas(baseHistoria,j,j+m-1) : '']),
       ["recusou3112, resgatar3112, semLeitura3112 }", "recusou3112, resgatar3112 }"],
       ["    let sol3112: string | undefined\n    let leitura3112 = semLeitura3112", "    let sol3112: string | undefined"],
       ["          sol3112 = resgate.outcome\n          leitura3112 = resgate.leitura", "          sol3112 = resgate.outcome"],
@@ -454,7 +472,7 @@ async function suite(change) {
     const semLeituraMenor = leituraMenor.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da leitura de menor')
       return t.replace(de, para)
-    }, local(ROTA))
+    }, semConversa)
     // F41. Conferir os seis trechos de segurança e prazo antes de desfazer a obra.
     const baseF41 = fonte('8456884eb').split('\n'), linhasF41 = semLeituraMenor.split('\n')
     const reciboF41 = [[2,1,2,1],[927,5,927,0],[964,2,959,2],[967,2,962,2],[972,5,967,1],[979,2,970,2]]

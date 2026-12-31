@@ -57,6 +57,12 @@ async function bateria(over = {}) {
   const src = over[MOD] ?? lf(MOD)
   const roda = async (roteiro, o = {}, url = NOSSA) => { const w = mundo(src, roteiro, o); const v = await w.M.moderateContent({ surface: 'clip', stage: 'input', userId: 'u1', text: 'a dancer', imageUrls: o.urls ?? [url], ...(o.orcamentoMs ? { orcamentoMs: o.orcamentoMs } : {}) }); return { v, s: w.s } }
   const urlDaChamada = (s, i) => s.chamadas[i].find((x) => x.type === 'image_url').image_url.url
+  await check('sinal da escrita não cancela a foto nem esconde a falha', async () => {
+    const { M, s } = mundo(src, [erro(500, 'offline')])
+    const v = await M.moderateContent({ surface: 'clip', stage: 'input', userId: 'u1', text: 'a dancer', imageUrls: [NOSSA], signal: AbortSignal.abort() })
+    if (s.chamadas.length !== 1 || v.ok || v.reason !== 'unavailable' || v.error !== 'offline' ||
+        !s.eventos.some(e => e.name === 'content_moderation_unavailable' && e.metadata.image_count === 1)) throw new Error('falha da foto perdida')
+  })
   await check('o caso de 14/11: 1ª não baixa, 2ª em base64 passa', async () => {
     const { v, s } = await roda([DOWNLOAD(), LIMPO])
     if (!v.ok || s.chamadas.length !== 2) throw new Error(JSON.stringify(v) + ' chamadas ' + s.chamadas.length)
@@ -144,7 +150,8 @@ const mutantes = [
   ['falha dupla vira "imagem não serve"', { [MOD]: mod.replace('      if (moderationDownloadFailure(second)) throw new ModerationDownloadFailed(', '      if (false) throw new ModerationDownloadFailed(') }],
   ['baixa de qualquer host', { [MOD]: mod.replace('  if (!moderationRescueHost(url)) return null\n', '') }],
   ['sem teto de tamanho', { [MOD]: mod.replace('return b.byteLength > max ? null : b }', 'return b }') }], // reancorado KINEO-MODERACAO-DOWNLOAD-REVISAO-1411
-  ['sem orçamento por foto', { [MOD]: mod.replace("      if (resta() < MODERATION_TIMEOUT_MS) throw new ModerationBudgetExceeded('moderation budget exhausted')", '      void 0') }],
+  ['sem orçamento por foto', { [MOD]: mod.replace('sinal.aborted || timeout <= 0 : timeout < MODERATION_TIMEOUT_MS', 'sinal.aborted || timeout <= 0 : false') }],
+  ['cancelamento do texto esconde erro da foto', { [MOD]: mod.replace('if (sinal?.aborted) return', 'if (args.signal?.aborted) return') }],
   ['resgate sem olhar o orçamento', { [MOD]: mod.replace('    if (resta() < MODERATION_RESCUE_FETCH_MS + MODERATION_TIMEOUT_MS) {', '    if (false) {') }],
   ['qualquer caminho do nosso Supabase', { [MOD]: mod.replace("return u.pathname.startsWith('/storage/v1/object/public/')", 'return true') }],
   ['qualquer caminho da fal', { [MOD]: mod.replace(" && u.pathname.startsWith('/files/')", '') }],

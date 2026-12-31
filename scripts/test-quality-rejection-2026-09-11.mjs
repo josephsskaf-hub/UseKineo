@@ -31,6 +31,7 @@ function runtime(options = {}) {
       require(id) {
         if (id === 'node:crypto') return nativeRequire(id)
         if (id === './reservaVidu3112') return load('lib/cinematic/reservaVidu3112.ts')
+        if (id === './cenarioFixo3112') return load('lib/cinematic/cenarioFixo3112.ts')
         if (id === './longoNaoCai3112') return longoNaoCai
         if (id === '@/lib/credits/refund') return { refundRenderCredits: async billing => {
           state.operations.push('refund'); state.refundCalls++
