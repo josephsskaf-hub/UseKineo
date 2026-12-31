@@ -1,0 +1,43 @@
+execucao 52959661457 · tipos success · montagem success
+
+## RESUMO
+total 28 · verdes 26 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-escritor-de-dialogo-2511.mjs
+
+## NOS_DOIS
+test-desenho-fala-publico-2412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-escritor-de-dialogo-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
+
+
+1 !== 2
+
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:519:42)
+    at Array.reduce (<anonymous>)
+    at suite (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:519:7)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-escritor-de-dialogo-2511.mjs:539:1) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
