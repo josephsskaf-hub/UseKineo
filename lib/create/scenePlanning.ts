@@ -109,7 +109,7 @@ export type ScenePlanning = {
 // body. Abort releases resources. Settling separately also covers a frozen reader
 // or a fetch implementation that ignores abort. There is no render request here.
 export function startScenePlanning(
-  input: { script: string; niche: string; duration: number; language: string },
+  input: { script: string; niche: string; duration: number; language: string; como_cliente?: true },
   retryNetwork: boolean,
 ): ScenePlanning {
   const controller = new AbortController()

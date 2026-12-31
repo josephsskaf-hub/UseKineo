@@ -151,7 +151,7 @@ eq(MAX, 5000, 'teto unico continua 5000')
   findDefense(genAst)
   ok(defense && ts.isBlock(defense.parent), 'GenerateClient mantém o próprio bloqueio real por modo')
   const block = defense.parent, index = block.statements.indexOf(defense)
-  ok(block.statements[index - 1]?.getText(genAst) === 'const promptMaxAqui = analyzePromptMaxChars(scriptMode)' && block.statements[index + 1]?.getText(genAst).startsWith('const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current)'), 'bloqueio usa a régua única e precede o payload/rede')
+  ok(block.statements[index - 1]?.getText(genAst) === 'const promptMaxAqui = analyzePromptMaxChars(scriptMode)' && block.statements[index + 1]?.getText(genAst).startsWith('const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current, pedidoComoCliente3112())'), 'bloqueio usa a régua única e precede o payload/rede')
   for (const mode of ['ai','verbatim','clip']) for (const extra of [0,1]) {
     let errors = 0, failures = 0, idle = 0, dispatch = 0
     const run = evaluate('() => {\n' + defense.getText(genAst) + '\n dispatch() }', { sourceLen: limits.analyzePromptMaxChars(mode) + extra, promptMaxAqui: limits.analyzePromptMaxChars(mode), scriptMode: mode, setError: () => { errors++ }, trackGenerationFailure: () => { failures++ }, setPhase: p => { if(p==='idle')idle++ }, dispatch: () => { dispatch++ } })

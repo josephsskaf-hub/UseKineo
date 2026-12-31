@@ -13,7 +13,7 @@ async function efeito(src,mod,extra={}) {
   const ctx={...mod, currentUserIdRef:{current:'A'},initialUserId:'A',restoredReview:false,velocidade2912:{analise:true},
     comecaSozinho:false,filmPlanSource:historia,duration:60,language:'pt',scriptMode:'ai',showDialoguePlan:false,
     showScriptPreview:true,mode:'cinematic_ai',filmPlanEdit:null,estrelaRef:{current:null},filmPlanSaving:false,
-    estrela:false,aiEngine:'seedance',filmPlanEditInvalid:false,analise3112:{current:null},filmPlanSaveLock:{current:false},
+    pedidoComoCliente3112:()=>({}),estrela:false,aiEngine:'seedance',filmPlanEditInvalid:false,analise3112:{current:null},filmPlanSaveLock:{current:false},
     origemColada:null,narracaoDoPlano:{pronta:true,segundos:60},analyzePromptMaxChars:()=>5000,
     analiseNaRevisaoRef:{current:null},useEffect:f=>{limpar=f()},...extra}
   ctx.edicao3112=ctx.filmPlanEdit

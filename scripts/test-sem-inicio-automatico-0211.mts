@@ -334,7 +334,9 @@ console.log('== D. os outros caminhos ==')
   const intacto = (codigo: string) => {
     const leitura = trecho(codigo, '  useEffect(() => {', '  const vaiPoderComecar = ')
     const guarda = '    if (restoredReview) return\n'
-    return leitura.includes('    const conta = currentUserIdRef.current\n' + guarda) && hash(leitura.replace(guarda, '')) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
+    const corpo = '    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode, ...pedidoComoCliente3112() })'
+    if (leitura.split(corpo).length !== 2) return false
+    return leitura.includes('    const conta = currentUserIdRef.current\n' + guarda) && hash(leitura.replace(guarda, '').replace(corpo, corpo.replace(', ...pedidoComoCliente3112()', ''))) === '363de6df608a24fff79a6f68b47358077e32270ffd34daf5c41f6b9dc807d2cf' &&
       codigo.includes('mexendo: !!origemColada || filmPlanEdit !== null') && codigo.includes('showFilmPlan && !filmeAdiado,') &&
       hash(codigo.replace(leitura, '').replace('mexendo: !!origemColada || ', 'mexendo: ').replace('showFilmPlan && !filmeAdiado,', 'showFilmPlan,')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7'
   }

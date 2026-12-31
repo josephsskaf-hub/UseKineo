@@ -34,8 +34,9 @@ export function analiseNaRevisao2912(conta: string, corpo: string, unica = false
 
 export const ANALISE_NA_REVISAO_3112: 'public' | 'off' = 'public'
 
-export function corpoAnalise3112(prompt: string, duration: number, language: string, scriptMode: string, estrela: boolean) {
-  return JSON.stringify({ prompt: prompt.trim(), duration, language, scriptMode, ...(estrela ? { estrela: true } : {}) })
+// extra: a marca da nossa conta filmando como cliente. Para o cliente é vazio e o corpo não muda.
+export function corpoAnalise3112(prompt: string, duration: number, language: string, scriptMode: string, estrela: boolean, extra: Record<string, unknown> = {}) {
+  return JSON.stringify({ prompt: prompt.trim(), duration, language, scriptMode, ...extra, ...(estrela ? { estrela: true } : {}) })
 }
 
 type Motivo = 'aproveitada' | 'corpo_diferente' | 'sem_antecipada' | 'vencida' | 'erro'
