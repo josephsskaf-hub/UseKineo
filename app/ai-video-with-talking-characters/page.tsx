@@ -1,10 +1,10 @@
+import { Fragment } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { TRIAL_CREDITS_SHOWN, creditCostForDuration } from '@/lib/credits/vitrine2701'
 import { FREE_FILM_POLICY, PAISES_FILME_GRATIS } from '@/lib/freeFilmPolicy'
-import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
 
 const TITLE = 'Make two cartoon characters talk to each other'
 const URL = 'https://www.usekineo.com/ai-video-with-talking-characters'
@@ -17,12 +17,24 @@ const IDEAS = [
   'A penguin asks a fridge why it feels so warm inside.',
 ]
 
-type Film = { src: string; poster: string; title: string; caption: string }
-// Only enable the new film after the owner approves it for publication.
-const FILME_DO_GATO_3012: Film | null = null
-const film: Film = FILME_DO_GATO_3012 ?? {
-  src: trechoDaIdeia('lumi'), poster: capaDaIdeia('lumi'), title: 'Lumi and the lantern',
-  caption: 'Cartoon style sample. This clip shows Lumi’s story without a conversation.',
+// Our own film, made in Kineo from the idea below and approved by the owner for this page.
+const film = {
+  src: '/previews/falam-3112/rent-talks.mp4', poster: '/previews/falam-3112/rent-talks.jpg', title: 'Rent Talks: Cat vs. Mouse',
+  caption: 'Turn the sound on to hear both voices.',
+  idea: 'A lazy orange cat and a nervous gray mouse share an apartment and argue about the rent.',
+  lines: [
+    ['Cat', 'We really need to discuss how we’re splitting the rent.'],
+    ['Mouse', 'I pay more because you just sleep all day long.'],
+    ['Cat', 'But I keep the place safe from any uninvited guests.'],
+    ['Mouse', 'Right, like you’re so ferocious.'],
+  ],
+}
+const VIDEO = {
+  '@context': 'https://schema.org', '@type': 'VideoObject', name: film.title,
+  description: 'A 15-second cartoon made in Kineo. The cat and the mouse each speak with their own voice.',
+  thumbnailUrl: ['https://www.usekineo.com' + film.poster], contentUrl: 'https://www.usekineo.com' + film.src,
+  uploadDate: '2026-12-31T00:00:00-03:00', duration: 'PT15S', inLanguage: 'en',
+  transcript: film.lines.map(([who, says]) => who + ': ' + says).join(' '),
 }
 
 export const metadata: Metadata = {
@@ -80,7 +92,10 @@ const css = `
 .talk-info li::marker,.talk-info summary{color:#91bcff}
 .talk-info summary{cursor:pointer;padding:12px 0}
 .talk-info article{margin-top:22px}
-@media(max-width:720px){.talk-hero{grid-template-columns:minmax(0,1fr);margin:28px 0;gap:24px}.talk-hero figure{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:16px}.talk-hero p{margin:12px 0 16px}.talk-wrap{padding-top:16px}}
+.talk-lines{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0}
+.talk-lines dt{color:#91bcff;font-weight:600}
+.talk-lines dd{margin:0;color:#edf3fc}
+@media(max-width:720px){.talk-hero{grid-template-columns:minmax(0,1fr);margin:28px 0;gap:24px}.talk-hero figure{width:min(68vw,280px);margin:0 auto;text-align:center}.talk-hero p{margin:12px 0 16px}.talk-wrap{padding-top:16px}}
 `
 
 export default function TalkingCharactersPage() {
@@ -107,6 +122,11 @@ export default function TalkingCharactersPage() {
           </figure>
         </section>
         <section className="talk-info">
+          <h2>What they say in this film</h2>
+          <p>The idea was one sentence: “{film.idea}”</p>
+          <dl className="talk-lines">{film.lines.map(([who, says]) => <Fragment key={says}><dt>{who}</dt><dd>{says}</dd></Fragment>)}</dl>
+        </section>
+        <section className="talk-info">
           <h2>What to expect</h2>
           <ul>
             <li>One or two grown-up cartoon characters can speak. Try animals, creatures, objects or adults.</li>
@@ -124,6 +144,7 @@ export default function TalkingCharactersPage() {
         <a href="#talking-cartoon-idea">Edit your story ↑</a>
       </div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(VIDEO).replace(/</g, '\\u003c') }} />
       <Footer />
     </main>
   )

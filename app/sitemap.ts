@@ -471,7 +471,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       : r.path === '/pricing' ? new Date('2026-11-06T18:40:25.000Z')
       : r.path === '/chatgpt' ? new Date('2026-12-10T22:05:00-03:00')
       : r.path === '/kineo-in-claude' ? new Date('2026-12-30')
-      : r.path === '/ai-video-with-talking-characters' ? new Date('2026-12-30')
+      : r.path === '/ai-video-with-talking-characters' ? new Date('2026-12-31')
       : ['/tools', '/ai-video-upscaler'].includes(r.path) ? new Date('2026-12-06T22:41:00.000Z')
       : r.path === '/ai-video-generator/kling-4' ? new Date('2026-11-02T15:25:13.000Z')
       : r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z') // Caixa após a resposta, publicada em e6f2ccaa4.
