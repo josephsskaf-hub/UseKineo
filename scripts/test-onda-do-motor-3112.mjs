@@ -25,6 +25,9 @@ const cena=sinal('cinematic_scene_retry','c',70000,{classe:'retentavel',fase:'ob
 const corrida=sinal('corrida_dos_motores_2912','b',20000,{vencedor:'omni'})
 const pronto=sinal('content_safety_video_checked',null,20000,{superficie:'film',engine:'omni',veredito:'limpo'})
 const dois=[reenvio('a'),cena]
+// FALA-REENVIO-ACHA-3112: o reenvio da fala guarda os pedidos trocados. Sem essa lista, o recibo é o de antes, byte a byte.
+const SEM_ANTERIORES=[A,', anteriores: [...(base.anteriores ?? []), gid].slice(-6)','']
+assert.equal(ler(A).split(SEM_ANTERIORES[1]).length,2)
 function fonte(f,s,m) {
   if (m==='base' && antes.has(f)) return antes.get(f)
   if (m==='off' && f===O) return s.replace("= 'public'\n","= 'off'\n")
@@ -189,7 +192,7 @@ async function negativos(m) {
   for(const op of [{estado:{g1:'rede'}},{estado:{g1:422}},{msg:'Content policy violation'},
     {response:{fala_exigida_2412:{exigida:true}}},{marker:{fala_2511:{modo:'falado'}}},
     {response:{estrela_sobretaxa_cr:1}},{response:{duration:35}},{response:{aspect:'16:9'}},{direto:true,response:{aspect:'16:9'}},{response:{scene_fal_inputs:[{...entrada,aspect_ratio:'16:9'}]}}]){
-    const a=mundo(m,op),b=mundo('base',op)
+    const a=mundo(m??(op.response?.fala_exigida_2412?SEM_ANTERIORES:m),op),b=mundo('base',op)
     await a.status(75000);await b.status(75000)
     assert.equal(a.dados().leituras,0)
     assert.equal(a.bytes(),b.bytes())

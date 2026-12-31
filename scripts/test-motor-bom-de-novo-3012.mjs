@@ -325,8 +325,11 @@ async function prazo(mutante) {
     assert.equal(lento.conferir().valor,3584)
   }
 }
+// FALA-REENVIO-ACHA-3112: o reenvio da fala guarda os pedidos trocados. Sem essa lista, o recibo é o de antes, byte a byte.
+const SEM_ANTERIORES=[A,', anteriores: [...(base.anteriores ?? []), gid].slice(-6)','']
+assert.equal(ler(A).split(SEM_ANTERIORES[1]).length,2)
 async function bytes(modo,fala,st,porta) {
-  const a=mundo({modo,fala,porta})
+  const a=mundo({modo,fala,porta,mutante:fala&&modo==='public'?SEM_ANTERIORES:undefined})
   a.estado.g1=st
   const chamadas=[]
   for(const ms of [30000,55000,85000,130000,150000,180000]) {
