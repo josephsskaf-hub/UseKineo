@@ -215,7 +215,7 @@ const mutants = [
   [feature, "(?:school\\\\s+uniform\\\\p{L}*|braces|", "(?:"],
   [feature, "  return textoDizMenor2511(t) || escritaNaoLatina2511(t) || numeroDeMenorNaFicha2511(c.canonica)", "  return textoDizMenor2511(t) || numeroDeMenorNaFicha2511(c.canonica)"],
   [feature, "  return textoDizMenor2511(t) || escritaNaoLatina2511(t) || numeroDeMenorNaFicha2511(c.canonica)", "  return textoDizMenor2511(t) || escritaNaoLatina2511(t)"],
-  [feature, " || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return", " || textoDizMenor2511(textoDoFilme)) return"],
+  [feature, "=> textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)\n", "=> textoDizMenor2511(textoDoFilme)\n"],
   [feature, "  const semAncora = c.replace(/appearance anchors?\\s*:\\s*[^;\\n]*/giu, ' ')", "  const semAncora = c"],
   [feature, "|\\s*(?:am|pm|a\\.m|p\\.m|kg|g|cm|mm|m|km|in|inch(?:es)?|ft|feet|foot|lbs?|oz|st|nd|rd|th|°|percent|%)(?![\\p{L}]))", ")"],
   // VOLTA 2 (V3 e V4)
@@ -229,8 +229,8 @@ const mutants = [
   [feature, "(?:anni|anno|lat|lata|yaşında|yasinda|saal|jaar)", "(?:jaar)"],
   [feature, "(?:ladki|ladka|ladkiyan|ladke|çocuk\\\\p{L}*|", "(?:"],
   // (equivalente: idade de 10 a 17 escrita como sinal de adulto também é sinal de MENOR, e a segunda trava barra; a faixa fica como 1ª trava)
-  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c))) return { motivo: 'duas_menor' }"],
-  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }"],
+  [feature, "  if (fichas.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) ||\n    menor(desenho ? idadeNoFilme3012(textoDoFilme, [...doElenco]) : textoDoFilme)) return { motivo: 'duas_menor' }", "  if (fichas.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c))) return { motivo: 'duas_menor' }"],
+  [feature, "  if (fichas.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) ||\n    menor(desenho ? idadeNoFilme3012(textoDoFilme, [...doElenco]) : textoDoFilme)) return { motivo: 'duas_menor' }", "  if (menor(desenho ? idadeNoFilme3012(textoDoFilme, [...doElenco]) : textoDoFilme)) return { motivo: 'duas_menor' }"],
   [feature, "  [c.nome, c.nucleo, c.canonica].filter(", "  [c.canonica].filter("],
   [feature, "|teen\\\\p{L}*|", "|teen|"],
   [feature, "'crian\\\\p{L}*|menin\\\\p{L}*|garot\\\\p{L}*|", "'criança|menino|garota|"],
