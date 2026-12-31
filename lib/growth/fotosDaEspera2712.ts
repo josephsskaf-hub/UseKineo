@@ -183,7 +183,8 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
     if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, interval)
   }
   // On Film the estimate replaces one photo poll, even when no picture arrives.
-  const delay = o.line && !o.cartoon && !o.ateOuvir ? ENTRE_PERGUNTAS_MS : 0
+  // Whoever comes back to a film under way asks at once: its pictures exist.
+  const delay = o.line && !o.cartoon && !o.ateOuvir && o.antes === undefined ? ENTRE_PERGUNTAS_MS : 0
   relogio = setTimeout(pergunta, (o.antes ?? ANTES_DE_PERGUNTAR_MS) + delay)
   function visibility() {
     if (document.hidden) hidden = true

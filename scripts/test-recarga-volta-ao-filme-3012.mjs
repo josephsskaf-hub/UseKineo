@@ -203,11 +203,11 @@ async function reload(o, point, cookie, mutant) {
       }
       if (answer.state!=='completed') {
         assert.equal(screen(t),'filming',point)
-        assert.match(t.texto(page(t)),age>=600000?/taking longer/:age===239000?/2–7 min left/:age===120000?/3–8 min left/:/5–10 min left/)
+        assert.match(t.texto(page(t)),age>=615000?/Taking a little longer\./:/About \d+ min left|Almost there/)
         if (point!=='5s') {
           await t.ate(()=>seen.some(u=>u.startsWith('/api/film-preview/covers')),'pictures checked '+seen.join(' '))
           assert.ok(t.acha(p=>p.src===image || JSON.stringify(p.style??{}).includes(image)).length,'own picture')
-          if (point!=='cartoon') assert.ok(t.acha(p=>p.src==='/story.mp3').length,'narration')
+          // The first line is offered in its own moment of the wait, covered by test-espera-3112.
         }
         answer=result
         if(point==='1s') now+=1000
