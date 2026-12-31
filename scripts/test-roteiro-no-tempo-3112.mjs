@@ -6,7 +6,7 @@ import { world } from './test-support/roteiro3012.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const G = 'app/api/generate-script/route.ts', W = 'lib/escritorDoFilme2512.ts', L = 'lib/roteiroPorLetras3112.ts'
-const base = f => execFileSync('git',['show','89fa820ecdffc005e22c68c758631212752b01b3:'+f],{encoding:'utf8'}).replaceAll('\r\n','\n')
+const base = f => execFileSync('git',['show','9b8a1b2fa8adbc5474cd3a5f648dc8edf9f01a72:'+f],{encoding:'utf8'}).replaceAll('\r\n','\n')
 const old = world({[G]:base(G),[W]:base(W)}), run = world()
 const globals = { AbortController,AbortSignal,setTimeout,clearTimeout,console:{warn(){}} }
 const load = createOfflineLoader({globals})
