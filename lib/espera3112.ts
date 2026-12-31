@@ -163,10 +163,15 @@ export function primeiraFrase3112(voice: Historia2912): Line | null {
   return { start: first.start, end, words }
 }
 
+// The dot of Dr. Moss, 5 p.m. or 3.5 does not end a sentence: no safe cut, no button.
+export const semCorte3112 = (text: string) =>
+  /(?<![\p{L}\p{N}])(?:mr|mrs|ms|dr|prof|sr|sra|jr|st|no|vs|etc|mt|\p{L})\.|\d[.,]\s*\d/iu.test(text)
+
 // Align both boundaries with the signed script before releasing a second cut.
 export function segundaFrase3112(voice: Historia2912, script: string): Line | null {
   const sentences = script.trim().match(/^([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([\s\S]+)/u)
   if (!sentences || !/[\p{L}\p{N}]/u.test(sentences[3])) return null
+  if (semCorte3112(sentences[0].slice(0, sentences[0].length - sentences[3].length + 2))) return null
   const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   let start = 0, end = 0
   for (const sentence of sentences.slice(1, 3)) {
@@ -185,6 +190,8 @@ export function segundaFrase3112(voice: Historia2912, script: string): Line | nu
   const next = voice.palavras[end]
   if (!words.length || !next || voice.palavras[start - 1].end > words[0].start || words[words.length - 1].end > next.start) return null
   const last = words[words.length - 1]
+  // The final scene is never spoken during the wait.
+  if (voice.cenas.length < 3 || last.end > voice.cenas[voice.cenas.length - 1]) return null
   if (!/[.!?…。！？؟।۔]/u.test(last.word)) words[words.length - 1] = { ...last, word: last.word + sentences[2].slice(-1) }
   return cortarFrase3112(voice, words)
 }

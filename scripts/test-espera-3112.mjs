@@ -267,6 +267,9 @@ function cutProof(api){
   assert.equal(api.segundaFrase3112(full,script.split(' She')[0]),null)
   assert.equal(api.segundaFrase3112(full,script.replace('Until','Later')),null)
   assert.equal(api.segundaFrase3112({...full,cenas:[0,4.5,5.4]},script),null)
+  assert.equal(api.segundaFrase3112({...full,cenas:[0,4.5]},script),null)
+  for(const text of ['Dr. Moss opened the door. Nobody spoke. The clock struck.','The night was quiet. He arrived at 5 p.m. with the gold.','It took 3.5 hours. He slept. Then he left.','The night was quiet. Mr. Lee won. He left.'])assert.ok(api.semCorte3112(text),text)
+  for(const text of [script,'He ran. She did too. Nobody saw.','A cat sat. It slept. The end.'])assert.ok(!api.semCorte3112(text),text)
   for(const [i,k,v] of [[8,'start',5.6],[5,'end',4.8],[7,'end',11],[6,'word','Un.til']]){
     const altered=structuredClone(full);altered.palavras[i][k]=v
     assert.equal(api.segundaFrase3112(altered,script),null)
@@ -460,7 +463,7 @@ function signed(kind,duration) {
   const ids=duration===15&&kind!=='pair'?['one']:['one','two'], models=ids.map(()=>'seedance'), urls=ids.map(()=>null)
   const r={quality:'cinematic_ai',generationId:id,voiceover_script:words.join(' ')+(kind==='pair'?' She opened it.':''),language:'en',verbatim:true,
     ...(kind==='long'?{}:{narration_voice:{vertical:null,speed_factor:1}}),kids_cartoon:kind==='cartoon',
-    ...(kind==='dialogue'?{kling4_trial:{fala_2511:true}}:{}),fal_request_ids:ids,fal_models:models,clip_word_starts:[0],duration}
+    ...(kind==='dialogue'?{kling4_trial:{fala_2511:true}}:kind==='pair'?{kling4_trial:{fallback_response:{clip_word_starts:[0,6,8]}}}:{}),fal_request_ids:ids,fal_models:models,clip_word_starts:[0],duration}
   const a={claimId:signing.cinematicClaimId(uid,id),userId:uid,generationId:id,fingerprint:signing.cinematicValueHash({}),creditCost:1,
     quality:r.quality,engine:'seedance',status:'done',falRequestIds:ids,falModels:models,authorizedCompletedUrls:urls,responseHash:signing.cinematicValueHash(r)}
   return {id:a.claimId,user_id:uid,session_id:id,name:signing.CINEMATIC_CLAIM_EVENT,path:signing.CINEMATIC_CLAIM_PATH,created_at:new Date().toISOString(),

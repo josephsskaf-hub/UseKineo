@@ -25,8 +25,9 @@ export function storyboard3112(script: string) {
 export function middleCards3112(script: string) {
   const beats = beats3112(script)
   const last = beats.pop() ?? ''
-  const words = last.trim().split(/\s+/u)
-  const opening = words.slice(0, Math.min(5, words.length - 1)).join(' ')
+  const words = last.trim().split(/\s+/u), signs = Array.from(last.trim())
+  const opening = words.length > 1 ? words.slice(0, Math.min(5, words.length - 1)).join(' ')
+    : /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(last) ? signs.slice(0, Math.min(8, Math.floor(signs.length / 2))).join('') : ''
   return { cards: beats.map(shortCard), ending: (opening ? Array.from(opening).slice(0, 40).join('') : '') + '…' }
 }
 
