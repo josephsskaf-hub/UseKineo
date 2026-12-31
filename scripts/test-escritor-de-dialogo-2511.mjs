@@ -36,6 +36,9 @@ const BOM = () => ({ speakers: ['Elias', 'Mara'], shots: [
   SHOT('Mara and Elias watching the ship turn', ['Mara', 'They turned away!'], ['Elias', 'They saw our light.'])] })
 const ROTEIRO_BOM = 'HOOK: [Pexels: Elias climbing the lighthouse stairs]\nElias: The lamp went dark again tonight.\n\nMICRO REWARD 1: [Pexels: Mara at the harbor radio desk]\nMara: Elias, a ship is near the rocks!\n\nMICRO REWARD 2: [Pexels: Elias lighting the great lamp]\nElias: Hold on. I am lighting it now.\n\nPAYOFF: [Pexels: Mara and Elias watching the ship turn]\nMara: They turned away!\nElias: They saw our light.'
 
+// Reaproveita só a transpilação de blocos idênticos. Cada mutante continua
+// executando a suíte em um mundo próprio, inclusive os pedidos da rota.
+const blocos = new Map()
 async function suite(change) {
   // Simula a permissão histórica do escritor. A chamada sem contexto de desenho fica fechada no produto.
   const abre = (file, src) => {
@@ -384,11 +387,13 @@ async function suite(change) {
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
       parentPair: null, // Sem episódio de origem neste recorte da rota.
-      conversaComMovimento3112: () => false, // CONVERSA-COM-MOVIMENTO-3112 desligada neste recorte. O caminho novo é provado em test-conversa-com-movimento-3112.mjs.
+      movimento3112: false, ambiente3112: false, // Movimento desligado neste recorte.
       usarSol: false, controle3112: false, // FALAS-MELHORES-3112 desligada neste recorte: o escritor de sempre. O caminho novo é provado em test-falas-melhores-3112.mjs.
       colado: { pasted: false }, gravarComTeto0212: async (gravar) => gravar(), provarRoteiro2212: async (...a) => { provas.push(a) }, // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é nosso
       writeServerEvent: async (e) => { eventos.push(e); return true }, NextResponse: { json: (b) => ({ __resposta: b }) } }
-    const corpo = ts.transpile(`${hv}\nreturn (async () => {\n${bloco}\nreturn null })()`, { target: ts.ScriptTarget.ES2022 })
+    const fonteDoBloco = `${hv}\nreturn (async () => {\n${bloco}\nreturn null })()`
+    if (!blocos.has(fonteDoBloco)) blocos.set(fonteDoBloco, ts.transpile(fonteDoBloco, { target: ts.ScriptTarget.ES2022 }))
+    const corpo = blocos.get(fonteDoBloco)
     const r = await Function(...Object.keys(escopo), corpo)(...Object.values(escopo))
     return { r: r?.__resposta ?? null, chamadas, eventos, provas }
   }
@@ -431,7 +436,15 @@ async function suite(change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
-    const semLeitor = local(ROTA)
+    const corrida = [
+      ['chamar: async (corpo, prazoDialogo2511, signal) => {', 'chamar: async (corpo, prazoDialogo2511) => {'],
+      ['timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {})', 'timeout: prazoDialogo2511, maxRetries: 0'],
+      ['        if (signal) return textoDaCorrida3112(c)\n', ''],
+    ]
+    const semLeitor = corrida.reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho exato da corrida: ' + de)
+      return t.replace(de, para)
+    }, local(ROTA))
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
       .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
       .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')
@@ -467,9 +480,9 @@ async function suite(change) {
 `
     // FALAS-MELHORES-3112. Só dois trechos: quem escreve primeiro e o recibo sem texto. Sem eles, o bloco é o de 30/12.
     const mov = String.raw`
-        ...(conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112) ? { movimento: true } : {}),` // CONVERSA-COM-MOVIMENTO-3112
+        ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),` // CONVERSA-COM-MOVIMENTO-3112
     const sol = String.raw`
-        ...(usarSol && Date.now() - inicioDaRota <= COMECO_3112_MS ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : usarSol || controle3112 ? { sol: null } : {}),`
+        ...(usarSol ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : controle3112 ? { sol: null } : {}),`
     const recibo = '...(dialogo2511.relato.caminho || dialogo2511.relato.escritor ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))'
     const comSol = trechoDoDialogo(semLeitor)
     for (const trecho of [mov, sol, recibo]) assert.equal(comSol.split(trecho).length, 2, 'recibo único das falas melhores')
@@ -477,23 +490,33 @@ async function suite(change) {
     for (const trecho of [entrada, conferencia]) assert.equal(dialogo.split(trecho).length, 2, 'recibo único do episódio 2')
     const semEpisodio = dialogo.replace(entrada, anterior).replace(conferencia, '')
     assert.equal(semEpisodio, trechoDoDialogo(fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')), 'diálogo intacto em 30/12')
-    // FALAS-MELHORES-3112 e CONVERSA-COM-MOVIMENTO-3112. As sete inserções exatas. Sem elas, o resumo da rota é o mesmo de antes.
+    // FALAS-MELHORES-3112 e CONVERSA-COM-MOVIMENTO-3112. As inserções exatas, incluindo os dois imports do ambiente. Sem elas, o resumo da rota é o mesmo de antes.
     const daSol = [
-      ["import { conversaComMovimento3112 } from '@/lib/cinematic/conversaComMovimento3112'\n", ''],
+      ["import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'\n", ''],
+      ["import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'\n", ''],
+      ["import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'\n", ''],
       [mov, ''],
-      ["import { COMECO_3112_MS, falasMelhores3112 } from '@/lib/cinematic/falasMelhores3112'\n", ''],
+      ["import { falasMelhores3112, textoDaCorrida3112 } from '@/lib/cinematic/falasMelhores3112'\n", ''],
       [String.raw`    const usarSol = lerVoiceMode(body.voice_mode) === 'characters' && falasMelhores3112(user.email, body.como_cliente, body.falas_melhores_3112)
     const controle3112 = !usarSol && body.como_cliente === true && falasMelhores3112(user.email, false, false)
+    const movimento3112 = vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
+    const ambiente3112 = cameraAmbiente3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
     let anteriores: string | undefined
 `, ''],
-      [String.raw`then(m => usarSol
+      [String.raw`then(m => usarSol || ambiente3112
         ? m.writerPair(supabase, user.id, body.series_text_parent, lines => { anteriores = lines })
         : m.writerPair(supabase, user.id, body.series_text_parent))`, 'then(m => m.writerPair(supabase, user.id, body.series_text_parent))'],
       [sol, ''],
       [recibo, '...recusadosParaACasa2511(user.email, dialogo2511.recusados)'],
     ]
     const semSol = daSol.reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, 'recibo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }, semLeitor)
-    const semMudanca = semSol
+    // Conferir cada inserção antes de reconstituir a rota do recibo original.
+    const semMudanca = [
+      // a importação da conta da casa já saiu em daSol: as duas peças usam a mesma
+      ["    let { data: { user } } = await supabase.auth.getUser()","    const { data: { user } } = await supabase.auth.getUser()"],
+      ["    const emailDaConta = user.email\n    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }\n",""],
+      ["cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta),","cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email),"],
+    ].reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, de); return t.replace(de, () => para) }, semSol)
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
@@ -584,7 +607,7 @@ const mutants = [
   [MOD, "  if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' }", ''],
   [MOD, '    if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(', '    if (true || !(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes('],
   [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++', 'vez <= 1; vez++'],
-  [MOD, 'Math.floor(Math.min(t0 + prazo + extra, fimDoSol) - agora())', 'prazo'], // FALAS-MELHORES-3112 soma o tempo do Sol ao mesmo relógio
+  [MOD, 'Math.floor(t0 + prazo - agora())', 'prazo'], // FALAS-MELHORES-3112 não estende o relógio de hoje
   [MOD, '    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
   [MOD, "mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]", "mensagens = [...pedido, { role: 'user', content: instrucao }]"],
   [MOD, '  contaDaCasaExata(email) && recusados.length ?', '  recusados.length ?'],
@@ -629,7 +652,7 @@ const mutants = [
   [ROTA, "if (lerVoiceMode(body.voice_mode) === 'characters'", "if (body.voice_mode !== 'narrator'"],
   [ROTA, '        return NextResponse.json({ script: dialogo2511.script,', '        void NextResponse.json({ script: dialogo2511.script,'], // o roteiro falado não volta
   [ROTA, "voice_mode: 'characters', family: regua.family", "family: regua.family"],
-  [ROTA, "{ timeout: prazoDialogo2511, maxRetries: 0 }) as { choices", "{ timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 }) as { choices"], // T3: o prazo cheio de volta
+  [ROTA, "{ timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices", "{ timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices"], // T3: o prazo cheio de volta
   [ROTA, 'prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), ', ''],
   [ROTA, 'prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)', 'prazoDoDialogo2511(0, OPENAI_SCRIPT_TIMEOUT_MS)'], // não desconta o já gasto
   [ROTA, 'pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ', ''],
@@ -658,6 +681,7 @@ for (const m of mutants) {
   try { await suite(m) } catch (e) {
     if (!(e instanceof assert.AssertionError)) throw e
     mortos++
+    if (mortos % 25 === 0) console.log(mortos, "mutantes detectados")
     continue
   }
   console.error('SOBREVIVEU', m[1])

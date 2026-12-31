@@ -98,10 +98,10 @@ if (snapshotTimeFor && withSnapshotRequest) {
 }
 
 // ─── 2. A AMARRAÇÃO — o defeito de 28/08 foi de NÍVEL, não de parâmetro ────
-const corpoPost = /body:\s*JSON\.stringify\(\{\s*source:\s*withSnapshotRequest\(source\)\s*\}\)/
+const corpoPost = /body:\s*JSON\.stringify\(\{\s*source:\s*withSnapshotRequest\(source\),\s*\.\.\.\(webhook \? \{ webhook_url: webhook \} : \{\}\)\s*\}\)/
 check('o POST manda o source PASSADO por withSnapshotRequest', corpoPost.test(SRC))
 check('o POST não manda mais o source cru',
-  !/body:\s*JSON\.stringify\(\{\s*source\s*\}\)/.test(SRC))
+  !/body:\s*JSON\.stringify\(\{\s*source\s*[,}]/.test(SRC))
 // A regressão exata de 28/08: snapshot_time como irmão de `source` no corpo.
 check('snapshot_time NÃO está no corpo do POST, ao lado de source',
   !/JSON\.stringify\(\{[^}]*\bsource\b[^}]*snapshot_time/.test(SRC))
@@ -110,8 +110,8 @@ check('a lição de 28/08 continua escrita no arquivo', SRC.includes('28/08'))
 // ─── 3. Mutação: provar que o guardião REPROVA a volta atrás ───────────────
 // Sem isto, um guardião que só conta linhas passa igual com o defeito de volta.
 const mutante = SRC.replace(
-  'body: JSON.stringify({ source: withSnapshotRequest(source) }),',
-  'body: JSON.stringify({ source }),',
+  'body: JSON.stringify({ source: withSnapshotRequest(source),',
+  'body: JSON.stringify({ source,',
 )
 check('a mutação foi mesmo aplicada (senão o verde abaixo é falso)', mutante !== SRC)
 check('o guardião REPROVA o source cru de volta no POST', !corpoPost.test(mutante))

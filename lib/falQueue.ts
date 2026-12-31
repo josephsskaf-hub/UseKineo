@@ -1,3 +1,4 @@
+import { filaComAviso3112 } from '@/lib/cinematic/filaComAviso3112'
 import { retiredVideoModel } from './cinematic/newFilmPolicy'
 import { FAL_SUBMIT_RATE_LIMIT, rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { entradaSemConviteDeLetreiro } from '@/lib/semConviteDeLetreiro' // KINEO-H3-LETREIRO-0611
@@ -88,7 +89,7 @@ export async function submitFalQueueOnce(
     try {
       onPost?.() // KINEO-353A.1 — conta ANTES do POST: se a rede cair, o POST
                  // aconteceu do ponto de vista do fornecedor e precisa contar.
-      response = await fetch(`https://queue.fal.run/${model}`, {
+      response = await fetch(filaComAviso3112(`https://queue.fal.run/${model}`), {
         method: 'POST',
         headers: {
           Authorization: `Key ${key}`,

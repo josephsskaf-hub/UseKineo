@@ -34,7 +34,10 @@ await caso('A1 teste grátis: 200, falado, uma cobrança, um pedido ao Gemini co
 await caso('A2 o pedido ao motor do cliente é igual ao da casa, letra por letra', () => { saiFalado(casa); assert.equal(doMotor(teste)[0], doMotor(casa)[0]) })
 await caso('A3 assinante: igual', async () => { const r = await falado(ASSINANTE); saiFalado(r); assert.equal(doMotor(r)[0], doMotor(casa)[0]) })
 await caso('A4 país sem teste: a porta de sempre, antes de tudo; quem assina lá recebe o filme falado', async () => {
-  const r = await falado(PAIS), antes = await falado(PAIS, { source: ANTES() }); assert.equal(r.status, 402); assert.deepEqual([r.json.reason, naoGastou(r)], [antes.json.reason, true])
+  // A chave fechada barra o estilo antes de ler o plano. Com o desenho público, a trava é a região.
+  const r = await falado(PAIS), antes = await falado(PAIS, { source: ANTES() })
+  assert.deepEqual([r.status, r.json.reason, r.json.region, naoGastou(r)], [402, 'plan_ai_engine', 'region_paid_only', true])
+  assert.deepEqual([antes.status, antes.json.reason, antes.json.charged, naoGastou(antes)], [422, 'dialogue_not_possible', false, true])
   saiFalado(await falado({ ...PAIS, perfil: { ...ASSINANTE.perfil, trial_status: 'region_paid_only' } })) })
 await caso('A5 os botões Cartoon e Anime valem sem a palavra na ideia', async () => { for (const look of ['animated3d', 'anime']) saiFalado(await falado(TESTE, { idea: 'An otter refuses to share a shell', corpo: { look, look_source: 'create_film' } })) })
 
@@ -187,7 +190,7 @@ await caso('D3 cliente de verdade não ensaia; sem dry_run o campo não faz nada
   const c = (o, conta = true) => D.ensaioComoCliente2412({ engine: 'seedance', duration: 15, voice_mode: 'characters', ...ENSAIO, ...o }, conta); assert.deepEqual([c({}), c({}, false), c({ dry_run: false }), c({ como_cliente: 'true' }), c({ engine: 'kling' }), c({ duration: 60 }), c({ voice_mode: 'narrator' })], [true, false, false, false, false, false, true])
   // KINEO-TESTE-FIEL-2512 — gravar de verdade como cliente: só narrado, só na conta do ensaio, nunca o ensaio de imagens
   const n = (o, conta = true) => c({ voice_mode: 'narrator', dry_run: undefined, ...o }, conta)
-  assert.deepEqual([n({}), n({ voice_mode: undefined }), n({}, false), n({ como_cliente: false }), n({ voice_mode: 'characters' }), n({ dry_run: 'stills' }), n({ engine: 'kling' }), n({ duration: 30 })], [true, true, false, false, false, false, false, false]) })
+  assert.deepEqual([n({}), n({ voice_mode: undefined }), n({}, false), n({ como_cliente: false }), n({ voice_mode: 'characters' }), n({ dry_run: 'stills' }), n({ engine: 'kling' }), n({ duration: 30 }), n({ duration: 31 })], [true, true, false, false, false, false, false, true, false]) })
 
 // ── T. a tela: quem ainda não entrou escolhe Cartoon e a fala fica; a recusa tem o motivo e o narrador num toque
 const caixa = async (cartoonTalk) => {
@@ -233,8 +236,8 @@ await cai('E33 a rota não manda a ficha', troca(ROTA, 'fichas: fichas2511 /*', 
 await cai('E14 a régua nova vale também no filme de gente', troca('dialogoVira2412.ts', 'if (bicho && (bicho.estilizado ||', 'bicho = bicho ?? { estilizado: true }; if (bicho && (bicho.estilizado ||'), elsaReal)
 await cai('E15 o ofício salva o nome mesmo dentro da obra', troca(CONHECE, "if (palavra(n.obra).test(texto) || palavra(DO_ESTUDIO).test(texto)) return true", ''), recusas)
 await cai('E5b a fala reprovada só depois da cobrança', troca(ROTA, "if (!crivo2412.ok) falaBarrada2412 =", 'if (false) falaBarrada2412 ='), moderada)
-await cai('E6 o ensaio como cliente sem devolver a conta: nunca vira filme', troca(ROTA, 'contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 //', 'false) void 0 //'), async (s) => { const r = await falado({ email: CASA }, { corpo: ENSAIO, source: s }); assert.equal(doMotor(r).length, 0, 'gastou'); assert.equal(r.saldo, 40, 'cobrou'); assert.equal(r.status, 200) })
-await cai('E7 o ensaio com as chaves da casa não é o do cliente', troca(ROTA, 'user.email = EMAIL_DO_ENSAIO_2412', 'void EMAIL_DO_ENSAIO_2412'), async (s) => { const [razao, script, idea] = RECUSAS['bicho em filme de foto']; assert.equal((await pedirFilme({ email: CASA, script, idea, corpo: ENSAIO, source: s })).razao, razao) })
+await cai('E6 o ensaio como cliente sem reconhecer a conta no relatório: nunca vira filme', troca(ROTA, '(contaDaCasaNoEnsaio2412 || isDryRunAccount(user.email))', 'isDryRunAccount(user.email)'), async (s) => { const r = await falado({ email: CASA }, { corpo: ENSAIO, source: s }); assert.equal(doMotor(r).length, 0, 'gastou'); assert.equal(r.saldo, 40, 'cobrou'); assert.equal(r.status, 200) })
+await cai('E7 o ensaio com as chaves da casa não é o do cliente', troca(ROTA, 'user = { ...user, email: EMAIL_DO_ENSAIO_2412 }', 'void EMAIL_DO_ENSAIO_2412'), async (s) => { const [razao, script, idea] = RECUSAS['bicho em filme de foto']; assert.equal((await pedirFilme({ email: CASA, script, idea, corpo: ENSAIO, source: s })).razao, razao) })
 
 console.log(`\n${ok} certos, ${erros.length} falhas`)
 if (erros.length) process.exit(1)

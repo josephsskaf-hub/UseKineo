@@ -1,3 +1,4 @@
+import { noDespacho3112, vincularFila3112 } from '@/lib/cinematic/aviso3112'
 import { longo3112 } from '@/lib/cinematic/longoNaoCai3112'
 import { accountSuspended, confirmedSuspension, suspendedError } from '@/lib/safety/accountSuspension'
 // One failed scene, under the SAME unique compose mutex as the final render.
@@ -326,9 +327,15 @@ export async function POST(req: NextRequest) {
       if (classicClaimed) await returnClassicAttempt(args, slot)
       return await releaseSceneRetryMutex(args, mutex) ? refused() : support()
     }
-    const requestId = soltaNaDuvida // KINEO-RETENTAR-CENA-1410
-      ? await submitClassicWithDeadline(slot.model, input, () => { falPosted = true })
-      : await submitFalQueueOnce(slot.model, input, () => { falPosted = true })
+    const enviar = () => soltaNaDuvida // KINEO-RETENTAR-CENA-1410
+      ? submitClassicWithDeadline(slot.model, input, () => { falPosted = true })
+      : submitFalQueueOnce(slot.model, input, () => { falPosted = true })
+    // O cron e a consulta de cenas já trazem o contexto. O POST direto da aba também precisa dele.
+    const email = 'email' in user && typeof user.email === 'string' ? user.email : undefined
+    const requestId = servico ? await enviar() : await noDespacho3112(() => {
+      vincularFila3112(args.userId, args.generationId, email)
+      return enviar()
+    })
     accepted = true
     acceptedRequestId = requestId
     const retargeted = await retargetCinematicRequestId({ ...args, index: slot.index, oldRequestId: slot.oldRequestId, newRequestId: requestId, model: slot.model })

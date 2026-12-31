@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import React from 'react'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { cameraDoEnvio3112 } from './test-support/camera-do-envio-3112.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 const ler = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
@@ -113,6 +115,7 @@ async function suite(change) {
   const K = load('@/lib/kling4Trial.ts'), GE = load('@/lib/cinematic/geminiNaEsteira2511.ts'), PA = load('@/lib/cinematic/paradaDaFala2412.ts')
   const corta = (de, ate) => { const i = rota.indexOf(de), j = rota.indexOf(ate, i); assert.ok(i > 0 && j > i, 'trecho da rota: ' + de); return rota.slice(i, j) }
   const ajudantes = corta('    const confirmCinematicRefund = async', '    const audioNoClique =') + corta('    const releaseBirthClaim = async', '    releaseActiveBirthClaim = releaseBirthClaim') + corta('    const pararSemFalaAgora2412 = async', '    // KINEO-RECUSA-IA-2011 VOLTA 3')
+  const camera = cameraDoEnvio3112(rota, load)
   const semImagem = corta("    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala", '    const kling4PedidoSujeito = '), envio = corta('    const gemini2511: {', '    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]')
   const folha = corta('      // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem', '      const folhaDe = new Map<string, string>(elencoP.flatMap(')
   const executa = async (corpo, extra) => {
@@ -120,16 +123,21 @@ async function suite(change) {
     const debito = { refunded_at: null }, leitura = { select: () => leitura, eq: () => leitura, maybeSingle: async () => ({ data: { ...debito }, error: null }) }
     const escopo = { activeBirthClaim: claim, cost: 12, paidKling4Promo: null, billingReference: 'ref', cinematicAdmin: { from: () => leitura }, generationId: 'gen', user: { id: 'u', email: 'cliente@example.org' },
       refundRenderCredits: async () => { m.estornos++; if (extra.estornoFora || debito.refunded_at) return 0; debito.refunded_at = 'agora'; m.creditos += 12; return 12 }, releaseCinematicClaim: async (a) => { m.soltas.push(a.reason); return { ok: true } },
-      pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: PA.enviarSoFalado2412, DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
-    const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
-    m.saida = await Function(...Object.keys(escopo), fonte)(...Object.values(escopo)); return m
+      pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: (exigida, a) => PA.enviarSoFalado2412(exigida, { ...a, tentar: async () => {
+        try { return await a.tentar() } catch (erro) { if (erro instanceof ReferenceError) m.erroDoRecorte = erro; throw erro }
+      } }), DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
+    const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + (corpo === envio ? camera.codigo : '') + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
+    m.saida = await Function(...Object.keys(escopo), fonte)(...Object.values(escopo))
+    if (m.erroDoRecorte) throw m.erroDoRecorte
+    return m
   }
   const pedido = (b, casa = false) => PA.falaExigidaNoPedido2412(b, casa), FALA = { dialogue_or_ask: true, voice_mode: 'characters' }
   igual([pedido(FALA), pedido({ voice_mode: 'characters' }), pedido({ dialogue_or_ask: true, voice_mode: 'narrator' }), pedido({ dialogue_or_ask: 'true', voice_mode: 'characters' }), pedido(FALA, true), pedido(null)], [{ motivo: null, parada: null }, null, null, null, null, null], 'só quem pediu fala e sabe escolher; a casa e o narrador, não')
   const R = { requestId: 'r', submittedAt: 'x' }, cenas = [{ clipSeconds: 6 }, { clipSeconds: 7 }, { clipSeconds: 8 }]
   const { segs: segsG, e: eG } = await filme(PADEIRO, UM), vozesG = segsG.map((x) => x.voiceover)
   const doEnvio = (o = {}) => ({ escopo: (m) => { const vozes = o.vozes ?? vozesG, body = o.body ?? FALA, refs = [{ nomes: [eG.elenco[0].nome, eG.elenco[0].nucleo] }]
-    return { isPaidUser: false, grupoCheio: async () => false, falaExigida2412: pedido(body), body, scenes: cenas, kling4TrialCandidate: true, kling4Fala: o.fala ?? { cabe: true }, porta0212: o.porta ?? null, retomadaSemH3_1012: false, casaExata0212: false, narrationLanguage: { language: 'en' }, process: { env: {} }, req: { headers: {} }, paisDoRequest: () => 'US',
+    return { ...camera.escopo,
+      isPaidUser: false, grupoCheio: async () => false, falaExigida2412: pedido(body), body, scenes: cenas, kling4TrialCandidate: true, kling4Fala: o.fala ?? { cabe: true }, porta0212: o.porta ?? null, retomadaSemH3_1012: false, casaExata0212: false, narrationLanguage: { language: 'en' }, process: { env: {} }, req: { headers: {} }, paisDoRequest: () => 'US',
       falaDosPersonagensLigada: F.falaDosPersonagensLigada, FALA_DOS_PERSONAGENS_2511: 'public', FALA_DOS_PERSONAGENS_2511_VERSAO: 'f', vozPedida2511: F.vozPedida2511, lerFalas2511: F.lerFalas2511, vozDaFicha2511: F.vozDaFicha2511, admitirFalantes2511: F.admitirFalantes2511, nomesDaFala2511: F.nomesDaFala2511, geminiFaladoDoKling4: F.geminiFaladoDoKling4,
       motorDoFilmeGratis2511: async () => o.chave ?? null, geminiNaEsteiraLigado: () => true, GEMINI_NA_ESTEIRA_2511: 'public', kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: { voiceovers: vozes, referenciaUnica: refs[0] }, KLING4_REFERENCE_MODEL: 'k4r', geminiDoKling4: GE.geminiDoKling4,
       geminiDoGratis0212: () => ({ model: 'g-i2v', entrada: { prompt: 'narrado' } }), TRIAL_OMNI_0212: 'public',
@@ -137,6 +145,19 @@ async function suite(change) {
       submitGeminiTrialVideo: async (x) => { m.gemini.push(x); if (o.gemini) throw o.gemini(); return { ...R, model: 'g' } }, submitKling4TrialVideo: async () => { m.kling++; return { ...R, model: 'k4r' } }, GeminiRecusadoNoEnvio: GE.GeminiRecusadoNoEnvio, GEMINI_ENVIO_EVENTO: 'envio',
       mentionsRealPerson: () => false, isStylizedLook: () => false, styleAnchor: { look: 'photoreal' }, desenhoInfantil: { ativo: false }, qualitySnapshot: { characters: eG.elenco }, orchestrateKling4Trial: K.orchestrateKling4Trial, Kling4TrialRefusedError: K.Kling4TrialRefusedError,
       reserveKling4Trial: async () => (o.semReserva ? { allowed: false, reason: o.semReserva === 'cap' ? 'cap' : 'unavailable' } : { allowed: true, release: async () => { m.liberou++ } }), reservarKling4DaPorta0212: async () => ({ ok: true }), aplicarSujeitoNoKling4: async () => {} } } })
+  // A mesma padeira pela rota inteira, sem recortar o envio nem substituir a decisão de câmera.
+  if (!change) {
+    const { script } = await escreve(PADEIRO, UM)
+    const r = await pedirFilme({ email: 'cliente@example.org', script, idea: PADEIRO, corpo: { ...FALA, look: 'photoreal' },
+      iaAntes: t => {
+        if (t.includes('You check ONE still image')) return JSON.stringify({ verdict: 'PASS', issues: [], reason: '', score: 98 })
+      } })
+    const envios = r.pedidos.filter(p => /gemini-omni/.test(p.url) && p.corpo?.prompt)
+    assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 280))
+    igual([r.fala, envios.length, r.credito], ['falado', 1, [-10]], 'rota inteira: um pedido falado e um débito sem estorno')
+    for (const { lines } of JSON.parse(UM).shots) assert.ok(envios[0].corpo.prompt.includes('Baker says: ' + lines[0].line))
+    console.log('PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno')
+  }
   const recusa = () => new GE.GeminiRecusadoNoEnvio(422), NARRADOR = { voice_mode: 'narrator' }, SEM_CAMPO = { voice_mode: 'characters' }
   { const m = await executa(envio, doEnvio()); igual([m.saida, m.gemini.length, m.kling, m.estornos], ['seguiu', 1, 0, 0], 'a fala que dá certo segue, sem estorno'); assert.ok(/ says: /.test(m.gemini[0].prompt), 'e vai falada') }
   for (const [nome, o, motivo, razao, posts] of [['o motor recusou a referência', { gemini: recusa }, 'gemini_recusou_no_envio', 'engine', 1], ['o plano perdeu a referência', { modelo: 'k4-i2v' }, 'sem_referencia', 'engine', 0], ['as falas se perderam', { vozes: ['The lamp went dark.', 'Baker: Hi there.', '', ''] }, 'fala_fora_do_formato', 'engine', 0],

@@ -172,7 +172,7 @@ for (const [nome, de, para] of [['rota sem o pedido explícito da casa', '(!isDr
   if (!checagens(carrega(null), semPasso).length) { console.error('MUTANTE VIVO: rota sem o passe das cenas'); vivos++ } else console.log('morto · rota sem o passe das cenas') }
 // Mover o passe para dentro do ensaio ou antecipar o still precisa derrubar F8.
 const passe = rota.split('\n').find(l => l.includes('const r3011 = fichaSoOndeCita({ planos: classicScenePrompts'))
-const inicio = 'if (body.dry_run === true && isDryRunAccount(user.email)) {'
+const inicio = 'if (body.dry_run === true && (contaDaCasaNoEnsaio2412 || isDryRunAccount(user.email))) {'
 const lote = rota.indexOf('for (let start = 0; start < anchorCount &&')
 const fimLote = rota.indexOf("if (typeof juizDoPedido2712 !== 'undefined' && juizDoPedido2712)", lote)
 if (lote < 0 || fimLote < lote) throw Error('F8 sem lote de imagens para a contraprova')

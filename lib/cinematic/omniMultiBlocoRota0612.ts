@@ -138,6 +138,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
   referencias?: readonly ReferenciaOmni0612[]
   cartoon?: CartoonCast
   guias0812?: boolean
+  relatorioComoCliente?: boolean // Autoriza a leitura no ensaio sem interferir nas guias do despacho.
   manualShots?: boolean // KINEO-PLANO-POR-PARTE-2412 — como no envio
   /** CORTE-NA-FALA-LONGO-2612 — a régua e a voz do envio: o ensaio mostra os mesmos cortes que o pedido real teria. */
   palavrasPorSegundo?: number | null
@@ -181,7 +182,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
       planos_curtos: b.trocas2612 ? b.planosCurtos.map((p, i) => ({ ...p, prompt: b.trocas2612!.find((t) => t.plano === i)?.para ?? p.prompt })) : b.planosCurtos, // KINEO-PLANO-DO-GEMINI-2612 — o que a câmera recebe
       ...(b.etiquetasDaHora2712 ? { hora_de_cada_plano: b.etiquetasDaHora2712 } : {}), // KINEO-HORA-DO-DIA-2712 — no fim da linha de cada plano
       prompt_chars: typeof b.input.prompt === 'string' ? comHoraNosPlanos2712(comTextoDaCamera2612(b.input.prompt, b.trocas2612), b.etiquetasDaHora2712).length : 0,
-      ...(guias0812 && args.casaExata === true && typeof b.input.prompt === 'string' ? { prompt_completo: comHoraNosPlanos2712(comTextoDaCamera2612(b.input.prompt, b.trocas2612), b.etiquetasDaHora2712) } : {}),
+      ...((args.relatorioComoCliente === true || (guias0812 && args.casaExata === true)) && typeof b.input.prompt === 'string' ? { prompt_completo: comHoraNosPlanos2712(comTextoDaCamera2612(b.input.prompt, b.trocas2612), b.etiquetasDaHora2712) } : {}),
       tem_referencia: Array.isArray(b.input.image_urls) && b.input.image_urls.length > 0,
       ...(args.cenas.some((c) => c.semFoto2812?.length) ? { indices_folhas_2812: (args.referencias ?? []).flatMap((r, i) =>
         Array.isArray(b.input.image_urls) && b.input.image_urls.includes(r.url) ? [i] : []) } : {}),
