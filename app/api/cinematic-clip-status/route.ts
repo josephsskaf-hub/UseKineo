@@ -476,6 +476,10 @@ async function consultarCenas3112(req: NextRequest) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId,
           motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true,
           failed: trial.falhaKling ? [trial.falhaKling] : undefined })
+        if (trial.motores && finalized.closed && finalized.refunded > 0) await writeServerEvent({
+          name: 'credits_refunded', userId: user.id, sessionId: generationId, path: '/api/cinematic-clip-status',
+          metadata: { render_id: durableClaim.resolutionReference, amount: finalized.refunded,
+            reason: 'provider_all_failed_refunded', why: 'too_few', released: true, motores: trial.motores } })
         if (trial.falhaKling && !finalized.closed) {
           return NextResponse.json({ error: 'All AI clips failed, but the automatic refund is still being confirmed. Please retry.',
             pending: true, retry_after_ms: 6000 }, { status: 503 })
