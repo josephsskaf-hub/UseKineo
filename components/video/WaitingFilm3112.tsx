@@ -14,7 +14,7 @@ import './waiting-film-3112.css'
 
 type Props = {
   actor: string; id: string; src: string; poster?: string; title: string | null
-  readyAt: number; onde: string; onSeen: () => void
+  readyAt: number; onde: string; onSeen: () => void; onOpen: (aberta: boolean) => void
 }
 
 // Mesmo limite de privacidade do ReturnFilm. Não herdar UTM nem a query do editor.
@@ -32,6 +32,7 @@ function Delivery({ film, close }: { film: Props; close: () => void }) {
   const watched = useRef(false)
   function finish() {
     if (!watched.current) return close()
+    film.onOpen(false)
     rememberReadyView(film.actor, film.id)
     film.onSeen()
   }
@@ -64,6 +65,9 @@ export default function WaitingFilm(film: Props) {
   const [open, show] = useState(false)
   const [broken, fallback] = useState(false)
   const shown = useRef(false)
+  const aoAbrir = useRef(film.onOpen)
+  aoAbrir.current = film.onOpen
+  useEffect(() => () => aoAbrir.current(false), [])
   function measure(action: 'shown' | 'opened' | 'closed') {
     record('film_waiting_card_' + action, {
       onde: film.onde, horas_depois: Math.max(0, Math.floor((Date.now() - film.readyAt) / 3600000)),
@@ -75,6 +79,7 @@ export default function WaitingFilm(film: Props) {
     measure('shown')
   }, [small])
   function close() {
+    film.onOpen(false)
     show(false)
     collapse(true)
     try { sessionStorage.setItem(key, '1') } catch { /* ainda vale nesta página */ }
@@ -85,6 +90,7 @@ export default function WaitingFilm(film: Props) {
     document.querySelectorAll<HTMLMediaElement>('video,audio').forEach(m => {
       if (!m.paused && !m.muted) m.pause()
     })
+    film.onOpen(true)
     // O diálogo monta e pede play ainda no gesto, inclusive no Safari.
     flushSync(() => show(true))
   }
