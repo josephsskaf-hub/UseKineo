@@ -1,0 +1,62 @@
+execucao 52925628374 · tipos success · montagem success
+
+## RESUMO
+total 99 · verdes 55 · novos 0 · vermelhos nos dois 44 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-parceiro-eyebible-1410.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-close-real-legenda-1910.mjs
+test-estorno-narracao-1310.mjs
+test-idiomas-15-2026-09-17.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-legenda-negacao-0911.mjs
+test-legenda-rtl-2710.mjs
+test-filme-rapido-1710.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-fluxo-leva1-3010.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-parser-voice-1510.mjs
+test-selo-filme15-0212.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-milhar-0211.mts
+test-desenho-som-2110.mjs
+test-ancora-legenda-1410.mjs
+test-filme15-fiel-2610.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-veo-marcado-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-escritor-monumento-1310.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-k4-narracao-cabe-0111.mts
+test-multiformato-2026-09-02.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-caption-chunker.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
