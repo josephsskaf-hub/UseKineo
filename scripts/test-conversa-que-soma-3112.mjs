@@ -28,7 +28,7 @@ function antiga(nomes) {
   return JSON.stringify({speakers:roles.map(role=>({role,name:'',age:45,gender:'unknown',look:'a blue scarf',quem_fala:'original'})),
     shots:linhas.map((line,i)=>{const speaker=roles[i%roles.length];return {cue:speaker+' smiles beside the table',words:line.split(' ').length,lines:[{speaker,line}]}})})
 }
-const leitura=(nomes,tipos=['adult_human','animal_or_thing'])=>JSON.stringify({speakers:(Array.isArray(nomes)?nomes:nomes.split(' ')).map((name,i)=>({name,kind:tipos[i]})),wants_two:true,romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,silent:[]})
+const leitura=(nomes,tipos=['adult_human','animal_or_thing'])=>JSON.stringify({speakers:(Array.isArray(nomes)?nomes:nomes.split(' ')).map((name,i)=>({name,kind:tipos[i]})),wants_two:true,romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,same_role_pair:false,silent:[]})
 const modelo=c=>c.response_format?.json_schema?.name
 async function hoje(l,ideia,nomes,d,modo,legado=true) {
   const pedidos=[]
@@ -101,9 +101,16 @@ const vinte = [
   "A wise fox talks about just one loaf of bread."
 ]
 const papeis=['baker chef','fox owl','fox bear','baker chef','dog cat','fox owl','fox owl','baker chef','rabbit turtle','librarian owl','baker chef','fox bear','dragon','fox','owl','cat','dog','owl','bear','fox']
+async function igualParalelo(b,t,raw){
+  const antes=structuredClone(b)
+  const corrida=S.iniciarSoma3112(t,{...interno,look:'animated3d'},email,15,true,false,true,true,11000,async()=>par,async()=>raw)
+  if(corrida) await corrida.escolher(b.resultado)
+  identico(b,antes,t)
+}
 async function regressao(){
   for(const [i,t] of vinte.entries()){
     const a=await hoje(site,t,papeis[i]), b=await hoje(load,t,papeis[i])
+    await igualParalelo(b,t,leitura(papeis[i]))
     if(i===9){
       assert.equal(a.resultado.relato.motivo,'muitos')
       const x=await hoje(site,t,papeis[i],null,null,false), y=await hoje(load,t,papeis[i],null,null,false)
@@ -120,6 +127,7 @@ async function regressao(){
     for(const d of lote){
       const t=d.ideia
       const a=await hoje(site,t,null,d,modo), b=await hoje(load,t,null,d,modo)
+      await igualParalelo(b,t,modo==='fora'?null:respostaLote(d,modo))
       assert.equal((await soma(off,b.resultado,t,null)).leu,0)
       identico(a,b,t)
       const {leu}=await soma(S,b.resultado,t,modo==='fora'?null:respostaLote(d,modo))
@@ -131,7 +139,7 @@ async function regressao(){
 }
 function respostaLote(d,modo){
   const nomes=d.quem.map(x=>x.bicho)
-  return JSON.stringify({speakers:nomes.map(name=>({name,kind:modo==='mente'?'adult_human':'animal_or_thing'})),wants_two:d.falam===2,romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,silent:[]})
+  return JSON.stringify({speakers:nomes.map(name=>({name,kind:modo==='mente'?'adult_human':'animal_or_thing'})),wants_two:d.falam===2,romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,same_role_pair:false,silent:[]})
 }
 const f44=['baby elf','baby fairy','baby mermaid','baby wizard','young witch','choirboy','altarboy','flowergirl','boyscout','b-o-y','g-i-r-l','paperboy','girlscout'].map(n=>['A '+n+' and a fox talk about bread.',n.split(' ').at(-1)+' fox'])
 f44.push(['An adult baker and his adult sister discuss a wedding.','baker sister'])
@@ -277,6 +285,10 @@ async function roteiro(topic){
 const escrito=await roteiro(tema)
 const {script}=escrito
 assert.equal(escrito.speakers,2,JSON.stringify([escrito,chamadas]))
+const medicao=tabelas.events.find(e=>e.name==='dialogue_script_written').metadata.soma
+assert.deepEqual(Object.keys(medicao).sort(),['leu','ms_escrita','ms_leitura','passou','venceu'])
+assert.ok(medicao.leu && medicao.passou && medicao.venceu)
+assert.ok([medicao.ms_leitura,medicao.ms_escrita].every(ms=>Number.isFinite(ms)&&ms>=0))
 const ev=tabelas.events.find(e=>e.metadata?.leitura)
 assert.equal(ev?.metadata.ideia,tema)
 assert.equal(ev.metadata.exato,createHash('sha256').update(script).digest('hex'))
