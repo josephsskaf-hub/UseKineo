@@ -1,0 +1,100 @@
+execucao 52948027521 · tipos success · montagem success
+
+## RESUMO
+total 137 · verdes 95 · novos 2 · vermelhos nos dois 40 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-impulso-film-share-1112.mjs
+test-link-editor-novo-2912.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-entradas-tela-nova-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-estilo-filme-ui-2511.mjs
+test-ready-notice-studio-review.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-tela-nova-1011.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ads-consertos-1410.mjs
+test-clip-na-moldura-1011.mjs
+test-paginas-lote1-1210.mjs
+test-caixa-nova-1511.mjs
+test-decisoes-preco-3110.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-home-clips-first-2026-10-05.mjs
+test-home-welcome-goal-router.mjs
+test-oferta-3h-0411.mjs
+test-pais-sem-gratis-1310.mjs
+test-studio-cls-painel-1310.mjs
+test-temas-iguais-1811.mjs
+test-ads-moldura-1311.cjs
+test-bing-seo-1510.mjs
+test-google-brand-1012.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-oferta-retomada-2912.mjs
+test-regiao-filme-199-1011.mjs
+test-studio-na-moldura-1011.mjs
+test-trafego-pages-2310.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-desenho-fala-publico-2412.mjs
+test-regiao-paga-1011.mjs
+test-selo-filme15-0212.mjs
+test-studio-novo-3011.mts
+test-watch-home-1311.mjs
+test-clipes-tres-2026-10-06.mjs
+test-five-improvements.mjs
+test-marca-kineo-2026-10-06.mjs
+test-pessoa-falando-tela-1211.mjs
+test-sem-porteiro-2026-09-02.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-impulso-film-share-1112.mjs
+If you want to write it to the DOM, pass a string instead: prefetch="false" or prefetch={value.toString()}.
+
+If you used to conditionally omit it with prefetch={condition && value}, pass prefetch={condition ? value : undefined} instead.
+    at a
+    at Link (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:37:56)
+    at PublicVideoCtaLink (components/PublicVideoCtaLink.tsx:52:31)
+    at div
+    at div
+    at main
+    at PublicStory (components/PublicVideoCtaLink.tsx:17:24)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Campaign link must mount the real Film route
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-impulso-film-share-1112.mjs:100:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-link-editor-novo-2912.mjs
+OK Visitante · plugin /create/film?script_mode=verbatim&language=en&duration=15&aspect=9%3A16&utm_source=chatgpt_plugin&intent_campaign=kineo_chatgpt_plugin&go=fixture-link-editor-2912&go_at=1798713088297&draft=UUID&resume=1 Integral · en · 9:16 · 15 s · literal Cadastro → /create/film
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-link-editor-novo-2912.mjs:188
+  return tree.props.children.props.children.props.children.props.children.find(n=>n.type === 'editor').props
+                                                                          ^
+
+TypeError: tree.props.children.props.children.props.children.props.children.find is not a function
+    at filmProps (file:///home/runner/work/UseKineo/UseKineo/scripts/test-link-editor-novo-2912.mjs:188:75)
+    at async visit (file:///home/runner/work/UseKineo/UseKineo/scripts/test-link-editor-novo-2912.mjs:177:17)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-link-editor-novo-2912.mjs:326:18
+
+Node.js v24.24.0
