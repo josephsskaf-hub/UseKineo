@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { acertarTeto2912, usaTeto2912 } from './cinematic/motorCaiu2912'
 import type { CinematicClaim } from '@/lib/cinematic/claim'
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL, KLING4_TRIAL_TIMEOUT_MS, pollKling4TrialVideo } from '@/lib/kling4Trial'
-import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
+import { comMotivoDaRecusa2812, textoRecusado3112 } from '@/lib/cinematic/recusaDoMotor2812'
 import { consultarReserva3112 } from './cinematic/envioVidu3112'
 import { kling4TrialEngineFromClaim, kling4TrialVideoUrlFromClaim } from '@/lib/kling4TrialClaim'
 import { ensureKling4TrialFallback } from '@/lib/kling4TrialFallback'
@@ -72,8 +72,7 @@ export async function advanceKling4TrialStatus(
   if (vidu && filmeNoGemini2511(args.claim) && (storedMarker?.motor_2912 as { semKling?: string })?.semKling)
     return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) })
   if (vidu && (ehVidu3112(args.claim.falModels[0]) ||
-      !args.claim.authorizedCompletedUrls[0] && !vidu.kling && vidu.fim && vidu.fim !== 'cancelado' ||
-      vidu.fim === 'conteudo')) return acompanharVidu3112(args, vidu)
+      !args.claim.authorizedCompletedUrls[0] && !vidu.kling && vidu.fim && vidu.fim !== 'cancelado')) return acompanharVidu3112(args, vidu)
   if (filmeNoGemini2511(args.claim)) return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) }) // KINEO-GEMINI-NA-ESTEIRA-2511: o Gemini; a queda leva ao Kling 4 e daí à lógica abaixo
   const claim = args.claim
   if (claim.falRequestIds.length !== 1 || !claim.falRequestIds[0] ||
@@ -136,11 +135,12 @@ export async function advanceKling4TrialStatus(
     // Sem verba para a corrida, o ID já é do Kling. A queda do Omni continua sendo do fornecedor.
     const queda = marker.gemini_queda as { motivo?: string; erro?: string } | undefined
     const veioDoOmni = marker.reserva_de === 'gemini_omni_flash'
-    const motivoPublico = RESERVA_VIDU_3112 !== 'off' && veioDoOmni && queda?.motivo !== 'recusa' ? undefined : motivo
+    const motivoPublico = RESERVA_VIDU_3112 === 'off' ? motivo :
+      textoRecusado3112(queda, !!motivo || !!vidu?.recusaVidu) ? 'conteudo' : undefined
     if (vidu?.kling) {
       const motores = []
       if (vidu.omni) motores.push({ motor: 'omni', erro: /^http_\d{3}\b/.exec(queda?.erro ?? '')?.[0] ?? 'falhou' })
-      if (vidu.vidu || vidu.motivo === 'recusado') motores.push({ motor: 'vidu_q4', erro: vidu.motivo ?? 'falhou' })
+      if (vidu.vidu || vidu.motivo === 'recusado') motores.push({ motor: 'vidu_q4', erro: vidu.recusaVidu ? 'content_policy_violation' : vidu.motivo ?? 'falhou' })
       motores.push({ motor: 'kling4', erro: motivo ? 'content_policy_violation' : 'falhou' })
       return { kind: 'fallback_empty', claim: atual, falhaKling: { requestId, model: claim.falModels[0] },
         motores, ...(motivoPublico && { motivo: motivoPublico }) }

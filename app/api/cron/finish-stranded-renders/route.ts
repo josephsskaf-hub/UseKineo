@@ -276,8 +276,8 @@ async function collectFinishedClips(
         if (queda && 'url' in queda) { rastro.prontas.push({ requestId: id, model, url: queda.url }); return }
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
-          observar?.(id, e, httpStatus)
-          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
+          const conteudo = observar?.(id, e, httpStatus)
+          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(conteudo && { errorType: 'content_policy_violation' }), ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
           dead++
         } else if (queda) { rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, errorType: queda.caiu, message: '' }); dead++ } // MOTOR-CAIU-2812 — o motor encerrou o trabalho com erro: cena morta, entra na retomada
         else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
@@ -1139,7 +1139,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
     // "gerando". Agora: mesmo estorno idempotente do clip-status (refundRenderCredits + releaseCinematicClaim com
     // 'provider_too_few_refunded'); o claim vira 'released', o poller da aba recebe 404 e mostra "créditos devolvidos".
     if (collected.state === 'too_few') {
-      const motivo = trialAdvance?.motivo ?? paidAdvance?.motivo ?? recusas.motivo(requestIds, rastroDaColeta.prontas)
+      const motivo = trialAdvance?.motivo ?? paidAdvance?.motivo ?? recusas.motivo(requestIds, rastroDaColeta.prontas, sourceClaim.claim)
       if ((!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */) && !paidAdvance) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId, generationId: genId,
           motivo, ids: requestIds, models, allFailed: false, completed: rastroDaColeta.prontas,
