@@ -53,7 +53,6 @@ import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal
 import { decidirNovaTentativaDoRoteiro, SCRIPT_DECLINED_RETRY_EVENT } from '@/lib/storyFromDirectives' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { crowdedDialogue } from '@/lib/create/episodeDialogue3012'
-import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'
 import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'
 import { falasMelhores3112, textoDaCorrida3112 } from '@/lib/cinematic/falasMelhores3112'
