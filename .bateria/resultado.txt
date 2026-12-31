@@ -1,0 +1,26 @@
+execucao 53047082867 · tipos failure · montagem success
+
+## RESUMO
+total 5 · verdes 5 · novos 0 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## TIPOS
+lib/filmComplete/fotosDaPorta2912.ts(118,43): error TS2339: Property 'duration' does not exist on type 'ParserError<"Unexpected input: " | "Unexpected input: ,render_id,published_via">'.
+lib/filmComplete/fotosDaPorta2912.ts(119,30): error TS2339: Property 'user_id' does not exist on type 'ParserError<"Unexpected input: " | "Unexpected input: ,render_id,published_via">'.
+lib/filmComplete/fotosDaPorta2912.ts(119,57): error TS2339: Property 'status' does not exist on type 'ParserError<"Unexpected input: " | "Unexpected input: ,render_id,published_via">'.
+lib/filmComplete/fotosDaPorta2912.ts(119,89): error TS2339: Property 'video_url' does not exist on type 'ParserError<"Unexpected input: " | "Unexpected input: ,render_id,published_via">'.
+lib/filmComplete/fotosDaPorta2912.ts(120,12): error TS2339: Property 'quality_mode' does not exist on type 'ParserError<"Unexpected input: " | "Unexpected input: ,render_id,published_via">'.
