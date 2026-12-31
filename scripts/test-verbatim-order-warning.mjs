@@ -149,7 +149,7 @@ for (const [modo, override, texto, esperado] of [['verbatim', undefined, 'x', tr
   equal(mede(modo, { scriptModeOverride: override }, texto, true), false, 'revisão já mediu o texto')
   equal(mede(modo, { scriptModeOverride: override }, texto, false), esperado, `espelho(${modo}, ${override}, ${texto ? 'texto' : 'vazio'}) === ${esperado}`)
 }
-ok(client.includes('JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode })'), '/api/analyze-idea recebe o scriptMode como antes')
+ok(client.includes('corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current, pedidoComoCliente3112())'), '/api/analyze-idea recebe o scriptMode como antes')
 
 // ─── 3. O one-click do Studio nao gasta por cima do aviso ───────────────────
 // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12]: o efeito também dispara pelo "Looks right" da revisão; a guarda do um clique passou a ler a confirmação

@@ -128,13 +128,15 @@ checa('C4 montagemCompose recusa quantidade errada de URLs ou URL não-https',
   M.montagemComposeOmniMultiBloco0612({ plano: plano17, clipUrls: ['file:///bad', 'https://fal.test/b2.mp4'], voiceoverUrl: 'https://supa.test/vo17.mp3' }) === null)
 
 // (D) Ligação real em app/api/generate-video-cinematic/route.ts
-const idxDry = ROTA.indexOf('if (body.dry_run === true && isDryRunAccount(user.email))')
+const idxDry = ROTA.indexOf('if (body.dry_run === true && (contaDaCasaNoEnsaio2412 || isDryRunAccount(user.email)))')
 const idxCall = ROTA.indexOf('const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612(')
 const idxSpread = ROTA.indexOf('...(ensaioOmniMultiBloco0612 ? { omni_multibloco_0612: ensaioOmniMultiBloco0612 } : {}),')
 checa('D1 route.ts liga montarEnsaioOmniMultiBloco0612 exclusivamente dentro de dry_run === true com OMNI_MULTIBLOCO_0612 e casaExata0212',
   ROTA.includes("import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612'") &&
   idxDry > 0 && idxCall > idxDry && idxSpread > idxCall &&
-  ROTA.slice(idxCall, idxSpread).includes('modo: OMNI_MULTIBLOCO_0612') &&
+  ROTA.slice(idxCall, idxSpread).includes('modo: contaDaCasaNoEnsaio2412 ? viaMultiBloco0612.modoDespacho : OMNI_MULTIBLOCO_0612') &&
+  ROTA.slice(idxCall, idxSpread).includes('relatorioComoCliente: !!contaDaCasaNoEnsaio2412,') &&
+  ROTA.slice(idxCall, idxSpread).includes('guias0812: casaExata0212,') &&
   ROTA.slice(idxCall, idxSpread).includes('casaExata: casaExata0212'))
 
 // (M) Mutantes — 7/7 devem morrer
