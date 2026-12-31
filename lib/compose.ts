@@ -1130,6 +1130,38 @@ export async function transcribeTTSWithTimestamps(buffer: Buffer): Promise<Whisp
 // tiny guard without perceptible delay.
 const CAPTION_SYNC_OFFSET = 0.15 // seconds, added to each caption start
 
+// LEGENDA-NO-TEMPO-3112 · só a cópia de exibição do falado em inglês.
+const LEGENDA_NO_TEMPO_3112: 'public' | 'off' = 'public'
+
+function fimDaFalaNaTela3112(caps: ReturnType<typeof buildCaptionsFromWhisperWords>, fim: number) {
+  for (let i = 0; i < caps.length; i++) {
+    const c = caps[i], n = c.words.length
+    const u = c.words[n - 1], seguinte = caps[i + 1]?.words[0]
+    if (!u || !Number.isFinite(u.end) || u.end < u.start || (seguinte && round3(seguinte.start - u.end) < 0.28)) continue
+    // O Whisper às vezes põe o início E o fim na cauda da fala. Repartir
+    // apenas o último par pelo tamanho, preservando a entrada da penúltima.
+    const p = c.words[n - 2]
+    const comprimida = round3(u.end - u.start) <= 0.1
+    if (p && comprimida) {
+      const peso = (w: CaptionChunkWord) => Math.max(1, w.word.trim().length)
+      const inicio = Math.max(c.time + 0.06, p.start + 0.06, u.end - 0.45,
+        p.start + (u.end - p.start) * peso(p) / (peso(p) + peso(u)))
+      if (inicio < u.start) u.start = round3(inicio)
+    } else if (!p) {
+      // Palavra isolada: dispensar os 150 ms de entrada. Sem duração útil,
+      // reservar até 350 ms antes do fim, sem tomar a voz anterior.
+      const anterior = caps[i - 1]
+      const limite = anterior ? Math.max(anterior.time + 0.06, anterior.words[anterior.words.length - 1].end) : 0
+      const t = round3(Math.max(limite, comprimida ? u.end - 0.35 : u.start))
+      if (t > c.time) continue
+      if (anterior && anterior.time + anterior.duration > t) anterior.duration = round3(t - anterior.time)
+      c.duration = round3(c.time + c.duration - t)
+      c.time = t
+    }
+    c.duration = Math.min(c.duration, round3(fim - c.time))
+  }
+}
+
 /**
  * Map Whisper word-level timestamps to caption segment boundaries.
  *
@@ -3437,8 +3469,13 @@ export function buildCreatomateSource({
     // da narração que NÃO toca (25 palavras ≈ 9,5 s), e a janela min(masterDuration, 15) cortava a legenda no meio ("They can" e a 4ª fala sem legenda).
     // Aqui a janela é o filme (15 s). Fora do falado, a de sempre, byte a byte.
     const janelaDaLegenda2611 = falaDoMotorAtiva ? totalDuration : Math.min(masterDuration, totalDuration)
+    const ajustarFim3112 = falaDoMotorAtiva && !falaLongaAtiva && captionLanguage === 'en' && LEGENDA_NO_TEMPO_3112 === 'public'
+    // O agrupador exclui start >= fim. Admitir só o carimbo de duração
+    // zero exatamente no corte para repartir a última palavra na tela.
+    const ultima3112 = whisperWords[whisperWords.length - 1]
     const directCaps = buildCaptionsFromWhisperWords(
-      whisperWords,
+      ajustarFim3112 && ultima3112.start === totalDuration && ultima3112.end === totalDuration
+        ? [...whisperWords.slice(0, -1), { ...ultima3112, start: totalDuration - 0.001 }] : whisperWords,
       janelaDaLegenda2611,
       0,
       // PUSH #94 — one word per chunk (was the literal 3). Every caption is now
@@ -3471,6 +3508,7 @@ export function buildCreatomateSource({
     const capsDaLegenda2611 = falaDoMotorAtiva
       ? directCaps.map((c) => { const ultima = c.words?.[c.words.length - 1]; return ultima && Number.isFinite(ultima.end) ? { ...c, duration: Math.max(0.3, Math.min(c.duration, ultima.end + 0.35 - c.time)) } : c })
       : directCaps
+    if (ajustarFim3112) fimDaFalaNaTela3112(capsDaLegenda2611, totalDuration)
     for (const cap of capsDaLegenda2611) {
       elements.push(...buildCaptionElements({
         captionLanguage,
