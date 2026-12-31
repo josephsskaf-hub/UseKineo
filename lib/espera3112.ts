@@ -3,6 +3,8 @@ import { RENDER_WAIT_MEASUREMENT } from './renderWaitCopy'
 
 type Release = 'off' | 'internal' | 'public'
 export const ESPERA_QUE_PRENDE_3112: Release = 'public'
+export const MEIO_DA_ESPERA_3112: Release = 'public'
+export const meioAtivo3112 = (internal = false) => esperaAtiva3112(internal, MEIO_DA_ESPERA_3112)
 export const esperaAtiva3112 = (internal: boolean, mode: Release = ESPERA_QUE_PRENDE_3112) =>
   mode === 'public' || (mode === 'internal' && internal)
 
@@ -70,10 +72,10 @@ export const referencia3112 = (motor: string, duration: number) =>
 
 export type Clock = {
   elapsed: number; target: number | null; motor?: string; progress?: number; fallback?: boolean
-  attempts?: number; switches?: number; notice?: 'switch' | 'retry' | 'estimate'; noticeAt?: number
+  attempts?: number; switches?: number; rolled?: boolean; notice?: 'switch' | 'retry' | 'estimate'; noticeAt?: number
 }
 
-export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false): Clock {
+export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean | number, motor = 'standard', fallback = false, motion = false): Clock {
   const seconds = Math.max(previous.elapsed, Math.floor(elapsed))
   if (motor === 'standard' && previous.motor && previous.motor !== 'standard') {
     motor = previous.motor
@@ -95,7 +97,10 @@ export function tick3112(previous: Clock, elapsed: number, estimate: number | nu
     target = Math.max(target ?? seconds, seconds) + delta * 120
     notice = 'retry'
     noticeAt = seconds
-  } else if (estimate && !attempts && !previous.switches && (changed || (previous.fallback && !fallback))) {
+  } else if (motion && !previous.rolled) {
+    // Measured from the first moving take: three in four films are ready within 100 s.
+    target = Math.min(target ?? Infinity, seconds + 100)
+  } else if (estimate && !attempts && !previous.switches && !previous.rolled && (changed || (previous.fallback && !fallback))) {
     if (estimate > (target ?? Infinity)) {
       notice = 'estimate'
       noticeAt = seconds
@@ -103,7 +108,7 @@ export function tick3112(previous: Clock, elapsed: number, estimate: number | nu
     target = estimate
   }
   const progress = Math.max(previous.progress ?? 3, Math.min(97, Math.round(100 * seconds / (target || 600))))
-  return { elapsed: seconds, target, progress, motor, fallback, attempts, switches: (previous.switches ?? 0) + Number(!!switched), notice, noticeAt }
+  return { elapsed: seconds, target, progress, motor, fallback, attempts, ...(motion || previous.rolled ? { rolled: true } : {}), switches: (previous.switches ?? 0) + Number(!!switched), notice, noticeAt }
 }
 
 export function minutes3112(clock: Clock) {
@@ -124,7 +129,7 @@ export function retryNotice3112(storage: Pick<Storage, 'getItem' | 'setItem'>, i
   return true
 }
 
-export type Moment = 'portrait' | 'line' | 'scene2' | 'motion'
+export type Moment = 'portrait' | 'line' | 'scene2' | 'scene3' | 'line2' | 'ending' | 'motion'
 export function momento3112(second: number, photo: boolean, line: boolean, scene2: boolean, motion: boolean, ready: boolean): Moment | 'ready' | null {
   if (ready) return 'ready'
   if (motion) return 'motion'
@@ -156,4 +161,45 @@ export function primeiraFrase3112(voice: Historia2912): Line | null {
   const end = Math.min(words[words.length - 1].end, voice.palavras[words.length]?.start ?? Infinity, limit)
   if (!(end > first.start) || (end >= voice.duracao && words.length === voice.palavras.length)) return null
   return { start: first.start, end, words }
+}
+
+// The dot of Dr. Moss, 5 p.m. or 3.5 does not end a sentence: no safe cut, no button.
+export const semCorte3112 = (text: string) =>
+  /(?<![\p{L}\p{N}])(?:mr|mrs|ms|dr|prof|sr|sra|jr|st|no|vs|etc|mt|\p{L})\.|\d[.,]\s*\d/iu.test(text)
+
+// Align both boundaries with the signed script before releasing a second cut.
+export function segundaFrase3112(voice: Historia2912, script: string): Line | null {
+  const sentences = script.trim().match(/^([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([^.!?…。！？؟।۔]+[.!?…。！？؟।۔])\s*([\s\S]+)/u)
+  if (!sentences || !/[\p{L}\p{N}]/u.test(sentences[3])) return null
+  if (semCorte3112(sentences[0].slice(0, sentences[0].length - sentences[3].length + 2))) return null
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  let start = 0, end = 0
+  for (const sentence of sentences.slice(1, 3)) {
+    const target = normalize(sentence)
+    if (!target) return null
+    start = end
+    let prefix = ''
+    while (prefix !== target) {
+      const w = voice.palavras[end++]
+      if (!w || !normalize(w.word)) return null
+      prefix += normalize(w.word)
+      if (!target.startsWith(prefix) || (prefix !== target && /[.!?…。！？؟।۔]/u.test(w.word))) return null
+    }
+  }
+  const words = voice.palavras.slice(start, end)
+  const next = voice.palavras[end]
+  if (!words.length || !next || voice.palavras[start - 1].end > words[0].start || words[words.length - 1].end > next.start) return null
+  const last = words[words.length - 1]
+  // The final scene is never spoken during the wait.
+  if (voice.cenas.length < 3 || last.end > voice.cenas[voice.cenas.length - 1]) return null
+  if (!/[.!?…。！？؟।۔]/u.test(last.word)) words[words.length - 1] = { ...last, word: last.word + sentences[2].slice(-1) }
+  return cortarFrase3112(voice, words)
+}
+
+export function cortarFrase3112(voice: Historia2912, palavras: Historia2912['palavras']) {
+  if (!palavras.length) return null
+  const start = palavras[0].start
+  const boundary = voice.cenas.find(s => s > start) ?? voice.duracao
+  const cut = primeiraFrase3112({ ...voice, palavras, cenas: [start, boundary] })
+  return cut && cut.words.length === palavras.length ? cut : null
 }

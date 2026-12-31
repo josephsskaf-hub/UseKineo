@@ -673,5 +673,7 @@ export async function trackClosedEvent(
   metadata: Record<string, unknown>,
   path?: string,
 ): Promise<BrowserEventPersistence> {
+  if ((event_name === 'espera_momento_visto' || event_name === 'espera_momento_tocado') &&
+      !['portrait', 'line', 'scene2', 'scene3', 'line2', 'ending', 'motion'].includes(String(metadata.moment))) return 'not_stored'
   return persistBrowserEvent(event_name, metadata, path)
 }

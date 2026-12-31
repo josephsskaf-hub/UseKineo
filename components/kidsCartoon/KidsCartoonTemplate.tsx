@@ -256,7 +256,7 @@ export interface CartoonNaCaixa {
   estreia: ReactNode
 }
 
-type EditorProps = { espera3112?: boolean; visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** O servidor confirmou o país do filme grátis. */ gratisNoPais?: boolean; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
+type EditorProps = { espera3112?: boolean; internalWait3112?: boolean; visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** O servidor confirmou o país do filme grátis. */ gratisNoPais?: boolean; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -264,7 +264,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, gratisNoPais = false, moldura, fluxoA = false, espera3112 = false, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, gratisNoPais = false, moldura, fluxoA = false, espera3112 = false, internalWait3112 = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage('avisos'), linguaDoPedido = useInterfaceLanguage() // a narração começa na língua de sempre; os avisos usam a do menu
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
@@ -1181,7 +1181,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         // KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere).
         <PremiereStage
           surface="cartoon"
-          wait3112={waiting ? { ...waiting, duration, motor: motorEspera, normal: normalEspera, pending: stage === 'starting', sent: true, script, voice } : undefined}
+          wait3112={waiting ? { ...waiting, internal: internalWait3112, duration, motor: motorEspera, normal: normalEspera, pending: stage === 'starting', sent: true, script, voice } : undefined}
           fotos={waiting ? photos : undefined}
           {...(fluxoA ? { layout: 'fluxo' as const, status: renderTitle } : {})}
           title={premiereTitle}
