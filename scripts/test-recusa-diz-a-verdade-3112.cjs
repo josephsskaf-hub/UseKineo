@@ -70,6 +70,7 @@ function direct(answer, log, readings=[], verdict=reading()) {
 async function writer(source, extra = {}) {
   const calls = [], events = []
   const deps = {
+    entraHistoria3112:local('lib/historia3112').entraHistoria3112, casa2912:false, colado:{pasted:false},
     ...policy,...rescue, MODERATION_TIMEOUT_MS:8000, temaModerado:approved, medir2512:null, openaiDireto2512:direct(refusal,[]),
     inicioDaRota:Date.now(), restante:()=>57000, gravarComTeto0212:f=>f(), moderationRefusalMessage:()=> 'blocked',
     language:'es', ESCRITOR_CONDENSA_EVENT:'condense', prazoDaTerceiraTentativa:()=>15000, temaCondensado:()=>topic,
@@ -625,7 +626,7 @@ async function mutants(refused) {
     assert.equal(calls,1)
   })
   const brief={topicOriginal:'Dos abuelas abren el restaurante.'}
-  await kill('moderation',async()=>assert.equal((await writer(mutate(script,'!temaModerado.unavailable','true'),
+  await kill('moderation',async()=>assert.equal((await writer(mutate(script,"!temaModerado.unavailable && temaModerado.mode !== 'off' &&\n          !temaModerado.flagged","true && temaModerado.mode !== 'off' &&\n          !temaModerado.flagged"),
     {...brief,temaModerado:{...approved,unavailable:true}})).response.json.sol,undefined))
   await kill('rescued without refusal',async()=>assert.equal((await writer(mutate(script,'recusado3112 || looksLikeModelRefusal(script)','true'),
     {...brief,openai:direct(normal,[])()})).events.length,0))
