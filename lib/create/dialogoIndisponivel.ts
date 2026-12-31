@@ -13,6 +13,7 @@ export function razaoDaTela2412(motivo: string | null | undefined, porFalante = 
     }
   }
   switch (motivo) {
+    case 'single': return 'single'
     case 'lingua': return 'language'
     case 'estilo': return 'style'
     case 'menor': return 'minor'

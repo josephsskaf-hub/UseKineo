@@ -3,6 +3,7 @@
 // Por quê: em 327 pedidos reais de desenho ou fala (60 dias), as travas de palavra lidas no pedido inteiro deixavam 5 chegarem ao escritor. Um nome próprio, "bedtime",
 // "for children" ou um número solto recusava o filme; marca e personagem conhecido eram 5 recusas.
 // Filhote de bicho fala, com voz adulta. Criança humana não fala. Puro: sem rede, sem banco.
+import { DUPLA_GENTE_BICHO_3112 } from './modoLeitor3012'
 import { adjetivo, naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
 import { acaoDeGente2512 } from '@/lib/cinematic/conhecidoNoDesenho2412'
 
@@ -61,6 +62,8 @@ export function semVocativoNasFalas3012(texto: string, vozes: readonly string[])
 const FIM_DO_GRUPO = /^(?:and|or|with|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|are|were|seems?|looks?|but|while|when|under|over|near|behind|beside|inside|outside|about|named|called|wearing|nodding)$/i
 const PARTE_DO_CORPO = /^(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)$/i
 export function semTamanhoDeBicho2812(texto: string, corpo = false): string {
+  // Só um lugar completo depois da preposição. "A tiny bakery worker" continua sob a trava.
+  if (DUPLA_GENTE_BICHO_3112 === 'public') texto = texto.replace(/\b((?:in|at|inside) (?:a|the) )tiny bakery(?=$|[,.;!?\n]| (?:at|in|by|near|on|with)\b)/gi, '$1bakery')
   const semPredicado = semTamanhoDeAdulto3012(texto).replace(/\b([\p{L}]+)(\s+(?:looks?|seems?|is|are)\s+(?:(?:really|so|very|quite|too)\s+)?)(?:tiny|small|little)\b(?=\s*[,!.?]|$)/giu,
     (m, sujeito: string, verbo: string) => !/^\p{Lu}/u.test(sujeito) && naoHumano2412(sujeito) && !formaDeGente2512(sujeito) ? sujeito + verbo : m)
   return semPredicado.replace(/(?<![\p{L}])(?:tiny|little|small)[ \t-]+(?=([\p{L}'’-]+(?:[ \t]+[\p{L}'’-]+)*))/giu, (m, frente: string) => {

@@ -329,6 +329,7 @@
     "falaMuitos": "Deux personnages au maximum peuvent parler dans un film. Votre idée est enregistrée : choisissez qui parle ou utilisez un narrateur.",
     "falaLinhas": "Écrivez une ligne par personne, comme « Anna: We made it. »",
     "falaDescreva": "Décrivez chaque personne qui parle : son âge et son apparence.",
+    "falaSoUm": "Une seule personne parle dans cette histoire. Ajoute qui lui répond.",
     "falaLinhaLonga": "La réplique {linha} est trop longue. Essaie une phrase plus courte.",
     "falaLonga": "Les répliques sont trop longues pour 15 secondes. Environ 30 mots au total suffisent.",
     "falaBarrada": "Une des répliques enfreint nos règles de contenu. Changez l’idée et réessayez.",

@@ -1,6 +1,7 @@
 // Só depois da autorização da dupla de 15 s. A chave da dupla continua independente.
 export type ModoLeitor3012 = 'internal' | 'all' | 'off'
 export const DUPLA_LEITOR_3012: ModoLeitor3012 = 'all'
+export const DUPLA_GENTE_BICHO_3112: 'public' | 'off' = 'public'
 export const leitorLigado3012 = (casa: boolean, modo: ModoLeitor3012 = DUPLA_LEITOR_3012) =>
   modo === 'all' || (modo === 'internal' && casa)
 

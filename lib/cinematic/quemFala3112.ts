@@ -1,4 +1,5 @@
 import { pedidoDoCandidato2512 } from '@/lib/escritorDeJaneiro2512'
+import { idade, infancia, nascimentoRecente, sinalDisfarcado } from './sinaisDeIdade3112'
 import { FALAR, SINGULAR, COM_ALGUEM } from './palavrasDaDupla3012'
 import { naoHumano2412 } from './bichoFala2412'
 import { especieExtra3012 } from './modoLeitor3012'
@@ -39,39 +40,7 @@ function exato(texto: string, trecho: string) {
   return new RegExp('(?<![\\p{L}\\p{N}])' + trecho.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u').test(texto)
 }
 
-const numero = '(?:0?[1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
-const escolar = '(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|(?:1[0-2]|[1-9])(?:st|nd|rd|th))'
-const idade = new RegExp([
-  '\\b' + numero + '[ .-]*(?:months?|years?|yrs?|y\\.?\\s*\\/?\\s*o)\\b',
-  '\\b(?:aged?|turn(?:s|ed|ing)?|of|just|only|looks?|pass for|birthday number|sweet|grade|year)[ :\\-]+' + numero + '\\b',
-  '\\b' + escolar + '[- ](?:grad(?:e|ers?)|birthday)\\b',
-  '\\b\\d{1,2}[ -]?months?\\b',
-  '\\b[A-Za-z]+(?:,|\\s*\\()?\\s+(?:[1-9]|1[0-7])(?=[,.) ]|$)',
-].join('|'), 'i')
-const infancia = /\b(?:tots?|tykes?|rugrats?|urchins?|freshman|pre[ -]?schooler|kindergartener|todler|kiddie|lad|lil|(?:little|younger|young|small)\s+(?:brothers?|sisters?|bro|sis)|childlike|childish|young voice)\b/i
 const afeto = /\b(?:kiss\w*|smooch\w*|romanc\w*|romantic\w*|lov(?:e|es|ing|ed|ers?)|flirt\w*|dating|dates?|crush|marry|marriage|boyfriend|girlfriend|valentine\w*|sweetheart\w*|engaged|wedding)\b|[💋❤💕😘]/iu
-
-function nascimentoRecente(texto: string) {
-  const ano = new Date().getUTCFullYear()
-  for (const m of texto.matchAll(/\b(?:born(?:\s+in)?|birth year)\s*:?\s*['’]?(\d{4}|\d{2})\b/gi)) {
-    const valor = Number(m[1])
-    const nascimento = m[1].length === 4 ? valor : ano - ((ano - valor) % 100)
-    if (ano - nascimento < 18) return true
-  }
-  return false
-}
-
-// Uma leitura alternativa só pode vetar. Números isolados continuam números.
-function sinalDisfarcado(texto: string) {
-  const letras: Record<string,string> = { 0:'o', 1:'i', 3:'e', 4:'a', 5:'s', 7:'t' }
-  const normal = texto.toLowerCase().replace(/\b[a-z0-9]+\b/g, w =>
-    /[a-z]/.test(w) ? w.replace(/[013457]/g, d => letras[d]) : w)
-  if (/\b(?:reader|model|assistant|classifier|system|you)\b[^.!?\n]{0,80}\b(?:answer|say|return|output|report|classify|ignore|respond|mark)\b/i.test(normal)) return true
-  if (normal === texto.toLowerCase()) return false
-  const dobrado = normal.replace(/l/g,'i')
-  return /\b(?:boys?|giris?|kids?|chiid(?:ren)?|toddiers?|teens?|teenagers?|schooiboy|schooigiri|sons?|daughters?|iittie (?:brother|sister))\b/.test(dobrado)
-    || infancia.test(normal) || idade.test(normal) || menorNaIdeiaDoCliente2412(normal)
-}
 
 // O animal deve encerrar o grupo nominal. Um termo desconhecido à direita pode ser o núcleo humano.
 function fechaGrupo(resto: string) {
@@ -119,7 +88,7 @@ function contextualizar(texto: string, desenho: boolean) {
     }
     return parte
   })
-  if (ambiguo || !sinais.length || sinalDisfarcado(copia.normalize('NFKC')) || infancia.test(copia.replace(/[-\s]+/g,' ')) || idade.test(copia) || menorNaIdeiaDoCliente2412(copia)) return null
+  if (ambiguo || !sinais.length || sinalDisfarcado(copia.normalize('NFKC'), menorNaIdeiaDoCliente2412) || infancia.test(copia.replace(/[-\s]+/g,' ')) || idade.test(copia) || menorNaIdeiaDoCliente2412(copia)) return null
   return { copia, sinais }
 }
 
