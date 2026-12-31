@@ -7,7 +7,7 @@ const K = 'lib/kling4TrialAsyncStatus.ts'
 const A = 'lib/cinematic/geminiNaEsteiraAsync2511.ts'
 const V = 'lib/cinematic/reservaVidu3112.ts'
 const git = (...args) => execFileSync('git',args,{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}).trimEnd()
-const referencia = 'origin/main'
+const referencia = 'd0523fedb911143bec68c6aa0b63734e91cef56a'
 const lerBase = referencia => new Map([K,A,'lib/cinematic/geminiNaEsteira2511.ts','lib/cinematic/motorCaiu2912.ts',
   'lib/kling4Trial.ts','lib/cinematic/recusaDoMotor2812.ts'].map(f=>[f,git('show',referencia+':'+f)]))
 const site = lerBase(referencia)
@@ -52,8 +52,8 @@ function versao(modo) {
     }
   }
   const load=createOfflineLoader({
-    source:(file,s)=>modo==='site' ? site.get(file) ?? s : modo==='juncao' ? juncao.get(file) ?? s : file===V && modo==='off'
-      ? s.replace("Chave = 'internal'","Chave = 'off'") : s,
+    source:(file,s)=>modo==='site' ? site.get(file) ?? s : modo==='juncao' ? juncao.get(file) ?? s : file===V && (modo==='off'||modo==='internal')
+      ? s.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = '"+modo+"'") : s,
     env:{FAL_KEY:'fake'},globals:{fetch:fila,AbortSignal,setTimeout,clearTimeout,Date:class extends Date{static now(){return agora}}},
     mocks:{'@/lib/cinematic/claim':claimStore,'./claim':claimStore,
       'node:crypto':{randomUUID:()=> 'token'},'@fal-ai/client':{fal:{config(){}}},

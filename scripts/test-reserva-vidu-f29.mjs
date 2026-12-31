@@ -56,7 +56,7 @@ function laboratorio() {
     '@/lib/serverEvents':{writeServerEvent:async e=>{eventos.push(e);return true}},
     '@/lib/credits/refund':{refundRenderCredits:async ref=>{devolucoes.push(ref);return 45}},
   }
-  const source=(f,s)=>f.endsWith('/reservaVidu3112.ts')?s.replace("Chave = 'internal'","Chave = 'public'"):s
+  const source=(f,s)=>f.endsWith('/reservaVidu3112.ts')?s.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = 'public'"):s
   const motor=createOfflineLoader({source,env:{FAL_KEY:'fake'},globals:{fetch:fila,Date:Relogio,AbortSignal,AbortController,setTimeout,clearTimeout},mocks:{
     ...mocks,'@/lib/cinematic/shotFidelity':{},'@/lib/cinematic/personagemAjuste':{},'@/lib/cinematic/folhaDePersonagem':{},
     '@/lib/hollywood/realPeople':{},'@/lib/kling4TrialScript':{},'@/lib/cinematic/motoresGuias0812':{},

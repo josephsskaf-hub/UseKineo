@@ -54,8 +54,10 @@ for(const [de,para] of [['[...prompt].length > 5000','prompt.length > 5000'],['i
   assert.throws(()=>tradutor(l(V).traduzirVidu3112),{code:'ERR_ASSERTION'},de)
 }
 const flags={como_cliente:true,reserva_forcada_3112:true,reserva_vidu_3112:true}
-assert.deepEqual(plain(acessoVidu3112(false,flags)),{ativo:false,forcado:false})
-assert.equal(acessoVidu3112(true,{como_cliente:true}).ativo,false)
+assert.deepEqual(plain(acessoVidu3112(false,flags,'internal')),{ativo:false,forcado:false})
+assert.equal(acessoVidu3112(true,{como_cliente:true},'internal').ativo,false)
+// Aberta: todos têm a reserva, e só a casa pode forçar um ensaio.
+assert.deepEqual(plain(acessoVidu3112(false,flags)),{ativo:true,forcado:false})
 assert.equal(acessoVidu3112(true,flags).forcado,true)
 assert.equal(acessoVidu3112(true,flags,'off').ativo,false)
 assert.equal(acessoVidu3112(false,flags,'public').ativo,true)
@@ -72,8 +74,7 @@ const site = new Map([A,C,O,'lib/kling4TrialAsyncStatus.ts','lib/cinematic/gemin
   .map(f=>[f,execFileSync('git',['show','51b43cdec:'+f],{encoding:'utf8',maxBuffer:4e6}).replaceAll('\\r','')]))
 function fonte(f,s,m) {
   if(m==='site'&&site.has(f))return site.get(f)
-  if(m==='public'&&f==='lib/cinematic/reservaVidu3112.ts')return s.replace("Chave = 'internal'","Chave = 'public'")
-  if(m==='viduOff'&&f==='lib/cinematic/reservaVidu3112.ts')return s.replace("Chave = 'internal'","Chave = 'off'")`)
+  if(f==='lib/cinematic/reservaVidu3112.ts')return s.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = '"+(m==='public'?'public':m==='viduOff'?'off':'internal')+"'")`)
   .replace("eq(k,v){filtros.push", "eq(k,v){if(k==='metadata->>dia_envio')return {data:[],count:0};filtros.push")
   .replaceAll('text-to-video','image-to-video')
   .replace("prompt:'texto privado'","image_url:'https://foto.invalid/1',prompt:'texto privado'")
@@ -145,6 +146,8 @@ for(const ms of [10000,35000,45000,90000,100000]){
   }
 }
 console.log('OK 5A externo/internal e off, bytes de 51b43cdec')
+// No ar para todos. As provas acima escolhem a chave; esta lê a do código.
+assert.match(createOfflineLoader()(V).RESERVA_VIDU_3112,/^public$/)
 const curto=op=>mundo(null,{rows:[],...op,marker:{ativar_vidu_3112:true,...op?.marker}})
 const evento=w=>w.eventos.filter(e=>e.name==='reserva_vidu_3112').map(e=>e.metadata)
 const post=w=>w.posts.map(p=>p[0])
@@ -268,7 +271,7 @@ function blocos(segundos){
   .replace("['old-request-id', 'meio', 'fim']",JSON.stringify(ids))
   .replace('[12,12,11]',JSON.stringify(segundos)).replace('duration: 35','duration: '+segundos.reduce((a,b)=>a+b)+', ativar_vidu_3112: true')
   .replace('source(file, text) {',`source(file, text) {
-    if(file.endsWith('/reservaVidu3112.ts'))return text.replace("Chave = 'internal'","Chave = 'public'")`)
+    if(file.endsWith('/reservaVidu3112.ts'))return text.replace(/3112: Chave = '[a-z]+'/,"3112: Chave = 'public'")`)
   .replace('const w = fixture(', 'const w = fixturePrazo(')
   .replace("if (code === 'ok')","if(code==='vazio')return {data:{}}; if (code === 'ok')")
   .replace('false, c.authorizedCompletedUrls)','false, c.authorizedCompletedUrls,false,undefined,c.response,c.startedAt)')

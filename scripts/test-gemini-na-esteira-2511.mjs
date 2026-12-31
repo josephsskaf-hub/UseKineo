@@ -409,7 +409,7 @@ const MUTANTES = [
   [M, "  const msg = typeof d?.msg === 'string' ? d.msg", "  const msg = typeof d?.input === 'string' ? d.input : typeof d?.msg === 'string' ? d.msg"],
   [A, '    if (Number.isFinite(desde) && now - desde < GEMINI_QUEDA_ORFA_MS) return { kind: \'pending\', claim }', '    if (false) return { kind: \'pending\', claim }'],
   [A, "  if (minha?.token !== token) return { kind: 'pending', claim: ini.claim }\n", ''],
-  [A, '  if (queda?.estado === \'sem_kling4\') return reserva(claim)\n', ''],
+  [A, '    return reserva(claim)\n  }\n  if (queda?.estado === \'fala_parada\')', '  }\n  if (queda?.estado === \'fala_parada\')'],
   [A, '(guardada.model, entrada)', "(guardada.model, { ...entrada, duration: 10 })"],
   // SO-A-FOTO-QUE-VAI-2712
   [A, 'const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)', 'const comFotos = lerReservaGuardada2712(null)'], [A, 'entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); ', ''], [A, ', ...(entrada !== guardada.input ? { entrada } : {}) })', ' })'],

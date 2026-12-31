@@ -1,5 +1,5 @@
 type Chave = 'off' | 'internal' | 'public'
-export const RESERVA_VIDU_3112: Chave = 'internal'
+export const RESERVA_VIDU_3112: Chave = 'public'
 export const VIDU_REF = 'fal-ai/vidu/q4/reference-to-video'
 export const VIDU_INICIAL = 'fal-ai/vidu/q4/image-to-video'
 export const ehVidu3112 = (m: unknown) => m === VIDU_REF || m === VIDU_INICIAL

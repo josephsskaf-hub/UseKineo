@@ -309,9 +309,11 @@ async function prazo(mutante) {
       const inicio=b.posts[1][1]
       b.estado.k=k
       await b.avancar(inicio+45000)
-      await b.avancar(inicio+prazo-1)
+      // O pedido inteiro fecha em doze minutos, contados do primeiro envio.
+      const fim=b===a&&k==='rodando'?Math.min(inicio+prazo,720000):inicio+prazo
+      await b.avancar(fim-1)
       assert.equal(b.conferir().reservas,0)
-      await b.avancar(inicio+prazo)
+      await b.avancar(fim)
       assert.equal(b.conferir().reservas,1)
     }
     assert.equal(a.posts[1][1]-antes.posts[1][1],25000)
@@ -554,10 +556,10 @@ const mutantes=[
   [prazoFalho,A,'vigente && klingFalhou &&','klingFalhou &&'],
   [prazoFalho,A,'await cancelar(terceiro).catch','await Promise.resolve(false).catch'],
   [prazoFalho,A,'omniNaFila && cancelado','cancelado'],
-  [envioPendente,A,"if (chance.estado === 'enviando' &&","if (false &&"],
+  [envioPendente,A,"if (!prazoFinal && chance.estado === 'enviando' &&","if (false &&"],
   [envioPendente,A,'chance.desde ?? chance.apos','chance.apos'],
   [recusas,M,'gratis && c.erro?.split','false && c.erro?.split'],
-  [reciboKling,A,'await cancelarKling2912(kid).catch','await Promise.resolve(false).catch'],
+  [reciboKling,A,'\n      await cancelarKling2912(kid).catch','\n      await Promise.resolve(false).catch'],
   [reciboKling,A,'if (salvo && (salvo.falRequestIds','if (false && (salvo.falRequestIds'],
   [reciboKling,A,'if (salvo) {','if (true) {'],
   [corrida,M,'25_000','24_999'],[corrida,M,'45_000','44_999'],
@@ -575,7 +577,7 @@ const mutantes=[
   [teto,A,"segunda && await acertarTeto2912(args, 'reserve_race')","segunda"],
   [klingGanha,A,'naFila && cancelou','cancelou'],
   [klingGanha,A,'naFila && cancelou','naFila'],
-  [prazo,A,'const vigente = idadeKling','const vigente = true || idadeKling'],
+  [prazo,A,'const vigente = !prazoFinal && (idadeKling','const vigente = true || (idadeKling'],
   [prazo,A,'K4_ESPERA_QUEM_RODA_1911 &&','false &&'],
   [prazo,A,'erro: null }), 5000)','erro: null }), 5001)'],
 ]

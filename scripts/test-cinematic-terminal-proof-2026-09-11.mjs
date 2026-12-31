@@ -158,6 +158,7 @@ async function poll({ state = database(), status = 'IN_PROGRESS', mismatched = f
     e.status = http; e.body = { detail: 'User is locked SENTINEL' }; throw e }
   const imports = {
     '@/lib/cinematic/aviso3112': aviso,
+    '@/lib/cinematic/prazoLongoVidu3112': { encerrarLongo3112: async () => null }, // sem o motor reserva no pedido, nada a encerrar
   '@/lib/stuckScene': { stuckSceneIndexes: () => [], stuckClockStart: () => 0, lastSceneRetryAt: async () => null, CINEMATIC_SCENE_STUCK_EVENT: 'cinematic_scene_stuck' }, // KINEO-CENA-PRESA-2026-09-22: cena presa fora do cenário destes guardiões
 
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
