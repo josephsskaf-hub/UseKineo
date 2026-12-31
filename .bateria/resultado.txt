@@ -1,0 +1,75 @@
+execucao 52927521133 · tipos success · montagem success
+
+## RESUMO
+total 130 · verdes 89 · novos 2 · vermelhos nos dois 39 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-onda-do-motor-3112.mjs
+test-motor-bom-de-novo-3012.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-velocidade-3011.mjs
+test-gemini-15s-publico-0212.mjs
+test-cena-recovery-3010.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-h3-letreiro-0611.mjs
+test-k4-personagem-fixo-1811.mjs
+test-motores-pausados-2026-09-15.mjs
+test-k4-pago-silencio-0211.mts
+test-kids-venda-2010.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-stranded-ready-footer.mjs
+test-h3max-motor-2026-10-13.mjs
+test-k4-faixa-teto-0511.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-plano-sem-lugar-2511.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-k4-despacho-0211.mts
+test-seedance-sai-1111.mjs
+test-k4-pago-cabe-0211.mts
+test-k4-teto-filme-longo-1711.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-k4-sujeito-final-0111.mts
+test-qualidade-classicos-2026-09-12.mjs
+test-mcp-studio-2010.mjs
+test-reserva-h3-0611.mjs
+test-k4-gratis-20s-1711.mjs
+test-varredura-limites-2026-09-23.mjs
+test-reserva-com-imagem-2011.mjs
+test-caixa-nova-1511.mjs
+test-filme-rapido-1710.mjs
+test-h3-turbo-0511.mjs
+test-clique-perdido.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-onda-do-motor-3112.mjs
+0:00.000Z","resolved_at":"2026-12-31T02:10:00.000Z","authority":"1f95998270bb88a6f2151a9bc4bda3786bfe516ba0008d3753a59e704ce79907"},"created_at":"2026-12-31T02:10:00.000Z"},"posts":[["g2",75000,{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p"}]],"eventos":[{"name":"gemini_esteira_reenvio_2912","userId":"00000000-0000-4000-8000-000000000001","path":"/api/cinematic-clip-status","sessionId":"00000000-0000-4000-8000-000000000002","metadata":{"generation_id":"00000000-0000-4000-8000-000000000002","segundos":75,"erro":"http_504","reenvio":1}}],"rpc":[],"reservas":0}',
+  expected: '{"row":{"id":"bc5a6bde-2f64-6e89-4d34-b6e26757edec","name":"cinematic_submission_claim","user_id":"00000000-0000-4000-8000-000000000001","path":"/api/generate-video-cinematic","session_id":"00000000-0000-4000-8000-000000000002","metadata":{"generation_id":"00000000-0000-4000-8000-000000000002","status":"settled","fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","credit_cost":1,"quality":"cinematic_ai","engine":"seedance","fal_request_ids":["g2"],"fal_models":["google/gemini-omni-flash/v1.2/text-to-video"],"authorized_completed_urls":[null],"response":{"generationId":"00000000-0000-4000-8000-000000000002","quality":"cinematic_ai","duration":15,"aspect":"9:16","fal_request_ids":["g2"],"fal_model":"google/gemini-omni-flash/v1.2/text-to-video","fal_models":["google/gemini-omni-flash/v1.2/text-to-video"],"scene_fal_inputs":[{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p"}],"terminal_failed_jobs":[],"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","motor_do_clipe":"gemini_omni_flash","cost_usd":2.355,"country":"BR","original_request_id":"g2","submitted_at":"2026-12-31T02:10:00.000Z","kling4_reserva":{"model":"kling/v4/text-to-video","input":{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p","multi_prompt":[{"duration":15,"prompt":"barco"}]}},"motor_2912":{"primeiro":"g1","conta":true,"reenviosFala":1,"reenvio":"aceito","desde":1798683075000}},"fala_exigida_2412":{"exigida":true}},"response_hash":"cfc5d8248bea821521a48c135f020550d1bda9baa6b67a6c9d8cc66ef7423620","resolution_reason":"provider_submitted_and_debited","started_at":"2026-12-31T02:10:00.000Z","completed_at":"2026-12-31T02:10:00.000Z","resolved_at":"2026-12-31T02:10:00.000Z","authority":"00919bf7c9e8f28e5ee0f528e2191fbb054bf1f99334e937f86d9157c00c9cb2"},"created_at":"2026-12-31T02:10:00.000Z"},"posts":[["g2",75000,{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p"}]],"eventos":[{"name":"gemini_esteira_reenvio_2912","userId":"00000000-0000-4000-8000-000000000001","path":"/api/cinematic-clip-status","sessionId":"00000000-0000-4000-8000-000000000002","metadata":{"generation_id":"00000000-0000-4000-8000-000000000002","segundos":75,"erro":"http_504","reenvio":1}}],"rpc":[],"reservas":0}',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-motor-bom-de-novo-3012.mjs
+:"bc5a6bde-2f64-6e89-4d34-b6e26757edec","userId":"00000000-0000-4000-8000-000000000001","generationId":"00000000-0000-4000-8000-000000000002","status":"settled","fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","creditCost":1,"quality":"cinematic_ai","engine":"seedance","falRequestIds":["g3"],"falModels":["google/gemini-omni-flash/v1.2/text-to-video"],"authorizedCompletedUrls":[null],"response":{"generationId":"00000000-0000-4000-8000-000000000002","quality":"cinematic_ai","duration":15,"aspect":"9:16","fal_request_ids":["g3"],"fal_model":"google/gemini-omni-flash/v1.2/text-to-video","fal_models":["google/gemini-omni-flash/v1.2/text-to-video"],"scene_fal_inputs":[{"duration":15,"prompt":"Um barquinho de papel azul gira na fonte.","resolution":"720p","aspect_ratio":"9:16"}],"terminal_failed_jobs":[],"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","motor_do_clipe":"gemini_omni_flash","cost_usd":2.355,"country":"BR","original_request_id":"g3","submitted_at":"2026-12-30T12:00:00.000Z","kling4_reserva":{"model":"kling/v4/text-to-video","input":{"duration":15,"prompt":"Um barquinho de papel azul gira na fonte.","resolution":"720p","aspect_ratio":"9:16"}},"motor_2912":{"primeiro":"g1","conta":true,"reenviosFala":2,"reenvio":"aceito","desde":1798632085000}},"fala_exigida_2412":{"exigida":true}},"responseHash":"0b394fada19dba6fd0b18479d6a485807be37555af3a1bc090f35560f3a8b07d","resolutionReason":"provider_submitted_and_debited","resolutionReference":"","startedAt":"2026-12-30T12:00:00.000Z","completedAt":"2026-12-30T12:00:00.000Z","resolvedAt":"2026-12-30T12:00:00.000Z","authority":"eb393c33ad2bc182555124f788c164a6ef7345c42469a113e442e961050b6efb"}},{"kind":"pending","claim":{"id":"bc5a6bde-2f64-6e89-4d34-b6e26757edec","userId":"00000000-0000-4000-8000-000000000001","generationId":"00000000-0000-4000-8000-000000000002","status":"settled","fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","creditCost":1,"quality":"cinematic_ai","engine":"seedance","falRequestIds":["g3"],"falModels":["google/gemini-omni-flash/v1.2/text-to-video"],"authorizedCompletedUrls":[null],"response":{"generationId":"00000000-0000-4000-8000-000000000002","quality":"cinematic_ai","duration":15,"aspect":"9:16","fal_request_ids":["g3"],"fal_model":"google/gemini-omni-flash/v1.2/text-to-video","fal_models":["google/gemini-omni-flash/v1.2/text-to-video"],"scene_fal_inputs":[{"duration":15,"prompt":"Um barquinho de papel azul gira na fonte.","resolution":"720p","aspect_ratio":"9:16"}],"terminal_failed_jobs":[],"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","motor_do_clipe":"gemini_omni_flash","cost_usd":2.355,"country":"BR","original_request_id":"g3","submitted_at":"2026-12-30T12:00:00.000Z","kling4_reserva":{"model":"kling/v4/text-to-video","input":{"duration":15,"prompt":"Um barquinho de papel azul '... 3471 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
