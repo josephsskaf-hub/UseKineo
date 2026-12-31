@@ -2456,7 +2456,7 @@ export default function GenerateClient({
     try { stored = usableOriginalIdea(sessionStorage.getItem(ORIGINAL_IDEA_SESSION_KEY)) } catch { /* storage is optional */ }
     setOriginalArrivalIdea(arrived ?? stored)
   }, [searchParams])
-  useEffect(() => { setScriptLinkRejected(false) }, [prompt])
+  useEffect(() => { if (scriptLinkRejected) setScriptLinkRejected(false) }, [prompt]) // eslint-disable-line react-hooks/exhaustive-deps -- só quando a ideia muda
   /** KINEO-351 — roteiro escrito pela IA que ainda não cobre a duração pedida. */
   const [authoredStillShort, setAuthoredStillShort] = useState<{ words: number; minWords: number } | null>(null)
   // #465 — the saved video's DB id, for the public /v/[id] share link on the

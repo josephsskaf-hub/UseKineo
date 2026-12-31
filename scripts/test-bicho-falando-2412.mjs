@@ -2,6 +2,8 @@
 //   A. a ideia com bicho, criatura, objeto ou gente desenhada vira um roteiro de UM personagem;  B. de ponta a ponta até o pedido falado, com o ensaio contando a fala;
 //   C. criança humana, dois personagens e figura conhecida não falam, também no desenho; filhote de bicho fala, com voz adulta (KINEO-QUEM-FALA-2512);  D. chave própria: para todos desde 24/12 (dono: "Pode abrir"), com o cliente só no desenho; o 'internal' e o 'off' ficam como antes;
 //   E. a tela só muda para quem recebe o campo;  F. nada de lista de contas no navegador;  G. mutantes.
+import './test-support/plain-node-3012.mjs'
+import { naCasa } from './test-support/dupla-abre-3012.mjs'
 import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -69,7 +71,8 @@ const SEGUEM = [ // e a trava não come o que é bom
   ["Create a 15 second Pixar style video of a grumpy cat who runs a hotel", 'cat'], ["Old wise owl gives advice to the bears in the forest", 'owl']]
 
 async function suite(change) {
-  const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : src)
+  const muda = (file, raw) => aplica(file, naCasa(file, raw))
+  const aplica = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : src)
   const load = createOfflineLoader({ source: muda }), L = (f) => load('@/' + f)
   const B = L(BICHO), E = L(ESC), V = L(VIRA), F = L(FALA), A = L(VOZ), P = L('lib/scriptParser.ts'), RU = L('lib/cinematic/referenciaUnica2411.ts'), EC = L('lib/cinematic/elencoCanonico0112.ts'), SS = L('lib/cinematic/sceneStyle.ts'), ET = L('lib/cinematic/elencoTrava.ts'), D = L('lib/cinematic/desenhoFichaRota0312.ts'), RP = L('lib/hollywood/realPeople.ts')
   const escreve = async (ideia, raw, umPersonagem = true) => { const pedidos = []; const r = await E.escreverDialogo2511({ ideia, segundos: 15, regua: 'cliente', ...(umPersonagem ? { umPersonagem } : {}), chamar: async (c) => { pedidos.push(c); return raw } }); return { script: r.script, motivo: r.relato.motivo, pedidos } }
@@ -161,7 +164,7 @@ async function suite(change) {
     const marcado = () => ['Realistic', 'Cartoon', 'Anime', 'Narrator', 'Characters talk'].filter((n) => t.achar(botao(n))[0]?.props['aria-pressed'] === true).join('+')
     await t.clicar(botao(look), look); await t.clicar(botao('Characters talk'), 'fala')
     const fica = talk ? look : 'Realistic'; assert.equal(marcado(), fica + '+Characters talk', `${talk} ${look}`)
-    const tudo = t.texto(t.um((p) => p.className === 'film-voice-picker' || /voice/i.test(p.className ?? '') && p.role === 'group', 'seletor')); assert.equal(/one character/.test(tudo), talk && look !== 'Realistic', 'o aviso: ' + tudo)
+    const tudo = t.texto(t.um((p) => p.className === 'film-voice-picker' || /voice/i.test(p.className ?? '') && p.role === 'group', 'seletor')); assert.equal(/one or two characters/.test(tudo), talk && look !== 'Realistic', 'o aviso: ' + tudo)
     await t.clicar((p) => p['data-testid'] === 'studio-simple-generate', 'Generate'); assert.equal(t.log.pushes.length, 1); const q = pedidoLocal(t).query
     igual([q.get('voice_mode'), q.get('look'), q.get('duration'), q.get('language')], ['characters', { Realistic: 'photoreal', Cartoon: 'animated3d', Anime: 'anime' }[fica], '15', 'en'], 'o pedido')
     if (!talk) { await t.clicar(botao('Cartoon'), 'Cartoon'); assert.equal(marcado(), 'Cartoon+Narrator', 'sem o campo, escolher o desenho volta ao narrador') }
@@ -221,5 +224,5 @@ const mutantes = [
   [REF, '(?:[23]D|[48]K)', '(?:[23]D?|[48]K)'], [REF, '|[\\s-]*old(?!\\p{L})', ''],
 ]
 let mortos = 0
-for (const m of mutantes) { assert.ok(ler(m[0]).split(m[1]).length >= 2, 'mutante não aplica: ' + m[1]); await assert.rejects(suite(m), undefined, 'SOBREVIVEU: ' + m[1]); mortos++ }
+for (const m of mutantes) { assert.ok(naCasa(m[0], ler(m[0])).split(m[1]).length >= 2, 'mutante não aplica: ' + m[1]); await assert.rejects(suite(m), undefined, 'SOBREVIVEU: ' + m[1]); mortos++ }
 console.log(`PASS KINEO-BICHO-FALA-2412 · ${BONS.length} ideias falam · ${RUINS.length} não falam · ${mortos}/${mutantes.length} mutantes mortos`)

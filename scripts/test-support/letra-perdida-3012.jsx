@@ -15,6 +15,7 @@ const telas = {
   Studio: require('@/app/(dashboard)/studio/StudioClient').default,
   Simples: require('@/components/studio/StudioSimples').default,
   Recreate: require('@/app/recreate/RecreateClient').default,
+  Series: require('@/components/temporada/TemporadaCriar').default,
 }
 const padrao = { motor: 'seedance', campanha: 'create_film', showFilmStyle: true, showClip: true, showRecreate: true, fluxoA: true }
 const props = {
@@ -25,6 +26,7 @@ const props = {
   Image: { publicEditor: true, visitor: false },
   Simples: { ...padrao, filmes: [] },
   Recreate: { signedIn: true, accountKey: conta, initialId: 'elevador', internalTools: true, currentFlow: true, flowBasePath: '/recreate' },
+  Series: { conta, precos: {} },
 }
 window.rascunho = () => ideiaDaAba(conta)?.texto
 window.versao = React.version
@@ -71,6 +73,12 @@ if (window.caso === 'Episodio') {
   const entry = filmEntry(q, false, true)
   entry.origem = require('@/lib/create/chegadaNaTelaNova2412').chegadaNaTelaNova(q).origem
   Object.assign(props.Film, { entry, ideiaInicial: entry.text, proximoNaCaixa: false })
+}
+// Quem acabou de criar a conta volta com o rascunho de visitante e continua escrevendo.
+if (window.caso === 'Volta') {
+  const { saveGuestFilmDraft } = require('@/lib/create/publicEditor')
+  const q = saveGuestFilmDraft({ text: 'A boy finds a tiny lantern in the snow.', duration: 15, language: 'auto', aspect: '9:16', verbatim: false, engine: 'seedance', dialogue: null }, localStorage)
+  Object.assign(props.Film, { entry: filmEntry(Object.fromEntries(q), false, true), ideiaInicial: '', proximoNaCaixa: false })
 }
 const Tela = telas[tipo]
 dom.createRoot(document.getElementById('app')).render(

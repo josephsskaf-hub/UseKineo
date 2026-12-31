@@ -53,7 +53,8 @@ import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDI
 import { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
-import { AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, depoisDoBotaoDeHoje, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
+import { chaveDoFilme } from '@/lib/growth/filmePorEmail3012'
+import { VOLTA_EMAIL_3012, AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, depoisDoBotaoDeHoje, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { reviewBeforeDelivery } from '@/lib/cinematic/preDeliveryVision'
@@ -1447,7 +1448,10 @@ export async function GET(
             // é null e o bloco é string vazia — o e-mail sai byte a byte como
             // saía antes desta peça.
             const shareVideoId = persistedVideoId ?? (await findCompletedVideoId(user.id, renderId))
-            const curto2712 = Boolean(shareVideoId) && avisoCurto2712Ligado(user.email, readyEmailIsSubscriber) // AVISO-CURTO-2712
+            const chave = !readyEmailIsSubscriber && shareVideoId ? chaveDoFilme(shareVideoId, user.id) : null
+            // Sem a linha da entrega, deixar o resgate ao cron e evitar o MP4 direto.
+            if (!readyEmailIsSubscriber && !chave) throw new Error('Missing film for ready notice')
+            const curto2712 = Boolean(shareVideoId) && avisoCurto2712Ligado(user.email, readyEmailIsSubscriber) || Boolean(chave) // AVISO-CURTO-2712
             // KINEO-UPSELL-FILME15-2610 — the real delivery email carries the same film id as the result CTA.
             // Its checkout saves the owner's persisted script; no browser storage, title-only fallback or script URL.
             const film15Offer = shareVideoId && film60UpsellEligible({
@@ -1582,8 +1586,9 @@ export async function GET(
             const novo2412 = emailFilme2412Ligado(user.email) ? emailFilme2412({
               appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', videoId: shareVideoId,
               title: tituloDoFilme === undefined ? tituloDoTema(topicFinal) : tituloDoFilme, topic: topicFinal, frameUrl: finalThumbUrl, rawUrl: finalVideoUrl,
-              depois: depoisDoBotaoDeHoje(html, filmeBotao.secondaryHtml), depoisTexto: film15Offer?.text, curto: curto2712,
+              depois: depoisDoBotaoDeHoje(html, filmeBotao.secondaryHtml), depoisTexto: film15Offer?.text, curto: curto2712, chave,
             }) : null
+            if (chave && !novo2412) throw new Error('Missing ready notice')
             const mailDb = packAdmin ?? (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
               ? createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
               : null)
@@ -1601,8 +1606,7 @@ export async function GET(
               }),
             }))
             if (emailRes && !emailRes.ok) {
-              const errText = await emailRes.text()
-              console.warn('[notify-video-ready] resend non-2xx:', emailRes.status, errText.slice(0, 200))
+              console.warn('[notify-video-ready] resend non-2xx:', emailRes.status)
             } else if (emailRes) {
               const resendId = await idDoEnvio(emailRes)
               // sprint-assinaturas #24 — carimbo do que a pessoa LEU (o #19/#22
@@ -1621,23 +1625,24 @@ export async function GET(
                       metadata: {
                         render_id: renderId,
                         resend_id: resendId,
-                        email_version: novo2412 ? EMAIL_FILME_2412_VERSAO : null,
-                        aviso_curto: novo2412 && curto2712 ? AVISO_CURTO_2712_VERSAO : null,
+                        video_id: shareVideoId,
+                        email_version: chave ? VOLTA_EMAIL_3012 : novo2412 ? EMAIL_FILME_2412_VERSAO : null,
+                        aviso_curto: chave ? VOLTA_EMAIL_3012 : novo2412 && curto2712 ? AVISO_CURTO_2712_VERSAO : null,
                         film15_full_offer: Boolean(film15Offer) && !curto2712,
                         // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o carimbo do deploy: este e-mail levou o botão da página do filme?
                         film_page_link: filmeBotao.paginaDoFilme,
                         film_page_version: filmeBotao.paginaDoFilme ? EMAIL_FILME_VERSION : null,
-                        film15_offer_version: film15Offer ? FILM_COMPLETE_VERSION : null,
+                        film15_offer_version: film15Offer && !curto2712 ? FILM_COMPLETE_VERSION : null,
                         source_video_id: film15Offer || curto2712 ? shareVideoId : null,
-                        footer: readyFooter.kind,
+                        footer: chave ? null : readyFooter.kind,
                         // va-r5 — a porta de $1 entrou NESTE e-mail? O `footer`
                         // sozinho nao separa a versao com porta da sem: os dois
                         // ramos guardam o mesmo `kind`. Sem este campo a medicao
                         // da porta seria por relogio, e relogio nao e carimbo
                         // (memoria `campo-novo-e-o-carimbo-do-deploy`).
-                        trial_door: readyFooter.trialDoor,
+                        trial_door: !chave && readyFooter.trialDoor,
                         // sprint16h-e W — a linha do Studio Ads entrou? (mesmo motivo do trial_door)
-                        ads_line: readyFooter.adsLine,
+                        ads_line: !chave && readyFooter.adsLine,
                         has_paid: readyEmailHasPaid,
                         subscriber: readyEmailIsSubscriber,
                         cost,

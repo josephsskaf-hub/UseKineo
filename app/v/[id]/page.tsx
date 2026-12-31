@@ -1,6 +1,9 @@
 import ReportFilm from '@/components/ReportFilm'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { emailFilmeNaLibrary } from '@/lib/growth/emailFilmePronto'
+import { ideiaDeReserva, linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
+import EmailPlayer from './EmailPlayer'
 import type { Metadata } from 'next'
 import MrrShareFooter from '@/components/growth/MrrShareFooter'
 import CinemaHero from '@/components/library/CinemaHero'
@@ -66,7 +69,15 @@ export const revalidate = 0
 const BLUE = '#2997ff'
 const MUTED = '#86868b'
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+type FilmPage = { params: { id: string }; searchParams?: { ready?: string | string[] } }
+
+export async function generateMetadata({ params, searchParams }: FilmPage): Promise<Metadata> {
+  if (searchParams?.ready === '1') {
+    return {
+      title: 'Your film · Kineo', robots: { index: false, follow: false, noarchive: true },
+      referrer: 'no-referrer', openGraph: null, twitter: null, alternates: null,
+    }
+  }
   const result = await getPublicVideoResult(params.id)
   const v = result.status === 'ok' ? result.video : null
   const title = v?.title ?? 'AI YouTube Short'
@@ -173,7 +184,32 @@ function breadcrumbJsonLd(v: PublicVideo, vertical: string | null) {
   }
 }
 
-export default async function PublicVideoPage({ params }: { params: { id: string } }) {
+export default async function PublicVideoPage({ params, searchParams }: FilmPage) {
+  if (searchParams?.ready === '1') {
+    // Public renders don't need the private reader or its Auth dependencies.
+    const [{ cookies }, { FILM_COOKIE, filmePorEmail }, { createClient }] = await Promise.all([
+      import('next/headers'), import('@/lib/growth/filmePorEmail3012'), import('@/lib/supabase/server'),
+    ])
+    const { data: { user } } = await createClient().auth.getUser()
+    const film = await filmePorEmail(params.id, cookies().get(FILM_COOKIE)?.value, user?.id)
+    const library = '/login?redirect=' + encodeURIComponent(emailFilmeNaLibrary(params.id))
+    if (!film) redirect(library)
+    const episode = film.otherAccount ? null : linkDoProximoEpisodio({
+      prompt: ideiaDeReserva(film.title), parentVideoId: params.id,
+    })
+    const next = film.otherAccount
+      ? '/create/film?' + new URLSearchParams({ prompt: film.title })
+      : episode && '/login?redirect=' + encodeURIComponent(episode)
+    return (
+      <main className="kc-public" style={{ minHeight: '100svh', color: '#fff9ef' }}>
+        <div>
+          <nav aria-label="Breadcrumb"><a href="/" style={{ textDecoration: 'none', fontWeight: 800 }}>Kineo</a></nav>
+          <EmailPlayer key={params.id} id={params.id} title={film.title} next={next}
+            library={film.otherAccount ? null : library} />
+        </div>
+      </main>
+    )
+  }
   const result = await getPublicVideoResult(params.id)
   // A genuinely absent id is a real 404, not a 200 "not available" template.
   // A Supabase outage falls through to the friendly noindex render below so an

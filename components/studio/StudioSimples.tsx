@@ -291,7 +291,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const lido = showFilmStyle ? leituraDoEstilo2712(texto, { comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
   const look = selectedLook ?? lido?.vai ?? null
   const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
-    if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one character'}.`)
+    if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one or two characters'}.`)
     if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('style', 'Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({
       initial: choice?.initial ?? look,
@@ -319,7 +319,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (showFilmStyle) setStyleChoice(drawn ? { initial: styleChoice?.initial ?? drawn, chosen: drawn, changed: styleChoice?.changed === true } : { initial: styleChoice?.initial ?? look ?? 'photoreal', chosen: 'photoreal', changed: look !== 'photoreal' })
     setVoiceMode('characters')
     const extra = [formato !== '9:16' && 'vertical', motor !== 'seedance' && 'Standard engine'].filter(Boolean)
-    setVoiceNotice('Dialogue set to 15 s, ' + (drawn ? `${LOOK_NAME[drawn]} and English, one character` : 'Realistic and English') + (extra.length ? ' · ' + extra.join(', ') : '') + '.')
+    setVoiceNotice('Dialogue set to 15 s, ' + (drawn ? `${LOOK_NAME[drawn]} and English, one or two characters` : 'Realistic and English') + (extra.length ? ' · ' + extra.join(', ') : '') + '.')
   }
   function undoDialogue() {
     if (!beforeDialogue) return
@@ -855,7 +855,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (typedInEditor.current || deOutraConta || !canContinue(id) ||
         (!firstFilmFree && (saldo === null || !Number.isFinite(saldo) || semPreco || saldo < preco))) {
       forgetSignupFilm()
-      setSignupStep(null)
+      if (signupStep !== null) setSignupStep(null)
       return
     }
     // Let the restored fields settle and show the transition before submitting.
