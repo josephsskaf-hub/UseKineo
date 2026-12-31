@@ -96,7 +96,9 @@ export default function TalkingCharactersPage() {
         <section className="talk-hero">
           <div>
             <h1>{TITLE}</h1>
-            <p>Give the cat and the mouse their own voices. A 15-second vertical film in English costs {COST} credits on Standard.</p>
+            <p>Give the cat and the mouse their own voices in a 15-second vertical film, in English. {TRIAL_CREDITS_SHOWN >= COST
+              ? `The first one is free for new accounts${FREE_FILM_POLICY === 'pais_rico' ? ' in supported countries' : ''}. After that, it costs ${COST} credits on Standard.`
+              : `It costs ${COST} credits on Standard.`}</p>
             <ArrivalIdeaForm campaign="seo_talking_characters" example={EXAMPLE} talkingCartoon={IDEAS} />
           </div>
           <figure>
