@@ -65,6 +65,7 @@ const code = [
   span('    } catch (err) {\n      if (revision !== editorRevisionRef.current) return\n      if (err instanceof EditorTimeout)', "      console.error('[generate] analyze threw:'"),
   'throw err } }',
   'globalThis.analyze=analyze;globalThis.probe=refreshServerActiveRender;',
+  real('pararRecusa3112'),
   real('fetchResilienteSemDinheiro'),
   'async function write() { const revision=editorRevisionRef.current, rawSource=prompt,duracaoPedida=duration; let colado3012=false; const modoDoTextoNoCurto=null; let source=rawSource;',
   span('const sgStartedAt = Date.now()', '      // Push #311 — show script preview for manual flow'),
@@ -87,6 +88,7 @@ function world(duration=15) {
   let now=0, counter=0
   const timers=new Map(), requests=[],events=[],failures=[],boundary=[]
   const vars={
+    ...createOfflineLoader()('lib/safety/recusa3112.ts'),override:undefined,
     AbortController, Date:{now:()=>now,parse:Date.parse},
     setTimeout:(fn,ms)=>{timers.set(++counter,{fn,at:now+ms});return counter},
     clearTimeout:id=>{timers.delete(id)},
@@ -437,7 +439,7 @@ for (const duration of [15,30,35,45,60]) {
     const out=await job
     const success=type==='success'||type==='retry'
     if (success) assert.equal(out,'draft 2')
-    else if(type==='capacity'){assert.equal(s.phase,'failed');assert.equal(s.error,'Unavailable')}
+    else if(type==='capacity'){assert.equal(s.phase,'failed');assert.equal(s.error,'Unavailable');assert.ok(!failures.some(([,reason])=>reason==='generate_script_threw'))}
     else if(type!=='reset'){
       assert.equal(s.phase,'idle')
       assert.equal(failures[0][1],'script_timeout_before_dispatch')

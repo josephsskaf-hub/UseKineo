@@ -435,6 +435,25 @@ async function suite(change) {
   if (!change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
+    // RECUSA-DIZ-A-VERDADE-3112. Reverter apenas os trechos revisados do narrado.
+    // Linhas inclusivas nas duas revisões fixas. A correção do 504 já é igual à base.
+    const antes = fonte('983970dd6').split('\n'), obra = fonte('2e1c4052f').split('\n')
+    const trechos = [
+      [1,2], [56,56,54,54], [362,366], [370,370,363,363], [373,373,366,366], [379,380],
+      [500,500,491,491], [515,518,506,506], [835,847], [849,849,824,836], [863,867,850,850],
+      [881,899,864,864], [907,907,872,873], [913,915,879,880], [934,934,899,899],
+      [939,941,904,905], [950,981,914,916],
+    ]
+    const linhas = (fonte, de, ate) => fonte.slice(de-1,ate).join('\n') + '\n'
+    const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
+    let semRecusa = local(ROTA)
+    assert.equal(semRecusa.split(autoria).length,2)
+    semRecusa = semRecusa.replace(autoria,' engine:')
+    for (const [de,ate,inicio,fim] of trechos) {
+      const trecho = linhas(obra,de,ate)
+      assert.equal(semRecusa.split(trecho).length,2,'inserção exata de RECUSA na linha '+de)
+      semRecusa = semRecusa.replace(trecho, () => inicio ? linhas(antes,inicio,fim) : '')
+    }
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
     const corrida = [
       ['chamar: async (corpo, prazoDialogo2511, signal) => {', 'chamar: async (corpo, prazoDialogo2511) => {'],
@@ -444,7 +463,7 @@ async function suite(change) {
     const semLeitor = corrida.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho exato da corrida: ' + de)
       return t.replace(de, para)
-    }, local(ROTA))
+    }, semRecusa)
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
       .replace('      const lerDupla = permiteDupla && leitorLigado3012(casa2912)\n', '')
       .replace('ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))', 'ideiaComDupla2812(topic)))')

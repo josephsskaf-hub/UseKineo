@@ -287,7 +287,7 @@ const CAMINHOS = {
     const leitura = s.indexOf('const promptRaw = (body.prompt ?? \'\').trim()')
     const cobranca = s.indexOf('await debitVideoCredits(supabase, {')
     if (guarda < 0 || leitura < 0 || !(guarda < leitura) || !(guarda < cobranca)) f.push('cinematic: a guarda do prompt não vem antes da leitura do pedido e da cobrança')
-    if (!s.includes("if (!usarIdeia2011 || !ideiaDoCliente2011) return NextResponse.json({ error: MODEL_REFUSAL_MESSAGE, reason: 'model_refused_topic', code: 'model_refused_topic', charged: false, retryable: false }, { status: 422 })")) f.push('cinematic: sem ideia, 422 sem cobrança')
+    if (!s.includes('const usarIdeia2011 = !recusaAtiva3112() && !!ideiaDoCliente2011') || !s.includes("if (!usarIdeia2011 || !ideiaDoCliente2011) return NextResponse.json({ error: recusaAtiva3112() ? WRITER_MESSAGE_3112 : MODEL_REFUSAL_MESSAGE, reason: 'model_refused_topic', code: 'model_refused_topic', charged: false, retryable: false }, { status: 422 })")) f.push('cinematic: sem ideia, 422 sem cobrança')
     if (!s.includes('body.prompt = ideiaDoCliente2011')) f.push('cinematic: com a ideia do cliente, o filme nasce da ideia')
     if (!s.includes("const verbatimDoCliente2011 = typeof body.script_mode === 'string' && body.script_mode.toLowerCase() === 'verbatim'")) f.push('cinematic: verbatim é texto do cliente e passa sem a guarda (VOLTA 3)')
     const helper = s.indexOf('const recusaDoEscritorDeCenas2011 = async')
@@ -315,7 +315,7 @@ const CAMINHOS = {
   'app/api/generate-script/route.ts': (s) => {
     const f = []
     if (!s.includes("import { looksLikeModelRefusal, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal'")) f.push('escritor: import')
-    for (const l of ['if (looksLikeModelRefusal(script)) {', 'if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo', 'if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto', 'if (textoDaApara && !looksLikeModelRefusal(textoDaApara)) {']) if (!s.includes(l)) f.push('escritor: ' + l)
+    for (const l of ['if (recusado3112 || looksLikeModelRefusal(script)) {', 'if (roteiroDeNovo && !looksLikeModelRefusal(roteiroDeNovo)) historiaAceita = roteiroDeNovo', 'if (texto && !looksLikeModelRefusal(texto)) historiaAceita = texto', 'if (textoDaApara && !looksLikeModelRefusal(textoDaApara)) {']) if (!s.includes(l)) f.push('escritor: ' + l)
     return f
   },
   'lib/requestFidelity.ts': (s) => (!s.includes('looksLikeModelRefusal') ? [] : ['pedido fiel: o texto verbatim do cliente volta a passar pela guarda de recusa']),
@@ -333,7 +333,7 @@ const CAMINHOS = {
 const IMPORT_SIMPLES = "import { looksLikeModelRefusal, registrarRecusaDoModelo } from '@/lib/modelRefusal'" // VOLTA 4: + o registro
 // VOLTA 4 (b): cada guarda grava model_refusal_blocked
 const REGISTROS = {
-  'app/api/generate-video-cinematic/route.ts': ["registrarRecusa2011('entrada', body.prompt, false,", "registrarRecusa2011(guarda, falas.find((f) => typeof f === 'string' && looksLikeModelRefusal(f)), refunded && cost > 0, {", "registrarRecusa2011('descritor', d, false)", "registrarRecusa2011('reescritor_fala', nova, false)", "registrarRecusa2011('reescritor_plano', c.shot, false)", "'planejador')", "try { void writeServerEvent({ name: 'model_refusal_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'recusa_ia_2011', guarda, rota: '/api/generate-video-cinematic', head: String(texto ?? '').slice(0, 120), refunded,"],
+  'app/api/generate-video-cinematic/route.ts': ["registrarRecusa2011('entrada', body.prompt, false,", "registrarRecusa2011(guarda, falas.find((f) => typeof f === 'string' && looksLikeModelRefusal(f)), refunded && cost > 0, {", "registrarRecusa2011('descritor', d, false)", "registrarRecusa2011('reescritor_fala', nova, false)", "registrarRecusa2011('reescritor_plano', c.shot, false)", "'planejador')", "try { void writeServerEvent({ name: 'model_refusal_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'recusa_ia_2011', guarda, rota: '/api/generate-video-cinematic', ...(recusaAtiva3112() ? { refused_by: 'writer' } : { head: String(texto ?? '').slice(0, 120) }), refunded,"],
   'app/api/expand-script/route.ts': ["guarda: 'expandir', rota: '/api/expand-script', texto: expandido"],
   'app/api/apply-suggestion/route.ts': ["guarda: 'sugestao', rota: '/api/apply-suggestion', texto: improved"],
   'app/api/ad-script/route.ts': ["guarda: 'anuncio_avatar', rota: '/api/ad-script', texto: script"],

@@ -104,8 +104,8 @@ function mundo(fontes = modo("internal"), relogio = {}) {
       '@/lib/openaiDireto2512':{openaiDireto2512:()=>ai},
       '@/lib/serverEvents':{writeServerEvent:async e=>{ eventos.push(e.name); if(e.metadata?.length_retry) tamanho=JSON.parse(JSON.stringify(e.metadata.length_retry)); return true }},
       '@/lib/openaiAlert':{looksOpenAiQuotaDead:()=>false,looksOpenAiHanging:e=>e.message==="offline timeout",alertOpenAiExhausted:async()=>{}},
-      '@/lib/safety/contentModeration':{moderateContent:async()=>({ok:true})},
-      '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true})},
+      '@/lib/safety/contentModeration':{MODERATION_TIMEOUT_MS:8000,moderateContent:async()=>({ok:true})},
+      '@/lib/safety/topicModeration':{moderateTopic:async()=>({ok:true,mode:'enforce',wouldBlock:[],unavailable:false,flagged:false})},
       '@/lib/reverseTrial':{getEffectiveEntitlement:()=>({maxDurationSeconds:null}),TRIAL_ENTITLEMENT_COLUMNS:'plan'},
     }
   })
@@ -223,7 +223,7 @@ const simular=(run,[,body,tempo,textos],conta=externo)=>run(body,textos,conta,G,
 const prazos=r=>r.chamadas.map(c=>c.op?.timeout)
 const comparar=async (run,caso,a)=>{
   const r=await simular(run,caso)
-  assert.deepEqual(r.tetos,[],caso[0])
+  assert.deepEqual(r.tetos,caso[0]==='HTTP 422'?[8000]:[],caso[0])
   assert.ok(r.bytes===a.bytes,caso[0]+' mudou chamadas, prazos ou resposta')
   assert.equal(r.body.words,a.body.words)
 }
@@ -264,7 +264,20 @@ for(const [esperado,tempo,textos] of [
 ]) {
   const caso=['HTTP '+esperado,normal,tempo,textos]
   const a=await simular(original,caso)
-  assert.equal(a.status,esperado)
+  assert.equal(a.status,esperado,JSON.stringify(a.avisos))
+  if (esperado===422) {
+    assert.equal(a.body.reason,'model_refused_topic')
+    assert.equal(a.body.charged,false)
+    assert.equal(a.body.sol,'incomplete')
+    assert.deepEqual(a.tetos,[8000])
+    // Sem o resgate, a recusa anterior à obra conserva chamadas, prazos, eventos e resposta.
+    const baseRecusa=mundo({...modo('internal'),[G]:execFileSync('git',['show','983970dd6:'+G],{encoding:'utf8'}).replaceAll('\r\n','\n')})
+    const semResgate=mundo({...modo('internal'),...muda('lib/safety/recusa3112.ts',"RECUSA_DIZ_A_VERDADE_3112: 'public' | 'off' = 'public'","RECUSA_DIZ_A_VERDADE_3112: 'public' | 'off' = 'off'")})
+    const legado=await simular(semResgate,caso)
+    assert.deepEqual(legado.tetos,[])
+    assert.equal(legado.bytes,(await simular(baseRecusa,caso)).bytes)
+    assert.equal(a.chamadas.at(-1).req.model,'gpt-6.1-sol')
+  }
   await comparar(atual,caso,a)
 }
 const [e1,e1b]=casosE, e8=casosE.at(-1)

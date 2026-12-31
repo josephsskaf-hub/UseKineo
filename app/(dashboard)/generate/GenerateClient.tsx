@@ -2035,7 +2035,7 @@ export default function GenerateClient({
   const [tasks, setTasks] = useState<TaskHandle[]>([])
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({})
   const [error, setError] = useState<string | null>(null)
-  const [parada3112, setParada3112] = useState<{ text: string; source: 'writer' | 'moderation'; category?: unknown; solDeclined: boolean } | null>(null)
+  const [parada3112, setParada3112] = useState<{ text: string; source: 'writer' | 'moderation'; category?: string; solDeclined: boolean } | null>(null)
   const recusada3112 = useRef<typeof parada3112>(null)
   const editou3112 = useRef(false)
   const [dialogueEditHint, setDialogueEditHint] = useState('')
@@ -9059,7 +9059,7 @@ export default function GenerateClient({
       language: linguaDaNarracao(language, text, true).language, vertical: analysis?.niche,
     })) return false
     const original = prompt.trim() === text.trim() ? prompt : pedidoOriginal.current?.trim() === text.trim() ? pedidoOriginal.current : text
-    const stop = { text: original, source, category: data?.category ?? (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
+    const stop = { text: original, source, category: typeof data?.category === 'string' ? data.category : (data?.reason === 'sexual_content_refused' ? 'sexual' : undefined), solDeclined: data?.sol === 'declined' }
     recusada3112.current = stop
     editou3112.current = false
     setParada3112(stop)
