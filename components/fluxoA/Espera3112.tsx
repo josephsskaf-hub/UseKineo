@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
-import { momento3112, primeiraFrase3112, referencia3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
+import { momento3112, primeiraFrase3112, referencia3112, retryNotice3112, tempo3112, tick3112, type Clock, type Line, type Moment } from '@/lib/espera3112'
 import { medirEspera3112, carregarVoz3112, type FotoDaEspera, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 import { useFluxoCopy } from './useFluxoCopy'
 import { storyboard3112 } from '@/lib/storyboard3112'
 import copy from '@/lib/ui/espera3112.json'
 import './espera3112.css'
 
+const useNoticeEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 export type Wait = {
   id: string; start?: number | null; duration: number; motor: string
   script: string; sent: boolean; pending: boolean; normal: number | null
   retry: boolean; voice?: Historia2912 | null; checkedClip?: string
 }
-type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean }
+type Memory = { start: number; clock: Clock; seen: Moment[]; beforeSend?: number; heard?: boolean; touched?: Moment[] }
 
 function restore(id: string, start?: number | null): Memory {
   try {
@@ -24,21 +26,19 @@ function restore(id: string, start?: number | null): Memory {
   return { start: start ?? Date.now(), clock: { elapsed: 0, target: null }, seen: [] }
 }
 
-// Load the measurement during review. The storyboard itself uses no network.
-export function useNormal3112(enabled: boolean, motor: string, duration: number) {
-  const [estimate, setEstimate] = useState<{ key: string; seconds: number | null }>()
-  const key = motor + '/' + duration
+export function useNormal3112(enabled: boolean, motor: string, duration: number, id?: string | null) {
+  const [estimate, setEstimate] = useState<{ key: string; motors: Record<string, number | null> }>()
+  const key = id + '/' + duration
   useEffect(() => {
-    if (!enabled) return
-    const abort = new AbortController()
-    const save = (seconds: number | null) => {
-      if (!abort.signal.aborted) setEstimate({ key, seconds })
-    }
-    void medirEspera3112(motor, duration, abort.signal).then(save)
-      .catch(() => save(null))
-    return () => abort.abort()
-  }, [enabled, duration, key, motor])
-  return estimate?.key === key ? estimate.seconds ?? referencia3112(motor, duration) : null
+    if (!enabled || !id) return
+    let active = true
+    void medirEspera3112(id, motor, duration).then(motors => {
+      if (active) setEstimate({ key, motors })
+    })
+    return () => { active = false }
+  }, [enabled, id, duration, key, motor])
+  const value = estimate?.key === key ? estimate.motors[motor] : null
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 }
 
 export function useReadyTitle3112(ready: boolean) {
@@ -101,8 +101,8 @@ function Voice({ voice, line, touched, finish }: {
     <span key={i}>{i && i % 6 === 0 ? <br /> : null}{w.word} </span>)}</p>
 }
 
-export function Espera3112({ wait, surface, photos, clip, notify }: {
-  wait: Wait; surface: 'film' | 'cartoon'; photos: readonly FotoDaEspera[]; clip?: string | null; notify?: ReactNode
+export function Espera3112({ wait, surface, photos, notify }: {
+  wait: Wait; surface: 'film' | 'cartoon'; photos: readonly FotoDaEspera[]; notify?: ReactNode
 }) {
   const t = useFluxoCopy(copy)
   const { id, retry } = wait
@@ -120,16 +120,24 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
   const elapsed = Math.max(0, Math.floor((now - memory.start) / 1000))
   // The measured interval starts at the POST. The storyboard starts at the click.
   const beforeSend = wait.sent ? memory.beforeSend ?? 0 : elapsed
-  const clock = tick3112(memory.clock, elapsed - beforeSend, wait.normal, retry && !hidden)
-  const eta = clock.target == null ? t('# s elapsed').replace('#', String(elapsed))
-    : t(tempo3112(clock)).replace('#', String(Math.max(1, Math.round((clock.target - clock.elapsed) / 60))))
-  const again = clock.retryAt !== undefined && clock.elapsed - clock.retryAt < 12
+  const estimate = wait.normal ?? referencia3112(wait.motor, wait.duration)
+  const prior = memory.clock
+  const clock = tick3112(prior, elapsed - beforeSend, estimate, retry && !hidden, wait.motor, wait.normal == null)
+  const label = tempo3112(clock)
+  const late = label === 'Taking a little longer than usual.'
+  const eta = t(label).replace('#', String(Math.max(1, Math.round(((clock.target ?? estimate) - clock.elapsed) / 60))))
+  const [notice, showNotice] = useState(false)
+  useNoticeEffect(() => {
+    if (clock.retryAt === undefined || hidden) return
+    try { if (retryNotice3112(localStorage, id)) showNotice(true) } catch { /* no persistent storage */ }
+  }, [clock.retryAt, hidden, id])
+  const again = notice && clock.retryAt !== undefined && clock.elapsed - clock.retryAt < 12
   const title = again ? t('Filming again') + ' · ' + eta : eta
   const portrait = photos.find(f => f.cena === 0) ?? photos.find(f => f.cena === 1)
   const second = photos.find(f => f.cena === 2 && f.url !== portrait?.url)
   const voice = wait.voice?.geracao === id ? wait.voice : null
   const line = voice && primeiraFrase3112(voice)
-  const url = wait.checkedClip || clip
+  const url = wait.checkedClip
   const motion = url && url !== broken ? url : undefined
   const moment = momento3112(elapsed, !!portrait, !!line, !!second, !!motion, false)
   const photo = (moment === 'scene2' || (motion && elapsed >= 75)) && second ? second : portrait
@@ -141,7 +149,6 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
   const stage = rolling ? 'Camera rolling' : photos.length ? 'Checking every picture'
     : wait.sent ? 'Setting the light for scene 1' : 'Casting your lead'
   const stay = !rolling && !photos.length && !voice
-  const blurred = surface === 'film' && !wait.checkedClip
 
   const save = useCallback(() => {
     try { sessionStorage.setItem('kineo:wait:' + id, JSON.stringify(memory)) } catch { /* optional */ }
@@ -165,24 +172,28 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
     memory.beforeSend = beforeSend
     memory.heard = heard
     save()
-  }, [elapsed, clock.target, clock.retryAt, beforeSend, heard, memory, save]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [elapsed, clock.target, clock.motor, clock.retryAt, beforeSend, heard, memory, save]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function record(kind: 'espera_momento_visto' | 'espera_momento_tocado', name: Moment) {
     if (document.hidden) return
     if (kind === 'espera_momento_visto') {
       if (memory.seen.includes(name)) return
       memory.seen.push(name)
-      save()
+    } else {
+      const touched = memory.touched ??= []
+      if (touched.includes(name)) return
+      touched.push(name)
     }
-    void trackClosedEvent(kind, { moment: name, seconds: Math.max(elapsed, Math.floor((Date.now() - memory.start) / 1000)), surface },
+    save()
+    void trackClosedEvent(kind, { ...(kind === 'espera_momento_tocado' ? { generation: id } : {}), moment: name, seconds: Math.max(elapsed, Math.floor((Date.now() - memory.start) / 1000)), surface },
       '/create/' + surface).catch(() => {})
   }
   useEffect(() => {
     if (hidden || !moment || moment === 'ready') return
     if ((moment === 'portrait' || moment === 'scene2') && !displayed) return
-    if (moment === 'motion' && (playingClip !== motion || blurred)) return
+    if (moment === 'motion' && (playingClip !== motion)) return
     record('espera_momento_visto', moment)
-  }, [hidden, moment, displayed, playingClip, motion, blurred]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hidden, moment, displayed, playingClip, motion]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const v = video.current
     if (!v || !motion) return
@@ -197,12 +208,11 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
   }, [motion, hidden])
 
   const heading = motion ? 'First look' : moment === 'scene2' ? 'Scene 2, coming up' : stage
-  const progress = clock.target ? Math.min(97, Math.round(100 * clock.elapsed / clock.target)) : null
   return <section className="ew-room" data-motion={motion ? true : undefined} data-premiere-layout="fluxo" aria-label={t('Your film is being made')}>
     <div className="ew-copy">
       <div className="ew-time" role="status">
         <span key={title}>{title}</span>
-        <div className="ew-track" aria-hidden="true"><i style={{ width: progress == null ? '0%' : progress + '%' }} /></div>
+        <div className="ew-track" aria-hidden="true"><i style={{ width: clock.progress + '%' }} /></div>
       </div>
       <h1 data-stage={!motion && moment !== 'scene2' || undefined} aria-live="polite" aria-atomic="true"><span key={heading}>{t(heading)}</span></h1>
       <div className="ew-action" aria-live="polite" aria-atomic="true">
@@ -211,7 +221,7 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
             : !hidden && <Voice voice={voice} line={line} touched={() => record('espera_momento_tocado', 'line')} finish={() => finish(true)} />
           : null}
       </div>
-      <div className="ew-note" role="status">{again ? <p>{t('The first take failed.')}<br />{t("We're filming it again:")}<br />{t('about 1 more minute.')}</p> : stay ? <p>{t('Stay a few more seconds')}</p> : notify}</div>
+      <div className="ew-note" role="status">{again ? <p>{t('The first take failed.')}<br />{t("We're filming it again:")}<br />{eta}</p> : late && !stay ? <p>{t('You can close this page.')}<br />{t("We'll email you when it's ready.")}</p> : stay ? <p>{t('Stay a few more seconds')}</p> : notify}</div>
     </div>
     <div className="ew-frame">
       {!displayed && (!motion || playingClip !== motion) && <div className="ew-story" key={index} aria-live="polite">
@@ -223,7 +233,7 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
         <img key={photo.url} src={photo.url} onLoad={() => setLoadedPhoto(photo.url)} alt={t(photo.cena === 2 ? 'Scene 2, coming up' : 'Your character')} />
         {caption && !motion && moment !== 'line' && <p dir="auto" className="ew-caption" aria-live="polite">{caption}</p>}
       </div>}
-      {motion && <button className="ew-play" data-loading={playingClip !== motion && !paused || undefined} data-playing={playingClip === motion && !blurred || undefined} type="button" aria-label={t(paused ? 'Play' : 'Pause')} onClick={() => {
+      {motion && <button className="ew-play" data-loading={playingClip !== motion && !paused || undefined} data-playing={playingClip === motion || undefined} type="button" aria-label={t(paused ? 'Play' : 'Pause')} onClick={() => {
         const v = video.current
         if (!v) return
         record('espera_momento_tocado', 'motion')
@@ -231,7 +241,7 @@ export function Espera3112({ wait, surface, photos, clip, notify }: {
         if (v.paused) void v.play().catch(() => pause(true))
         else v.pause()
       }}>
-        <video key={motion} ref={video} muted playsInline loop src={motion} data-protected={blurred || undefined}
+        <video key={motion} ref={video} muted playsInline loop src={motion}
           disablePictureInPicture disableRemotePlayback onContextMenu={e => e.preventDefault()}
           onPlaying={() => { setPlayingClip(motion); pause(false) }}
           onPause={() => pause(true)} onError={() => markBroken(motion)} />

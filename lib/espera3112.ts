@@ -24,20 +24,20 @@ export function repetiu3112(trial: unknown) {
 }
 
 // Before dispatch the Standard picker does not identify the provider. Use the
-// most frequent recorded provider for that duration, never a pooled median.
+// most frequent recorded provider for that duration, never a pooled percentile.
 export function normal3112(rows: readonly Record<string, unknown>[], motor: string, duration: number) {
-  if (motor !== 'standard') return mediana3112(rows, motor, duration)
+  if (motor !== 'standard') return percentil75(rows, motor, duration)
   const counts = new Map<string, number>()
   for (const row of rows) {
     const id = row.motor
     if (typeof id !== 'string' || !['omni','seedance','kling4','h3_max_turbo'].includes(id)) continue
-    if (mediana3112([row], id, duration) !== null) counts.set(id, (counts.get(id) ?? 0) + 1)
+    if (percentil75([row], id, duration) !== null) counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   const common = [...counts].sort((a,b) => b[1] - a[1])[0]?.[0]
-  return common ? mediana3112(rows, common, duration) : null
+  return common ? percentil75(rows, common, duration) : null
 }
 
-export function mediana3112(rows: readonly Record<string, unknown>[], motor: string, duration: number) {
+export function percentil75(rows: readonly Record<string, unknown>[], motor: string, duration: number) {
   const times: number[] = []
   for (const row of rows) {
     const { ate_resposta_ms: end, pedido_ms: start } = row
@@ -47,31 +47,45 @@ export function mediana3112(rows: readonly Record<string, unknown>[], motor: str
   }
   if (!times.length) return null
   times.sort((a, b) => a - b)
-  const middle = Math.floor(times.length / 2)
-  return Math.round(times.length % 2 ? times[middle] : (times[middle - 1] + times[middle]) / 2)
+  return Math.ceil(times[Math.ceil(times.length * 0.75) - 1])
 }
 
+// Upper end of the existing Standard and unmeasured wait ranges.
 export const referencia3112 = (motor: string, duration: number) =>
-  motor === 'standard' && duration === RENDER_WAIT_MEASUREMENT.durationSec
-    ? Math.round(RENDER_WAIT_MEASUREMENT.p50Min * 60) : null
+  ['standard', 'seedance', 'omni', 'h3_max_turbo'].includes(motor) && duration === RENDER_WAIT_MEASUREMENT.durationSec
+    ? Math.ceil(RENDER_WAIT_MEASUREMENT.p90Min) * 60 : 10 * 60
 
-export type Clock = { elapsed: number; target: number | null; retryAt?: number }
-export function tick3112(previous: Clock, elapsed: number, median: number | null, retry: boolean): Clock {
+export type Clock = { elapsed: number; target: number | null; retryAt?: number; motor?: string; progress?: number; origin?: number; fallback?: boolean }
+export function tick3112(previous: Clock, elapsed: number, estimate: number | null, retry: boolean, motor = 'standard', fallback = false): Clock {
   const seconds = Math.max(previous.elapsed, Math.floor(elapsed))
-  const old = previous.target
-  // A new estimate can shorten the wait. Only a confirmed retry extends it.
-  const base = median == null ? old : Math.min(old ?? Infinity, median)
-  if (previous.retryAt !== undefined) return { ...previous, elapsed: seconds }
-  return retry ? { elapsed: seconds, target: Math.max(base ?? seconds, seconds) + 60, retryAt: seconds }
-    : { elapsed: seconds, target: base }
+  const changed = previous.motor && previous.motor !== motor
+  const firstRetry = retry && previous.retryAt === undefined
+  const origin = changed ? (previous.motor === 'standard' && !firstRetry ? 0 : seconds) : previous.origin ?? 0
+  let target = previous.target
+  if ((changed || (previous.fallback && !fallback && previous.retryAt === undefined)) && estimate) {
+    // Identifying the initial Standard provider is not a fresh dispatch.
+    target = origin + estimate
+  } else if (previous.retryAt === undefined && estimate) {
+    target = Math.min(target ?? Infinity, origin + estimate)
+  }
+  if (firstRetry && !changed) target = Math.max(target ?? seconds, seconds) + 60
+  const progress = Math.max(previous.progress ?? 3, Math.min(97, Math.round(100 * seconds / (target || 600))))
+  return { elapsed: seconds, target, progress, motor, origin, fallback, retryAt: firstRetry ? seconds : previous.retryAt }
 }
 
 export function tempo3112(clock: Clock) {
-  if (clock.target === null) return 'Filming your scenes'
-  const left = clock.target - clock.elapsed
+  const left = (clock.target ?? 600) - clock.elapsed
+  if (left < -45) return 'Taking a little longer than usual.'
   if (left < 40) return 'Almost there'
   const minutes = Math.max(1, Math.round(left / 60))
   return minutes === 1 ? 'About 1 min left' : 'About # min left'
+}
+
+export function retryNotice3112(storage: Pick<Storage, 'getItem' | 'setItem'>, id: string) {
+  const key = 'kineo:retry:' + id
+  if (storage.getItem(key)) return false
+  storage.setItem(key, '1')
+  return true
 }
 
 export type Moment = 'portrait' | 'line' | 'scene2' | 'motion'

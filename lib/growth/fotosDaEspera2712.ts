@@ -71,36 +71,63 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
 }
 
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; line?: boolean; ateOuvir?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; line?: boolean; semVoz?: boolean; cartoon?: boolean; ateOuvir?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
   let recebida: string | undefined
+  let foto: string | undefined, segunda: string | undefined
   let relogio: ReturnType<typeof setTimeout>
   const pergunta = async () => {
+    if (o.line && Date.now() - comeco >= LIMITE_DAS_PERGUNTAS_MS) return
     // Aba escondida não tem quem veja: a pergunta espera a pessoa voltar.
     const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
     const ouvir = (o.line || OUVE_A_HISTORIA_2912 !== 'off') && o.historia && recebida !== g
     try {
-      const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': o.line ? 'line' : '1' } } : {}) }) : null
-      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912 } : {}
+      const r = g && /^[0-9a-f-]{16,64}$/i.test(g) ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': o.line ? 'line' : '1', ...(o.line && o.semVoz ? { 'X-Story-Unavailable': '1' } : {}) } } : {}) }) : null
+      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912; semHistoria?: boolean } : {}
       const lista = listaDeFotos2712(j.fotos), fora = Array.isArray(j.fora) ? j.fora.filter(endereco) : []
       if (g && !parar.signal.aborted && g === o.geracao()) {
         if (lista.length || fora.length) o.recebe(lista, g, fora)
+        if (o.line) {
+          if (lista.some(f => f.cena < 2)) foto = g
+          if (lista.some(f => f.cena === 2)) segunda = g
+          if (j.semHistoria === true) recebida = g
+        }
         if (ouvir && j.historia?.geracao === g) {
           recebida = g
           o.historia?.(j.historia)
         }
+        if (o.line && foto === g && (o.cartoon || segunda === g) && (!o.historia || recebida === g)) return
       }
     } catch { /* sem foto, a sala segue como estava */ }
     if (!(o.ateOuvir && recebida) && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
   }
-  relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
+  // On Film the estimate replaces one photo poll, even when no picture arrives.
+  const delay = o.line && !o.cartoon && !o.ateOuvir ? ENTRE_PERGUNTAS_MS : 0
+  relogio = setTimeout(pergunta, (o.antes ?? ANTES_DE_PERGUNTAR_MS) + delay)
   return () => { parar.abort(); clearTimeout(relogio) }
 }
 
-export async function medirEspera3112(motor: string, duration: number, signal: AbortSignal): Promise<number | null> {
-  const res = await fetch('/api/film-preview/wait?motor=' + encodeURIComponent(motor) + '&duration=' + duration, { signal })
-  const data = res.ok ? await res.json() : null
-  return Number.isFinite(data?.seconds) && data.seconds > 0 ? data.seconds : null
+const estimates = new Map<string, Promise<Record<string, number | null>>>()
+export function medirEspera3112(id: string, motor: string, duration: number) {
+  const key = id + '/' + duration
+  const existing = estimates.get(key)
+  if (existing) return existing
+  const storage = 'kineo:estimate:' + key
+  try {
+    const saved = sessionStorage.getItem(storage)
+    if (saved) return Promise.resolve(JSON.parse(saved) as Record<string, number | null>)
+  } catch { /* in-memory cache remains available */ }
+  const reading = fetch('/api/film-preview/wait?motor=' + encodeURIComponent(motor) + '&duration=' + duration)
+    .then(res => res.ok ? res.json() : null)
+    .then(data => {
+      const motors: Record<string, number | null> = data?.motors ?? { [motor]: data?.seconds ?? null }
+      try { sessionStorage.setItem(storage, JSON.stringify(motors)) } catch { /* optional */ }
+      return motors
+    })
+    .catch(() => ({}))
+  if (estimates.size >= 32) estimates.delete(estimates.keys().next().value!)
+  estimates.set(key, reading)
+  return reading
 }
 
 export async function carregarVoz3112(voice: Historia2912, signal: AbortSignal) {

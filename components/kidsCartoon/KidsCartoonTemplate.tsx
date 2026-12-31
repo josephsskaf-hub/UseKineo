@@ -308,17 +308,9 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [order, setOrder] = useState<{ id: string; start: number; models: string[]; retry: boolean }>()
   const [voice, setVoice] = useState<Historia2912>()
   const motorEspera = motor3112('seedance', order && (stage === 'clips' || stage === 'composing') ? order.models : [])
-  const normalEspera = useNormal3112(newWait && ['review', 'starting', 'clips', 'composing'].includes(stage), motorEspera, duration)
-  const [poll, refresh] = useState(0)
+  const normalEspera = useNormal3112(newWait && ['starting', 'clips', 'composing'].includes(stage), motorEspera, duration, order?.id)
   const waiting = newWait && (stage === 'starting' || stage === 'clips' || stage === 'composing') ? order : undefined
-  useEffect(() => {
-    if (!waiting) return
-    const read = () => { if (!document.hidden) refresh(n => n + 1) }
-    const timer = setInterval(read, 4000)
-    document.addEventListener('visibilitychange', read)
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', read) }
-  }, [waiting])
-  const photos = useFotosDaHistoria2812(waiting?.id, poll, setVoice, true)
+  const photos = useFotosDaHistoria2812(waiting?.id, waiting?.id, setVoice, true)
   useReadyTitle3112(newWait && stage === 'done' && !!videoUrl)
   usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon', newWait) // KINEO-ESTREIA-3110
 
@@ -1126,7 +1118,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       key: `k${i}`,
       label: `${translate('Scene')} ${i + 1}`,
       status: pronta ? 'ready' as const : c?.status === 'failed' ? (stage === 'clips' ? 'failed' as const : 'waiting' as const) : stage === 'clips' ? 'working' as const : 'waiting' as const,
-      url: pronta ? c!.url : null,
+      url: pronta && !newWait ? c!.url : null,
       posterUrl: char.portrait || null,
     }
   }).filter((it) => stage !== 'composing' || it.status === 'ready')

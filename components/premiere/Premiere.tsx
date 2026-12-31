@@ -233,7 +233,7 @@ export function PremiereStage(props: {
   const { surface, items, kind = 'video' } = props
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const shownAt = useRef<number>(Date.now())
-  const ready = items.filter((i) => i.status === 'ready').length
+  const ready = props.wait3112 ? Number(!!props.wait3112.checkedClip) : items.filter((i) => i.status === 'ready').length
   const total = items.length
   useOnce(() => { shownAt.current = Date.now(); void trackEvent('premiere_shown', { surface, items: total }) }, true)
   useOnce(() => void trackEvent('premiere_first_reveal', { surface, items: total, seconds: Math.round((Date.now() - shownAt.current) / 1000) }), ready > 0)
@@ -244,7 +244,7 @@ export function PremiereStage(props: {
   if (props.wait3112 && (surface === 'film' || surface === 'cartoon')) {
     const covers = items.flatMap((item, i) => item.posterLimpo && item.posterUrl ? [{ cena: i + 1, url: item.posterUrl }] : [])
     return <Espera3112 key={props.wait3112.id} wait={props.wait3112} surface={surface}
-      photos={[...fotos, ...covers]} clip={items.find(i => i.status === 'ready' && i.url)?.url}
+      photos={[...fotos, ...covers]}
       notify={props.notify !== false ? <PremiereNotify surface={surface} steady /> : null} />
   }
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme

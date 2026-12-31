@@ -1947,6 +1947,7 @@ export default function GenerateClient({
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
+  const [early3112, setEarly3112] = useState<{ id: string; url: string }>()
   const [sent3112, setSent3112] = useState<string | null>(null)
   const [retry3112, setRetry3112] = useState<string | null>(null)
   const avatarPollErrorsRef = useRef(0)
@@ -3091,7 +3092,7 @@ export default function GenerateClient({
   const preparingScenes = confirmouNaRevisaoRef.current > 0 && (phase === 'analyzing' || phase === 'options' || phase === 'scripting')
   const motorEspera = motor3112(aiEngine, phase === 'fal_polling' || phase === 'clips_ready' || phase === 'composing'
     ? [...falModelsRef.current, falModelRef.current] : [])
-  const normalEspera = useNormal3112(newWait && (phase === 'script_preview' || preparingScenes || isProcessingPhase(phase)), motorEspera, duration)
+  const normalEspera = useNormal3112(newWait && (preparingScenes || isProcessingPhase(phase)), motorEspera, duration, generationAttemptRef.current)
   const baseTabTitleRef = useRef<string | null>(null)
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -7190,9 +7191,16 @@ export default function GenerateClient({
               method: 'POST',
               headers: { 'Content-Type': 'application/json',
                 ...(ESTREIA_NA_HORA_2912 !== 'off' && mode === 'cinematic_ai' && duration === 15 && clipUrls.length === 1 && firstLookBrowser()
-                  ? { 'x-kineo-first-look': '1' } : {}) },
+                  ? { 'x-kineo-first-look': '1', ...(newWait ? { 'x-kineo-wait': 'early' } : {}) } : {}) },
               body: JSON.stringify(composePayload),
             })
+            if (newWait && res.headers?.get('content-type') === 'application/x-ndjson') {
+              const { readCompose3112 } = await import('@/lib/preview3112')
+              res = await readCompose3112(res, clipUrls[0], url => {
+                if (!cancelled && composeGenerationId && composeGenerationId === generationAttemptRef.current)
+                  setEarly3112({ id: composeGenerationId, url })
+              })
+            }
             data = await res.json().catch(() => null) as Record<string, unknown> | null
             {
               // KINEO-CLAMP-FALADO-2026-08-28 — o corte do free viaja na resposta
@@ -7204,6 +7212,7 @@ export default function GenerateClient({
               if (typeof data?.watermark === 'boolean') setServerWatermark(data.watermark)
             }
           } catch (requestError) {
+            if (newWait) setEarly3112(undefined)
             // Only a server-correlated generation can be retried safely. The
             // distributed claim makes every retry converge on the same render.
             reconnectAttempt += 1
@@ -7212,6 +7221,7 @@ export default function GenerateClient({
             continue
           }
 
+          if (newWait && !res.ok) setEarly3112(undefined)
           // KINEO-RECUSA-COM-NOME-2026-09-25 — a recusa de qualidade do compose (422 com `reason`) chegava à tela e ao
           // painel, mas o banco só ganhava `unreported_stage_failure` sintetizado pela transição de fase (render H3
           // 7127d8b4, 25/09: scene_speech_exceeds_footage sem nenhuma linha com o nome). A causa é relatada ANTES da
@@ -16071,8 +16081,8 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ line: newWait, historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
-  }, [esperandoFoto, historia2912.recebe, newWait]) // eslint-disable-line react-hooks/exhaustive-deps
+    return vigiaDasFotos2712({ line: newWait, semVoz: newWait && (voiceMode === 'characters' || aiEngine === 'hollywood'), historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
+  }, [esperandoFoto, historia2912.recebe, newWait, newWait && voiceMode, newWait && aiEngine]) // eslint-disable-line react-hooks/exhaustive-deps
   // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
   // até encontrar a voz do mesmo pedido, sem persistir voz, texto ou posição de reprodução.
   useEffect(() => {
@@ -18634,7 +18644,7 @@ export default function GenerateClient({
                   sent: phase !== 'generating' || sent3112 === generationAttemptRef.current,
                   script: structuredScriptRef.current ?? submitted?.topic ?? prompt,
                   retry: recuperandoLongo || firstLook.refilming || retry3112 === generationAttemptRef.current,
-                  voice: historia2912.voz, checkedClip: firstLook.checkedClip,
+                  voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
                 } : undefined}
                 firstLook={firstLook.panel}
                 pronto={escutandoNoPronto}
