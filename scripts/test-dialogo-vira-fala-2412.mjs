@@ -226,13 +226,6 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
-for (const [razao, frase] of [['minor', 'Everyone who talks must be an adult'], ['single', 'Only one person speaks in this story. Add who answers.'], ['lines', 'Write one line for each person'], ['describe', 'Describe each person who talks'], ['known', 'Real people and famous characters'], ['long', 'The lines are too long']]) {
-  const t = abrir()
-  await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao, etapa: 'film', aoNarrar() {}, aoEditar() {} }))
-  const texto = t.texto(t.um(p => p.role === 'dialog', 'aviso'))
-  assert.ok(texto.includes(frase), texto)
-  assert.equal(texto.includes('Everyone who talks must be an adult'), razao === 'minor')
-}
 // depois do débito a frase é a do crédito que voltou
 { const t = abrir(); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'engine', etapa: 'film', devolvido: true, aoNarrar() {}, aoEditar() {} }))
   const f = t.texto(t.um((p) => p.role === 'dialog', 'aviso')); assert.ok(f.includes('could not talk this time') && f.includes('Your credits are back') && !f.includes('Nothing was charged'), 'o aviso depois do estorno') }
@@ -267,7 +260,7 @@ const mutantes = [
   [VIRA, 'if (/(?![0-9])\\p{N}|', 'if (/'],
   [VIRA, "if (emojiDeCrianca2412(textoDoFilme) || formas.some(", 'if (false && formas.some('],
   [ESC, '  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f)', '  [ideia].some((f)'],
-  [ESC, "if (!decisao && quem !== 'nao_humano' && podeSerMenor2412(", "if (false && podeSerMenor2412("],
+  [ESC, "if (quem !== 'nao_humano' && podeSerMenor2412(", "if (false && podeSerMenor2412("],
   [VIRA, 'if (!papel) return false', 'if (papel) return false'],
   [ESC, ' || idadeDeMenorNaIdeia2511(f) || idadePorOutroCaminho2412(f))', ' || idadeDeMenorNaIdeia2511(f))'],
   [VIRA, 'if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme)))', 'if (false)'],

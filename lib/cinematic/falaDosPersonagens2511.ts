@@ -119,7 +119,7 @@ export function duracoesDaFala2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFal
 /** KINEO-BICHO-FALA-2412 — a prova de adulto vale também no DESENHO (`estilizado` já não a pula). Com a chave da conta (`bicho`), quem não é gente passa sem
  *  idade, desde que nada nele nem na fala diga filhote ou menor. */
 export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>, fichas: ReadonlyArray<{ nome?: unknown; nucleo?: unknown; canonica?: unknown; tipo?: unknown } | null>,
-  nomes: ReadonlyArray<ReadonlyArray<string>>, estilizado: boolean, bicho = false, porFalante = false): MotivoNarrado2511 | null {
+  nomes: ReadonlyArray<ReadonlyArray<string>>, estilizado: boolean, bicho = false): MotivoNarrado2511 | null {
   void estilizado
   const quem = [...new Set(falas.flat().map((l) => l.ref))]
   for (const r of quem) {
@@ -128,7 +128,7 @@ export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFa
   }
   for (const r of quem) {
     const f = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
-    const ditas = porFalante ? [] : falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo, ficha = bicho ? semMedidaDeEstilo2412(f) : f // KINEO-ESTILO-NAO-E-IDADE-2412: o "3D" da nossa frase de estilo não é idade
+    const ditas = falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo, ficha = bicho ? semMedidaDeEstilo2412(f) : f // KINEO-ESTILO-NAO-E-IDADE-2412: o "3D" da nossa frase de estilo não é idade
     if (bicho && (tipo === 'animal' || tipo === 'criatura') ? !falanteBicho2412(ficha, ditas) : !falanteAdulto2511(ficha, ditas)) return 'falante_menor'
   }
   return null

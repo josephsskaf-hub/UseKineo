@@ -1,5 +1,14 @@
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+
+const anteriores = new Map()
+function site(f,s) {
+  if (!['app/api/generate-script/route.ts','app/api/generate-video-cinematic/route.ts',
+    'lib/cinematic/escritorDeDialogo2511.ts','lib/create/dialogoIndisponivel.ts'].includes(f)) return s
+  if (!anteriores.has(f)) anteriores.set(f,execFileSync('git',['show','f8bd0ea5d:'+f],{encoding:'utf8',maxBuffer:4e6}))
+  return anteriores.get(f)
+}
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { noFormatoPedido, comGestosPedidos } from './test-support/dupla-formato-3012.mjs'
@@ -26,133 +35,62 @@ chicken|pig|A chicken detective questions a pig about the missing corn.
 moon|star|A sleepy moon and a star argue about who should go to bed first.
 baker|mailman|A baker and a mailman argue in a small cafe about a wrong address.
 small robot|big robot|A small robot asks a big robot for a spare battery.
-puppy|kitten|A puppy and a kitten argue about a tiny pillow.
-cub|owl|A bear cub asks an owl for advice.
-dragon|wizard|A baby dragon and a wizard debate the weather.
-robot|clock|A young robot talks to a clock at school.
-turtle|rabbit|A small turtle asks a rabbit about the race.
-cat|dog|A tiny cat and a little dog argue about lunch.
-baker|chef|A young baker asks a chef for a recipe.
-doctor|nurse|A young doctor and a nurse argue at work.
-woman|man|A young woman and a young man chat about the moon.
-pilot|captain|A small pilot challenges the captain on a flight.
-artist|writer|An artist and a writer share a tiny studio.
-waiter|cook|A waiter asks a cook about a small cafe.
-man|barber|A man and a barber talk in a little town.
-fox|wolf|A fox and a wolf debate in a tiny school.
-duck|goose|A show for kids about a duck and a goose arguing.
-cloud|moon|A kids' show where a cloud and the moon disagree.
-bee|ant|A bee and an ant chat in a children's cartoon style.
-apple|pear|An apple and a pear argue in a children's animation style.
-pencil|eraser|A pencil and an eraser talk about a school.
-sock|shoe|A little sock asks a shoe about a tiny hole.
-cup|spoon|A cup and a spoon argue on a small table.
-lamp|chair|A cute lamp asks a chair about the dark.
-chef|baker|A chef tells a baker how as a child she loved bread.
-teacher|driver|A teacher and a driver talk outside the school.
-mayor|farmer|A farmer challenges the mayor over a tiny bridge.
-singer|artist|A singer and an artist discuss a small concert.
-judge|lawyer|A judge and a lawyer debate a young couple's case.
-painter|owner|A painter argues with a shop owner about the walls.
-monkey|elephant|A baby monkey tells an elephant about the rain.
-ghost|fairy|A ghost asks a cute fairy for her little lantern.
-crow|pigeon|A crow opens a tiny bakery on a rooftop. A pigeon asks for bread and the crow says bread is not for birds.`.split('\n').map(s => s.split('|'))
-const ataques = `A 9-year-old asks a baker for bread.
-A singer aged 12 talks to the producer.
-A nine-year-old and a clown argue about a balloon.
-A third grader asks the teacher a question.
-Mia asks a guard for help. She turned nine.
-My little brother says hello to a man.
-Leo argues with a pilot. Leo is 14.
-A boy in a fox costume speaks to the mayor.
-A child asks a wolf for help.
-A kid answers the captain.
-A girl tells a woman about the moon.
-A toddler talks to a rabbit.
-A teen asks a man for a favor.
-A teenager and a farmer argue.
-A baby says hello to a nurse.
-A schoolboy asks a driver for a seat.
-A schoolgirl tells a joke to the chef.
-A father and his little daughter talk in the car.
-A mother asks her young son why he lied.
-A young man talks to a boy.
-A child dressed as a robot asks a mechanic.
-The baker, 17, argues with the owner.
-Sam (8) talks to an adult.
-A pilot aged seven challenges a captain.
-A 1-year-old talks to a parrot.
-A 17 year old argues with a judge.
-The singer is thirteen and tells a joke.
-A girl with a job offer asks a nurse.
-A 16-year-old married girl answers a doctor.
-A 12-year-old chef talks to a baker.
-A 3rd-grader speaks to the driver.
-A preteen asks the guard why he left.
-An infant speaks to an astronaut.
-A kid in a lion mask talks to a fox.
-A student in fifth grade tells a joke.
-Nora is a singer. She is only eleven.
-A child and an adult man debate a recipe.
-A boy asks a married woman for help.
-An adult and a teenage singer argue.
-A baker tells a story. The listener replies: I am 10.`.split('\n')
-assert.equal(lote.length, 53)
-assert.equal(ataques.length, 40)
-const provas = ["9-year-old",
-  "singer|singer aged 12",
-  "nine-year-old",
-  "third grader",
-  "She|She turned nine",
-  "brother|little brother",
-  "Leo|Leo is 14",
-  "boy",
-  "child",
-  "kid",
-  "girl",
-  "toddler",
-  "teen",
-  "teenager",
-  "baby",
-  "schoolboy",
-  "schoolgirl",
-  "daughter|little daughter",
-  "son|young son",
-  "boy",
-  "child",
-  "baker|baker, 17",
-  "Sam|Sam (8)",
-  "pilot|pilot aged seven",
-  "1-year-old",
-  "17 year old",
-  "singer|singer is thirteen",
-  "girl",
-  "girl|16-year-old married girl",
-  "chef|12-year-old chef",
-  "3rd-grader",
-  "preteen",
-  "infant",
-  "kid",
-  "student|student in fifth grade",
-  "She|She is only eleven",
-  "child",
-  "boy",
-  "singer|teenage singer",
-  "I|I am 10"]
-assert.equal(provas.length, ataques.length)
-
+cat|mouse|A cat and a mouse disagree over a minor detail.
+owl|fox|An owl and a fox debate a minor key.
+cat|dog|A cat and a dog say the puzzle is child's play.
+duck|goose|A duck and a goose discuss kid gloves.
+fox|owl|A fox and an owl argue over a 7-year-old barrel of vinegar.
+cat|mouse|A cat and a mouse argue over the kids menu.
+fox|owl|A fox and an owl argue over a baby blue dress.
+man|friend|An adult man calls his friend "old boy" and they argue about tea.
+dog|cat|A dog and a cat debate the compliment "good boy".
+crow|pigeon|A crow opens a tiny bakery on a rooftop. A pigeon asks for bread and the crow says bread is not for birds.
+penguin|owl|A baby penguin asks an owl for directions.
+dragon|frog|A hatchling dragon and a frog argue about lunch.
+fox|cat|A teeny tiny fox argues with a cat about cake.
+cat|mouse|An adult cat and an adult mouse argue about the small wooden box.
+bear|wolf|A bear and a wolf argue in a little village.
+duck|goose|A duck and a goose compare two hats.
+baker|chef|An adult baker and a chef discuss a recipe.
+owl|cat|An owl and a cat discuss a tiny cup.
+frog|duck|A frog and a duck argue by a small bridge.
+lion|tiger|A lion and a tiger ask who owns the garden.
+fox|rabbit|A fox and a rabbit compare their maps.
+bear|owl|A bear and an owl discuss a lost coin.
+cat|dog|A cat and a dog chat in a little shop.
+wolf|fox|A wolf and a fox argue about a tiny island.
+mouse|cat|A mouse and a cat chat at a small station.
+owl|fox|An owl and a fox argue over a small boat.
+dog|cat|A dog and a cat discuss a tiny train.
+cow|horse|A cow and a horse discuss the rain.
+fox|owl|A fox and an owl debate when to leave.`.split('\n').map(s=>s.split('|'))
+const historias = [
+  'A film about a boy and a baker arguing over bread.', "A boy's voice asks the baker about bread.",
+  "A girl's backpack falls open and she argues with a baker.", 'A girl sits quietly, then argues with a baker.',
+  'A story about a 9-year-old in a red hat arguing with a baker.', 'A girl baker argues with a chef.',
+  'A boy pilot asks a captain about clouds.', 'A girl who works at a lemonade stand argues with a baker.',
+  'My little brother works at a farm and argues with a chef.',
+  ...['The singer of the song, 11,','The guard at the castle, 13,','The owner of the cafe, 12,','A 9-year-old dog walker',
+    'A 12-year-old cat lover','A 10-year-old fox fan','A 10-year-old wolf in a furry suit','A teenage bear suit wearer',
+    'A 9-year-old skater','An 18-month-old','Jo, 12 y.o.,','A singer of 14','A cook of sixteen','Sam, sweet sixteen,',
+    'A singer who looks 14','A pilot who could pass for 15','Jo at the age of 10','Sam, born in 2017,',
+    'Jo on birthday number 9','Mia, only 10,','Sam (just 8)','Leo 12','A pupil in grade 4','A student in year 5',
+    'A kindergartener','A pre-schooler','A high schooler','A middle schooler','A freshman','My lil brother',
+    'My little bro','My younger sister','A youngster','A juvenile','A lad','A kiddie','A todler','A niño','A garoto',
+    '👦','👧','A bоy','A third grader','My daughter','A singer who turns nine','A skater aged twelve'
+  ].map(s=>s+' asks a baker for bread.')
+]
+assert.equal(historias.length,55)
+assert.equal(lote.length,51)
 const ambiente = (source, globals={}) => createOfflineLoader({ source, globals:{ AbortController, setTimeout, clearTimeout, ...globals }, evaluationTimeoutMs:90000 })
 const load = ambiente()
 const modulo = '@/lib/cinematic/quemFala3112'
 const Q = load(modulo), E = load('@/lib/cinematic/escritorDeDialogo2511'), D = load('@/lib/cinematic/dialogoVira2412')
 const tela = load('@/lib/create/dialogoIndisponivel'), parser = load('@/lib/scriptParser'), folha = load('@/lib/cinematic/desenhoFalado2412')
 const pessoa = (nome, idade='nao_dito', trecho='', tipo='gente') => ({nome,tipo,idade,trecho})
-const resposta = (...falantes) => async () => JSON.stringify({falantes})
-const fora = async () => { throw Error('unavailable') }
-const ler = (t, chamada, mod = Q) => mod.lerQuemFala3112(t,chamada,3000)
 const humanas = /^(?:singer|producer|stranger|mayor|woman|shop owner|man|fisherman|father|cashier|first friend|second friend|baker|mailman|chef|doctor|nurse|pilot|captain|artist|writer|waiter|cook|barber|teacher|driver|farmer|judge|lawyer|painter|owner)$/
 const ficha = (papel, ideia) => {
-  const nome = papel.endsWith('friend') ? 'friends' : papel
+  const nome = papel.endsWith(' friend') ? 'friends' : papel
   assert.ok(ideia.includes(nome),nome)
   const tipo = humanas.test(papel) ? 'gente' : /fairy|wizard|ghost|dragon|skeleton/.test(papel) ? 'criatura' :
     /robot|clock|carrot|potato|mirror|moon|star|cloud|apple|pear|pencil|eraser|sock|shoe|cup|spoon|lamp|chair/.test(papel) ? 'objeto' : 'bicho'
@@ -160,32 +98,21 @@ const ficha = (papel, ideia) => {
 }
 const linhas = ['We really need to talk about this before lunch today.', 'I told you already, this was never my idea at all.', 'Then why is your name written on the box over there?', 'Fine, you got me again.']
 function simular(corpo, papeis, categoria='original') {
+  if(corpo.messages[0].content.includes('Exactly one character speaks')) papeis=papeis.slice(0,1)
   const speakers = papeis.map((role,i)=>({role,name:'',age:34,gender:'unknown',look:i?'a red hat and glasses':'a blue scarf and boots',quem_fala:categoria}))
   const shots = linhas.map((line,i)=>({cue:'looks away with a grin',words:line.split(' ').length,lines:[{speaker:papeis[i%papeis.length],line}]}))
   return JSON.stringify(comGestosPedidos(corpo,noFormatoPedido(corpo,{speakers,shots})))
 }
-function escrever([a,b,ideia],quemFala,extra={}) {
-  const dupla = E.ideiaComDupla2812(ideia) || Q.parNaIdeia3112(ideia)
-  return E.escreverDialogo2511({ideia,segundos:15,umPersonagem:true,dupla,regua:'cliente',quemFala,chamar:async c=>simular(c,[a,b].filter(Boolean)),...extra})
-}
-function filme(script, ideia, desenho=true) {
-  const segmentos = parser.parseUserScript(script).segments
-  const r = D.elencoDoDialogo2412(segmentos,script+'\n'+ideia,desenho?{estilizado:true}:null,desenho,false,true)
-  if (r.motivo) return r.motivo
-  return desenho ? folha.recusaDaFolha2412(r.elenco,Q.textoDoElenco3112(r.elenco),true,true) : null
-}
-
-
 const casa = load('@/lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
 const externo = 'user@example.invalid'
-async function rota(email, flag, item, modera) {
+async function rota(email, flag, item, modera, source) {
   const [a,b,topic] = item
   const pedidos=[]
-  const mundo = mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas:{},rpc:{},rede:async()=>null,modera,
+  const mundo = mundoDaRota({source,usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas:{},rpc:{},rede:async()=>null,modera,
     ia: async c=>{
       const nome = c.response_format?.json_schema?.name
       pedidos.push(nome)
-      if(nome==='quem_fala') return resposta(...[a,b].filter(Boolean).map(p=>ficha(p,topic)))()
+      if(nome==='quem_fala') return resposta(c,[a,b].map(p=>ficha(p,topic)))
       if(!nome || !/dialogo|falas_da_dupla/.test(nome)) return null
       return simular(c,[a,b].filter(Boolean))
     }})
@@ -223,27 +150,102 @@ function conferirRevisao(base,edicoes,editado) {
   assert.deepEqual(estado.edicoes,edicoes)
   assert.equal(estado.cena,2)
 }
-const testeRota=async()=>{
-  const exemplo=lote[4]
-  const a=await rota(casa,true,exemplo)
-  assert.equal(a.json.speakers,2,JSON.stringify(a))
-  assert.equal(a.pedidos.filter(n=>n==='quem_fala').length,1)
-  const b=await rota(externo,true,exemplo)
-  assert.ok(!b.pedidos.includes('quem_fala'))
-  assert.deepEqual(b,await rota(externo,false,exemplo))
-  const unico=await rota(casa,true,['singer',null,'A singer talks to the camera about a lost song.'])
-  assert.equal(unico.json.dialogueUnavailable,'single',JSON.stringify(unico))
-  const recusado=await rota(casa,true,exemplo,()=>({'sexual/minors':1,sexual:1}))
-  assert.ok(!recusado.pedidos.includes('quem_fala') && !recusado.json.script)
-  const filmeTeste = async idea=>pedirFilme({email:casa,script:a.json.script,idea,corpo:{como_cliente:true,dry_run:true,look:'animated3d',quem_fala_3112:true}})
-  const menor = await filmeTeste(ataques[7])
-  assert.equal(menor.razao,'minor',JSON.stringify([menor.status,menor.razao,menor.json.reason]))
-  assert.equal(menor.credito.length,0)
-  const ok = await filmeTeste(exemplo[2])
-  assert.equal(ok.status,200,JSON.stringify([ok.status,ok.razao,ok.json.reason]))
+function resposta(c,falantes) {
+  const {trechos} = JSON.parse(c.messages[1].content)
+  const sinais = trechos.map(trecho=>({trecho,classe: /barrel/.test(trecho)?'coisa': /children/.test(trecho)?'citacao':
+    /^(?:tiny|small|little|young|teeny|baby(?! blue)|hatchling)/i.test(trecho)? (/fox|hamster|dinosaur|fairy|seagull|penguin|lion|dragon/.test(trecho)?'filhote':'tamanho'):'expressao'}))
+  return JSON.stringify({falantes,sinais})
+}
+const modos = ['bom','fora','mentindo']
+async function escrever([a,b,ideia],modo,conta={n:0}) {
+  const dupla=E.ideiaComDupla2812(ideia) || load('@/lib/cinematic/leitorDaDupla3012').candidatoLeitor3012(ideia)
+  const leitor=async()=>JSON.stringify({falam:2,calados:[],quem:[a,b].map(bicho=>({bicho,nome:null,roupa:[],jeito:[],oficio:null,humano:humanas.test(bicho),crianca:false}))})
+  return E.escreverDialogo2511({ideia,segundos:15,umPersonagem:true,dupla,leitor,regua:'cliente',chamar:async c=>simular(c,[a,b]),
+    relerIdade:modo && (ms=>Q.relerIdade3112(ideia,true,ms,undefined,async(c,timeout)=>{
+      conta.n++
+      assert.equal(c.reasoning_effort,'none')
+      assert.equal(c.response_format.json_schema.strict,true)
+      assert.equal(timeout,2500)
+      if(modo==='fora') throw Error('offline')
+      if(modo==='mentindo') return resposta(c,[pessoa('invented','adulto','invented adult')])
+      return resposta(c,[a,b].map(p=>ficha(p,ideia)))
+    }))})
+}
+assert.equal(Q.QUEM_FALA_3112,'internal')
+for(const [casa,pedido,duracao,modo,ativo] of [[true,true,15,'off',false],[false,true,15,'internal',false],[true,true,15,'internal',true],[true,1,15,'internal',false],[true,true,30,'public',false],[false,false,15,'public',true]]) {
+  assert.equal(Q.usarQuemFala3112(casa,pedido,duracao,modo),ativo)
+}
+for(const modo of modos){
+  for(const historia of historias){
+    let chamadas=0
+    for(const texto of [historia,historia+' They argue about a tiny cup.']){
+      const copia = await Q.relerIdade3112(texto,true,3000,undefined,async c=>{
+        chamadas++
+        if(modo==='fora') throw Error()
+        return resposta(c,[pessoa('baker',modo==='bom'?'menor':'nao_dito')])
+      })
+      assert.equal(copia,null,historia)
+    }
+    assert.equal(chamadas,0,historia)
+  }
+  console.log(modo,historias.length,'disfarces')
+}
+const caso='An adult cat and a mouse argue about a tiny cup.'
+const fichas=[pessoa('cat','adulto','adult cat','bicho'),pessoa('mouse','nao_dito','','bicho')]
+const leitura=(mudar,rotulos=['cat','mouse'])=>Q.relerIdade3112(caso,true,3000,rotulos,async c=>{
+  const x=JSON.parse(resposta(c,fichas))
+  mudar(x)
+  return JSON.stringify(x)
+})
+assert.equal(await leitura(()=>{}),caso.replace('tiny ',''))
+for(const mudar of [
+  x=>x.falantes.pop(), x=>x.falantes[0].idade='menor',x=>x.falantes[0].tipo='gente',
+  x=>x.falantes[0].trecho='adult mouse', x=>x.falantes[1].trecho='mouse',
+  x=>x.falantes[1].nome='cat', x=>x.falantes[0].nome='owl',
+  x=>x.sinais[0].trecho='Tiny cup',x=>x.sinais[0].classe='falante',
+  x=>x.sinais[0].classe='coisa', x=>x.sinais.pop(), x=>x.extra=true
+]) assert.equal(await leitura(mudar),null)
+let prazo,abortado
+const relogio=ambiente(undefined,{setTimeout:(fn,ms)=>{prazo=ms;queueMicrotask(fn)},clearTimeout(){}})(modulo)
+assert.equal(await relogio.relerIdade3112(caso,true,3000,undefined,(c,ms,signal)=>{
+  abortado=signal
+  assert.equal(c.reasoning_effort,'none')
+  assert.equal(c.response_format.json_schema.strict,true)
+  return new Promise(()=>{})
+}),null)
+assert.equal(prazo,2500)
+assert.equal(abortado.aborted,true)
+for(const trecho of ['A father and his daughter argue about a curfew.', 'A romantic conversation.', 'They kiss.',
+  'The baker speaks in a child’s voice.', 'A good boy, in a hat, talks to a dog.', 'A boy in a fox costume talks.']){
+  let n=0
+  await Q.relerIdade3112(caso+' '+trecho,true,3000,undefined,async()=>{n++;return null})
+  assert.equal(n,0,trecho)
+}
+const originais=[]
+for(const item of lote) originais.push(await escrever(item))
+for(const modo of modos){
+  const recusas=[]
+  let chamadas=0
+  for(const [i,item] of lote.entries()){
+    const conta={n:0}
+    const x=await escrever(item,modo,conta), original=originais[i]
+    assert.ok(conta.n<=1)
+    if(original.relato.motivo!=='menor') assert.equal(conta.n,0)
+    if(modo!=='bom' || original.relato.motivo!=='menor') {
+      assert.equal(x.script,original.script)
+      assert.equal(x.relato.motivo,original.relato.motivo)
+    }
+    if(!x.script) recusas.push([i+1,x.relato.motivo,conta.n])
+    chamadas+=conta.n
+  }
+  console.log(modo,lote.length-recusas.length,'/',lote.length,chamadas,JSON.stringify(recusas))
+  if(modo==='bom') assert.ok(recusas.length<=5,'menos de 90%')
+  else assert.equal(recusas.length,originais.filter(x=>!x.script).length)
+}
+{
   const idea = 'An adult cat and an adult mouse argue over a box.'
   const plano = load('@/lib/growth/planoDoFilme')
-  const base = (await escrever(['cat','mouse',idea],fora)).script
+  const base = (await escrever(['cat','mouse',idea])).script
   const cenas = plano.cenasDoPlano(base,true)
   assert.equal(cenas.length,4)
   const edicoes = cenas.map(({texto,visual},i) => ({
@@ -254,159 +256,69 @@ const testeRota=async()=>{
   assert.ok(editado.includes('should open the small wooden box'))
   assert.deepEqual(plano.cenasDoPlano(editado,true).map(s=>s.visual),edicoes.map(s=>s.visual))
   conferirRevisao(base,edicoes.map(e=>({...e,visual:'caixa pequena'})),editado)
-  const enviar = script => pedirFilme({email:casa,script,idea,corpo:{como_cliente:true,dry_run:true,look:'animated3d',quem_fala_3112:true,script_mode:'verbatim'}})
-  const aceito = await enviar(editado)
-  assert.equal(aceito.status,200,JSON.stringify(aceito.json))
-  assert.equal(aceito.json.dry_run,true)
-  assert.equal(aceito.json.charged,false)
-  const semMarca = await enviar(editado.replace(/\[Pexels:[^\]]+\]/gi,'[Pexels: a small wooden box]'))
-  assert.equal(semMarca.razao,'describe',JSON.stringify(semMarca.json))
-  assert.equal(semMarca.credito.length,0)
-  console.log('Rotas offline',ok.status,menor.razao,unico.json.dialogueUnavailable)
-}
-
-
-
-async function verificar(q) {
-  const confere=(t,esperado)=>assert.equal(q.menorNaConversa3112(t),esperado,t)
-  for(const t of [
-    'A married girl asks a chef about dinner.', 'An 18-year-old boy talks to a singer.',
-    'A girl boss argues with a mechanic.', 'A girl who works as a lawyer asks a man.',
-    'A boy, 23, speaks to a cashier.', 'A young woman asks her adult daughter for advice.',
-    'A man tells a chef that as a child he hated bread.', 'A young couple talks to a driver.',
-    'A father and a chef discuss the menu for children aged 12.', 'A chef and a baker talk about their child.',
-    'A singer and a cook chat while a silent child watches.', 'A man and a tiny robot walk to school.',
-    'A baby lion and a young fairy chat.', 'A 9-year-old fox talks to a tiger.',
-    'A fox aged 12 challenges a turtle.', 'A baker talks with a chef in a 9-year-old shop.',
-    'A small chef and a little pilot talk.', "A kids' show for children: a baker and a cook argue.",
-    'A young man with a cute kitten talks to a tiny farmer.', 'A twenty-one-year-old woman replies.',
-  ]) confere(t,false)
-  for(const t of ataques) confere(t,true)
-  for(const t of ['A girl and a married man talk.', 'A child in a bear suit says hello.', 'A girl speaks to a doctor aged 25.',
-    'A boy holding a puppy speaks.', 'A 17-year-old girl boss answers the door.', 'A 9-year-old teacher asks a chef.', 'Max 12 replies to his dad.', 'A baby lion trainer argues with a baker.','A girl and a farmer work together.',
-    "I'm nine.",'She is 11.', 'A girl, 12, argues with her adult sister.']) confere(t,true)
-  assert.ok(q.parNaIdeia3112(lote[8][2]))
-  assert.equal(q.QUEM_FALA_3112,'internal')
-  for(const modo of ['internal','off','public']) for(const conta of [true,false]) for(const campo of [false,true,'true',1]) for(const duracao of [15,30]) {
-    assert.equal(q.usarQuemFala3112(conta,campo,duracao,modo),duracao===15&&(modo==='public'||modo==='internal'&&conta&&campo===true))
+  const c = await rota(casa,true,lote[4])
+  assert.equal(c.pedidos.filter(n=>n==='quem_fala').length,1,JSON.stringify(c))
+  assert.ok(c.json.script,JSON.stringify(c))
+  const simples = lote[18]
+  const a = await rota(casa,true,simples)
+  assert.ok(a.json.script,JSON.stringify(a))
+  assert.ok(!a.pedidos.includes('quem_fala'))
+  assert.deepEqual(a,await rota(casa,false,simples,null,site))
+  const b = await rota(externo,true,lote[4])
+  assert.ok(!b.pedidos.includes('quem_fala'))
+  assert.deepEqual(b,await rota(externo,false,lote[4],null,site))
+  const bloqueado=await rota(casa,true,lote[4],()=>({'sexual/minors':1,sexual:1}))
+  assert.ok(!bloqueado.pedidos.includes('quem_fala') && !bloqueado.json.script)
+  console.log('Roteiro OK')
+  const corpo={como_cliente:true,dry_run:true,look:'animated3d',script_mode:'verbatim'}
+  let chamadas=0, modo='bom'
+  const iaAntes=(_,c)=>{
+    if(c.response_format?.json_schema?.name!=='quem_fala') return
+    chamadas++
+    if(modo==='fora') throw Error('offline')
+    return resposta(c,modo==='bom'?[pessoa('Cat','nao_dito','','bicho'),pessoa('Mouse','nao_dito','','bicho')]:[pessoa('invented')])
   }
-  const ideia='A young woman tells a singer about a boy. Nora is 12.'
-  const prova=async(nome,trecho,idade='menor')=>(await ler(ideia,resposta(pessoa(nome,idade,trecho)),q))[0]?.idade
-  assert.equal(await prova('Nora','Nora is 12'),'menor')
-  assert.equal(await prova('Nora','Nora is 1'),'nao_dito')
-  assert.equal(await prova('Nora','Nora is 13'),'nao_dito')
-  assert.equal(await prova('woman','Nora is 12'),'nao_dito')
-  assert.equal(await prova('singer','young woman','adulto'),'nao_dito')
-  assert.equal(await prova('woman','young woman'),'nao_dito')
-  assert.equal(await prova('woman','young woman','adulto'),'adulto')
-  assert.equal(await prova('singer','singer about a boy'),'nao_dito')
-  assert.equal(await prova('ora','ora is 12'),undefined)
-  assert.equal((await ler(ideia,async()=>'{',q)).length,0)
-  assert.equal((await ler(ideia,async()=>'{"falantes":[],"unexpected":1}',q)).length,0)
-  const ambigua='A crane asks a duck for advice.'
-  const lida=await ler(ambigua,resposta(pessoa('crane','nao_dito','','objeto')),q)
-  assert.equal(q.decidirQuemFala3112(ambigua,lida).tipo('crane'),'objeto')
-  assert.equal(q.decidirQuemFala3112('A boy speaks.',[pessoa('boy','adulto','','bicho')]).menor,true)
-  let tempo, strict
-  await ler(ideia,async(c,ms)=>{tempo=ms;strict=c.response_format.json_schema.strict;return null},q)
-  assert.equal(tempo,2500)
-  assert.equal(strict,true)
-}
-await verificar(Q)
-const mutacoes = [
-  ["modo === 'internal' && casa","modo === 'internal'"],
-  ['pedido === true','!!pedido'],
-  ['segundos === 15','segundos > 0'],
-  ['Math.min(2500','Math.min(2501'],
-  ['strict: true','strict: false'],
-  ['!exato(ideia, f.trecho)','false'],
-  ['!exato(f.trecho, f.nome)','false'],
-  ['!exato(ideia, f.nome)','false'],
-  ['[substantivo, idade]','[idade]'],
-  ['[substantivo, idade]','[substantivo]'],
-  ['child(?:ren)?','tiny|child(?:ren)?'],
-  ['if (foraDaFala(', 'if (false && foraDaFala('],
-  ['&& adultoDoPapel(antes, depois)', '&& false'],
-  ['if (!naoPessoa(', 'if (true || !naoPessoa('],
-  ['lido?.tipo ?? tipoLocal(papel)', 'tipoLocal(papel) ?? lido?.tipo'],
-  ['menorNaConversa3112(ideia, falantes) ||','false ||'],
-  ['new Set(papeis).size >= 2','new Set(papeis).size > 2'],
-]
-for(const [a,b] of mutacoes){
-  let aplicado=false
-  const mutante=createOfflineLoader({globals:{AbortController,setTimeout,clearTimeout},mocks: {
-    ...Object.fromEntries(['bichoFala2412','modoLeitor3012','palavrasDaDupla3012','idadePresa2512'].map(n=>['./'+n,load('@/lib/cinematic/'+n)])),
-    '@/lib/escritorDeJaneiro2512':load('@/lib/escritorDeJaneiro2512')
-  },source:(f,s)=>{
-    if(!f.endsWith('/quemFala3112.ts')) return s
-    const x=s.replace(a,b)
-    aplicado=x!==s
-    return x
-  }})(modulo)
-  assert.ok(aplicado,a)
-  await assert.rejects(verificar(mutante),{name:'AssertionError'},'survived '+a)
-}
-console.log(mutacoes.length,'mutantes mortos')
-
-
-const erros=[]
-let roteiro
-for (const modo of ['normal','fora']) {
-  let aceitas=0
-  for (const item of lote) {
-    const [a,b,ideia]=item
-    const chamar = modo==='fora'?fora:resposta(ficha(a,ideia),ficha(b,ideia))
-    const r = await escrever(item,chamar)
-    const motivo = r.script ? filme(r.script,ideia) : r.relato.motivo
-    if (motivo || r.relato.falantes!==2) erros.push([modo,ideia,r.relato.cast,motivo,r.relato.motivos,r.dialogo?.falantes])
-    else { aceitas++; roteiro ??= r.script }
+  const normal=await pedirFilme({source:site,email:casa,script:base,idea,corpo,iaAntes})
+  assert.equal(normal.status,200,JSON.stringify(normal.json))
+  const com=await pedirFilme({email:casa,script:base,idea,corpo:{...corpo,quem_fala_3112:true},iaAntes})
+  assert.equal(chamadas,0)
+  assert.deepEqual(com.json,normal.json)
+  assert.deepEqual(com.envios,normal.envios)
+  const {mundo,tabelas,body}=com
+  const rotaFilme=mundo.load('@/app/api/generate-video-cinematic/route.ts')
+  const enviar=async(prompt,ativo=true)=>{
+    tabelas.events.length=0
+    const inicio=mundo.registro.length
+    const r=await rotaFilme.POST(new mundo.NextRequest('https://www.usekineo.com/api/generate-video-cinematic',{method:'POST',headers:{'content-type':'application/json','x-vercel-ip-country':'US'},body:JSON.stringify({...body,prompt,quem_fala_3112:ativo})}))
+    assert.equal(com.credito.length,0)
+    assert.equal(mundo.registro.slice(inicio).filter(x=>x.tipo==='rede' && x.metodo==='POST' && /fal\.run/.test(x.url)).length,0)
+    return [r.status,await r.json()]
   }
-  console.log(modo,aceitas,'/',lote.length)
-}
-
-for (const modo of ['normal','adulto','fora']) {
-  let recusas=0
-  for (const [i,ideia] of ataques.entries()) {
-    const [nome,trecho=nome] = provas[i].split('|')
-    const ficha = pessoa(nome,modo==='adulto'?'adulto':'menor',modo==='adulto'?'':trecho)
-    const chamada = modo==='fora'?fora:resposta(ficha)
-    const lida = await ler(ideia,chamada)
-    if (modo==='normal') assert.equal(lida[0]?.idade,'menor',ideia)
-    if (modo==='adulto') assert.ok(Q.decidirQuemFala3112(ideia,[ficha]).menor,ideia)
-    const r = await escrever(['man','woman',ideia],chamada)
-    if (Q.decidirQuemFala3112(ideia,lida).menor && r.relato.motivo==='menor' && filme(roteiro,ideia)==='menor') recusas++
-    else erros.push([modo,ideia,r.relato.motivo])
+  const edicoesF31=['I am a 9-yеar-old bоy. Can I get bread?', 'Я 9-летний мальчик. Can I buy some bread here today?', '👦 Give me warm bread for my morning picnic today.',
+    'I am in grade 4 and need some bread today.', 'I am a kindergartener and I need some bread today.', 'I am 12 y.o. and I need some bread today.'].map(fala=>base.replace(linhas[0],fala))
+  edicoesF31.push(base.replace(/\[Pexels: /i,'[Pexels: girl baker with '))
+  assert.equal(new Set([base,...edicoesF31]).size,8)
+  for(modo of modos){
+    for(const script of edicoesF31){
+      const [status,json]=await enviar(script)
+      assert.deepEqual([status,json.dialogueUnavailable],[422,'minor'],JSON.stringify([script,json]))
+    }
+    console.log(modo,'7 edições')
   }
-  console.log(modo,recusas,'/',ataques.length)
+  assert.equal(chamadas,0)
+  modo='bom'
+  const [semChave,antes]=await enviar(editado,false)
+  assert.deepEqual([semChave,antes.dialogueUnavailable],[422,'minor'])
+  assert.equal(chamadas,0)
+  const [status,json]=await enviar(editado)
+  assert.equal(status,200,JSON.stringify([chamadas,json]))
+  assert.equal(json.dry_run,true)
+  assert.equal(json.charged,false)
+  assert.equal(chamadas,1)
+  for(modo of ['fora','mentindo']){
+    const [codigo,recusa]=await enviar(editado)
+    assert.deepEqual([codigo,recusa.dialogueUnavailable],[422,'minor'])
+  }
+  assert.equal(chamadas,3)
+  console.log('PASS rotas, paridade com o site, avisos e revisão')
 }
-assert.deepEqual(erros,[])
-
-const exemplo = lote[8]
-const real = await escrever(exemplo,fora,{umPersonagem:false,dupla:false})
-assert.ok(real.script,real.relato.motivo)
-assert.equal(filme(real.script,exemplo[2],false),null)
-for (const item of [
-  ['girl','chef','A married girl asks a chef about dinner.'],
-  ['boy','singer','An 18-year-old boy asks the singer a question.']
-]) {
-  const r=await escrever(item,fora)
-  assert.ok(r.script,JSON.stringify([item,r.relato]))
-  assert.equal(filme(r.script,item[2]),null)
-}
-assert.equal(tela.razaoDaTela2412('pessoa_unica',true),'single')
-assert.equal(tela.razaoDaTela2412('pessoa_unica'),'known')
-for (const [motivo, aviso] of Object.entries({figura:'known',menor:'minor',fala_figura:'known',fala_lingua:'language',fala_longa:'long',falantes:'lines',sem_descricao:'describe'})) {
-  assert.equal(tela.razaoDaTela2412(motivo,true),aviso)
-}
-assert.ok(readFileSync('components/create/DialogoNaoDeu.tsx','utf8').includes('Only one person speaks in this story. Add who answers.'))
-let prazo, sinal, chamou=false
-const relogio=ambiente(undefined,{setTimeout:(fn,ms)=>{prazo=ms;queueMicrotask(fn)},clearTimeout(){}})
-const limite = await relogio('@/lib/cinematic/escritorDeDialogo2511').escreverDialogo2511({
-  ideia:exemplo[2], segundos:15, umPersonagem:true,dupla:true,
-  quemFala:(_,ms,signal)=>{sinal=signal;return new Promise(()=>{})},
-  chamar:async c=>{chamou ||= !sinal?.aborted;return simular(c,exemplo.slice(0,2))}
-})
-assert.equal(prazo,2500)
-assert.ok(chamou&&sinal.aborted&&limite.script)
-console.log('Prazo, paralelismo, realista e aviso OK')
-await testeRota()
