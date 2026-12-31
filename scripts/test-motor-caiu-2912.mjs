@@ -585,6 +585,27 @@ async function falaExigida(mutante, criar = mundo) {
   assert.equal((await d.cron(31)).kind, 'fala_perdida')
   assert.equal(d.posts.length, 0)
 }
+// A aba guarda o pedido de um reenvio e o robô troca de novo: todo pedido já trocado continua achando o filme.
+async function pedidoDoMeio(mutante) {
+  const a = mundo(mutante, false, undefined, GEN, true), batidas = () => a.eventos.filter(e => e.name === 'cinematic_client_poll').length
+  a.estado['gem-1'] = a.estado['gem-2'] = a.estado['gem-3'] = 'falhou504'
+  for (const s of [31, 72, 82, 115, 135]) await a.cron(s)
+  assert.equal(a.posts.length, 3)
+  assert.equal(batidas(), 0)
+  for (const [i, id] of ['gem-1', 'gem-2', 'gem-3', 'gem-4'].entries()) {
+    const r = await a.status(140 + i, id)
+    assert.equal(r.pending, true, id)
+    assert.deepEqual(r.sceneRetryIds, id === 'gem-4' ? undefined : ['gem-4'], id)
+    assert.equal(batidas(), i + 1, 'batida de ' + id)
+  }
+  // Pedido que nunca foi deste filme: não acha, e não segura o robô.
+  await assert.rejects(a.status(145, 'gem-9'), e => e.code === 'ERR_ASSERTION' && e.actual === 404)
+  assert.equal(batidas(), 4, 'batida de quem não achou')
+  a.estado['gem-4'] = 'pronto'
+  for (const id of ['gem-2', 'gem-3', 'gem-1', 'gem-4']) assert.equal((await a.status(150, id)).clips[0].url, url('gem-4'), id)
+  assert.equal(a.posts.length, 3)
+  assert.deepEqual(a.movimentos, ['omni'])
+}
 async function relogios(mutante, apenas, criar = mundo) {
   for (const [prova, estado, consulta, limite] of [
     ['P2-A','api504',361,715], ['P2-B','rede',360.5,719.999],
@@ -647,6 +668,17 @@ for (const [de, para] of [
   await assert.rejects(falaExigida([A,de,para]), e => e.code === 'ERR_ASSERTION' && !e.message.includes('alvo '), de)
 }
 console.log('OK fala exigida e contraprovas')
+await pedidoDoMeio()
+const ROTA = 'app/api/cinematic-clip-status/route.ts', T = 'lib/kling4TrialAsyncStatus.ts'
+for (const m of [
+  [A, ', anteriores: [...(base.anteriores ?? []), gid].slice(-6)', ''],
+  [A, '[...(base.anteriores ?? []), gid].slice(-6)', '[gid]'],
+  [T, 'motor.anteriores.includes(ids[0])', 'false'],
+  [T, 'motor.anteriores.includes(ids[0])', 'true'],
+  [ROTA, 'if (!paidMarker) abaViva()', ''],
+  [ROTA, 'if (!paidMarker && !kling4TrialPollIdsMatch(requestedIds, claim)', 'abaViva(); if (!paidMarker && !kling4TrialPollIdsMatch(requestedIds, claim)'],
+]) await assert.rejects(pedidoDoMeio(m), e => e.code === 'ERR_ASSERTION' && !e.message.includes('alvo '), m[1])
+console.log('OK pedido do meio, dono, batida e contraprovas')
 await leituraCedo()
 await leituraAntesDaCorrida()
 await complementoNegado()
