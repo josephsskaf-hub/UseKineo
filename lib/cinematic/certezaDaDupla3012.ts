@@ -41,7 +41,7 @@ export function comCerteza3012({ T, w, cru, comMaiuscula }: Leitor, texto: strin
   const depois = (x: Personagem3012): number => { let i = N; while (i > 0 && T[i - 1].ini >= x.fim) i--; return i }
   const acao = depois(p.b)
   const reciproca = lado && !juntoIgual && w(depois(p.a)) === 'and' && acao < N && acaoReciproca3012(texto.slice(T[acao].ini))
-  if (reciproca && reciprocidadeSemFala3012(texto)) return null
+  if (reciprocidadeSemFala3012(texto)) return null
   const ponto = (i: number): boolean => i < 0 || i >= N || /^[.!?;:\n]$/.test(cru(i)), pausa = (i: number): boolean => i < 0 || i >= N || T[i].p
   let falhou = false
   /** Onde acaba cada peça lida: o que vem colado nela ("that says boss", "on every finger") ainda é dela. */

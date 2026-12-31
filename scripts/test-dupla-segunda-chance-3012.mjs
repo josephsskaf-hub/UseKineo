@@ -173,6 +173,14 @@ for (const expressao of ['each other', 'one another']) {
   }
   console.log('40/40', expressao)
 }
+// Gemini F12: baixinho e sem verbo de fala é cena calada; com verbo de fala continua conversa.
+for (const ideia of ['Two owls hug each other quietly.', 'A cat and a mouse pass each other quietly.', 'A cat and a mouse quietly follow one another.', 'Two bakers hug each other quietly.']) {
+  assert.equal(m.E.ideiaComDupla2812(ideia), false, ideia)
+  assert.equal(m.L.doisDaIdeia3012(ideia), null, ideia)
+}
+for (const ideia of ['A cat and a mouse argue with each other quietly about the rent.', 'A cat and a mouse hug each other quietly, then argue about the rent.'])
+  assert.equal(m.E.ideiaComDupla2812(ideia), true, ideia)
+console.log('baixinho: 3 calados, 2 conversas')
 
 function conferir(r, motivo, tentativas) {
   assert.equal(r.relato.motivo, motivo)

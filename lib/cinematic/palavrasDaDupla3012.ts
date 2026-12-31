@@ -68,7 +68,9 @@ export function acaoReciproca3012(resto: string): boolean {
   return !!verbo && verbo !== 'text' && !PARA.has(verbo) && !DET.has(verbo) && !ADVERBIO.has(verbo) && !/ly$/.test(verbo)
 }
 export const reciprocidadeSemFala3012 = (texto: string): boolean =>
-  /\b(?:each\s+other|one\s+another)\b/i.test(texto) && /\b(?:in\s+silence|without\s+a\s+(?:single\s+)?word|silently|no\s+dialogue)\b/i.test(texto)
+  /\b(?:each\s+other|one\s+another)\b/i.test(texto) && (/\b(?:in\s+silence|without\s+a\s+(?:single\s+)?word|silently|no\s+dialogue)\b/i.test(texto) ||
+    // "hug each other quietly" não tem voz; "argue with each other quietly" tem.
+    /\bquietly\b/i.test(texto) && !(texto.toLowerCase().match(/[a-z]+/g) ?? []).some((p) => FALAR.has(p)))
 /** Com maiúscula no começo da frase, mas não é nome de ninguém. */
 export const NAO_E_NOME = jogo('meet show see watch follow imagine picture introducing featuring neither either nobody somebody everybody everyone someone nothing everything both another put give make draw let take get bring keep send add create use include feature yesterday today tonight tomorrow suddenly finally once meanwhile later soon usually sometimes upstairs downstairs nearby indoors now first next last here there however somewhere eventually everywhere day days week month year home work space town city earth lunch dinner breakfast christmas halloween thanksgiving easter monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december spring summer autumn fall winter morning afternoon evening night midnight noon sunrise sunset ' +
   'cartoon comedy funny story scene idea animation video film movie short characters cast title plot setting topic theme style prompt please imagine picture two three four five six seven eight nine ten all many several himself herself itself themselves myself yourself no yes just only even also very still again well oh hey wow ok okay lol')

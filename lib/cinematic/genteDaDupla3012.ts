@@ -47,7 +47,7 @@ export function genteDaDupla3012(ideia: string): DoisDaIdeia3012 | null {
   const resto = ideia.slice(y.p.fim).trim()
   if (TERCEIRO.test(ideia) || /^(?:and|or|of|named|called|from|who|that)\b|^[,&]/i.test(resto)) return null
   const reciproca = /^and$/i.test(liga?.[1] ?? '') && !x.plural && acaoReciproca3012(resto)
-  if (reciproca && reciprocidadeSemFala3012(ideia)) return null
+  if (reciprocidadeSemFala3012(ideia)) return null
   if (!reciproca && !ACAO.test(resto) && !/^[.!?]?$/.test(resto) &&
     !((ini > 0 || liga && !/^and$/i.test(liga[1])) && /^(?:about|over|why|what|whose|how|to)\b/i.test(resto))) return null
   return { a: x.p, b: { ...y.p }, iguais: x.p.especie === y.p.especie }
