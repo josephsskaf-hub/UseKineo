@@ -264,7 +264,7 @@ async function review(text,change,writer=text,trial=false,verbatim=false,login=f
     assert.equal(t.de(FILMES).length,0,'no render')
     assert.equal(t.acha(p=>p['data-fluxo-filme-criar']!==undefined).length,1,'confirm script on screen')
     assert.equal(t.acha(p=>p['data-comeca-sozinho']!==undefined).length,trial?1:0,'only the eligible first film can start on leave')
-    if(!trial)assert.equal(t.de(ANALISE).length,0,'paid review before analysis')
+    if(!trial)assert.equal(t.de(ANALISE).length,1,'one early reading while the person reads the script, no film')
   } finally { await t.aba.desmontar() }
 }
 const script='[Pexels: A paper whale]\nA paper whale sails across the stars.\n\n[Pexels: Blue light]\nA lantern lights the moon.'

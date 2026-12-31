@@ -11,7 +11,7 @@ check('analyze-idea aceita 35/60/90 e defaulta 35', analyze.includes('[35, 60, 9
 check('regua do compose continua 3,1 (mesma do plano)', compose.includes('const TTS_WORDS_PER_SECOND = 3.1'))
 // STUDIO-CONTADOR-VOZ 28/09: a analise sobe pelo veredito do contador (contadorVoz → largestFittingDuration ≥ MIN_COVERAGE), nao mais por `falaSeg <= d * 1.15`
 check('roteiro longo verbatim: sobe o alvo para o botao que a fala enche (mesmo veredito do contador)', gen.includes("trackEvent('script_duration_autofit'") && gen.includes("const vereditoAnalise = contadorVoz({ script: baseChecagem, regua: reguaAnalise, requestedSeconds: duration })") && gen.includes('setDuration(sobePara)') && !gen.includes('falaSeg <= d * 1.15'))
-check('analise usa o alvo ajustado', gen.includes('duration: alvoAnalise, language, scriptMode'))
+check('analise usa o alvo ajustado', gen.includes('const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode,'))
 check('fala que nao cabe em 90 fica registrada', gen.includes("trackEvent('script_duration_overflow'"))
 // aritmetica
 const wps = 3.1

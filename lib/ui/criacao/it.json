@@ -329,6 +329,7 @@
     "falaMuitos": "In un film possono parlare fino a due personaggi. La tua idea è salvata: scegli chi parla o usa un narratore.",
     "falaLinhas": "Scrivi una riga per ogni persona, come “Anna: We made it.”",
     "falaDescreva": "Descrivi ogni persona che parla: età e aspetto.",
+    "falaLinhaLonga": "La battuta {linha} è troppo lunga. Prova una frase più breve.",
     "falaLonga": "Le battute sono troppo lunghe per 15 secondi. Ci stanno circa 30 parole in tutto.",
     "falaBarrada": "Una delle battute va contro le nostre regole sui contenuti. Cambia l’idea e riprova.",
     "falaDeNovo": "Questa volta non siamo riusciti a scrivere le battute. Puoi riprovare.",

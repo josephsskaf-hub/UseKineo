@@ -388,7 +388,6 @@ async function suite(change) {
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
       parentPair: null, // Sem episódio de origem neste recorte da rota.
       movimento3112: false, ambiente3112: false, // Movimento desligado neste recorte.
-      usarSol: false, controle3112: false, // FALAS-MELHORES-3112 desligada neste recorte: o escritor de sempre. O caminho novo é provado em test-falas-melhores-3112.mjs.
       colado: { pasted: false }, gravarComTeto0212: async (gravar) => gravar(), provarRoteiro2212: async (...a) => { provas.push(a) }, // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é nosso
       writeServerEvent: async (e) => { eventos.push(e); return true }, NextResponse: { json: (b) => ({ __resposta: b }) } }
     const fonteDoBloco = `${hv}\nreturn (async () => {\n${bloco}\nreturn null })()`
@@ -436,16 +435,17 @@ async function suite(change) {
     // Verificar separadamente a rota atual e o recibo de novembro, anterior às mudanças da tela do fim.
     const fonte = ref => execSync(`git show ${ref}:${ROTA}`, {encoding:'utf8'}).replaceAll('\r\n','\n')
     // Remover só as inserções exatas do leitor. A igualdade continua cobrindo todo o resto da rota.
-    const corrida = [
+    const transporte = [
       ["import { relerIdade3112, usarQuemFala3112 } from '@/lib/cinematic/quemFala3112'\n", ""],
       ["        ...(typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos)\n          ? { relerIdade: (ms: number) => relerIdade3112(story, desenhado2412, ms) } : {}),\n", ""],
       ["      if (typeof usarQuemFala3112 === 'function' && usarQuemFala3112(contaDaCasaExata0212(user.email), body.quem_fala_3112, alvoSegundos) && (dupla || body.dialogue_or_ask === true)) {\n        return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo, true) })\n      }\n", ""],
       ['chamar: async (corpo, prazoDialogo2511, signal) => {', 'chamar: async (corpo, prazoDialogo2511) => {'],
       ['timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {})', 'timeout: prazoDialogo2511, maxRetries: 0'],
-      ['        if (signal) return textoDaCorrida3112(c)\n', ''],
+      ["        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null\n", ''],
+      ['as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }','as { choices?: Array<{ message?: { content?: string | null } }> }'],
     ]
-    const semLeitor = corrida.reduce((t, [de, para]) => {
-      assert.equal(t.split(de).length, 2, 'trecho exato da corrida: ' + de)
+    const semLeitor = transporte.reduce((t, [de, para]) => {
+      assert.equal(t.split(de).length, 2, 'trecho exato do transporte: ' + de)
       return t.replace(de, para)
     }, local(ROTA))
       .replace("import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'\nimport { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'\n", '')
@@ -481,45 +481,37 @@ async function suite(change) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
       }
 `
-    // FALAS-MELHORES-3112. Só dois trechos: quem escreve primeiro e o recibo sem texto. Sem eles, o bloco é o de 30/12.
     const mov = String.raw`
         ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),` // CONVERSA-COM-MOVIMENTO-3112
-    const sol = String.raw`
-        ...(usarSol ? { sol: openaiDireto2512, anteriores, parRealista: realisticPair?.map(f => f.rotulo) } : controle3112 ? { sol: null } : {}),`
-    const recibo = '...(dialogo2511.relato.caminho || dialogo2511.relato.escritor ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))'
-    const comSol = trechoDoDialogo(semLeitor)
-    for (const trecho of [mov, sol, recibo]) assert.equal(comSol.split(trecho).length, 2, 'recibo único das falas melhores')
-    const dialogo = comSol.replace(mov, '').replace(sol, '').replace(recibo, '...recusadosParaACasa2511(user.email, dialogo2511.recusados)')
+    const recibo = '...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados))'
+    const comMovimento = trechoDoDialogo(semLeitor)
+    for (const trecho of [mov, recibo]) assert.equal(comMovimento.split(trecho).length, 2, 'recibo único das falas melhores')
+    const dialogo = comMovimento.replace(mov, '').replace(recibo, '...recusadosParaACasa2511(user.email, dialogo2511.recusados)')
     for (const trecho of [entrada, conferencia]) assert.equal(dialogo.split(trecho).length, 2, 'recibo único do episódio 2')
     const semEpisodio = dialogo.replace(entrada, anterior).replace(conferencia, '')
     assert.equal(semEpisodio, trechoDoDialogo(fonte('679627a87871dd77f046b67ebf8635b2f6788cd3')), 'diálogo intacto em 30/12')
-    // FALAS-MELHORES-3112 e CONVERSA-COM-MOVIMENTO-3112. As inserções exatas, incluindo os dois imports do ambiente. Sem elas, o resumo da rota é o mesmo de antes.
-    const daSol = [
+    const doMovimento = [
       ["import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'\n", ''],
       ["import { cameraAmbiente3112 } from '@/lib/cinematic/cameraAmbiente3112'\n", ''],
       ["import { conversaComMovimento3112, vertical3112 } from '@/lib/cinematic/conversaComMovimento3112'\n", ''],
       [mov, ''],
-      ["import { falasMelhores3112, textoDaCorrida3112 } from '@/lib/cinematic/falasMelhores3112'\n", ''],
-      [String.raw`    const usarSol = lerVoiceMode(body.voice_mode) === 'characters' && falasMelhores3112(user.email, body.como_cliente, body.falas_melhores_3112)
-    const controle3112 = !usarSol && body.como_cliente === true && falasMelhores3112(user.email, false, false)
-    const movimento3112 = vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
+      [String.raw`    const movimento3112 = vertical3112(body) && conversaComMovimento3112(user.email, body.como_cliente, body.conversa_com_movimento_3112)
     const ambiente3112 = cameraAmbiente3112(movimento3112, isDryRunAccount(user.email), body.camera_3112)
     let anteriores: string | undefined
 `, ''],
-      [String.raw`then(m => usarSol || ambiente3112
+      [String.raw`then(m => ambiente3112
         ? m.writerPair(supabase, user.id, body.series_text_parent, lines => { anteriores = lines })
         : m.writerPair(supabase, user.id, body.series_text_parent))`, 'then(m => m.writerPair(supabase, user.id, body.series_text_parent))'],
-      [sol, ''],
       [recibo, '...recusadosParaACasa2511(user.email, dialogo2511.recusados)'],
     ]
-    const semSol = daSol.reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, 'recibo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }, semLeitor)
+    const semMovimento = doMovimento.reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, 'recibo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }, semLeitor)
     // Conferir cada inserção antes de reconstituir a rota do recibo original.
     const semMudanca = [
-      // a importação da conta da casa já saiu em daSol: as duas peças usam a mesma
+      // a importação da conta da casa já saiu em doMovimento: as duas peças usam a mesma
       ["    let { data: { user } } = await supabase.auth.getUser()","    const { data: { user } } = await supabase.auth.getUser()"],
       ["    const emailDaConta = user.email\n    if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }\n",""],
       ["cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(emailDaConta),","cenaInteira3012(body.cena_inteira, contaDaCasaExata0212(user.email),"],
-    ].reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, de); return t.replace(de, () => para) }, semSol)
+    ].reduce((t, [de, para]) => { assert.equal(t.split(de).length, 2, de); return t.replace(de, () => para) }, semMovimento)
       .replace("body.dialogue_or_ask === true && body.voice_mode === 'characters' ? null : lerNarracao2812", 'lerNarracao2812')
       .replace(/    } else if \(body\.dialogue_or_ask === true && lerVoiceMode\(body.voice_mode\) === 'characters'\) \{[^}]+return NextResponse.json\(\{ dialogueUnavailable: reason \}\)\n/,
         "    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {\n      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })\n")
@@ -610,11 +602,11 @@ const mutants = [
   [MOD, "  if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' }", ''],
   [MOD, '    if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(', '    if (true || !(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes('],
   [MOD, 'vez <= MAX_TENTATIVAS_2512 + (guardado && !cast ? 1 : 0); vez++', 'vez <= 1; vez++'],
-  [MOD, 'Math.floor(t0 + prazo - agora())', 'prazo'], // FALAS-MELHORES-3112 não estende o relógio de hoje
+  [MOD, 'Math.floor(t0 + prazo - agora())', 'prazo'], // O tempo já gasto sai do saldo.
   [MOD, '    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
   [MOD, "mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: instrucao }]", "mensagens = [...pedido, { role: 'user', content: instrucao }]"],
   [MOD, '  contaDaCasaExata(email) && recusados.length ?', '  recusados.length ?'],
-  [ROTA, '...(dialogo2511.relato.caminho || dialogo2511.relato.escritor ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), ', ''],
+  [ROTA, '...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), ', ''],
   [MOD, '  const declarados = r.speakers.map((s) => normalizaNome(limpa(s, NOME_MAX + 1)))', '  const declarados = r.speakers.map((s) => limpa(s, NOME_MAX + 1))'],
   [MOD, "      cue = [fora.join(' and '), ...resto].join(' ').trim()\n", ''],
   [MOD, 'export const MIN_PALAVRAS_ALVO_2511 = 7', 'export const MIN_PALAVRAS_ALVO_2511 = 4'],

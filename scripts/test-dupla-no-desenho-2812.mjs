@@ -882,8 +882,11 @@ async function roboPadeira() {
   const ref = base('6d09fc488')
   assert.ok(ref)
   const antes = await filme(escrita.script, {}, { idea: tema, source: ref.fonte }, par)
-  assert.equal(prompt, motor(antes)[0].prompt)
-  for (const linha of linhas) assert.ok(linha.includes('Setting: in the bakery.'), linha)
+  // Só o objeto que a história carrega entrou no cenário. Todo o resto do pedido é o mesmo.
+  const fixo = ', keep visible throughout: the warm loaf'
+  assert.equal(prompt.split(fixo).length, 5)
+  assert.equal(prompt.replaceAll(fixo, ''), motor(antes)[0].prompt)
+  for (const linha of linhas) assert.ok(linha.includes('Setting: in the bakery' + fixo + '.'), linha)
   assert.ok(!linhas[2].includes(acoes[3]) && !linhas[3].includes(acoes[2]))
   console.log('Robô e padeira no transporte simulado\n' + prompt)
 }

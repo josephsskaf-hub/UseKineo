@@ -40,7 +40,7 @@ t('C2 textarea usa o mesmo teto canonico do modo', /maxLength=\{analyzePromptMax
 t('C3 nenhum maxLength=5000 sobrou', !/maxLength=\{5000\}/.test(cli))
 const iGuardaVazio = cli.indexOf("analyze_prompt_empty")
 const iGuardaLongo = cli.indexOf("analyze_prompt_too_long")
-const iBody = cli.indexOf('const analyzeBody = JSON.stringify({ prompt: source')
+const iBody = cli.indexOf('const analyzeBody = corpoAnalise3112(source, alvoAnalise, language, opts?.scriptModeOverride ?? scriptMode, !!estrelaRef.current, pedidoComoCliente3112())')
 t('C4 guarda de vazio existe', iGuardaVazio > 0)
 t('C5 guarda de comprimento existe', iGuardaLongo > 0)
 t('C6 guarda de vazio vem ANTES do corpo do fetch', iGuardaVazio > 0 && iGuardaVazio < iBody)

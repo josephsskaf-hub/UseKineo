@@ -130,15 +130,15 @@ const telas = { rota: fonte(ROTA), filme: fonte('app/api/generate-video-cinemati
 const base = await checagens(null, telas)
 if (base.length) { console.error('FALHOU\n' + base.join('\n')); process.exit(1) }
 // Só a rota do filme escolhe a língua. Observe o corpo recebido pelo escritor
-// e as chamadas reais ao transporte simulado, inclusive quando a corrida é recusada.
-async function linguaNaCorrida() {
+// e as chamadas reais ao transporte simulado, inclusive quando a conversa é recusada.
+async function linguaNaConversa() {
   const email = abre(null)('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
   async function filme(ideia, voz) {
     const chamadas = []
     const r = await pedirFilme({ email, script: ideia, idea: ideia, corpo: {
       dry_run: true, como_cliente: true, look: 'animated3d', look_source: 'create_film',
       language: 'en', voice_mode: voz, dialogue_or_ask: voz === 'characters',
-      conversa_com_movimento_3112: true, camera_3112: 'ambiente', falas_melhores_3112: true,
+      conversa_com_movimento_3112: true, camera_3112: 'ambiente',
     }, source: (p, t) => p !== ROTA ? t : t.replace(/(const language: Language = pedida2612[^\n]+)/,
       '$1\n    console.log("lingua-recebida", body.language, body.language_chosen, language)'),
     iaAntes: (_t, c) => {
@@ -153,11 +153,12 @@ async function linguaNaCorrida() {
   const ideia = 'A cat and a mouse argue over a missing pie in a bakery in a 3D cartoon.'
   const falado = await filme(ideia, 'characters')
   assert.deepEqual(falado.lingua, ['lingua-recebida en true en'])
-  assert.deepEqual(falado.chamadas.map(c => c.model), ['gpt-4o', 'gpt-6.1-sol', 'gpt-6-luna'])
+  assert.deepEqual(falado.chamadas.map(c => c.model), Array(3).fill('gpt-4o'))
   for (const c of falado.chamadas) {
     assert.match(c.messages[0].content, /natural spoken English/)
     assert.ok(c.messages[1].content.includes(ideia))
-    assert.equal(JSON.stringify(c.messages), JSON.stringify(falado.chamadas[0].messages))
+    assert.deepEqual(c.messages.slice(0, 2).map(m => m.content).join('\n'), falado.chamadas[0].messages.map(m => m.content).join('\n'))
+    if (c !== falado.chamadas[0]) assert.match(c.messages.at(-1).content, /complete JSON/)
   }
   const pt = await filme(FRASES.pt[0], 'characters')
   assert.deepEqual([pt.r.status, pt.r.razao, pt.r.json.charged, pt.r.credito, pt.r.envios], [422, 'language', false, [], []])
@@ -165,9 +166,9 @@ async function linguaNaCorrida() {
   const narrado = await filme(FRASES.pt[0], 'narrator')
   assert.deepEqual(narrado.lingua, ['lingua-recebida pt true pt'])
   assert.deepEqual(narrado.chamadas, [])
-  console.log('PASS inglês na corrida, português narrado e recusa antes da corrida em português')
+  console.log('PASS inglês na conversa, português narrado e recusa antes da conversa em português')
 }
-await linguaNaCorrida()
+await linguaNaConversa()
 const mut = (rel, de, para) => ({ [rel]: (t) => { if (t.split(de).length !== 2) throw new Error('mutante não aplicou: ' + de.slice(0, 60)); return t.replace(de, () => para) } })
 const MUTANTES = [
   ['maiúscula no meio basta para o alemão', mut(LEITOR, "  if (a === 'de' && alemas.size < 2) return NADA", '  if (false) return NADA')],

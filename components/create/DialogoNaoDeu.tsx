@@ -13,8 +13,8 @@ const FRASE = { duration: 'falaDuracao', aspect: 'falaFormato', motor: 'falaMoto
   language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
   lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', blocked: 'falaBarrada', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<Exclude<RazaoDaTela2412, 'single'>, string>
 
-export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
-  razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: EstornoDaFala2412; aoNarrar: () => void; aoEditar: () => void
+export default function DialogoNaoDeu({ linha, razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
+  linha?: number; razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: EstornoDaFala2412; aoNarrar: () => void; aoEditar: () => void
 }) {
   // Só este aviso. A preferência do menu (inclusive inglês) prevalece. A voz do filme continua seguindo o texto.
   const [idioma] = useState(() => {
@@ -58,7 +58,7 @@ export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarra
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="dnd-titulo" aria-describedby="dnd-motivo" tabIndex={-1}>
         <h2 id="dnd-titulo">{t('falaTitulo')}</h2>
-        <p id="dnd-motivo">{razao === 'single' ? 'Only one person speaks in this story. Add who answers.' : t(FRASE[razao])}</p>
+        <p id="dnd-motivo">{razao === 'single' ? 'Only one person speaks in this story. Add who answers.' : linha && razao === 'long' ? t('falaLinhaLonga', { linha }) : t(FRASE[razao])}</p>
         <button type="button" className="rl-ir" onClick={() => sair('narrator', aoNarrar)}>{t('falaNarrar')}</button>
         <button type="button" className="rl-voltar" onClick={() => sair('edit', aoEditar)}>{t('falaEditar')}</button>
         <p><small>{t(devolvido === 'confirmando' ? 'falaConfirmando' : devolvido ? 'falaDevolvido' : 'cobranca')}</small></p>
