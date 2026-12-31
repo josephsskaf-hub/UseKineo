@@ -6,6 +6,8 @@ import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { continuacaoVisivel, CONTINUACAO_RELEASE_2412 } from '@/lib/growth/continuacaoRelease2412'
 import { filmCompleteAdmin } from '@/lib/filmComplete/server'
 import { fotosDaPorta, SEM_FOTOS } from '@/lib/filmComplete/fotosDaPorta2912'
+import { FOTO_DO_MESMO_FILME_3112 } from '@/lib/filmComplete/fotoDoMesmoFilme3112'
+import { CENAS_NOVAS } from '@/lib/filmComplete/continuacao2412'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -24,7 +26,13 @@ export async function POST(req: NextRequest) {
     if (!portaDoFilmeAtiva(casa) || !continuacaoVisivel(CONTINUACAO_RELEASE_2412, casa)) return reply()
     const body = await req.json().catch(() => null)
     if (typeof body?.videoId !== 'string' || (body.readOnly !== undefined && typeof body.readOnly !== 'boolean')) return reply()
+    const sample = FOTO_DO_MESMO_FILME_3112 === 'public' ? body.sample : undefined
+    if (sample !== undefined) {
+      if (!casa) return reply(SEM_FOTOS, 403)
+      if (body.readOnly || !Array.isArray(sample) || sample.length !== CENAS_NOVAS ||
+          !sample.every((s: unknown) => typeof s === 'string' && s.trim() && s.length <= 500)) return reply(SEM_FOTOS, 400)
+    }
     const db = filmCompleteAdmin()
-    return db ? reply(await fotosDaPorta(db, user.id, body.videoId.toLowerCase(), body.readOnly === true)) : reply()
+    return db ? reply(await fotosDaPorta(db, user.id, body.videoId.toLowerCase(), body.readOnly === true, sample)) : reply()
   } catch { return reply() }
 }

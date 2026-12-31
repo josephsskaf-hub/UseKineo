@@ -1,4 +1,4 @@
-// Only the three visual directions frozen by preview. No client prompt, paid dispatch or edits to the purchase intent.
+// Customer photos use the three visual directions frozen by preview.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { utcDay, uuidFrom } from '@/lib/freeRedo/core'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
@@ -11,7 +11,8 @@ import { deriveStyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { normalizeAspect } from '@/lib/aspect'
 import { QUARANTINE_BUCKET } from '@/lib/safety/quarantine'
 import { depoisDaResposta } from '@/lib/posResposta'
-import { fotoDeCena } from './fotoDeCena2912'
+import { fotoDeCena, type FonteFoto } from './fotoDeCena2912'
+import { FOTO_DO_MESMO_FILME_3112, origemDaOferta } from './fotoDoMesmoFilme3112'
 
 type Fotos = { photos: (string | null)[]; pending: boolean }
 export const FOTOS_DA_PORTA_2912 = 'on' as 'on' | 'off' // 'off' keeps the script and checkout available.
@@ -40,7 +41,7 @@ function planos(intent: FilmCompleteIntent) {
     const line = `${query} ${scenes[i]}`.toLowerCase()
     const cast = quality?.characters.filter(f => line.includes(f.nome.toLowerCase())).map(f => f.canonica).join('. ') ?? ''
     const scenePrompt = [look.lookPhrase, query, cast.slice(0, 450), quality?.environmentSheet?.slice(0, 180)].filter(Boolean).join('. ')
-    return { scenePrompt, styleSuffix: look.suffix, aspect, seed }
+    return { scenePrompt, styleSuffix: look.suffix, aspect, seed, query }
   })
 }
 
@@ -85,13 +86,53 @@ async function lerFotos(db: SupabaseClient, folder: string, pending: boolean): P
   return { photos, pending: pending && photos.some(url => !url) }
 }
 
-export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: string, readOnly: boolean): Promise<Fotos> {
+type Planos = NonNullable<ReturnType<typeof planos>>
+const estimativaMilUsd = { filme: 40, texto: 3 }
+
+async function produzir(db: SupabaseClient, userId: string, folder: string, shots: Planos, foto: string | null, autorizada?: () => Promise<boolean>) {
+  const ativa = FOTO_DO_MESMO_FILME_3112 === 'public'
+  const pedidos: (FonteFoto | null)[] = Array(CENAS_NOVAS).fill(null)
+  const fontes = await Promise.all(shots.map(async (shot, i) => {
+    try {
+      const image = await fotoDeCena(userId, shot, ativa ? {
+        foto, autorizada, registrar: fonte => { pedidos[i] = fonte },
+      } : undefined)
+      if (!image) return null
+      const { error } = await db.storage.from(QUARANTINE_BUCKET).upload(`${folder}/${i}.${image.ext}`, image.bytes,
+        { contentType: image.contentType, cacheControl: '3600', upsert: false })
+      return error ? null : pedidos[i] ?? 'texto'
+    } catch { return null }
+  }))
+  // Count accepted or ambiguous submissions even when no picture can be shown.
+  const usd = pedidos.reduce((sum, f) => sum + (f ? estimativaMilUsd[f] : 0), 0) / 1000
+  return { fontes, usd }
+}
+
+export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: string, readOnly: boolean, sample?: string[]): Promise<Fotos> {
   if (FOTOS_DA_PORTA_2912 !== 'on' || !FILM_COMPLETE_UUID.test(videoId)) return SEM_FOTOS
-  const { data: film, error } = await db.from('videos').select('user_id,status,quality_mode,duration,video_url')
-    .eq('id', videoId).eq('user_id', userId).maybeSingle()
+  const ativa = FOTO_DO_MESMO_FILME_3112 === 'public'
+  const video = ativa
+    ? db.from('videos').select('user_id,status,quality_mode,duration,video_url,render_id,published_via,topic,script')
+    : db.from('videos').select('user_id,status,quality_mode,duration,video_url')
+  const { data: film, error } = await video.eq('id', videoId).eq('user_id', userId).maybeSingle()
   const seconds = Math.round(Number(film?.duration))
   if (error || !film || film.user_id !== userId || film.status !== 'completed' || !film.video_url ||
-      film.quality_mode !== 'cinematic_ai' || !(seconds > 0 && seconds < FILM_COMPLETE_TARGET_SECONDS)) return SEM_FOTOS
+      film.quality_mode !== 'cinematic_ai' || (ativa && 'published_via' in film && film.published_via === 'quarantine')) return SEM_FOTOS
+  const render = 'render_id' in film && typeof film.render_id === 'string' ? film.render_id : ''
+  const textos = ['topic' in film && film.topic, 'script' in film && film.script]
+  if (ativa && sample) {
+    if (readOnly || !render) return SEM_FOTOS
+    const bucket = await db.storage.getBucket(QUARANTINE_BUCKET)
+    if (bucket.error || bucket.data?.public !== false) return SEM_FOTOS
+    const origin = await origemDaOferta(db, userId, { render, textos: [...textos, sample] })
+    if (!origin) return SEM_FOTOS
+    const folder = 'film-door/sample/' + crypto.randomUUID()
+    const seed = parseInt(videoId.slice(0, 7), 16)
+    const shots = sample.map(query => ({ query, scenePrompt: query, styleSuffix: '', aspect: origin.aspect, seed }))
+    const report = await produzir(db, userId, folder, shots, origin.foto)
+    return { ...await lerFotos(db, folder, false), ...report }
+  }
+  if (!(seconds > 0 && seconds < FILM_COMPLETE_TARGET_SECONDS)) return SEM_FOTOS
   const id = uuidFrom(`kineo:film-door:photos:${videoId}`)
   const folder = `film-door/v1/${filmCompleteId(userId, videoId)}`
   const [bucket, saved] = await Promise.all([
@@ -99,18 +140,25 @@ export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: 
     db.from('events').select('metadata').eq('id', id).eq('name', SET).eq('user_id', userId).maybeSingle(),
   ])
   if (bucket.error || bucket.data?.public !== false || saved.error) return SEM_FOTOS
+  const lerOferta = async () => {
+    const [intent, profile] = await Promise.all([
+      loadFilmCompleteIntent(db, userId, filmCompleteId(userId, videoId)),
+      db.from('profiles').select('has_paid,plan').eq('id', userId).maybeSingle(),
+    ])
+    if (!intent || intent.sourceVideoId !== videoId || intent.metadata.paid_session_id || profile.error ||
+        !isNonPayingAccount({ hasPaid: profile.data?.has_paid, plan: profile.data?.plan })) return null
+    return intent
+  }
+  const autorizada = async () => Boolean(await lerOferta())
   if (saved.data) {
+    if (ativa && !await autorizada()) return SEM_FOTOS
     const m = saved.data.metadata
     if (m?.source_video_id !== videoId) return SEM_FOTOS
     return lerFotos(db, folder, !m.finished && Date.now() - m.start < 65_000)
   }
   if (readOnly) return SEM_FOTOS
-  const [intent, profile] = await Promise.all([
-    loadFilmCompleteIntent(db, userId, filmCompleteId(userId, videoId)),
-    db.from('profiles').select('has_paid,plan').eq('id', userId).maybeSingle(),
-  ])
-  if (!intent || intent.sourceVideoId !== videoId || profile.error ||
-      !isNonPayingAccount({ hasPaid: profile.data?.has_paid, plan: profile.data?.plan })) return SEM_FOTOS
+  const intent = await lerOferta()
+  if (!intent) return SEM_FOTOS
   const shots = planos(intent)
   if (!shots) return SEM_FOTOS
   const metadata = await reservar(db, userId, videoId, id)
@@ -118,19 +166,19 @@ export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: 
   if (metadata === 'busy') return { ...SEM_FOTOS, pending: true } // A racing tab won.
 
   const generate = async () => {
-    const stored = await Promise.all(shots.map(async (shot, i) => {
-      try {
-        const image = await fotoDeCena(userId, shot)
-        if (!image) return false
-        const { error } = await db.storage.from(QUARANTINE_BUCKET).upload(`${folder}/${i}.${image.ext}`, image.bytes,
-          { contentType: image.contentType, cacheControl: '3600', upsert: false })
-        return !error
-      } catch { return false } // One unavailable picture leaves only its own frame empty.
-    }))
-    await db.from('events').update({ metadata: { ...metadata, finished: true, photos_ready: stored.filter(Boolean).length } })
+    const cancelada = ativa && !await autorizada()
+    const origin = ativa && !cancelada ? await origemDaOferta(db, userId, {
+      render, textos: [...textos, intent.prompt, intent.topic, intent.script, intent.metadata.dispatch_prompt],
+      pedido: { generation: intent.metadata.source_generation_id, aspect: intent.metadata.source_aspect },
+    }) : null
+    const report = cancelada ? { fontes: Array(CENAS_NOVAS).fill(null), usd: 0 }
+      : await produzir(db, userId, folder, shots, origin?.foto ?? null, ativa ? autorizada : undefined)
+    await db.from('events').update({ metadata: { ...metadata, finished: true, photos_ready: report.fontes.filter(Boolean).length,
+      ...(ativa ? report : {}) } })
       .eq('id', id).eq('name', SET).eq('user_id', userId)
   }
   if (depoisDaResposta('film-door-photos', generate)) return { ...SEM_FOTOS, pending: true }
   await generate()
+  if (ativa && !await autorizada()) return SEM_FOTOS
   return lerFotos(db, folder, false)
 }
