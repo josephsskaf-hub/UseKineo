@@ -190,7 +190,7 @@ for (const chave of ['This film is already being made. It will be in your Librar
 
 const contraprovas = [
   ['deixa a página antiga no histórico', GERADOR, "History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current)", "History.prototype.replaceState.call(window.history, window.history.state, '', '/studio/create')", 'fecha'],
-  ['não chega aos planos', GERADOR, "const destino = withIntentCampaign('/pricing')", "const destino = '/library'", 'fecha'],
+  ['não chega aos planos', GERADOR, "const salvo = saveStudioDraftNow(episodeOffer)\n    const destino = withIntentCampaign('/pricing')", "const salvo = saveStudioDraftNow(episodeOffer)\n    const destino = '/library'", 'fecha'],
   ['a caixa não guarda o pedido', EDITOR, '      guardarPedidoDaCaixa(actor, t, ', '      void (actor, t, ', 'fecha'],
   ['volta sem os ajustes', VOLTA, "leaveFilmForLibrary(dono, base.rascunho, undefined, base.busca)", "leaveFilmForLibrary(dono, { ...base.rascunho, duration: 60, look: undefined }, undefined, base.busca)", 'fecha'],
   ['a linha some', EDITOR, "...(naFalta ? { parado:", "...(false ? { parado:", 'fecha'],
