@@ -66,7 +66,7 @@ const chaves3112 = Object.keys(campos3112)
 
 async function lerMenor3112(direto: () => object, entrada: string, roteiro: string): Promise<LeituraMenor3112> {
   const inicio = Date.now()
-  const limite = 2_500
+  const limite = 4_000
   const resultado = (leitura_menor: LeituraMenor3112['leitura_menor']): LeituraMenor3112 =>
     ({ leitura_menor, leitura_ms: Date.now() - inicio })
   const controle = new AbortController()

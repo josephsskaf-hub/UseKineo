@@ -474,7 +474,7 @@ async function f41(refused) {
 }
 
 function checkReader({p,op},input,output) {
-  assert.deepEqual([p.model,p.reasoning_effort,p.max_completion_tokens,op.timeout,op.maxRetries],['gpt-6-luna','none',60,2500,0])
+  assert.deepEqual([p.model,p.reasoning_effort,p.max_completion_tokens,op.timeout,op.maxRetries],['gpt-6-luna','none',60,4000,0])
   assert.equal(p.messages.length,2)
   assert.equal(p.messages[0].role,'system')
   assert.equal(require('node:crypto').createHash('sha256').update(p.messages[0].content).digest('hex'),
@@ -536,7 +536,7 @@ async function readerCases() {
   let signal,ms
   const timed=loadRescue(read('lib/safety/resgate3112.ts'),{setTimeout:(fn,t)=>{ms=t;queueMicrotask(fn)},clearTimeout:()=>{}})
   await readerCase(timed,op=>{signal=op.signal;return new Promise(()=>{})},'falhou')
-  assert.equal(ms,2500)
+  assert.equal(ms,4000)
   assert(signal.aborted)
   console.log('Reader: '+(titles.length*2+5+broken.length+1)+' cases')
 }
@@ -560,7 +560,7 @@ async function mutants(refused) {
     ['ignore doubt','if (dados.duvida)','if (false)',reading({duvida:true}),'duvida'],
     ['only input','[entrada, roteiro]','[entrada]',reading(),'ok'],
     ['miss child in script','menorNaEntrada || menorNaSaida','menorNaEntrada',reading(),'ok',kite,family.en[1]],
-    ['long deadline','const limite = 2_500','const limite = 3_000',reading(),'ok'],
+    ['long deadline','const limite = 4_000','const limite = 5_000',reading(),'ok'],
     ['serial reader','const moderacao = ctx.moderar','const moderacao = await ctx.moderar',reading(),'ok'],
   ]) await kill(name,()=>readerCase(loadSol(mutate(sol,from,to)),reply,expected,input,output))
   const check=async (r,answer=normal)=>{
