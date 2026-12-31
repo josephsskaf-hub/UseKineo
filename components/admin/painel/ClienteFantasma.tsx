@@ -10,9 +10,12 @@ const etiqueta: Record<string, string> = {
 
 export default async function ClienteFantasma() {
   const db = serviceClient()
-  const r = await db?.from('events').select('metadata,name,created_at')
-    .in('name', ['cliente_fantasma_rodada','cliente_fantasma_inicio'])
-    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  // Uma busca por nome: com os dois juntos o banco lia a tabela inteira enquanto não havia nenhuma linha.
+  const lidos = db ? await Promise.all(['cliente_fantasma_rodada','cliente_fantasma_inicio'].map(name =>
+    db.from('events').select('metadata,name,created_at').eq('name', name)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle())) : []
+  const r = lidos.find(x => x.error) ?? lidos.filter(x => x.data)
+    .sort((x, y) => String(y.data?.created_at).localeCompare(String(x.data?.created_at)))[0] ?? lidos[0]
   const m = r?.data?.metadata
   const aberta = r?.data?.name === 'cliente_fantasma_inicio'
   const quando = new Date(m?.inicio ?? r?.data?.created_at)
