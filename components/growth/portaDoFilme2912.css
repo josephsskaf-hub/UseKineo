@@ -30,6 +30,20 @@
 .sf-return li { margin-block:7px; }
 .sf-return > a { display:block; padding:14px 0; text-align:center; }
 .sf-box form textarea { min-height:124px; field-sizing:content; max-height:240px; }
+.sf-offer:empty { display:none; }
+.sf-offer .sf-different,.sf-offer .sf-reopen {
+  display:block; width:100%; min-height:44px; margin:0; padding:8px; border:0; background:transparent;
+  color:var(--muted2,currentColor); text-align:center; font:600 14px/1.4 Manrope,Arial,sans-serif;
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.sf-offer .sf-different:hover,.sf-offer .sf-reopen:hover { color:var(--text); }
+.sf-box[data-delivery] { margin-block:0 calc(12px + var(--sf-keyboard,0px)); scroll-margin-bottom:calc(12px + var(--sf-keyboard,0px)); }
+.kc-delivery .sf-box[data-delivery] { margin-top:12px; }
+main[data-fluxo-a-filme=ready] .kc-delivery > .sf-box[data-delivery] { margin-bottom:var(--sf-keyboard,0px)!important; }
+@media (min-width:861px) {
+  main[data-fluxo-a-filme=ready] .kc-delivery:has(> .sf-box) { grid-template-rows:max-content max-content max-content 1fr; }
+}
+@media (max-width:700px) { .sf-box[data-delivery] form textarea { max-height:180px; } }
 .pf-door[data-second] .pf-scenes p { display:block; overflow:visible; }
 @media (max-width:700px) {
   .pf-door[data-second] .pf-scenes { grid-template-columns:1fr; gap:5px; }

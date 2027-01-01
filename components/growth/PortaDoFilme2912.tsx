@@ -28,10 +28,11 @@ type Props = {
   quote: ReturnType<typeof useSameFilmQuote>; regra: RegraDoCredito; afterCheckout: boolean
   title: string; button: string
   second?: SecondOrder
+  differentFilm?: React.ReactNode
   dismiss?: () => void
 }
 
-export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, afterCheckout, title, button, second, dismiss }: Props) {
+export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, afterCheckout, title, button, second, dismiss, differentFilm }: Props) {
   const language = useInterfaceLanguage('avisos')
   const he = language === 'he'
   const rtl = interfaceLanguageIsRtl(language)
@@ -60,6 +61,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const then = confirmed ? t.then.replace('{price}', isolate(price.renewal)) : t.final
   const [brokenCover, setBrokenCover] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [compact, setCompact] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -110,6 +112,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
     stopCheckout()
     void trackEvent('film15_door_closed', { ...detail(), seconds: elapsed() })
     opened.current = null
+    if (differentFilm && !second) setCompact(true)
     trigger.current?.focus({ preventScroll: true })
     dismiss?.()
   }
@@ -140,6 +143,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   return (
     <section className="pf-card" ref={second ? undefined : pictures.card} lang={language} dir={rtl ? 'rtl' : 'ltr'}>
       {!second && <>
+      {!compact && <>
       <h3>{he ? 'הגרסה המלאה של הסרט' : title}</h3>
       {texto.state === 'ready' && <ol className="pf-strip">
         {lines.map((line, i) => {
@@ -151,9 +155,11 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
         })}
       </ol>}
       {billing}
-      <button type="button" ref={trigger} className="pf-open" aria-haspopup="dialog" data-cta-primario="" onClick={open}>
-        {he ? `יצירת הסרט באורך ${length} שניות` : button}
+      </>}
+      <button type="button" ref={trigger} className={compact ? 'sf-reopen' : 'pf-open'} aria-haspopup="dialog" data-cta-primario="" onClick={open}>
+        {compact ? 'See the full version again' : he ? `יצירת הסרט באורך ${length} שניות` : button}
       </button>
+      {!compact && differentFilm}
       </>}
       {paypal && <PayPalNotice door second={second?.id} />}
       <dialog className="pf-door" data-second={second ? '' : undefined} ref={dialog} aria-labelledby={heading} onClose={closed} onCancel={stopCheckout}

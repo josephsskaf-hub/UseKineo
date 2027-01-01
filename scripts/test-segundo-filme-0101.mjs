@@ -1,5 +1,7 @@
 // Offline orders, concurrent previews, confirmed payments and refusal paths.
 import assert from 'node:assert/strict'
+import React from 'react'
+import { abrir } from './test-support/tela-viva-2312.mjs'
 import { world, read, USER, OTHER, CAMPAIGN } from './test-support/upsell-filme15-harness-2610.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -12,6 +14,9 @@ const box = 'components/growth/SecondFilm0101.tsx'
 const editor = 'app/(dashboard)/generate/GenerateClient.tsx'
 const device = 'lib/kling4GratisTravaServer.ts'
 const door = 'components/growth/PortaDoFilme2912.tsx'
+const styles = 'components/growth/portaDoFilme2912.css'
+const reveal = 'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx'
+const upsell = 'components/FilmReadyFullVersionUpsell.tsx'
 const idea = 'A sailor finds a lantern on the rocks'
 const load = createOfflineLoader()
 
@@ -39,7 +44,13 @@ function contracts(path, original, replacement) {
   assert.match(get(editor), /suggestedFilm\.text[\s\S]*filmIdeas\?\.\[0\]\?\.prompt[\s\S]*episodiosDoPronto\?\.\[0\]\?\.seed/)
   assert.match(get(editor), /freeFilmRefused\(res.status, data\) && \(device === 'made' \|\| device === 'claimed'\)/)
   assert.match(get(box), /!props.actor \|\| nativeFilmApp\(\)/)
-  for (const t of ['close', 'timeupdate', 'click']) assert.ok(get(box).includes("main.addEventListener('" + t + "'"))
+  assert.doesNotMatch(get(box), /['"](?:ended|timeupdate)['"]|onEnded|onTimeUpdate/)
+  assert.match(get(styles), /\.sf-offer \.sf-different,[^{]*\{[^}]*min-height:44px/)
+  assert.match(get(styles), /\.kc-delivery > \.sf-box\[data-delivery\] \{ margin-bottom:var\(--sf-keyboard,0px\)!important/)
+  assert.match(get(reveal), /: film\.second \? \([\s\S]*oferta === 'full_version' \? link =>/)
+  for (const file of [editor, reveal]) assert.match(get(file), /<SecondFilm actor=[^>]+>[\s\S]*?differentFilm=\{link\} \/> : undefined/)
+  assert.match(get(upsell), /<PortaDoFilme [^>]+differentFilm=\{differentFilm\}/)
+  assert.match(get(door), /onClick=\{open\}>[^<]*<\/button>\s*\{!compact && differentFilm\}/)
   assert.match(get(box), /sessionStorage\.getItem\(key\)/)
   assert.match(get(box), /submit\(pending, true\)/)
   assert.match(get(box), /second_film_box_submitted', \{ placement, suggested: !!video && idea === suggestion \}/)
@@ -62,6 +73,12 @@ function contracts(path, original, replacement) {
 }
 contracts()
 const changes = [
+  [styles, 'min-height:44px', 'min-height:20px'],
+  [styles, 'margin-bottom:var(--sf-keyboard,0px)!important', 'margin-bottom:0'],
+  [reveal, ': film.second ? (', ": film.second && oferta !== 'none' ? ("],
+  [editor, 'differentFilm={link}', ''], [upsell, 'differentFilm={differentFilm}', ''],
+  [door, '{!compact && differentFilm}', ''],
+  [box, "delivery.addEventListener('click'", "delivery.addEventListener('timeupdate'"],
   [flags, "plan === 'free'", 'true'], [flags, 'paid === false', 'true'], [flags, 'balance <', 'balance <='],
   [flags, "Release = 'internal'", "Release = 'public'"], [box, 'submit(pending, true)', 'submit(suggestion)'],
   [box, 'suggested: !!video', 'text: idea, suggested: !!video'], [box, 'nativeFilmApp()', 'false'],
@@ -242,3 +259,102 @@ for (const [file, from, to] of [
   await assert.rejects(flow({ [file]: read(file).replace(from, to) }), { code: 'ERR_ASSERTION' })
 }
 console.log('Two tabs, reload, owner check, settlement, saved script and launch: 4 mutations rejected')
+
+async function interaction(fontes = {}) {
+  const events = {}, gestures = {}, scrolls = []
+  let timer
+  const parentElement = { addEventListener: (type, fn) => { events[type] = fn } }
+  const field = { focus() {
+    document.activeElement = field
+    t.um((_, tag) => tag === 'textarea', 'next idea').props.onFocus?.()
+  }, matches: () => true }
+  const node = { parentElement, style: { setProperty(_, v) { node.inset = v } },
+    scrollIntoView: opts => scrolls.push(opts), getBoundingClientRect: () => ({ top: 480, bottom: 760, height: 280 }) }
+  const dialog = { open: false, showModal() { this.open = true }, close() {
+    this.open = false
+    t.um((_, tag) => tag === 'dialog', 'dialog').props.onClose()
+  } }
+  const t = abrir({ comoNoNavegador: true, elemento: tag => tag === 'dialog' ? dialog :
+    tag === 'textarea' ? field : tag === 'div' ? node : { focus() {} },
+    fontes: {
+      'components/billing/PayPalButton0101.tsx': 'export const usePayPalScreen=()=>null',
+      'components/growth/usePortaFotos2912.ts': 'export const usePortaFotos=()=>({photos:[],loaded:[],count:0,markSeen(){}})',
+      'components/growth/useSameFilmQuote.ts': 'export const useSameFilmQuote=()=>({})',
+      ...fontes,
+    } })
+  globalThis.Element = class { closest(selector) { return selector.includes('download') ? this : null } }
+  globalThis.requestAnimationFrame = fn => fn()
+  document.addEventListener = (type, fn) => { gestures[type] = fn }
+  Object.assign(window, { innerHeight: 844, scrollBy() {}, setTimeout(fn) { timer = fn; return 1 },
+    clearTimeout() { timer = null }, visualViewport: { height: 844, addEventListener(_, fn) { gestures.resize = fn } } })
+  const Box = t.m(box).default, Door = t.m(door).default
+  const offer = differentFilm => React.createElement(Door, { videoId: USER, differentFilm,
+    quote: { confirmed: true, currency: 'usd', region: 'standard', remaining: () => 0 }, regra: 'filme',
+    texto: { state: 'ready', scenes: ['a','b','c'] }, seconds: 15, title: 'Full film', button: 'Film the rest' })
+  const render = children => t.montar(React.createElement(Box, { actor: USER, video: OTHER, suggestion: idea }, children))
+  const count = name => t.achar(p => p.className === name).length
+  const click = name => t.clicar(p => p.className === name, name)
+  const download = () => events.click({ target: new Element() })
+  await render(offer)
+  events.timeupdate?.()
+  events.ended?.()
+  await t.assentar()
+  assert.equal(count('pf-open'), 1, 'completion preserves the offer')
+  assert.equal(scrolls.length, 0, 'completion never scrolls')
+  download()
+  gestures.pointerdown()
+  timer?.()
+  assert.equal(scrolls.length, 0, 'an intervening gesture cancels download scroll')
+  download()
+  timer?.()
+  await t.assentar()
+  assert.equal(scrolls[0]?.behavior, 'smooth')
+  assert.equal(count('pf-open'), 1, 'download preserves the offer')
+  await click('sf-different')
+  assert.equal(document.activeElement, field)
+  assert.equal(count('pf-open'), 1, 'focus preserves the offer')
+  assert.equal(t.log.events.filter(([event]) => event === 'second_film_link_clicked').length, 1)
+  window.visualViewport.height = 422
+  gestures.resize()
+  assert.equal(node.inset, '422px')
+  await t.escrever((_, tag) => tag === 'textarea', 'Changed', 'next idea')
+  assert.equal(count('pf-open'), 1)
+  await click('pf-open')
+  assert.ok(dialog.open)
+  await click('pf-close')
+  assert.equal(count('pf-open'), 0)
+  assert.equal(count('sf-different'), 0)
+  assert.equal(count('sf-reopen'), 1)
+  assert.equal(field.value, 'Changed')
+  await click('sf-reopen')
+  assert.ok(dialog.open)
+  await click('pf-close')
+  await render(undefined)
+  assert.equal(count('done-ready-offer sf-offer'), 0)
+  assert.equal(count('sf-box'), 1)
+  await t.desmontar()
+}
+await interaction()
+const regressions = [
+  [box, "delivery.addEventListener('click'", "delivery.addEventListener('ended', () => edit('hidden')); delivery.addEventListener('click'", 'children && <div', "text !== 'hidden' && children && <div"],
+  [box, "delivery.addEventListener('click'", "delivery.addEventListener('ended', () => node.scrollIntoView()); delivery.addEventListener('click'"],
+  [box, 'cancel()\n      pending', "edit('hidden'); cancel()\n      pending", 'children && <div', "text !== 'hidden' && children && <div"],
+  [box, "'instant' : 'smooth'", "'instant' : 'instant'"],
+  [box, 'window.clearTimeout(pending)', 'null'],
+  [box, 'input.current.focus({ preventScroll: true })', 'void 0'],
+  [box, 'second_film_link_clicked', 'wrong_name'],
+  [box, 'window.innerHeight - height', '0'],
+  [box, '<textarea ref={input}', "<textarea onFocus={() => edit('hidden')} ref={input}", 'children && <div', "text !== 'hidden' && children && <div"],
+  [box, 'children && <div', 'edited === null && children && <div'],
+  [door, 'setCompact(true)', 'setCompact(false)'],
+  [door, 'onClick={open}', 'onClick={compact ? () => {} : open}'],
+  [box, 'children && <div', 'true && <div', 'children(\n', 'children?.(\n'],
+]
+for (const [path, from, to, more, change] of regressions) {
+  let source = read(path).replace(/\r\n/g, '\n')
+  assert.ok(source.includes(from), from)
+  source = source.replace(from, to)
+  if (more) { assert.ok(source.includes(more)); source = source.replace(more, change) }
+  await assert.rejects(interaction({ [path]: source }), { code: 'ERR_ASSERTION' }, from)
+}
+console.log('Completion, downloads, editing, link, keyboard, closing, reopening, no offer:', regressions.length, 'mutations rejected')

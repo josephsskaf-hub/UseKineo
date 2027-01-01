@@ -19141,7 +19141,7 @@ export default function GenerateClient({
               </>}
               followUp={<>{nextBox && publicVideoId ?
                 <SecondFilm actor={initialUserId} video={publicVideoId} language={language} suggestion={nextIdea}>
-                  {fullVersionOfferEligible && <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} />}
+                  {fullVersionOfferEligible ? link => <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta freeFilmSeconds={finalVideoSeconds ?? duration} differentFilm={link} /> : undefined}
                 </SecondFilm> : readyOfferForFilm(<>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}

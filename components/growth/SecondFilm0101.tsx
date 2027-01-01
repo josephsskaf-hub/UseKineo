@@ -9,7 +9,7 @@ import { useSameFilmQuote } from './useSameFilmQuote'
 import PortaDoFilme from './PortaDoFilme2912'
 import './portaDoFilme2912.css'
 
-type Props = { actor: string; video?: string; suggestion: string; language?: string; children?: ReactNode
+type Props = { actor: string; video?: string; suggestion: string; language?: string; children?: (link: ReactNode) => ReactNode
   immediate?: boolean; device?: DeviceFilm; onExit?: (text: string) => void }
 
 function Wall({ actor, order, dismiss }: { actor: string; order: SecondOrder; dismiss: () => void }) {
@@ -20,14 +20,15 @@ function Wall({ actor, order, dismiss }: { actor: string; order: SecondOrder; di
 }
 
 export default function SecondFilm(props: Props) {
-  if (!props.actor || nativeFilmApp()) return <>{props.children}</>
+  if (!props.actor || nativeFilmApp()) return <>{props.children?.(null)}</>
   return <Composer key={props.actor + ':' + props.video} {...props} />
 }
 
 function Composer({ actor, suggestion, video, children, language, immediate, device, onExit }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [edited, edit] = useState<string | null>(null)
-  const [active, activate] = useState(!!immediate || !children)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const followingLink = useRef(false)
   const [request, send] = useState<string | null>(null)
   const [order, show] = useState<SecondOrder | null>(null)
   const [error, fail] = useState('')
@@ -41,7 +42,6 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
     busy.current = true
     if (!resumed) void trackEvent('second_film_box_submitted', { placement, suggested: !!video && idea === suggestion })
     try { sessionStorage.setItem(key, JSON.stringify({ idea, device, time: Date.now(), path: location.pathname })) } catch { /* Storage optional. */ }
-    activate(true)
     fail('')
     send(idea)
   }
@@ -75,30 +75,56 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
     return () => observer?.disconnect()
   }, [key])
 
-  useEffect(() => {
-    if (!video || active) return
-    const main = root.current?.closest('main')
-    if (!main) return
-    const off = new AbortController()
-    let moved = false
-    const reveal = () => {
-      if (moved || main.querySelector('dialog[open]')) return
-      moved = true
-      activate(true)
-      requestAnimationFrame(() => root.current?.scrollIntoView({ block: 'center' }))
+  function fitEditor() {
+    const node = root.current
+    if (!node || !followingLink.current || document.activeElement !== input.current) return
+    const viewport = window.visualViewport
+    const height = viewport?.height ?? window.innerHeight
+    const top = viewport?.offsetTop ?? 0
+    // Some mobile browsers shrink only the visual viewport when the keyboard opens.
+    node.style.setProperty('--sf-keyboard', Math.max(0, window.innerHeight - height) + 'px')
+    const rect = node.getBoundingClientRect()
+    if (rect.top < top + 8 || rect.bottom > top + height - 8) {
+      node.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const bounds = node.getBoundingClientRect()
+      if (bounds.bottom > top + height || bounds.top < top) {
+        window.scrollBy({ top: bounds.top - top - (height - bounds.height) / 2, behavior: 'instant' })
+      }
     }
+  }
+
+  function differentFilm() {
+    if (!input.current || input.current.disabled) return
+    void trackEvent('second_film_link_clicked', { placement, video_id: video })
+    followingLink.current = true
+    input.current.focus({ preventScroll: true })
+    requestAnimationFrame(fitEditor)
+  }
+
+  useEffect(() => {
+    const node = root.current
+    const delivery = node?.parentElement
+    if (!video || !node || !delivery) return
+    const off = new AbortController()
     const listen = { capture: true, signal: off.signal }
-    main.addEventListener('close', e => { if ((e.target as Element)?.matches('dialog.pf-door')) reveal() }, listen)
-    main.addEventListener('click', e => {
-      if ((e.target as Element).closest('[download],[data-testid="done-download-top"],[data-film-download]')) reveal()
+    window.visualViewport?.addEventListener('resize', fitEditor, listen)
+    window.addEventListener('resize', fitEditor, listen)
+    let pending: number | undefined
+    const cancel = () => window.clearTimeout(pending)
+    for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown', 'focusin']) {
+      document.addEventListener(event, cancel, listen)
+    }
+    delivery.addEventListener('click', e => {
+      if (!(e.target instanceof Element) || !e.target.closest('[download],[data-testid="done-download-top"],[data-film-download]')) return
+      cancel()
+      pending = window.setTimeout(() => {
+        if (document.hidden || document.querySelector('dialog[open], [aria-modal="true"]') ||
+            document.activeElement?.matches('textarea,input,[contenteditable="true"]')) return
+        node.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+      }, 200)
     }, listen)
-    main.addEventListener('timeupdate', e => {
-      const v = e.target
-      if (v instanceof HTMLVideoElement && v.controls && !v.seeking && v.duration > 0 && v.currentTime >= v.duration - .3) reveal()
-    }, listen)
-    main.addEventListener('ended', e => { if (e.target instanceof HTMLVideoElement && e.target.controls) reveal() }, listen)
-    return () => off.abort()
-  }, [video, active])
+    return () => { cancel(); off.abort() }
+  }, [video])
 
   useEffect(() => {
     if (!request) return
@@ -142,13 +168,16 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
   }, [request, actor, language])
 
   return <>
-    {!active && children && <div className="done-ready-offer">{children}</div>}
-    <div className="sf-box" ref={root}>
+    {children && <div className="done-ready-offer sf-offer">{children(
+      <button type="button" className="sf-different" disabled={!!request} onClick={differentFilm}>or make a different film</button>
+    )}</div>}
+    <div className="sf-box" ref={root} data-delivery={video ? '' : undefined}>
       {device && <p>{deviceCopy(device)}</p>}
       <form onSubmit={e => { e.preventDefault(); submit(text) }}>
         <label>What&apos;s your next film?
-          <textarea dir="auto" rows={3} value={text} maxLength={2000} disabled={!!request}
-            onFocus={() => activate(true)} onChange={e => edit(e.target.value)} />
+          <textarea ref={input} dir="auto" rows={3} value={text} maxLength={2000} disabled={!!request}
+            onBlur={() => { followingLink.current = false; root.current?.style.removeProperty('--sf-keyboard') }}
+            onChange={e => edit(e.target.value)} />
         </label>
         {error && <p role="alert">{error}</p>}
         {request ? <div role="status">{order ? order.title : 'Writing your scenes…'} <button type="button" onClick={clear}>Edit idea</button></div>
