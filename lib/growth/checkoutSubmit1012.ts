@@ -1,4 +1,5 @@
 import { CHECKOUT_POST_IGUAL_1012 } from './checkoutPostRelease1012'
+import { rememberFilmCheckout } from './filmReturn0101'
 
 let preparing: { href: string; cancel: () => void } | undefined
 const PREPARE_MS = 5_000
@@ -84,8 +85,9 @@ export function submitCheckout1012(raw: string, dismissed?: AbortSignal): boolea
     // The server also checks the HttpOnly cookie on POST. A failed HEAD
     // need not add a confirmation when the page already prepared it.
     const release = guardSubmittedLink(url.href)
+    const forget = url.searchParams.has('film_complete') && rememberFilmCheckout(url)
     try { submitForm(url); return } catch { release() }
-    try { window.location.assign(url.href) } catch { /* Shared navigation watchdog. */ }
+    try { window.location.assign(url.href) } catch { if (forget) forget() }
   }
   // Include the cross-tab lock in the deadline, even if the browser never
   // delivers the abort rejection. Only the active attempt can navigate.
