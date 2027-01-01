@@ -1,29 +1,4 @@
 import { BuyerLead2011, BuyerDecision2011, BuyerFaq2011 } from '@/components/seo/BuyerDecision2011'
-// KINEO-PASTE-PAGE-2026-09-07 — /chatgpt.
-//
-// POR QUE ESTA PÁGINA EXISTE: 57% dos cadastros chegam de chatgpt.com por
-// CITAÇÃO — a pessoa pede um roteiro ao ChatGPT e precisa colar na Kineo. A
-// casa construiu para isso um "handoff" (lib/gptHandoff.ts): o roteiro vira
-// uma linha em `gpt_handoffs` e um link /go/<token> que abre o Studio já
-// preenchido. Dois canais existiam: a Action do GPT da loja (POST
-// /api/gpt/handoff) e o link GET /make de qualquer assistente.
-//
-// FATO NOVO (06/09 23:55): a OpenAI fechou a criação/publicação de GPTs para
-// contas pessoais desde 16/08/2026 — só workspaces Business/Enterprise. O GPT
-// da Kineo existe como rascunho e não pode ser publicado. Então a jogada muda:
-// em vez de esperar a loja, esta página faz o mesmo trabalho SEM depender de
-// ninguém. Dá à pessoa o PROMPT para colar no ChatGPT/Claude/Gemini, e uma
-// caixa para colar de volta o roteiro que a IA escreveu — que vira o MESMO
-// /go/<token>, pelo terceiro canal (`paste_page`).
-//
-// O que a página NUNCA promete: que o link gera vídeo sozinho. Ele PREPARA o
-// Studio e espera o clique (regra da casa — um link jamais gasta crédito).
-// Nenhum preço literal, nenhum número digitado: prompt, durações, teto e
-// assistentes vêm de @/lib/gptHandoff; a frase do trial vem de
-// @/lib/freeTierOffer via ft(OFFER, ...), byte a byte como as páginas irmãs.
-// Layout/classes: o MOLDE é app/chatgpt-to-youtube-shorts/page.tsx (sem CSS
-// novo). Server component; o único JS de cliente é ChatgptPastePanel (copiar,
-// colar, enviar) — que NÃO importa a lib (node:crypto), recebe tudo por props.
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -43,8 +18,8 @@ import ChatgptPastePanel from './ChatgptPastePanel'
 import { HOME_CARD_TRAILERS_0411 } from '@/lib/ui/homeCardsTrailer0411'
 import ChatgptPluginGuide from './ChatgptPluginGuide'
 import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
-import { CHATGPT_INSTALL_GUIDE_ENABLED } from '@/lib/mcp/chatgptInstallGuide0612'
-import { ChatgptConnectSteps } from '@/app/claude-connector/ConnectPanel' // KINEO-PAGINAS-IA-CLARAS-2110 — os MESMOS passos e a MESMA URL da aba ChatGPT da /claude-connector
+import { CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_SUMMARY } from '@/lib/mcp/chatgptInstallGuide0612'
+import { CLAUDE_STUDIO_CONNECT_ANCHOR } from '@/lib/claudeConnect'
 import { PaginaClaraCards, PaginaClaraTopo } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo e os 4 cards da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 
@@ -59,21 +34,19 @@ const PRICING_HREF = '/pricing?utm_source=paste_page'
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
-  title: 'ChatGPT Script to Video — Paste the Script, Get the Film | Kineo',
-  description:
-    'You already use ChatGPT, Claude or Gemini to write the script. Copy one prompt, paste the script the AI wrote, and Kineo Studio opens with it loaded — narration, footage and captions in one pass.',
+  title: 'ChatGPT Script to Video — Make a Film in ChatGPT | Kineo',
+  description: CHATGPT_PLUGIN_SUMMARY,
   alternates: { canonical: `${BASE}/chatgpt` },
   openGraph: {
-    title: 'ChatGPT script to video — paste it, Kineo films it',
-    description:
-      'One prompt for your AI, one box to paste the script back. Kineo Studio opens ready; nothing renders until you press Generate.',
+    title: `${CHATGPT_PLUGIN_NAME} in ChatGPT`,
+    description: CHATGPT_PLUGIN_SUMMARY,
     url: `${BASE}/chatgpt`,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ChatGPT script to video | Kineo',
-    description: 'Copy the prompt, paste the script your AI wrote, and Kineo Studio opens with it loaded.',
+    title: `${CHATGPT_PLUGIN_NAME} in ChatGPT`,
+    description: CHATGPT_PLUGIN_SUMMARY,
   },
 }
 
@@ -147,34 +120,20 @@ export default function ChatgptPastePage() {
         </PasteHeading>
         <BuyerLead2011 kind="script" />
         <p style={{ fontSize: '1.08rem', color: '#2A2F37', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
-          Two ways in. Connect Kineo Studio to ChatGPT once and ask for the film right in the chat (you sign in to Kineo when
-          you connect). Or, with no account needed to start, copy the prompt below into ChatGPT, Claude or Gemini and let it
+          Prefer to work on the website? Copy the prompt below into ChatGPT, Claude or Gemini and let it
           write the narration. Paste what it wrote into the box, and Kineo Studio opens with your script, length and engine
           already filled in. Nothing is generated until you press Generate there.
         </p>
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         <HouseVideoSchema src={HOME_CARD_TRAILERS_0411.films?.[0]?.src} />
         <p style={{ fontSize: 13, color: ACCENT, fontWeight: 700, margin: '12px 0 0' }}>
-          {ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)} · Free to start ·{' '}
+          {ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)} ·{' '}
           <Link href={PRICING_HREF} style={link}>See plans</Link>
         </p>
 
-        {/* KINEO-PAGINAS-IA-CLARAS-2110 — fundador 21/10: primeiro o caminho de CONECTAR o Kineo no ChatGPT (os passos da aba ChatGPT da
-            /claude-connector), depois o de copiar o prompt. O prompt técnico fica só dentro da caixa de copiar, recolhido. */}
-        <div style={{ marginTop: 40 }}>
-          <span style={step}>{CHATGPT_INSTALL_GUIDE_ENABLED ? 'Custom Studio connection for workspaces' : 'Option 1 — connect Kineo to ChatGPT'}</span>
-        </div>
-        <h2 style={{ ...h2, margin: '14px 0 8px' }}>Make the film right inside ChatGPT</h2>
-        {CHATGPT_INSTALL_GUIDE_ENABLED && <p style={p}>For Business, Enterprise and Edu workspaces, Kineo Studio is an optional custom connection separate from the public Kineo AI plugin.</p>}
-        <p style={p}>
-          Add Kineo Studio to ChatGPT once. Then ask for a film in any chat: ChatGPT writes it, Kineo makes it in your
-          Kineo account and hands you the link when it is ready.
-        </p>
-        <ChatgptConnectSteps pasteNote={false} />
-
         {/* ── Passo 1 ── */}
         <div style={{ marginTop: 48 }}>
-          <span style={step}>Option 2 — copy the prompt</span>
+          <span style={step}>Copy the prompt</span>
         </div>
         <h2 style={{ ...h2, margin: '14px 0 8px' }}>Copy this into your AI</h2>
         <p style={p}>
@@ -216,11 +175,12 @@ export default function ChatgptPastePage() {
           Scripts up to {SCRIPT_MAX_CHARS.toLocaleString('en-US')} characters. Kineo never stretches a short script —
           if the AI came in under the budget, ask it for one more beat before pasting. Prefer to skip the prompting?{' '}
           <Link href="/free-script-generator" style={link}>The free script generator</Link> returns the same shape from
-          a topic, and <Link href="/chatgpt-to-youtube-shorts" style={link}>the workflow guide</Link> explains where
-          ChatGPT stops and Kineo starts.
+          a topic, and <Link href="/chatgpt-to-youtube-shorts" style={link}>the workflow guide</Link> explains how
+          to turn the script into a Short.
         </p>
         <BuyerDecision2011 kind="script" />
         <BuyerFaq2011 kind="script" />
+        <p style={{ ...small, marginTop: 32 }}>Prefer your own connection? <Link href={`/claude-connector#${CLAUDE_STUDIO_CONNECT_ANCHOR}`} style={link}>Use the Kineo Studio connector with OAuth</Link>.</p>
       </div>
       <Footer />
     </main>

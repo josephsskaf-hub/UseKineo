@@ -1,7 +1,6 @@
 'use client'
 
-import { CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
-import { CLAUDE_STUDIO_CONNECT_ANCHOR } from '@/lib/claudeConnect'
+import { CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 import { Adiciona, CopiaEndereco, PASSOS_ID, Troca, useAssistente } from './Assistente'
 
 const PASSOS = {
@@ -10,11 +9,7 @@ const PASSOS = {
     ['Sign in', 'Press Connect, sign in to Kineo and choose Allow.'],
     ['Ask', 'Say what the film is about and how long it is. Claude checks the credits with you, then sends the link when the film is ready.'],
   ],
-  chatgpt: [
-    ['Add Kineo AI', 'Open it in ChatGPT and add it. No Kineo account needed yet.'],
-    ['Ask', 'Say what the film is about. ChatGPT writes the narration and saves it to Kineo when you approve.'],
-    ['Press Generate', 'Open the link. Kineo shows the credits, and you start the film.'],
-  ],
+  chatgpt: CHATGPT_STUDIO_STEPS_EN,
 } as const
 
 export default function Passos() {
@@ -30,6 +25,6 @@ export default function Passos() {
         {i === 0 && assistente === 'claude' && <p className="cnx-reserva">Window empty? <CopiaEndereco /></p>}
       </li>)}
     </ol>
-    {assistente === 'chatgpt' && <p className="cnx-nota">Want ChatGPT to start the film itself? {CHATGPT_STUDIO_ACCESS_EN} <a href={'#' + CLAUDE_STUDIO_CONNECT_ANCHOR}>Set up Kineo Studio</a></p>}
+    {assistente === 'chatgpt' && <p className="cnx-nota">{CHATGPT_STUDIO_ACCESS_EN}</p>}
   </section>
 }
