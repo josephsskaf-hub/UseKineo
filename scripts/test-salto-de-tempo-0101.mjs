@@ -102,6 +102,13 @@ doisSaltos(true,true,'A farmer plants a rye seed.|The last seed went into the so
 doisSaltos(true,true,'A striped caterpillar eats a leaf.|It eats all morning.','A chrysalis hangs under the leaf.|A week later the branch is still.','A butterfly opens its wings.|Two weeks later the garden has a new visitor.')
 doisSaltos(false,false,'A rower ties a scarf to a gate.|On Friday she left a signal.','A cyclist unties the scarf.|On Sunday her brother found it.','The rower finds a new scarf on the gate.|She returned the next Friday.')
 doisSaltos(true,false,'A brown puppy sniffs a wooden sled.|Fern was too small to pull it.','The adult brown dog pulls the sled.|Three winters later Fern led the pack.','The grown dog sleeps beside the sled.|That night she dreamed of snow.')
+const lembranca=numerar([
+  'At dawn an elderly woman unlocks a toy shop.|Rose is opening the shop for the last time.',
+  'In the afternoon Rose winds a tin bird.|After lunch she finds her first toy.',
+  'Young Rose as a little girl catches the tin bird in the shop.|We see the day her father gave it to her.',
+])
+incluir(lembranca,marcas(true,true,false,true),2,true,2)
+caso(0,false,'A violinist begins a long note.|The concert starts.','The stage lights slowly fade as her bow moves.|She holds the same note.','Her bow reaches the end of the string.|The room falls silent.')
 
 const base=new Map([montagem,rota,som,estilo,regua].map(f=>[f,execFileSync('git',['show','58023b901:'+f],{encoding:'utf8',maxBuffer:5e6})]))
 const original=(f,t)=>base.get(f)??t
@@ -125,6 +132,8 @@ function sala(source){
       const fechar=this.iniciar(p)
       assert.equal(req.model,'gpt-6-luna')
       assert.equal(req.reasoning_effort,'none')
+      assert.ok(req.messages[0].content.includes('another time of day (dawn and then afternoon, evening and then night), another day, season or year'))
+      assert.ok(req.messages[0].content.includes('even if the light slowly fades or it gets louder or more crowded within the same minutes'))
       assert.equal(op.timeout,3000)
       assert.equal(op.maxRetries,0)
       assert.equal(alarme.ms,3000)
@@ -147,8 +156,8 @@ function sala(source){
 }
 
 const grupos=Object.groupBy(casos.filter(c=>c.resumo.quantos<2),c=>c.resumo.after)
-assert.equal(casos.filter(c=>c.resumo.quantos===2).length,6)
-assert.deepEqual(Object.values(grupos).map(g=>g.length),[20,8,8])
+assert.equal(casos.filter(c=>c.resumo.quantos===2).length,7)
+assert.deepEqual(Object.values(grupos).map(g=>g.length),[21,8,8])
 for(const i of [2,3])assert.equal(grupos[i].filter(c=>c.resumo.ages).length,4)
 const passa=sala()
 assert.equal(passa.api.SALTO_DE_TEMPO_0101,'internal')
@@ -178,7 +187,7 @@ async function provaLeitor(source){
     assert.equal(r.lido,true)
     assert.equal(r.after, [0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2][i])
     assert.equal(r.ages,i>=4)
-    assert.equal(r.quantos,i===0?0:i%4===3?2:1)
+    assert.equal(r.quantos,[0,1,1,2,1,1,2,2,1,2,1,2,1,1,2,2][i],JSON.stringify(d))
   }
   for(const [d,ms,op] of [[troca,3000],[troca,3000,'timeout'],[troca,10,'pendente'],[troca,10,'corte'],[troca,10,'recusa'],[{after:2,ages:true}],[{...troca,extra:1}],[{...troca,other_age_in_2:'false'}],[{...troca,jump_before_3:null}],[{}],[null]]){
     const r=await s.obter(partes,d,ms,op)
@@ -188,17 +197,19 @@ async function provaLeitor(source){
 await provaLeitor()
 for(const [de,para] of [["modo === 'internal' && casa","modo === 'internal'"],['if (comoCliente ||','if (false ||'],["modo === 'public'","false"],['ms >= 3000','ms > 3000'],['setTimeout(fechar, 3000)','setTimeout(fechar, 5000)'],['controle.signal.aborted || ',''],[' || a.message.refusal',''],
   ["raw.split(':').length !== campos.length + 1 || ",''],["typeof d?.[k] !== 'boolean'","false"],
-  ['part: i + 1','part: i'],['d.jump_before_2 && d.jump_before_3','d.jump_before_2 || d.jump_before_3'],
-  ['d.jump_before_2 || d.other_age_in_2','d.jump_before_2'],['d.jump_before_3 || d.other_age_in_3','d.jump_before_3'],
+  ['dawn and then afternoon','dawn'],['the light slowly fades','it gets darker'],
+  ['part: i + 1','part: i'],['corte2 && corte3','d.jump_before_2 && d.jump_before_3'],
+  ['d.jump_before_2 || d.other_age_in_2','d.jump_before_2'],[' || (d.other_age_in_3 && !d.other_age_in_2)',''],
+  [' && !d.other_age_in_2',''],['d.jump_before_3 || ',''],
   ['const ages = d.other_age_in_2 || d.other_age_in_3','const ages = d.other_age_in_2'],
   ["reasoning_effort: 'none'","reasoning_effort: 'low'"],['narration: falas[i]','narration: falas[0]']]){
   await assert.rejects(()=>provaLeitor(mutar(leitor,de,para)),{code:'ERR_ASSERTION'},de)
 }
-console.log('PASS 42 leituras simuladas, três modos, erro, atraso, leitura ainda em curso e mutantes')
+console.log('PASS',casos.length,'leituras simuladas, três modos, erro, atraso, leitura ainda em curso e mutantes')
 
-function provaMontagem(api){
+function provaMontagem(api,amostra=casos){
   const intervalos=['0-4','4-11','11-15']
-  for(const {input,resumo:expected} of casos){
+  for(const {input,resumo:expected} of amostra){
     const dados=JSON.parse(input)
     for(const p of dados)p.shot=p.shot.replace(', '+lugar,'').replace(/\.$/,'')
     const pistas=dados.map(p=>p.shot+', '+lugar)
@@ -217,13 +228,13 @@ function provaMontagem(api){
       if(expected.quantos===2){
         assert.equal(resultado,'tres')
         assert.ok(linhas[0].includes('film in THREE continuous shots, with hard cuts at 4 s and 11 s.'))
-        assert.ok(linhas[3].startsWith('11-15 s: hard cut, later: '))
+        assert.ok(linhas[3].startsWith('11-15 s: hard cut: '))
       }else{
         assert.equal(resultado,'duas')
         assert.ok(linhas[0].includes('film in TWO continuous shots, with exactly one hard cut at '+n+' s.'))
       }
-      assert.ok(linhas[expected.after].startsWith(intervalos[expected.after-1]+' s: hard cut, later: '))
-      assert.equal(nova.match(/hard cut, later:/g)?.length,expected.quantos)
+      assert.ok(linhas[expected.after].startsWith(intervalos[expected.after-1]+' s: hard cut: '))
+      assert.equal(nova.match(/hard cut:/g)?.length,expected.quantos)
       assert.equal((nova.match(/still the same shot/g)??[]).length,2-expected.quantos)
       assert.match(nova,/Within each shot, never cut or jump/)
       assert.match(nova,/stays where it lands until moved/)
@@ -246,7 +257,17 @@ function provaMontagem(api){
   }
 }
 provaMontagem(load(montagem))
-for(const [de,para] of [['salto?.lido ? salto.after','salto ? salto.after'],['i + 1 === depois','i === depois'],['cortes.push(m[1])','cortes.push(m[2])'],['salto?.quantos === 2','false'],['cortes[1]','cortes[0]'],['first frame of shot one only','first frame'],['same face traits and colouring','new face'],['Keep everyone else','Change everyone else'],['Change the light only if','Adjust the light when'],['stays where it lands until moved','is moved'],['i + 1 >= depois','i + 1 > depois'],['never cut or jump','jump'],['Keep the same location unless','Reset unless']]){
+// A leitura pode indicar a nova idade sem marcar o salto, ou repetir a idade da parte 2.
+for(const [dados,flags,after,quantos] of [
+  [lembranca,marcas(true,false,false,true),2,2],
+  [partes,marcas(true,false,true,true),2,1],
+  [tresEdades,marcas(false,true,true,true),2,2],
+]){
+  const resumo=await sala().obter(dados,flags)
+  assert.deepEqual([resumo.after,resumo.quantos,resumo.ages,resumo.lido],[after,quantos,true,true])
+  provaMontagem(load(montagem),[{input:JSON.stringify(dados),resumo}])
+}
+for(const [de,para] of [['hard cut: ','cut: '],['salto?.lido ? salto.after','salto ? salto.after'],['i + 1 === depois','i === depois'],['cortes.push(m[1])','cortes.push(m[2])'],['salto?.quantos === 2','false'],['cortes[1]','cortes[0]'],['first frame of shot one only','first frame'],['same face traits and colouring','new face'],['Keep everyone else','Change everyone else'],['Change the light only if','Adjust the light when'],['stays where it lands until moved','is moved'],['i + 1 >= depois','i + 1 > depois'],['never cut or jump','jump'],['Keep the same location unless','Reset unless']]){
   assert.throws(()=>provaMontagem(createOfflineLoader({source:mutar(montagem,de,para)})(montagem)),{code:'ERR_ASSERTION'},de)
 }
 console.log('PASS saltos na segunda e terceira partes, foto, identidade, luz e continuidade')
@@ -261,12 +282,12 @@ assert.equal(chamada.messages[1].content,casos[0].input)
 assert.equal(filme.recibo.tomada_0101,'duas')
 assert.deepEqual(JSON.parse(JSON.stringify(filme.recibo.salto)),{after:2,ages:true,quantos:1,ms:filme.recibo.salto.ms,lido:true})
 assert.match(enviada,/exactly one hard cut at 5 s\./)
-assert.match(enviada,/\n5-10 s: hard cut, later: The same child, now an eight-year-old boy/)
+assert.match(enviada,/\n5-10 s: hard cut: The same child, now an eight-year-old boy/)
 assert.match(enviada,/SOUND: only the natural sounds/)
 assert.doesNotMatch(enviada,/Keep the same appearance, proportions/)
-assert.doesNotMatch(enviada.split('hard cut, later:')[1],/baby|IMAGE_REF_0|opening image/i)
+assert.doesNotMatch(enviada.split('hard cut:')[1],/baby|IMAGE_REF_0|opening image/i)
 const estilizado=load(estilo).estiloNosPlanos0101(enviada,'Oil painting')
-assert.match(estilizado,/\n5-10 s: hard cut, later: Oil painting\./)
+assert.match(estilizado,/\n5-10 s: hard cut: Oil painting\./)
 const correcao=' CORRECTION FROM THE LAST TAKE: The child wears a yellow coat.'
 const corrigir=load('lib/cinematic/conferente0101.ts').aplicarCorrecao0101
 assert.equal(corrigir(enviada,correcao),enviada)
@@ -291,16 +312,16 @@ assert.equal(dois.chamadas.find(salto).messages[1].content,JSON.stringify(tresEd
 assert.equal(dois.recibo.tomada_0101,'tres')
 assert.deepEqual(JSON.parse(JSON.stringify(dois.recibo.salto)),{after:2,ages:true,quantos:2,ms:dois.recibo.salto.ms,lido:true})
 assert.match(final,/film in THREE continuous shots, with hard cuts at 5 s and 10 s\./)
-assert.match(final,/\n5-10 s: hard cut, later: The same child/)
-assert.match(final,/\n10-15 s: hard cut, later: The same drummer/)
+assert.match(final,/\n5-10 s: hard cut: The same child/)
+assert.match(final,/\n10-15 s: hard cut: The same drummer/)
 assert.doesNotMatch(final,/still the same shot|Keep the same appearance, proportions/)
 assert.match(final,/SOUND: only the natural sounds/)
-assert.equal(load(estilo).estiloNosPlanos0101(final,'Oil painting').match(/hard cut, later: Oil painting\./g)?.length,2)
+assert.equal(load(estilo).estiloNosPlanos0101(final,'Oil painting').match(/hard cut: Oil painting\./g)?.length,2)
 assert.equal(corrigir(final,correcao),final)
 const longo=final.replace('\n',' extra'.repeat(260)+'\n')
 assert.match(linhas(longo),/with two fingers/)
 assert.doesNotMatch(linhas(longo.replace('and 10 s.','and 11 s.')),/with two fingers/)
-assert.doesNotMatch(linhas(longo.replace('hard cut, later: ','')),/with two fingers/)
+assert.doesNotMatch(linhas(longo.replace('hard cut: ','')),/with two fingers/)
 if(salvar)writeFileSync(bancada+'/pedido-dois-saltos.txt',final+'\n')
 const continuo=await filmar(sem)
 comparar(continuo,antes,true)

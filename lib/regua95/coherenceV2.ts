@@ -159,7 +159,7 @@ function timedOmni15(scenes: CoherenceV2Scene[]): string[] | null {
     for (const row of rows.slice(1)) {
       const part = /^(\d{1,2})-(\d{1,2}) s: \S/.exec(row)
       if (!part || +part[1] !== end || +part[2] <= end) return null
-      if (cuts && /^\d+-\d+ s: hard cut, later: /.test(row)) {
+      if (cuts && /^\d+-\d+ s: hard cut: /.test(row)) {
         if (!end || end !== times.shift()) return null
       }
       end = +part[2]

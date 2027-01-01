@@ -265,7 +265,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     if (!acao) return fimDaTomada('acao_vazia')
     const saltoAqui = i + 1 === depois || (depois === 2 && salto?.quantos === 2 && i === 2)
     if (saltoAqui) cortes.push(m[1])
-    partes.push(m[1] + '-' + fim + ' s: ' + (saltoAqui ? 'hard cut, later: ' : i ? 'still the same shot, ' : '') + acao)
+    partes.push(m[1] + '-' + fim + ' s: ' + (saltoAqui ? 'hard cut: ' : i ? 'still the same shot, ' : '') + acao)
   }
   const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
   if (cortes.length) {
