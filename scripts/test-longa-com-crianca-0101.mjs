@@ -118,9 +118,10 @@ console.log('PASS curtas, cliente, como_cliente e longa sem menor byte a byte')
 
 // Compare também os pedidos na configuração desta revisão, sem sobrescrever as chaves.
 // A base ainda não pedia aparência para a longa adulta da casa.
-const post=sala(), postSemAparencia=sala(modoQuemChega0101('off')), postBase=sala(antesDaEspera)
+// Com a aparência própria aberta a todos, a igualdade se mede com ela fechada.
+const post=sala(), postFechado=sala(modoQuemChega0101('internal')), postSemAparencia=sala(modoQuemChega0101('off')), postBase=sala(modoQuemChega0101('internal',antesDaEspera))
 for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[adulto,semMenor],[adulto,{...semMenor,user:fora}],[{...adulto,como_cliente:true},semMenor]]){
-  const x=await (extra===semMenor && b===adulto ? postSemAparencia : post)(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
+  const x=await (extra===semMenor && b===adulto ? postSemAparencia : postFechado)(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
   assert.equal(x.meta?.historia?.ok,true,JSON.stringify(x.meta?.historia))
   assert.equal(bytes(x),bytes(y))
 }
