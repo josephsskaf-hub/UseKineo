@@ -35,7 +35,7 @@ export function lerEstilo0101(_texto: string, json: string): Leitura0101 {
 type Pedido = Record<string, unknown>
 export function permitido0101(b: Pedido, segundos: number, casa: boolean) {
   return estiloLigado0101(casa) && segundos >= 15 && segundos <= 60 &&
-    b.voice_mode !== 'characters' && !b.sem_estilo_0101 && !b.kids_cartoon && !b.cartoon_pair_frame &&
+    b.dry_run !== true && b.voice_mode !== 'characters' && !b.sem_estilo_0101 && !b.kids_cartoon && !b.cartoon_pair_frame &&
     !b.estrela && !b.characterId && !b.avatar && !b.avatar_image_url && !b.photo && !b.reference_image &&
     !b.series_parent_video_id && !b.series_text_parent && !b.series_parent && !b.film_complete_id
 }

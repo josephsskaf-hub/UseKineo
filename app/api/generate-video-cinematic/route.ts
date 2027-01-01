@@ -5213,7 +5213,7 @@ ${prompt}`) } catch { return null } })()
       explicitFilmLook,
       typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea, // 3D-ADULTO-2812 — só para o tom do 3D
     )
-    const estiloLido0101 = typeof lerEstiloDoFilme0101 !== 'undefined' && !qualidadeHerdada?.style && !herancaPersonagem0612 && !dupla2812 ? lerEstiloDoFilme0101?.fechar() : null
+    const estiloLido0101 = typeof lerEstiloDoFilme0101 !== 'undefined' && lerEstiloDoFilme0101 && !qualidadeHerdada?.style && !herancaPersonagem0612 && !dupla2812 ? lerEstiloDoFilme0101?.fechar() : null
     if (lineArt15 && seedanceShortFilm && estiloLido0101?.estilo_0101.venceu !== 'clique') Object.assign(styleAnchor, lineArt15.style)
     if (estiloLido0101?.estilo_0101.venceu === 'texto' || (estiloLido0101?.estilo_0101.venceu === 'clique' && explicitFilmLook)) {
       const l = estiloLido0101.leitura

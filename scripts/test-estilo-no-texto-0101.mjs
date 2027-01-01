@@ -364,7 +364,7 @@ if(partes.includes('juncao')){
   for(const nome of ['estilo_0101','leitura_ideia_3112','leitura_historia_3112','abertura_3112'])
     assert.equal(chamadas.filter(c=>c.name===nome).length,1,nome)
   const escrita=chamadas.filter(c=>c.name==='historia_3112'&&c.visual)
-  assert.equal(escrita.length,2) // dupla do escritor fiel
+  assert.equal(escrita.length,4) // quatro pedidos visuais compartilham a mesma leitura
   for(const c of escrita)assert.match(c.system,/Never put them in given, shots, place or narration/)
   const historiaLida=chamadas.find(c=>c.name==='leitura_historia_3112').texto
   const fala=[visual.l1,visual.l2,visual.l3].join(' ')

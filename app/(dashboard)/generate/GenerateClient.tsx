@@ -8755,6 +8755,7 @@ export default function GenerateClient({
           duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
           engine: writerEngine, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
+          ...(typeof estiloAtivo0101 !== 'undefined' && estiloAtivo0101 && { previa_estilo_0101: true }),
         }),
       }), 75_000)
       if (data?.narracaoPronta && telaFinal2812 && !staleIdea()) ideiaDoPlanoRef.current = ideia
@@ -9928,9 +9929,9 @@ export default function GenerateClient({
           // nascido ("narração curta": 38 pessoas em 7 dias, 10 nunca fizeram filme).
           body: JSON.stringify({
             topic: rawSource, language, ...inglesEscolhido2612, targetSeconds: duracaoPedida,
-            ...(typeof estiloAtivo0101 !== 'undefined' && estiloAtivo0101 && (kidsCartoonId || estrelaRef.current || avatarImageUrl || mode !== 'cinematic_ai' ? { sem_estilo_0101: true } : cliqueEstilo0101 ? { look_changed: true, look: filmLook } : {})),
             duration_options: duracoesDaNarracao2812(duracaoPedida),
             engine: writerEngine,
+            ...(typeof estiloAtivo0101 !== 'undefined' && estiloAtivo0101 && (kidsCartoonId || estrelaRef.current || avatarImageUrl || mode !== 'cinematic_ai' ? { sem_estilo_0101: true } : { previa_estilo_0101: true, ...(cliqueEstilo0101 ? { look_changed: true, look: filmLook } : {}) })),
             ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
@@ -9962,7 +9963,6 @@ export default function GenerateClient({
               ? { owner, attempt: generationAttemptRef.current, script: source, engine: planEngine(), seconds: duracaoPedida,
                   language, min: sgData.minWords, max: sgData.maxWords } : null
             structuredScriptRef.current = source
-            if (typeof setPreviaEstilo0101 === 'function' && sgData.estilo_0101) setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
             colado3012 = sgData.palavras3012 === true
             ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida,
               ...(colado3012 ? { palavras3012: true, postagem: sgData.postagem } : {}) } // KINEO-K4-SUJEITO-0111
@@ -9976,6 +9976,7 @@ export default function GenerateClient({
             // A base honesta a partir daqui e o roteiro que ela LE e ACEITA na
             // tela — o teto continua existindo, medido contra o texto certo.
             expandBaseRef.current = source
+            if (typeof setPreviaEstilo0101 === 'function' && sgData.estilo_0101) setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
             setPrompt(cleanScriptPreview(source))
           }
         } else {
@@ -16632,7 +16633,7 @@ export default function GenerateClient({
       naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
-    const studio = <StudioNaMoldura entry={entry} estiloTexto0101={estiloDisponivel0101} estiloCasal0101={estiloCasal0101} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+    const studio = <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle estiloTexto0101={estiloDisponivel0101} estiloCasal0101={estiloCasal0101} showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
     return <>
       {draft3112 ? <div style={{ display: 'contents' }} onInputCapture={e => {
