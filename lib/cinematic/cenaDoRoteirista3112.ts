@@ -48,7 +48,7 @@ function seguirAbertura(lugar: string) {
   const fim = new RegExp('(?<!\\S)' + trecho + '(?![\\p{L}\\d])', 'gu')
   return (plano: string) => plano
     .replace(fim, 'in the same place and the same light as the opening image')
-    .replace(/Main subject clearly visible in frame:[^.\n]*\.\s*/gu, '').trimEnd()
+    .replace(new RegExp('Main subject clearly visible in frame:' + FRASE_3112 + '*\\.\\s*', 'gu'), '').trimEnd()
 }
 
 type Cena = NonNullable<ReturnType<typeof pistasDoRoteirista3112>>
@@ -112,6 +112,8 @@ export function iniciarAbertura3112(c: Cena) {
   }
 }
 
+/** Uma frase inteira: ponto de número (5.5) e de tratamento (Dr.) não encerra. */
+const FRASE_3112 = String.raw`(?:\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)\.|[^.\n]|\.(?=\S))`
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
 /** Só reorganiza o texto já conferido para o motor. As pistas cruas não voltam ao pedido. */
@@ -121,7 +123,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
   if (!formato || linhas.length !== 3) return prompt
   const foto = cabeca.includes('The provided image is the first frame')
-  const ref = cabeca.match(/REFERENCES: [^\n]+?\.(?= |$)/)?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
+  const ref = cabeca.match(new RegExp('REFERENCES: ' + FRASE_3112 + '+\\.(?= |$)'))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
   const lugar = foto ? 'The provided image is the first frame. Keep its exact setting and light.'
     : 'Keep the same setting and light throughout: ' + cena.lugar + '.'
   if (!foto && !linhas.some(l => l.includes(cena.lugar))) return prompt
@@ -148,15 +150,15 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replaceAll('in the same place and the same light as the opening image', '')
       .replaceAll(cena.lugar, '')
       .replace(/ Keep the (?:face and outfit|exact character design) of (?:the (?:person|animal|character) in the first reference image|<IMAGE_REF_0>)\./g, '')
-      .replace(/(?:Photoreal|3D animated|Anime|Illustrated) film\. |Main subject clearly visible in frame:[^.\n]*\. ?/gu, '')
+      .replace(new RegExp('(?:Photoreal|3D animated|Anime|Illustrated) film\\. |Main subject clearly visible in frame:' + FRASE_3112 + '*\\. ?', 'gu'), '')
       .replace(/(?:Wide shot|Medium shot|Close-up)\. |Mid-gesture, hard cuts, no fades\./g, '')
-      .replace(/ Identity: [^.]+, exactly the same [^.]+ as in the opening image\./g, '')
+      .replace(new RegExp(' Identity: ' + FRASE_3112 + '+?, exactly the same ' + FRASE_3112 + '+? as in the opening image\\.', 'g'), '')
       .replace(/ The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\./g, '')
       .replace(/ no readable text, letters, numbers, labels or signage anywhere in the frame| Mouth closed, no speaking\.| Same characters where present\. Respect entrances and exits\./g, '')
       .replace(/ Final shot: finish the specified beat clearly\. Hold the result in focus with natural motion to the last frame\. No added ending\./g, '')
       .replace(/,?\s+\./g, '.').trim()
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
-    if (ref) acao = acao.replace(/Identity: ([^.]+)\. /g, (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+    if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return prompt
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }

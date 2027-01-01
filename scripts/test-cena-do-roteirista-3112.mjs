@@ -239,6 +239,11 @@ function provaTomada(h) {
     const chega=mudar([cabeca+' Every hard cut advances the action.'.repeat(24),...planos.slice(0,2),planos[2].replace('Photoreal film. ','Photoreal film. An old rusty robot walks in. ')].join('\n'))
     assert.match(chega,/There is only ONE main character in the film\./)
     assert.equal(mudar(antes.replace('10-15','10-14')),antes.replace('10-15','10-14'))
+    // Ponto de número e de tratamento não encerra a frase do sujeito.
+    const sujeito='Main subject clearly visible in frame: a 5.5-foot robot from Dr. Bolt. '
+    const comPonto=mudar(antes.replaceAll('Photoreal film. ','Photoreal film. '+sujeito))
+    assert.equal(comPonto,novo)
+    if(foto) assert.equal(cena.fotoManda(sujeito+pistas(robo)[1]),cena.fotoManda(pistas(robo)[1]))
   }
 }
 const mutacoesTomada=[
@@ -247,7 +252,8 @@ const mutacoesTomada=[
   ['nothing appears twice','things return'],['never cuts and never jumps','moves'],['everyone stays','everyone leaves'],
   ['Keep absent characters off screen','Keep the cast'],['No dialogue, on-screen text','No dialogue'],
   ['const lugar = foto ?', 'const lugar = false ?'],[".replaceAll(cena.lugar, '')",''],
-  ['nucleo && !outro && palavras','nucleo && palavras'],['+m[1] !== fim','false'],['fim === 15','true']
+  ['nucleo && !outro && palavras','nucleo && palavras'],['+m[1] !== fim','false'],['fim === 15','true'],
+  ['|\\.(?=\\S)',''],['(?:Dr|Mr','(?:Xr|Mr']
 ]
 provaTomada(autorAtual)
 for(const [de,para] of mutacoesTomada){
