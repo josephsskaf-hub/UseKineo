@@ -26,7 +26,7 @@ const ASSINATURA_S = 3600
 function planos(intent: FilmCompleteIntent) {
   const m = intent.metadata
   const scenes = m.preview_scenes
-  if (m.paid_session_id || m.preview_version !== CONTINUACAO_VERSION || typeof m.dispatch_prompt !== 'string' ||
+  if (m.paid_session_id || (m.preview_version !== CONTINUACAO_VERSION && m.surface !== 'second_film') || typeof m.dispatch_prompt !== 'string' ||
       !Array.isArray(scenes) || scenes.length !== CENAS_NOVAS) return null
   const script = m.dispatch_prompt
   const shots = scriptVisualMarkers(script).slice(-CENAS_NOVAS)
@@ -106,6 +106,26 @@ async function produzir(db: SupabaseClient, userId: string, folder: string, shot
   // Count accepted or ambiguous submissions even when no picture can be shown.
   const usd = pedidos.reduce((sum, f) => sum + (f ? estimativaMilUsd[f] : 0), 0) / 1000
   return { fontes, usd }
+}
+
+export async function secondScene(db: SupabaseClient, intent: FilmCompleteIntent) {
+  if (FOTOS_DA_PORTA_2912 !== 'on' || intent.metadata.surface !== 'second_film') return null
+  const shot = planos(intent)?.[0]
+  if (!shot) return null
+  const { userId, id } = intent
+  const key = uuidFrom('second:photo:' + userId)
+  const folder = 'film-door/second/' + id
+  const bucket = await db.storage.getBucket(QUARANTINE_BUCKET)
+  if (bucket.error || bucket.data?.public !== false) return null
+  const slot = await reservar(db, userId, id, key)
+  if (!slot) return null
+  if (slot === 'busy') {
+    const saved = await db.from('events').select('metadata').eq('id', key).eq('name', SET).eq('user_id', userId).maybeSingle()
+    if (saved.error || saved.data?.metadata?.source_video_id !== id) return null
+  } else {
+    await produzir(db, userId, folder, [shot], null)
+  }
+  return (await lerFotos(db, folder, false)).photos[0]
 }
 
 export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: string, readOnly: boolean, sample?: string[]): Promise<Fotos> {

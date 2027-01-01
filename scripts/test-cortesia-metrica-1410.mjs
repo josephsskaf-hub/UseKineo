@@ -143,14 +143,20 @@ async function problems(over = {}) {
     if (ev?.metadata?.trial_closed_from !== st) p.push(`(1) evento admin_courtesy_granted sem trial_closed_from='${st}'`)
     if (base.row.trial_status !== st) p.push(`(1) a base já fechava o teste? (${base.row.trial_status}) — o guardião não mede o defeito`)
   }
-  // status que NÃO é teste aberto: tudo igual à base, byte a byte (linha, evento, escritas)
+  // A intenção precede todas as escritas antigas e desloca o id sequencial do evento no banco de teste.
   for (const st of [null, 'downgraded', 'converted', 'region_paid_only', 'card_required', 'courtesy']) {
     const cur = await runGrant('cur', over, baseProfile({ trial_status: st }))
     const base = await runGrant('base', over, baseProfile({ trial_status: st }))
     if (J(cur.row) !== J(base.row)) p.push(`(1) status '${st}': perfil final difere da base`)
-    if (J(cur.ev) !== J(base.ev)) p.push(`(1) status '${st}': evento difere da base`)
-    const w = (x) => J(x.db.log.filter((l) => l.op !== 'select'))
-    if (w(cur) !== w(base)) p.push(`(1) status '${st}': escritas diferem da base`)
+    const [intent, ...events] = cur.ev
+    if (intent?.name !== 'admin_credit_adjustment_intent' || intent.user_id !== UID ||
+        intent.metadata.reason !== GRANT_INPUT.reason || intent.metadata.amount !== GRANT_INPUT.credits) p.push('intenção de cortesia ausente ou diferente')
+    const payloads = rows => J(rows.map(({ id, ...event }) => event))
+    if (payloads(events) !== payloads(base.ev)) p.push(`(1) status '${st}': evento difere da base`)
+    const w = (x) => x.db.log.filter((l) => l.op !== 'select')
+    const [first, ...writes] = w(cur)
+    if (first?.t !== 'events' || first.op !== 'insert' || JSON.parse(first.v).name !== 'admin_credit_adjustment_intent') p.push('intenção fora de ordem')
+    if (J(writes) !== J(w(base))) p.push(`(1) status '${st}': escritas diferem da base`)
   }
   // corrida: o status do teste muda entre a leitura e a escrita → nada é dado (CAS no status)
   {
@@ -263,6 +269,7 @@ const trocar = (rel, de, para) => {
 }
 const MUTANTES = [
   ['concessão não fecha o teste', () => trocar(FILES.store, '  if (trialClose) patch.trial_status = trialClose\n', '')],
+  ['intenção sem motivo', () => trocar(FILES.store, 'metadata: { reason, amount,', 'metadata: { amount,')],
   ['cron ignora a cortesia (volta a carimbar converted)', () => trocar(FILES.rt, '        courtesy = Array.isArray(grants) && grants.length > 0\n', '        courtesy = false\n')],
   ['concessão fecha QUALQUER status', () => trocar(FILES.courtesy, "return typeof current === 'string' && (COURTESY_CLOSES_TRIAL_FROM as readonly string[]).includes(current) ? COURTESY_TRIAL_STATUS : null", 'return COURTESY_TRIAL_STATUS')],
   ['cron consulta cortesia até de quem tem has_paid', () => trocar(FILES.rt, '      if (paying && row.has_paid !== true) {\n', '      if (paying) {\n')],

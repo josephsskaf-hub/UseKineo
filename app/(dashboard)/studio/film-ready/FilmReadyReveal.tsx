@@ -21,11 +21,15 @@ import { trackEvent, trackClosedEvent } from '@/lib/analytics'
 import { createCrossTabResultVideoEmitter, createResultVideoValueSampler } from '@/lib/growth/resultVideoValueSample'
 import { PremiereResult } from '@/components/premiere/Premiere'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import SecondFilm from '@/components/growth/SecondFilm0101'
+import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import FilmDeliveryPlanOffer from '@/components/premiere/FilmDeliveryPlanOffer'
 import { filmReadyEventMeta } from '@/lib/growth/filmeProntoAviso0912'
 import type { OfertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
 
 export interface FilmeDaRevelacao {
+  second?: boolean
+  suggestion?: string
   id: string
   url: string
   poster: string | null
@@ -120,7 +124,11 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
   // O servidor validou a volta do checkout deste filme. Uma produção em
   // outra aba não deve tirar da pessoa a opção de concluir a compra.
   const retomada = !!retryOwner && retryOwner === actor
-  const mostrar = useMensagem(retomada ? 'dinheiro' : 'completo', !!film && (!retryOwner || retomada))
+  // Resolve the native bridge after hydration, before choosing either offer.
+  const [native, setNative] = useState<boolean | null>(null)
+  useEffect(() => { setNative(nativeFilmApp()) }, [])
+  const mostrar = useMensagem(retomada ? 'dinheiro' : 'completo', !!film && (!retryOwner || retomada)) &&
+    (!film?.second || native !== null)
   if (!film) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-10" data-film-ready-reveal="missing">
@@ -136,6 +144,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
     )
   }
 
+  const second = film.second && native === false
   return (
     <main ref={reveal} className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10" data-film-ready-reveal="ok">
       <PremiereResult
@@ -148,7 +157,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
         downloadLabel={labels.download} shareLabel={labels.share}
         premiereLabel={labels.premiere} copiedLabel={labels.copied}
         downloadHref={film.url} quietDownload={!retryOwner && (oferta === 'full_version' || oferta === 'next_film')}
-        next={retryOwner || !mostrar || oferta !== 'none' ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
+        next={retryOwner || !mostrar || second || oferta !== 'none' ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
       >
         {!mostrar ? null : retryOwner ? (
           <div className="film-retry">
@@ -157,13 +166,18 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
               campaign={campaign ?? null} language={language} impression={impression} placement="checkout_return"
               confirmPlan />
           </div>
+        ) : second ? (
+          <SecondFilm actor={actor} video={film.id} language={language} suggestion={film.suggestion || `What happens next in “${film.title}”?`}>
+            {oferta === 'full_version' ? link => <FilmReadyFullVersionUpsell
+              videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} differentFilm={link} /> : undefined}
+          </SecondFilm>
         ) : oferta === 'full_version' ? (
           <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
-      {mostrar && !retryOwner && film.settings && <EmailDirections key={film.id} film={film} />}
+      {mostrar && !retryOwner && !second && film.settings && <EmailDirections key={film.id} film={film} />}
       <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>
         <a href="/library" style={{ color: 'var(--muted2)' }}>{labels.films}</a>

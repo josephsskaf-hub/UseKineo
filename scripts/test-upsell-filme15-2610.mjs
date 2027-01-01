@@ -66,13 +66,13 @@ async function paymentChecks(overrides) {
     s => { s.metadata.film_complete_source_video_id = OTHER },
   ]) {
     const invalid = structuredClone(session); rewrite(invalid)
-    try { await ctx.service.settleFilmComplete(ctx.db, invalid, 'https://www.usekineo.com', ctx.now) } catch (e) { assert.match(e.message, /intent_mismatch/) }
+    try { await ctx.service.settleFilmComplete(ctx.db, invalid, 'https://www.usekineo.com', ctx.now, ctx.io) } catch (e) { assert.match(e.message, /intent_mismatch/) }
     assert.equal(ctx.requests.length, 0, 'invalid payment never starts a paid request')
     assert.equal(ctx.tables.events.find(row => row.id === intent.id).metadata.paid_session_id, null)
   }
   ctx.pay()
-  await ctx.service.settleFilmComplete(ctx.db, session, 'https://www.usekineo.com', ctx.now)
-  await ctx.service.settleFilmComplete(ctx.db, session, 'https://www.usekineo.com', ctx.now)
+  await ctx.service.settleFilmComplete(ctx.db, session, 'https://www.usekineo.com', ctx.now, ctx.io)
+  await ctx.service.settleFilmComplete(ctx.db, session, 'https://www.usekineo.com', ctx.now, ctx.io)
   assert.equal(completeRequests(ctx).length, 1, 'duplicate webhook creates one generation')
   assert.equal(ctx.disposed, 1, 'minted session is disposed')
 }
@@ -168,8 +168,8 @@ await retireChecks()
   row.metadata.launch_at = null; row.metadata.paid_at = new Date(ctx.now + 60_000).toISOString()
   assert.equal((await ctx.service.retryPaidFilmCompleteIntents(ctx.db, 'https://www.usekineo.com', ctx.now, launch)).scheduled, 0, 'future payment timestamp does not arm retry')
   row.metadata.paid_at = new Date(ctx.now - 49 * 60 * 60_000).toISOString()
-  assert.equal((await ctx.service.retryPaidFilmCompleteIntents(ctx.db, 'https://www.usekineo.com', ctx.now, launch)).scheduled, 0, 'old cohort is outside rescue window')
-  assert.equal(calls.length, 0)
+  assert.equal((await ctx.service.retryPaidFilmCompleteIntents(ctx.db, 'https://www.usekineo.com', ctx.now, launch)).scheduled, 1, 'old paid orders are still reconciled')
+  assert.equal(calls.pop().id, intent.id)
   row.metadata.paid_at = new Date(ctx.now - 60_000).toISOString()
   ctx.beforeUpdate = () => { row.metadata.dispatch_prompt = 'new concurrently frozen screenplay'; row.metadata.launch_at = new Date(ctx.now).toISOString() }
   assert.equal((await ctx.service.retryPaidFilmCompleteIntents(ctx.db, 'https://www.usekineo.com', ctx.now, launch)).scheduled, 0, 'lost retry CAS never dispatches stale snapshot')

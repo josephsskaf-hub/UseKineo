@@ -12,6 +12,9 @@ import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { secondEligible, secondEnabled } from '@/lib/growth/segundoFilme0101'
+import { regraGravada } from '@/lib/credits/regraDaConta2701'
+import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { createClient } from '@/lib/supabase/server'
 import { videoIdValido, emailFilmeOrigemValida } from '@/lib/growth/emailFilmePronto'
@@ -47,7 +50,7 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
       supabase.from('videos')
         .select('id, video_url, thumbnail_url, title, topic, status, quality_mode, duration, render_id')
         .eq('id', videoId).eq('user_id', user.id).maybeSingle(),
-      supabase.from('profiles').select('has_paid, plan').eq('id', user.id).maybeSingle(),
+      supabase.from('profiles').select('has_paid, plan, video_credits, credit_rule').eq('id', user.id).maybeSingle(),
     ])
     const row = v as { render_id?: string; id: string; video_url: string | null; thumbnail_url: string | null; title: string | null; topic: string | null; status: string | null; quality_mode: string | null; duration: number | null } | null
     if (row && row.status === 'completed' && typeof row.video_url === 'string' && row.video_url.startsWith('https://')) {
@@ -58,12 +61,23 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
         const settings = await settingsForRender(user.id, row.render_id)
         if (settings?.voiceMode === 'characters') film.settings = settings
       }
-      const perfil = p as { has_paid?: unknown; plan?: unknown } | null
+      const perfil = p as { has_paid?: unknown; plan?: unknown; video_credits?: unknown; credit_rule?: unknown } | null
       if (retry && perfil?.plan === 'free' && perfil.has_paid === false &&
           sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers()))) {
         retryOwner = user.id
       }
       oferta = ofertaDaRevelacao({ plan: perfil?.plan, hasPaid: perfil?.has_paid, quality: row.quality_mode, seconds: row.duration, delivered: true })
+      const rule = regraGravada(perfil?.credit_rule)
+      if (rule && !retry && secondEnabled(contaDaCasaExata(user.email)) && secondEligible(perfil?.plan, perfil?.has_paid, perfil?.video_credits, true, false, rule)) {
+        film.second = true
+        try {
+          const { filmCompleteAdmin } = await import('@/lib/filmComplete/server')
+          const saved = await filmCompleteAdmin()?.from('events').select('metadata,created_at')
+            .eq('name', EPISODIO_ESCRITO_EVENT).eq('session_id', row.id).eq('user_id', user.id)
+            .order('created_at', { ascending: false }).limit(1).maybeSingle()
+          if (saved?.data && memoriaAindaVale(saved.data.created_at, Date.now())) film.suggestion = lerGravado(saved.data.metadata)?.title
+        } catch { /* The title still provides a starting point. */ }
+      }
     }
   }
 

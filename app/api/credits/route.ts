@@ -15,8 +15,9 @@ import { OFFER_290_ENABLED } from '@/lib/flags'
 import { REVERSE_TRIAL_ENABLED, isTrialActive, trialUiState, type TrialUiState } from '@/lib/reverseTrial'
 // KINEO-E4-SAIDA-B-2026-09-29 — recarga semanal da cota nova (1 Seedance 1.5 de 15 s/semana, só país rico).
 import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { secondEnabled } from '@/lib/growth/segundoFilme0101'
 import { grantFreeWeeklyFilm } from '@/lib/freeWeeklyFilmGrant'
-import { paisDoRequest } from '@/lib/freeFilmPolicy'
+import { filmeGratisPermitido, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { writeServerEvent } from '@/lib/serverEvents'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
 // Rota SO-GET no Next 14.2: sem POST no modulo, o store nasce com
@@ -261,6 +262,11 @@ export async function GET(req: Request) {
     // #404 — surface the plan + per-engine flags so the generator can show the
     // right engine card unlocked: Starter→Fast, Creator→Seedance, Studio→Kling.
     const planVal = (data?.plan ?? 'free') as string
+    const secondFilm = secondEnabled(contaDaCasaExata(user.email)) && planVal === 'free' && entitlementsResolved && !hasPaid
+    const deviceFilm = secondFilm && filmsDelivered === 0 && filmeGratisPermitido(paisDoRequest(req.headers))
+      ? await import('@/lib/kling4GratisTravaServer').then(({ deviceFilmSignal }) =>
+          deviceFilmSignal(createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!), user.id, user.email)
+        ).catch(() => undefined) : undefined
     const isStarter = planVal === 'starter' || planVal === 'starter_trial'
     const isCreator = planVal === 'basic' || planVal === 'basic_trial'
     const isStudio = planVal === 'pro' || planVal === 'pro_trial' || planVal === 'business' // KINEO-BUSINESS-84-2026-10-09: Business abre o que o Studio abre
@@ -284,6 +290,7 @@ export async function GET(req: Request) {
       // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — filmes ENTREGUES (status
       // completed). `null` = leitura falhou; o cliente esconde a oferta.
       filmsDelivered,
+      secondFilm, deviceFilm,
       // KINEO-REVERSE-TRIAL-P1-2026-08-06 — cadeado Studio na UI do generate.
       trialActive,
       trialEndsAt,

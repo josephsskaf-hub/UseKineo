@@ -84,7 +84,24 @@ async function provar(troca) {
   assert.deepEqual({ ...(await get('acao=ampliar&request_id=' + ID)).body }, { status: 'COMPLETED', video_url: FAL, motor_s: 41.5 })
   w.estado = { status: 'IN_PROGRESS' }; assert.equal((await get('acao=foto&request_id=' + ID)).body.video_url, null)
   w.estado = { status: 'COMPLETED' }; w.erro = new Error('content_policy'); assert.equal((await get('acao=foto&request_id=' + ID)).body.status, 'failed')
-  for (const s of ['acao=x&request_id=' + ID, 'acao=foto&request_id=../../x', 'acao=foto']) assert.equal((await get(s)).status, 400)
+  // Ampliadores candidatos: conta e teto próprios, e o resultado é lido no modelo certo.
+  const B = 'fal-ai/bytedance-upscaler/upscale/video', F = 'fal-ai/flashvsr/upscale/video'
+  for (const [ampliador, modelo, extra, usd] of [
+    ['bytedance_fast', B, { target_resolution: '1080p', target_fps: 24, enhancement_preset: 'aigc', enhancement_tier: 'fast' }, 0.11],
+    ['bytedance_pro', B, { target_resolution: '1080p', target_fps: 24, enhancement_preset: 'aigc', enhancement_tier: 'pro' }, 1.09],
+    ['flashvsr_3x', F, { upscale_factor: 3, acceleration: 'full', preserve_audio: true }, 0.38]]) {
+    ({ w, post } = mundo(troca)); r = await post({ acao: 'nitidez', video_url: FAL, ampliador })
+    assert.equal(r.status, 200)
+    assert.deepEqual(w.envios, [[modelo, { ...extra, video_url: FAL }]])
+    assert.deepEqual([w.gravadas[0].name, w.gravadas[0].metadata.custo_usd, w.gravadas[0].metadata.ampliador], ['oficina_nitidez_0101', usd, ampliador])
+    assert.ok(w.filtros.some(([k, v]) => k === 'name' && v === 'oficina_nitidez_0101'))
+  }
+  ({ w, post, get } = mundo(troca)); w.linhas = [{ metadata: { custo_usd: 2.9 } }]
+  assert.equal((await post({ acao: 'nitidez', video_url: FAL, ampliador: 'bytedance' })).status, 429)
+  for (const ruim of [{ ampliador: 'outro' }, { ampliador: '__proto__' }, { video_url: 'https://evil.example/v.mp4' }, { resolution: '720p' }])
+    assert.equal((await post({ acao: 'nitidez', video_url: FAL, ampliador: 'bytedance', ...ruim })).status, 400)
+  assert.equal((await get('acao=nitidez&ampliador=flashvsr_2x&request_id=' + ID)).body.status, 'COMPLETED')
+  for (const s of ['acao=nitidez&request_id=' + ID, 'acao=nitidez&ampliador=x&request_id=' + ID, 'acao=x&request_id=' + ID, 'acao=foto&request_id=../../x', 'acao=foto']) assert.equal((await get(s)).status, 400)
 }
 await provar()
 const fonte = readFileSync(new URL('../' + R, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
@@ -92,7 +109,8 @@ const mutantes = [
   ["isAdminEmail(user.email) ? { id: user.id } : nao('forbidden', 403)", '({ id: user.id })'],
   ["|| !midias.every(daCasa)", ''],
   ["u.hostname.endsWith('.fal.media')", "u.hostname.includes('fal.media')"],
-  ["if (gasto > TETO_24H_USD)", 'if (false)'],
+  ["if (gasto > teto)", 'if (false)'],
+  ["const TETO_NITIDEZ_USD = 3", 'const TETO_NITIDEZ_USD = 4'],
   ['const TETO_24H_USD = 15', 'const TETO_24H_USD = 16'],
   ["&& x.metadata.custo_usd >= 0", ''],
   [".eq('user_id', quem.id)", ''],

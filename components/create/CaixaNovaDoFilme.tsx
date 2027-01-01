@@ -121,7 +121,7 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
 export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, reference }: { reference?: FilmReference; c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
   const t = useUiCopy()
   const advanced = useFilmAdvanced(c)
-  const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
+  const standardOffer = !c.deviceFilm && c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const exemplos = CREATE_EXAMPLES.film
   const [ativo, setAtivo] = useState<ExemploDaCaixa | null>(null)
   const [editedReference, setEditedReference] = useState<FilmReference>()
@@ -212,7 +212,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, ref
     {IDEIAS_DE_UM_TOQUE.map((i, n) => <button key={i.id} type="button" className="cx-ideia" aria-pressed={c.texto === i.ideia.slice(0, FILM_IDEA_MAX_CHARS)} data-cx-ideia={i.id} onClick={() => usarIdeia(i, n + 1)}>{i.titulo}</button>)}
   </div> : null
   // Só quando o próprio texto pede mais que 15 s; se o servidor negou o grátis, o alerta dele (c.aviso) já explica.
-  const avisoGratis = modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso
+  const avisoGratis = !c.deviceFilm && modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso
     ? <p className="cx-gratis-aviso" role="status" data-cx-gratis-aviso="">This idea asks for a longer film, so it uses credits. Your free film is 15 s.</p> : null
 
   return <main className={siteNovoActive ? 'recreate create-shell cx-tela edition-palette site-film-edition' : 'recreate create-shell cx-tela'} data-create-shell="film" data-caixa-nova-tela="">
@@ -232,7 +232,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, ref
           chipsRecolhidos={modoGratis ? { rotulo: t('Advanced options'), aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
           ideias={<>{ideias}{avisoGratis}{c.dica ? <p className="cx-gratis-aviso" role="status">{c.dica}</p> : null}</>}
           depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : t('Voiced, scored and captioned automatically')}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
-          gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
+          gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.deviceFilm || c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : <>{c.temFilmeGratis && <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{filmReadyPermission.option}</>}
           exemplos={exemplos} exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}

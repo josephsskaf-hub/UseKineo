@@ -14,9 +14,9 @@ import { precoDaVolta2512, voltaDosPlanosCopy } from '@/lib/growth/voltaDosPlano
 import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { useSameFilmQuote } from './useSameFilmQuote'
 
-type Props = { actor: string; videoId: string; intentId: string; language: MenuLanguage }
+type Props = { actor: string; videoId: string; intentId: string; language: MenuLanguage; second?: boolean }
 
-export default function FilmPlanComparison({ actor, videoId, intentId, language }: Props) {
+export default function FilmPlanComparison({ actor, videoId, intentId, language, second }: Props) {
   const quote = useSameFilmQuote(actor)
   const paypal = usePayPalScreen()
   const regra = useRegraDaCompra()
@@ -27,7 +27,8 @@ export default function FilmPlanComparison({ actor, videoId, intentId, language 
   const labels = voltaDosPlanosCopy(language)
   const { currency, region } = quote
   const discount = quote.confirmed && quote.remaining() > 0 ? quote.percentOff : 0
-  const detail = { source_video_id: videoId, video_id: videoId, door: true, after_checkout: true, photo_count: 0 }
+  const detail = { source_video_id: videoId, video_id: videoId, door: true, after_checkout: true, photo_count: 0,
+    ...(second ? { origin: 'second_film', film_complete_id: intentId } : {}) }
   useEffect(() => {
     const pending = takeFilmReturn(intentId)
     if (!pending) return
