@@ -167,7 +167,7 @@ export function quemSemEstilo(quem: string): string {
   return q === quem ? quem : q.replace(/[\s,;]+$/u, '').replace(/([^.])$/u, '$1.')
 }
 export const PREFIXO_DA_FALA = 'This shot shows only this moment: '
-export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoes: { objetoConcreto?: boolean; relato?: RelatoDaMetade } = {}): string {
+export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoes: { objetoConcreto?: boolean; relato?: RelatoDaMetade; lugarAutor?: string } = {}): string {
   const p = norm(promptDaCena)
   const meio = /^[^.]{2,60}\./.exec(p)?.[0] ?? ''
   const lugar = /Setting: [^.]*?(?:\([^)]*\))?\./.exec(p)?.[0] ?? ''
@@ -197,6 +197,22 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
     // "a real person filmed in photorealistic live action, …"), que repete o meio do plano; no plano com descrição ela sai (o resto da ficha fica)
     const quemA1 = quemSemEstilo(quem)
     const montarA1 = (acaoA1: string) => norm([meio, opcionais.luz, periodo, opcionais.origem, quemA1, opcionais.lugar, acaoA1].join(' ') + opcionais.epocaFrase + cauda)
+    if (opcoes.lugarAutor && secao.descricao && cp1911(montarA1(acaoCheia)) > PLANO_DA_FALA_TETO) {
+      // A reserva tem limite por plano. A ação vem antes das instruções redundantes.
+      const descricao = norm(secao.descricao).replace(/[\s.!?…]+$/u, '')
+      const sufixo = ' ' + norm(opcoes.lugarAutor)
+      const acao = descricao.endsWith(sufixo) ? descricao.slice(0, -sufixo.length).replace(/,$/, '') : descricao
+      const semLugar = montarA1(fecha(acao))
+      if (cp1911(semLugar) <= PLANO_DA_FALA_TETO) return semLugar
+      const protecao = cauda.includes('no readable text') ? 'no readable text, letters, numbers, labels or signage anywhere in the frame.' : ''
+      const boca = cauda.includes('Mouth closed, no speaking.') ? 'Mouth closed, no speaking.' : ''
+      const montar = (a: string) => norm([meio, periodo, quemA1, a, protecao, boca].join(' '))
+      const espaco = PLANO_DA_FALA_TETO - cp1911(montar('')) - 1
+      const trecho = cortaInteiro(acao, espaco - 1)
+      if (trecho) return montar(fecha(trecho))
+      if (espaco >= 40) return montar(acaoDaSecao(null, fala, '', espaco))
+      return norm([meio, fecha(acao), protecao, boca].join(' '))
+    }
     for (const k of ['luz', 'epocaFrase', 'lugar', 'origem'] as const) { if (cp1911(montarA1(acaoCheia)) <= PLANO_DA_FALA_TETO) break; opcionais = { ...opcionais, [k]: '' } }
     if (opcoes.relato) { opcoes.relato.espaco = Math.max(40, PLANO_DA_FALA_TETO - cp1911(norm([meio, periodo, quemA1].join(' ') + cauda)) - 1) - 2; opcoes.relato.caiuNaFala = false } // [ensaio A2 19/11]
     if (cp1911(montarA1(acaoCheia)) <= PLANO_DA_FALA_TETO) return montarA1(acaoCheia)
