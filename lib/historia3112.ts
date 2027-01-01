@@ -1,6 +1,7 @@
 import { falasRotuladas2512 } from './escritorDoFilme2512'
 import { ideiaEmLista2512 } from './roteiroTresPartes2512'
 import { maxWordsForShortFilm } from './durationByEngine'
+import { decidirRomanceAdulto } from './cinematic/romanceGuard'
 import { contarLetras3112 } from './roteiroPorLetras3112'
 import { LANGUAGE_NAMES, narrationWordCount, detectNarrationLanguage, type NarrationLanguage } from './textLanguage'
 import { lerLingua2612 } from './linguaDoTexto2612'
@@ -14,7 +15,7 @@ import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
 import { looksLikeModelRefusal } from './modelRefusal'
 
-export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'internal'
+export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 
 const sistema = `You write the narration of a 15-second film told in three shots, one spoken line over each shot.
 Fill the fields in this order.
@@ -238,6 +239,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if ((!menor && relato.menor_saida) || (menor && (!seguroComMenor(script, lingua) || !seguroComMenor(ideia, lingua)))) return fim('menor')
       if ([...linhas, ...acoes, d.place.trim(), ...cenas, script].some(looksLikeModelRefusal)) return fim('recusa')
       if (decideSexualContentRefusal(script).refuse) return fim('sexual')
+      // Um beijo que a pessoa não pediu põe um casal em todas as cenas do filme.
+      if (decidirRomanceAdulto(script).ativo && !decidirRomanceAdulto(ideia).ativo) return fim('romance')
       if (figuraNoDialogo2511('', script) || travaDeUmPersonagem2412(script)) return fim('figura')
       if (idioma(fala, lingua) !== lingua || linhas.some(t => {
         const l = idioma(t, lingua)
