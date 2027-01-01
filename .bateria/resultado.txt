@@ -1,0 +1,49 @@
+execucao 53127369457 · tipos success · montagem success
+
+## RESUMO
+total 52 · verdes 26 · novos 0 · vermelhos nos dois 26 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-emails-regiao-1310.mjs
+test-regiao-paga-1011.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-c4-0612.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-resgate-cupom-rico-0111.mts
+test-admin-painel-2312.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-vs-rivais-0311.mjs
+test-ads-moldura-1311.cjs
+test-cartoon-semente-2811.mjs
+test-pais-na-visita-0312.mjs
+test-saida-regiao-2026-10-07.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-ads-parede-2026-10-06.mjs
+test-cartoon-tela-0411.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-pais-sem-gratis-1310.mjs
+test-gemini-15s-publico-0212.mjs
+test-clipes-tres-2026-10-06.mjs
+test-regiao-filme-199-1011.mjs
+test-texto-entrada-filme-0312.mjs
+test-estorno-narracao-1310.mjs
+test-geo-rodada2-2026-10-08.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-paga-1011.mjs
+   FAIL lib/freeFilmPolicy.ts idêntico à main
+test-pais-na-visita-0312.mjs
+   ✗ SQL: as duas cópias = PAISES_FILME_GRATIS
+test-regiao-filme-199-1011.mjs
+   FAIL lib/freeFilmPolicy.ts idêntico à main
+
+## AUSENTES
+nenhum
