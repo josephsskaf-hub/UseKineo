@@ -65,7 +65,7 @@ async function preparar(ctx: Contexto, anteriores: Map<string, Voto>) {
   return { ids, lidos: new Map(recentes.map(f => [f.id, f])) }
 }
 
-const publico = ({ id, origem, pedido, duracao }: Filme): Filme => ({ id, origem, pedido, duracao })
+const publico = ({ id, origem, tipo, pedido, duracao }: Filme): Filme => ({ id, origem, tipo, pedido, duracao })
 
 async function buscar(db: SupabaseClient, ids: string[], lidos: Map<string, Candidato>) {
   const faltam = ids.filter(id => !lidos.has(id))
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
     if (b.lista !== ctx.lista || !(await lerLista(ctx))?.includes(b.id)) return falha(409)
     const [f] = await elegiveis(ctx.db, await videos(ctx.db, [b.id]), false, !b.pulou)
     if (!f) return falha(409)
-    const metadata: Voto = { nota: b.pulou ? null : b.nota, comentario: b.pulou ? '' : (b.comentario ?? '').trim().slice(0, 400),
+    const metadata: Voto = { tipo: f.tipo, nota: b.pulou ? null : b.nota, comentario: b.pulou ? '' : (b.comentario ?? '').trim().slice(0, 400),
       pulou: b.pulou, conferente: b.pulou ? null : f.conferente, lista: ctx.lista }
     const { error } = await ctx.db.from('events').insert({ name: VOTO, user_id: ctx.user, session_id: f.id, path: route, metadata })
     if (error) return falha(503)

@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useVozNota } from './useVozNota0101'
 import { decimal, diferencas, type Dia, type Filme, type Revisao } from '@/lib/admin/notas0101'
 import './notas0101.css'
 
@@ -9,15 +10,16 @@ const api = '/api/admin/notas'
 const arquivo = (f: Filme) => api + '?filme=' + encodeURIComponent(f.id)
 const voltar = <Link href="/admin" prefetch={false} className="nt-voltar"><span aria-hidden="true">‹</span> Painel</Link>
 
-function Player({ filme }: { filme: Filme }) {
-  const player = useRef<HTMLVideoElement>(null)
+const etiqueta = (f: Filme) => f.tipo ? f.origem + ' · ' + f.tipo : f.origem
+
+function Player({ filme, player, bloqueado }: { filme: Filme; player: RefObject<HTMLVideoElement>; bloqueado: boolean }) {
   const [rodando, tocar] = useState(false)
   const [falhou, falhar] = useState(false)
   return <div className="nt-tela">
     <video ref={player} aria-label="Filme para avaliar" playsInline loop preload="metadata" src={arquivo(filme)}
       onPlaying={() => tocar(true)} onPause={() => tocar(false)} onError={() => falhar(true)} />
-    <span className="nt-origem">{filme.origem}</span>
-    <button className="nt-play" aria-label={rodando ? 'Pausar filme' : 'Reproduzir com som'} onClick={() => {
+    <span className="nt-origem">{etiqueta(filme)}</span>
+    <button disabled={bloqueado} className="nt-play" aria-label={rodando ? 'Pausar filme' : 'Reproduzir com som'} onClick={() => {
       const v = player.current
       if (!v) return
       if (!v.paused) { v.pause(); return }
@@ -39,6 +41,15 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
   const [baixas, abrir] = useState(false)
   const [nota, marcar] = useState<number | null>(null)
   const [texto, escrever] = useState('')
+  const player = useRef<HTMLVideoElement>(null)
+  const campo = useRef<HTMLTextAreaElement>(null)
+  const voz = useVozNota(player, frase => escrever(antes => (antes + (antes && !/\s$/.test(antes) ? ' ' : '') + frase).slice(0, 400)))
+  useEffect(() => {
+    const el = campo.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = (el.scrollHeight + 2) + 'px'
+  }, [texto])
   const [salvo, guardar] = useState<(Revisao & { nota: number; texto: string }) | null>(null)
   const [salvando, aguardar] = useState(false)
   const [erro, avisar] = useState('')
@@ -46,7 +57,7 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
   const feitas = total + (salvo ? 1 : 0)
 
   async function votar(valor: number | null, passar = false) {
-    if (salvando) return
+    if (salvando || voz.ocupado) return
     if (valor && salvo?.nota === valor && salvo.texto === texto) {
       if (passar) avancar(false)
       return
@@ -67,29 +78,36 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
   }
 
   const botoes = (valores: number[]) => <div className="nt-grades">{valores.map(v =>
-    <button key={v} disabled={salvando} aria-pressed={nota === v} onClick={() => votar(v)}>{v}</button>)}</div>
+    <button key={v} disabled={salvando || voz.ocupado} aria-pressed={nota === v} onClick={() => votar(v)}>{v}</button>)}</div>
   return <main className="pn nt" lang="pt-BR">
     <div className="nt-rodada">
       <header>
         {voltar}
         <strong>{feitas} de {meta} hoje</strong>
-        <button disabled={salvando} onClick={() => votar(null)}>pular este</button>
+        <button disabled={salvando || voz.ocupado} onClick={() => votar(null)}>pular este</button>
         <div className="nt-barra"><div style={{ width: (100 * feitas / meta) + '%' }} /></div>
       </header>
-      <Player filme={filme} />
+      <Player filme={filme} player={player} bloqueado={voz.bloquearFilme} />
       <section className="nt-controles" aria-label="Sua nota">
         {botoes([6, 7, 8, 9, 10])}
         <button className="nt-menos" aria-expanded={baixas} onClick={() => abrir(!baixas)}>
           menos de 6 <span aria-hidden="true">{baixas ? '−' : '+'}</span>
         </button>
         {baixas && botoes([1, 2, 3, 4, 5])}
-        <textarea placeholder="o que você mudaria?" aria-label="Comentário opcional" maxLength={400} rows={1}
-          value={texto} onChange={e => {
-            const campo = e.currentTarget
-            escrever(campo.value)
-            campo.style.height = 'auto'
-            campo.style.height = (campo.scrollHeight + 2) + 'px'
-          }} />
+        <div className={voz.visivel ? 'nt-campo nt-com-voz' : 'nt-campo'}>
+          <textarea ref={campo} placeholder="o que você mudaria?" aria-label="Comentário opcional" maxLength={400} rows={1}
+            value={texto} onChange={e => escrever(e.currentTarget.value)} />
+          {voz.visivel && <button className="nt-mic" type="button" aria-pressed={voz.gravando}
+            aria-label={voz.gravando ? 'Parar gravação' : 'Gravar comentário'} onClick={voz.toque}
+            disabled={voz.esperando || salvando || (!voz.gravando && texto.length >= 400)}>
+            {voz.gravando ? <><i />{voz.segundos}s</> :
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6" />
+              </svg>}
+          </button>}
+        </div>
+        {voz.mensagem && <p role="status" className="nt-aviso">{voz.mensagem}</p>}
         <div className="nt-retorno" role="status">
           {erro ? <span className="nt-erro">{erro} {erro === 'Lista alterada.' && <button onClick={recarregar}>Atualizar</button>}</span>
             : salvando ? 'Salvando…' : salvo && <>
@@ -97,10 +115,10 @@ export function Rodada({ dia, filme, avancar, recarregar }: {
               {salvo.defeitos.length > 0 && ' · ' + salvo.defeitos.join(' · ')}
             </>}
         </div>
-        <button className="nt-proximo" disabled={salvando || !nota || erro === 'Lista alterada.'}
+        <button className="nt-proximo" disabled={salvando || voz.ocupado || !nota || erro === 'Lista alterada.'}
           onClick={() => nota && votar(nota, !!salvo && salvo.nota === nota)}>Próximo <span aria-hidden="true">→</span></button>
         <details>
-          <summary>o que a pessoa pediu <span>{filme.duracao ? filme.duracao + ' s' : 'duração indisponível'}</span></summary>
+          <summary><span>o que a pessoa pediu<small>{etiqueta(filme)}</small></span><span>{filme.duracao ? filme.duracao + ' s' : 'duração indisponível'}</span></summary>
           <p>{filme.pedido}</p>
         </details>
       </section>
@@ -123,6 +141,9 @@ export function Fim({ dia, mais }: { dia: Dia; mais: () => void }) {
       {r.pares !== r.total && <p>{r.pares
         ? 'Nos mesmos ' + r.pares + (r.pares === 1 ? ' filme' : ' filmes') + ', sua média foi ' + decimal(r.suaNosPares) + '.'
         : 'Nenhum desses filmes tem nota automática.'}</p>}
+      {!!r.tipos?.length && <section className="nt-tipos"><h2>Sua média por tipo</h2>
+        {r.tipos.map(t => <div key={t.tipo}><span>{t.tipo} · {t.total} votos</span><strong>{decimal(t.media)}</strong></div>)}
+      </section>}
       {destaques.length > 0 && <><h2>Maiores diferenças</h2>
         {destaques.map(f => <div className="nt-par" key={f.id}>
           <video playsInline controls preload="none" src={arquivo(f)} aria-label="Rever filme" />
