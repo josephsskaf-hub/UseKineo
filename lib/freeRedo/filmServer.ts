@@ -492,6 +492,8 @@ async function montar(d: FreeRedoFilmDeps, userId: string, videoId: string, meta
   } catch (err) {
     return falha(err instanceof Error ? `render_submit: ${err.message.slice(0, 200)}` : 'render_submit')
   }
+  await import('@/lib/fonteLimpa0101').then(m => m.archiveFilm(d.db, userId, renderId, troca.source))
+    .catch(() => console.warn('[clean-copy] redo archive unavailable', renderId))
   const rendering = { status: 'rendering', render_id: renderId, swapped: troca.trocados }
   await mover(d, userId, videoId, meta, rendering)
   return r(202, corpoDoPedido({ ...meta, ...rendering }, true))

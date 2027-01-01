@@ -7,6 +7,7 @@ import type { LibraryFilm } from '@/lib/growth/libraryFilmShelf'
 import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 // KINEO-DOWNLOAD-OFERTA-2810 — "Remove watermark + HD" no instante do download, também na estante (/library, /history).
+import { VerifiedCleanCopy } from '@/components/growth/SameFilmDownloadOffer'
 import { CleanDownloadUpsellCard, DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -895,7 +896,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   function renderDownloadUpsell(video: Video, surface: DownloadUpsellSurface) {
     if (downloadUpsellOpen[video.id] !== surface || !downloadUpsellVisible(video)) return null
     const thisFilm = Boolean(rebuildInputsFor(video.id))
-    return (
+    const card = (
       <DownloadUpsellCard
         copy={downloadUpsellCopy({ priceLabel: null, monthlyCredits: TIER_CREDITS.starter, thisFilm, lang: interfaceLanguage, oneTimePriceLabel: packPriceLabel(), oneTimeCredits: PACK_CREDITS.starter })}
         surface={surface}
@@ -911,6 +912,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
         lang={interfaceLanguage}
       />
     )
+    return thisFilm ? <VerifiedCleanCopy actor={actor} film={video.id}>{card}</VerifiedCleanCopy> : card
   }
 
   // KINEO-DOWNLOAD-OFERTA-2810 — o instante: abre a oferta ao lado do botão apertado e entrega o arquivo pelo

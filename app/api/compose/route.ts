@@ -113,7 +113,6 @@ import { alertCreatomateDown } from '@/lib/creatomateAlert'
 // fornecedor JÁ recusou. Este mede o teto CHEGANDO: em 10/08 o painel marcava
 // "10.0K of 10.0K credits used" e o produto estava parado havia 30h. O teto de
 // cota é o único modo de falha do render que é 100% previsível.
-import { checkCreatomateQuota } from '@/lib/creatomateQuota'
 import { inspectActiveComposeCreditHolds } from '@/lib/credits/composeHold'
 import { loadVerifiedCinematicClaim, cinematicJobsAreTerminal, isKling4PromoCinematicClaim, type CinematicClaim } from '@/lib/cinematic/claim'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
@@ -4374,23 +4373,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       )
     }
 
-    // KINEO-CREATOMATE-QUOTA-METER-2026-08-10 — o medidor fica AQUI, e a
-    // posição é o ponto inteiro. A primeira versão deste commit o colocou logo
-    // depois do submit, ANTES de `broll_metrics`, `recordRenderIntent` e
-    // `completeGenerationClaim` — a revisão adversarial derrubou: se a lambda
-    // morresse dentro do medidor, o claim ficaria em `pending:` e a pessoa
-    // passaria a receber "This render is already being submitted" com o render
-    // pago e sem `render_id` para pollar. Fail-closed, o modo de falha que o
-    // comentário de ordem 20 linhas acima existe para evitar — reintroduzido
-    // por uma linha de instrumentação.
-    //
-    // Aqui não há mais nada a perder: todas as escritas de recuperação já
-    // aconteceram e a única coisa depois disto é serializar a resposta. Ainda
-    // assim o medidor tem teto de 6s próprio, porque durante um incidente o
-    // Supabase é lento e o instrumento não pode virar latência para o usuário.
-    // Throttle de 15 min por lambda; um e-mail por patamar por ciclo.
     await pedirCopiaLimpaNoCompose({ userId: authenticatedUserId, email: emailDaConta, renderMarcado: renderId, watermark: watermarkApplied, source }) // KINEO-COPIA-LIMPA-0712 — preserva o RenderScript da montagem aceita
-    await checkCreatomateQuota(composeAdmin)
 
     const preview = previewClip && (early || previewCheck) && !filmeFalado2612
       ? firstLook(fonteDaPrevia0101, previewClip, watermarkApplied, early ? approved : await previewCheck) : null

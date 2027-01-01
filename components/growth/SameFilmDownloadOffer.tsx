@@ -10,7 +10,41 @@ import { CLEAN_COPY_LAYOUT, NEXT_EPISODE_LAYOUT, readyEpisodeCopy } from '@/lib/
 import { useSameFilmQuote } from './useSameFilmQuote'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
-type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
+type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable'
+
+function useCleanCopyAvailability(actor?: string | null, film?: string | null): Status {
+  const [reply, setReply] = useState<{ actor: string; film: string; status: Status } | null>(null)
+  useEffect(() => {
+    if (!actor || !film) { setReply(null); return }
+    const setStatus = (status: Status) => setReply({ actor, film, status })
+    const controller = new AbortController()
+    const timer = typeof window === 'undefined' ? null : window.setTimeout(() => {
+      controller.abort()
+      setStatus('unavailable')
+    }, 6000)
+    const options = { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } as const
+    // Only a positive response for THIS film and this authenticated session can open its checkout.
+    void fetch('/api/compose/clean-copy?video_id=' + encodeURIComponent(film), options)
+      .then(async response => {
+        if (!response.ok) throw new Error('clean_copy_unconfirmed')
+        const result = await response.json()
+        if (result?.video_id !== film || !['stored', 'reexport', 'unavailable'].includes(result.status)) throw new Error('wrong_film_or_status')
+        if (!controller.signal.aborted) setStatus(result.checkout_ready === true ? result.status : 'unavailable')
+      }).catch(() => { if (!controller.signal.aborted) setStatus('unavailable') })
+      .finally(() => { if (timer !== null) window.clearTimeout(timer) })
+    return () => { controller.abort(); if (timer !== null) window.clearTimeout(timer) }
+  }, [actor, film])
+  return reply && reply.actor === actor && reply.film === film ? reply.status : 'loading'
+}
+
+export function useCanOfferCleanCopy(actor?: string | null, film?: string | null) {
+  const status = useCleanCopyAvailability(actor, film)
+  return status === 'stored' || status === 'reexport'
+}
+
+export function VerifiedCleanCopy({ actor, film, children }: { actor?: string; film: string; children: ReactNode }) {
+  return useCanOfferCleanCopy(actor, film) ? <>{children}</> : null
+}
 
 export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download', episodeTitle = null, episodeScript = null }: {
   actor: string
@@ -26,9 +60,8 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   episodeScript?: string | null
 }) {
   const root = useRef<HTMLDivElement>(null)
-  const [status, setStatus] = useState<Status>('loading')
+  const status = useCleanCopyAvailability(actor, film)
   const quote = useSameFilmQuote(actor)
-  const [attempt, setAttempt] = useState(0)
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
   const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -37,25 +70,6 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const layout = episode ? NEXT_EPISODE_LAYOUT : CLEAN_COPY_LAYOUT
   // Never leave a confirmation for a different currency or first payment open.
   const priceKey = text.sub + (text.welcome?.terms ?? '')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = typeof window === 'undefined' ? null : window.setTimeout(() => {
-      controller.abort()
-      setStatus('error')
-    }, 6000)
-    const options = { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } as const
-    // Only a positive response for THIS film and this authenticated session can open its checkout.
-    void fetch('/api/compose/clean-copy?video_id=' + encodeURIComponent(film), options)
-      .then(async response => {
-        if (!response.ok) throw new Error('clean_copy_unconfirmed')
-        const result = await response.json()
-        if (result?.video_id !== film || !['stored', 'reexport', 'unavailable'].includes(result.status)) throw new Error('wrong_film_or_status')
-        if (!controller.signal.aborted) setStatus(result.checkout_ready === true ? result.status : 'unavailable')
-      }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
-      .finally(() => { if (timer !== null) window.clearTimeout(timer) })
-    return () => { controller.abort(); if (timer !== null) window.clearTimeout(timer) }
-  }, [actor, film, attempt])
 
   useEffect(() => {
     const element = root.current
@@ -85,9 +99,6 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
 
   if (status === 'loading') return null
   if (status === 'unavailable') return fallback ?? null
-  if (status === 'error' && fallback) return fallback
-  if (status === 'error') return <p role="status" className="same-film-retry">{text.error}{' '}
-    <button type="button" onClick={() => { setStatus('loading'); setAttempt(n => n + 1) }}>{text.retry}</button></p>
   if (!quote.ready) return null
   if (!quote.currency) return fallback ?? <p role="status">{text.error}</p>
 

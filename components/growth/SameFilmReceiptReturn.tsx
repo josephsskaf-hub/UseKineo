@@ -223,6 +223,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   const valid = enabled && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(video) && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(session)
   const [state, setState] = useState<ReceiptState>(valid ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
+  const [delayed, setDelayed] = useState(false)
   const [onDemand, setOnDemand] = useState(false)
   const [refused, setRefused] = useState(false)
   const [saved, setSaved] = useState<PaidEpisode | null>(null)
@@ -270,10 +271,14 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
           return
         }
         if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
+          if (receipt.on_demand) clearTimeout(limit)
+          if (receipt.delayed) {
+            setDelayed(true)
+          }
           setOnDemand(receipt.on_demand === true)
           setState(receipt.status === 'awaiting_payment' ? 'payment' : 'preparing')
           const delay = Number.isFinite(receipt.retry_after_ms) ? Math.min(15000, Math.max(1000, receipt.retry_after_ms)) : 5000
-          next = setTimeout(() => { void receive() }, delay)
+          next = setTimeout(() => { void receive() }, receipt.delayed ? 60000 : delay)
           return
         }
         if (response.status !== 200 || receipt?.video_id !== video) {
@@ -307,7 +312,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   return <main className="mx-auto my-10 w-full max-w-lg p-4" data-same-film-return="">
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--text)]">
       <h1 className="text-xl font-bold">{t.title}</h1>
-      <p className="my-4 text-sm" role="status" aria-live="polite">{t[!valid ? 'unavailable' : onDemand && state === 'preparing' ? 'minute' : state]}</p>
+      <p className="my-4 text-sm" role="status" aria-live="polite">{delayed && state === 'preparing' ? "Your film without the watermark is taking longer than usual. We'll email you as soon as it's ready." : t[!valid ? 'unavailable' : onDemand && state === 'preparing' ? 'minute' : state]}</p>
       {valid && (state === 'failed' || state === 'sent') && <button type="button" className={episode ? 'mb-4 block min-h-11 rounded-xl border border-[var(--border)] px-4 py-3 font-semibold' : 'mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]'} onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
       {episode && <div className="mb-4 border-t border-[var(--border)] pt-4" data-paid-episode="">
         <p className="text-sm">{t.episode}</p>

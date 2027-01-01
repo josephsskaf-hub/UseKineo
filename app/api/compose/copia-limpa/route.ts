@@ -28,6 +28,7 @@ import {
   fonteReexportavel0712,
   guardarCopiaLimpa0712,
   registrarPedido0712,
+  reexportar0712,
   ultimoPedido0712,
   urlAssinada0712,
   vinculoDoFilme,
@@ -47,9 +48,15 @@ async function usuario() {
 
 export async function GET(req: NextRequest) {
   const user = await usuario()
+  const pedidoNaUrl = req.nextUrl.searchParams.get('render_id')
+  const download = req.nextUrl.searchParams.get('download') === '1'
+  if (download && !renderIdValido(pedidoNaUrl)) return NextResponse.json({ erro: 'sem_copia' }, { status: 404 })
+  if (download && !user) {
+    const back = '/api/compose/copia-limpa?download=1&render_id=' + pedidoNaUrl
+    return NextResponse.redirect(req.nextUrl.origin + '/login?redirect=' + encodeURIComponent(back), 302)
+  }
   if (!user) return NextResponse.json({ erro: 'login' }, { status: 401, headers: semCache })
   const modo = COPIA_LIMPA_NO_RENDER_0712
-  const pedidoNaUrl = req.nextUrl.searchParams.get('render_id')
   if (!chaveValePara(user.email, modo)) {
     return NextResponse.json({ chave: modo, ativa: false, render_id: renderIdValido(pedidoNaUrl) ? pedidoNaUrl : null, pedida: false, existe: false, pago: false }, { headers: semCache })
   }
@@ -57,12 +64,19 @@ export async function GET(req: NextRequest) {
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
   try {
     const renderId = renderIdValido(pedidoNaUrl) ? pedidoNaUrl : await ultimoPedido0712(admin, user.id)
+    if (renderId && download) {
+      const { canDownload } = await import('@/lib/filaLimpa0101')
+      const key = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId)
+      if (!key || !await canDownload(admin, user.id, renderId)) return NextResponse.json({ erro: 'sem_copia' }, { status: 404 })
+      const link = await urlAssinada0712(admin, key, renderId)
+      return link ? NextResponse.redirect(link, { headers: semCache }) : leituraFalhou()
+    }
     const pago = await contaPagaPeloWebhook(admin, user.id)
     if (!renderId) return NextResponse.json({ chave: modo, ativa: true, render_id: null, pedida: false, existe: false, pago }, { headers: semCache })
     const vinculo = await vinculoDoFilme(admin, user.id, renderId)
     const caminho = vinculo ? caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, renderId) : null
     const existe = caminho ? await existeNoBucket(admin, caminho) : false
-    const pedida = !!vinculo || (COPIA_LIMPA_NA_HORA_0101 === 'on' && !!await fonteReexportavel0712(admin, user.id, renderId))
+    const pedida = !!vinculo || !!await fonteReexportavel0712(admin, user.id, renderId)
     return NextResponse.json({ chave: modo, ativa: true, render_id: renderId, pedida, existe, pago }, { headers: semCache })
   } catch {
     return leituraFalhou()
@@ -81,18 +95,25 @@ export async function POST(req: NextRequest) {
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
 
+  let arquivoAnterior: boolean
   let vinculo: boolean
   let pago: boolean
   try {
-    vinculo = !!await vinculoDoFilme(admin, user.id, renderId) ||
-      (COPIA_LIMPA_NA_HORA_0101 === 'on' && !!await fonteReexportavel0712(admin, user.id, renderId))
+    arquivoAnterior = !!await vinculoDoFilme(admin, user.id, renderId)
+    vinculo = arquivoAnterior ||
+      !!await fonteReexportavel0712(admin, user.id, renderId)
     pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
   } catch {
     return leituraFalhou()
   }
   let caminho: string | null = null
   if (vinculo && pago) {
-    const guarda = COPIA_LIMPA_NA_HORA_0101 === 'on'
+    const fila = COPIA_LIMPA_NA_HORA_0101 === 'on' || await import('@/lib/filaLimpa0101').then(m => m.hasJob(admin, user.id, renderId)).catch(() => false)
+    if (!fila && !arquivoAnterior) {
+      try { await reexportar0712(admin, user.id, renderId, COPIA_LIMPA_NO_RENDER_0712) }
+      catch { return leituraFalhou() }
+    }
+    const guarda = fila
       ? await (await import('@/lib/filaLimpa0101')).prepareCopy(admin, user.id, renderId).catch(() => null)
       : await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
     if (!guarda) return leituraFalhou()

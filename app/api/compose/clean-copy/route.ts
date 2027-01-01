@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (r.resultado === 'indisponivel') return NextResponse.json({ error: 'unavailable' }, { status: 404, headers: semCache })
     if (r.resultado === 'aguardando_pagamento') return NextResponse.json({ status: 'awaiting_payment', retry_after_ms: 3000 }, { status: 202, headers: semCache })
     if (r.resultado !== 'pronta') return NextResponse.json({ status: 'pending', retry_after_ms: 5000,
-      ...(COPIA_LIMPA_NA_HORA_0101 === 'on' ? { on_demand: true } : {}) }, { status: 202, headers: semCache })
+      ...(r.resultado === 'atrasada' ? { delayed: true, on_demand: true } : COPIA_LIMPA_NA_HORA_0101 === 'on' ? { on_demand: true } : {}) }, { status: 202, headers: semCache })
     await writeServerEvent({ name: EVENTO_ENTREGUE_0712, userId: user.id, sessionId: r.videoId, path: '/api/compose/clean-copy', metadata: { video_id: r.videoId, via: 'recibo' } })
     return NextResponse.json({ video_id: r.videoId, url: r.url, expira_em_s: URL_ASSINADA_SEGUNDOS_0712 }, { headers: semCache })
   } catch (e) {

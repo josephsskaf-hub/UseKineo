@@ -362,7 +362,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Render service returned no job id.' }, { status: 502 })
     }
 
-    await import('@/lib/creatomateUsage0101').then(m => m.acceptedRender(renderId, source, first)).catch(() => console.warn('[render] usage unavailable'))
+    void import('@/lib/creatomateUsage0101').then(m => m.scheduleUsage(renderId, source, first)).catch(() => console.warn('[render] usage unavailable'))
     // Deduct credits now that the render is queued — via the atomic
     // debit_video_credits RPC (ledger row keyed `legacy-<renderId>`) so the
     // charge is idempotent AND auto-refundable when the render later fails

@@ -117,7 +117,7 @@ function rules(s){
 }
 
 const noOp=()=>{}
-async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
+async function mount(s,policy,answer,{code=200,variant='en',deadline=null,placement,fallback,library=false,reveal=false}={}){
   let index=0,observer=null
   let now=0
   const refValue={},state=[],effects=[],calls=[],events=[],checkout=[]
@@ -136,9 +136,36 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
     fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
-  const {SameFilmDownloadOffer}=load(s[componentFile],componentFile,imports,globals)
+  const {SameFilmDownloadOffer,VerifiedCleanCopy}=load(s[componentFile],componentFile,imports,globals)
+  if(reveal){
+    const page='app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx'
+    const {default:FilmReadyReveal}=load(read(page),page,{
+      ...imports,react:React,'@/components/Maestro2912':{useMensagem:(_,ok)=>ok},
+      '@/components/InterfaceLanguage':{useInterfaceLanguage:()=>'en'},
+      '@/components/growth/SameFilmDownloadOffer':{SameFilmDownloadOffer},
+      '@/components/premiere/Premiere':{PremiereResult:({downloadHref,downloadLabel,children})=>
+        jsx.jsxs('section',{children:[jsx.jsx('a',{href:downloadHref,children:downloadLabel}),children]})},
+      '@/components/billing/QualityRefundNotice2712':{default:()=>null},
+      './film-retry.css':{},'@/components/growth/continuacao.css':{},'@/components/library/FilmDirections':{},
+      '@/components/growth/ProximosEpisodios2512':{},'@/lib/growth/umaSuperficie0912':{},
+      '@/lib/growth/resultVideoValueSample':{},'@/components/FilmReadyFullVersionUpsell':{},
+      '@/components/growth/SecondFilm0101':{},'@/lib/growth/filmReturn0101':{},
+      '@/components/premiere/FilmDeliveryPlanOffer':{},'@/lib/growth/filmeProntoAviso0912':{},
+    })
+    imports['@/components/growth/DownloadUpsell'].DownloadUpsellCard=cardComponent(s)
+    const render=()=>{
+      index=0
+      return renderToStaticMarkup(jsx.jsx(FilmReadyReveal,{actor,retryOwner:actor,oferta:'none',
+        film:{id:film,url:'/free.mp4',title:'Film',seconds:15}}))
+    }
+    assert.doesNotMatch(render(),/data-same-film-offer/)
+    for(const effect of effects.splice(0)) effect()
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(calls[0].url,'/api/compose/clean-copy?video_id='+film)
+    return render()
+  }
   const impression={current:null}
-  const paint=()=>{index=0;const el=SameFilmDownloadOffer({actor,film,language:variant,campaign:'organic',impression});if(el?.props?.impressionRef)el.props.impressionRef.current=refValue;for(const e of effects.splice(0))e();return el}
+  const paint=()=>{index=0;const el=library?VerifiedCleanCopy({actor,film,children:'Clean copy'}):SameFilmDownloadOffer({actor,film,language:variant,campaign:'organic',impression,placement,fallback});if(el?.props?.impressionRef)el.props.impressionRef.current=refValue;for(const e of effects.splice(0))e();return el}
   const pending=paint();assert.equal(pending,null,'No purchase before server reply')
   await new Promise(r=>setImmediate(r))
   const el=paint()
@@ -193,16 +220,42 @@ async function exercise(s) {
     const m=await mount(s,p,body,{code})
     assert(!m.el?.props?.sameFilm&&!m.events.length&&!m.checkout.length,'Unconfirmed file has no checkout')
   }
+  for(const placement of ['ready','download','checkout_return','library']){
+    const opts={placement,library:placement==='library'}
+    const missing={video_id:film,status:'unavailable',checkout_ready:false}
+    for(const code of [200,503]){
+      const hidden=await mount(s,p,missing,{...opts,code})
+      assert.equal(hidden.el,null,placement+' hides unavailable copy without an error')
+      assert.deepEqual(hidden.events,[])
+    }
+    if(opts.library){
+      const ok=await mount(s,p,{video_id:film,status:'stored',checkout_ready:true},opts)
+      assert.equal(renderToStaticMarkup(ok.el),'Clean copy')
+    }else{
+      const fallback=React.createElement('a',{href:'/pricing'},'Compare plans')
+      const ordinary=await mount(s,p,missing,{...opts,fallback})
+      assert.equal(renderToStaticMarkup(ordinary.el),'<a href="/pricing">Compare plans</a>')
+    }
+  }
 }
-function renderCard(s,props,passLive=true) {
+function cardComponent(s,passLive=true) {
   const deps={'react':React,'react/jsx-runtime':jsx,'@/lib/checkoutTelemetry':{},'@/lib/analytics':{},
     '@/components/pricing/StudioCheckoutPlanStep1012':{useStudioCheckoutPlanStep:()=>({open:(_tier,_terms,buy)=>buy(),panel:null})},
     '@/lib/offers/avulsoUnico3110':{FILM_PASS_LIVE:passLive},'@/lib/growth/firstFilmGuarantee':{firstFilmGuarantee:lang=>'Legacy guarantee '+lang},
     '@/lib/growth/downloadUpsell':{},'@/lib/growth/deliveryOfferAnalytics':{},'@/lib/growth/deliveryOfferEvents':{},'@/lib/downloadNosso':{}}
   const {DownloadUpsellCard}=load(s[cardFile],cardFile,deps)
-  return renderToStaticMarkup(React.createElement(DownloadUpsellCard,props))
+  return DownloadUpsellCard
+}
+function renderCard(s,props,passLive=true) {
+  return renderToStaticMarkup(React.createElement(cardComponent(s,passLive),props))
 }
 await exercise(files)
+for(const status of ['unavailable','stored','reexport']){
+  const html=await mount(files,rules(files),{video_id:film,status,checkout_ready:status!=='unavailable'},{reveal:true})
+  assert.match(html,/href="\/free.mp4">Download/)
+  assert.equal(html.includes('data-same-film-offer'),status!=='unavailable')
+  if(status==='unavailable') assert.doesNotMatch(html,/watermark|role="alert"|retry<|checkout\?/i)
+}
 const mutants=[
  [cardFile,'offer.copy.guarantee : firstFilmGuarantee(lang)',"offer.copy.guarantee : ''",/Original card guarantee/],
  [checkoutFile,"surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)","checkoutProductFromLaunchUrl(url)",/Film-specific return/],

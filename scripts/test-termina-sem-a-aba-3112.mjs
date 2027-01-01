@@ -48,7 +48,7 @@ function memoria() {
       gte(k,v) { where.push(r => r[k] >= v); return q },
       gt(k,v) { where.push(r => r[k] > v); return q },
       order() { return q }, limit(n) { lim = n; return q }, maybeSingle() { single = true; return q },
-      select() { return q }, insert(x) { op='insert'; v=x; return q }, upsert(x) { op='upsert'; v=x; return q },
+      select() { return q }, insert(x) { op='insert'; v=x; return q }, upsert(x) { op='upsert'; v=x; return q }, abortSignal(signal) { assert.ok(signal); return q },
       update(x) { op='update'; v=x; return q }, delete() { op='delete'; return q },
       async then(done, fail) {
         try {

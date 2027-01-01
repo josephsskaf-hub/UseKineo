@@ -189,7 +189,7 @@ export function estadoDaCopia0712(f: {
   reexportavel: boolean
 }): EstadoDaCopia0712 {
   if (!f.ativa) return 'unavailable'
-  if (f.vinculo && (f.guardada || f.renderLimpo === 'vivo')) return 'stored'
+  if (f.vinculo && f.guardada) return 'stored'
   if (f.reexportavel) return 'reexport'
   return 'unavailable'
 }

@@ -719,9 +719,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
   const alvo = alvos3112.get(req)
   if (!alvo) {
-    const resume = async () => (await import('@/lib/filaLimpa0101')).resumeCopies(admin)
-    await import('@/lib/posResposta').then(async m => {
-      if (!m.depoisDaResposta('clean-copy', resume)) await resume()
+    const resume = async () => Promise.allSettled([
+      import('@/lib/filaLimpa0101').then(m => m.resumeCopies(admin)),
+      import('@/lib/creatomateUsage0101').then(m => m.repairUsage(admin)),
+    ])
+    await import('@/lib/posResposta').then(m => {
+      if (!m.depoisDaResposta('clean-copy', resume)) void resume()
     }).catch(() => console.warn('[clean-copy] resume unavailable'))
   }
   const { data: claims, error: claimErr } = alvo

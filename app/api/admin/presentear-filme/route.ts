@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { serviceClient } from '../_shared/db'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712, COPIA_LIMPA_NO_RENDER_0712, COPIA_LIMPA_NA_HORA_0101, EVENTO_RENDER_LIMPO_0712, metadadosDoRenderLimpo } from '@/lib/copiaLimpa0712'
+import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712, COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712, metadadosDoRenderLimpo } from '@/lib/copiaLimpa0712'
 import { existeNoBucket, guardarCopiaLimpa0712, vinculoDoFilme } from '@/lib/copiaLimpa0712Server'
 import { isPayingPlan } from '../_shared/mrr'
 import { EVENTO_FILME_PRESENTEADO_2612, presentearFilme2612, type FilmeDaCasa2612, type PedidoDoPresente2612 } from '@/lib/admin/presentearFilme2612'
@@ -26,8 +26,7 @@ export async function POST(req: Request) {
   const pedido = (await req.json().catch(() => ({}))) as PedidoDoPresente2612
   let elo: { renderLimpo: string } | null = null
   let sourceGift: string | undefined
-  const archived = async (render: string) => COPIA_LIMPA_NA_HORA_0101 === 'on' &&
-    !!await (await import('@/lib/fonteLimpa0101')).archivedSource(db, user.id, render)
+  const archived = async (render: string) => !!await (await import('@/lib/fonteLimpa0101')).archivedSource(db, user.id, render)
   try {
     const r = await presentearFilme2612(user.id, pedido ?? {}, {
       filme: async (id, dono) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform,video_url,final_video_url').eq('id', id).eq('user_id', dono).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },

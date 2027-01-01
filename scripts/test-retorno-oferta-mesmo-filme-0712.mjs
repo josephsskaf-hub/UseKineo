@@ -179,6 +179,11 @@ async function check(s){
   pending.retryTimer();assert.match(await pending.settle(),/Preparing your film without the watermark, about a minute/,'Waiting for file')
   assert.equal(pending.downloads.length,0,'Pending is never treated as delivery')
   pending.retryTimer();await pending.settle();await expectedDownload(pending,a);pending.dispose()
+  const delayed=boundary(s,first.props,{post:async()=>({status:202,body:{status:'pending',on_demand:true,delayed:true}})})
+  delayed.render()
+  assert.match(await delayed.settle(),/Your film without the watermark is taking longer than usual\. We.*ll email you as soon as it.*s ready\./)
+  assert.equal(delayed.downloads.length,0)
+  delayed.dispose()
   for(const [label,result] of [['Mismatched film',{status:200,body:{video_id:b,url:urlFor(b)}}],['Foreign file path',{status:200,body:{video_id:a,url:urlFor(a).replace(owner,other)}}],['Read failure',{status:503,body:{error:'read_failed'}}],['Not found',{status:404,body:{error:'unavailable'}}]]){
     const ui=boundary(s,first.props,{post:async()=>result});ui.render();await ui.settle();assert.equal(ui.downloads.length,0,label);ui.dispose()
   }

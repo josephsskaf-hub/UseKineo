@@ -74,7 +74,7 @@ async function deps(): Promise<{ ok: true; userId: string; d: FreeRedoFilmDeps }
     },
     submitScene: (model, input) => submitFalQueueOnce(model, input),
     pollScene,
-    submitRender: (source) => submitCreatomateRender(source, undefined, { userId: user.id }),
+    submitRender: (source) => submitCreatomateRender(source, undefined, { userId: user.id, email: user.email }),
     pollRender: (renderId) => pollCreatomateRender(renderId),
     persist: (a) => persistRenderAssets(a),
     deadUrls: urlsMortas,
