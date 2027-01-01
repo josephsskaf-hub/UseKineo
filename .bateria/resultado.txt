@@ -1,0 +1,33 @@
+execucao 53209260018 · tipos success · montagem success
+
+## RESUMO
+total 81 · verdes 66 · novos 0 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-escritor-teto-blocos-0912.mjs
+test-protagonista-seedance-0111.mts
+test-gemini-15s-publico-0212.mjs
+test-data-cache-no-store.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-escolha-publico-2410.mjs
+test-desenho-fala-publico-2412.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leitor-seguro-1411.mjs
+test-admin-jornada-1510.mjs
+test-admin-painel-2312.mjs
+test-k4-faixa-teto-0511.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-quem-aparece-rota-2912.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
