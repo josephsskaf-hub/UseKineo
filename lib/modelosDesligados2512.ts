@@ -56,10 +56,42 @@ export function corpoDoSubstituto2512(corpo: Corpo, substituto: string, simples 
   const r: Corpo = { ...corpo, model: substituto }
   const teto = typeof corpo.max_completion_tokens === 'number' ? corpo.max_completion_tokens : typeof corpo.max_tokens === 'number' ? corpo.max_tokens : null
   for (const k of FORA) delete r[k]
+  if (ehSubstituto2612(substituto)) delete r.seed
   if (simples) delete r.reasoning_effort
   else r.reasoning_effort = 'none'
   if (teto !== null) r.max_completion_tokens = simples ? Math.max(teto * 4, 4000) : teto
   return r
+}
+
+export function variasVersoes3112(p: Corpo): p is Corpo & { n: number } {
+  return typeof p.n === 'number' && Number.isSafeInteger(p.n) && p.n > 1 && p.stream !== true
+}
+
+type Versao = { model?: string; choices: Array<{ index: number; message?: { content?: string | null } }>; usage?: Corpo }
+
+function somarUso(total: Corpo, uso: Corpo = {}) {
+  for (const [campo, valor] of Object.entries(uso)) {
+    if (typeof valor === 'number') total[campo] = Number(total[campo] ?? 0) + valor
+    else if (valor && typeof valor === 'object' && campo.endsWith('_details')) {
+      const detalhes = (total[campo] ??= {}) as Corpo
+      somarUso(detalhes, valor as Corpo)
+    }
+  }
+}
+
+/** Mantém a ordem do pedido mesmo quando as respostas chegam fora de ordem. */
+export async function pedirVersoes3112({ n, ...uma }: Corpo & { n: number }, enviar: (corpo: Corpo) => Promise<unknown>): Promise<Versao> {
+  const voltas = await Promise.allSettled(Array.from({ length: n }, async () => {
+    const r = await enviar(uma) as Versao
+    if (!Array.isArray(r?.choices) || !r.choices[0]) throw new Error('Resposta sem escolha')
+    return r
+  }))
+  const boas = voltas.flatMap(v => v.status === 'fulfilled' ? [v.value] : [])
+  if (!boas.length) throw (voltas[0] as PromiseRejectedResult).reason
+  const usage: Corpo = {}
+  for (const r of boas) somarUso(usage, r.usage)
+  const choices = boas.map((r, index) => ({ ...r.choices[0], index }))
+  return { ...boas[0], choices, usage }
 }
 
 const sairam = new Set<string>(), soSimples = new Set<string>()
