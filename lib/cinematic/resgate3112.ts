@@ -6,7 +6,7 @@ import { cinematicClaimId, CINEMATIC_CLAIM_EVENT, verifyCinematicClaimRow, type 
 import { habilitado3112, TERMINA_SEM_A_ABA_3112 } from './terminaSemAba3112'
 
 export const PRESENCA = 'aba_filme_3112'
-type Quem = 'aviso_fal' | 'aviso_creatomate' | 'aba_escondida'
+type Quem = 'aviso_fal' | 'aviso_creatomate' | 'aba_escondida' | 'robo'
 export type Aviso = { quem: Quem; pedido?: string }
 export type Alvo = Pessoa & {
   quem: Quem; render?: string; recibo?: string; linha: Linha; perfil: Perfil
@@ -44,10 +44,10 @@ export async function podeSeguir(db: SupabaseClient, p: Pessoa) {
 
 export function pedidoAtual(claim: CinematicClaim, pedido: string) {
   const trial = claim.response?.kling4_trial as { motor_2912?: {
-    kling?: string; segundaChance?: { estado?: string; id?: string }
+    rascunho_0101?: { pedido?: string }; kling?: string; segundaChance?: { estado?: string; id?: string }
   } } | undefined
   const motor = trial?.motor_2912
-  return claim.falRequestIds.includes(pedido) || motor?.kling === pedido ||
+  return motor?.rascunho_0101?.pedido === pedido || claim.falRequestIds.includes(pedido) || motor?.kling === pedido ||
     (motor?.segundaChance?.estado === 'aceito' && motor.segundaChance.id === pedido)
 }
 
@@ -92,6 +92,7 @@ export async function acordar3112(db: SupabaseClient, secret: string, origem: Or
   const md = compose?.metadata
   const render = typeof md?.render_id === 'string' ? md.render_id : undefined
   if (!render && sinal.quem === 'aviso_fal' && (!sinal.pedido || !pedidoAtual(claim, sinal.pedido))) return
+  if (sinal.quem === 'robo' && (render || !claim.authorizedCompletedUrls[0])) return
   if (!render && sinal.quem === 'aviso_creatomate') return
   if (render) {
     if (compose?.name !== COMPOSE_CLAIM_EVENT || compose.path !== COMPOSE_CLAIM_PATH ||
