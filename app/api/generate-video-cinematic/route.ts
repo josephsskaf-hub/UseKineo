@@ -11392,8 +11392,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (acoes2312.some(Boolean)) { parsedScript.segments.forEach((s, j) => { Object.assign(s, { acaoPronta: acoes2312[j] }) }); rastro1911.versao = `${rastro1911.versao}+${ACAO_DA_METADE_2312_VERSAO}` } // a versão vai ao claim: dá para medir
       } catch { /* prazo ou erro: as metades de hoje */ }
     }
-    if (typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && cenaAutor3112) {
-      pistasAutor3112.forEach((descricao, i) => {
+    // As mesmas pistas depois da conferência de nomes de terceiro: a parte que perdeu o nome volta à fala, aqui e no texto inteiro do motor.
+    const pistasConferidas0101 = typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && cenaAutor3112 && descricoesDasSecoesK4 ? await descricoesDasSecoesK4 : null
+    if (pistasConferidas0101 && cenaAutor3112) {
+      pistasConferidas0101.forEach((descricao, i) => {
         kling4Prompts[i] = promptDaSecao(kling4PromptsDasCenas1911[i], { ...parsedScript.segments[i], descricao }, { lugarAutor: cenaAutor3112.lugar })
       })
     } else if (!alteradas2912.size && kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
@@ -11514,7 +11516,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
-      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
+      // Nome de terceiro no lugar tira as três pistas: sem nenhuma delas, o lugar escrito também não volta ao pedido.
+      const semPistas0101 = typeof pistasConferidas0101 !== 'undefined' && !!pistasConferidas0101 && !pistasConferidas0101.some(Boolean)
+      const usarTomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !(typeof semPistas0101 !== 'undefined' && semPistas0101) &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
         ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
           motivo => { if (typeof relatoRoteirista3112 !== 'undefined') relatoRoteirista3112.tomada_0101 = motivo }) : texto
@@ -11609,7 +11613,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       const cenaDoAutor0101 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof cenasInteiras0101 === 'function'
-        ? cenasInteiras0101(texto, cenaAutor3112, limparNomes0101) : null
+        ? cenasInteiras0101(texto, { ...cenaAutor3112, pistas: (typeof pistasConferidas0101 !== 'undefined' && pistasConferidas0101) || cenaAutor3112.pistas }, limparNomes0101) : null
       const comAcaoInteira2412 = (texto: string): string => {
         const doAutor = cenaDoAutor0101(texto)
         if (doAutor !== null) return doAutor
