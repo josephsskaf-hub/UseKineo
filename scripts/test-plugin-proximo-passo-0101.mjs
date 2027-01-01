@@ -89,9 +89,11 @@ assert.equal(clipboard, prompt)
 assert.equal(copy.textContent, 'Copied')
 console.log('PASS Studio bytes, consent, CSP, copy and no-script form')
 
-const off = source(variant)
-const live = off.replace("'off' | 'live' = 'off'", "'off' | 'live' = 'live'")
+const current = source(variant)
+const withMode = mode => current.replace(/('off' \| 'live' = )'(?:off|live)'/, "$1'" + mode + "'")
+const off = withMode('off'), live = withMode('live')
 assert.notEqual(off, live)
+assert.equal(current, live, 'the owner turned this on')
 const token = { client_id: 'kineo-film_fixture', last_used_at: null, revoked_at: null, refresh_expires_at: '2099-01-01' }
 const login = { name: 'chatgpt_plugin_logged_in' }
 const callback = { name: 'auth_callback_completed', destination }
