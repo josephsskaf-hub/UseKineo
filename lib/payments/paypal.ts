@@ -105,8 +105,12 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
     metadata: { rail: 'paypal', credit_rule: regra, ...(cycle ? { paid_at: new Date(cycle.time).toISOString(), renewal: cycle.renewal,
         amount_paid: expected, billing_reason: cycle.renewal ? 'subscription_cycle' : 'subscription_create',
         ...(cycle.renewal ? {} : cycle.terms.film) } : {}), tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
-      amount_total: valorPagoUsdMinor, credits_granted: cycle ? await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra, cycle.terms.credits)
-        : await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra), // KINEO-CREDITO-POR-SEGUNDO-2612
+      amount_total: valorPagoUsdMinor,
+      ...(cycle ? {
+        credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra, cycle.terms.credits),
+      } : {
+        credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra),
+      }),
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
     grant: async () => {
       // Cancellation may have arrived while resolving the profile/plan.

@@ -6,8 +6,8 @@ import { paymentEventId } from './alternative'
 // Stop only the new Stripe subscription identified by the authenticated checkout.
 export async function stopDuplicateStripe(db: PaymentDb, stripe: Stripe, user: string, id: string, session: string, guest = false) {
   const { data, error } = await db.from('profiles').select('paypal_subscription_id,stripe_subscription_id').eq('id', user).maybeSingle()
-  if (error) throw new Error('subscription_check_failed')
-  if (!data?.paypal_subscription_id || data.stripe_subscription_id === id) return false
+  if (error || !data) throw new Error('subscription_check_failed')
+  if (!data.paypal_subscription_id || data.stripe_subscription_id === id) return false
   const sub = await stripe.subscriptions.retrieve(id)
   if (sub.id !== id || (sub.metadata?.supabase_user_id && sub.metadata.supabase_user_id !== user)) throw new Error('subscription_mismatch')
   if (sub.status !== 'canceled' && sub.status !== 'incomplete_expired')

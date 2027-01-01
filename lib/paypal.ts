@@ -286,10 +286,8 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
   await updatePaymentProfile(admin, userId, (profile) => {
     if ((profile.paypal_subscription_id && profile.paypal_subscription_id !== subscriptionId) ||
         (sold !== undefined && profile.is_pro && profile.paypal_subscription_id !== subscriptionId)) throw new GrantNotAppliedError('paypal_subscription_changed')
-    const credits = sold !== undefined ? creditosNaRegra(sold, regra, regraDaLinha(profile))
-      : cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
-    return {
-      is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
+    const activation = (credits: number) => ({
+      plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
       // Decide first charge versus renewal from the SAME snapshot guarded by
       // the UPDATE. Concurrent sales cannot both add an activation allowance.
       video_credits: profile.paypal_subscription_id === subscriptionId
@@ -297,6 +295,12 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
         : (profile.video_credits ?? 0) + credits,
       cinematic_tokens: tier === 'pro' ? 1 : 0,
       ...(profile.paypal_subscription_id === subscriptionId ? siteRenewalMark(credits) : {}),
+    })
+    // New plans carry the quota sold at checkout. Legacy plans use the price paid.
+    if (sold !== undefined) return { is_pro: true, ...activation(creditosNaRegra(sold, regra, regraDaLinha(profile))) }
+    const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
+    return {
+      is_pro: true, ...activation(credits),
     }
   })
 }
