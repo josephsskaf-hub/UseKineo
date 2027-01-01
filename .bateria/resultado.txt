@@ -1,0 +1,82 @@
+execucao 53138551589 · tipos success · montagem success
+
+## RESUMO
+total 130 · verdes 107 · novos 2 · vermelhos nos dois 21 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-checkout-payment-guidance.mjs
+test-paypal-canonical-catalog.mjs
+
+## NOS_DOIS
+test-pacote2-precos-2026-10-05.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-watch-precos-1311.mjs
+test-kids-sem-oferta-0411.mjs
+test-oferta-3h-0411.mjs
+test-pricing-confianca-3011.mts
+test-conta-trancada-2212.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-checkout-clareza-1610.mjs
+test-credit-minutes-ui.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-pricing-monthly-campaign.mjs
+test-precos-limpeza-1510.mjs
+test-pricing-enxuta-1711.cjs
+test-decisoes-preco-3110.mjs
+test-brasil-volta-2026-10-03.mjs
+test-credito-vitrine-2612.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-rodape-planos-2812.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-checkout-payment-guidance.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: public PayPal remains gated pending paid review
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-payment-guidance.mjs:11:42)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-payment-guidance.mjs:70:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-paypal-canonical-catalog.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: public PayPal buttons remain disabled pending a real paid canary
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-canonical-catalog.mjs:49:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-paypal-canonical-catalog.mjs:82:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
