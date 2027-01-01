@@ -176,6 +176,7 @@ export const olhoDoConferente2712: OlhoDoCritico2712 = async (e, url, o) => {
     const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712 + (e.planoAberto0101 ? PLANO_ABERTO_0101 : ''), texto, imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
     const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
     if (!visto) return { ...base, achados: null, erro: (r.erro ?? 'resposta_ilegivel').slice(0, 60) }
+    e.base3112?.ler(url, r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''))
     const quem = e.quem ? e.quem.ler(r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), desenhado) : null
     // KINEO-FOTO-COM-FICHA-2612 — com ele, o código também compara: falta alguém, ou é outro; e as dez cabeças que a história quis não são defeito
     const deQuem: Achado2712[] = quem ? [...new Set(quem.faltam.map((x): ProblemaStill => (x.eixos.includes('ausente') ? 'sujeito' : 'identidade')))].map((p): Achado2712 => [p, quem.motivo]) : []

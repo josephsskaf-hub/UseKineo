@@ -3,6 +3,7 @@ import './test-support/plain-node-3012.mjs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { fonteGit } from './test-support/dupla-abre-3012.mjs'
+import { createHash } from 'node:crypto'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
 const etapa = process.argv[2], roda = nome => !etapa || etapa.split(',').includes(nome)
@@ -706,10 +707,19 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     }
     return {script,bytes,pedidos}
   }
+  // A mesma foto recebe a mesma URL mesmo quando a fila muda de ordem.
+  function fotoPorPedido(url, init) {
+    const m = /^https:\/\/queue\.fal\.run\/fal-ai\/(?:flux|nano)[^?]*?(?:\/requests\/([^/?]+)(\/status)?)?$/.exec(url.split('?')[0])
+    if (!m) return null
+    if (m[1]) return Response.json(m[2] ? { status: 'COMPLETED' } : { images: [{ url: 'https://fal.media/' + m[1] + '.png', width: 768, height: 1376 }] })
+    // O horário do webhook não faz parte da imagem.
+    return Response.json({ request_id: createHash('sha256').update(JSON.stringify([url.split('?')[0], init.corpo])).digest('hex').slice(0, 32) })
+  }
   async function filmar(email,fonte,script,extra={},exemplo={}) {
     const elenco=exemplo.fichas??cards, textos=exemplo.textos??falas, atos=exemplo.atos??acoes
     const corpo={look:'animated3d',look_source:'create_film',...extra}
-    const r=await pedirFilme({email,source:fonte,script,idea:exemplo.ideia??ideia,corpo,iaAntes:t=>{
+    const r=await pedirFilme({email,source:fonte,script,idea:exemplo.ideia??ideia,corpo,redeAntes:fotoPorPedido,iaAntes:t=>{
+      if(exemplo.ler && /You look at ONE picture of a character/.test(t)) return exemplo.ler(t)
       if(/You describe one character reference image/.test(t)) return JSON.stringify({medium:'cartoon_3d',characters:1,traits:[]})
       if(/You are the casting director/.test(t)) return JSON.stringify({characters:elenco.map(f=>({name:f.nome,description:f.canonica}))})
       if(/these 9 fields/.test(t)) return JSON.stringify({scenes:textos.map((v,i)=>({
@@ -741,6 +751,14 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     }
     const calls=r.pedidos.filter(x=>/gemini-omni/.test(x.url)&&x.corpo?.prompt)
     assert.equal(calls.length,1,JSON.stringify(r.json).slice(0,400))
+    if(exemplo.ler) {
+      assert.deepEqual(r.credito,[-10])
+      assert.deepEqual(r.evento('dialogue_not_possible'),[])
+      const folhas=r.evento('cinematic_character_sheet')[0]
+      assert.deepEqual(folhas.folhas_tiradas,[])
+      assert.equal(folhas.folhas_sem_leitura,exemplo.recusadas?0:2)
+      assert.equal(folhas.folhas_refeitas,exemplo.recusadas)
+    }
     return calls[0].corpo
   }
   const nomes=cards.map(f=>f.nome), ordem=[0,1,0,1]
@@ -894,6 +912,20 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     const novo=await filmar(fora,undefined,publico.script)
     assert.match(novo.prompt,/Very wide establishing shot/)
     assert.match(novo.prompt,/Insert only: the brass key/)
+    for(const recusadas of [2,1,0]){
+      const lidas=[]
+      const pedido=await filmar(fora,undefined,publico.script,{}, {recusadas,ler:t=>{
+        const url=t.match(/https:\/\/fal\.media\/[\da-f]+\.png/)[0]
+        const i=lidas.push(url)-1
+        if(!recusadas) throw Error('leitura indisponível')
+        // Nori melhora na segunda tentativa. Para Pip a primeira é a melhor.
+        const kind=i===1 && recusadas===1?'mouse':'bear'
+        return JSON.stringify({medium:i===0 || i===3?'photo':'3d_animation',characters:1,who:{kind,sex:'unclear',age:'unclear'}})
+      }})
+      assert.equal(lidas.length,2+recusadas)
+      assert.deepEqual(lidas.slice(0,2),novo.image_urls)
+      assert.deepEqual(pedido,{...novo,image_urls:[recusadas?lidas[2]:lidas[0],lidas[1]]})
+    }
     for(const camera of [flag,{...flag,camera_3112:'ambiente'}]){
       const ref=site
       const b=await pedir(fora,ref.fonte,camera), a=await pedir(fora,off,camera)

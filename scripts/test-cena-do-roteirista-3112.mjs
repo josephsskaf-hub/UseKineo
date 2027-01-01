@@ -3,6 +3,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { fichaNaCasa } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -145,7 +146,7 @@ async function recibo(c,extra={},source,op={}) {
   syncBuiltinESMExports()
   const fixos={Date:Relogio,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})}
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,...fixos},opts)
-  try { return await filmar(c,{...comFoto,extra,source,...op}) }
+  try { return await filmar(c,{...comFoto,extra,...op,source:(f,t)=>fichaNaCasa(f,source?.(f,t)??t)}) }
   finally {
     vm.runInNewContext=executar
     globalThis.Date=data
@@ -275,17 +276,21 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const prova=(pose_0101='moving')=>({events:[{name:'script_proof_2212',user_id:uid,
     metadata:{sha256:crypto.createHash('sha256').update(script(robo)).digest('hex'),pose_0101}}]})
   const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
-  const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d660b6542:'+f],{encoding:'utf8',maxBuffer:5e6})]))
-  const original=(f,t)=>base.get(f)??t
-  const off=(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):t
+  const naRevisao=ref=>{
+    const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
+    return (f,t)=>base.get(f)??t
+  }
+  // A revisão anterior à abertura ainda não perguntava quem aparece na foto-base.
+  const off=(f,t)=>['lib/emPe0101.ts','lib/cinematic/fotoBaseBasta3112.ts'].includes(f)?t.replace("= 'internal'","= 'off'"):t
   const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
-  const antes=await gerar(original)
-  // A referência d660b6542 é anterior ao som e ao rascunho. Compare o recibo completo.
-  const semNovidades=(f,t)=>['lib/cinematic/somDeCena0101.ts','lib/cinematic/rascunho0101.ts'].includes(f)
-    ? t.replace("Modo = 'internal'","Modo = 'off'") : off(f,t)
-  comparar(antes,await gerar(semNovidades))
-  comparar(await gerar(original,cliente),await gerar(undefined,cliente))
+  // Mesmo som de cena nos dois lados da comparação da abertura interna.
+  const antes=await gerar(naRevisao('4647776df'))
+  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
+  // O rascunho é mais novo que as duas revisões: fica desligado deste lado.
+  const semRascunho=(f,t)=>f==='lib/cinematic/rascunho0101.ts'?t.replace("Modo = 'internal'","Modo = 'off'"):off(f,t)
+  comparar(antes,await gerar(semRascunho))
+  comparar(await gerar(naRevisao('d660b6542'),cliente),await gerar(undefined,cliente))
   const depois=await gerar()
   assert.ok(antes.enviado.image_url && depois.enviado.image_url)
   assert.match(foto(antes),/Medium shot, subject centered/)
@@ -303,6 +308,10 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(salvo.resolution,'720p')
   assert.doesNotMatch(depois.enviado.prompt,/drifts slowly|light visibly changes/)
   assert.match(JSON.stringify(depois.chamadas),/Size alone is never a defect/)
+  const pergunta=depois.r.mundo.load('lib/cinematic/figurasDaFoto2612.ts').PERGUNTA_DA_FOTO_2612
+  assert.ok(depois.chamadas.some(p=>p.messages[0].content.includes('Size alone is never a defect') &&
+    p.messages[0].content.includes(pergunta) && JSON.stringify(p).includes(depois.enviado.image_url)))
+  assert.equal(assina(depois).scene_fal_inputs[0].image_url,depois.enviado.image_url)
   assert.doesNotMatch(JSON.stringify(antes.chamadas),/Size alone is never a defect/)
   for(const t of robo.falas) assert.ok(depois.enviado.prompt.includes(t))
   console.log('EXEMPLO EM PE',JSON.stringify([foto(antes),antes.enviado.prompt,foto(depois),depois.enviado.prompt]))
@@ -329,6 +338,9 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   for(const interna of [true,false]) for(const modo of ['off','internal','public'])
     assert.equal(chave.emPe0101(interna,modo),modo==='public'||(modo==='internal'&&interna))
   const juiz=load('lib/cinematic/criticoStill.ts')
+  const junto=juiz.montarPedidoObservado({indice:0,prompt:foto(depois),mostra:robo.acoes[0],fala:robo.falas[0],
+    planoAberto0101:true,base3112:{pergunta:'"figures":[],'}},'foto').messages[0].content
+  assert.ok(junto.includes('"figures":[],"subject_kind_ok":') && junto.includes(juiz.PLANO_ABERTO_0101))
   for(const pedido of [juiz.montarPedidoAoCritico,juiz.montarPedidoObservado]){
     const e={indice:0,prompt:foto(depois),mostra:robo.acoes[0],fala:robo.falas[0]}
     assert.doesNotMatch(JSON.stringify(pedido(e,'foto')),/Size alone/)
@@ -338,7 +350,7 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(ler({}),'PASS')
   assert.equal(ler({subject_kind_ok:false}),'FAIL')
   assert.equal(ler({anatomy_defect:true}),'FAIL')
-  console.log('PASS EM PE abertura, Cartoon, prova, crítico e cliente/off contra d660b6542')
+  console.log('PASS EM PE abertura, Cartoon, prova, crítico, cliente contra d660b6542 e off contra 4647776df')
 }
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))
@@ -357,7 +369,9 @@ const vidu=atual.r.mundo.load('lib/cinematic/reservaVidu3112.ts').traduzirVidu31
 assert.equal(vidu.image_url,atual.enviado.image_url)
 assert.equal(vidu.prompt,atual.enviado.prompt)
 const fotos=atual.r.pedidos.filter(p=>p.url.includes('/flux/'))
-assert.ok(fotos.length && JSON.stringify(fotos[0].corpo).includes(robo.lugar))
+// A ficha do personagem agora é pedida junto; a foto que abre o filme é a primeira que não é ficha.
+const abertura=fotos.find(p=>!String(p.corpo?.prompt).startsWith('Character reference sheet'))
+assert.ok(abertura && JSON.stringify(abertura.corpo).includes(robo.lugar))
 robo.acoes.forEach((a,i)=>{
   const pista=a+', '+frase
   assert.ok(atual.enviado.prompt.split('\n')[i+1].includes(a))
@@ -538,8 +552,8 @@ for(const [c,extra] of [[espanhol,{}],[editada,{prompt:editar}],[boxeador,{durat
 const base=execFileSync('git',['show','273050859:'+rota],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
 const off=codigo.replace("| 'public' = 'public'","| 'public' = 'off'")
 assert.notEqual(off,codigo)
-const antes=await filmar(boxeador,{source:(f,t)=>f===rota?base:t})
-const depois=await filmar(boxeador,{source:(f,t)=>f===lib?off:t})
+const antes=await filmar(boxeador,{source:(f,t)=>fichaNaCasa(f,f===rota?base:t)})
+const depois=await filmar(boxeador,{source:(f,t)=>fichaNaCasa(f,f===lib?off:t)})
 assert.equal(antes.r.status,200)
 assert.equal(depois.r.status,200)
 assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))

@@ -210,8 +210,11 @@ async function primeira(h,min) {
   return Buffer.from(JSON.stringify([corpos,r.script]))
 }
 for(const min of [34,40]) assert.deepEqual(await primeira(H,min),await primeira(daMain,min))
-assert.equal(atual.slice(atual.indexOf('export async function disputar3112')),main.slice(main.indexOf('export async function disputar3112')))
-console.log('OK pedidos iniciais e roteiro byte a byte, disputa igual a 3ae6818dd')
+const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela conta desde a largada e nunca renova o prazo do pedido.
+      const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla - (Date.now() - inicio)) : 0
+`
+assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('toleranciaMs + janela','toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
+console.log('OK pedidos iniciais e roteiro byte a byte, disputa fora da janela fiel igual a 3ae6818dd')
 
 async function segundaVolta(h) {
   const tentar=async (primeira,segunda=texto,extra={},sinais=[okHistoria])=>{
@@ -409,7 +412,8 @@ function sala(modo,transform) {
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
   const load=createOfflineLoader({globals:{...globals,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source:(f,t)=>transform?.(f,t)??(f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t),
+    source:(f,t)=>transform?.(f,t)??(f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo)
+      .replace(/^(export const ESCRITOR_FIEL_0101: .* = )'internal'$/m,"$1'off'"):t),
     mocks:{
       'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
       '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
@@ -452,8 +456,24 @@ for(const id of ['u-guardiao',contaSol]){
 }
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
 {
+  const fiel=sala('public',(f,t)=>f===mod?t:undefined)
+  for (const b of [{},{sem_movimento_0101:true}]) {
+    const given='A baker leaves bread by the door.'
+    const x=await fiel(b,{nova:()=>devolver(JSON.stringify({...boa,given,...(!b.sem_movimento_0101 && {pose:'moving'})}))})
+    assert.deepEqual(x.luna.map(([p])=>p.max_completion_tokens),[60,3000,3000,40])
+    assert.equal(x.meta.historia.enredo,true)
+    assert.equal(x.prova.pose_0101,b.sem_movimento_0101?undefined:'moving')
+    assert.ok(!JSON.stringify([x.eventos,x.res]).includes(given))
+  }
+  for (const [b,op] of [[{como_cliente:true},{}],[{casa:true,escritor_fiel_0101:true},{user:fora}]]) {
+    const x=await fiel(b,op)
+    assert.deepEqual(x.luna.map(([p])=>p.max_completion_tokens),[60,900,40])
+    assert.ok(x.meta.historia.ok && !('enredo' in x.meta.historia))
+  }
+}
+{
   const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
-  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d660b6542:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d72322e2a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
   const antes=sala('public',f=>original.get(f))
   const desligado=sala('public',(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):undefined)
   const comparar=async (fn,op)=>{
@@ -495,7 +515,7 @@ const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
     assert.ok(fonte.includes(de))
     await assert.rejects(validar(carregar(fonte.replace(de,para))),{code:'ERR_ASSERTION'})
   }
-  console.log('PASS EM PE escritor, prova, off e cliente contra d660b6542, 3 mutantes')
+  console.log('PASS EM PE escritor, prova, off e cliente contra d72322e2a, 3 mutantes')
 }
 for(const salvou of [true,false]){
   const respostas=[comMenor,salvou?texto:comMenor]
