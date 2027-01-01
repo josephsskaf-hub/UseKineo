@@ -2,9 +2,12 @@ import { lerLingua2612 } from '../linguaDoTexto2612'
 import { detectNarrationLanguage } from '../textLanguage'
 import { openaiDireto2512 } from '../openaiDireto2512'
 import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
+import { PLANOS_DO_FILME_GRATIS, MOLDE_DO_FIM_SEM_CAMERA_2712 } from './cenaKling4'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
+export const FOTO_MANDA_3112: 'off' | 'public' = 'public'
+export const UMA_TOMADA_3112: 'off' | 'public' = 'public'
 type Parte = { pexelsQuery: string; voiceover: string }
 type Contexto = {
   casa: boolean; segundos: number; classico: boolean; narrado: boolean
@@ -35,7 +38,17 @@ export function pistasDoRoteirista3112(c: Contexto, roteiro: { hasMarkers: boole
   const inicio = pistas[0].slice(0, corte).trimEnd().replace(/,$/, '')
   // Três pistas iguais não têm ninguém antes do lugar.
   if (palavras(inicio).length < 3) return null
-  return { pistas, inicio, fala: roteiro.segments[0].voiceover }
+  const lugar = tokens[0].slice(-n).join(' ').replace(/\.$/, '')
+  return { pistas, inicio, fala: roteiro.segments[0].voiceover, lugar, fotoManda: seguirAbertura(lugar) }
+}
+
+function seguirAbertura(lugar: string) {
+  if (FOTO_MANDA_3112 !== 'public') return
+  const trecho = lugar.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  const fim = new RegExp('(?<!\\S)' + trecho + '(?![\\p{L}\\d])', 'gu')
+  return (plano: string) => plano
+    .replace(fim, 'in the same place and the same light as the opening image')
+    .replace(new RegExp('Main subject clearly visible in frame:' + FRASE_3112 + '*\\.\\s*', 'gu'), '').trimEnd()
 }
 
 type Cena = NonNullable<ReturnType<typeof pistasDoRoteirista3112>>
@@ -97,4 +110,58 @@ export function iniciarAbertura3112(c: Cena) {
     return { elenco: ficha ? [ficha] : [],
       relato: { entrou: true, leitura_ok: !!ficha, ms: ms ?? Date.now() - inicio } }
   }
+}
+
+/** Uma frase inteira: ponto de número (5.5) e de tratamento (Dr.) não encerra. */
+const FRASE_3112 = String.raw`(?:\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)\.|[^.\n]|\.(?=\S))`
+const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
+
+/** Só reorganiza o texto já conferido para o motor. As pistas cruas não voltam ao pedido. */
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null): string {
+  if (UMA_TOMADA_3112 !== 'public') return prompt
+  const [cabeca, ...linhas] = prompt.split('\n')
+  const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
+  if (!formato || linhas.length !== 3) return prompt
+  const foto = cabeca.includes('The provided image is the first frame')
+  const ref = cabeca.match(new RegExp('REFERENCES: ' + FRASE_3112 + '+\\.(?= |$)'))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
+  const lugar = foto ? 'The provided image is the first frame. Keep its exact setting and light.'
+    : 'Keep the same setting and light throughout: ' + cena.lugar + '.'
+  if (!foto && !linhas.some(l => l.includes(cena.lugar))) return prompt
+  // Quem chega pode ser do mesmo nome de quem já está: aí não se diz que só há um.
+  const outro = nucleo && new RegExp('\\b(?:an?|another|other|second|two|three)\\s(?:[\\w-]+\\s){0,4}' + nucleo + '\\b', 'i').test(linhas.slice(1).join(' '))
+  const figura = nucleo && !outro && palavras(linhas[0]).includes(nucleo) ? nucleo : 'main character'
+  const estilo = linhas[0].match(/\b(Photoreal|3D animated|Anime|Illustrated) film\./)?.[1]
+  const inicio = [
+    '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ONE single continuous shot, with no cuts at all.',
+    ref, lugar, 'There is only ONE ' + figura + ' in the film. Keep the same appearance, proportions, outfit and style.',
+    'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.',
+    'Follow the story literally. Keep absent characters off screen until they arrive.',
+    'Anything that falls or is put down stays exactly where it lands until the last frame; nothing appears twice.',
+    'The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.',
+  ].filter(Boolean).join(' ')
+  const partes = [inicio]
+  let fim = 0
+  for (const [i, linha] of linhas.entries()) {
+    const m = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/.exec(linha)
+    if (!m || +m[1] !== fim || +m[2] <= fim || +m[3] !== i + 1) return prompt
+    fim = +m[2]
+    let acao = m[4]
+      .replaceAll(', in the same place and the same light as the opening image', '')
+      .replaceAll('in the same place and the same light as the opening image', '')
+      .replaceAll(cena.lugar, '')
+      .replace(/ Keep the (?:face and outfit|exact character design) of (?:the (?:person|animal|character) in the first reference image|<IMAGE_REF_0>)\./g, '')
+      .replace(new RegExp('(?:Photoreal|3D animated|Anime|Illustrated) film\\. |Main subject clearly visible in frame:' + FRASE_3112 + '*\\. ?', 'gu'), '')
+      .replace(/(?:Wide shot|Medium shot|Close-up)\. |Mid-gesture, hard cuts, no fades\./g, '')
+      .replace(new RegExp(' Identity: ' + FRASE_3112 + '+?, exactly the same ' + FRASE_3112 + '+? as in the opening image\\.', 'g'), '')
+      .replace(/ The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\./g, '')
+      .replace(/ no readable text, letters, numbers, labels or signage anywhere in the frame| Mouth closed, no speaking\.| Same characters where present\. Respect entrances and exits\./g, '')
+      .replace(/ Final shot: finish the specified beat clearly\. Hold the result in focus with natural motion to the last frame\. No added ending\./g, '')
+      .replace(/,?\s+\./g, '.').trim()
+    for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
+    if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+    if (!acao) return prompt
+    partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
+  }
+  const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.'
+  return fim === 15 && nova.length < prompt.length ? nova : prompt
 }
