@@ -208,7 +208,7 @@ function conferirTomada(p,c,figura,foto){
   const [topo,...linhas]=p.split('\n')
   assert.match(topo,/ONE single continuous shot, with no cuts at all/)
   assert.ok(topo.includes('There is only ONE '+figura+' in the film.'))
-  assert.match(topo,/Anything that falls or is put down stays exactly where it lands until the last frame; nothing appears twice\./)
+  assert.match(topo,/Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice\./)
   assert.match(topo,/The camera never cuts and never jumps/)
   assert.match(topo,/No dialogue, on-screen text or subtitles/)
   assert.match(topo,/Follow the story literally.*off screen until they arrive/)
