@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import React from 'react'
 import { loader } from './test-support/recreate-loader-2912.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
-import { tela, pessoa, GERADOR, FILMES, ESCRITOR, ANALISE, LONGA } from './test-support/pessoa-na-tela-2712.mjs'
+import { roteiros0101, tela, pessoa, GERADOR, FILMES, ESCRITOR, ANALISE, LONGA } from './test-support/pessoa-na-tela-2712.mjs'
 
 const studio = 'components/studio/StudioSimples.tsx', signup = 'app/(auth)/signup/page.tsx'
 const login = 'app/(auth)/login/page.tsx'
@@ -260,7 +260,9 @@ async function review(text,change,writer=text,trial=false,verbatim=false,login=f
   },change,b.sessao)
   t.fala()
   try {
-    assert.equal(t.de(ESCRITOR).length,verbatim?0:1,'one script')
+    await new Promise(resolve=>realTimer(resolve,500))
+    const leituras=verbatim?[{estilo_apenas_0101:true,topic:text,targetSeconds:15}]:[]
+    assert.equal(roteiros0101(t,leituras).length,verbatim?0:1,'one script')
     assert.equal(t.de(FILMES).length,0,'no render')
     assert.equal(t.acha(p=>p['data-fluxo-filme-criar']!==undefined).length,1,'confirm script on screen')
     assert.equal(t.acha(p=>p['data-comeca-sozinho']!==undefined).length,trial?1:0,'only the eligible first film can start on leave')

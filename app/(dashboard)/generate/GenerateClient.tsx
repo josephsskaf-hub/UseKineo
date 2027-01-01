@@ -1589,7 +1589,7 @@ export default function GenerateClient({
   const trocaEstilo0101 = restoredPreview.look
   const setTrocaEstilo0101 = (look: FilmLook) => setRestoredPreview(prev => ({ ...prev, look }))
   const [abrirEstilo0101, setAbrirEstilo0101] = useState(false)
-  const [previaEstilo0101, setPreviaEstilo0101] = useState<{ roteiro: string; pedido: string; estilo_0101: Marca0101; prova_estilo_0101?: unknown }>()
+  const [previaEstilo0101, setPreviaEstilo0101] = useState<{ roteiro: string; pedido: string; estilo_0101?: Marca0101; prova_estilo_0101?: unknown }>()
   const filmLook = trocaEstilo0101 ?? restoredFilmDraft?.look ?? filmReturn?.look ?? initialFilmLook
   const publicLookEntry = restoredFilmDraft?.look ? restoredFilmDraft.look_source === 'create_film' : initialPublicLookEntry
   const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))
@@ -8809,6 +8809,7 @@ export default function GenerateClient({
       })
       if (autoAlvo && scriptMode === 'ai' && data.outcome === 'authored_ready' &&
           data.fits === true && data.targetSeconds === duration) expandedReady.current = data.script.trim()
+      if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: data.script.trim(), pedido: ideia, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
       setAuthoredScript(data.script.trim())
     } catch (error) {
       if (staleIdea()) return
@@ -9118,7 +9119,7 @@ export default function GenerateClient({
         narracaoPronta: { ...pronta, escolha: undefined, ...(corte && { plano: corte.plano, inteira: data.script }) } }, pedido)
     }, corte: !!escolha.corte } : null)
     ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, fora: pronta.fora, look: pronta.look }
-    if (typeof setPreviaEstilo0101 === 'function' && data.estilo_0101) setPreviaEstilo0101({ roteiro: pronta.plano.trim(), pedido, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
+    if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: pronta.plano.trim(), pedido, estilo_0101: data.estilo_0101, prova_estilo_0101: data.prova_estilo_0101 })
     structuredScriptRef.current = pronta.plano
     expandBaseRef.current = pronta.plano
     ideiaDoPlanoRef.current = pedido
@@ -9985,7 +9986,7 @@ export default function GenerateClient({
             // A base honesta a partir daqui e o roteiro que ela LE e ACEITA na
             // tela — o teto continua existindo, medido contra o texto certo.
             expandBaseRef.current = source
-            if (typeof setPreviaEstilo0101 === 'function' && sgData.estilo_0101) setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
+            if (typeof setPreviaEstilo0101 === 'function') setPreviaEstilo0101({ roteiro: source.trim(), pedido: rawSource, estilo_0101: sgData.estilo_0101, prova_estilo_0101: sgData.prova_estilo_0101 })
             setPrompt(cleanScriptPreview(source))
           }
         } else {
@@ -10064,6 +10065,10 @@ export default function GenerateClient({
         })
       }
 
+      // Mesmo quando a escrita recua para a ideia original, o clique já passou pelo escritor.
+      if (typeof setPreviaEstilo0101 === 'function' && source === rawSource) {
+        setPreviaEstilo0101(anterior => anterior?.roteiro === source.trim() ? anterior : { roteiro: source.trim(), pedido: rawSource })
+      }
       // Push #311 — show script preview for manual flow unless caller requests
       // skip (autoanalyze from Viral Now cards, where the script is pre-written).
       if (colado3012 || (!opts?.skipPreview && source !== rawSource)) {
@@ -15573,16 +15578,19 @@ export default function GenerateClient({
   const leituraEstilo0101 = previaEstilo0101?.roteiro === roteiro0101 ? previaEstilo0101 : undefined
   const nomeEstilo0101 = verEstilo0101 && !cliqueEstilo0101 && rotulo0101(leituraEstilo0101?.estilo_0101, filmLook)
   useEffect(() => {
-    // Texto colado que abriu o plano sem passar pelo escritor.
+    // Só o texto que abriu o plano sem passar pelo escritor precisa de leitura avulsa.
+    if (filmReturn?.kind === 'review' && filmReturn.scriptMode === 'ai' && filmReturn.script.trim() === roteiro0101) return
     if (!verEstilo0101 || !roteiro0101 || leituraEstilo0101 || cliqueEstilo0101) return
     const abort = new AbortController()
-    void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration, ...pedidoComoCliente3112() }) })
-      .then(r => r.ok ? r.json() : null).then(d => {
-        if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
-      }).catch(() => {})
-    return () => abort.abort()
-  }, [verEstilo0101, roteiro0101, leituraEstilo0101, cliqueEstilo0101, duration])
+    const pausa = setTimeout(() => {
+      void fetch('/api/generate-script', { method: 'POST', signal: abort.signal, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ estilo_apenas_0101: true, topic: roteiro0101, targetSeconds: duration, ...pedidoComoCliente3112() }) })
+        .then(r => r.ok ? r.json() : null).then(d => {
+          if (!abort.signal.aborted && d?.estilo_0101) setPreviaEstilo0101({ roteiro: roteiro0101, pedido: roteiro0101, estilo_0101: d.estilo_0101, prova_estilo_0101: d.prova_estilo_0101 })
+        }).catch(() => {})
+    }, 400)
+    return () => { clearTimeout(pausa); abort.abort() }
+  }, [verEstilo0101, roteiro0101, leituraEstilo0101, cliqueEstilo0101, duration, filmReturn])
   const origemColada = ideiaDoRoteiroRef.current?.palavras3012 && ideiaDoRoteiroRef.current.roteiro === filmPlanSource
     ? ideiaDoRoteiroRef.current : null
   function medirPalavras3012(script: string, segundos: number) {

@@ -83,18 +83,29 @@ function menu(style,words=''){
 }
 function paleta(style){return style==='anime'?'anime':style==='real'?'no cartoons':style==='other'?'watercolor indigo':style==='2d'?'flat editorial clean line cream navy and warm gold palette':'3D animation with soft shading'}
 function ideia(style){return 'An old boxer with a secret. Visual style: '+paleta(style)}
-async function escrever(style,extra={},source,saida=script){
-  const usuario={email:casa,id:'11111111-1111-4111-8111-111111111111'}
+async function escrever(style,extra={},source,saida=script,email=casa){
+  const usuario={email,id:'11111111-1111-4111-8111-111111111111'}
   const tabelas={profiles:[{...usuario,plan:'creator',has_paid:true,video_credits:400}],events:[]}
   let leituras=0
   const m=mundoDaRota({usuario,tabelas,rpc:{},source,rede:async()=>{throw Error('offline')},
     ia:async p=>{
-      if(p.response_format?.json_schema?.name==='estilo_0101'){leituras++;return JSON.stringify(menu(style))}
+      if(p.response_format?.json_schema?.name==='estilo_0101'){leituras++;if(style==='falha')throw Error('offline');return JSON.stringify(menu(style))}
       if(JSON.stringify(p.messages).includes('hook_promises_answer'))return '{"hook_promises_answer":false,"ends_with_concrete_answer":true}'
       return saida
     }})
+  const banco=[]
+  if(extra.estilo_apenas_0101)for(const metodo of ['rpc','from']){
+    const original=m.db[metodo]
+    m.db[metodo]=(...args)=>{banco.push([metodo,args[0]]);return original(...args)}
+  }
   const res=await m.load('app/api/generate-script/route.ts').POST(new m.NextRequest('https://www.usekineo.com/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:ideia(style),engine:'seedance',language:'en',targetSeconds:15,voice_mode:'narrator',...extra})}))
   const json=await res.json()
+  if(extra.estilo_apenas_0101){
+    assert.deepEqual(banco,[])
+    assert.deepEqual(tabelas.events,[])
+    assert.equal(m.registro.filter(x=>x.tipo==='ia').length,leituras)
+    assert.equal(json.script,undefined)
+  }
   return {json,leituras,eventos:tabelas.events.map(x=>[x.name,x.metadata?.estilo_0101])}
 }
 
@@ -207,7 +218,48 @@ function fixarRelogio(){
   globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
   vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
 }
+// O efeito da tela com relógio controlado e a resposta da rota real.
+function previaAvulsa(fonte){
+  const trecho=fonte.slice(fonte.indexOf('  const roteiro0101 = filmPlanSource.trim()'),fonte.indexOf('  const origemColada = ideiaDoRoteiroRef'))
+  const aplicar=Function('filmPlanSource','previaEstilo0101','filmReturn','useEffect','setTimeout','clearTimeout','fetch',
+    "const verEstilo0101=true,cliqueEstilo0101=false,duration=30,filmLook='photoreal',rotulo0101=()=>null,pedidoComoCliente3112=()=>({});"+trecho)
+  const pedidos=[],fila=new Map()
+  let limpar
+  function ver(texto,previa,retorno){
+    limpar?.()
+    aplicar(texto,previa,retorno,fn=>{limpar=fn()},(fn,ms)=>{assert.ok(ms>=250);fila.set(fn,ms);return fn},id=>fila.delete(id),
+      (url,init)=>{assert.equal(url,'/api/generate-script');pedidos.push(JSON.parse(init.body));return new Promise(()=>{})})
+  }
+  return {ver,pedidos,parar:()=>{for(const fn of fila.keys()){fila.delete(fn);fn()}}}
+}
 if(partes.includes('ressalvas')){
+  const guardar=Function('sgData','rawSource','source','setPreviaEstilo0101',studio.match(/^ +if \(typeof setPreviaEstilo0101 .*sgData.estilo_0101.*$/m)[0])
+  const plano=previaAvulsa(studio)
+  for(const estilo of ['3d','none','falha']){
+    const {json,leituras}=await escrever(estilo,{previa_estilo_0101:true},undefined,script,cliente)
+    assert.equal(leituras,1)
+    assert.equal(json.estilo_0101.style,estilo==='3d'?'3d':'none')
+    assert.ok(json.script)
+    let previa
+    guardar(json,ideia(estilo),json.script,p=>{previa=p})
+    plano.ver(json.script,previa)
+    plano.parar()
+  }
+  plano.ver(script,undefined,{kind:'review',scriptMode:'ai',script})
+  plano.parar()
+  assert.deepEqual(plano.pedidos,[])
+  const digitou=fonte=>{
+    const t=previaAvulsa(fonte)
+    t.ver('A boat');t.ver('A boat!');t.ver('A boat!');assert.deepEqual(t.pedidos,[])
+    t.parar()
+    assert.deepEqual(t.pedidos,[{estilo_apenas_0101:true,topic:'A boat!',targetSeconds:30}])
+  }
+  digitou(studio)
+  assert.throws(()=>digitou(studio.replace('clearTimeout(pausa); abort.abort()', 'abort.abort()')),assert.AssertionError)
+  const avulsa=await escrever('2d',{estilo_apenas_0101:true},undefined,script,cliente)
+  assert.equal(avulsa.leituras,1)
+  assert.equal(avulsa.json.estilo_0101.style,'2d')
+  console.log('OK escrita única, leitura ausente ou falha, edição, prévia sem banco nem evento')
   const publico=(f,t)=>t.replace(/((?:ESTILO_NO_TEXTO|PEDIDO_VISUAL)_0101: [^\n]* = )'internal'/g,"$1'public'")
   const email='outside@example.org', encontro='Two adults on a romantic date at the flower shop. '+paleta('other')
   const par=script.replace('every morning.', 'before a romantic date.')
