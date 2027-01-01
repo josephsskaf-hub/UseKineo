@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
     const accountRef = paypalCustomId(user.id, regraDoCredito)
     if (legacy) {
       const audience = await api.paypalAudience(req, admin, user)
-      if (!audience || audience.internalUsd) return NextResponse.redirect(appUrl() + '/pricing')
+      if (!audience || audience.internalUsd || audience.stripeAtCheckout) return NextResponse.redirect(appUrl() + '/pricing')
       const planId = await ensurePlan(admin, tier, billing)
 
       const sub = await paypalFetch('/v1/billing/subscriptions', {

@@ -67,7 +67,7 @@ export default function CheckoutSuccessPage() {
   const [countdown, setCountdown] = useState(15)
   const [flow, setFlow] = useState<CheckoutSuccessFlow | null>(null)
   const [receipt, setReceipt] = useState<CheckoutReceipt | null>(null)
-  const [access, setAccess] = useState<'login' | 'switch' | null>(null)
+  const [access, setAccess] = useState<'login' | 'switch' | 'missing' | null>(null)
   const [returnPath, setReturnPath] = useState('/checkout/success')
   const current = receipt && receipt.actor === actor ? receipt : null
   const accountPlan = current?.plan ?? null
@@ -158,6 +158,8 @@ export default function CheckoutSuccessPage() {
     actor,
     fetch: window.fetch.bind(window),
     onSwitch: () => setAccess('switch'),
+    onLogin: () => setAccess('login'),
+    onMissing: () => setAccess('missing'),
     onReceipt(data) {
       setReceipt(data)
       retomaRelogio()
@@ -268,7 +270,9 @@ export default function CheckoutSuccessPage() {
       <div className={showFilms ? "vp-meio vp-com-cenas" : "vp-meio"}>
         <section className="vp-historia" role="status">
           <h1>{checkoutReady ? packPurchase ? c.balance : c.active : c.confirming}</h1>
-          {delayed && <p className="vp-ideia">{access || actor === null ? c.buyer : c.delay}</p>}
+          {delayed && <p className="vp-ideia">{access === 'missing' ? 'We could not find this receipt. Check the link or contact support.'
+            : access === 'login' || actor === null ? 'Please sign in again to view your receipt.'
+            : access === 'switch' ? c.buyer : c.delay}</p>}
           {isAutopilot && <p className="vp-ideia">{c.youtube}</p>}
         </section>
         <section className="vp-plano">
@@ -276,7 +280,9 @@ export default function CheckoutSuccessPage() {
             {!packPurchase && <h2>{renewalNoticePlanLabel(accountPlan)}</h2>}
             <p className="vp-preco"><strong>{credits?.toLocaleString()}</strong> <span>{c.credits}</span></p>
             {current?.paypalMonthly && <>
-              <p lang="en">Paid USD {(current.paypalMonthly.first / 100).toFixed(2)} with PayPal. Renews at USD {(current.paypalMonthly.full / 100).toFixed(2)}/month unless canceled in <Link href="/account?tab=billing">Account</Link>.</p>
+              <p lang="en">Paid USD {(current.paypalMonthly.first / 100).toFixed(2)} with PayPal. {current.paypalMonthly.activeUntil
+                ? <>{Date.parse(current.paypalMonthly.activeUntil) > Date.now() ? 'Active until' : 'Ended on'} {new Date(current.paypalMonthly.activeUntil).toLocaleDateString('en-US', { timeZone: 'UTC', dateStyle: 'long' })}. It won't renew.</>
+                : <>Renews at USD {(current.paypalMonthly.full / 100).toFixed(2)}/month unless canceled in <Link href="/account?tab=billing">Account</Link>.</>}</p>
               <PayPalRefundTerms />
             </>}
             {destination ? <Link href={destination} replace className="vp-botao" data-kineo={resume ? 'checkout-success-resume-wall-v1' : 'checkout-continue'}

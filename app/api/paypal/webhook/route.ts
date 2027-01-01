@@ -69,7 +69,8 @@ export async function POST(req: NextRequest) {
         if (!terms?.user_id || terms.metadata.customId !== resource.custom_id) break
         const link = await db.from('profiles').select('paypal_subscription_id,stripe_subscription_id,dodo_subscription_id').eq('id', terms.user_id).single()
         if (link.error) throw paymentError('paypal_link_lookup')
-        const other = link.data?.stripe_subscription_id || link.data?.dodo_subscription_id || link.data?.paypal_subscription_id
+        const stripe = link.data?.stripe_subscription_id
+        const other = (stripe !== terms.metadata.stripeAtCheckout && stripe) || link.data?.dodo_subscription_id || link.data?.paypal_subscription_id
         if (!other || other === id) break
         const range = new URLSearchParams({ start_time: resource.create_time, end_time: new Date(Date.now() + 1000).toISOString() })
         const history = await fetchPaypalResource('/v1/billing/subscriptions/' + encodeURIComponent(id) + '/transactions?' + range)

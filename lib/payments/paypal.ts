@@ -111,10 +111,15 @@ async function deliverSale(db: PaymentDb, sale: Record<string, any>, subId: stri
   const prior = await readEvent(db, 'paypal', 'review:' + paymentId)
   if (prior?.metadata.reason === 'two_subscriptions' || (prior?.metadata.reasons as string[] | undefined)?.includes('two_subscriptions')) return 'duplicate'
   const profile = await requirePaymentProfile(db, userId)
+  const order = screen ? await readEvent(db, 'paypal', 'terms:' + subId) : null
+  const stripeAtCheckout = order?.user_id === userId && typeof order.metadata.stripeAtCheckout === 'string'
+    ? order.metadata.stripeAtCheckout : null
+  let expectedStripe: string | null = null
   if (screen || profile.paypal_subscription_id) {
     const pair = await db.from('profiles').select('stripe_subscription_id,dodo_subscription_id').eq('id', userId).maybeSingle()
     if (pair.error || !pair.data) throw paymentError('paypal_pair_lookup_failed')
-    const other = pair.data.stripe_subscription_id || pair.data.dodo_subscription_id || (profile.paypal_subscription_id !== subId &&
+    expectedStripe = pair.data.stripe_subscription_id ?? null
+    const other = (pair.data.stripe_subscription_id !== stripeAtCheckout && pair.data.stripe_subscription_id) || pair.data.dodo_subscription_id || (profile.paypal_subscription_id !== subId &&
       (profile.paypal_subscription_id || (profile.is_pro && 'active_plan')))
     if (other) {
       await (await import('./paypalConflict0101')).review(db, paymentId, 'two_subscriptions', userId,
@@ -145,7 +150,7 @@ async function deliverSale(db: PaymentDb, sale: Record<string, any>, subId: stri
       }),
       paypal_subscription_id: subId, paypal_sale_id: sale.id, checkout_mode: 'subscription' },
     grant: async () => {
-      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits, until)
+      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits, until, expectedStripe)
       else if (until) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, undefined, until)
       else await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)
     },
@@ -164,7 +169,9 @@ export async function endPlan(db: PaymentDb, subId: string, userId: string, expe
   if (error) throw paymentError('paypal_link_lookup')
   if (!data) return
   const stripe = data.stripe_subscription_id, dodo = data.dodo_subscription_id
-  let other = !!(stripe || dodo)
+  const terms = stripe && await readEvent(db, 'paypal', 'terms:' + subId)
+  const card = stripe && !(terms?.user_id === userId && terms.metadata.stripeAtCheckout === stripe)
+  let other = !!(card || dodo)
   if (!other && expectedEnd) {
     const { appleSubAlive } = await import('./apple/viva')
     const apple = await db.from('apple_subscriptions').select('status,expires_at,grace_until').eq('user_id', userId)
@@ -172,7 +179,7 @@ export async function endPlan(db: PaymentDb, subId: string, userId: string, expe
     other = apple.data.some(row => appleSubAlive(row, Date.now()))
   }
   const paypal_subscription_id = suspended ? subId : null
-  let query = db.from('profiles').update(other ? { paypal_subscription_id } :
+  let query = db.from('profiles').update(other ? { paypal_subscription_id, ...(card && expectedEnd ? { plan_expires_at: null } : {}) } :
     { paypal_subscription_id, is_pro: false, plan: 'free', plan_expires_at: null, cinematic_tokens: 0 })
     .eq('id', data.id).eq('paypal_subscription_id', subId)
   if (expectedEnd) query = query.eq('plan_expires_at', expectedEnd)

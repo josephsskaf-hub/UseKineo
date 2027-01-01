@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import type { User } from '@supabase/supabase-js'
+import { localMethodFor } from '@/lib/dodo'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { checkoutPlanAmounts } from '@/lib/billing/checkoutPlanQuote'
 import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
@@ -13,19 +14,24 @@ import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 type Mode = 'off' | 'internal' | 'public'
 export const PAYPAL_NA_TELA_0101: Mode = 'internal'
 
+export function paypalCountryAllowed(country: string, email?: string, mode: Mode = PAYPAL_NA_TELA_0101) {
+  if (country === 'BR') return mode === 'internal' && contaDaCasaExata(email)
+  return country !== 'IN' && !localMethodFor(country)
+}
+
 export async function paypalAudience(req: NextRequest, db: PaymentDb, user: User | null, mode: Mode = PAYPAL_NA_TELA_0101) {
   const country = req.headers.get('x-vercel-ip-country')?.toUpperCase() ?? ''
   const internal = mode === 'internal' && contaDaCasaExata(user?.email)
   const internalUsd = country === 'BR' && internal
-  if (!isPaypalEnabled() || !/^[A-Z]{2}$/.test(country) || (country === 'BR' && !internalUsd) ||
+  if (!isPaypalEnabled() || !/^[A-Z]{2}$/.test(country) || !paypalCountryAllowed(country, user?.email, mode) ||
       !(mode === 'public' || internal)) return null
   if (!internalUsd && resolveSettlementCurrency({ ipCountry: country, acceptLanguage: req.headers.get('accept-language') }).currency !== 'usd') return null
-  if (!user) return { country, internalUsd, paid: false }
+  if (!user) return { country, internalUsd, stripeAtCheckout: null, paid: false }
   const { data: p, error } = await db.from('profiles')
     .select('has_paid,plan,is_pro,stripe_subscription_id,paypal_subscription_id,dodo_subscription_id,paddle_subscription_id')
     .eq('id', user.id).maybeSingle()
   if (error || !p || typeof p.has_paid !== 'boolean' || p.is_pro !== false || p.plan !== 'free' ||
-      p.stripe_subscription_id || p.paypal_subscription_id || p.dodo_subscription_id || p.paddle_subscription_id) return null
+      (p.stripe_subscription_id && !internal) || p.paypal_subscription_id || p.dodo_subscription_id || p.paddle_subscription_id) return null
   if (applePurchaseEnabled()) {
     const apple = await db.from('apple_subscriptions').select('status,expires_at,grace_until').eq('user_id', user.id)
     if (apple.error || !apple.data || apple.data.some(row => appleSubAlive(row, Date.now()))) return null
@@ -36,7 +42,9 @@ export async function paypalAudience(req: NextRequest, db: PaymentDb, user: User
   const history = await db.from('events').select('id').eq('user_id', user.id)
     .in('name', ['payment_success', 'subscription_invoice_paid']).limit(1)
   if (history.error || !history.data) return null
-  return { country, internalUsd, paid: p.has_paid || history.data.length > 0 }
+  const paid = p.has_paid || history.data.length > 0
+  if (paid && p.stripe_subscription_id) return null
+  return { country, internalUsd, paid, stripeAtCheckout: p.stripe_subscription_id ?? null }
 }
 
 export function paypalQuote(req: NextRequest, owner: string, tier: PayPalTier, internalUsd: boolean) {
@@ -83,7 +91,7 @@ export async function screenTerms(req: NextRequest, db: PaymentDb, user: User, t
     { id: user.id, email: user.email ?? null, createdAt: user.created_at },
     { allowNewAttribution: true, clickId: normalizeAffiliateClickId(req.cookies.get('sf_aff_click')?.value) })
   if (!result.ok && /failed|failure|missing/.test(result.reason)) return null
-  return { country: audience.country, first: price.first, full: price.full, tier, billing, rule, credits: creditosDoPlano(tier, rule), film }
+  return { country: audience.country, stripeAtCheckout: audience.stripeAtCheckout, first: price.first, full: price.full, tier, billing, rule, credits: creditosDoPlano(tier, rule), film }
 }
 
 export type ScreenTerms = NonNullable<Awaited<ReturnType<typeof screenTerms>>>
