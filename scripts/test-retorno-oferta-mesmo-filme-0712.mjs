@@ -120,7 +120,7 @@ function boundary(s,props,{holder=owner,post,bytes,wait,swapSilently}={}){
     assert.ok(button&&!button.props.disabled,'Available action: '+label)
     button.props.onClick()
     render()
-  },async settle(){await flush();return render().html},retryTimer,downloads,calls,
+  },async settle(){await flush();return render().html},retryTimer,downloads,calls,timers,
     account(value){holder=value;authCallback?.('SIGNED_IN',holder?{user:{id:holder}}:null)},dispose(){for(const x of state)x?.cleanup?.()}}
 }
 async function expectedDownload(el,id){
@@ -179,6 +179,19 @@ async function check(s){
   pending.retryTimer();assert.match(await pending.settle(),/Preparing your film without the watermark, about a minute/,'Waiting for file')
   assert.equal(pending.downloads.length,0,'Pending is never treated as delivery')
   pending.retryTimer();await pending.settle();await expectedDownload(pending,a);pending.dispose()
+  for (const on_demand of [true,false]) {
+    const stuck=boundary(s,first.props,{post:async()=>({status:202,body:{status:'pending',on_demand}})})
+    stuck.render()
+    await stuck.settle()
+    stuck.retryTimer()
+    await stuck.settle()
+    const limit=[...stuck.timers.values()].find(t=>t.ms===120000)
+    assert.ok(limit,'The receipt always has a deadline')
+    limit.fn()
+    assert.match(await stuck.settle(),/longer than usual.*email you/)
+    assert.equal(stuck.timers.size,0,'No polling after the deadline')
+    stuck.dispose()
+  }
   const delayed=boundary(s,first.props,{post:async()=>({status:202,body:{status:'pending',on_demand:true,delayed:true}})})
   delayed.render()
   assert.match(await delayed.settle(),/Your film without the watermark is taking longer than usual\. We.*ll email you as soon as it.*s ready\./)

@@ -14,7 +14,6 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import {
   COPIA_LIMPA_NO_RENDER_0712,
   EVENTO_ENTREGUE_0712,
-  COPIA_LIMPA_NA_HORA_0101,
   URL_ASSINADA_SEGUNDOS_0712,
   caminhoPrivado0712,
   decidirPost0712,
@@ -26,9 +25,7 @@ import {
   contaPagaPeloWebhook,
   existeNoBucket,
   fonteReexportavel0712,
-  guardarCopiaLimpa0712,
   registrarPedido0712,
-  reexportar0712,
   ultimoPedido0712,
   urlAssinada0712,
   vinculoDoFilme,
@@ -95,12 +92,10 @@ export async function POST(req: NextRequest) {
   const admin = adminCopiaLimpa0712()
   if (!admin) return NextResponse.json({ erro: 'servidor' }, { status: 503, headers: semCache })
 
-  let arquivoAnterior: boolean
   let vinculo: boolean
   let pago: boolean
   try {
-    arquivoAnterior = !!await vinculoDoFilme(admin, user.id, renderId)
-    vinculo = arquivoAnterior ||
+    vinculo = !!await vinculoDoFilme(admin, user.id, renderId) ||
       !!await fonteReexportavel0712(admin, user.id, renderId)
     pago = vinculo ? await contaPagaPeloWebhook(admin, user.id) : false
   } catch {
@@ -108,14 +103,7 @@ export async function POST(req: NextRequest) {
   }
   let caminho: string | null = null
   if (vinculo && pago) {
-    const fila = COPIA_LIMPA_NA_HORA_0101 === 'on' || await import('@/lib/filaLimpa0101').then(m => m.hasJob(admin, user.id, renderId)).catch(() => false)
-    if (!fila && !arquivoAnterior) {
-      try { await reexportar0712(admin, user.id, renderId, COPIA_LIMPA_NO_RENDER_0712) }
-      catch { return leituraFalhou() }
-    }
-    const guarda = fila
-      ? await (await import('@/lib/filaLimpa0101')).prepareCopy(admin, user.id, renderId).catch(() => null)
-      : await guardarCopiaLimpa0712(admin, user.id, renderId, 20_000)
+    const guarda = await (await import('@/lib/filaLimpa0101')).prepareCopy(admin, user.id, renderId).catch(() => null)
     if (!guarda) return leituraFalhou()
     if (guarda.status === 'guardada') caminho = guarda.caminho
   }

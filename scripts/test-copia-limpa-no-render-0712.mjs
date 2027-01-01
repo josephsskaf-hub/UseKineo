@@ -75,7 +75,7 @@ function carregar(codigo, imports, extras = {}) {
 function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
   const quebra = new Set(falhar)
   const log = { chamadas: 0, eventos: [], buckets: [], uploads: [], assinadas: [] }
-  const tabelas = { events: [], profiles: Object.entries(profiles).map(([id, p]) => ({ id, ...p })), videos: videos.map((v) => ({ ...v })) }
+  const tabelas = { events: [], stripe_events: [], profiles: Object.entries(profiles).map(([id, p]) => ({ id, ...p })), videos: videos.map((v) => ({ ...v })) }
   let t = 0
   const valor = (r, c) => { if (c.includes('->>')) { const [col, k] = c.split('->>'); const o = r[col]; return o && typeof o === 'object' ? (o[k] == null ? null : String(o[k])) : null } return r[c] }
   const consulta = (tabela) => {
@@ -84,6 +84,7 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
     let desc = false
     const q = {
       select() { return q },
+      update(patch) { q.patch=patch; return q },
       eq(c, v) { filtros.push([c, v]); return q },
       order(_c, o) { desc = o?.ascending === false; return q },
       limit(n) { lim = n; return q },
@@ -92,7 +93,8 @@ function bancoFalso({ profiles = {}, videos = [], falhar = [] } = {}) {
         if (quebra.has(tabela)) return { data: null, error: { message: 'falha de leitura' } }
         let rows = tabelas[tabela].filter((r) => filtros.every(([c, v]) => valor(r, c) === v))
         rows = rows.slice().sort((a, b) => (desc ? (b._t ?? 0) - (a._t ?? 0) : (a._t ?? 0) - (b._t ?? 0))).slice(0, lim)
-        return { data: rows, error: null }
+        if(q.patch) for(const row of rows) Object.assign(row,q.patch)
+        return { data: structuredClone(rows), error: null }
       },
       maybeSingle() { const r = q._rodar(); return Promise.resolve(r.error ? { data: null, error: r.error } : { data: r.data[0] ?? null, error: null }) },
       then(res, rej) { return Promise.resolve(q._rodar()).then(res, rej) },
@@ -131,7 +133,7 @@ function montarServidor(srcPuro, srcServ, { banco, modo = null, waitUntil = true
   const cre = { submetidos: [], polls: 0 }
   let n = 0
   const adiados = []
-  const serv = carregar(srcServ, {
+  const imports = {
     '@supabase/supabase-js': { createClient: () => { banco.log.chamadas++; return banco.admin } },
     '@/lib/compose': {
       submitCreatomateRender: async (source) => { cre.submetidos.push(source); n++; return n === 1 ? LIMPO : `d${String(n).padStart(7, '0')}-0000-4000-8000-000000000000` },
@@ -147,7 +149,13 @@ function montarServidor(srcPuro, srcServ, { banco, modo = null, waitUntil = true
       mediaUrlsOf: (src) => { const out = []; const walk = (l) => { for (const e of l ?? []) { if (e && ['video', 'audio', 'image'].includes(e.type) && typeof e.source === 'string') out.push(e.source); if (Array.isArray(e?.elements)) walk(e.elements) } }; walk(src?.elements); return out },
     },
     '@/lib/copiaLimpa0712': puro,
-  }, { fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(1234).buffer }) })
+  }
+  const serv = carregar(srcServ, imports, { fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(1234).buffer }) })
+  let queue
+  Object.defineProperty(imports,'@/lib/filaLimpa0101',{get:()=>queue ??= carregar(rd('lib/filaLimpa0101.ts'),{
+    ...imports, '@/lib/copiaLimpa0712Server':serv, '@/lib/fonteLimpa0101':{},
+  },{setTimeout:fn=>fn()})})
+  serv.queue = () => imports['@/lib/filaLimpa0101']
   return { puro, serv, cre, adiados }
 }
 
@@ -158,6 +166,7 @@ function carregarRota(src, { puro, serv, banco, logado = DONO, email = 'x@gmail.
     '@/lib/serverEvents': { writeServerEvent: async (e) => { banco.inserirEvento(e); return true } },
     '@/lib/copiaLimpa0712': puro,
     '@/lib/copiaLimpa0712Server': serv,
+    get '@/lib/filaLimpa0101'(){ return serv.queue() },
   })
   return { GET: (q) => r.GET({ nextUrl: { searchParams: new URLSearchParams(q) } }), POST: (body) => r.POST({ json: async () => body }) }
 }

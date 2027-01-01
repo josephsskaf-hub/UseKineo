@@ -4450,7 +4450,7 @@ export function withSnapshotRequest(source: Record<string, unknown>): Record<str
 }
 
 export async function submitCreatomateRender(source: Record<string, unknown>, webhook?: string, owner?: { email?: string | null; userId?: string; verifiedHouse?: boolean; seconds?: number | null }): Promise<string> {
-  if ((owner?.email || owner?.verifiedHouse || owner?.userId) && await import('@/lib/creatomateUsage0101').then(m => m.pauseTest(owner)).catch(() => false)) {
+  if ((owner?.email || owner?.verifiedHouse) && await import('@/lib/creatomateUsage0101').then(m => m.pauseTest(owner)).catch(() => false)) {
     throw new CreatomateSubmitError('Internal test renders paused to protect capacity.', false, 429)
   }
   const key = process.env.CREATOMATE_API_KEY

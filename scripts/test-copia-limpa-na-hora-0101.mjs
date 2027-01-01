@@ -228,9 +228,10 @@ const reads = m.queries()
 assert.equal(await meter.pauseTest({ email: 'test-person@example.invalid' }), false)
 assert.equal(m.queries(), reads)
 assert.equal(await meter.pauseTest({ userId: user }), false)
-assert.equal(m.queries(), reads + 1)
 m.profile.email = house
-assert.equal(await meter.pauseTest({ userId: user }), true)
+assert.equal(await meter.pauseTest({ userId: user }), false)
+assert.equal(m.queries(), reads)
+assert.equal(await meter.pauseTest({verifiedHouse:true}),true)
 assert.equal(await meter.pauseTest({ email: house }), true)
 const code = readFileSync('lib/compose.ts','utf8')
 let sent = 0
@@ -245,9 +246,11 @@ const submit = createOfflineLoader({
   mocks: { '@/lib/creatomateUsage0101': meter },
 })('lib/compose.ts').submitCreatomateRender
 await assert.rejects(submit(source, undefined, { email: house }), /paused/)
-await assert.rejects(submit(source, undefined, { userId: user }), /paused/)
+await assert.rejects(submit(source, undefined, { verifiedHouse: true }), /paused/)
 assert.equal(sent, 0)
-assert.equal(await submit(source, undefined, { email: 'test-person@example.invalid' }), film)
+const beforeIdOnly=m.queries()
+assert.equal(await submit(source, undefined, { userId: user }), film)
+assert.equal(m.queries(),beforeIdOnly)
 assert.equal(sent, 1)
 assert.equal(elapsed, 0)
 await new Promise(r => setImmediate(r))
@@ -411,6 +414,7 @@ const hour = 3600000
 const ready={status:'succeeded',url:'https://cdn.invalid/file'}
 let rendering=true
 const live=fixture({poll:()=>rendering?{status:'rendering'}:ready})
+live.profile.email='test@example.invalid'
 await live.compose()
 await live.api.prepareCopy(live.db,user,film)
 live.tick(181000)
@@ -423,7 +427,34 @@ assert.equal(job(live).attempts,1)
 rendering=false
 await resume(live)
 assert.equal(job(live).phase,'stored')
+assert.equal(live.mail.length,1,'Send the promised email even before three failures')
 assert.equal(live.calls.length,2)
+
+const stuck=fixture({poll:()=>({status:'rendering'})})
+await stuck.compose()
+await stuck.api.prepareCopy(stuck.db,user,film,false,0,video)
+for (let i=1;i<=3;i++) {
+  stuck.tick(600000)
+  await resume(stuck)
+  assert.equal(job(stuck).phase,'sent')
+  assert.equal(stuck.calls.length,i+1)
+  stuck.tick(1)
+  await resume(stuck)
+  assert.equal(job(stuck).attempts,i)
+  await resume(stuck)
+}
+assert.equal(job(stuck).phase,'waiting')
+assert.equal(stuck.notifications.length,1)
+assert.equal(stuck.calls.length,4)
+
+const prior=fixture()
+prior.events.push(...old.events.filter(e=>e.metadata?.render_limpo))
+const oldOffer=await prior.server.estadoDoFilme0712({admin:prior.db,userId:user,videoId:video})
+assert.equal(oldOffer.status,'stored')
+assert.equal(oldOffer.checkout_ready,true)
+await prior.pay()
+assert.equal((await prior.get()).resultado,'pronta')
+assert.equal(prior.calls.length,0,'A live legacy id is reused even with no source')
 
 const slow=fixture({fail:'slow'})
 await slow.compose()
@@ -450,6 +481,19 @@ gone.tick(24*hour)
 await resume(gone)
 assert.equal(job(gone).due-job(gone).at,24*hour)
 assert.equal(gone.notifications.length,1)
+
+const capped=fixture({poll:()=>({status:'failed'})})
+await capped.compose()
+await capped.pay()
+for(let i=0;i<12;i++){
+  capped.tick(24*hour)
+  await Promise.all([resume(capped),capped.get(),capped.get()])
+}
+assert.equal(capped.calls.length,9,'One marked render and eight attempts')
+assert.equal(job(capped).phase,'stopped')
+assert.equal(job(capped).sends,8)
+assert.deepEqual(capped.notifications.map(n=>n.kind),['clean_copy_delayed','clean_copy_limit'])
+assert.equal((await capped.get()).resultado,'atrasada')
 
 const lost=fixture({fail:'lost'})
 await lost.compose()
@@ -483,9 +527,43 @@ await ordered.compose()
 await ordered.server.registrarReciboPago0712(event('middle',2).data.object,'public',false)
 await resume(ordered)
 assert.deepEqual(pages,[undefined,'evt_middle'])
-assert.deepEqual(batches,[['first','middle','last']])
-assert.deepEqual(ordered.events.filter(e=>e.name==='copia_limpa_0712_recibo').map(e=>e.metadata.stripe_session_id),['middle','first','last'])
+assert.deepEqual(batches,[['middle','last'],['first']])
+assert.deepEqual(ordered.events.filter(e=>e.name==='copia_limpa_0712_recibo').map(e=>e.metadata.stripe_session_id),['middle','last','first'])
 
+const cursors=[]
+const interrupted=fixture({off:true,stripe:{events:{list:async params=>{
+  cursors.push(params.starting_after)
+  if(!params.starting_after) return {data:[event('newer',3)],has_more:true}
+  if(cursors.length===2) interrupted.tick(20001)
+  return {data:[event('older',2)],has_more:false}
+}}}})
+interrupted.profile.email='buyer@example.invalid'
+interrupted.events.push(...structuredClone(missing.events.filter(e=>e.name==='copia_limpa_fonte_0101')))
+await resume(interrupted)
+const receipts=()=>interrupted.events.filter(e=>e.name==='copia_limpa_0712_recibo').map(e=>e.metadata.stripe_session_id)
+assert.deepEqual(receipts(),['newer'])
+assert.equal(job(interrupted).phase,'queued','OFF recovers the paid order with the tab closed')
+await interrupted.drain()
+assert.equal(job(interrupted).phase,'stored')
+assert.equal(interrupted.mail.length,1,'A payment recovered after the deadline sends the ready email')
+assert.equal(interrupted.calls.length,1)
+interrupted.tick(300000)
+await resume(interrupted)
+assert.deepEqual(cursors,[undefined,'evt_newer','evt_newer'])
+assert.deepEqual(receipts(),['newer','older'])
+assert.equal(interrupted.calls.length,1)
+let ranOut=false
+const partial=fixture({stripe:{events:{list:async()=>({data:[event('a',1),event('b',2)]})}},
+  beforeWrite:name=>{
+    if(name==='copia_limpa_fila_0101' && !ranOut){ranOut=true;partial.tick(20001)}
+  }})
+await partial.compose()
+await resume(partial)
+partial.tick(300000)
+await resume(partial)
+await partial.drain()
+assert.deepEqual(partial.events.filter(e=>e.name==='copia_limpa_0712_recibo').map(e=>e.metadata.stripe_session_id),['a','b'])
+assert.equal(partial.calls.length,2)
 const work=[]
 const clip=createOfflineLoader({mocks:{
   '@/lib/clips/freeClipWatermark':{parseBrandMarker:()=>true,cleanClipSourcePath:()=>'',brandFreeClip:d=>d.poll(film)},
@@ -543,19 +621,23 @@ assert.equal(meterLost.events.length,0)
 await usage.repairUsage(meterLost.db)
 await usage.repairUsage(meterLost.db)
 assert.equal(meterLost.events.filter(r=>r.name === 'creatomate_accepted_0101').length,1)
-const redo = fixture()
+const redo = fixture(), steps=[]
 const body = readFileSync('lib/freeRedo/filmServer.ts','utf8')
 const scene = 'https://v.fal.media/replacement.mp4'
 const run = createOfflineLoader({
   source: () => [
     'const lerFonte = async () => ({ok:true,source:' + JSON.stringify(source) + '})',
-    'const cenaAssinadaDoPedido = async () => ({}), mover = async () => {}, corpoDoPedido = () => ({}), r = n => n',
+    'const cenaAssinadaDoPedido = async () => ({}), mover = async (d,u,v,m,r) => { d.steps.push(r.render_id);return true }, corpoDoPedido = () => ({}), r = n => n',
     'const trocarCena = (s,c,url) => { s.elements[0].source=url; return { source:s,trocados:1 } }',
     'export ' + body.slice(body.indexOf('async function montar('),body.indexOf('async function entregar(')),
   ].join('\n'),
-  mocks:{ '@/lib/fonteLimpa0101':redo.load('lib/fonteLimpa0101.ts') },
+  mocks:{ '@/lib/fonteLimpa0101':redo.load('lib/fonteLimpa0101.ts'),
+    '@/lib/posResposta':{depoisDaResposta:(_,task)=>{steps.push('scheduled');redo.tasks.push(task);return true}} },
 })('lib/freeRedo/filmServer.ts')
-assert.equal(await run.montar({db:redo.db,submitRender:async()=>film},user,video,{new_clip_url:scene}),202)
+assert.equal(await run.montar({db:redo.db,steps,submitRender:async()=>film},user,video,{new_clip_url:scene}),202)
+await new Promise(resolve=>setImmediate(resolve))
+assert.deepEqual(steps,[film,'scheduled'])
+assert.equal(redo.downloads(),0)
 await redo.drain()
 assert.ok(redo.events.find(e=>e.name==='copia_limpa_fonte_0101').metadata.original.includes(scene))
 assert.equal(redo.downloads(),1)

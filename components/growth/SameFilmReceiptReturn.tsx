@@ -271,7 +271,6 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
           return
         }
         if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
-          if (receipt.on_demand) clearTimeout(limit)
           if (receipt.delayed) {
             setDelayed(true)
           }
@@ -303,8 +302,9 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         stop('sent')
       } catch { if (!signal.aborted) next = setTimeout(() => { void receive() }, 3000) }
     }
+    setDelayed(false)
     setState('checking')
-    limit = setTimeout(() => stop('failed'), 120000)
+    limit = setTimeout(() => { setDelayed(true); stop('failed') }, 120000)
     void receive()
     return () => { controller.abort(); clearTimeout(next); clearTimeout(limit); subscription.unsubscribe() }
   }, [valid, owner, video, session, attempt])
@@ -312,7 +312,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   return <main className="mx-auto my-10 w-full max-w-lg p-4" data-same-film-return="">
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--text)]">
       <h1 className="text-xl font-bold">{t.title}</h1>
-      <p className="my-4 text-sm" role="status" aria-live="polite">{delayed && state === 'preparing' ? "Your film without the watermark is taking longer than usual. We'll email you as soon as it's ready." : t[!valid ? 'unavailable' : onDemand && state === 'preparing' ? 'minute' : state]}</p>
+      <p className="my-4 text-sm" role="status" aria-live="polite">{delayed && (state === 'preparing' || state === 'failed') ? "Your film without the watermark is taking longer than usual. We'll email you as soon as it's ready." : t[!valid ? 'unavailable' : onDemand && state === 'preparing' ? 'minute' : state]}</p>
       {valid && (state === 'failed' || state === 'sent') && <button type="button" className={episode ? 'mb-4 block min-h-11 rounded-xl border border-[var(--border)] px-4 py-3 font-semibold' : 'mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]'} onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
       {episode && <div className="mb-4 border-t border-[var(--border)] pt-4" data-paid-episode="">
         <p className="text-sm">{t.episode}</p>

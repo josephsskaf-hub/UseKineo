@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { submitCreatomateRender } from '@/lib/compose'
 import { depoisDaResposta } from '@/lib/posResposta'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { COPIA_LIMPA_NA_HORA_0101, COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712,
+import { COPIA_LIMPA_NO_RENDER_0712, EVENTO_RENDER_LIMPO_0712,
   EVENTO_RECIBO_0712, lerRecibo0712, lerCheckout0712, idDaTrava0712, metadadosDoRenderLimpo, renderIdValido } from '@/lib/copiaLimpa0712'
 import { fonteReexportavel0712, guardarCopiaLimpa0712, vinculoDoFilme, type GuardaDaCopia0712 } from '@/lib/copiaLimpa0712Server'
 import { reportCopy, retryArchives } from '@/lib/fonteLimpa0101'
@@ -12,9 +12,11 @@ const path = '/api/compose/clean-copy'
 const secret = () => process.env.SUPABASE_SERVICE_ROLE_KEY
 const jobId = (user: string, film: string) => idDaTrava0712(secret(), user, 'clean:' + film)
 const HOUR = 3600000
+const MAX_SENDS = 8
 type State = {
-  phase: 'queued' | 'sending' | 'sent' | 'stored' | 'review' | 'waiting' | 'mail'
+  phase: 'queued' | 'sending' | 'sent' | 'stored' | 'review' | 'waiting' | 'mail' | 'stopped'
   rev: number; attempts: number; at: number; render?: string; discarded?: string; uncertain?: number
+  sends?: number; acceptedAt?: number; mailAt?: number
   video?: string; safety?: boolean; delayed?: number; due?: number
 }
 type Result = GuardaDaCopia0712 | { status: 'atrasada' }
@@ -23,11 +25,6 @@ export async function canDownload(db: SupabaseClient, user: string, film: string
   return !!data && !data.metadata.safety && ['mail','stored'].includes(data.metadata.phase)
 }
 
-export async function hasJob(db: SupabaseClient, user: string, film: string) {
-  const { data, error } = await db.from('events').select('id').eq('id', jobId(user, film)!).eq('name', JOB).maybeSingle()
-  if (error) throw Error('job lookup')
-  return !!data
-}
 const pending = { status: 'pendente' } as const
 
 // waitUntil starts immediately. Only the grant transaction confirms fulfillment.
@@ -42,10 +39,10 @@ export async function afterGrant(db: SupabaseClient, session: string, order: { u
 }
 
 // A safety copy remains private until an entitled owner asks for it.
-export async function prepareCopy(db: SupabaseClient, user: string, film: string, background = false, wait = 0, video?: string, safety = false): Promise<Result> {
+export async function prepareCopy(db: SupabaseClient, user: string, film: string, background = false, wait = 0, video?: string, safety = false, paidAt = Date.now()): Promise<Result> {
   const id = jobId(user, film)
   if (!id || !renderIdValido(film)) return { status: 'sem_vinculo' }
-  const metadata: State = { phase: 'queued', attempts: 0, rev: 0, at: Date.now(), video, safety }
+  const metadata: State = { phase: 'queued', attempts: 0, rev: 0, at: Date.now(), video, safety, sends: 0, mailAt: safety ? undefined : paidAt + 120000 }
   const { error } = await db.from('events').insert({ id, name: JOB, user_id: user, session_id: film, path, metadata })
   if (error && error.code !== '23505') throw Error('clean queue')
   const task = () => advance(db, user, film, background ? 44000 : wait, video, !safety)
@@ -60,6 +57,7 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
   const { data, error } = await row().select('metadata').eq('id', id).eq('user_id', user).eq('name', JOB).maybeSingle()
   if (error || !data) return pending
   let state = data.metadata as State
+  state.sends ??= state.attempts
   async function move(changes: Partial<State>) {
     const metadata = { ...state, at: Date.now(), ...changes, rev: state.rev + 1 }
     const saved = await row().update({ metadata }).eq('id', id).eq('name', JOB)
@@ -70,27 +68,30 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     return true
   }
   if (entitled && (state.safety || (video && !state.video))) {
-    if (!await move({ safety: false, video: video ?? state.video, at: state.at })) return pending
+    if (!await move({ safety: false, video: video ?? state.video, at: state.at, mailAt: state.mailAt ?? Date.now() + 120000 })) return pending
   }
-  const notReady = () => state.delayed && !state.safety ? { status: 'atrasada' } as const : pending
+  const needsMail = () => !state.safety && (state.delayed || (state.mailAt && Date.now() >= state.mailAt))
+  const notReady = () => needsMail() ? { status: 'atrasada' } as const : pending
   async function failed(reason: string, keepRender = false) {
     const now = Date.now()
     // A send or a poll already owns its attempt until it resolves.
     const active = state.phase === 'sending' || state.phase === 'sent' || state.phase === 'review'
     const attempts = active ? Math.max(1, state.attempts) : state.attempts + 1
-    const exhausted = attempts >= 3
+    const stopped = !keepRender && (state.sends ?? 0) >= MAX_SENDS
+    const exhausted = stopped || attempts >= 3
     const firstAlert = exhausted && !state.delayed
     const delayed = exhausted ? state.delayed || now : undefined
     const due = delayed && now - delayed >= 24 * HOUR ? now + 24 * HOUR : now + HOUR
     if (await move({
-      attempts, phase: exhausted ? 'waiting' : 'queued',
+      attempts, phase: stopped ? 'stopped' : exhausted ? 'waiting' : 'queued',
       delayed, due: exhausted ? due : undefined, render: keepRender ? state.render : undefined,
       discarded: keepRender ? state.discarded : state.render ?? state.discarded,
     })) {
       await reportCopy(db, user, film, reason).catch(() => {})
-      if (firstAlert) {
+      if (firstAlert || stopped) {
         await import('@/lib/founderAlert').then(m => m.alertFounderOnce({
-          kind: 'clean_copy_delayed', stripeSessionId: id!, path, subject: 'Kineo · Cópia limpa em espera',
+          kind: stopped ? 'clean_copy_limit' : 'clean_copy_delayed', stripeSessionId: id!, path,
+          subject: stopped ? 'Kineo · Limite de montagens da cópia limpa' : 'Kineo · Cópia limpa em espera',
           text: 'Conta ' + user + '\nFilme ' + (state.video || film) + '\nMontagem ' + film,
         })).catch(() => {})
       }
@@ -105,7 +106,10 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     }
     return notReady()
   }
-  if (state.phase === 'mail' && Date.now() - state.at < 60000) return notReady()
+  if (state.phase === 'stopped') return notReady()
+  if (state.phase === 'mail' && Date.now() - state.at < 60000) {
+    return entitled ? guardarCopiaLimpa0712(db, user, film, 0, state.render) : notReady()
+  }
   if (state.phase === 'waiting') {
     if (Date.now() < (state.due ?? 0)) return notReady()
     if (!await move({ phase: 'queued' })) return notReady()
@@ -116,7 +120,7 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     if (linked === undefined) return failed('lookup', true)
     const render = linked?.renderLimpo ?? state.render
     if (render && render !== state.discarded) {
-      if (!await move({ phase: 'sent', render })) return notReady()
+      if (!await move({ phase: 'sent', render, acceptedAt: linked?.acceptedAt ?? state.at })) return notReady()
     } else {
       if (state.phase === 'sending') state.uncertain = (state.uncertain ?? Math.max(0, state.attempts - 1)) + 1
       if (state.attempts >= 3) return failed('unconfirmed')
@@ -124,17 +128,19 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     }
   }
   if (state.phase === 'queued') {
-    const old = state.render ? { renderLimpo: state.render } : await vinculoDoFilme(db, user, film).catch(() => undefined)
+    const old = state.render ? { renderLimpo: state.render, acceptedAt: state.acceptedAt } : await vinculoDoFilme(db, user, film).catch(() => undefined)
     if (old === undefined) return failed('lookup')
     if (old && old.renderLimpo !== state.discarded) {
-      if (!await move({ phase: 'sent', attempts: state.attempts + 1, render: old.renderLimpo, uncertain: 0 })) return notReady()
+      if (!await move({ phase: 'sent', attempts: state.attempts + 1, render: old.renderLimpo,
+        acceptedAt: old.acceptedAt ?? Date.now(), sends: Math.max(1, state.sends ?? 0), uncertain: 0 })) return notReady()
     }
   }
   if (state.phase === 'queued') {
+    if ((state.sends ?? 0) >= MAX_SENDS) return failed('limit')
     if ((state.uncertain ?? 0) >= 3) return failed('unconfirmed')
-    if (!await move({ phase: 'sending', attempts: state.attempts + 1, uncertain: state.uncertain ?? 0 })) return notReady()
     const source = await fonteReexportavel0712(db, user, film, true).catch(() => null)
     if (!source) return failed('source')
+    if (!await move({ phase: 'sending', attempts: state.attempts + 1, uncertain: state.uncertain ?? 0, sends: (state.sends ?? 0) + 1 })) return notReady()
     let render: string
     try {
       render = await submitCreatomateRender(source.source, undefined, { userId: user })
@@ -147,12 +153,12 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
       renderLimpo: render, modo: COPIA_LIMPA_NO_RENDER_0712, removidos: source.removidos })
     if (!metadata) return lostResponse()
     const linked = await writeServerEvent({ name: EVENTO_RENDER_LIMPO_0712, userId: user, sessionId: film, path, metadata }).catch(() => false)
-    if (!await move({ phase: 'sent', render, uncertain: 0 })) return pending
+    if (!await move({ phase: 'sent', render, acceptedAt: Date.now(), uncertain: 0 })) return pending
     if (!linked) await reportCopy(db, user, film, 'link')
   }
   const saved = await guardarCopiaLimpa0712(db, user, film, wait, state.render)
   if (saved.status === 'guardada') {
-    if (state.delayed && !state.safety && state.phase !== 'stored') {
+    if (needsMail() && state.phase !== 'stored') {
       if (await move({ phase: 'mail' })) {
         const delivered = await import('@/lib/avisoCopia0101').then(m => m.readyCopy(db, user, film, state.video)).catch(() => false)
         if (delivered) await move({ phase: 'stored' })
@@ -160,7 +166,11 @@ async function advance(db: SupabaseClient, user: string, film: string, wait: num
     } else if (state.phase !== 'stored') await move({ phase: 'stored' })
   } else if (saved.status === 'falhou') return failed('render')
   else if (saved.retry || saved.status === 'sem_vinculo') return failed('storage', true)
-  else if (state.phase === 'sent') await move({ phase: 'sent', attempts: Math.max(1, state.attempts) })
+  else if (state.phase === 'sent') {
+    const acceptedAt = state.acceptedAt ?? state.at
+    if (Date.now() - acceptedAt > 600000) return failed('render_timeout')
+    await move({ phase: 'sent', acceptedAt, attempts: Math.max(1, state.attempts) })
+  }
   return saved.status === 'guardada' ? saved : notReady()
 }
 
@@ -195,60 +205,72 @@ export async function reconcilePaid(db: SupabaseClient, sessions?: AsyncIterable
   } finally { clearTimeout(timer) }
 }
 
-// One lease shared by concurrent cron invocations. A failed sweep expires on the same schedule.
-async function claimSweep(db: SupabaseClient) {
+// Keep the last completed page across cron leases.
+async function recover(db: SupabaseClient, sessions: AsyncIterable<Settlement> | undefined, deadline: number) {
+  if (sessions) {
+    const batch = []
+    for await (const s of sessions) batch.push(s)
+    return processPage(db, batch, deadline)
+  }
   const name = 'copia_limpa_sweep_0101'
   const id = idDaTrava0712(secret(), name, 'stripe')
-  if (!id) return false
-  const metadata = { at: Date.now() }
-  const { data, error } = await db.from('events').update({ metadata }).eq('name', name).eq('id', id)
-    .lte('metadata->>at', String(metadata.at - 300000)).select('id').maybeSingle()
-  if (error) return false
-  if (data) return true
-  const inserted = await db.from('events').insert({ name, id, user_id: null, path, metadata })
-  return !inserted.error
+  if (!id) return
+  const sweep = () => db.from('events')
+  const { data, error } = await sweep().select('metadata').eq('name', name).eq('id', id).maybeSingle()
+  const at = Date.now()
+  if (error || (data && at - data.metadata.at < 300000)) return
+  const metadata = { ...data?.metadata, at }
+  if (data) {
+    const claim = await sweep().update({ metadata }).eq('id', id).eq('metadata->>at', String(data.metadata.at)).select('id').maybeSingle()
+    if (!claim.data) return
+  } else if ((await sweep().insert({ name, id, user_id: null, path, metadata })).error) return
+
+  const { stripe } = await import('@/lib/stripe')
+  const since = metadata.since ?? Math.floor((at - 72 * HOUR) / 1000)
+  let cursor: string | undefined = metadata.cursor
+  while (Date.now() < deadline) {
+    const page = await stripe.events.list({
+      created: { gte: since }, types: ['checkout.session.completed','checkout.session.async_payment_succeeded'],
+      limit: 50, starting_after: cursor,
+    }, { timeout: Math.max(1, deadline - Date.now()), maxNetworkRetries: 0 })
+    const batch = page.data.map(e => ({ ...(e.data.object as Settlement), created: e.created }))
+    if (!await processPage(db, batch, deadline)) return
+    const next = page.has_more && page.data.length ? page.data[page.data.length - 1].id : undefined
+    if (!cursor && !next) return
+    const saved = await sweep().update({ metadata: next ? { at, since, cursor: next } : { at } })
+      .eq('id', id).eq('metadata->>at', String(at)).select('id').maybeSingle()
+    if (!saved.data || !next) return
+    cursor = next
+  }
 }
 
-async function recover(db: SupabaseClient, sessions: AsyncIterable<Settlement> | undefined, deadline: number) {
-  if (!sessions && !await claimSweep(db)) return
-  async function* payments() {
-    const { stripe } = await import('@/lib/stripe')
-    const created = { gte: Math.floor((Date.now() - 72 * HOUR) / 1000) }
-    let starting_after: string | undefined
-    while (Date.now() < deadline) {
-      const page = await stripe.events.list({
-        created, types: ['checkout.session.completed','checkout.session.async_payment_succeeded'], limit: 100, starting_after,
-      }, { timeout: Math.max(1, deadline - Date.now()), maxNetworkRetries: 0 })
-      for (const event of page.data) {
-        if (Date.now() >= deadline) return
-        yield { ...(event.data.object as Settlement), created: event.created }
-      }
-      if (!page.has_more || !page.data.length) return
-      starting_after = page.data[page.data.length - 1].id
-    }
+async function processPage(db: SupabaseClient, page: Settlement[], deadline: number) {
+  if (Date.now() >= deadline) return false
+  const orders = new Map<string, Settlement & { userId: string; renderId: string; videoId: string; job: string }>()
+  for (const s of page) {
+    const pair = s.payment_status === 'paid' && lerCheckout0712(secret(), s.metadata)
+    if (pair) orders.set(s.id, { ...s, ...pair, job: jobId(pair.userId, pair.renderId)! })
   }
-  const orders = new Map<string, Settlement>()
-  for await (const s of sessions ?? payments()) {
-    if (Date.now() >= deadline) return
-    if (s.payment_status === 'paid' && lerCheckout0712(secret(), s.metadata)) orders.set(s.id, s)
-  }
-  const sorted = [...orders.values()].sort((a,b) => (a.created ?? 0) - (b.created ?? 0))
+  if (!orders.size) return true
+  const batch = [...orders.values()].sort((a,b) => (a.created ?? 0) - (b.created ?? 0))
+  const receipts = await db.from('events').select('user_id,metadata').eq('name', EVENTO_RECIBO_0712)
+    .in('metadata->>stripe_session_id', batch.map(s => s.id))
+  if (receipts.error) return false
+  const jobs = await db.from('events').select('id,metadata').eq('name', JOB).in('id', batch.map(s => s.job))
+  if (jobs.error) return false
+  const queued = new Set(jobs.data?.filter(j => !j.metadata.safety).map(j => j.id))
   const { registrarReciboPago0712 } = await import('@/lib/copiaLimpa0712Server')
-  for (let i = 0; i < sorted.length && Date.now() < deadline; i += 50) {
-    const batch = sorted.slice(i, i + 50)
-    const receipts = await db.from('events').select('user_id,metadata').eq('name', EVENTO_RECIBO_0712)
-      .in('metadata->>stripe_session_id', batch.map(s => s.id))
-    if (receipts.error) return
-    for (const s of batch) {
-      if (Date.now() >= deadline) return
-      const { userId, renderId, videoId } = lerCheckout0712(secret(), s.metadata)!
-      try {
-        const receipt = receipts.data?.some(r => r.user_id === userId && lerRecibo0712(secret(), userId, s.id, r.metadata))
-        if (!receipt && !await registrarReciboPago0712(s, COPIA_LIMPA_NO_RENDER_0712, false)) throw Error('receipt')
-        if (Date.now() < deadline && COPIA_LIMPA_NA_HORA_0101 === 'on' && !await hasJob(db, userId, renderId)) {
-          await prepareCopy(db, userId, renderId, true, 0, videoId)
-        }
-      } catch { await reportCopy(db, userId, renderId, 'settlement') }
-    }
+  for (const s of batch) {
+    if (Date.now() >= deadline) return false
+    const { userId, renderId, videoId, job } = s
+    try {
+      const receipt = receipts.data?.some(r => r.user_id === userId && lerRecibo0712(secret(), userId, s.id, r.metadata))
+      if (!receipt && !await registrarReciboPago0712(s, COPIA_LIMPA_NO_RENDER_0712, false)) throw Error('receipt')
+      if (!queued.has(job)) {
+        await prepareCopy(db, userId, renderId, true, 0, videoId, false, s.created ? s.created * 1000 : Date.now())
+        queued.add(job)
+      }
+    } catch { await reportCopy(db, userId, renderId, 'settlement') }
   }
+  return true
 }
