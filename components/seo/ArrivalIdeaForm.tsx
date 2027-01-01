@@ -1,5 +1,6 @@
 'use client'
 
+import { SCRIPT_LABEL, ScriptToggle, useScriptEntry } from './ScriptEntry'
 import { comContaDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -40,6 +41,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
   const field = talkingCartoon ? 'talking-cartoon-idea' : IDEA_ID
   const [exact, setVerbatim] = useCampoDaAba(field + ':mode', false)
   const verbatim = !talkingCartoon && exact
+  const story = campaign === 'intent_story-videos'
   const currentExample = verbatim ? scriptExample : example
   const [idea, setIdea, edited, owner] = useTextoPublico(field, desenha ? '' : currentExample ?? '')
   const modes = !!example && !!scriptExample
@@ -56,7 +58,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
   }
   function chooseMode(exact: boolean) {
     if (!example || !scriptExample) return
-    if (scriptShortcut && exact) {
+    if ((story || scriptShortcut) && exact) {
       if (!edited && !verbatim) setIdea('')
       input.current?.focus()
     }
@@ -64,6 +66,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
     setError('')
   }
   const [error, setError] = useState('')
+  const script = useScriptEntry(idea, verbatim && (story || !!desenha), campaign, setError)
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
   // The generic POST fallback does not carry voice_mode. Wait for the tab
@@ -78,6 +81,12 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
     if (overLimit || waiting) return
     if (!prompt) { setError(verbatim && scriptShortcut ? 'Paste your narration first.' : 'Write a film idea first.'); return }
 
+    if (verbatim && (story || desenha)) {
+      script.open(event.currentTarget, owner, !!look, () => {
+        void trackEvent('organic_cta_clicked', { source: campaign, placement: 'hero', destination: '/create/film', variant: 'exact_script_1412' })
+      })
+      return
+    }
     const settings = new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS),
       script_mode: verbatim ? 'verbatim' : 'ai', ...(look ? { look } : {}) })
     comContaDoTexto(event.currentTarget, owner, prompt, settings, actor => {
@@ -93,26 +102,28 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
     })
   }
 
+  const height = story ? 'clamp(86px, 16vw, 128px)' : 128
   const encurta = 'Your text is intact. Shorten it by ' + (idea.trim().length - limit) + (idea.trim().length === limit + 1 ? ' character' : ' characters') + ' to continue.'
   if (desenha) return desenha(naTela => ({
     texto: idea, muda: text => { setIdea(text); setError('') },
     campoId: IDEA_ID, rotulo: verbatim ? 'What should the narrator say?' : 'What should your film be about?',
     nome: 'prompt', acao: '/create/film', exige: !ready || verbatim, aoEnviar: event => continueToEditor(event, naTela),
+    script: verbatim ? script : undefined,
     dica: verbatim ? 'Paste your narration here' : undefined,
     aviso: overLimit ? encurta : error && <>{error} <a href="/create/film">Open Film</a></>,
   }), { roteiro: verbatim, troca: () => { setVerbatim(!verbatim); setError('') } })
 
   return (
-    <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={continueToEditor} aria-busy={!ready || waiting} style={{ display: 'grid', gap: 8 }}>
-      {modes && <div role="group" aria-label="Start with" style={{display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
+    <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={continueToEditor} aria-busy={!ready || waiting} style={{ display: 'grid', gap: story ? 6 : 8 }}>
+      {modes && !story && <div role="group" aria-label="Start with" style={{display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
         {[false,true].map(exact => <button key={String(exact)} type="button" disabled={!ready} aria-pressed={verbatim===exact} onClick={()=>chooseMode(exact)}
           style={{flex:1,minHeight:44,border:0,borderRadius:10,font:'inherit',fontWeight:700,cursor:'pointer',background:verbatim===exact?'#0a5cff':'transparent',color:verbatim===exact?'white':'var(--kpl-text)'}}>
           {exact ? (scriptShortcut ? 'Use my script' : 'Exact script') : 'Story idea'}
         </button>)}
       </div>}
       <div style={modes ? {display:'flex', gap:8, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap'} : {display:'contents'}}>
-      <label htmlFor={field} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>{talkingCartoon ? 'What are they talking about?' : verbatim ? 'What should the narrator say?' : 'What should your film be about?'}</label>
-      {modes && (!edited || !idea.trim()) && (
+      <label htmlFor={field} style={{ color: 'var(--kpl-text)', fontWeight: 700, fontSize: story && verbatim ? 14 : undefined }}>{talkingCartoon ? 'What are they talking about?' : verbatim ? SCRIPT_LABEL : 'What should your film be about?'}</label>
+      {modes && !(story && verbatim) && (!edited || !idea.trim()) && (
         <button type="button" disabled={!ready} onClick={toggleSample}
           style={{background:'transparent', color:'var(--kpl-accent)', border:0, cursor:'pointer', font:'inherit', fontWeight:700, minHeight:36, padding:0}}>
           {idea.trim() ? 'Start blank' : 'Use example'}
@@ -132,7 +143,7 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
         rows={example ? 5 : undefined}
         maxLength={modes ? undefined : limit}
         placeholder={verbatim ? 'Paste your narration here' : 'Write a scene or a short story idea'}
-        style={{ width: '100%', minHeight: example ? 128 : 92, height: example ? 128 : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
+        style={{ width: '100%', minHeight: example ? height : 92, height: example ? height : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
       />
       {modes && <small id="arrival-help" aria-live="polite" style={{fontSize:14,lineHeight:1.4,color:'var(--kpl-text)'}}>
         {overLimit
@@ -144,9 +155,11 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
       {talkingCartoon && <div className="talk-settings"><strong>✓ Characters talk</strong><span>Cartoon</span><span>English</span><span>{TRIAL_FREE_FILM_SECONDS} s</span></div>}
       <input type="hidden" name="intent_campaign" value={campaign} />
       <input type="hidden" name="duration" value={TRIAL_FREE_FILM_SECONDS} />
-      <button type="submit" disabled={overLimit || waiting} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: campaign === 'intent_story-videos' ? 'transparent' : '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
+      {script.options}
+      <button type="submit" disabled={overLimit || waiting || script.blocked} style={{ opacity: overLimit || script.blocked ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: story ? 'stretch' : 'start', border: 0, borderRadius: 12, color: '#fff', background: campaign === 'intent_story-videos' ? 'transparent' : '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
         Open in the Film editor
       </button>
+      {story && <ScriptToggle active={verbatim} source={campaign} toggle={() => chooseMode(!verbatim)} />}
       {talkingCartoon && <div className="talk-ideas" role="group" aria-label="Try another idea">
         <strong>Try another idea</strong>
         {talkingCartoon.map(sample => <button type="button" key={sample} aria-pressed={idea === sample}

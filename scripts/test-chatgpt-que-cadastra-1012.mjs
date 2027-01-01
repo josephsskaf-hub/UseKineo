@@ -64,7 +64,9 @@ async function check(overrides = {}) {
         assert.equal(html.includes(detail), benefit, 'trial details')
       }
     }
-    assert.equal((html.match(/<button/g) || []).length, 1)
+    assert.equal((html.match(/<button/g) || []).length, cartoon ? 2 : 1)
+    assert.equal(html.includes('>Use my script<'), cartoon)
+    assert.equal((html.match(/<button type="submit"/g) || []).length, reel ? 0 : 1)
     const edit = 'Uma luz à meia-noite & a raposa.'
     if (!reel) {
       const input = draw().props.children[0].props.children[1]

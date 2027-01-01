@@ -6,6 +6,8 @@
 // só para visitante) e a faixa de quem chega do ChatGPT.
 // REGRA DA FAXINA DE CLOAKING (10/11): nada aqui lê país, referrer nem navegador. A faixa do ChatGPT depende SÓ do utm_source do
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+import { ScriptToggle, useScriptEntry } from '@/components/seo/ScriptEntry'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -38,6 +40,7 @@ export type HomeIdeaOpening = (field: {
   error: string
   box: RefObject<HTMLDivElement>
   controls: ReactNode
+  script?: import('@/components/seo/ScriptEntry').ScriptControls
 }) => ReactNode
 
 /** `opening` desenha a abertura com o mesmo campo, envio e entradas daqui. `exampleIdea` é a frase que a tela mostra:
@@ -50,6 +53,8 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   const [error, setError] = useState('')
   const [chatgpt, setChatgpt] = useState(false)
 
+  const [exact, setExact, , owner] = useCampoDaAba('home:script', false)
+  const script = useScriptEntry(idea, !!opening && exact, 'home_card', setError)
   const box = useRef<HTMLDivElement>(null)
   const [scriptHref, setScriptHref] = useState<string | null>(null)
   const exposureRecorded = useRef(false)
@@ -103,6 +108,9 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
     function record(chars: number) {
       void trackEvent(HOME_IDEA_EVENT, { action: origem, chars, signed_in: signedIn, from_chatgpt: chatgpt }, '/')
+    }
+    if (opening && exact) {
+      return script.open(box.current?.querySelector('form') ?? undefined, owner, cartoon, () => record(texto.length))
     }
     if (openingOwner !== undefined) {
       if (stage?.active.kind === 'cartoon') {
@@ -169,8 +177,9 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
 
   if (opening) return <>{opening({
     idea, changeIdea: escrever, error, box,
-    submit: () => idea.trim() || !exampleIdea ? ir(idea, 'caixa') : ir(exampleIdea, 'ideia_pronta'),
-    controls: <div className="edition-extra">{!cartoon && scriptControl}</div>,
+    script: exact ? script : undefined,
+    submit: () => exact || idea.trim() || !exampleIdea ? ir(idea, 'caixa') : ir(exampleIdea, 'ideia_pronta'),
+    controls: <ScriptToggle active={exact} source="home_card" toggle={() => { setExact(!exact); setError('') }} />,
   })}</>
   if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={escrever} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
     controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />
