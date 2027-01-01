@@ -6,6 +6,7 @@ import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS, MOLDE_DO_FIM_SEM_CAMERA_2712 } from './cenaKling4'
 import { textSafetySuffix } from './sceneStyle'
 import { fraseUnicaDeSuperficie } from './superficieSemTexto'
+import { roupaDaFicha2512 } from './quadroFalado2512'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
@@ -141,6 +142,27 @@ function descricoesDoPapel0101(pistas: string[], nucleo: string) {
   }
   return { dois: distintas.size > 1, mesmaRoupa: roupas.size === 1 && !roupas.has(undefined) }
 }
+
+// Compare a roupa de quem chega com a do protagonista, nunca duas roupas quaisquer do elenco.
+const cor0101 = 'red|blue|green|yellow|purple|violet|pink|orange|brown|black|white|gr[ae]y|golden|gold|silver|navy|teal|crimson|scarlet|maroon|burgundy|beige|tan|khaki|olive|cream|turquoise|indigo|magenta|lilac|coral|mustard|rust|charcoal'
+const roupaComCor0101 = new RegExp(String.raw`\b([\w-]+),? (?:in|with|wearing|wears|dressed in) (?:(?:an?|the same|the|her|his|their) )?((?:(?:light|dark|bright|pale|navy|sky|deep)[ -])?(?:${cor0101}) (?:restaurant |work |lab )?[\w-]+)\b`, 'g')
+function uniformeDaAbertura0101(pistas: string[], nucleo: string, mesmoPapel: boolean) {
+  const [abertura, ...resto] = pistas.map(p => {
+    const acao = p.split(/Identity:|Story beat/)[0].toLowerCase().replace(/\s+/g, ' ')
+    return [...acao.matchAll(roupaComCor0101)].flatMap(([, papel, roupa]) =>
+      roupaDaFicha2512(papel + ' in ' + roupa, 'humano') ? [{ papel, roupa }] : [])
+  })
+  const referencia = abertura?.find(p => p.papel === nucleo)?.roupa
+  if (!referencia) return false
+  const presentes = new Set(abertura.map(p => p.papel))
+  let uniforme = mesmoPapel
+  for (const plano of resto) {
+    const novos = plano.filter(p => !presentes.has(p.papel))
+    if (novos.length) uniforme = novos.some(p => p.roupa === referencia)
+    for (const p of novos) presentes.add(p.papel)
+  }
+  return uniforme
+}
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
 export const AUDIO_TOMADA_3112 = 'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.'
@@ -238,7 +260,8 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   }
   const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
   const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
-  const uniforme = descricoes?.dois && descricoes.mesmaRoupa && (quemChega === 'person' || quemChega === true)
+  const uniforme = ref && nucleo && (quemChega === 'person' || quemChega === true) &&
+    uniformeDaAbertura0101(cena.pistas ?? linhas, nucleo, !!descricoes?.dois && descricoes.mesmaRoupa)
   const distinguir = uniforme ? ' and a face distinct from the one in ' + referencia : ' and never those of ' + referencia
   const aparencia = quemChega ? ', with the ' + detalhes + ' written for them' + (ref ? distinguir : '') : ''
   const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + aparencia + '; everyone stays in frame until the end.'
