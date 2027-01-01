@@ -680,14 +680,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),
         ...(dupla && lerDupla ? { casa: casa2912, leitor: async (corpo, timeout) => {
           const direto = openaiDireto2512()
-          const chamar = async (timeout: number, signal: AbortSignal) => {
-            const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
-            return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
-          }
-          const signal = AbortSignal.timeout(timeout)
-          return corrida3112 ? corrida3112.limitado(timeout, signal, chamar) : chamar(timeout, signal)
-        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: corrida3112?.teto ?? prazo3112,
-        chamar: corrida3112 ? (c, ms, s) => corrida3112.limitado(ms, s, (n, signal) => chamarDialogo3112(c, n, signal)) : chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })
+          const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
+          return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
+        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazo3112,
+        chamar: chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })
       const provaSoma3112 = corrida3112 ? await corrida3112.escolher(dialogo2511) : typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
       await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
