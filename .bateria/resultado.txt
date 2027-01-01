@@ -1,0 +1,68 @@
+execucao 53129452861 · tipos success · montagem success
+
+## RESUMO
+total 93 · verdes 60 · novos 1 · vermelhos nos dois 32 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-linha-de-janeiro-3012.mjs
+
+## NOS_DOIS
+test-citacoes-compradores-2111.mjs
+test-paginas-ia-claras-2110.mjs
+test-cartoon-tracao.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-paginas-lote1-1210.mjs
+test-citacoes-formatos-2411.mjs
+test-paginas-que-vendem-1210.mjs
+test-trafego-index-2310.mjs
+test-bing-seo-1510.mjs
+test-citacoes-paginas-2311.mjs
+test-llms-paginas-citadas.mjs
+test-paginas-ugc-2010.mjs
+test-trafego-pages-2310.mjs
+test-local-business-ad-brief.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-historias-personagem-2912.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-google-brand-1012.mjs
+test-ctr-titulos-1012.mjs
+test-motores-geo-2026-10-06.mjs
+test-runway-alternative-1011.mjs
+test-vs-rivais-0311.mjs
+test-primeira-tela-home-0912.mjs
+test-motores-limpos-0212.mjs
+test-watch-home-1311.mjs
+test-citacoes-client-boundary-2411.mjs
+test-library-a-2312.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-bebe-que-fala-2010.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-linha-de-janeiro-3012.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-linha-de-janeiro-3012.mjs:66:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-linha-de-janeiro-3012.mjs:75:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
