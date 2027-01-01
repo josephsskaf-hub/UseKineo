@@ -2,6 +2,7 @@ import { apostoDoBicho2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala
 
 type Apresentacao = { rotulo: string; aposto: string }
 const roupa = /^(?:,\s*|\s+)(?:in|with|wearing|wears|sporting)\s+((?:(?!(?:and|with|in|wearing|named|called)\b)[\p{L}-]+\s+){0,5}?(?:scarf|scarves|glasses|spectacles|goggles|tie|bow|bowtie|helmet|hat|cap|apron|sweater|jumper|jacket|coat|vest|shirt|suit|dress|cloak|cape|collar|bandana|pants|trousers|overalls|shoes|boots|belt|bracelet|necklace|ribbon|sunglasses|crown|backpack|badge|watch|mittens|gloves|headphones|umbrella|saddle|tuxedo|monocle|bell|shawl|beret|patch|bag|buckle|brooch|bowler|poncho|sandals|beanie|blazer|raincoat|bangles|suspenders|trenchcoat|spots|stripes|fur|feathers|shell|hair))\b/iu
+export const roupaDoPapel0101 = (depois: string) => roupa.exec(depois)?.[1] ?? ''
 const aspas = (s: string) => s.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&')
 
 // A apresentação termina na roupa. Cada nome fica ligado ao próprio substantivo, inclusive para duas espécies iguais.

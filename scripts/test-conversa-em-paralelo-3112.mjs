@@ -42,7 +42,7 @@ const mapa='Two hikers talk about the map they lost'
 const papeis=new Map([[correio,['baker','mail carrier']],[planta,['gardener','tomato']],[mel,['beekeeper','bear']],[mapa,['hikers']]])
 function leitor(t,extra={}){
   const nomes=papeis.get(t)??[t.split(' ')[1]]
-  return JSON.stringify({speakers:nomes.map(name=>({name,kind:['fox','crab','rubber duck','pigeon','tomato','bear','crows','robots','cat','dog'].includes(name)?'animal_or_thing':'adult_human'})),
+  return JSON.stringify({speakers:nomes.map(name=>({name,kind:['fox','crab','rubber duck','pigeon','tomato','bear','capybara','duck','crows','robots','cat','dog'].includes(name)?'animal_or_thing':'adult_human'})),
     silent:[],romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,
     wants_two:nomes.length===2,same_role_pair:nomes.length===1,...extra})
 }
@@ -76,6 +76,27 @@ async function caso(s,{t=correio,ms=6800,saida=1,leitura=1000,escrita=3000,estil
   assert.ok(fim!==undefined,'pendente')
   assert.equal(fila.size,0,'timer pendente')
   return {fim,atual,prova,enviou,abortou,recados,soma:r.soma}
+}
+{
+  const t='A capybara and a duck argue about a leaking ceiling'
+  papeis.set(t,['capybara','duck'])
+  const dupla=load('@/lib/cinematic/elencoDaDupla3012').doisDaIdeia3012(t)
+  assert.equal(!!dupla,false)
+  for (const pre of ['in','with']){
+    const vestida=t.replace('capybara','capybara '+pre+' a red scarf').replace('duck','duck '+pre+' a yellow raincoat')
+    const {a,b}=S.montar3112(vestida,JSON.parse(leitor(t)))
+    assert.equal(a.traje,'a red scarf')
+    assert.equal(b.traje,'a yellow raincoat')
+  }
+  const boa={...JSON.parse(falas),place:'in a small cozy kitchen'}
+  boa.shot1.action='opens a small box'
+  const curta=JSON.parse(falas)
+  for(let i=1;i<=4;i++)curta['shot'+i].text='Really?'
+  const x=await caso(S,{t,saida:'sem_adulto',ms:2000,escrita:1800,resposta:[JSON.stringify(curta),JSON.stringify(boa)]})
+  assert.equal(x.atual.relato.falantes,2,JSON.stringify(x.soma))
+  assert.equal(x.soma.tentativas,2)
+  assert.match(x.atual.script,/place in a small cozy kitchen/)
+  assert.match(x.atual.script,/opens a small box/)
 }
 for(const [ms,t,saida] of [[2700,mapa,'menor'],[4600,mel,'sem_adulto'],[6800,correio,1],[10000,planta,1]]){
   const x=await caso(S,{ms,t,saida})

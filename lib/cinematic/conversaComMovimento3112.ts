@@ -6,6 +6,17 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 type Modo = 'off' | 'internal' | 'public'
 export const CONVERSA_COM_MOVIMENTO_3112: Modo = 'public'
+export const CONVERSA_UMA_TOMADA_0101: Modo = 'internal'
+export function tomada0101(email: string | null | undefined, cliente: unknown, camera: unknown, modo: Modo = CONVERSA_UMA_TOMADA_0101) {
+  return camera == null && (modo === 'public' || (modo === 'internal' && cliente !== true && contaDaCasaExata(email)))
+}
+
+export function dirigir0101<T extends { messages: unknown[] }>(pedido: T) {
+  const sistema = pedido.messages[0] as { content?: string }
+  if (!sistema?.content?.includes('"reaction" code')) return pedido
+  const content = sistema.content + ' Treat shots as beats of one continuous take. In every action change the space: say who moves from where to where, or what falls, lands or truly flies. Keep objects supported. Keep the same short format.'
+  return { ...pedido, messages: [{ ...sistema, content }, ...pedido.messages.slice(1)] }
+}
 
 export function conversaComMovimento3112(email: string | null | undefined, comoCliente: unknown, pedido: unknown, modo: Modo = CONVERSA_COM_MOVIMENTO_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && (comoCliente !== true || pedido === true))
@@ -106,6 +117,10 @@ export function reacoes3112(valores: readonly unknown[], preencher = false) {
   })
 }
 
+export function gestoDoOuvinte0101(reacao: Reacao3112, boca: string, humano: boolean) {
+  return gestos[reacao][boca === 'face still' ? 3 : boca === 'beak closed' ? 2 : humano ? 0 : 1]
+}
+
 export function quadroEmMovimento3112(k: number, fala: string, escuta: string, reacao: Reacao3112, boca: string, humano: boolean, reverso = false, alvo = '', altura = 'table', pose = '', camera = '') {
   const fechado = reverso && (k === 1 || k === 2)
   const quadro = reverso ? [
@@ -119,8 +134,7 @@ export function quadroEmMovimento3112(k: number, fala: string, escuta: string, r
     `Low-angle two-shot. ${fala} makes a sweeping whole-body gesture toward ${alvo || escuta}.`,
     'Tightest two-shot, both faces and upper bodies clear. Include the full reaction in frame.',
   ][k]
-  const coluna = boca === 'face still' ? 3 : boca === 'beak closed' ? 2 : humano ? 0 : 1
-  const gesto = gestos[reacao][coluna]
+  const gesto = gestoDoOuvinte0101(reacao, boca, humano)
   const vivo = boca === 'face still' ? 'rocks subtly in place' : pose.startsWith('lying') ? 'blinks and shifts slightly while lying down' : 'blinks and shifts weight naturally'
   return (camera || quadro) + (camera || fechado ? ' ' : ` Keep both characters in frame throughout. ${fala} faces the camera while speaking. `) +
     `While ${fala} speaks, ${escuta} ${vivo}, ${boca}. ` +

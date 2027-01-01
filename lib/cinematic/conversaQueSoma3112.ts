@@ -18,6 +18,8 @@ import { elencoDoDialogo2412, type SecaoFalada2412 } from './dialogoVira2412'
 import { recusaDaFolha2412 } from './desenhoFalado2412'
 import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS, MENOR_PRAZO_DA_SEGUNDA_2511_MS } from './escritorDeDialogo2511'
 import { episodeStory } from '@/lib/growth/episodeInstructions'
+import { roupaDoPapel0101 } from './duplaDesenho2812'
+import { idadeNasMarcas0101 } from './continuidade3112'
 import { DUPLA_PELO_CODIGO_3012, doisDaIdeia3012, elencoDosDois3012 } from './elencoDaDupla3012'
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
 
@@ -165,7 +167,7 @@ function textoSeguro(t:string,r:Leitura3112) {
     }
   } else if (r.same_role_pair && /\b(?:hold(?:s|ing)? hands|fall(?:s|ing)? for each other|in bed together)\b/i.test(normal)) return false
   if (r.speakers.some(f=>identidade(t,f.name) || (t!==normal && identidade(normal,f.name)))) return false
-  return !dizFilhote2412(copia(normal,r))
+  return !dizFilhote2412(copia(idadeNasMarcas0101(normal),r))
 }
 export function conferir(t:string,r:Leitura3112) {
   const original = colar(t)
@@ -195,11 +197,12 @@ export function montar3112(t: string, r: Leitura3112): DoisDaIdeia3012 {
     const ini = posicao(t,nome)
     const nucleo = palavra(nome), humano = kind === 'adult_human'
     const antes = t.slice(0,ini).split(/[,.;]|\b(?:and|with|to|meets?)\b/i).at(-1)!
+    const traje = roupaDoPapel0101(t.slice(ini+nome.length))
     const trecho = antes + nome + (/^ aged? \d+/i.exec(t.slice(ini+nome.length))?.[0] ?? '')
     const genero = /\b(?:king|male)\b/i.test(trecho) ? 'man' : /\b(?:queen|female)\b/i.test(trecho) ? 'woman' : null
     const idade = Number(/\baged? (1[89]|[2-9]\d)\b/i.exec(trecho)?.[1] ?? /\b(1[89]|[2-9]\d)[ -]*(?:years?|yrs?)[ -]*old\b/i.exec(trecho)?.[1] ?? 45)
     return { nome:null, especie:nucleo, papel:nome.toLowerCase(), ini, fim:ini+nome.length, genero, oficio:'',
-      adjetivos: !humano && /\bstray $/i.test(antes) ? ['stray'] : [], traje: humano ? nucleo==='baker' ? 'a white apron' : 'a blue scarf' : '',
+      adjetivos: !humano && /\bstray $/i.test(antes) ? ['stray'] : [], traje: traje || (humano ? nucleo==='baker' ? 'a white apron' : 'a blue scarf' : ''),
       ...(humano ? {idade} : {}) }
   }
   if (r.same_role_pair && paralelo()) {

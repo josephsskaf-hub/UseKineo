@@ -1,3 +1,23 @@
+import { LUGAR_EM, LUGAR_NATURAL, ROUPA } from './palavrasDaDupla3012'
+import { adjetivo, naoHumano2412 } from './bichoFala2412'
+
+const lugarDeCena = (s: string) => LUGAR_EM.has(s) || LUGAR_NATURAL.has(s) || /^(?:workshop|beach|dock|bridge|harbor|meadow)$/.test(s)
+export const trajeDeCena = (s: string) => ROUPA.has(s.toLowerCase().split(' ').at(-1) ?? '')
+
+// Só a cópia para a régua de idade perde o tamanho. Exige núcleo inanimado e fim do grupo nominal.
+export function tamanhoDaCena0101(texto: string) {
+  return texto.replace(/\b(small|little|tiny|young)[ -]+([a-z-]+(?: (?!and\b|with\b|on\b|in\b|at\b|by\b|from\b|to\b|of\b|while\b|under\b|near\b)[a-z-]+)*)(?!['’\p{L}\d-])/gu, (todo, tamanho: string, grupo: string) => {
+    const partes = grupo.split(' '), nome = partes.pop()!
+    if (!partes.every(p => adjetivo(p) || /^(?:knitted|cozy|cosy|wooden|flooded|metal|woolen|paper|glass|leather)$/.test(p))) return todo
+    const tipo = naoHumano2412(nome)?.grupo
+    if (tipo === 'animal' || tipo === 'criatura' || tamanho === 'young' && tipo) return todo
+    const objeto = tipo === 'maquina' || tipo === 'comida' || /^(?:wheel|flag|cushion|paddle|shelf)$/.test(nome)
+    return lugarDeCena(nome) || trajeDeCena(nome) || objeto ? grupo : todo
+  })
+}
+
+export const idadeNasMarcas0101 = (s: string) => s.replace(/\[Pexels:[^\]]+\]/gi, tamanhoDaCena0101)
+
 // Uma única régua para escritor, roteiro colado, ensaio e envio. Pontuação final não abre outra frase.
 export function tempoDeFala3112(texto: string, ultimo = false) {
   const letras = texto.match(/\p{L}/gu)?.length ?? 0
@@ -74,7 +94,10 @@ export function separarFixos3112(t: string, ambiente = false, barra?: (t: string
 export function fixosDoFilme3112(marcas: ReturnType<typeof separarFixos3112>[], ambiente = false) {
   const cenas = marcas.map(m => m.cena).join(', ')
   const trecho = (re: RegExp, lugar: boolean) => [...cenas.matchAll(re)].map(m => detalhe(m[1], lugar, () => false, ambiente)).find(Boolean)
-  const place = marcas.find(m => m.place)?.place || trecho(/\b((?:in|at|by|near|beside|on) (?:the|an?) [a-z '-]+?)(?=[,.;]|$)/gi, true)
+  const place = marcas.find(m => m.place)?.place || marcas.map(m => {
+    const local = /(?:^|, )((?:in|at|by|near|beside|on) (?:the|an?) [a-z '-]+?)(?=[,.;]|$)/i.exec(m.cena)?.[1]
+    return local && !trajeDeCena(local) ? detalhe(local, true, () => false, ambiente) : ''
+  }).find(Boolean)
   const stays = marcas.flatMap(m => m.stays)
   if (!stays.length) {
     const objeto = trecho(/\b(?:holds|carries|grips|lifts|raises|holds up) ((?:the|an?) [a-z '-]+?)(?=,|\.|;| in | at | by |$)/gi, false)

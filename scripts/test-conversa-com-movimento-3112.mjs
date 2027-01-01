@@ -276,7 +276,7 @@ function dadosAmbiente(l){
   assert.equal(a.lerAmbiente3112({...sala,corner:'by the large dark door of the same apartment'}).corner,'')
   assert.equal(a.ambienteDoFilme3112([m.separarReacao3112('Cat nods; corner beside the kitchen counter',true)],{place:'in the forest',stays:[]},corredor).corner,'')
 }
-function filmeAmbiente(l,dados,editado=false){
+function filmeAmbiente(l,dados,editado=false,umaTomada=false){
   const f=l(F), a=l(A), c=l(C), noite=dados===sala
   const nomes=noite?['Mouse','Cat']:['Dog','Cat'], textos=noite?corredor:editado?bolo:bolo.map((s,i)=>i===1?'I guarded that plate all afternoon without a single break.':s)
   const fichas=nomes.map((nome,i)=>({nome,tipo:'animal',canonica:nome+(i?', an orange cat with a green scarf':noite?', a gray mouse with a red cap':', a brown dog with a blue collar')}))
@@ -286,7 +286,7 @@ function filmeAmbiente(l,dados,editado=false){
   const linhas=textos.map((texto,i)=>[{ref:i%2,nome:nomes[i%2],texto}])
   const input={duration:15,resolution:'720p',aspect_ratio:'9:16',image_urls:['https://example.invalid/a','https://example.invalid/b'],
     multi_prompt:atos.map((x,i)=>({duration:i===3?3:4,prompt:'@Image1 @Image2. '+nomes[i%2]+' '+x+'.'+f.CAUDA_DA_BOCA_2511}))}
-  const g=f.geminiFaladoDoKling4(input,nomes,linhas,f.vozesDaDupla2812(fichas),{dupla:true,movimento:true,ambiente:true,fichas,cenasDaDupla,tipos:['animal','animal']})
+  const g=f.geminiFaladoDoKling4(input,nomes,linhas,f.vozesDaDupla2812(fichas),{dupla:true,movimento:true,ambiente:true,umaTomada,fichas,cenasDaDupla,tipos:['animal','animal']})
   assert.ok(g.entrada,g.motivo)
   return {prompt:g.entrada.prompt,cortes:g.cortes,textos,linhas,fichas,atos,cenasDaDupla}
 }
@@ -555,6 +555,75 @@ async function vinte(){
   }
   console.log('PASS 20/20 off iguais à base e 20/20 public até o pedido do motor')
 }
+function vida0101(l) {
+  const e=l(E),m=l(M),c=l(C),f=l(F),q=l(mod('acao3112'))
+  const objetos=['opens a small box','waves a small flag','wears a small knitted hat','lifts a tiny spoon','picks up a little key','holds a small cup','adjusts a tiny red scarf','carries a little lamp','rows with a small paddle','leans on a little cushion','stands on a small boat','carries a tiny jar','points at a little table','lifts a small basket','moves a tiny chair','shakes a little bell','grabs a tiny coin','hangs a small coat','drops a tiny phone','turns a small wheel']
+  const lugares='kitchen bakery office forest park street garden room shop market station beach village library house workshop cafe bedroom cabin garden'.split(' ').map((x,i)=>(x==='beach'?'on a ':'in a ')+['small','little','tiny'][i%3]+' '+(i===0?'cozy ':i===19?'green ':'')+x)
+  for(const x of objetos)assert.equal(q.gesto3112(x,'Duck','Otter',e.barraDaCena3112),'Duck '+x,x)
+  for(const place of lugares)assert.equal(c.fixos3112({place},e.barraDaCena3112).place,place,place)
+  for(const x of ['baby','boy','girl','toddler','child','puppy','duckling','schoolgirl','young duck','young wizard','young robot','little baker','tiny girl','small elf','small box boy','small','little','tiny','young'])
+    assert.equal(e.barraDaCena3112(x),true,x)
+  assert.ok(c.tempos3112(['Yes','No','Yes','No']))
+  const marcas=['Duck in a yellow raincoat','Duck sets it down on a cushion and floats away sipping tea','Otter, in a red scarf'].map(cena=>({cena,place:'',stays:[]}))
+  assert.equal(c.fixosDoFilme3112(marcas).place,'')
+  marcas.push({cena:'',place:lugares[0],stays:[]})
+  assert.equal(c.fixosDoFilme3112(marcas).place,lugares[0])
+  assert.equal(q.gesto3112('shouts into a phone','Duck','Otter',e.barraDaCena3112),'Duck holding a phone')
+  for(const roupa of ['a yellow raincoat','a red scarf']){
+    const cena=pre=>'Duck, a duck '+pre+' '+roupa+', Duck nods'
+    const limpa=pre=>q.cenaSegura3112(cena(pre),'Duck','Otter',e.barraDaCena3112,'')
+    assert.equal(limpa('in'),limpa('with'))
+    assert.ok(limpa('in').includes(roupa))
+  }
+  const voces=(a,b)=>f.vozesDaDupla2812([a,b].map((x,i)=>({nome:i?'Zed':'Ari',tipo:'animal',canonica:(i?'Zed':'Ari')+', a '+x+' duck with a blue scarf'})))
+  for(const frio of ['calm','sleepy','wise','old','gentle','lazy'])for(const quente of ['panicking','nervous','scared','bossy','excited']){
+    const [a,b]=voces(frio,quente)
+    assert.match(a,/low, deep, slow/)
+    assert.match(b,/high, light, quick/)
+  }
+  assert.match(voces('panicking with a low voice','calm')[0],/low, deep, slow/)
+  assert.equal(m.tomada0101(fora,false),false)
+  assert.equal(m.tomada0101(casa,true),false)
+  assert.equal(m.tomada0101(casa,false,undefined,'off'),false)
+  assert.equal(m.tomada0101(casa,false),true)
+  const dados=filmeAmbiente(l,cozinha,false,true)
+  assert.equal(dados.cortes,undefined)
+  const p=dados.prompt
+  for(const s of ['ONE continuous moving shot','nothing hovers','only ONE Dog','only ONE Cat','swings to the side','pulls back','slow arc','14 seconds. Only after','both still in frame',cozinha.life,cozinha.insert,...dados.textos])assert.ok(p.includes(s),s)
+  assert.doesNotMatch(p,/hard cut|over-the-shoulder|subtle|shot \d/i)
+  assert.ok(p.split('\n')[0].includes(cozinha.insert))
+  assert.equal(p.match(/whole-body/g).length,4)
+  assert.equal(p.match(/ says: "/g).length,4)
+  assert.ok(p.length<20000)
+  const refazer=l('lib/admin/refazerPedaco2612.ts')
+  const novo=refazer.pedidoDoPedaco2612({prompt:p,duration:15},'Keep the window open.')
+  assert.equal(novo.input.prompt.replace(' Keep the window open.',''),p)
+  const juntos=l(mod('umaTomada0101')).coreografia0101(['Will','Tom'],'',{place:'',stays:[]},undefined,
+    dados.textos.map((texto,i)=>({ref:i%2,acao:i?'Tom nods':'Will and Tom cross the room',gesto:'leans back',texto,segundos:i===3?3:4})))
+  assert.match(juntos,/ahead of both characters/)
+  assert.doesNotMatch(juntos,/side and reveals/)
+  const planos=l('lib/juizDoPlanoV3.ts').planosDosBlocosV3([p],[''],dados.textos)
+  assert.deepEqual(Array.from(planos,x=>x.fala),dados.textos)
+}
+if(roda('vida')){
+  vida0101(load)
+  const u=mod('umaTomada0101')
+  const mutantes=[
+    [C,"return lugarDeCena(nome)","return false"],[mod('acao3112'),"holding $1","shouts $1"],
+    [F,"return 3 * altura(dada[0])","return 2"],[F,"return -2","return 2"],
+    [M,"cliente !== true","true"],[M,"&& contaDaCasaExata(email)",""],
+    [u,"const juntos =","const juntos = false // "],[u,"nothing hovers","everything floats"],[u,"slow arc","static"],[u,"14 seconds","15 seconds"],
+    [u,"whole-body","subtle"],[u,"detalhes?.insert","''"],[u,"detalhes?.life","''"],
+  ]
+  for(const [arquivo,de,para] of mutantes){
+    let aplicou=false
+    const l=mundo((p,s)=>{if(p!==arquivo)return s;assert.ok(s.includes(de),de);aplicou=true;return s.replace(de,()=>para)})
+    assert.throws(()=>vida0101(l),error=>error.code==='ERR_ASSERTION',de)
+    assert.ok(aplicou,de)
+  }
+  console.log('PASS 40 ações/lugares, idade, roupas, vozes, tempos, juiz e',mutantes.length,'mutantes')
+}
+
 if(roda('f26')) {
   estrutura(load)
   console.log('PASS 30 gestos e 30 recusas pelas duas entradas')
@@ -651,7 +720,7 @@ if(roda('mutantes')){
   console.log('PASS mutantes',mutantes.length)
 }
 
-if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26','editado','desligada','semcamera','rotaambiente','exemplos'].some(roda)) {
+if(['base0101','tomada','rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26','editado','desligada','semcamera','rotaambiente','exemplos'].some(roda)) {
   // Uma etapa isolada só precisa dos históricos que ela compara.
   const historico=ref=>{
     let cache
@@ -741,9 +810,69 @@ if(['rotas','cliente','ensaio','horizontal','alias','ataques','quadro','edicao26
     }
     const calls=r.pedidos.filter(x=>/gemini-omni/.test(x.url)&&x.corpo?.prompt)
     assert.equal(calls.length,1,JSON.stringify(r.json).slice(0,400))
+    if(exemplo.conferir)exemplo.conferir(r)
     return calls[0].corpo
   }
   const nomes=cards.map(f=>f.nome), ordem=[0,1,0,1]
+  if(roda('tomada')){
+    const fichas=['Duck','Capybara'].map((nome,i)=>({nome,tipo:'animal',canonica:nome+(i?', a calm capybara with a red scarf':', a panicking duck with a yellow raincoat')}))
+    const textos=['Emergency! My kitchen is filling up with water!','Grab the wooden paddle and head for the sink.','I just paddled right past the kitchen sink!','Turn back! Shut off the tap!']
+    const atos=['shouts into a phone and paddles from the stove to the sink','slides across the counter to the tap','paddles past the sink sending water across the tiles','slides down the counter and points to the tap']
+    const local='in a small cozy kitchen'
+    const marcas='; place '+local+'; stays the phone; stays rising water; life rain runs down the window'
+    const script=atos.map((x,i)=>load(E).SECOES_DO_FILME_CURTO[i]+': [Pexels: '+(i<2?fichas[i].canonica+', ':'')+fichas[i%2].nome+' '+x+', 3D animated film'+(i?'':marcas)+'; listener '+['lean back','double take','point','recoil'][i]+']\n'+fichas[i%2].nome+': '+textos[i]).join('\n\n')
+    const e={fichas,textos,atos,ideia:'A duck calls a capybara about a flooded kitchen in a 3D cartoon.',assunto:'water'}
+    const cortes=await filmar(fora,undefined,script,{},e)
+    const off=(p,s)=>p===M?s.replace("CONVERSA_UMA_TOMADA_0101: Modo = 'internal'","CONVERSA_UMA_TOMADA_0101: Modo = 'off'"):s
+    const plano=r=>[r.json.plano_da_fala?.caminho,r.json.kling4_planos?.secoes_por_cena,r.json.kling4_trial.fallback_scenes.length,r.json.scene_captions]
+    let anterior
+    const fechado=await filmar(casa,off,script,{},{...e,conferir:r=>{anterior=plano(r)}})
+    assert.equal(fechado.prompt,cortes.prompt)
+    const atual=await filmar(casa,undefined,script,{}, {...e,conferir:r=>{
+      const k=r.json.kling4_trial
+      assert.deepEqual(plano(r),anterior)
+      const entrada=r.json.scene_fal_inputs[0]
+      const repetido=load('lib/admin/refazerPedaco2612.ts').pedidoDoPedaco2612(entrada,'Keep both characters visible.')
+      assert.equal(repetido.input.prompt.replace(' Keep both characters visible.',''),entrada.prompt)
+      assert.deepEqual(repetido.input.image_urls,entrada.image_urls)
+      assert.ok(k?.fala_2511,JSON.stringify(Object.keys(r.json)))
+      assert.equal(k.fala_2511.cortes_3112,undefined)
+      const linhas=k.fala_2511.falas
+      assert.deepEqual(linhas.flat().map(x=>x.texto),textos)
+      const words=textos.join(' ').split(' ').map((word,i)=>({word,start:i*.36,end:i*.36+.3}))
+      const f=load(F),conf=f.conferirFala2511(words.map(w=>w.word),linhas)
+      assert.equal(conf.nota,1)
+      assert.deepEqual(f.legendaDaDupla2812(words,linhas,conf),words)
+      assert.equal(r.json.scene_fal_inputs[0].prompt.includes('ONE continuous'),true)
+      assert.equal(r.json.scene_captions.length,1)
+      assert.ok(k.fallback_response.scene_captions.length)
+    }})
+    const ensaio=await filmar(casa,undefined,script,{dry_run:true},e)
+    assert.equal(ensaio.length,4)
+    assert.equal(ensaio.join('\n'),atual.prompt.split('\n').slice(1).join('\n'))
+    for(const p of [cortes,atual]){
+      assert.equal(p.image_urls.length,2)
+      for(const x of [local,'holding a phone','yellow raincoat','red scarf',...textos])assert.ok(p.prompt.includes(x),x+' / '+p.prompt.slice(0,450))
+      assert.ok(p.prompt.length<20000)
+    }
+    assert.equal(cortes.prompt.match(/hard cut\)/g).length,5)
+    assert.match(atual.prompt,/ONE continuous/)
+    assert.doesNotMatch(atual.prompt,/over-the-shoulder|subtle|hard cut/i)
+    console.log('CORTES\n'+JSON.stringify(cortes,null,2)+'\nTOMADA\n'+JSON.stringify(atual,null,2))
+    console.log('PASS tomada, cliente, off, envio, ensaio, voz, reserva, legenda')
+  }
+  if(roda('base0101')){
+    const comum=await pedir(casa,undefined,{})
+    assert.match(comum.pedidos[0].messages[0].content,/change the space/)
+    assert.equal(comum.pedidos.length,1)
+    const antes=fonteGit('25009db68')
+    if(antes){
+      const cliente=await filmar(fora,undefined,comum.script,{})
+      const base=await filmar(fora,antes.fonte,comum.script,{})
+      assert.equal(JSON.stringify(cliente),JSON.stringify(base))
+    }
+    console.log('PASS escritor e comparação',antes?.sha)
+  }
   if(roda('rotas')) {
     for(const [label,fonte] of [['ANTES',base.fonte],['SITE OFF',antesOff],['DEPOIS',undefined]]) {
       const {script}=await pedir(casa,fonte,flag)

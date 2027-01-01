@@ -1,4 +1,4 @@
-import { fixos3112, quebraCena3112 } from './continuidade3112'
+import { trajeDeCena, fixos3112, quebraCena3112 } from './continuidade3112'
 
 type Barra = (s: string) => boolean
 const fora = /\b(?:muttering|exit door|closet|swap places|leaves|then dances|says?|shouts?|speaks?|knife)\b/i
@@ -30,7 +30,7 @@ export function gesto3112(acao: string, eu: string, outro: string, barra: Barra,
   const partes = frase.split(separador)
   let limpa = ''
   for (let i = 0; i < partes.length; i += 2) {
-    const p = partes[i].trim()
+    const p = partes[i].trim().replace(/\b(?:shouts?|says?|speaks?) (?:into|through|on) ((?:an?|the|its|his|her) [a-z -]+)$/i, 'holding $1')
     if (!p || !seguro(p) || (!dupla && (p.startsWith(outro + ' ') || p.includes(' while ' + outro + ' ')))) continue
     limpa += (limpa ? partes[i - 1] : '') + p
   }
@@ -41,6 +41,7 @@ export function gesto3112(acao: string, eu: string, outro: string, barra: Barra,
 
 // A identidade é a primeira descrição do roteiro. O traje segue os 12 termos de lerAparencia2412.
 function fichaSegura(ficha: string, barra: Barra) {
+  ficha = ficha.replace(/ in ((?:an?|the) [a-z -]+)$/i, (t, roupa) => trajeDeCena(roupa) ? ' with ' + roupa : t)
   const [identidade, traje, extra] = ficha.split(/ with /i)
   if (extra !== undefined || !/^(?:a|an|the) (?:[\p{L}\d'-]+ ){0,7}[\p{L}\d'-]+$/u.test(identidade) ||
       /\b(?:holding|shouting|saying|wearing|while|shows?|waves?|screaming|talking)\b/i.test(identidade) ||

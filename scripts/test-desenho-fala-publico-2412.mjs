@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
-import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { pedirFilme as simularFilme } from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 import { PASSA, CONHECIDO, CRIANCA } from './test-support/frases-quem-fala-2512.mjs'
@@ -11,6 +11,11 @@ import { createHash } from 'node:crypto'
 
 const load = createOfflineLoader({ evaluationTimeoutMs: 60000 })
 const E = load('@/lib/cinematic/escritorDeDialogo2511.ts'), D = load('@/lib/cinematic/desenhoFalado2412.ts'), CASA = load('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+// A assinatura do retorno depende do identificador e do instante de cada envio.
+async function pedirFilme(p) {
+  const r=await simularFilme(p)
+  return {...r,envios:r.envios.map(s=>s.replace(/^(https:\/\/\S+\bfal_webhook=\S*%26codigo%3D)[a-f0-9]{64}(?=\s)/,'$1ASSINATURA'))}
+}
 const IDEIA = 'An otter refuses to share a shell in a 3D cartoon'
 const FALAS = [['at the wooden dock', 'I found this shell first, my dear friend.'], ['holds the shell tight', 'Nobody ever gave me something this very nice.'], ['looks at the water', 'Fine. Maybe we can share it today.'], ['smiles at the sunset', 'It looks better with two of us.']]
 const SCRIPT = (await E.escreverDialogo2511({ ideia: IDEIA, segundos: 15, regua: 'cliente', umPersonagem: true, chamar: async () => JSON.stringify({ speakers: [{ role: 'otter', name: '', age: 45, gender: 'man', look: 'sleek brown fur and a red scarf' }], shots: FALAS.map(([c, l]) => ({ cue: 'Otter ' + c, lines: [{ speaker: 'Otter', line: l }] })) }) })).script
@@ -27,6 +32,39 @@ const ANTES = () => troca('bichoFala2412.ts', "BICHO_FALA_2412: ModoBichoFala241
 let ok = 0; const erros = []
 const caso = async (nome, f) => { try { await f(); ok++; console.log('ok   ', nome) } catch (e) { erros.push(nome); console.log('FALHA', nome, '\n     ', String(e?.message ?? e).split('\n').slice(0, 6).join('\n      ')) } }
 
+await caso('Tomada só com dois, vertical, na casa', () => {
+  const m=load('@/lib/cinematic/conversaComMovimento3112.ts')
+  for(const email of [TESTE.email,ASSINANTE.email])assert.equal(m.tomada0101(email,false),false)
+  assert.equal(m.tomada0101(CASA,true),false)
+  assert.equal(m.tomada0101(CASA,false),true)
+  assert.equal(m.vertical3112({aspect_ratio:'16:9'}),false)
+})
+
+const compararNarrado=async () => { for (const c of [TESTE, ASSINANTE]) for (const script of [TEXTO, ROSA]) { const p = { ...c, script, idea: IDEIA, corpo: NARRADO }, a = await pedirFilme({ ...p, source: ANTES() }), b = await pedirFilme(p); assert.equal(b.status, 200); assert.ok(b.envios.length > 1); assert.deepEqual([...b.envios], [...a.envios]); assert.deepEqual([...b.credito], [...a.credito]) } }
+if(process.argv[2]==='narrado0101'){
+  await compararNarrado()
+  console.log('PASS B1')
+  process.exit(0)
+}
+if(process.argv[2]==='tomada'){
+  const {fonteGit}=await import('./test-support/dupla-abre-3012.mjs')
+  const base=fonteGit('25009db68')
+  assert.ok(base)
+  const pedidos=[]
+  for(const conta of [{email:CASA},TESTE,ASSINANTE]){
+    const para=await falado(conta)
+    assert.equal(para.fala,'falado')
+    assert.equal(doMotor(para).length,1)
+    pedidos.push(doMotor(para)[0])
+  }
+  const de=await falado(TESTE,{source:base.fonte})
+  assert.equal(de.fala,'falado')
+  for(const p of pedidos)assert.equal(p,doMotor(de)[0])
+  console.log('PASS solo casa, teste e assinante iguais à base')
+  assert.equal(erros.length,0)
+  process.exit(0)
+}
+
 // ── A. o cliente recebe o mesmo filme falado que a casa recebeu
 const casa = await falado({ email: CASA }), teste = await falado(TESTE)
 const saiFalado = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300)); assert.equal(r.fala, 'falado'); assert.equal(doMotor(r).length, 1); assert.match(doMotor(r)[0], /reference-to-video/); assert.match(doMotor(r)[0], /Otter says: I found this shell first/); assert.deepEqual([...r.credito], [-10]) }
@@ -42,7 +80,7 @@ await caso('A4 país sem teste: a porta de sempre, antes de tudo; quem assina l�
 await caso('A5 os botões Cartoon e Anime valem sem a palavra na ideia', async () => { for (const look of ['animated3d', 'anime']) saiFalado(await falado(TESTE, { idea: 'An otter refuses to share a shell', corpo: { look, look_source: 'create_film' } })) })
 
 // ── B. o que não muda
-await caso('B1 desenho narrado de cliente: os mesmos envios de antes, letra por letra', async () => { for (const c of [TESTE, ASSINANTE]) for (const script of [TEXTO, ROSA]) { const p = { ...c, script, idea: IDEIA, corpo: NARRADO }, a = await pedirFilme({ ...p, source: ANTES() }), b = await pedirFilme(p); assert.equal(b.status, 200); assert.ok(b.envios.length > 1); assert.deepEqual([...b.envios], [...a.envios]); assert.deepEqual([...b.credito], [...a.credito]) } })
+await caso('B1 desenho narrado de cliente: os mesmos envios de antes, letra por letra', compararNarrado)
 await caso('B2 a folha só abre com UM falante, no desenho com a chave e fora do infantil', () => {
   const m = (falantes, bicho, infantil) => D.modoDaFolhaFalada2412('internal', { falantes, bicho, infantil })
   assert.deepEqual([m([1], true, false), m(null, true, false), m([], true, false), m([1, 2], true, false), m([1], false, false), m([1], true, true)], ['public', 'internal', 'internal', 'internal', 'internal', 'internal']) })

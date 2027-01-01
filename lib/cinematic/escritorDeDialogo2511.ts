@@ -15,7 +15,7 @@ import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { camposAmbiente3112, lerAmbiente3112, marcarAmbiente3112, pedirAmbiente3112 } from './cameraAmbiente3112'
 import { citaObjeto3112 } from './cameraAmbiente3112'
 import { cenaSegura3112 } from './acao3112'
-import { apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
+import { idadeNasMarcas0101, tamanhoDaCena0101, apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
 import { conversaExplicita3112, formatoRecusado3112, comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import { FORMATO_AMBIENTE_3112, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
@@ -599,7 +599,7 @@ export function conferirDialogo2511(raw: string, papeis: readonly string[] = [],
 
 function tamanhoNasFalas3012(texto: string, d: Dialogo2511): string {
   const vozes = d.secoes.flatMap(s => s.falas.map(f => f.nome + ': ' + f.fala))
-  return semTamanhoDeBicho2812(semVocativoNasFalas3012(texto, vozes))
+  return semTamanhoDeBicho2812(semVocativoNasFalas3012(idadeNasMarcas0101(texto), vozes))
 }
 
 /** O FORMATO de uma seção (o que o parser do servidor do filme lê): o cabeçalho de hoje e, em linhas próprias, `Nome: fala`. Uma função só. */
@@ -628,6 +628,7 @@ export function menorNoDialogo2511(ideia: string, roteiro = ''): boolean {
 /** KINEO-DIALOGO-VIRA-FALA-2412 — a trava de menor do CLIENTE: sem os números de produção ("0-3 sec" não é idade) e em todas as formas da ideia (emoji, acento, letra especial). A casa segue na de cima. */
 export const idadePresaNaIdeia2512 = (ideia: string): boolean => escritaEstranha2512(ideia) || formasDaIdeia2412(ideia).some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f)) // IDADE-PRESA-A-PESSOA-2512
 export function barraDaCena3112(t: string) {
+  t = tamanhoDaCena0101(t)
   return menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || figuraNoDialogo2511('', t) ||
     desenhoFamoso2412(t) || conhecidoNoDesenho2412(t) || dizFilhote2412(semTamanhoDeBicho2812(t)) || /\bschools?\b/i.test(t)
 }
@@ -864,7 +865,10 @@ export async function escreverDialogo2511(args: {
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   type Pronto = { script: string; dialogo: Dialogo2511; marcas: number }
   const travas = {
-    menor: (t: string) => dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t),
+    menor: (texto: string) => {
+      const t = movimento ? tamanhoDaCena0101(texto) : texto
+      return dizFilhote2412(semTamanhoDeBicho2812(semVocativoNasFalas3012(t, [t]))) || menorNaIdeiaDoCliente2412(t) || menorNoDialogo2511(t) || /\bschools?\b/i.test(t) || escritaNaoLatina2511(t)
+    },
     figura: (t: string) => figuraNoDialogo2511('', t) || desenhoFamoso2412(t) || conhecidoNoDesenho2412(t),
   }
   const conferir = (raw: string, pronto: Elenco3012 | null, comReacoes: boolean): Pronto | { motivo: RelatoDoDialogo2511['motivo']; falante?: string; encurtar?: boolean } => {
