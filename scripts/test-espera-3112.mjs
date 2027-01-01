@@ -100,6 +100,13 @@ function verify(m) {
   assert.equal(m.normal3112(edge,'standard',15),407)
   assert.equal(m.normal3112([...edge,...sample(1,'omni',120)],'standard',15),187)
   assert.equal(m.normal3112(pool,'standard',45),null)
+  // Os filmes mais novos mandam no relógio. Sem amostra nova que baste, vale a janela inteira.
+  const conta=read('app/api/film-preview/wait/route.ts').split('\n').find(l=>l.includes('return Object.fromEntries([...engines]')).trim()
+  const relogio=(rows,texto=conta)=>Function('rows','duration','engines','normal3112',texto)(rows,15,new Set(['standard','omni','kling4']),m.normal3112)
+  const novas=[...sample(20,'omni',150),...sample(40,'omni',300)]
+  assert.deepEqual(relogio(novas),{standard:164,omni:164,kling4:null})
+  assert.deepEqual(relogio([...sample(6,'omni',150),...sample(14,'kling4',300),...sample(40,'omni',300)]),{standard:310,omni:328,kling4:310})
+  assert.ok(relogio(novas,conta.replace('rows.slice(0, 20)','rows')).omni>300)
   assert.equal(m.referencia3112('standard', 30), 600)
   assert.equal(m.referencia3112('standard', 15), 300)
   const start=m.tick3112({elapsed:0,target:null},0,150,false,'omni')
@@ -763,6 +770,7 @@ function screen(voice, pics, mode) {
     const placeholder=e=>{if(e.target.getAttribute?.('src')==='#draft')e.stopImmediatePropagation()}
     document.addEventListener('error',placeholder,true)
     show(86,{draft:'#draft'})
+    check(document.title==='About 2 min left','draft title '+document.title)
     await new Promise(r=>setTimeout(r,40))
     check(mutedRun && get('.ew-sound') && calls===1,'muted draft')
     denied=false
