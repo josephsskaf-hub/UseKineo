@@ -3585,7 +3585,7 @@ ${prompt}`) } catch { return null } })()
     const claimFingerprint = cinematicRequestFingerprint({
       ...(contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}),
       ...(tela2812?.linhas ? { tela_do_fim_2812: tela2812.linhas } : {}),
-      prompt: typeof longa0101 !== 'undefined' && longa0101 ? JSON.stringify(longa0101) : promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
+      prompt: promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
       duration,
       engine: claimEngine,
       language: narrationLanguageCode(body.language) ?? 'en', // KINEO-IDIOMAS-15
@@ -3593,6 +3593,7 @@ ${prompt}`) } catch { return null } })()
       characterId: (typeof body.characterId === 'string' ? body.characterId.trim() : '') + estrelaFingerprintSuffix(estrelaDecisao) + (hd1080Decisao.ligado ? '|hd1080' : ''), // KINEO-ESTRELA-DO-FILME-2026-09-29: com e sem estrela não são o mesmo pedido ('' sem estrela = impressão de sempre)
       brollScenes: planScenes,
       globalStyle: gStyle ?? null,
+      ...(typeof longa0101 !== 'undefined' && longa0101 && { prompt: JSON.stringify(longa0101) }),
     })
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -4855,7 +4856,7 @@ ${prompt}`) } catch { return null } })()
       if (!folha?.url || !(await moderateContent({ surface: 'estrela', stage: 'output', userId: user.id, text: retrato,
         imageUrls: [folha.url], meta: { engine: 'personagem:seedance' } }).catch(() => null))?.ok) return parar('folha_reprovada')
       const referencia = folha.url
-      qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast([ficha], null),
+      const retrato0101: FilmQualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast([ficha], null),
         style: { ...estilo }, characterReferences: [{ nome: ficha.nome, url: referencia }], approvedStills: [],
         characterSheet: ficha.canonica, styleSheet: estilo.lookPhrase + estilo.suffix, environmentSheet: null,
         portraitUrl: null, environmentUrl: null, provenance: 'snapshot', missing: [] }
@@ -4873,7 +4874,7 @@ ${prompt}`) } catch { return null } })()
           gerarStill: (novo, _, ms) => editar(novo, ms) })
         stillDecisionReports.push(j.relato)
         if (!j.relato.tentativas.some(t => t.url === j.url && t.veredito === 'PASS')) return null
-        qualitySnapshot?.approvedStills.push({ url: j.url, prompt: visual, voiceover: p.falas[0], characterNames: [ficha.nome] })
+        retrato0101.approvedStills.push({ url: j.url, prompt: visual, voiceover: p.falas[0], characterNames: [ficha.nome] })
         return j.url
       }))
       if (fotos.some(u => !u) || new Set(fotos).size !== fotos.length) return parar('abertura_reprovada')
@@ -4881,9 +4882,10 @@ ${prompt}`) } catch { return null } })()
       const reservas = blocos.map(b => reservaLongo3112(b, b.input, []))
       if (reservas.some(r => !r)) return parar('sem_reserva')
       const envios: number[] = []
+      const prazoDoReciboMs = 30_000
       const envio = await enviarFalaLonga2412([blocos[0], blocos[1]], {
         enviar: b => submitGeminiTrialVideo(b.input as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '',
-          prazoDoReciboMs: 30_000, onPost: () => { envios.push(Date.now()); tempos2912.envio(); ctxDespacho().totalPosts++ } }, b.model),
+          prazoDoReciboMs, onPost: () => { envios.push(Date.now()); tempos2912.envio(); ctxDespacho().totalPosts++ } }, b.model),
         recusado: e => e instanceof GeminiRecusadoNoEnvio,
         cancelar: job => cancelarGeminiNaFal(job.requestId, { apiKey: process.env.FAL_KEY ?? '' }),
       })
@@ -4893,6 +4895,8 @@ ${prompt}`) } catch { return null } })()
       }
       providerSubmissionMayExist = true
       tempos2912.aceito()
+      qualitySnapshot = retrato0101
+      const { modo: visual_mode } = formatoVisual
       return publishCinematicResponse({
         mode: 'cinematic_ai', freeTrial: false, generationId, prompt, duration, requested_duration: requestedDuration,
         aspect: aspectRequested, autofit_down: false, scenes: blocos.map(b => 'Block ' + b.indice + '/2 (15s)'),
@@ -4900,7 +4904,7 @@ ${prompt}`) } catch { return null } })()
         language: narrationLanguage.language, fal_request_ids: envio.ids, fal_model: envio.models[0], fal_models: envio.models,
         scene_prompts: blocos.map(b => b.input.prompt), scene_fal_inputs: blocos.map(b => b.input), quality: claimQuality,
         verbatim: true, speed: 1, ...leitor.assinada(), ...(generoPedido0112 && { narration_gender: generoPedido0112 }),
-        visual_mode: formatoVisual.modo, contrato_modo: 'character_story', contrato_palavra_inteira: true, casa_2612: true,
+        visual_mode, contrato_modo: 'character_story', contrato_palavra_inteira: true, casa_2612: true,
         narrado_3112: true, reservas_3112: reservas, ativar_vidu_3112: acessoVidu3112(true, body).ativo, envios_blocos_3112: envios,
         clip_seconds: [15, 15], clip_word_starts: kling25SceneWordStarts(narracao, partes.map(p => p.texto)),
         omni_multibloco_0612: { versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO, blocos_qtd: 2, blocos_segundos: [15, 15],

@@ -3442,14 +3442,16 @@ export function buildCreatomateSource({
   if (typeof duas0101 !== 'undefined' && duas0101 && typeof corte0101 === 'number') {
     elements.push({ type: 'audio', track: 4, time: 0, duration: Math.min(15, corte0101), source: voiceoverUrl, volume: '100%' },
       { type: 'audio', track: 4, time: 15, trim_start: corte0101, duration: Math.min(15, audioDuration - corte0101), source: voiceoverUrl, volume: '100%' })
-  } else if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
-    type: 'audio',
-    track: 4,
-    time: 0,
-    duration: audioDuration,
-    source: voiceoverUrl,
-    volume: '100%',
-  })
+  } else {
+    if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado não leva a narração por cima da fala do motor
+      type: 'audio',
+      track: 4,
+      time: 0,
+      duration: audioDuration,
+      source: voiceoverUrl,
+      volume: '100%',
+    })
+  }
 
   // Track 5 (+ Track 7 for keyword pops) — captions.
   //
