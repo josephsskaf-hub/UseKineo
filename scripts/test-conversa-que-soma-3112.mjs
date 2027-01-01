@@ -288,7 +288,8 @@ const escrito=await roteiro(tema)
 const {script}=escrito
 assert.equal(escrito.speakers,2,JSON.stringify([escrito,chamadas]))
 const medicao=tabelas.events.find(e=>e.name==='dialogue_script_written').metadata.soma
-assert.deepEqual(Object.keys(medicao).sort(),['leu','ms_escrita','ms_leitura','passou','venceu'])
+assert.deepEqual(Object.keys(medicao).sort(),['leu','motivo','motivo_1a','motivo_2a','ms_escrita','ms_leitura','passou','tentativas','venceu'])
+assert.deepEqual([medicao.tentativas,medicao.motivo_1a,medicao.motivo_2a,medicao.motivo],[1,null,null,null])
 assert.ok(medicao.leu && medicao.passou && medicao.venceu)
 assert.ok([medicao.ms_leitura,medicao.ms_escrita].every(ms=>Number.isFinite(ms)&&ms>=0))
 const ev=tabelas.events.find(e=>e.metadata?.leitura)
