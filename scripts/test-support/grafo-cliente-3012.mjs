@@ -62,6 +62,8 @@ for (const arquivo of entradas) {
   assert.match(texto, /^['"]use client['"]/m)
   verificar(arquivo, texto, [arquivo])
 }
+for (const nome of ['acao3112','continuidade3112','tamanhoDaCena0101'])
+  assert.ok(visitados.has('lib/cinematic/'+nome+'.ts'), nome)
 assert.ok(visitados.has('lib/cinematic/duracoesDosBlocos0612.ts'))
 for (const exemplo of ["import 'node:crypto'", "export * from 'server-only'", "import('node:fs')",
   "require('node:path')", 'process.env.OPENAI_API_KEY', "process.env['SUPABASE_SERVICE_ROLE_KEY']"]) {

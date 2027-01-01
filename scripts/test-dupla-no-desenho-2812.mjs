@@ -798,8 +798,32 @@ async function contraprovas() {
 }
 
 
+const cortes = { camera_3112:'antes' }
+async function formatos0101() {
+  const atual = await filme(script)
+  const [{ prompt, image_urls }] = motor(atual)
+  assert.equal(new Set(image_urls).size,2)
+  const [cabeca,...partes] = prompt.split('\n')
+  assert.match(cabeca,/ONE continuous moving shot, no cuts/)
+  assert.match(cabeca,/Lila speaks in a high, light, quick.*Orim speaks in a low, deep, slow/)
+  assert.equal(partes.length,4)
+  assert.doesNotMatch(prompt,/hard cut/)
+  for (const [i,t] of falas.entries()) {
+    const fala = (i%2?'Orim':'Lila')+' says: "'+t+'"'
+    assert.ok(partes[i].includes(fala),partes[i])
+    assert.equal(prompt.split(fala).length,2)
+  }
+  const clienteReal = source=>filme(script.replace(']','; life rain taps the window]'),{look:'animated3d',look_source:'create_film'},{email:cliente,source})
+  const novo = await clienteReal(undefined)
+  const antigo = await clienteReal(fonteGit('25009db68').fonte)
+  assert.equal(novo.status,200,JSON.stringify(novo.json).slice(0,180))
+  const [pedido]=motor(novo)
+  assert.equal(pedido.prompt.match(/hard cut\)/g)?.length,5,pedido.prompt)
+  equals(pedido,motor(antigo)[0],'cinco planos de cliente')
+  console.log('PASS tomada da casa e cinco planos de cliente')
+}
 async function rota() {
-  const dry = await filme(script, { dry_run: true })
+  const dry = await filme(script, { ...cortes, dry_run: true })
   assert.equal(dry.status, 200)
   const ensaio = dry.json.fala_2511
   assert.equal(ensaio.veredito, 'PASS', JSON.stringify(ensaio))
@@ -810,7 +834,7 @@ async function rota() {
   equals(dry.credito, [])
   assert.equal(dry.json.charged, false)
   assert.equal(dry.envios.length, 0)
-  const r = await filme(script, { dialogue_or_ask: undefined })
+  const r = await filme(script, { ...cortes, dialogue_or_ask: undefined })
   assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 200))
   assert.equal(r.fala, 'falado')
   equals(r.credito, [-10])
@@ -863,7 +887,7 @@ async function roboPadeira() {
   const escrita = await escrever(atual, tema, par)
   assert.ok(escrita.script, JSON.stringify(escrita.relato))
   const elenco = ler(atual, escrita.script, tema).elenco
-  const r = await filme(escrita.script, {}, { idea: tema }, par)
+  const r = await filme(escrita.script, cortes, { idea: tema }, par)
   assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 230))
   assert.equal(r.fala, 'falado')
   assert.equal(motor(r).length, 1)
@@ -895,6 +919,7 @@ for (const f of [portao, ideias, pares, enquadramento, acaoRepetida, contraste, 
 await historiasDaDupla(real, true)
 console.log('PASS as mesmas histórias com o código escolhendo os dois')
 await comparar()
+await formatos0101()
 await rota()
 await roboPadeira()
 await conferirMontagem()
@@ -915,10 +940,10 @@ async function rotaDoEscritor() {
     const json = respostaFraca(ps)
     const resposta = await pedir(casa, { topic }, json)
     assert.equal(resposta.speakers, 2, JSON.stringify(resposta).slice(0, 180))
-    const ensaio = await filme(resposta.script, { dry_run: true }, { idea: topic }, json)
+    const ensaio = await filme(resposta.script, { ...cortes, dry_run: true }, { idea: topic }, json)
     assert.equal(ensaio.json.fala_2511?.veredito, 'PASS', JSON.stringify(ensaio.json).slice(0, 250))
     conferirAcao(ensaio.json.fala_2511.planos, acoes, local)
-    const gravacao = await filme(resposta.script, {}, { idea: topic }, json)
+    const gravacao = await filme(resposta.script, cortes, { idea: topic }, json)
     assert.equal(gravacao.status, 200, JSON.stringify(gravacao.json).slice(0, 180))
     const [chamada] = motor(gravacao)
     conferirAcao(chamada.prompt.split('\n').slice(1), acoes, local)

@@ -1,35 +1,4 @@
-import { ROUPA } from './palavrasDaDupla3012'
-
-export const trajeDeCena = (s: string) => ROUPA.has(s.toLowerCase().split(' ').at(-1) ?? '')
-
-// O vocabulário do elenco inclui personagens e abstratos. Aqui só cabem objetos e lugares físicos.
-const concretos = new Set((
-  'kitchen bakery office forest park street garden room shop market station beach village library house workshop cafe bedroom cabin ' +
-  'castle harbor dock bridge meadow apartment restaurant garage warehouse studio store hotel field farm hallway courtyard ' +
-  'box flag spoon key cup lamp paddle cushion boat jar table basket chair bell coin phone wheel shelf bottle plate bowl pan pot ' +
-  'mug teapot kettle door window desk tool hammer wrench brush pen pencil notebook map bag suitcase lantern radio microphone ' +
-  'hat scarf coat raincoat jacket apron shirt belt glove boot shoe sweater vest helmet tie'
-).split(' '))
-const tamanho = /\b(?:small|little|tiny) ((?:(?:knitted|cozy|cosy|wooden|flooded|metal|woolen|paper|glass|leather|red|blue|green|yellow|white|black|brown|gold|silver) ){0,3}([a-z]+))(?=$|[,.;!?\]]| (?:and|with|on|in|at|by|from|to|of|while|under|near)\b)/g
-
-export function tamanhoDaCena0101(texto: string) {
-  return texto.replace(tamanho, (todo, grupo, nome) => concretos.has(nome) ? grupo : todo)
-}
-
-// Na ideia livre, só um complemento de lugar ou assunto. Nunca interprete marcas como cenas.
-export function tamanhoNaIdeia0101(texto: string) {
-  if (/[\[\]]/.test(texto)) return texto
-  return texto.replace(tamanho, (todo, grupo, nome, i) =>
-    concretos.has(nome) && /\b(?:in|inside|at|near|beside|over|about|on|under) (?:a|the) $/i.test(texto.slice(0, i)) ? grupo : todo)
-}
-
-export const idadeNasMarcas0101 = (s: string) => s.replace(/\[Pexels:[^\]]+\]/gi, tamanhoDaCena0101)
-
-export function idadeDaDupla0101(roteiro: string, ideia: string, gerado: boolean, pedido = ideia) {
-  const cena = gerado ? idadeNasMarcas0101(roteiro) : roteiro
-  const originais = [...new Set([ideia, pedido])].filter(t => t !== roteiro)
-  return [cena, ...originais.map(tamanhoNaIdeia0101)].join('\n')
-}
+import { trajeDeCena } from './tamanhoDaCena0101'
 
 // Uma única régua para escritor, roteiro colado, ensaio e envio. Pontuação final não abre outra frase.
 export function tempoDeFala3112(texto: string, ultimo = false) {

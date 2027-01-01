@@ -432,9 +432,10 @@ async function juntos(l){
 // Caminho que começa com a ideia, sem passar um roteiro já marcado para o filme.
 async function ideiaAmbiente(source){
   let referencia
-  for(const email of [fora,casa]){
+  const base=fonteGit('25009db68').fonte
+  for(const [email,origem] of [[fora,base],[fora,source],[casa,source]]){
     const chamadas=[]
-    await pedirFilme({email,source,script:ideia,idea:ideia,corpo:{
+    await pedirFilme({email,source:origem,script:ideia,idea:ideia,corpo:{
       look:'animated3d',look_source:'create_film',dry_run:email===casa,
     },iaAntes:(_t,c)=>{
       if(!c.response_format?.json_schema?.schema.properties.shot1)return
@@ -444,7 +445,10 @@ async function ideiaAmbiente(source){
     }})
     assert.deepEqual([...new Set(chamadas.map(c=>c.model))],modelos)
     referencia??=chamadas[0]
-    for(const c of chamadas.slice(0,1))verificaPedido(c,referencia)
+    const esperado=email===casa?load(M).dirigir0101(referencia):referencia
+    verificaPedido(chamadas[0],esperado)
+    assert.equal(chamadas[0].messages[0].content.includes('change the space'),email===casa)
+    assert.equal(JSON.stringify(chamadas[0]),JSON.stringify(esperado))
   }
 }
 if(roda('ideiaambiente')){
@@ -556,7 +560,7 @@ async function vinte(){
   console.log('PASS 20/20 off iguais à base e 20/20 public até o pedido do motor')
 }
 if(roda('f64')){
-  const D=mod('dialogoVira2412'), c=load(C), prefixo='A duck and a cat argue '
+  const D=mod('dialogoVira2412'), c=load(mod('tamanhoDaCena0101')), prefixo='A duck and a cat argue '
   const escrever=(l,x='about a pie',ajuste=()=>{},comLeitor=false)=>{
     const obj=JSON.parse(resposta(true))
     ajuste(obj)
@@ -580,7 +584,7 @@ if(roda('f64')){
   const amostra=new Set([...nomes,...proibidos,...visto,...grupos.flatMap(([,lista])=>[...lista])])
   const base=mundo(fonteGit('783732d1d').fonte)
   const gravar=async(l,ref)=>{
-    const e=l(E), regra=l(C).tamanhoDaCena0101??(s=>s)
+    const e=l(E), regra=(ref==='local'?c:l(C)).tamanhoDaCena0101??(s=>s)
     let jovens=0, fora=0, salvos=0, passaram=0, total=0
     for(const x of nomes)if(!l(mod('bichoFala2412')).naoHumano2412(x)&&regra('young '+x)===x)jovens++
     for(const adj of ['young','small','little','tiny'])for(const n of amostra){
@@ -712,7 +716,7 @@ if(roda('vida')){
   const u=mod('umaTomada0101')
   const mutantes=[
     [F,"i === aguda ?","(Math.abs(tons[i]) >= 2 ? tons[i] > 0 : i === aguda) ?"],
-    [C,"concretos.has(nome)","false"],[mod('acao3112'),"holding $1","shouts $1"],
+    [mod('tamanhoDaCena0101'),"concretos.has(nome)","false"],[mod('acao3112'),"holding $1","shouts $1"],
     [F,"return 3 * altura(dada[0])","return 2"],[F,"return -2","return 2"],
     [M,"cliente !== true","true"],[M,"&& contaDaCasaExata(email)",""],
     [u,"const juntos =","const juntos = false // "],[u,"nothing hovers","everything floats"],[u,"slow arc","static"],[u,"14 seconds","15 seconds"],

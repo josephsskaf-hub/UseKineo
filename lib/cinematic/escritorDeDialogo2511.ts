@@ -15,8 +15,9 @@ import { reciprocidadeSemFala3012 } from '@/lib/cinematic/palavrasDaDupla3012'
 import { camposAmbiente3112, lerAmbiente3112, marcarAmbiente3112, pedirAmbiente3112 } from './cameraAmbiente3112'
 import { citaObjeto3112 } from './cameraAmbiente3112'
 import { cenaSegura3112 } from './acao3112'
-import { idadeDaDupla0101, tamanhoNaIdeia0101, idadeNasMarcas0101, tamanhoDaCena0101, apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
-import { conversaExplicita3112, formatoRecusado3112, comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
+import { idadeDaDupla0101, tamanhoNaIdeia0101, idadeNasMarcas0101, tamanhoDaCena0101 } from './tamanhoDaCena0101'
+import { apoioAnimal3112, campos3112, pedirCorte3112, excesso3112, fixos3112, gravarFixos3112 } from './continuidade3112'
+import { dirigir0101, conversaExplicita3112, formatoRecusado3112, comReacao3112, marcarReacao3112, reacoes3112, separarReacao3112, movimentoDoEscritor3112 } from './conversaComMovimento3112'
 import { FORMATO_AMBIENTE_3112, FORMATO_MOVIMENTO_3112, conversa3112, falasValidas3112, acertoDasFalas3012, falasDeProva3012, fimComprido3012, FORMATO_DAS_FALAS_3012, lerFalas3012, pedidoDasFalas3012, type MotivoDasFalas3012, type Problema3012 } from '@/lib/cinematic/falasDaDupla3012' // KINEO-DUPLA-3-3012
 import { recusaDaFolha2412 } from '@/lib/cinematic/desenhoFalado2412' // KINEO-DUPLA-3-3012: o roteiro só sai se a rota do filme o aceitar
 import { parseUserScript } from '@/lib/scriptParser'
@@ -767,6 +768,15 @@ export const recusadosParaACasa2511 = (email: string | null | undefined, recusad
 
 /** O relato (rastro e resposta): só números e códigos, nunca a fala. */
 export type RelatoDoDialogo2511 = { versao: string; ok: boolean; caminho?: 'codigo' | 'leitor' | 'antiga'; leitor_ms?: number; recusa_leitor?: string; cast?: 'code' | 'model' | 'reader' /* KINEO-DUPLA-3-3012: só na conversa de dois do desenho */; motivos?: string[] /* o que barrou cada tentativa, no caminho do código */; motivo: MotivoDoDialogo | MotivoDoCliente2511 | MotivoDasFalas3012 | 'chamada' | 'sem_tempo' | 'figura' | 'menor' | 'lingua' | null; falantes: number; falas: number; palavras: number; ms: number; prazo_ms: number | null; regua: ReguaDoDialogo2511; tentativas: number; motivo_1a: string | null; marcas_montadas: number }
+// A rota cria um transporte por pedido, compartilhado pelos dois escritores.
+const tomadas0101 = new WeakSet<ChamarModelo>()
+export function direcaoDoPedido0101(chamar: ChamarModelo, ativa: boolean) {
+  if (ativa) tomadas0101.add(chamar)
+  else tomadas0101.delete(chamar)
+}
+export function comDirecao0101(chamar: ChamarModelo): ChamarModelo {
+  return tomadas0101.has(chamar) ? (corpo, ms, sinal) => chamar(dirigir0101(corpo), ms, sinal) : chamar
+}
 export type ChamarModelo = (corpo: { model: string; temperature: number; max_tokens: number; response_format: unknown; messages: unknown[] }, prazoMs: number, signal?: AbortSignal) => Promise<string | null>
 /** UMA chamada ao escritor (o modelo do escritor de hoje), com o prazo curto (prazoMs: ausente = 12 s; null = sem tempo, nem chama). Nunca lança: falhou,
  *  demorou ou saiu da régua = { script: null } e o motivo (a rota segue narrada). */
@@ -970,6 +980,7 @@ export async function escreverDialogo2511(args: {
   }
   const limiteSolo = movimento ? t0 + Math.min(11_000, prazo) : undefined
   let chamadasSolo = 0, falhouFormato = false, formatoSimples: unknown
+  const enviar = comDirecao0101(args.chamar)
   const chamarSolo: ChamarModelo = async (corpo, timeout) => {
     if (limiteSolo === undefined || falhouFormato || chamadasSolo >= 3) return null
     const ms = Math.min(timeout, limiteSolo - agora())
@@ -981,7 +992,7 @@ export async function escreverDialogo2511(args: {
     })
     try {
       chamadasSolo++
-      const resposta = args.chamar(formatoSimples ? { ...corpo, response_format: formatoSimples } : corpo, ms, controle.signal).catch(erro => {
+      const resposta = enviar(formatoSimples ? { ...corpo, response_format: formatoSimples } : corpo, ms, controle.signal).catch(erro => {
         const simples = formatoRecusado3112(erro, corpo.response_format)
         const resta = limiteSolo - agora()
         if (!simples || chamadasSolo !== 1 || controle.signal.aborted || resta <= 0) {
@@ -990,7 +1001,7 @@ export async function escreverDialogo2511(args: {
         }
         formatoSimples = simples
         chamadasSolo++
-        return args.chamar({ ...corpo, response_format: simples }, resta, controle.signal)
+        return enviar({ ...corpo, response_format: simples }, resta, controle.signal)
       })
       const raw = await Promise.race([resposta, fim])
       return agora() < limiteSolo ? raw : null

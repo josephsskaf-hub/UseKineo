@@ -16,10 +16,11 @@ import { impressaoDoRoteiro2212 } from './falaLongaGratis2212'
 import type { dialogoClassificado2512 } from './quemFala2512Servidor'
 import { elencoDoDialogo2412, type SecaoFalada2412 } from './dialogoVira2412'
 import { recusaDaFolha2412 } from './desenhoFalado2412'
-import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS, MENOR_PRAZO_DA_SEGUNDA_2511_MS } from './escritorDeDialogo2511'
+import { tomada0101 } from './conversaComMovimento3112'
+import { comDirecao0101, direcaoDoPedido0101, type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS, MENOR_PRAZO_DA_SEGUNDA_2511_MS } from './escritorDeDialogo2511'
 import { episodeStory } from '@/lib/growth/episodeInstructions'
 import { roupaDoPapel0101 } from './duplaDesenho2812'
-import { idadeDaDupla0101, idadeNasMarcas0101, tamanhoNaIdeia0101 } from './continuidade3112'
+import { idadeDaDupla0101, idadeNasMarcas0101, tamanhoNaIdeia0101 } from './tamanhoDaCena0101'
 import { DUPLA_PELO_CODIGO_3012, doisDaIdeia3012, elencoDosDois3012 } from './elencoDaDupla3012'
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
 
@@ -66,7 +67,7 @@ export async function lerConversa3112(ideia: string, restante: number, chamar = 
 
 
 export const CONVERSA_LIDA_3112: 'internal' | 'public' | 'off' = 'public'
-type Pedido = { conversa_lida_3112?: unknown; look?: unknown; look_source?: unknown; prompt?: string; original_idea?: string }
+type Pedido = { como_cliente?: unknown; camera_3112?: unknown; conversa_lida_3112?: unknown; look?: unknown; look_source?: unknown; prompt?: string; original_idea?: string }
 function ativa(p: Pedido, email?: string | null, modo: string = CONVERSA_LIDA_3112) {
   return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email) && p.conversa_lida_3112 === true)
 }
@@ -329,6 +330,7 @@ async function cancelavel(fim:AbortSignal, local:AbortSignal|undefined, pedir:(s
 export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefined,segundos:number,
   desenho:boolean,episodio:boolean,movimento:boolean,ambiente:boolean,prazo:number|null,
   escrever:ChamarModelo,ler:Chamar3112=direto3112) {
+  direcaoDoPedido0101(escrever, desenho && movimento && segundos===15 && tomada0101(email,p.como_cliente,p.camera_3112))
   if (!paralelo() || !ativa(p,email) || segundos!==15 || !desenho || episodio || !prazo) return
   const look = selectedFilmLook(p.look,email,p)
   if (look === 'photoreal') return
@@ -376,7 +378,7 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
       dados.tentativas++
       dados.motivo = 'chamada'
       const antes = Date.now()
-      try { return await limitado(ms,s,(n,signal)=>escrever(c,n,signal)) }
+      try { return await limitado(ms,s,(n,signal)=>comDirecao0101(escrever)(c,n,signal)) }
       catch (erro) { if (!correcao) throw erro; return null }
       finally { soma.ms_escrita += Date.now()-antes }
     },undefined,correcao)
@@ -447,7 +449,7 @@ export async function somarRoteiro(atual:Resultado, ideia:string, p:Pedido, emai
     tentou = true
     const r = await lerConversa3112(texto,restante(),chamar)
     if (!r || !conferir(ideia,r) || restante() <= 0) return anterior
-    const resultado = await produzir(ideia,texto,r,movimento,ambiente,restante,escrever,chamar)
+    const resultado = await produzir(ideia,texto,r,movimento,ambiente,restante,escrever && comDirecao0101(escrever),chamar)
     if (!resultado) return anterior
     resultado.novo.relato.prazo_ms = teto
     Object.assign(atual,resultado.novo)

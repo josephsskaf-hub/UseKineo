@@ -1,4 +1,5 @@
-import { trajeDeCena, fixos3112, quebraCena3112 } from './continuidade3112'
+import { trajeDeCena } from './tamanhoDaCena0101'
+import { fixos3112, quebraCena3112 } from './continuidade3112'
 
 type Barra = (s: string) => boolean
 const fora = /\b(?:muttering|exit door|closet|swap places|leaves|then dances|says?|shouts?|speaks?|knife)\b/i

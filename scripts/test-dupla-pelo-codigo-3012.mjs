@@ -504,7 +504,11 @@ async function rotas(m) {
     igual([ensaio.status, ensaio.json.fala_2511?.veredito, ensaio.json.fala_2511?.falantes, ensaio.credito], [200, 'PASS', nomes, []], ideia + ' ' + JSON.stringify(ensaio.json).slice(0, 300))
     const gravado = await filme({}), motor = gravado.pedidos.filter((x) => /gemini-omni/.test(x.url) && x.corpo?.prompt).map((x) => x.corpo)
     igual([gravado.status, gravado.fala, motor.length, new Set(motor[0]?.image_urls).size], [200, 'falado', 1, 2], ideia + ' ' + JSON.stringify(gravado.json).slice(0, 300))
-    for (const [k, t] of TEXTOS.entries()) assert.ok(motor[0].prompt.split('\n')[k + 1].includes(`${nomes[k % 2]} says: ${t}`), motor[0].prompt)
+    const [cabeca,...linhas]=motor[0].prompt.split('\n')
+    assert.match(cabeca,/ONE continuous moving shot, no cuts/)
+    assert.equal(linhas.length,4)
+    assert.equal(new Set(ensaio.json.fala_2511.vozes).size,2)
+    for (const [k, t] of TEXTOS.entries()) assert.ok(linhas[k].includes(nomes[k % 2]+' says: "'+t+'"'), linhas[k])
   }
   // a briga com sangue é da moderação do tema, que vem antes do escritor e continua lá
   const sangue = await pedir('A wolf and a bear fight until there is blood on the snow.', boa(), { modera: (t) => (/blood/.test(t) ? { violence: 0.99, 'violence/graphic': 0.98 } : null) })
