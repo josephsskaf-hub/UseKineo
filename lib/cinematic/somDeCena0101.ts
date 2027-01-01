@@ -4,18 +4,20 @@ import { loudnorm2612, type GuardarAudio2612 } from './volumeDaFala2612'
 import { ehModeloGeminiDoGratis } from './trialOmni0212'
 
 type Modo = 'off' | 'internal' | 'public'
-export const SOM_DE_CENA_0101: Modo = 'internal'
+export const SOM_DE_CENA_0101: Modo = 'public'
 export const somLigado0101 = (casa: boolean, modo: Modo = SOM_DE_CENA_0101) =>
   modo === 'public' || (modo === 'internal' && casa === true)
 
 // Para 30–60 s faltam a origem e a leitura por bloco, o nivelamento entre
 // blocos e as emendas no tempo dos cortes, inclusive quando só um bloco cai.
 const PRAZO_MS = 12_000
-const ESPERA_MS = 2_000
+// A leitura leva de 2 a 5 s. Com dois, metade dos filmes ficava sem o som.
+const ESPERA_MS = 4_000
 // Dez abaixo da voz foi o volume ouvido e escolhido na prova de 01/01.
 const ABAIXO_DB = 10
 // Cena quieta continua quieta: nunca subir o som original mais do que isto.
-const SUBIDA_MAX_DB = 6
+// Seis sumia debaixo da música; onze disputava com a voz (escuta de 01/01).
+const SUBIDA_MAX_DB = 9
 
 // Calibrado na bancada em 01/01 com clipes nossos: voz de verdade ficou acima de
 // -0,46 e frase inventada pelo leitor em cima de barulho, abaixo de -0,71.
@@ -130,7 +132,8 @@ export function iniciarSom0101(a: Entradas) {
     if (!som || lufs === null || !finito(som.pico) || typeof som.origem !== 'string' ||
         !/^https:\/\//.test(som.origem)) return { motivo: 'sem_medida' }
     if (lufs <= -60) return { motivo: 'baixo' }
-    if (!finito(som.nivel) || !finito(som.teto) || Math.abs(som.nivel - ALVO_LUFS_2412) > 2.5 ||
+    // Cena quieta com um estalo fica abaixo do alvo: o ganho já sai do nível medido.
+    if (!finito(som.nivel) || !finito(som.teto) || som.nivel > ALVO_LUFS_2412 + 2.5 || som.nivel < ALVO_LUFS_2412 - 15 ||
         som.teto > 0 || som.teto < som.nivel) return { motivo: 'nivel_invalido' }
     if (signal.aborted || Date.now() >= limite) return { motivo: 'prazo' }
     const arquivo = await a.guardar({ userId: a.userId, nome: a.generationId + '-som-de-cena',

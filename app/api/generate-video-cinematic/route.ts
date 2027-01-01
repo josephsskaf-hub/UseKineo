@@ -10749,7 +10749,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         stillDecisionReports.push(julgado.relato) // KINEO-JUIZ-ESTADOS-3010
         relatosP.push(julgado.relato) // KINEO-META95-PERSONAGEM-2010
         stillsP[c.indice] = julgado.url // KINEO-META95-PERSONAGEM-2010
-        const semFolha = await julgarSemFolha(juizFichaEstado, { indice: c.indice, relato: julgado.relato, scenePrompt: classicScenePrompts[c.indice], visual: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '', fichas, seed: generationSeed }, { ...(typeof comOlho2712 === 'function' && typeof casa2612 !== 'undefined' ? comOlho2712(casa2612) : {}), /* OLHO-QUE-ENXERGA-2712 */ gerarStill: (scenePrompt, seed, pollWindowMs) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(scenePrompt, c.indice), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed, pollWindowMs, aspect: aspectRequested }) }) // KINEO-JUIZ-FICHA-2710 — o still de texto puro sai do MESMO gerador do still clássico (FLUX), sem folha
+        const semFolha = await julgarSemFolha(juizFichaEstado, { indice: c.indice, ...(typeof andando0101 !== 'undefined' && andando0101 && c.indice === 0 && { planoAberto0101: true }), relato: julgado.relato, scenePrompt: classicScenePrompts[c.indice], visual: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '', fichas, seed: generationSeed }, { ...(typeof comOlho2712 === 'function' && typeof casa2612 !== 'undefined' ? comOlho2712(casa2612) : {}), /* OLHO-QUE-ENXERGA-2712 */ gerarStill: (scenePrompt, seed, pollWindowMs) => generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(scenePrompt, c.indice), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed, pollWindowMs, aspect: aspectRequested }) }) // KINEO-JUIZ-FICHA-2710 — o still de texto puro sai do MESMO gerador do still clássico (FLUX), sem folha
         if (semFolha.url) stillDecisionExtras.push({ cena: c.indice + 1, url: semFolha.url, veredito: semFolha.veredito, nota: semFolha.nota }) // KINEO-JUIZ-ESTADOS-3010
         if (semFolha.url) semFolhaP[c.indice] = semFolha.url // KINEO-JUIZ-FICHA-2710
         if (kling4TrialCandidate && semFolha.url && semFolha.veredito === 'PASS') {
@@ -11448,7 +11448,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (umaSo0101 && typeof disputa2912 !== 'undefined' && disputa2912 && entrada.duration === 15 && entrada.resolution === '720p' &&
             typeof hd1080_2412 !== 'undefined' && !hd1080_2412 && !faladoPedido2511 && !estrelaAtiva &&
             !filmCompleteId && !seriesParentVideoId0612 && !kidsPedidoAdmitido) {
-          tentativa0101 = (await import('@/lib/cinematic/rascunho0101')).preparar0101(user.email)
+          tentativa0101 = (await import('@/lib/cinematic/rascunho0101')).preparar0101(user.email, undefined, typeof cenaAutor3112 !== 'undefined' && typeof body !== 'undefined' && !body.como_cliente ? cenaAutor3112 : null)
         }
         return typeof tentativa0101 !== 'undefined' && tentativa0101 ? tentativa0101.entrada(entrada) : entrada
       }

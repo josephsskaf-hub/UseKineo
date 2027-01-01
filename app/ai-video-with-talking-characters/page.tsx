@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { TRIAL_CREDITS_SHOWN, creditCostForDuration } from '@/lib/credits/vitrine2701'
-import { FREE_FILM_POLICY, PAISES_FILME_GRATIS } from '@/lib/freeFilmPolicy'
+import { FREE_FILM_POLICY, PAISES_FILME_GRATIS_CONTA_NOVA } from '@/lib/freeFilmPolicy'
 
 const TITLE = 'Make two cartoon characters talk to each other'
 const URL = 'https://www.usekineo.com/ai-video-with-talking-characters'
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 }
 
 const regions = new Intl.DisplayNames(['en'], { type: 'region' })
-const countries = PAISES_FILME_GRATIS.map(code => regions.of(code) ?? code).sort().join(', ')
+const countries = PAISES_FILME_GRATIS_CONTA_NOVA.map(code => regions.of(code) ?? code).sort().join(', ')
 const FAQ = [
   { q: 'How do I make two animals talk in an AI video?', a: 'Name both animals and give them one thing to disagree about. Edit the cat and mouse story above, then open the Film editor. Cartoon and Characters talk are already selected.' },
   { q: 'Can each character have a different voice?', a: 'Yes. With Characters talk, each speaker gets a different voice. Play the film back to check who says each line and how the mouths move.' },

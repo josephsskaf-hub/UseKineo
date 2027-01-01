@@ -82,7 +82,7 @@ for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoo
   assert.equal(hero.includes(custoDaSerie(true)) && custoDaSerie(true).includes(` ${cost(15)} credits`), Boolean(serie) && name !== 'pay', `${name}: custo dos outros episódios`)
   assert.doesNotMatch(palavras(hero), /\$\s?\d+(?!\.0|\.1)|See plans|pricing|watermark/i, `${name}: oferta fora da abertura`)
   assert.ok(palavras(hero.replace(/<select[^>]*>[\s\S]*?<\/select>/g, '')).length < (serie ? 640 : 420), `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
-  assert.equal(hero.includes('>Use my script<'), ['cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
+  assert.equal(hero.includes('>Use my script<'), ['cartoon', 'cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
   if (ancora) assert.ok(hero.includes(`class="hz-ideia" id="${ancora}"`) && hero.includes('action="/api/citations/film-entry"') && hero.includes(`name="intent_campaign" value="${campanha}"`), `${name}: âncora, destino e origem de antes`)
 }
 // Toque antes da hidratação. A ideia só pode viajar no corpo do formulário.
@@ -122,7 +122,7 @@ assert.match(custoDaSerie(false, 35), new RegExp(`^Each 35-second episode uses $
   assert.ok(casa.includes('<h1 class="hz-leitor" id="hz-titulo">') && casa.includes('class="hz-ideia" data-home-idea-box=""') && /<form(?=[^>]* action="\/create\/film")(?=[^>]* method="post")(?=[^>]* enctype="multipart\/form-data")[^>]*><label class="hz-leitor" for="edition-idea">/i.test(casa))
   // Os dois campos com nome são da própria home: o texto e a origem, para quem aperta antes de a página carregar.
   assert.deepEqual([...casa.matchAll(/ name="([^"]+)"/g)].map(m => m[1]), ['prompt', 'intent_campaign'])
-  assert.ok(/<textarea id="edition-idea"[^>]* placeholder=/.test(casa) && casa.includes('value="home_card"') && !/cena-/.test(casa), 'home sem nada das páginas')
+  assert.ok(/<textarea id="edition-idea"[^>]* placeholder=/.test(casa) && casa.includes('value="home_card"') && !/cena-(?!roteiro)/.test(casa) && casa.includes('>Use my script<'), 'home sem nada das páginas')
   assert.ok(!/data-episode|hz-serie|hz-custo/.test(casa), 'home sem a série')
 }
 
@@ -131,7 +131,7 @@ const naTela = (nome, pronto = true) => { const cena = CENAS_ZERO.find(c => c.no
 function monta(arquivo, props, { ligado = true } = {}) {
   const estados = [], efeitos = [], eventos = [], idas = [], guarda = new Map()
   let n = 0, montou = false
-  const react = { ...React, useRef: v => ({ current: v }), useEffect: f => { if (!montou) efeitos.push(f) },
+  const react = { ...React, useContext: context => context._currentValue, useRef: v => ({ current: v }), useEffect: f => { if (!montou) efeitos.push(f) },
     useState: v => { const k = n++; if (!(k in estados)) estados[k] = v; return [estados[k], x => { estados[k] = typeof x === 'function' ? x(estados[k]) : x }] } }
   globalThis.sessionStorage = globalThis.localStorage = { getItem: k => guarda.get(k) ?? null, setItem: (k, v) => guarda.set(k, v), removeItem: k => guarda.delete(k) }
   globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/tool', assign: u => idas.push(new URL(u, 'https://example.invalid')) } }
@@ -173,6 +173,7 @@ const toque = () => { const e = { parado: false, preventDefault() { e.parado = t
   const roteiro = tela.desenha().caixa(naTela('capitao'))
   assert.ok(roteiro.exige && roteiro.dica); roteiro.aoEnviar(toque()); assert.equal(tela.idas.length, 2, 'roteiro vazio não segue')
   roteiro.muda('The lighthouse blinked twice.'); tela.desenha().caixa(naTela('capitao')).aoEnviar(toque())
+  await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual([tela.rascunho().text, tela.rascunho().verbatim], ['The lighthouse blinked twice.', true])
 }
 for (const [geo, nome, caminho, look] of [[true, 'robo', '/create/film', 'animated3d'], [true, 'capitao', '/create/film', null], [false, 'robo', '/create/cartoon', null], [false, 'capitao', '/create/film', null]]) {
@@ -197,7 +198,7 @@ assert.equal(cheap.split('id="try-costed-workflow"').length, 2, 'âncora única 
 assert.ok(text.indexOf('data-text-offer') > text.indexOf('type="submit"'), 'text: oferta depois do botão')
 assert.ok(text.includes('data-arrival-film'), 'text: o filme do exemplo continua')
 // O mesmo arquivo serve outros assuntos: eles ficam como estavam.
-assert.ok(!story.includes('class="cena-filme"') && !/class="[^"]*cena-modos/.test(story) && story.includes('Exact script'), 'story-videos sem mudança')
+assert.ok(!story.includes('class="cena-filme"') && !/class="[^"]*cena-modos/.test(story) && story.includes('>Use my script<'), 'story-videos com atalho de roteiro')
 
 // Cor: o mesmo seletor pega a cor do servidor (hex) e a do navegador (rgb).
 const { CENA_STYLE_CSS: css } = load('components/seo/cenaStyle.ts')

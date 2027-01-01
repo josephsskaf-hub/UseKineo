@@ -1,12 +1,3 @@
-// KINEO-NO-CLAUDE-0911 [fundador 09/11: "também quero isso: generate in Claude, with Kineo AI" + regra "copiar 90%"] —
-// /kineo-in-claude: a página "Kineo dentro do Claude e do ChatGPT" no molde da página MCP da Higgsfield (/mcp?tab=claude).
-// Rota própria, e não a /claude-connector, porque a /claude-connector é a documentação que o Connectors Directory do Claude
-// revisa para o conector /api/mcp (que nunca renderiza) — um herói "generate videos" lá falaria pelo conector errado.
-// A /claude-connector aponta para cá; esta página aponta de volta para ela.
-//
-// Tudo que tem fonte vem da fonte: URL do conector (lib/claudeConnect.ts), ferramentas (buildStudioTools — o mesmo objeto de
-// tools/list), créditos por duração (engineCatalog → creditCostForDuration), motores fora de oferta (UNAVAILABLE_ENGINE_KEYS),
-// cartões e texto (lib/generateInClaude.ts). Nenhum preço, motor ou número de uso digitado.
 import type { Metadata } from 'next'
 import Footer from '@/components/Footer'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch'
@@ -25,11 +16,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE),
   title: 'Generate videos in Claude and ChatGPT with Kineo',
   description:
-    'Add the Kineo Studio connector to Claude or ChatGPT, sign in to your Kineo account, and ask for a narrated film in the chat. Kineo makes it in your account with your credits and the chat gets the link.',
+    'Make a narrated film with the Kineo Studio connector in Claude or the Kineo plugin in ChatGPT. Sign in to Kineo and confirm the credit cost before you start.',
   alternates: { canonical: `${BASE}${GENERATE_IN_CLAUDE_PATH}` },
   openGraph: {
     title: 'Generate videos in Claude with Kineo',
-    description: 'Ask Claude or ChatGPT for a narrated film. Kineo makes it in your Kineo account and the chat gets the link.',
+    description: 'Get a film link in Claude or play the film in a supported ChatGPT conversation. Both save the film in your Kineo Library.',
     url: `${BASE}${GENERATE_IN_CLAUDE_PATH}`,
     type: 'website',
   },

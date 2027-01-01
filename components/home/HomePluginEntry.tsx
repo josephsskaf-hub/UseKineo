@@ -14,8 +14,8 @@ export function HomePluginOpening() {
     </h2>
     <div className="edition-plugin-scene">
       <p><UiLabel>Example in ChatGPT</UiLabel></p>
-      <span>You: A film about a ship in a storm.</span>
-      <span>Kineo: Script ready · Open in Kineo.</span>
+      <span>Make a 15-second film about a ship in a storm.</span>
+      <span>Review the script and credits, then confirm and watch in ChatGPT.</span>
     </div>
     <a className="edition-plugin-link" href={CHATGPT_SCRIPTS_LISTING_URL}
       onClick={() => { void trackEvent('home_chatgpt_plugin_clicked', { surface: 'home', destination: 'plugin_listing', posicao: 'hero' }) }}>

@@ -334,7 +334,7 @@ export interface DepsSemFolha {
  */
 export async function julgarSemFolha(
   estado: EstadoJuizFicha,
-  args: { indice: number; relato: RelatoParaDecisao; scenePrompt: string; visual: string; fala: string; fichas: ReadonlyArray<Pick<FichaDePersonagem, 'nome' | 'canonica'>>; seed: number },
+  args: { indice: number; relato: RelatoParaDecisao; scenePrompt: string; visual: string; fala: string; fichas: ReadonlyArray<Pick<FichaDePersonagem, 'nome' | 'canonica'>>; seed: number; planoAberto0101?: boolean },
   deps: DepsSemFolha,
 ): Promise<ResultadoSemFolha> {
   const agora = deps.agora ?? (() => Date.now())
@@ -357,7 +357,7 @@ export async function julgarSemFolha(
     let julgamento: ChamadaDoCritico | null = null
     if (restante >= STILL_CRITIC_MIN_CHAMADA_MS) {
       const julgar = deps.julgar ?? ((e, u, timeoutMs) => chamarCritico(e, u, { timeoutMs, ...(e.olho ? { restanteMs: restante } : {}) }))
-      try { julgamento = await julgar({ indice: args.indice, url, mostra: mostraSemFolha(args.visual, args.fichas), fala: args.fala, prompt: args.scenePrompt, seed: args.seed, ...(deps.olho ? { olho: deps.olho } : {}) }, url, Math.min(STILL_CRITIC_TIMEOUT_MS, restante)) } catch { julgamento = null }
+      try { julgamento = await julgar({ indice: args.indice, url, mostra: mostraSemFolha(args.visual, args.fichas), fala: args.fala, prompt: args.scenePrompt, seed: args.seed, ...(args.planoAberto0101 && { planoAberto0101: true }), ...(deps.olho ? { olho: deps.olho } : {}) }, url, Math.min(STILL_CRITIC_TIMEOUT_MS, restante)) } catch { julgamento = null }
     }
     if (julgamento) { r.veredito = julgamento.veredito; r.problemas = julgamento.problemas; r.nota = julgamento.nota; r.custo_usd = Math.round((r.custo_usd + julgamento.custoUsd) * 1e6) / 1e6 }
     const util = julgamento && julgamento.veredito !== 'ERRO' ? { veredito: julgamento.veredito, nota: julgamento.nota } : null

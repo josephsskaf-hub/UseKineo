@@ -35,6 +35,8 @@ assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
 // 25/12/2026 — the Claude guide is one new public page, approved by the founder. It leaves the comparison with the old list and has to
 // appear exactly once; any other added, removed or re-dated address still fails.
 const GUIA2512='https://www.usekineo.com/how-to-make-ai-videos-in-claude'
+const pluginPages = new Set(['', '/facts', '/chatgpt', '/chatgpt-to-youtube-shorts', '/claude-connector', '/kineo-in-claude', '/how-to-make-ai-videos-in-claude'].map(path => 'https://www.usekineo.com' + path))
+const pluginReview = '2027-01-01T00:00:00.000Z'
 // 25/12 — saíram do mapa de propósito, e só elas: página por ramo sem anúncio de exemplo e página de data passada (as listas são do código).
 const {ADS_SEGMENTS,adsSegmentPath,approvedSegmentExample}=make()('lib/growth/adsSegments.ts')
 const FORA_DO_MAPA=new Set(['/ai-halloween-video',...make()('lib/seo/paginasUgc2010.ts').PAGINAS_UGC_FORA_DO_MAPA,...ADS_SEGMENTS.filter(s=>!approvedSegmentExample(s.exampleVideoUrl)).map(s=>adsSegmentPath(s.slug))].map(p=>'https://www.usekineo.com'+p))
@@ -67,6 +69,9 @@ function verify(rep={}){
  assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
  const all=sitemap(rep),map=all.filter(x=>x.url!==GUIA2512),url='https://www.usekineo.com/free-ai-shorts/cartoon'
  assert.equal(all.filter(x=>x.url===GUIA2512).length,1,'the Claude guide is listed once')
+ for (const page of pluginPages) {
+   assert.deepEqual(all.filter(e => e.url === page).map(e => e.lastModified), [pluginReview], 'plugin review: ' + page)
+ }
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
  assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-30T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
@@ -74,10 +79,15 @@ function verify(rep={}){
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
  assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
- // Review dates for the five pages changed on December 30.
- const reviewed = new Set(['/ai-video-generator/for/story-videos','/kineo-in-claude','/ai-kids-cartoon-videos','/ai-video-with-talking-characters'].map(p=>'https://www.usekineo.com'+p))
- const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-30T12:00:00.000Z' } : reviewed.has(entry.url) ? { ...entry, lastModified: entry.url.endsWith('/ai-video-with-talking-characters') ? '2026-12-31T00:00:00.000Z' : '2026-12-30T00:00:00.000Z' } : entry)
- assert.deepEqual(map, expected, 'only the five reviewed pages may advance over 771cdac09')
+ const reviewed = new Map([
+   [url, '2026-12-30T12:00:00.000Z'],
+   ['https://www.usekineo.com/ai-video-generator/for/story-videos', '2026-12-30T00:00:00.000Z'],
+   ['https://www.usekineo.com/ai-kids-cartoon-videos', '2026-12-30T00:00:00.000Z'],
+   ['https://www.usekineo.com/ai-video-with-talking-characters', '2026-12-31T00:00:00.000Z'],
+   ...Array.from(pluginPages, page => [page, pluginReview]),
+ ])
+ const expected = seguem.map(entry => reviewed.has(entry.url) ? { ...entry, lastModified: reviewed.get(entry.url) } : entry)
+ assert.deepEqual(map, expected, 'only the reviewed dates may advance over 771cdac09')
 }
 verify()
 const sub=(file,from,to)=>{const s=source(file).replace(/\r\n/g,'\n');assert.equal(s.split(from).length,2,'exact mutation anchor');return{[file]:s.replace(from,to)}}
@@ -87,7 +97,9 @@ const mutants=[
  ['all niche dates refreshed',()=>sub(MAP,'CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
  ['machine date removed',()=>sub(PAGE,'<time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>','<span>{lote1.answer.reviewed}</span>')],
  ['answer removed',()=>sub(PAGE,'{lote1.answer.a}</p>','</p>')],
- ['Claude guide missing from the sitemap',()=>sub(MAP,'/how-to-make-ai-videos-in-claude','/how-to-make-ai-videos-in-claude-2')],
+ ['Claude guide missing from the sitemap',()=>sub(MAP,"{ path: '/how-to-make-ai-videos-in-claude',","{ path: '/how-to-make-ai-videos-in-claude-2',")],
+ ['stale plugin review',()=>sub(MAP,"new Date('2027-01-01')","new Date('2026-12-30')")],
+ ['unrelated page re-dated',()=>sub(MAP,"'', '/chatgpt', '/chatgpt-to-youtube-shorts'", "'', '/pricing', '/chatgpt', '/chatgpt-to-youtube-shorts'")],
 ]
 for(const [name,makeMutant]of mutants){const rep=makeMutant();assert.throws(()=>verify(rep),undefined,name+' must fail')}
 console.log('PASS cartoon: visible ISO/text date, content/table retention, selective sitemap; '+mutants.length+' mutations rejected. Real contrast is checked in the browser proof.')

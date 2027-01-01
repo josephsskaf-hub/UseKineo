@@ -14,7 +14,13 @@ function validate(code) {
   const hasPricingLink = /href="\/pricing"[\s\S]{0,80}data-kineo="hero-pricing-shortcut"/.test(hero)
   const shortcutMatch = hero.match(/<Link[\s\S]*?href="\/pricing"[\s\S]*?data-kineo="hero-pricing-shortcut"[\s\S]*?<\/Link>/)
   const noLiteralPrice = !/\$\d|\d+\s*(?:USD|EUR|\/mo|\/month)/i.test(shortcutMatch ? shortcutMatch[0] : '')
-  const keepsCitationLead = code.includes('You asked ChatGPT for a Short and it gave you words.') && code.includes('Paste my ChatGPT script')
+  const cta = hero.match(/<OrganicCtaLink[\s\S]*?<\/OrganicCtaLink>/)?.[0] ?? ''
+  const keepsCitationLead = code.includes('You asked ChatGPT for a Short and it gave you words. A faceless Short')
+    && hero.includes('{citationLead}') && code.slice(formIdx).includes('{citationLead}')
+    && !code.includes('none of those four come out of a chat window')
+    && cta.includes('Paste my ChatGPT script') && cta.includes('href={`#${HANDOFF_ID}`}')
+    && cta.includes('focusTargetId={HANDOFF_ID}') && cta.includes('analyticsEvent="organic_handoff_opened"')
+    && code.includes("const HANDOFF_ID = 'chatgpt-script-handoff'") && code.slice(formIdx).includes('formId={HANDOFF_ID}')
   return { hasPricingLink, noLiteralPrice, keepsCitationLead }
 }
 
@@ -25,6 +31,9 @@ const checks = [
   ['atalho /pricing sem preço literal escrito', real.noLiteralPrice],
   ['parágrafo citado e CTA de colar roteiro preservados intactos', real.keepsCitationLead],
   ['mutante removendo o atalho falha', mut.hasPricingLink === false],
+  ...['You asked ChatGPT for a Short and it gave you words.', 'faceless Short', '{citationLead}', 'Paste my ChatGPT script', 'href={`#${HANDOFF_ID}`}'].map(anchor =>
+    ['sem ' + anchor, !validate(src.replace(anchor, '')).keepsCitationLead]),
+  ['frase antiga rejeitada', !validate(src.replace('vertical MP4. With', 'vertical MP4 — and none of those four come out of a chat window. With')).keepsCitationLead],
 ]
 let fail = 0
 for (const [label, ok] of checks) {

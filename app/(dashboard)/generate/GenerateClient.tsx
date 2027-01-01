@@ -1955,7 +1955,7 @@ export default function GenerateClient({
   // indistinguishable from a slow one. Count them so the failure is emitted once.
   const falPollErrorsRef = useRef(0)
   const [longRetryGeneration, setLongRetryGeneration] = useState<string | null>(null)
-  const [corte0101, guardarCorte0101] = useState<{ id: string; url: string }>()
+  const [corte0101, guardarCorte0101] = useState<{ id: string; url: string; filming: boolean }>()
   const [early3112, setEarly3112] = useState<{ id: string; url: string; watermark: boolean; width: number; y: string }>()
   const [sent3112, setSent3112] = useState<string | null>(null)
   const [retry3112, setRetry3112] = useState<{ id: string; count: number }>()
@@ -5522,7 +5522,7 @@ export default function GenerateClient({
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
         if (newWait && generationId && typeof data.rascunho_0101 === 'string' && typeof guardarCorte0101 === 'function')
-          guardarCorte0101(antes => antes?.id === generationId && antes.url === data.rascunho_0101 ? antes : { id: generationId, url: data.rascunho_0101 })
+          guardarCorte0101(antes => antes?.id === generationId && antes.url === data.rascunho_0101 && antes.filming === (data.regrava_0101 === true) ? antes : { id: generationId, url: data.rascunho_0101, filming: data.regrava_0101 === true })
         if (newWait && data.takeRepeated === true) noteRetry3112(generationId, data.takeRetries ?? 1)
         if (data.recuperandoLongo && generationId) setLongRetryGeneration(generationId)
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
@@ -9882,7 +9882,7 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
-            ...(typeof emPe0101 === 'function' && emPe0101(casa3112) && (kidsCartoonId || estrelaRef.current || avatarImageUrl) ? { sem_movimento_0101: true } : {}),
+            ...(typeof emPe0101 === 'function' && emPe0101(casa3112) && (kidsCartoonId || estrelaRef.current || avatarImageUrl || (searchParams && filmeDeOrigemDoLink(searchParams))) ? { sem_movimento_0101: true } : {}),
             ...pedidoComoCliente3112(),
           }),
         }), 75_000)
@@ -18791,7 +18791,7 @@ export default function GenerateClient({
                   watermark: firstLook.checkedClip ? !!firstLook.checkedMark || serverWatermark !== false : early3112?.watermark,
                   markWidth: firstLook.checkedClip ? firstLook.checkedWidth : early3112?.width,
                   markY: firstLook.checkedClip ? firstLook.checkedMark?.y : early3112?.y,
-                  ...(typeof corte0101 !== 'undefined' && corte0101?.id === generationAttemptRef.current && corte0101 ? { draft: corte0101.url } : {}),
+                  ...(typeof corte0101 !== 'undefined' && corte0101?.id === generationAttemptRef.current && corte0101 ? { draft: corte0101.url, filming: corte0101.filming } : {}),
                   voice: historia2912.voz, checkedClip: firstLook.checkedClip ?? (phase === 'clips_ready' && early3112?.id === generationAttemptRef.current ? early3112?.url : undefined),
                 } : undefined}
                 firstLook={firstLook.panel}
