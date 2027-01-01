@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
+import { desligado0101, mainDesligada0101, fichaHistorica0101 } from './test-support/modos-historia-0101.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts'
 const email = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -212,10 +212,15 @@ for(const pago of [true,false]) for(const falado of [true,false]) {
     assert.equal(r.status,200,JSON.stringify(r.json).slice(0,200))
     assert.equal(r.fala==='falado',falado)
     assert.ok(r.envios.some(t=>t.includes('gemini-omni')))
-    return r.pedidos.filter(p=>/fal\.run/.test(p.url)).map(p=>JSON.stringify(p.corpo))
+    return {
+      pedidos:r.pedidos.filter(p=>/fal\.run/.test(p.url)).map(p=>[new URL(p.url).pathname,JSON.stringify(p.corpo)]),
+      vozes:r.mundo.registro.filter(p=>p.tipo==='voz').map(p=>JSON.stringify(p.corpo)),
+      texto:r.json.voiceover_script,
+    }
   }
   const pedidos=await rodar(modo('public'))
-  assert.deepEqual(pedidos,await rodar(base))
+  const historica=fichaHistorica0101(desligado0101)
+  assert.deepEqual(await rodar(modo('public'),historica),await rodar(base,historica))
   assert.deepEqual(pedidos,await rodar({},main0101))
   console.log('15 s',pago,falado,'idêntico')
 }

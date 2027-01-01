@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from '../scripts/test-support/offline-ts-loader.mjs'
 import { pedirFilme } from '../scripts/test-support/rota-do-filme-2412.mjs'
+import { fichaHistorica0101 as comFichaAntiga, modos0101 } from './test-support/modos-historia-0101.mjs'
 
 const base = '3ae6818dd'
 const geracao = 'app/api/generate-video-cinematic/route.ts', montagem = 'app/api/compose/route.ts'
@@ -12,7 +13,15 @@ const antigos = new Map([geracao, montagem, 'lib/compose.ts', ...['cenaDoRoteiri
   'geminiNaEsteiraAsync2511','claim','volumeDaFala2612','volumeDaFalaGuardar2612'].map(f => 'lib/cinematic/'+f+'.ts')]
   .map(f => [f,execFileSync('git',['show',base+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
 const main = (f,t) => antigos.get(f) ?? t
-const modo = m => (f,t) => f === som ? t.replace("Modo = 'public'", "Modo = '"+m+"'") : t
+// A conta da casa já lia a folha na base. Só a folha aceita dispensava as fotos de cena.
+const faladoNaBase = source => (f,t) => {
+  const texto=comFichaAntiga(source)(f,t)
+  if (f!==geracao || source===main) return texto
+  const manterNaConversa="(typeof falaComFolha3112 !== 'undefined' && falaComFolha3112) ||"
+  assert.equal(texto.split(manterNaConversa).length,2)
+  return texto.replace(manterNaConversa,'')
+}
+const modo = m => modos0101('off','off',m)
 const local = createOfflineLoader()
 const casa = local('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0], cliente = 'cliente@example.org'
 const P = local(pedido)
@@ -30,7 +39,7 @@ const script = historia.map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+'
 const J = Response.json.bind(Response)
 async function filme({email=casa,source,extra={},queda=false,ouvido={text:'',words:[]}}={}) {
   const fontes = []
-  const r = await pedirFilme({email,source,script,idea:'An old boxer with a secret',segundosDaVoz:14,
+  const r = await pedirFilme({email,source:comFichaAntiga(source),script,idea:'An old boxer with a secret',segundosDaVoz:14,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},recusaDoMotor:queda,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
     escuta: c => c.file.type === 'video/mp4' ? ouvido : null,
@@ -145,11 +154,12 @@ const fala=await local('lib/cinematic/escritorDeDialogo2511.ts').escreverDialogo
     shots:[['stands at the dock','I found this shell first, my dear friend.'],['holds it tightly','Nobody ever gave me something this very nice.'],
       ['looks at the water','Fine. Maybe we can share it today.'],['smiles at the sunset','It looks better with two of us.']]
       .map(([cue,line])=>({cue:'Otter '+cue,lines:[{speaker:'Otter',line}]}))})})
-for(const caso of ['falado','infantil']) {
+for(const caso of ['falado','infantil','faladoAtual']) {
   const envios=[]
-  for(const source of [main,modo('off'),undefined]) {
-    if(caso==='falado'){
-      const r=await pedirFilme({email:casa,script:fala.script,idea,source})
+  const fontes=caso==='faladoAtual' ? [modo('off'),undefined] : [main,modo('off'),undefined]
+  for(const source of fontes) {
+    if(caso!=='infantil'){
+      const r=await pedirFilme({email:casa,script:fala.script,idea,source:caso==='falado'?faladoNaBase(source):source})
       assert.equal(r.fala,'falado')
       envios.push(r.pedidos.filter(x=>x.url.includes('gemini-omni')).map(x=>JSON.stringify(x.corpo)))
     } else {
@@ -159,8 +169,7 @@ for(const caso of ['falado','infantil']) {
     }
   }
   assert.ok(envios[0].length)
-  assert.deepEqual(envios[1],envios[0])
-  assert.deepEqual(envios[2],envios[0])
+  for(const envio of envios.slice(1)) assert.deepEqual(envio,envios[0],caso)
 }
 console.log('OK três cortes, veto à voz, filme falado e infantil')
 }

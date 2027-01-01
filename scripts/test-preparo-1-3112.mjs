@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
+import { desligado0101, mainDesligada0101, fichaHistorica0101 } from './test-support/modos-historia-0101.mjs'
 import { PESSOA, VIU } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -20,7 +20,9 @@ const troca = (t, a, b) => { assert.equal(t.split(a).length,2,a); return t.repla
 const main0101 = mainDesligada0101()
 const textos = modo => (f,t) => f==='lib/cinematic/aviso3112.ts' ? t.replace('String(Date.now())','String(1798744000000)') :
   modo === 'main' ? main0101(f,t) :
-  modo === 'base' ? desligado0101(f,base.get(f) ?? t) :
+  modo.endsWith('-casa') ? fichaHistorica0101(desligado0101)(f,modo.startsWith('base') ? base.get(f) ?? t : t) :
+  modo.endsWith('-sem-folha') && f==='lib/cinematic/figurasDaFoto2612.ts' ? troca(t,"folha: 'public',","folha: 'off',") :
+  modo.startsWith('base') ? desligado0101(f,base.get(f) ?? t) :
   modo === 'foto-cedo' && f===rota ? troca(t,'const upfrontDebit = await ensureCinematicDebit(cost)',
     "await generateCinematicSceneStill({scenePrompt:'A green kite',styleSuffix:'',seed:1,aspect:'9:16'}); const upfrontDebit = await ensureCinematicDebit(cost)") :
   modo === 'off' && f === preparo ? troca(t,chave,chave.replace("= 'public'", "= 'off'")) : desligado0101(f,t)
@@ -129,7 +131,7 @@ async function filme([nome,idea,falas,elenco],modo,extra={}) {
         if (img[1]) return json(img[2]?{status:'COMPLETED'}:{images:[{url:'https://fal.media/'+img[1]+'.png',width:768,height:1376}]})
         const corpo = JSON.stringify([url,init.corpo])
         fotos.push([corpo,credito.slice()])
-        await esperar(/Character reference sheet/.test(corpo)?'folha':/flux/.test(url)?'base':'com folha',4000)
+        await esperar(/Character reference sheet|[Ss]tudio photograph of (?:one )?real/.test(corpo)?'folha':/flux/.test(url)?'base':'com folha',4000)
         return json({request_id:createHash('sha256').update(corpo).digest('hex').slice(0,32)})
       }
       if (init.method==='POST' && /queue\.fal\.run\//.test(url) && !url.includes('/requests/')) {
@@ -236,6 +238,7 @@ for (const caso of casos) {
   console.log(caso[0],a.tempo,c.tempo,'ganho (s)',(a.tempo-c.tempo)/1000,'leituras',a.total,c.total,'sujeito e aparência',a.questoes.length,c.questoes.length)
   console.log(...[a,c].map(x=>x.ordem.map(y=>y.join('@')).join(' ')))
   comparar(a,b); comparar(a,c)
+  comparar(await filme(caso,'base-casa'),await filme(caso,'public-casa'))
   const referencia=await filme(caso,'main')
   comparar(referencia,c)
   assert.deepEqual(c.ordem,referencia.ordem)
@@ -246,8 +249,15 @@ for (const caso of casos) {
   const inicio=(x,n)=>x.ordem.find(y=>y[0]===n)?.[1]
   if (['personagem','bicho','dois homens'].includes(caso[0])) {
     assert.equal(c.ordem.filter(x=>x[0]==='folha').length,caso[3].length)
-    assert.ok(inicio(a,'folha')>inicio(a,'base'))
-    assert.equal(inicio(c,'folha'),inicio(c,'base'))
+    for (const x of [a,c]) {
+      assert.equal(inicio(x,'folha'),inicio(x,'elenco')+2300)
+      assert.ok(inicio(x,'folha')<inicio(x,'base'))
+    }
+    // Sem a antecipação da ficha, o preparo ainda tem de iniciar a folha junto com a base.
+    const antes=await filme(caso,'base-sem-folha'), depois=await filme(caso,'public-sem-folha')
+    comparar(antes,depois)
+    assert.ok(inicio(antes,'folha')>inicio(antes,'base'))
+    assert.equal(inicio(depois,'folha'),inicio(depois,'base'))
     assert.ok(inicio(a,'sujeito')>inicio(a,'elenco'))
     assert.equal(inicio(c,'sujeito'),inicio(c,'elenco'))
   }
