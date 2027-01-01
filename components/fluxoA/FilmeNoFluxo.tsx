@@ -354,7 +354,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         pronto.limpar()
       }}>{t('Clear')}</button>
     </div>
-  </>}</>
+  </>}{c.sairDoEpisodio && <div className="sv-editar">
+    <button type="button" data-proximo-limpar="" onClick={c.sairDoEpisodio}>{t('Clear')}</button>
+  </div>}</>
 
   const avisos = <>
     {erroLogin && <p className="fa-aviso" role="alert">{t(c.texto.length > c.limiteMax ? 'Shorten the outline to fit the editor.' : 'Your browser could not save this draft. Allow session storage and try again.')}</p>}

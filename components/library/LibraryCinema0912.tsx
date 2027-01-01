@@ -29,7 +29,10 @@ import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
-import { openFilmWithText } from '@/lib/create/libraryFilmDraft'
+import { EPISODIO_DA_ABERTURA_3112 } from '@/lib/growth/episodioRelease3112'
+import { editorPlansHref } from '@/lib/create/editorAttemptClient'
+import { validEditorFilmDraft } from '@/lib/create/validEditorFilmDraft'
+import { leaveFilmForLibrary, openFilmWithText } from '@/lib/create/libraryFilmDraft'
 import { useAccountActor } from '@/components/AccountActorContext'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { useLibraryFavorites } from './useLibraryFavorites'
@@ -37,7 +40,7 @@ import { episodeSetup, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
-  buildEpisode2CardModel,
+  buildEpisode2CardModel, episode2Editor,
   LIBRARY_CINEMA_ACTION_EVENT,
   LIBRARY_EP2_HERO_CLICKED_EVENT,
   LIBRARY_EP2_HERO_SHOWN_EVENT,
@@ -471,7 +474,26 @@ export default function LibraryCinema0912({
     })
 
     // Sem saldo: segue o link direto para /pricing (caminho existente, zero preço literal)
-    if (model.needsPlan) return
+    if (model.needsPlan) {
+      if (EPISODIO_DA_ABERTURA_3112 !== 'public' || !own || !actor || ev.defaultPrevented ||
+          ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
+      const { studioEngine, studioDuration, fallbackPrompt } = episode2Editor(draft)
+      const settings = draft.parentSettings
+      if (studioDuration !== '15' || settings?.voiceMode === 'characters') return
+      try {
+        const pedido = { text: fallbackPrompt, engine: studioEngine || 'seedance', duration: 15,
+          language: settings?.language || 'auto', aspect: settings?.aspect || '9:16', look: settings?.look,
+          verbatim: Boolean(draft.fullScript), dialogue: null, origem: { episodioDe: draft.parentVideoId } }
+        const id = crypto.randomUUID()
+        if (!validEditorFilmDraft(pedido) || !leaveFilmForLibrary(actor, pedido, id)) return
+        const destino = editorPlansHref(model.ctaHref, actor, 'film', id)
+        if (destino !== model.ctaHref) {
+          ev.preventDefault()
+          window.location.assign(destino)
+        }
+      } catch { /* Keep the original plans link available. */ }
+      return
+    }
 
     // Com saldo: abre o editor preenchido via abrirProximoEpisodio (nunca gera sozinho;
     // omite language para o servidor herdar o idioma real do filme 1 em vez de forçar inglês)

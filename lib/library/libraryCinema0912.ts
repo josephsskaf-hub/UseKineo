@@ -168,6 +168,18 @@ export function stripScriptMarkersForPreview(script: string): string {
     .trim()
 }
 
+export function episode2Editor(draft: LibraryEpisode2Draft) {
+  const studioEngine = draft.parentSettings?.engine ?? motorDoStudio(draft.parentQualityMode)
+  const studioDuration = duracaoDoStudio(studioEngine, draft.parentDuration)
+  const fallbackPrompt =
+    draft.fullScript ||
+    draft.scriptPreview ||
+    (draft.episodeTitle
+      ? `${draft.episodeTitle} — continue the story of "${draft.parentTitle}".`
+      : `Continue the story of "${draft.parentTitle}". What happens next?`)
+  return { studioEngine, studioDuration, fallbackPrompt }
+}
+
 /**
  * Monta o cartão estratégico do topo ("Seu 2º vídeo já está escrito") sem inventar roteiro e sem preço literal.
  * Nunca gera vídeo sozinho: com saldo abre o editor preenchido; sem saldo leva aos planos existentes.
@@ -182,15 +194,7 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
     draft.estimatedCost > 0 &&
     draft.balance < draft.estimatedCost
 
-  const studioEngine = draft.parentSettings?.engine ?? motorDoStudio(draft.parentQualityMode)
-  const studioDuration = duracaoDoStudio(studioEngine, draft.parentDuration)
-  const fallbackPrompt =
-    draft.fullScript ||
-    draft.scriptPreview ||
-    (draft.episodeTitle
-      ? `${draft.episodeTitle} — continue the story of "${draft.parentTitle}".`
-      : `Continue the story of "${draft.parentTitle}". What happens next?`)
-
+  const { studioEngine, studioDuration, fallbackPrompt } = episode2Editor(draft)
   const editorHref =
     linkDoProximoEpisodio({
       prompt: fallbackPrompt,

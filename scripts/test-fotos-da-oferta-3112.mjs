@@ -33,8 +33,15 @@ leaks.push('ages: 8 to 12','ages 8 and 12','ages eight to twelve','idades 8 a 12
   'edades 8 a 12','8 to 19 years old','de 8 a 18 anos')
 const faixas=['8-19-year-old','8 to 19-year-old','8-19 yrs old','8 to 19 yrs old','8 to 18 y/o',
   'ages 8 through 12','ages 8 thru 12','de 8 até 18 anos','idades entre 8 e 12','edades entre 8 y 12']
+faixas.push('8-19-year-olds','8 to 19-year-olds','8-19y/o','8-19yo','ages 8—12','ages 8~12',
+  'Aged between 8 and 12','Ages from 8 to 12','8 to 12 yrs')
 leaks.push(...faixas)
-const adults=['from 8 to 12 o\'clock','8-12 hours later','between 8 and 12 people','8 through 12 on the dial',
+const adults=['The shop opens from 8 to 12 on Thursdays.', 'A baker serves between 8 and 12 guests.',
+  'The clock reads 8—12 hours remaining.', 'The price is $8~12 per loaf.',
+  'The route takes 8 to 12 minutes.', 'The curator labels shelves 8 through 12.',
+  'Os músicos ensaiam de 8 até 12 horas.', 'El chef prepara entre 8 y 12 platos.',
+  'The tailor is 28 years old.', 'The pottery class welcomes ages 28 to 42.',
+  'from 8 to 12 o\'clock','8-12 hours later','between 8 and 12 people','8 through 12 on the dial',
   'The bakery opens at 6-7. The baker waves to the neighbors.',
   'The baker sells 2-3 loaves every morning.',
   'She has owned the shop for 30 years.',
@@ -293,7 +300,12 @@ const cases={
     }
   },
   async ranges(m){
-    for(const prompt of faixas)assert.deepEqual((await setup({response:{prompt}},m)).reads,[],prompt)
+    const source=read(frame).match(/function faixaDeIdade\([^]*?\n\}/)[0]
+    if(m)assert.ok(source.includes(m[1]))
+    const fn=new Function('numeroDeMenor2512',fastTs(m?source.replace(m[1],m[2]):source)+';return faixaDeIdade')(
+      world().load('lib/cinematic/idadePresa2512.ts').numeroDeMenor2512)
+    for(const prompt of faixas)assert.equal(fn(prompt),true,prompt)
+    for(const prompt of adults)assert.equal(fn(prompt),false,prompt)
   },
   async proof(m){
     const old=await setup({base:true,old:true})
@@ -329,7 +341,8 @@ const cases={
       if(x.reads.length!==1||x.report.fontes[0]!=='filme') blocked.push(prompt)
     }
     if(!m) console.log('ages',leaks.length-missed.length,leaks.length,'adults',adults.length-blocked.length,adults.length,{missed,blocked})
-    assert.equal(adults.length,44)
+    assert.equal(leaks.length,41)
+    assert.equal(adults.length,54)
     assert.deepEqual(blocked,[])
     assert.deepEqual(missed,[])
   },
@@ -521,8 +534,10 @@ const mutants=[
   ['derived',frame,'raiz !== url','true'],
   ['derived',frame,'const primeira = raiz || url','const primeira = url'],
   ['derived',frame,'foto || !preferirPrimeira','foto'],
-  ...['through|','thru|','at[eé]|','|entre','|yrs?',String.raw`|y\/o`].map(k=>['ranges',frame,k,'']),
-  ['ranges',frame,'[\\s-]+old','\\s+old'],
+  ...['through|','thru|','at[eé]|','|entre','|yrs?(?:[\\s-]+old)?','|yo','from|','between|','—','~'].map(k=>['ranges',frame,k,'']),
+  ['ranges',frame,'olds?', 'old'],
+  ['ranges',frame,'years?[\\s-]+','years?\\s+'],
+  ['ranges',frame,String.raw`y\/o|yo`,'yo'],
   ['origin',frame,'geradas.has(url)','true'],
   ['origin',frame,'url === cenaUm','true'],
   ['origin',redaction,'if (response?.abertura_3112)','if (false)'],

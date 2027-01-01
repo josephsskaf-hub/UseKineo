@@ -185,10 +185,11 @@ async function sim(o={},mutation) {
   const result=o.dry?await mod.ensaioAbertura3112(req):await mod.abrirEpisodio3112(req,()=>charged.push(1),async()=>!o.denied)
   return {result,posts,probes,frames,critics,moderated,charged,tables,late,mod}
 }
-function ofertaPlanos(m){
+function ofertaPlanos(m,library=false){
   const origin='https://example.test', data=new Map()
   const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
-  const initial=origin+'/pricing?from=post_film#plans'
+  const card=load('@/lib/library/libraryCinema0912.ts')
+  const initial=origin+(library?card.LIBRARY_EP2_UPGRADE_HREF:'/pricing?from=post_film#plans')
   let destino=initial
   const window={sessionStorage:storage,location:{origin,hash:'',search:'',assign:s=>{destino=s}}}
   function local(file,drafts){
@@ -200,13 +201,19 @@ function ofertaPlanos(m){
   const drafts=local('libraryFilmDraft')
   const editor=local('editorAttemptClient',drafts)
   const tela=read('app/(dashboard)/generate/GenerateClient.tsx')
-  const handler=tela.match(/function planosDoEpisodio3112\([^]*?\n  \}/)[0]
-  const env={window,publicVideoId:pai,initialUserId:USER,episode2Seed:'Bakery',episodiosDoPronto:[{seed:input.ideia}],
+  const lib=read('components/library/LibraryCinema0912.tsx')
+  const handler=library?lib.match(/function handleEpisode2Click\([^]*?\n  \}/)[0]:tela.match(/function planosDoEpisodio3112\([^]*?\n  \}/)[0]
+  const env={window,publicVideoId:pai,initialUserId:USER,episode2Seed:'Bakery',episodiosDoPronto:[{seed:input.ideia,language:'pt'}],
+    ...card,actor:USER,trackEvent(){},NEXT_STEP_CLICKED:'next',
     motorDoEpisodio:'seedance',aspectRequested:'9:16',normalizeAspect:s=>s,filmLook:'photoreal',language:'en',
     ...drafts,...editor,...load('@/lib/create/validEditorFilmDraft.ts')}
   const code=fastTs(m?handler.replace(...m):handler)
   const run=new Function(...Object.keys(env),'EPISODIO_DA_ABERTURA_3112','duration','voiceMode','offerOwner',
-    code+';planosDoEpisodio3112({button:0,currentTarget:{href:"'+initial+'"},preventDefault(){}})')
+    code+`;const ev={button:0,currentTarget:{href:"${initial}"},preventDefault(){}}
+      ${library?`const own=offerOwner
+      const draft={parentVideoId:publicVideoId,parentDuration:duration,parentQualityMode:'cinematic_ai',balance:0,estimatedCost:15,
+        parentSettings:{voiceMode,language:'pt',aspect:'16:9'},scriptPreview:episodiosDoPronto[0].seed,source:'season_written'}
+      handleEpisode2Click(ev,draft,buildEpisode2CardModel(draft))`:'planosDoEpisodio3112(ev)'}`)
   for(const args of [['internal',15,'narrator',true],['off',15,'narrator',true],['public',30,'narrator',true],
     ['public',15,'narrator',false],['public',15,'characters',true]]){
     run(...Object.values(env),...args)
@@ -215,7 +222,8 @@ function ofertaPlanos(m){
   }
   run(...Object.values(env),'public',15,'narrator',true)
   const plans=new URL(destino)
-  assert.equal(plans.hash,'#plans')
+  assert.equal(plans.hash,library?'':'#plans')
+  if(library)assert.equal(plans.searchParams.get('intent_campaign'),'library_episode2_upgrade')
   assert.ok(plans.searchParams.has('editor_attempt'))
   assert.ok(!destino.includes(pai))
   const pay=editor.editorCheckoutLink('/api/stripe/checkout?tier=starter',USER,plans.searchParams)
@@ -225,7 +233,9 @@ function ofertaPlanos(m){
   const draft=drafts.checkoutForEditor(USER,back.searchParams.get('checkout_return'))
   assert.equal(draft?.origem?.episodioDe,pai)
   assert.equal(draft.text,input.ideia)
-  return draft
+  assert.equal(draft.language,'pt')
+  if(library)assert.equal(draft.aspect,'16:9')
+  return {...draft,data,back}
 }
 function caminho(m){
   const {linkDoProximoEpisodio,filmeDeOrigemDoLink,duracaoDoStudio}=load('@/lib/proximoEpisodioLink.ts')
@@ -268,7 +278,83 @@ caminho()
 for(const m of ['field','link','studio'])assert.throws(()=>caminho(m),{code:'ERR_ASSERTION'})
 for(const key of ["EPISODIO_DA_ABERTURA_3112 !== 'public'",'duration !== 15',"voiceMode === 'characters'",'!offerOwner','episodioDe: publicVideoId'])
   assert.throws(()=>ofertaPlanos([key,key.startsWith('episodioDe')?'episodioDe: null':'false']),{code:'ERR_ASSERTION'},key)
-console.log('PASS paths + 8 mutants')
+assert.throws(()=>ofertaPlanos(['episodiosDoPronto?.[0]?.language || language','language']),{code:'ERR_ASSERTION'})
+ofertaPlanos(null,true)
+for(const key of ["EPISODIO_DA_ABERTURA_3112 !== 'public'",'!own',"studioDuration !== '15'","settings?.voiceMode === 'characters'",'episodioDe: draft.parentVideoId'])
+  assert.throws(()=>ofertaPlanos([key,key.startsWith('episodioDe')?'episodioDe: null':'false'],true),{code:'ERR_ASSERTION'},key)
+console.log('PASS paths + 14 mutants')
+async function provaDaAba(){
+  const {abrir}=await import('./test-support/tela-viva-2312.mjs')
+  const {pedidoLocal}=await import('./test-support/pedido-local-2912.mjs')
+  const {default:React}=await import('react')
+  const release='lib/growth/episodioRelease3112.ts',studio='components/studio/StudioSimples.tsx'
+  const fontes={[release]:read(release).replace("= 'internal'","= 'public'")}
+  const campo=p=>p.id==='cx-ideia', limpar=p=>p['data-proximo-limpar']!==undefined
+  const texto=input.ideia+'a'
+  const view=t=>JSON.stringify(t.achar(()=>true).map(({type,props:{children,...props}})=>[type,props,t.texto({props:{children}})]))
+  async function montar(data,href,owner=USER,src=fontes){
+    const t=abrir({fontes:src,conta:()=>owner,sessao:data,comoNoNavegador:true,campo:{style:{},value:'',focus(){}}})
+    window.location=new URL(href,'https://example.test')
+    window.location.assign=u=>t.log.pushes.push(u)
+    window.history.replaceState=(_,__,path)=>{if(path)window.location.href=new URL(path,window.location).href}
+    window.dispatchEvent=()=>true
+    window.requestIdleCallback=f=>{f();return 1}
+    window.cancelIdleCallback=()=>{}
+    t.m('@/lib/analytics').editorSignupAttribution=()=>new URLSearchParams()
+    const entry=t.m('lib/create/publicEditor').filmEntry(Object.fromEntries(window.location.searchParams),false,true)
+    await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default,{
+      entry,showFilmStyle:true,caixaNova:true,fluxoA:true,ideiaInicial:entry.text,motor:'seedance',campanha:'create_film'}))
+    await t.assentar()
+    return t
+  }
+  const value=t=>t.um(campo,'idea').props.value
+  async function editar(data,back,src){
+    const t=await montar(data,back,USER,src)
+    assert.equal(value(t),input.ideia)
+    assert.equal(t.m('lib/create/libraryFilmDraft').checkoutForEditor(USER,back.searchParams.get('checkout_return')),null)
+    await t.escrever(campo,texto,'edit')
+    assert.equal(window.location.search,'')
+    await t.desmontar()
+    return montar(data,'/create/film',USER,src)
+  }
+  const ui=read('app/(dashboard)/generate/GenerateClient.tsx')
+  const spread=ui.split('\n').find(s=>s.includes('...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent:'))
+  const enviar=async t=>{
+    await t.clicar(p=>p['data-testid']==='studio-simple-generate','Generate')
+    const pedido=pedidoLocal(t,0,USER)
+    return new Function('searchParams','filmeDeOrigemDoLink','return ({'+spread+'})')(pedido.query,t.m('lib/proximoEpisodioLink').filmeDeOrigemDoLink)
+  }
+  const {data,back}=ofertaPlanos(null,true)
+  const old={}
+  for(const file of [studio,'components/fluxoA/FilmeNoFluxo.tsx'])
+    old[file]=execFileSync('git',['show',main+':'+file],{encoding:'utf8'})
+  const snapshots=[]
+  for(const src of [old,{}]){
+    const t=await editar(new Map(data),back,src)
+    snapshots.push(view(t))
+    await t.desmontar()
+  }
+  assert.equal(snapshots[0]===snapshots[1],true,'internal screen')
+  const t=await editar(data,back,fontes)
+  assert.equal(value(t),texto)
+  const copia=new Map(data)
+  assert.deepEqual(await enviar(t),{series_text_parent:pai})
+  await t.desmontar()
+  const outro=await montar(new Map(copia),'/create/film',OTHER)
+  assert.notEqual(value(outro),texto)
+  assert.equal(outro.achar(limpar).length,0)
+  await outro.desmontar()
+  const sair=await montar(copia,'/create/film')
+  await sair.clicar(limpar,'Clear')
+  await sair.escrever(campo,'A sailor travels around the world.','new story')
+  await sair.desmontar()
+  const nova=await montar(copia,'/create/film')
+  assert.equal(value(nova),'A sailor travels around the world.')
+  assert.deepEqual(await enviar(nova),{})
+  await nova.desmontar()
+  console.log('PASS edited episode, reload, owner, clear, screen parity')
+}
+if(process.argv.includes('--tela')){await provaDaAba();process.exit(0)}
 const cases={
   async gates(m){
     const {mod}=await sim({dry:true},m)
@@ -303,6 +389,15 @@ const cases={
     assert.equal(x.result.evento.fonte,'nada')
     assert.deepEqual(x.probes,['HEAD'])
     assert.equal(x.frames.length,0)
+  },
+  async extra(m){
+    for(const response of [{scene_captions:['Batman smiles.']},{dialogue:[{line:'Pikachu leaves.'}]},
+      {kling4_trial:{scene_plan:[{action:'Spider-Man jumps.'}]}},{prompt:'Inspector Gadget returns home.'},
+      {prompt:'The old man visits Arendelle.'}]){
+      const x=await sim({response},m)
+      assert.equal(x.result.evento.fonte,'nada',JSON.stringify(response))
+      assert.equal(x.posts.length+x.frames.length+x.probes.length,0)
+    }
   },
   async figures(m){
     for(const name of ['Spider-Man','Pikachu','Mickey','Batman']){
@@ -423,6 +518,7 @@ const mutants=[
   ['chain','preferirPrimeira: true','preferirPrimeira: false'],
   ['chain','r?.foto ? plano.primeira','r?.foto && referencias.length===1 ? plano.primeira'],
   ['chain','primeira: origem.primeira','primeira: undefined'],
+  ...['r.scene_captions,','r.dialogue,','registro(r.kling4_trial).scene_plan,',' || conhecidoNoDesenho2412(valor)'].map(k=>['extra',k,'']),
   ['figures','[textos, r.idea, r.script,','[r.idea, r.script,'],
   ...['r.idea,','r.script,'].map(k=>['figures',k,'']),
   ['sources','enviado ? 6','false ? 6'],
@@ -619,3 +715,4 @@ for(const [email,rev] of [[cliente,main],[cliente,terceira],[casa,main]]){
   if(email===casa)assert.equal(real.trial.cost_usd,before.trial.cost_usd+0.15)
 }
 console.log('PASS POST, cost, JSON, fallback, parity')
+await provaDaAba()

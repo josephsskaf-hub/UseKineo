@@ -57,6 +57,7 @@ import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characte
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { filmeAdiadoGuardado, esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
+import { EPISODIO_DA_ABERTURA_3112 } from '@/lib/growth/episodioRelease3112'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { PROXIMO_EVENTOS, PROXIMO_NA_CAIXA_2612, aindaEhOProximo, guardarProximoDaAba, lerProximo, marcarProximoPedido, proximoDaAba, proximoPedidoHaPouco, type ProximoNaCaixa } from '@/lib/create/proximoNaCaixa2612' // EPISODIO-NA-CAIXA-2612
 import { lerOferta, type Oferta } from '@/lib/temporada2612/portas'
@@ -167,6 +168,7 @@ export interface CaixaNaMoldura {
   filmVoicePicker?: ReactNode
   /** TELA-ANTIGA-SAI-2412 — de onde este filme veio, para a tela dizer. `anterior` só com o filme lido deste navegador. */
   origem?: OrigemDoFilme
+  sairDoEpisodio?: () => void
   pronto?: NonNullable<ReturnType<typeof lerEpisodioPronto>> & { video_id: string; via: 'link' | 'box'; limpar: () => void }
   anterior?: { titulo: string; video: string; poster: string | null } | null
   /** EPISODIO-NA-CAIXA-2612 — a caixa abriu com o próximo episódio que já estava escrito. `intacto` = sem mudança da pessoa. */
@@ -466,6 +468,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         agora.current = { ...agora.current, ajustes: antesDoProximo.current ?? agora.current.ajustes }
         voltarAjustes()
       }
+      if (typeof EPISODIO_DA_ABERTURA_3112 !== 'undefined' && EPISODIO_DA_ABERTURA_3112 === 'public') setOrigem(undefined)
       proximoVisto.current = null; proximoPedido.current = false; limpou.current = false
     }
     const naCaixa = trocou ? '' : caixa.current?.value.trim() ?? ''
@@ -688,15 +691,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = draft
     // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.
     const checkoutId = restoredCheckout
+    const episodio = typeof EPISODIO_DA_ABERTURA_3112 !== 'undefined' && EPISODIO_DA_ABERTURA_3112 === 'public' && actor && draft.origem?.episodioDe
     guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current && !checkoutId ? '' : texto, base: ideiaInicial,
-      ajustes: { ...(retomada || checkoutId ? draft : ajustes), ...(checkoutId ? { checkoutId } : {}), ...(initialVoiceMode ? { vozDoLink: initialVoiceMode } : {}) }, retomada })
+      ajustes: { ...(retomada || checkoutId ? draft : ajustes), ...(episodio ? { origem: draft.origem } : {}), ...(checkoutId ? { checkoutId } : {}), ...(initialVoiceMode ? { vozDoLink: initialVoiceMode } : {}) }, retomada })
     if (actor && checkoutId) {
       const copia = ideiaDaAba(actor, ideiaInicial)?.ajustes as (GuestFilmDraft & { checkoutId?: string }) | undefined
       if (copia?.checkoutId === checkoutId && copia.text === texto && Boolean(copia.dialogue) === Boolean(draft.dialogue)) {
         forgetCheckoutDraft(actor, checkoutId)
       }
     }
-  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, voiceMode, beforeDialogue, hdNoRascunho, initialVoiceMode, restoredCheckout])
+  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, voiceMode, beforeDialogue, hdNoRascunho, initialVoiceMode, restoredCheckout, origem?.episodioDe])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
@@ -1114,6 +1118,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('duration', 'Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('aspect', 'Narrator selected because dialogue needs vertical video.'); setFormato(f) },
+      ...(typeof EPISODIO_DA_ABERTURA_3112 !== 'undefined' && EPISODIO_DA_ABERTURA_3112 === 'public' && actor &&
+        origem?.episodioDe && !pronto && !proximo && !deOutraConta ? {
+        sairDoEpisodio: () => { setOrigem(undefined); escrever(''); caixa.current?.focus() },
+      } : {}),
       ...(pronto && origem?.episodioDe ? { pronto: { ...pronto, video_id: origem.episodioDe, via: proximo ? 'box' : 'link',
         limpar: () => { if (proximo) limpou.current = true; else setOrigem(undefined); escrever('') },
       } } : {}),

@@ -16553,7 +16553,7 @@ export default function GenerateClient({
     try {
       const text = episodiosDoPronto?.[0]?.seed || buildSeriesContinuationPrompt(episode2Seed)
       const draft = { text, engine: motorDoEpisodio, duration, aspect: normalizeAspect(aspectRequested), look: filmLook,
-        language, verbatim: false, dialogue: null, origem: { episodioDe: publicVideoId } }
+        language: episodiosDoPronto?.[0]?.language || language, verbatim: false, dialogue: null, origem: { episodioDe: publicVideoId } }
       const id = crypto.randomUUID()
       if (!validEditorFilmDraft(draft) || !leaveFilmForLibrary(initialUserId, draft, id)) return
       const href = event.currentTarget.href

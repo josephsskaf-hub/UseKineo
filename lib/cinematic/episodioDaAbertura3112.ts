@@ -4,6 +4,7 @@ import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { NUDEZ_EVENTO_CONFERIDO } from '@/lib/safety/nudityPolicy'
 import { utcDay, uuidFrom } from '@/lib/freeRedo/core'
+import { conhecidoNoDesenho2412 } from './conhecidoNoDesenho2412'
 import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
 import { extrairQuadrosParaNudez, NUDEZ_FAL_USD_POR_SEGUNDO } from '@/lib/safety/videoNudity'
 import { novoFilmeDoCritico } from './criticoStill'
@@ -32,7 +33,7 @@ const registro = (v: unknown): Record<string, unknown> => v && typeof v === 'obj
 const linha = (s: Record<string, unknown> | StyleAnchor) => /line art|line animation|monochrome|black.and.white/i.test([s.lookPhrase, s.suffix].join(' '))
 
 function figuraNasPistas(valor: unknown): boolean {
-  if (typeof valor === 'string') return !/^https?:\/\//i.test(valor) && figuraNoDialogo2511(valor)
+  if (typeof valor === 'string') return !/^https?:\/\//i.test(valor) && (figuraNoDialogo2511(valor) || conhecidoNoDesenho2412(valor))
   return !!valor && typeof valor === 'object' && Object.values(valor).some(figuraNasPistas)
 }
 
@@ -79,7 +80,8 @@ async function planejar(p: Pedido): Promise<Plano> {
             registro(registro(r.kling4_trial).fala_2511).modo === 'falado') return false
         const textos = [r.prompt, r.original_idea, r.voiceover_script, v.topic, v.script, p.ideia, p.roteiro, p.cena, p.fala]
         motivo = 'pessoa_real'
-        if (figuraNasPistas([textos, r.idea, r.script, r.scene_prompts, r.scenes, r.quality_snapshot])) return false
+        if (figuraNasPistas([textos, r.idea, r.script, r.scene_prompts, r.scenes, r.scene_captions,
+          r.dialogue, registro(r.kling4_trial).scene_plan, r.quality_snapshot])) return false
         if (textos.some(t => typeof t === 'string' && semFamosoNoTextoDoMotor2511(t, { contexto: t }) !== t)) return false
         const salvo = registro(registro(r.quality_snapshot).style)
         const anterior = salvo.look ? salvo : deriveStyleAnchor(String(r.prompt ?? v.topic ?? ''))

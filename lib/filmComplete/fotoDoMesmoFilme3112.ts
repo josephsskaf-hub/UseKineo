@@ -50,7 +50,13 @@ export function provarAbertura3112(response: Registro, cenaUm: string | null, ge
 
 // Evaluate each endpoint only when a label or unit identifies a range of ages.
 function faixaDeIdade(texto: string) {
-  const pares = texto.matchAll(/\b(?:(ages?|aged|idades?|edades?)\s*:?\s*(?:(?:de|entre)\s+)?)?(\d{1,2}|[a-z]+)(?:\s+(?:to|through|thru|and|a|at[eé]|e|y)\s+|\s*[-–]\s*)(\d{1,2}|[a-z]+)\b([\s-]+(?:(?:years?|yrs?)[\s-]+old|y\/o|anos|años)\b)?/giu)
+  const normal = texto
+    .replace(/[~‐‑‒–—−]/gu, '-')
+    .replace(/\b(ages?|aged|idades?|edades?)\b\s*:?\s*(?:(?:from|between|de|entre)\s+)?/giu, '$1 ')
+    .replace(/(\d)\s*(?:y\/o|yo)\b/giu, '$1 anos')
+    .replace(/[\s-]+(?:years?[\s-]+olds?|yrs?(?:[\s-]+old)?|y\/o|años)\b/giu, ' anos')
+    .replace(/\s+(?:to|through|thru|and|a|at[eé]|e|y)\s+|\s*-\s*/giu, '-')
+  const pares = normal.matchAll(/\b(?=(?:(ages?|aged|idades?|edades?) )?(\d{1,2}|[a-z]+)-(\d{1,2}|[a-z]+)\b( anos\b)?)/giu)
   for (const [, rotulo, a, b, unidade] of pares) {
     if (!rotulo && !unidade) continue
     if (numeroDeMenor2512(a) || numeroDeMenor2512(b)) return true
