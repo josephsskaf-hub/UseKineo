@@ -1,0 +1,24 @@
+execucao 53144246649 · tipos success · montagem success
+
+## RESUMO
+total 56 · verdes 50 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-gemini-ref-natural-3011.mjs
+test-k4-personagem-fixo-1811.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-reserva-do-lugar-0412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
