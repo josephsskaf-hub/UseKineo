@@ -4,7 +4,7 @@ import { CHATGPT_SCRIPTS_LISTING_URL } from '@/lib/mcp/chatgptInstallGuide0612'
 import { PLUGIN_FIRST_PROMPT } from '@/lib/mcp/pluginNextStep'
 import { matchesOauthClient } from '@/lib/mcp/studioOauth'
 
-export const PLUGIN_NEXT_STEP_EMAIL: 'off' | 'live' = 'off'
+export const PLUGIN_NEXT_STEP_EMAIL: 'off' | 'live' = 'live'
 const destination = '/api/mcp/chatgpt/film/oauth/authorize'
 
 export async function needsPluginPrompt(db: SupabaseClient, userId: string): Promise<boolean> {
