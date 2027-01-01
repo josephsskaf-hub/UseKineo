@@ -11,6 +11,8 @@ const base=new Map([mod,rota].map(f=>[f,execFileSync('git',['show','ec83b0215:'+
 const antes=(f,t)=>base.get(f)??t
 const anterior=new Map([mod,rota].map(f=>[f,execFileSync('git',['show','48daefe89:'+f],{encoding:'utf8'})]))
 const revisao=(f,t)=>anterior.get(f)??t
+const baseDaEspera=new Map([mod,rota].map(f=>[f,execFileSync('git',['show','e45385c40:'+f],{encoding:'utf8'})]))
+const antesDaEspera=(f,t)=>baseDaEspera.get(f)??t
 const relogio={Date:class extends Date {static now(){return 1800000000000}},performance:{now:()=>0}}
 const globals={AbortSignal,AbortController,setTimeout,clearTimeout,...relogio}
 const load=createOfflineLoader({globals})
@@ -111,6 +113,15 @@ for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[{}, {user:fora}],
 }
 console.log('PASS curtas, cliente, como_cliente e longa sem menor byte a byte')
 
+// Compare também os pedidos na configuração desta revisão, sem sobrescrever as chaves.
+const post=sala(), postBase=sala(antesDaEspera)
+for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[adulto,semMenor],[adulto,{...semMenor,user:fora}],[{...adulto,como_cliente:true},semMenor]]){
+  const x=await post(b,{...op,...extra}), y=await postBase(b,{...op,...extra})
+  assert.equal(x.meta?.historia?.ok,true,JSON.stringify(x.meta?.historia))
+  assert.equal(bytes(x),bytes(y))
+}
+console.log('PASS POST de curtas e longas sem criança byte a byte contra e45385c40')
+
 const carregar=source=>createOfflineLoader({source,globals})(mod)
 const fechado=carregar(modoCrianca0101('off')), antigoFechado=carregar(modoCrianca0101('off',antes))
 const publico=carregar(modoCrianca0101('public'))
@@ -155,14 +166,14 @@ assert.equal(recusou.historia.trava_menor,'recusa')
 assert.equal(emCurso.aborted,true)
 console.log('PASS off e internal isolados, public, prazos, erros e recusa durante a conferência')
 
-// O relógio só avança depois das microtarefas. A longa fica pronta no instante da partida.
+// O relógio só avança depois das microtarefas. A rota começa em zero.
 const fila=new Map()
 let agora
 const tempoSimulado={...globals,Date:class extends Date {static now(){return agora}},
   setTimeout(fn,ms){const id={};fila.set(id,{fn,t:agora+ms});return id},
   clearTimeout(id){fila.delete(id)}}
 const comRelogio=source=>createOfflineLoader({source,globals:tempoSimulado})(mod)
-const hoje=comRelogio(), ontem=comRelogio(revisao)
+const hoje=comRelogio(), ontem=comRelogio(revisao), semAjuste=comRelogio(antesDaEspera)
 async function cronometrar(promessa){
   let r
   promessa.then(valor=>{r={valor}},erro=>{r={erro}})
@@ -177,8 +188,8 @@ async function cronometrar(promessa){
   }
   assert.fail('a disputa não terminou')
 }
-async function corrida(api,atraso,retorno=filtro,extra={}){
-  agora=2300
+async function corrida(api,atraso,retorno=filtro,extra={},inicio=2300){
+  agora=inicio
   let sinal,chegou=false
   const disputa=api.disputar3112({...pedido,inicioDaRota:0,...extra},s=>{
     sinal=s
@@ -188,15 +199,18 @@ async function corrida(api,atraso,retorno=filtro,extra={}){
       s.addEventListener('abort',()=>fila.delete(id),{once:true})
     })
   })
+  await new Promise(resolve=>setImmediate(resolve))
+  const prazos=[...fila.values()].map(x=>x.t)
   const r=await cronometrar(disputa)
   assert.equal(fila.size,0)
-  return {...r,t:agora,chegou,cancelou:sinal.aborted}
+  return {...r,t:agora,chegou,cancelou:sinal.aborted,prazos}
 }
-for(const atraso of [50,2000]){
-  const anterior=await corrida(ontem,atraso), x=await corrida(hoje,atraso)
+const aprovada={conferir:()=>new Promise(resolve=>tempoSimulado.setTimeout(()=>resolve(null),1000))}
+for(const atraso of [50,2000,3900]){
+  const anterior=await corrida(ontem,1000+atraso,filtro,aprovada), x=await corrida(hoje,1000+atraso,filtro,aprovada)
   assert.ok(anterior.valor.script && anterior.cancelou && !anterior.chegou)
-  assert.equal(anterior.t,2300)
-  assert.equal(x.t,2300+atraso)
+  assert.equal(anterior.t,3300)
+  assert.equal(x.t,3300+atraso)
   assert.ok(x.chegou && !x.cancelou)
   assert.equal(x.valor.completion,filtro)
   assert.equal(x.valor.script,null)
@@ -214,16 +228,38 @@ for(const extra of [
   assert.ok(x.valor.script && x.cancelou && !x.chegou)
   assert.equal(x.t,2300)
   assert.equal(JSON.stringify(x),JSON.stringify(y))
+  assert.equal(JSON.stringify(x),JSON.stringify(await corrida(semAjuste,50,filtro,extra)))
 }
-for(const [prazoMs,t] of [[35000,16000],[8000,10300]]){
-  const x=await corrida(hoje,null,filtro,{prazoMs})
+for(const [inicio,prazoMs,t] of [[2300,35000,7300],[14500,35000,16000],[2300,2500,4800]]){
+  const x=await corrida(hoje,null,filtro,{...aprovada,prazoMs},inicio)
   assert.ok(x.valor.script && x.cancelou)
   assert.equal(x.t,t)
 }
-const semRoteiro=await corrida(hoje,null,filtro,{chamar:atrasar('historia_3112',nunca)})
-assert.ok(semRoteiro.erro && semRoteiro.cancelou)
-assert.equal(semRoteiro.t,16000)
-console.log('PASS recusas a 50 ms e 2 s descartadas em 48daefe89, texto, silêncio e saldo desde o início da rota')
+assert.equal((await corrida(semAjuste,null,filtro,aprovada)).t,16000)
+console.log('PASS recusas a 50 ms, 2 s e 3,9 s, aprovação aos 3,3 s entregue aos 7,3 s e teto desde o começo da rota')
+
+const vetada={chamar:atrasar('leitura_historia_3112',()=>null)}
+const normal=escolha(velho)
+for(const t of [15000,17000,30000]){
+  const x=await corrida(hoje,t-2300,normal,vetada)
+  assert.deepEqual(x.prazos,[t],'só fica o prazo do escritor atual')
+  assert.equal(x.t,t)
+  assert.ok(x.chegou && !x.cancelou)
+  assert.equal(x.valor.completion,normal)
+  assert.equal(x.valor.script,null)
+  assert.equal(x.valor.historia.trava_menor,'leitura')
+  if(t>16000){
+    const y=await corrida(semAjuste,t-2300,normal,vetada)
+    assert.ok(y.erro && y.cancelou && !y.chegou)
+    assert.equal(y.t,16000)
+  }
+}
+const semRoteiro=await corrida(hoje,14700,normal,{chamar:atrasar('historia_3112',nunca)})
+assert.equal(semRoteiro.valor.completion,normal)
+assert.equal(semRoteiro.valor.historia.ms,16000-2300)
+assert.equal(semRoteiro.t,17000)
+assert.ok(!semRoteiro.cancelou)
+console.log('PASS veto preserva entrega aos 15, 17 e 30 s, e aos 16 s só a longa pendente é interrompida')
 
 for(const [atraso,retorno,esperado] of [[2500,dano,null],[null,null,'leitura'],[0,'{}','leitura'],[0,null,'leitura']]){
   agora=0

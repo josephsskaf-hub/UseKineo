@@ -1,4 +1,4 @@
-import { falasRotuladas2512, PrazoDoEscritor2512 } from './escritorDoFilme2512'
+import { falasRotuladas2512 } from './escritorDoFilme2512'
 import { ideiaEmLista2512 } from './roteiroTresPartes2512'
 import { maxWordsForShortFilm } from './durationByEngine'
 import { decidirRomanceAdulto } from './cinematic/romanceGuard'
@@ -734,7 +734,7 @@ function recusaDeSeguranca(resposta: unknown) {
   return Array.isArray(escolhas) && escolhas.some(c => recusou3112(c) || looksLikeModelRefusal(c?.message?.content ?? ''))
 }
 
-// A história pronta aguarda o parecer do outro escritor só pelo saldo da mesma janela.
+// Só a história aprovada aguarda uma possível recusa. Após um veto, o escritor atual conserva o próprio prazo.
 async function esperarAtual<T>(normal: Promise<T>, ate: number) {
   let timer: ReturnType<typeof setTimeout> | undefined
   const limite = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), Math.max(0, ate - Date.now())) })
@@ -771,15 +771,12 @@ export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSigna
     }
     // Sem resposta normal a preservar, a história ainda pode salvar o pedido.
     const resultado = 'erro' in primeiro ? await historia : primeiro
-    if (recusa && relato.menor_ideia) {
-      const reserva = await esperarAtual(normal, fimDaLonga(pedido, inicio))
-      if (reserva && 'completion' in reserva && recusa.signal.aborted) return vetada(reserva.completion)
-      if (!reserva && !resultado.script) {
-        antigo.abort()
-        throw new PrazoDoEscritor2512('Script timeout')
-      }
-    }
     if (resultado.script) {
+      if (recusa && relato.menor_ideia) {
+        const ate = Math.min(fimDaLonga(pedido, inicio), Date.now() + toleranciaMs)
+        const reserva = await esperarAtual(normal, ate)
+        if (reserva && 'completion' in reserva && recusa.signal.aborted) return vetada(reserva.completion)
+      }
       antigo.abort('historia_3112')
       return { ...resultado, completion: null }
     }
