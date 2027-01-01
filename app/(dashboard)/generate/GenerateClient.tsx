@@ -78,6 +78,8 @@ import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { emPe0101 } from '@/lib/emPe0101'
+import { doClaim0101, ligado0101, peneira0101 } from '@/lib/cinematic/filmeCalado0101'
+import { useFilmeCalado0101 } from '@/components/FilmeCalado0101'
 import { comoCliente3112 } from '@/lib/create/comoCliente3112'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
 import { createClient } from '@/lib/supabase/client'
@@ -2089,6 +2091,7 @@ export default function GenerateClient({
   const [language, setLanguage] = useState<NarrationLanguage>(initialLanguage)
   const naLingua = useNaLingua(), linguaDoPedido = useInterfaceLanguage() // os pedidos ao servidor seguem com a língua de sempre; os avisos usam a do menu
   const capacityLocale = useInterfaceLanguage('avisos') // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
+  const calado0101 = useFilmeCalado0101(capacityLocale)
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
@@ -2256,6 +2259,8 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
+  const podeLer0101 = ligado0101(casa3112) && mode === 'cinematic_ai' && aiEngine === 'seedance' &&
+    voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
   const newWait = espera3112 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl
   // Phase 3 — B-roll Intelligence / Creator Mode
   const [brollPlan, setBrollPlan] = useState<BrollPlan | null>(null)
@@ -11331,6 +11336,11 @@ export default function GenerateClient({
       returnToCompletion(automatic)
       return
     }
+    const atual0101 = () => dispatchRevision === editorRevisionRef.current && generationInFlightRef.current &&
+      initialUserId === currentUserIdRef.current
+    const consultar0101 = podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente && peneira0101(original)
+    const leitura0101 = consultar0101 ? await calado0101.revisar(original, duration, atual0101) : null
+    if (consultar0101 && !atual0101()) return
     const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
       ? reserveFilmSubmission(currentUserIdRef.current) : undefined
     if (filmSubmission === null) {
@@ -11540,6 +11550,7 @@ export default function GenerateClient({
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
           ...pedidoComoCliente3112(),
+          ...(typeof leitura0101 !== 'undefined' && leitura0101 && { filme_calado_0101: leitura0101 }),
           // Same topic as compose. Only a hint, verified against the delivered film before use.
           ...(CONTINUACAO_CEDO_2912 !== 'off' && !hasPaid && duration <= 20
             ? { continuation_topic: (dispatchedPromptRef.current ?? prompt).slice(0, 1000) } : {}),
@@ -12128,6 +12139,7 @@ export default function GenerateClient({
         //   2. voz própria (myVoiceUrl) ou clonada: o compose pula o TTS
         //      padrão / usa voiceId fora do modelo da chave — mesmo destino.
         const prewarmUsesSingleTrackCache =
+          doClaim0101(data)?.narration !== 'none' &&
           falQualityRef.current !== 'cinematic_hollywood' &&
           falQualityRef.current !== 'cinematic_h3' &&
           falQualityRef.current !== 'cinematic_h3max' && // KINEO-H3MAX-2026-10-13
@@ -16326,6 +16338,7 @@ export default function GenerateClient({
     irParaACaixa('/create/film?checkout_return=' + id)
   }, [abrirCaixa, activeRenderRestoreResolved, consultouFilme, serverActiveRender, wallV1PackSyncing, initialUserId, searchParams])
 
+  if (calado0101.tela) return calado0101.tela
   if (parada3112) {
     const aviso = aviso3112(capacityLocale, parada3112.source, parada3112.category)
     return <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" data-fluxo-a-filme="script" dir="auto">
@@ -17044,7 +17057,7 @@ export default function GenerateClient({
           >
             Your idea
           </label>
-          {mode === 'cinematic_ai' && pedeVideoMudo(prompt) && ( /* KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe · KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, o aviso fica sem a frase e o link do Clip */
+          {mode === 'cinematic_ai' && pedeVideoMudo(prompt) && !(podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente) && ( /* KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe · KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, o aviso fica sem a frase e o link do Clip */
             <div role="status" aria-live="polite" className="rounded-xl px-4 py-3 mb-3" data-film-silent-request=""
               ref={(el) => { if (el && !pedidoMudoVistoRef.current) { pedidoMudoVistoRef.current = true; void trackEvent(PEDIDO_MUDO_EVENTOS.shown, { engine: aiEngine, prompt_length: prompt.length }) } }}
               style={{ maxWidth: 830, background: 'rgba(41,151,255,.10)', border: '1px solid rgba(41,151,255,.38)', color: '#d9ecff' }}>

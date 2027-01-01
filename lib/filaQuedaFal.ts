@@ -103,6 +103,7 @@ export type PedidoEstacionado = {
   pedido_com_tela_2812?: string
   allow_shorter_duration?: boolean
   /** KINEO-HD1080-2412 — a imagem em 1080p. O estacionamento estorna tudo; a retomada pede de novo e cobra o preço com ela. */
+  filme_calado_0101?: import('./cinematic/filmeCalado0101').Leitura0101 | 'desfeito' | 'falha_leitura'
   como_cliente?: true
   hd_1080?: true
   formatFlags?: unknown

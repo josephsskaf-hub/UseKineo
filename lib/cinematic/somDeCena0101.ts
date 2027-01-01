@@ -49,6 +49,7 @@ type Leitura = { trechos: Parameters<typeof vozDeVerdade0101>[0]; falas: Paramet
 type Faixa = { url: string; volume: string }
 type Resultado = { motivo: string; faixa?: Faixa }
 type Entradas = {
+  principal?: boolean
   clipe: string
   userId: string
   generationId: string
@@ -80,13 +81,13 @@ export function clipeComSom0101(c: Origem, urls: readonly string[]): string | nu
 
 // Acrescentar só depois dos ajustes da montagem. A imagem pode ter sido
 // desacelerada ou ter uma cauda repetida. Nunca repetir o som da cauda.
-function misturar(source: Record<string, unknown>, clipe: string, faixa: Faixa): boolean {
+function misturar(source: Record<string, unknown>, clipe: string, faixa: Faixa, principal = false): boolean {
   if (!Array.isArray(source.elements)) return false
   const elementos = source.elements
   const video = elementos.find(e => e.type === 'video' && e.source === clipe && e.time === 0)
   if (!video || video.volume !== '0%' || (video.trim_start ?? 0) !== 0 ||
       !Number.isFinite(video.duration) || video.duration < 1 ||
-      !elementos.some(e => e.type === 'audio' && e.track === 4 && e.source) ||
+      (principal ? elementos.some(e => e.type === 'audio' && e.track === 4) : !elementos.some(e => e.type === 'audio' && e.track === 4 && e.source)) ||
       elementos.some(e => e.track === 16)) return false
   elementos.push({ type: 'audio', track: 16, time: 0, duration: video.duration, source: faixa.url,
     volume: faixa.volume, loop: false, audio_fade_in: 0.2, audio_fade_out: 0.6,
@@ -125,7 +126,7 @@ export function iniciarSom0101(a: Entradas) {
   const conferir = async (): Promise<Resultado> => {
     const [som, n] = await Promise.all([medir(), ouvir()])
     if (n === null) return { motivo: 'transcricao' }
-    if (n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
+    if (a.principal ? n > 0 : n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
     if (!som || lufs === null || !finito(som.pico) || typeof som.origem !== 'string' ||
         !/^https:\/\//.test(som.origem)) return { motivo: 'sem_medida' }
     if (lufs <= -60) return { motivo: 'baixo' }
@@ -136,9 +137,11 @@ export function iniciarSom0101(a: Entradas) {
       origem: som.origem, signal })
     if (!arquivo || !/^https:\/\//.test(arquivo.url) || arquivo.url === som.origem ||
         !finito(arquivo.segundos) || Math.abs(arquivo.segundos - 15) > 0.3) return { motivo: 'arquivo' }
-    // Corrigir o desvio real do loudnorm sem permitir pico acima de -12 dBTP.
-    const ganho = Math.min(ALVO_LUFS_2412 - som.nivel - ABAIXO_DB, TETO_DBTP_2412 - som.teto - ABAIXO_DB,
-      lufs + SUBIDA_MAX_DB - som.nivel)
+    // Sem voz, a cena ocupa o nível principal e respeita o mesmo teto de pico.
+    const ateAlvo = ALVO_LUFS_2412 - som.nivel
+    const atePico = TETO_DBTP_2412 - som.teto
+    const ganho = a.principal ? Math.min(ateAlvo, atePico)
+      : Math.min(ateAlvo - ABAIXO_DB, atePico - ABAIXO_DB, lufs + SUBIDA_MAX_DB - som.nivel)
     const volume = Math.floor(1000 * 10 ** (ganho / 20)) / 10 + '%'
     return { motivo: 'limpo', faixa: { url: arquivo.url, volume } }
   }
@@ -168,12 +171,12 @@ export function iniciarSom0101(a: Entradas) {
     })
   return async (source: Record<string, unknown>) => {
     const agora = Date.now()
-    if (!terminou && agora + ESPERA_MS < limite) {
+    if (!a.principal && !terminou && agora + ESPERA_MS < limite) {
       limite = agora + ESPERA_MS
       encurtar(ESPERA_MS)
     }
     const r = await leitura
-    const entrou = !!r.faixa && misturar(source, a.clipe, r.faixa)
+    const entrou = !!r.faixa && misturar(source, a.clipe, r.faixa, a.principal)
     return { entrou, motivo: r.faixa && !entrou ? 'montagem' : r.motivo,
       lufs: r.lufs, palavras: r.palavras, ms: r.ms, espera_ms: Date.now() - agora, ...r.medidas }
   }
