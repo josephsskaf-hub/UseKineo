@@ -1,4 +1,4 @@
-import { ehVidu3112, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
+import { ehVidu3112, entradaVidu0101, traduzirVidu3112, type MarcaVidu } from './reservaVidu3112'
 import { destino3112, type Passo3112 } from './longoNaoCai3112'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -1089,7 +1089,7 @@ export async function transicaoMotor2912(args: {
   const kling = motor.vencedor === 'kling4' || motor.vencedor === 'vidu_q4'
   const id = kling ? motor.kling : mudanca.omni ?? gid
   const vidu = motor.vidu && !motor.vidu.kling && motor.vidu.id === motor.kling
-  const t = vidu && Array.isArray(c.response?.scene_fal_inputs) && traduzirVidu3112(c.response.scene_fal_inputs[0])
+  const t = vidu && Array.isArray(c.response?.scene_fal_inputs) && traduzirVidu3112(entradaVidu0101(c.response.scene_fal_inputs[0], m))
   if ((motor.vencedor === 'vidu_q4' && !vidu) || (vidu && (!t || !t.ok || !m.ativar_vidu_3112))) return erro
   const wire = t && t.ok ? t.pedido : m.kling4_reserva as { model: string; input: Record<string, unknown> }
   if (!id || !validRequestId(id) || (kling && (!wire || (!vidu && !MODELOS_KLING4_DA_QUEDA.includes(wire.model)) || !mudanca.url))) return erro
@@ -1144,7 +1144,7 @@ export async function vincularVidu3112(a: {
   if (op.token) {
     if (!geminiDoClaim2511(c, atual) || !m.ativar_vidu_3112 || queda?.estado !== 'iniciada' || queda.token !== op.token) return erro
     if (v.id) {
-      const t = traduzirVidu3112(input)
+      const t = traduzirVidu3112(entradaVidu0101(input, m))
       if (!t.ok) return erro
       id = v.id; model = t.pedido.model; input = t.pedido.input
     }

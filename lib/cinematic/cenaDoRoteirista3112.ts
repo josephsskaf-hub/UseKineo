@@ -117,6 +117,7 @@ export function iniciarAbertura3112(c: Cena) {
 const FRASE_3112 = String.raw`(?:\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)\.|[^.\n]|\.(?=\S))`
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
+export const AUDIO_TOMADA_3112 = 'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.'
 const planoAberto0101 = 'Wide full-body shot. Show the character on their feet, already moving, fully inside the frame from head to feet, including shoes or paws when present. Keep clear floor around them and leave room ahead in the direction of travel. Keep everyone clear of the frame edges.'
 
 export function abrirPlano0101(texto: string) {
@@ -143,7 +144,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   const inicio = [
     '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ONE single continuous shot, with no cuts at all.',
     ref, lugar, 'There is only ONE ' + figura + ' in the film. Keep the same appearance, proportions, outfit and style.',
-    'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.',
+    AUDIO_TOMADA_3112,
     'Follow the story literally. Keep absent characters off screen until they arrive.',
     'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
     'The camera never cuts and never jumps: it ' + (emPe
