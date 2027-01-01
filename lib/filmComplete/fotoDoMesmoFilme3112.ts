@@ -4,7 +4,7 @@ import { loadSettledCinematicClaimForRender } from '@/lib/cinematic/claim'
 import { jovem3112 } from '@/lib/cinematic/jovem3112'
 import { mentionsMinor } from '@/lib/safety/moderationPolicy'
 import { escritaNaoLatina2511, textoDizMenor2511 } from '@/lib/cinematic/referenciaUnica2411'
-import { aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
+import { numeroDeMenor2512, aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
 import { emojiDeCrianca2412, formasDaIdeia2412, idadePorOutroCaminho2412, podeSerMenor2412, semNumerosDeProducao2412 } from '@/lib/cinematic/dialogoVira2412'
 
 export const FOTO_DO_MESMO_FILME_3112: 'off' | 'public' = 'public'
@@ -46,6 +46,16 @@ export function provarAbertura3112(response: Registro, cenaUm: string | null, ge
   return url && url === cenaUm && geradas.has(url) ? { url, de: 'texto' } : null
 }
 
+// Evaluate each endpoint only when a label or unit identifies a range of ages.
+function faixaDeIdade(texto: string) {
+  const pares = texto.matchAll(/\b(?:(ages?|aged|idades?|edades?)\s*:?\s*(?:de\s+)?)?(\d{1,2}|[a-z]+)(?:\s+(?:to|and|a|e|y)\s+|\s*[-–]\s*)(\d{1,2}|[a-z]+)\b(\s+(?:years? old|anos|años))?/giu)
+  for (const [, rotulo, a, b, unidade] of pares) {
+    if (!rotulo && !unidade) continue
+    if (numeroDeMenor2512(a) || numeroDeMenor2512(b)) return true
+  }
+  return false
+}
+
 function menorNoTexto(value: string): boolean {
   const texto = value.replace(/(\d)[ºª](?=\s)/gu, '$1').replace(/https?:\/\/\S+/giu, ' ')
   if (emojiDeCrianca2412(texto) || escritaNaoLatina2511(texto)) return true
@@ -54,7 +64,7 @@ function menorNoTexto(value: string): boolean {
     // Keep both endpoints for ages with units. A range alone is not proof of age.
     const semFaixa = limpo.replace(/(?<!\bag(?:e|es|ed)\s+\d?)(\d)\s*(?:-|–|to|a)\s*(?=\d)/giu, '$1 ')
       .replace(/\bone of\s+(?=\d+\s+\p{L})/giu, 'one among ')
-    return jovem3112.test(forma) || mentionsMinor(limpo) || aniversarioDeMenor2512(forma) || idadePresaAPessoa2512(limpo) ||
+    return faixaDeIdade(forma) || jovem3112.test(forma) || mentionsMinor(limpo) || aniversarioDeMenor2512(forma) || idadePresaAPessoa2512(limpo) ||
       idadeDeOutraEscrita2512(forma) || idadePorOutroCaminho2412(forma) || podeSerMenor2412(forma) ||
       textoDizMenor2511(semFaixa)
   })
@@ -71,7 +81,8 @@ function humano(value: unknown): boolean {
 
 function menorNoFilme(r: Registro, studio: unknown, textos: unknown[]) {
   const ordem = objeto(studio)
-  return humano([textos, r.prompt, r.original_idea, r.idea, r.script, r.voiceover_script, r.scenes, r.scene_captions,
+  return humano([textos, r.prompt, r.original_idea, r.idea, r.script, r.voiceover_script, r.scenes, r.scene_captions, r.scene_prompts,
+    objeto(r.quality_snapshot).characterSheet, objeto(r.kling4_trial).scene_plan,
     r.dialogue, r.characters, objeto(r.quality_snapshot).characters, objeto(r.k4_reference_plan).story,
     objeto(r.kling4_trial).fala_2511, ordem.prompt, ordem])
 }
@@ -97,10 +108,11 @@ async function fotoDisponivel(value: unknown) {
 }
 
 type Origem = {
+  preferirPrimeira?: boolean
   aceita?: (response: Record<string, unknown>, clipes: (string | null)[]) => boolean
   render: string; textos: unknown[]; pedido?: { generation: unknown; aspect: unknown } }
 
-export async function origemDaOferta(db: SupabaseClient, userId: string, { render, textos, pedido, aceita }: Origem) {
+export async function origemDaOferta(db: SupabaseClient, userId: string, { render, textos, pedido, aceita, preferirPrimeira }: Origem) {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!secret || !render) return null
   try {
@@ -116,6 +128,8 @@ export async function origemDaOferta(db: SupabaseClient, userId: string, { rende
     if (!url || prova.de !== 'texto' || prova.url !== url ||
         restrito([response, claim.studioOrder, textos]) || menorNoFilme(response, claim.studioOrder, textos)) return { aspect, foto: null }
     if (aceita && !aceita(response, claim.authorizedCompletedUrls)) return null
+    const primeira = preferirPrimeira && midiaFal3112(prova.primeira)
+    if (primeira && primeira !== url && await fotoDisponivel(primeira).catch(() => null)) return { aspect, foto: primeira }
     return { aspect, foto: await fotoDisponivel(url).catch(() => null) }
   } catch { return null }
 }

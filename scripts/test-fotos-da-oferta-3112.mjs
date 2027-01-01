@@ -27,6 +27,8 @@ function compile(src) {
 const leaks=['3D cartoon of a kindergartner painting','3D cartoon of Mia celebrating her 12th birthday',
   'blows out 9 candles','Desenho 3D sobre o 10º aniversário de Ana','Mara is 12','she is eleven',
   '3D cartoon of a freshman student in blue','b\u200boy','g\u200birl','мальчик','12歳','طفل','3D cartoon for ages 8 to 12','A club for ages 10 to 12 meets here']
+leaks.push('ages: 8 to 12','ages 8 and 12','ages eight to twelve','idades 8 a 12','idades de 8 a 12',
+  'edades 8 a 12','8 to 19 years old','de 8 a 18 anos')
 const adults=[
   'The bakery opens at 6-7. The baker waves to the neighbors.',
   'The baker sells 2-3 loaves every morning.',
@@ -283,7 +285,11 @@ const cases={
       const x=await setup({response:{prompt}},m)
       assert.deepEqual(x.reads,[],prompt)
     }
-    const x=await setup({response:{scene_prompts:['A boy'],duration:'15',prompt:'Scene 1: The baker smiles.',
+    for(const response of [{scene_prompts:['A boy']},{quality_snapshot:{characterSheet:'Mara is 12'}},
+      {kling4_trial:{scene_plan:[{text:'A young boy.'}]}},{kling4_trial:{scene_plan:[{description:'A young girl.'}]}}]){
+      assert.deepEqual((await setup({response},m)).reads,[],JSON.stringify(response))
+    }
+    const x=await setup({response:{scene_fal_inputs:[{image_url:url(1),text:'A boy'}],scene_prompts:['0-5 s (shot 1): The baker opens at 6-7.'],duration:'15',prompt:'Scene 1: The baker smiles.',
       quality_snapshot:{characters:[{id:'12',name:'Mara',canonica:'An adult baker.'}]}}},m)
     assert.deepEqual(x.reads,[url(1)])
   },
@@ -490,7 +496,12 @@ const mutants=[
   ['proof',frame,'prova.url !== url','false'],
   ['proof',frame,'first.image_urls != null','false'],
   ['motors',frame,'first.image_url ?? first.start_image_url','first.image_url'],
-  ['rules',frame,'r.scene_captions,','r.scene_captions, r.scene_prompts,'],
+  ['rules',frame,'r.scene_prompts,',''],
+  ['rules',frame,'objeto(r.quality_snapshot).characterSheet,',''],
+  ['rules',frame,'objeto(r.kling4_trial).scene_plan,',''],
+  ['rules',frame,'r.scene_captions,','r.scene_captions, r.scene_fal_inputs,'],
+  ['age',frame,'faixaDeIdade(forma)','false'],
+  ['age',frame,'numeroDeMenor2512(a)','false'],
   ['rules',frame,'jovem3112.test(forma)','false'],
   ['rules',frame,'mentionsMinor(limpo)','false'],
   ['rules',frame,'aniversarioDeMenor2512(forma)','false'],

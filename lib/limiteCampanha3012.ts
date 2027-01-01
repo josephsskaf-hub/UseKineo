@@ -31,12 +31,12 @@ export function cabeNoGrupo(filmes: readonly Filme[], reserva: number): boolean 
 // O razão só aceita três valores fixos. Usar o maior
 // entre o custo possível e o valor já retido, uma vez por geração do mesmo dia.
 export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, dia: string,
-  corrida?: { jobId: string; conferir?: (limite: number) => boolean }) {
+  corrida?: { jobId: string; conferir?: (limite: number) => boolean }, margemMilliusd = 0) {
   try {
     const perdas = await db.from('events').select('session_id,metadata', { count: 'exact' })
       .eq('name', 'reserva_vidu_3112').gte('created_at', dia)
     if (perdas.error || !perdas.data || perdas.data.length !== perdas.count) return false
-    if (!perdas.data.length && !corrida) return true
+    if (!perdas.data.length && !corrida && !margemMilliusd) return true
     const custos = new Map<string, number>()
     for (const p of perdas.data) {
       const custo = Math.round(10_000 * Math.max(Number(p.metadata?.custo_perdido_usd ?? 0),
@@ -52,7 +52,7 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
     const livre = 60_000 - filmes.reduce((s, f) => s + f.settled_milliusd, 0)
     const fora = grupoDoFilme(pais) === 'outros'
-    if (livre < 0 || fora && !cabeNoGrupo(filmes, 0)) return false
+    if (livre < margemMilliusd || fora && !cabeNoGrupo(filmes, margemMilliusd)) return false
     if (!corrida) return true
     const i = q.data.findIndex(f => f.job_id === corrida.jobId && !f.released_at && f.race_reserved)
     if (i < 0) return false

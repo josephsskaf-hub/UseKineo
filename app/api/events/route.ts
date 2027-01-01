@@ -473,6 +473,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'content_safety_video_checked', 'content_safety_video_unverified',
   'episodio_da_abertura_3112',
   'episodio_3112',
+  'episodio_vaga_3112',
   'hollywood_scene_retried', // KINEO-CENA-RETRY-3010 — browser cannot forge legacy attempt history
   'classic_scene_retry_unconfirmed', // app/api/retry-hollywood-scene — retomada clássica que não confirmou
   'classic_scene_retry_hold_cleared', // app/api/compose — hold clássico desfeito

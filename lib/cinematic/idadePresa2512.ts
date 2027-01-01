@@ -232,6 +232,8 @@ const ROTULO_ANTES = /(?<![\p{L}])(?:January|February|March|April|May|June|July|
 
 // ── aniversário: "her twelfth birthday" diz a idade sem dizer o número. Aniversário de casa, loja ou cidade, e de bicho, não é idade de ninguém.
 const CARDINAL = '(?:1[0-7]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
+const CARDINAL_INTEIRO = new RegExp('^' + CARDINAL + '$', 'iu')
+export const numeroDeMenor2512 = (valor: string) => CARDINAL_INTEIRO.test(valor)
 const ORDINAL = '(?:(?:1st|2nd|3rd|(?:[4-9]|1[0-7])th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth)'
 const ORDINAL_DE = '(?:(?:1[0-7]|[1-9])\\.|(?:erst|zweit|dritt|viert|f[üu]nft|sechst|siebt|siebent|acht|neunt|zehnt|elft|zw[öo]lft|dreizehnt|vierzehnt|f[üu]nfzehnt|sechzehnt|siebzehnt)e[rnsm]?)'
 const ORDINAL_FR = '(?:(?:1[0-7]|[1-9])\\s*(?:e|[èe]me|er)|premier|deuxi[èe]me|troisi[èe]me|quatri[èe]me|cinqui[èe]me|sixi[èe]me|septi[èe]me|huiti[èe]me|neuvi[èe]me|dixi[èe]me|onzi[èe]me|douzi[èe]me|treizi[èe]me|quatorzi[èe]me|quinzi[èe]me|seizi[èe]me)'

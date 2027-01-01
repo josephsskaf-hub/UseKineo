@@ -3,7 +3,9 @@ import { midiaFal3112, origemDaOferta } from '@/lib/filmComplete/fotoDoMesmoFilm
 import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { NUDEZ_EVENTO_CONFERIDO } from '@/lib/safety/nudityPolicy'
-import { extrairQuadrosParaNudez } from '@/lib/safety/videoNudity'
+import { utcDay, uuidFrom } from '@/lib/freeRedo/core'
+import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
+import { extrairQuadrosParaNudez, NUDEZ_FAL_USD_POR_SEGUNDO } from '@/lib/safety/videoNudity'
 import { novoFilmeDoCritico } from './criticoStill'
 import { julgarStillDoFilme, stillFoiAprovado } from './filmQualityJudge'
 import { gerarStillComFolha } from './personagemAjusteServer'
@@ -28,6 +30,33 @@ const nada = (motivo: string): Plano => ({ foto: null, clipe: null, pedido: null
 const registro = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? v as Record<string, unknown> : {}
 const linha = (s: Record<string, unknown> | StyleAnchor) => /line art|line animation|monochrome|black.and.white/i.test([s.lookPhrase, s.suffix].join(' '))
 
+function figuraNasPistas(valor: unknown): boolean {
+  if (typeof valor === 'string') return !/^https?:\/\//i.test(valor) && figuraNoDialogo2511(valor)
+  return !!valor && typeof valor === 'object' && Object.values(valor).some(figuraNasPistas)
+}
+
+// Both daily slots and the generation key are inserted in one transaction.
+export async function reservarAbertura3112(db: SupabaseClient, userId: string, generationId: string) {
+  const day = utcDay(Date.now())
+  const ids = (scope: string, n: number) => Array.from({ length: n }, (_, i) => uuidFrom('episodio:3112:' + day + ':' + scope + ':' + i))
+  const todos = ids('global', 40), pessoa = ids(userId, 3)
+  const pedido = uuidFrom('episodio:3112:pedido:' + userId + ':' + generationId)
+  for (let i = 0; i < todos.length; i++) {
+    const { data, error } = await db.from('events').select('id').in('id', [pedido, ...todos, ...pessoa])
+    if (error || !data) return false
+    const ocupados = new Set(data.map(r => r.id))
+    const global = todos.find(id => !ocupados.has(id)), individual = pessoa.find(id => !ocupados.has(id))
+    if (!global || !individual || ocupados.has(pedido) || day !== utcDay(Date.now())) return false
+    const rows = [pedido, global, individual].map(id => ({
+      id, user_id: userId, name: 'episodio_vaga_3112', path: '/api/generate-video-cinematic', metadata: { day },
+    }))
+    const r = await db.from('events').insert(rows).select('id')
+    if (!r.error) return r.data?.length === rows.length
+    if (r.error.code !== '23505') return false
+  }
+  return false
+}
+
 async function planejar(p: Pedido): Promise<Plano> {
   const { db, pai, userId, estilo } = p
   try {
@@ -41,7 +70,7 @@ async function planejar(p: Pedido): Promise<Plano> {
     const limpo = check.data.length > 0 && check.data.every(r => r.metadata?.veredito === 'limpo')
     let motivo = 'pedido_invalido', clipe: string | null = null
     const origem = await origemDaOferta(db, userId, {
-      render: v.render_id, textos: [v.topic, v.script, p.ideia, p.roteiro, p.cena, p.fala],
+      render: v.render_id, preferirPrimeira: true, textos: [v.topic, v.script, p.ideia, p.roteiro, p.cena, p.fala],
       pedido: { aspect: p.aspect, generation: null },
       aceita: (r, clipes) => {
         motivo = 'fora_do_escopo'
@@ -49,6 +78,7 @@ async function planejar(p: Pedido): Promise<Plano> {
             registro(registro(r.kling4_trial).fala_2511).modo === 'falado') return false
         const textos = [r.prompt, r.original_idea, r.voiceover_script, v.topic, v.script, p.ideia, p.roteiro, p.cena, p.fala]
         motivo = 'pessoa_real'
+        if (figuraNasPistas([r.scene_prompts, r.scenes, r.quality_snapshot])) return false
         if (textos.some(t => typeof t === 'string' && semFamosoNoTextoDoMotor2511(t, { contexto: t }) !== t)) return false
         const salvo = registro(registro(r.quality_snapshot).style)
         const anterior = salvo.look ? salvo : deriveStyleAnchor(String(r.prompt ?? v.topic ?? ''))
@@ -94,7 +124,7 @@ const rede = (signal: AbortSignal): typeof fetch => (url, init) => {
   return fetch(url, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal })
 }
 
-export async function abrirEpisodio3112(p: Pedido, onPost: () => void) {
+export async function abrirEpisodio3112(p: Pedido, onPost: () => void, autorizar: () => Promise<boolean>) {
   const inicio = Date.now(), plano = await planejar(p)
   const referencias: string[] = []
   let extracao = 0
@@ -104,12 +134,21 @@ export async function abrirEpisodio3112(p: Pedido, onPost: () => void) {
   if (!plano.foto || !plano.pedido || !process.env.FAL_KEY) {
     return { foto: null, extracao, evento: evento('hoje', !plano.foto ? plano.motivo : 'sem_chave') }
   }
+  if (!await autorizar().catch(() => false)) return { foto: null, extracao, evento: evento('hoje', 'limite') }
   referencias.push(plano.foto)
   if (plano.clipe) {
     const clipe = plano.clipe
-    const fim = await dentro(6_000, signal => extrairQuadrosParaNudez(clipe, 15, { timeoutMs: 6_000, fetchImpl: rede(signal) })).catch(() => null)
+    let enviado = false
+    const fim = await dentro(6_000, signal => extrairQuadrosParaNudez(clipe, 15, {
+      timeoutMs: 6_000,
+      fetchImpl: (url, init) => {
+        const resposta = rede(signal)(url, init)
+        enviado = true
+        return resposta
+      },
+    })).catch(() => null)
     const url = fim && midiaFal3112(fim.quadros.at(-1)?.url)
-    if (fim) extracao = fim.usd
+    extracao = fim?.usd ?? (enviado ? 6 * NUDEZ_FAL_USD_POR_SEGUNDO : 0)
     if (url) referencias.push(url)
   }
   const prompt = plano.pedido
@@ -117,7 +156,10 @@ export async function abrirEpisodio3112(p: Pedido, onPost: () => void) {
     const r = await dentro(25_000, async (signal, fim) => {
       const edit = await gerarStillComFolha({
         prompt, imageUrls: referencias, aspect: p.aspect, userId: p.userId, engine: 'episodio', fichas: [], pollWindowMs: 25_000,
-        controle: { signal, onPost: () => { if (!signal.aborted && Date.now() < fim) onPost() } },
+        controle: { signal, onPost: () => {
+          if (signal.aborted || Date.now() >= fim) throw new Error('prazo')
+          onPost()
+        } },
       })
       if (!edit.url || signal.aborted || Date.now() >= fim) return { foto: null, motivo: edit.motivo }
       const filme = novoFilmeDoCritico('enforce', { prazo: fim })
@@ -127,6 +169,7 @@ export async function abrirEpisodio3112(p: Pedido, onPost: () => void) {
       }, { filme, gerarStill: async () => null, maxRegeracoesCena: 0, fetchImpl: rede(signal) })
       return stillFoiAprovado(visto.relato, edit.url) ? { foto: visto, motivo: 'ok' } : { foto: null, motivo: 'critico' }
     })
-    return { foto: r?.foto ?? null, extracao, evento: evento(r?.foto ? 'aprovada' : 'hoje', r?.motivo ?? 'prazo') }
+    const primeira = r?.foto && referencias.length === 1 ? plano.foto : null
+    return { foto: r?.foto ?? null, primeira, extracao, evento: evento(r?.foto ? 'aprovada' : 'hoje', r?.motivo ?? 'prazo') }
   } catch { return { foto: null, extracao, evento: evento('hoje', 'falha') } }
 }
