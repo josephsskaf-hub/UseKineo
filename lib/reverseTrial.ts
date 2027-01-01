@@ -317,6 +317,8 @@ export function isDisposableEmail(email: string | null | undefined): boolean {
   if (at < 0) return false
   const domain = (email ?? '').toLowerCase().trim().slice(at + 1)
   if (!domain) return false
+  // KINEO-DOMINIO-RESERVADO-3112 — endereços de documentação (RFC 2606) não recebem e-mail: a conta nasce, o teste não.
+  if (/(?:^|\.)example\.(?:com|org|net)\.?$/.test(domain)) return true
   // KINEO-DESCARTAVEIS-2026-09-27 — UMA decisão, duas listas: os tokens daqui OU
   // lib/emailValidation (a lista que a página /signup e o modal usam). Sem a
   // união, domínio barrado na tela ganhava trial pelo modal, pelo OAuth ou por

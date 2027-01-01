@@ -95,14 +95,14 @@ export async function POST(req: NextRequest) {
 
     let body: { topic?: string; audience?: string; mode?: string }
     try {
-      body = await req.json()
+      body = Object(await req.json())
     } catch {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     }
     const mode: DemoMode = body.mode === 'comment' ? 'comment' : body.mode === 'product' ? 'product' : 'topic'
     const inputLimit = mode === 'product' ? 700 : mode === 'comment' ? 280 : 200
-    const topic = (body.topic ?? '').trim().slice(0, inputLimit)
-    const audience = (body.audience ?? '').trim().slice(0, 140)
+    const topic = (typeof body.topic === 'string' ? body.topic : '').trim().slice(0, inputLimit)
+    const audience = (typeof body.audience === 'string' ? body.audience : '').trim().slice(0, 140)
     const minimum = mode === 'product' ? 12 : 3
     if (topic.length < minimum) {
       return NextResponse.json(
