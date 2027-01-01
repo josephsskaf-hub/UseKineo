@@ -16,7 +16,7 @@ import { impressaoDoRoteiro2212 } from './falaLongaGratis2212'
 import type { dialogoClassificado2512 } from './quemFala2512Servidor'
 import { elencoDoDialogo2412, type SecaoFalada2412 } from './dialogoVira2412'
 import { recusaDaFolha2412 } from './desenhoFalado2412'
-import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS } from './escritorDeDialogo2511'
+import { type ChamarModelo, escreverDialogo2511, ideiaComDupla2812, figuraNoDialogo2511, menorNaIdeiaDoCliente2412, pessoaUnica2511, nomeCompletoNoPapel2511, trechoDoFalante2511, PRAZO_DO_DIALOGO_2511_MS, MENOR_PRAZO_DA_SEGUNDA_2511_MS } from './escritorDeDialogo2511'
 import { episodeStory } from '@/lib/growth/episodeInstructions'
 import { DUPLA_PELO_CODIGO_3012, doisDaIdeia3012, elencoDosDois3012 } from './elencoDaDupla3012'
 import type { DoisDaIdeia3012, Personagem3012 } from './elencoDaDupla3012'
@@ -28,6 +28,8 @@ const fechado = (properties: Record<string,unknown>) => ({type:'object', additio
 const texto = {type:'string'}, booleano = {type:'boolean'}
 const ficha = fechado({name:texto,kind:{type:'string',enum:tipos}})
 export const CONVERSA_EM_PARALELO_3112: 'off' | 'public' = 'public'
+export const CONVERSA_SEGUNDA_CHANCE_3112: 'off' | 'public' = 'public'
+const segunda = () => paralelo() && CONVERSA_SEGUNDA_CHANCE_3112 === 'public'
 const paralelo = () => CONVERSA_EM_PARALELO_3112 === 'public'
 const campos = {speakers:{type:'array',items:ficha,maxItems:4},silent:{type:'array',items:texto},wants_two:booleano,romance:booleano,famous:booleano,any_minor:booleano,couple:booleano,real_or_known:booleano}
 const schema = fechado(paralelo() ? {...campos,same_role_pair:booleano} : campos)
@@ -129,7 +131,10 @@ const individual = (nome:string) => nome.toLowerCase().replace(/[a-z]+$/,p=>{
   const um = p.slice(0,-2)+'an'
   return p==='men' || p==='women' || oficio(um) ? um : p
 })
-const intimidade = /\b(?:hold(?:s|ing)? hands|fall(?:s|ing)? for each other|in bed together)\b/i
+const intimidade = /\b(?:sleep(?:s|ing)? together|shar(?:e[sd]?|ing) a bed|in bed together|hook(?:s|ed|ing)? up|one[ -]night[ -]stand|mak(?:e[sd]?|ing) (?:out|love)|skinny[ -]dip(?:ping)?|undress(?:ed|es|ing)?|naked|strip(?:s|ped|ping|pers?)?|escorts?|prostitutes?|gigolos?|concubines?|paramours?)\b/i
+const casalIgual = /\b(?:hold(?:s|ing)? hands|fall(?:s|ing)? for each other|exes|suitors?)\b/i
+const escola = /\b(?:school[ -]plays?|summer[ -]camps?|proms?|varsity|recitals?)\b/i
+const terceiro = /\b(?:while|and|when|as|but|then)\s+(?:(?:a|an|the|another|their|his|her)\s+)?(?:[\w-]+\s+){1,4}(?:joins? in|interrupts?|chimes? in|speaks? up)\b/i
 function papelConhecido(papel:string, kind:Falante['kind']) {
   const um = papel.replace(/^(?:old|adult|elderly|retired) /,'')
   if (kind==='adult_human') return oficio(um) || /^(?:man|woman|hiker)$/.test(um)
@@ -149,12 +154,22 @@ function doisIguais(t:string,r:Leitura3112) {
 }
 function textoSeguro(t:string,r:Leitura3112) {
   const normal = colar(t)
-  if (risco(t) || (r.same_role_pair && intimidade.test(normal))) return false
+  if (risco(t)) return false
+  if (segunda()) {
+    if (intimidade.test(normal) || (r.same_role_pair && casalIgual.test(normal))) return false
+    if (r.same_role_pair) {
+      const papel = individual(r.speakers[0].name)
+      // First e Second são rótulos das falas.
+      const semRotulos = normal.replace(new RegExp('\\b(?:First|Second) (?='+papel+'\\b)','gi'),'')
+      if (identidade(semRotulos,papel)) return false
+    }
+  } else if (r.same_role_pair && /\b(?:hold(?:s|ing)? hands|fall(?:s|ing)? for each other|in bed together)\b/i.test(normal)) return false
   if (r.speakers.some(f=>identidade(t,f.name) || (t!==normal && identidade(normal,f.name)))) return false
   return !dizFilhote2412(copia(normal,r))
 }
 export function conferir(t:string,r:Leitura3112) {
   const original = colar(t)
+  if (segunda() && (escola.test(original) || terceiro.test(original))) return false
   const iguais = r.same_role_pair === true && paralelo()
   if (!r.wants_two && !iguais) return false
   if (iguais ? !doisIguais(original,r) : r.speakers.length !== 2) return false
@@ -220,8 +235,11 @@ function pareceDupla(ideia:string,aceitaIguais=false) {
 function resgatavel(relato:Resultado['relato'],animado:boolean) {
   return ['menor','sem_adulto','falantes','papel'].includes(relato.motivo ?? '') || (animado && relato.motivo === 'nao_humano')
 }
+type Detalhes = {tentativas:number; motivo_1a:string|null; motivo_2a:string|null; motivo:string|null}
+type Correcao = { dados:Detalhes; corrigirDupla:NonNullable<Parameters<typeof escreverDialogo2511>[0]['corrigirDupla']> }
+const corrigivel = /^(?:curto|longo|formato|json|falantes|papel|fala_(?:longa|vazia|repetida|trocada|lingua|ordem))$/
 async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolean,ambiente:boolean,
-  restante:()=>number,escrever?:ChamarModelo,chamar?:Chamar3112) {
+  restante:()=>number,escrever?:ChamarModelo,chamar?:Chamar3112,correcao?:Correcao) {
   let timer:ReturnType<typeof setTimeout>|undefined
   try {
     const limpa = copia(texto,r)
@@ -233,13 +251,20 @@ async function produzir(ideia:string,texto:string,r:Leitura3112,movimento:boolea
     const controle = new AbortController()
     const fim = new Promise<null>(ok=>{timer=setTimeout(()=>{controle.abort();ok(null)},prazoMs)})
     const escrita = escreverDialogo2511({ideia:limpa,segundos:15,dupla:true,umPersonagem:true,returning:fichas,
-      regua:'cliente',movimento,ambiente,prazoMs,chamar:(c,ms,s)=>{
+      regua:'cliente',movimento,ambiente,prazoMs,corrigirDupla:correcao?.corrigirDupla,chamar:(c,ms,s)=>{
         const sobra = Math.min(ms,restante())
         if (controle.signal.aborted || sobra <= 0) return Promise.resolve(null)
         const signal = s ? AbortSignal.any([s,controle.signal]) : controle.signal
         return escrever ? escrever(c,sobra,signal) : chamar?.(c,sobra,signal) ?? Promise.resolve(null)
       }})
     const novo = await Promise.race([escrita,fim])
+    if (correcao && novo) {
+      const {dados} = correcao
+      const [primeira=null,segunda=null] = novo.relato.motivos ?? []
+      dados.motivo_1a = primeira
+      dados.motivo_2a = segunda
+      if (dados.motivo !== 'prazo') dados.motivo = novo.script ? 'seguranca' : novo.relato.motivo
+    }
     if (!novo?.script || novo.relato.falantes !== 2 || restante() <= 0) return
     if (paralelo() ? !textoSeguro(novo.script,r) : risco(novo.script) || !conferir(ideia+'\n'+novo.script,r)) return
     return {novo,dados:prova(ideia,novo.script,r)}
@@ -275,7 +300,20 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
   const restante = () => teto - (Date.now()-inicio)
   const controle = new AbortController()
   const timer = setTimeout(()=>controle.abort(),teto)
+  let liberar!: (disputa:boolean)=>void
+  const disputaAberta = new Promise<boolean>(ok=>{liberar=ok})
+  controle.signal.addEventListener('abort',()=>liberar(false),{once:true})
   const cancelar = () => { clearTimeout(timer); controle.abort() }
+  const dados:Detalhes = {tentativas:0,motivo_1a:null,motivo_2a:null,motivo:'leitura'}
+  let limite = inicio+teto
+  const correcao:Correcao|undefined = segunda() ? {dados,async corrigirDupla(problemas){
+    dados.motivo_1a = problemas[0]?.motivo ?? null
+    if (!problemas.length || !problemas.every(p=>corrigivel.test(p.motivo))) return false
+    // A correção só tem utilidade depois da resposta principal.
+    const cabe = await disputaAberta && limite-Date.now() >= MENOR_PRAZO_DA_SEGUNDA_2511_MS
+    if (!cabe) dados.motivo = 'prazo'
+    return cabe
+  }} : undefined
   const soma = {leu:false,passou:false,venceu:false,ms_leitura:0,ms_escrita:0}
   const limitado = (ms:number,s:AbortSignal|undefined,fn:(ms:number,signal:AbortSignal)=>Promise<string|null>) => {
     const sobra = Math.min(ms,restante())
@@ -288,23 +326,27 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
     soma.ms_leitura = Date.now()-inicio
     if (!r || controle.signal.aborted || soma.ms_leitura > 2500 || !conferir(ideia,r) || restante()<=0) return
     soma.passou = true
-    let chamou = false
+    dados.motivo = 'elenco'
     return produzir(ideia,texto,r,movimento,ambiente,restante,async(c,ms,s)=>{
-      if (chamou || controle.signal.aborted) return null
-      chamou = true
+      if (dados.tentativas >= (correcao ? 2 : 1) || controle.signal.aborted) return null
+      dados.tentativas++
+      dados.motivo = 'chamada'
       const antes = Date.now()
       try { return await limitado(ms,s,(n,signal)=>escrever(c,n,signal)) }
-      finally { soma.ms_escrita = Date.now()-antes }
-    })
+      catch (erro) { if (!correcao) throw erro; return null }
+      finally { soma.ms_escrita += Date.now()-antes }
+    },undefined,correcao)
   }
   const pendente = tentar().catch(()=>undefined)
   async function escolher(atual:Resultado) {
     const {script,relato} = atual
     const animado = desenho || look === 'animated3d' || look === 'anime'
-    const disputa = script ? relato.falantes===1 && !afeto.test(colar(script)) : resgatavel(relato,animado)
+    const disputa = script ? relato.falantes===1 && (segunda() || !afeto.test(colar(script))) : resgatavel(relato,animado)
     if (!disputa) cancelar()
     const solo = !!script && disputa
     if (solo && !soma.passou && Date.now()-inicio >= 2500) cancelar()
+    if (solo) limite = Math.min(limite,Date.now()+4000)
+    liberar(disputa)
     const espera = solo ? setTimeout(cancelar,4000) : undefined
     try {
       const alternativa = await pendente
@@ -316,7 +358,20 @@ export function iniciarSoma3112(ideia:string,p:Pedido,email:string|null|undefine
         return alternativa.dados
       }
       return script ? prova(ideia,script) : undefined
-    } finally { clearTimeout(espera); cancelar() }
+    } finally {
+      if (correcao) {
+        if (soma.venceu) dados.motivo = null
+        else if (!disputa) dados.motivo = 'principal'
+        else if (controle.signal.aborted) dados.motivo = 'prazo'
+        if (dados.motivo === 'prazo' || dados.motivo === 'seguranca') {
+          if (dados.tentativas === 1) dados.motivo_1a ??= dados.motivo
+          if (dados.tentativas === 2) dados.motivo_2a ??= dados.motivo
+        }
+        Object.assign(soma,dados)
+      }
+      clearTimeout(espera)
+      cancelar()
+    }
   }
   return {soma,escolher,cancelar}
 }

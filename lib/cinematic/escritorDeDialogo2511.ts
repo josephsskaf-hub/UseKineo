@@ -774,6 +774,7 @@ export async function escreverDialogo2511(args: {
   prazoMs?: number | null; regua?: ReguaDoDialogo2511 | null; umPersonagem?: boolean; dupla?: boolean
   ambiente?: boolean; movimento?: boolean; realisticEpisode?: boolean; returning?: Elenco3012['fichas']; plano?: PlanoDoEscritor2412 | null
   anteriores?: string
+  corrigirDupla?: (problemas: readonly Problema3012[]) => Promise<boolean>
 }): Promise<{ script: string | null; dialogo: Dialogo2511 | null; relato: RelatoDoDialogo2511; recusados: string[] }> {
   const agora = args.agora ?? Date.now, t0 = agora()
   const prazo = args.prazoMs === undefined ? PRAZO_DO_DIALOGO_2511_MS : args.prazoMs
@@ -1022,7 +1023,7 @@ export async function escreverDialogo2511(args: {
       const pronta = lida?.bruto && !lida.problemas.length ? ler(lida.bruto, falado) : null
       if (pronta && 'script' in pronta) {
         const fim = movimento ? null : fimComprido2512(pronta.dialogo, args.segundos)
-        if (!fim || vez === MAX_TENTATIVAS_2512) return entrega(fim && bom ? bom : pronta)
+        if (!fim || args.corrigirDupla || vez === MAX_TENTATIVAS_2512) return entrega(fim && bom ? bom : pronta)
         if (bom) break // a tentativa de encurtar o fim não encurtou
         bom = pronta; recado = [...conversa, { role: 'assistant', content: raw }, { role: 'user', content: fimComprido3012(fim) }]
         continue
@@ -1032,9 +1033,11 @@ export async function escreverDialogo2511(args: {
       if (figura) bom = curta = null
       if (bom) break
       fimDaLinha = problemas[0]?.motivo ?? 'chamada'; motivos.push(fimDaLinha); motivo1 ??= fimDaLinha
+      if (args.corrigirDupla && typeof raw !== 'string') break
       if (typeof raw !== 'string') continue // fora do ar ou lento: o mesmo pedido outra vez
       recusados.push(raw)
       if (lida?.bruto && problemas.length === 1 && problemas[0].motivo === 'curto') { const maior = completarDupla3012(lida.bruto, limites.min, falado.fichas.map((f) => f.rotulo)), x = maior && ler(maior, falado); if (x && 'script' in x) curta = x }
+      if (args.corrigirDupla && (vez >= 2 || !await args.corrigirDupla(problemas))) break
       if (figura) recado = [...conversa, { role: 'user', content: semFigura }]
       else recado = [...conversa, { role: 'assistant', content: raw }, { role: 'user', content: acertoDasFalas3012(problemas) }]
     }
