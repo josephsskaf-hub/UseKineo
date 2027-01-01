@@ -584,6 +584,9 @@ export async function POST(req: NextRequest) {
     if (SERVER_ONLY_EVENTS.has(name)) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
+    if (name.startsWith('prg_')) {
+      return NextResponse.json({ ok: true, ignored: true, stored: false })
+    }
 
     if (name === 'analise_na_revisao_3112') {
       const { motivo, esperou_ms } = body.metadata ?? {}
