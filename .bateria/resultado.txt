@@ -1,0 +1,53 @@
+execucao 53143931348 · tipos success · montagem success
+
+## RESUMO
+total 107 · verdes 94 · novos 1 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-filme-rascunho-0101.mjs
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-fala-no-ensaio-2611.mjs
+test-gemini-ref-natural-3011.mjs
+test-fala-que-cabe-2712.mjs
+test-gemini-15s-publico-0212.mjs
+test-h3-turbo-abre-0511.mjs
+test-k4-personagem-fixo-1811.mjs
+test-olho-do-conferente-2712.mjs
+test-reserva-do-lugar-0412.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-filme-rascunho-0101.mjs
+OK regravação única, decisão, custo, recibo e duas ampliações
+OK erros das leituras, duas moderações, envio sem recibo, motor, corte e ampliação
+OK 100 segundos extras, 12 minutos, segunda sem ampliação e aba fechada
+OK 30 vagas, off byte a byte
+OK mutantes de exclusividade, correção, escolha, custo, recibo, prazo e vagas
+OK interrupção em cada etapa e prévia durante a leitura
+
+<anonymous_script>:5
+    const usarTomada3112 = (texto) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !semPistas0101 &&
+                                                                                                    ^
+
+ReferenceError: semPistas0101 is not defined
+    at usarTomada3112 (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:296:18), <anonymous>:5:101)
+    at tomada3112 (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:296:18), <anonymous>:11:22)
+    at eval (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:296:18), <anonymous>:34:46)
+    at eval (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:296:18), <anonymous>:35:3)
+    at go (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:296:53)
+    at porta (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:297:23)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:507:7)
+
+Node.js v24.24.0
