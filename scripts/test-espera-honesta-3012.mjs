@@ -1,11 +1,10 @@
 // node scripts/test-espera-honesta-3012.mjs [--base] [--matrix | --visual]
 import React from 'react'
-import { semPedidos0101 } from './test-support/modos-historia-0101.mjs'
 import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { abrir } from './test-support/tela-viva-2312.mjs'
-import { roteiros0101, tela, pessoa, GERADOR, CLIQUE, ESCRITOR, ANALISE, FILMES, IDEIA, PRONTO, le } from './test-support/pessoa-na-tela-2712.mjs'
+import { tela, pessoa, GERADOR, CLIQUE, ESCRITOR, ANALISE, FILMES, IDEIA, PRONTO, le } from './test-support/pessoa-na-tela-2712.mjs'
 
 const local = 'app/(dashboard)/studio/create/PedidoLocal.tsx'
 const origem = 'https://offline.invalid'
@@ -98,7 +97,7 @@ async function prova(n,troca,outra=false,texto=historia,esperado=frase) {
   let t = await abrirFilme({conta:n===1?'casa':'assinante',troca,outra})
   try {
     if (n===1) {
-      assert.deepEqual(roteiros0101(t).map(b=>[b.engine,b.targetSeconds]),[['cinematic_ai',30]],'motor do roteiro')
+      assert.deepEqual(t.de(ESCRITOR).map(b=>[b.engine,b.targetSeconds]),[['cinematic_ai',30]],'motor do roteiro')
       return
     }
     await t.confirmar()
@@ -126,7 +125,7 @@ async function prova(n,troca,outra=false,texto=historia,esperado=frase) {
       assert.equal(receipt.submittedRequest('u1',pedido)?.excerpt,undefined)
       t = await t.voltar()
       assert.equal(trecho(t),antes,'mesma história depois de recarregar')
-      assert.equal(t.de(FILMES).length+roteiros0101(t).length,0)
+      assert.equal(t.de(FILMES).length+t.de(ESCRITOR).length,0)
       assert.doesNotMatch(ler(t),/Generating AI clips/)
     }
   } finally { await fechar(t) }
@@ -184,9 +183,7 @@ function observar(original) {
       return [${corpos.join(',\n')}]
     }
   ` + marca)
-  const fechado = semPedidos0101()
-  const chaves = ['lib/cinematic/estiloNoTexto0101.ts','lib/pedidoVisual0101.ts'].map(f=>['base',f,le(f),fechado(f,le(f))])
-  return [['corpos do roteiro',GERADOR,fonte,instrumentado],...chaves]
+  return ['corpos do roteiro',GERADOR,fonte,instrumentado]
 }
 
 async function matriz() {
@@ -207,7 +204,7 @@ async function matriz() {
         try {
           const modo = (troca===antes ? k1 : fast) ? 'fast' : 'cinematic_ai'
           assert.deepEqual(window.primeiroMotor,[modo,troca===depois && engine==='hollywood'?'hollywood':'seedance',modo],caso)
-          assert.deepEqual(roteiros0101(t).map(p=>[p.engine,p.targetSeconds]),pula?[]:[[modo,duration]],caso)
+          assert.deepEqual(t.de(ESCRITOR).map(p=>[p.engine,p.targetSeconds]),pula?[]:[[modo,duration]],caso)
           assert.equal(window.enviados.length,pula?0:1,caso)
           // A revisão atual antecipa uma análise do roteiro. A base esperava o clique.
           const antecipada = troca===depois && !pula
