@@ -28,6 +28,9 @@ l3: the secret walks in: one action or one arrival that answers l1. Nothing afte
 Tell it like a person telling a friend: present tense, short words, a little humor or tenderness, no poetry. Keep the role the idea gives ("the baker"); no invented names.
 Most secrets are about people. Do not bring in an animal unless the idea has one.
 Filmable: one place, one or two objects, simple actions. Nothing that must be read on screen: no letters, notes, names, labels, signs or dates, unless the idea has them. No children, sons or daughters unless the idea has them. Things behave as in real life unless the idea is fantasy.
+One unbroken moment: the camera runs for fifteen seconds without a single cut, so the three lines happen one right after the other, here and now. A line may mention a habit ("every night"), but nobody jumps to later, that night, at dawn or the next day.
+Nothing vanishes, appears, breaks, fills or finishes by itself: when something is taken, eaten, moved or repaired, one of the shots shows who does it.
+Bodies move: in every shot somebody crosses the place, or lifts, carries, throws, opens, pours or puts down something. Nobody only waits, stares, listens or thinks.
 Never name the meaning. Do not use: symbol, honor, legacy, memory, tradition, eternal, hope, reminder, history, past, silence, echo, forgotten, timeless, love. No question marks.
 place: the one place where all three shots happen, what stands behind the character there, and its light, 10 to 14 words. It never changes. No mirrors, shop windows, lit screens or glass walls.
 s1, s2, s3: what the camera sees in each shot, 8 to 14 words each: who (same looks every time), doing what. Do not describe the place or the light again. Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.
@@ -43,12 +46,12 @@ IDEA: A tailor makes a coat nobody ordered
 why: It is for the man who sleeps in his doorway and would never accept a gift.
 l1: The tailor cuts his very best wool for a winter coat that nobody has ordered.
 l2: He sews one button on crooked, steps back, and sadly tells everyone the coat is ruined.
-l3: That night he throws it out by the door, and the man who sleeps there puts it on.
-IDEA: A pilot who never lands
-why: He waits for the storm to leave the village below so he can drop the bread.
-l1: The pilot circles the same dark valley for the third hour with his engine coughing.
-l2: He has not eaten all day, though the seat behind him is full of warm bread.
-l3: The clouds open, he drops down low, and the whole village runs out with baskets.
+l3: He tosses it out onto the step, and the man who sleeps there puts it on.
+IDEA: A barber who never finishes a haircut
+why: The old customer has nobody to talk to at home, so the barber keeps him in the chair.
+l1: The barber snips the air beside the old man's ear and shakes his head, not done.
+l2: He drops his comb, kicks it under the chair, and crawls after it very slowly.
+l3: The old man laughs, pours them both a coffee, and sits right back down in the chair.
 Answer only JSON.`
 
 const schema = {"type":"object","additionalProperties":false,"required":["kind","why","object","l1","l2","l3","place","s1","s2","s3"],"properties":{"kind":{"type":"string","enum":["story","other"]},"why":{"type":"string"},"object":{"type":"string"},"l1":{"type":"string"},"l2":{"type":"string"},"l3":{"type":"string"},"place":{"type":"string"},"s1":{"type":"string"},"s2":{"type":"string"},"s3":{"type":"string"}}}

@@ -13,7 +13,7 @@ assert.match(atual,chave)
 const comModo = modo => atual.replace(chave,"$1'"+modo+"'")
 const fonte = comModo('internal')
 const sha = texto => createHash('sha256').update(texto).digest('hex')
-const shaSistema = '872230ce12cc0cb530d4c8b00e272f67ba540dc2ddd73e6e323eb54ea448645f'
+const shaSistema = '725d2a458a0606dc9a3911415a89721c713baaebacd5bd4369ce9cedb998290d'
 const shaSchema = '9129d172c345a7e17d7435689fa73494154f17e1c8aa5b6b66e717c70965b61d'
 assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
