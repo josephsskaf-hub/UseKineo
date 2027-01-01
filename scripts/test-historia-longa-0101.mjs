@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { antesDeAbrir0101, modoChegada0101, modoCrianca0101, modos0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoChegada0101, modoCrianca0101, modos0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
@@ -349,7 +349,7 @@ assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
 const agora=sala(semChegada), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
-const comChegada=sala(antesDeAbrir0101())
+const comChegada=sala(modoQuemChega0101('off',antesDeAbrir0101()))
 for(const topic of [ideia,'A baker carries a loaf away.']){
   const x=await comChegada({topic})
   assert.equal(x.meta.historia.chegada_visivel,true)
@@ -385,12 +385,11 @@ console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
   const api=createOfflineLoader()(mod)
   assert.equal(api.HISTORIA_LONGA_0101,'public')
   assert.equal(api.CHEGADA_VISIVEL_0101,'public')
-  const aberta=sala()
+  const aberta=sala(modoQuemChega0101('off'))
   const contas=[[{},{user:fora}],[{como_cliente:true},{}],[{historia_3112:false},{}]]
-  for(const [i,[b,op]] of contas.entries()) for(const topic of [ideia,'A baker carries a loaf away.']){
+  for(const [b,op] of contas) for(const topic of [ideia,'A baker carries a loaf away.']){
     const x=await aberta({topic,...b},op)
-    // Na conta da casa a ideia curta ainda pede a aparência de quem chega, que esta resposta não traz.
-    if(i<2||topic===ideia) assert.equal(x.meta.escritor,'historia_3112')
+    assert.equal(x.meta.escritor,'historia_3112')
     assert.equal(x.meta.historia.chegada_visivel,true)
     for(const regra of [fraseLuz,fraseChegada]) assert.ok(x.luna[1][0].messages[0].content.includes(regra))
   }
