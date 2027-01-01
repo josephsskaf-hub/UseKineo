@@ -349,7 +349,7 @@ const H = {
 /** Os fios da rota que a rota inteira não alcança sem repetir o filme. */
 function fios(f) {
   const r = f?.[ROTA] ?? lf(ROTA), tem = (x, n = 1) => assert.equal(r.split(x).length - 1, n, 'a rota perdeu o fio: ' + x.slice(0, 110))
-  tem('=> gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })'); tem('casa2612 ? { casa2612 } : {})'); tem('; if (stillsP[c.indice] || serve2612(c.indice, fluxAntesP[c.indice])) textoPuro2612.add(c.indice)'); assert.ok(!/import \{[^}]*generateCinematicSceneStill[^}]*\} from '@\/lib\/hollywood\/anchors'/.test(r))
+  tem('= gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })'); tem('casa2612 ? { casa2612 } : {})'); tem('; if (stillsP[c.indice] || serve2612(c.indice, fluxAntesP[c.indice])) textoPuro2612.add(c.indice)'); assert.ok(!/import \{[^}]*generateCinematicSceneStill[^}]*\} from '@\/lib\/hollywood\/anchors'/.test(r))
   tem('if (lerFolhas2612) folhasDoFilme2612.aceitas.add(f.nome); if (f.nome === donoDoRetrato2712)') // a folha do episódio anterior e a do personagem da casa: prontas e aprovadas
   tem('!anotarFolha2612(folhasDoFilme2612, c, !!falaExigida2412'); tem('const saem = falaExigida2412 ? new Set<string>() :') // o filme falado não existe sem a referência
   tem('vaiEmBlocos2612 && !desenhoInfantil.ativo && !fotosDasCenasLigadas2512('); tem('(lerFolhas2612 && !privatePair)'); tem('refaz: refaz2612.has(f.nome) || (lerFolhas2612 && !juizInteiro2612)')

@@ -12190,6 +12190,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // desfecho real e lido pelo finalizador, depois da Response existir.
     { const c = ctxDespacho(); c.claimAction = 'published' }
     if (typeof comFicha2712 !== 'undefined' && personagemRelatoFinal) ctxDespacho().fotosComFicha2712 = { ...contaDasFotos2712(comFicha2712, response.scene_fal_inputs), ...(cedo2712.pedidas ? { folhas_cedo: cedo2712 } : {}), ...(naQueda2712.r ? { na_queda: naQueda2712.r } : {}) } // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
+    if (typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 && !herancaPersonagem0612) {
+      const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
+      if (prova) response.abertura_3112 = prova
+    }
     // KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras do elenco, só para medir: correm em paralelo por waitUntil, o filme não espera nem lê o resultado. Sem waitUntil, não rodam.
     if (SOMBRA_DO_ELENCO_2512 === 'public' && body.dry_run !== true && !qualidadeHerdada) {
       try {
@@ -12200,10 +12204,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           gravar: (metadata) => writeServerEvent({ name: SOMBRA_DO_ELENCO_EVENTO_2512, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...metadata } }),
         }))
       } catch (erro) { console.warn('[cinematic] sombra do elenco não começou:', erro instanceof Error ? erro.name : 'erro') }
-    }
-    if (typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 && !herancaPersonagem0612) {
-      const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
-      if (prova) response.abertura_3112 = prova
     }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {
