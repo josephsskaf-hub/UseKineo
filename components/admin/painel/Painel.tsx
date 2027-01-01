@@ -2,6 +2,7 @@
 // KINEO-ADMIN-NOVO-2312 — a tela /admin (desenho aprovado em 23/12/2026). Cada bloco se lê, falha e volta sozinho.
 // Só apresentação: a porta fica no servidor, na página e em /api/admin/painel/[bloco].
 import Link from 'next/link'
+import CartaoNotas from '../CartaoNotas0101'
 import { Comparacao } from './Comparacao'
 import type { Blocos } from '@/lib/admin/painel/leitura'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -239,6 +240,7 @@ export default function Painel({ children }: { children?: ReactNode }) {
     <main className="pn"><div className="pn-w" id="hoje">
       <h1 className="pn-oculto">Painel da Kineo</h1>
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
+      <CartaoNotas />
       {children}
       <DenunciasAbertas />
 
