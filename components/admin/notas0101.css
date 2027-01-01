@@ -35,7 +35,9 @@
 .nt-grades button:active { transform:scale(.97) }
 .nt .nt-menos { min-height:40px; padding:0 18px; font-size:14px; color:var(--soft) }
 .nt-menos span { color:var(--luz); margin-left:4px }
-.nt-menos + .nt-grades { margin-bottom:10px }
+.nt-alternativas { display:flex; align-items:stretch; justify-content:center; gap:8px }
+.nt .nt-pular { font-size:14px; color:var(--luz); padding:0 6px }
+.nt-alternativas + .nt-grades { margin-bottom:10px }
 .nt textarea { display:block; width:100%; resize:none; min-height:44px; max-height:90px; border-radius:13px; background:var(--folha); border:1px solid #ffffff20; padding:10px 14px; font-size:16px; line-height:22px }
 .nt textarea:focus { outline:1px solid var(--luz) }
 .nt textarea::placeholder { color:var(--soft); opacity:1 }
@@ -54,7 +56,11 @@
 .nt summary span:last-child { margin-left:auto }
 .nt summary small { display:block; font-size:12px; color:var(--soft) }
 .nt summary span:first-child { color:var(--ink); line-height:1.35; padding:5px 0 }
-.nt details p { max-height:15dvh; overflow:auto; padding-bottom:10px; white-space:pre-wrap; color:var(--ink) }
+.nt-pedido { max-height:16dvh; overflow:auto; padding-bottom:6px; white-space:pre-wrap; color:var(--ink) }
+.nt-pedido p + p { margin-top:6px }
+.nt-pedido strong { color:var(--luz) }
+.nt details[open] .nt-pedido p:first-child:not(:last-child) { max-height:5dvh; overflow:auto; color:var(--soft) }
+.nt summary span:last-child { flex-shrink:0 }
 .nt-fim { max-width:580px; margin:auto; padding:20px 18px 48px; display:grid; gap:14px }
 .nt-fim h1 { font-size:28px; letter-spacing:-.03em }
 .nt-fim h2 { font-size:18px; margin-top:10px }
