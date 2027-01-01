@@ -15,21 +15,25 @@ const VOLUME_MAX = 200
 const FAIXA_LUFS: readonly [number, number] = [-16.5, -11.5]
 
 /** Copia o som para o nosso bucket e lê a duração dele (lib/cinematic/volumeDaFalaGuardar2612). null = não é um áudio que se leia. */
-export type GuardarAudio2612 = (a: { userId: string; nome: string; origem: string }) => Promise<{ url: string; segundos: number } | null>
+export type GuardarAudio2612 = (a: { userId: string; nome: string; origem: string; signal?: AbortSignal }) => Promise<{ url: string; segundos: number } | null>
 type Medida = { som: string | null; volume: number }
 export type FalaNivelada2612 = { sons: string[] } | { volumes: number[] }
 const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 /** Quanto o clipe pode subir (em % do volume) sem passar do alvo nem do teto de pico. */
 export const volumePelaFolga2612 = (lufs: number, picoDbtp: number): number => Math.max(100, Math.min(VOLUME_MAX, Math.floor(100 * 10 ** (Math.min(ALVO_DA_FALA_LUFS_2612 - lufs, TETO_DA_FALA_DBTP_2612 - picoDbtp) / 20))))
 
+export function loudnorm2612(clipe: string, chave: string, alvo: number, teto: number, signal: AbortSignal, enviar = fetch) {
+  return enviar(`https://fal.run/${FAL_LOUDNORM_2612}`, {
+    method: 'POST', signal, headers: { Authorization: `Key ${chave}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ audio_url: clipe, integrated_loudness: alvo, true_peak: teto, loudness_range: 11, print_summary: true }),
+  })
+}
+
 async function medirClipe(a: { clipe: string; segundos: number; userId: string; nome: string; guardar: GuardarAudio2612; falKey?: string; fetchImpl?: typeof fetch; prazoMs?: number }): Promise<Medida | null> {
   const chave = a.falKey ?? process.env.FAL_KEY ?? process.env.FAL_API_KEY
   if (!chave || !/^https:\/\//u.test(a.clipe)) return null
   try {
-    const res = await (a.fetchImpl ?? fetch)(`https://fal.run/${FAL_LOUDNORM_2612}`, {
-      method: 'POST', signal: AbortSignal.timeout(a.prazoMs ?? 30_000), headers: { Authorization: `Key ${chave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio_url: a.clipe, integrated_loudness: ALVO_DA_FALA_LUFS_2612, true_peak: TETO_DA_FALA_DBTP_2612, loudness_range: 11, print_summary: true }),
-    })
+    const res = await loudnorm2612(a.clipe, chave, ALVO_DA_FALA_LUFS_2612, TETO_DA_FALA_DBTP_2612, AbortSignal.timeout(a.prazoMs ?? 30_000), a.fetchImpl)
     if (!res.ok) { console.warn(`[volume-da-fala] a fal respondeu ${res.status}`); return null }
     const d = (await res.json()) as { audio?: { url?: unknown } | null; summary?: Record<string, unknown> | null }
     const saida = typeof d.audio?.url === 'string' ? d.audio.url : '', antes = numero(d.summary?.input_integrated), pico = numero(d.summary?.input_true_peak), depois = numero(d.summary?.output_integrated)
