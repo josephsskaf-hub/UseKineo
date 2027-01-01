@@ -976,6 +976,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
             results.push({ generation: gen8, outcome: 'ready_notified_by_status' })
             continue
           }
+          // Endereço que não recebe: três tentativas seguidas, duas a cada dez minutos, três a cada hora, e o robô para. Uma queda de três horas do e-mail não perde o aviso. O filme continua na Library.
+          const { data: falhas } = await admin.from('events').select('created_at').eq('user_id', userId).eq('name', 'stranded_outcome').eq('session_id', genId)
+            .contains('metadata', { outcome: 'ready_email_failed' }).order('created_at', { ascending: false }).limit(8)
+          const falhou = Array.isArray(falhas) ? falhas : []
+          if (falhou.length >= 8) {
+            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, email: 'gave_up' } })
+            results.push({ generation: gen8, outcome: 'ready_email_gave_up' })
+            continue
+          }
+          if (falhou.length >= 3 && Date.now() - Date.parse(falhou[0].created_at) < (falhou.length < 5 ? 10 : 60) * 60_000) { results.push({ generation: gen8, outcome: 'ready_email_wait' }); continue }
           const footer = readyFooterFor(prof, vid, await numerosPelaRegra(admin, userId, prof, vid)) // KINEO-CREDITO-VITRINE-2612
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,
