@@ -893,7 +893,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           return escolha.finish_reason === 'stop' && !escolha.message.refusal ? escolha.message.content : null
         },
         conferir: async (text, resta, menor, signal) => {
-          if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic)) return 'descricao'
+          if (descricaoDeCena && leuADescricaoEmVozAlta(text, topic, longa)) return 'descricao'
           if (payoffIsEmpty(text) || finalFracoDoRoteiro(text) || (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(text)))) return 'final'
           if (falaNaReguaDaGuarda(text) < faixaHistoria.min || palavrasDoFilmeCurto(text) > faixaHistoria.max ||
               parseUserScript(text).segments.length !== 3) return 'formato'

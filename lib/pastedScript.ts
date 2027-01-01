@@ -289,8 +289,10 @@ export function temaDaDescricao(text: string): string { // KINEO-NARRADOR-DESCRI
  * O roteiro LEU a descrição em voz alta? Verdadeiro quando a narração (sem colchetes nem cabeçalhos) repete 6+ palavras
  * seguidas da descrição. Usado na regeneração de qualidade do /api/generate-script. [KINEO-NARRADOR-DESCRICAO-0111]
  */
-export function leuADescricaoEmVozAlta(script: string, descricao: string): boolean { // KINEO-NARRADOR-DESCRICAO-0111
+// `contaHistoria`: o texto já foi lido como história, com fatos em ordem. Repetir esses fatos é o pedido da pessoa; só rubrica na fala reprova.
+export function leuADescricaoEmVozAlta(script: string, descricao: string, contaHistoria = false): boolean { // KINEO-NARRADOR-DESCRICAO-0111
   if (RUBRICA_NAO_E_ROTEIRO_0512 && falaContemRubrica0512(script)) return true // KINEO-RUBRICA-NAO-E-ROTEIRO-0512
+  if (contaHistoria) return false
   const norm = (s: string): string[] => String(s ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/^\s*(?:HOOK|MICRO REWARD(?:\s*\d)?|ESCALATION|RHYTHM|PAYOFF)\b[^:\n]*:/gim, ' ')
     .toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   const d = norm(semMolduraDoCondensar(semPreambuloDeChat(descricao)))

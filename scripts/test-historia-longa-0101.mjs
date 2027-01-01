@@ -378,6 +378,25 @@ for(const topic of [ideia,bancada.itens[17].ideia,limite(2001),'A baker carries 
   }
 }
 console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
+// Pedido pronto que descreve as cenas: a história pode repetir os fatos dele. Rubrica na fala continua fora.
+{
+  const pedido='Create a 15-second vertical 3D animated cartoon for TikTok. Main character: an adorable fluffy orange kitten named Biscuit with big green eyes. Biscuit finds a tiny snowman in the garden and tries to warm it with his scarf. The snowman starts to melt, so Biscuit panics and runs to fetch an umbrella. In the end, Biscuit holds the umbrella over the snowman all night long. Style: soft lighting, cute, colorful, cinematic camera.'
+  const {detectPastedScript,leuADescricaoEmVozAlta}=load('lib/pastedScript.ts')
+  assert.equal(detectPastedScript(pedido).reason,'scene_description')
+  const gato={...boa,given:'Biscuit warms a snowman with his scarf, it melts, and he holds an umbrella over it all night',
+    l1:'Biscuit finds a tiny snowman in the garden and wraps it in his scarf.',
+    l2:'The snowman starts to melt, so Biscuit panics and runs for an umbrella.',
+    l3:'Biscuit holds the umbrella over the snowman all night long, and it stays.',
+    place:'A quiet snowy garden with a wooden fence behind him, under soft moonlight',
+    s1:'The orange kitten wraps his scarf around the snowman',s2:'The orange kitten runs across the snow',s3:'The orange kitten holds an umbrella over the snowman'}
+  const x=await agora({topic:pedido},{nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(gato)}}]})})
+  assert.equal(x.meta.historia.motivo,'ok')
+  const fala=[gato.l1,gato.l2,gato.l3].join(' ')
+  assert.equal(leuADescricaoEmVozAlta(fala,pedido),true)
+  assert.equal(leuADescricaoEmVozAlta(fala,pedido,true),false)
+  assert.equal(leuADescricaoEmVozAlta('Close-up shot, 9:16. '+fala,pedido,true),true)
+  console.log('PASS pedido pronto com cenas: fatos repetidos valem, rubrica não')
+}
 const original=await antes()
 for(const op of [{leituraIdeia:'{"kind":"story","minor":true}'},{leituraHistoria:'{"minor":true}'}]){
   const x=await agora({},op)
