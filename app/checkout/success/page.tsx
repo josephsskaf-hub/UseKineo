@@ -261,7 +261,12 @@ export default function CheckoutSuccessPage() {
   }, [countdown, destination, flow, isAutopilot, isSelfServe, router, selfServeState, episodeAttempt, selfServeReady, episode.resolved, actor, accountHasPaid, accountPlan, packPurchase, editorReturn])
 
   const c = depoisDePagar(useInterfaceLanguage('avisos'))
+  const receiptParams = new URLSearchParams(returnPath.split('?')[1])
+  const paypalReceipt = !receiptParams.has('session_id') &&
+    (receiptParams.get('provider') === 'paypal' || receiptParams.get('via') === 'paypal')
   const delayed = !checkoutReady && (countdown <= 0 || access !== null || actor === null)
+  const paypalGuidance = paypalReceipt && access === 'missing' ? 'We could not find this receipt. Check the link or contact support.'
+    : paypalReceipt && (access === 'login' || actor === null) ? 'Please sign in again to view your receipt.' : null
   const showFilms = !isAutopilot && !delayed && !packPurchase
   const resume = !!editorReturn && destination === editorReturn
   return (
@@ -270,9 +275,8 @@ export default function CheckoutSuccessPage() {
       <div className={showFilms ? "vp-meio vp-com-cenas" : "vp-meio"}>
         <section className="vp-historia" role="status">
           <h1>{checkoutReady ? packPurchase ? c.balance : c.active : c.confirming}</h1>
-          {delayed && <p className="vp-ideia">{access === 'missing' ? 'We could not find this receipt. Check the link or contact support.'
-            : access === 'login' || actor === null ? 'Please sign in again to view your receipt.'
-            : access === 'switch' ? c.buyer : c.delay}</p>}
+          {delayed && paypalGuidance ? <p className="vp-ideia">{paypalGuidance}</p>
+            : delayed && <p className="vp-ideia">{access || actor === null ? c.buyer : c.delay}</p>}
           {isAutopilot && <p className="vp-ideia">{c.youtube}</p>}
         </section>
         <section className="vp-plano">
