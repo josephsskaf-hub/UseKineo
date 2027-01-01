@@ -496,6 +496,7 @@ import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
 import { semDetalheDaQueda, textoRecusado3112, recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
+import { FOTO_DO_MESMO_FILME_3112, provarAbertura3112 } from '@/lib/filmComplete/fotoDoMesmoFilme3112'
 import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import {
@@ -4685,8 +4686,18 @@ ${prompt}`) } catch { return null } })()
     // KINEO-FOTO-COM-FICHA-2612 — o gerador de imagem deste filme: o de sempre (lib/hollywood/anchors.ts). Só a folha de gente ou de bicho do filme realista muda, e sai como retrato
     // FICHA-CEDO-2712 — quem pede uma imagem com o mesmo pedido de uma folha que já foi pedida, letra por letra, recebe a dela. A que falhou é pedida de novo
     const folhasCedo2712 = typeof novoCadernoDeFolhas === 'function' ? novoCadernoDeFolhas<string | null>() : null, cedo2712 = { pedidas: 0, usadas: 0, nulas: 0 /* a que falhou e foi pedida de novo */ }
+    const fotosDeTexto3112 = typeof FOTO_DO_MESMO_FILME_3112 !== 'undefined' && FOTO_DO_MESMO_FILME_3112 === 'public' &&
+      claimQuality === 'cinematic_ai' && !estrelaAtiva && !privatePair && !desenhoInfantil.ativo && !body.characterId &&
+      !qualidadeHerdada && !body.brollScenes?.some(s => s.userFootageUrl) ? new Set<string>() : null
     const generateCinematicSceneStill = (pedido: Parameters<typeof gerarStillOuRetrato2612>[0]): Promise<string | null> => {
-      const cedo = folhasCedo2712?.tomar(chaveDaFolha(pedido)), agora = () => gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })
+      const cedo = folhasCedo2712?.tomar(chaveDaFolha(pedido)), agora = () => {
+        const gerada = gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })
+        if (!fotosDeTexto3112) return gerada
+        return gerada.then(url => {
+          if (url) fotosDeTexto3112.add(url)
+          return url
+        })
+      }
       if (!cedo) return agora()
       return cedo.catch(() => null).then((url) => { if (url) { cedo2712.usadas++; return url } cedo2712.nulas++; return agora() })
     }
@@ -12218,6 +12229,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // desfecho real e lido pelo finalizador, depois da Response existir.
     { const c = ctxDespacho(); c.claimAction = 'published' }
     if (typeof comFicha2712 !== 'undefined' && personagemRelatoFinal) ctxDespacho().fotosComFicha2712 = { ...contaDasFotos2712(comFicha2712, response.scene_fal_inputs), ...(cedo2712.pedidas ? { folhas_cedo: cedo2712 } : {}), ...(naQueda2712.r ? { na_queda: naQueda2712.r } : {}) } // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
+    if (typeof fotosDeTexto3112 !== 'undefined' && fotosDeTexto3112 && !herancaPersonagem0612) {
+      const prova = provarAbertura3112(response, sceneStills[0], fotosDeTexto3112)
+      if (prova) response.abertura_3112 = prova
+    }
     // KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras do elenco, só para medir: correm em paralelo por waitUntil, o filme não espera nem lê o resultado. Sem waitUntil, não rodam.
     if (SOMBRA_DO_ELENCO_2512 === 'public' && body.dry_run !== true && !qualidadeHerdada) {
       try {
