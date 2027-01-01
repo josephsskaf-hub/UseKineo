@@ -38,9 +38,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || require.resolve('pla
   paths: [process.cwd(), join(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')],
 }))
 const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, headless: true })
+  .catch(error => { if (/Executable doesn't exist|not found/i.test(String(error))) return null; throw error })
+if (!browser) console.log('SKIP phone geometry: no Chromium on this machine')
 try {
-  const tab = await browser.newPage({ viewport: { width: 390, height: 664 } })
-  await tab.route('**/*', route => route.abort())
+  const tab = browser && await browser.newPage({ viewport: { width: 390, height: 664 } })
+  if (tab) await tab.route('**/*', route => route.abort())
   const visibility = () => tab.evaluate(() => {
     const visible = selector => {
       const button = document.querySelector(selector)
@@ -61,6 +63,7 @@ try {
     check(html)
     assert.throws(() => check(html.replace('What you write', 'Other text')))
     assert.doesNotMatch(html, /<style\b[^>]*>[^<]*&gt;/)
+    if (!tab) continue
     await tab.setContent('<!doctype html><html data-theme="dark"><style>' + css + '</style><body>' + html +
       '<aside class="kineo-consent" style="position:fixed;left:16px;right:16px;top:76px;height:172px;z-index:9990"></aside></body></html>')
     const stage = tab.locator('.hz-abre')
@@ -80,5 +83,5 @@ try {
     assert.equal(await visibility(), false)
     await tab.reload()
   }
-} finally { await browser.close() }
+} finally { await browser?.close() }
 console.log('PASS seven mobile openings, quoted content, metadata, schema and unchanged story/text HTML')
