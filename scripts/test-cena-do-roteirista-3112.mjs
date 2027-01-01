@@ -278,7 +278,9 @@ const vidu=atual.r.mundo.load('lib/cinematic/reservaVidu3112.ts').traduzirVidu31
 assert.equal(vidu.image_url,atual.enviado.image_url)
 assert.equal(vidu.prompt,atual.enviado.prompt)
 const fotos=atual.r.pedidos.filter(p=>p.url.includes('/flux/'))
-assert.ok(fotos.length && JSON.stringify(fotos[0].corpo).includes(robo.lugar))
+// A ficha do personagem agora é pedida junto; a foto que abre o filme é a primeira que não é ficha.
+const abertura=fotos.find(p=>!String(p.corpo?.prompt).startsWith('Character reference sheet'))
+assert.ok(abertura && JSON.stringify(abertura.corpo).includes(robo.lugar))
 robo.acoes.forEach((a,i)=>{
   const pista=a+', '+frase
   assert.ok(atual.enviado.prompt.split('\n')[i+1].includes(a))
