@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import {salaHistoria} from './test-support/sala-historia-3112.mjs'
 import {pedirFilme} from './test-support/rota-do-filme-2412.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -52,14 +53,18 @@ const curta='Old cook with round glasses, an orange headscarf, a striped apron a
 
 // O relógio avança apenas quando as promessas do instante atual já terminaram.
 const mod='lib/historia3112.ts'
-const anterior=execFileSync('git',['show','82ae20962:'+mod],{encoding:'utf8'})
-async function corrida(kind,{longa=true,lerVisual=true,somenteVisual=false,antes=false,demora=9000,inicio=0}={}){
+const anterior=fontes.get(mod)
+// Contraprova: esperar a leitura antes de escrever atrasa toda história.
+const agoraDaHistoria=readFileSync(mod,'utf8').replaceAll('\r',''), largada='let escrita = aguardar ? null : escrever('
+assert.equal(agoraDaHistoria.split(largada).length,2)
+const emSerie=agoraDaHistoria.replace(largada,'let escrita = aguardar ? null : (await leitura, escrever)(')
+async function corrida(kind,{longa=true,lerVisual=true,somenteVisual=false,antes=false,serie=false,demora=9000,inicio=0}={}){
   let agora=inicio,resultado
   const fila=new Map(),chamadas=[],escritas=[]
   const tempo={AbortController,AbortSignal,Date:{now:()=>agora},
     setTimeout(fn,ms){const id={};fila.set(id,{fn,t:agora+ms});return id},
     clearTimeout(id){fila.delete(id)}}
-  const api=createOfflineLoader({globals:tempo,source:(f,t)=>antes && f===mod?anterior:t})(mod)
+  const api=createOfflineLoader({globals:tempo,source:(f,t)=>f!==mod?t:antes?anterior:serie?emSerie:t})(mod)
   const chamar=async(c,ms,signal)=>{
     const {name}=c.response_format.json_schema
     chamadas.push([name,agora,ms,c.reasoning_effort])
@@ -99,7 +104,7 @@ for(const longa of [false,true]){
   assert.deepEqual(ligada.chamadas,hoje.chamadas)
   assert.equal(ligada.resultado.script,hoje.resultado.script)
   assert.equal(ligada.agora,hoje.agora)
-  assert.equal((await corrida('story',{longa,antes:true})).agora,11500)
+  assert.equal((await corrida('story',{longa,serie:true})).agora,11500)
   const troca=await corrida('visual',{longa})
   assert.ok(troca.resultado.historia.visual && troca.resultado.script)
   assert.equal(troca.agora,11500)
@@ -205,7 +210,7 @@ for(const t of ['A woman in a yellow coat walks. Negative prompt: woman with lon
   assert.match(pessoaDoPedido(t,true),/yellow coat/)
   assert.equal(pessoaDoPedido(t,true),pessoaDoPedido(t))
 }
-for(const prefixo of ['Negative prompt: ','Avoid: ','no ','without ','not ','Poster: ','A bus rolls past. On a poster: ','Look here. ','Do not show [','This label is far too long: ']){
+for(const prefixo of ['Negative prompt: ','Avoid: ','no ','without ','not ','Poster: ','Exclude: ','Background: ','Style: ','A bus rolls past. On a poster: ','Look here. ','Do not show [','This label is far too long: ']){
   assert.equal(pessoaDoPedido(prefixo+'woman with long black hair, red dress.',true),null,prefixo)
 }
 assert.match(pessoaDoPedido('Studio clip: young man in a red hoodie walks',true)??'',/red hoodie/)

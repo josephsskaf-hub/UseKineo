@@ -109,6 +109,8 @@ export function pessoaDoPedido(ideiaOriginal: unknown, semArtigo = false): strin
   const frase = 'a ' + trecho
   const m = new RegExp('^' + PESSOA_RE.source, 'iu').exec(frase)
   if (!m || /^(?:a|an|the)\s/i.test(m[2]) || !ELO_DE_APARENCIA_RE.test(frase.slice(m[0].length).trimStart())) return null
+  // Um rótulo só apresenta a protagonista quando nomeia o próprio filme. "Exclude:" e "Background:" falam de outra pessoa.
+  if (rotulo?.[1] && !/\b(?:film|video|clip|scene|shot|short|trailer|movie|reel|animation|cartoon)\b/iu.test(rotulo[1])) return null
   if (/\b(?:negative[\s-]+prompt|avoid|no|without|not|poster|billboard|sign|photo|portrait)\b/iu.test((rotulo?.[1] ?? '') + ' ' + m[2])) return null
   const lida = pessoaDoPedido(frase)
   return lida?.includes(',') ? lida : null
