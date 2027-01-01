@@ -459,6 +459,8 @@ async function suite(change) {
       ["      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined\n", ""],
       ["        if ((umPersonagem2412 || provaSoma3112) && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212), ...provaSoma3112 } })).catch(() => undefined)", "        if (umPersonagem2412 && typeof impressaoDoRoteiro2212 === 'function') await gravarComTeto0212(() => writeServerEvent({ name: DIALOGO_CLASSIFICADO_EVENTO_2512, userId: user.id, path: '/api/generate-script', metadata: { sha256: impressaoDoRoteiro2212(falado2212) } })).catch(() => undefined) // KINEO-QUEM-FALA-2512 — só a impressão: a rota do filme confia na classificação deste roteiro"],
     ]
+    const casaFiel = '        casa: casa2912,\n'
+    assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
     // EM-PE-0101 só acrescenta estas cinco linhas ao narrado. Os recibos anteriores continuam intactos.
     const semEmPe = [
       "import { emPe0101 } from '@/lib/emPe0101'",
@@ -469,7 +471,7 @@ async function suite(change) {
     ].reduce((t, linha) => {
       assert.equal(t.split(linha + '\n').length, 2, 'linha única de EM-PE-0101')
       return t.replace(linha + '\n', '')
-    }, local(ROTA))
+    }, local(ROTA).replace(casaFiel, ''))
     const semConversa = conversa3112.reduce((t, [de, para]) => {
       assert.equal(t.split(de).length, 2, 'trecho único da conversa')
       return t.replace(de, () => para)

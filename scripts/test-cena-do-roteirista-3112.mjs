@@ -275,14 +275,18 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const prova=(pose_0101='moving')=>({events:[{name:'script_proof_2212',user_id:uid,
     metadata:{sha256:crypto.createHash('sha256').update(script(robo)).digest('hex'),pose_0101}}]})
   const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
-  const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d660b6542:'+f],{encoding:'utf8',maxBuffer:5e6})]))
-  const original=(f,t)=>base.get(f)??t
+  const naRevisao=ref=>{
+    const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
+    return (f,t)=>base.get(f)??t
+  }
   const off=(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):t
   const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
-  const antes=await gerar(original)
+  // Mesmo som de cena nos dois lados da comparação da abertura interna.
+  const antes=await gerar(naRevisao('4647776df'))
+  assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
   comparar(antes,await gerar(off))
-  comparar(await gerar(original,cliente),await gerar(undefined,cliente))
+  comparar(await gerar(naRevisao('d660b6542'),cliente),await gerar(undefined,cliente))
   const depois=await gerar()
   assert.ok(antes.enviado.image_url && depois.enviado.image_url)
   assert.match(foto(antes),/Medium shot, subject centered/)
@@ -329,7 +333,7 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(ler({}),'PASS')
   assert.equal(ler({subject_kind_ok:false}),'FAIL')
   assert.equal(ler({anatomy_defect:true}),'FAIL')
-  console.log('PASS EM PE abertura, Cartoon, prova, crítico e cliente/off contra d660b6542')
+  console.log('PASS EM PE abertura, Cartoon, prova, crítico, cliente contra d660b6542 e off contra 4647776df')
 }
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))

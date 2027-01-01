@@ -16,6 +16,11 @@ import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
 import { looksLikeModelRefusal } from './modelRefusal'
 
 export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
+export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'internal'
+
+function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
+  return modo === 'public' || (modo === 'internal' && casa)
+}
 
 const sistema = `You write the narration of a 15-second film told in three shots, one spoken line over each shot.
 Fill the fields in this order.
@@ -66,6 +71,21 @@ const sistema0101 = sistema
   .replace('8 to 14 words each: who (same looks every time), doing what.', '$& s1 is that first move.')
   .replace("In s3, show who performs l3's final action and how.", '$&\npose: "moving" only if s1 shows a person, animal or robot moving on foot in full view. If the opening needs sitting, lying down, driving, swimming or a close-up, choose "seated", "lying", "vehicle", "water" or "close" respectively. Otherwise "other".')
 
+const enredo0101 = `given: what the idea itself already tells, as short facts in its own order: who, where, every event, and the ending if it has one. Write "only a theme" when it names a character or a subject and nothing happens yet.
+The idea belongs to the person who typed it. When given has events, tell exactly those events, in that order: none left out, none changed, none undone, and the last line is the ending the idea gives. Then why is only the reason behind that ending, and you invent just what is missing between the events. The rules for l1, l2 and l3 below are for an idea that is only a theme.`
+
+function sistemaFiel(texto: string) {
+  return texto
+    .replace('empty except pose, which is "other".', 'empty. For kind "other", pose is always "other".')
+    .replace('then leave every other field empty', 'then write a single dash in every other field. For a story, every field is filled')
+    .replace('why: the secret of the story', enredo0101 + '\n$&')
+}
+
+function schemaFiel(base: typeof schema | typeof schema0101) {
+  const { kind, ...resto } = base.properties
+  return { ...base, required: ['kind', 'given', ...base.required.slice(1)], properties: { kind, given: { type: 'string' }, ...resto } }
+}
+
 // Quem paga precisa de 40 palavras no mínimo; quem testa, 34.
 const tamanhoCurto = '11 to 15 words each, 36 to 42 words together.'
 const tamanhoCheio = '13 to 15 words each, 41 to 44 words together, short everyday words of one or two syllables.'
@@ -103,6 +123,7 @@ export function faixaHistoria3112(lingua: NarrationLanguage, porta?: Faixa | nul
   return { min: Math.max(34, porta?.min ?? 0), max: Math.min(48, maxWordsForShortFilm(15, lingua)) } // o filme recusa acima do teto da língua
 }
 type Pedido = {
+  casa?: boolean
   emPe0101?: boolean
   ideia: string
   lingua: NarrationLanguage
@@ -118,7 +139,13 @@ const inicioDoRelato = () => ({
   segunda: null as { motivo: Correcao; salvou: boolean } | null,
   palavras: 0, letras: 0, proibidas: 0, menor_ideia: false, menor_saida: false, ms_ideia: 0, ms_historia: 0,
 })
-type Relato = ReturnType<typeof inicioDoRelato> & { pose?: string }
+type Relato = ReturnType<typeof inicioDoRelato> & {
+  pose?: string
+  enredo?: boolean | null
+  esforco?: 'low' | 'none'
+  ms_escrita?: number
+  vencedora?: 1 | 2 | null
+}
 
 function idioma(texto: string, lingua: NarrationLanguage) {
   if (dominantScript(texto)) return previaNarrationLanguage(lingua, texto)
@@ -126,15 +153,18 @@ function idioma(texto: string, lingua: NarrationLanguage) {
   return lida.lingua ?? (lida.ingles ? 'en' : detectNarrationLanguage(texto).language)
 }
 
-function ler(raw: string | null, emPe: boolean) {
+function ler(raw: string | null, emPe: boolean, fiel: boolean) {
   try {
-    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string }
+    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string }
+    if (fiel && dados?.kind === 'other') return dados
     const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
     const temPose = emPe && dados?.pose !== undefined
     if (temPose && !poses0101.includes(dados.pose!)) return null
-    if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) || campos.some(k => typeof dados[k] !== 'string')) return null
+    if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) + Number(fiel) || campos.some(k => typeof dados[k] !== 'string')) return null
     if (dados.kind === 'other') return dados
     if (dados.kind !== 'story' || campos.some(k => !dados[k].trim())) return null
+    if (fiel && ((emPe && !temPose) || typeof dados.given !== 'string' || !dados.given.trim() ||
+        Object.values(dados).some(t => t.trim() === '-'))) return null
     return dados
   } catch { return null }
 }
@@ -211,11 +241,76 @@ function ajustarTamanho({ palavras, letras }: Relato, { min, max }: Faixa) {
   return `You wrote ${palavras} words (${letras} characters). ${acao} the narration using short words. Aim for ${de} to ${ate} words total, at most ${tetoLetras} characters including spaces.`
 }
 
+const tetoDupla = 13_000
+const reservaRapida = 4000
+
+async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal) {
+  const fim = Date.now() + ms
+  const pedido = { ...corpo, reasoning_effort: 'low', max_completion_tokens: 3000 }
+  const controles = { 1: new AbortController(), 2: new AbortController() }
+  return new Promise<{ raw: string | null; vencedora: 1 | 2 | null }>(resolve => {
+    let pendentes = 2
+    let outra: string | null = null
+    const encerrar = (raw: string | null, vencedora: 1 | 2 | null) => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', parar)
+      if (vencedora !== 1) controles[1].abort()
+      if (vencedora !== 2) controles[2].abort()
+      resolve({ raw, vencedora })
+    }
+    const parar = () => encerrar(outra, null)
+    const timer = setTimeout(parar, ms)
+    signal.addEventListener('abort', parar, { once: true })
+    const tentar = async (numero: 1 | 2) => {
+      const sinal = controles[numero].signal
+      let raw: string | null
+      try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
+      if (sinal.aborted) return
+      if (Date.now() >= fim) return parar()
+      const dados = ler(raw, !!p.emPe0101, true)
+      if (dados?.kind === 'story') return encerrar(raw, numero)
+      // Uma classificação válida não impede a outra chamada de trazer uma história.
+      if (dados?.kind === 'other') outra = raw
+      if (--pendentes === 0) parar()
+    }
+    void tentar(1)
+    void tentar(2)
+  })
+}
+
+async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: () => number, signal: AbortSignal, relato: Relato) {
+  const inicio = Date.now()
+  const ms = Math.min(tetoDupla, resta() - reservaRapida)
+  relato.enredo = null
+  relato.vencedora = null
+  relato.esforco = ms > 0 ? 'low' : 'none'
+  const medir = () => { relato.ms_escrita = Date.now() - inicio }
+  signal.addEventListener('abort', medir, { once: true })
+  try {
+    if (ms > 0) {
+      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal)
+      if (raw) {
+        relato.vencedora = vencedora
+        return { raw }
+      }
+    }
+    const restante = resta()
+    if (signal.aborted || restante <= 0) return null
+    relato.esforco = 'none'
+    return { raw: await p.chamar(corpo, restante, signal) }
+  } catch { return null }
+  finally {
+    signal.removeEventListener('abort', medir)
+    medir()
+  }
+}
+
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now(), resta = () => p.prazoMs - (Date.now() - inicio)
   const controle = new AbortController()
   const fim = (motivo: string, script: string | null = null) => ({
-    script, historia: { ...relato, ok: !!script, motivo, ms: Date.now() - inicio },
+    script, historia: { ...relato, ...(relato.esforco && relato.ms_escrita === undefined && { ms_escrita: Date.now() - inicio }),
+      ok: !!script, motivo, ms: Date.now() - inicio },
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   const parar = () => controle.abort()
@@ -223,17 +318,24 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
   const executar = async () => {
     const { ideia, lingua, faixa } = p
     const leitura = lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
-    const pedido = p.emPe0101 ? sistema0101 : sistema
+    const fiel = escritorFiel0101(p.casa)
+    const texto = p.emPe0101 ? sistema0101 : sistema
+    const pedido = fiel ? sistemaFiel(texto) : texto
+    const base = p.emPe0101 ? schema0101 : schema
+    const formato = fiel ? schemaFiel(base) : base
     const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + ideia }]
     for (let i = 0; i < 2; i++) {
       const ms = resta()
       if (ms <= 0 || controle.signal.aborted) return fim('prazo')
       relato.tentativas++
-      const escrita = p.chamar({
+      const corpo = {
         model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 900,
-        response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: p.emPe0101 ? schema0101 : schema } },
+        response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: formato } },
         messages: [...mensagens],
-      }, ms, controle.signal).then(raw => ({ raw }), () => null)
+      }
+      const escrita = fiel && i === 0
+        ? primeiraFiel(p, corpo, resta, controle.signal, relato)
+        : p.chamar(corpo, ms, controle.signal).then(raw => ({ raw }), () => null)
       if (i === 0) {
         const entrada = await leitura
         if (!entrada) return fim('leitura_erro')
@@ -255,12 +357,13 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         fase = 'prazo'
         return true
       }
-      const d = ler(raw, !!p.emPe0101)
+      const d = ler(raw, !!p.emPe0101, fiel)
       if (!d) {
         if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
         return fim('json')
       }
       if (d.kind === 'other') return fim('other')
+      if (fiel && relato.enredo === null) relato.enredo = d.given!.trim().toLowerCase() !== 'only a theme'
       const linhas = [d.l1, d.l2, d.l3].map(t => t.trim())
       let lugar = semPonto(d.place).replace(/^./u, letra => letra.toLowerCase())
       const acoes = [d.s1, d.s2, d.s3].map(semPonto)
@@ -356,7 +459,9 @@ export async function disputar3112<T>(pedido: Pedido, atual: (signal: AbortSigna
     const primeiro = await Promise.race([normal, historia])
     if ('completion' in primeiro) {
       let relogio: ReturnType<typeof setTimeout> | undefined
-      const espera = new Promise<null>(resolve => { relogio = setTimeout(() => resolve(null), toleranciaMs) })
+      // A reserva pode chegar antes da dupla. A janela conta desde a largada e nunca renova o prazo do pedido.
+      const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla - (Date.now() - inicio)) : 0
+      const espera = new Promise<null>(resolve => { relogio = setTimeout(() => resolve(null), toleranciaMs + janela) })
       const tarde = await Promise.race([historia, espera])
       clearTimeout(relogio)
       if (tarde?.script) return { ...tarde, completion: null }
