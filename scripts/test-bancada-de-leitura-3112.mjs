@@ -75,6 +75,12 @@ async function provar(troca) {
   assert.deepEqual([...r.body.itens].map((x) => x.texto ?? x.erro), Array.from({ length: 24 }, (_, i) => (i === 5 ? 'http_429' : 'r' + i)))
   assert.equal(w.pedidos[0].corpo.response_format.json_schema.strict, true)
   assert.equal(w.arquivos.length, 0)
+  // Tempo esgotado sem a conta do fornecedor: vale o pior custo. Recusa com código não custa.
+  for (const [erro, caro] of [[new Error('tempo'), true], [Object.assign(new Error('x'), { status: 400 }), false]]) {
+    ;({ w, post } = mundo(troca)); w.resposta = () => { throw erro }
+    await post({ ...pedido, max_tokens: 3000 })
+    assert.equal(w.gravadas[0].metadata.custo_usd > 0.0015, caro)
+  }
   // Guardado: o texto fica no arquivo e a resposta traz só o resumo. Sem o arquivo, a resposta vem inteira.
   ;({ w, post } = mundo(troca))
   r = await post({ ...pedido, guardar: 'juiz-antes-2' })
@@ -95,10 +101,10 @@ for (const [de, para] of [
   ["if (!isAdminEmail(user.email)) return nao('forbidden', 403)", ''], ["if (error || !user) return nao('unauthorized', 401)", "if (error || !user) return nao('unauthorized', 200)"],
   ['if (gasto > TETO_24H_USD)', 'if (false)'], ['if (!lido) { await fechar(0); return', 'if (!lido) { return'], ["if (reserva === null) return nao('gasto_ilegivel', 503)", ''], ['metadata: anotar(teto) })', 'metadata: anotar(0) })'], ['(b.schema ? JSON.stringify(b.schema).length : 0)', '0'], [': TETO_24H_USD), 0)', ': 0), 0)'],
   ['LADO_A_LADO = 8', 'LADO_A_LADO = 24'], ['Object.prototype.hasOwnProperty.call(MODELOS, b.modelo)', 'b.modelo in MODELOS'], ['itens: itens.length, ms,', 'itens, ms,'],
-  ['/^[a-z0-9_-]{3,60}$/', '/^.+$/'], ['.then((r) => !r.error,', '.then(() => true,'], ['texto: undefined', 'x: 1'],
+  ['/^[a-z0-9_-]{3,60}$/', '/^.+$/'], ['.then((r) => !r.error,', '.then(() => true,'], ['texto: undefined', 'x: 1'], ["if (typeof s !== 'number') incerto(i)", ''],
 ]) {
   assert.ok(readFileSync(R, 'utf8').replace(/\r/g, '').includes(de), de)
   await assert.rejects(provar((t) => t.replace(/\r/g, '').replace(de, () => para)), undefined, de)
 }
 assert.match(readFileSync(R, 'utf8'), /export const fetchCache = 'force-no-store'/)
-console.log('BANCADA-DE-LEITURA-3112 ok, 14 mutantes')
+console.log('BANCADA-DE-LEITURA-3112 ok, 15 mutantes')

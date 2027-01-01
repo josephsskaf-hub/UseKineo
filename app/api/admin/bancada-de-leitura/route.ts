@@ -14,7 +14,7 @@ export const maxDuration = 60
 
 const EVENTO = 'bancada_de_leitura_3112'
 const TETO_24H_USD = 3
-const ITENS_MAX = 24, LADO_A_LADO = 8, PRAZO_ITEM_MS = 20_000, PRAZO_TOTAL_MS = 50_000
+const ITENS_MAX = 24, LADO_A_LADO = 8, PRAZO_ITEM_MS = 20_000, PRAZO_TOTAL_MS = 45_000
 // US$ por milhão de tokens (entrada, saída). Serve ao teto: na dúvida, para cima.
 const MODELOS: Record<string, { modelo: string; esforco?: 'none' | 'low'; entrada: number; saida: number }> = {
   luna: { modelo: 'gpt-6-luna', esforco: 'none', entrada: 0.1, saida: 0.5 },
@@ -63,6 +63,8 @@ export async function POST(req: Request) {
 
   const inicio = Date.now(), respostas: object[] = new Array(itens.length)
   let proximo = 0, entrada = 0, saida = 0
+  // Sem a conta do fornecedor (o tempo acabou no meio), vale o pior custo.
+  const incerto = (i: number) => { entrada += ((b.system as string).length + (itens[i] as string).length) / 3; saida += maxTokens }
   const trabalhar = async () => {
     for (let i = proximo++; i < itens.length; i = proximo++) {
       const t = Date.now(), resta = PRAZO_TOTAL_MS - (t - inicio)
@@ -75,11 +77,11 @@ export async function POST(req: Request) {
           messages: [{ role: 'system', content: b.system as string }, { role: 'user', content: itens[i] as string }],
         } as never, { timeout: Math.min(PRAZO_ITEM_MS, resta), maxRetries: 0 }) as { choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
         const c = r.choices?.[0]
-        entrada += r.usage?.prompt_tokens ?? 0
-        saida += r.usage?.completion_tokens ?? 0
+        if (r.usage) { entrada += r.usage.prompt_tokens ?? 0; saida += r.usage.completion_tokens ?? 0 } else incerto(i)
         respostas[i] = { ms: Date.now() - t, texto: c?.message?.content ?? null, motivo: c?.finish_reason ?? null, ...(c?.message?.refusal ? { recusa: c.message.refusal.slice(0, 200) } : {}) }
       } catch (e) {
         const s = (e as { status?: unknown } | null)?.status
+        if (typeof s !== 'number') incerto(i)
         respostas[i] = { ms: Date.now() - t, erro: typeof s === 'number' ? 'http_' + s : 'falhou', detalhe: (e instanceof Error ? e.message : '').slice(0, 200) }
       }
     }
