@@ -1,0 +1,164 @@
+execucao 53182622713 · tipos success · montagem success
+
+## RESUMO
+total 255 · verdes 135 · novos 1 · vermelhos nos dois 119 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-pagina-curta-0101.mjs
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-paginas-lote1-1210.mjs
+test-rodape-seedance-0212.mts
+test-sem-porteiro-2026-09-02.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-editorial-selo-15s-0312.mjs
+test-frente-0411.mjs
+test-h3-turbo-localized-0811.mjs
+test-llms-engine-availability.mjs
+test-menu-ugc-2010.mjs
+test-oferta-3h-0411.mjs
+test-paginas-ia-claras-2110.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-ux-complete.mjs
+test-watch-home-1311.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-agency-appearance.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-client-boundary-2411.mjs
+test-duas-portas-1310.mjs
+test-home-clipes-novos-2810.mjs
+test-locale-readiness.mjs
+test-motores-limpos-0212.mjs
+test-paginas-citaveis-1011.mjs
+test-precos-limpeza-1510.mjs
+test-quadro-real-2026-09-02.mjs
+test-trending-1310.mjs
+test-home-limpa-1410.mjs
+test-afiliados-40-2026-10-06.mjs
+test-aeo-trial-access.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-credito-vitrine.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-home-textos-1210.mjs
+test-kids-sem-oferta-0411.mjs
+test-llms-commercial-truth.mjs
+test-motores-saem-0511.mjs
+test-paginas-ia-0111.mts
+test-selo-editorial-residuos-0312.mjs
+test-studio-heroi-2026-09-30.mjs
+test-trust-center.mjs
+test-vs-rivais-0311.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-aeo-engine-destinations.mjs
+test-b2b-bulk-page.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-citacoes-compradores-2111.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-credito-vitrine-2612.mjs
+test-examples-gallery.mjs
+test-home-clips-first-2026-10-05.mjs
+test-home-remodela-2010.mjs
+test-interface-language.mjs
+test-login-modal-1410.mjs
+test-motores-pausados-2026-09-15.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-galeria-home-2710.mjs
+test-consentimento-1610.mjs
+test-aeo-business-offer.mjs
+test-agencias-destino-2711.mjs
+test-black-friday-page-2810.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-motores-geo-2026-10-06.mjs
+test-trafego-pages-2310.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-home-mosaico-2910.mjs
+test-estilo-filme-ui-2511.mjs
+test-achados-trem2-0712.mjs
+test-cartoon-semente-2811.mjs
+test-citacoes-formatos-2411.mjs
+test-ctr-titulos-1012.mjs
+test-google-brand-1012.mjs
+test-home-3-cards-1910.mjs
+test-home-welcome-goal-router.mjs
+test-klp-reset-welcome-2026-09-10.mjs
+test-llms-paginas-citadas.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-tela-nova-1011.mjs
+test-works-with-claude-2026-09-30.mjs
+test-bebe-que-fala-2010.mjs
+test-bf-so-starter-2311.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-paginas-2311.mjs
+test-language-navigation.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-que-vendem-1210.mjs
+test-runway-alternative-1011.mjs
+test-showcase-2026-10-02.mjs
+test-video-editing.mjs
+test-workspace-spanish.mjs
+test-h3max-motor-2026-10-13.mjs
+test-idiomas-15-2026-09-17.mjs
+test-answer-engine-hook-workbench.mjs
+test-bing-seo-1510.mjs
+test-caminho-da-compra-0312.mjs
+test-cartoon-tracao.mjs
+test-citacoes-c4-0612.mjs
+test-local-business-ad-brief.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-ugc-2010.mjs
+test-s25-abre-2026-10-06.mjs
+test-trafego-index-2310.mjs
+test-caixa-nova-1511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-pagina-curta-0101.mjs
+fatal: bad object 59ed40aaa:app/ai-short-film-generator/page.tsx
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-pagina-curta-0101.mjs:18:7
+    at Array.map (<anonymous>)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-pagina-curta-0101.mjs:17:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    '',
+    'fatal: bad object 59ed40aaa:app/ai-short-film-generator/page.tsx\n'
+  ],
+  pid: 2484,
+  stdout: '',
+  stderr: 'fatal: bad object 59ed40aaa:app/ai-short-film-generator/page.tsx\n'
+}
+
+Node.js v24.24.0
