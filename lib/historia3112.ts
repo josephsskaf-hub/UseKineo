@@ -196,7 +196,8 @@ async function lerSinal(p: Pedido, etapa: 'ideia' | 'historia', texto: string, r
   }
   const campos = Object.keys(propriedades)
   const tag = ideia ? 'idea' : 'story'
-  const inicio = Date.now(), ms = Math.min(4000, resta())
+  // A escrita que pensa leva de 6 a 10 s: a leitura da ideia pode esperar com ela, sem atrasar ninguém.
+  const inicio = Date.now(), ms = Math.min(ideia && escritorFiel0101(p.casa) ? 8000 : 4000, resta())
   if (ms <= 0 || signal.aborted) return null
   const controle = new AbortController()
   const medir = () => { relato[ideia ? 'ms_ideia' : 'ms_historia'] = Date.now() - inicio }

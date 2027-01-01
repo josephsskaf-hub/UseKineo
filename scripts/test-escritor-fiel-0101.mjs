@@ -108,7 +108,8 @@ for (const emPe0101 of [false, true]) for (const min of [34,40]) {
   assert.deepEqual([...schema.required], campos)
   assert.deepEqual(Object.keys(schema.properties), campos)
   assert.equal(schema.properties.given.type, 'string')
-  assert.equal(texto(x.chamadas[0]), texto(base.chamadas[0]))
+  assert.equal(x.chamadas[0][1], 8000, 'a leitura da ideia espera junto com a escrita')
+  assert.equal(texto(x.chamadas[0].with(1, base.chamadas[0][1])), texto(base.chamadas[0]))
   assert.equal(texto(x.chamadas.at(-1)), texto(base.chamadas.at(-1)))
 }
 const boa = json()
