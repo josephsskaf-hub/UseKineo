@@ -27,7 +27,7 @@ export async function vigiaMotor2912(args: Parameters<typeof loadVerifiedCinemat
       const estado = mod.estado0101(r.claim)
       if (estado?.fim) return mod.retomar0101(args)
       if (estado?.pronto) {
-        fimCorte = estado.pronto + mod.PRAZO_0101
+        fimCorte = estado.revisao?.limite ?? estado.pronto + mod.PRAZO_0101
         limite = Math.max(limite, fimCorte + 5000)
       }
     }

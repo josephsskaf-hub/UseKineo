@@ -20,11 +20,14 @@ const value = (row, column) => column.split(/->>?/).reduce((a, k) => a?.[k], row
 function from(table) {
   assert.ok(Object.hasOwn(tables, table), table)
   let rows = [...tables[table]], columns = '*'
+  let patch
   const orders = []
   const where = predicate => { rows = rows.filter(predicate); return q }
   const q = {
     select(fields) { columns = fields; return q },
-    eq: (k, v) => where(r => value(r, k) === v),
+    eq: (k, v) => where(r => k.includes('->>') ? String(value(r, k)) === v : value(r, k) === v),
+    is: (k, v) => where(r => (value(r, k) ?? null) === v),
+    update(fields) { assert.equal(table, 'events'); patch = fields; return q },
     in: (k, vs) => where(r => vs.includes(value(r, k))),
     like: (k, v) => where(r => r[k]?.startsWith(v.slice(0, -1))),
     not: (k, op, v) => where(r => r[k] != v),
@@ -37,7 +40,15 @@ function from(table) {
         return [key, value(r, path)]
       }))) }
     },
-    maybeSingle: () => ({ data: rows[0] ?? null }),
+    maybeSingle() {
+      if (patch && rows.length) {
+        assert.equal(rows.length, 1)
+        assert.equal(rows[0].name, 'lista_de_notas_0101')
+        if (falhaCache) return { error: { code: 'offline' } }
+        Object.assign(rows[0], patch)
+      }
+      return { data: rows[0] ?? null }
+    },
     insert(e) {
       assert.equal(table, 'events')
       if (refuse) return { error: { code: 'failed' } }
@@ -55,9 +66,20 @@ function event(e) {
   tables.events.push({ id: 'e' + tables.events.length, created_at: new Date(now + tables.events.length).toISOString(), ...e })
 }
 
-let transcricao, chamadas = 0
+let transcricao, chamadas = 0, falhaCache = false
+const traducoes = []
+const respostas = {
+  'El faro guía el barco.': 'O farol guia o barco.',
+  'Маяк освещает море.': 'O farol ilumina o mar.',
+}
+async function traduzir(body, options) {
+  traducoes.push({ body, options })
+  if (body.input === 'El reloj se detuvo.') return new Promise(() => {})
+  if (body.input.includes('tormenta')) throw Error('indisponível')
+  return { status: 'completed', output_text: respostas[body.input] }
+}
 const mocks = {
-  '@/lib/openai': { OPENAI_WHISPER_TIMEOUT_MS: 60000, openai: { audio: { transcriptions: {
+  '@/lib/openai': { OPENAI_WHISPER_TIMEOUT_MS: 60000, openai: { responses: { create: traduzir }, audio: { transcriptions: {
     create: async params => {
       chamadas++
       assert.equal(params.language, 'pt')
@@ -95,7 +117,7 @@ shared.serviceClient = () => { services++; return db }
 const admin = { id: 'admin', email: [...shared.ADMIN_EMAILS][0] }
 const { GET, POST, fetchCache } = load('@/app/api/admin/notas/route')
 const page = load('@/app/admin/notas/page').default
-const { Fim } = load('@/components/admin/NotasDoDia0101')
+const { Fim, Rodada } = load('@/components/admin/NotasDoDia0101')
 const { diferencas } = load('@/lib/admin/notas0101')
 const url = 'https://local.invalid/api/admin/notas'
 const voz = load('@/app/api/admin/notas/voz/route')
@@ -187,11 +209,11 @@ function film(i, score, options = {}) {
   const topic = options.topic || 'O farol na tempestade'
   tables.profiles.push({ id: owner, name: 'PerfilOculto', email: options.ours ? internal : owner + '@example.invalid' })
   tables.videos.push({ id: id(i), user_id: owner, video_url: link, render_id: render, created_at: new Date(now - (options.age || i) * 3600000).toISOString(),
-    status: 'completed', quality_mode: 'cinematic_ai', topic, duration: 15, published_via: options.quarantine ? 'quarantine' : null })
+    status: 'completed', quality_mode: 'cinematic_ai', topic, script: options.script, duration: 15, published_via: options.quarantine ? 'quarantine' : null })
   if (score != null) tables.film_review_notes.push({ link, produto: 'filme', fonte: 'gemini', nota: score, defeitos: ['Corte abrupto'] })
   event({ name: 'compose_submission_claim', user_id: owner, session_id, metadata: { status: 'done', render_id: render } })
   event({ name: 'cinematic_submission_claim', user_id: owner, session_id, metadata: { status: 'settled', resolution_reference: 'debit-' + i,
-    studio_order: options.order, response: { prompt: topic, quality_snapshot: { style: { look: options.look } }, narrado_3112: options.narrado, kids_cartoon: options.kids, romance_adulto: options.romance } } })
+    studio_order: options.order, response: { prompt: topic, language: options.lang, voiceover_script: options.voiceover, quality_snapshot: { style: { look: options.look } }, narrado_3112: options.narrado, kids_cartoon: options.kids, romance_adulto: options.romance } } })
   if (options.block) blocked.add(owner)
   if (options.missing) missing.add(path)
   if (options.refund) tables.credit_debits.push({ render_id: 'debit-' + i, refunded_at: '2027-01-01' })
@@ -289,4 +311,78 @@ assert.deepEqual((await json('?mais=1')).filmes, [])
 assert.equal((await post({ id: id(22), nota: 9 })).status, 409)
 const serverOnly = read('app/api/events/route.ts').split('const SERVER_ONLY_EVENTS = new Set([')[1].split('])')[0]
 for (const name of ['nota_do_dono_0101', 'lista_de_notas_0101']) assert.ok(serverOnly.includes("'" + name + "'"))
-console.log('OK · voz, formatos, permissão, confiança, tipos, acesso, seleção, exclusões, lista diária, voto cego, repetição, pulo, médias, HTML, reserva e dia vazio')
+// Outra lista, só com narrativas fictícias. Nenhum dado de perfil vai ao tradutor.
+for (const linhas of Object.values(tables)) linhas.length = 0
+assert.equal(traducoes.length, 0)
+film(31, 8, { lang: 'es-419', script: 'El faro guía el barco.', topic: 'Pedido confidencial em outra língua.',
+  order: { look: 'animated3d', voice: 'narrator' } })
+film(32, 8, { lang: 'ru', topic: 'Свет маяка', voiceover: 'Маяк освещает море.' })
+film(33, 8, { lang: 'en-US', script: 'The ship is heading for the lighthouse.', topic: 'El faro guía el barco.' })
+film(34, 8, { lang: 'pt-BR', script: 'A luz ilumina o mar.', order: { language: 'es' } })
+film(35, 8, { lang: 'es', script: 'La tormenta se acerca.' })
+film(36, 8, { lang: 'es', topic: 'La noche y el mar.' })
+film(37, 8, { lang: 'ru', script: 'Ребёнок играет в парке.' })
+film(38, 8, { lang: 'ru', script: 'Романтическое свидание.' })
+film(39, 8, { lang: 'ru', script: 'Ему 12 лет.' })
+film(40, 8, { lang: 'es', script: 'El faro guía el barco.', block: true })
+film(41, 8, { lang: 'es', script: 'PerfilOculto contacto@example.invalid https://example.invalid +55 11 99999 0000' })
+film(42, 8, { lang: 'es', script: 'The captain and the crew are on the way to the island.' })
+await json('?resumo=1')
+assert.equal(traducoes.length, 0)
+const [dia, simultaneo] = await Promise.all([json(), json()])
+assert.deepEqual(simultaneo, dia)
+assert.deepEqual(dia.filmes.map(f => f.id), [31,32,33,34,35,36,41,42].map(id))
+const cartao = i => dia.filmes.find(f => f.id === id(i))
+const tela = i => renderToStaticMarkup(React.createElement(Rodada, { dia, filme: cartao(i) }))
+assert.equal(cartao(31).traducao, 'O farol guia o barco.')
+assert.equal(cartao(32).traducao, 'O farol ilumina o mar.')
+assert.match(tela(31), /cliente · cartoon 3D · narrado · espanhol/)
+assert.match(tela(31), /Em português:/)
+assert.match(tela(32), /russo/)
+assert.match(tela(32), /Não entendi a língua/)
+assert.match(tela(33), /inglês/)
+assert.match(tela(34), /português/)
+for (const i of [33,34,42]) assert.doesNotMatch(tela(i), /Em português:|Não entendi a língua/)
+for (const i of [35,36]) {
+  assert.equal(cartao(i).traducao, undefined)
+  assert.match(tela(i), /Não entendi a língua/)
+}
+assert.deepEqual(traducoes.map(t => t.body.input).sort(), [...Object.keys(respostas), 'La tormenta se acerca.'].sort())
+for (const { body, options } of traducoes) {
+  assert.equal(options.timeout, 6000)
+  assert.equal(options.maxRetries, 0)
+  assert.ok(options.signal)
+  assert.equal(body.store, false)
+  assert.equal(body.model, load('@/lib/aiModels').AI_TEXT_MODELS.scenePlannerLight)
+  assert.doesNotMatch(JSON.stringify(body), /PerfilOculto|example.invalid|owner-|Pedido confidencial|99999/)
+}
+assert.doesNotMatch(JSON.stringify(dia), /Маяк освещает|textoFalado|tormenta|defeitos|owner-/)
+const registro = tables.events.find(e => e.name === 'lista_de_notas_0101')
+assert.equal(registro.metadata.traducoes[id(31)], cartao(31).traducao)
+assert.equal(registro.metadata.traducoes[id(35)], null)
+assert.deepEqual(await json(), dia)
+assert.equal(traducoes.length, 3)
+await post({ id: id(31), pulou: true })
+assert.equal((await json('?resumo=1')).total, 0)
+assert.equal((await json()).filmes[0].id, id(32))
+assert.equal(traducoes.length, 3)
+// Uma lista anterior à tradução continua utilizável mesmo sem poder guardar a reserva.
+delete registro.metadata.traducoes
+delete registro.metadata.revisao
+falhaCache = true
+assert.equal((await json()).filmes[0].traducao, undefined)
+assert.equal(traducoes.length, 3)
+falhaCache = false
+assert.equal((await json()).filmes[0].traducao, cartao(32).traducao)
+assert.equal(traducoes.length, 5)
+// Um tradutor que não responde não bloqueia a lista nem apaga outro resultado.
+for (const linhas of Object.values(tables)) linhas.length = 0
+film(43, 8, { lang: 'es', script: 'El reloj se detuvo.' })
+film(44, 8, { lang: 'ru', script: 'Маяк освещает море.' })
+const comAtraso = await json()
+assert.equal(traducoes.find(t => t.body.input === 'El reloj se detuvo.').options.signal.aborted, true)
+assert.equal(comAtraso.filmes[0].traducao, undefined)
+assert.equal(comAtraso.filmes[1].traducao, cartao(32).traducao)
+assert.deepEqual(await json(), comAtraso)
+assert.equal(traducoes.length, 7)
+console.log('OK · tradução, idiomas, privacidade, cache, falhas, voz, formatos, permissão, confiança, tipos, acesso, seleção, exclusões, lista diária, voto cego, repetição, pulo, médias, HTML, reserva e dia vazio')

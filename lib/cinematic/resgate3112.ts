@@ -44,10 +44,11 @@ export async function podeSeguir(db: SupabaseClient, p: Pessoa) {
 
 export function pedidoAtual(claim: CinematicClaim, pedido: string) {
   const trial = claim.response?.kling4_trial as { motor_2912?: {
-    rascunho_0101?: { pedido?: string }; kling?: string; segundaChance?: { estado?: string; id?: string }
+    rascunho_0101?: { pedido?: string; revisao?: { pedido?: string; ampliacao?: string } }; kling?: string; segundaChance?: { estado?: string; id?: string }
   } } | undefined
   const motor = trial?.motor_2912
-  return motor?.rascunho_0101?.pedido === pedido || claim.falRequestIds.includes(pedido) || motor?.kling === pedido ||
+  const revisao = motor?.rascunho_0101?.revisao
+  return revisao?.pedido === pedido || revisao?.ampliacao === pedido || motor?.rascunho_0101?.pedido === pedido || claim.falRequestIds.includes(pedido) || motor?.kling === pedido ||
     (motor?.segundaChance?.estado === 'aceito' && motor.segundaChance.id === pedido)
 }
 

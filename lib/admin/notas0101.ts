@@ -1,6 +1,6 @@
 type Visual = 'filme realista' | 'cartoon 3D' | 'anime' | 'desenho'
 export type Tipo = Visual | `${Visual} · ${'narrado' | 'conversa'}`
-export type Filme = { id: string; tipo: Tipo | null; origem: 'cliente' | 'nosso'; pedido: string; duracao: number | null }
+export type Filme = { id: string; idioma: string | null; traducao?: string; tipo: Tipo | null; origem: 'cliente' | 'nosso'; pedido: string; duracao: number | null }
 export type Revisao = { conferente: number | null; defeitos: string[] }
 export type Voto = { tipo?: Tipo | null; nota: number | null; comentario: string; pulou: boolean; conferente: number | null; lista: string }
 export type Evento = { session_id: string; metadata: Voto }
@@ -36,7 +36,11 @@ export function diferencas(avaliados: Avaliado[]) {
   return avaliados.filter(f => f.conferente !== null).sort((a, b) => distancia(b) - distancia(a)).slice(0, 2)
 }
 
-export type Candidato = Filme & Revisao & { primeiro: boolean; criado: number; url: string }
+export function precisaTraduzir(f: Filme) {
+  return !!f.idioma && f.idioma !== 'pt' && f.idioma !== 'en'
+}
+
+export type Candidato = Filme & Revisao & { textoFalado: string; primeiro: boolean; criado: number; url: string }
 
 export function ordenar(filmes: Candidato[]) {
   const recentes = [...filmes].sort((a, b) => b.criado - a.criado || a.id.localeCompare(b.id))
