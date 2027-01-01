@@ -12,7 +12,7 @@ import { parseConsentCookie } from '@/lib/consent'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 
 type Mode = 'off' | 'internal' | 'public'
-export const PAYPAL_NA_TELA_0101: Mode = 'internal'
+export const PAYPAL_NA_TELA_0101: Mode = 'public'
 
 export function paypalCountryAllowed(country: string, email?: string, mode: Mode = PAYPAL_NA_TELA_0101) {
   if (country === 'BR') return mode === 'internal' && contaDaCasaExata(email)

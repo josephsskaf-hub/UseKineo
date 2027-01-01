@@ -180,6 +180,8 @@ function world(mutation) {
       '../filmComplete/server':{settleFilmComplete:async(_,s)=>state.films.push(s.id)},
       react:React,'react/jsx-runtime':jsx},
     source:(file,s)=>{
+      // Each case sets its own mode. The mode that ships is checked at the end.
+      if(file==='lib/payments/paypalScreen0101.ts')s=s.replace("PAYPAL_NA_TELA_0101: Mode = 'public'","PAYPAL_NA_TELA_0101: Mode = 'internal'")
       if(mutation&&file===mutation[0])s=s.replace(mutation[1],mutation[2]).replace(mutation[3]??'__never__',mutation[4]??'')
       if(file==='app/api/stripe/checkout/route.ts'){
         const block=s.slice(s.indexOf('  const originalCustomerId = profile.stripe_customer_id'),s.indexOf('  // KINEO-RECOVERY-2026-07-15',s.indexOf('  const originalCustomerId = profile.stripe_customer_id')))
@@ -1228,6 +1230,18 @@ const cases={
   },
 }
 for(const [name,run] of Object.entries(cases)){await run(world());console.log(name,'OK')}
+{
+  // What ships: outside buyers see it where no local method exists, and the whole purchase works for them.
+  assert.match(readFileSync('lib/payments/paypalScreen0101.ts','utf8'),/PAYPAL_NA_TELA_0101: Mode = 'public'/)
+  const w=world();w.screen.PAYPAL_NA_TELA_0101='public'
+  w.state.actor={...w.actor,email:'outside@example.invalid'}
+  for(const country of ['US','GB','DE','AU'])assert.ok(await w.screen.paypalAudience(url('',country),w.db,w.state.actor),country)
+  for(const country of ['BR','IN'])assert.equal(await w.screen.paypalAudience(url('',country),w.db,w.state.actor),null,country)
+  assert.equal(await w.checkout(450,900,'starter'),approve)
+  w.sale('A','4.50');assert.equal(await w.send(),200);assert.equal(await w.send(),200)
+  assert.equal(w.account.video_credits,60);assert.equal(w.account.plan,'starter')
+  console.log('shipped mode OK')
+}
 for(const [tier,grant] of [['basic',150],['pro',320]]){
   const w=world(), n=w.load('lib/checkoutPricing.ts').TIER_PRICES[tier].usd
   assert.equal(await w.checkout(n/2,n,tier),approve)
