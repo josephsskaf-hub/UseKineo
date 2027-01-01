@@ -1,0 +1,59 @@
+execucao 53198508318 · tipos success · montagem success
+
+## RESUMO
+total 32 · verdes 17 · novos 1 · vermelhos nos dois 14 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-paginas-irmas-0101.mjs
+
+## NOS_DOIS
+test-citacoes-ferramentas-tarde-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-citacoes-formatos-2411.mjs
+test-ctr-titulos-1012.mjs
+test-trafego-pages-2310.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-citacoes-compradores-2111.mjs
+test-google-brand-1012.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-claras-2110.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-paginas-irmas-0101.mjs
+    at ArrivalIdeaForm (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:45:28)
+    at AberturaDoFilme (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:37:28)
+    at div
+    at main
+    at IntentPage (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:163:63)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Executable doesn't exist at /home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /home/runner/work/UseKineo/UseKineo/scripts/test-paginas-irmas-0101.mjs:40:32
+    at async node:internal/modules/esm/loader:647:26 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.24.0
