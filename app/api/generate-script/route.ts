@@ -897,7 +897,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.flagged && !temaModerado.wouldBlock?.length
     const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
-    const lerVisual = permitido && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
+    const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && typeof pedidoVisual0101 === 'function' && typeof admiteVisual0101 === 'function' &&
       pedidoVisual0101(body, alvoSegundos, casa2912) && body.revisao_3012 !== 'colado' &&
       !/^verbatim$/i.test(String(body.script_mode)) && admiteVisual0101(topicOriginal)
     const disputar = historia || lerVisual
