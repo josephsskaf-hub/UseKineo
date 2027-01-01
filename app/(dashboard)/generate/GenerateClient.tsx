@@ -9607,12 +9607,14 @@ export default function GenerateClient({
         !avatarImageUrl && !pedidoComoCliente3112().como_cliente) {
       const texto = (overridePrompt ?? structuredScriptRef.current ?? prompt).trim()
       const ideia = aprovada?.roteiro === texto ? aprovada.ideia : texto
-      if (peneira0101(ideia)) {
+      const emCurso = opts?.autoGeneration || (!['idle','done','failed','script_completion'].includes(phase) &&
+        generationAttemptRef.current)
+      const anterior = emCurso && previaCalada0101.current?.id === emCurso ? previaCalada0101.current : null
+      if (anterior || peneira0101(ideia)) {
         const revisao = editorRevisionRef.current
         const atual = () => revisao === editorRevisionRef.current && initialUserId === currentUserIdRef.current
-        tentativa0101 = opts?.autoGeneration || (!['idle','done','failed','script_completion'].includes(phase) &&
-          generationAttemptRef.current) || newGenerationAttemptId()
-        const leitura = await calado0101.revisar(ideia, alvoAnalise, atual, tentativa0101)
+        tentativa0101 = emCurso || newGenerationAttemptId()
+        const leitura = anterior ? anterior.leitura : await calado0101.revisar(ideia, alvoAnalise, atual, tentativa0101)
         if (!atual()) return
         previaCalada0101.current = { id: tentativa0101, leitura }
         semFala0101 = typeof leitura === 'object' && leitura?.narration === 'none'
@@ -11366,8 +11368,15 @@ export default function GenerateClient({
       ? previaCalada0101.current : null
     const consultar0101 = podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente && (!!previa0101 || peneira0101(original))
     const filme0101 = consultar0101 ? (novaTentativa0101 ? newGenerationAttemptId() : generationAttemptRef.current) : null
-    const leitura0101 = filme0101 ? (previa0101 ? previa0101.leitura : await calado0101.revisar(original, duration, atual0101, filme0101)) : null
+    let leitura0101 = filme0101 ? (previa0101 ? previa0101.leitura : await calado0101.revisar(original, duration, atual0101, filme0101)) : null
     if (consultar0101 && !atual0101()) return
+    if (filme0101 && leitura0101 === 'falha_leitura') {
+      const final = await calado0101.encerrar(filme0101, duration, atual0101)
+      if (!atual0101()) return
+      // Leitura que não volta nunca segura o clique: segue o filme de sempre, narrado.
+      leitura0101 = final === undefined ? 'falha_leitura' : final
+      previaCalada0101.current = { id: filme0101, leitura: leitura0101 }
+    }
     const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
       ? reserveFilmSubmission(currentUserIdRef.current) : undefined
     if (filmSubmission === null) {

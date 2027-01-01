@@ -95,8 +95,8 @@ function montarLeitor(chave, id='conta-comum', esperar) {
   }}})
   assert.equal(local('lib/cinematic/filmeCalado0101.ts').ligado0101(false), chave==='public')
   const {POST}=local('app/api/filme-calado/route.ts')
-  return (generationId,ideia='Sails at sunset, no voiceover or captions') =>
-    POST(new Request('https://app.example/api/filme-calado',{method:'POST',body:JSON.stringify({generationId,ideia})}))
+  return (generationId,ideia='Sails at sunset, no voiceover or captions',fechar=false) =>
+    POST(new Request('https://app.example/api/filme-calado',{method:'POST',body:JSON.stringify({generationId,ideia,fechar})}))
 }
 const id='22222222-2222-4222-8222-222222222222'
 assert.equal((await montarLeitor('internal')(id)).status,404)
@@ -107,6 +107,7 @@ assert.equal(custo,0)
 // A tela envia o mesmo id na revisão e na nova tentativa. O servidor também
 // precisa deduplicar quando uma segunda aba não tem a memória da primeira.
 const observadas = []
+let pedir=ler, dispararPrazo
 const memoria = []
 let indice = 0
 const tela = createOfflineLoader({source:modo('public'),mocks:{
@@ -115,29 +116,34 @@ const tela = createOfflineLoader({source:modo('public'),mocks:{
     useState(x){ const k=indice++; if (!(k in memoria)) memoria[k]=x; return [memoria[k],v=>{memoria[k]=v}] },
   },
   'react/jsx-runtime': {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
-},globals:{AbortController,setTimeout,clearTimeout,fetch:async(url,init)=>{
+},globals:{AbortController,setTimeout:(fn,ms)=>{assert.equal(ms,4000);dispararPrazo=fn},clearTimeout:()=>{},fetch:async(url,init)=>{
   assert.equal(url,'/api/filme-calado')
   const q=JSON.parse(init.body)
   observadas.push(q.generationId)
-  return ler(q.generationId,q.ideia)
+  return pedir(q.generationId,q.ideia,q.fechar,init.signal)
 }}})('components/FilmeCalado0101.tsx')
 const render=()=>{ indice=0; return tela.useFilmeCalado0101('en') }
-async function revisar(filmeId) {
+async function revisar(filmeId,undo=false) {
   const tarefa=render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,filmeId)
   await new Promise(resolve=>setImmediate(resolve))
   const painel=render().tela
   assert.equal(painel.props.children[0].props.children[0].props.children,'No narrator, no captions')
-  painel.props.children[1].props.onClick()
+  if(undo) painel.props.children[0].props.children[1].props.onClick()
+  render().tela.props.children[1].props.onClick()
   return JSON.parse(JSON.stringify(await tarefa))
 }
 const leituraPublica=await revisar(id)
-assert.deepEqual(await revisar(id),ambos)
+assert.deepEqual(JSON.parse(JSON.stringify(await render().revisar('The revised script',15,()=>true,id))),ambos)
+assert.equal(render().tela,null)
 assert.deepEqual(observadas,[id])
 assert.deepEqual(leituraPublica,ambos)
 assert.deepEqual(await (await montarLeitor('public')(id)).json(),ambos)
 assert.equal(await (await ler(id,'No captions on a lake')).json(),null)
 assert.equal(custo,1)
-assert.deepEqual(await revisar('filme-002'),ambos)
+assert.equal(await revisar('filme-002',true),'desfeito')
+assert.equal(await render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,'filme-002'),'desfeito')
+assert.equal(await render().revisar('Different wording, no subtitles',15,()=>true,'filme-002'),'desfeito')
+assert.equal(render().tela,null)
 assert.deepEqual(observadas,[id,'filme-002'])
 for(let i=3;i<=20;i++)assert.deepEqual(await (await ler('filme-00'+i)).json(),ambos)
 assert.equal((await ler('filme-0021')).status,429)
@@ -172,6 +178,69 @@ tabelas.__falhaAoGravar=()=>true
 assert.equal(await (await montarLeitor('public','sem-reserva')(id)).json(),null)
 assert.equal(custo,23)
 console.log('OK public, uma leitura por filme, limite de 20 em 24 h, falha sem gasto')
+
+// O relógio vence enquanto a escrita está em trânsito. A aba que envia fecha
+// a reserva sem consultar o modelo outra vez, antes ou depois da escrita.
+delete tabelas.__falhaAoGravar
+for(const chegou of [true,false]){
+  const filmeId=chegou?'chegou-antes':'chegou-depois'
+  const inicio=custo
+  let liberar
+  const pausa=new Promise(resolve=>{liberar=resolve})
+  const leitora=montarLeitor('public','limite',()=>pausa)(filmeId)
+  await new Promise(resolve=>setImmediate(resolve))
+  const evento=tabelas.events.find(e=>e.session_id===filmeId)
+  evento.metadata.fim=Date.now()-1
+  const outra=montarLeitor('public','limite')
+  pedir=outra
+  const falha=await render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,filmeId)
+  assert.equal(falha,'falha_leitura')
+  assert.equal(render().tela,null)
+  if(chegou){
+    liberar()
+    assert.deepEqual(await (await leitora).json(),ambos)
+  }
+  const envio=render().encerrar(filmeId,15,()=>true)
+  await new Promise(resolve=>setImmediate(resolve))
+  if(chegou){
+    const painel=render().tela
+    assert.ok(painel)
+    painel.props.children[1].props.onClick()
+    assert.deepEqual(JSON.parse(JSON.stringify(await envio)),ambos)
+  }else{
+    assert.equal(await envio,'falha_leitura')
+    assert.equal(render().tela,null)
+    liberar()
+    assert.equal(await (await leitora).json(),null)
+  }
+  assert.deepEqual(await (await outra(filmeId)).json(),chegou?ambos:null)
+  assert.equal(custo,inicio+1)
+}
+// O próprio navegador aborta. O servidor já gravou, mas o primeiro HTTP não voltou.
+const respostaPerdida=montarLeitor('public','sem-http')
+const custoAntes=custo
+pedir=async(g,ideia,fechar,sinal)=>{
+  const resposta=await respostaPerdida(g,ideia,fechar)
+  if(fechar)return resposta
+  return new Promise((_,reject)=>sinal.addEventListener('abort',()=>reject(Error('timeout'))))
+}
+const consulta=render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,'sem-http-1')
+await new Promise(resolve=>setImmediate(resolve))
+dispararPrazo()
+assert.equal(await consulta,'falha_leitura')
+const fimHttp=render().encerrar('sem-http-1',15,()=>true)
+await new Promise(resolve=>setImmediate(resolve))
+render().tela.props.children[0].props.children[1].props.onClick()
+render().tela.props.children[1].props.onClick()
+assert.equal(await fimHttp,'desfeito')
+assert.equal(await render().revisar('Revised script',15,()=>true,'sem-http-1'),'desfeito')
+assert.equal(custo,custoAntes+1)
+const atrasada=montarLeitor('public','sem-inicio')
+const total=custo
+assert.equal(await (await atrasada(id,undefined,true)).json(),null)
+assert.equal(await (await atrasada(id)).json(),null)
+assert.equal(custo,total)
+console.log('OK envio antes e depois da gravação, sem divergência ou segunda leitura')
 
 const clipe = 'https://fal.media/harbor.mp4', faixa = 'https://fal.media/harbor.wav'
 const wav = load('lib/audioPcm2212.ts').gravarWav2512({amostras:new Float32Array(24000*15),taxa:24000})
@@ -294,23 +363,34 @@ const recorte=(a,b)=>{
 const antesDaMedida=recorte('    let tentativa0101: string','    verbatimOrderHoldRef.current = false')
 const condicao=recorte('      const baseChecagem = expandBaseRef.current','        // STUDIO-CONTADOR-VOZ')
 const antesDoEnvio=recorte('    const atual0101 = () => dispatchRevision','    const filmSubmission = mode')
-const exercitar=async (leitura,podeLer0101=true)=>{
-  let consultas=0
+const exercitar=async (leitura,podeLer0101=true,...resto)=>{
+  const final=resto.length?resto[0]:leitura
+  let consultas=0, fechamentos=0
   const ctx={podeLer0101,alvoAnalise:15,avatarImageUrl:null,pedidoComoCliente3112:()=>({}),overridePrompt:'A sailboat, no narration',
     aprovada:null,peneira0101:p.peneira0101,editorRevisionRef:{current:1},initialUserId:'u',currentUserIdRef:{current:'u'},
-    opts:{},phase:'idle',newGenerationAttemptId:()=>id,calado0101:{revisar:async()=>{consultas++; return leitura}},
+    opts:{},phase:'idle',newGenerationAttemptId:()=>id,calado0101:{
+      revisar:async()=>{consultas++; return leitura},
+      encerrar:async(filmeId)=>{assert.equal(filmeId,id);fechamentos++;return final}},
     previaCalada0101:{current:null},textoRevisado3012:false,scriptMode:'verbatim',expandBaseRef:{current:'script'},
     generationAttemptRef:{current:null},duration:15,dispatchRevision:1,generationInFlightRef:{current:true},original:'A sailboat, no narration'}
-  const corpo=ts.transpileModule('async function verificar(){'+antesDaMedida+' let medir=false; '+condicao+
-    'medir=true } generationAttemptRef.current=tentativa0101 || "original";'+antesDoEnvio+
+  const corpo=ts.transpileModule('async function verificar(){let medir=false; async function analisar(){'+antesDaMedida+condicao+
+    'medir=true } generationAttemptRef.current=tentativa0101 || "original" } await analisar();'+
+    'phase="script_preview"; opts={skipPreview:true}; overridePrompt="Revised script without dialogue"; await analisar();'+antesDoEnvio+
     'return [medir,leitura0101] }',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
   const res=await Function(...Object.keys(ctx),corpo+';return verificar()')(...Object.values(ctx))
+  assert.equal(fechamentos,leitura==='falha_leitura'?1:0)
   return [...res,consultas]
 }
 assert.deepEqual(await exercitar(voz),[false,voz,1])
 assert.deepEqual(await exercitar(legenda),[true,legenda,1])
 assert.deepEqual(await exercitar('desfeito'),[true,'desfeito',1])
+assert.deepEqual(await exercitar('falha_leitura',true,voz),[true,voz,1])
+assert.deepEqual(await exercitar('falha_leitura',true,'desfeito'),[true,'desfeito',1])
+assert.deepEqual(await exercitar('falha_leitura'),[true,'falha_leitura',1])
+// Sem resposta nenhuma do servidor, o clique segue com o filme narrado de sempre.
+assert.deepEqual(await exercitar('falha_leitura',true,undefined),[true,'falha_leitura',1])
 assert.deepEqual(await exercitar(voz,false),[true,null,0])
+assert.deepEqual(await exercitar(null),[true,null,1])
 console.log('OK tela antes da régua, uma leitura, desfazer e conta comum')
 const frases=[
   'A young potter at the market shapes a little clay cup and paints a sailboat on the outside rim.',

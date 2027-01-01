@@ -25,36 +25,56 @@ const texto: Record<MenuLanguage, Frases> = {
   vi: ['Không lời dẫn, không phụ đề', 'Không phụ đề', 'Không phụ đề. Thời lượng này vẫn có lời dẫn.', 'Hoàn tác', 'Tạo phim', 'Có lời dẫn và phụ đề'],
 }
 
-async function consultar(ideia: string, generationId: string) {
+async function consultar(ideia: string, generationId: string, fechar = false) {
   const controle = new AbortController()
   const timer = setTimeout(() => controle.abort(), 4_000)
   try {
     const res = await fetch('/api/filme-calado', { method: 'POST', signal: controle.signal,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia, generationId }) })
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia, generationId, ...(fechar && { fechar: true }) }) })
+    if (res.status === 202 || res.status >= 500) return undefined
     return res.ok ? leituraValida0101(await res.json()) : null
-  } catch { return null } finally { clearTimeout(timer) }
+  } catch { return undefined } finally { clearTimeout(timer) }
 }
 
 type Resposta = Leitura0101 | 'desfeito' | 'falha_leitura' | null
+type Filme = { generationId: string; ideia: string; escolha: Promise<Resposta>; pendente: boolean }
 type Revisao = { frase: 0 | 1 | 2; concluir: (desfeito: boolean) => void }
 export function useFilmeCalado0101(idioma: MenuLanguage) {
-  const ultima = useRef<{ generationId: string; ideia: string; leitura: Promise<Leitura0101 | null> } | null>(null)
+  const ultima = useRef<Filme | null>(null)
   const [revisao, mostrar] = useState<Revisao | null>(null)
   const [desfeito, desfazer] = useState(false)
   const [, , , voltar, gerar, normal] = texto[idioma]
-  async function revisar(ideia: string, segundos: number, atual: () => boolean, generationId: string): Promise<Resposta> {
-    if (ultima.current?.generationId !== generationId) ultima.current = { generationId, ideia, leitura: consultar(ideia, generationId) }
-    if (ultima.current.ideia !== ideia) return 'falha_leitura'
-    const leitura = await ultima.current.leitura
+  async function confirmar(filme: Filme, segundos: number, atual: () => boolean, fechar = false): Promise<Resposta> {
+    const leitura = await consultar(filme.ideia, filme.generationId, fechar)
+    filme.pendente = leitura === undefined
     if (!leitura) return 'falha_leitura'
     const d = decidir0101(leitura, segundos)
-    if (!d || !atual()) return null
+    if (!d || ultima.current !== filme || !atual()) return null
     const frase = d.motivo === 'duracao' ? 2 : d.narration === 'none' ? 0 : 1
     desfazer(false)
     return new Promise(resolve => mostrar({ frase, concluir: undo => {
       mostrar(null)
       resolve(undo ? 'desfeito' : leitura)
     } }))
+  }
+  function revisar(ideia: string, segundos: number, atual: () => boolean, generationId: string) {
+    // A confirmação e as edições do roteiro continuam no mesmo filme.
+    if (ultima.current?.generationId !== generationId) {
+      const filme: Filme = { generationId, ideia, escolha: Promise.resolve(null), pendente: false }
+      ultima.current = filme
+      filme.escolha = confirmar(filme, segundos, atual)
+    }
+    return ultima.current.escolha
+  }
+  async function encerrar(generationId: string, segundos: number, atual: () => boolean) {
+    const filme = ultima.current
+    if (filme?.generationId !== generationId) return undefined
+    if (filme.pendente) {
+      // Sem nova chamada ao modelo. Recupera a resposta ou encerra como narrado.
+      filme.escolha = confirmar(filme, segundos, atual, true)
+    }
+    const escolha = await filme.escolha
+    return filme.pendente ? undefined : escolha
   }
   const tela = revisao && <main className="fluxo-filme mx-auto max-w-2xl px-5 py-10" dir="auto">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-4" style={{ background: 'var(--surface)' }}>
@@ -64,5 +84,5 @@ export function useFilmeCalado0101(idioma: MenuLanguage) {
     <button type="button" className="mt-4 rounded-full px-5 py-3 font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
       onClick={() => revisao.concluir(desfeito)}>{gerar}</button>
   </main>
-  return { revisar, tela }
+  return { revisar, encerrar, tela }
 }
