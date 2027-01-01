@@ -10501,6 +10501,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (folhasP.some((url) => !url)) return await pararSemFalaAgora2412('sem_referencia', 'folha_nao_saiu')
       }
       const folhaDe = new Map<string, string>(elencoP.flatMap((f, i): Array<[string, string]> => (folhasP[i] ? [[f.nome, folhasP[i] as string]] : []))) // KINEO-META95-PERSONAGEM-2010
+      const falaComFolha3112 = typeof lerFolhas2612 !== 'undefined' && lerFolhas2612 && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511
       // KINEO-JUIZ-DA-FOLHA-2411 [CEO 24/11, Bolt ab9a1d7a: a folha saiu cachorro-robô e o filme seguiu a folha] — a casa, no filme grátis do Kling 4, com folha nova (herdada não): cada folha é LIDA antes de
       // qualquer imagem-chave. Reprovou: UMA folha nova com a instrução do que faltou, e ela passa a ser a folha do filme. Reprovou de novo ou sem leitura: a folha segue no caminho de hoje (imagens-chave),
       // mas a admissão da referência única não a lê. Cliente e 'off': o `if` não entra (nenhuma chamada).
@@ -10519,7 +10520,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const c = await folhasConferidas2612.get(f.nome)
           if (!c || c.lida !== folhaDe.get(f.nome)) continue
           conferidas2612.push(c)
-          if (typeof folhasDoFilme2612 !== 'undefined' && lerFolhas2612 && !anotarFolha2612(folhasDoFilme2612, c, !!falaExigida2412 /* sem a referência, o filme falado não sai */)) { folhaDe.delete(f.nome); folhasReprovadas2411.add(f.nome); console.warn(`[personagem] gen=${generationId} KINEO-FOTO-COM-FICHA-2612: a folha de um personagem saiu errada duas vezes (${c.relato?.quem?.join('+') || 'meio'}); só ele segue sem folha`); continue } // KINEO-FOTO-COM-FICHA-2612
+          if (typeof folhasDoFilme2612 !== 'undefined' && lerFolhas2612 && !anotarFolha2612(folhasDoFilme2612, c, !!falaExigida2412 /* sem a referência, o filme falado não sai */ || (typeof falaComFolha3112 !== 'undefined' && falaComFolha3112))) { folhaDe.delete(f.nome); folhasReprovadas2411.add(f.nome); console.warn(`[personagem] gen=${generationId} KINEO-FOTO-COM-FICHA-2612: a folha de um personagem saiu errada duas vezes (${c.relato?.quem?.join('+') || 'meio'}); só ele segue sem folha`); continue } // KINEO-FOTO-COM-FICHA-2612
           folhaDe.set(f.nome, c.url)
           const nova = c.ficha
           if (!nova || (typeof cenaAutor3112 !== 'undefined' && cenaAutor3112)) continue
@@ -10610,7 +10611,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (typeof fotosDaFolha2612 !== 'undefined' && folhaDoObjeto2612?.url) for (const c of cenasP) { const foto = stillsP[c.indice]; if (foto && foto !== semFolhaP[c.indice] /* a de texto puro não levou folha nenhuma */ && objetoNaFoto2612(classicScenePrompts[c.indice], objeto2512)) fotosDaFolha2612.add(foto) } // KINEO-FOTOS-QUE-COMBINAM-2612 — as fotos que nasceram com a folha do objeto
       // KINEO-FOTO-COM-FICHA-2612 — o descarte é por personagem: quem foi trocado em duas cenas perde a folha dele, e a do leão não cai porque a da estrela saiu errada. A folha lida e aceita não cai pelas fotos
       const porPessoa2612 = typeof folhasDoFilme2612 !== 'undefined' && fotoComFichaLigada2612('folha', casa2612) && fotoComFichaLigada2612('conferente', casa2612), textoPuro2612 = new Set<number>()
-      if (porPessoa2612) {
+      if (porPessoa2612 && !(typeof falaComFolha3112 !== 'undefined' && falaComFolha3112)) {
         const vistas2612 = [...(typeof bancoProvaCriticoFlux !== 'undefined' ? bancoProvaCriticoFlux : []), ...juizFichaEstado.resultados.map((r) => ({ cena: r.cena, tentativas: [{ url: r.url, veredito: r.veredito }] }))], serve2612 = (i: number, url: string | null) => reservaServe2612(url, i + 1, vistas2612)
         const saem = falaExigida2412 ? new Set<string>() : folhasQueSaem2612(relatosP.map((relato) => ({ relato, precisa: juizFichaEstado.resultados.some((r) => r.cena === relato.cena && r.decisao.precisa) })), folhasDoFilme2612.aceitas)
         for (const c of cenasP) {
@@ -10715,7 +10716,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // KINEO-QUALIDADE-TODOS-MOTORES-2910 — save final approved stills, not rejected intermediate frames.
       if (qualitySnapshot) {
         qualitySnapshot.characters = snapshotCast([...elencoP], customLead)
-        qualitySnapshot.characterReferences = folhaDescartada ? [] : qualitySnapshot.characterReferences.filter(ref => !(typeof folhasDoFilme2612 !== 'undefined' && folhasDoFilme2612.tiradas.some((x) => x.nome === ref.nome)) && cenasP.some(c => c.nomes.includes(ref.nome) && ((typeof folhasDoFilme2612 !== 'undefined' && folhasDoFilme2612.aceitas.has(ref.nome)) /* KINEO-FOTO-COM-FICHA-2612 — a folha lida fica, com ou sem foto aprovada */ || relatosP.some(r => r.cena === c.indice + 1 && !!stillsP[c.indice] && stillFoiAprovado(r, stillsP[c.indice]!))))) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+        // A câmera da conversa usa a folha escolhida mesmo sem foto de cena aprovada.
+        if (typeof falaComFolha3112 === 'undefined' || !falaComFolha3112) {
+          qualitySnapshot.characterReferences = folhaDescartada ? [] : qualitySnapshot.characterReferences.filter(ref => !(typeof folhasDoFilme2612 !== 'undefined' && folhasDoFilme2612.tiradas.some((x) => x.nome === ref.nome)) && cenasP.some(c => c.nomes.includes(ref.nome) && ((typeof folhasDoFilme2612 !== 'undefined' && folhasDoFilme2612.aceitas.has(ref.nome)) /* KINEO-FOTO-COM-FICHA-2612 — a folha lida fica, com ou sem foto aprovada */ || relatosP.some(r => r.cena === c.indice + 1 && !!stillsP[c.indice] && stillFoiAprovado(r, stillsP[c.indice]!))))) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+        }
         if (portaCartoon0612?.ativa && desenhoInfantil.ativo && portaCartoon0612.usarFolhaPronta && portaCartoon0612.urlFolhaPronta) { // KINEO-CARTOON-DUAS-PORTAS-0612 — folha pronta do personagem escolhido fica sempre no slot 0
           const urlPronta = portaCartoon0612.urlFolhaPronta
           const protNome = desenhoInfantil.personagem.name
