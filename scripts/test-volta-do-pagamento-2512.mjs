@@ -26,12 +26,13 @@ function pagina(f, { estado, busca = `intent=${PEDIDO}&cancelled=1`, lingua = 'e
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lingua, UiLabel: ({ children }) => children }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
     '@/components/pricing/usePrimeiroMes': { useMetadeDeJaneiro: () => 0 }, // fora de janeiro: a mensalidade
     '@/components/FilmReadyFullVersionUpsell': { __esModule: true, default: (p) => { cartoes.push(p); return React.createElement('div', { 'data-cartao': '' }) } }, '@/lib/growth/voltaDoPagamento2512': texto,
+    '@/components/growth/FilmPlanComparison0101': { __esModule: true, default: p => React.createElement('div', { 'data-comparison': p.videoId, 'data-order': p.intentId }) },
   })
   return { html: renderToStaticMarkup(React.createElement(m.default)), cartoes }
 }
 async function estadoDoServidor(f, { dono = DONO, status = 'awaiting_payment', duration = 15.4, conta = { plan: 'free', has_paid: false }, quebra = false } = {}) {
   const pedidos = []
-  const banco = { from: (tabela) => { const p = { tabela, eq: {} }; pedidos.push(p); const q = { select: (c) => { p.select = c; return q }, eq: (k, v) => { p.eq[k] = v; return q }, maybeSingle: async () => { if (quebra) throw new Error('banco'); return { data: tabela === 'profiles' ? conta : duration === null ? null : { duration } } } }; return q } }
+  const banco = { from: (tabela) => { const p = { tabela, eq: {} }; pedidos.push(p); const q = { select: (c) => { p.select = c; return q }, eq: (k, v) => { p.eq[k] = v; return q }, maybeSingle: async () => { if (quebra) throw new Error('banco'); return { data: tabela === 'profiles' ? conta : duration === null ? null : { duration, title: 'Lamp', thumbnail_url: null, video_url: 'https://x.supabase.co/f.mp4' } } } }; return q } }
   const m = modulo(f(ESTADO), {
     'next/server': { NextResponse: { json: (corpo, r) => ({ corpo, status: r?.status ?? 200, headers: r?.headers }) } },
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: dono ? { id: dono } : null }, error: null }) } }) },
@@ -60,24 +61,33 @@ async function cartao(f, props) {
 
 async function suite(troca = {}) {
   const f = (x) => troca[x] ?? lf(x), base = { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME, sourceVideoUrl: 'https://x.supabase.co/f.mp4', actor: DONO, sourceSeconds: 15.4 }
-  // 1. a volta mostra a mesma oferta, do mesmo filme, com o preço do primeiro mês desta conta; o filme grátis segue à mão, sem disputar o botão
+  // Cancellation shows the film and one comparison. A bare order keeps the original card.
   let r = pagina(f, { estado: base })
+  assert.equal(r.cartoes.length, 0)
+  assert.match(r.html, /<video[^>]+src="https:\/\/x.supabase.co\/f.mp4"/)
+  assert.ok(r.html.includes('data-comparison="' + FILME + '" data-order="' + PEDIDO + '"'))
+  assert.doesNotMatch(r.html, /film-volta-planos|Continue with/)
+  r = pagina(f, { estado: base, busca: 'intent=' + PEDIDO })
   assert.equal(r.cartoes.length, 1); assert.deepEqual(r.cartoes[0], { videoId: FILME, actor: DONO, umaOferta: true, freeFilmSeconds: 15.4, depoisDoPagamento: true })
   assert.match(r.html, /<h1[^>]*>Your story is saved\.<\/h1>/); assert.ok(r.html.indexOf('data-cartao') < r.html.indexOf('Only want this one film?')); assert.ok(r.html.indexOf('Only want this one film?') < r.html.indexOf('Download my free film'))
   assert.doesNotMatch(r.html, /Your film is saved|<video|Continue with/); assert.match(r.html, /href="\/library"/); assert.match(r.html, /mailto:support@usekineo\.com/)
   assert.ok(r.html.includes('href="/pricing?from=post_film&amp;intent_campaign=film15_after_payment&amp;billing=monthly&amp;film_complete=' + PEDIDO + '#plans"'))
   assert.match(r.html, /data-kineo="film-volta-planos"[^>]*>View plans<\/a>/)
-  assert.match(pagina(f, { estado: base, lingua: 'de' }).html, /lang="de" dir="ltr"[\s\S]*Deine Geschichte ist gespeichert/); assert.match(pagina(f, { estado: base, lingua: 'ar' }).html, /lang="ar" dir="rtl"/)
+  assert.match(pagina(f, { estado: base, lingua: 'de', busca: 'intent=' + PEDIDO }).html, /lang="de" dir="ltr"[\s\S]*Deine Geschichte ist gespeichert/); assert.match(pagina(f, { estado: base, lingua: 'ar' }).html, /lang="ar" dir="rtl"/)
   // 2. sem a conta, sem o filme, no teste antigo do Creator ou fora da volta: a tela de antes, inteira
   for (const [estado, busca] of [[{ ...base, actor: undefined }], [{ ...base, sourceVideoId: undefined }], [base, `intent=${PEDIDO}&cancelled=1&offer=${puro('lib/growth/filmComplete.ts').FILM_READY_CREATOR_VERSION}`]]) { r = pagina(f, { estado, busca }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Your film is saved/); assert.match(r.html, /Continue with/) }
   r = pagina(f, { estado: base, busca: `intent=${PEDIDO}` }); assert.equal(r.cartoes.length, 1); assert.doesNotMatch(r.html, /Confirming your payment/)
   r = pagina(f, { estado: base, busca: `intent=${PEDIDO}&session_id=cs_test_fixture` }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Your film is saved/); assert.doesNotMatch(r.html, /Confirming your payment|data-volta|Continue with/)
   for (const state of ['processing', 'completed', 'failed', 'starting', 'waiting_entitlement']) { r = pagina(f, { estado: { ...base, state, videoUrl: 'https://x.supabase.co/g.mp4' } }); assert.equal(r.cartoes.length, 0, state); assert.doesNotMatch(r.html, /data-volta/, state) }
   // 3. o servidor só diz à própria pessoa quem ela é e quanto dura o filme dela, e só antes de pagar
-  let s = await estadoDoServidor(f); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME, actor: DONO, sourceSeconds: 15.4 }); assert.deepEqual(s.pedidos, [{ tabela: 'videos', eq: { id: FILME, user_id: DONO }, select: 'duration' }, { tabela: 'profiles', eq: { id: DONO }, select: 'plan, has_paid' }])
+  let s = await estadoDoServidor(f); assert.deepEqual(s.corpo, { ...base, sourceTitle: 'Lamp', sourcePoster: null }); assert.deepEqual(s.pedidos, [{ tabela: 'videos', eq: { status: 'completed', id: FILME, user_id: DONO }, select: 'duration, title, thumbnail_url, video_url' }, { tabela: 'profiles', eq: { id: DONO }, select: 'plan, has_paid' }])
   // quem já paga (ou cuja conta não se leu) nunca vê o convite a pagar de novo: a tela de antes
   for (const conta of [{ plan: 'starter', has_paid: true }, { plan: 'free', has_paid: true }, { plan: 'pro', has_paid: false }, { plan: null, has_paid: null }, null]) { s = await estadoDoServidor(f, { conta }); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME }, JSON.stringify(conta)) }
-  assert.equal((await estadoDoServidor(f, { duration: null })).corpo.sourceSeconds, null); assert.equal((await estadoDoServidor(f, { duration: 0 })).corpo.sourceSeconds, null)
+  const deleted = await estadoDoServidor(f, { duration: null })
+  assert.equal(deleted.status, 404)
+  assert.deepEqual(deleted.corpo, { state: 'unavailable' })
+  assert.doesNotMatch(pagina(f, { estado: { ...deleted.corpo, intentId: PEDIDO } }).html, /data-comparison|data-cartao|<video|Continue with/)
+  assert.equal((await estadoDoServidor(f, { duration: 0 })).corpo.sourceSeconds, null)
   for (const status of ['processing', 'completed', 'failed']) { s = await estadoDoServidor(f, { status }); assert.deepEqual(s.corpo, { state: status, intentId: PEDIDO, sourceVideoId: FILME }); assert.equal(s.pedidos.length, 0) }
   assert.equal((await estadoDoServidor(f, { dono: '44444444-4444-4444-8444-444444444444' })).status, 404); assert.equal((await estadoDoServidor(f, { dono: null })).status, 401); assert.equal((await estadoDoServidor(f, { quebra: true })).status, 503)
   // 4. os dois eventos dizem que a oferta foi vista depois do pagamento; nas outras telas nada muda; o botão abre o mesmo caminho de compra
@@ -93,6 +103,9 @@ async function suite(troca = {}) {
 await suite()
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 const MUTANTES = [
+  muda(PAGINA, 'src={sourceUrl} />', 'src="/another" />'),
+  muda(PAGINA, 'key={oferta.intentId} {...oferta}', 'key={oferta.intentId} {...oferta} videoId="another"'),
+  muda(ESTADO, "if (!film || typeof film.video_url", "if (!film) return reply(status)\n    if (typeof film.video_url"),
   muda(PAGINA, 'const oferta = saved && !resumeExperiment &&', 'const oferta = false && saved && !resumeExperiment &&'),
   muda(PAGINA, 'const oferta = saved && !resumeExperiment &&', 'const oferta = saved &&'),
   muda(PAGINA, 'const oferta = saved && !resumeExperiment &&', 'const oferta = cancelled && !resumeExperiment &&'),

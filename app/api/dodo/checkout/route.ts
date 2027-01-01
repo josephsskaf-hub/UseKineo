@@ -138,6 +138,20 @@ function backToPlans(origin: string, message = 'Could not start the payment. Ple
   return NextResponse.redirect(`${origin}/pricing?checkout_error=${encodeURIComponent(message)}`)
 }
 
+async function paypalConflict(profile: { paypal_subscription_id: string | null; plan_expires_at: string | null }, isGet: boolean) {
+  const id = profile.paypal_subscription_id
+  if (!id) return null
+
+  // Cancellation leaves the PayPal link in place through the paid period.
+  if (!(Date.parse(profile.plan_expires_at ?? '') > Date.now())) {
+    const { paypalFetch } = await import('@/lib/paypal')
+    const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id)).catch(() => null)
+    if (sub?.id === id && (sub.status === 'CANCELLED' || sub.status === 'EXPIRED')) return null
+  }
+  const error = 'Check your PayPal subscription in Account before starting another plan.'
+  return isGet ? new NextResponse(error, { status: 409 }) : NextResponse.json({ error }, { status: 409 })
+}
+
 async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
   const selection = isGet
     ? { tier: req.nextUrl.searchParams.get('tier'), pack: req.nextUrl.searchParams.get('pack') }
@@ -222,6 +236,12 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
     return isGet
       ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`)
       : NextResponse.json({ error: APPLE_ALREADY_SUBSCRIBED }, { status: 409 })
+  }
+  if (tier) {
+    const { data, error } = await supabase.from('profiles').select('paypal_subscription_id, plan_expires_at').eq('id', user.id).maybeSingle()
+    if (error || !data) return NextResponse.json({ error: CONTA_SEM_LEITURA }, { status: 503 })
+    const conflict = await paypalConflict(data, isGet)
+    if (conflict) return conflict
   }
   // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja no metadata, por escrito; o webhook concede por ela. Quem já assina compra pela da conta, que
   // é a que a tela mostrou; os outros, por `cr`, a conta que a página mostrou. Sem essa prova, ou sem ler a conta, nada é cobrado. O pacote avulso não muda com a conta.
@@ -361,12 +381,14 @@ async function handleIndia0912(req: NextRequest): Promise<NextResponse> {
   if (await hasLiveAppleSubscription(user.id)) return NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`, 303)
 
   // O país do cadastro: lido do banco, nunca da tela. Erro de leitura fecha (não abre o preço indiano às cegas).
-  const { data: profile, error: profileError } = await supabase.from('profiles').select('signup_country').eq('id', user.id).maybeSingle()
-  if (profileError) return refuse('profile_unreadable', user.id, null)
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('signup_country, paypal_subscription_id, plan_expires_at').eq('id', user.id).maybeSingle()
+  if (profileError || !profile) return refuse('profile_unreadable', user.id, null)
   const signupCountry = typeof profile?.signup_country === 'string' && profile.signup_country.trim() ? profile.signup_country.trim().toUpperCase() : null
   const eligible = indiaPriceEligibility({ ipCountry, signupCountry })
   if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)
 
+  const conflict = await paypalConflict(profile, true)
+  if (conflict) return conflict
   const credits = indiaSkuCredits(sku)
   const priceInrMinor = indiaSkuPriceInrMinor(sku)
   try {

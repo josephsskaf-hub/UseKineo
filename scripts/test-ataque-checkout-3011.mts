@@ -94,6 +94,7 @@ function carrega(arquivo: string, m: ReturnType<typeof motor>, c: Cenario, event
   const Convite = (p: { superficie: string; aoDecidir?: (ok: boolean) => void }) => { p.aoDecidir?.(c.conviteOk !== false); return realReact.createElement('aside', { 'data-convite-stub': p.superficie }) }
   const stubs = {
     react: m.React,
+    '@/components/Maestro2912': { useMensagem: (_type: string, active: boolean) => active },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getSession: async () => ({
       data: { session: c.cookie ? { user: { id: 'conta-ficticia' } } : null }, error: null,
     }) } }) },
@@ -182,7 +183,9 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
     // KINEO-CONVERSAO-A-0112 [dono 01/12 ~19:28 "A: conversão primeiro"]: a home ERA "fora das telas de retorno" — e é para onde
     // mais gente volta com checkout aberto (9 pessoas em 30 dias). Agora pergunta; login e telas de leitura continuam fora.
     ['R: volta à home com checkout aberto', { pathname: '/', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
-    ['R: volta ao /film-complete com checkout aberto', { pathname: '/film-complete', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, true],
+    ['R: no próprio filme, sem pergunta', { pathname: '/film-complete', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: na comparação do filme, sem pergunta', { pathname: '/pricing', busca: '?film_complete=order', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
+    ['R: pedido do filme, sem pergunta em outra tela', { pathname: '/library', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': { ...RESUME, filmComplete: { id: 'order' } } } }, false],
     ['R: no login, nada', { pathname: '/login', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
     ['R: no filme público (/v), nada', { pathname: '/v/abc', cookie: COOKIE, respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
     ['R: visitante sem cookie e sem marca de compra, nada', { pathname: '/pricing', cookie: '', respostas: { '/api/stripe/checkout/resume': RESUME } }, false],
@@ -359,7 +362,7 @@ async function regras(fontes: Record<string, string> = {}): Promise<string[]> {
   ok(/<PerguntaSaidaCheckout origem="volta" tier=\{tier\} billing=\{billing\} onMotivo=/.test(cancel) && /cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout origem="volta"/.test(cancel), 'T: tela de volta com a pergunta nos dois modos (compra e filme incluído)')
   ok(!/data-checkout-cancel-reason=/.test(cancel), 'T: os chips antigos (0 respostas) saíram')
   ok(cancel.includes("cancelledPrimary === 'checkout' ? <PerguntaSaidaCheckout origem=\"volta\""), 'T: a pergunta do modo compra só monta depois de a tela decidir (nada de "viu" escondido em checking)')
-  ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" />'), 'T: o layout monta a pergunta de retorno (depois do trecho fixado pelos guardiões de retomada)')
+  ok(layout.includes('<SiteClient ') && /<CheckoutResumeBanner \/>\s*<AutopilotPilotResumeBanner \/>\s*<CheckoutStalledCta \/>\s*<PerguntaSaidaCheckout origem="retorno" \/>/.test(fonte('components/SiteClient.tsx')), 'T: o layout monta a pergunta de retorno depois dos avisos')
   // o cartão de retorno some sozinho depois da resposta e não repete o convite que a página já mostra (defeito visto na foto de 390 px)
   const pergunta = fonte(PERGUNTA)
   ok(pergunta.includes('const t = setTimeout(() => setFechado(true), FECHA_SOZINHO_MS)') && /if \(!enviado \|\| conviteNoCartao\) return/.test(pergunta), 'T: depois da resposta o cartão some sozinho')
@@ -477,6 +480,8 @@ const mutantes: [string, Record<string, string>][] = [
   ['tela de volta perde a pergunta no modo filme incluído', muda('app/checkout/cancelled/page.tsx', "{cancelledPrimary === 'first_delivery' && <PerguntaSaidaCheckout", "{false && <PerguntaSaidaCheckout")],
   // KINEO-CONVERSAO-A-0112
   ['home volta a ficar sem pergunta', muda('lib/growth/checkoutSaida3011.ts', 'const TELAS_SEM_PERGUNTA = [\n', "const TELAS_SEM_PERGUNTA = ['/', '/film-complete',\n")],
+  ['pergunta acima da comparação', muda(PERGUNTA, ".has('film_complete')", ".has('missing_order')")],
+  ['pergunta sobre o filme em outra tela', muda(PERGUNTA, ' || o?.filmComplete', '')],
   ['pergunta consulta a rota como o banner (cala com o x e com o filme grátis)', muda(PERGUNTA, 'fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`', "fetch('/api/stripe/checkout/resume'")],
   ['visitante sem conta ignora a marca do clique de compra', muda(PERGUNTA, '      if (!aberto) return\n', '      return\n')],
   ['pergunta "o que faltou?" quando o checkout nem abriu', muda(PERGUNTA, "new URLSearchParams(window.location.search).has('checkout_error')", "new URLSearchParams(window.location.search).has('nunca_existe')")],

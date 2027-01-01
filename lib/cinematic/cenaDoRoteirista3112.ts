@@ -4,6 +4,8 @@ import { openaiDireto2512 } from '../openaiDireto2512'
 import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
 import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS, MOLDE_DO_FIM_SEM_CAMERA_2712 } from './cenaKling4'
+import { textSafetySuffix } from './sceneStyle'
+import { fraseUnicaDeSuperficie } from './superficieSemTexto'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
 export const CENA_DO_ROTEIRISTA_3112: 'off' | 'casa' | 'public' = 'public'
@@ -126,22 +128,29 @@ export function abrirPlano0101(texto: string) {
   return planoAberto0101 + ' ' + texto.replace('subject framed in the upper two-thirds with the lower third clear for captions, ', '')
 }
 
+// Loja, rua, livro: a proteção contra letras na imagem é dita uma vez, no cabeçalho, e não em cada plano.
+const SUPERFICIE_COM_ESCRITA = 'any writing on it is intentionally'
+export const LETREIRO_0101 = 'Any writing on signs, books, labels or packages stays small and out of focus.'
+
 // Omni e Vidu compartilham os tempos e as referências da reserva, sem o teto por plano.
-// A limpeza de nomes precede a conferência de presença e identidade do motor.
-export function cenasInteiras0101(prompt: string, cena: Cena, limpar: (p: string) => string) {
+// A limpeza de nomes precede a conferência de presença e identidade do motor. Pista sem texto: o plano fica como está.
+export function cenasInteiras0101(prompt: string, cena: Omit<Cena, 'pistas'> & { pistas: readonly (string | null)[] }, limpar: (p: string) => string) {
   const [cabeca, ...linhas] = prompt.split('\n')
   if (linhas.length !== 3 || cena.pistas.length !== 3) return prompt
   const foto = cabeca.includes('The provided image is the first frame')
   const planos = linhas.map((linha, i) => {
     const prefixo = /^\d+-\d+ s \(shot \d+, hard cut\): (?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?/.exec(linha)
     if (!prefixo) return linha
-    const pista = cena.pistas[i].replace(/\s+/gu, ' ').replace(/\.$/, '')
+    const pista = cena.pistas[i]?.replace(/\s+/gu, ' ').replace(/\.$/, '')
+    if (!pista) return linha
     const inteira = limpar(foto && cena.fotoManda ? cena.fotoManda(pista) : pista)
-    if (linha.includes(inteira) && !linha.includes('any writing on it is intentionally')) return linha
-    const vinculo = linha.match(/ Keep the (?:face and outfit|exact character design) of [^.\n]+\./)?.[0] ?? ''
+    if (linha.includes(inteira) && !linha.includes(SUPERFICIE_COM_ESCRITA)) return linha
+    const vinculo = linha.match(/ Keep the (?:face and outfit|exact character design) of [^.\n]+\./g)?.join('') ?? ''
     return prefixo[0] + inteira + '.' + vinculo
   })
-  return [cabeca, ...planos].join('\n')
+  // A reserva curta pode já ter perdido a proteção: quem diz se há escrita é a pista.
+  const comEscrita = !cabeca.includes(LETREIRO_0101) && cena.pistas.some(p => !!p && !!(textSafetySuffix(p) || fraseUnicaDeSuperficie(p)))
+  return [comEscrita ? cabeca + ' ' + LETREIRO_0101 : cabeca, ...planos].join('\n')
 }
 
 export type Tomada0101 = 'uma' | 'desligada' | 'formato' | 'intervalo' | 'acao_vazia' | 'duracao'
@@ -162,7 +171,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
   const inicio = [
     '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ONE single continuous shot, with no cuts at all.',
     ref, lugar, 'There is only ONE ' + figura + ' in the film. Keep the same appearance, proportions, outfit and style.',
-    AUDIO_TOMADA_3112,
+    AUDIO_TOMADA_3112, cabeca.includes(LETREIRO_0101) ? LETREIRO_0101 : '',
     'Follow the story literally. Keep absent characters off screen until they arrive.',
     'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
     'The camera never cuts and never jumps: it ' + (emPe
@@ -190,6 +199,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
     if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+      .replace(new RegExp(' ?Identity: (' + FRASE_3112 + '+)\\.$'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return fimDaTomada('acao_vazia')
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }

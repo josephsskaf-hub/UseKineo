@@ -4,6 +4,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pessoa, tela, GERADOR, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
 
 const userId = 'u1', generationId = 'historia-teste', renderId = 'montagem'
+const { FILM_COMPLETE_TARGET_SECONDS } = createOfflineLoader()('lib/growth/filmComplete.ts')
 const id = '11111111-2222-4333-8444-555555555555', url = '/ilha.mp4'
 const row = { id, created_at:new Date().toISOString(), user_id: userId, render_id: renderId, status: 'completed', video_url: url, quality_mode: 'cinematic_ai', duration: 15 }
 const free = { credits: 0, plan: 'free', hasPaid: false, isStarter: false, isCreator: false, isStudio: false,
@@ -116,7 +117,7 @@ async function visit({ mode='server', patch={}, account=free, mutant=false, swit
     }
     assert.equal(cards().length,Number(expect), mode+' offer '+JSON.stringify(patch)+' '+JSON.stringify(window.evidence))
     assert.equal(exact, ['direct','notice'].includes(mode) ? 0 : 1,mode+' exact reads')
-    assert.equal(t.de('/api/film-complete/preview').length,Number(expect && video.duration <= 20),mode+' continuation')
+    assert.equal(t.de('/api/film-complete/preview').length,Number(expect && Math.round(video.duration) < FILM_COMPLETE_TARGET_SECONDS),mode+' continuation')
     if (switchUser) {
       t.aba.m('@/components/AccountActorContext').useAccountActor = () => 'other'
       window.redraw()

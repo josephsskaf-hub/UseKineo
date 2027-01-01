@@ -35,14 +35,14 @@ export async function GET(req: NextRequest) {
 
   const screen = req.nextUrl.searchParams.has('screen')
   if ((req.headers?.get('next-router-prefetch') || /prefetch|prerender/i.test(req.headers?.get('sec-purpose') ?? req.headers?.get('purpose') ?? ''))) return new NextResponse(null, { status: 204 })
+  if (req.nextUrl.searchParams.getAll('billing').some(value => value !== 'monthly')) {
+    return redirectError('PayPal is available for monthly plans only. Choose a monthly plan or pay by card.')
+  }
   const intent = resolvePaypalCheckoutIntent(req.nextUrl.searchParams)
   if (!intent) return redirectError('Invalid plan.')
   if (intent.kind === 'pack' && !FILM_PASS_LIVE) return NextResponse.redirect(`${appUrl()}/pricing?from=no_one_time`) // KINEO-PRECO-MERCADO-0411 — link velho cai nos planos, nunca numa cobrança
 
   const legacy = !screen && req.nextUrl.searchParams.get('from') !== 'card_recovery'
-  if (!legacy && intent.kind === 'subscription' && intent.billing !== 'monthly') {
-    return NextResponse.redirect(appUrl() + '/pricing')
-  }
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
@@ -71,7 +71,8 @@ export async function GET(req: NextRequest) {
     const api = await import('@/lib/payments/paypalScreen0101')
     const accountRef = paypalCustomId(user.id, regraDoCredito)
     if (legacy) {
-      if (!await api.paypalAudience(req, admin, user)) return NextResponse.redirect(appUrl() + '/pricing')
+      const audience = await api.paypalAudience(req, admin, user)
+      if (!audience || audience.internalUsd || audience.stripeAtCheckout) return NextResponse.redirect(appUrl() + '/pricing')
       const planId = await ensurePlan(admin, tier, billing)
 
       const sub = await paypalFetch('/v1/billing/subscriptions', {
@@ -85,7 +86,7 @@ export async function GET(req: NextRequest) {
             shipping_preference: 'NO_SHIPPING',
             user_action: 'SUBSCRIBE_NOW',
             return_url: `${appUrl()}/api/paypal/return?flow=sub&tier=${tier}&billing=${billing}`,
-            cancel_url: `${appUrl()}/checkout/cancelled`,
+            cancel_url: appUrl() + '/pricing?paypal=cancelled',
           },
         }),
       })
