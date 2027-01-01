@@ -48,7 +48,7 @@ const REGRAS = {
       const q = new URL(pedidos.abreConversa(pedidos.frase(p, a), a)).searchParams.get('q')
       assert.ok(q.startsWith(pedidos.frase(p, a)))
       if (a === 'claude') assert.match(q, /credits it costs before you start/)
-      else assert.match(q, /show me the narration before you save it/)
+      else assert.match(q, /^Make a \d+-second film about .*Use AI Video Generator by Kineo and show me the review before you start\./)
     }
     assert.ok(texto(html).replace(/ (?=\d+-second)|(?<=-second) /g, ' ').includes('film about how an ocean liner hides a whole city'))
   },
@@ -61,9 +61,9 @@ const REGRAS = {
     for (const s of [15, 30, 60]) assert.match(html, new RegExp(`${s}-second film</dt><dd><small>from</small> <b>${menor(s)}</b>`))
     for (const r of pedidos.ROTINAS) assert.ok(html.replace(/<!-- -->/g, '').includes(`From ${r.vezes * menor(r.segundos)} credits a week`), r.id)
   },
-  'não promete filme dentro da conversa nem publicação': ({ html }) => {
+  'distingue reprodução no ChatGPT e link no Claude sem publicação': ({ html }) => {
     const t = texto(html)
-    assert.ok(t.includes('It does not play inside the chat.') && t.includes('Posting stays with you.') && t.includes('Claude waits for your yes before each film'))
+    assert.ok(t.includes('Play the film in supported ChatGPT conversations. Claude gives you a link.') && t.includes('Posting stays with you.') && t.includes('Claude waits for your yes before each film'))
     assert.doesNotMatch(t, /plays? (right )?(in|inside) (the|your) chat(?!\.)|posts? (it )?(automatically|for you)|auto-?post|publishes? (it )?for you/i)
   },
   'nenhum motor fora de oferta, nenhum português, nada do Tico': ({ html }) => {
@@ -109,7 +109,7 @@ const DEFEITOS = [
   ['a frase do cartão é o começo do que vai para o assistente', troca(PEDIDOS, ', and tell me the credits it costs before you start', '')],
   ['as durações pedidas existem no conector', troca(PEDIDOS, "id: 'navio', segundos: 60", "id: 'navio', segundos: 45")],
   ['o custo mostrado é o menor do catálogo, e a semana é a conta certa', troca(PAGINA, 'creditos: custo(s)', 'creditos: 12')],
-  ['não promete filme dentro da conversa nem publicação', troca(PAGINA, 'It does not play inside the chat.', 'It plays inside the chat too.')],
+  ['distingue reprodução no ChatGPT e link no Claude sem publicação', troca(PAGINA, 'Play the film in supported ChatGPT conversations. Claude gives you a link.', 'It does not play inside the chat.')],
   ['nenhum motor fora de oferta, nenhum português, nada do Tico', troca(PAGINA, 'semMotorAposentado(t.description)', 't.description')],
   ['mídia só de home-zero, e os arquivos existem', troca(PEDIDOS, "filme: 'estacao'", "filme: 'estacao-que-nao-existe'")],
 ]
