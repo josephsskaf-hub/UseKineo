@@ -96,6 +96,7 @@ import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
 import { portaPlanCheckout, portaPlanNotice } from '@/lib/growth/portaCheckout2912'
+import { filmPlanCopy } from '@/lib/growth/filmPlanCopy0101'
 import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA-2026-10-09
 // KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — o cartão que mostra o que o plano compra (imagens, clipes por motor, filmes).
@@ -436,11 +437,12 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+export default function PricingClient({ donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme, sourceFilmId }: {
   donoInicial?: string
   envio?: { campanha: string | null; promo: string | null; tentativa: string }
   purchaseEntry?: 'starter' | 'basic'
   pedidoDoFilme?: string
+  sourceFilmId?: string
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
@@ -463,6 +465,19 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   const textoZero = useTextoZero()
   const interfaceLanguage = useInterfaceLanguage()
   const menuLanguage = useInterfaceLanguage('avisos')
+  const seenFilm = useRef<string | null>(null)
+  useEffect(() => {
+    if (!sourceFilmId || seenFilm.current === sourceFilmId) return
+    seenFilm.current = sourceFilmId
+    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (nav?.type === 'reload' || nav?.type === 'back_forward') return
+    let from = ''
+    try {
+      const previous = new URL(document.referrer)
+      if (previous.origin === location.origin) from = previous.pathname
+    } catch { /* Referrer withheld. */ }
+    void trackEvent('film15_plans_viewed', { door: true, source_video_id: sourceFilmId, video_id: sourceFilmId, photo_count: 0, source_screen: from })
+  }, [sourceFilmId])
   const naLingua = useNaLingua()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
@@ -2270,7 +2285,11 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
       }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
   </>
   const compraGuardada = pedidoDoFilme
-    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{portaPlanNotice(menuLanguage)}</p>
+    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>
+        {sourceFilmId && <a href={`/studio/film-ready?v=${encodeURIComponent(sourceFilmId)}`}
+          style={{ display: 'block', padding: '12px', fontWeight: 750, textDecoration: 'underline' }}>{filmPlanCopy(menuLanguage).back}</a>}
+        {portaPlanNotice(menuLanguage)}
+      </p>
     : !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
     ? <PricingSavedCheckout film={deliveredFilm} /> : null
   const provaDaJornada = signedIn === true && (watchPricing || audience === 'individual')

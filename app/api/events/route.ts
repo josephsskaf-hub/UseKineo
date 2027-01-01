@@ -685,6 +685,7 @@ export async function POST(req: NextRequest) {
     }
     const fullOfferClick = name === 'film15_full_offer_clicked'
     const doorEvent = name === 'film15_door_viewed' || name === 'film15_door_pay_clicked' || name === 'film15_door_closed'
+      || name === 'film15_plans_viewed' || (name === 'checkout_cancelled' && metadata.door === true)
     if ((fullOfferClick || doorEvent) && offerMeasurementBlocked()) {
       return NextResponse.json({ ok: true, stored: false })
     }
@@ -833,11 +834,15 @@ export async function POST(req: NextRequest) {
       const owner = await admin.from('videos').select('id').eq('id', film).eq('user_id', userId).maybeSingle()
       if (owner.error || owner.data?.id !== film) return ignore()
       const { FILM_COMPLETE_VERSION, FILM_COMPLETE_TARGET_SECONDS, filmReadyOfferMetadata } = await import('@/lib/growth/filmComplete')
+      const { filmScreen } = await import('@/lib/growth/filmReturn0101')
       // Closed fields only. Never keep a story, title, photo URL or query string.
       row.metadata = {
         source_video_id: film, video_id: film, surface: 'film_ready', door: true, is_bot: false,
         version: FILM_COMPLETE_VERSION, target_seconds: FILM_COMPLETE_TARGET_SECONDS, ...filmReadyOfferMetadata(),
         after_checkout: metadata.after_checkout === true, first_month: metadata.first_month === true,
+        source_screen: filmScreen((name === 'checkout_cancelled' || name === 'film15_plans_viewed') && metadata.source_screen
+          ? metadata.source_screen : path?.split(/[?#]/)[0] ?? ''),
+        ...(metadata.after_checkout === true && ['starter', 'basic'].includes(metadata.offer_tier) ? { offer_tier: metadata.offer_tier } : {}),
         photos_ready: photo_count === 3, photo_count,
         ...(Number.isFinite(seconds) && seconds >= 0 ? { seconds } : {}),
         ...(name === 'film15_full_offer_clicked' ? { direct: false } : {}),

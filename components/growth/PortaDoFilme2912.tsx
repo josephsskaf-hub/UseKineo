@@ -12,7 +12,8 @@ import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
 import { filmSaveError } from '@/lib/growth/filmSaveError'
 import { portaCheckoutHref, portaFilmTitle } from '@/lib/growth/portaCheckout2912'
 import { portaCopy } from '@/lib/growth/portaCopy2912'
-import { portaOferta, portaTime } from '@/lib/growth/portaOferta2912'
+import { filmPlanCopy } from '@/lib/growth/filmPlanCopy0101'
+import { monthlyFilms, nextMonthlyDate, portaOferta, portaTime } from '@/lib/growth/portaOferta2912'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import type { EstadoDaContinuacao } from './ContinuacaoDoFilme'
 import type { useSameFilmQuote } from './useSameFilmQuote'
@@ -30,6 +31,8 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   const he = language === 'he'
   const rtl = interfaceLanguageIsRtl(language)
   const t = portaCopy(language)
+  const plan = filmPlanCopy(language)
+  const [short, long] = monthlyFilms('starter', regra)
   const labels = { ...sameFilmCopy(language, quote.region, quote.currency, 0, regra), ...t }
   const pictures = usePortaFotos(videoId, texto.state === 'ready')
   const { cover, photos, loaded, count } = pictures
@@ -42,6 +45,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
   // The ending only begins here, as on the waiting screen. How it closes is for the film.
   const lines = texto.scenes.map((line, i) => i === texto.scenes.length - 1 ? comecoDoFinal3112(line) : line)
   const confirmed = quote.confirmed && !!quote.currency
+  const renewalDate = confirmed && nextMonthlyDate(quote.nowMs, language)
   const discounted = confirmed && quote.remaining() > 0
   const price = portaOferta(quote.currency ?? 'usd', quote.region, discounted ? quote.percentOff : 0, regra)
   const isolate = (money: string) => rtl ? '\u2066' + money + '\u2069' : money
@@ -171,6 +175,11 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <p className="pf-film">{t.film}</p>
               {price.extra && <p>{t.extra}</p>}
               <div className="pf-terms" aria-live="polite">{!terms && <bdi>{labels.plan}</bdi>}{billing}</div>
+              {renewalDate && <p className="pf-date">{plan.renews} <bdi>{renewalDate}</bdi></p>}
+              <div className="pf-capacity">
+                <span>{plan.capacity}</span>
+                <strong><bdi dir="ltr">{short}</bdi> {plan.or} <bdi dir="ltr">{long}</bdi></strong>
+              </div>
               <p className="pf-keep">{t.keep}</p>
               <p className="pf-refund">{t.refund}</p>
             </div>
@@ -179,7 +188,7 @@ export default function PortaDoFilme({ videoId, seconds, texto, quote, regra, af
               <button type="button" className="pf-pay" disabled={paying} aria-busy={paying} onClick={pay}>
                 {paying ? (he ? 'פתיחת התשלום…' : labels.pending) : `${t.pay} · ${today}`}
               </button>
-              <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{labels.plans}</a>
+              <a href={portaCheckoutHref(videoId, language, true)} onClick={stopCheckout}>{plan.compare}</a>
             </div>
           </footer>
         </div>

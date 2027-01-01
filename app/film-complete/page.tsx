@@ -12,13 +12,16 @@ import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import FilmPlanComparison from '@/components/growth/FilmPlanComparison0101'
+import { portaFilmTitle } from '@/lib/growth/portaCheckout2912'
+import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { useMetadeDeJaneiro } from '@/components/pricing/usePrimeiroMes'
 import '@/components/growth/continuacao.css'
 import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 
 type State = 'awaiting_payment' | 'waiting_entitlement' | 'starting' | 'processing' | 'completed' | 'failed' | 'unavailable'
-type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
+type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; sourceTitle?: string; sourcePoster?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
 const STATES = new Set<State>(['awaiting_payment', 'waiting_entitlement', 'starting', 'processing', 'completed', 'failed', 'unavailable'])
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
@@ -45,7 +48,7 @@ function FilmCompleteContent() {
   // link (e.g. retrying a failed read) has no evidence of an attempted payment.
   const session = params.get('session_id') ?? ''
   const cancelled = params.get('cancelled') === '1' || !/^cs_[a-zA-Z0-9_]{1,250}$/.test(session)
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const copyLanguage = language === 'pt' || language === 'es' ? language : 'en'
   const copy = COPY[copyLanguage]
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
@@ -149,20 +152,27 @@ function FilmCompleteContent() {
   const body = needsLogin || unavailable ? copy.unavailableBody : saved ? copy.savedBody
     : state === 'completed' ? copy.completedBody : state === 'failed' ? copy.failedBody
       : creating ? copy.creatingBody : currentStatus ? copy.pendingBody : ''
-  // They tapped "make the longer film", saw the payment page and came back. Keep what made them tap (their next scenes, the first month's
-  // price, one button) instead of saying goodbye with the free film. Without the account or the film, the page reads as before.
   const oferta = saved && !resumeExperiment && currentStatus?.sourceVideoId && currentStatus.actor ? { videoId: currentStatus.sourceVideoId, actor: currentStatus.actor, intentId: currentStatus.intentId } : null
-  const volta = voltaCopy(language)
+  const compare = params.get('cancelled') === '1' && !!sourceUrl
+  const volta = voltaCopy(language === 'he' ? 'en' : language)
   const rtl = interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   const buttonStyle = { display: 'block', width: '100%', padding: '13px 16px', borderRadius: 12, lineHeight: 1.45, textAlign: 'center' as const, fontSize: 15, fontWeight: 800, textDecoration: 'none', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', boxSizing: 'border-box' as const }
   const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : { session_id: session }) }).toString()}`
 
+  if (saved && nativeFilmApp()) return <main><a href="/library">{copy.films}</a></main>
   if (oferta) return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '28px 16px 48px', display: 'flex', justifyContent: 'center' }}>
     <section lang={language} dir={rtl} data-kineo="film15-full-result" data-volta="oferta" style={{ width: '100%', maxWidth: 560, boxSizing: 'border-box' }}>
+      {compare && sourceUrl ? <>
+        <h1 className="pf-return-title" dir="auto">{portaFilmTitle(currentStatus?.sourceTitle, language)}</h1>
+        <video className="pf-player" key={oferta.videoId} controls playsInline preload="metadata"
+          poster={safeVideoUrl(currentStatus?.sourcePoster) ?? undefined} src={sourceUrl} />
+        <FilmPlanComparison key={oferta.intentId} {...oferta} language={language} />
+      </> : <>
       <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(1.35rem, 5vw, 1.75rem)', lineHeight: 1.25, textWrap: 'balance' }}>{volta.title}</h1>
       <FilmReadyFullVersionUpsell videoId={oferta.videoId} actor={oferta.actor} umaOferta freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />
+      </>}
       <p data-kineo="film-volta" style={{ margin: '18px 0 0', fontSize: 15, lineHeight: 1.55, color: 'var(--text)' }}>{volta.only}</p>
-      <a href={`/pricing?from=post_film&intent_campaign=film15_after_payment&billing=monthly&film_complete=${oferta.intentId}#plans`} data-kineo="film-volta-planos" style={{ display: 'inline-block', padding: '12px 0 4px', fontSize: 15, fontWeight: 750, color: 'var(--accent)' }}><UiLabel>View plans</UiLabel></a>
+      {!compare && <a href={`/pricing?from=post_film&intent_campaign=film15_after_payment&billing=monthly&film_complete=${oferta.intentId}#plans`} data-kineo="film-volta-planos" style={{ display: 'inline-block', padding: '12px 0 4px', fontSize: 15, fontWeight: 750, color: 'var(--accent)' }}><UiLabel>View plans</UiLabel></a>}
       <nav aria-label={copy.films} style={{ display: 'flex', gap: '12px 22px', flexWrap: 'wrap', marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)', fontSize: 14 }}>
         <a href={sourceUrl ? downloadHref(sourceUrl, 'kineo-free-film.mp4', 'film_complete') : '/library'} download={sourceUrl ? 'kineo-free-film.mp4' : undefined} style={{ color: 'var(--text)', fontWeight: 650 }}>{sourceUrl ? volta.download : <UiLabel>Library</UiLabel>}</a>
         {sourceUrl ? <Link href="/library" style={{ color: 'var(--muted2)' }}><UiLabel>Library</UiLabel></Link> : null}
