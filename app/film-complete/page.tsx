@@ -44,7 +44,8 @@ function FilmCompleteContent() {
   // Only Stripe's success return should wait for its webhook. A bare order
   // link (e.g. retrying a failed read) has no evidence of an attempted payment.
   const session = params.get('session_id') ?? ''
-  const cancelled = params.get('cancelled') === '1' || !/^cs_[a-zA-Z0-9_]{1,250}$/.test(session)
+  const paypal = params.get('provider') === 'paypal'
+  const cancelled = params.get('cancelled') === '1' || !paypal && !/^cs_[a-zA-Z0-9_]{1,250}$/.test(session)
   const language = useInterfaceLanguage()
   const copyLanguage = language === 'pt' || language === 'es' ? language : 'en'
   const copy = COPY[copyLanguage]
@@ -155,7 +156,7 @@ function FilmCompleteContent() {
   const volta = voltaCopy(language)
   const rtl = interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   const buttonStyle = { display: 'block', width: '100%', padding: '13px 16px', borderRadius: 12, lineHeight: 1.45, textAlign: 'center' as const, fontSize: 15, fontWeight: 800, textDecoration: 'none', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', boxSizing: 'border-box' as const }
-  const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : { session_id: session }) }).toString()}`
+  const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : paypal ? { provider: 'paypal' } : { session_id: session }) }).toString()}`
 
   if (oferta) return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '28px 16px 48px', display: 'flex', justifyContent: 'center' }}>
     <section lang={language} dir={rtl} data-kineo="film15-full-result" data-volta="oferta" style={{ width: '100%', maxWidth: 560, boxSizing: 'border-box' }}>

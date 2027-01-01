@@ -4,7 +4,7 @@ export type AffiliatePaymentKind = 'one_time' | 'subscription'
 export interface AffiliateCommissionRecord {
   affiliate_id: string
   referral_id: string | null
-  provider: 'stripe'
+  provider: 'stripe' | 'paypal'
   external_id: string
   type: AffiliateCommissionType
   amount_gross: number

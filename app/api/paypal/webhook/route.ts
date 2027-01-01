@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { paypalAdminClient, verifyPaypalWebhook } from '../../../../lib/paypal'
 import {
-  paymentWasProcessed, markPaymentProcessed, reversePayment, reportPaymentFailure, paymentError,
+  paymentWasProcessed, markPaymentProcessed, readEvent, reversePayment, reportPaymentFailure, paymentError,
   type PaymentDb,
 } from '../../../../lib/payments/alternative'
 import {
-  fulfillPaypalCapture, fulfillPaypalSale, revokePaypalSubscription, paypalReversalTarget,
+  fetchPaypalResource, fulfillPaypalCapture, fulfillPaypalSale, revokePaypalSubscription, paypalReversalTarget,
 } from '../../../../lib/payments/paypal'
 
 export const dynamic = 'force-dynamic'
@@ -41,20 +41,53 @@ export async function POST(req: NextRequest) {
         await reversePayment(db, 'paypal', `capture:${resource.id}`, eventId)
         break
       case 'PAYMENT.SALE.REFUNDED':
-        await reversePayment(db, 'paypal', `sale:${paypalReversalTarget(resource, 'sale')}`, eventId)
+        await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${paypalReversalTarget(resource, 'sale')}`, eventId)
         break
       case 'PAYMENT.SALE.REVERSED':
         if (!resource.id) throw paymentError('paypal_sale_id_missing')
-        await reversePayment(db, 'paypal', `sale:${resource.id}`, eventId)
+        await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${resource.id}`, eventId)
+        break
+      case 'CUSTOMER.DISPUTE.CREATED':
+      case 'CUSTOMER.DISPUTE.RESOLVED': {
+        const transactions = resource.disputed_transactions
+        if (!Array.isArray(transactions) || !transactions.length) throw paymentError('paypal_dispute_transaction_missing')
+        const { reviewSale } = await import('../../../../lib/payments/paypalSubscription0101')
+        for (const row of transactions) {
+          if (!row.seller_transaction_id) throw paymentError('paypal_dispute_transaction_missing')
+          await reviewSale(db, 'sale:' + row.seller_transaction_id, eventId,
+            event.event_type === 'CUSTOMER.DISPUTE.RESOLVED' ? 'dispute_resolved' : 'dispute_open',
+            { amount: row.gross_amount ?? resource.dispute_amount, outcome: resource.dispute_outcome?.outcome_code })
+        }
+        break
+      }
+      case 'BILLING.SUBSCRIPTION.ACTIVATED': {
+        // Only a settled transaction can identify a sale. Activation never grants access.
+        const id = String(resource.id ?? '')
+        const terms = await readEvent(db, 'paypal', 'terms:' + id)
+        if (!terms?.user_id || terms.metadata.customId !== resource.custom_id) break
+        const link = await db.from('profiles').select('paypal_subscription_id,stripe_subscription_id').eq('id', terms.user_id).single()
+        if (link.error) throw paymentError('paypal_link_lookup')
+        const other = link.data?.stripe_subscription_id || link.data?.paypal_subscription_id
+        if (!other || other === id) break
+        const range = new URLSearchParams({ start_time: resource.create_time, end_time: new Date(Date.now() + 1000).toISOString() })
+        const history = await fetchPaypalResource('/v1/billing/subscriptions/' + encodeURIComponent(id) + '/transactions?' + range)
+        for (const tx of history.transactions ?? []) {
+          if (!tx.id || !['COMPLETED', 'PARTIALLY_REFUNDED'].includes(tx.status)) continue
+          const key = 'sale:' + tx.id
+          await (await import('../../../../lib/payments/paypalConflict0101')).review(db, key, 'two_subscriptions', terms.user_id,
+            { payment_id: key, subscription: id, other, event_id: eventId, amount: tx.amount_with_breakdown?.gross_amount,
+              delivered: !!await readEvent(db, 'paypal', 'success:' + key) })
+        }
+        break
+      }
+      case 'BILLING.SUBSCRIPTION.PAYMENT.FAILED':
+        await (await import('../../../../lib/payments/paypalSubscription0101')).failedPayment(db, String(resource.id ?? ''), eventId)
         break
       case 'BILLING.SUBSCRIPTION.CANCELLED':
       case 'BILLING.SUBSCRIPTION.SUSPENDED':
       case 'BILLING.SUBSCRIPTION.EXPIRED':
         await revokePaypalSubscription(db, String(resource.id ?? ''), eventId)
         break
-      // Activation is not proof of a settled charge. The first verified SALE
-      // activates and grants once, even if it arrives before ACTIVATED.
-      case 'BILLING.SUBSCRIPTION.ACTIVATED':
       default:
         break
     }
