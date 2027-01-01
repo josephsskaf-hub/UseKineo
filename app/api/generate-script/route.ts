@@ -1,3 +1,5 @@
+import { casalLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { iniciarEstilo0101, permitido0101, leiturasInternas0101 } from '@/lib/cinematic/estiloNoTextoServer0101'
 import { emPe0101 } from '@/lib/emPe0101'
 import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
@@ -437,8 +439,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const emailDaConta = user.email
     if (body.como_cliente === true && body.voice_mode !== 'characters' && isDryRunAccount(emailDaConta)) user = { ...user, email: undefined }
     const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
-    const leituraEstilo0101 = typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
-      ? leiturasInternas0101.has(req) ? leiturasInternas0101.get(req) : iniciarEstilo0101(body, user.id, topicOriginal)
+    const casal0101 = typeof decidirRomanceAdulto === 'function' && decidirRomanceAdulto(topicOriginal).ativo
+    const fechado0101 = casal0101 && !casalLigado0101(casa2912)
+    const leituraEstilo0101 = !fechado0101 && typeof permitido0101 === 'function' && permitido0101(body, Number(body.targetSeconds), casa2912) && topicOriginal && topicOriginal.length <= 24000
+      ? leiturasInternas0101.has(req) ? leiturasInternas0101.get(req) : iniciarEstilo0101(body, user.id, topicOriginal, casal0101)
       : null
     const planoEstilo0101 = () => leituraEstilo0101?.plano() ?? {}
     const marcaEstilo0101 = () => leituraEstilo0101 ? { estilo_0101: leituraEstilo0101.fechar().estilo_0101 } : {}
@@ -893,7 +897,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
       !temaModerado.flagged && !temaModerado.wouldBlock?.length
     const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
-    const lerVisual = permitido && pedidoVisual0101(body, alvoSegundos, casa2912) &&
+    const lerVisual = permitido && !(typeof fechado0101 !== 'undefined' && fechado0101) && pedidoVisual0101(body, alvoSegundos, casa2912) &&
       body.revisao_3012 !== 'colado' && String(body.script_mode).toLowerCase() !== 'verbatim' && admiteVisual0101(topicOriginal)
     const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)

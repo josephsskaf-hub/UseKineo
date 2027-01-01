@@ -44,7 +44,7 @@ function daPrevia(b: Pedido, dono: string, texto: string): Leitura0101 | null {
   return p.assinatura && p.assinatura === assinar(dono, texto, l) ? l : null
 }
 
-export function iniciarEstilo0101(b: Pedido, dono: string, texto: string) {
+export function iniciarEstilo0101(b: Pedido, dono: string, texto: string, casal = false) {
   const clique = (b.look_changed === true || b.changed === true) && ['photoreal','animated3d','anime'].includes(String(b.look))
   const origem = typeof b.origem_estilo_0101 === 'string' && b.origem_estilo_0101.length <= 24000 ? b.origem_estilo_0101.trim() : texto
   const previa = daPrevia(b, dono, origem)
@@ -67,7 +67,8 @@ export function iniciarEstilo0101(b: Pedido, dono: string, texto: string) {
   const terminou = pronta()
   const fechar = () => {
     controle.abort()
-    const venceu = clique ? 'clique' : leitura.style === 'none' ? 'padrao' : 'texto'
+    const animeCasal = casal && (clique ? b.look : leitura.style) === 'anime'
+    const venceu = animeCasal ? 'padrao' : clique ? 'clique' : leitura.style === 'none' ? 'padrao' : 'texto'
     const estilo_0101: Marca0101 = { style: leitura.style, words_chars: leitura.words.length, venceu }
     return { estilo_0101, leitura: venceu === 'texto' ? leitura : nada }
   }

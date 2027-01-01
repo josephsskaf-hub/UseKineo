@@ -1,3 +1,4 @@
+import { LOOK_3D_ADULTO_2812 } from './estiloBlocos2412'
 import type { FilmLook } from './filmLook2511'
 import type { StyleAnchor } from './sceneStyle'
 
@@ -5,6 +6,9 @@ type Modo = 'off' | 'internal' | 'public'
 export const ESTILO_NO_TEXTO_0101: Modo = 'internal'
 export const estiloLigado0101 = (casa: boolean, modo: Modo = ESTILO_NO_TEXTO_0101) =>
   modo === 'public' || (modo === 'internal' && casa)
+
+export const ESTILO_COM_CASAL_0101: Modo = 'internal'
+export const casalLigado0101 = (casa: boolean) => estiloLigado0101(casa) && estiloLigado0101(casa, ESTILO_COM_CASAL_0101)
 
 export const estilos0101 = ['none', 'real', '3d', 'anime', '2d', 'other'] as const
 export type Estilo0101 = typeof estilos0101[number]
@@ -32,6 +36,19 @@ export function ancora0101(leitura: Leitura0101, base: StyleAnchor): StyleAnchor
   const detalhes = style === 'real' ? words.replace(/\b(?:no|not|without|non|sem|sin|kein) (?:a )?(?:cartoons?|animation|anime|illustration|animated|3d)\b/gi, '').trim() : words
   if (!detalhes) return base
   return { ...base, doTexto0101: true, lookPhrase: base.lookPhrase.replace(/, bright saturated colors|, muted desaturated colors| and colors/g, '') + '; ' + detalhes }
+}
+
+// A escolha da técnica não altera o elenco nem as restrições de idade.
+export function ancoraCasal0101(leitura: Leitura0101, base: StyleAnchor): StyleAnchor {
+  const adulto = 'adults with grown-up faces and adult body proportions, natural adult eye size, no chibi, no oversized eyes'
+  if (leitura.style === '3d' || (leitura.style === 'none' && base.look === 'animated3d')) return { look: 'animated3d', doTexto0101: true,
+    lookPhrase: LOOK_3D_ADULTO_2812 + ', ' + adulto, suffix: ', same adult 3D character design and lighting throughout' }
+  if (leitura.style !== '2d' && leitura.style !== 'other') return base
+  const words = leitura.words.split(' ').filter(w =>
+    !/^(?:chibi|kawaii|cute|round(?:ed)?|doll|baby|child|kid|eyes?|fof[oa]|olh[oa]|infantil|redond|ojos|augen|süß)/i.test(w)
+  ).join(' ')
+  const arte = ancora0101({ ...leitura, words }, base)
+  return { ...arte, lookPhrase: arte.lookPhrase + ', ' + adulto }
 }
 
 // O montador pode reescrever a ação depois de compactar o plano.

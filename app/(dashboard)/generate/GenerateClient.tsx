@@ -15,7 +15,8 @@ import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, 
 import { filmVoiceEnabled, filmVoiceMode, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { refusalLogDetail } from '@/lib/contentPolicy/sexualContent'
-import { estiloLigado0101, rotulo0101, type Marca0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
+import { casalLigado0101, estiloLigado0101, rotulo0101, type Marca0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import FilmStylePicker from '@/components/studio/FilmStylePicker'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
@@ -2276,7 +2277,9 @@ export default function GenerateClient({
   const [premiereClips, setPremiereClips] = useState<{ status: string; url: string | null }[]>([])
   const [renderId, setRenderId] = useState<string | null>(null)
   const firstLook = useFirstLook(renderId, phase)
-  const estiloAtivo0101 = estiloLigado0101(internalWait3112) && !pedidoComoCliente3112().como_cliente
+  const estiloDisponivel0101 = estiloLigado0101(internalWait3112) && !pedidoComoCliente3112().como_cliente
+  const estiloCasal0101 = estiloDisponivel0101 && casalLigado0101(internalWait3112)
+  const estiloAtivo0101 = estiloDisponivel0101 && (estiloCasal0101 || !decidirRomanceAdulto(prompt).ativo)
   const cliqueEstilo0101 = estiloAtivo0101 && (!!trocaEstilo0101 || searchParams?.get('look_changed') === '1')
   const podeLer0101 = ligado0101(casa3112) && mode === 'cinematic_ai' && aiEngine === 'seedance' &&
     voiceMode === 'narrator' && !kidsCartoonId && !myVoiceUrl && !useClonedVoice
@@ -15551,7 +15554,7 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
-  const verEstilo0101 = estiloAtivo0101 && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
+  const verEstilo0101 = estiloAtivo0101 && (estiloCasal0101 || !decidirRomanceAdulto(filmPlanSource).ativo) && showScriptPreview && mode === 'cinematic_ai' && voiceMode === 'narrator' &&
     !kidsCartoonId && !estrelaRef.current && !avatarImageUrl && !(searchParams && filmeDeOrigemDoLink(searchParams)) && duration >= 15 && duration <= 60
   const roteiro0101 = filmPlanSource.trim()
   const leituraEstilo0101 = previaEstilo0101?.roteiro === roteiro0101 ? previaEstilo0101 : undefined
@@ -16624,7 +16627,7 @@ export default function GenerateClient({
       naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
         recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
         camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
-    const studio = <StudioNaMoldura entry={entry} estiloTexto0101={estiloAtivo0101} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
+    const studio = <StudioNaMoldura entry={entry} estiloTexto0101={estiloDisponivel0101} estiloCasal0101={estiloCasal0101} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
     return <>
       {draft3112 ? <div style={{ display: 'contents' }} onInputCapture={e => {
@@ -17849,7 +17852,7 @@ export default function GenerateClient({
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             {!escolha && <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>}
             {nomeEstilo0101 && <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Style: {nomeEstilo0101}, from your text · <button type="button" className="ff-link underline" aria-expanded={abrirEstilo0101} onClick={() => setAbrirEstilo0101(v => !v)}>Change</button></p>}
-            {verEstilo0101 && abrirEstilo0101 && <FilmStylePicker estiloTexto0101 text={roteiro0101} look={trocaEstilo0101} onSelect={setTrocaEstilo0101} />}
+            {verEstilo0101 && abrirEstilo0101 && <FilmStylePicker estiloCasal0101={typeof estiloCasal0101 !== 'undefined' && estiloCasal0101} text={roteiro0101} look={trocaEstilo0101} onSelect={setTrocaEstilo0101} />}
             {narracaoDoPlano?.inteira && <p className="mt-2 text-sm" role="status">{roteiroCopy('gratisVersao')}</p>}
             {fora && !devolvida && <div className="mt-2 flex items-center gap-2 text-sm" role="status">
               <span className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap" tabIndex={0} title={fora}>{roteiroCopy('fora')} <bdi>{fora}</bdi></span>

@@ -8,7 +8,7 @@
 import { getHouseEngineExamples } from '@/lib/engineWall'
 import { ENGINE_PAGE_LEAD, FOUNDER_SHOWCASE } from '@/lib/publicExamples'
 import StudioClient, { type StudioBestFilm, type StudioHeroVideo } from './StudioClient'
-import { estiloLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
+import { casalLigado0101, estiloLigado0101 } from '@/lib/cinematic/estiloNoTexto0101'
 import StudioSimples from '@/components/studio/StudioSimples' // KINEO-CAIXA-UNICA-0411
 import { redirect } from 'next/navigation' // KINEO-STUDIO-NOVO-3011
 import { filmParamsSupported, semMotorForaDaOferta } from '@/lib/create/entry' // KINEO-STUDIO-NOVO-3011
@@ -101,7 +101,7 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
     const content = (
       <>
         <StudioIdeaArrival />
-        <StudioSimples key={initialFilmLook} {...(estiloLigado0101(casa) && { estiloTexto0101: true })} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
+        <StudioSimples key={initialFilmLook} {...(estiloLigado0101(casa) && { estiloTexto0101: true, estiloCasal0101: casalLigado0101(casa) })} {...(initialVoiceMode ? { initialVoiceMode } : {})} showFilmStyle={showFilmStyle} initialFilmLook={initialFilmLook} publicLookEntry={searchParams.look_source === 'create_film'} filmes={filmesDaPorta0511()} motor={motorDaCaixa(searchParams.engine)} campanha={campanhaDaCaixa(searchParams.intent_campaign)} ideiaInicial={watchExampleText(ideiaDoLink(searchParams.ideia), searchParams.example, 'film')} />
       </>
     )
     return process.env.NEXT_PUBLIC_KINEO_STUDIO_FILM_3D === 'true' ? founderFilmEntry(content) : content

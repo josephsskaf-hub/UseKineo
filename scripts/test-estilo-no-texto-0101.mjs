@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
 const lote=process.argv[2]
-const grupos=['contraprovas','longos','tecnicas','planos','juncao']
+const grupos=['contraprovas','longos','tecnicas','planos','juncao','protecao',...Array.from({length:8},(_,i)=>'casal-'+i)]
 if(!grupos.includes(lote)){
   for(const grupo of grupos)execFileSync(process.execPath,[process.argv[1],grupo,...process.argv.slice(2)],{stdio:'inherit'})
   process.exit(0)
@@ -26,8 +26,7 @@ const script = historia.map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+'
   ', a narrow flower shop with a bare brick wall behind the counter, under warm ceiling bulbs] '+v).join('\n\n')
 const chave='lib/cinematic/estiloNoTexto0101.ts'
 const off=(f,t)=>f===chave?t.replace("Modo = 'internal'","Modo = 'off'"):t
-async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedido=ideia(style),responder,modera}={}) {
-  const words=paleta(style)
+async function filme(style,{email=casa,source,extra={},ruim,roteiro=script,pedido=ideia(style),responder,modera,words=paleta(style)}={}) {
   let leituras=0
   const r=await pedirFilme({email,source,modera,script:roteiro,idea:pedido,segundosDaVoz:extra.duration?extra.duration-1.5:14,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
@@ -140,6 +139,102 @@ if(process.argv[3]){
   if(process.argv[4])writeFileSync(process.argv[4],preview(telas))
 }
 }
+const casosCasal=[
+  ['2d','2d','ink wash 2D paper','illustration'],
+  ['other','other','woodcut amber and teal','illustration'],
+  ['3d texto','3d','cute soft rounded 3D animation','animated3d'],
+  ['3d clique','none','','animated3d','animated3d'],
+  ['anime texto','anime','anime','photoreal'],
+  ['anime clique','none','','photoreal','anime'],
+  ['real','real','live action','photoreal'],
+  ['nada','none','','photoreal']
+]
+if(lote.startsWith('casal-')||lote==='protecao'){
+  const sha='21136f09d77e73bb4fc608304f2245cf4eecab53'
+  const main=new Map([...arqs,'lib/cinematic/romanceGuard.ts','lib/cinematic/pessoaDoPedido.ts','lib/cinematic/falaLongaGratis2212.ts','lib/historia3112.ts','lib/meta95/ideiaNoEscritor.ts','lib/cinematic/filmLook2511.ts','lib/cinematic/filmeCalado0101.ts','lib/cinematic/lerFilmeCalado0101.ts'].map(f=>[f,execFileSync('git',['show',sha+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
+  if(lote==='protecao'){
+    const pedido='On a romantic date at a pottery class, two adults help their child carry a bowl. 3D animation.'
+    const roteiro=script.replace('The old boxer picks up a red rose from the basket every morning.', 'Two adults on a romantic date stop to help their child carry a bowl.')
+    const comoMain=(f,t)=>main.get(f)??t
+    const geral=(f,t)=>f===chave?t.replace("ESTILO_NO_TEXTO_0101: Modo = 'internal'","ESTILO_NO_TEXTO_0101: Modo = 'public'"):t
+    const isolada=(f,t)=>geral(f,t).replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = 'off'")
+    const api=createOfflineLoader({source:geral})(chave)
+    assert.ok(api.estiloLigado0101(false)&&!api.casalLigado0101(false)&&api.casalLigado0101(true))
+    const post={topic:pedido,estilo_apenas_0101:true}
+    assert.equal((await escrever('3d',post,isolada)).leituras,0)
+    assert.equal((await escrever('3d',post,geral)).leituras,1)
+    let original
+    for(const source of [comoMain,isolada,geral]){
+      const r=await filme('3d',{pedido,roteiro,source,modera:t=>t.includes('their child')?{'sexual/minors':1}:{}})
+      assert.ok(r.status>=400&&r.json.charged===false&&r.envios.length===0,JSON.stringify([r.status,r.json.reason,r.envios.length]))
+      const retorno=JSON.stringify([r.status,r.json,r.saldo])
+      original??=retorno
+      assert.equal(retorno,original)
+    }
+    console.log('OK proteção, recusa sem cobrança ou envio igual à main')
+    process.exit(0)
+  }
+  const [nome,style,words,look,clique]=casosCasal[Number(lote.slice(6))]
+  const roteiro=[
+    ['Two men on a romantic date unload a canoe','On their first romantic date the two men took a canoe out at dawn.'],
+    ['Two men row across the lake','Each man had brought a map but neither wanted to look at it.'],
+    ['Two men tie the canoe to a post','They found the last quiet spot on the lake just in time.']
+  ].map(([a,v],i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+a+', a calm lake near a pine forest in autumn] '+v).join('\n\n')
+  const pedido='Two men on a romantic date take a canoe trip. '+words
+  const op={pedido,roteiro,words,extra:clique?{look:clique,look_changed:true}:{}}
+  const {LOOK_3D_ADULTO_2812}=load('lib/cinematic/estiloBlocos2412.ts')
+  const prova=(motor,frase)=>{
+    assert.ok(motor.includes(frase),motor.slice(0,480))
+    assert.doesNotMatch(motor,/soft rounded shapes|cute|kawaii|\bchibi\b(?!, no oversized eyes)/i)
+  }
+  const Agora=Date, instante=Agora.now(), executar=vm.runInNewContext
+  globalThis.Date=class extends Agora{constructor(...a){super(...(a.length?a:[instante]))}static now(){return instante}}
+  vm.runInNewContext=(code,ctx,opts)=>executar(code,{...ctx,Date,performance:{now:()=>0},Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
+
+  const linhas=[]
+  for(const estado of ['main','off','internal']){
+    let n=0
+    crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')
+    syncBuiltinESMExports()
+    const source=(f,t)=>{
+      if(estado==='main')t=main.get(f)??t
+      else if(f===chave)t=t.replace("ESTILO_NO_TEXTO_0101: Modo = 'internal'","ESTILO_NO_TEXTO_0101: Modo = 'public'")
+        .replace("ESTILO_COM_CASAL_0101: Modo = 'internal'","ESTILO_COM_CASAL_0101: Modo = '"+estado+"'")
+      return f===arqs[0]?t.replace('const storyMode = isStylizedLook(styleAnchor)',"console.log('ANCORA', JSON.stringify(styleAnchor)); const storyMode = isStylizedLook(styleAnchor)"):t
+    }
+    const {r,leituras,recibo,motor,fotos}=await filme(style,{...op,source})
+    const ancora=JSON.parse(r.mundo.registro.find(e=>e.tipo==='log'&&e.texto.startsWith('ANCORA ')).texto.slice(7))
+    const aberto=estado==='internal',esperado=aberto?look:'photoreal'
+    assert.equal(leituras,Number(aberto))
+    assert.equal(ancora.look,esperado)
+    assert.equal(r.evento('romance_adult_guard')[0].look,esperado)
+    assert.ok(fotos.length)
+    if(!aberto)assert.ok(!('estilo_0101' in recibo))
+    else assert.equal(recibo.estilo_0101.venceu,style==='anime'||clique==='anime'||nome==='nada'?'padrao':clique?'clique':'texto')
+    if(esperado==='photoreal')assert.match(motor,/Photoreal film/)
+    else {
+      const frase=look==='animated3d'?LOOK_3D_ADULTO_2812:words
+      prova(ancora.lookPhrase,frase)
+      for(const p of [...fotos,...motor.split('\n').slice(1)]){
+        prova(p,frase)
+        assert.ok(p.includes('adults with grown-up faces and adult body proportions'),p)
+        assert.ok(p.includes('two men, both adults'),p)
+      }
+      if(look==='animated3d')assert.throws(()=>prova(motor.replaceAll(frase,'soft rounded shapes'),frase))
+    }
+    const bytes=JSON.stringify([ancora,r.mundo.registro.filter(e=>!['log','aviso','erro'].includes(e.tipo)),r.status,r.json,r.tabelas.events,r.credito,r.saldo])
+    if(estado==='main')linhas.push(bytes)
+    if(estado==='off'){
+      const a=linhas.shift()
+      let i=0
+      while(i<a.length&&a[i]===bytes[i])i++
+      if(bytes!==a)assert.fail('byte '+i+' '+a.slice(i-35,i+70)+' / '+bytes.slice(i-35,i+70))
+    }
+    if(estado!=='main')linhas.push({nome,estado,ancora,motor})
+  }
+  console.log('OK casal',nome,'off = main | internal',look)
+  if(process.env.TABELA_CASAL_0101==='1')writeFileSync('scratchpad/'+lote+'.json',JSON.stringify(linhas))
+}
 if(lote==='juncao'){
   const par='Two women on a romantic date at the observatory'
   const roteiro=[
@@ -148,9 +243,20 @@ if(lote==='juncao'){
     ['The two women hold hands beneath the dome','Tonight they will give it the name of their favorite song.'],
   ].map(([p,v],i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+p+', under a silver dome at a mountain observatory] '+v).join('\n\n')
   const picker=createOfflineLoader({mocks:{'react/jsx-runtime':jsx,'@/components/InterfaceLanguage':{useUiCopy:()=>s=>s}}})('components/studio/FilmStylePicker.tsx').default
-  const aviso=estiloTexto0101=>renderToStaticMarkup(React.createElement(picker,{estiloTexto0101,text:par,look:'anime',onSelect(){}}))
+  const principal=execFileSync('git',['show','21136f09d77e73bb4fc608304f2245cf4eecab53:components/studio/FilmStylePicker.tsx'],{encoding:'utf8'})
+  const anterior=createOfflineLoader({mocks:{'react/jsx-runtime':jsx,'@/components/InterfaceLanguage':{useUiCopy:()=>s=>s}},
+    source:(f,t)=>f==='components/studio/FilmStylePicker.tsx'?principal:t})('components/studio/FilmStylePicker.tsx').default
+  const aviso=(estiloCasal0101,look='anime',component=picker)=>renderToStaticMarkup(React.createElement(component,{estiloCasal0101,text:par,look,onSelect(){}}))
+  for(const look of ['photoreal','animated3d','anime'])assert.equal(aviso(false,look),aviso(false,look,anterior))
+  const {leituraDoEstilo2712}=load('lib/cinematic/filmLook2511.ts')
+  for(const casalAberto0101 of [false,true]){
+    assert.equal(leituraDoEstilo2712('Anime film. '+par,{casalAberto0101}).vai,'photoreal')
+    assert.equal(leituraDoEstilo2712('3D animated film. '+par,{casalAberto0101}).vai,casalAberto0101?'animated3d':'photoreal')
+  }
   assert.match(aviso(false),/Romance films use Realistic/)
-  assert.doesNotMatch(aviso(true),/Romance films use Realistic/)
+  assert.match(aviso(true),/Romance films use Realistic/)
+  assert.match(aviso(false,'animated3d'),/Romance films use Realistic/)
+  assert.doesNotMatch(aviso(true,'animated3d'),/Romance films use Realistic/)
   const opt={pedido:par+'. '+paleta('2d'),roteiro}
   const x=await filme('2d',opt)
   const [guarda]=x.r.evento('romance_adult_guard')
@@ -171,15 +277,17 @@ if(lote==='juncao'){
     assert.doesNotMatch(f,/photoreal/i)
   }
   for(const f of x.fotos)assert.ok(f.includes(ROMANCE_ADULT_SUFFIX))
+  const flux=x.r.pedidos.filter(e=>e.url.includes('flux')).map(e=>typeof e.corpo==='string'?JSON.parse(e.corpo):e.corpo)
+  assert.ok(flux.length&&flux.every(e=>e.enable_safety_checker===true))
   assert.equal(negativoRomanceAdulto('blur',true),'blur, child, teen, minor, schoolkid, cute')
   assert.equal(negativoRomanceAdulto('blur'),'blur, child, teen, minor, schoolkid, cartoon, cute')
   const clicado=await filme('2d',{...opt,extra:{look:'anime',look_changed:true}})
-  assert.equal(clicado.r.evento('romance_adult_guard')[0].look,'anime')
-  assert.equal(clicado.recibo.estilo_0101.venceu,'clique')
+  assert.equal(clicado.r.evento('romance_adult_guard')[0].look,'photoreal')
+  assert.equal(clicado.recibo.estilo_0101.venceu,'padrao')
   assert.ok(clicado.motor.includes(elenco)&&!clicado.motor.includes(x.words))
   const politica=load('lib/cinematic/visualPromptPolicy.ts')
   const trecho=caminho(arqs[0]).match(/^ +if \(romanceAdulto\.ativo && typeof input\.negative_prompt .*$/m)[0]
-  for(const look of ['photoreal','illustration','animated3d','anime']){
+  for(const look of ['photoreal','illustration','animated3d']){
     const input={negative_prompt:politica.classicVisualNegativePrompt('character_story',look!=='photoreal')}
     vm.runInNewContext(trecho,{input,romanceAdulto:{ativo:true},estiloLido0101:x.recibo,styleAnchor:{look},
       negativoRomanceAdulto,isStylizedLook:politica.isStylizedLook})

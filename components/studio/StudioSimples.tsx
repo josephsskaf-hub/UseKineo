@@ -53,6 +53,7 @@ import { adiarMedida0101 } from '@/lib/cinematic/filmeCalado0101'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import { requestFilmProjection } from './requestFilmProjection'
+import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import { leituraDoEstilo2712, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
@@ -187,7 +188,7 @@ import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
 import { CHATGPT_QUICKSTART_VARIANT } from '@/lib/growth/chatgptQuickstart'
 import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
-export default function StudioSimples({ estiloTexto0101 = false, entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; estiloTexto0101?: boolean; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
+export default function StudioSimples({ estiloTexto0101: estiloDisponivel0101 = false, estiloCasal0101 = false, entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; estiloTexto0101?: boolean; estiloCasal0101?: boolean; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
   const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
@@ -295,9 +296,11 @@ export default function StudioSimples({ estiloTexto0101 = false, entry, filmes, 
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   // ESTILO-MOSTRADO-2712 — sem escolha, fica aceso o estilo que o servidor vai dar a este pedido, pela mesma função dele. Só o toque da pessoa vai no pedido.
-  const lido = showFilmStyle ? leituraDoEstilo2712(texto, { comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
+  const casalAberto0101 = estiloCasal0101 && effectiveVoice !== 'characters'
+  const estiloTexto0101 = estiloDisponivel0101 && (casalAberto0101 || !decidirRomanceAdulto(texto).ativo)
+  const lido = showFilmStyle ? leituraDoEstilo2712(texto, { casalAberto0101, comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
   const look = selectedLook ?? lido?.vai ?? null
-  const filmStylePicker = showFilmStyle && look && <FilmStylePicker estiloTexto0101={estiloTexto0101 && effectiveVoice !== 'characters'} look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
+  const filmStylePicker = showFilmStyle && look && <FilmStylePicker estiloCasal0101={casalAberto0101} look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
     if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one or two characters'}.`)
     if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('style', 'Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({
