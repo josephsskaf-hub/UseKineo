@@ -23,7 +23,7 @@ import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412, doisComBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { candidatoLeitor3012 } from '@/lib/cinematic/leitorDaDupla3012'
-import { somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'
+import { iniciarSoma3112, somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'
 import { leitorLigado3012 } from '@/lib/cinematic/modoLeitor3012'
 import { pedeUmPersonagem2412, ideiaComDupla2812 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
 import { PLANO_DE_30S_2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-FALA-LONGA-30-2412
@@ -673,6 +673,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null
         return c.choices?.[0]?.message?.content ?? null }
       const story = realisticPair ? realisticPair.map(f => f.aposto + '.').join(' ') + '\n' + topic : topic
+      const prazo3112 = prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
+      const corrida3112 = typeof iniciarSoma3112 === 'function' ? iniciarSoma3112(topic, body, user.email, alvoSegundos, permiteDupla, !!returning, movimento3112, ambiente3112, prazo3112, chamarDialogo3112) : undefined
       const dupla = permiteDupla && (!!returning || (typeof ideiaComDupla2812 === 'function' && ideiaComDupla2812(topic)) || (lerDupla && candidatoLeitor3012(topic)))
       const dialogo2511 = await escreverDialogo2511({ ideia: story, segundos: alvoSegundos, ...(returning && permiteDupla ? { returning } : {}), ...(realisticPair ? { realisticEpisode: true } : {}), ...(dupla ? { dupla } : {}),
         ...(movimento3112 ? { movimento: true, ...(ambiente3112 ? { ambiente: true, anteriores } : {}) } : {}),
@@ -680,9 +682,10 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal: AbortSignal.timeout(timeout) })
           return 'choices' in c ? c.choices[0]?.message?.content ?? null : null
-        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: chamarDialogo3112 })
-      const provaSoma3112 = typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
-      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
+        } } : {}), ...(umPersonagem2412 ? { umPersonagem: true } : {}), ...(typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { plano: PLANO_DE_30S_2412 } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazo3112,
+        chamar: chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })
+      const provaSoma3112 = corrida3112 ? await corrida3112.escolher(dialogo2511) : typeof somarRoteiro3112 === 'function' && alvoSegundos === 15 ? await somarRoteiro3112(dialogo2511, topic, body, user.email, permiteDupla, movimento3112, ambiente3112, undefined, !!returning, chamarDialogo3112) : undefined
+      await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho || movimento3112 ? {} : recusadosParaACasa2511(user.email, dialogo2511.recusados)), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script && realisticPair?.some(f => !dialogo2511.dialogo?.falantes.includes(f.rotulo))) {
         return NextResponse.json({ dialogueUnavailable: 'describe' })
       }
