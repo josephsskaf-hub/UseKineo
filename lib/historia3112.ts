@@ -16,7 +16,7 @@ import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
 import { looksLikeModelRefusal } from './modelRefusal'
 
 export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
-export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'internal'
+export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)

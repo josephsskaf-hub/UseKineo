@@ -3,6 +3,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { modos0101, desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -21,10 +22,11 @@ const boxeador = {
 const pistas = c => c.acoes.map(t=>t+', '+(c.lugar??lugar))
 const script = c => pistas(c).map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+t+'] '+c.falas[i]).join('\n\n')
 const cliente = 'cliente@example.org'
-async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false,tabelas}={}) {
+async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false,tabelas,abertura=false}={}) {
   const chamadas=[], fotos=new Map()
   const r=await pedirFilme({email,perfil,tabelas,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
-    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},source,
+    corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},
+    source:abertura ? source : modos0101('off','off','off',source),
     redeAntes:oferta ? async url=>{
       if (!url.includes('/requests/') || url.includes('/status')) return null
       if (!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/opening-'+(fotos.size+1)+'.jpg')
@@ -279,15 +281,28 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
     const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show',ref+':'+f],{encoding:'utf8',maxBuffer:5e6})]))
     return (f,t)=>base.get(f)??t
   }
-  const off=(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):t
-  const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{email,tabelas:prova(pose)})
+  const interno=modos0101('internal'), publico=modos0101('public')
+  const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{abertura:true,email,tabelas:prova(pose)})
   const foto=z=>z.r.pedidos.filter(x=>x.url.includes('/flux/')).map(x=>(typeof x.corpo==='string'?JSON.parse(x.corpo):x.corpo).prompt).find(t=>t.includes('Opening shot:'))
   // Mesmo som de cena nos dois lados da comparação da abertura interna.
-  const antes=await gerar(naRevisao('4647776df'))
+  const antes=await gerar(modos0101('off','off','internal',naRevisao('4647776df')))
   assert.match(antes.enviado.prompt,/SOUND: only the natural sounds/)
-  comparar(antes,await gerar(off))
-  comparar(await gerar(naRevisao('d660b6542'),cliente),await gerar(undefined,cliente))
-  const depois=await gerar()
+  comparar(antes,await gerar(modos0101('off','off','internal')))
+  const anteriorCliente=await gerar(desligado0101,cliente)
+  comparar(await gerar(mainDesligada0101(),cliente),anteriorCliente)
+  comparar(await gerar(naRevisao('d660b6542'),cliente),anteriorCliente)
+  comparar(anteriorCliente,await gerar(interno,cliente))
+  const depois=await gerar(interno)
+  const aberto=await gerar(publico,cliente)
+  const prefixo=foto(anteriorCliente).split('Film visual medium:')[0]
+  assert.ok(prefixo.includes('clothed'))
+  assert.equal(foto(aberto),prefixo+autorAtual.abrirPlano0101(foto(anteriorCliente).slice(prefixo.length)))
+  assert.match(aberto.enviado.prompt,/travels with the character/)
+  assert.deepEqual(assina(aberto).kling4_trial.scene_plan.map(p=>p.text),robo.falas)
+  for (const acao of robo.acoes) assert.ok(aberto.enviado.prompt.includes(acao))
+  assert.match(aberto.enviado.prompt,/SOUND: only the natural sounds/)
+  assert.ok(assina(aberto).kling4_trial.som_de_cena_0101)
+  assert.match(JSON.stringify(aberto.chamadas),/Size alone is never a defect/)
   assert.ok(antes.enviado.image_url && depois.enviado.image_url)
   assert.match(foto(antes),/Medium shot, subject centered/)
   const seguranca=foto(antes).split('Film visual medium:')[0]
@@ -302,10 +317,10 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.doesNotMatch(JSON.stringify(antes.chamadas),/Size alone is never a defect/)
   for(const t of robo.falas) assert.ok(depois.enviado.prompt.includes(t))
   console.log('EXEMPLO EM PE',JSON.stringify([foto(antes),antes.enviado.prompt,foto(depois),depois.enviado.prompt]))
-  const parado=await gerar(undefined,casa,{pose:'moving'},'seated')
+  const parado=await gerar(interno,casa,{pose:'moving'},'seated')
   assert.equal(foto(parado),foto(antes))
   assert.equal(parado.enviado.prompt,antes.enviado.prompt)
-  const desenho=await gerar(undefined,casa,{look:'animated3d'})
+  const desenho=await gerar(interno,casa,{look:'animated3d'})
   assert.match(desenho.enviado.prompt,/3d animated film.*travels with the character/i)
   assert.match(foto(desenho),/Wide full-body shot/)
   const {load,db}=depois.r.mundo
@@ -324,6 +339,19 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   for(const interna of [true,false]) for(const modo of ['off','internal','public'])
     assert.equal(chave.emPe0101(interna,modo),modo==='public'||(modo==='internal'&&interna))
   const juiz=load('lib/cinematic/criticoStill.ts')
+  const ficha=load('lib/cinematic/juizFicha.ts')
+  const argumentos=readFileSync(rota,'utf8').match(/julgarSemFolha\(juizFichaEstado, (\{.*?seed: generationSeed \}),/)[1]
+  const refazer=Function('c','andando0101','julgado','classicScenePrompts','visuaisP','scenes','fichas','generationSeed','return '+argumentos)
+  for (const [indice,movimento] of [[0,true],[0,false],[1,true]]) {
+    const relato={veredito:'FAIL',problemas:['identidade'],nota:30,regerou:true,regeracao_ok:true,veredito_regerada:'FAIL'}
+    const args=refazer({indice},movimento,{relato},[foto(depois),'outro'],robo.acoes,robo.falas.map(voiceover=>({voiceover})),[],1)
+    let entrada
+    await ficha.julgarSemFolha(ficha.novoJuizFicha({prazo:Infinity}),args,{
+      gerarStill:async ()=>'foto',julgar:async e=>{entrada=e;return {veredito:'PASS',nota:95,problemas:[],custoUsd:0}},
+    })
+    assert.equal(entrada.planoAberto0101,indice===0 && movimento ? true : undefined)
+    assert.equal(JSON.stringify(juiz.montarPedidoAoCritico(entrada,'foto')).includes('Size alone is never a defect'),indice===0 && movimento)
+  }
   for(const pedido of [juiz.montarPedidoAoCritico,juiz.montarPedidoObservado]){
     const e={indice:0,prompt:foto(depois),mostra:robo.acoes[0],fala:robo.falas[0]}
     assert.doesNotMatch(JSON.stringify(pedido(e,'foto')),/Size alone/)

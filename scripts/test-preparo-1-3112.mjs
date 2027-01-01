@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 import { PESSOA, VIU } from './test-support/filme-com-ficha-2712.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -16,11 +17,13 @@ const base = new Map([rota, leitor].map(f => [f, execFileSync('git', ['show', '9
 const chave = "PREPARO_1_3112: 'off' | 'public' = 'public'"
 const troca = (t, a, b) => { assert.equal(t.split(a).length,2,a); return t.replace(a, () => b) }
 // Mesmo instante de emissão do recibo, inclusive na base. Nada é removido do pedido.
+const main0101 = mainDesligada0101()
 const textos = modo => (f,t) => f==='lib/cinematic/aviso3112.ts' ? t.replace('String(Date.now())','String(1798744000000)') :
-  modo === 'base' ? base.get(f) ?? t :
+  modo === 'main' ? main0101(f,t) :
+  modo === 'base' ? desligado0101(f,base.get(f) ?? t) :
   modo === 'foto-cedo' && f===rota ? troca(t,'const upfrontDebit = await ensureCinematicDebit(cost)',
     "await generateCinematicSceneStill({scenePrompt:'A green kite',styleSuffix:'',seed:1,aspect:'9:16'}); const upfrontDebit = await ensureCinematicDebit(cost)") :
-  modo === 'off' && f === preparo ? troca(t,chave,chave.replace("= 'public'", "= 'off'")) : t
+  modo === 'off' && f === preparo ? troca(t,chave,chave.replace("= 'public'", "= 'off'")) : desligado0101(f,t)
 
 // Uma instância da rota por versão. Mesma conta, pedidos distintos, saldo e tabelas
 // restaurados a cada POST. Um memo de módulo vazaria entre eles.
@@ -233,6 +236,10 @@ for (const caso of casos) {
   console.log(caso[0],a.tempo,c.tempo,'ganho (s)',(a.tempo-c.tempo)/1000,'leituras',a.total,c.total,'sujeito e aparência',a.questoes.length,c.questoes.length)
   console.log(...[a,c].map(x=>x.ordem.map(y=>y.join('@')).join(' ')))
   comparar(a,b); comparar(a,c)
+  const referencia=await filme(caso,'main')
+  comparar(referencia,c)
+  assert.deepEqual(c.ordem,referencia.ordem)
+  assert.deepEqual(c.todas,referencia.todas)
   assert.deepEqual(a.ordem,b.ordem)
   assert.deepEqual(a.questoes,b.questoes)
   assert.deepEqual(a.todas,b.todas)

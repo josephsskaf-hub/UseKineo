@@ -3,14 +3,15 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { filmar, PESSOA } from './test-support/filme-com-ficha-2712.mjs'
+import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts'
 const segunda = process.argv.includes('--dois')
 const base = new Map([rota, 'lib/cinematic/sujeitoTodosMotores.ts', 'lib/audioNoClique.ts'].map(f =>
   [f, execFileSync('git', ['show', (segunda ? '53a75fb61:' : '6649a597a:') + f], { encoding: 'utf8', maxBuffer: 4e6 })]))
 const origem = modo => (f, t) => {
-  if(modo === 'base') return base.get(f) ?? t
-  if(f !== 'lib/velocidade2912.ts') return t
+  if(modo === 'base') return desligado0101(f,base.get(f) ?? t)
+  if(f !== 'lib/velocidade2912.ts') return desligado0101(f,t)
   if(modo === 'on') return t
   return segunda ? t.replace(/(rota|entrega|medida): true/g, '$1: false') : t.replaceAll(': true,', ': false,')
 }
@@ -60,7 +61,11 @@ async function executar(i,modo,extra={}) {
     assert.equal(plano!==completa,(segunda || modo==='on') && i===10)
     Object.assign(corpo,{brollScenes:plano.scenes,globalStyle:plano.globalStyle})
   }
-  const {r}=await filmar(h,{corpo,script,source:origem(modo),...(!pago?{perfil:{}}:{}),...extra})
+  // As duas revisões históricas precedem o aviso de montagem na URL do motor.
+  const ler=extra.source ?? origem(modo)
+  const source=(f,t)=>f==='lib/cinematic/terminaSemAba3112.ts'
+    ? ler(f,t).replace("TERMINA_SEM_A_ABA_3112: Modo3112 = 'public'","TERMINA_SEM_A_ABA_3112: Modo3112 = 'off'") : ler(f,t)
+  const {r}=await filmar(h,{corpo,script,...(!pago?{perfil:{}}:{}),...extra,source})
   const envios = r.pedidos.filter(x=>x.metodo==='POST'&&x.url.includes('fal.run/')).map(x=>[x.url,x.corpo])
   const motor=envios.filter(([url])=>/gemini-omni|kling|seedance|minimax/.test(url)&&!url.includes('speech'))
   const fotos=envios.filter(([url])=>/flux|nano|imagen/.test(url))
@@ -105,11 +110,13 @@ if (!lote) {
   process.exit(0)
 }
 const soFalhas = lote === '--lote=falhas'
+const main0101 = soFalhas ? null : mainDesligada0101()
 const inicio = soFalhas ? historias.length : Number(lote.slice(7))
 for(let i=inicio;i<Math.min(historias.length,inicio+porLote);i++){
   try {
     const a=await executar(i,'base')
     for (const modo of ['off','on']) igual(a,await executar(i,modo))
+    igual(a,await executar(i,'on',{source:main0101}))
     for(const k of Object.keys(a)) assert.throws(()=>igual(a,{...a,[k]:[a[k],'alterado']}))
     console.log(i+1,historias[i][0],a.motor.map(m=>m[0]),'fotos',a.fotos.length,'voz',a.voz.length,'débito',a.cobranca[0])
     fotos+=a.fotos.length

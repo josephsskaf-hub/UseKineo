@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts'
 const email = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
@@ -200,18 +201,21 @@ const fala=(await dialogo.escreverDialogo2511({ideia:'An otter refuses to share 
   shots:['at the wooden dock','holds the shell tight','looks at the water','smiles at the sunset'].map((c,i)=>({cue:'Otter '+c,lines:[{speaker:'Otter',line:frases[i]}]}))
 })})).script
 assert.ok(fala)
+const main0101=mainDesligada0101()
 for(const pago of [true,false]) for(const falado of [true,false]) {
   const idea=falado?'An otter speaks in a warm and cozy kitchen in a 3D cartoon.':pedido
   const script=falado?fala:'A young baker wakes up early in a warm and cozy kitchen. She rolls the dough and shapes a small loaf. Every morning she brings it to the neighbor.'
   const dados={email:'a@example.org',perfil:pago?{plan:'creator',has_paid:true,video_credits:150,trial_status:null}:{},script,idea,
     corpo:falado?{}:{voice_mode:'narrator',dialogue_or_ask:undefined,dialogue_idea:undefined}}
-  const rodar=async fontes=>{
-    const r=await pedirFilme({...dados,source:(f,t)=>fontes[f]??t})
+  const rodar=async (fontes,origem=desligado0101)=>{
+    const r=await pedirFilme({...dados,source:(f,t)=>origem(f,fontes[f]??t)})
     assert.equal(r.status,200,JSON.stringify(r.json).slice(0,200))
     assert.equal(r.fala==='falado',falado)
     assert.ok(r.envios.some(t=>t.includes('gemini-omni')))
     return r.pedidos.filter(p=>/fal\.run/.test(p.url)).map(p=>JSON.stringify(p.corpo))
   }
-  assert.deepEqual(await rodar(modo('public')),await rodar(base))
+  const pedidos=await rodar(modo('public'))
+  assert.deepEqual(pedidos,await rodar(base))
+  assert.deepEqual(pedidos,await rodar({},main0101))
   console.log('15 s',pago,falado,'idêntico')
 }
