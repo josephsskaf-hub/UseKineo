@@ -19,7 +19,7 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
         <p><b>{s.valor === null ? (lendo ? <span className="pn-esq" style={{ height: 40, width: 72 }} aria-hidden="true" /> : 'N/D') : n(s.valor, casas)}</b>
           <Comparacao agora={s.valor} antes={s.antes} formato={s.tipo} /></p>
         {s.semToque != null && <small>mais {n(s.semToque)} {s.semToque === 1 ? 'abertura' : 'aberturas'} sem toque (quase tudo robô)</small>}
-        {s.id === 'visitas' && Date.now() < Date.parse('2027-01-09T00:00:00-03:00') && <small>Desde 01/01 este número conta só gente: 6 segundos ou mais, ou um toque.</small>}
+        {s.id === 'visitas' && Date.now() < Date.parse('2027-01-09T00:00:00-03:00') && <small>Desde 01/01 este número conta só gente: 10 segundos ou mais, ou um toque.</small>}
         {s.frase && <small className="pn-porque">{s.frase}</small>}
         {s.ultimas24h && <small className={s.melhor ? 'pn-melhor' : undefined}>{s.ultimas24h}</small>}
         <div className="pn-mini" role="img" aria-label={`Semanas: ${s.serie.map(v => (v === null ? 'sem leitura' : n(v, casas))).join(', ')}`}>

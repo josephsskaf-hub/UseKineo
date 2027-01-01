@@ -19,10 +19,10 @@ const frias = Array.from({ length: 30 }, (_, i) => [abre('r' + i, 'mesma-rede', 
 const casos = [
   ...frias, abre('curta'), evento('curta', 'fim', 4), fica('curta', 4, { clicked: 'false', scrolled: false }),
   abre('clique', 'clique', 'chatgpt.com', 0, { country: 'SG' }), evento('clique', 'visit_stay', 3, { clicked: true }),
-  abre('longa'), evento('longa', 'qualquer', 40), abre('seis'), evento('seis', 'qualquer', 6),
-  abre('limite'), evento('limite', 'qualquer', 5.999), abre('relogio'), fica('relogio', 6),
-  abre('rolou', null), fica('rolou', 1, { scrolled: true }), abre('outra', null), fica('outra', 8),
-  abre('volta', 'unica'), fica('volta', 9), abre('ontem', 'unica', 'claude.ai', -86400), evento('ontem', 'qualquer', -86394),
+  abre('longa'), evento('longa', 'qualquer', 40), abre('seis'), evento('seis', 'qualquer', 10),
+  abre('limite'), evento('limite', 'qualquer', 9.999), abre('relogio'), fica('relogio', 10),
+  abre('rolou', null), fica('rolou', 1, { scrolled: true }), abre('outra', null), fica('outra', 12),
+  abre('volta', 'unica'), fica('volta', 13), abre('ontem', 'unica', 'claude.ai', -86400), evento('ontem', 'qualquer', -86390),
   abre('google', 'conta', 'google'), evento('google', 'auth_callback_completed', 1, {}, 'u'),
   abre('depois', 'conta', 'bing.com', 4), evento('depois', 'biblioteca', 14, {}, 'u'),
   abre('email'), evento('email', 'email_signup_completed', 0, {}, 'v'),
@@ -52,11 +52,11 @@ assert.deepEqual([cartao.valor, cartao.antes, cartao.semToque, cartao.frase], [8
 
 // Leitura paginada, com um lote adicional de sessões e cortes iguais para todas as provas.
 const fora = [
-  abre('india', 'india', 'reddit', 0, { country: 'IN' }), fica('india', 8),
-  abre('sem-pais', 'sem-pais', 'reddit', 0, { country: null }), fica('sem-pais', 10),
+  abre('india', 'india', 'reddit', 0, { country: 'IN' }), fica('india', 12),
+  abre('sem-pais', 'sem-pais', 'reddit', 0, { country: null }), fica('sem-pais', 12),
   abre('sem-toque', 'outra-rede', 'reddit', 0, { country: 'BR' }),
   abre('mesmo-ip', 'clique', 'reddit', -15, { country: 'BR' }), evento('mesmo-ip', 'fim', -5),
-  abre('so-fora', 'curta', 'reddit', 0, { country: 'IN' }), fica('so-fora', 9),
+  abre('so-fora', 'curta', 'reddit', 0, { country: 'IN' }), fica('so-fora', 13),
 ]
 assert.equal(montarAgora(fim, { sinais: fora, avisos: [], perfis: [], filmes: null }).visitantes, 4)
 const rows = [...casos, ...fora, ...Array.from({ length: 100 }, (_, i) => abre('z' + i, 'mesma-rede'))].map((r, i) => ({ ...r, id: String(i) }))
