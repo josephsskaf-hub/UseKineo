@@ -1,0 +1,286 @@
+execucao 53059112226 · tipos success · montagem success
+
+## RESUMO
+total 459 · verdes 296 · novos 9 · vermelhos nos dois 154 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-sem-rosto-2011.mjs
+test-ficha-reprovada-no-hoje-2011.mjs
+test-camera-no-deslocamento-2511.mjs
+test-relogio-espera-curta-2912.mjs
+test-ficha-do-pedido-0911.mjs
+test-plano-da-fala-1911.mjs
+test-seedance-ficha-2026-09-15.mjs
+test-descritor-forte-1911.mjs
+test-protagonista-1311.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-meta95-personagem-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-revisor-d-1411.mjs
+test-s25-nota95-2026-10-06.mjs
+test-script-preflight.mjs
+test-varredura-limites-2026-09-23.mjs
+test-ancora-legenda-1410.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-ano-inventado-0211.mts
+test-h3-verbatim-corte-2026-09-23.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-seedance-sai-1111.mjs
+test-trilha-15s-1610.mjs
+test-veo-marcado-2026-09-29.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-filme15-rosto-2610.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-desenho-leo-0111.mts
+test-cena-com-acao-1112.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parceiro-eyebible-1410.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-banco-prova-2710.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-abre-0511.mjs
+test-clique-perdido.mjs
+test-desenho-ficha-rota-0312.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-na-moldura-1011.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-desenho-som-2110.mjs
+test-contrato-classicos-1410.mjs
+test-h3-palavras-2026-09-15.mjs
+test-fala-limpa-2712.mjs
+test-juiz-estados-3010.mjs
+test-k4-sujeito-final-0111.mts
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-assunto-1910.mjs
+test-olho-do-conferente-2712.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recusa-botao-3110.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-s25-abre-2026-10-06.mjs
+test-selo-filme15-0212.mjs
+test-veo-planos-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-botao-35s-0411.mjs
+test-folha-pagante-0311.mjs
+test-decisoes-preco-3110.mjs
+test-idiomas-15-2026-09-17.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-juiz-ficha-2710.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leva-rebase-2610.mjs
+test-meta95-ideia-1910.mjs
+test-narracao-degrau.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-repeticao-free15-1011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-verbatim-scene-plan.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3max-motor-2026-10-13.mjs
+test-gemini-ref-natural-3011.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-k4-despacho-0211.mts
+test-monumento-real-1310.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-escritor-monumento-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ficha-cedo-2712.mjs
+test-juiz-still-1410.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-moderacao-1410.mjs
+test-motores-saem-0511.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-filme15-fiel-2610.mjs
+test-h3-turbo-0511.mjs
+test-escrita-em-objeto-1112.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-protagonista-seedance-0111.mts
+test-veo-desligado-1711.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-clipes-2026-09-29.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-espera-curta-2912.mjs
+test-fala-que-cabe-2712.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-reserva-h3-0611.mjs
+test-romance-adulto-1310.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sujeito-cadeia-2411.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-bebe-que-fala-2010.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-plano-sem-lugar-2511.mjs
+   AssertionError [ERR_ASSERTION]: as chamadas ao descritor = a main (a chave não passa por elas)
+
+## AUSENTES
+nenhum
+
+## test-sem-rosto-2011.mjs
+FAIL test-sem-rosto-2011:
+  W5 só 3 pontos gravam a descrição na seção: os 2 acima e o eco do ensaio, que lê as de completarDescricoes1911 (já trocadas)
+
+## test-ficha-reprovada-no-hoje-2011.mjs
+FALHA provas com os planos reais do filme 3: R1 a marca nasce antes do A2, vira true quando a ficha age lá dentro, e o passo de fora roda DEPOIS do A2 e ANTES do POST pago
+  ok  mutante "público" fica vermelho (2 erro(s))
+  ok  mutante "rota: régua larga" fica vermelho (1 erro(s))
+  ok  mutante "rota: roda duas vezes (sem a marca)" fica vermelho (1 erro(s))
+  ok  mutante "rota: a marca nunca vira true" fica vermelho (2 erro(s))
+  ok  mutante "rota: a marca vira true mesmo sem veredito do A2" fica vermelho (2 erro(s))
+  ok  mutante "rota: rejulga os planos velhos" fica vermelho (2 erro(s))
+  ok  mutante "rota: rejulga sem as falas" fica vermelho (2 erro(s))
+  ok  mutante "rota: sem o juiz de antes (roda sempre)" fica vermelho (1 erro(s))
+  ok  mutante "rota: o resultado não volta às cenas" fica vermelho (3 erro(s))
+  ok  mutante "rota: a referência mantém a ficha" fica vermelho (2 erro(s))
+  ok  mutante "rota: evento sem a origem do veredito" fica vermelho (2 erro(s))
+  ok  mutante "rota: depois do POST pago" fica vermelho (1 erro(s))
+1 falha(s)
+
+## test-camera-no-deslocamento-2511.mjs
+1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt), classicVisualPolicy, undefined, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })","        cobertura = await describeScenesCovered(scenes.length, async (numeros) => await generateCinematicDescriptions(numeros.map((n) => scenes[n]), prompt, classicVisualPolicy, numeros.length === scenes.length ? undefined : { numeros: numeros.map((n) => n + 1), total: scenes.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, kling4TrialCandidate && scenes.length === 3)) // ≤ 12 cenas: sem `lote` — mensagens byte-idênticas às de hoje // KINEO-DESENHO-LEO-0111 — desenho: a regra do protagonista no descritor // KINEO-K4-SUJEITO-0111 v7 — a regra do sujeito só com as 3 cenas que o Kling 4 grátis aceita (com outra contagem o filme já cai no Seedance: fallback_plan_unavailable)","        const pedir = async (alvo: number[], nota: string) => { const novas = descricoesPorSecao(await prazo(generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => secoes[j])), `${kling4DescritorForte1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt)}${nota ? `\\\\n\\\\n${nota}` : \'\'}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: n }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })), alvo.length); alvo.forEach((j, k) => { if (novas[k]) d[j] = novas[k] }) }","          const novas = descricoesPorSecao(await generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => secoes[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\\\\n\\\\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: secoes.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), alvo.length)","      const novas = descricoesPorSecao(await prazo1911.corrida(generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => parsedScript.segments[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\\\\n\\\\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: parsedScript.segments.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), A1A2_REESCRITA_MS), alvo.length) // [revisor 19/11, condição 1] a reescrita tem prazo (40 s, dentro do teto somado)"]',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-relogio-espera-curta-2912.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: const falasSujeitoClassico =
+    at trecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-relogio-espera-curta-2912.mjs:14:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-relogio-espera-curta-2912.mjs:142:15 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ficha-do-pedido-0911.mjs
+  ok  M19 o duplo ("another Mara") virando a personagem: pego (V13)
+  ok  M20 aceitar um pedaço (parar no complemento que não fecha em vez de recusar o trecho): pego (V1, V2, V4, V5, V6, V7, V9, V10, V11, V12, V14, V15, V16, V17)
+  ok  M21 o verbo depois do substantivo conhecido tratado como adjetivo dele: pego (V5, V6, V7, V17)
+  ok  M22 "and/e" abrindo qualquer coisa: pego (V9, V11, V12)
+  ok  M23 verbo com cara de roupa depois do cabelo ("… hair dresses, then leaves"): pego (V17)
+  ok  M24 verbo com cara de roupa depois de "a + substantivo" ("with a towel dresses"): pego (V17)
+  ok  M25 palavra solta depois do substantivo conhecido de um complemento ("her dog dresses quickly"): pego (V17)
+  ok  MR1 a rota sem o ponto do caminho principal: pego
+  ok  MR2 a rota sem o ponto do ajuste de 15 s: pego
+  ok  MR3 a rota entregando o ROTEIRO ao leitor: pego
+  ok  MR6 o ajuste perde a opção de aparência: pego
+  ok  MR4 o ponto principal depois da política da cena: pego
+  ok  MR5 a continuação (ficha herdada) passando pelo leitor: pego
+== (R) recibo exato ==
+  ok  a entrega integrada acrescentou os quatro trechos originais
+  ok  as quatro linhas integradas coincidem com o recibo
+  ok  desfazer o recibo devolve exatamente a rota da base
+  ok  a rota da entrega original é exatamente base + esta entrega
+  ok  uma rota mexida fora do recibo não passa por "exato"
+  ok  o leitor novo é o arquivo do recibo
+  ok  o recibo aponta para a base certa
+  ok  toda linha nova da rota leva o marcador
+  ok  a rota só ganhou linhas (nenhuma linha da base saiu ou mudou)
+
+41 ok, 1 falha(s); rede 0, render 0, banco 0
+
+## test-plano-da-fala-1911.mjs
+FAIL test-plano-da-fala-1911:
+  C4 a chamada por seção começa ANTES da das cenas (em paralelo, sem somar espera)
+
+## test-seedance-ficha-2026-09-15.mjs
+== a descrição explícita do autor é reconhecida ==
+== regressão: os padrões antigos continuam ==
+== a descrição entra em TODA cena do modo história ==
+== Board (2ª rodada): a ficha só entra na cena do protagonista ==
+== ligação: rota e política usam a mesma função ==
+
+23 ok · 1 falhas
+  ✗ rota: modo história liga por look estilizado, character_story ou stock_cannot_tell (o faroleiro foi look estilizado)
+
+## test-descritor-forte-1911.mjs
+FAIL test-descritor-forte-1911:
+  F4 toda peça nova está atrás das portas (porta fechada = nenhuma chamada, nenhuma mudança)
+  E1 o dry_run devolve o ensaio do A2 (antes de liberar o crédito, sem POST)
+  E21 erro no eco vira { erro } e o dry_run responde
+  E3 hoje × novo, juiz dos dois, reescrita e juiz final, tempos e custo medido
+  E4 o HOJE é o montador de sempre (sem descrição por seção)
+  E16 o eco monta pelo kling4PorSecao do envio (sem montador próprio)
+  E17 o eco aplica o sujeito do submit (mesmo pedido, mesma chamada), também nas metades
+  E19 o eco leva o timing do envio (voz medida, personagem fixo, clipe até 20 s)
+  E4b [revisor 19/11, item 4] descrição incompleta: o ensaio mostra só o hoje (o filme fica no caminho de hoje)
+  E4c a revisão real do A2 só roda com a descrição de todas as seções (nunca reescreve um filme pela metade)
+
+## test-protagonista-1311.mjs
+FALHA estado atual:
+  (b) a linha do modo mudou
+  (b) os sinais vêm depois do modo
