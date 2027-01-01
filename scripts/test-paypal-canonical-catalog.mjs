@@ -152,7 +152,7 @@ process.env.PAYPAL_CLIENT_ID = 'route-test-client'
 process.env.PAYPAL_CLIENT_SECRET = 'route-test-secret'
 try {
   equal((await checkoutRoute.GET({ nextUrl: { searchParams: new URLSearchParams('tier=basic') } })).location,
-    'https://www.usekineo.com/pricing', 'unmarked links cannot start recovery')
+    'https://www.usekineo.com' + checkoutIntent.paypalCheckoutLoginPath(monthlyIntent), 'legacy links keep the original login destination')
   const loggedOutRecovery = await checkoutRoute.GET({
     nextUrl: { searchParams: new URLSearchParams('tier=basic&from=card_recovery') },
   })

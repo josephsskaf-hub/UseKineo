@@ -1,9 +1,8 @@
-import { paypalFetch, type PayPalTier, type PayPalBilling } from '../paypal'
+import { paypalFetch, readPaypalCustomId, type PayPalTier, type PayPalBilling } from '../paypal'
 import { calculateAffiliateCommission, commitAffiliateCommission } from '../affiliateLedger'
 import { effectiveAffiliateCommissionRate } from '../affiliateCommission'
-import { grantedPaypalSale, readEvent, insertEvent, paymentError, paymentWasReversed, reversePayment, writePaymentProfile,
-  fulfillAlternativePayment, GrantNotAppliedError, type PaymentDb } from './alternative'
-import { sobreOLido } from './sobreOLido'
+import { readEvent, insertEvent, paymentError, paymentWasReversed, reversePayment, type PaymentDb } from './alternative'
+import { review } from './paypalConflict0101'
 import type { ScreenTerms } from './paypalScreen0101'
 
 type Terms = ScreenTerms & { customId: string; subscription: string; planId: string }
@@ -29,9 +28,11 @@ export async function verifiedCycle(db: PaymentDb, user: string, sub: Record<str
   if (index < 0 || payments.some(row => !Number.isFinite(Date.parse(row.time)))) throw paymentError('paypal_cycle_unknown')
   const renewal = index > 0
   if (renewal) {
-    const previous = 'sale:' + payments[index - 1].id
-    if (!await readEvent(db, 'paypal', 'success:' + previous) && !await paymentWasReversed(db, 'paypal', previous))
-      throw paymentError('paypal_prior_payment_pending')
+    const prior = payments[index - 1], previous = 'sale:' + prior.id
+    if (!await readEvent(db, 'paypal', 'success:' + previous) && !await paymentWasReversed(db, 'paypal', previous)) {
+      if (['REFUNDED', 'REVERSED'].includes(prior.status)) await reverseSale(db, previous, 'prior:' + sale.id)
+      else await (await import('./paypal')).fulfillPaypalSale(db, prior.id, 'prior:' + sale.id)
+    }
   }
   return { terms, renewal, time, expected: renewal ? terms.full : terms.first }
 }
@@ -81,7 +82,7 @@ export async function afterSale(admin: PaymentDb, user: string, id: string, cycl
     if (converted.data?.length) await insertEvent(admin, 'paypal', 'trial:' + id, 'trial_converted', user, { payment_id: id })
   }
   await commission(admin, user, id, expected, renewal, new Date(time).toISOString())
-  if (await paymentWasReversed(admin, 'paypal', id)) return reverseSale(admin, id, 'late-commission')
+  if (await paymentWasReversed(admin, 'paypal', id)) return
   if (terms.film && !renewal) {
     const { settleFilmComplete } = await import('../filmComplete/server')
     const { FILM_COMPLETE_CAMPAIGN } = await import('../growth/filmComplete')
@@ -93,125 +94,42 @@ export async function afterSale(admin: PaymentDb, user: string, id: string, cycl
   }
 }
 
-// A partial refund cannot be treated as an entire lost subscription.
-export async function reviewPartialRefund(db: PaymentDb, id: string, eventId: string) {
-  const initial = await readEvent(db, 'paypal', 'success:' + id)
-  await insertEvent(db, 'paypal', 'partial:' + id, 'paypal_refund_review', initial?.user_id ?? null,
-    { payment_id: id, event_id: eventId, reason: 'partial_refund' })
+export async function reviewSale(db: PaymentDb, id: string, eventId: string, reason: string, sale: Record<string, any>) {
+  const success = await readEvent(db, 'paypal', 'success:' + id)
+  const sub = sale.billing_agreement_id ?? success?.metadata.paypal_subscription_id
+  const terms = sub && await readEvent(db, 'paypal', 'terms:' + sub)
+  const user = success?.user_id ?? terms?.user_id ?? null
+  const profile = user && await db.from('profiles').select('video_credits').eq('id', user).maybeSingle()
+  const grant = await readEvent(db, 'paypal', 'grant:' + id)
+  const details = { payment_id: id, event_id: eventId, subscription: sub, amount: sale.amount,
+    credits_granted: success?.metadata.credits_granted ?? (grant ? null : 0), balance: profile ? profile.data?.video_credits ?? null : null,
+    grant_state: grant?.metadata.state ?? 'none', outcome: sale.outcome }
+  if (reason === 'refund') await insertEvent(db, 'paypal', 'refund:' + id, 'paypal_refund', user, details)
+  await review(db, reason + ':' + id, reason, user, details)
 }
 
-export async function handleDispute(db: PaymentDb, id: string, eventId: string, resolved: boolean, outcome?: string) {
-  await insertEvent(db, 'paypal', 'dispute:' + id + ':' + eventId, 'paypal_dispute_review', null,
-    { payment_id: id, resolved, outcome: outcome ?? 'pending' })
-  if (resolved && outcome === 'RESOLVED_BUYER_FAVOUR') await reverseSale(db, id, eventId)
-}
-
-// Only the increase actually applied by this sale can be reclaimed. Count all
-// debits (including subsequently returned ones) against that increase first.
-// Missing history or a changed unit is not permission to touch other funds.
-async function unusedGrant(db: PaymentDb, user: string, metadata: Record<string, unknown>) {
-  const snap = metadata.snapshot as Record<string, unknown> | undefined
-  const before = Number(snap?.balance_before), after = Number(snap?.balance_after)
-  const from = snap?.granted_at
-  if (!Number.isSafeInteger(before) || !Number.isSafeInteger(after) || before < 0 || after < before ||
-      typeof from !== 'string' || !Number.isFinite(Date.parse(from)) || after - before > Number(metadata.credits_granted)) return null
-  const debits = await db.from('credit_debits').select('amount,credit_rule', { count: 'exact' })
-    .eq('user_id', user).gte('created_at', from)
-  if (debits.error || !debits.data || debits.count !== debits.data.length) return null
-  let spent = 0
-  for (const debit of debits.data) {
-    if ((debit.credit_rule ?? 'filme') !== snap?.balance_rule || !Number.isSafeInteger(debit.amount) || debit.amount < 0) return null
-    spent += debit.amount
-  }
-  const additions = await db.from('events').select('name,metadata', { count: 'exact' }).eq('user_id', user)
-    .in('name', ['payment_success', 'admin_credits_granted']).gte('created_at', from)
-  if (additions.error || !additions.data || additions.count !== additions.data.length) return null
-  let extras = 0
-  for (const entry of additions.data) {
-    const m = entry.metadata
-    if (m?.payment_id === metadata.payment_id) continue
-    const gift = entry.name === 'admin_credits_granted'
-    if (!gift && !m?.pack && m?.checkout_mode !== 'payment') return null
-    const amount = gift ? m?.after - m?.before : m?.credits_granted
-    if (!Number.isSafeInteger(amount) || amount <= 0) return null
-    extras += amount
-  }
-  return { rule: snap?.balance_rule, expected: after + extras - spent, remaining: Math.max(0, after - before - spent) }
-}
-
-export async function reverseSale(db: PaymentDb, id: string, eventId: string, checkRefund = false) {
-  if (checkRefund) {
-    const { fetchPaypalResource } = await import('./paypal')
-    const sale = await fetchPaypalResource('/v1/payments/sale/' + encodeURIComponent(id.slice(5)))
-    if (!sale || sale.id !== id.slice(5)) throw paymentError('paypal_refund_sale_mismatch')
-    if (sale.state === 'partially_refunded') return reviewPartialRefund(db, id, eventId)
-    if (sale.state !== 'refunded' && sale.state !== 'reversed') throw paymentError('paypal_refund_pending')
-  }
+export async function reverseSale(db: PaymentDb, id: string, eventId: string) {
+  const { fetchPaypalResource, endPlan } = await import('./paypal')
+  const sale = await fetchPaypalResource('/v1/payments/sale/' + encodeURIComponent(id.slice(5)))
+  if (sale.id !== id.slice(5)) throw paymentError('paypal_refund_sale_mismatch')
+  if (sale.state === 'partially_refunded') return reviewSale(db, id, eventId, 'partial', sale)
+  if (!['refunded', 'reversed'].includes(sale.state)) throw paymentError('paypal_refund_pending')
   await reversePayment(db, 'paypal', id, eventId)
-  const success = await grantedPaypalSale(db, id)
-  if (!success) {
-    const grant = await readEvent(db, 'paypal', 'grant:' + id)
-    if (grant && grant.metadata.state !== 'pending') throw paymentError('paypal_reversal_grant_pending')
-    return
-  }
-  const userId = success.user_id
-  const sub = success.metadata.paypal_subscription_id
-  if (!userId || typeof sub !== 'string' || !success.metadata.paid_at) return
-  const voided = await db.from('affiliate_commissions').update({ status: 'void' })
-    .eq('provider', 'paypal').eq('external_id', id).in('status', ['pending', 'approved'])
-  if (voided.error) throw paymentError('paypal_commission_reversal_failed', voided.error)
-  const clawed = await db.from('affiliate_commissions').update({ status: 'clawed_back' })
-    .eq('provider', 'paypal').eq('external_id', id).eq('status', 'paid')
-  if (clawed.error) throw paymentError('paypal_clawback_failed', clawed.error)
-  if (await readEvent(db, 'paypal', 'success:refund:' + id)) return
-  const refund = { original: id, paypal_subscription_id: sub, removed: 0 }
-  await fulfillAlternativePayment({ db, provider: 'paypal', paymentId: 'refund:' + id, userId, eventId,
-    nonPayment: 'paypal_refund', metadata: refund, recordOrder: async () => {},
-    grant: async () => {
-      for (let attempt = 0; ; attempt++) {
-        const current = await db.from('profiles')
-          .select('video_credits,credit_rule,stripe_subscription_id,paypal_subscription_id,plan,is_pro').eq('id', userId).single()
-        if (current.error || !current.data) throw new GrantNotAppliedError('paypal_refund_profile_failed')
-        const row = current.data
-        const linked = row.paypal_subscription_id === sub
-        if (row.stripe_subscription_id || (!linked && (row.paypal_subscription_id || row.is_pro || row.plan !== 'free'))) return
-        const newer = await db.from('events').select('id').eq('user_id', userId)
-          .eq('metadata->>paypal_subscription_id', sub)
-          .in('name', ['payment_success', 'subscription_invoice_paid']).gt('metadata->>paid_at', success.metadata.paid_at).limit(1)
-        if (newer.error || !newer.data) throw new GrantNotAppliedError('paypal_refund_history_failed')
-        if (newer.data.length) return
-        const unused = await unusedGrant(db, userId, success.metadata)
-        const certain = unused && unused.rule === (row.credit_rule ?? 'filme') && row.video_credits === unused.expected
-        const remove = certain ? unused.remaining : 0
-        try {
-          await writePaymentProfile(db, userId, row, () => ({
-            video_credits: row.video_credits - remove,
-            ...(linked ? { plan: 'free', is_pro: false, cinematic_tokens: 0 } : {}),
-          }), { stripe_subscription_id: row.stripe_subscription_id })
-        } catch (error) {
-          if (attempt < 2 && error instanceof GrantNotAppliedError && error.message === 'profile_changed_retry') continue
-          throw error
-        }
-        refund.removed = remove
-        // Equal debits and additions can escape a balance comparison. Check the
-        // ledger again; restore the proven excess only over our exact write.
-        const last = remove ? await unusedGrant(db, userId, success.metadata) : unused
-        if (!certain || !last || last.remaining !== unused.remaining || last.expected !== unused.expected) {
-          await insertEvent(db, 'paypal', 'review:' + id, 'paypal_refund_review', userId,
-            { payment_id: id, reason: certain ? 'history_changed' : 'balance_uncertain', removed: remove })
-          if (last && last.expected === row.video_credits && last.remaining < remove) {
-            const restored = await sobreOLido(db.from('profiles')
-              .update({ video_credits: row.video_credits - last.remaining }).eq('id', userId), {
-              video_credits: row.video_credits - remove, credit_rule: row.credit_rule,
-              paypal_subscription_id: row.paypal_subscription_id, stripe_subscription_id: null, plan: 'free', is_pro: false,
-            }).select('id').maybeSingle()
-            if (restored.data && !restored.error) refund.removed = last.remaining
-          }
-        }
-        return
-      }
-    },
-  })
+  await reviewSale(db, id, eventId, 'refund', sale)
+  const subId = sale.billing_agreement_id
+  if (!subId) return
+  const path = '/v1/billing/subscriptions/' + encodeURIComponent(subId)
+  const sub = await fetchPaypalResource(path)
+  if (sub.id !== subId) throw paymentError('paypal_refund_subscription_mismatch')
+  const success = await readEvent(db, 'paypal', 'success:' + id)
+  const terms = await readEvent(db, 'paypal', 'terms:' + subId)
+  const owner = success?.user_id ?? terms?.user_id
+  if (!owner || readPaypalCustomId(sub.custom_id).userId !== owner ||
+      (terms && terms.metadata.customId !== sub.custom_id) ||
+      (success && success.metadata.paypal_subscription_id !== subId)) return
+  await endPlan(db, subId, owner)
+  if (['ACTIVE', 'SUSPENDED'].includes(sub.status))
+    await paypalFetch(path + '/cancel', { method: 'POST', body: JSON.stringify({ reason: 'Full refund' }) })
 }
 
 export async function failedPayment(db: PaymentDb, sub: string, eventId: string) {

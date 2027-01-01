@@ -149,7 +149,7 @@ function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, 
   const [portalError, setPortalError] = useState<string | null>(null)
   const [paypalCancel, setPayPalCancel] = useState<'idle' | 'busy' | 'error' | 'done'>('idle')
   async function cancelPayPal() {
-    if (!window.confirm('Cancel your PayPal subscription now? Your PayPal subscription will end immediately.')) return
+    if (!window.confirm('Stop PayPal renewal? You keep access through the paid period.')) return
     setPayPalCancel('busy')
     try {
       const result = await fetch('/api/paypal/cancel', { method: 'POST', headers: { 'X-Kineo-Action': 'cancel-paypal' } })
@@ -392,14 +392,14 @@ function AccountInner({ paypalSubscription, stripeSubscription, ownerId, email, 
               </dl>
               {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
               {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
-              {paypalCancel === 'done' && <p role="status">Your PayPal subscription was cancelled.</p>}
+              {paypalCancel === 'done' && <p role="status">PayPal renewal is off. You keep access through the paid period.</p>}
               {paypalSubscription && <div className="account-acoes">
                 <button type="button" className="account-link" data-testid="account-cancel-paypal" disabled={paypalCancel === 'busy' || paypalCancel === 'done'} onClick={cancelPayPal}>
                   Cancel PayPal subscription
                 </button>
                 {paypalCancel === 'error' && <p role="alert">We could not confirm cancellation. Check PayPal or contact support.</p>}
               </div>}
-              {paypalSubscription && !stripeSubscription ? null : tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
+              {stripeSubscription === false ? null : tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
                 <div className="account-acoes">
                   <a href="/pricing#plans" className="account-botao" data-testid="account-courtesy-plans">{c('See monthly plans')}</a>
                 </div>

@@ -51,7 +51,7 @@ export async function screenTerms(req: NextRequest, db: PaymentDb, user: User, t
       .gt('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).limit(1)
     if (failure.error || !failure.data?.length) return null
   }
-  const audience = await paypalAudience(req, db, user, recovery ? 'public' : PAYPAL_NA_TELA_0101)
+  const audience = await paypalAudience(req, db, user, PAYPAL_NA_TELA_0101)
   if (!audience) return null
   const price = await checkoutPlanAmounts(req, async () => false, user.id)
   if (!price || price.settlement !== 'usd' || ((!recovery || q.has('first') || q.has('full')) &&

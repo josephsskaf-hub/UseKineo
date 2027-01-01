@@ -1,102 +1,76 @@
 import { paypalFetch, readPaypalCustomId } from '../paypal'
 import { insertEvent, readEvent, paymentError, type PaymentDb } from './alternative'
 
-// Leave ordinary card accounts on their existing path. A provider outage
-// must never hide the card portal of a possibly mixed account.
-export async function accountBilling(user: string, id: string, customer?: string | null) {
-  const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id)).catch(() => null)
-  const paypal = sub?.id === id && sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user
-  if (!customer) return { paypal, card: false }
-  try {
-    const { stripe } = await import('@/lib/stripe')
-    const { stripeSubscriptionKeepsAccess } = await import('../billing/subscriptionAccess')
-    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
-    const card = subscriptions.has_more || subscriptions.data.some(s =>
-      stripeSubscriptionKeepsAccess(s.status) && (!s.metadata?.supabase_user_id || s.metadata.supabase_user_id === user))
-    return { paypal, card }
-  } catch { return { paypal, card: true } }
+type Review = { id: string; user_id: string | null; metadata: Record<string, unknown> }
+
+async function remind(row: Review) {
+  const { alertFounderOnce } = await import('@/lib/founderAlert')
+  await alertFounderOnce({
+    kind: 'paypal_review', stripeSessionId: row.id + ':' + new Date(Date.now()).toISOString().slice(0, 10),
+    subject: 'PayPal payment needs review', path: '/admin/paying',
+    text: ['Review delivery and billing before taking action.', 'https://www.usekineo.com/admin/paying#' + row.id,
+      'Account ' + (row.user_id ?? 'unknown'), JSON.stringify(row.metadata)].join('\n'),
+  })
 }
 
-// The deterministic event ID joins a pair for support without exposing either ID.
-export async function alertPair(db: PaymentDb, paypal: string, stripe: string) {
-  if (!paypal?.trim() || !stripe?.trim()) return
-  await insertEvent(db, 'paypal', 'pair:' + paypal + ':' + stripe,
-    'paypal_stripe_duplicado_0101', null, { refund_due: true, review: 'manual' })
+export async function review(db: PaymentDb, key: string, reason: string, user: string | null, details: Record<string, unknown>) {
+  const ref = 'review:' + key
+  await insertEvent(db, 'paypal', ref, 'paypal_review', user, { ...details, reason, state: 'pending' })
+  const row = await readEvent(db, 'paypal', ref)
+  if (row?.metadata.state === 'pending') await remind(row)
+}
+
+// Keyset pagination keeps later rows reachable while earlier ones are resolved.
+export async function eachPage(query: () => any, visit: (row: any) => Promise<void>) {
+  let cursor = '', failures = 0
+  for (;;) {
+    const page = query().order('id').limit(50)
+    const { data, error } = await (cursor ? page.gt('id', cursor) : page)
+    if (error || !data) throw paymentError('paypal_queue_unavailable')
+    for (const row of data) {
+      try { await visit(row) } catch { failures++ }
+      cursor = row.id
+    }
+    if (data.length < 50) break
+  }
+  if (failures) throw paymentError('paypal_queue_incomplete')
+}
+
+export const pending = (db: PaymentDb) => db.from('events').select('id,user_id,metadata,created_at')
+  .eq('name', 'paypal_review').eq('metadata->>state', 'pending')
+
+export const reminders = (db: PaymentDb) => eachPage(() => pending(db), remind)
+
+// An interrupted writer is never replayed by the sweep.
+export async function interruptedGrants(db: PaymentDb) {
+  await eachPage(() => db.from('events').select('id,user_id,metadata,created_at').eq('name', 'alternative_payment_grant')
+    .eq('metadata->>provider', 'paypal').in('metadata->>state', ['applying', 'granted'])
+    .lt('created_at', new Date(Date.now() - 300000).toISOString()), async row => {
+    const id = row.metadata.payment_id
+    if (id?.startsWith('sale:') && !await readEvent(db, 'paypal', 'success:' + id) &&
+        !await readEvent(db, 'paypal', 'reversal:' + id))
+      await review(db, id, 'check_delivery', row.user_id, { payment_id: id, grant_state: row.metadata.state })
+  })
 }
 
 export async function scanPairs(db: PaymentDb) {
-  for (let start = 0; ; start += 100) {
-    const rows = await db.from('profiles').select('id,paypal_subscription_id,stripe_subscription_id')
-      .not('paypal_subscription_id', 'is', null).not('stripe_subscription_id', 'is', null)
-      .order('id').range(start, start + 99)
-    if (rows.error || !rows.data) throw paymentError('paypal_pair_scan_failed')
-    for (const row of rows.data) {
-      const id = row.paypal_subscription_id
-      if (!id?.trim() || !row.stripe_subscription_id?.trim()) continue
-      const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id))
-      if (sub?.id === id && sub?.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === row.id)
-        await alertPair(db, id, row.stripe_subscription_id)
-    }
-    if (rows.data.length < 100) return
-  }
-}
-
-// Only stop a second PayPal subscription issued here. A stale notification for
-// a previously delivered sale must not cancel the subscription that won.
-export async function stopSecond(db: PaymentDb, id: string, eventId: string, paymentId?: string) {
-  const terms = await readEvent(db, 'paypal', 'terms:' + id)
-  if (!terms?.user_id || terms.metadata.subscription !== id) return false
-  const result = await db.from('profiles').select('paypal_subscription_id').eq('id', terms.user_id).single()
-  if (result.error || !result.data) throw paymentError('paypal_duplicate_lookup_failed')
-  const first = result.data.paypal_subscription_id
-  if (!first || first === id) return false
-  if (paymentId && await readEvent(db, 'paypal', 'success:' + paymentId)) return true
-  const path = '/v1/billing/subscriptions/' + encodeURIComponent(id)
-  const other = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(first))
-  if (!other || other.id !== first || other.status !== 'ACTIVE' || readPaypalCustomId(other.custom_id).userId !== terms.user_id) return false
-  const sub = await paypalFetch(path)
-  if (sub?.id !== id || sub.custom_id !== terms.metadata.customId || sub.plan_id !== terms.metadata.planId ||
-      readPaypalCustomId(sub.custom_id).userId !== terms.user_id) throw paymentError('paypal_duplicate_mismatch')
-  await insertEvent(db, 'paypal', 'conflict:' + id, 'two_active_subscriptions', terms.user_id,
-    { subscription_ref: id, other_ref: first, event_id: eventId, refund_due: true, cancel_state: 'pending' })
-  try {
-    await finishCancellation(db, id)
-  } catch {
-    await insertEvent(db, 'paypal', 'stop-failed:' + id, 'paypal_cancel_review', terms.user_id,
-      { subscription_ref: id, refund_due: true, cancellation_required: true })
-  }
-  return true
-}
-
-// The original conflict is the durable retry queue. Never cancel a subscription
-// that has since become the account's own, or clear the job on an ambiguous POST.
-async function finishCancellation(db: PaymentDb, id: string) {
-  const job = await readEvent(db, 'paypal', 'conflict:' + id)
-  if (!job?.user_id || job.metadata.cancel_state !== 'pending' || job.metadata.subscription_ref !== id) return
-  const terms = await readEvent(db, 'paypal', 'terms:' + id)
-  const profile = await db.from('profiles').select('paypal_subscription_id').eq('id', job.user_id).single()
-  if (terms?.user_id !== job.user_id || profile.error || !profile.data || profile.data.paypal_subscription_id === id)
-    throw paymentError('paypal_duplicate_owner_changed')
-  const path = '/v1/billing/subscriptions/' + encodeURIComponent(id)
-  let sub = await paypalFetch(path)
-  if (sub?.id !== id || sub.custom_id !== terms.metadata.customId || sub.plan_id !== terms.metadata.planId ||
-      readPaypalCustomId(sub.custom_id).userId !== job.user_id) throw paymentError('paypal_duplicate_mismatch')
-  if (['ACTIVE', 'SUSPENDED'].includes(String(sub.status))) {
-    await paypalFetch(path + '/cancel', { method: 'POST', body: JSON.stringify({ reason: 'Duplicate PayPal subscription' }) })
-    sub = await paypalFetch(path)
-  }
-  if (sub?.id !== id || !['CANCELLED', 'EXPIRED'].includes(String(sub.status))) throw paymentError('paypal_duplicate_pending')
-  const done = await db.from('events').update({ metadata: { ...job.metadata, cancel_state: 'confirmed' } })
-    .eq('id', job.id).eq('metadata->>cancel_state', 'pending')
-  if (done.error) throw paymentError('paypal_duplicate_confirmation_failed')
-}
-
-export async function retryCancellations(db: PaymentDb) {
-  const jobs = await db.from('events').select('metadata').eq('name', 'two_active_subscriptions')
-    .eq('metadata->>cancel_state', 'pending').order('created_at').limit(50)
-  if (jobs.error || !jobs.data) throw paymentError('paypal_duplicate_queue_failed')
-  for (const job of jobs.data) {
-    try { await finishCancellation(db, job.metadata.subscription_ref) }
-    catch { /* The durable pending flag survives for the next sweep. */ }
-  }
+  await eachPage(() => db.from('profiles').select('id,paypal_subscription_id,stripe_subscription_id,plan_expires_at')
+    .not('paypal_subscription_id', 'is', null), async row => {
+    const id = row.paypal_subscription_id
+    if (!id?.trim()) return
+    if (Date.parse(row.plan_expires_at) <= Date.now() && await readEvent(db, 'paypal', 'ended:' + id))
+      await (await import('./paypal')).endPlan(db, id, row.id, row.plan_expires_at)
+    if (!row.stripe_subscription_id?.trim()) return
+    const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id))
+    if (!sub || sub.id !== id || sub.status !== 'ACTIVE' || readPaypalCustomId(sub.custom_id).userId !== row.id) return
+    await insertEvent(db, 'paypal', 'pair:' + id + ':' + row.stripe_subscription_id,
+      'paypal_stripe_duplicado_0101', null, { review: 'manual' })
+    const last = await db.from('events').select('metadata').eq('user_id', row.id)
+      .in('name', ['payment_success', 'subscription_invoice_paid']).eq('metadata->>paypal_subscription_id', id)
+      .order('metadata->>paid_at', { ascending: false }).limit(1)
+    if (last.error) throw paymentError('paypal_pair_sale_lookup')
+    const payment = last.data?.[0]?.metadata?.payment_id
+    await review(db, payment ?? 'pair:' + id, 'two_subscriptions', row.id,
+      { payment_id: payment, subscription: id, other: row.stripe_subscription_id, delivered: !!payment })
+  })
 }

@@ -1,4 +1,4 @@
-// Only monthly subscriptions. Old pack links return to pricing.
+// Screen and recovery checkouts use monthly quotes.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
@@ -39,7 +39,8 @@ export async function GET(req: NextRequest) {
   if (!intent) return redirectError('Invalid plan.')
   if (intent.kind === 'pack' && !FILM_PASS_LIVE) return NextResponse.redirect(`${appUrl()}/pricing?from=no_one_time`) // KINEO-PRECO-MERCADO-0411 — link velho cai nos planos, nunca numa cobrança
 
-  if ((!screen && req.nextUrl.searchParams.get('from') !== 'card_recovery') || (intent.kind === 'subscription' && intent.billing !== 'monthly')) {
+  const legacy = !screen && req.nextUrl.searchParams.get('from') !== 'card_recovery'
+  if (!legacy && intent.kind === 'subscription' && intent.billing !== 'monthly') {
     return NextResponse.redirect(appUrl() + '/pricing')
   }
   const supabase = createClient()
@@ -68,11 +69,36 @@ export async function GET(req: NextRequest) {
     const { tier, billing } = intent
     const admin = paypalAdminClient()
     const api = await import('@/lib/payments/paypalScreen0101')
+    const accountRef = paypalCustomId(user.id, regraDoCredito)
+    if (legacy) {
+      if (!await api.paypalAudience(req, admin, user)) return NextResponse.redirect(appUrl() + '/pricing')
+      const planId = await ensurePlan(admin, tier, billing)
+
+      const sub = await paypalFetch('/v1/billing/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          plan_id: planId,
+          custom_id: accountRef,
+          subscriber: user.email ? { email_address: user.email } : undefined,
+          application_context: {
+            brand_name: 'Kineo',
+            shipping_preference: 'NO_SHIPPING',
+            user_action: 'SUBSCRIBE_NOW',
+            return_url: `${appUrl()}/api/paypal/return?flow=sub&tier=${tier}&billing=${billing}`,
+            cancel_url: `${appUrl()}/checkout/cancelled`,
+          },
+        }),
+      })
+      const links = (sub?.links ?? []) as Array<{ rel: string; href: string }>
+      const approve = links.find((l) => l.rel === 'approve')?.href
+      if (!approve) throw new Error('no approve link on subscription')
+      return NextResponse.redirect(approve)
+    }
     const terms = await api.screenTerms(req, admin, user, tier, billing, regraDoCredito)
     if (!terms) return redirectError('We could not confirm this PayPal price. Review your plan or pay by card.')
     const planId = await ensurePlan(admin, tier, billing, terms)
     await api.checkPlan(planId, terms)
-    const customId = paypalCustomId(user.id, regraDoCredito) + '|0101'
+    const customId = accountRef + '|0101'
     const cancel = '/pricing?paypal=cancelled&billing=' + billing + (terms.film ? '&film_complete=' + terms.film.film_complete_id : '')
     const { approval } = await import('@/lib/payments/paypalApproval0101')
     const approve = await approval(admin, user.id, { ...terms, planId, customId }, idempotencyKey =>

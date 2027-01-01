@@ -233,9 +233,8 @@ export async function GET(req: NextRequest) {
   try {
     const admin = guiasAdmin()
     if (admin) {
-      const { scanPairs, retryCancellations } = await import('@/lib/payments/paypalConflict0101')
-      const { reconcilePaypalGrants } = await import('@/lib/payments/paypal')
-      for (const task of [retryCancellations, reconcilePaypalGrants, scanPairs]) {
+      const { scanPairs, reminders, interruptedGrants } = await import('@/lib/payments/paypalConflict0101')
+      for (const task of [interruptedGrants, reminders, scanPairs]) {
         try { await task(admin) } catch { errors.push('paypal_reconciliation_failed') }
       }
     }

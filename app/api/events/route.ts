@@ -162,7 +162,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'payment_success',
   'paypal_stripe_duplicado_0101', 'paypal_activation_cancelled', 'paypal_dispute_review',
   'paypal_cancel_review', 'paypal_refund_review', 'paypal_refund', 'paypal_subscription_terms',
-  'paypal_approval_slot', 'paypal_return_reference', 'paypal_grant_checked', 'paypal_grant_review',
+  'paypal_approval_slot', 'paypal_return_reference', 'paypal_review',
   'checkout_attempted',
   'checkout_auth_required',
   'checkout_started',

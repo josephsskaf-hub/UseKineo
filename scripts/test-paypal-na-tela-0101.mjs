@@ -7,8 +7,20 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as jsx from 'react/jsx-runtime'
 
-// 4647776df Git blob IDs. Normalize only the platform checkout line endings.
+// 7feb1b52d Git blob IDs. Normalize only the platform checkout line endings.
 const baseline = {
+  'app/api/apple/notifications/route.ts':'4fd9e93647d9f2edd538a865516521cb398a640e',
+  'app/api/apple/transactions/route.ts':'c962797047547de2996fb2494ebd15b0e17f3c8a',
+  'app/api/cron/apple-annual-refill/route.ts':'a73e3e68d33d0a0d6048f078056d5c6a231a26ad',
+  'lib/payments/apple/apply.ts':'e4647aabfa33fc233e7489872b0fad5993a516fa',
+  'lib/payments/apple/catalog.ts':'e596ba3e66ba388023c53b8840d2f62a3136ea6d',
+  'lib/payments/apple/chave.ts':'d0cca189e5bf8bd4c388a8d292b7c06c898e9915',
+  'lib/payments/apple/contaDeTeste.ts':'42f6893700ffb1c064e62b65aad6e40e9d76315b',
+  'lib/payments/apple/evento.ts':'9009db49c158f034068e827d5c63ae1dd7aff5fc',
+  'lib/payments/apple/server.ts':'1980ecc3c30e759308ac757cdc461983198c45ce',
+  'lib/payments/apple/telaDoApp.ts':'0303a84ddcfd2ef9ff7696656967c2b389188277',
+  'lib/payments/apple/verify.ts':'1e0d1f934149ba3eff828a54e4581c1a336a42d2',
+  'lib/payments/apple/viva.ts':'88cb89fc1bdc8160a7a00b83b174a44a5012db50',
   'app/api/stripe/webhook/route.ts':'0f2d7675926674a674b9d88d4200eec8f4d5f964',
   'app/api/stripe/checkout/route.ts':'1a40a4c340714a3ffa151ae4a9a774c50928e19b',
   'app/api/stripe/change-plan/route.ts':'91feffa9899e96d4f2a5f7e02241d7dff2bc9c64',
@@ -23,13 +35,13 @@ const baseline = {
 const blob = s => createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0'+s).digest('hex')
 for (const [file,hash] of Object.entries(baseline)) {
   const source=readFileSync(file,'utf8').replace(/\r?\n/g,file.includes('mercadopago')?'\r\n':'\n')
-  assert.equal(blob(source),hash,file+' differs from 4647776df')
+  assert.equal(blob(source),hash,file+' differs from 7feb1b52d')
   if(file==='app/api/stripe/webhook/route.ts') {
     for(const [id,bad] of [[1,'stripe.subscriptions.cancel(id)'],[2,".is('paypal_subscription_id',null)"],[11,".select('paypal_subscription_id')"]])
       assert.notEqual(blob(source+bad),hash,'bloqueio'+id)
   }
 }
-console.log('4647776df Stripe, renewal, change-plan, Pix, UPI and annual refill match')
+console.log('7feb1b52d Stripe, renewal, change-plan, Pix, UPI, Apple and annual refill match')
 const user = '00000000-0000-4000-8000-000000000001', film = '00000000-0000-4000-8000-000000000002'
 const jan = '2027-01-02T10:00:00Z', feb = '2027-02-02T10:00:00Z'
 const clone = structuredClone
@@ -39,7 +51,7 @@ const url = (query, country='US') => ({ nextUrl:new URL(path+'/?'+query), cookie
 }) })
 const redirect = r => r.headers.get('location')
 class Reply extends Response {
-  static redirect(location) { return Object.assign(new Reply(null,{status:307,headers:{location}}),{cookies:{set(){},delete(){}}}) }
+  static redirect(location,status=307) { return Object.assign(new Reply(null,{status,headers:{location}}),{cookies:{set(){},delete(){}}}) }
 }
 function world(mutation) {
   const actor={id:user,email:'inside@example.invalid',created_at:'2026-10-01T00:00:00Z'}
@@ -48,7 +60,7 @@ function world(mutation) {
   const tables={profiles:[account],videos:[],events:[],credit_debits:[],paypal_events:[],paypal_config:[],apple_subscriptions:[],
     affiliates:[{id:'owner',status:'active',commission_rate:0.3,created_at:jan}],affiliate_commissions:[],
     affiliate_referrals:[{id:'ref',affiliate_id:'owner',referred_user_id:user}]}
-  const state={subs:[],grantAttempts:0,now:jan,actor,plans:[],requests:[],emails:[],sales:[],films:[],signature:true}
+  const state={alerts:[],subs:[],grantAttempts:0,now:jan,actor,plans:[],requests:[],emails:[],sales:[],films:[],signature:true}
   class Clock extends Date { static now(){return Date.parse(state.now)} }
   const db={auth:{getUser:async()=>({data:{user:state.actor}})},from(table){
     assert.ok(tables[table],table)
@@ -57,27 +69,26 @@ function world(mutation) {
     const get=(row,k)=>k.startsWith('metadata->>')?row.metadata?.[k.slice(11)]:row[k]
     const q={
       select(){return q},eq(k,v){where.push(row=>get(row,k)===v);return q},is(k,v){where.push(row=>(get(row,k)??null)===v);return q},
-      gte(k,v){where.push(row=>get(row,k)>=v);return q},gt(k,v){where.push(row=>get(row,k)>v);return q},in(k,values){where.push(row=>values.includes(get(row,k)));return q},
+      lt(k,v){where.push(row=>get(row,k)<v);return q},gte(k,v){where.push(row=>get(row,k)>=v);return q},gt(k,v){where.push(row=>get(row,k)>v);return q},in(k,values){where.push(row=>values.includes(get(row,k)));return q},
       like(k,v){where.push(row=>row[k].startsWith(v.slice(0,-1)));return q},not(k,_,value){where.push(row=>row[k]!==value);return q},
-      order(k){sort=k;return q},range(){return q},limit(n){max=n;return q},
+      order(k,opts){sort=[k,opts?.ascending===false?-1:1];return q},range(){return q},limit(n){max=n;return q},
       update(v){op='update';payload=v;return q},insert(v){op='insert';payload=v;return q},upsert(v){op='upsert';payload=v;return q},
       single(){return run(true)},maybeSingle(){return run(true)},then(a,b){return run(false).then(a,b)}
     }
     async function run(single){
-      if(table==='credit_debits')state.historyReads=(state.historyReads??0)+1
-      if(table==='profiles'&&op==='update'&&payload.is_pro===false&&state.duringRefund){
-        const apply=state.duringRefund;state.duringRefund=null;apply()
+      if(table==='profiles'&&op==='update'&&state.beforeUpdate){
+        const fn=state.beforeUpdate;state.beforeUpdate=null;fn()
       }
       if(table==='events'&&state.failWrite&&state.failWrite(op,payload)){
         state.failWrite=null
         return {data:null,error:{code:'08006'}}
       }
       let rows=tables[table].filter(row=>where.every(fn=>fn(row)))
-      if(sort)rows.sort((a,b)=>String(get(b,sort)).localeCompare(String(get(a,sort))))
+      if(sort)rows.sort((a,b)=>sort[1]*String(get(a,sort[0])).localeCompare(String(get(b,sort[0]))))
       rows=rows.slice(0,max)
       if(op==='insert'||op==='upsert'){
         if(payload.id&&tables[table].some(row=>row.id===payload.id))return {error:{code:'23505'}}
-        const row={id:'test'+tables[table].length,...clone(payload)}
+        const row={id:'test'+tables[table].length,created_at:state.now,...clone(payload)}
         tables[table].push(row);rows=[row]
       }
       if(op==='update'&&table==='profiles'&&payload.is_pro===true)state.grantAttempts++
@@ -118,8 +129,8 @@ function world(mutation) {
     throw Error('unexpected mock path '+p)
   }
   const load=createOfflineLoader({
-    env:{RESEND_API_KEY:'fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake',PAYPAL_WEBHOOK_ID:'fake'},
-    globals:{setTimeout,AbortSignal,Date:Clock,Headers,Request,Response,console:process.argv.includes('--debug')?console:{log(){},error(){},warn(){}},
+    env:{NEXT_PUBLIC_SUPABASE_URL:'mock',SUPABASE_SERVICE_ROLE_KEY:'mock',RESEND_API_KEY:'fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake',PAYPAL_WEBHOOK_ID:'fake'},
+    globals:{setTimeout,clearTimeout,AbortSignal,Date:Clock,Headers,Request,Response,console:process.argv.includes('--debug')?console:{log(){},error(){},warn(){}},
       fetch:async(href,init)=>{
         if(href==='https://api.resend.com/emails'){state.emails.push(JSON.parse(init.body));return Response.json({})}
         const p=new URL(href).pathname+new URL(href).search
@@ -127,7 +138,13 @@ function world(mutation) {
         const reply=provide(p,init.body?.startsWith('{')?JSON.parse(init.body):null)
         return Response.json(reply)
       }},
-    mocks:{'../email/quota':{recordResendResponse:async()=>{}},'next/server':{NextResponse:Reply},'@/lib/supabase/server':{createClient:()=>db},'@supabase/supabase-js':{createClient:()=>db},
+    mocks:{
+      '@/lib/supplier/notify':{notifyFounder:async(subject,text)=>{state.alerts.push({subject,text});return {delivered:true,email:'sent'}}},
+      '@/lib/dfyFilms3':{},'@/lib/growth/dfyServiceFacts':{DFY_SERVICE_FACT:{url:path}},'@/lib/growth/dfyOffer':{},
+      '@/lib/growth/dfySession':{},'@/lib/growth/dfyBrief':{},'@/lib/ads/offer':{},
+      '@/app/api/admin/_shared/db':{serviceClient:()=>db},
+      '../_shared/db':{serviceClient:()=>db,isAdminEmail:()=>state.admin===true},'@/lib/dodo':{},
+      '../email/quota':{recordResendResponse:async()=>{}},'next/server':{NextResponse:Reply},'@/lib/supabase/server':{createClient:()=>db},'@supabase/supabase-js':{createClient:()=>db},
       '@/lib/stripe':{stripe:{subscriptions:{list:async()=>({data:state.card?[{status:state.card}]:[]})}}},
       'next/navigation':{},'@/lib/reverseTrial':{REVERSE_TRIAL_ENABLED:false},'@/lib/affiliateLinkOffer':{resolveAffiliateDisplayOffer:async()=>false},
       '@/lib/affiliateAttribution':{normalizeAffiliateClickId:()=>null,attributeAffiliateForUser:async()=>({ok:true})},
@@ -137,6 +154,9 @@ function world(mutation) {
       react:React,'react/jsx-runtime':jsx},
     source:(file,s)=>{
       if(mutation&&file===mutation[0])s=s.replace(mutation[1],mutation[2]).replace(mutation[3]??'__never__',mutation[4]??'')
+      if(file==='app/admin/paying/page.tsx')return `import { serviceClient } from '@/app/api/admin/_shared/db'
+        const CARD={}
+        export default ${s.slice(s.indexOf('async function PayPalReviews'),s.indexOf('export default async function AdminPayingPage'))}`
       // Render the billing actions from AccountClient with the real server props.
       if(file.endsWith('/account/AccountClient.tsx')){
         const start=s.indexOf("{paypalCancel === 'done' &&")
@@ -266,13 +286,13 @@ const cases={
     await w.checkout()
     w.sale();w.sale('B','4.50','USD',feb)
     w.state.sales[1].amount.total='9.00'
-    assert.equal(await w.send('B'),500)
-    assert.equal(w.account.video_credits,0)
-    w.state.sales[1].amount.total='4.50'
-    assert.equal(await w.send(),200)
-    assert.equal(await w.send('B'),500)
-    w.state.sales[1].amount.total='9.00'
     assert.equal(await w.send('B'),200)
+    assert.equal(w.account.video_credits,60)
+    assert.equal(w.named('subscription_invoice_paid').length,1)
+    assert.equal(w.named('payment_success')[0]?.metadata.payment_id,'sale:A')
+    assert.equal(await w.send(),200)
+    assert.equal(await w.send('B','again'),200)
+    assert.equal(w.state.grantAttempts,2)
     assert.equal(w.named('payment_success').length,1)
   },
   async badReturn(w){
@@ -315,22 +335,13 @@ const cases={
     w.state.sub.custom_id=saved
     assert.equal((await cancel()).status,200)
     assert.equal(w.state.sub.status,'CANCELLED')
-    assert.equal(w.account.is_pro,false)
-    assert.equal(w.account.paypal_subscription_id,null)
+    assert.equal(w.account.is_pro,true)
+    assert.equal(w.account.plan_expires_at,new Date(feb).toISOString())
     assert.equal(w.named('subscription_ended').length,1)
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.equal(w.account.video_credits,0)
-    assert.equal(w.tables.affiliate_commissions[0].status,'void')
-  },
-  async dispute(w){
-    await w.checkout();w.sale();await w.send()
-    w.account.video_credits=75 // unexplained change: preserve and review
-    assert.equal(await w.hook('CUSTOMER.DISPUTE.CREATED',{disputed_transactions:[{seller_transaction_id:'A'}]}),200)
-    assert.equal(await w.hook('PAYMENT.SALE.REVERSED',{id:'A'}),200)
-    assert.equal(w.account.video_credits,75)
-    assert.equal(w.named('paypal_refund_review').length,1)
+    w.state.now=feb
+    await w.load('lib/payments/paypalConflict0101.ts').scanPairs(w.db)
     assert.equal(w.account.is_pro,false)
-    assert.equal(w.named('paypal_refund').length,1)
+    assert.equal(w.account.video_credits,60)
   },
   async before(w){
     await w.checkout();w.sale()
@@ -338,12 +349,6 @@ const cases={
     w.state.sales[0].state='completed' // stale approval after the refund
     assert.equal(await w.send(),200)
     assert.equal(w.account.video_credits,0)
-  },
-  async partial(w){
-    await w.checkout();w.sale();await w.send()
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A',partial:true}),200)
-    assert.equal(w.named('paypal_refund_review').length,1)
-    assert.equal(w.account.video_credits,60)
   },
   async bloqueio1(w){
     await w.checkout();w.sale();await w.send()
@@ -361,29 +366,6 @@ const cases={
     assert.equal(w.account.stripe_subscription_id,'sub_keep')
     assert.equal(w.state.requests.filter(p=>p.endsWith('/cancel')).length,0)
   },
-  async bloqueio2(w){
-    await w.checkout(); w.sale();await w.send()
-    w.account.stripe_subscription_id='sub_keep'
-    w.account.plan='pro'
-    w.account.video_credits=234
-    w.sale('B','9.00','USD',feb)
-    assert.equal(await w.send('B'),200)
-    w.sale('C','9.00','USD','2027-03-02T10:00:00Z')
-    assert.equal(await w.send('C'),200)
-    assert.equal(w.account.plan,'pro')
-    assert.equal(w.account.video_credits,234)
-    assert.equal(w.named('paypal_stripe_duplicado_0101').length,1)
-    assert.equal(w.account.stripe_subscription_id,'sub_keep')
-    assert.equal(w.state.sub.status,'ACTIVE')
-  },
-  async bloqueio3(w){
-    await cases.bloqueio2(w)
-    await w.load('lib/payments/paypalConflict0101.ts').scanPairs(w.db)
-    const alerts=w.named('paypal_stripe_duplicado_0101')
-    assert.equal(alerts.length,1)
-    assert.equal(alerts[0].metadata.refund_due,true)
-    assert.equal(alerts[0].metadata.review,'manual')
-  },
   async bloqueio4(w){
     w.state.pending=true
     const tabs=await Promise.all([w.checkout(),w.checkout()])
@@ -398,30 +380,6 @@ const cases={
     assert.equal(w.state.subs[0].status,'CANCELLED')
     assert.equal(await change(),approve+'1')
     assert.equal(w.state.subs.length,2)
-    // Late approval of the superseded link after the other subscription won.
-    for(const sub of w.state.subs)sub.status='ACTIVE'
-    Object.assign(w.account,{paypal_subscription_id:'I-2',is_pro:true,video_credits:13})
-    const second=w.state.subs[0]
-    assert.equal(await w.hook('BILLING.SUBSCRIPTION.ACTIVATED',second),200)
-    assert.equal(second.status,'CANCELLED')
-    assert.equal(w.state.sub.status,'ACTIVE')
-    w.sale()
-    assert.equal(await w.send(),200)
-    assert.equal(w.account.video_credits,13)
-    assert.equal(w.named('two_active_subscriptions')[0]?.metadata.refund_due,true)
-  },
-  async changed(w){
-    await w.checkout();w.sale()
-    w.state.subs.push({...w.state.sub,id:'NEW'})
-    w.account.paypal_subscription_id='NEW'
-    assert.equal(await w.send(),200)
-    assert.equal(w.state.sub.status,'CANCELLED')
-    assert.equal(await w.send('A','repeat'),200)
-    assert.equal(w.account.paypal_subscription_id,'NEW')
-    assert.equal(w.account.video_credits,0)
-    assert.equal(w.named('two_active_subscriptions').length,1)
-    assert.equal(await w.hook('BILLING.SUBSCRIPTION.CANCELLED',{id:'I-1'}),200)
-    assert.equal(w.account.paypal_subscription_id,'NEW')
   },
   async bloqueio4plan(w){
     w.state.pending=true
@@ -447,110 +405,6 @@ const cases={
       assert.equal(w.state.subs.length,1)
     }
   },
-  async bloqueio4cron(w){
-    await w.checkout()
-    w.state.subs.push({...w.state.sub,id:'OTHER'})
-    w.account.paypal_subscription_id='OTHER'
-    const pending=()=>w.named('two_active_subscriptions')[0]?.metadata.cancel_state
-    const attempts=[]
-    w.state.onCancel=()=>attempts.push(pending())
-    w.state.failCancel=true
-    assert.equal(await w.hook('BILLING.SUBSCRIPTION.ACTIVATED',w.state.sub),200)
-    const run=()=>w.load('lib/payments/paypalConflict0101.ts').retryCancellations(w.db)
-    await run()
-    assert.deepEqual(attempts,['pending','pending'])
-    assert.equal(pending(),'pending')
-    w.account.paypal_subscription_id=null
-    w.sale()
-    assert.equal(await w.send(),200)
-    assert.equal(w.state.grantAttempts,0)
-    w.state.failCancel=false
-    await run();await run()
-    assert.equal(w.state.sub.status,'CANCELLED')
-    assert.equal(w.state.subs[1].status,'ACTIVE')
-    assert.equal(attempts.length,3)
-    assert.equal(pending(),'confirmed')
-    assert.equal(w.named('two_active_subscriptions')[0].metadata.refund_due,true)
-  },
-  async bloqueio7retry(w){
-    await w.checkout();w.sale();await w.send()
-    w.state.duringRefund=()=>{
-      w.tables.credit_debits.push({user_id:user,created_at:feb,amount:50,credit_rule:'segundo'})
-      w.tables.events.push({name:'admin_credits_granted',user_id:user,created_at:feb,metadata:{before:10,after:35}})
-      w.account.video_credits=35
-    }
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.ok(w.state.historyReads>=2)
-    assert.equal(w.account.video_credits,25)
-    assert.equal(w.named('paypal_refund')[0]?.metadata.removed,10)
-  },
-  async bloqueio7equal(w){
-    await w.checkout();w.sale();await w.send()
-    w.state.duringRefund=()=>{
-      w.tables.credit_debits.push({user_id:user,created_at:feb,amount:60,credit_rule:'segundo'})
-      w.tables.events.push({name:'payment_success',user_id:user,created_at:feb,metadata:{pack:'starter',credits_granted:60}})
-    }
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.equal(w.named('paypal_refund_review')[0]?.metadata.reason,'history_changed')
-    assert.equal(w.account.video_credits,60)
-  },
-  async bloqueio10success(w){
-    await w.checkout();w.sale()
-    w.state.failWrite=(op,p)=>op==='insert'&&p.name==='payment_success'
-    assert.equal(await w.send(),500)
-    assert.equal(w.account.video_credits,60)
-    assert.equal(w.named('payment_success').length,0)
-    w.state.now=feb
-    const run=()=>w.load('lib/payments/paypal.ts').reconcilePaypalGrants(w.db)
-    await run();await run()
-    assert.equal(w.named('payment_success').length,1)
-    assert.equal(w.named('payment_success')[0].metadata.snapshot.balance_after,60)
-    assert.equal(w.state.grantAttempts,1)
-    assert.equal(w.account.video_credits,60)
-    assert.equal(w.tables.affiliate_commissions.length,1)
-    assert.equal(w.named('alternative_payment_grant')[0].metadata.paypal_check,'closed')
-  },
-  async bloqueio10cancel(w){
-    w.account.video_credits=9
-    await w.checkout();w.sale()
-    w.state.failWrite=(op,p)=>op==='update'&&p.metadata?.state==='granted'
-    assert.equal(await w.send(),500)
-    assert.equal(w.account.video_credits,69)
-    w.state.sub.status='CANCELLED'
-    w.state.now=feb
-    const run=()=>w.load('lib/payments/paypal.ts').reconcilePaypalGrants(w.db)
-    await run();await run()
-    assert.equal(w.account.video_credits,9)
-    assert.equal(w.account.is_pro,false)
-    assert.equal(w.named('paypal_refund').length,1)
-    assert.equal(w.named('payment_success').length,0)
-    assert.equal(w.named('paypal_activation_cancelled').length,1)
-    assert.equal(w.state.grantAttempts,1)
-  },
-  async bloqueio10ended(w){
-    await w.checkout();w.sale()
-    w.state.failWrite=(op,p)=>op==='update'&&p.metadata?.state==='granted'
-    assert.equal(await w.send(),500)
-    w.state.sub.status='CANCELLED'
-    assert.equal(await w.hook('BILLING.SUBSCRIPTION.CANCELLED',{id:'I-1'}),200)
-    assert.equal(w.account.paypal_subscription_id,null)
-    w.state.now=feb
-    await w.load('lib/payments/paypal.ts').reconcilePaypalGrants(w.db)
-    assert.equal(w.account.video_credits,0)
-    assert.equal(w.named('paypal_refund').length,1)
-  },
-  async bloqueio10missing(w){
-    await w.checkout();w.sale()
-    w.state.failWrite=(op,p)=>op==='insert'&&p.name==='payment_success'
-    assert.equal(await w.send(),500)
-    delete w.named('alternative_payment_grant')[0].metadata.sale.snapshot
-    w.state.now=feb
-    await w.load('lib/payments/paypal.ts').reconcilePaypalGrants(w.db)
-    assert.equal(w.named('paypal_grant_review').length,1)
-    assert.equal(w.named('payment_success').length,0)
-    assert.equal(w.account.video_credits,60)
-    assert.equal(w.state.grantAttempts,1)
-  },
   async contaMista11(w){
     await w.checkout();w.sale();await w.send()
     w.account.stripe_customer_id='cus_test'
@@ -563,104 +417,11 @@ const cases={
       assert.equal(html.includes('Manage billing'),showCard,pp+' '+card)
     }
   },
-  async bloqueio5(w){
-    const recovery=(extra='',country='US')=>w.route('checkout').GET(url('tier=starter&cr=segundo'+extra,country)).then(redirect)
-    const mark='&from=card_recovery'
-    w.actor.email='external@example.invalid'
-    assert.match(await recovery(),/pricing/)
-    assert.match(await recovery(mark),/pricing/)
-    w.tables.events.push({user_id:user,name:'checkout_payment_failed',path:'/api/stripe/webhook',created_at:'2027-01-02T09:00:00Z',
-      metadata:{source:'stripe_webhook',stage:'initial',tier:'starter',payment_method_family:'card'}})
-    assert.match(await recovery(),/pricing/)
-    assert.match(await recovery(mark,'BR'),/pricing/)
-    w.account.is_pro=true
-    assert.match(await recovery(mark),/pricing/)
-    w.account.is_pro=false
-    assert.match(await recovery(mark+'&first=900&full=900'),/pricing/)
-    w.state.wrongPlan=true
-    assert.match(await recovery(mark),/pricing/)
-    w.state.wrongPlan=false
-    assert.equal(await recovery(mark),approve)
-    assert.equal(w.state.plans[0].billing_cycles[0].pricing_scheme.fixed_price.value,'4.50')
-  },
-  async bloqueio6(w){
-    await w.checkout();w.sale()
-    w.state.sales[0].state='partially_refunded'
-    assert.equal(await w.send(),200)
-    assert.equal(w.named('paypal_refund_review').length,1)
-    assert.equal(w.account.video_credits,60)
-    w.account.video_credits=1
-    w.sale('B','9.00','USD',feb)
-    assert.equal(await w.send('B'),200)
-    assert.equal(w.account.video_credits,60)
-  },
-  async bloqueio7(w){
-    w.account.video_credits=10
-    await w.checkout();w.sale();await w.send()
-    w.tables.credit_debits.push({user_id:user,created_at:feb,amount:25,credit_rule:'segundo'})
-    w.account.video_credits=45
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.equal(w.account.video_credits,10)
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'},'again'),200)
-    assert.equal(w.account.video_credits,10)
-  },
-  async bloqueio7ledger(w){
-    await w.checkout();w.sale();await w.send()
-    w.tables.credit_debits.push({user_id:user,created_at:feb,amount:20,credit_rule:'segundo'})
-    w.tables.events.push({name:'payment_success',user_id:user,created_at:feb,metadata:{checkout_mode:'payment',pack:'topup',credits_granted:25}},
-      {name:'admin_credits_granted',user_id:user,created_at:feb,metadata:{before:65,after:80}})
-    w.account.video_credits=80
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.equal(w.account.video_credits,40)
-    assert.equal(w.named('paypal_refund')[0].metadata.removed,40)
-  },
-  async bloqueio7extras(w){
-    await w.checkout();w.sale();await w.send()
-    w.tables.credit_debits.push({user_id:user,created_at:feb,amount:60,credit_rule:'segundo'})
-    w.account.video_credits=60 // 45 purchased separately plus a 15 credit gift
-    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
-    assert.equal(w.account.video_credits,60)
-    assert.equal(w.named('paypal_refund_review').length,1)
-  },
-  async bloqueio8(w){
-    await w.checkout();w.sale();await w.send()
-    const event={disputed_transactions:[{seller_transaction_id:'A'}]}
-    assert.equal(await w.hook('CUSTOMER.DISPUTE.CREATED',event),200)
-    assert.equal(w.named('paypal_dispute_review').length,1)
-    assert.equal(w.account.video_credits,60)
-    for(const result of ['SELLER','BUYER']){
-      event.dispute_outcome={outcome_code:'RESOLVED_'+result+'_FAVOUR'}
-      assert.equal(await w.hook('CUSTOMER.DISPUTE.RESOLVED',event,result),200)
-      assert.equal(w.account.video_credits,result==='SELLER'?60:0)
-    }
-  },
   async bloqueio9(w){
     const n=w.load('lib/checkoutPricing.ts').ANNUAL_PRICES.starter.usd
     assert.match(await w.checkout(n,n,'starter','US','','annual'),/pricing/)
     assert.equal(w.state.requests.length,0)
     assert.equal((await (await w.route('screen').GET(url(''))).json()).prices.starter.annual,undefined)
-  },
-  async bloqueio10(w){
-    w.account.video_credits=8
-    w.state.cancelDuringGrant=true
-    await w.checkout();w.sale()
-    assert.equal(await w.send(),200)
-    assert.equal(w.state.grantAttempts,1)
-    assert.equal(w.account.video_credits,8)
-    assert.equal(w.account.is_pro,false)
-    assert.equal(w.account.paypal_subscription_id,null)
-    assert.equal(w.named('paypal_activation_cancelled').length,1)
-    assert.equal(w.tables.affiliate_commissions.length,0)
-  },
-  async bloqueio10retry(w){
-    w.state.cancelDuringGrant=true
-    w.state.timeoutAfterGrant=true
-    await w.checkout();w.sale()
-    assert.equal(await w.send(),500)
-    assert.equal(await w.send(),200)
-    assert.equal(w.state.grantAttempts,1)
-    assert.equal(w.account.video_credits,0)
-    assert.equal(w.account.is_pro,false)
   },
   async ressalva11(w){
     w.account.paypal_subscription_id=''
@@ -688,12 +449,185 @@ const cases={
     const audience={enabled:true,prices:{starter:{annual:900}}}
     assert.equal(renderToStaticMarkup(React.createElement(PayPalButton,{audience,tier:'starter',billing:'annual',first:900,full:900})),'')
   },
-  async lateRefund(w){
+  async ponto1estorno7(w){
     await w.checkout();w.sale();await w.send()
-    w.sale('B','9.00','USD',feb);await w.send('B')
-    await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'})
-    assert.equal(w.account.is_pro,true)
+    w.account.video_credits=60
+    w.tables.credit_debits.push({user_id:user,amount:60,created_at:jan})
+    w.state.beforeUpdate=()=>{w.account.video_credits=85} // Gift posted before its event.
+    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'}),200)
+    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A'},'again'),200)
+    assert.equal(w.account.video_credits,85)
+    assert.equal(w.account.is_pro,false)
+    assert.equal(w.state.sub.status,'CANCELLED')
+    const [e]=w.named('paypal_refund')
+    assert.equal(e.metadata.payment_id,'sale:A')
+    assert.equal(e.metadata.amount.total,'4.50')
+    assert.equal(e.metadata.credits_granted,60)
+    assert.equal(e.metadata.balance,60)
+    assert.equal(w.named('paypal_refund').length,1)
+    assert.equal(w.state.alerts.length,1)
+  },
+  async ponto1parcial6disputa8(w){
+    await w.checkout();w.sale()
+    w.state.sales[0].state='partially_refunded'
+    assert.equal(await w.send(),200)
+    assert.equal(await w.hook('PAYMENT.SALE.REFUNDED',{sale_id:'A',partial:true}),200)
+    for(const type of ['CREATED','RESOLVED']){
+      assert.equal(await w.hook('CUSTOMER.DISPUTE.'+type,{disputed_transactions:[{seller_transaction_id:'A'}],
+        dispute_outcome:{outcome_code:'RESOLVED_BUYER_FAVOUR'}}),200)
+    }
+    assert.equal(w.state.alerts.length,3)
+    assert.equal(w.state.sub.status,'ACTIVE')
     assert.equal(w.account.video_credits,60)
+    assert.equal(w.named('alternative_payment_reversed').length,0)
+    w.account.video_credits=1;w.sale('B','9.00','USD',feb)
+    assert.equal(await w.send('B'),200)
+    assert.equal(w.account.video_credits,60)
+  },
+  async ponto2corrida4(w){
+    await w.checkout();w.sale()
+    w.state.subs.push({...w.state.sub,id:'A',status:'CANCELLED'})
+    w.account.paypal_subscription_id='A'
+    const replies=await Promise.all([w.send('A','one'),w.send('A','two')])
+    assert.deepEqual(replies,[200,200])
+    w.account.paypal_subscription_id=null
+    await w.send('A','later')
+    assert.equal(w.state.grantAttempts,0)
+    assert.equal(w.state.sub.status,'ACTIVE')
+    assert.equal(w.state.requests.some(p=>p.endsWith('/cancel')),false)
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.named('paypal_review')[0].metadata.payment_id,'sale:A')
+    assert.equal(w.named('paypal_review')[0].metadata.other,'A')
+    assert.equal(w.state.alerts.length,1)
+  },
+  async ponto2ativacao(w){
+    await w.checkout();w.sale();w.account.paypal_subscription_id='OTHER'
+    assert.equal(await w.hook('BILLING.SUBSCRIPTION.ACTIVATED',w.state.sub),200)
+    assert.equal(w.named('paypal_review').length,1)
+    await w.send()
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(w.state.grantAttempts,0)
+    assert.equal(w.state.sub.status,'ACTIVE')
+  },
+  async ponto2semVinculo(w){
+    await w.checkout();w.sale()
+    delete w.state.sales[0].billing_agreement_id
+    assert.equal(await w.send(),200)
+    assert.equal(w.account.video_credits,0)
+    assert.equal(w.named('paypal_review')[0]?.metadata.reason,'unlinked_sale')
+    assert.equal(w.state.alerts.length,1)
+  },
+  async ponto2stripe(w){
+    await w.checkout();w.sale();await w.send()
+    Object.assign(w.account,{stripe_subscription_id:'sub_keep',plan:'pro',video_credits:234})
+    w.sale('B','9.00','USD',feb)
+    assert.equal(await w.send('B'),200)
+    assert.equal(w.account.video_credits,234)
+    assert.equal(w.account.plan,'pro')
+    assert.equal(w.account.stripe_subscription_id,'sub_keep')
+    assert.equal(w.state.sub.status,'ACTIVE')
+    assert.equal(w.named('paypal_review')[0]?.metadata.payment_id,'sale:B')
+  },
+  async ponto3cancelou10(w){
+    await w.checkout();w.sale()
+    w.state.sub.status='CANCELLED'
+    assert.equal(await w.hook('BILLING.SUBSCRIPTION.CANCELLED',{id:'I-1'}),200)
+    assert.equal(await w.send(),200)
+    assert.equal(await w.send('A','again'),200)
+    assert.equal(w.state.grantAttempts,1)
+    assert.equal(w.account.video_credits,60)
+    assert.equal(w.account.is_pro,true)
+    w.state.now=feb
+    await w.load('lib/payments/paypalConflict0101.ts').scanPairs(w.db)
+    assert.equal(w.account.is_pro,false)
+    assert.equal(w.account.video_credits,60)
+  },
+  async ponto3durante10(w){
+    await w.checkout();w.sale();w.state.cancelDuringGrant=true
+    assert.equal(await w.send(),200)
+    assert.equal(w.named('subscription_ended').length,1)
+    assert.equal(w.account.video_credits,60)
+    assert.equal(w.account.is_pro,true)
+  },
+  async ponto3queda10(w){
+    await w.checkout();w.sale()
+    w.state.failWrite=(op,p)=>op==='update'&&p.metadata?.state==='granted'
+    assert.equal(await w.send(),500)
+    assert.equal(w.state.grantAttempts,1)
+    w.tables.events=w.tables.events.filter(e=>e.name!=='paypal_review') // process exited before notification
+    w.state.now=feb
+    const queue=w.load('lib/payments/paypalConflict0101.ts')
+    await queue.interruptedGrants(w.db)
+    await queue.interruptedGrants(w.db)
+    assert.equal(w.named('paypal_review').length,1)
+    assert.equal(w.account.video_credits,60)
+    assert.equal(w.state.grantAttempts,1)
+  },
+  async ponto4fila(w){
+    const queue=w.load('lib/payments/paypalConflict0101.ts')
+    const alerts=w.load('lib/founderAlert.ts')
+    const notify=alerts.alertFounderOnce
+    alerts.alertFounderOnce=async arg=>{if(!arg.text.includes('last-sale'))throw Error('bad row');return notify(arg)}
+    for(let i=0;i<101;i++)w.tables.events.push({id:String(i).padStart(5,'0'),name:'paypal_review',
+      metadata:{state:'pending',payment_id:i===100?'last-sale':'bad'}})
+    await assert.rejects(queue.reminders(w.db),/queue_incomplete/)
+    assert.equal(w.state.alerts.length,1)
+    assert.match(w.state.alerts[0].text,/last-sale/)
+  },
+  async ponto5chave(w){
+    const recovery=()=>w.route('checkout').GET(url('tier=starter&cr=segundo&from=card_recovery')).then(redirect)
+    assert.match(await recovery(),/pricing/)
+    w.tables.events.push({user_id:user,name:'checkout_payment_failed',path:'/api/stripe/webhook',created_at:'2027-01-02T09:00:00Z',
+      metadata:{source:'stripe_webhook',stage:'initial',tier:'starter',payment_method_family:'card'}})
+    w.actor.email='outside@example.invalid'
+    for(const mode of ['off','internal']){
+      w.screen.PAYPAL_NA_TELA_0101=mode
+      assert.match(await recovery(),/pricing/)
+      assert.match(redirect(await w.route('checkout').GET(url('tier=starter&cr=segundo'))),/pricing/)
+      assert.match(await w.checkout(),/pricing/)
+    }
+    assert.equal(w.state.requests.length,0)
+    w.screen.PAYPAL_NA_TELA_0101='public'
+    assert.equal(await recovery(),approve)
+    assert.equal(w.state.plans[0].billing_cycles[0].pricing_scheme.fixed_price.value,'4.50')
+  },
+  async ponto6legado(w){
+    const link='tier=starter&cr=segundo&billing=annual'
+    w.state.actor=null
+    const saved=new URL(redirect(await w.route('checkout').GET(url(link)))).searchParams.get('redirect')
+    w.state.actor=w.actor
+    assert.equal(redirect(await w.route('checkout').GET(url(saved.split('?')[1]))),approve)
+    assert.ok(!w.state.sub.custom_id.endsWith('|0101'))
+    assert.equal(w.state.plans[0].billing_cycles[0].frequency.interval_unit,'YEAR')
+  },
+  async ponto7aviso(w){
+    await w.checkout();w.sale();w.account.paypal_subscription_id='OTHER'
+    await w.send()
+    const queue=w.load('lib/payments/paypalConflict0101.ts')
+    await queue.reminders(w.db)
+    assert.equal(w.state.alerts.length,1)
+    assert.equal(w.state.alerts[0].subject,'PayPal payment needs review')
+    assert.match(w.state.alerts[0].text,/sale:A/)
+    w.state.now='2027-01-03T12:00:00Z'
+    await queue.reminders(w.db)
+    assert.equal(w.state.alerts.length,2)
+    const admin=w.load('app/api/admin/payment-rails/route.ts')
+    const id=w.named('paypal_review')[0].id
+    const render=async()=>renderToStaticMarkup(await w.load('app/admin/paying/page.tsx').default())
+    const html=await render()
+    assert.ok(html.includes(id)&&html.includes('Mark resolved')&&html.includes('action="/api/admin/payment-rails"'))
+    const resolve=(origin=path)=>admin.POST(new Request(path+'/api/admin/payment-rails',
+      {method:'POST',headers:{origin},body:new URLSearchParams({review:id})}))
+    assert.equal((await resolve()).status,403)
+    w.state.admin=true
+    assert.equal((await resolve('https://example.invalid')).status,403)
+    assert.equal((await resolve()).status,303)
+    w.state.now=feb; await queue.reminders(w.db);await w.send('A','repeat')
+    assert.equal(w.state.alerts.length,2)
+    assert.equal(w.named('paypal_review')[0].metadata.state,'resolved')
+    assert.equal(await render(),'')
+    assert.equal(w.state.grantAttempts,0)
   },
   async metrics(w){
     const route=w.route('screen')
@@ -729,18 +663,26 @@ const screen='lib/payments/paypalScreen0101.ts', pp='lib/paypal.ts', webhook='ap
   lifecycle='lib/payments/paypalSubscription0101.ts', sale='lib/payments/paypal.ts'
 const conflict='lib/payments/paypalConflict0101.ts', approval='lib/payments/paypalApproval0101.ts'
 const mutants=[
-  ['bloqueio4cron',sale,"if (screen && (await readEvent(db, 'paypal', 'conflict:' + subId))?.metadata.cancel_state)",'if (false)'],
-  ['bloqueio10ended',sale,'(!linked && !ended)','!linked'],
+  ['ponto2ativacao',webhook,"case 'BILLING.SUBSCRIPTION.ACTIVATED':","case 'IGNORED':"],
+  ['ponto3queda10',conflict,"'applying', 'granted'","'granted'"],
+  ['ponto1estorno7',sale,"plan_expires_at: null, cinematic_tokens: 0","plan_expires_at: null, video_credits: 0"],
+  ['ponto1estorno7',lifecycle,"await paypalFetch(path + '/cancel'","false && await paypalFetch(path + '/cancel'"],
+  ['ponto1parcial6disputa8',webhook,"case 'CUSTOMER.DISPUTE.RESOLVED':","case 'IGNORED':"],
+  ['ponto1parcial6disputa8',lifecycle,"sale.state === 'partially_refunded'","false"],
+  ['ponto2corrida4',sale,"if (other) {","if (false) {"],
+  ['ponto2corrida4',sale,"?.metadata.reason === 'two_subscriptions'","?.metadata.reason === 'ignored'"],
+  ['ponto2semVinculo',sale,"'unlinked_sale'","'ignored'"],
+  ['ponto2stripe',sale,"const other = pair.data.stripe_subscription_id ||","const other ="],
+  ['ponto3cancelou10',sale,"'ACTIVE', 'CANCELLED', 'EXPIRED'","'ACTIVE', 'EXPIRED'"],
+  ['ponto3durante10',sale,"sub.status !== 'ACTIVE' || cycle","sub.status !== 'ACTIVE'"],
+  ['ponto4fila',conflict,'if (data.length < 50) break','break'],
+  ['ponto5chave',screen,'user, PAYPAL_NA_TELA_0101)',"user, 'public')"],
+  ['ponto6legado','app/api/paypal/checkout/route.ts','if (legacy) {','if (false) {'],
+  ['ponto7aviso',conflict,'new Date(Date.now()).toISOString().slice(0, 10)',"'same'"],
+  ['ponto7aviso','app/api/admin/payment-rails/route.ts','!user || !isAdminEmail(user.email)','!user'],
   ['bloqueio4expired',approval,"if (typeof old.subscription === 'string')","if (recent && typeof old.subscription === 'string')"],
-  ['bloqueio4cron',conflict,"cancel_state: 'pending'","cancel_state: 'confirmed'"],
-  ['bloqueio4cron',conflict,'await finishCancellation(db, job.metadata.subscription_ref)','return'],
-  ['bloqueio7retry',lifecycle,'attempt < 2','attempt < 0'],
-  ['bloqueio7equal',lifecycle,'remove ? await unusedGrant(db, userId, success.metadata) : unused','unused'],
-  ['bloqueio10success',sale,'await fulfillPaypalSale(db, sale.paypal_sale_id, ref, true)',"'granted'"],
-  ['bloqueio10cancel',pp,'}, {}, saveSnapshot)','})'],
-  ['bloqueio10missing',sale,"await insertEvent(db, 'paypal', 'grant-review:'","false && await insertEvent(db, 'paypal', 'grant-review:'"],
-  ['contaMista11',conflict,"sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user","true"],
-  ['contaMista11','app/(dashboard)/account/AccountClient.tsx','paypalSubscription && !stripeSubscription ? null','paypalSubscription ? null'],
+  ['contaMista11','app/(dashboard)/account/page.tsx',"sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user","true"],
+  ['contaMista11','app/(dashboard)/account/AccountClient.tsx','stripeSubscription === false ? null','paypalSubscription ? null'],
   ['audience',screen,"mode === 'internal' && contaDaCasaExata(user?.email)","mode === 'internal'"],
   ['audience',screen,"country === 'BR'","false",'ipCountry: country',"ipCountry: 'US'"],
   ...['stripe','dodo','paypal'].map(rail=>['audience',screen,'p.'+rail+'_subscription_id ||','']),
@@ -761,30 +703,13 @@ const mutants=[
   ['money','lib/payments/alternative.ts','const key = `grant:${paymentId}`','const key = `grant:${eventId}`'],
   ['money',lifecycle,'calculateAffiliateCommission(gross, rate)','calculateAffiliateCommission(gross, 1)'],
   ['money',webhook,"case 'BILLING.SUBSCRIPTION.PAYMENT.FAILED':","case 'IGNORED':"],
-  ['partial',lifecycle,"sale.state === 'partially_refunded'","false"],
   ['before',lifecycle,"await reversePayment(db, 'paypal', id, eventId)",''],
   ['cancel','app/api/paypal/cancel/route.ts','readPaypalCustomId(subscription?.custom_id).userId !== user.id','false'],
-  ['cancel',lifecycle,"status: 'void'","status: 'pending'"],
-  ['bloqueio1',conflict,"sub?.status === 'ACTIVE'","true"],
-  ['bloqueio2',sale,"if (pair.data.stripe_subscription_id)","if (false)"],
-  ['bloqueio3',conflict,"refund_due: true, review: 'manual'","refund_due: false, review: 'manual'"],
   ['bloqueio4',approval,'if (recent && old.fingerprint === fingerprint)','if (true)'],
-  ['bloqueio4',approval,"if (typeof old.subscription === 'string')","if (false)"],
-  ['bloqueio4',webhook,'await (await import(\'../../../../lib/payments/paypalConflict0101\')).stopSecond','false && await (await import(\'../../../../lib/payments/paypalConflict0101\')).stopSecond'],
-  ['changed',conflict,"await paypalFetch(path + '/cancel'","false && await paypalFetch(path + '/cancel'"],
-  ['bloqueio5',screen,"if (failure.error || !failure.data?.length)","if (false)"],
-  ['bloqueio6',lifecycle,"['COMPLETED', 'PARTIALLY_REFUNDED'].includes(row.status)","row.status === 'COMPLETED'"],
-  ['bloqueio7',lifecycle,'after - before - spent','after - before'],
-  ['bloqueio7ledger',lifecycle,'extras += amount','extras += 0'],
-  ['bloqueio7extras',lifecycle,'certain ? unused.remaining : 0','Number(success.metadata.credits_granted)'],
-  ['bloqueio8',lifecycle,"resolved && outcome === 'RESOLVED_BUYER_FAVOUR'","true"],
   ['bloqueio9','app/api/paypal/screen/route.ts',"{ monthly: paypalPlanMinor(tier, 'monthly') }","{ monthly: 900, annual: 900 }"],
-  ['bloqueio10',sale,"fresh.status !== 'ACTIVE'","false"],
-  ['bloqueio10retry',sale,"if (!sale?.metadata.snapshot ||","if (true ||"],
-  ['ressalva11',conflict,"if (!id?.trim() || !row.stripe_subscription_id?.trim()) continue",""],
+  ['ressalva11',conflict,"if (!id?.trim()) return",""],
   ['bloqueio12','app/api/paypal/receipt/route.ts',".eq('id', ref).eq('user_id', user.id)",".eq('id', ref)"],
   ['ressalva16','components/billing/PayPalButton0101.tsx',"billing === 'monthly'","true"],
-  ['lateRefund',lifecycle,'if (newer.data.length) return',''],
   ['login','lib/paypalCheckoutIntent.ts','&resumed=1` + extra','&resumed=1`'],
   ['metrics','components/billing/PayPalButton0101.tsx','full === audience.prices?.[tier]?.[billing]','true'],
   ['metrics',screen,'metadata: { country, tier, billing }','metadata: { country, tier, billing, email: true }'],

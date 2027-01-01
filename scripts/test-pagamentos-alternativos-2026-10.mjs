@@ -142,7 +142,7 @@ function routeHarness(provider, { replacements = {}, grantFailure, signature = t
     paypalFetch: async path => {
       apiCalls++
       if (providerFailure) throw new Error('synthetic_provider_outage')
-      if (path.includes('/payments/sale/')) return { id: path.split('/').at(-1), state: paymentStatus === 'approved' ? 'completed' : 'refunded', billing_agreement_id: 'SUB-1', amount: { total: '15.00', currency: 'USD' } }
+      if (path.includes('/payments/sale/')) return { id: path.split('/').at(-1), state: paymentStatus === 'approved' ? 'completed' : 'refunded', create_time: new Date().toISOString(), billing_agreement_id: 'SUB-1', amount: { total: '15.00', currency: 'USD' } }
       if (path.includes('/subscriptions/')) return { id: 'SUB-1', custom_id: USER, status: subscriptionStatus, plan_id: 'PLAN-1', billing_info: { cycle_executions: [{ tenure_type: 'REGULAR', cycles_completed: 1 }] } }
       if (path.includes('/captures/')) return { id: 'CAP-1', status: paymentStatus === 'approved' ? 'COMPLETED' : 'REFUNDED', custom_id: USER, amount: { value: invalidAmount ? '0.01' : '4.99', currency_code: 'USD' }, supplementary_data: { related_ids: { order_id: 'ORDER-1' } } }
       return { id: 'ORDER-1', status: 'COMPLETED', purchase_units: [{ custom_id: USER, payments: { captures: [{ id: 'CAP-1', status: 'COMPLETED', amount: { value: '4.99', currency_code: 'USD' } }] } }] }
@@ -352,7 +352,7 @@ for (const returnFirst of [true, false]) {
   h.subscriptionStatus = 'CANCELLED'
   eq((await h.mod.POST(paypalRequest('BILLING.SUBSCRIPTION.CANCELLED', { id: 'SUB-1' }, 'CANCEL-1'))).status, 200, 'PayPal: cancellation recorded before first sale')
   eq((await h.mod.POST(paypalRequest('PAYMENT.SALE.COMPLETED', { id: 'SALE-1' }, 'SALE-EVENT-1'))).status, 200, 'PayPal: delayed sale acknowledged after cancellation')
-  eq(h.grants, 0, 'PayPal: cancellation cannot be undone by delayed sale')
+  eq(h.grants, 1, 'PayPal: cancellation stops renewal and preserves the settled period')
 }
 
 // Actual authentication helpers, with synthetic keys and provider HTTP mocks.

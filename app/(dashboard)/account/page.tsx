@@ -15,6 +15,23 @@ import { REVERSE_TRIAL_ENABLED, isTrialActive, TRIAL_ENTITLEMENT_COLUMNS } from 
 // abas abertas nao achava a certa. Padrao das telas irmas (Library/Studio).
 export const metadata = { title: 'Account — Kineo' }
 
+// Leave ordinary card accounts on their existing path. A provider outage
+// must never hide the card portal of a possibly mixed account.
+async function accountBilling(user: string, id: string, customer?: string | null) {
+  const { paypalFetch, readPaypalCustomId } = await import('@/lib/paypal')
+  const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id)).catch(() => null)
+  const paypal = sub?.id === id && sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user
+  if (!customer) return { paypal, card: false }
+  try {
+    const { stripe } = await import('@/lib/stripe')
+    const { stripeSubscriptionKeepsAccess } = await import('@/lib/billing/subscriptionAccess')
+    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
+    const card = subscriptions.has_more || subscriptions.data.some(s =>
+      stripeSubscriptionKeepsAccess(s.status) && (!s.metadata?.supabase_user_id || s.metadata.supabase_user_id === user))
+    return { paypal, card }
+  } catch { return { paypal, card: true } }
+}
+
 export default async function AccountPage({ searchParams }: { searchParams?: { tab?: string | string[] } }) {
   const supabase = createClient()
 
@@ -71,7 +88,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: { t
   }
 
   const billing = profile?.paypal_subscription_id
-    ? await (await import('@/lib/payments/paypalConflict0101')).accountBilling(user.id, profile.paypal_subscription_id, profile.stripe_customer_id)
+    ? await accountBilling(user.id, profile.paypal_subscription_id, profile.stripe_customer_id)
     : null
 
   return (
