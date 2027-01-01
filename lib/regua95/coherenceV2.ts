@@ -152,6 +152,15 @@ const clamp = (n: unknown): number => {
 function timedOmni15(scenes: CoherenceV2Scene[]): string[] | null {
   if (scenes.length !== 1 || typeof scenes[0]?.prompt !== 'string') return null
   const rows = scenes[0].prompt.trim().split(/\r?\n/)
+  if (rows.length === 4 && /^15-second (?:vertical 9:16|widescreen 16:9) .*film in ONE single continuous shot, with no cuts at all\./.test(rows[0])) {
+    let end = 0
+    for (const row of rows.slice(1)) {
+      const part = /^(\d{1,2})-(\d{1,2}) s: \S/.exec(row)
+      if (!part || +part[1] !== end || +part[2] <= end) return null
+      end = +part[2]
+    }
+    return end === 15 ? rows : null
+  }
   const header = /^15-second vertical 9:16 film, ([2-6]) shots with hard cuts\./.exec(rows[0])
   if (!header || rows.length !== Number(header[1]) + 1) return null
   return completeCuts(rows, 15) ? rows : null
