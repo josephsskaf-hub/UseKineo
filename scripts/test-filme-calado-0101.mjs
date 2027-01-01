@@ -2,7 +2,8 @@ import ts from 'typescript'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { bancoFalso, pedirFilme, ENV_FALSO, mp4De } from './test-support/rota-do-filme-2412.mjs'
+import { bancoFalso, pedirFilme, ENV_FALSO, mp4De, mp3De } from './test-support/rota-do-filme-2412.mjs'
+import { fonteGit } from './test-support/dupla-abre-3012.mjs'
 
 const load = createOfflineLoader({globals:{AbortController,Response,setTimeout,clearTimeout}})
 const p = load('lib/cinematic/filmeCalado0101.ts')
@@ -22,11 +23,24 @@ const pedidos = [
 ]
 const controles = [
   'A clockmaker without a voice repairs a bell', 'The captain gives no speech at sunset',
-  'A city with no words on the signs', 'No text on the shirt', 'No watermark, no text',
-  'No text, no watermark', 'Sem texto na caixa de chá', 'A pet shop without a talking bird',
+  'A city with no words on the signs', 'No text on the shirt', 'No text on a silver coin',
+  'A notebook with no text inside', 'Sem texto na caixa de chá', 'A pet shop without a talking bird',
   'The actor says “no subtitles today”', 'A record without spoken words on side B',
 ]
 assert.equal(p.FILME_CALADO_0101, 'internal')
+const textos=JSON.parse(readFileSync(new URL('./test-support/texto-calado-0101.json',import.meta.url),'utf8'))
+assert.deepEqual(Object.values(textos).map(g=>g.length),[12,12,4])
+for(const [grupo,ideias] of Object.entries(textos)) for(const ideia of ideias){
+  const esperado=grupo==='controle'?manter:legenda
+  if(esperado===legenda) assert.ok(p.peneira0101(ideia),ideia)
+  const r=await lerFilmeCalado0101(ideia,{apiKey:'mock',fetchImpl:async(_,init)=>{
+    const system=JSON.parse(init.body).messages[0].content
+    assert.match(system,/"no text, no watermark" mean captions none/)
+    const sim=/add captions|keep the subtitles/i.test(ideia)?{...manter,captions:'wanted'}:esperado
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(sim)}}]})
+  }})
+  assert.deepEqual({...r},esperado,ideia)
+}
 for (const [ideia, sim] of [...pedidos, ...controles.map(s => [s, manter])]) {
   let chamadas = 0
   assert.ok(p.peneira0101(ideia), ideia)
@@ -81,6 +95,56 @@ for(const motivo of ['desfeito','falha_leitura']) assert.equal(p.decidir0101(mot
 for(const b of [{como_cliente:true},{voice_mode:'characters'},{own_voiceover:true},{kids_cartoon:true}])
   assert.equal(p.pedidoCalado0101(true,{engine:'seedance',filme_calado_0101:ambos,...b}),null)
 console.log('OK 10 + 10, uma leitura simulada, falha, duração e conflitos')
+for(const frase of ['Sem música','no music','Only the natural sounds of the scene']){
+  assert.equal(p.decidir0101(ambos,15,frase).semMusica,true)
+  assert.equal(p.decidir0101(legenda,15,frase).semMusica,undefined)
+}
+const urlCena='https://example.org/surf.mp4'
+async function cena({n=1,logprob=-0.5376,no_speech=0.358,antes=-26.4,depois=-18,pico=-1,trechos,falas=[]}={}){
+  const chamadas=[]
+  const local=createOfflineLoader({env:{FAL_KEY:'mock'},globals:{AbortController,AbortSignal,setTimeout,clearTimeout,
+    fetch:async(_,init)=>{
+      chamadas.push(JSON.parse(init.body))
+      return Response.json({audio:{url:'https://example.org/surf.wav'},summary:{
+        input_integrated:antes,input_true_peak:-10,output_integrated:depois,output_true_peak:pico}})
+    }}})
+  const fechar=local('lib/cinematic/somDeCena0101.ts').iniciarSom0101({
+    principal:true,clipe:urlCena,userId:'u',generationId:'g',
+    contar:async(_,signal,medir)=>{medir({logprob,no_speech,trechos,falas});return n},
+    guardar:async()=>({url:'https://example.org/saved.wav',segundos:15})})
+  const fonte={duration:15,elements:[{type:'video',source:urlCena,volume:'0%',time:0,duration:15}]}
+  const r=await fechar(fonte)
+  assert.equal(chamadas.length,1)
+  assert.equal(chamadas[0].integrated_loudness,-18)
+  assert.equal(chamadas[0].true_peak,-1)
+  assert.equal(r.entrou,fonte.elements.length===2)
+  return r
+}
+assert.equal((await cena()).nivel,-18)
+assert.equal((await cena({logprob:-0.54,no_speech:0.1})).nivel,-18)
+for(const n of [1,2,3]){
+  assert.equal((await cena({n,logprob:-0.45,no_speech:0.29})).motivo,'voz')
+  for(const [logprob,no_speech] of [[-0.5,0.29],[-0.45,0.3],[-0.71,0.02]])
+    assert.ok((await cena({n,logprob,no_speech})).entrou)
+}
+const ruido={de:0,ate:2,logprob:-0.8,no_speech:0.01,texto:'foam'}
+const chamada={de:2,ate:4,logprob:-0.4,no_speech:0.2,texto:'Come back here'}
+const misto={n:4,logprob:ruido.logprob,no_speech:ruido.no_speech,trechos:[ruido,chamada]}
+assert.equal((await cena(misto)).motivo,'voz')
+assert.equal((await cena({...misto,trechos:[ruido,{...chamada,logprob:null}]})).motivo,'voz')
+assert.ok((await cena({...misto,trechos:[ruido,{...chamada,no_speech:0.3}]})).entrou)
+assert.equal((await cena({...misto,trechos:[ruido,{...chamada,texto:''}],falas:[{palavra:'Come back here',de:2,ate:4}]})).motivo,'voz')
+for(const n of [4,6]) assert.equal((await cena({n})).motivo,'voz')
+for(const opt of [{n:3},{n:4,no_speech:0.5},{n:6,logprob:-0.6},{n:0,no_speech:null}]) assert.ok((await cena(opt)).entrou)
+for(const opt of [{no_speech:null},{logprob:null}]) assert.equal((await cena(opt)).motivo,'voz')
+const limitada=await cena({antes:-35})
+assert.ok(limitada.nivel<=-21 && limitada.nivel>-21.02)
+assert.equal((await cena({antes:-40})).motivo,'baixo')
+const pico=await cena({pico:0})
+assert.ok(pico.nivel<=-19 && pico.nivel>-19.02)
+for(const arquivo of ['lib/free15Gate.ts','lib/free15GateServer.ts','app/api/compose/status/[renderId]/route.ts','app/api/generate-video-cinematic/route.ts'])
+  assert.doesNotMatch(readFileSync(arquivo,'utf8'),/piso_som_0101|somPrincipal|medirFilme0101|lufs0101/)
+console.log('OK confiança, pico e ganho máximo antes da montagem, sem veto na entrega')
 
 const modo = valor => (f,texto) => {
   if (f !== 'lib/cinematic/filmeCalado0101.ts') return texto
@@ -268,8 +332,9 @@ const script = [
   ['The potter places the cup by the window','Now his little boat catches the light from the harbor outside.'],
 ].map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+p+', a sunlit seaside workshop with white walls and shelves of glazed pottery] '+v).join('\n\n')
 const J = o => Response.json(o)
-async function filme(email,valor,source,queda=false,duration=15,servico=false,refazer=false) {
+async function filme(email,valor,source,queda=false,duration=15,servico=false,refazer=false,idea='A cup for the harbor',ouvido={text:'',words:[]}) {
   const fontes = []
+  const medidas=[]
   const longo = [
     'Every morning the potter chooses a cup and turns it in his hands to see how the light falls on the clay.',
     'With his smallest brush he paints a tiny boat and draws three lines to mark its passage over the sea.',
@@ -277,11 +342,11 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false,re
     'The afternoon sunlight reaches the little boat just as the fishing boats outside begin to return home.'
   ].map((v,i) => ['HOOK','MICRO REWARD 1','MICRO REWARD 2','PAYOFF'][i]+': [Pexels: pottery workshop '+i+'] '+v).join('\n\n')
   const ids=[]
-  const r = await pedirFilme({email,source,script:duration===15?script:longo,idea:'A cup for the harbor',segundosDaVoz:duration===15?14:27.6,recusaDoMotor:queda,
+  const r = await pedirFilme({email,source,script:duration===15?script:longo,idea,segundosDaVoz:duration===15?14:27.6,recusaDoMotor:queda,
     perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
     corpo:{duration,script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',
       ...(valor && {filme_calado_0101:valor})},
-    escuta:c=>c.file.type==='video/mp4'?{text:'',words:[]}:null,
+    escuta:c=>c.file.type==='video/mp4'?ouvido:null,
     redeAntes:async (url,init)=>{
       if(duration===30){
         const m=/queue\.fal\.run\/.*requests\/([0-9a-f-]+)(\/status)?$/.exec(url)
@@ -292,7 +357,11 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false,re
       const req=/queue\.fal\.run\/(?:google|fal-ai|kling)\/.*requests\/([0-9a-f-]+)(\/status)?$/.exec(url)
       if(req && !url.includes('image')) return req[2]?J({request_id:req[1],status:'COMPLETED'}):J({video:{url:clipe}})
       if(url===clipe) return new Response(Buffer.alloc(20000))
-      if(url.endsWith('/loudnorm')) return J({audio:{url:faixa},summary:{input_integrated:-25,input_true_peak:-10,output_integrated:-15,output_true_peak:-2}})
+      if(url.endsWith('/loudnorm')) {
+        medidas.push(init.corpo)
+        return J({audio:{url:faixa},summary:{input_integrated:-26.4,input_true_peak:-10,output_integrated:init.corpo.integrated_loudness,output_true_peak:init.corpo.true_peak}})
+      }
+      if(url.includes('/music/') || url.endsWith('.mp3')) return new Response(mp3De(36))
       if(url===faixa) return new Response(wav)
       if(url.includes('creatomate') && init.method==='POST'){fontes.push(init.corpo.source ?? init.corpo);return J([{id:'render-1',status:'planned'}])}
       if(url.includes('/requests/') && !url.includes('/status'))return J({images:[{url:'https://v3.fal.media/files/cup.jpg',width:720,height:1280}]})
@@ -339,7 +408,9 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false,re
   assert.equal(r.tabelas.credit_debits.length,1)
   const recibo=JSON.stringify([r.credito,r.saldo,r.json.credit_rule,r.json.requested_duration,r.json.duration,r.json.credits_charged,r.json.balance,r.tabelas.credit_debits.map(d=>[d.render_id,d.amount,d.cost,d.refunded_at])])
   const tts=x.registro.filter(x=>x.tipo==='voz'||/text-to-speech|speech\/generate|gemini.*tts/i.test(x.url??'')).length
-  return {motor,recibo,tts,casa:r.json.casa_2612,marca:r.json.filme_calado_0101,fonte:fontes[0],eventos:r.evento('filme_calado_0101')}
+  assert.ok(!Object.hasOwn(r.json,'piso_som_0101'))
+  return {motor,recibo,tts,medidas,casa:r.json.casa_2612,marca:r.json.filme_calado_0101,fonte:fontes[0],eventos:r.evento('filme_calado_0101'),
+    cena:r.evento('som_de_cena_0101').at(-1),portao:r.evento('free15_delivery_gate')[0]?.state}
 }
 const semTexto = f => !f.fonte.elements.some(e=>e.type==='text' && [5,7,11].includes(e.track))
 const som = (f,t) => f.fonte.elements.find(e=>e.type==='audio' && e.track===t)
@@ -365,6 +436,48 @@ assert.equal(await p.garantirSom0101(semSom,async()=>null),null)
 assert.equal(await p.garantirSom0101(semSom,async()=>{throw Error('sem acervo')}),null)
 const apenasCena={duration:15,elements:[{type:'audio',track:16,source:'cena',volume:'50%'}]}
 assert.equal((await p.garantirSom0101(apenasCena,async()=>assert.fail())).source,apenasCena)
+const trilha={type:'audio',track:8,time:0,source:'https://example.org/river.mp3',trim_start:7,volume:'8%',loop:false}
+for(const [comCena,tempoCena,resto] of [[true,0,5000],[false,0,12000],[true,9500,2500],[false,11500,500],[false,12000,0]]){
+  let disparar,espera=0,sinal,limpo=false,buscas=0,agora=0
+  const local=createOfflineLoader({env:{FAL_KEY:'mock'},mocks:{'../userFootage':{},'@/lib/userFootage':{}},globals:{
+    Date:class extends Date{static now(){return agora}},
+    AbortController,setTimeout:(f,ms)=>{disparar=f;espera=ms;return 1},clearTimeout:()=>{limpo=true},
+    // Uma operação que ignora o cancelamento também precisa soltar a montagem.
+    fetch:(_,init)=>{sinal=init.signal;return new Promise(()=>{})}
+  }})
+  const {iniciarMusica0101}=local('lib/cinematic/musicaCalada0101.ts')
+  const fonte={duration:15,elements:[trilha,...(comCena?apenasCena.elements:[])]}
+  const nivelar=iniciarMusica0101(fonte,'u','musica')
+  assert.ok(sinal,'música já começou enquanto a cena está pendente')
+  agora=tempoCena
+  const pronto=p.garantirSom0101(fonte,async()=>{buscas++;return null},
+    (url,inicio)=>nivelar(url,inicio,comCena?-18:undefined))
+  assert.equal(espera,resto)
+  assert.equal(sinal.aborted,false)
+  agora+=espera
+  disparar?.()
+  const resultado=await pronto
+  assert.ok(agora<=12000)
+  assert.ok(sinal.aborted && limpo)
+  assert.equal(buscas,0)
+  assert.equal(resultado.musica,!comCena)
+  assert.deepEqual(structuredClone(resultado.source.elements),comCena?apenasCena.elements:[{...trilha,volume:'12%'}])
+}
+const montagem=readFileSync('app/api/compose/route.ts','utf8')
+assert.ok(montagem.indexOf('iniciarMusica0101(source,')>0 && montagem.indexOf('iniciarMusica0101(source,')<montagem.indexOf('await som0101(source)'))
+let pedidosMusica=0
+const indevida=async()=>{pedidosMusica++;return null}
+for(const elements of [[],[trilha],[...apenasCena.elements,trilha]]){
+  const sem=await p.garantirSom0101({duration:15,elements},indevida,indevida,true)
+  assert.equal(sem.musica,false)
+  assert.deepEqual(structuredClone(sem.source.elements),elements.filter(e=>e.track===16))
+}
+assert.equal(pedidosMusica,0)
+const acervo=await p.garantirSom0101(semSom,async()=>trilha.source,async()=>{throw Error('sem medida')})
+assert.equal(acervo.source.elements.at(-1).source,trilha.source)
+assert.equal(acervo.source.elements.at(-1).volume,'12%')
+assert.equal(acervo.source.elements.at(-1).loop,true)
+console.log('OK prazos de 5 e 12 s, cena sem música, mesma música a 12% e reserva do acervo')
 console.log('OK portões com e sem legenda, quadro escuro e faixa ausente')
 // A tela consulta antes da subida automática de duração e reaproveita a resposta no envio.
 const abaInterna=createOfflineLoader({globals:{window:{sessionStorage:{getItem:k=>k==='kineo:interno:3112:atelier'?'1':null}}}})('lib/cinematic/filmeCalado0101.ts')
@@ -454,7 +567,9 @@ function semMusica(f,s){
   return s
 }
 const reserva=await filme(casa,ambos,semMusica,true,15,true,true)
-assert.match(som(reserva,8).source,/\/music\//)
+assert.match(som(reserva,8).source,/-musica\.wav$/)
+assert.equal(som(reserva,8).volume,'100%')
+assert.equal(reserva.medidas.at(-1).integrated_loudness,-18)
 assert.equal(reserva.eventos.at(-1).musica,true)
 assert.ok(semTexto(reserva) && !som(reserva,4) && !som(reserva,16) && som(reserva,8))
 assert.equal(reserva.tts,0)
@@ -479,8 +594,60 @@ const narrado=await filme(casa,legenda)
 assert.ok(semTexto(narrado) && som(narrado,4))
 assert.ok(narrado.tts>0)
 assert.equal(narrado.recibo,curto.recibo)
-assert.ok(parseFloat(som(curto,8).volume)<parseFloat(som(narrado,8).volume))
+assert.equal(som(curto,8).volume,'25.1%')
+assert.equal(som(curto,16).volume,'100%')
 assert.ok(parseFloat(som(curto,16).volume)>parseFloat(som(narrado,16).volume))
+const natural=await filme(casa,ambos,undefined,false,15,true,false,'A falling cup. No narrator, no music.')
+assert.ok(som(natural,16) && !som(natural,8) && natural.marca.semMusica)
+assert.equal(natural.eventos[0].musica,false)
+assert.equal(natural.medidas.length,1)
+const chamadaCurta={text:'Come back here',words:['Come','back','here'].map((word,i)=>({word,start:i,end:i+0.8})),
+  segments:[{text:'Come back here',start:0,end:3,avg_logprob:-0.4,no_speech_prob:0.15}]}
+const ondas=await filme(casa,voz,undefined,false,15,true,false,'No voices, only waves.',chamadaCurta)
+assert.equal(ondas.cena.motivo,'voz')
+assert.ok(!som(ondas,16) && som(ondas,8))
+let duracao=15
+if(process.argv.includes('--ffmpeg')){
+  const {execFileSync}=await import('node:child_process')
+  const {mkdtempSync,unlinkSync,rmdirSync}=await import('node:fs')
+  const dir=mkdtempSync('scratchpad/sem-audio-'), arquivo=dir+'/ondas.mp4'
+  try{
+    execFileSync('ffmpeg',['-nostdin','-loglevel','error','-f','lavfi','-i','testsrc2=size=160x90:rate=10:duration=15','-an','-c:v','libx264','-threads','1',arquivo])
+    const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',arquivo]))
+    assert.deepEqual(info.streams.map(s=>s.codec_type),['video'])
+    duracao=load('lib/mp4Duration.ts').probeMp4DurationSeconds(readFileSync(arquivo))
+    assert.equal(duracao,15)
+  }finally{unlinkSync(arquivo);rmdirSync(dir)}
+}
+const receber=recorte("if (data.phase === 'done') {","// Push #060 / #061")
+const telaPronta=ts.transpileModule('async function entregar(){'+receber+'}}',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+for(const queda of [false,true]){
+  const f=await filme(casa,ambos,undefined,queda,15,true,false,'No narrator, no music, only waves.',chamadaCurta)
+  if(!queda) assert.equal(f.cena.motivo,'voz')
+  assert.equal(f.eventos.length,1)
+  assert.equal(f.eventos[0].som,'nenhum')
+  assert.equal(f.eventos[0].musica,false)
+  assert.equal(f.fonte.elements.some(e=>e.type==='audio'),false)
+  assert.ok(f.fonte.elements.filter(e=>e.type==='video').every(e=>e.volume==='0%'))
+  assert.equal(f.medidas.length,queda?0:1)
+  assert.equal(f.recibo,curto.recibo)
+  let estado=f.portao
+  const gate=await load('lib/free15Gate.ts').advanceFree15Gate({
+    read:async()=>estado,now:Date.now,move:async(_,s)=>{estado=s;return true},scenes:()=>[],
+    judge:async()=>({score:98,cap_limit:100,caps:[],frames:[],evidence_status:'complete'})
+  },{url:'https://example.org/ondas.mp4',durationSeconds:duracao,snapshotUrl:null})
+  assert.equal(gate.status,'passed',gate.reason)
+  const noop=()=>{}
+  let url,phase
+  const ctx={data:{phase:'done',final_video_url:gate.media.url},lookAction:null,deductedRef:{current:true},
+    setTextoEncurtadoK4:noop,setRenderProgress:noop,setActualEngineLabel:noop,engineLabelFor:noop,
+    setCleanDeliveryEngineProven:noop,cleanLibraryFilmQuality:noop,setActualEngineNote:noop,relogio2912:{current:null},
+    setRecoveredDelivery:noop,renderId:null,setFinalVideoUrl:v=>url=v,setLinkParaTrocar:noop,returningFilm:true,setPhase:v=>phase=v}
+  await Function(...Object.keys(ctx),telaPronta+';return entregar()')(...Object.values(ctx))
+  assert.equal(phase,'done')
+  assert.equal(url,gate.media.url)
+}
+console.log('OK fala curta descartada, música só quando permitida, filme sem áudio no portão e na tela')
 const antes=await filme(cliente,null,modo('off'))
 const depois=await filme(cliente,ambos)
 assert.equal(depois.marca,undefined)
@@ -491,6 +658,18 @@ assert.equal(JSON.stringify(depois.fonte),JSON.stringify(antes.fonte))
 assert.ok(!semTexto(depois) && som(depois,4))
 assert.equal(reserva.recibo,curto.recibo)
 console.log('OK cliente x chave desligada, motor, montagem, crédito e recibo')
+const base=fonteGit('e45385c40')
+assert.ok(base)
+const bytes=f=>JSON.stringify([f.motor,f.fonte,f.medidas,f.recibo,f.tts,f.marca])
+for(const [email,valor,atual] of [[cliente,ambos,depois],[casa,legenda,narrado],[casa,'falha_leitura',padrão]]){
+  const anterior=await filme(email,valor,base.fonte)
+  assert.equal(bytes(atual),bytes(anterior))
+}
+const desligado=await filme(casa,ambos,modo('off'))
+assert.equal(bytes(desligado),bytes(await filme(casa,null,base.fonte)))
+const alterado=await filme(casa,legenda,(f,t)=>f==='lib/cinematic/somDeCena0101.ts'?t.replace('ABAIXO_DB = 10','ABAIXO_DB = 5'):t)
+assert.notEqual(bytes(alterado),bytes(narrado))
+console.log('OK narrado e cliente x e45385c40, contraprova de ganho')
 const aberto=await filme(cliente,leituraPublica,modo('public'),false,15,true)
 assert.notEqual(aberto.casa,true)
 assert.equal(aberto.marca.publico,true)

@@ -25,6 +25,11 @@ export const modoLonga0101 = modoNaHistoria('HISTORIA_LONGA_0101')
 // O estado anterior à abertura: a história longa e a chegada visível só na conta da casa.
 export const antesDeAbrir0101 = fonte => modoLonga0101('internal', modoChegada0101('internal', fonte))
 
+export const modoQuemChega0101 = (modo, fonte) => (f,t) => {
+  const codigo = fonte?.(f,t) ?? t
+  return f === 'lib/quemChega0101.ts' ? definir(codigo, 'QUEM_CHEGA_0101', modo) : codigo
+}
+
 export function modos0101(escritor, movimento = escritor, som = escritor, fonte, chegada = 'off') {
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t

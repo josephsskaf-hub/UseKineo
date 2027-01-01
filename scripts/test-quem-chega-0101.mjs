@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
-import { antesDeAbrir0101, modoChegada0101 } from './test-support/modos-historia-0101.mjs'
+import { antesDeAbrir0101, modoChegada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 import crypto from 'node:crypto'
 import vm from 'node:vm'
 import { syncBuiltinESMExports } from 'node:module'
@@ -20,7 +20,7 @@ const carregar = (trocas = {}) => createOfflineLoader({ globals: { AbortControll
 const comModo = modo => fontes.get(chave).replace(/= '(?:internal|public)'$/m, `= '${modo}'`)
 
 const { quemChega0101, QUEM_CHEGA_0101 } = carregar()(chave)
-assert.equal(QUEM_CHEGA_0101, 'internal')
+assert.ok(['internal','public'].includes(QUEM_CHEGA_0101))
 for (const casa of [true, false, undefined]) {
   assert.equal(quemChega0101(casa, 'off'), false)
   assert.equal(quemChega0101(casa, 'internal'), casa === true)
@@ -135,7 +135,7 @@ const antesDoUniforme = await pedido('internal',{fonte:revisada(historia)})
 assert.throws(()=>conferirUniforme(antesDoUniforme),{code:'ERR_ASSERTION'})
 console.log('PASS iniciais, artigo e uniforme com três contraprovas contra 15d459ac0')
 
-const casaQuatro = new Map([historia,tomada].map(f=>[f,execFileSync('git',['show','3f1602672:'+f],{encoding:'utf8'})]))
+const casaQuatro = new Map([historia,chave,tomada].map(f=>[f,execFileSync('git',['show','3f1602672:'+f],{encoding:'utf8'})]))
 const anteriorUniforme = carregar(Object.fromEntries(casaQuatro))(tomada)
 const atualUniforme = carregar()(tomada)
 const pedidoAnterior = await pedido('internal',{fonte:casaQuatro.get(historia)})
@@ -274,7 +274,8 @@ const relogio = { Date:Relogio, performance:{now:()=>0} }
 const sala = source => salaHistoria({source, casa, ideia, relogio, ligado:{historia_3112:true},
   texto:JSON.stringify(historiaCurta), velho:historiaCurta.l1, okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
 const baseQuatro = (f,t) => casaQuatro.get(f) ?? t
-const agora = sala(antesDeAbrir0101()), antes = sala(anterior), antesQuatro = sala(baseQuatro)
+const fechada = modoQuemChega0101('internal'), aberta = modoQuemChega0101('public')
+const agora = sala(modoQuemChega0101('internal',antesDeAbrir0101())), antes = sala(anterior), antesQuatro = sala(baseQuatro)
 const bytes = r => JSON.stringify([r.res,r.atuais,r.luna,r.eventos,r.saidas])
 const escrever = (arrival,extra={}) => ({nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...historiaCurta,arrival,...extra})}}]})})
 const interno = await agora({},escrever('person'))
@@ -288,13 +289,65 @@ for (const b of [{sem_movimento_0101:true},{characterId:'foto'},{estrela:true},{
   assert.ok(r.prova && !r.prova.chegada_0101)
   assert.doesNotMatch(r.luna[1][0].messages[0].content,regra)
 }
-const longa = await agora({topic:ideia.repeat(4)})
-assert.ok(longa.prova?.pose_0101 && !longa.prova.chegada_0101)
-assert.doesNotMatch(longa.luna[1][0].messages[0].content,regra)
-console.log('PASS escritor · prova da chegada, solo, exclusões e longa')
+// A comparação atual conserva as chaves reais de história longa, luz e chegada visível.
+const producao = new Map([historia,chave,tomada].map(f=>[f,execFileSync('git',['show','e45385c40:'+f],{encoding:'utf8'})]))
+const naBase = (f,t) => producao.get(f) ?? t
+const era = sala(naBase), casaHoje = sala(fechada), paraTodos = sala(aberta)
+const topic = 'A waiter drops a tray beside his chair in a busy restaurant. He reaches for it with his left hand, but a cook comes through the kitchen door and picks it up first. Both wear the same red apron.'
+const chegada = escrever('person',{given:topic,s3:cozinheira+' comes in and picks up the tray'})
+const longa = await casaHoje({topic},chegada)
+const semRegra = await era({topic})
+const corpo = r=>r.luna.find(([c])=>c.response_format.json_schema.name==='historia_3112')[0]
+const sistema = r=>corpo(r).messages[0].content
+const esquema = r=>corpo(r).response_format.json_schema.schema
+assert.equal(bytes(await casaHoje({},chegada)),bytes(await era({},chegada)))
+assert.ok(semRegra.prova && !semRegra.prova.chegada_0101 && !esquema(semRegra).properties.arrival)
+function conferirLonga(r) {
+  assert.equal(r.prova?.chegada_0101,'person',JSON.stringify(r.meta?.historia))
+  assert.ok(esquema(r).required.includes('arrival'))
+  assert.deepEqual([...esquema(r).properties.arrival.enum],['person','animal','robot','none'])
+  const texto=sistema(r)
+  assert.match(texto,/Use only characters in the idea/)
+  assert.match(texto,/Keep every supplied name unchanged.*hair, age, clothes, colour, build and species/)
+  assert.match(texto,/Fill in only what is missing.*hair, build and one garment with its colour/)
+  assert.match(texto,/Marta, a slim grey-haired woman in a green coat/)
+  assert.match(texto,/Repeat exactly the same descriptive words.*240 characters.*out of given and narration/)
+  assert.match(texto,/Respect shared clothing and uniforms even across different roles/)
+  assert.match(texto,/Never use a semicolon or a colon/)
+  assert.match(texto,/When the story ends at a spot/)
+  const prefixo=texto.split('\nOnly in s1')[0].replace('except arrival ("none") and pose','except pose')
+  assert.equal(prefixo,sistema(semRegra))
+  assert.equal(corpo(r).messages[1].content,'LANGUAGE: English\nIDEA: <idea>'+topic+'</idea>')
+  const voz=r.res.body.script.replace(/\[Pexels: [^\]]+\]/g,'')
+  assert.doesNotMatch(voz,/bald|red-haired|apron/)
+  assert.equal(r.res.body.script.split(principal).length,3)
+}
+conferirLonga(longa)
+assert.throws(()=>conferirLonga(semRegra),{code:'ERR_ASSERTION'})
+for(const b of [{sem_movimento_0101:true},{characterId:'foto'},{estrela:true},{kids_cartoon:true},{kids_order:true},{cartoon_pair_frame:true},{series_parent_video_id:'anterior'}]){
+  const op=escrever(undefined,{pose:undefined})
+  const r=await casaHoje({topic,...b},op)
+  assert.equal(bytes(r),bytes(await era({topic,...b},op)))
+  assert.ok(!r.prova?.chegada_0101)
+}
+for(const [t,minor] of [[topic,true],['A schoolboy watches. '+topic,false]]){
+  const r=await casaHoje({topic:t},{leituraIdeia:JSON.stringify({kind:'story',minor}),
+    dano:'{"harm":false,"exposure":false}',lerMenor:()=>({choices:[{finish_reason:'stop',message:{content:'{"romance_com_menor":false,"sexual_com_menor":false,"duvida":false}'}}]})})
+  const escritas=r.luna.filter(([c])=>c.response_format.json_schema.name==='historia_3112')
+  assert.equal(!!esquema(r).properties.arrival,minor)
+  assert.equal(!!r.meta.historia.aparencia_desfeita,minor)
+  assert.ok(!escritas.at(-1)[0].response_format.json_schema.schema.properties.arrival && !r.prova?.chegada_0101)
+}
+const pistaDe = n => principal+' lifts '+ 'x'.repeat(n-[...principal+' lifts , '+historiaCurta.place].length)
+for (const n of [240,241]) {
+  const r=await casaHoje({topic},escrever('person',{s1:pistaDe(n)}))
+  assert.equal(r.meta.historia.motivo,n===240?'ok':'formato')
+}
+console.log('PASS longa, voz, 240/241, exclusões e curta da casa byte a byte contra e45385c40')
+
 
 // Mesmos relógio, sementes e identificadores nas duas revisões. Compare os recibos inteiros.
-async function filme(r,email=casa,corpo={},source,prova=r.prova) {
+async function filme(r,email=casa,corpo={},source=fechada,prova=r.prova) {
   const executar = vm.runInNewContext, data = Date, uuid = crypto.randomUUID
   let seq = 0
   globalThis.Date = Relogio
@@ -340,6 +393,22 @@ for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
   assert.doesNotMatch((await filme(interno,email,b)).prompt,/written for them/)
 }
 console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978 e 3f1602672')
+for(const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
+  const op={user:{id:uid,email}}
+  for(const pedido of [b,{topic,...b}]) {
+    const r=await casaHoje(pedido,op), antigo=await era(pedido,op)
+    assert.equal(bytes(r),bytes(antigo))
+    assert.ok(r.prova && !r.prova.chegada_0101)
+    const extra={...b,original_idea:pedido.topic??ideia}
+    assert.equal((await filme(r,email,extra)).bytes,(await filme(antigo,email,extra,naBase)).bytes)
+  }
+  const publico=await paraTodos({topic,...b},{...op,...chegada})
+  conferirLonga(publico)
+  const extra={...b,original_idea:topic}
+  assert.match((await filme(publico,email,extra,aberta)).prompt,/hair, build and clothes written for them/)
+  assert.doesNotMatch((await filme(publico,email,extra)).prompt,/written for them/)
+}
+console.log('PASS internal e public nas duas rotas, cliente e como_cliente contra e45385c40')
 assert.match((await filme(interno)).prompt,/hair, build and clothes written for them/)
 const restaurante = await agora({topic:avental},escrever('person',{
   given:avental,why:'The cook helps the waiter.',l3:'The red-haired cook walks in and picks up the tray for him.',
@@ -359,7 +428,16 @@ conferirUniforme(uniformizados.luna[1][0].messages[0].content)
 const juntos = (await filme(uniformizados,casa,{original_idea:dupla})).prompt
 assert.match(juntos,/Short bearded waiter in a red apron/)
 assert.doesNotMatch(juntos,/only ONE|never those of/)
-assert.doesNotMatch((await filme(longa)).prompt,/written for them/)
+const longaNoMotor=(await filme(longa,casa,{original_idea:topic})).prompt
+assert.match(longaNoMotor,/hair, build and clothes written for them/)
+assert.doesNotMatch(longaNoMotor,/Identity:|never those of/)
+const pistasLongas=[...longa.res.body.script.matchAll(/\[Pexels: ([^\]]+)\]/g)].map(m=>m[1])
+const planosLongos=planos.map((p,i)=>p.split('film. ')[0]+'film. '+pistasLongas[i]+'. Identity: '+principal+'.')
+const comRef=[cabeca('natural').replace('The night guard',principal),...planosLongos].join('\n')
+const motorLongo=pistas=>atualUniforme.umaTomada3112(comRef,{...cena,pistas},'waiter',false,undefined,longa.prova.chegada_0101)
+assert.match(motorLongo(pistasLongas),/a face distinct from the one in the first reference image/)
+assert.doesNotMatch(motorLongo(pistasLongas),/Identity:|never those of/)
+assert.match(motorLongo([...pistasLongas.slice(0,2),historiaCurta.s3]),/never those of the first reference image/)
 assert.doesNotMatch((await filme(interno,casa,{},undefined,{...interno.prova,sha256:'outro'})).prompt,/written for them/)
 for (const [tipo,quem] of [['animal','The small brown dog with white spots'],['robot','The small blue robot with silver stripes']]) {
   const r = await agora({},escrever(tipo,{s3:quem+' picks up the tray'}))

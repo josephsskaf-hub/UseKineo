@@ -7,7 +7,7 @@ export const ligado0101 = (casa: boolean, modo: Modo = FILME_CALADO_0101) => mod
 
 type Escolha = 'keep' | 'none'
 export type Leitura0101 = { narration: Escolha; captions: Escolha }
-export type Decisao0101 = Leitura0101 & { motivo: 'pedido' | 'duracao' | 'falha_leitura' | 'desfeito' }
+export type Decisao0101 = Leitura0101 & { motivo: 'pedido' | 'duracao' | 'falha_leitura' | 'desfeito'; semMusica?: true }
 
 // Só seleciona possíveis instruções. Tanto o sujeito quanto o alcance da negação dependem do contexto.
 const negativa = /(?:^|[^\p{L}])(?:no|not|don['’]t|without|never|omit|remove|avoid|zero|sem|nao|sin|ningun[ao]?|sans|pas|aucune?|ohne|kein\w*|nicht|senza|niente|nessun[ao]?|geen|zonder|bez|nie|brak|yok|olmas[iı]n|без|нет|не|никак\p{L}*|жодн\p{L}*|tanpa|jangan|tidak|khong|لا|بدون|بلا|ללא|בלי|אין|بغیر|نہیں|बिना|नही)(?!\p{L})/u
@@ -15,6 +15,8 @@ const pista = /narrat|narrad|narra[cçz]|locu|habla|voice|dialog|talking|spoken|
 export function peneira0101(ideia: string) {
   const s = ideia.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
   return pedeVideoMudo(ideia) || (negativa.test(s) && pista.test(s)) ||
+    /\b(?:text[- ‐‑]free|textfrei|senza testo|bez tekstu|yaz[iı]s[iı]z)\b|(?:metin|yaz[iı]) (?:yok|olmas[iı]n)|khong (?:co )?chu|ללא טקסט|בלי טקסט|文字なし|テキストなし|(?:无|無|没有|沒有|不要)(?:文字|文本)/u.test(s) ||
+    /(?:बिना|नहीं|मत).*(?:पाठ|टेक्स्ट)|(?:पाठ|टेक्स्ट).*(?:बिना|नहीं|मत)|متن کے بغیر|بغیر متن/u.test(ideia) ||
     /visuals? only|(?:only|just) (?:the )?(?:images?|visuals?)|so (?:a )?image|apenas imagens|solo imagen|filme mudo|(?:ses|anlatim|altyazi|diyalog)s[iı]z|字幕なし|ナレーションなし|无字幕|无旁白|자막 없이/u.test(s) ||
     /(?:बिना|नहीं|मत).*(?:आवाज़?|कथावाचक|उपशीर्षक|सबटाइटल|संवाद|नरेशन|वॉइस)|(?:आवाज़?|कथावाचक|उपशीर्षक|सबटाइटल|संवाद|नरेशन|वॉइस).*(?:बिना|नहीं|मत)/u.test(ideia)
 }
@@ -32,12 +34,14 @@ export function leituraValida0101(valor: unknown): Leitura0101 | null {
   return v && ok(v.narration) && ok(v.captions) ? { narration: v.narration, captions: v.captions } : null
 }
 
-export function decidir0101(valor: unknown, segundos: number): Decisao0101 | null {
+export function decidir0101(valor: unknown, segundos: number, ideia = ''): Decisao0101 | null {
   if (valor === 'falha_leitura' || valor === 'desfeito') return { narration: 'keep', captions: 'keep', motivo: valor }
   const pedido = leituraValida0101(valor)
   if (!pedido || (pedido.narration === 'keep' && pedido.captions === 'keep')) return null
   if (pedido.narration === 'none' && segundos !== 15) return { narration: 'keep', captions: pedido.captions, motivo: 'duracao' }
-  return { ...pedido, captions: 'none', motivo: 'pedido' }
+  const semMusica = pedido.narration === 'none' &&
+    /\b(?:(?:no|without)\s+(?:background\s+)?music|sem\s+(?:m[uú]sica|trilha sonora)|only (?:the )?natural sounds|s[oó] (?:os )?sons naturais)\b/iu.test(ideia)
+  return { ...pedido, captions: 'none', motivo: 'pedido', ...(semMusica && { semMusica: true }) }
 }
 
 export function pedidoCalado0101(casa: boolean, corpo: object) {
@@ -57,34 +61,44 @@ export function doClaim0101(r?: Record<string, unknown> | null) {
   if (!pedido || pedido.captions !== 'none') return null
   if (pedido.narration === 'none' && (r.duration !== 15 || (r.requested_duration ?? 15) !== 15 ||
       r.fala_exigida_2412 || r.own_voiceover || r.kids_cartoon || r.omni_multibloco_0612)) return null
-  return pedido
+  const semMusica = (r.filme_calado_0101 as Decisao0101).semMusica === true
+  return { ...pedido, ...(semMusica && { semMusica }) }
 }
 
 export function trilhaCalada0101(source: Record<string, unknown>) {
   if (!Array.isArray(source.elements)) return source
   return { ...source, elements: source.elements
     .filter(e => !(e.type === 'audio' && e.track === 4))
-    .map(e => {
-      if (e.type === 'video') return { ...e, volume: '0%' }
-      if (e.type !== 'audio' || e.track !== 8) return e
-      const volume = parseFloat(e.volume)
-      return { ...e, volume: (Number.isFinite(volume) ? volume / 2 : 6) + '%' }
-    }) }
+    .map(e => e.type === 'video' ? { ...e, volume: '0%' } : e) }
 }
 
 /** Confere a montagem efetiva depois de descartar som de cena com fala ou sem nível útil. */
-export async function garantirSom0101(source: Record<string, unknown>, reserva: () => Promise<string | null>) {
+export async function garantirSom0101(source: Record<string, unknown>, reserva: () => Promise<string | null>,
+  nivelar: (url: string, inicio: number) => Promise<{ source: string; volume: string } | null>, semMusica = false) {
   const faixas = source.elements
   if (!Array.isArray(faixas)) return null
-  const toca = (track: number) => faixas.some(e => e?.type === 'audio' && e.track === track &&
+  const toca = (track: number) => faixas.find(e => e?.type === 'audio' && e.track === track &&
     typeof e.source === 'string' && e.source.trim() && parseFloat(e.volume ?? '100%') > 0 &&
     Number(e.duration ?? source.duration) > 0)
-  const musica = toca(8)
-  if (musica || toca(16)) return { source, musica }
-  const url = await reserva().catch(() => null)
-  if (!url?.trim() || !(Number(source.duration) > 0)) return null
-  const elements = faixas.filter(e => e?.type !== 'audio' || (e.track !== 8 && e.track !== 16))
-  elements.push({ type: 'audio', track: 8, time: 0, duration: source.duration, source: url,
-    volume: '6%', loop: true, audio_fade_in: 0.2, audio_fade_out: 1.2 })
-  return { source: { ...source, elements }, musica: true }
+  const cena = toca(16)
+  let original = toca(8)
+  if (!(Number(source.duration) > 0)) return null
+  if (semMusica) {
+    const elements = faixas.filter(e => e?.type !== 'audio' || e === cena)
+    return { source: { ...source, elements }, musica: false }
+  }
+  if (cena && !original) return { source, musica: false }
+  const elements = faixas.filter(e => e?.type !== 'audio' || e.track !== 8)
+  if (!original && !cena) {
+    const url = await reserva().catch(() => null)
+    if (!url?.trim()) return null
+    original = { type: 'audio', track: 8, time: 0, duration: source.duration, source: url,
+      loop: true, audio_fade_in: 0.2, audio_fade_out: 1.2 }
+  }
+  const faixa = await nivelar(original.source, original.trim_start ?? 0).catch(() => null)
+  if (faixa) elements.push({ type: 'audio', track: 8, time: 0, duration: source.duration, ...faixa,
+    loop: false, audio_fade_in: 0.2, audio_fade_out: 1.2 })
+  // Sem cena, preservar a mesma trilha, inclusive o corte escolhido antes da medição.
+  else if (!cena) elements.push({ ...original, volume: '12%' })
+  return { source: { ...source, elements }, musica: !!faixa || !cena }
 }

@@ -11,6 +11,7 @@ import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { recusou3112, seguroComMenor } from './safety/resgate3112'
 import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
+import { semAparenciaPorIdade0101 } from './quemChegaLonga0101'
 import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -87,13 +88,20 @@ function sistemaFiel(texto: string, longa = false) {
     .replace('why: the secret of the story', enredo0101 + '\n$&')
 }
 
+const chegadaDescrita0101 = '\narrival: "person", "animal" or "robot" only for a newcomer whose distinct look you describe in s2 or s3. Use "none" otherwise, including for kind "other". Never add a newcomer.'
+const aparenciaLonga0101 = `Only in s1, s2 and s3, identify each visible character in a few words. Use only characters in the idea. Keep every supplied name unchanged and copy all stated traits faithfully, including hair, age, clothes, colour, build and species. Never replace or contradict them.
+Fill in only what is missing. For each person include hair, build and one garment with its colour. Keep the name with the description, for example "Marta, a slim grey-haired woman in a green coat". For animals and robots use kind, colour, size and markings. Distinguish people by their features. Respect shared clothing and uniforms even across different roles.
+Repeat exactly the same descriptive words every time that character appears. Keep each shot including the comma, space and place within 240 characters. Keep invented appearance details out of given and narration. In l1, l2 and l3 tell the events, mentioning a trait only if the idea states it and it matters to the story.`
+
 // A câmera só reconhece quem voltou se as palavras forem as mesmas.
-function comAparencia0101(texto: string) {
+function comAparencia0101(texto: string, longa = false) {
+  if (longa) return texto.replace('except pose ("other" if present)', 'except arrival ("none") and pose ("other" if present)')
+    + '\n' + aparenciaLonga0101 + chegadaDescrita0101
   return texto
     .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person by their role, hair, build and one garment with its colour ("the tall bald waiter in a red apron"). Give different people distinct garments and colours unless the idea says they wear the same clothes or uniform. In that case repeat the same garment and colour for both, even in different roles. Tell them apart by hair, beard, build or age ("the red-haired cook in a red apron"). For an animal or robot use its kind, colour, size and markings. Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end.')
     .replace('object: the one thing the story turns on.', 'object: the one thing the story turns on, with its colour. The colour stands out against whoever holds or wears it, and the shots repeat it.')
     .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
-    + '\narrival: "person", "animal" or "robot" only for a newcomer whose distinct look you describe in s2 or s3. Use "none" otherwise, including for kind "other". Never add a newcomer.'
+    + chegadaDescrita0101
 }
 
 function schemaFiel(base: typeof schema | typeof schema0101) {
@@ -265,6 +273,7 @@ type Relato = ReturnType<typeof inicioDoRelato> & {
   pose?: string
   chegada?: Chegada0101
   chegada_visivel?: true
+  aparencia_desfeita?: true
   enredo?: boolean | null
   esforco?: 'low' | 'none'
   ms_escrita?: number
@@ -277,15 +286,14 @@ function idioma(texto: string, lingua: NarrationLanguage) {
   return lida.lingua ?? (lida.ingles ? 'en' : detectNarrationLanguage(texto).language)
 }
 
-const pedeAparencia0101 = (p: Pedido) => !p.longa && !!p.emPe0101 && quemChega0101(p.casa)
-function ler(raw: string | null, p: Pedido, fiel: boolean) {
+const pedeAparencia0101 = (p: Pedido) => !!p.emPe0101 && quemChega0101(p.casa)
+function ler(raw: string | null, p: Pedido, fiel: boolean, comCara: boolean) {
   try {
     const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101 }
     if (fiel && dados?.kind === 'other') return dados
     const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
     const emPe = !!p.emPe0101
     const temPose = emPe && dados?.pose !== undefined
-    const comCara = pedeAparencia0101(p)
     if (comCara && !chegadas0101.includes(dados.arrival!)) return null
     if (temPose && !poses0101.includes(dados.pose!)) return null
     if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) + Number(fiel) + Number(comCara) || campos.some(k => typeof dados[k] !== 'string')) return null
@@ -381,7 +389,7 @@ const tetoDupla = (p: Pedido) => p.longa ? 16_000 : 13_000
 const fimDaLonga = (p: Pedido, inicio: number) => Math.min(inicio + p.prazoMs, (p.inicioDaRota ?? inicio) + tetoDupla(p))
 const reservaRapida = 4000
 
-async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal) {
+async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, signal: AbortSignal, comCara: boolean) {
   const fim = Date.now() + ms
   const pedido = { ...corpo, reasoning_effort: 'low', max_completion_tokens: 3000 }
   const controles = { 1: new AbortController(), 2: new AbortController() }
@@ -404,7 +412,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
-      const dados = ler(raw, p, true)
+      const dados = ler(raw, p, true, comCara)
       if (dados?.kind === 'story') return encerrar(raw, numero)
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra = raw
@@ -415,7 +423,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
   })
 }
 
-async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: () => number, signal: AbortSignal, relato: Relato) {
+async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: () => number, signal: AbortSignal, relato: Relato, comCara: boolean) {
   const inicio = Date.now()
   const ms = Math.min(tetoDupla(p), resta() - reservaRapida)
   relato.enredo = null
@@ -425,7 +433,8 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   signal.addEventListener('abort', medir, { once: true })
   try {
     if (ms > 0) {
-      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal)
+      const { raw, vencedora } = await duplaFiel(p, corpo, ms, signal, comCara)
+      if (signal.aborted) return null
       if (raw) {
         relato.vencedora = vencedora
         return { raw }
@@ -438,7 +447,8 @@ async function primeiraFiel(p: Pedido, corpo: Record<string, unknown>, resta: ()
   } catch { return null }
   finally {
     signal.removeEventListener('abort', medir)
-    medir()
+    // O aborto já mediu esta escrita. Não sobrescreva a medição de uma nova dupla.
+    if (!signal.aborted) medir()
   }
 }
 
@@ -524,41 +534,53 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const texto = p.emPe0101 ? sistema0101 : sistema
     const escrito = p.longa ? sistemaFiel(narrativaLonga, true) + (p.emPe0101 ? '\n' + regraPose0101 : '')
       : fiel ? sistemaFiel(texto) : texto
-    // As mesmas exclusões da abertura em movimento: quem trouxe rosto ou ficha não ganha outra aparência. A ideia longa guarda as regras dela.
-    const comCara = pedeAparencia0101(p)
-    const original = comCara ? comAparencia0101(escrito) : escrito
-    const pedido = comChegada0101(original, p)
-    const tetoDaPista = comCara ? 240 : 200 // o filme lê até 260
+    const menorNoTexto = () => menorCerto(ideia, lingua) || idadeEscrita.test(ideia) || idadeDeOutraEscrita2512(ideia) || (!!p.longa && menorNaLonga.test(ideia))
     const base = p.emPe0101 ? schema0101 : schema
     const campos = fiel ? schemaFiel(base) : base
-    const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
-      properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
     const dados = p.longa ? dadosDaIdeia(ideia) : ideia.replace(/<\/?idea>/gi, ' ')
-    const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
-    for (let i = 0; i < 2; i++) {
-      const ms = resta()
-      if (ms <= 0 || controle.signal.aborted) return fim('prazo')
-      relato.tentativas++
+    const preparar = (comCara: boolean) => {
+      const original = comCara ? comAparencia0101(escrito, p.longa) : escrito
+      const pedido = comChegada0101(original, p)
       if (pedido !== original) relato.chegada_visivel = true
+      const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
+        properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
+      const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
+      return { comCara, formato, mensagens }
+    }
+    let plano = preparar(pedeAparencia0101(p) && (!p.longa || !(menorNoTexto() || semAparenciaPorIdade0101(ideia))))
+    const escrever = (i: number, ms: number, signal: AbortSignal) => {
+      const { comCara, formato, mensagens } = plano
+      relato.tentativas++
       const corpo = {
         model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 900,
         response_format: { type: 'json_schema', json_schema: { name: 'historia_3112', strict: true, schema: formato } },
         messages: [...mensagens],
       }
-      const escrita = fiel && i === 0
-        ? primeiraFiel(p, corpo, resta, controle.signal, relato)
-        : p.chamar(corpo, ms, controle.signal).then(raw => ({ raw }), () => null)
+      return fiel && i === 0
+        ? primeiraFiel(p, corpo, resta, signal, relato, comCara)
+        : p.chamar(corpo, ms, signal).then(raw => ({ raw }), () => null)
+    }
+    for (let i = 0; i < 2; i++) {
+      const ms = resta()
+      if (ms <= 0 || controle.signal.aborted) return fim('prazo')
+      // A dupla começa junto com a leitura. Só a versão com aparência pode precisar ser descartada.
+      const provisoria = i === 0 && p.longa && plano.comCara ? new AbortController() : null
+      let escrita = escrever(i, ms, provisoria ? AbortSignal.any([controle.signal, provisoria.signal]) : controle.signal)
       if (i === 0) {
         const entrada = await leitura
         if (!entrada) return fim('leitura_erro')
-        relato.menor_ideia = entrada.minor || menorCerto(ideia, lingua) || idadeEscrita.test(ideia) || idadeDeOutraEscrita2512(ideia)
-        if (p.longa && menorNaLonga.test(ideia)) relato.menor_ideia = true
+        relato.menor_ideia = entrada.minor || menorNoTexto()
         if (entrada.kind !== 'story') return fim('leitura_' + entrada.kind)
         if (p.longa && relato.menor_ideia) {
+          if (provisoria) {
+            provisoria.abort()
+            relato.aparencia_desfeita = true
+            relato.vencedora = null
+          }
           if (!criancaNaLonga0101(p.casa)) return fim('menor')
           proteger = true
           if (p.recusa?.aborted) return vetar('recusa')
-          if (p.recusa) {
+          if (p.recusa || provisoria) {
             ate = fimDaLonga(p, inicio)
             clearTimeout(timer)
             timer = setTimeout(parar, Math.max(0, resta()))
@@ -568,6 +590,12 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
           fase = 'menor'
           const ms = Math.min(prazoIdeia(p), resta())
           if (ms <= 0 || !p.moderarEntrada) return vetar('conteudo')
+          if (provisoria) {
+            if (controle.signal.aborted) return fim('prazo')
+            plano = preparar(false)
+            delete relato.ms_escrita
+            escrita = escrever(i, resta(), controle.signal)
+          }
           // A leitura não prolonga a escrita. Enquanto não terminar, o veto permanece.
           pendente = 'conteudo'
           const fimEntrada = Date.now() + ms
@@ -591,6 +619,9 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (!resposta) return fim('erro')
       const raw = resposta.raw
       if (resta() <= 0 || controle.signal.aborted) return fim('prazo')
+      const { comCara, mensagens } = plano
+      const tetoDaPista = comCara ? 240 : 200 // o filme lê até 260
+      const corrigirFormato = comCara && p.longa ? formatoCorreto.replace('under 200', 'at most 240') : formatoCorreto
       const repetir = (motivo: Correcao, instrucao: string) => {
         // Preserve o orçamento anterior de tamanho. Nas novas correções reserve mais 1 s para conferir.
         if (i || controle.signal.aborted || resta() < (motivo === 'tamanho' ? 1500 : 2500)) return false
@@ -601,7 +632,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         fase = 'prazo'
         return true
       }
-      const d = ler(raw, p, fiel)
+      const d = ler(raw, p, fiel, comCara)
       if (!d) {
         if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
         return fim('json')
@@ -626,7 +657,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
         if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
         if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101) || linhas.some(t => filmagemNaFala0101.test(t))) {
-          if (repetir('formato', formatoCorreto + ' Remove speaker and production labels, camera directions, aspect ratios and tags from narration, actions and place.')) continue
+          if (repetir('formato', corrigirFormato + ' Remove speaker and production labels, camera directions, aspect ratios and tags from narration, actions and place.')) continue
           return fim('formato')
         }
       }
@@ -650,7 +681,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         return fim('menor')
       }
       if (invalido || cenas.some(t => Array.from(t).length > tetoDaPista)) {
-        if (repetir('formato', formatoCorreto)) continue
+        if (repetir('formato', corrigirFormato)) continue
         return fim('formato')
       }
       const compacto = ['zh', 'yue', 'ja', 'th'].includes(lingua)
@@ -697,7 +728,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (proteger && (motivo === 'romance' || motivo === 'leitura')) return vetar(motivo)
       if (proteger && motivo === 'moderacao') return vetar('conteudo')
       if (controle.signal.aborted || resta() <= 0) return fim('prazo')
-      if (motivo === 'formato' && repetir('formato', formatoCorreto)) continue
+      if (motivo === 'formato' && repetir('formato', corrigirFormato)) continue
       if (motivo) return fim(motivo)
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
