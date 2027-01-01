@@ -461,8 +461,11 @@ async function suite(change) {
     ]
     const casaFiel = '        casa: casa2912,\n'
     assert.equal(local(ROTA).split(casaFiel).length, 2, 'conta do escritor fiel')
-    // EM-PE-0101 só acrescenta estas cinco linhas ao narrado. Os recibos anteriores continuam intactos.
+    // Remova as linhas da pose e da chegada antes de reconstruir os recibos anteriores.
     const semEmPe = [
+      "    let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined",
+      "        if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })",
+      "      if (disputa && 'chegada' in disputa.historia) chegada0101 = disputa.historia.chegada",
       "import { emPe0101 } from '@/lib/emPe0101'",
       "    let pose0101: string | undefined",
       "        if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })",

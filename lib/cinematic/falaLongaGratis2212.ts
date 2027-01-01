@@ -158,8 +158,9 @@ export function fraseDaPessoa2712(pedido: unknown): (frase: string) => boolean {
 }
 
 type LeitorDeEventos = { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+type Prova0101 = { nossas?: unknown; pose_0101?: unknown; chegada_0101?: unknown }
 /** As provas que o nosso escritor gravou deste texto, inteiro, para ESTA conta. Falhou, demorou ou não achou = nenhuma. Nunca lança. */
-async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number): Promise<{ nossas?: unknown; pose_0101?: unknown }[]> {
+async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number): Promise<Prova0101[]> {
   const sha256 = impressaoDoRoteiro2212(roteiro)
   if (!userId || !sha256) return []
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -168,7 +169,7 @@ async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, ro
     const db: LeitorDeEventos | null = admin ?? (url && key ? (createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as LeitorDeEventos) : null)
     if (!db) return []
     const leitura = Promise.resolve(db.from('events').select('metadata').eq('user_id', userId).eq('name', ROTEIRO_NOSSO_EVENTO_2212).eq('metadata->>sha256', sha256).limit(2))
-      .then(({ data, error }): { nossas?: unknown; pose_0101?: unknown }[] => (!error && Array.isArray(data) ? data.map((e) => e?.metadata).filter((m) => m?.sha256 === sha256) : []), () => [])
+      .then(({ data, error }): Prova0101[] => (!error && Array.isArray(data) ? data.map((e) => e?.metadata).filter((m) => m?.sha256 === sha256) : []), () => [])
     const teto = new Promise<[]>((ok) => { timer = setTimeout(() => ok([]), tetoMs) })
     return await Promise.race([leitura, teto])
   } catch {
@@ -177,9 +178,16 @@ async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, ro
     if (timer !== undefined) clearTimeout(timer)
   }
 }
-export async function aberturaEmMovimento0101(admin: LeitorDeEventos, userId: string, roteiro: unknown): Promise<boolean> {
+// A pose e quem chega são independentes. Uma só leitura, sempre do roteiro inteiro.
+export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: string, roteiro: unknown) {
   const provas = await provasDoRoteiro(admin, userId, roteiro, 1200)
-  return provas.length > 0 && provas.every(p => p.pose_0101 === 'moving')
+  const movimento = provas.length > 0 && provas.every(p => p.pose_0101 === 'moving')
+  const tipo = provas[0]?.chegada_0101
+  const chegada = (tipo === 'person' || tipo === 'animal' || tipo === 'robot') && provas.every(p => p.chegada_0101 === tipo) ? tipo : false
+  return { movimento, chegada } as const
+}
+export async function aberturaEmMovimento0101(admin: LeitorDeEventos, userId: string, roteiro: unknown): Promise<boolean> {
+  return (await direcaoDoRoteiro0101(admin, userId, roteiro)).movimento
 }
 
 /** Este texto, inteiro, é um roteiro que o nosso escritor entregou a ESTA conta? Falhou, demorou ou não achou = false. Nunca lança. */

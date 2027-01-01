@@ -10,7 +10,7 @@ import { detectPastedScript, falaContemRubrica0512, rotuloDeProducao0512 } from 
 import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { seguroComMenor } from './safety/resgate3112'
-import { quemChega0101 } from './quemChega0101'
+import { chegadas0101, quemChega0101, type Chegada0101 } from './quemChega0101'
 import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -88,9 +88,10 @@ function sistemaFiel(texto: string, longa = false) {
 // A câmera só reconhece quem voltou se as palavras forem as mesmas.
 function comAparencia0101(texto: string) {
   return texto
-    .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person, animal or robot by their role plus one look: hair or build, and one garment in its own colour ("the bald waiter in a red apron"). Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end. No two of them share a garment or a colour.')
+    .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person by their role, hair, build and one garment in its own colour ("the tall bald waiter in a red apron"). For an animal or robot use its kind, colour, size and markings. Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end. No two of them share a garment or a colour.')
     .replace('object: the one thing the story turns on.', 'object: the one thing the story turns on, with its colour. The colour stands out against whoever holds or wears it, and the shots repeat it.')
     .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
+    + '\narrival: "person", "animal" or "robot" only for a newcomer whose distinct look you describe in s2 or s3. Use "none" otherwise, including for kind "other". Never add a newcomer.'
 }
 
 function schemaFiel(base: typeof schema | typeof schema0101) {
@@ -230,6 +231,7 @@ const inicioDoRelato = () => ({
 })
 type Relato = ReturnType<typeof inicioDoRelato> & {
   pose?: string
+  chegada?: Chegada0101
   enredo?: boolean | null
   esforco?: 'low' | 'none'
   ms_escrita?: number
@@ -242,14 +244,18 @@ function idioma(texto: string, lingua: NarrationLanguage) {
   return lida.lingua ?? (lida.ingles ? 'en' : detectNarrationLanguage(texto).language)
 }
 
-function ler(raw: string | null, emPe: boolean, fiel: boolean) {
+const pedeAparencia0101 = (p: Pedido) => !p.longa && !!p.emPe0101 && quemChega0101(p.casa)
+function ler(raw: string | null, p: Pedido, fiel: boolean) {
   try {
-    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string }
+    const dados = JSON.parse(raw ?? '') as Record<keyof typeof schema.properties, string> & { pose?: string; given?: string; arrival?: Chegada0101 }
     if (fiel && dados?.kind === 'other') return dados
     const campos = Object.keys(schema.properties) as (keyof typeof schema.properties)[]
+    const emPe = !!p.emPe0101
     const temPose = emPe && dados?.pose !== undefined
+    const comCara = pedeAparencia0101(p)
+    if (comCara && !chegadas0101.includes(dados.arrival!)) return null
     if (temPose && !poses0101.includes(dados.pose!)) return null
-    if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) + Number(fiel) || campos.some(k => typeof dados[k] !== 'string')) return null
+    if (!dados || Object.keys(dados).length !== campos.length + Number(temPose) + Number(fiel) + Number(comCara) || campos.some(k => typeof dados[k] !== 'string')) return null
     if (dados.kind === 'other') return dados
     if (dados.kind !== 'story' || campos.some(k => !dados[k].trim())) return null
     if (fiel && ((emPe && !temPose) || typeof dados.given !== 'string' || !dados.given.trim() ||
@@ -362,7 +368,7 @@ async function duplaFiel(p: Pedido, corpo: Record<string, unknown>, ms: number, 
       try { raw = await p.chamar(pedido, ms, sinal) } catch { raw = null }
       if (sinal.aborted) return
       if (Date.now() >= fim) return parar()
-      const dados = ler(raw, !!p.emPe0101, true)
+      const dados = ler(raw, p, true)
       if (dados?.kind === 'story') return encerrar(raw, numero)
       // Uma classificação válida não impede a outra chamada de trazer uma história.
       if (dados?.kind === 'other') outra = raw
@@ -418,11 +424,13 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const escrito = p.longa ? sistemaFiel(narrativaLonga, true) + (p.emPe0101 ? '\n' + regraPose0101 : '')
       : fiel ? sistemaFiel(texto) : texto
     // As mesmas exclusões da abertura em movimento: quem trouxe rosto ou ficha não ganha outra aparência. A ideia longa guarda as regras dela.
-    const comCara = !p.longa && !!p.emPe0101 && quemChega0101(p.casa)
+    const comCara = pedeAparencia0101(p)
     const pedido = comCara ? comAparencia0101(escrito) : escrito
     const tetoDaPista = comCara ? 240 : 200 // o filme lê até 260
     const base = p.emPe0101 ? schema0101 : schema
-    const formato = fiel ? schemaFiel(base) : base
+    const campos = fiel ? schemaFiel(base) : base
+    const formato = comCara ? { ...campos, required: [...campos.required, 'arrival'],
+      properties: { ...campos.properties, arrival: { type: 'string', enum: chegadas0101 } } } : campos
     const dados = p.longa ? dadosDaIdeia(ideia) : ideia.replace(/<\/?idea>/gi, ' ')
     const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + dados + '</idea>' : ideia) }]
     for (let i = 0; i < 2; i++) {
@@ -460,7 +468,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         fase = 'prazo'
         return true
       }
-      const d = ler(raw, !!p.emPe0101, fiel)
+      const d = ler(raw, p, fiel)
       if (!d) {
         if (repetir('json', 'Return only valid JSON with every required field in the schema.')) continue
         return fim('json')
@@ -541,6 +549,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       if (motivo) return fim(motivo)
       if (relato.segunda) relato.segunda.salvou = true
       if (d.pose) relato.pose = d.pose
+      if (comCara && d.arrival && d.arrival !== 'none') relato.chegada = d.arrival
       return fim('ok', script)
     }
     return fim('tamanho')

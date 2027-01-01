@@ -116,7 +116,21 @@ export function iniciarAbertura3112(c: Cena) {
 }
 
 /** Uma frase inteira: ponto de número (5.5) e de tratamento (Dr.) não encerra. */
-const FRASE_3112 = String.raw`(?:\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)\.|[^.\n]|\.(?=\S))`
+const tratamento = String.raw`\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)`
+const FRASE_3112 = '(?:' + tratamento + String.raw`\.|[^.\n]|\.(?=\S))`
+// O ponto final não pode voltar ao ponto de "Dr." quando a ficha termina a linha.
+const ficha0101 = new RegExp('Identity: (' + FRASE_3112 + '+)(?<!' + tratamento + ')\\.(?: +|$)', 'gi')
+
+function doisDoMesmoPapel0101(pistas: string[], nucleo: string) {
+  // O escritor repete literalmente o papel com seus adjetivos e a peça de roupa.
+  const papel = nucleo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const descricao = new RegExp(String.raw`\b(?:the|an?)\s+(?:same\s+)?((?:(?!(?:the|an?)\s)[\w-]+\s+){0,6}${papel}\b(?:,?\s+(?:in|with|wearing)\s+(?:an?\s+)?[\w-]+\s+[\w-]+)?)`, 'gi')
+  const distintas = new Set<string>()
+  for (const pista of pistas) {
+    for (const m of pista.matchAll(descricao)) distintas.add(m[1].toLowerCase())
+  }
+  return distintas.size > 1
+}
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
 export const AUDIO_TOMADA_3112 = 'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.'
@@ -154,23 +168,24 @@ export function cenasInteiras0101(prompt: string, cena: Omit<Cena, 'pistas'> & {
 }
 
 export type Tomada0101 = 'uma' | 'desligada' | 'formato' | 'intervalo' | 'acao_vazia' | 'duracao'
-export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega = false): string {
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, registrar?: (resultado: Tomada0101) => void, quemChega: boolean | 'person' | 'animal' | 'robot' = false): string {
   const fimDaTomada = (motivo: Tomada0101, texto = prompt) => { registrar?.(motivo); return texto }
   if (UMA_TOMADA_3112 !== 'public') return fimDaTomada('desligada')
   const [cabeca, ...linhas] = prompt.split('\n')
   const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
   if (!formato || linhas.length !== 3) return fimDaTomada('formato')
   const foto = cabeca.includes('The provided image is the first frame')
-  const ref = cabeca.match(new RegExp('REFERENCES: ' + FRASE_3112 + '+\\.(?= |$)'))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
+  const ref = cabeca.match(new RegExp('REFERENCES: ' + FRASE_3112 + '+\\.(?= |$)', quemChega ? 'i' : ''))?.[0].replace(/, (?:who keeps|keeping) the same look in every shot where (?:it|they) appear[s]?\./, '.') ?? ''
   const lugar = foto ? 'The provided image is the first frame. Keep its exact setting and light.'
     : 'Keep the same setting and light throughout: ' + cena.lugar + '.'
   // Quem chega pode ser do mesmo nome de quem já está: aí não se diz que só há um.
   const outro = nucleo && new RegExp('\\b(?:an?|another|other|second|two|three)\\s(?:[\\w-]+\\s){0,4}' + nucleo + '\\b', 'i').test(linhas.slice(1).join(' '))
   const figura = nucleo && !outro && palavras(linhas[0]).includes(nucleo) ? nucleo : 'main character'
+  const dois = quemChega && (!nucleo || outro || doisDoMesmoPapel0101(cena.pistas ?? linhas, nucleo))
   const estilo = linhas[0].match(/\b(Photoreal|3D animated|Anime|Illustrated) film\./)?.[1]
   const inicio = [
     '15-second ' + formato[1] + (estilo ? ' ' + estilo.toLowerCase() : '') + ' film in ONE single continuous shot, with no cuts at all.',
-    ref, lugar, 'There is only ONE ' + figura + ' in the film. Keep the same appearance, proportions, outfit and style.',
+    ref, lugar, (dois ? '' : 'There is only ONE ' + figura + ' in the film. ') + 'Keep the same appearance, proportions, outfit and style.',
     AUDIO_TOMADA_3112, cabeca.includes(LETREIRO_0101) ? LETREIRO_0101 : '',
     'Follow the story literally. Keep absent characters off screen until they arrive.',
     'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
@@ -191,7 +206,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replace(/ Keep the (?:face and outfit|exact character design) of (?:the (?:person|animal|character) in the first reference image|<IMAGE_REF_0>)\./g, '')
       .replace(new RegExp('(?:Photoreal|3D animated|Anime|Illustrated) film\\. |Main subject clearly visible in frame:' + FRASE_3112 + '*\\. ?', 'gu'), '')
       .replace(/(?:Wide shot|Medium shot|Close-up)\. |Mid-gesture, hard cuts, no fades\./g, '')
-      .replace(new RegExp(' Identity: ' + FRASE_3112 + '+?, exactly the same ' + FRASE_3112 + '+? as in the opening image\\.', 'g'), '')
+      .replace(new RegExp((quemChega ? '(?:^| )' : ' ') + 'Identity: ' + FRASE_3112 + '+?, exactly the same ' + FRASE_3112 + '+? as in the opening image\\.', quemChega ? 'gi' : 'g'), '')
       .replace(/ The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\./g, '')
       .replace(/ no readable text, letters, numbers, labels or signage anywhere in the frame| Mouth closed, no speaking\.| Same characters where present\. Respect entrances and exits\./g, '')
       .replace(/ Final shot: finish the specified beat clearly\. Hold the result in focus with natural motion to the last frame\. No added ending\./g, '')
@@ -199,13 +214,17 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
     if (quemChega) acao = acao.replace(/(?<!\.)\.{2}(?=\s|$)/g, '.') // o ponto dobrado escondia a ficha repetida
-    if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+    if (ref && quemChega) {
+      const abertura = linhas[0].toLowerCase()
+      acao = acao.replace(ficha0101, (marca, quem: string) => abertura.includes(quem.toLowerCase()) ? '' : marca).trim()
+    } else if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
       .replace(new RegExp(' ?Identity: (' + FRASE_3112 + '+)\\.$'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return fimDaTomada('acao_vazia')
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }
   const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
-  const aparencia = quemChega ? ', with the hair, build and clothes written for them' + (ref ? ' and never those of ' + referencia : '') : ''
+  const detalhes = quemChega === 'animal' || quemChega === 'robot' ? 'colour, size and markings' : 'hair, build and clothes'
+  const aparencia = quemChega ? ', with the ' + detalhes + ' written for them' + (ref ? ' and never those of ' + referencia : '') : ''
   const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + aparencia + '; everyone stays in frame until the end.'
   return fim === 15 ? fimDaTomada('uma', nova) : fimDaTomada('duracao')
 }

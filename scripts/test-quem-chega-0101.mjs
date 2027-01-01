@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import crypto from 'node:crypto'
+import vm from 'node:vm'
+import { syncBuiltinESMExports } from 'node:module'
 
 const BASE = '83b2969d3'
 const ler = f => readFileSync(f, 'utf8').replaceAll('\r', '')
@@ -13,7 +18,7 @@ const carregar = (trocas = {}) => createOfflineLoader({ globals: { AbortControll
 const comModo = modo => fontes.get(chave).replace(/= '(?:internal|public)'$/m, `= '${modo}'`)
 
 const { quemChega0101, QUEM_CHEGA_0101 } = carregar()(chave)
-assert.ok(['internal', 'public'].includes(QUEM_CHEGA_0101))
+assert.equal(QUEM_CHEGA_0101, 'internal')
 for (const casa of [true, false, undefined]) {
   assert.equal(quemChega0101(casa, 'off'), false)
   assert.equal(quemChega0101(casa, 'internal'), casa === true)
@@ -37,7 +42,7 @@ async function pedido(modo, { casa = true, emPe0101 = true, min = 34, fonte, ant
   assert.ok(visto.length)
   return visto[0].messages[0].content
 }
-const regra = /Call each person, animal or robot by their role plus one look: hair or build, and one garment in its own colour/
+const regra = /Call each person by their role, hair, build and one garment in its own colour/
 async function provaEscritor(fonte) {
   for (const emPe0101 of [true, false]) for (const min of [34, 41]) for (const casa of [true, false]) {
     const antes = await pedido(null, { casa, emPe0101, min, antigo: true })
@@ -50,6 +55,7 @@ async function provaEscritor(fonte) {
     for (const texto of [casa ? interno : null, aberto].filter(Boolean)) {
       assert.match(texto, /The colour stands out against whoever holds or wears it, and the shots repeat it/)
       assert.match(texto, regra)
+      assert.match(texto, /For an animal or robot use its kind, colour, size and markings/)
       assert.match(texto, /Repeat exactly those words every time the same one is seen/)
       assert.match(texto, /No two of them share a garment or a colour/)
       assert.match(texto, /s1, s2, s3: what the camera sees in each shot, 10 to 18 words each/)
@@ -73,6 +79,35 @@ const cabeca = ref => '15-second vertical 9:16 film, 3 shots with hard cuts. ' +
   ' Every hard cut advances the action.'.repeat(30)
 function provaMotor(fonte) {
   const h = carregar({ [tomada]: fonte })(tomada), antigo = carregar({ [tomada]: base(tomada) })(tomada)
+  const montar = (linhas, papel, tipo = 'person') => h.umaTomada3112([cabeca('natural'), ...linhas].join('\n'), cena, papel, false, undefined, tipo)
+  for (const titulo of ['Dr', 'Mr', 'Mrs', 'Ms', 'St', 'Jr', 'Sr', 'Capt', 'Sgt']) {
+    const nome = titulo + '. Mara in a white coat'
+    const linhas = planos.map(p => p.replaceAll('The night guard', nome.toLowerCase()).replace(/Identity: .*?\.{1,2} Story/, 'Identity: ' + nome + '. Story'))
+    linhas[0] = linhas[0].split(' Identity:')[0]
+    linhas[2] = linhas[2].replace(/ Story beat.*$/, '')
+    const saida = montar(linhas, 'mara')
+    assert.doesNotMatch(saida, /Identity:|Mara in a white coat/)
+    assert.match(saida, /follows the train\. Story beat/)
+    assert.match(saida, /guard finds him\. If someone/)
+    const pelaFoto = [cabeca(false),linhas[0],linhas[1].replace(/film\. .*? Story beat/, 'film. Identity: ' + nome + ', exactly the same person as in the opening image. She turns. Story beat'),linhas[2]].join('\n')
+    assert.match(h.umaTomada3112(pelaFoto,cena,'mara',false,undefined,'person'), /5-9 s: still the same shot, She turns\. Story beat/)
+    const outra = 'Identity: ' + titulo + '. Lia in a green coat.'
+    assert.ok(montar([linhas[0], ...linhas.slice(1).map(p => p.replace('Identity: ' + nome + '.', outra))], 'mara').includes(outra))
+  }
+  for (const papel of ['waiter','man']) {
+    const antes = 'The bald ' + papel + ' in a red apron'
+    const cenas = planos.map(p => p.replaceAll('The night guard', antes))
+    const trocar = quem => montar([...cenas.slice(0,2), cenas[2].replace('White-haired owner in a green coat', quem)], papel)
+    assert.ok(trocar(antes.toLowerCase()).includes('There is only ONE ' + papel))
+    for (const outro of ['The tall bearded ' + papel + ' in a green vest', antes.replace('red','green'), antes.replace('bald','tall')])
+      assert.doesNotMatch(trocar(outro), /only ONE/)
+    assert.doesNotMatch(montar(cenas,null), /only ONE/)
+  }
+  for (const tipo of ['animal','robot']) {
+    const saida = montar(planos, 'guard', tipo)
+    assert.match(saida, /colour, size and markings written for them and never those of the first reference image/)
+    assert.doesNotMatch(saida, /hair, build and clothes/)
+  }
   for (const ref of ['etiqueta', 'natural', false]) for (const emPe of [true, false]) {
     const texto = [cabeca(ref), ...planos].join('\n')
     const hoje = antigo.umaTomada3112(texto, cena, 'guard', emPe)
@@ -106,7 +141,7 @@ const mutar = async (nome, fonte, de, para, prova) => {
   const nova = fonte.replace(de, para)
   assert.notEqual(nova, fonte, nome)
   let vivo = true
-  try { await prova(nova) } catch { vivo = false }
+  try { await prova(nova) } catch (e) { if (e.code !== 'ERR_ASSERTION') throw e; vivo = false }
   assert.equal(vivo, false, 'sobreviveu: ' + nome)
 }
 const H = fontes.get(historia), M = fontes.get(tomada)
@@ -116,8 +151,114 @@ await mutar('escritor nunca', H, '!!p.emPe0101 && quemChega0101(p.casa)', 'false
 await mutar('sem repetir', H, 'Repeat exactly those words every time the same one is seen', 'Vary the words', provaEscritor)
 await mutar('ponto dobrado', M, 'if (quemChega) acao = acao.replace', 'if (false) acao = acao.replace', provaMotor)
 await mutar('reticências', M, '(?<!\\.)', '', provaMotor)
-await mutar('fim da linha', M, "' ?Identity: (' + FRASE_3112 + '+)\\\\.$'", "' ?Identidade: (' + FRASE_3112 + '+)\\\\.$'", provaMotor)
+await mutar('fim da linha', M, '(?: +|$)', ' +', provaMotor)
+await mutar('caixa', M, 'abertura.includes(quem.toLowerCase())', 'abertura.includes(quem)', provaMotor)
+await mutar('abreviação', M, 'Dr|Mr', 'Xr|Mr', provaMotor)
+await mutar('dois do mesmo papel', M, 'distintas.size > 1', 'false', provaMotor)
+await mutar('robô', M, "quemChega === 'robot'", 'false', provaMotor)
 await mutar('motor sempre', M, 'const aparencia = quemChega ?', 'const aparencia = true ?', provaMotor)
 await mutar('herda a referência', M, "' and never those of ' + referencia", "''", provaMotor)
 await mutar('etiqueta solta', M, "'the first reference image'", "'<IMAGE_REF_0>'", provaMotor)
-console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e sem referência, 10 mutantes')
+console.log('PASS QUEM-CHEGA-0101 · chave, escritor curto e cheio, motor com e sem referência, 14 mutantes')
+
+// O segundo pai do merge contém a história longa sem as mudanças de quem chega.
+const anteriores = new Map([historia, tomada, 'app/api/generate-script/route.ts',
+  'app/api/generate-video-cinematic/route.ts', 'lib/cinematic/falaLongaGratis2212.ts'].map(f =>
+  [f, execFileSync('git', ['show', 'b453ac978:' + f], { encoding: 'utf8', maxBuffer: 8e6 })]))
+const anterior = (f,t) => anteriores.get(f) ?? t
+const casa = carregar()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+const cliente = 'cliente@example.org', uid = '11111111-1111-4111-8111-111111111111'
+const principal = 'The tall bald waiter in a red apron'
+const historiaCurta = {
+  kind:'story', pose:'seated', given:ideia, object:'tray', why:'The cook needs the tray.',
+  l1:'The waiter drops a silver tray on the floor beside his chair.',
+  l2:'He reaches down and tries to grab it with his left hand.',
+  l3:'The cook from next door picks it up and runs away.',
+  place:'A quiet dining room with wooden tables under soft morning light',
+  s1:principal + ' drops a silver tray beside his chair',
+  s2:principal + ' reaches out for the tray',
+  s3:'The short bearded cook in a green vest picks up the tray',
+}
+const instante = Date.now()
+class Relogio extends Date {
+  constructor(...args) { super(...(args.length ? args : [instante])) }
+  static now() { return instante }
+}
+const relogio = { Date:Relogio, performance:{now:()=>0} }
+const sala = source => salaHistoria({source, casa, ideia, relogio, ligado:{historia_3112:true},
+  texto:JSON.stringify(historiaCurta), velho:historiaCurta.l1, okIdeia:'{"kind":"story","minor":false}', okHistoria:'{"minor":false}'})
+const agora = sala(), antes = sala(anterior)
+const bytes = r => JSON.stringify([r.res,r.atuais,r.luna,r.eventos,r.saidas])
+const escrever = (arrival,extra={}) => ({nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...historiaCurta,arrival,...extra})}}]})})
+const interno = await agora({},escrever('person'))
+assert.equal(interno.prova?.chegada_0101,'person',JSON.stringify(interno.meta?.historia))
+assert.equal(interno.prova.pose_0101,'seated')
+assert.ok(interno.luna[1][0].response_format.json_schema.schema.required.includes('arrival'))
+const solo = await agora({},escrever('none',{s3:principal+' picks up the silver tray'}))
+assert.ok(solo.prova && !solo.prova.chegada_0101)
+for (const b of [{sem_movimento_0101:true},{characterId:'foto'},{estrela:true},{kids_cartoon:true},{kids_order:true},{cartoon_pair_frame:true}]) {
+  const r = await agora(b,escrever(undefined,{pose:undefined}))
+  assert.ok(r.prova && !r.prova.chegada_0101)
+  assert.doesNotMatch(r.luna[1][0].messages[0].content,regra)
+}
+const longa = await agora({topic:ideia.repeat(4)})
+assert.ok(longa.prova?.pose_0101 && !longa.prova.chegada_0101)
+assert.doesNotMatch(longa.luna[1][0].messages[0].content,regra)
+console.log('PASS escritor · prova da chegada, solo, exclusões e longa')
+
+// Mesmos relógio, sementes e identificadores nas duas revisões. Compare os recibos inteiros.
+async function filme(r,email=casa,corpo={},source,prova=r.prova) {
+  const executar = vm.runInNewContext, data = Date, uuid = crypto.randomUUID
+  let seq = 0
+  globalThis.Date = Relogio
+  crypto.randomUUID = ()=>'00000000-0000-4000-8000-'+String(++seq).padStart(12,'0')
+  syncBuiltinESMExports()
+  vm.runInNewContext = (code,ctx,opts)=>executar(code,{...ctx,...relogio,Math:Object.assign(Object.create(Math),{random:()=>0.5})},opts)
+  try {
+    const chamadas = []
+    const x = await pedirFilme({email,source,script:r.res.body.script,idea:ideia,segundosDaVoz:14,
+      perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+      corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...corpo},
+      tabelas:{events:[{user_id:uid,name:'script_proof_2212',metadata:prova}]},
+      iaAntes:(t,p)=>{
+        chamadas.push(p)
+        if(p.response_format?.json_schema?.name==='abertura_3112') return JSON.stringify({main:principal,kind:'human',gender:'man'})
+        if(/return its CAST/.test(t)) return '{"protagonist":null,"supporting":[],"places_and_orgs":[]}'
+        if(/props master of a short film/.test(t)) return '{"object":null}'
+        if(/continuity supervisor/.test(t)) return '{"scenes":[]}'
+        if(/You are the casting director/.test(t)) return '{"characters":[]}'
+      }})
+    assert.equal(x.status,200)
+    const envio = x.pedidos.find(p=>/gemini-omni/.test(p.url))?.corpo
+    const prompt = (typeof envio==='string'?JSON.parse(envio):envio)?.prompt
+    assert.match(prompt,/ONE single continuous shot/)
+    assert.ok(x.claim.some(e=>e.metadata?.response?.kling4_trial?.kling4_reserva?.input))
+    return {prompt,bytes:JSON.stringify([x.pedidos,chamadas,x.json,x.claim,x.credito,x.saldo,x.tabelas.events])}
+  } finally {
+    vm.runInNewContext=executar
+    globalThis.Date=data
+    crypto.randomUUID=uuid
+    syncBuiltinESMExports()
+  }
+}
+for (const [email,b] of [[cliente,{}],[casa,{como_cliente:true}]]) {
+  const op = {user:{id:uid,email}}
+  const r = await agora(b,op), velho = await antes(b,op)
+  assert.ok(r.prova && !r.prova.chegada_0101)
+  assert.equal(bytes(r),bytes(velho))
+  const x = await filme(r,email,b), y = await filme(velho,email,b,anterior)
+  assert.equal(x.bytes,y.bytes)
+  assert.doesNotMatch((await filme(interno,email,b)).prompt,/written for them/)
+}
+console.log('PASS cliente e como_cliente byte a byte nos dois POSTs contra b453ac978')
+assert.match((await filme(interno)).prompt,/hair, build and clothes written for them/)
+assert.doesNotMatch((await filme(longa)).prompt,/written for them/)
+assert.doesNotMatch((await filme(interno,casa,{},undefined,{...interno.prova,sha256:'outro'})).prompt,/written for them/)
+for (const [tipo,quem] of [['animal','The small brown dog with white spots'],['robot','The small blue robot with silver stripes']]) {
+  const r = await agora({},escrever(tipo,{s3:quem+' picks up the tray'}))
+  assert.equal(r.prova.chegada_0101,tipo)
+  const {prompt} = await filme(r,casa,{look:'animated3d'})
+  assert.match(prompt,/colour, size and markings written for them/)
+  assert.doesNotMatch(prompt,/hair, build and clothes/)
+}
+console.log('PASS roteiro até o motor · pessoa sentada, longa, prova divergente, animal e robô')

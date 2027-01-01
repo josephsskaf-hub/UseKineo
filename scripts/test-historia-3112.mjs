@@ -596,7 +596,7 @@ for (const id of ['u-guardiao',contaSol]) {
 console.log('OK POST real, prova, grupos, moderação, texto da pessoa e off contra b71dc59af')
 const mutantes=[
   ["const cenas = acoes.map(acao => acao + ', ' + lugar)","const cenas = acoes.map(acao => acao)"],['letra.toLowerCase()','letra'],['.map(semPonto)','.map(t => t.trim())'],
-  ['Array.from(t).length > 200','false'],['Array.from(t).length > 200','Array.from(t).length >= 200'],
+  ['Array.from(t).length > tetoDaPista','false'],['Array.from(t).length > tetoDaPista','Array.from(t).length >= tetoDaPista'],
   ['...acoes, lugar].some','...acoes].some'],["menorCerto(cenas.join(' '), 'en')","menorCerto(acoes.join(' '), 'en')"],
   ["cenas.join(' / ')","acoes.join(' / ')"],
   ['casa && body.historia_3112','body.historia_3112'],['segundos !== 15','false'],['> 160','> 161'],['> 30','> 31'],
@@ -607,7 +607,7 @@ const mutantes=[
   ['l && l !== lingua','false'],['decideSexualContentRefusal(script).refuse','false'],
   ["'[Pexels: ' + cena.trim()","'[' + cena.trim()"],
   ["body.engine !== 'cinematic_ai' && body.engine !== 'seedance'","false"],
-  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['decidirRomanceAdulto(script).ativo','false'],[' && !decidirRomanceAdulto(ideia).ativo',''],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > 200)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
+  ["body.series_parent_video_id || ",""],["body.series_parent ||",""],['Math.max(34','Math.max(32'],['Math.min(48','Math.min(44'],['faixa.min < 40','faixa.min < 34'],['decidirRomanceAdulto(script).ativo','false'],[' && !decidirRomanceAdulto(ideia).ativo',''],['partes.length > 2 && acoes.some','false && acoes.some'],['partes.length > 2 && acoes.some(acao => Array.from(acao + \', \' + lugar).length > tetoDaPista)','partes.length > 2'],['Math.min(48, maxWordsForShortFilm(15, lingua))','48'],
   ["'ja', 'zh', 'yue', 'th'","'ja', 'zh', 'th'"],['!comando.test(cena.trim())','true'],
   ['ideia ? 60 : 40','ideia ? 60 : 60'],['relato.letras > tetoLetras','relato.letras >= tetoLetras'],
   ["menorCerto(fala, lingua)","false"],["(?![^\\r\\n]*\\[[ \\t]*Pexels\\b)",""],

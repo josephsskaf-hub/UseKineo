@@ -4,12 +4,15 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
+import { modos0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
 const leitura=JSON.parse(readFileSync('scripts/test-support/historia-longa-0101/leitura.json','utf8'))
 const mod='lib/historia3112.ts', rota='app/api/generate-script/route.ts'
-const load=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout}})
+// Isole a história longa também na comparação direta do pedido curto.
+const semAparencia=modos0101('public')
+const load=createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:semAparencia})
 const h=load(mod), colado=t=>load('lib/pastedScript.ts').detectPastedScript(t).pasted
 const ligado={engine:'cinematic_ai',historia_3112:true}
 const entra=(t,b={},casa=true,seg=15,modo)=>h.entraHistoria3112({...ligado,...b},t,seg,casa,colado(t),undefined,modo)
@@ -246,7 +249,7 @@ for(const [longa,prazoMs,esperado,inicio=0,antigo=0,voltar=false] of [[false,350
 console.log('PASS janela curta, longa e prazo reduzido')
 
 const falaGratis='lib/cinematic/falaLongaGratis2212.ts'
-const base=new Map([mod,rota,'lib/pastedScript.ts',falaGratis].map(f=>[f,execFileSync('git',['show','origin/main:'+f],{encoding:'utf8',maxBuffer:4e6})]))
+const base=new Map([mod,rota,'lib/pastedScript.ts'].map(f=>[f,execFileSync('git',['show','origin/main:'+f],{encoding:'utf8',maxBuffer:4e6})]))
 const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const fora={id:'u-guardiao',email:'outside@example.org'}
 const velho='HOOK: [Pexels: morning] The baker walks down the street and sets a loaf by the door.\nMICRO REWARD 1: [Pexels: bag] He ties the bag to the knob so it swings in the wind.\nPAYOFF: [Pexels: man] An old man opens the door and takes the bread inside.'
@@ -255,7 +258,7 @@ const relogio={Date:class extends Date {static now(){return instante}},performan
 const sala=source=>salaHistoria({source,casa,ideia,ligado,texto:JSON.stringify(boa),velho,okIdeia:JSON.stringify(ok),okHistoria:'{"minor":false}',relogio})
 assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never count/)
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
-const agora=sala(), antes=sala((f,t)=>base.get(f)??t)
+const agora=sala(semAparencia), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
 for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia)]){
   const x=await agora({topic})
@@ -330,10 +333,17 @@ assert.equal(await gratis.aberturaEmMovimento0101(banco({...provaVazia,pose_0101
 const marca=gratis.marcaDaFrase2712(boa.l1)
 assert.deepEqual([...await gratis.frasesNossas2712(banco(provaVazia,{...provaVazia,nossas:[marca]}),...dados)],[marca])
 const corpoFilme={script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film'}
+// Volte só a função que aceitava nossas: []. A rota continua com a mesma leitura de pose e chegada.
+const funcao=/export async function frasesNossas2712\b[^]*?\n\}/
+const antiga=execFileSync('git',['show','41773336d:'+falaGratis],{encoding:'utf8'}).match(funcao)?.[0]
+assert.ok(antiga && antiga.includes('.find(Array.isArray)'))
+const atual=readFileSync(falaGratis,'utf8')
+const comFalha=atual.replace(funcao,()=>antiga)
+assert.notEqual(comFalha,atual)
 for(const [prova,antes] of [[false,false],[true,false],[true,true]]){
   const r=await pedirFilme({email:fora.email,script:dados[1],idea:[boa.l1,boa.l2,boa.l3].join(' '),segundosDaVoz:18.5,
     corpo:corpoFilme,tabelas:{events:prova?[evento(provaVazia)]:[]},
-    source:(f,t)=>antes && f===falaGratis?base.get(f):t})
+    source:(f,t)=>antes && f===falaGratis?comFalha:t})
   const imagens=r.pedidos.filter(x=>x.metodo==='POST' && /flux|nano-banana|imagen|image-generation/i.test(x.url))
   console.log('recusa',prova,antes,r.status,r.json.reason,imagens.length)
   assert.equal(r.status,422)

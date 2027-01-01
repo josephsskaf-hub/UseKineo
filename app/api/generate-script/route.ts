@@ -600,6 +600,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
     let pose0101: string | undefined
+    let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined
     let pedidoAdaptado: string | undefined
     const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
       try {
@@ -608,6 +609,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
+        if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
       } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
     }
@@ -1445,6 +1447,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         colado.pasted = false
       }
       if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
+      if (disputa && 'chegada' in disputa.historia) chegada0101 = disputa.historia.chegada
       const fits = falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto
       Object.assign(tamanhoFinal, { minWords: pisoFilmeCurto, maxWords: tetoFilmeCurto, fits, short_film_in_band: fits })
     }
