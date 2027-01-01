@@ -15,21 +15,43 @@ export function trechoMusical0101(bytes: Buffer, inicio: number) {
   return bytes.subarray(de, ate < 0 ? bytes.length : ate)
 }
 
-export async function nivelarMusica0101(url: string, inicio: number, userId: string, nome: string, cena?: number) {
-  const chave = process.env.FAL_KEY ?? process.env.FAL_API_KEY
-  if (!chave || !/^https:\/\//.test(url) || !Number.isFinite(inicio) || inicio < 0) return null
-  // O armazenamento pode continuar pendente mesmo depois de cancelar as requisições.
+// A música pode ser medida enquanto a cena ainda está em análise. Só o ganho
+// depende de saber se a cena entrou. A reserva usa o que restar do mesmo prazo.
+export function iniciarMusica0101(source: Record<string, unknown>, userId: string, nome: string, semMusica = false) {
+  const limite = Date.now() + 12_000
   const controle = new AbortController()
-  let timer: ReturnType<typeof setTimeout>
-  const prazo = new Promise<null>(resolve => {
-    timer = setTimeout(() => { controle.abort(); resolve(null) }, cena === undefined ? 12_000 : 5_000)
-  })
-  const musica = prepararMusica(url, inicio, userId, nome, cena, chave, controle.signal)
-  return Promise.race([musica, prazo]).catch(() => null).finally(() => clearTimeout(timer))
+  const iniciar = (url: string, inicio: number) =>
+    prepararMusica(url, inicio, userId, nome, controle.signal).catch(() => null)
+  const trilha = !semMusica && Array.isArray(source.elements) &&
+    source.elements.find(e => e?.type === 'audio' && e.track === 8 && e.source && parseFloat(e.volume ?? '100%') > 0)
+  const emCurso = trilha ? iniciar(trilha.source, trilha.trim_start ?? 0) : null
+  return async function nivelarMusica0101(url: string, inicio: number, cena?: number) {
+    if (semMusica) return null
+    const restante = Math.max(0, limite - Date.now())
+    if (!emCurso && !restante) return null
+    const musica = emCurso ?? iniciar(url, inicio)
+    // O armazenamento pode continuar pendente mesmo depois de cancelar as requisições.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const prazo = new Promise<null>(resolve => {
+      if (!restante) return resolve(null)
+      timer = setTimeout(() => resolve(null), cena === undefined ? restante : Math.min(restante, 5_000))
+    })
+    const faixa = await Promise.race([musica, prazo])
+    clearTimeout(timer)
+    if (!faixa) {
+      controle.abort()
+      return null
+    }
+    const alvo = cena === undefined ? ALVO_CALADO_0101 : cena - 12
+    const ganho = Math.min(alvo - faixa.nivel, PICO_CALADO_0101 - faixa.pico, 20 * Math.log10(2))
+    if (faixa.nivel + ganho < alvo - 0.5) return null
+    return { source: faixa.source, volume: Math.floor(1000 * 10 ** (ganho / 20)) / 10 + '%' }
+  }
 }
 
-async function prepararMusica(url: string, inicio: number, userId: string, nome: string,
-  cena: number | undefined, chave: string, signal: AbortSignal) {
+async function prepararMusica(url: string, inicio: number, userId: string, nome: string, signal: AbortSignal) {
+  const chave = process.env.FAL_KEY ?? process.env.FAL_API_KEY
+  if (!chave || !/^https:\/\//.test(url) || !Number.isFinite(inicio) || inicio < 0) return null
   const res = await fetch(url, { signal, cache: 'no-store' })
   if (!res.ok || Number(res.headers.get('content-length')) > 12_000_000) return null
   const bytes = Buffer.from(await res.arrayBuffer())
@@ -51,10 +73,8 @@ async function prepararMusica(url: string, inicio: number, userId: string, nome:
   const d = await r.json(), nivel = d?.summary?.output_integrated, pico = d?.summary?.output_true_peak
   if (!Number.isFinite(nivel) || !Number.isFinite(pico) || pico < nivel || pico > 0 ||
       !Number.isFinite(d?.summary?.input_integrated) || !/^https:\/\//.test(d?.audio?.url)) return null
-  const alvo = cena === undefined ? ALVO_CALADO_0101 : cena - 12
-  const ganho = Math.min(alvo - nivel, PICO_CALADO_0101 - pico, 20 * Math.log10(2))
-  if (signal.aborted || nivel + ganho < alvo - 0.5) return null
+  if (signal.aborted) return null
   const arquivo = await guardarFalaNivelada2612({ userId, nome, origem: d.audio.url, signal })
   if (!arquivo || Math.abs(arquivo.segundos - 15) > 0.3) return null
-  return { source: arquivo.url, volume: Math.floor(1000 * 10 ** (ganho / 20)) / 10 + '%' }
+  return { source: arquivo.url, nivel, pico }
 }

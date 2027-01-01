@@ -83,6 +83,10 @@ export async function garantirSom0101(source: Record<string, unknown>, reserva: 
   const cena = toca(16)
   let original = toca(8)
   if (!(Number(source.duration) > 0)) return null
+  if (semMusica) {
+    const elements = faixas.filter(e => e?.type !== 'audio' || e === cena)
+    return { source: { ...source, elements }, musica: false }
+  }
   if (cena && !original) return { source, musica: false }
   const elements = faixas.filter(e => e?.type !== 'audio' || e.track !== 8)
   if (!original && !cena) {
@@ -91,7 +95,7 @@ export async function garantirSom0101(source: Record<string, unknown>, reserva: 
     original = { type: 'audio', track: 8, time: 0, duration: source.duration, source: url,
       loop: true, audio_fade_in: 0.2, audio_fade_out: 1.2 }
   }
-  const faixa = cena && semMusica ? null : await nivelar(original.source, original.trim_start ?? 0).catch(() => null)
+  const faixa = await nivelar(original.source, original.trim_start ?? 0).catch(() => null)
   if (faixa) elements.push({ type: 'audio', track: 8, time: 0, duration: source.duration, ...faixa,
     loop: false, audio_fade_in: 0.2, audio_fade_out: 1.2 })
   // Sem cena, preservar a mesma trilha, inclusive o corte escolhido antes da medição.

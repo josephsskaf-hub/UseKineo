@@ -22,7 +22,7 @@ import { normalizeAspect } from '@/lib/aspect'
 import { findBrandLogoUrl, withBrandLogo } from '@/lib/brandLogo' // KINEO-LOGO-DA-MARCA-2026-10-01
 import { doClaim0101, garantirSom0101, trilhaCalada0101 } from '@/lib/cinematic/filmeCalado0101'
 import { clipeComSom0101, iniciarSom0101 } from '@/lib/cinematic/somDeCena0101'
-import { nivelarMusica0101 } from '@/lib/cinematic/musicaCalada0101'
+import { iniciarMusica0101 } from '@/lib/cinematic/musicaCalada0101'
 import { falaNiveladaLigada2612, nivelarFala2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
 import { guardarFalaNivelada2612 } from '@/lib/cinematic/volumeDaFalaGuardar2612' // KINEO-VOLUME-DA-FALA-2612
 import { withHookFirstFrame, hookNarration, semGancho1Q } from '@/lib/hookFirstFrame' // KINEO-GANCHO-1Q-2026-10-03
@@ -4178,18 +4178,20 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     if (linhas2812) source = anexarTelaDoFim2812(source, linhas2812, language)
     if (typeof semVoz0101 !== 'undefined' && semVoz0101) source = trilhaCalada0101(source)
     const fonteDaPrevia0101 = source
+    const nivelar0101 = typeof semVoz0101 !== 'undefined' && semVoz0101
+      ? iniciarMusica0101(source, authenticatedUserId, generationId + '-musica', calado0101?.semMusica) : null
     let relatoSom0101
     if (typeof som0101 === 'function') {
       if (Array.isArray(source.elements)) source = { ...source, elements: [...source.elements] }
       relatoSom0101 = await som0101(source)
     }
     let musica0101 = !!musicUrl
-    if (typeof semVoz0101 !== 'undefined' && semVoz0101) {
+    if (nivelar0101) {
       const clima = audioDoClique.trilha.clima
       const nivelCena = relatoSom0101?.nivel
       const som = await garantirSom0101(source, () => getBackgroundMusicUrl(voiceoverScript,
         clima ? catalogo3112[clima] : resolveMusicDirection({ script: voiceoverScript, rawScript: rawVoiceover, vertical, musicMood: body.music_mood }).mood),
-        (url, inicio) => nivelarMusica0101(url, inicio, authenticatedUserId, generationId + '-musica', nivelCena),
+        (url, inicio) => nivelar0101(url, inicio, nivelCena),
         calado0101?.semMusica)
       if (!som) {
         // Libera só a montagem. A próxima consulta reaproveita as tomadas e o débito do filme.
@@ -4212,7 +4214,8 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       // Uma vez por montagem aceita, mesmo com nova tentativa após recusa do fornecedor.
       if (typeof calado0101 !== 'undefined' && calado0101) void writeServerEvent({ name: 'filme_calado_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, render_id: renderId,
-          ...calado0101, som: relatoSom0101?.motivo ?? ((typeof semVoz0101 !== 'undefined' && semVoz0101) ? 'sem_som_autorizado' : 'narrado'),
+          ...calado0101, som: calado0101.semMusica && !relatoSom0101?.entrou ? 'nenhum'
+            : relatoSom0101?.motivo ?? ((typeof semVoz0101 !== 'undefined' && semVoz0101) ? 'sem_som_autorizado' : 'narrado'),
           musica: musica0101 } }).catch(() => false)
       if (relatoSom0101) void writeServerEvent({ name: 'som_de_cena_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, ...relatoSom0101 } }).catch(() => false)

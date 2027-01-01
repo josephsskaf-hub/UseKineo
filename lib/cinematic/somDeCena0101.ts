@@ -50,7 +50,28 @@ export function vozDeVerdade0101(
 /** Palavras lidas em cima de barulho. Faltou um número de certeza: vale como voz. */
 export const falaInventada0101 = (l?: Leitura) => !!l && l.trechos.length > 0 &&
   l.trechos.every(t => finito(t.no_speech) && finito(t.logprob)) && !vozDeVerdade0101(l.trechos, l.falas)
-type Leitura = { trechos: Parameters<typeof vozDeVerdade0101>[0]; falas: Parameters<typeof vozDeVerdade0101>[1] }
+type Leitura = { trechos: readonly (Parameters<typeof vozDeVerdade0101>[0][number] & { texto?: string })[]; falas: Parameters<typeof vozDeVerdade0101>[1] }
+
+// A confiança de uma fala curta pertence ao trecho que contém as palavras.
+// O trecho com menor no_speech no clipe pode ser apenas ruído.
+function vozPrincipal(n: number, medidas?: MedidasWhisper0101, leitura?: Leitura) {
+  if (!finito(medidas?.logprob) || !finito(medidas.no_speech)) return true
+  const voz = (quantas: number, logprob: number, silencio: number) => quantas >= 4
+    ? logprob > MIN_LOGPROB && silencio < MAX_NO_SPEECH
+    : quantas > 0 && logprob > -0.5 && silencio < 0.3
+  if (!leitura?.trechos.length) return voz(n, medidas.logprob, medidas.no_speech)
+  if (n >= 4 && voz(n, medidas.logprob, medidas.no_speech)) return true
+  const contar = (s: string) => s.split(/\s+/u).filter(p => /[\p{L}\p{N}]/u.test(p)).length
+  return leitura.trechos.some(t => {
+    if (!finito(t.logprob) || !finito(t.no_speech)) return true
+    let quantas = 0
+    for (const p of leitura.falas) {
+      const meio = (p.de + p.ate) / 2
+      if (meio >= t.de && meio < t.ate) quantas += contar(p.palavra)
+    }
+    return voz(Math.max(quantas, contar(t.texto ?? '')), t.logprob, t.no_speech)
+  })
+}
 type Faixa = { url: string; volume: string }
 type Resultado = { motivo: string; faixa?: Faixa; nivel?: number }
 type Entradas = {
@@ -134,9 +155,7 @@ export function iniciarSom0101(a: Entradas) {
     if (n === null) return { motivo: 'transcricao' }
     // Sem narrador, um ruído isolado pode ser transcrito como uma palavra.
     if (a.principal && n > 0) {
-      if (!finito(medidas?.logprob) || !finito(medidas.no_speech) ||
-          lida?.trechos.some(t => !finito(t.logprob) || !finito(t.no_speech)) ||
-          (n >= 4 && medidas.logprob > MIN_LOGPROB && medidas.no_speech < MAX_NO_SPEECH)) return { motivo: 'voz' }
+      if (vozPrincipal(n, medidas, lida)) return { motivo: 'voz' }
     } else if (n >= 2 && !falaInventada0101(lida)) return { motivo: 'voz' }
     if (!som || lufs === null || !finito(som.pico) || typeof som.origem !== 'string' ||
         !/^https:\/\//.test(som.origem)) return { motivo: 'sem_medida' }
