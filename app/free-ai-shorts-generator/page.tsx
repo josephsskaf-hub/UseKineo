@@ -28,7 +28,7 @@ import BuyCreatorCta from '@/components/BuyCreatorCta' // KINEO-PAGINAS-QUE-VEND
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
 import { enginePaused } from '@/lib/engineLaunch'
 import { headers } from 'next/headers' // KINEO-POUSO-AFILIADO-CELULAR-1311
-import { filmeGratisPermitido, FREE_FILM_COUNTRY_CLAUSE, paisDoRequest } from '@/lib/freeFilmPolicy' // KINEO-POUSO-AFILIADO-CELULAR-1311
+import { filmeGratisParaContaNova, FREE_FILM_COUNTRY_CLAUSE, paisDoRequest } from '@/lib/freeFilmPolicy' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-POUSO-AFILIADO-CELULAR-1311
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { engineLabelFor } from '@/lib/engineLabel'
@@ -140,7 +140,7 @@ export default function FreeAiShortsGeneratorPage({ searchParams }: { searchPara
   // na 1ª tela do celular. Quem não vem de afiliado vê a página igual, na mesma ordem. Nenhum texto da página saiu: o
   // formulário só muda de lugar para o afiliado. País sem filme grátis (Índia, Paquistão…) não recebe promessa de filme.
   const partnerCountry = partnerContext ? paisDoRequest(headers()) : null
-  const partnerFreeFilm = partnerContext ? filmeGratisPermitido(partnerCountry) : false
+  const partnerFreeFilm = partnerContext ? filmeGratisParaContaNova(partnerCountry) : false
   const partnerOfferLine = partnerContext && partnerFreeFilm && (!SHORTS_TOP_LIVE || (SHOW_TRIAL_FACTS && partnerCountry)) ? `Your first ${TRIAL_FREE_FILM_SECONDS}-second film is free, watermarked, no card.` : null
   // Revisão da CEO 13/11 — país SEM filme grátis: o bloco inteiro diz o que a pessoa recebe de verdade (roteiro + cenas em
   // imagens, /studio/previa), com as palavras já aprovadas do aviso de região (REGIAO_PAGA_BANNER_COPY). O texto padrão do

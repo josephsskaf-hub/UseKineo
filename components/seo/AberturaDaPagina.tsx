@@ -60,6 +60,7 @@ export type CaixaDaPagina = {
   segundos?: number
   aviso?: ReactNode
   controles?: ReactNode
+  script?: import('@/components/seo/ScriptEntry').ScriptControls
 }
 
 /** A primeira tela da home numa página de busca. O desenho é o mesmo palco (components/homeZero/Palco.tsx); o texto, o destino e a
@@ -121,7 +122,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     {selection && createPortal(<span className="film-current">{minha.aviso ?? minha.texto}</span>, selection)}
     <div className="hz">
       {desenha({
-        idea: minha.texto, changeIdea: starter ? (text, _, typed) => { chosen.current = typed ? undefined : text; setUndo(undefined); minha.muda(text) } : minha.muda, error: minha.aviso, box, controls: minha.controles,
+        idea: minha.texto, changeIdea: starter ? (text, _, typed) => { chosen.current = typed ? undefined : text; setUndo(undefined); minha.muda(text) } : minha.muda, error: minha.aviso, box, controls: minha.controles, script: minha.script,
         submit: () => box.current?.querySelector('form')?.requestSubmit(),
         pagina: { topo, tituloId,
           submitLabel: starter?.submit,
