@@ -8,6 +8,12 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 const APP_URL = 'https://www.usekineo.com'
 
+function returned(url: string) {
+  const response = NextResponse.redirect(url)
+  response.cookies?.delete('kineo_pp_0101')
+  return response
+}
+
 export async function GET(req: NextRequest) {
   let db: PaymentDb | undefined
   try {
@@ -36,14 +42,28 @@ export async function GET(req: NextRequest) {
       const subId = params.get('subscription_id')
       if (!subId) throw paymentError('paypal_subscription_id_missing')
       const sub = await fetchPaypalResource(`/v1/billing/subscriptions/${encodeURIComponent(subId)}`)
+      if (sub.id !== subId) throw paymentError('paypal_subscription_mismatch')
+      if (params.get('screen') === '0101' || String(sub.custom_id).endsWith('|0101')) {
+        db = paypalAdminClient()
+        const { readEvent } = await import('@/lib/payments/alternative')
+        const order = await readEvent(db, 'paypal', 'terms:' + subId)
+        if (!order || order.metadata.customId !== sub.custom_id || order.metadata.planId !== sub.plan_id) throw paymentError('paypal_return_mismatch')
+        const { paypalMetric } = await import('@/lib/payments/paypalScreen0101')
+        await paypalMetric(req, db, 'paypal_returned', order.metadata as import('@/lib/payments/paypalScreen0101').ScreenTerms)
+        if (['ACTIVE', 'APPROVED'].includes(sub.status) && order.metadata.film) {
+          const film = order.metadata.film as Record<string, string>
+          return returned(`${APP_URL}/film-complete?intent=${encodeURIComponent(film.film_complete_id)}&provider=paypal`)
+        }
+      }
       if (!['ACTIVE', 'APPROVED'].includes(sub.status)) throw paymentError('paypal_subscription_not_active')
       // No tier/amount from query parameters is trusted. Delivery follows the
       // authenticated paid SALE, independent of whether this tab stays open.
-      return NextResponse.redirect(`${APP_URL}/checkout/success?provider=paypal&pending=1`)
+      return returned(`${APP_URL}/checkout/success?provider=paypal&pending=1`)
     }
     throw paymentError('paypal_flow_invalid')
   } catch (error) {
     await reportPaymentFailure('paypal', null, null, error, db)
+    if (req.nextUrl.searchParams.get('flow') === 'sub') return NextResponse.redirect(APP_URL + '/pricing?paypal=unconfirmed')
     return NextResponse.json({ error: 'PayPal payment could not be confirmed. Please retry or contact support@usekineo.com.' }, { status: 500 })
   }
 }

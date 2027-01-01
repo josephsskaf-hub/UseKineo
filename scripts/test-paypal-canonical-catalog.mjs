@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const offline = createOfflineLoader()
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -21,6 +23,8 @@ function loadTs(rel, mocks = {}, raw = source(rel)) {
   const module = { exports: {} }
   const localRequire = (id) => {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
+    if (id.startsWith('@/lib/')) return offline(id)
+    if (id.startsWith('.')) return offline(join(dirname(rel), id))
     throw new Error(`${rel} imported unexpected module: ${id}`)
   }
   new Function('require', 'module', 'exports', output)(localRequire, module, module.exports)
@@ -38,7 +42,7 @@ const checkoutIntent = loadTs('lib/paypalCheckoutIntent.ts', { '@/lib/paypalCata
 const mainPricing = loadTs('lib/checkoutPricing.ts', {
   '@/lib/credits/engineCost': engine,
   '@/lib/autopilot/config': autopilot,
-}, execFileSync('git', ['show', '3ec6c9d9b:lib/checkoutPricing.ts'], { encoding: 'utf8', maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'ignore'] }))
+}, execFileSync('git', ['show', '427b3504a:lib/checkoutPricing.ts'], { encoding: 'utf8', maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'ignore'] }))
 
 let checks = 0
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++ }
@@ -75,7 +79,7 @@ ok(paypalSource.includes('paypalPlanRequestId(tier, billing)'), 'provider idempo
 ok(!paypalSource.includes("monthly: '9.90'"), 'retired Starter price is absent from PayPal provider source')
 ok(!paypalSource.includes('starter: 25'), 'retired Starter grant is absent from PayPal provider source')
 ok(recoverySource.includes('/api/paypal/checkout?tier=${tier}'), 'abandoned-checkout email still uses the corrected PayPal route')
-ok(pricingSource.includes('const PAYPAL_ENABLED = false'), 'public PayPal buttons remain disabled pending a real paid canary')
+ok(pricingSource.includes('<PayPalButton audience={paypal}') && source('lib/payments/paypalScreen0101.ts').includes("PAYPAL_NA_TELA_0101: Mode = 'internal'"), 'public PayPal buttons remain disabled pending a real paid canary')
 
 const monthlyIntent = checkoutIntent.resolvePaypalCheckoutIntent(new URLSearchParams('tier=basic&utm_source=attacker'))
 equal(monthlyIntent, {
@@ -183,7 +187,7 @@ const paypal = loadTs('lib/paypal.ts', {
 })
 
 const storedConfig = new Map([
-  ['product_basic_v5', 'PRODUCT-EXISTING'],
+  ['product_basic_v6', 'PRODUCT-EXISTING'],
   ['plan_basic_monthly', 'PLAN-LEGACY-WRONG-OFFER'],
   ['plan_basic_monthly_v5', 'PLAN-V5-WRONG-OFFER'],
 ])

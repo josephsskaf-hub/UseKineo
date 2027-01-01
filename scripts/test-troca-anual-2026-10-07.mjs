@@ -207,6 +207,11 @@ function makeDb() {
     delete() { this.op = 'delete'; return this }
     eq(c, v) { this.filters.push((r) => getPath(r, c) === v); return this }
     neq(c, v) { this.filters.push((r) => getPath(r, c) !== v); return this }
+    not(c, op, v) {
+      if (op !== 'is' || v !== null) throw new Error('unsupported not filter')
+      this.filters.push(r => getPath(r, c) != null)
+      return this
+    }
     in(c, vs) { this.filters.push((r) => vs.includes(getPath(r, c))); return this }
     is(c, v) { this.filters.push((r) => getPath(r, c) === v); return this }
     gte(c, v) { this.filters.push((r) => String(getPath(r, c) ?? '') >= String(v)); return this }

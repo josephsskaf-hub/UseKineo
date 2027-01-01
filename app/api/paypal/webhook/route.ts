@@ -41,11 +41,24 @@ export async function POST(req: NextRequest) {
         await reversePayment(db, 'paypal', `capture:${resource.id}`, eventId)
         break
       case 'PAYMENT.SALE.REFUNDED':
-        await reversePayment(db, 'paypal', `sale:${paypalReversalTarget(resource, 'sale')}`, eventId)
+        await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${paypalReversalTarget(resource, 'sale')}`, eventId, true)
         break
       case 'PAYMENT.SALE.REVERSED':
         if (!resource.id) throw paymentError('paypal_sale_id_missing')
-        await reversePayment(db, 'paypal', `sale:${resource.id}`, eventId)
+        await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${resource.id}`, eventId)
+        break
+      case 'CUSTOMER.DISPUTE.CREATED': {
+        const transactions = resource.disputed_transactions
+        if (!Array.isArray(transactions) || !transactions.length) throw paymentError('paypal_dispute_transaction_missing')
+        const { reverseSale } = await import('../../../../lib/payments/paypalSubscription0101')
+        for (const row of transactions) {
+          if (!row.seller_transaction_id) throw paymentError('paypal_dispute_transaction_missing')
+          await reverseSale(db, 'sale:' + row.seller_transaction_id, eventId)
+        }
+        break
+      }
+      case 'BILLING.SUBSCRIPTION.PAYMENT.FAILED':
+        await (await import('../../../../lib/payments/paypalSubscription0101')).failedPayment(db, String(resource.id ?? ''), eventId)
         break
       case 'BILLING.SUBSCRIPTION.CANCELLED':
       case 'BILLING.SUBSCRIPTION.SUSPENDED':

@@ -547,6 +547,7 @@ for (const provider of ['paypal', 'mercadopago']) {
   ok(names.includes('LEGACY.MANUAL.EVENT'), 'PayPal setup: preserves manual subscriptions')
   for (const name of ['PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.CAPTURE.REVERSED',
     'PAYMENT.SALE.COMPLETED', 'PAYMENT.SALE.REFUNDED', 'PAYMENT.SALE.REVERSED',
+    'BILLING.SUBSCRIPTION.PAYMENT.FAILED', 'CUSTOMER.DISPUTE.CREATED',
     'BILLING.SUBSCRIPTION.ACTIVATED', 'BILLING.SUBSCRIPTION.CANCELLED', 'BILLING.SUBSCRIPTION.SUSPENDED', 'BILLING.SUBSCRIPTION.EXPIRED']) {
     ok(names.includes(name), 'PayPal setup: registration includes ' + name)
   }

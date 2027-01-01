@@ -443,7 +443,7 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
 }
 
 /** Called only AFTER the existing subscription entitlement grant. A free/trial/unpaid Session cannot arm a render. */
-export async function settleFilmComplete(db: SupabaseClient, session: Stripe.Checkout.Session, origin: string, paidAt: number, io: FilmCompleteIo = REAL_IO): Promise<void> {
+export async function settleFilmComplete(db: SupabaseClient, session: Pick<Stripe.Checkout.Session, 'id' | 'metadata' | 'payment_status' | 'amount_total' | 'mode'>, origin: string, paidAt: number, io: FilmCompleteIo = REAL_IO): Promise<void> {
   const metadata = filmCompletePaymentMetadata(session.metadata)
   if (!metadata.film_complete_id) return
   const userId = text(session.metadata?.supabase_user_id)

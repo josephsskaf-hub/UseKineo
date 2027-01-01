@@ -33,7 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: { t
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_pro, has_paid, plan, email, stripe_customer_id, created_at')
+    .select('is_pro, has_paid, plan, email, stripe_customer_id, paypal_subscription_id, created_at')
     .eq('id', user.id)
     .single()
 
@@ -76,6 +76,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: { t
       email={profile?.email ?? user.email ?? ''}
       isPro={profile?.is_pro ?? false}
       generationsUsed={videosCount ?? 0}
+      paypalSubscription={!!profile?.paypal_subscription_id}
       hasStripeCustomer={!!profile?.stripe_customer_id}
       hasPaid={profile?.has_paid === true}
       createdAt={profile?.created_at ?? null}

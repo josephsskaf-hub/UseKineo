@@ -161,7 +161,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const { paypalAnnual } = await import('@/lib/payments/paypalAnnual0101')
+  const paypal = await paypalAnnual(supabase, now, write, MAX_GRANTS_PER_RUN - grants)
   return NextResponse.json({
+    paypal,
     mode: write ? 'SEND' : 'dry_run',
     version: ANNUAL_REFILL_VERSION,
     scanned,

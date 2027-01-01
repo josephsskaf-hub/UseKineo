@@ -1,11 +1,11 @@
 import {
   paypalFetch, grantPackCredits, activateSubscription,
-  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalQuotaFor, readPaypalCustomId,
+  PAYPAL_TIER_USD, tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalQuotaFor, readPaypalCustomId,
 } from '../paypal'
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
   paymentError, paymentWasReversed, reversePayment, updatePaymentProfile,
-  GrantNotAppliedError,
+  GrantNotAppliedError, insertEvent,
 } from './alternative'
 
 const PROTECTED_EMAILS = new Set([
@@ -56,8 +56,14 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   const subId = String(sale.billing_agreement_id ?? '')
   if (!subId) throw paymentError('paypal_subscription_id_missing')
   const paymentId = `sale:${saleId}`
-  if (['refunded', 'partially_refunded', 'reversed'].includes(sale.state)) {
-    await reversePayment(db, 'paypal', paymentId, eventId)
+  if (sale.state === 'partially_refunded') {
+    const { reviewPartialRefund } = await import('./paypalSubscription0101')
+    await reviewPartialRefund(db, paymentId, eventId)
+    return 'reversed'
+  }
+  if (['refunded', 'reversed'].includes(sale.state)) {
+    const { reverseSale } = await import('./paypalSubscription0101')
+    await reverseSale(db, paymentId, eventId)
     return 'reversed'
   }
   if (sale.state !== 'completed') throw paymentError('paypal_sale_not_settled')
@@ -66,6 +72,7 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   }
   if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) return 'reversed'
   const sub = await fetchPaypalResource(`/v1/billing/subscriptions/${encodeURIComponent(subId)}`)
+  if (sub.id !== subId) throw paymentError('paypal_subscription_mismatch')
   if (sub.status !== 'ACTIVE') {
     if (['CANCELLED', 'EXPIRED'].includes(sub.status)) {
       await reversePayment(db, 'paypal', `subscription:${subId}`, eventId)
@@ -78,21 +85,41 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   const mapped = await tierFromPlanId(db, String(sub.plan_id ?? ''))
   if (!mapped || !(mapped.tier in PAYPAL_PLAN_CREDITS)) throw paymentError('paypal_plan_unmapped')
   const valorPagoUsdMinor = Math.round(Number(sale.amount?.total) * 100) // KINEO-STUDIO39-OMNI16-0812 — USD conferido acima; a cobrança do Studio de US$ 59 segue com 470
+  const screen = String(sub.custom_id).endsWith('|0101')
+  if (screen !== Boolean(mapped.screen)) throw paymentError('paypal_plan_source_mismatch')
+  const handler = screen ? await import('./paypalSubscription0101') : null
+  const cycle = handler ? await handler.verifiedCycle(db, userId, sub, sale, mapped) : null
+  if (cycle && (cycle.terms.rule !== regra || !Number.isSafeInteger(cycle.terms.credits) || cycle.terms.credits <= 0))
+    throw paymentError('paypal_grant_terms_invalid')
+  const expected = cycle?.expected ?? mapped.priceMinor ?? Math.round(Number(PAYPAL_TIER_USD[mapped.tier][mapped.billing]) * 100)
+  if (!/^\d+(\.\d{1,2})?$/.test(sale.amount.total) || valorPagoUsdMinor !== expected) throw paymentError('paypal_sale_price_mismatch')
   const profile = await requirePaymentProfile(db, userId)
-  if (profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
-  return fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId,
-    metadata: { tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
-      amount_total: valorPagoUsdMinor, credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra), // KINEO-CREDITO-POR-SEGUNDO-2612
+  if ((profile.paypal_subscription_id && profile.paypal_subscription_id !== subId) ||
+      (screen && profile.is_pro && profile.paypal_subscription_id !== subId)) {
+    await insertEvent(db, 'paypal', 'conflict:' + paymentId, 'two_active_subscriptions', userId,
+      { subscription_ref: subId, other_ref: profile.paypal_subscription_id, payment_id: paymentId, refund_due: true })
+    throw paymentError('paypal_subscription_changed')
+  }
+  if (!screen && profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
+  const outcome = await fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId, renewal: cycle?.renewal,
+    metadata: { rail: 'paypal', credit_rule: regra, ...(cycle ? { paid_at: new Date(cycle.time).toISOString(), renewal: cycle.renewal,
+        amount_paid: expected, billing_reason: cycle.renewal ? 'subscription_cycle' : 'subscription_create',
+        ...(cycle.renewal ? {} : cycle.terms.film) } : {}), tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
+      amount_total: valorPagoUsdMinor, credits_granted: cycle ? await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra, cycle.terms.credits)
+        : await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra), // KINEO-CREDITO-POR-SEGUNDO-2612
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
     grant: async () => {
       // Cancellation may have arrived while resolving the profile/plan.
       try {
         if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) throw paymentError('paypal_subscription_reversed')
       } catch { throw new GrantNotAppliedError('paypal_subscription_pregrant_check_failed') }
-      await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)
+      if (cycle) await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra, cycle.terms.credits)
+      else await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)
     },
     recordOrder: () => recordAlternativeOrder(db, 'paypal_events', { id: paymentId, type: 'sub_sale' }),
   })
+  if (outcome === 'granted' && cycle && handler) await handler.afterSale(db, userId, paymentId, cycle)
+  return outcome
 }
 
 export async function revokePaypalSubscription(db: PaymentDb, subId: string, eventId: string) {
@@ -100,14 +127,19 @@ export async function revokePaypalSubscription(db: PaymentDb, subId: string, eve
   const sub = await fetchPaypalResource(`/v1/billing/subscriptions/${encodeURIComponent(subId)}`)
   // SUSPENDED is reversible. An old notification cannot revoke an ACTIVE
   // subscription, and resumption must not be blocked by a terminal marker.
-  if (sub.status === 'ACTIVE') return
+  if (sub.id !== subId) throw paymentError('paypal_subscription_mismatch')
+  if (sub.status === 'ACTIVE') return false
   if (!['CANCELLED', 'SUSPENDED', 'EXPIRED'].includes(sub.status)) throw paymentError('paypal_subscription_state_unknown')
   if (sub.status !== 'SUSPENDED') await reversePayment(db, 'paypal', `subscription:${subId}`, eventId)
   const { data, error } = await db.from('profiles').select('id,email').eq('paypal_subscription_id', subId).maybeSingle()
   if (error) throw paymentError('paypal_revoke_lookup_failed', error)
-  if (!data || PROTECTED_EMAILS.has(String(data.email ?? '').toLowerCase())) return
+  if (!data || (!String(sub.custom_id).endsWith('|0101') && PROTECTED_EMAILS.has(String(data.email ?? '').toLowerCase()))) return
+  if (readPaypalCustomId(sub.custom_id).userId !== data.id) throw paymentError('paypal_cancel_owner_mismatch')
+  if (sub.status !== 'SUSPENDED') await insertEvent(db, 'paypal', 'ended:' + subId, 'subscription_ended', data.id,
+    { subscription_ref: subId, rail: 'paypal', status: sub.status })
   await updatePaymentProfile(db, data.id, (profile) => profile.paypal_subscription_id === subId
-    ? { is_pro: false, plan: 'free', paypal_subscription_id: sub.status === 'SUSPENDED' ? subId : null } : {})
+    ? { is_pro: false, plan: 'free', paypal_subscription_id: sub.status === 'SUSPENDED' ? subId : null } : { video_credits: profile.video_credits })
+  return sub.status !== 'SUSPENDED'
 }
 
 // Refund IDs are NOT capture/sale IDs. Parse the documented related ID or

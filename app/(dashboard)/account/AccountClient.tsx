@@ -45,6 +45,7 @@ interface AccountClientProps {
   email: string
   isPro: boolean
   generationsUsed: number
+  paypalSubscription?: boolean
   hasStripeCustomer: boolean
   hasPaid: boolean
   createdAt: string | null
@@ -111,7 +112,7 @@ export default function AccountClient(props: AccountClientProps) {
   )
 }
 
-function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
+function AccountInner({ paypalSubscription, ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const router = useRouter()
@@ -145,6 +146,17 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
   const siteNovoActive = useSiteNovoActive()
   const [portalLoading, setPortalLoading] = useState(false)
   const [portalError, setPortalError] = useState<string | null>(null)
+  const [paypalCancel, setPayPalCancel] = useState<'idle' | 'busy' | 'error' | 'done'>('idle')
+  async function cancelPayPal() {
+    if (!window.confirm('Cancel your PayPal subscription now? Your plan ends immediately and will not renew.')) return
+    setPayPalCancel('busy')
+    try {
+      const result = await fetch('/api/paypal/cancel', { method: 'POST', headers: { 'X-Kineo-Action': 'cancel-paypal' } })
+      if (!result.ok || !(await result.json()).ok) throw new Error()
+      setPayPalCancel('done')
+      router.refresh()
+    } catch { setPayPalCancel('error') }
+  }
   const [cancelSaveOpen, setCancelSaveOpen] = useState(false) // KINEO-SALVA-CANCELAMENTO-3110
   // Settings v3 — editable display name (saved to supabase user_metadata).
   const nameRevision = useRef(0)
@@ -379,7 +391,13 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
               </dl>
               {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
               {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
-              {tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
+              {paypalCancel === 'done' && <p role="status">Your PayPal subscription was cancelled.</p>}
+              {paypalSubscription ? <div className="account-acoes">
+                <button type="button" className="account-link" data-testid="account-cancel-paypal" disabled={paypalCancel === 'busy' || paypalCancel === 'done'} onClick={cancelPayPal}>
+                  Cancel subscription
+                </button>
+                {paypalCancel === 'error' && <p role="alert">We could not confirm cancellation. Check PayPal or contact support.</p>}
+              </div> : tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
                 <div className="account-acoes">
                   <a href="/pricing#plans" className="account-botao" data-testid="account-courtesy-plans">{c('See monthly plans')}</a>
                 </div>

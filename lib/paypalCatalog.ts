@@ -32,6 +32,10 @@ export const PAYPAL_TIER_USD: Record<PayPalTier, { monthly: string; annual: stri
   },
 }
 
+export function paypalPlanMinor(tier: PayPalTier, billing: PayPalBilling): number {
+  return Math.round(Number(PAYPAL_TIER_USD[tier][billing]) * 100)
+}
+
 export const PAYPAL_PLAN_CREDITS: Record<PayPalTier, number> = {
   starter: TIER_CREDITS.starter,
   basic: TIER_CREDITS.basic,
@@ -60,6 +64,10 @@ export function paypalPlanConfigKey(tier: PayPalTier, billing: PayPalBilling): s
     ? ANNUAL_PRICES[tier].usd
     : TIER_PRICES[tier].usd
   return `plan_${tier}_${billing}_usd${priceMinor}_c${PAYPAL_PLAN_CREDITS[tier]}_v2`
+}
+
+export function paypalScreenKey(tier: PayPalTier, billing: PayPalBilling, first: number, credits: number) {
+  return `${paypalPlanConfigKey(tier, billing)}_first${first}_grant${credits}_0101`
 }
 
 export function paypalPlanRequestId(tier: PayPalTier, billing: PayPalBilling): string {
