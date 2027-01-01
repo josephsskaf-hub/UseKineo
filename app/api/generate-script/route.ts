@@ -599,11 +599,12 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const forceAuthoring = body.forceAuthoring === true
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
-    const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean, pose?: string): Promise<void> => {
+    let pose0101: string | undefined
+    const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
       try {
         const pedidoNosso = forceAuthoring && await roteiroEscritoPorNos2212(null, user.id, topic)
         const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })
-        if (prova && pose) Object.assign(prova, { pose_0101: pose })
+        if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
       } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
     }
@@ -1433,6 +1434,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     if (limite3112 && velocidade3112 && velocidade3112 !== 1 && !parseSpeed(script)) script = `Speed: ${velocidade3112}\n${script}`
     const tamanhoFinal = faixaNossa ? { maxWords: faixaNossa.max, fits: cabe } : {}
     if (novaHistoria) {
+      if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
       const fits = falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto
       Object.assign(tamanhoFinal, { minWords: pisoFilmeCurto, maxWords: tetoFilmeCurto, fits, short_film_in_band: fits })
     }
@@ -1484,7 +1486,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     } : escritor2512?.registro?.(script) ?? {} // no filme de 30 a 60 s, só o registro do escritor
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
-    const prova2212 = provarRoteiro2212(script, coladoInteiro2212, novaHistoria && disputa && 'pose' in disputa.historia ? disputa.historia.pose : undefined) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
+    const prova2212 = provarRoteiro2212(script, coladoInteiro2212) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
     if (prazos) limiteDoEscrito0212Ms = Math.min(limiteDoEscrito0212Ms ?? Infinity, prazos.resposta - 1_000)
     if (faixaNossa) limiteDoEscrito0212Ms = Math.min(limiteDoEscrito0212Ms ?? Infinity, 57_000)
     let ajusteGravado: Promise<unknown> | undefined

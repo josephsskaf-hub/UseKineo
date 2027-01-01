@@ -275,7 +275,7 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   const prova=(pose_0101='moving')=>({events:[{name:'script_proof_2212',user_id:uid,
     metadata:{sha256:crypto.createHash('sha256').update(script(robo)).digest('hex'),pose_0101}}]})
   const arquivos=[rota,lib,...['falaLongaGratis2212','criticoStill','olhoDoConferente2712'].map(n=>'lib/cinematic/'+n+'.ts')]
-  const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show','4c799212a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const base=new Map(arquivos.map(f=>[f,execFileSync('git',['show','d660b6542:'+f],{encoding:'utf8',maxBuffer:5e6})]))
   const original=(f,t)=>base.get(f)??t
   const off=(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):t
   const gerar=(source,email=casa,extra={},pose)=>recibo(robo,extra,source,{email,tabelas:prova(pose)})
@@ -329,7 +329,7 @@ console.log('PASS tomada',mutacoesTomada.length,'mutantes')
   assert.equal(ler({}),'PASS')
   assert.equal(ler({subject_kind_ok:false}),'FAIL')
   assert.equal(ler({anatomy_defect:true}),'FAIL')
-  console.log('PASS EM PE abertura, Cartoon, prova, crítico e cliente/off contra 4c799212a')
+  console.log('PASS EM PE abertura, Cartoon, prova, crítico e cliente/off contra d660b6542')
 }
 const atual=await recibo(robo)
 console.log('ROBO',JSON.stringify(atual.enviado))
