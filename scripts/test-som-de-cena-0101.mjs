@@ -117,7 +117,13 @@ for(const email of [casa,cliente]) {
 }
 console.log('OK main, off, cliente, casa, Kling e Vidu')
 const cortes=(f,t)=>f.endsWith('/cenaDoRoteirista3112.ts') ? t.replace("UMA_TOMADA_3112: 'off' | 'public' = 'public'", "UMA_TOMADA_3112: 'off' | 'public' = 'off'") : t
-const tres=await filme({source:cortes,ouvido:{text:'outra pessoa',words:[{word:'outra',start:0,end:1},{word:'pessoa',start:1,end:2}]}})
+// A hipótese deixaria passar esses dois trechos. A decisão atual continua vetando duas palavras.
+const tres=await filme({source:cortes,ouvido:{text:'outra pessoa',words:[{word:'outra',start:0,end:1},{word:'pessoa',start:1,end:2}],
+  segments:[
+    {start:0,end:1,text:'trecho privado',no_speech_prob:0.95,avg_logprob:-0.1,compression_ratio:1.3},
+    {start:1,end:2,text:'outro segredo',no_speech_prob:0.8,avg_logprob:-1.2,compression_ratio:1.6},
+    {start:2,end:3,text:'frase final',no_speech_prob:0.99,avg_logprob:-1.8,compression_ratio:2.1},
+  ]}})
 assert.match(tres.omni.prompt,/3 shots with hard cuts/)
 assert.ok(tres.omni.prompt.includes(P.PEDIDO_SOM_0101))
 assert.doesNotMatch(tres.omni.prompt,/off-screen narrat|voice-over added later/i)
@@ -125,7 +131,9 @@ const vetado=await montar(tres)
 assert.equal(vetado.eventos.length,1)
 assert.equal(vetado.eventos[0].motivo,'voz')
 assert.equal(vetado.eventos[0].palavras,2)
-assert.doesNotMatch(JSON.stringify(vetado.eventos),/outra|pessoa/)
+const { no_speech, logprob, compressao } = vetado.eventos[0]
+assert.deepEqual([no_speech, logprob, compressao], [0.8, -1.2, 1.6])
+assert.doesNotMatch(JSON.stringify(vetado.eventos),/outra|pessoa|privado|segredo|frase|texto|trechos/)
 assert.equal(vetado.faixas.length,0)
 const idea='An otter refuses to share a shell in a 3D cartoon'
 const fala=await local('lib/cinematic/escritorDeDialogo2511.ts').escreverDialogo2511({ideia:idea,segundos:15,regua:'cliente',umPersonagem:true,
@@ -269,19 +277,31 @@ console.log('OK volume, pico, falhas, atrasos e composição')
 
 // Contraprovas de falhas que seriam indistinguíveis de silêncio na API de legenda.
 let retorno
-const leitor=createOfflineLoader({env:{OPENAI_API_KEY:'test'},globals:{Blob,fetch:async()=>new Response(Buffer.alloc(20000))},
+const carregarLeitor=source=>createOfflineLoader({source,env:{OPENAI_API_KEY:'test'},globals:{Blob,fetch:async()=>new Response(Buffer.alloc(20000))},
   mocks:{openai:{__esModule:true,toFile:async b=>b,default:class {
     audio={speech:{create:async()=>{}},transcriptions:{create:async()=>{if(retorno instanceof Error) throw retorno;return retorno}}}
   }}}})(C)
+const leitor=carregarLeitor()
+const antesDoOuvido=execFileSync('git',['show','b254c523d:'+C],{encoding:'utf8',maxBuffer:5e6})
+const leitorAnterior=carregarLeitor((f,t)=>f===C?antesDoOuvido:t)
+const legado=async l=>JSON.stringify([
+  await l.transcribeClipWithTimestamps(clipe),
+  await l.transcribeClipWithTimestampsAndDuration(clipe),
+  await l.contarPalavrasDoClipe0101(clipe,new AbortController().signal),
+])
 for (const [resposta,esperado] of [
   [new Error('offline'),null],[{},null],[{words:[],text:'uma frase'},null],
   [{words:[{word:'incompleta'}],text:'incompleta'},null],[{words:[],text:''},0],
   [{words:[{word:'duas',start:0,end:1}],text:'duas palavras'},2],
   [{words:[{word:'duas palavras',start:0,end:1}],text:'duas palavras'},2],
+  [{words:[{word:'olá',start:0,end:1,sentenceEnd:true}],text:'olá',duration:15,
+    segments:[null,{start:0,end:1,text:'olá',no_speech_prob:0,avg_logprob:-0.3,compression_ratio:1}]},1],
 ]) {
   retorno=resposta
   assert.equal(await leitor.contarPalavrasDoClipe0101(clipe,new AbortController().signal),esperado)
+  assert.equal(await legado(leitor), await legado(leitorAnterior), 'retornos do clipe byte a byte com b254c523d')
 }
+console.log('OK Whisper, três retornos antigos byte a byte')
 const mutantes=[
   ['n >= 2','n > 2',{n:2},r=>!r.r.entrou],
   ['n >= 2','n >= 1',{n:1},r=>r.r.entrou],
@@ -304,6 +324,21 @@ for(const [alvo,troca,caso,correto] of mutantes) {
   assert.equal(correto(resultado),false,'sobreviveu '+alvo)
 }
 console.log('OK contraprovas',mutantes.length)
+
+// A regra em estudo só conta palavras do mesmo trecho. Igualdade nos limites reprova.
+const { vozDeVerdade0101: voz } = local(som)
+const trecho = { de: 0, ate: 2, no_speech: 0.49, logprob: -0.79, compressao: 1.3, texto: 'uma frase' }
+const palavras = [{ palavra: 'uma', de: 0, ate: 1 }, { palavra: 'frase', de: 1, ate: 2 }]
+assert.equal(voz([trecho], palavras), true)
+for (const ruim of [{ no_speech: 0.5 }, { logprob: -0.8 }, { no_speech: null }, { logprob: null },
+  { no_speech: -1 }, { logprob: NaN }, { ate: 1 }, { de: 1 }]) assert.equal(voz([{ ...trecho, ...ruim }], palavras), false)
+assert.equal(voz([], palavras), false)
+assert.equal(voz([trecho], palavras.slice(0, 1)), false)
+assert.equal(voz([{ ...trecho, ate: 1 }, { ...trecho, de: 1 }], palavras), false)
+assert.equal(voz([{ ...trecho, logprob: -5 }, trecho], palavras), true)
+assert.equal(voz([trecho], [palavras[0], { palavra: '...', de: 1, ate: 2 }]), false)
+assert.equal(voz([trecho], [palavras[0], { palavra: 'fora', de: 1.9, ate: 2.1 }]), false)
+console.log('OK hipótese isolada, limites estritos e emendas')
 
 // Opcional: medição física local do ganho e dos fades com ruído rosa, sem música ou mídia do cliente.
 if(process.argv.includes('--ffmpeg')) {

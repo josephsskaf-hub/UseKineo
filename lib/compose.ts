@@ -1203,19 +1203,62 @@ export async function transcribeClipWithTimestamps(clipUrl: string, onBytes?: (a
   return (await lerClipeWhisper(clipUrl, onBytes))?.words ?? []
 }
 
-export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal): Promise<number | null> {
+export type MedidasWhisper0101 = { no_speech: number | null; logprob: number | null; compressao: number | null }
+type TrechoWhisper0101 = MedidasWhisper0101 & { de: number; ate: number; texto: string }
+const numeroWhisper = (valor: unknown) => typeof valor === 'number' && Number.isFinite(valor) ? valor : null
+
+function trechosWhisper0101(segments: unknown): TrechoWhisper0101[] {
+  if (!Array.isArray(segments)) return []
+  const trechos: TrechoWhisper0101[] = []
+  for (const s of segments) {
+    const de = numeroWhisper(s?.start), ate = numeroWhisper(s?.end)
+    if (de === null || ate === null || de < 0 || ate < de) continue
+    const prob = numeroWhisper(s.no_speech_prob)
+    trechos.push({
+      de, ate, texto: typeof s.text === 'string' ? s.text : '',
+      no_speech: prob !== null && prob >= 0 && prob <= 1 ? prob : null,
+      logprob: numeroWhisper(s.avg_logprob), compressao: numeroWhisper(s.compression_ratio),
+    })
+  }
+  return trechos
+}
+
+export async function contarPalavrasDoClipe0101(clipUrl: string, signal: AbortSignal, medir?: (m: MedidasWhisper0101) => void): Promise<number | null> {
   const leitura = await lerClipeWhisper(clipUrl, undefined, signal)
+  if (medir && leitura) {
+    let menor: TrechoWhisper0101 | undefined
+    for (const t of leitura.trechos) {
+      if (t.no_speech !== null && t.no_speech < (menor?.no_speech ?? Infinity)) menor = t
+    }
+    medir({ no_speech: menor?.no_speech ?? null, logprob: menor?.logprob ?? null, compressao: menor?.compressao ?? null })
+  }
   if (!leitura || !leitura.inteira) return null
   return Math.max(leitura.palavrasNoTexto, leitura.words.reduce((n, w) => n + w.word.trim().split(/\s+/u).length, 0))
 }
 
-async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void, signal?: AbortSignal) {
+/** A bancada confere a duração do próprio MP4 antes do envio, sem outro download. */
+export async function ouvirClipe0101(url: string, sinal: AbortSignal, autorizar?: (segundos: number | null) => boolean) {
+  let duracao: number | null = null
+  const leitura = await lerClipeWhisper(url, undefined, sinal, ab => {
+    duracao = probeMp4DurationSeconds(ab)
+    return autorizar?.(duracao) ?? true
+  })
+  if (!leitura) return null
+  return {
+    texto: leitura.texto,
+    palavras: leitura.words.map(w => ({ palavra: w.word, de: w.start, ate: w.end })),
+    trechos: leitura.trechos, duracao: leitura.duracao ?? duracao, inteira: leitura.inteira,
+  }
+}
+
+async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => void, signal?: AbortSignal, bancada?: (ab: ArrayBuffer) => boolean) {
   try {
     if (!/^https:\/\//.test(clipUrl)) {
       console.warn('[compose] clip whisper: URL nao-https, pulando')
       return null
     }
-    const res = await fetch(clipUrl, signal ? { signal } : undefined)
+    const res = await fetch(clipUrl, bancada ? { signal, cache: 'no-store', redirect: 'error' } : signal ? { signal } : undefined)
+    if (bancada && (res.status !== 200 || Number(res.headers.get('content-length')) > 24 * 1024 * 1024)) return null
     if (!res.ok) {
       console.warn(`[compose] clip whisper: download falhou HTTP ${res.status}`)
       return null
@@ -1236,6 +1279,7 @@ async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => v
     }
     const { openai } = await import('@/lib/openai')
     const file = await toFile(new Blob([ab], { type: 'video/mp4' }), 'clip.mp4', { type: 'video/mp4' })
+    if (bancada && (signal?.aborted || !bancada(ab))) return null
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const transcription: any = await openai.audio.transcriptions.create({
       model: 'whisper-1',
@@ -1250,7 +1294,8 @@ async function lerClipeWhisper(clipUrl: string, onBytes?: (ab: ArrayBuffer) => v
     const inteira = Array.isArray(transcription?.words) && validas.length === words.length &&
       validas.every(w => w.word.trim() && w.start >= 0 && w.end >= w.start) &&
       texto !== null && (words.length > 0 || !texto)
-    return { words: validas, inteira, palavrasNoTexto: texto ? texto.split(/\s+/u).length : 0 }
+    return { words: validas, inteira, palavrasNoTexto: texto ? texto.split(/\s+/u).length : 0,
+      texto, trechos: trechosWhisper0101(transcription?.segments), duracao: numeroWhisper(transcription?.duration) }
   } catch (e) {
     console.warn('[compose] clip whisper failed (speech unverified)')
     return null
