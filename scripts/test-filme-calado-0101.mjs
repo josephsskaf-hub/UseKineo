@@ -44,12 +44,14 @@ const bancada=JSON.parse(readFileSync(new URL('./test-support/filme-calado-0101.
 for(const [grupo,n] of Object.entries({conflito:6,inocente:12,pedido:6})) assert.equal(bancada.filter(x=>x.grupo===grupo).length,n)
 for(const {grupo,ideia,narration,captions} of bancada){
   let chamadas=0
+  // Medido no modelo real: ele lê os dois pedidos, e quem decide o conflito é o código.
+  const doModelo=grupo==='conflito'?{narration:'none',captions:'wanted'}:{narration,captions}
   const resposta=await lerFilmeCalado0101(ideia,{apiKey:'mock',fetchImpl:async(_,init)=>{
     chamadas++
     const mensagens=JSON.parse(init.body).messages
-    assert.match(mensagens[0].content,/retain or add captions.*keep for BOTH/)
+    assert.match(mensagens[0].content,/captions wanted means the user explicitly asks/)
     assert.equal(JSON.parse(mensagens.at(-1).content).idea,ideia)
-    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({narration,captions})}}]})
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(doModelo)}}]})
   }})
   assert.equal(chamadas,grupo==='inocente'?Number(p.peneira0101(ideia)):1,ideia)
   assert.equal(!!p.decidir0101(resposta,15),grupo==='pedido',ideia)
