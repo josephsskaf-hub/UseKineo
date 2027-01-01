@@ -1,10 +1,10 @@
 // BANCADA-DO-OLHO-0101 — somente material de teste. Sem chamadas no fluxo de clientes.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { readMp4Timeline60 } from '@/lib/ads/cena/frames95'
+import { conferirClipe0101, pedidoConferente0101 } from '@/lib/cinematic/conferente0101'
 import { ehLeitor2712 } from '@/lib/cinematic/olhoDaFal2712'
 import { isAdminEmail, serviceClient } from '../_shared/db'
-import { daCasa, extrair, ler, planejar, reservaTotal, RESERVA_EXTRACAO, type Pedido } from './leitura'
+import { daCasa, extrair, ler, planoDoClipe, reservaTotal, RESERVA_EXTRACAO, type Pedido } from '@/lib/cinematic/leituraDoOlho0101'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -18,6 +18,10 @@ const segundo = (x: unknown): x is number => typeof x === 'number' && x >= 0 && 
 const cabe = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= 2 * max && Array.from(s).length <= max
 
 function validar(b: Record<string, unknown>): Pedido | string {
+  if (b.conferente === true) {
+    if (Object.keys(b).some(k => !['video_url', 'conferente', 'roteiro'].includes(k))) return 'campo_a_mais'
+    return pedidoConferente0101(b.video_url, b.roteiro) ?? 'video_ou_roteiro'
+  }
   const { video_url, leitor, contexto = '', perguntas, repetir = 1, de = 0, ate, quadros_por_segundo: fps } = b
   if (Object.keys(b).some(k => !['video_url', 'leitor', 'contexto', 'perguntas', 'repetir', 'de', 'ate', 'quadros_por_segundo'].includes(k))) return 'campo_a_mais'
   if (!daCasa(video_url)) return 'video_url'
@@ -73,9 +77,12 @@ export async function POST(req: Request) {
     return nao('teto_do_dia', 429, { teto_usd: TETO_24H_USD, este_pedido_usd: usd(reserva), gasto_24h_usd: usd(gasto - reserva) })
   }
 
-  const video = await fetch(p.video_url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15_000) })
-    .then(readMp4Timeline60).catch(() => null)
-  const plano = video ? planejar(p, video) : 'video_invalido'
+  if (p.comMust) {
+    const resultado = await conferirClipe0101({ clipe: p.video_url, roteiro: p.contexto, chave, sinal: req.signal })
+    await fechar(Math.round(resultado.usd * 1e6))
+    return NextResponse.json(resultado, { headers })
+  }
+  const plano = await planoDoClipe(p, AbortSignal.timeout(15_000))
   if (typeof plano === 'string') {
     await fechar(0)
     return nao(plano, 400)
@@ -89,8 +96,8 @@ export async function POST(req: Request) {
   const leituras = await Promise.all(Array.from({ length: p.repetir }, () => ler(p, ex.quadros)))
   const custo = ex.micros + leituras.reduce((s, r) => s + r.micros, 0)
   await fechar(custo)
-  const repeticoes = leituras.map(({ micros, ...r }, i) => ({
-    ...r, quadros: ex.quadros.length, ms_quadros: i ? 0 : ex.ms, usd: usd(micros + (i ? 0 : ex.micros)),
+  const repeticoes = leituras.map(({ micros, respostas, ms_leitura }, i) => ({
+    respostas, ms_leitura, quadros: ex.quadros.length, ms_quadros: i ? 0 : ex.ms, usd: usd(micros + (i ? 0 : ex.micros)),
   }))
   return NextResponse.json({ repeticoes, custo_usd: usd(custo), gasto_24h_usd: usd(gasto - reserva + custo) }, { headers })
 }
