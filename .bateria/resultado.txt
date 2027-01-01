@@ -1,0 +1,548 @@
+execucao 53111049944 · tipos success · montagem success
+
+## RESUMO
+total 887 · verdes 596 · novos 14 · vermelhos nos dois 277 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-dialogo-vira-fala-2412.mjs
+test-omni15-nota95-0812.mjs
+test-trial-omni-0212.mjs
+test-motor-caiu-2912.mjs
+test-objeto-da-historia-2512.mjs
+test-gemini-na-esteira-2511.mjs
+test-acao-inteira-gemini-2412.mjs
+test-kling4-16x9-sem-h3-0612.mjs
+test-onda-do-motor-3112.mjs
+test-reserva-vidu-3112.mjs
+test-fala-dos-personagens-2511.mjs
+test-blocos-em-toda-cena-2512.mjs
+test-tomada-do-motor-2511.mjs
+test-final-shot-audit-1912.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-fluxo-leva2-3010.mts
+test-home-welcome-goal-router.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-mcp-studio-2010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-saem-0511.mjs
+test-olho-do-conferente-2712.mjs
+test-pais-sem-gratis-1310.mjs
+test-parede-v1-2026-09-23.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-comprovada-2026-09-15.mjs
+test-repeticao-free15-1011.mjs
+test-tela-nova-1011.mjs
+test-trilha-15s-1610.mjs
+test-verbatim-scene-plan.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-rosto-2610.mjs
+test-h3max-motor-2026-10-13.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-brasil-volta-2026-10-03.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-espera-curta-2912.mjs
+test-juiz-ficha-2710.mjs
+test-kids-sem-oferta-0411.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-local-business-ad-brief.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-muro-primeiro-filme-0311.mjs
+test-paid-upgrade-reason.mjs
+test-quadro-real-2026-09-02.mjs
+test-recusa-botao-3110.mjs
+test-regiao-paga-1011.mjs
+test-remix-paginas-3110.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-planos-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-desenho-som-2110.mjs
+test-cena-recovery-3010.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3-palavras-2026-09-15.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-lote-1310.mjs
+test-ataque-checkout-3011.mts
+test-coerencia-kineo1-2026-09-16.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-juiz-still-1410.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kit-bf-contract-2810.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-na-moldura-1011.mjs
+test-versao-60s-1310.mjs
+test-estorno-narracao-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-clipes-tres-2026-10-06.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-em-alta-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-cena-com-acao-1112.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-avatar-estorno-2010.mjs
+test-ficha-cedo-2712.mjs
+test-formulario-antigo-fora-2912.mjs
+test-juiz-still-2026-10-06.mjs
+test-kit-bf-venda-2010.mjs
+test-laco-viral-2026-09-17.mjs
+test-moderacao-1410.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-narracao-degrau.mjs
+test-oferta-3h-0411.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-primeiro-filme-1310.mjs
+test-proximo-episodio-0111.mts
+test-refazer-cena-2710.mjs
+test-reserva-com-imagem-2011.mjs
+test-retomada-sem-rajada-2511.mts
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-studio-novo-3011.mts
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fim-inteiro-1112.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-botao-35s-0411.mjs
+test-data-cache-no-store.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-clique-perdido.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-por-post-1610.mjs
+test-close-real-1910.mjs
+test-fala-que-cabe-2712.mjs
+test-fluxo-leva1-3010.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-leitor-seguro-1411.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-oferta-retomada-2912.mjs
+test-pais-na-visita-0312.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recarga-pagante-0111.mts
+test-retentar-cena-1410.mjs
+test-script-preflight.mjs
+test-selo-filme15-0212.mjs
+test-trial-watermark.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-ancora-legenda-1410.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-banco-prova-2710.mjs
+test-avatar-preso-2010.mjs
+test-black-friday-2026.mts
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-events-identity-stamp.mjs
+test-juiz-estados-3010.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-motores-dia-2026-09-22.mjs
+test-multiformato-2026-09-02.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-episodio-0712.mjs
+test-planos-botao-no-topo-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-precos-clipes-kling25-1610.mjs
+test-regiao-filme-199-1011.mjs
+test-reserva-h3-0611.mjs
+test-restauracao-2026-09-09.mjs
+test-seedance-sai-1111.mjs
+test-sujeito-cadeia-2411.mjs
+test-tomada-longa-0101.mjs
+test-trial-best-activation.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-contrato-classicos-1410.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-enche-silencio-2026-09-13.mjs
+test-desenho-leo-0111.mts
+test-ads-escolha-publico-2410.mjs
+test-afiliado-destino-1610.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-motor-15s-1510.mjs
+test-motores-pausados-2026-09-15.mjs
+test-qualidade-camadas-2910.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-saida-regiao-2026-10-07.mjs
+test-trial-repeat-before-checkout.mjs
+test-verbatim-intocavel-2010.mjs
+test-voz-conferida-2212.mts
+test-gemini-15s-publico-0212.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-bebe-que-fala-2010.mjs
+test-filme15-elenco-2610.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-download-oferta-2810.mjs
+test-emails-regiao-1310.mjs
+test-gpt-loja-2026-09-24.mjs
+test-k4-despacho-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-leva-rebase-2610.mjs
+test-meta95-assunto-1910.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-private-file-share.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-site-novo-episodio-0712.mjs
+test-studio-series-review.mjs
+test-veo-desligado-1711.mjs
+test-vitrine-filmes-2610.mjs
+test-folha-pagante-0311.mjs
+test-idiomas-15-2026-09-17.mjs
+test-atores-ia-1310.mjs
+test-equipe-business-2026-10-10.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-servidor-2026-09-25.mjs
+test-compra-sem-seedance-1111.mjs
+test-estreia-3110.mjs
+test-fala-limpa-2712.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-revisor-d-1411.mjs
+test-serie-memoria-2026-09-04.mjs
+test-trial-balance-bridge.mjs
+test-veo-marcado-2026-09-29.mjs
+test-video-ready-footer.mjs
+test-filme-rapido-1710.mjs
+test-checkout-clareza-1610.mjs
+test-ficha-sem-nome-2511.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-ano-inventado-0211.mts
+test-decisoes-preco-3110.mjs
+test-gemini-ref-natural-3011.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-parede-2026-10-06.mjs
+test-avatar-fora-2026-09-28.mjs
+test-billing-drift.mjs
+test-compra-avulsa-ui-2410.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-film-ready-reveal-notif-0912.mts
+test-filme-recibo-motor-1811.mjs
+test-gpt-handoff.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-parceiro-eyebible-1410.mjs
+test-s25-nota95-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-prompt-limit.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-estilo-filme-ui-2511.mjs
+test-escritor-monumento-1310.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-first-film-free-offer.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
+
+## test-dialogo-vira-fala-2412.mjs
+PASS padeira na rota inteira, quatro falas, um envio e nenhum estorno
+
+<anonymous_script>:136
+            return tentativa0101 ? tentativa0101.entrada(entrada) : entrada;
+            ^
+
+ReferenceError: tentativa0101 is not defined
+    at entrada0101 (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:136:13)
+    at Object.tentarGemini2511 [as tentar] (eval at executa (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:130:21), <anonymous>:387:96)
+    at async Object.tentar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:127:22)
+
+Node.js v24.24.0
+
+## test-omni15-nota95-0812.mjs
+  ok  mutante morto: 1c história no cabeçalho volta ao rótulo velho (1 desalinhado: história no cabeçalho)
+  ok  mutante morto: 1c boca liga para o cliente (1c fiel public + cliente: a boca (internal) fica fora)
+  ok  mutante morto: 1c rótulo sem "mouth stays closed" (1c o rótulo diz que ninguém em cena fala e a boca fica fechada)
+  ok  mutante morto: 1e estado liga para o cliente (1e fiel public + cliente: o estado (internal) fica fora)
+  ok  mutante morto: 1e negação vira estado ("never went dark" apaga o farol) (1e detector: The light never went out.)
+  ok  mutante morto: 1e negação de outra oração conta (1e detector: No, the light went out.)
+  ok  mutante morto: 1e "went dark" não é estado (cliente preserva o estado por plano)
+  ok  mutante morto: 1e "went out" de qualquer um (sem a luz) (1e detector: She went out to the garden.)
+  ok  mutante morto: 1e estado em todo plano (1e planos 2 e 3 sem o estado)
+  ok  mutante morto: 1e regra no cabeçalho sempre (1e filme sem estado: nada muda)
+  ok  mutante morto: 1e cabeçalho sem a regra (1e cabeçalho leva a regra do estado)
+  ok  mutante morto: 1d gênero liga para o cliente (1d fiel public + cliente: o gênero (internal) fica fora)
+  ok  mutante morto: 1d possessivo ou pronome no meio da frase conta (1d cabeçalho fixa: a baker é mulher)
+  ok  mutante morto: 1d nome próprio não bloqueia (1d detector: The young Maria found a letter. She opened it.)
+  ok  mutante morto: 1d "named" e dois personagens não bloqueiam (1d detector: A baker named Rosa found a letter. She opened it.)
+  ok  mutante morto: 1d pronome dos dois gêneros não bloqueia (1d detector: A nurse walked in. She smiled. He waved.)
+  ok  mutante morto: 1d outra pessoa do mesmo gênero não bloqueia (1d detector: A tourist met a man at the pier. He smiled.)
+  ok  mutante morto: 1d papel que já diz o gênero não bloqueia (1d detector: A woman met a postman. He waved.)
+  ok  mutante morto: 1d gênero trocado (1d cabeçalho fixa: a baker é mulher)
+  ok  mutante morto: 1d cabeçalho sem o gênero (1d cabeçalho fixa: a baker é mulher)
+  ok  mutante morto: 1d frase não precisa abrir com artigo (1d filmes sem protagonista sem nome: nada muda)
+  ok  mutante morto: rota i2v/t2v sem o conserto (rota i2v/t2v aplica com casa0812K4)
+  ok  mutante morto: rota referência com casaExata fixo (rota referência aplica com casa0812K4)
+
+KINEO-OMNI15-NOTA95-0812: original FALHA · mutantes mortos 72/72
+
+## test-trial-omni-0212.mjs
+FALHOU KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo → NÃO troca até os tetos (fila 15 min, rodando/ilegível 30 min: cancela o Gemini e cai); um soluço não paga dois motores (consulta repetida); o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; 50/51 mutantes mortos.
+
+FALHOU lançou: ReferenceError: tentativa0101 is not defined |     at entrada0101 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-trial-omni-0212.mjs:245:23), <anonymous>:75:9) |     at tentarGemini2511 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-trial-omni-0212.mjs:245:23), <anonymous>:225:96)
+MUTANTE VIVO · app/api/generate-video-cinematic/route.ts (trecho não encontrado): await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY
+
+## test-motor-caiu-2912.mjs
+  3 !== 2
+  
+      at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-caiu-2912.mjs:113:16)
+      at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:50:38)
+      at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:61:45)
+      at /home/runner/work/UseKineo/UseKineo/lib/kling4TrialAsyncStatus.ts:16:36
+      at Script.runInContext (node:vm:150:12)
+      at Script.runInNewContext (node:vm:155:17)
+      at Object.runInNewContext (node:vm:311:38)
+      at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:60:8)
+      at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:61:45)
+      at /home/runner/work/UseKineo/UseKineo/app/api/cinematic-clip-status/route.ts:57:34 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  },
+  expected: [Function (anonymous)],
+  operator: 'rejects',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-objeto-da-historia-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: simples0212.entrada.prompt = comObjeto2512( antes de submitGeminiTrialVideo(simples0212.entrada
+    at ordem (file:///home/runner/work/UseKineo/UseKineo/scripts/test-objeto-da-historia-2512.mjs:160:34)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-objeto-da-historia-2512.mjs:161:61)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-objeto-da-historia-2512.mjs:173:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-gemini-na-esteira-2511.mjs
+FALHOU KINEO-GEMINI-NA-ESTEIRA-2511: o 499143ac vira byte a byte o pedido da nota 10; só a casa exata (cliente, nulo e 'off' = nenhum pedido ao Gemini); recusa no envio = o Kling 4 na hora; a recusa depois do envio, o prazo e a fila = UMA queda para o Kling 4 reference com a entrada guardada (três consultas juntas = um POST), o claim assinado troca e segue o Kling 4 de hoje; sem recibo ou dono sumido = a reserva de hoje; nenhum débito; o id antigo acha o filme; selo omni → kling4; 66/66 mutantes mortos.
+
+FALHOU R lançou: tentativa0101 is not defined
+
+## test-acao-inteira-gemini-2412.mjs
+FALHA
+  D1 os três pedidos, antes do acabamento e do envio
+
+## test-kling4-16x9-sem-h3-0612.mjs
+  FALHA D2 execução real ON: recusa 422 no Gemini 16:9 devolve null (cai no Kling 4 16:9, ZERO H3)
+  FALHA D3 execução real ON: Gemini 16:9 aceito guarda gemini2511.kling4 em 16:9 (queda assíncrona no /status em 16:9)
+  ok  D4 execução real ON: motor=kling4 em 16:9 devolve null (vai direto ao Kling 4 16:9, sem H3)
+  ok  D5 execução real ON: disjuntor motor=reserva continua lançando Kling4TrialRefusedError(0)
+  ok  D6 execução real OFF: comportamento de 12ea25985 preservado byte a byte (lança Kling4TrialRefusedError)
+  FALHA D7 execução real ON com wire 9:16 acidental: validarReserva recusa e grava null (nunca vaza 9:16)
+  ok  mutante morto: M1 chave nasce public
+  ok  mutante morto: M2 off vaza true
+  ok  mutante morto: M3 internal vaza cliente externo
+  ok  mutante morto: M4 validador aceita t2v 9:16
+  ok  mutante morto: M5 validador aceita i2v com aspect_ratio 9:16
+  ok  mutante morto: M6 validador aceita H3
+  ok  mutante morto: M7 kling4Trial t2v ignora aspectRatio 16:9
+  ok  mutante morto: M8 kling4Trial referenciaUnica ignora aspectRatio 16:9
+  FALHA mutante morto: M9 rota 422 com chave ON volta a cair em H3
+  ok  mutante morto: M10 rota aceito ON esquece de guardar reserva 16:9
+
+Resumo kling4-16x9-sem-h3-0612: 19 ok · 4 falha(s) · 9/10 mutantes mortos
+
+Falhas: [
+  'D2 execução real ON: recusa 422 no Gemini 16:9 devolve null (cai no Kling 4 16:9, ZERO H3)',
+  'D3 execução real ON: Gemini 16:9 aceito guarda gemini2511.kling4 em 16:9 (queda assíncrona no /status em 16:9)',
+  'D7 execução real ON com wire 9:16 acidental: validarReserva recusa e grava null (nunca vaza 9:16)',
+  'mutante morto: M9 rota 422 com chave ON volta a cair em H3'
+]
+
+## test-onda-do-motor-3112.mjs
+t":"2026-12-31T02:10:00.000Z"}},"response":{"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"original_request_id":"g1","submitted_at":"2026-12-31T02:10:00.000Z","fallback_scenes":[],"fallback_response":{"scene_prompts":[]},"motor_do_clipe":"gemini_omni_flash","gemini_versao":"gemini_na_esteira_2511_v1","motor_2912":{"primeiro":"g1","conta":true,"porta":false},"kling4_reserva":{"model":"kling/v4/text-to-video","input":{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p","multi_prompt":[{"duration":15,"prompt":"barco"}]}},"gemini_est_usd":1.2285,"gemini_caracteres":152,"gemini_fotos":0,"gemini_modelo":"google/gemini-omni-flash/v1.2/text-to-video","trial_omni":"trial_omni_0212_v1"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}],["omni"]],"assinatura":"eae8e0d11f545b76d7026d8e7cc1e041c7db7f484907cfe5dc3007aed32d7a6a"}'
+
+    at nascimento (file:///home/runner/work/UseKineo/UseKineo/scripts/test-onda-do-motor-3112.mjs:398:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-onda-do-motor-3112.mjs:438:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '{"r":{"engineUsed":"seedance15_fallback","costUsd":2.355,"reason":"provider_submit_failed"},"response":{"kling4_trial":{"version":"kling4_trial_2810","engine_used":"seedance15_fallback","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"reason":"provider_submit_failed"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}]]}',
+  expected: '{"r":{"engineUsed":"kling4","costUsd":2.355,"job":{"requestId":"g1","model":"google/gemini-omni-flash/v1.2/text-to-video","submittedAt":"2026-12-31T02:10:00.000Z"}},"response":{"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"original_request_id":"g1","submitted_at":"2026-12-31T02:10:00.000Z","fallback_scenes":[],"fallback_response":{"scene_prompts":[]},"motor_do_clipe":"gemini_omni_flash","gemini_versao":"gemini_na_esteira_2511_v1","motor_2912":{"primeiro":"g1","conta":true,"porta":false},"kling4_reserva":{"model":"kling/v4/text-to-video","input":{"duration":15,"prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p","multi_prompt":[{"duration":15,"prompt":"barco"}]}},"gemini_est_usd":1.2285,"gemini_caracteres":152,"gemini_fotos":0,"gemini_modelo":"google/gemini-omni-flash/v1.2/text-to-video","trial_omni":"trial_omni_0212_v1"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}],["omni"]],"assinatura":"eae8e0d11f545b76d7026d8e7cc1e041c7db7f484907cfe5dc3007aed32d7a6a"}',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-reserva-vidu-3112.mjs
+trial":{"version":"kling4_trial_2810","engine_used":"kling4","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"original_request_id":"g1","submitted_at":"2026-12-31T02:10:00.000Z","fallback_scenes":[],"fallback_response":{"scene_prompts":[]},"motor_do_clipe":"gemini_omni_flash","gemini_versao":"gemini_na_esteira_2511_v1","motor_2912":{"primeiro":"g1","conta":true,"porta":false},"kling4_reserva":{"model":"kling/v4/image-to-video","input":{"duration":15,"image_url":"https://foto.invalid/1","prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p","start_image_url":"https://foto.invalid/1","multi_prompt":[{"duration":15,"prompt":"barco"}]}},"gemini_est_usd":1.2285,"gemini_caracteres":201,"gemini_fotos":1,"gemini_modelo":"google/gemini-omni-flash/v1.2/image-to-video","trial_omni":"trial_omni_0212_v1"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}],["omni"]],"assinatura":"9ef3ac8f928dbead285ca1f4a08de5098840cb32d15591c7ade0862289433068"}'
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-vidu-3112.mjs:99:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '{"r":{"engineUsed":"seedance15_fallback","costUsd":2.355,"reason":"provider_submit_failed"},"response":{"kling4_trial":{"version":"kling4_trial_2810","engine_used":"seedance15_fallback","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"reason":"provider_submit_failed"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}]]}',
+  expected: '{"r":{"engineUsed":"kling4","costUsd":2.355,"job":{"requestId":"g1","model":"google/gemini-omni-flash/v1.2/image-to-video","submittedAt":"2026-12-31T02:10:00.000Z"}},"response":{"kling4_trial":{"version":"kling4_trial_2810","engine_used":"kling4","cost_usd":2.355,"country":"BR","sujeito_obrigatorio":null,"original_request_id":"g1","submitted_at":"2026-12-31T02:10:00.000Z","fallback_scenes":[],"fallback_response":{"scene_prompts":[]},"motor_do_clipe":"gemini_omni_flash","gemini_versao":"gemini_na_esteira_2511_v1","motor_2912":{"primeiro":"g1","conta":true,"porta":false},"kling4_reserva":{"model":"kling/v4/image-to-video","input":{"duration":15,"image_url":"https://foto.invalid/1","prompt":"texto privado","aspect_ratio":"9:16","resolution":"720p","start_image_url":"https://foto.invalid/1","multi_prompt":[{"duration":15,"prompt":"barco"}]}},"gemini_est_usd":1.2285,"gemini_caracteres":201,"gemini_fotos":1,"gemini_modelo":"google/gemini-omni-flash/v1.2/image-to-video","trial_omni":"trial_omni_0212_v1"}},"caminho":[["reserva",{"jobId":"00000000-0000-4000-8000-000000000002","userId":"00000000-0000-4000-8000-000000000001","country":"BR","clipSeconds":15}],["omni"]],"assinatura":"9ef3ac8f928dbead285ca1f4a08de5098840cb32d15591c7ade0862289433068"}',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-dos-personagens-2511.mjs
+<anonymous_script>:79
+        return tentativa0101 ? tentativa0101.entrada(entrada) : entrada;
+        ^
+
+ReferenceError: tentativa0101 is not defined
+    at entrada0101 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:188:21), <anonymous>:79:9)
+    at tentarGemini2511 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:188:21), <anonymous>:330:92)
+    at async eval (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:188:21), <anonymous>:358:29)
+    at async rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:188:15)
+    at async suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:191:15)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:321:1
+
+Node.js v24.24.0
+
+## test-blocos-em-toda-cena-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: ordem na rota: g16x9.entrada
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-blocos-em-toda-cena-2512.mjs:65:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-blocos-em-toda-cena-2512.mjs:68:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-tomada-do-motor-2511.mjs
+  ok  B gemini: a reserva de hoje (US$ 2,355)
+  ok  B gemini: o RPC de sempre, uma vez
+  ok  B kling4: a reserva de hoje (US$ 2,355)
+  ok  B kling4: o RPC de sempre, uma vez
+  ok  B sem chave: a reserva de hoje (US$ 2,355)
+  ok  B sem chave: o RPC de sempre, uma vez
+  ok  B erro: a reserva de hoje (US$ 2,355)
+  ok  B erro: o RPC de sempre, uma vez
+  ok  B identidade inválida: unavailable, como antes (antes da chave)
+  ok  C reserva → negada sai antes do envio → só então o envio
+  ok  C 'chave_reserva' = seedance15_fallback, custo 0, motivo gravado
+  ok  D a rota importa a leitura
+  ok  D dentro de tentarGemini2511: lê a chave → kling4/reserva saem → gemini ou a constante → só então o envio ao Gemini
+  FAIL D uma leitura no envio Gemini
+  ok  D o acompanhamento nunca relê a chave
+  ok  D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)
+  ok  E o cabeçalho diz NÃO APLICADA
+  ok  E RLS ligado
+  ok  E nenhuma política (anon e authenticated não leem nem escrevem)
+  ok  E revoke de anon e authenticated
+  ok  E o CHECK aceita só a chave e os 3 valores da leitura
+  ok  E nenhum grant fora dos comentários
+  ok  F a leitura não toca débito, crédito nem selo
+  ok  F a leitura não lê chave de ambiente nem vai ao navegador
+FAIL KINEO-TOMADA-DO-MOTOR-2511: 1 falhas, 43 ok
+
+## test-final-shot-audit-1912.mjs
+photoreal 15 s: 8 conflicts observed, 8 safe corrections, 8 controls unchanged
+animated3d 15 s: 8 conflicts observed, 8 safe corrections, 8 controls unchanged
+OK: 22 ambiguous cases, 10 PT/ES corrections, 40 editor and brief controls
+OK: 100 cross-role variations including non-human subjects
+OK: 5 independent beats, 5 dependent or ambiguous contexts
+OK: 40 long Film and Cartoon cases with a simulated second reviewer
+OK: 40 additional detail cases in timed Film and Cartoon blocks
+
+evalmachine.<anonymous>:65
+        return tentativa0101 ? tentativa0101.entrada(entrada) : entrada;
+        ^
+
+ReferenceError: tentativa0101 is not defined
+    at entrada0101 (evalmachine.<anonymous>:65:9)
+    at tentarGemini2511 (evalmachine.<anonymous>:215:96)
+    at async send (file:///home/runner/work/UseKineo/UseKineo/scripts/test-final-shot-audit-1912.mjs:321:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-final-shot-audit-1912.mjs:334:93
+
+Node.js v24.24.0
