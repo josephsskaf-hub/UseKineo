@@ -447,6 +447,12 @@ async function suite(change) {
     const autoria = "\n        ...(ativa3112 && tentativaDaHistoria && { refused_by: 'gpt-4o', escritor: sol3112 === 'accepted' ? 'gpt-6.1-sol' : 'gpt-4o', sol: sol3112 ?? 'skipped' }),\n        engine:"
     // A conversa entrou depois da história: sai primeiro, trecho por trecho.
     const conversa3112 = [
+      // A leitura em paralelo entrou por último: sai antes.
+      ["import { iniciarSoma3112, somarRoteiro as somarRoteiro3112 }","import { somarRoteiro as somarRoteiro3112 }"],
+      ["      const prazo3112 = prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)\n      const corrida3112 = typeof iniciarSoma3112 === 'function' ? iniciarSoma3112(topic, body, user.email, alvoSegundos, permiteDupla, !!returning, movimento3112, ambiente3112, prazo3112, chamarDialogo3112) : undefined\n",""],
+      ["prazoMs: prazo3112,\n        chamar: chamarDialogo3112 }).catch(erro => { corrida3112?.cancelar(); throw erro })","prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: chamarDialogo3112 })"],
+      ["const provaSoma3112 = corrida3112 ? await corrida3112.escolher(dialogo2511) : typeof somarRoteiro3112","const provaSoma3112 = typeof somarRoteiro3112"],
+      ["metadata: { ...dialogo2511.relato, ...(corrida3112 ? { soma: corrida3112.soma } : {}), ...(dialogo2511.relato.caminho","metadata: { ...dialogo2511.relato, ...(dialogo2511.relato.caminho"],
       ["      const chamarDialogo3112: import('@/lib/cinematic/escritorDeDialogo2511').ChamarModelo = async (corpo, prazoDialogo2511, signal) => {\n        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }\n        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null\n        return c.choices?.[0]?.message?.content ?? null }\n", ""],
       ["chamar: chamarDialogo3112", "chamar: async (corpo, prazoDialogo2511, signal) => {\n        const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices?: Array<{ finish_reason?: string; message?: { refusal?: unknown; content?: string | null } }> }\n        if (signal && (c.choices?.[0]?.message?.refusal || (c.choices?.[0]?.finish_reason && c.choices[0].finish_reason !== 'stop'))) return null\n        return c.choices?.[0]?.message?.content ?? null }"],
       ["import { somarRoteiro as somarRoteiro3112 } from '@/lib/cinematic/conversaQueSoma3112'\n", ""],
@@ -726,7 +732,7 @@ const mutants = [
   [ROTA, '        return NextResponse.json({ script: dialogo2511.script,', '        void NextResponse.json({ script: dialogo2511.script,'], // o roteiro falado não volta
   [ROTA, "voice_mode: 'characters', family: regua.family", "family: regua.family"],
   [ROTA, "{ timeout: prazoDialogo2511, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices", "{ timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0, ...(signal ? { signal } : {}) }) as { choices"], // T3: o prazo cheio de volta
-  [ROTA, 'prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), ', ''],
+  [ROTA, 'prazoMs: prazo3112,', ''],
   [ROTA, 'prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)', 'prazoDoDialogo2511(0, OPENAI_SCRIPT_TIMEOUT_MS)'], // não desconta o já gasto
   [ROTA, 'pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), ', ''],
   [ROTA, "voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second", "voice_mode: 'characters', words_per_second"],

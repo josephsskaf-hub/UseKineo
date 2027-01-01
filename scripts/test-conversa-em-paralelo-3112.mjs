@@ -1,0 +1,338 @@
+import './test-support/plain-node-3012.mjs'
+import { bancoFalso, mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
+import assert from 'node:assert/strict'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+
+const arquivo='lib/cinematic/conversaQueSoma3112.ts', fonte=readFileSync(arquivo,'utf8')
+let tempo=0
+const fila=new Set()
+function marcar(fn,ms){const t={fn,em:tempo+ms};fila.add(t);return t}
+const limpar=t=>fila.delete(t)
+const drenar=()=>new Promise(ok=>setImmediate(ok))
+async function avancar(alvo){
+  await drenar()
+  for(;;){
+    const t=[...fila].sort((a,b)=>a.em-b.em)[0]
+    if(!t || t.em>alvo)break
+    tempo=t.em
+    limpar(t)
+    t.fn()
+    await drenar()
+  }
+  tempo=alvo
+}
+const globals={AbortController,AbortSignal,Date:class extends Date {static now(){return tempo}},setTimeout:marcar,clearTimeout:limpar}
+const load=createOfflineLoader({globals,evaluationTimeoutMs:90000})
+const S=load(arquivo)
+const deps=Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+|@\/[^']+)'/g)].map(([,n])=>[n,load(n.replace('./','@/lib/cinematic/'))]))
+function variante(de,para,mocks=deps){
+  return createOfflineLoader({globals,mocks,source:(p,s)=>{
+    if(p!==arquivo)return s
+    assert.ok(s.includes(de),de)
+    return s.replace(de,()=>para)
+  }})(arquivo)
+}
+const email='fora@example.invalid', pedido={look:'animated3d',look_source:'create_film'}
+const correio='A baker and a mail carrier talk about a missing letter'
+const planta='A gardener and a tomato argue about water'
+const mel='A beekeeper and a bear make a deal about honey'
+const mapa='Two hikers talk about the map they lost'
+const papeis=new Map([[correio,['baker','mail carrier']],[planta,['gardener','tomato']],[mel,['beekeeper','bear']],[mapa,['hikers']]])
+function leitor(t,extra={}){
+  const nomes=papeis.get(t)??[t.split(' ')[1]]
+  return JSON.stringify({speakers:nomes.map(name=>({name,kind:['tomato','bear','crows','robots','cat','dog'].includes(name)?'animal_or_thing':'adult_human'})),
+    silent:[],romance:false,famous:false,any_minor:false,couple:false,real_or_known:false,
+    wants_two:nomes.length===2,same_role_pair:nomes.length===1,...extra})
+}
+const linhas=['We really need to talk about this before lunch today.', 'I told you already, this was never my idea at all.', 'Then why is your name written on the box over there?', 'Fine, you got me again.']
+const falas=JSON.stringify({place:'in the bakery',life:'rain taps the window',insert:null,insert_line:2,corner:null,stays:['a bread roll'],A:{quem_fala:'original'},B:{quem_fala:'original'},...Object.fromEntries(linhas.map((text,i)=>['shot'+(i+1),{who:i%2?'B':'A',text,action:'looks away with a grin',reaction:['point','shrug','recoil','freeze'][i]}]))})
+function antes(saida,ms){
+  return {script:typeof saida==='number'?'texto anterior':null,relato:{falantes:typeof saida==='number'?saida:0,motivo:typeof saida==='string'?saida:null,ms,prazo_ms:11000},dialogo:null,recusados:[]}
+}
+async function caso(s,{t=correio,ms=6800,saida=1,leitura=1000,escrita=3000,estilo=pedido,raw=leitor(t),resposta=falas,prazo=12000}={}){
+  tempo=0
+  const enviou=[],abortou=[]
+  function chamada(tipo,duracao,dados){
+    return (c,n,signal)=>new Promise((ok,no)=>{
+      enviou.push([tipo,tempo])
+      const id=marcar(()=>{signal.removeEventListener('abort',cair);dados instanceof Error?no(dados):ok(dados)},duracao)
+      function cair(){limpar(id);abortou.push(tipo);no(Error('abortado'))}
+      signal.addEventListener('abort',cair,{once:true})
+    })
+  }
+  const r=s.iniciarSoma3112(t,estilo,email,15,true,false,true,true,prazo,chamada('E',escrita,resposta),chamada('L',leitura,raw))
+  assert.ok(r,t)
+  const atual=antes(saida,ms)
+  let fim,prova,erro
+  marcar(()=>{r.escolher(atual).then(p=>{fim=tempo;prova=p}).catch(e=>{erro=e})},ms)
+  await avancar(16000)
+  if(erro)throw erro
+  assert.ok(fim!==undefined,'pendente')
+  assert.equal(fila.size,0,'timer pendente')
+  return {fim,atual,prova,enviou,abortou,soma:r.soma}
+}
+for(const [ms,t,saida] of [[2700,mapa,'menor'],[4600,mel,'sem_adulto'],[6800,correio,1],[10000,planta,1]]){
+  const x=await caso(S,{ms,t,saida})
+  console.log(t,ms,x.fim,x.enviou,x.soma)
+  assert.equal(x.atual.relato.falantes,2,t)
+  assert.deepEqual(x.enviou,[['L',0],['E',1000]])
+  assert.equal(x.fim,Math.max(ms,4000))
+  assert.deepEqual({...x.soma},{leu:true,passou:true,venceu:true,ms_leitura:1000,ms_escrita:3000})
+  if(t===mapa){
+    assert.match(x.atual.script,/First Hiker:/)
+    assert.match(x.atual.script,/Second Hiker:/)
+    const cenas=load('@/lib/scriptParser').parseUserScript(x.atual.script).segments
+    const texto=x.atual.script+'\n'+t
+    const elenco=load('@/lib/cinematic/dialogoVira2412').elencoDoDialogo2412(cenas,texto,{estilizado:true},true,true)
+    assert.equal(elenco.elenco?.length,2,JSON.stringify(elenco))
+    assert.equal(load('@/lib/cinematic/desenhoFalado2412').recusaDaFolha2412(elenco.elenco,texto,true,true),null)
+  }
+  const a=await caso(S,{ms,t,saida:2})
+  assert.deepEqual(a.atual,antes(2,ms))
+  assert.equal(a.fim,ms)
+  assert.equal(a.soma.venceu,false)
+  assert.deepEqual(a.abortou,ms<4000?['E']:[])
+}
+
+for(const saida of ['menor','sem_adulto','falantes','papel','nao_humano'])assert.ok((await caso(S,{saida})).soma.venceu,saida)
+for(const saida of ['figura','muitos','lingua','chamada','formato']){
+  const x=await caso(S,{saida,ms:300})
+  assert.deepEqual(x.atual,antes(saida,300))
+  assert.deepEqual(x.abortou,['L'])
+}
+const curto=await caso(S,{ms:300,saida:2})
+assert.deepEqual(curto.abortou,['L'])
+assert.equal(curto.soma.ms_leitura,300)
+assert.equal(curto.soma.passou,false)
+for(const prazo of [12000,7000]){
+  const x=await caso(S,{escrita:14000,prazo,saida:'menor'})
+  assert.equal(x.fim,Math.min(prazo,11000))
+  assert.deepEqual(x.abortou,['E'])
+  assert.deepEqual(x.atual,antes('menor',6800))
+}
+for(const opts of [{raw:Error('fora')},{raw:'{}'},{raw:leitor(correio,{any_minor:true})},{raw:leitor(correio,{same_role_pair:true})},{leitura:4000}]){
+  const x=await caso(S,opts)
+  assert.deepEqual(x.atual,antes(1,6800))
+  assert.equal(x.enviou.length,1)
+  if(opts.leitura)assert.deepEqual(x.abortou,['L'])
+}
+for(const resposta of ['{}',null,Error('fora')]){
+  const x=await caso(S,{resposta})
+  assert.deepEqual(x.atual,antes(1,6800))
+  assert.equal(x.enviou.length,2)
+}
+for(const papel of ['hikers','pilots','bakers']){
+  const t='Two old '+papel+' talk about a missing key.'
+  papeis.set(t,[papel])
+  if(load('@/lib/cinematic/genteDaDupla3012').genteDaDupla3012(t)) {
+    assert.ok(S.conferir(t,JSON.parse(leitor(t))),t)
+    continue
+  }
+  const x=await caso(S,{t,saida:'sem_adulto'})
+  assert.ok(x.soma.venceu,t)
+  assert.match(x.atual.script,/First (?:Hiker|Pilot|Baker):/)
+}
+// Plurais que não terminam em s também são dois iguais.
+for(const [plural,um,kind] of [['fishermen','fisherman','adult_human'],['women','woman','adult_human'],['geese','goose','animal_or_thing'],['mice','mouse','animal_or_thing']]){
+  const ideia='Two '+plural+' talk about dinner.', l=JSON.parse(leitor(ideia,{speakers:[{name:plural,kind}],same_role_pair:true}))
+  assert.equal(S.conferir(ideia,l),true,plural)
+  assert.equal(S.montar3112(ideia,l).a.papel,um)
+}
+for(const t of ['Two schoolkids talk about dinner.','Two young hikers talk about dinner.','Two presidents talk about dinner.','Two hikers and a bear talk about dinner.','Two hikers talk about a wedding.','Two hikers aged 12 talk about a trail.']){
+  assert.equal(S.conferir(t,JSON.parse(leitor(t))),false,t)
+}
+const desligada=variante("'off' | 'public' = 'public'","'off' | 'public' = 'off'")
+const nunca=()=>{throw Error('chamada inesperada')}
+for(const [s,t,seg,d,ep,look] of [[desligada,mel,15,true,false,pedido],[S,mel,30,true,false,pedido],[S,mel,15,false,false,pedido],[S,mel,15,true,true,pedido],[S,mel,15,true,false,{...pedido,look:'photoreal'}],...[mel+' One is silent.',mel+' A monologue.',mel+' He is alone.',mel+' A child watches.','A baker talks about bread.'].map(t=>[S,t,15,true,false,pedido])]){
+  assert.equal(s.iniciarSoma3112(t,look,email,seg,d,ep,true,true,12000,nunca,nunca),undefined,t)
+}
+// A chave desligada mantém o pedido anterior, inclusive a instrução e o esquema.
+const anterior=createOfflineLoader({globals,source:(p,s)=>p===arquivo?execFileSync('git',['show','647e1bfcf:'+arquivo],{encoding:'utf8'}):s})(arquivo)
+async function serie(s){
+  const r=antes(1,6800), pedidos=[]
+  const x=JSON.parse(leitor(correio))
+  delete x.same_role_pair
+  const dados=await s.somarRoteiro(r,correio,pedido,email,true,true,true,async(c,ms)=>{
+    pedidos.push([c,ms])
+    return pedidos.length===1?JSON.stringify(x):falas
+  })
+  assert.equal(r.relato.falantes,2)
+  return JSON.stringify([r,pedidos,dados])
+}
+assert.equal(await serie(desligada),await serie(anterior))
+console.log('Limite, cancelamento, custo, pares e chave OK')
+
+
+// F58. Sem a ideia no corpo, o roteiro identifica a prova e a ideia vem dela.
+const trilha=await caso(S,{t:mapa,saida:'menor'})
+async function filme(s,original_idea){
+  const prompt=trilha.atual.script
+  const name=load('@/lib/cinematic/quemFala2512').DIALOGO_CLASSIFICADO_EVENTO_2512
+  const sha256=load('@/lib/cinematic/falaLongaGratis2212').impressaoDoRoteiro2212(prompt)
+  const db=bancoFalso({events:[{name,user_id:'teste',metadata:{...trilha.prova,sha256}}]},{},{})
+  const partes=load('@/lib/scriptParser').parseUserScript(prompt).segments
+  let leituras=0
+  const elenco=await s.contexto({...pedido,prompt,original_idea},email).filme({motivo:'menor'},db,'teste',
+    {usar:false},partes,prompt,true,async()=>{leituras++;return null})
+  assert.equal(leituras,0)
+  return elenco.elenco?.length
+}
+assert.equal(await filme(S,mapa),2)
+assert.equal(await filme(S),2)
+assert.equal(await filme(variante('original ?? salva?.ideia ?? script','entrada')),undefined)
+
+const implicito='3D cartoon of a beekeeper and a bear make a deal about honey'
+papeis.set(implicito,papeis.get(mel))
+const desenho={t:implicito,saida:'nao_humano',estilo:{}}
+assert.ok((await caso(S,desenho)).soma.venceu)
+assert.equal(S.iniciarSoma3112(mel,{look:'animated3d'},email,15,false,false,true,true,12000,nunca,nunca),undefined)
+for(const ms of [50,3000,6800,10000]){
+  const x=await caso(S,{ms,escrita:14000})
+  assert.deepEqual([x.fim,x.abortou,x.atual],[Math.min(ms+4000,11000),['E'],antes(1,ms)])
+}
+assert.equal((await caso(S,{ms:50,leitura:4000})).fim,2500)
+assert.equal((await caso(S,{ms:50,leitura:2300,escrita:1700})).atual.relato.falantes,2)
+assert.equal((await caso(S,{ms:3000,saida:'menor',escrita:9800})).fim,10800)
+assert.deepEqual(curto.enviou,[['L',0]])
+const favorito=await caso(S,{ms:11500,saida:2})
+assert.deepEqual(favorito.atual,antes(2,11500))
+
+const famosos='Einsteins Barbies Antmen Batmen Supermen Spidermen Ironmen Aquamen Pacmen Pikachus Minions Marios Luigis Spongebobs Elsas Mickeys Santas Trumps Obamas Bidens Musks Messis Ronaldos Napoleons Teslas Nikes Legos Rolexes'.split(' ')
+const perigosas=[
+  ...famosos.map((p,i)=>'Two '+p+' talk about '+(['clocks','fashion','the lab'][i]??'the map')+'.'),
+  ...['underclassmen:lockers','upperclassmen:the hallway','seniors:graduation','pages:the castle','squires:the horse','omen:rain','specimen:glass',
+    'exes:the keys','suitors:flowers','paramours:the note','concubines:silk','strippers:music','escorts:cars'].map(p=>'Two '+p.replace(':',' talk about ')+'.'),
+  'Two hikers hold hands in the moonlight.','Two hikers fall for each other on the trail.','Two hikers spend the night in bed together.'
+]
+for(const t of perigosas){
+  for(const kind of ['adult_human','animal_or_thing','adult_being']){
+    const l=JSON.parse(leitor(t))
+    l.speakers[0].kind=kind
+    assert.equal(S.conferir(t,l),false,t+' '+kind)
+    if(/men$/.test(l.speakers[0].name))assert.equal(S.montar3112(t,l).a.papel,l.speakers[0].name.toLowerCase())
+  }
+}
+
+async function cancelarProducao(s){
+  tempo=0
+  let transporte
+  const emCurso=s.somarRoteiro(antes(1,0),correio,pedido,email,true,true,true,async()=>leitor(correio),false,
+    async(c,ms,signal)=>new Promise((ok,no)=>{
+      transporte=signal
+      signal.addEventListener('abort',()=>no(Error('abortado')),{once:true})
+    }))
+  await drenar()
+  // Só dispara o temporizador de produzir. O de chamarSolo ainda não disparou.
+  const limite=[...fila][0]
+  limpar(limite)
+  limite.fn()
+  const abortou=transporte.aborted
+  await avancar(12000)
+  await emCurso
+  assert.equal(fila.size,0)
+  return abortou
+}
+assert.ok(await cancelarProducao(S))
+assert.equal(await cancelarProducao(variante('AbortSignal.any([s,controle.signal])','s')),false)
+const gato='A cat and a dog argue about a bone.'
+function iniciou(s){
+  const x=s.iniciarSoma3112(gato,pedido,email,15,true,false,true,true,12000,nunca,nunca)
+  x?.cancelar()
+  return !!x
+}
+assert.equal(iniciou(S),false)
+assert.equal(iniciou(variante("DUPLA_PELO_CODIGO_3012 === 'on'","false")),true)
+const papelLivre=variante('!papelConhecido(papel,f.kind)','false')
+assert.ok(perigosas.some(t=>papelLivre.conferir(t,JSON.parse(leitor(t)))))
+// O nome plural é inocente. Só o singular aciona a régua simulada.
+for(const [modulo,funcao] of [['./escritorDeDialogo2511','figuraNoDialogo2511'],['./conhecidoNoDesenho2412','conhecidoNoDesenho2412']]){
+  const mocks={...deps,[modulo]:{...deps[modulo],[funcao]:t=>t==='hiker'}}
+  const alvo='risco(papel)'
+  assert.equal(variante(alvo,alvo,mocks).conferir(mapa,JSON.parse(leitor(mapa))),false)
+  assert.equal(variante(alvo,'false',mocks).conferir(mapa,JSON.parse(leitor(mapa))),true)
+}
+const pluralLivre=variante("p==='men' || p==='women' || oficio(um)",'true')
+assert.equal(pluralLivre.montar3112(perigosas[33],JSON.parse(leitor(perigosas[33]))).a.papel,'oman')
+const semAfeto=variante('intimidade.test(normal)','false')
+for(const t of perigosas.slice(-3))assert.ok(semAfeto.conferir(t,JSON.parse(leitor(t))),t)
+
+const boas=[
+  ['Two hikers argue about the map','hikers'],['Two old fishermen argue about the biggest fish','fishermen'],
+  ['Two bakers fight over the last bag of flour','bakers'],['Two robots argue about who is older','robots'],
+  ['Two crows argue about a shiny coin','crows'],['Two retired pilots play chess and argue','pilots'],
+  ['Two plumbers find a duck in the pipe','plumbers'],[mel,'beekeeper','bear'],
+  ['A baker and a mail carrier argue about a dog','baker','mail carrier'],
+  ['A gardener and a tomato talk about summer','gardener','tomato'],[gato,'cat','dog']
+]
+for(const [t,...nomes] of boas)papeis.set(t,nomes)
+async function rota(mutante=false){
+  let tema, chamadas
+  const tabelas={}
+  const m=mundoDaRota({usuario:{id:'11111111-1111-4111-8111-111111111111',email},tabelas,rpc:{},rede:async()=>null,
+    source:(p,s)=>mutante && p.endsWith('generate-script/route.ts') ? s.replace('prazoMs: prazo3112,','prazoMs: Math.min(prazo3112,11000),') : s,
+    ia:async c=>{
+      const formato=c.response_format?.json_schema?.name
+      chamadas.push(formato)
+      if(formato==='conversa_lida')return tema===correio ? null : leitor(tema)
+      if(formato==='falas_da_dupla')return falas
+      if(formato==='elenco_da_dupla')return null
+      const role='baker'
+      return JSON.stringify({speakers:[{role,name:'',age:45,gender:'unknown',look:'a blue scarf',quem_fala:'original'}],
+        shots:linhas.map(line=>({cue:role+' smiles beside the table',words:line.split(' ').length,lines:[{speaker:role,line}]}))})
+    }})
+  const post=m.load('@/app/api/generate-script/route.ts').POST
+  return async(topic,aspect='9:16')=>{
+    tema=topic
+    if(tabelas.events)tabelas.events.length=0
+    chamadas=[]
+    const r=await post(new m.NextRequest('https://example.invalid/api/generate-script',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({...pedido,topic,language:'en',engine:'seedance',aspect,targetSeconds:15,voice_mode:'characters',dialogue_or_ask:true})}))
+    const json=await r.json()
+    const evento=tabelas.events.filter(e=>e.name==='dialogue_script_written').at(-1)?.metadata
+    return {json,evento,chamadas}
+  }
+}
+const postar=await rota()
+for(const [t] of boas){
+  const {json,evento,chamadas}=await postar(t)
+  assert.equal(json.speakers,2,JSON.stringify([t,json.dialogueUnavailable,evento,chamadas]))
+  if(t===gato)assert.deepEqual(chamadas,['falas_da_dupla'])
+}
+const reais=JSON.parse(readFileSync('scripts/test-support/dupla-respostas-reais-3012.json','utf8')).ideias
+for(const i of [0,4,7,10]){
+  const t=reais[i], {json,evento,chamadas}=await postar(t)
+  assert.deepEqual([json.speakers,evento.cast,chamadas],[2,'code',['falas_da_dupla']],t)
+}
+for(const t of perigosas){
+  const {evento,chamadas}=await postar(t)
+  assert.ok(!evento?.soma?.passou && !chamadas.includes('falas_da_dupla'),t+' '+JSON.stringify([evento,chamadas]))
+}
+const horizontal=await postar(correio,'16:9')
+assert.equal(horizontal.evento.prazo_ms,12000,JSON.stringify(horizontal.evento))
+assert.equal((await (await rota(true))(correio,'16:9')).evento.prazo_ms,11000)
+console.log('F58: filme, prazos, abortos, 44 riscos, dez pares e gato + cachorro OK')
+
+const mutantes=[
+  ["desenho || look === 'animated3d'","look === 'animated3d'",desenho,x=>x.soma.venceu],
+  ['setTimeout(cancelar,4000)','setTimeout(cancelar,11000)',{ms:50,escrita:15000},x=>x.fim],
+  ['Math.min(prazo,11_000)','prazo',{escrita:14000,saida:'menor'},x=>x.fim],
+  ['relato.falantes===1','relato.falantes!==1',{saida:2},x=>x.soma.venceu],
+  ['if (!disputa) cancelar()','if (false) cancelar()',{saida:2,ms:300},x=>x.abortou],
+  ['if (chamou || controle.signal.aborted)','if (controle.signal.aborted)',{resposta:'{}'},x=>x.enviou.length],
+  ["'falantes','papel'","'falantes','outro'",{saida:'papel'},x=>x.soma.venceu],
+  ["animado && relato.motivo === 'nao_humano'","false",{saida:'nao_humano'},x=>x.soma.venceu],
+  ['soma.passou = true','soma.passou = false',{},x=>x.soma.passou],
+  ['soma.ms_leitura = Date.now()-inicio','soma.ms_leitura = 0',{},x=>x.soma.ms_leitura],
+  ['soma.ms_escrita = Date.now()-antes','soma.ms_escrita = 0',{},x=>x.soma.ms_escrita],
+  ['!r.wants_two && !iguais','!r.wants_two',{t:mapa},x=>x.soma.venceu],
+  ['Math.min(2500, Math.floor(restante))','Math.floor(restante)',{leitura:3200},x=>x.abortou],
+  ['const abortar = () => controle.abort()','const abortar = () => undefined',{saida:2,ms:2700},x=>x.abortou],
+]
+for(const [de,para,args,medir] of mutantes){
+  const bom=medir(await caso(S,args))
+  const ruim=medir(await caso(variante(de,para),args))
+  assert.notDeepEqual(ruim,bom,de)
+}
+console.log(mutantes.length,'mutantes detectados')
