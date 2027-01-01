@@ -1,4 +1,4 @@
-// O aviso "filme pronto" para um endereço que não recebe: três tentativas seguidas, depois uma a cada dez minutos, e na sexta o robô para.
+// O aviso "filme pronto" para um endereço que não recebe: três tentativas seguidas, duas a cada dez minutos, três a cada hora, e o robô para.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const rota = readFileSync('app/api/cron/finish-stranded-renders/route.ts', 'utf8').replace(/\r\n/g, '\n')
@@ -21,17 +21,20 @@ const casos = async codigo => {
   const espera = await rodar(codigo, [1, 2, 3])
   assert.deepEqual([espera.enviou, espera.results, espera.gravados], [false, ['ready_email_wait'], []], 'três falhas: espera dez minutos, sem gravar')
   assert.equal((await rodar(codigo, [11, 12, 13])).enviou, true, 'passados dez minutos tenta de novo')
-  assert.equal((await rodar(codigo, [9, 20, 31, 42, 43])).enviou, false, 'cinco falhas e a última recente: espera')
-  assert.equal((await rodar(codigo, [11, 22, 33, 44, 45])).enviou, true, 'cinco falhas e dez minutos: última tentativa')
-  const para = await rodar(codigo, [11, 22, 33, 44, 45, 46])
-  assert.deepEqual([para.enviou, para.results, para.gravados.length], [false, ['ready_email_gave_up'], 1], 'seis falhas: para e carimba')
+  assert.equal((await rodar(codigo, [9, 20, 21, 22])).enviou, false, 'quatro falhas e a última recente: espera')
+  assert.equal((await rodar(codigo, [11, 22, 23, 24])).enviou, true, 'quatro falhas e dez minutos: tenta')
+  assert.equal((await rodar(codigo, [11, 22, 33, 34, 35])).enviou, false, 'cinco falhas: passa a esperar uma hora')
+  assert.equal((await rodar(codigo, [61, 72, 83, 84, 85])).enviou, true, 'cinco falhas e uma hora: tenta')
+  assert.equal((await rodar(codigo, [61, 122, 183, 194, 205, 206, 207])).enviou, true, 'sete falhas e uma hora: última tentativa')
+  const para = await rodar(codigo, [61, 122, 183, 244, 255, 266, 267, 268])
+  assert.deepEqual([para.enviou, para.results, para.gravados.length], [false, ['ready_email_gave_up'], 1], 'oito falhas: para e carimba')
   assert.deepEqual(para.gravados[0], { user_id: 'u1', name: 'stranded_ready_sent', session_id: 'g1', metadata: { render_id: 'r1', email: 'gave_up' } })
   assert.deepEqual(para.filtros, { user_id: 'u1', name: 'stranded_outcome', session_id: 'g1', metadata: { outcome: 'ready_email_failed' } }, 'conta só as falhas deste filme')
-  assert.equal((await rodar(codigo, [1, 2, 3, 4, 5, 6], true)).enviou, true, 'consulta que falha não segura o aviso')
+  assert.equal((await rodar(codigo, [1, 2, 3, 4, 5, 6, 7, 8], true)).enviou, true, 'consulta que falha não segura o aviso')
 }
 await casos(trecho)
 let mortos = 0
-for (const [de, para] of [['>= 6', '>= 7'], ['>= 3', '>= 2'], ['>= 3', '>= 4'], ['10 * 60_000', '60_000'], [".eq('session_id', genId)", ''], ["'gave_up'", "'skipped'"], ['falhou[0]', 'falhou.at(-1)']]) {
+for (const [de, para] of [['>= 8', '>= 9'], ['>= 8', '>= 7'], ['>= 3', '>= 2'], ['>= 3', '>= 4'], ['? 10 : 60', '? 1 : 60'], ['? 10 : 60', '? 10 : 10'], ['< 5', '< 6'], [".eq('session_id', genId)", ''], ["'gave_up'", "'skipped'"], ['falhou[0]', 'falhou.at(-1)']]) {
   assert.ok(trecho.includes(de), de)
   let vivo = true
   try { await casos(trecho.replace(de, para)) } catch { vivo = false }
