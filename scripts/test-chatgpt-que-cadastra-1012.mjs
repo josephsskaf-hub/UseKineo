@@ -37,6 +37,7 @@ async function check(overrides = {}) {
     const effects = []
     const load = loader({
       react: { ...React,
+        useContext: context => context._currentValue,
         useRef: init => states[next++] ??= { current: init },
         useState: init => {
           const index = next++

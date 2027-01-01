@@ -140,7 +140,8 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
     setDraftIdea({ text, lumi: useLumi && Boolean(text.trim()), opening })
   const [issue, setIssue] = useState('')
   const [exact, setExact] = useCampoDaAba('niche-cartoon:script', false)
-  const script = useScriptEntry(idea, cenas && exact, CARTOON_LANDING_CAMPAIGN, setIssue)
+  const script = useScriptEntry(idea, cenas && exact, CARTOON_LANDING_CAMPAIGN, setIssue,
+    cenas ? text => { setIdea(text); setExact(true) } : undefined, offer?.eligible)
   const [river, setRiver] = useState(false)
   const nextStory = river ? LUMI_RIVER : LUMI_NEXT
   const pristineOpening = lumi && draftIdea?.opening
@@ -246,7 +247,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
 
   const promessa = <p className="niche-cartoon-promise cena-lead" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
-          : offer?.eligible
+          : offer?.eligible && (!exact || script.free)
             ? <>Make a narrated 3D cartoon. Eligible new accounts get their first {TRIAL_FREE_FILM_SECONDS}-second film free.</>
             : <>Write one idea. Get a narrated 3D cartoon Short.</>}</p>
   const aviso = issue ? <>{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></> : null
@@ -256,7 +257,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
     {cenas ? <AberturaDaPagina tipo="cartoon" serie="raposinha" tituloId="cartoon-hero-title" topo={<>{heading}{promessa}</>} caixa={naTela => ({
       texto: idea, muda: text => { setIdea(text, lumi); setIssue('') },
       campoId: 'niche-cartoon-idea', rotulo: 'Your story idea', exige: !naTela.pronto || exact,
-      controles: <ScriptToggle active={exact} source={CARTOON_LANDING_CAMPAIGN} toggle={() => { setExact(!exact); setIssue('') }} />,
+      controles: <ScriptToggle active={exact} toggle={() => { setExact(!exact); setIssue('') }} />,
       script: exact ? script : undefined,
       // Antes da hidratação, o formulário abre o editor com a ideia no corpo do POST.
       nome: 'prompt', acao: '/create/film',
@@ -266,7 +267,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
         {naTela.cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}
       </>,
       // Onde o filme grátis não vale, a aba Cartoon segue para o editor de desenho pago, como o botão desta página já fazia.
-      gratis: offer?.eligible !== false, segundos: offer?.eligible === false ? seconds : undefined,
+      gratis: exact ? script.free : offer?.eligible !== false, segundos: offer?.eligible === false ? seconds : undefined,
       aoEnviar: event => {
         event.preventDefault()
         if (exact) {

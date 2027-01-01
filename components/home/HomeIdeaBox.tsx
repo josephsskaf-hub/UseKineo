@@ -54,7 +54,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   const [chatgpt, setChatgpt] = useState(false)
 
   const [exact, setExact, , owner] = useCampoDaAba('home:script', false)
-  const script = useScriptEntry(idea, !!opening && exact, 'home_card', setError)
+  const script = useScriptEntry(idea, !!opening && exact, 'home_card', setError, opening ? text => { setIdea(text); setExact(true) } : undefined)
   const box = useRef<HTMLDivElement>(null)
   const [scriptHref, setScriptHref] = useState<string | null>(null)
   const exposureRecorded = useRef(false)
@@ -179,7 +179,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
     idea, changeIdea: escrever, error, box,
     script: exact ? script : undefined,
     submit: () => exact || idea.trim() || !exampleIdea ? ir(idea, 'caixa') : ir(exampleIdea, 'ideia_pronta'),
-    controls: <ScriptToggle active={exact} source="home_card" toggle={() => { setExact(!exact); setError('') }} />,
+    controls: <ScriptToggle active={exact} toggle={() => { setExact(!exact); setError('') }} />,
   })}</>
   if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={escrever} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
     controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />

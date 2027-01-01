@@ -80,6 +80,7 @@ async function mount(path, props, geo, blocked = false) {
   const states = [], effects = [], visits = [], events = []
   let cursor = 0, ready = false
   const hooks = {
+    createContext: React.createContext, useContext: context => context._currentValue,
     useState(initial) {
       const i = cursor++
       if (!(i in states)) states[i] = initial
@@ -93,7 +94,7 @@ async function mount(path, props, geo, blocked = false) {
     return {getItem:k=>map.get(k) ?? null, setItem(k,v){ if (blocked) throw Error('storage unavailable'); map.set(k,v) }, removeItem:k=>map.delete(k)}
   }
   const modules = offlineModules({
-    replacements: {...replacements, ...Object.fromEntries([path,'lib/create/useTextoPublico.ts','components/seo/ScriptEntry.tsx'].map(file => [file, source(file).replace("from 'react'", "from '@/test-hooks'")]))},
+    replacements: {...replacements, ...Object.fromEntries([path,'lib/create/useTextoPublico.ts','components/seo/ScriptEntry.tsx','lib/credits/regraNaTela2701.ts'].map(file => [file, source(file).replace("from 'react'", "from '@/test-hooks'")]))},
     mocks: { ...mocks, 'test-hooks.tsx':hooks, 'components/AccountActorContext.ts':{useAccountActor:()=>null},
       'lib/analytics.ts':{editorSignupAttribution:()=>new URLSearchParams('utm_source=chatgpt.com'),trackEvent:(name,data)=>events.push({name,data})} },
     globals: {

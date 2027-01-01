@@ -24,7 +24,8 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const [idea, setIdea, edited, account] = useTextoPublico(reel ? '' : campaign, example)
   const [mode, setMode] = useCampoDaAba(cartoon ? campaign + ':script' : '', false)
   const exact = !!cartoon && mode
-  const script = useScriptEntry(idea, exact, campaign, setError)
+  const script = useScriptEntry(idea, exact, campaign, setError,
+    cartoon ? text => { setIdea(text); setMode(true) } : undefined, eligible)
   const field = useRef<HTMLTextAreaElement>(null)
   useEarlyIdea(field, example, text => {
     if (actor === undefined || campoDaAba(actor, campaign, example) === undefined) setIdea(text)
@@ -77,7 +78,7 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
     </label>
     {script.options}
     <button type="submit" disabled={script.blocked} style={{ opacity: script.blocked ? 0.6 : 1, width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial && !exact ? 'First film free' : 'Continue to Film'} →</button>
-    {cartoon && <div style={{ textAlign: 'center' }}><ScriptToggle active={exact} source={campaign} toggle={() => {
+    {cartoon && <div style={{ textAlign: 'center' }}><ScriptToggle active={exact} toggle={() => {
       if (!exact && !edited) setIdea('')
       setMode(!exact)
       setError('')

@@ -264,7 +264,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, fixed = f
           {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
           <div className="hz-linha">
             <button className="hz-vai" type="submit" disabled={script?.blocked} formAction={daPagina?.acao ? '/create/film' : undefined}>{daPagina?.submitLabel ?? t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
-            {!signedIn && (home || fixed ? <LinhaDeJaneiro lugar={home ? 'home' : 'answer_top'}>{gratis(daPagina)}</LinhaDeJaneiro> : gratis(daPagina))}
+            {(!script || script.free) && !signedIn && (home || fixed ? <LinhaDeJaneiro lugar={home ? 'home' : 'answer_top'}>{gratis(daPagina)}</LinhaDeJaneiro> : gratis(daPagina))}
             {controls}
           </div>
         </form>

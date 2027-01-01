@@ -43,5 +43,5 @@ export function AberturaDeTemaOuRoteiro({ tela, ...form }: { tela: AberturaDeBus
 
 /** Direto ao editor de filme: /ai-video-generator/for/text-to-video. */
 export function AberturaDoFilme({ tela, ...form }: { tela: AberturaDeBusca } & Omit<ComponentProps<typeof ArrivalIdeaForm>, 'desenha'>) {
-  return <ArrivalIdeaForm {...form} desenha={(caixa, modo) => <AberturaDaPagina {...tela} caixa={naTela => ({ ...caixa(naTela), controles: <ScriptToggle active={modo.roteiro} toggle={modo.troca} source={form.campaign} /> })} />} />
+  return <ArrivalIdeaForm {...form} desenha={(caixa, modo) => <AberturaDaPagina {...tela} caixa={naTela => ({ ...caixa(naTela), controles: <ScriptToggle active={modo.roteiro} toggle={modo.troca} /> })} />} />
 }
