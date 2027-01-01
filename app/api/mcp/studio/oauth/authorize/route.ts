@@ -1,4 +1,5 @@
 import { saveFilmCountry } from '@/lib/mcp/pluginCountry'
+import { pluginConsentPage } from '@/lib/mcp/pluginConsentPage'
 import { inPluginFilm, inPluginReview } from '@/lib/mcp/pluginFilma'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'crypto'
@@ -119,17 +120,23 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const hidden = Object.entries({ client_id: params.client_id, redirect_uri: params.redirect_uri, state: params.state ?? '', code_challenge: params.code_challenge, code_challenge_method: 'S256', scope: params.scope, resource: params.resource ?? '', response_type: 'code', nonce })
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
     .join('')
+  if (plugin) {
+    const { html, csp } = pluginConsentPage(esc(user.email ?? user.id), esc(hostOf(params.redirect_uri)), path, hidden)
+    const res = new NextResponse(html, { headers: { ...HTML_HEADERS, 'Content-Security-Policy': csp } })
+    res.cookies.set(CONSENT_COOKIE, consentProof(user.id, params, nonce), { httpOnly: true, sameSite: 'lax', secure: true, path, maxAge: 600 })
+    return res
+  }
   const app = studioClientApp(params.redirect_uri, clientName) // KINEO-MCP-STUDIO-AJUSTE-2010
   const who = clientName ? esc(clientName) : 'An AI assistant'
   const body = `<div class="card"><h1>Allow ${who} to use your Kineo account?</h1>
 <p>Signed in as <strong>${esc(user.email ?? user.id)}</strong>. Allowing lets this app:</p>
-${plugin ? '<ul><li>read your credit balance and recent videos</li><li>create videos and spend credits only after you confirm the duration and credit amount for each video</li></ul>' : '<ul><li>read your plan, credit balance and recent videos;</li><li><strong>create videos in your account and spend your credits</strong> — the same price and rules as pressing Generate in Kineo Studio.</li></ul>'}
+<ul><li>read your plan, credit balance and recent videos;</li><li><strong>create videos in your account and spend your credits</strong> — the same price and rules as pressing Generate in Kineo Studio.</li></ul>
 <p class="k">You will be sent back to</p><p class="v">${esc(hostOf(params.redirect_uri))}</p>
 ${/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(params.redirect_uri) ? '<p class="warn">This is a local address on your own computer (Claude Code or another local client). Only allow it if you started this connection yourself.</p>' : ''}
 <p class="k">Access lasts</p><p>1 hour per token, renewed automatically for up to 30 days. Revoke any time by removing the connector ${esc(studioRevokeWhere(app))}.</p>
 <form method="post" action="${path}">${hidden}<div class="row"><button class="deny" name="action" value="deny" type="submit">Cancel</button><button class="allow" name="action" value="allow" type="submit">Allow</button></div></form></div>`
   const res = page('Connect Kineo Studio', body)
-  res.cookies.set(CONSENT_COOKIE, plugin ? consentProof(user.id, params, nonce) : nonce, { httpOnly: true, sameSite: 'lax', secure: plugin || req.nextUrl.protocol === 'https:', path, maxAge: 600 })
+  res.cookies.set(CONSENT_COOKIE, nonce, { httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path, maxAge: 600 })
   return res
 }
 

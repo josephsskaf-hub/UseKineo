@@ -34,6 +34,7 @@ import {
 } from '@/lib/lifecycle/primeiroFilmeIdeias'
 // KINEO-EMAILS-REGIAO-2026-10-13 — a conta 'region_paid_only' com o filme grátis de região no saldo também recebe a carta.
 import { filmeDeRegiaoNoSaldo } from '@/lib/lifecycle/regionFirstFilmEmail'
+import { needsPluginPrompt, pluginNextStepEmail } from '@/lib/lifecycle/pluginNextStepEmail'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = atual).
 const OFFER = getFreeTierOffer()
@@ -460,6 +461,9 @@ export async function GET(req: NextRequest) {
     if (dryRun) continue
 
     const { text, html } = buildEmail(u.id, episodiosDaPessoa, ideiaNaCarta, (await regrasParaTexto(admin, [u.id as string]))(u.id as string, 'filme'))
+    const plugin = count === 0 && attempts === 0 && await needsPluginPrompt(admin, u.id)
+      ? pluginNextStepEmail(u.id, APP_URL)
+      : null
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -476,14 +480,14 @@ export async function GET(req: NextRequest) {
           // nunca viu, nao um lembrete de que ela nao fez nada. Sem episodios,
           // volta byte a byte para o assunto de sempre.
           // KINEO-LEMBRETE-COM-A-IDEIA-2026-10-03 — com a ideia ('live'), o assunto é o filme DELA.
-          subject: ideiaNaCarta
+          subject: plugin?.subject ?? (ideiaNaCarta
             ? assuntoComIdeia(ideiaNaCarta.texto)
             // KINEO-EMAILS-VENDA-2026-10-13 — o assunto nomeia a 1ª ideia DESTA pessoa (cortada em palavra, ≤ 60).
             : episodiosDaPessoa.length > 0
               ? `Your first video: "${ideiaNoAssunto(episodiosDaPessoa[0].titulo)}"`
-              : 'Your first film is a few minutes away', // KINEO-FILME-GRATIS-15S-2026-09-29 — "Fast video" era o Kineo 1
-          text,
-          html,
+              : 'Your first film is a few minutes away'),
+          text: plugin?.text ?? text,
+          html: plugin?.html ?? html,
           headers: unsubscribeHeaders(u.id),
         }),
       })
@@ -503,7 +507,8 @@ export async function GET(req: NextRequest) {
           metadata: {
             version: LEMBRETE_COM_IDEIA_VERSION,
             idea_mode: LEMBRETE_COM_IDEIA,
-            with_idea: Boolean(ideiaNaCarta),
+            with_idea: Boolean(ideiaNaCarta) && !plugin,
+            ...(plugin ? { variant: 'chatgpt_plugin_next_step' } : {}),
             had_idea: ideia !== null,
             // KINEO-EMAILS-VENDA-2026-10-13 — de onde vieram as 3 ideias (niche/showcase/pool) e o nicho, para o placar.
             ideas_version: PRIMEIRO_FILME_IDEIAS_VERSION,
