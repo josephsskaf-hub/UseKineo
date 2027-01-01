@@ -2,6 +2,7 @@ import { lerLingua2612 } from '../linguaDoTexto2612'
 import { detectNarrationLanguage } from '../textLanguage'
 import { openaiDireto2512 } from '../openaiDireto2512'
 import { figuraNoDialogo2511 } from './escritorDeDialogo2511'
+import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS, MOLDE_DO_FIM_SEM_CAMERA_2712 } from './cenaKling4'
 import type { FichaDePersonagem } from './folhaDePersonagem'
 
@@ -116,8 +117,16 @@ export function iniciarAbertura3112(c: Cena) {
 const FRASE_3112 = String.raw`(?:\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Capt|Sgt)\.|[^.\n]|\.(?=\S))`
 const eixos3112 = [MOLDE_DO_FIM_SEM_CAMERA_2712, ...PLANOS_DO_FILME_GRATIS.flatMap(([,t]) => [t, t.split(', ').slice(0,2).join(', ')])]
 
+const planoAberto0101 = 'Wide full-body shot. Show the character on their feet, already moving, fully inside the frame from head to feet, including shoes or paws when present. Keep clear floor around them and leave room ahead in the direction of travel. Keep everyone clear of the frame edges.'
+
+export function abrirPlano0101(texto: string) {
+  if (texto.includes(planoAberto0101)) return texto
+  for (const eixo of eixos3112) texto = texto.replace(eixo + '. ', '')
+  return planoAberto0101 + ' ' + texto.replace('subject framed in the upper two-thirds with the lower third clear for captions, ', '')
+}
+
 /** Só reorganiza o texto já conferido para o motor. As pistas cruas não voltam ao pedido. */
-export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null): string {
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false): string {
   if (UMA_TOMADA_3112 !== 'public') return prompt
   const [cabeca, ...linhas] = prompt.split('\n')
   const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
@@ -137,7 +146,9 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
     'No dialogue, on-screen text or subtitles. Off-screen narration only, mouths stay closed.',
     'Follow the story literally. Keep absent characters off screen until they arrive.',
     'Anything that falls or is put down stays exactly where it lands until somebody moves it; nothing appears twice.',
-    'The camera never cuts and never jumps: it drifts slowly sideways, moves closer to the action, then eases back.',
+    'The camera never cuts and never jumps: it ' + (emPe
+      ? 'travels with the character, keeps the whole body in view, and comes closer only for the last action.'
+      : 'drifts slowly sideways, moves closer to the action, then eases back.'),
   ].filter(Boolean).join(' ')
   const partes = [inicio]
   let fim = 0
@@ -157,6 +168,7 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replace(/ no readable text, letters, numbers, labels or signage anywhere in the frame| Mouth closed, no speaking\.| Same characters where present\. Respect entrances and exits\./g, '')
       .replace(/ Final shot: finish the specified beat clearly\. Hold the result in focus with natural motion to the last frame\. No added ending\./g, '')
       .replace(/,?\s+\./g, '.').trim()
+    if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
     if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return prompt

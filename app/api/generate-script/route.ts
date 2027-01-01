@@ -1,3 +1,4 @@
+import { emPe0101 } from '@/lib/emPe0101'
 import { disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
@@ -598,10 +599,11 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const forceAuthoring = body.forceAuthoring === true
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
-    const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
+    const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean, pose?: string): Promise<void> => {
       try {
         const pedidoNosso = forceAuthoring && await roteiroEscritoPorNos2212(null, user.id, topic)
         const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })
+        if (prova && pose) Object.assign(prova, { pose_0101: pose })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
       } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
     }
@@ -874,6 +876,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     const disputa = faixaHistoria ? await disputar3112({
         ideia: topic, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
         faixa: faixaHistoria,
+        emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
           const direto = openaiDireto2512()
           const c = await direto.chat.completions.create(corpo as unknown as Parameters<typeof direto.chat.completions.create>[0], { timeout, maxRetries: 0, signal })
@@ -1481,7 +1484,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     } : escritor2512?.registro?.(script) ?? {} // no filme de 30 a 60 s, só o registro do escritor
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
-    const prova2212 = provarRoteiro2212(script, coladoInteiro2212) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
+    const prova2212 = provarRoteiro2212(script, coladoInteiro2212, novaHistoria && disputa && 'pose' in disputa.historia ? disputa.historia.pose : undefined) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
     if (prazos) limiteDoEscrito0212Ms = Math.min(limiteDoEscrito0212Ms ?? Infinity, prazos.resposta - 1_000)
     if (faixaNossa) limiteDoEscrito0212Ms = Math.min(limiteDoEscrito0212Ms ?? Infinity, 57_000)
     let ajusteGravado: Promise<unknown> | undefined

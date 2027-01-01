@@ -384,7 +384,7 @@ const antigoGit = execFileSync('git',['show','b71dc59af:'+rota],{encoding:'utf8'
 const casa = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const contaSol='11111111-1111-4111-8111-111111111111'
 const devolver = content => ({choices:[{finish_reason:'stop',message:{content}}]})
-function sala(modo) {
+function sala(modo,transform) {
   let a
   const cliente = {chat:{completions:{create:async (c,op)=>{
     if(c.model==='gpt-6-luna') {
@@ -409,7 +409,7 @@ function sala(modo) {
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
   const load=createOfflineLoader({globals:{...globals,console:{log(){},warn(){},error:console.error}},evaluationTimeoutMs:60000,
-    source:(f,t)=>f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t,
+    source:(f,t)=>transform?.(f,t)??(f===rota && modo==='base'?antigoGit:f===mod?comModo(modo==='base'?'internal':modo):t),
     mocks:{
       'next/server':{NextResponse:{json:(body,i)=>({body,status:i?.status??200})}},
       '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:a.user}})},from:()=>q})},
@@ -451,6 +451,52 @@ for(const id of ['u-guardiao',contaSol]){
   assert.ok(x.res.body.fits && x.res.body.short_film_in_band && x.meta.fits && x.meta.short_film_in_band)
 }
 const publico=sala('public'), fora={id:contaSol,email:'outside@example.org'}
+{
+  const arquivos=[rota,mod,'lib/cinematic/falaLongaGratis2212.ts']
+  const original=new Map(arquivos.map(f=>[f,execFileSync('git',['show','4c799212a:'+f],{encoding:'utf8',maxBuffer:5e6})]))
+  const antes=sala('public',f=>original.get(f))
+  const desligado=sala('public',(f,t)=>f==='lib/emPe0101.ts'?t.replace("= 'internal'","= 'off'"):undefined)
+  const comparar=async (fn,op)=>{
+    const x=await fn({},op)
+    assert.equal(x.meta.escritor,'historia_3112')
+    return JSON.stringify([x.res,x.atuais.map(([c])=>c),x.luna.map(([c])=>c),x.eventos,x.saidas.map(s=>s.text)],
+      (k,v)=>['ms','ms_historia','ms_ideia','escritor_ms'].includes(k)?0:v)
+  }
+  assert.equal(await comparar(desligado,{}),await comparar(antes,{}))
+  assert.equal(await comparar(publico,{user:fora}),await comparar(antes,{user:fora}))
+  const movendo=JSON.stringify({...boa,pose:'moving'})
+  const x=await publico({},{nova:()=>devolver(movendo)})
+  assert.equal(x.prova.pose_0101,'moving')
+  assert.equal(x.luna.length,3)
+  const pedido=x.luna[1][0], sistema=pedido.messages[0].content
+  assert.ok(sistema.includes('Nobody only waits, stares, listens or thinks. When the film opens the character is already on their feet and on the move, busy with the thing the story turns on, and l1 says so. Nobody sits unless the story turns on that.'))
+  assert.ok(sistema.includes('doing what. s1 is that first move.'))
+  assert.ok(sistema.includes('stand before moving your seat, open only what is closed.'))
+  assert.match(sistema,/pose: "moving" only if s1 shows a person, animal or robot/)
+  const {strict,schema}=pedido.response_format.json_schema
+  assert.ok(strict && schema.additionalProperties===false)
+  assert.deepEqual([...schema.required],[...Object.keys(boa),'pose'])
+  assert.deepEqual([...schema.properties.pose.enum],['moving','seated','lying','vehicle','water','close','other'])
+  for(const b of [{estrela:{}},{characterId:'x'},{kids_order:'x'},{sem_movimento_0101:true},{como_cliente:true}]){
+    const z=await publico(b)
+    assert.ok(!z.luna[1][0].response_format.json_schema.schema.properties.pose)
+  }
+  const validar=async lib=>{
+    const escrever=pose=>lib.escreverHistoria3112({...base,emPe0101:true,chamar:modelo(async()=>JSON.stringify({...boa,...pose}))})
+    for(const pose of [...schema.properties.pose.enum,undefined]){
+      const z=await escrever({pose})
+      assert.ok(z.script)
+      assert.equal(z.historia.pose,pose)
+    }
+    for(const extra of [{pose:'unknown'},{pose:'moving',extra:true},{pose:null}])assert.equal((await escrever(extra)).script,null)
+  }
+  await validar(carregar())
+  for(const [de,para] of [['!poses0101.includes(dados.pose!)','false'],['if (d.pose) relato.pose = d.pose',''],['campos.length + Number(temPose)','campos.length']]){
+    assert.ok(fonte.includes(de))
+    await assert.rejects(validar(carregar(fonte.replace(de,para))),{code:'ERR_ASSERTION'})
+  }
+  console.log('PASS EM PE escritor, prova, off e cliente contra 4c799212a, 3 mutantes')
+}
 for(const salvou of [true,false]){
   const respostas=[comMenor,salvou?texto:comMenor]
   const x=await publico({},{user:fora,nova:()=>devolver(respostas.shift())})

@@ -4,7 +4,7 @@
 // relógio com letra sem sentido levaram nota 90. Aqui a pergunta diz qual é o estilo do filme e o que é cada um, pergunta de cada defeito em separado, pedindo o lugar exato, e só o último campo sabe o que a cena pedia.
 // Dois leitores baratos, de famílias diferentes, olham ao mesmo tempo. Os dois dizem o mesmo: vale. Discordam: um terceiro, melhor, desempata. Em 73 fotos nossas (27/12, 27 erradas), as que os dois ou o desempate derrubam: 13
 // das 17 erradas de verdade, 9 das 10 montadas, e 3 das 46 certas.
-import { contextoDaEntrada2612, elencoNoPrompt, objetoDoOlhar2612, type EntradaCritico, type OlhoDoCritico2712, type OlhoNoRelato2712, type ProblemaStill } from '@/lib/cinematic/criticoStill'
+import { PLANO_ABERTO_0101, contextoDaEntrada2612, elencoNoPrompt, objetoDoOlhar2612, type EntradaCritico, type OlhoDoCritico2712, type OlhoNoRelato2712, type ProblemaStill } from '@/lib/cinematic/criticoStill'
 import { lerFiguras2612, meioNaoJulga2612, type Figura2612 } from '@/lib/cinematic/figurasDaFoto2612'
 import { LEITORES_2712, olharPelaFal2712, type Leitor2712 } from '@/lib/cinematic/olhoDaFal2712'
 
@@ -173,7 +173,7 @@ export function juntos2712(a: readonly Achado2712[], b: readonly Achado2712[]): 
 export const olhoDoConferente2712: OlhoDoCritico2712 = async (e, url, o) => {
   const agora = o.agora ?? Date.now, t0 = agora(), cena = cenaDoOlho2712(e), texto = textoDoOlho2712(cena), desenhado = estiloDoFilme2712(cena.meio) !== 'foto', imagens = (cena.folhas ?? []).map((f) => f.url)
   const olhar = async (leitor: Leitor2712, timeoutMs: number): Promise<Olhar2712> => {
-    const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712, texto, imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
+    const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712 + (e.planoAberto0101 ? PLANO_ABERTO_0101 : ''), texto, imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
     const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
     if (!visto) return { ...base, achados: null, erro: (r.erro ?? 'resposta_ilegivel').slice(0, 60) }
     const quem = e.quem ? e.quem.ler(r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), desenhado) : null
