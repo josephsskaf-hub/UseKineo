@@ -1,0 +1,35 @@
+execucao 53135647892 · tipos success · montagem success
+
+## RESUMO
+total 87 · verdes 70 · novos 0 · vermelhos nos dois 17 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+test-brasil-volta-2026-10-03.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-pricing-confianca-3011.mts
+test-checkout-clareza-1610.mjs
+test-oferta-3h-0411.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-limpeza-1510.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-pricing-enxuta-1711.cjs
+test-pricing-monthly-campaign.mjs
+test-rodape-planos-2812.mjs
+test-watch-precos-1311.mjs
+test-events-identity-stamp.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
