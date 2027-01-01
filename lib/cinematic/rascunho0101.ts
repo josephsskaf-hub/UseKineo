@@ -10,10 +10,13 @@ import { idDaVez } from '@/lib/cronLease'
 
 type Modo = 'off' | 'internal' | 'public'
 export const RASCUNHO_0101: Modo = 'internal'
+export const REGRAVA_0101: Modo = 'internal'
 export const PRAZO_0101 = 100_000
 const AMPLIAR = 'google/gemini-omni-flash/v1.2/upscale'
-type Args = Parameters<typeof transicaoMotor2912>[0]
-type Estado = {
+export type Args = Parameters<typeof transicaoMotor2912>[0]
+export type Estado = {
+  roteiro?: string
+  revisao?: import('./regrava0101').Revisao
   inicio: number
   corteUsd: number
   pronto?: number
@@ -28,10 +31,19 @@ type Estado = {
 type Motor = Motor2912 & { rascunho_0101?: Estado }
 type Marca = { motor_2912?: Motor; tentativa_0101?: number }
 
-export function preparar0101(email: string | null | undefined, modo: Modo = RASCUNHO_0101) {
+function regravar(email: string | null | undefined, modo: Modo = REGRAVA_0101) {
+  return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
+}
+
+export function preparar0101(email: string | null | undefined, modo: Modo = RASCUNHO_0101, cena?: { lugar: string; pistas: string[] } | null) {
   if (modo === 'off' || (modo === 'internal' && !contaDaCasaExata(email))) return
   // A oficina Omni reserva um centavo por corte de até quinze segundos.
   const estado: Estado = { inicio: Date.now(), corteUsd: 0.01 }
+  if (cena?.pistas?.length === 3 && regravar(email)) {
+    const acoes = cena.pistas.map(p => p.replace(cena.lugar, '').trim().replace(/,$/, ''))
+    const roteiro = [cena.lugar, ...acoes].join('\n')
+    if (Array.from(roteiro).length <= 1200) estado.roteiro = roteiro
+  }
   return {
     entrada: <T extends { resolution: string }>(original: T) => {
       const { resolution: _resolucao, ...resto } = original
@@ -47,14 +59,26 @@ export function preparar0101(email: string | null | undefined, modo: Modo = RASC
 }
 
 function custo0101(e: Estado) {
-  return Math.round((0.41 + 0.62 + e.corteUsd) * 1e6) / 1e6
+  return Math.round((0.41 + 0.62 + e.corteUsd + (e.revisao?.extra ?? 0)) * 1e6) / 1e6
 }
 
-export async function conferirRascunho0101(_clipe: string, _roteiro: string): Promise<'segue'> {
-  return 'segue'
+export async function ampliar0101(args: Args, etapa: Estado, clipe: string, limite: number) {
+  const inicio = Date.now()
+  const corte = await enviar('https://fal.run/fal-ai/workflow-utilities/trim-video',
+    { video_url: clipe, start_time: 0, end_time: 14.95 }, Math.min(20000, limite - Date.now()))
+    .finally(() => { etapa.corteMs = Date.now() - inicio })
+  const video = corte?.video?.url ?? corte?.video_url
+  if (!daFal(video)) return
+  const perfil = await args.db.from('profiles').select('email').eq('id', args.userId).maybeSingle()
+  const aviso = endereco3112('fal', args.userId, args.generationId, perfil.data?.email)
+  if (!aviso) return
+  etapa.ampliando = Date.now()
+  const job = await enviar('https://queue.fal.run/' + AMPLIAR + '?fal_webhook=' + encodeURIComponent(aviso),
+    { video_url: video, resolution: '720p' }, Math.min(10000, limite - Date.now()))
+  if (typeof job?.request_id === 'string' && job.request_id.length <= 512) etapa.pedido = job.request_id
 }
 
-function daFal(url: unknown): url is string {
+export function daFal(url: unknown): url is string {
   if (typeof url !== 'string' || url.length > 4096) return false
   try {
     const u = new URL(url)
@@ -78,7 +102,7 @@ export function estado0101(claim: CinematicClaim) {
 
 export function previa0101(claim: CinematicClaim) {
   const e = estado0101(claim)
-  return e?.limpo && daFal(e.clipe) ? { rascunho_0101: e.clipe } : {}
+  return e?.limpo && daFal(e.clipe) ? { rascunho_0101: e.clipe, ...(e.revisao?.refazendo && !e.fim && { regrava_0101: true }) } : {}
 }
 
 // A autoridade anterior só pode ser consumida uma vez, inclusive entre aba, aviso e vigia.
@@ -90,27 +114,33 @@ export async function avancar0101(args: Args, clipe?: string): Promise<Kling4Tri
   const esperar = (c = claim): Kling4TrialAdvance => ({ kind: 'pending', claim: c })
   const gravar = (c: CinematicClaim, estado: Estado, url?: string) => {
     const proximo: Motor = { ...motor, rascunho_0101: estado, ...(url && { vencedor: 'omni' as const }) }
-    return transicaoMotor2912({ ...args, claim: c }, proximo, { url }).catch(() => null)
+    return transicaoMotor2912({ ...args, claim: c }, proximo, { url, ...(estado.revisao && { custoRascunho: custo0101(estado) }) }).catch(() => null)
   }
   async function finalizar(c: CinematicClaim, estado: Estado, ampliado?: string) {
     const fim = Date.now()
-    const final = daFal(ampliado) && fim < estado.pronto! + PRAZO_0101
-    const url = final ? ampliado : estado.clipe!
+    const final = daFal(ampliado) && (!!estado.revisao || fim < estado.pronto! + PRAZO_0101)
+    const url = final ? ampliado : estado.revisao?.escolhida === 'segunda' ? estado.revisao.segunda! : estado.clipe!
     const salvo = await gravar(c, { ...estado, fim, saiu_do_rascunho: !final }, url)
     if (!salvo?.ok) return esperar(c)
+    if (estado.revisao) await (await import('./regrava0101')).registrar(args, estado, fim, custo0101(estado)).catch(() => {})
     if (usaTeto2912(marca)) {
       // Até o banco aceitar a nova liquidação, conservar a cobertura do Omni.
       const acertar = (p_result: string) => args.db.rpc('settle_kling4_trial', {
         p_user_id: args.userId, p_job_id: args.generationId, p_result,
       })
       try {
-        const r = await acertar('omni_0101')
-        if (!r.error && r.data?.code === 'unavailable') await acertar('omni')
+        // O teto aceita valores discretos. A reserva inicial (2355) cobre inclusive as duas ampliações.
+        const r = await acertar(!estado.revisao ? 'omni_0101' : custo0101(estado) <= 1.229 ? 'omni' : 'kling4')
+        if (!estado.revisao && !r.error && r.data?.code === 'unavailable') await acertar('omni')
       } catch { /* a reserva permanece, a entrega não depende da medição */ }
       const { gravarSeloDoFilmeGratis2511 } = await import('@/lib/kling4TrialBudget')
       await gravarSeloDoFilmeGratis2511(args.db, { userId: args.userId, jobId: args.generationId, marker: salvo.claim.response?.kling4_trial })
     }
     return { kind: 'kling_done' as const, claim: salvo.claim, url }
+  }
+  if (e.roteiro && !motor.reenvio && !motor.kling && !marca.fallback_started && !marca.gemini_queda &&
+      claim.status === 'settled' && motor.primeiro === claim.falRequestIds[0] && (e.pronto || daFal(clipe))) {
+    return (await import('./regrava0101')).avancar(args, e, clipe, gravar, finalizar)
   }
   if (e.pronto && e.clipe) {
     const restante = e.pronto + PRAZO_0101 - Date.now()
@@ -138,22 +168,7 @@ export async function avancar0101(args: Args, clipe?: string): Promise<Kling4Tri
     etapa.limpo = true
     return limpo.claim
   }
-  const ampliar = async () => {
-    if (await conferirRascunho0101(clipe, String(claim.response?.voiceover_script ?? '')) !== 'segue') return
-    const inicio = Date.now()
-    const corte = await enviar('https://fal.run/fal-ai/workflow-utilities/trim-video',
-      { video_url: clipe, start_time: 0, end_time: 14.95 }, 20000)
-      .finally(() => { etapa.corteMs = Date.now() - inicio })
-    const video = corte?.video?.url ?? corte?.video_url
-    if (!daFal(video)) return
-    const perfil = await args.db.from('profiles').select('email').eq('id', args.userId).maybeSingle()
-    const aviso = endereco3112('fal', args.userId, args.generationId, perfil.data?.email)
-    if (!aviso) return
-    etapa.ampliando = Date.now()
-    const job = await enviar('https://queue.fal.run/' + AMPLIAR + '?fal_webhook=' + encodeURIComponent(aviso),
-      { video_url: video, resolution: '720p' }, Math.min(10000, pronto + PRAZO_0101 - Date.now()))
-    if (typeof job?.request_id === 'string' && job.request_id.length <= 512) etapa.pedido = job.request_id
-  }
+  const ampliar = () => ampliar0101(args, etapa, clipe, pronto + PRAZO_0101)
   const [atual] = await Promise.all([publicar().catch(() => dono.claim), ampliar().catch(() => undefined)])
   if (!etapa.pedido || Date.now() >= pronto + PRAZO_0101) return finalizar(atual, etapa)
   const salvo = await gravar(atual, etapa)
