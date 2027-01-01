@@ -20,7 +20,7 @@ import {
 // KINEO-MULTIFORMATO-2026-09-02 — enquadramento do master (9:16 · 16:9 · 1:1 · 4:5).
 import { normalizeAspect } from '@/lib/aspect'
 import { findBrandLogoUrl, withBrandLogo } from '@/lib/brandLogo' // KINEO-LOGO-DA-MARCA-2026-10-01
-import { doClaim0101, trilhaCalada0101 } from '@/lib/cinematic/filmeCalado0101'
+import { doClaim0101, garantirSom0101, trilhaCalada0101 } from '@/lib/cinematic/filmeCalado0101'
 import { clipeComSom0101, iniciarSom0101 } from '@/lib/cinematic/somDeCena0101'
 import { falaNiveladaLigada2612, nivelarFala2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
 import { guardarFalaNivelada2612 } from '@/lib/cinematic/volumeDaFalaGuardar2612' // KINEO-VOLUME-DA-FALA-2612
@@ -74,6 +74,8 @@ import { salvageScriptNarration, stripScriptMarkers } from '@/lib/scriptParser'
 import { fetchUserPlan } from '@/lib/plan'
 import { cinematicSceneSeconds, trimNarratedSupport, assertCinematicTimeline, CinematicTimelineError, signedSceneMetadata } from '@/lib/cinematic/timelineContract'
 import { rejectCinematicQuality, readVerifiedQualityRejection, type CinematicQualityReason } from '@/lib/cinematic/qualityRejection'
+import { catalogo3112, getBackgroundMusicUrl } from '@/lib/pixabayMusic'
+import { resolveMusicDirection } from '@/lib/musicDirection'
 import { selectMusicForScript } from '@/lib/musicScore'
 import { montagem2912 } from '@/lib/esperaDoFilme2912'
 import { CHECK_LIMIT_MS, enabled as firstLookEnabled, firstLook } from '@/lib/firstLook2912'
@@ -3184,6 +3186,8 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     let scaledScript: string
     if (avatarMode || hasUserVoice) {      scaledScript = voiceoverScript
       console.log(`[compose] ${avatarMode ? 'avatar mode' : 'user voiceover'} — narration audio already exists, skipping scaling`)
+    } else if (typeof semVoz0101 !== 'undefined' && semVoz0101) {
+      scaledScript = voiceoverScript
     } else if (explicitSpeed != null || claimVerbatim) {
       scaledScript = voiceoverScript
       console.log(
@@ -4177,6 +4181,22 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       if (Array.isArray(source.elements)) source = { ...source, elements: [...source.elements] }
       relatoSom0101 = await som0101(source)
     }
+    let musica0101 = !!musicUrl
+    if (typeof semVoz0101 !== 'undefined' && semVoz0101) {
+      const clima = audioDoClique.trilha.clima
+      const som = await garantirSom0101(source, () => getBackgroundMusicUrl(voiceoverScript,
+        clima ? catalogo3112[clima] : resolveMusicDirection({ script: voiceoverScript, rawScript: rawVoiceover, vertical, musicMood: body.music_mood }).mood))
+      if (!som) {
+        // Libera só a montagem. A próxima consulta reaproveita as tomadas e o débito do filme.
+        await releaseGenerationClaim()
+        await writeServerEvent({ name: 'filme_calado_0101', userId: authenticatedUserId, sessionId: generationId,
+          path: '/api/compose', metadata: { generation_id: generationId, motivo: 'sem_audio_refazer_montagem' } }).catch(() => false)
+        return NextResponse.json({ pending: true, retry_after_ms: 2500, reason: 'missing_film_audio' }, { status: 409 })
+      }
+      musica0101 = som.musica
+      if (som.source !== source) fonteDaPrevia0101.elements = som.source.elements
+      source = som.source
+    }
     let renderId: string
     try {
       composeProviderAttempted = true
@@ -4188,7 +4208,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       if (typeof calado0101 !== 'undefined' && calado0101) void writeServerEvent({ name: 'filme_calado_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, render_id: renderId,
           ...calado0101, som: relatoSom0101?.motivo ?? ((typeof semVoz0101 !== 'undefined' && semVoz0101) ? 'sem_som_autorizado' : 'narrado'),
-          musica: !!musicUrl } }).catch(() => false)
+          musica: musica0101 } }).catch(() => false)
       if (relatoSom0101) void writeServerEvent({ name: 'som_de_cena_0101', userId: authenticatedUserId,
         sessionId: generationId, path: '/api/compose', metadata: { generation_id: generationId, ...relatoSom0101 } }).catch(() => false)
       registrarTela2812()

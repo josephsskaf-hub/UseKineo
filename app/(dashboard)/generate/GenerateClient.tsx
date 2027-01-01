@@ -2092,6 +2092,7 @@ export default function GenerateClient({
   const naLingua = useNaLingua(), linguaDoPedido = useInterfaceLanguage() // os pedidos ao servidor seguem com a língua de sempre; os avisos usam a do menu
   const capacityLocale = useInterfaceLanguage('avisos') // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
   const calado0101 = useFilmeCalado0101(capacityLocale)
+  const previaCalada0101 = useRef<{ id: string; leitura: Awaited<ReturnType<typeof calado0101.revisar>> } | null>(null)
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
@@ -9108,6 +9109,9 @@ export default function GenerateClient({
     const source = origem3112(data?.reason, data?.sol)
     if (!source) return false
     // Só a escrita inicial pode continuar com a ideia. Uma parada vinda do filme já é definitiva.
+    if (source === 'writer' && segundos === 15 && typeof previaCalada0101 !== 'undefined' &&
+        previaCalada0101.current && previaCalada0101.current.id === generationAttemptRef.current &&
+        typeof previaCalada0101.current.leitura === 'object' && previaCalada0101.current.leitura?.narration === 'none') return false
     if (source === 'writer' && segundos && cabeFalado3112({
       script: text, seconds: segundos, engine: mode === 'fast' || mode === 'creator' ? 'fast' : aiEngine,
       language: linguaDaNarracao(language, text, true).language, vertical: analysis?.niche,
@@ -9596,6 +9600,24 @@ export default function GenerateClient({
     // Fora do `if (directives.length > 0)` de proposito: "IMPORTANT: ... NO
     // narration" nao pede duracao nenhuma e mesmo assim foi narrada.
     // Contrato C1 intacto: a analise continua sem debitar nada.
+    // Em texto literal a tela pode mudar a duração antes de chegar ao envio.
+    let tentativa0101: string | undefined
+    let semFala0101 = false
+    if (typeof podeLer0101 !== 'undefined' && podeLer0101 && alvoAnalise === 15 &&
+        !avatarImageUrl && !pedidoComoCliente3112().como_cliente) {
+      const texto = (overridePrompt ?? structuredScriptRef.current ?? prompt).trim()
+      const ideia = aprovada?.roteiro === texto ? aprovada.ideia : texto
+      if (peneira0101(ideia)) {
+        const revisao = editorRevisionRef.current
+        const atual = () => revisao === editorRevisionRef.current && initialUserId === currentUserIdRef.current
+        tentativa0101 = opts?.autoGeneration || (!['idle','done','failed','script_completion'].includes(phase) &&
+          generationAttemptRef.current) || newGenerationAttemptId()
+        const leitura = await calado0101.revisar(ideia, alvoAnalise, atual, tentativa0101)
+        if (!atual()) return
+        previaCalada0101.current = { id: tentativa0101, leitura }
+        semFala0101 = typeof leitura === 'object' && leitura?.narration === 'none'
+      }
+    }
     verbatimOrderHoldRef.current = false
     if (!textoRevisado3012 && leituraColada.looksPasted && scriptMode === 'verbatim') {
       verbatimOrderHoldRef.current = true
@@ -9615,7 +9637,7 @@ export default function GenerateClient({
 
     {
       const baseChecagem = expandBaseRef.current
-      if (!textoRevisado3012 && (scriptMode === 'verbatim' || opts?.scriptModeOverride === 'verbatim') && baseChecagem) {
+      if (!textoRevisado3012 && (scriptMode === 'verbatim' || opts?.scriptModeOverride === 'verbatim') && baseChecagem && !(typeof semFala0101 !== 'undefined' && semFala0101)) {
         // STUDIO-CONTADOR-VOZ-2026-09-28: a checagem da análise mede na MESMA régua do contador e do servidor — a voz
         // que vai narrar (persona por nicho no clássico, 2,3 no hollywood), não a da família. Antes, 3,1 aqui e 2,3 lá.
         // KINEO-PONTAS-15S-IDIOMA-2026-09-29: com `seconds`, o 15 s do Seedance mede na voz do portão, no ritmo da língua.
@@ -9788,7 +9810,7 @@ export default function GenerateClient({
     }
     if (!generationAttemptRef.current || phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion') { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a released claim cannot own the approved new script
       if (opts?.autoGeneration) generationAttemptRef.current = opts.autoGeneration
-      else generationAttemptRef.current = newGenerationAttemptId()
+      else generationAttemptRef.current = (typeof tentativa0101 !== 'undefined' && tentativa0101) || newGenerationAttemptId()
 
       const vindo2912 = velocidade2912.medida && opts?.fromTopic ? inicioStudio2912(rawSource, abriu2912) : null
       relogio2912.current = espera2912(generationAttemptRef.current, vindo2912 ?? abriu2912, vindo2912 !== null ? 'studio' : 'editor')
@@ -11338,11 +11360,13 @@ export default function GenerateClient({
     }
     const atual0101 = () => dispatchRevision === editorRevisionRef.current && generationInFlightRef.current &&
       initialUserId === currentUserIdRef.current
-    const consultar0101 = podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente && peneira0101(original)
     const novaTentativa0101 = !generationAttemptRef.current ||
       ((phase === 'failed' || phase === 'done') && !preserveGenerationAttemptRef.current)
+    const previa0101 = !novaTentativa0101 && duration === 15 && previaCalada0101.current?.id === generationAttemptRef.current
+      ? previaCalada0101.current : null
+    const consultar0101 = podeLer0101 && !avatarImageUrl && !pedidoComoCliente3112().como_cliente && (!!previa0101 || peneira0101(original))
     const filme0101 = consultar0101 ? (novaTentativa0101 ? newGenerationAttemptId() : generationAttemptRef.current) : null
-    const leitura0101 = filme0101 ? await calado0101.revisar(original, duration, atual0101, filme0101) : null
+    const leitura0101 = filme0101 ? (previa0101 ? previa0101.leitura : await calado0101.revisar(original, duration, atual0101, filme0101)) : null
     if (consultar0101 && !atual0101()) return
     const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
       ? reserveFilmSubmission(currentUserIdRef.current) : undefined

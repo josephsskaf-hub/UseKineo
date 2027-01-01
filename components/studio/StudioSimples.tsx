@@ -47,6 +47,7 @@ import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
+import { adiarMedida0101 } from '@/lib/cinematic/filmeCalado0101'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import { requestFilmProjection } from './requestFilmProjection'
@@ -985,7 +986,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
-      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
+      const limiteDoTexto = typeof adiarMedida0101 === 'function' && adiarMedida0101(actor, motor, duracao, idea)
+        ? null : medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
     }
     if (firstFilmFree) {

@@ -1,3 +1,5 @@
+import ts from 'typescript'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { bancoFalso, pedirFilme, ENV_FALSO, mp4De } from './test-support/rota-do-filme-2412.mjs'
@@ -38,6 +40,22 @@ for (const [ideia, sim] of [...pedidos, ...controles.map(s => [s, manter])]) {
   assert.equal(JSON.stringify(r), JSON.stringify(sim), ideia)
   assert.equal(!!p.decidir0101(r,15), sim !== manter)
 }
+const bancada=JSON.parse(readFileSync(new URL('./test-support/filme-calado-0101.json',import.meta.url),'utf8'))
+for(const [grupo,n] of Object.entries({conflito:6,inocente:12,pedido:6})) assert.equal(bancada.filter(x=>x.grupo===grupo).length,n)
+for(const {grupo,ideia,narration,captions} of bancada){
+  let chamadas=0
+  const resposta=await lerFilmeCalado0101(ideia,{apiKey:'mock',fetchImpl:async(_,init)=>{
+    chamadas++
+    const mensagens=JSON.parse(init.body).messages
+    assert.match(mensagens[0].content,/retain or add captions.*keep for BOTH/)
+    assert.equal(JSON.parse(mensagens.at(-1).content).idea,ideia)
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({narration,captions})}}]})
+  }})
+  assert.equal(chamadas,grupo==='inocente'?Number(p.peneira0101(ideia)):1,ideia)
+  assert.equal(!!p.decidir0101(resposta,15),grupo==='pedido',ideia)
+  assert.deepEqual(JSON.parse(JSON.stringify(resposta)),{narration,captions},ideia)
+}
+console.log('OK bancada simulada, seis conflitos, doze controles e seis pedidos')
 let tentativas = 0
 const quebrado = { apiKey:'mock', fetchImpl:async () => { tentativas++; throw Error('offline') } }
 assert.equal(await lerFilmeCalado0101(pedidos[0][0],quebrado),null)
@@ -60,13 +78,14 @@ const modo = valor => (f,texto) => {
 // A mesma conta reenvia o filme. O banco em memória reproduz a unicidade de events.id.
 const tabelas = { events: [] }
 let custo = 0
-function montarLeitor(chave, id='conta-comum') {
+function montarLeitor(chave, id='conta-comum', esperar) {
   const db = bancoFalso(tabelas, {}, { id, email:cliente })
   const local = createOfflineLoader({source:modo(chave),env:ENV_FALSO, mocks:{
     'next/server':{NextResponse:Response}, '@/lib/supabase/server':{createClient:()=>db},
     '@supabase/supabase-js':{createClient:()=>db},
   },globals:{AbortController, Response, setTimeout, clearTimeout, fetch:async (_,init)=>{
     custo++
+    if (esperar) await esperar()
     const req = JSON.parse(init.body)
     assert.equal(req.response_format.json_schema.name,'filme_calado')
     assert.equal(req.max_completion_tokens ?? req.max_tokens,64)
@@ -129,9 +148,27 @@ vencido.created_at=new Date(Date.now()-86_401_000).toISOString()
 assert.deepEqual(await (await ler('filme-0021')).json(),ambos)
 assert.equal(custo,22)
 assert.ok(!JSON.stringify(tabelas).includes('Sails at sunset'))
+let soltar
+const bloqueio = new Promise(resolve=>{soltar=resolve})
+const primeira=montarLeitor('public','abas',()=>bloqueio)(id)
+await new Promise(resolve=>setImmediate(resolve))
+assert.equal(custo,23)
+let terminou=false
+const segunda=montarLeitor('public','abas')(id).then(r=>{terminou=true;return r})
+await new Promise(resolve=>setTimeout(resolve,50))
+assert.equal(terminou,false)
+soltar()
+assert.deepEqual(await (await primeira).json(),ambos)
+assert.deepEqual(await (await segunda).json(),ambos)
+assert.equal(custo,23)
+const linha=tabelas.events.find(e=>e.user_id==='abas')
+linha.metadata={resumo:linha.metadata.resumo,fim:Date.now()-1}
+assert.equal(await (await montarLeitor('public','abas')(id)).json(),null)
+assert.equal(custo,23)
+console.log('OK duas abas esperam uma leitura e respeitam o vencimento')
 tabelas.__falhaAoGravar=()=>true
 assert.equal(await (await montarLeitor('public','sem-reserva')(id)).json(),null)
-assert.equal(custo,22)
+assert.equal(custo,23)
 console.log('OK public, uma leitura por filme, limite de 20 em 24 h, falha sem gasto')
 
 const clipe = 'https://fal.media/harbor.mp4', faixa = 'https://fal.media/harbor.wav'
@@ -142,7 +179,7 @@ const script = [
   ['The potter places the cup by the window','Now his little boat catches the light from the harbor outside.'],
 ].map(([p,v],i) => ['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+p+', a sunlit seaside workshop with white walls and shelves of glazed pottery] '+v).join('\n\n')
 const J = o => Response.json(o)
-async function filme(email,valor,source,queda=false,duration=15,servico=false) {
+async function filme(email,valor,source,queda=false,duration=15,servico=false,refazer=false) {
   const fontes = []
   const longo = [
     'Every morning the potter chooses a cup and turns it in his hands to see how the light falls on the clay.',
@@ -189,6 +226,14 @@ async function filme(email,valor,source,queda=false,duration=15,servico=false) {
   const body=JSON.stringify({generationId:g,clip_urls:sj.clips.map(c=>c.url),voiceover_script:r.json.voiceover_script,duration,quality:'cinematic_ai',aspect:'9:16',language:'en',title:'Cup',scene_captions:[''],captions:true})
   const go=()=>x.load('@/app/api/compose/route.ts').POST(new x.NextRequest(host+'compose',{method:'POST',headers:{'content-type':'application/json',
     ...(servico && {authorization:'Bearer '+ENV_FALSO.CRON_SECRET,'x-kineo-service-user':r.conta.id})},body}))
+  if(refazer){
+    const pendente=await go()
+    const dados=await pendente.json()
+    assert.equal(pendente.status,409,JSON.stringify(dados).slice(0,250))
+    assert.ok(dados.pending && dados.reason==='missing_film_audio')
+    assert.equal(fontes.length,0)
+    assert.equal(r.evento('filme_calado_0101').at(-1).motivo,'sem_audio_refazer_montagem')
+  }
   const res=await go()
   assert.equal(res.status,200,JSON.stringify(await res.json()).slice(0,250))
   if (r.json.filme_calado_0101?.captions==='none' && duration===15) {
@@ -218,14 +263,98 @@ const media = {durationSeconds:15}
 const state = {source:{elements:[]}, captionEvidence:{status:'mismatch'}}
 assert.equal(decideFree15Gate(state,media,null,[]).kind,'caption')
 assert.notEqual(decideFree15Gate({...state,noCaptions:true},media,null,[]).kind,'caption')
+const pixel={evidence_status:'complete',score:80,cap_limit:85,frames:[],caption_legible:false,caps:['legenda ilegível (teto 85)']}
+const sem={...state,noCaptions:true,captionsRepaired:true}
+assert.equal(decideFree15Gate(state,media,pixel,[]).kind,'caption')
+for(const cap of ['legenda ilegível (teto 85)','legenda na língua/escrita errada (teto 85)','legenda partida/órfã em 2 quadros (teto 88)']){
+  assert.equal(decideFree15Gate(sem,media,{...pixel,caps:[cap]},[]).kind,'pass')
+  assert.equal(decideFree15Gate(sem,media,{...pixel,caps:[cap,'1 quadro(s) quase preto(s) (teto 60)']},[]).reason,'other_pixel_cap')
+}
+assert.equal(decideFree15Gate(sem,media,null,[]).reason,'pixel_evidence_unverified')
+const semSom={duration:15,elements:[{type:'video',track:1},{type:'audio',track:8,volume:'0%',source:'inativa'}]}
+assert.equal(await p.garantirSom0101(semSom,async()=>null),null)
+assert.equal(await p.garantirSom0101(semSom,async()=>{throw Error('sem acervo')}),null)
+const apenasCena={duration:15,elements:[{type:'audio',track:16,source:'cena',volume:'50%'}]}
+assert.equal((await p.garantirSom0101(apenasCena,async()=>assert.fail())).source,apenasCena)
+console.log('OK portões com e sem legenda, quadro escuro e faixa ausente')
+// A tela consulta antes da subida automática de duração e reaproveita a resposta no envio.
+const abaInterna=createOfflineLoader({globals:{window:{sessionStorage:{getItem:k=>k==='kineo:interno:3112:atelier'?'1':null}}}})('lib/cinematic/filmeCalado0101.ts')
+assert.equal(abaInterna.adiarMedida0101('atelier','seedance',15,'No narration'),true)
+assert.equal(abaInterna.adiarMedida0101('atelier','seedance',30,'No narration'),false)
+assert.equal(abaInterna.adiarMedida0101('visitante','seedance',15,'No narration'),false)
+assert.equal(abaInterna.adiarMedida0101('atelier','seedance',15,'A red kite'),false)
+const clienteTela=readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8').replaceAll('\r','')
+const recorte=(a,b)=>{
+  const i=clienteTela.indexOf(a),j=clienteTela.indexOf(b,i)
+  assert.ok(i>=0 && j>i)
+  return clienteTela.slice(i,j)
+}
+const antesDaMedida=recorte('    let tentativa0101: string','    verbatimOrderHoldRef.current = false')
+const condicao=recorte('      const baseChecagem = expandBaseRef.current','        // STUDIO-CONTADOR-VOZ')
+const antesDoEnvio=recorte('    const atual0101 = () => dispatchRevision','    const filmSubmission = mode')
+const exercitar=async (leitura,podeLer0101=true)=>{
+  let consultas=0
+  const ctx={podeLer0101,alvoAnalise:15,avatarImageUrl:null,pedidoComoCliente3112:()=>({}),overridePrompt:'A sailboat, no narration',
+    aprovada:null,peneira0101:p.peneira0101,editorRevisionRef:{current:1},initialUserId:'u',currentUserIdRef:{current:'u'},
+    opts:{},phase:'idle',newGenerationAttemptId:()=>id,calado0101:{revisar:async()=>{consultas++; return leitura}},
+    previaCalada0101:{current:null},textoRevisado3012:false,scriptMode:'verbatim',expandBaseRef:{current:'script'},
+    generationAttemptRef:{current:null},duration:15,dispatchRevision:1,generationInFlightRef:{current:true},original:'A sailboat, no narration'}
+  const corpo=ts.transpileModule('async function verificar(){'+antesDaMedida+' let medir=false; '+condicao+
+    'medir=true } generationAttemptRef.current=tentativa0101 || "original";'+antesDoEnvio+
+    'return [medir,leitura0101] }',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+  const res=await Function(...Object.keys(ctx),corpo+';return verificar()')(...Object.values(ctx))
+  return [...res,consultas]
+}
+assert.deepEqual(await exercitar(voz),[false,voz,1])
+assert.deepEqual(await exercitar(legenda),[true,legenda,1])
+assert.deepEqual(await exercitar('desfeito'),[true,'desfeito',1])
+assert.deepEqual(await exercitar(voz,false),[true,null,0])
+console.log('OK tela antes da régua, uma leitura, desfazer e conta comum')
+const frases=[
+  'A young potter at the market shapes a little clay cup and paints a sailboat on the outside rim.',
+  'She wraps the cup in yellow paper and takes the last evening ferry across the bay to visit home.',
+  'Her grandfather opens the parcel and points to the real sailboat outside, now glowing under the last orange sunlight.'
+]
+const roteiroVisual=partes=>partes.map((v,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+['A potter painting a boat','The potter boarding a ferry','Her grandfather opening a gift'][i]+', summer by the bay] '+v).join('\n\n')
+assert.equal(frases.join(' ').split(/\s+/).length,57)
+for(const partes of [frases,['She paints.','She crosses.','He smiles.']]){
+  for(const escolha of [legenda,voz]){
+    const f=await pedirFilme({email:casa,script:roteiroVisual(partes),idea:'A family gift',
+      perfil:{plan:'creator',has_paid:true,video_credits:400,trial_status:null},
+      corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',
+        look_source:'create_film',filme_calado_0101:escolha}})
+    const diagnostico=JSON.stringify(f.json).slice(0,360)
+    if(escolha===legenda){
+      assert.equal(f.status,422,diagnostico)
+      assert.ok(partes===frases?/script_too_long/.test(f.json.reason):f.json.narrationTooShort,diagnostico)
+      assert.equal(f.credito.length,0)
+    }else{
+      assert.equal(f.status,200,diagnostico)
+      assert.equal(f.json.duration,15)
+      assert.equal(f.json.filme_calado_0101.narration,'none')
+      for(const frase of partes)assert.ok(f.json.voiceover_script.includes(frase),f.json.voiceover_script)
+      assert.ok(!f.mundo.registro.some(x=>x.tipo==='voz'))
+    }
+  }
+}
+console.log('OK 57 e seis palavras, sem cortes e sem TTS, com recusa só no narrado')
 const longo=await filme(casa,ambos,undefined,false,30,true)
 assert.equal(longo.marca.motivo,'duracao')
 assert.ok(semTexto(longo) && som(longo,4))
 console.log('OK 30 s, finalização pelo serviço e narração preservada')
-const reserva=await filme(casa,ambos,undefined,true)
+// A primeira montagem não encontra nem a trilha principal nem a reserva do acervo.
+function semMusica(f,s){
+  if(f==='lib/musicScore.ts') return 'export async function selectMusicForScript(){return null}'
+  if(f==='lib/pixabayMusic.ts') return 'let buscas=0;\n'+s.replace(/(export async function getBackgroundMusicUrl[^\n]+\{)/,
+    '$1 if (!mood || ++buscas === 1) return null;')
+  return s
+}
+const reserva=await filme(casa,ambos,semMusica,true,15,true,true)
+assert.match(som(reserva,8).source,/\/music\//)
+assert.equal(reserva.eventos.at(-1).musica,true)
 assert.ok(semTexto(reserva) && !som(reserva,4) && !som(reserva,16) && som(reserva,8))
 assert.equal(reserva.tts,0)
-console.log('OK reserva, só música')
+console.log('OK reserva, sem envio mudo, montagem refeita com música do acervo')
 const curto=await filme(casa,voz,undefined,false,15,true)
 assert.equal(curto.marca.narration,'none')
 assert.equal(curto.tts,0)

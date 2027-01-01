@@ -3,6 +3,7 @@
 import { isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
+import { adiarMedida0101 } from '@/lib/cinematic/filmeCalado0101'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import EpisodeReviewPanel from '@/components/studio/EpisodeReviewPanel'
@@ -1164,7 +1165,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     // KINEO-1-COERENCIA-2026-09-16 — a pílula sozinha não navega: o servidor recusaria (400) e, antes, o roteirista
     // inventaria a história. A dica já está sob a caixa; aqui só devolvemos o foco para a pessoa completar.
     if (bareStarter) { promptRef.current?.focus(); return }
-    const limiteDoTexto = medirRoteiro()
+    const limiteDoTexto = typeof adiarMedida0101 === 'function' && voiceMode !== 'characters' &&
+      adiarMedida0101(episodeActor, engine, duration, finalPrompt) ? null : medirRoteiro()
     if (limiteDoTexto) { setParte2SemGuarda(false); setRoteiroLongo(limiteDoTexto); return }
     try {
       sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine, prompt: finalPrompt, language }))

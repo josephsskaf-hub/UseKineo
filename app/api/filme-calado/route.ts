@@ -12,6 +12,7 @@ const LIMITE_24H = 20
 const hash = (texto: string) => createHash('sha256').update(texto).digest('hex')
 
 export async function POST(req: Request) {
+  const fim = Date.now() + 4_000
   const { data: { user } } = await createClient().auth.getUser()
   if (!user || !ligado0101(contaDaCasaExata(user.email))) return new NextResponse(null, { status: 404 })
   const { ideia, generationId } = await req.json().catch(() => null) ?? {}
@@ -28,12 +29,21 @@ export async function POST(req: Request) {
     const resumo = hash(ideia)
     // A chave única reserva a leitura antes de consultar o modelo, inclusive em abas diferentes.
     const { error } = await db.from('events').insert({ id, user_id: user.id, name: EVENTO,
-      path: '/api/filme-calado', session_id: generationId, metadata: { resumo } })
+      path: '/api/filme-calado', session_id: generationId, metadata: { resumo, fim } })
     if (error) {
       if (error.code !== '23505') return NextResponse.json(null)
-      const { data } = await db.from('events').select('metadata').eq('id', id)
-        .eq('user_id', user.id).eq('name', EVENTO).maybeSingle()
-      return NextResponse.json(data?.metadata?.resumo === resumo ? leituraValida0101(data.metadata.leitura) : null)
+      // A reserva precede o resultado. Só a presença de leitura (inclusive null) conclui a tentativa.
+      while (Date.now() < fim) {
+        const { data } = await db.from('events').select('metadata').eq('id', id)
+          .eq('user_id', user.id).eq('name', EVENTO).maybeSingle()
+        const meta = data?.metadata
+        if (meta?.resumo !== resumo) break
+        if ('leitura' in meta) return NextResponse.json(leituraValida0101(meta.leitura))
+        const restante = Math.min(fim, meta.fim ?? fim) - Date.now()
+        if (!(restante > 0)) break
+        await new Promise(resolve => setTimeout(resolve, Math.min(120, restante)))
+      }
+      return NextResponse.json(null)
     }
     const desde = new Date(Date.now() - 86_400_000).toISOString()
     const uso = await db.from('events').select('id', { count: 'exact', head: true })
@@ -42,7 +52,8 @@ export async function POST(req: Request) {
       await db.from('events').delete().eq('id', id)
       return new NextResponse(null, { status: uso.error || uso.count == null ? 503 : 429 })
     }
-    const leitura = await lerFilmeCalado0101(ideia).catch(() => null)
+    const restante = fim - Date.now()
+    const leitura = restante > 0 ? await lerFilmeCalado0101(ideia, { timeoutMs: restante }).catch(() => null) : null
     await db.from('events').update({ metadata: { resumo, leitura } }).eq('id', id)
     return NextResponse.json(leitura)
   } catch { return NextResponse.json(null) }

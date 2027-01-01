@@ -1,3 +1,4 @@
+import { internoNaAba3112 } from '../create/comoCliente3112'
 import { pedeVideoMudo } from '../growth/pedidoMudo'
 
 type Modo = 'off' | 'internal' | 'public'
@@ -16,6 +17,13 @@ export function peneira0101(ideia: string) {
   return pedeVideoMudo(ideia) || (negativa.test(s) && pista.test(s)) ||
     /visuals? only|(?:only|just) (?:the )?(?:images?|visuals?)|so (?:a )?image|apenas imagens|solo imagen|filme mudo|(?:ses|anlatim|altyazi|diyalog)s[iı]z|字幕なし|ナレーションなし|无字幕|无旁白|자막 없이/u.test(s) ||
     /(?:बिना|नहीं|मत).*(?:आवाज़?|कथावाचक|उपशीर्षक|सबटाइटल|संवाद|नरेशन|वॉइस)|(?:आवाज़?|कथावाचक|उपशीर्षक|सबटाइटल|संवाद|नरेशन|वॉइस).*(?:बिना|नहीं|मत)/u.test(ideia)
+}
+
+// Nos editores de entrada, adia a régua até a leitura da ideia em /studio/create.
+// O modo de teste da aba só é gravado pelo editor autenticado da casa.
+export function adiarMedida0101(ator: string | null | undefined, motor: string, segundos: number, texto: string) {
+  return motor === 'seedance' && segundos === 15 && !!ator &&
+    ligado0101(internoNaAba3112(ator, null)) && peneira0101(texto)
 }
 
 export function leituraValida0101(valor: unknown): Leitura0101 | null {
@@ -62,4 +70,21 @@ export function trilhaCalada0101(source: Record<string, unknown>) {
       const volume = parseFloat(e.volume)
       return { ...e, volume: (Number.isFinite(volume) ? volume / 2 : 6) + '%' }
     }) }
+}
+
+/** Confere a montagem efetiva depois de descartar som de cena com fala ou sem nível útil. */
+export async function garantirSom0101(source: Record<string, unknown>, reserva: () => Promise<string | null>) {
+  const faixas = source.elements
+  if (!Array.isArray(faixas)) return null
+  const toca = (track: number) => faixas.some(e => e?.type === 'audio' && e.track === track &&
+    typeof e.source === 'string' && e.source.trim() && parseFloat(e.volume ?? '100%') > 0 &&
+    Number(e.duration ?? source.duration) > 0)
+  const musica = toca(8)
+  if (musica || toca(16)) return { source, musica }
+  const url = await reserva().catch(() => null)
+  if (!url?.trim() || !(Number(source.duration) > 0)) return null
+  const elements = faixas.filter(e => e?.type !== 'audio' || (e.track !== 8 && e.track !== 16))
+  elements.push({ type: 'audio', track: 8, time: 0, duration: source.duration, source: url,
+    volume: '6%', loop: true, audio_fade_in: 0.2, audio_fade_out: 1.2 })
+  return { source: { ...source, elements }, musica: true }
 }
