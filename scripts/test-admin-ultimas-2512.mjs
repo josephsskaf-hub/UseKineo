@@ -1,5 +1,6 @@
 // ULTIMAS-CONTAS-2512 — o quadro "Últimas contas no site": quem apareceu em 24 horas, com e-mail, por onde passou, o que fez e quem está online.
 // Roda o código real contra linhas inventadas. Sem rede, sem chave, sem dado de cliente.
+import { comAbertura } from './test-support/visitas-0101.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -16,7 +17,7 @@ function provar(trocas = {}) {
   let n = 0
   const s = (user, name, path, min, extra = {}) => ({ id: 's' + ++n, user_id: user, session_id: 'x' + user, name, path, created_at: ha(min), ...extra })
   const perfil = (id, extra = {}) => ({ id, email: id + '@exemplo.test', created_at: ha(60 * 72), pais: 'US', origem: 'chatgpt.com', assinante: false, nossa: false, ...extra })
-  const lista = (sinais, extra = {}) => montarUltimas(AGORA, { sinais, avisos: [], perfis: [perfil('ana'), perfil('bia')], filmes: new Map([['ana', 2]]), ...extra }).contas
+  const lista = (sinais, extra = {}) => montarUltimas(AGORA, { sinais: comAbertura(sinais), avisos: [], perfis: [perfil('ana'), perfil('bia')], filmes: new Map([['ana', 2]]), ...extra }).contas
   const de = (l, id = 'ana') => l.find(c => c.id === id)
 
   let l = lista([s('ana', 'visit_page_seen', '/', 14, { doc: 'd1' }), s('ana', 'visit_page_seen', '/create/film', 12, { doc: 'd1' }), s('ana', 'mrr_generate_clicked', '/create/film', 11), s('ana', 'generate_page_view', '/studio/create', 10),
@@ -44,7 +45,7 @@ function provar(trocas = {}) {
   l = lista([s('ana', 'visit_page_seen', '/pricing', 9, { doc: 'd1' })], { avisos: [aviso('checkout_started', 8), aviso('checkout_cancelled', 7)] })
   igual(de(l).pagamento, { estado: 'voltou', em: AGORA - 7 * MIN, plano: 'Starter' }, 'abriu o pagamento e voltou')
   igual(lista([s('ana', 'visit_page_seen', '/', 1)], { filmes: null })[0].filmes, null, 'sem leitura de filmes, traço e nunca zero')
-  igual(montarUltimas(AGORA, { sinais: Array.from({ length: 60 }, (_, i) => s('c' + i, 'a', '/', 10 + i)), avisos: [], perfis: Array.from({ length: 60 }, (_, i) => perfil('c' + i)), filmes: null }).contas.length, 40, 'no máximo quarenta linhas')
+  igual(montarUltimas(AGORA, { sinais: comAbertura(Array.from({ length: 60 }, (_, i) => s('c' + i, 'a', '/', 10 + i))), avisos: [], perfis: Array.from({ length: 60 }, (_, i) => perfil('c' + i)), filmes: null }).contas.length, 40, 'no máximo quarenta linhas')
 
   const f = a => trocas[a] ?? ler(a)
   igual([/lerUltimas\(db: SupabaseClient[\s\S]{0,700}\.not\('user_id', 'is', null\)/.test(f(LEITURA)), f(LEITURA).includes("nossa: isInternalEmail(p.email) || /@usekineo\\.com$/i.test(p.email)"), f(LEITURA).includes('ultimas: db => lerUltimas(db)')], [true, true, true], 'a leitura traz só quem tem conta e marca as nossas')

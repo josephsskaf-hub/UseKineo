@@ -4,7 +4,7 @@ import { mediaDasNotas, mudou, variacao, META_NOTA, type Caminho, type Dia, type
 
 export type NomeDoSinal = 'visitas' | 'contas' | 'filme' | 'nota' | 'quis' | 'pagamento'
 export type Sinal = {
-  id: NomeDoSinal; nome: string; tipo: 'conta' | 'nota'; forte: boolean
+  id: NomeDoSinal; semToque?: number; nome: string; tipo: 'conta' | 'nota'; forte: boolean
   valor: number | null; antes: number | null; dif: number | null
   frase: string | null; ultimas24h: string | null; melhor: boolean; serie: (number | null)[]; dias: string[]
 }
@@ -47,7 +47,7 @@ export function montarSinais({ caminho, gerais, visitas24h, notas24h }: {
   const viram = taxa(agora), viravam = taxa(antes)
   const dosOutros = !forcas || forcas.naoQuis.pessoas < 20 ? '' : forcas.naoQuis.assinaram === 0 ? ', dos outros ninguém' : `, dos outros ${quantosAssinam(forcas.naoQuis)}`
   return [
-    sinal('visitas', 'Visitas', visitas, { frase: viram === null ? null : `${num(viram)}% criam conta${viravam === null ? '' : `, há 7 dias ${num(viravam)}%`}`, ultimas24h: ritmo(inteiro(visitas24h), agora ? visitas(agora) : null) }),
+    { semToque: agora ? g.get(agora)?.semToque : undefined, ...sinal('visitas', 'Pessoas de país que compra', visitas, { frase: viram === null ? null : `${num(viram)}% criam conta${viravam === null ? '' : `, há 7 dias ${num(viravam)}%`}`, ultimas24h: ritmo(inteiro(visitas24h), agora ? visitas(agora) : null) }) },
     sinal('contas', 'Contas novas', contas, { frase: quantosAssinam(forcas?.contas), ultimas24h: ritmo(inteiro(em24h?.contas), agora ? contas(agora) : null) }),
     sinal('filme', 'Filme no 1º dia', filme, { frase: noDia(agora) === null ? null : `${noDia(agora)}% das contas${noDia(antes) === null ? '' : `, há 7 dias ${noDia(antes)}%`}`, ultimas24h: ritmo(inteiro(em24h?.filme), agora ? filme(agora) : null) }),
     sinal('nota', 'Nota dos filmes', nota, { tipo: 'nota', frase: boas(agora) === null ? null : `${boas(agora)}% com ${META_NOTA} ou mais${boas(antes) === null ? '' : `, há 7 dias ${boas(antes)}%`}`,

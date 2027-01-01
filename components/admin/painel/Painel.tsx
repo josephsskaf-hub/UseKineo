@@ -57,7 +57,7 @@ function Atraso({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
   </p>
 }
 
-const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['ultimas', 'Últimas'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
+const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['ultimas', 'Últimas'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Pessoas de país que compra'], ['mudancas', 'Mudanças']] as const
 
 function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }) {
   const [aba, setAba] = useState('hoje')
@@ -230,8 +230,8 @@ export default function Painel({ children }: { children?: ReactNode }) {
   const antes = dias.dados?.antes
   const anterior = periodo === 30 ? { contas: antes?.mes, nota: null, filmes: null, pagamento: null } : antes?.graficos?.[periodo]
   const altura = estreito ? 180 : 210
-  const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, visitas: visitas.dados, temporadas: temporadas.dados?.paradas })
-  const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas, temporadas]
+  const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, temporadas: temporadas.dados?.paradas })
+  const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, temporadas]
   const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
   const d = dinheiro.dados, mes = dias.dados?.dias.reduce((t, x) => t + x.contas, 0)
   const sinais = montarSinais({ caminho: caminho.dados, gerais: semanas.dados?.gerais, visitas24h: visitas.dados?.ultimas24h, notas24h: dias.dados?.notas24h })
@@ -316,7 +316,7 @@ export default function Painel({ children }: { children?: ReactNode }) {
       </section>
 
       <div className="pn-geral"><Cartao id="antigas" titulo="Telas antigas que clientes viram" bloco={antigas} esqueleto={120}
-        nota={antigas.dados?.telas?.length ? 'Últimos 7 dias · Uma vez por cliente ou sessão sem login, com o último aparelho usado.' : undefined}>
+        nota={antigas.dados?.telas?.length ? 'Últimos 7 dias · Uma vez por cliente ou pessoa sem login, com o último aparelho usado.' : undefined}>
         {antigas.dados?.telas?.length ? <div className="pn-antigas">{antigas.dados.telas.map(t => <div key={t.codigo}>
           <strong>{t.nome}</strong><span><b>{t.pessoas}</b> {t.pessoas === 1 ? 'pessoa' : 'pessoas'}</span>
           <span><b>{t.pagam}</b> {t.pagam === 1 ? 'paga' : 'pagam'}</span><span><b>{t.pais}</b> de país que compra</span>
@@ -327,7 +327,7 @@ export default function Painel({ children }: { children?: ReactNode }) {
       </Cartao></div>
 
       <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
-        <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. O país da visita só é gravado desde 04/12.</p>
+        <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. A série de pessoas começa em 04/12.</p>
         {caminho.dados || semanas.dados ? <SemanaASemana caminho={caminho.dados?.semanas} gerais={semanas.dados?.gerais} /> : !semanas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={420} /></div>}
         <Atraso bloco={semanas} />
       </section>
@@ -355,8 +355,8 @@ export default function Painel({ children }: { children?: ReactNode }) {
       </div> : !dias.falhou && <div className="pn-g pn-g2" aria-busy="true">{[0, 1, 2, 3].map(i => <div className="pn-bl" key={i}><Esqueleto alto={270} /></div>)}</div>}
 
       <div className="pn-g pn-g2" id="visitas">
-        <Cartao titulo="De onde vem quem pode comprar" nota="Visitas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.origens} />}</Cartao>
-        <Cartao titulo="De que país" nota="Visitas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.paises} />}</Cartao>
+        <Cartao titulo="De onde vêm as pessoas" nota="Pessoas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.origens} />}</Cartao>
+        <Cartao titulo="De que país" nota="Pessoas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.paises} />}</Cartao>
       </div>
 
       <div className="pn-g pn-g3 pn-fim">

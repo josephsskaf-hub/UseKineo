@@ -350,6 +350,9 @@ function banco() {
   const visita = (s, codigo, h, uid = null, robo = false) => db.tabelas.events.push({
     id: db.tabelas.events.length, session_id: s, user_id: uid, created_at: iso(h), name: codigo ? 'legacy_block_seen' : 'visit_page_seen',
     metadata: { codigo, country: 'US', aparelho: 'app', is_bot: robo } })
+  for (const s of ['s1', 's2', 's5']) db.tabelas.events.push({ id: 'a' + s, session_id: s, user_id: null,
+    created_at: iso(8), name: 'landing_session_started', path: '/', metadata: { is_bot: false } })
+  visita('sem-pouso', 'falha', 1)
   visita('s1', 'falha', 6); visita('s1', 'falha', 5); visita('s2', 'falha', 4)
   visita('s3', 'falha', 2, null, true); visita('s4', 'falha', 168); visita(null, 'falha', 2); visita('', 'falha', 2)
   visita('s2', null, 7, '0'); visita('s2', null, 1, '0', true)

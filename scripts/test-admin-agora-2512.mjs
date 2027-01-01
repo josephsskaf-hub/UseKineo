@@ -1,5 +1,6 @@
 // KINEO-ADMIN-AGORA-2512 — o quadro "Agora no site": quem conta como presente, em que tela, fazendo o quê, e quem abriu o pagamento.
 // Roda o código real contra linhas inventadas. Sem rede, sem chave, sem dado de cliente.
+import { comAbertura } from './test-support/visitas-0101.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -17,7 +18,7 @@ function provar(fonte) {
   const s = (user, sessao, name, path, min, extra = {}) => ({ id: 's' + ++n, user_id: user, session_id: sessao, name, path, created_at: ha(min), ...extra })
   const a = (user, sessao, name, min, extra = {}) => ({ id: 'a' + ++n, user_id: user, session_id: sessao, name, created_at: ha(min), tier: 'basic', ua_class: 'browser', prefetch: 'false', ...extra })
   const perfil = (id, extra = {}) => ({ id, email: id + '@exemplo.test', created_at: ha(60 * 48), pais: 'US', assinante: false, ...extra })
-  const quadro = (sinais, extra = {}) => montarAgora(AGORA, { sinais, avisos: [], perfis: [perfil('ana'), perfil('bia')], filmes: new Map(), ...extra })
+  const quadro = (sinais, extra = {}) => montarAgora(AGORA, { sinais: comAbertura(sinais), avisos: [], perfis: [perfil('ana'), perfil('bia')], filmes: new Map(), ...extra })
   const pessoa = (q, id = 'ana') => q.pessoas.find(p => p.id === id)
 
   // ── presença ──
@@ -26,6 +27,7 @@ function provar(fonte) {
   igual(q.telas, [{ nome: 'Criar filme', n: 1 }], 'quem já saiu não conta em tela nenhuma')
   igual(quadro([s('ana', 'sa', 'visit_page_seen', '/', 31, { doc: 'd1' })]).pessoas, [], 'passou de meia hora, sai do quadro')
   igual(quadro([s('ana', 'sa', 'visit_page_seen', '/', -3, { doc: 'd1' })]).pessoas, [], 'sinal com hora do futuro não conta')
+  igual(pessoa(quadro([s('ana', 'sa', 'visit_page_seen', '/', 3), s('ana', 'sa', 'visit_page_seen', '/library', -3)])).tela, 'Início', 'sinal futuro não muda a tela')
 
   q = quadro([s('ana', 'sa', 'visit_page_seen', '/library', 4, { doc: 'd1' }), s('ana', 'sa', 'visit_tab_hidden', '/library', 1, { doc: 'd1' })])
   igual([q.contas, pessoa(q).oculta, pessoa(q).tela], [0, true, 'Biblioteca'], 'aba fechada ou escondida não é gente no site')
@@ -50,14 +52,14 @@ function provar(fonte) {
   igual(pessoa(quadro([s('ana', 'sa', 'next_episode_requested', '/studio/create', 1)])).fez, null, 'o que o site dispara sozinho não vira frase')
 
   // ── casa e perfil ──
-  q = quadro([s('casa', 'sc', 'visit_page_seen', '/create/film', 1, { doc: 'd9' }), s(null, 'sc', 'homepage_view', '/', 2), s(null, 'v1', 'homepage_view', '/', 2, { country: 'US' })])
+  q = quadro([s('casa', 'sc', 'visit_page_seen', '/create/film', 1, { doc: 'd9' }), s(null, 'sc', 'homepage_view', '/', 2), s(null, 'v1', 'landing_session_started', '/', 3), s(null, 'v1', 'homepage_view', '/', 2, { country: 'US' })])
   igual([q.contas, q.visitantes, q.pessoas.length], [0, 1, 0], 'conta da casa sai, com a navegação dela sem login')
-  q = quadro([s(null, 'sa', 'homepage_view', '/', 4), s('ana', 'sa', 'visit_page_seen', '/create/film', 1, { doc: 'd1' })])
+  q = quadro([s(null, 'volta', 'landing_session_started', '/', 3, { ip: 'r' }), s(null, 'volta', 'pricing_view', '/pricing', 2), s(null, 'sa', 'landing_session_started', '/', 5, { ip: 'r' }), s(null, 'sa', 'homepage_view', '/', 4), s('ana', 'sa', 'visit_page_seen', '/create/film', 1, { doc: 'd1' })])
   igual([q.contas, q.visitantes], [1, 0], 'quem entrou na conta não conta duas vezes')
   igual([pessoa(quadro([s('ana', 'sa', 'x', '/', 1)], { perfis: [perfil('ana', { created_at: ha(60) })] })).nova, pessoa(quadro([s('ana', 'sa', 'x', '/', 1)])).nova], [true, false], 'conta nova é a das últimas 24 horas')
 
   // ── visitante sem conta ──
-  q = quadro([s(null, 'v1', 'landing_session_started', '/signup', 1), s(null, 'v2', 'landing_session_started', '/signup', 1, { source: 'chatgpt.com' }), s(null, 'v3', 'homepage_view', '/', 9), s(null, null, 'homepage_view', '/', 1)])
+  q = quadro([s(null, 'v1', 'landing_session_started', '/signup', 1), s(null, 'v2', 'landing_session_started', '/signup', 1, { source: 'chatgpt.com' }), s(null, 'v2', 'visit_stay', '/signup', 1, { clicked: true }), s(null, 'v3', 'homepage_view', '/', 9), s(null, null, 'homepage_view', '/', 1)])
   igual([q.visitantes, q.telas], [1, [{ nome: 'Cadastro', n: 1 }]], 'robô que cai direto no cadastro, sessão antiga e linha sem sessão não contam')
 
   // ── pagamento ──
@@ -74,7 +76,7 @@ function provar(fonte) {
   igual([q.pagando, pessoa(q).pagamento.estado, pessoa(q).pagamento.em], [0, 'pagou', AGORA - MIN], 'pagou')
   igual(noCaixa([a('ana', 'sa', 'checkout_started', 4, { ua_class: 'bot' }), a('ana', 'sa', 'checkout_started', 4, { prefetch: 'true' })]).pagando, 0, 'robô e página carregada antes do clique não são pagamento')
   igual(noCaixa([a('casa', 'sc', 'checkout_started', 4), a(null, 'sc', 'checkout_started', 3)], [s('casa', 'sc', 'x', '/', 5)]).pagando, 0, 'teste da casa não é cliente no pagamento')
-  igual(noCaixa([a('casa', 'sc', 'checkout_started', 4)], [s(null, 'sc', 'pricing_view', '/pricing', 3)]).visitantes, 0, 'casa que só deixou o pagamento registrado também não vira visitante')
+  igual(noCaixa([a('casa', 'sc', 'checkout_started', 4)], [s(null, 'sc', 'landing_session_started', '/', 4), s(null, 'sc', 'pricing_view', '/pricing', 3)]).visitantes, 0, 'casa que só deixou o pagamento registrado também não vira visitante')
   q = noCaixa([a(null, 'v1', 'checkout_started', 3, { film_complete_id: 'f' })], [s(null, 'v1', 'pricing_view', '/pricing', 3, { country: 'DE' })])
   igual([q.pagando, q.semConta], [1, [{ estado: 'aberto', em: AGORA - 3 * MIN, plano: 'Filme completo', pais: 'Alemanha', origem: null, aparelho: null, tela: 'Planos' }]], 'quem paga sem conta aparece com o país')
   igual(noCaixa([a('ana', 'sa', 'checkout_started', 31)]).pagando, 0, 'pagamento aberto há mais de meia hora sai')
@@ -96,6 +98,7 @@ const provas = provar()
 {
   const linhas = {
     events: [
+      { id: '0', user_id: 'u1', session_id: 'x1', name: 'landing_session_started', path: '/', created_at: ha(3), metadata: { is_bot: 'false' } },
       { id: '1', user_id: 'u1', session_id: 'x1', name: 'visit_page_seen', path: '/create/film', created_at: ha(1), metadata: { is_bot: 'false', visit_document: 'd1', country: 'US' } },
       { id: '2', user_id: 'u1', session_id: 'x1', name: 'visit_page_seen', path: '/create/film', created_at: ha(1), metadata: { is_bot: 'true' } },
       { id: '3', user_id: 'u2', session_id: 'x2', name: 'visit_page_seen', path: '/', created_at: ha(1), metadata: { is_bot: 'false', visit_document: 'd2' } },
@@ -164,8 +167,8 @@ const DEFEITOS = [
   ['endereço escondido não é resolvido', "if (atual.path !== '/…') return nomeDaTela(atual.path)", 'return nomeDaTela(atual.path)'],
   ['tela da aba escondida', 'sinais.find(s => s.name !== ESCONDEU) ?? sinais[0]', 'sinais[0]'],
   ['casa sem login vira visitante', 'if (comConta.has(sessao) || deFora.has(sessao)', 'if (comConta.has(sessao)'],
-  ['mesma pessoa contada duas vezes', 'if (comConta.has(sessao) || ', 'if ('],
-  ['robô do cadastro conta', "seus.some(s => s.name === 'landing_session_started' && ", "seus.some(s => s.name === 'nunca' && "],
+  ['mesma pessoa contada duas vezes', 'contadas.add(rede(pouso))\n    soma(pessoa.tela)', 'soma(pessoa.tela)'],
+  ['abertura sem prova conta', 'const pouso = sessoes.get(sessao)', 'const pouso = sessoes.get(sessao) ?? seus[0]'],
   ['robô no pagamento', 'lista.find(ehPagamentoAberto)', "lista.find(a => a.name === 'checkout_started')"],
   ['voltou continua no pagamento', "p.estado === 'aberto').length", "p.estado !== 'pagou').length"],
   ['volta antiga apaga abertura nova', " && ms(a.created_at) >= ms(base.created_at))", ')'],

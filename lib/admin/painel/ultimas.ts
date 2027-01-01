@@ -2,6 +2,7 @@
 // QUEM-E-2612 — e em 26/12: "a pessoa é assinante, tem quantos créditos, o último vídeo que ela fez foi esse. Marcar os últimos passos da pessoa".
 // Quem apareceu no site nas últimas 24 horas, do mais recente ao mais antigo, com os passos da última visita. O quadro "Agora no site" só guarda meia hora e
 // esconde as nossas contas; aqui elas aparecem marcadas e não entram em número nenhum. Módulo puro: quem lê o banco é leitura.ts.
+import { visitasDeGente } from './visitaDeGente0101'
 import { DA_ABA, ESCONDEU, FORA, ONLINE_MS, aparelhoDe, fraseDe, nomeDaTela, pagamentoDe, type AvisoDePagamento, type FilmeAndando, type PagamentoAgora, type Sinal } from './agora'
 import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { ehPagamentoAberto, nomeDaOrigem, nomeDoPais } from './contas'
@@ -76,11 +77,12 @@ export function passosDaVisita(visita: Sinal[], avisos: AvisoDePagamento[], cria
 }
 
 export function montarUltimas(agora: number, dados: {
-  sinais: Sinal[]; avisos: AvisoDePagamento[]; perfis: PerfilDaUltima[]; filmes: Map<string, number> | null
+  sinais: Sinal[]; eventos?: Sinal[]; avisos: AvisoDePagamento[]; perfis: PerfilDaUltima[]; filmes: Map<string, number> | null
   ultimoFilme?: Map<string, UltimoFilme> | null; gravando?: Map<string, FilmeAndando> | null
 }, quantas = 40): Ultimas {
+  const { sessoes } = visitasDeGente(dados.sinais.filter(s => ms(s.created_at) >= agora - ULTIMAS_MS), agora, dados.eventos ?? dados.sinais)
   const daConta = new Map<string, Sinal[]>()
-  for (const s of dados.sinais) if (s.user_id && s.path && !FORA.test(s.path) && ms(s.created_at) <= agora) daConta.set(s.user_id, [...(daConta.get(s.user_id) ?? []), s])
+  for (const s of dados.sinais) if (s.user_id && s.session_id && sessoes.has(s.session_id) && s.path && !FORA.test(s.path) && ms(s.created_at) >= agora - ULTIMAS_MS && ms(s.created_at) <= agora) daConta.set(s.user_id, [...(daConta.get(s.user_id) ?? []), s])
   const contas = dados.perfis.flatMap((p): UltimaConta[] => {
     const seus = (daConta.get(p.id) ?? []).sort((a, b) => ms(b.created_at) - ms(a.created_at))
     if (!seus.length) return []

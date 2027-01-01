@@ -2,6 +2,7 @@
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
 import { ehTelaAntiga, type TelaAntiga } from '@/lib/telasAntigas2912'
 import { detalhesDasTelas } from './telasAntigas2912'
+import { ENTRADAS, rede, visitasDeGente } from './visitaDeGente0101'
 import { lerPorta } from './porta2912'
 import { paisQueCompra } from './paisQueCompra'
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
@@ -18,21 +19,21 @@ import { INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS, isInternalEmail } from '
 import { readAll } from '@/lib/supabase/readAll'
 import { contaDeTeste } from '@/lib/payments/apple/contaDeTeste'
 import { emLotes } from '../emLotes'
-import { firstHumanLandings, firstPaidSubscriptions, type Landing } from '../fluxoPaisComprador'
+import { firstPaidSubscriptions } from '../fluxoPaisComprador'
 import { janelasPorDia } from '../fluxoPaisLeitura'
 import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
   diasHa7Dias, funilHa7Dias,
-  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, nomeDaPessoa, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, nomeDaPessoa, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasPorOrigem, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
 import { dinheiroHa7Dias, planoRecorrente, type AvisoDeSaldo } from './dinheiro'
 import { MUDANCAS } from './mudancas'
 import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
 import { montarUltimas, ULTIMAS_MS, type PerfilDaUltima, type Ultimas, type UltimoFilme } from './ultimas'
-import { contarDia, type DiaDoPublico, type PousoDoDia, type Publico, type VisitaComConta } from './publico'
+import { contarDia, taxaDeCadastro, type PousoDoDia, type Publico } from './publico'
 import { montarPrimeiros, SINAIS_DO_PRIMEIRO, type PrimeiroPago, type SinalDoCliente } from './primeiroPago'
 import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { deSaida2512, SAIDA_DESFEITA_2512, SAIDA_MARCADA_2512, type AvisoDeSaida } from '@/lib/billing/saidaMarcada2512'
@@ -49,7 +50,7 @@ const contasCache = createLiveCache<Conta[]>(45_000)
 const pagosCache = createLiveCache<PaidAmountEvent[]>(45_000)
 // Semana completa quase não muda: o quadro fica 5 minutos na memória, e as visitas de cada semana, enquanto o servidor durar.
 const semanasCache = createLiveCache<SemanaGeral[]>(300_000)
-const visitasDaSemana = new Map<number, number>()
+const visitasDaSemana = new Map<number, Pick<Visitas, 'total' | 'semToque'>>()
 
 function lerCasa(db: SupabaseClient): Promise<Set<string>> {
   const filtro = [...INTERNAL_EXACT_EMAILS, ...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.' + p).join(',')
@@ -260,25 +261,41 @@ async function sessoesDaCasa(db: SupabaseClient, de: string, ate: string): Promi
   return new Set(partes.flatMap(p => (p.data ?? []).map(e => e.session_id)))
 }
 
+const POUSO = 'id,name,session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface,ip:metadata->>ip_hash'
+const PERMANENCIA = 'seconds:metadata->>seconds,clicked:metadata->>clicked,scrolled:metadata->>scrolled'
+
+// Inclui eventos do servidor, que não têm o carimbo is_bot do navegador.
+async function provas(db: SupabaseClient, pousos: PousoDoDia[], de: string, ate: string) {
+  const ids = [...new Set(pousos.flatMap(p => p.session_id?.trim() ? [p.session_id] : []))]
+  const partes = await emLotes(emCem(ids), 2, lote => readAll<Sinal>(() => db.from('events')
+    .select(`id,name,session_id,user_id,created_at,path,${PERMANENCIA}` as const)
+    .in('session_id', lote).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
+  return partes.flatMap(p => p.data ?? [])
+}
+
 async function visitasEntre(db: SupabaseClient, inicio: number, fim: number): Promise<Visitas> {
   const de = iso(inicio), ate = iso(fim)
-  const colunas = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface'
-  const [casa, partes] = await Promise.all([sessoesDaCasa(db, de, ate), emLotes(janelasPorDia(de, ate), 4, dia => readAll<Landing & Pouso>(() => {
-    const q = db.from('events').select(colunas).eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', dia.start)
+  const [casa, partes] = await Promise.all([sessoesDaCasa(db, de, ate), emLotes(janelasPorDia(de, ate), 4, dia => readAll<PousoDoDia & Pouso>(() => {
+    const q = db.from('events').select(POUSO).eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', dia.start)
     return dia.last ? q.lte('created_at', dia.end) : q.lt('created_at', dia.end)
   }, { route, table: 'events' }))])
-  return visitasDeQuemCompra([...firstHumanLandings(fim, partes.flatMap(p => p.data ?? []), casa).values()], fim)
+  // Aplicar o recorte antes de agrupar por rede, inclusive nas aberturas sem toque.
+  const pousos = partes.flatMap(p => p.data ?? []).filter(p => p.session_id && !casa.has(p.session_id) && paisQueCompra(p.country))
+  const eventos = await provas(db, pousos, de, ate)
+  const { pessoas, semToque, sessoes } = visitasDeGente(pousos, fim, eventos)
+  const recentes = [...sessoes.values()].filter(p => Date.parse(p.created_at) >= fim - DIA_MS)
+  return visitasPorOrigem(pessoas.values(), semToque, new Set(recentes.map(rede)).size)
 }
 
 export const lerVisitas = (db: SupabaseClient, agora = Date.now()): Promise<Visitas> => visitasEntre(db, inicioDaJanela(agora, 7), agora)
 
 /** Visitas de cada semana. Uma semana que não vem fica sem número e se tenta de novo na próxima leitura. */
-async function visitasPorSemana(db: SupabaseClient, agora: number): Promise<(number | null)[]> {
+async function visitasPorSemana(db: SupabaseClient, agora: number) {
   const semanas = limitesDasSemanas(agora)
   for (const de of visitasDaSemana.keys()) if (!semanas.some(s => s.de === de)) visitasDaSemana.delete(de)
   // Da mais nova para a mais antiga: se o tempo acabar, as que importam já vieram.
   await emLotes([...semanas].reverse().filter(s => visitaTemPais(s.de) && !visitasDaSemana.has(s.de)), 2, async ({ de, ate }) => {
-    try { visitasDaSemana.set(de, (await visitasEntre(db, de, ate - 1)).total) } catch { /* fica sem número */ }
+    try { const { total, semToque } = await visitasEntre(db, de, ate - 1); visitasDaSemana.set(de, { total, semToque }) } catch { /* fica sem número */ }
   })
   return semanas.map(s => visitasDaSemana.get(s.de) ?? null)
 }
@@ -298,7 +315,8 @@ export async function lerSemanas(db: SupabaseClient, agora = Date.now()): Promis
       readAll<Filme>(() => db.from('videos').select('id,user_id,created_at').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
       notasDosFilmes(db, inicio), cobrancas(db, inicio), visitasPorSemana(db, agora),
     ])
-    return semanasGerais(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, dinheiro, visitas)
+    return semanasGerais(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, dinheiro, visitas.map(v => v?.total ?? null))
+      .map((s, i) => ({ ...s, semToque: visitas[i]?.semToque }))
   })
   return { gerais }
 }
@@ -335,28 +353,33 @@ export async function lerAgora(db: SupabaseClient, agora = Date.now()): Promise<
   const de = iso(agora - RECENTE_MS), ate = iso(agora)
   const [sinais, avisos, filmes] = await Promise.all([
     readAll<Sinal>(() => db.from('events')
-      .select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,device:metadata->>device')
-      .eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+      .select(SINAL_DA_CONTA)
+      .not('session_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     readAll<AvisoDePagamento>(() => db.from('events')
       .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
       .in('name', ['checkout_started', 'checkout_cancelled', 'payment_success']).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     filmesAndando(db, agora),
   ])
-  const ids = [...new Set([...(sinais.data ?? []), ...(avisos.data ?? [])].flatMap(l => (l.user_id ? [l.user_id] : [])).concat([...(filmes?.keys() ?? [])]))]
+  const entradas = new Map((sinais.data ?? []).flatMap(s => s.session_id && s.user_id && ENTRADAS.includes(s.name) ? [[s.session_id, s.user_id] as const] : []))
+  const navegador = (sinais.data ?? []).filter(s => s.is_bot === 'false').map(s => {
+    const conta = s.session_id && entradas.get(s.session_id)
+    return !s.user_id && conta ? { ...s, user_id: conta } : s
+  })
+  const ids = [...new Set([...navegador, ...(avisos.data ?? [])].flatMap(l => (l.user_id ? [l.user_id] : [])).concat([...(filmes?.keys() ?? [])]))]
   const lidos = await emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; created_at: string; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
     .select('id,email,plan,created_at,signup_country,last_country').in('id', lote), { route, table: 'profiles' }))
   const perfis: PerfilAgora[] = lidos.flatMap(l => l.data ?? []).flatMap(p => (p.email && !isInternalEmail(p.email)
     ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, assinante: isPayingPlan(p.plan) }] : []))
-  return montarAgora(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
+  return montarAgora(agora, { sinais: navegador, eventos: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
 }
 
-const SINAL_DA_CONTA = 'id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,device:metadata->>device,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source'
+const SINAL_DA_CONTA = `id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,device:metadata->>device,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,ip:metadata->>ip_hash,is_bot:metadata->>is_bot,${PERMANENCIA}` as const
 /** Quem apareceu no site nas últimas 24 horas, com as nossas contas marcadas. Os e-mails ficam só na resposta. */
 export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promise<Ultimas> {
   const de = iso(agora - ULTIMAS_MS), ate = iso(agora)
   const [sinais, avisos] = await Promise.all([
     readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
-      .eq('metadata->>is_bot', 'false').not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+      .or(`metadata->>is_bot.eq.false,name.in.(${ENTRADAS.join(',')})`).not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     readAll<AvisoDePagamento>(() => db.from('events')
       .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
       .in('name', ['checkout_started', 'checkout_cancelled', 'payment_success']).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
@@ -365,20 +388,21 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
   // ANTES-DO-CADASTRO-2612 — o que a pessoa fez antes de ter conta foi na mesma aba: entra na história da conta que nasceu nela.
   const contaDaAba = new Map<string, string>()
   for (const s of sinais.data ?? []) if (s.user_id && s.session_id && !contaDaAba.has(s.session_id)) contaDaAba.set(s.session_id, s.user_id)
-  const semLogin = emLotes(emCem([...contaDaAba.keys()]), 2, lote => readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
-    .in('session_id', lote).is('user_id', null).eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
-    .then(partes => partes.flatMap(p => (p.data ?? []).map(s => ({ ...s, user_id: contaDaAba.get(s.session_id!) ?? null })))).catch(() => [] as Sinal[])
-  const [lidos, lista, gravando] = await Promise.all([
+  const daSessao = emLotes(emCem([...contaDaAba.keys()]), 2, lote => readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
+    .in('session_id', lote).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
+    .then(partes => partes.flatMap(p => p.data ?? []))
+  const [lidos, lista, gravando, eventos] = await Promise.all([
     emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; has_paid: boolean | null; video_credits: number | null; created_at: string; signup_country: string | null; last_country: string | null; signup_utm_source: string | null; utm_source: string | null; signup_referrer: string | null }>(() => db.from('profiles')
       .select('id,email,plan,has_paid,video_credits,created_at,signup_country,last_country,signup_utm_source,utm_source,signup_referrer').in('id', lote), { route, table: 'profiles' })),
-    filmesProntos(db, ids).catch(() => null), filmesAndando(db, agora),
+    filmesProntos(db, ids).catch(() => null), filmesAndando(db, agora), daSessao,
   ])
   const filmes = lista && lista.reduce((n, f) => (f.user_id ? n.set(f.user_id, (n.get(f.user_id) ?? 0) + 1) : n), new Map<string, number>())
   const ultimoFilme = lista && await ultimosFilmes(db, lista).catch(() => null)
   const perfis = lidos.flatMap(l => l.data ?? []).flatMap((p): PerfilDaUltima[] => (p.email
     ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: p.signup_utm_source || p.utm_source || p.signup_referrer ? acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }) : null, assinante: isPayingPlan(p.plan), plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null, jaPagou: p.has_paid === true, creditos: p.video_credits, nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
+  const semLogin = eventos.filter(s => !s.user_id && s.is_bot === 'false').map(s => ({ ...s, user_id: contaDaAba.get(s.session_id!) ?? null }))
   return montarUltimas(agora, {
-    sinais: [...(sinais.data ?? []), ...await semLogin], avisos: (avisos.data ?? []).map(a => (a.user_id || !a.session_id ? a : { ...a, user_id: contaDaAba.get(a.session_id) ?? null })),
+    eventos, sinais: [...(sinais.data ?? []).filter(s => s.is_bot === 'false'), ...semLogin], avisos: (avisos.data ?? []).map(a => (a.user_id || !a.session_id ? a : { ...a, user_id: contaDaAba.get(a.session_id) ?? null })),
     perfis, filmes, ultimoFilme, gravando,
   })
 }
@@ -405,7 +429,7 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
 }
 
 // Dia que já acabou não muda: fica na memória do servidor. Só o de hoje se lê de novo.
-const diasDoPublico = new Map<string, DiaDoPublico>()
+const diasDoPublico = new Map<string, ReturnType<typeof contarDia>>()
 /** QUEM-E-2612 — pessoas com cadastro e sem cadastro, por dia, nos últimos 14 dias. */
 export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos = 14): Promise<Publico> {
   const [casa, contas] = await Promise.all([lerCasa(db), lerContas(db, agora)]), hoje = diaDe(agora)
@@ -415,17 +439,16 @@ export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos
     const dia = diaDe(comeco), pronto = diasDoPublico.get(dia)
     if (pronto) return pronto
     const de = iso(comeco), ate = iso(Math.min(agora, comeco + DIA_MS - 1))
-    const [pousos, comConta] = await Promise.all([
-      readAll<PousoDoDia>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,ip:metadata->>ip_hash')
-        .eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
-      readAll<VisitaComConta>(() => db.from('events').select('user_id,session_id,ip:metadata->>ip_hash')
-        .eq('name', 'visit_page_seen').eq('metadata->>is_bot', 'false').not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
-    ])
-    const lido = contarDia(dia, Date.parse(ate), { pousos: pousos.data ?? [], comConta: comConta.data ?? [], casa, novas: contas.filter(c => diaDe(c.created_at) === dia).map(c => c.id) })
+    const { data } = await readAll<PousoDoDia>(() => db.from('events').select(POUSO)
+      .eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' })
+    const pousos = data ?? [], eventos = await provas(db, pousos, de, ate)
+    const lido = contarDia(dia, Date.parse(ate), { pousos, eventos, casa, novas: contas.filter(c => diaDe(c.created_at) === dia).map(c => c.id) })
     if (dia !== hoje) diasDoPublico.set(dia, lido)
     return lido
   })
-  return { dias: lidos.reverse() }
+  const anteriores = lidos.slice(1, 8)
+  const taxaAnterior = taxaDeCadastro(anteriores.map(d => d.resumo), new Set(anteriores.flatMap(d => d.chaves)).size)
+  return { dias: lidos.reverse().map(d => d.resumo), taxaAnterior }
 }
 
 type Vista = { user_id: string | null; session_id: string | null; codigo: string; created_at: string; aparelho: string; country: string | null }
@@ -438,15 +461,22 @@ export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
     const visitas = ((await readAll<Vista>(() => avisos().is('user_id', null).not('session_id', 'is', null), { route, table: 'events' })).data ?? []).filter(v => v.session_id?.trim() && ehTelaAntiga(v.codigo))
     const sessoes = [...new Set(visitas.map(v => v.session_id!))]
     // O alarme toca só uma vez. Um evento autenticado posterior na mesma aba identifica a visita.
-    type Entrada = { session_id: string; user_id: string; created_at: string }
-    const lotes = await emLotes(emCem(sessoes), 2, lote => readAll<Entrada>(() => db.from('events').select('id,session_id,user_id,created_at')
-      .in('session_id', lote).not('user_id', 'is', null).eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
-    const entradas = new Map<string, Entrada[]>()
-    for (const e of lotes.flatMap(l => l.data ?? []).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+    const lotes = await emLotes(emCem(sessoes), 2, lote => readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
+      .in('session_id', lote).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
+    const linhas = lotes.flatMap(l => l.data ?? []).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    const gente = visitasDeGente(linhas, agora)
+    const entradas = new Map<string, Sinal[]>()
+    for (const e of linhas) {
+      if (!e.session_id || !e.user_id || (String(e.is_bot) !== 'false' && !ENTRADAS.includes(e.name))) continue
       if (!entradas.has(e.session_id)) entradas.set(e.session_id, [])
       entradas.get(e.session_id)!.push(e)
     }
-    return visitas.map(v => ({ ...v, user_id: entradas.get(v.session_id!)?.find(e => Date.parse(e.created_at) >= Date.parse(v.created_at))?.user_id ?? null }))
+    return visitas.flatMap(v => {
+      const p = gente.sessoes.get(v.session_id!)
+      if (!p) return []
+      const user_id = entradas.get(v.session_id!)?.find(e => Date.parse(e.created_at) >= Date.parse(v.created_at))?.user_id ?? null
+      return [{ ...v, user_id, session_id: rede(p) }]
+    })
   }
   const [{ data }, visitas] = await Promise.all([readAll<Vista>(() => avisos().not('user_id', 'is', null), { route, table: 'events' }), semLogin().catch(() => null)])
   const visitasDisponiveis = visitas !== null
