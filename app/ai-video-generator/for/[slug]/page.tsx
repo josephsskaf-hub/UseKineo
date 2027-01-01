@@ -269,6 +269,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </ul>
           <p>Use one action per sentence so the images can follow the narration.</p>
           <p><Link href="/ai-video-generator/for/story-videos">Try a short story</Link> · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>
+          <p>Writing a movie trailer? <Link href="/ai-short-film-generator">AI short film generator</Link></p>
         </section>
 
         <div className="cena-bloco cena-vitrine"><PaginaClaraVitrine hideEngineBadges align="left" /></div>
@@ -355,6 +356,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           </p>
           {story && <>
             <StoryCharacterBuilder campaign={campaign} answer={STORY_CONTINUITY} />
+            <p>Turn your story into a vertical film with the <Link href="/ai-short-film-generator">AI short film generator</Link>.</p>
             <small>Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time>{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}</small>
             <CitationFilmFacts0312 />
             <PaginaClaraCards />

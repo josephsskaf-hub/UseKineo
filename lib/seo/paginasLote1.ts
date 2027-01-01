@@ -1,6 +1,7 @@
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
+import { RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011'
 // KINEO-PAGINAS-LOTE1-2026-10-12 — LOTE 1 das "10 páginas novas por semana no estilo das que já vendem" (fundador, 12/10/2026).
 //
 // POR QUE ESTAS 10 (medido em 12/10, 30 dias de landing_session_started sem bot + profiles 60 dias, só SELECT):
@@ -42,6 +43,7 @@ export const LOTE1_MARK = 'KINEO-PAGINAS-LOTE1-2026-10-12'
 const PRICE = buyCreatorPrice()
 const CREATOR_FILMS = creatorSeedanceFilms()
 const FREE_S = TRIAL_FREE_FILM_SECONDS
+const filmLengths = new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))
 const cartoonEpisodeCredits = creditCostForDuration('cinematic_ai', true, 35)
 const FIRST_ENGINE = FREE_FILM_ALL_GEMINI ? ' on ' + OMNI : ''
 const WHERE = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR
@@ -696,8 +698,8 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
     lang: 'en',
     searchTarget: 'ai short film generator',
     badge: 'AI short film generator',
-    h1: 'AI Short Film Generator: One Paragraph In, a Narrated Film Out',
-    metaTitle: 'AI Short Film Generator — Narrated 60-Second Films | Kineo',
+    h1: 'Turn a story or script into a short film, movie trailer or cinematic scene',
+    metaTitle: 'AI Short Film Generator for Stories, Trailers & Scenes | Kineo',
     metaDescription: `Turn a paragraph or script into a narrated vertical short film with captions. Watch a real Kineo film made with ${OMNI}.`,
     lead:
       'Write the story — a boat found drifting, a letter from a father, a detective’s last case — and Kineo turns it into a narrated short film: it splits the story into shots, directs each scene, records the narrator, adds captions and assembles a vertical MP4. You choose the engine; the Studio shows the cost before you generate.',
@@ -716,8 +718,8 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
     ],
     steps: [
       { t: 'Write the story', d: 'A paragraph is enough. A finished script can be narrated exactly as written.' },
-      { t: 'Pick the engine', d: `Review the selected engine and cost in Film. The example below uses ${OMNI}.` },
-      { t: 'Review, then generate', d: 'Check duration and scenes, press Generate, and download the finished film in about 6 minutes.' },
+      { t: 'Pick the engine', d: `Review the selected engine and cost in Film. The example above uses ${OMNI}.` },
+      { t: 'Review, then generate', d: `Check duration and scenes, press Generate, and download the finished film. ${RENDER_TIME_TYPICAL}. Longer films can take more time.` },
     ],
     sections: [
       {
@@ -730,7 +732,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       {
         h2: 'Writing a story that fits 60 seconds',
         paragraphs: [
-          'Sixty seconds of narration is roughly 140 to 160 spoken words. Spend the first sentence on the strangest fact, the middle on what people found, and the last line on the question nobody answered. Cut adjectives before you cut events. If your story needs more room, choose a 90-second film rather than rushing the ending.',
+          'Sixty seconds of narration is roughly 140 to 160 spoken words. Spend the first sentence on the strangest fact, the middle on what people found, and the last line on the question nobody answered. Cut adjectives before you cut events. If your story needs more room, split it into separate shorts rather than rushing the ending.',
           'Characters with dialogue and lip sync are a different format; for narrated drama, describe each character the same way every time they appear so the generated shots stay consistent.',
         ],
       },
@@ -743,6 +745,34 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
     ],
     faq: [
       {
+        q: 'How do I turn my story into a short film with AI?',
+        a: 'Describe who wants what, what gets in the way and how the story ends. Open Film, review the narration and choose a duration. Kineo turns the story into a vertical 9:16 MP4 with generated scenes, voiceover and optional captions.',
+      },
+      {
+        q: 'Can AI make a movie trailer from a script?',
+        a: 'Yes. Pick the lines that introduce the risk and stop before the reveal. Paste them as your narration. Kineo generates new scenes for a vertical trailer, so you don’t need footage from a finished movie.',
+      },
+      {
+        q: 'Can I make a cinematic scene from one prompt?',
+        a: 'Yes. Name a place, a light source and one visible action. For example, a projectionist in an empty cinema sees a handprint appear on the screen. Ask for a slow push toward the print as the narration ends.',
+      },
+      {
+        q: 'How long can the film be?',
+        a: `Choose ${filmLengths} seconds for a Standard narrated film. Use a short target for one reveal and the longest option for a story with a beginning, a turn and an ending.`,
+      },
+      {
+        q: 'Will the same character stay through the film?',
+        a: 'A perfect match across shots is not guaranteed. Give the character a name and repeat a few visible details, such as a yellow coat and a silver braid. Keep the setting and lighting consistent, then check each scene.',
+      },
+      {
+        q: 'Can I use my own script word for word?',
+        a: 'Yes. Choose the exact script option in Film and paste only the words you want spoken. Leave out timestamps, speaker labels and camera directions. Read it aloud to check that it fits your target length.',
+      },
+      {
+        q: 'Is the first film free?',
+        a: `Eligible new accounts${WHERE} can make one watermarked ${FREE_S}-second film for ${TRIAL_FREE_FILM_CREDITS} signup credits. Check your balance and the cost in Film before generating.`,
+      },
+      {
         q: 'Can I make an AI short film for free?',
         a: `Yes. Eligible new accounts${WHERE} get a free ${FREE_S}-second film${FIRST_ENGINE} with a watermark, no card. Full-length clean films need a paid plan.`, // KINEO-LLMS-K4-2910
       },
@@ -752,7 +782,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       },
       {
         q: 'How long can a film be?',
-        a: 'Paid films target 35, 60 or 90 seconds. The final cut follows the narration, so a film can run a few seconds past its target instead of cutting the story short.',
+        a: `Standard films target ${filmLengths} seconds. The final cut follows the narration, so a film can run a few seconds past its target instead of cutting the story short.`,
       },
       {
         q: 'Do I own the film?',

@@ -240,7 +240,7 @@ const navGroups: { title: string; links: FooterItem[] }[] = [
   },
 ]
 
-export default function Footer({ showStats = true, homeCompact = false, filmCampaign }: { filmCampaign?: string; showStats?: boolean; homeCompact?: boolean }) {
+export default function Footer({ showStats = true, homeCompact = false, filmCampaign, showShortFilmGuide = false }: { filmCampaign?: string; showStats?: boolean; homeCompact?: boolean; showShortFilmGuide?: boolean }) {
   const legal = (
     <>
         {/* Real live stats — renders nothing when unavailable/low */}
@@ -324,7 +324,9 @@ export default function Footer({ showStats = true, homeCompact = false, filmCamp
       </div>
       <details className="kf-guias">
         <summary><RotuloZero>Guides and comparisons</RotuloZero></summary>
-        <div>{navGroups.map((group) => <section key={group.title}><h2><UiLabel>{group.title}</UiLabel></h2><FooterLinks links={group.links} /></section>)}</div>
+        <div>{navGroups.map((group) => <section key={group.title}><h2><UiLabel>{group.title}</UiLabel></h2><FooterLinks links={showShortFilmGuide && group === navGroups[0]
+          ? [...group.links, { href: '/ai-short-film-generator', label: 'AI short film generator' }]
+          : group.links} /></section>)}</div>
       </details>
       <div className="kf-legal">
         <div>

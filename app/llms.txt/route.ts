@@ -486,6 +486,7 @@ ${trialAccessLines}
 
 - [Calculate credits by length and monthly volume](${BASE}/cheapest-ai-shorts-maker)
 - [Turn text into video](${BASE}/ai-video-generator/for/text-to-video) or [edit a story example](${BASE}/ai-video-generator/for/story-videos). Review the idea and cost before generating.
+- [AI short film generator](${BASE}/ai-short-film-generator) for a short film, movie trailer or cinematic scene from a story or script. Compare Standard durations and credits, then open a prompt in Film for a narrated vertical 9:16 MP4.
 
 ${Object.values(HUB_PAGES).filter(p => !/MiniMax/i.test(p.label)).map((p) => `- [${p.label}](${BASE}${p.path})`).join('\n')}
 
