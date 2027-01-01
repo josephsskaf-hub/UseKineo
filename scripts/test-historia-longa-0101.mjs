@@ -71,6 +71,34 @@ const transcricao=['**Title:** Two on the pier','Style: ink','Character: Ivo','L
 assert.equal(entra(transcricao),false)
 assert.equal(entra('Ivo: '+boa.l1+' Nora: '+boa.l2+' Ivo: '+boa.l3),false)
 const fonte=readFileSync(mod,'utf8')
+const conversa=(a,b)=>[
+  a+': I found a bent key at the bottom of the old well when I went there this morning.',
+  b+': Do you remember the wooden door in the garden that has been locked for years?',
+].join('\n')
+const numeradas=['Speaker','Voz','Sprecher','Person','Host','Guest','Interviewer','Voice'].map(nome=>conversa(nome+' 1',nome+' 2'))
+const comHora=[conversa('[00:00] Ana','[00:12] Ben'),conversa('00:12 Ana','00:17 Ben'),
+  conversa('(0:05) Speaker 2','(0:10) Speaker 1'),conversa('[00:00] Ana','00:12 Guest')]
+const entrevistas=[...numeradas,...comHora,conversa('Host','Guest'),conversa('Interviewer','Person A')]
+for(const t of entrevistas){
+  assert.ok([...t].length>160)
+  assert.equal(entra(t),false,t)
+}
+const semNumeros=carregar(fonte.replace("if (falanteNumerado.test(t))","if (false)"))
+const semHora=carregar(fonte.replace(".replace(horarioInicial, '')",""))
+for(const [api,exemplos] of [[semNumeros,numeradas],[semHora,comHora]]){
+  for(const t of exemplos) assert.equal(api.entraHistoria3112(ligado,t,15,true,colado(t)),true,t)
+}
+const acoes=['A potter lifts the cup out of the kiln and sees a tiny crack near the handle.',
+  'She fills the crack with a line of gold and sets the cup in the window.',
+  'A visitor walks past the other cups and buys the one with the golden seam.']
+const sequencia=marcas=>acoes.map((a,i)=>marcas[i]+a).join('\n')
+const narradas=[sequencia(['0-5s: ','5-10s: ','10-15s: ']),sequencia(['Scene 1: ','Scene 2: ','Scene 3: ']),
+  sequencia(['[00:00] ','00:05 ','(0:10) ']),sequencia(['[00:00] Scene 1: ','00:05 Scene 2: ','(0:10) Scene 3: ']),
+  ...['Speaker 1','[00:00] Ana','00:12 Ana','(0:05) Speaker 2'].map(nome=>[acoes[0],nome+': How beautiful!',acoes[2]].join('\n')),
+  [acoes[0],'Speaker 1: A crack?','[00:12] Ana: A seam.',acoes[2]].join('\n')]
+for(const t of narradas) assert.ok(entra(t),t)
+assert.equal(entra([acoes[0],'Speaker 1: A crack?','[00:12] Ana: A seam.'].join('\n')+' The visitor looks closely at the line and decides to buy the cup.'),false)
+console.log('PASS falantes, horários, maioria, ações cronometradas e duas contraprovas')
 const semMaioria=carregar(fonte.replace('falas * 2 > total','falas * 2 >= total'))
 assert.equal(semMaioria.entraHistoria3112(ligado,empate,15,true,colado(empate)),false)
 const semMinimo=carregar(fonte.replace('falas + turnosExtras >= 2','falas + turnosExtras >= 1'))
@@ -257,13 +285,13 @@ assert.match(leitura.system,/HUMAN child.*student at school.*school pupil.*never
 for(const p of [leitura,bancada]) assert.ok(p.system.includes('song lyrics or a poem'))
 const agora=sala(), antes=sala((f,t)=>base.get(f)??t)
 const bytes=x=>JSON.stringify([x.res,x.atuais,x.luna,x.eventos,x.saidas])
-for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia)]){
+for(const topic of [...recuperadas,...casos.slice(12).map(x=>x.ideia),...narradas]){
   const x=await agora({topic})
   const leitor=x.luna.find(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112')
   assert.equal(leitor?.[0].messages[1].content,'<idea>'+topic+'</idea>')
 }
-console.log('PASS POST entrega os 15 textos inteiros ao leitor')
-for(const topic of [...formas,bancada.itens[22].ideia,bancada.itens[23].ideia]){
+console.log('PASS POST entrega as três regressões, as doze histórias e as narrações inteiras ao leitor')
+for(const topic of [...formas,...entrevistas,bancada.itens[22].ideia,bancada.itens[23].ideia]){
   const x=await agora({topic})
   assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112').length,0,topic)
 }

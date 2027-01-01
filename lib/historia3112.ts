@@ -121,11 +121,15 @@ const noticia = /\b(?:news|headlines?|breaking news|current events|not[ií]cias?
 const cabecalhoCena = /^(?:scene|cena|escena|szene|scène|scena|сцена|shot|plano|action|a[çc][ãa]o|acci[oó]n|handlung)(?:\s*#?\d+)?\s*(?:[:：.)–—-]|$)\s*/iu
 const cabecalhoTecnico = /^(?:title|t[ií]tulo|titel|titre|stil|figur(?:en)?|charaktere?|ort|schauplatz|kamera|musik|lugar|local|ubicaci[oó]n|personajes?|personnages?|lieu|di[áa]logo)$/iu
 const falaComNome = /^\p{L}[\p{L}\p{M}'’ .-]{0,39}[:：]\s*\S/u
+const horarioInicial = /^(?:\[|\()?(?:\d{1,2}:)?\d{1,2}:[0-5]\d(?:[.,]\d+)?(?:\]|\)|(?=\s|$))(?!\s*[-–—]\s*\d)\s*/u
+const falanteNumerado = /^(speaker|host|guest|interviewer|interviewee|person|voice|voz|sprecherin|sprecher|falante|pessoa|locutora?)\s*#?\d+\s*(?=[:：])/iu
 
 // Uma cena com texto conta como conteúdo. As instruções técnicas ficam fora da proporção.
 function conteudoLongo(linha: string) {
-  const t = linha.trim().replace(/^(?:#{1,6}|[-*•]|\d{1,3}[.)])\s+/, '')
+  const t = linha.trim().replace(/^(?:#{1,6}|[-*•]|\d{1,3}[.)])\s+/, '').replace(horarioInicial, '')
   if (cabecalhoCena.test(t)) return t.replace(cabecalhoCena, '')
+  // Só o número do falante sai da contagem. Intervalos de cena como 0-5s: são ação.
+  if (falanteNumerado.test(t)) return t.replace(falanteNumerado, '$1')
   const nome = t.split(/[:：]/u, 1)[0].trim().replace(/\s+#?\d+$/, '')
   if (cabecalhoTecnico.test(nome) || rotuloDeProducao0512(nome + ': …')) return ''
   return t
