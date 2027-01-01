@@ -171,12 +171,15 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replace(/,?\s+\./g, '.').trim()
     if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
-    if (quemChega) acao = acao.replace(/\.{2}(?=\s|$)/g, '.') // o ponto dobrado escondia a ficha repetida
+    if (quemChega) acao = acao.replace(/(?<!\.)\.{2}(?=\s|$)/g, '.') // o ponto dobrado escondia a ficha repetida
     if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
+    if (ref && quemChega) acao = acao.replace(new RegExp(' ?Identity: (' + FRASE_3112 + '+)\\.$'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return prompt
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }
-  const chegada = quemChega ? ', with the hair, build and clothes written for them' + (ref ? ' and never those of <IMAGE_REF_0>' : '') : ''
-  const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + chegada + '; everyone stays in frame until the end.'
+  const chegada = (extra: string) => partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + extra + '; everyone stays in frame until the end.'
+  const referencia = ref.includes('<IMAGE_REF_0>') ? '<IMAGE_REF_0>' : 'the first reference image'
+  const comAparencia = quemChega ? chegada(', with the hair, build and clothes written for them' + (ref ? ' and never those of ' + referencia : '')) : prompt
+  const nova = comAparencia.length < prompt.length ? comAparencia : chegada('')
   return fim === 15 && nova.length < prompt.length ? nova : prompt
 }

@@ -85,7 +85,8 @@ function sistemaFiel(texto: string) {
 // A câmera só reconhece quem voltou se as palavras forem as mesmas.
 function comAparencia0101(texto: string) {
   return texto
-    .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person, animal or robot by their role plus one look: hair, age or build, and one garment in its own colour ("the bald waiter in a red apron"). Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end. No two of them share a garment or a colour.')
+    .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person, animal or robot by their role plus one look: hair or build, and one garment in its own colour ("the bald waiter in a red apron"). Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end. No two of them share a garment or a colour.')
+    .replace('object: the one thing the story turns on.', 'object: the one thing the story turns on, with its colour. The colour stands out against whoever holds or wears it, and the shots repeat it.')
     .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
 }
 
@@ -330,7 +331,10 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const fiel = escritorFiel0101(p.casa)
     const texto = p.emPe0101 ? sistema0101 : sistema
     const escrito = fiel ? sistemaFiel(texto) : texto
-    const pedido = quemChega0101(p.casa) ? comAparencia0101(escrito) : escrito
+    // As mesmas exclusões da abertura em movimento: quem trouxe rosto ou ficha não ganha outra aparência.
+    const comCara = !!p.emPe0101 && quemChega0101(p.casa)
+    const pedido = comCara ? comAparencia0101(escrito) : escrito
+    const tetoDaPista = comCara ? 240 : 200 // o filme lê até 260
     const base = p.emPe0101 ? schema0101 : schema
     const formato = fiel ? schemaFiel(base) : base
     const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + ideia.replace(/<\/?idea>/gi, ' ') + '</idea>' : ideia) }]
@@ -380,7 +384,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
       const invalido = !lugar || acoes.some(t => !t) || [...linhas, ...acoes, lugar].some(t => /[\r\n\[\]]/.test(t))
       // Pista comprida: sai o meio da descrição; o lugar e a luz ficam, iguais nas três cenas.
       const partes = lugar.split(', ')
-      if (partes.length > 2 && acoes.some(acao => Array.from(acao + ', ' + lugar).length > 200)) lugar = partes[0] + ', ' + partes[partes.length - 1]
+      if (partes.length > 2 && acoes.some(acao => Array.from(acao + ', ' + lugar).length > tetoDaPista)) lugar = partes[0] + ', ' + partes[partes.length - 1]
       const cenas = acoes.map(acao => acao + ', ' + lugar)
       const fala = linhas.join(' ')
       relato.menor_saida = menorCerto(fala, lingua) || menorCerto(cenas.join(' '), 'en')
@@ -403,7 +407,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         if (repetir('menor', soAdultos)) continue
         return fim('menor')
       }
-      if (invalido || cenas.some(t => Array.from(t).length > 200)) {
+      if (invalido || cenas.some(t => Array.from(t).length > tetoDaPista)) {
         if (repetir('formato', formatoCorreto)) continue
         return fim('formato')
       }
