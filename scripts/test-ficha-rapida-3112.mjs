@@ -4,6 +4,7 @@ import ts from 'typescript'
 import crypto from 'node:crypto'
 import { syncBuiltinESMExports } from 'node:module'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { CURTA, G, B, ORIN, comChaves, FIGURAS, filmar, img, lf, puro } from './test-support/filme-com-ficha-2712.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts', caminho = 'lib/cinematic/fotoBaseBasta3112.ts'
@@ -101,6 +102,39 @@ for(const de of fios) {
   assert.throws(()=>decide(m),assert.AssertionError,de)
 }
 
+function fatia(texto, nome, escopo) {
+  const js = ts.transpileModule(texto, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+  return new Function(...Object.keys(escopo), js+';return '+nome)(...Object.values(escopo))
+}
+const retrato = recorte('const contaRetrato2712 =','// KINEO-FICHA-FIEL-2612')
+function mostrar(texto) {
+  for (const [base3112,tagFacelessPresente] of [[null,false],[{},false],[null,true]]) {
+    const retrato2712={url:null}, vistos=[]
+    const contar=fatia(texto,'contaRetrato2712',{base3112,retrato2712,tagFacelessPresente,kling4TrialCandidate:true,
+      STILL_CRITIC_EVENTO:'foto',user:{id:'u'},generationId:'g',writeServerEvent:async e=>vistos.push(e)})
+    const tela=()=>puro(fotosAprovadas2712(vistos).fotos)
+    contar('PASS',b)
+    assert.deepEqual(tela(),base3112 || tagFacelessPresente?[]:[{cena:0,url:b}])
+    contar('DESCARTADA',b,'fora_do_filme')
+    assert.deepEqual(tela(),[])
+    if(base3112) assert.deepEqual(puro(fotosAprovadas2712(vistos.slice(0,1)).fotos),[])
+  }
+}
+const semFoto = recorte('const semFoto2612 =','if (curto2712 && !vaiAFolha2712) for')
+function conversa(texto) {
+  for (const falado of [true,false]) for (const vaiAFolha2712 of [true,false]) {
+    const op={folhaDe:new Map([['A',a],['B',b]]),folhasDoFilme2612:{aceitas:new Set(['A'])},
+      fotoComFichaLigada2612:()=>false,casa2612:false,curto2712:true,vaiAFolha2712,...(falado && {falaComFolha3112:true})}
+    const pular=fatia(texto,'semFoto2612',op)
+    for(const indice of [0,1,2]) assert.equal(pular({indice,nomes:['A','B']}),falado && (vaiAFolha2712 || indice>0))
+    assert.equal(pular({indice:0,nomes:['A']}),vaiAFolha2712)
+    assert.equal(pular({indice:0,nomes:['C']}),false)
+  }
+}
+conversa(semFoto)
+for(const para of ['false','true']) {
+  assert.throws(()=>conversa(muda(semFoto,"typeof falaComFolha3112 !== 'undefined' && falaComFolha3112",para)),assert.AssertionError)
+}
 const { valorFotos3112 } = load('lib/cinematic/custoFotos3112.ts')
 const { prazoFotos3112 } = load('lib/cinematic/soAFotoQueVai2712.ts')
 assert.deepEqual([prazoFotos3112(29999,2),prazoFotos3112(30000,2),prazoFotos3112(Infinity,2,299),prazoFotos3112(Infinity,2,300)],[0,20000,0,50000])
@@ -131,6 +165,11 @@ const rodar = (h, { foto = false, interno = false, source = (f,t)=>t, ...o }={})
   filmar(h,{ corpo:{duration:15,...(interno && {como_cliente:true})}, ...(interno && {email:casa}),
     source:(f,t)=>f === referencia && foto ? semReferencia(source(f,t)) : source(f,t), ...(h === par && dupla), ...o })
 const { fotosAprovadas2712 } = load('lib/growth/fotosDaEspera2712.ts')
+mostrar(retrato)
+assert.throws(()=>mostrar(muda(retrato,'&& tagFacelessPresente)','&& false)')),assert.AssertionError)
+for(const para of ['kling4TrialCandidate','false']) {
+  assert.throws(()=>mostrar(muda(retrato,"typeof base3112 !== 'undefined' && base3112",para)),assert.AssertionError)
+}
 const { filmQualityFromBirth } = load('lib/filmComplete/qualityInheritance.ts')
 const { cenasDoTrialParaPortao2212 } = load('lib/freeRedo/kling4Scene.ts')
 const { traduzirVidu3112 } = load('lib/cinematic/reservaVidu3112.ts')
@@ -216,6 +255,24 @@ if (!parte || parte==='historia') for(const [h,foto] of [[curta,true],[curta,fal
   assert.ok(cenas.slice(1).every(c=>c.fotoComFolha))
 }
 if (!parte || parte==='recusa') {
+  const idea='A baker finds a note hidden inside a flour sack'
+  const {script}=await load('lib/cinematic/escritorDeDialogo2511.ts').escreverDialogo2511({
+    ideia:idea,segundos:15,regua:'cliente',chamar:async()=>JSON.stringify({
+      speakers:[{role:'baker',name:'',age:45,gender:'woman',look:'curly brown hair and a white apron'}],
+      shots:['Wait, there is a note hidden in here.','Meet me at the old mill late tonight.','Nobody has been there for over ten years.','Well, I am going there anyway. Tonight.']
+        .map((line,i)=>({cue:'Baker '+['opening the flour sack','reading the note slowly','looking out of the window','putting on her coat'][i],lines:[{speaker:'Baker',line}]}))
+    })})
+  assert.ok(script)
+  for(const recusa of [false,true]){
+    const r=await pedirFilme({email:'a@example.org',idea,script,corpo:{look:'photoreal'},iaAntes:t=>{
+      if(/You look at ONE picture of a character/.test(t)) return recusa?JSON.stringify({medium:'photo',characters:1,who:B('bear')}):'nada'
+    }})
+    assert.deepEqual([r.status,r.fala,r.credito],[200,'falado',[-10]],JSON.stringify(r.json).slice(0,160))
+    const folha=r.evento('cinematic_character_sheet')[0]
+    assert.deepEqual([folha.folhas_refeitas,folha.folhas_sem_leitura],[Number(recusa),Number(!recusa)])
+    assert.equal(r.pedidos.filter(p=>/nano-banana/.test(p.url)).length,0)
+    assert.equal(r.pedidos.find(p=>/gemini-omni/.test(p.url))?.corpo.image_urls.length,1)
+  }
   const x = await rodar(par,{recusaDoMotor:1})
   const r = assinado(x)
   assert.match(r.fal_model,/vidu\/q4\//)

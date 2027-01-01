@@ -9707,10 +9707,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         infantil: desenhoInfantil.ativo, elenco: elencoDoAjuste,
       }) : null
     const contaRetrato2712 = (estado_final: 'PASS' | 'DESCARTADA', url: string | null | undefined, motivo?: string): void => {
+      if (typeof tagFacelessPresente !== 'undefined' && tagFacelessPresente) return
       if (!url || (estado_final === 'PASS') === !!retrato2712.url) return
       retrato2712.url = estado_final === 'PASS' ? url : null
       const publicar = (oculto = false) => void writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, path_kind: 'retrato', cena: 0, estado_final, url_final: url, ...(oculto && { refaz_com_ficha: true }), ...(motivo ? { motivo } : {}) } }).catch(() => false)
-      if (estado_final === 'PASS' && kling4TrialCandidate) retrato2712.publicar = publicar
+      if (estado_final === 'PASS' && typeof base3112 !== 'undefined' && base3112) retrato2712.publicar = publicar
       else {
         retrato2712.publicar?.(true)
         delete retrato2712.publicar
@@ -10690,7 +10691,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         delete retrato2712.publicar
       }
       const semFoto2612 = (c: { indice: number; nomes: string[] }): boolean => typeof folhasDoFilme2612 !== 'undefined' && ((fotoComFichaLigada2612('blocos', casa2612) && vaiEmBlocos2612 && !desenhoInfantil.ativo && !fotosDasCenasLigadas2512(casa2612, (body as { fotos_2512?: unknown }).fotos_2512)) || (curto2712 && (vaiAFolha2712 || c.indice > 0)))
-        && c.nomes.some((n) => folhaDe.has(n)) && c.nomes.every((n) => !folhaDe.has(n) || folhasDoFilme2612.aceitas.has(n))
+        && c.nomes.some((n) => folhaDe.has(n)) && ((typeof falaComFolha3112 !== 'undefined' && falaComFolha3112) ||
+          c.nomes.every((n) => !folhaDe.has(n) || folhasDoFilme2612.aceitas.has(n)))
       if (curto2712 && !vaiAFolha2712) for (const c of filaP) if (semFoto2612(c)) fotosNaQueda2712.push({ marca: marcaDaFoto2712(c.indice + 1), cena: c.indice + 1, prompt: visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice), mostra: visuaisP[c.indice] ?? '', fala: scenes[c.indice].voiceover ?? '', folhas: folhasDaCena(c), quem: fotoComFichaLigada2612('conferente', casa2612), pessoas: fichasDaCena(c).map((f) => ({ nome: f.nome, nucleo: f.nucleo, tipo: f.tipo, canonica: f.canonica, genero: f.genero ?? null, url: folhaDe.get(f.nome) as string, visto: folhasDoFilme2612.quem.get(f.nome) ?? null })) }) // SO-A-FOTO-QUE-VAI-2712 — o Kling 4, quando o Gemini recusa, usa as fotos do meio: o pedido de cada uma fica pronto para essa hora
       if (typeof fotosDoPedido2712 !== 'undefined') for (const c of cenasTravaP) if (c.nomes.length > 0) fotosDoPedido2712.comFolha.set(c.indice, () => visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice)) // CENA-REESCRITA-2712
       for (let k = filaP.length - 1; k >= 0; k--) if (semFoto2612(filaP[k])) { filaP.splice(k, 1); folhasDoFilme2612.semFoto++ }
@@ -11612,9 +11614,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
       const gratis3012 = !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
-      if (gratis3012 && typeof registrarFotos3112 === 'function' && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && personagemRelatoFinal) {
-        await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112.flux, custoImagens3112.nano)
-      }
       const pararNoTeto = async (grupo: 'outros' | 'geral') => {
         const script = body.prompt?.trim() ?? ''
         const idea = (typeof body.original_idea === 'string' && body.original_idea.trim()) || script
@@ -11627,11 +11626,18 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!refunded) return NextResponse.json({ error: 'Your automatic credit refund is still being confirmed.', reason: 'refund_pending', refunded: false, saved: true, retryable: false }, { status: 503 })
         return NextResponse.json({ reason: 'free_films_full_today', refunded: true, saved: true }, { status: 422 })
       }
-      const conferirGrupo = (jaReservou: boolean) => grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou, vidu3112.ativo)
+      let tetoGeral3112 = false
+      const conferirGrupo = async (jaReservou: boolean): Promise<boolean | null> => {
+        if (jaReservou && typeof registrarFotos3112 === 'function' && typeof custoImagens3112 !== 'undefined' && custoImagens3112 && typeof personagemRelatoFinal !== 'undefined' && personagemRelatoFinal) {
+          await registrarFotos3112({ generationId, userId: user.id }, 'inicio', custoImagens3112.flux, custoImagens3112.nano)
+        }
+        if (jaReservou && cheio === null) return null
+        return grupoCheio(cinematicAdmin, paisDoRequest(req.headers), kling4Timing.clipSeconds, jaReservou, vidu3112.ativo, () => { tetoGeral3112 = true })
+      }
       const cheio = gratis3012 ? await conferirGrupo(false) : null
       if (cheio) return await pararNoTeto('outros')
       kling4Trial = await orchestrateKling4Trial({
-        ...(cheio === false ? { grupoExcedido: () => conferirGrupo(true) } : {}),
+        ...(gratis3012 ? { grupoExcedido: () => conferirGrupo(true) } : {}),
         reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds }), // KINEO-K4-TETO-FILME-LONGO-1711 — a reserva é o preço do clipe já medido (sem clipSeconds = 15 s = 2355, hoje)
         submit: async () => {
           await aplicarSujeitoNoKling4();
@@ -11676,7 +11682,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             { status: refunded ? conteudo ? 422 : 502 : 503 })
         }
       }
-      if (gratis3012 && kling4Trial.reason === 'group_cap') return await pararNoTeto('outros')
+      if (gratis3012 && kling4Trial.reason === 'group_cap') return await pararNoTeto(typeof tetoGeral3112 !== 'undefined' && tetoGeral3112 ? 'geral' : 'outros')
       if (gratis3012 && kling4Trial.reason === 'cap') return await pararNoTeto('geral')
     } else if (kling4TrialCandidate) {
       kling4Trial = { engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala.cabe ? kling4Fala.reason : 'fallback_plan_unavailable' } // KINEO-K4-NARRACAO-CABE-0111
