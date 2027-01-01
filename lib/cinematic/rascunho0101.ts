@@ -9,7 +9,7 @@ import { usaTeto2912 } from './motorCaiu2912'
 import { idDaVez } from '@/lib/cronLease'
 
 type Modo = 'off' | 'internal' | 'public'
-export const RASCUNHO_0101: Modo = 'internal'
+export const RASCUNHO_0101: Modo = 'public'
 export const REGRAVA_0101: Modo = 'internal'
 export const PRAZO_0101 = 100_000
 const AMPLIAR = 'google/gemini-omni-flash/v1.2/upscale'
