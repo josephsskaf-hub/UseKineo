@@ -399,6 +399,32 @@ console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
     assert.notEqual(x.meta.escritor,'historia_3112',topic)
     assert.ok(x.atuais.length)
   }
+  // Guardar as palavras, dito de outros jeitos, e diálogo com a indicação entre parênteses ficam com o escritor de hoje.
+  const guardar=['Do not paraphrase.','Keep my exact wording.','No cambies ni una palabra.','Sem mudar nenhuma palavra.','Ne changez rien.','Bitte nicht umschreiben.','Non modificare il testo.','Не меняй ни слова.','Please don’t shorten it.']
+  const conversas=['Ivo (softly): Where is my boat? I have been walking through the rain all night to bring this last crate.\nMia (angrily): It left two hours ago, but I can take you across in the morning.']
+  for(const topic of [...guardar.flatMap(t=>[t+' '+ideia,ideia+' '+t]),...conversas]){
+    const x=await aberta({topic},{user:fora})
+    assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_ideia_3112').length,0,topic)
+    assert.notEqual(x.meta.escritor,'historia_3112',topic)
+  }
+  // O que só parece ordem ou fala continua sendo história.
+  for(const topic of [ideia+' Some things never change.','Without changing her expression, Nora watches from the shore. '+ideia,
+    'Opening (wide view): Ivo walks down the pier.\nEnding (slow and quiet): the ducks float away.\n'+ideia]){
+    const x=await aberta({topic},{user:fora})
+    assert.equal(x.meta.escritor,'historia_3112',topic)
+  }
+  // O narrador não lê movimento de câmera. A câmera como objeto da história pode.
+  const comFala=l1=>({user:fora,nova:()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...boa,l1})}}]})})
+  for(const l1 of ['The camera follows Ivo down the pier as he carries a wooden crate.','A wide shot of Ivo on the pier with a heavy wooden crate at dawn.',
+    'Ivo walks down the pier in slow motion with his heavy wooden crate.']){
+    const x=await aberta({},comFala(l1))
+    assert.equal(x.meta.historia.motivo,'formato',l1)
+    assert.notEqual(x.meta.escritor,'historia_3112')
+  }
+  for(const l1 of ['Ivo lowers his old camera and carries the wooden crate down the pier.','Ivo drops the camera strap and lifts the heavy wooden crate on the pier.']){
+    const x=await aberta({},comFala(l1))
+    assert.equal(x.meta.escritor,'historia_3112',l1)
+  }
   // Criança na ideia longa continua com o escritor de hoje até a proteção própria abrir.
   for(const [b,op] of contas.slice(0,2)){
     const x=await aberta({topic:'A little boy waits on the pier. '+ideia,...b},{...op,leituraIdeia:'{"kind":"story","minor":true}'})

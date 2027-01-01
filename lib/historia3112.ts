@@ -132,7 +132,8 @@ const noticia = /\b(?:news|headlines?|breaking news|current events|not[ií]cias?
 
 const cabecalhoCena = /^(?:scene|cena|escena|szene|scène|scena|сцена|shot|plano|action|a[çc][ãa]o|acci[oó]n|handlung)(?:\s*#?\d+)?\s*(?:[:：.)–—-]|$)\s*/iu
 const cabecalhoTecnico = /^(?:title|t[ií]tulo|titel|titre|stil|figur(?:en)?|charaktere?|ort|schauplatz|kamera|musik|lugar|local|ubicaci[oó]n|personajes?|personnages?|lieu|di[áa]logo)$/iu
-const falaComNome = /^\p{L}[\p{L}\p{M}'’ .-]{0,39}[:：]\s*\S/u
+// "Ivo (softly): …" também é fala. "Ending (slow motion): …" é parte do roteiro, e com tempo nos parênteses nunca é gente.
+const falaComNome = /^(?:\p{L}[\p{L}\p{M}'’ .-]{0,39}|(?!(?:opening|intro|beginning|start|middle|climax|twist|ending|end|final|outro|hook|setup|conflict|resolution|abertura|in[ií]cio|meio|fim|apertura|inicio|medio)\b)\p{L}[\p{L}\p{M}'’ .-]{0,39}\([^()\d\n]{1,40}\)\s*)[:：]\s*\S/iu
 const horarioInicial = /^(?:\[|\()?(?:\d{1,2}:)?\d{1,2}:[0-5]\d(?:[.,]\d+)?(?:\]|\)|(?=\s|$))(?!\s*[-–—]\s*\d)\s*/u
 const falanteNumerado = /^(speaker|host|guest|interviewer|interviewee|person|voice|voz|sprecherin|sprecher|falante|pessoa|locutora?)\s*#?\d+\s*(?=[:：])/iu
 
@@ -166,9 +167,20 @@ function conversaLonga(ideia: string) {
   return falas + turnosExtras >= 2 && falas * 2 > total
 }
 
+const manterPalavras0101 = new RegExp('(?<![\\p{L}])(?:' + [
+  "(?:don['’]t|do\\s+not)\\s+(?:change|rewrite|alter|paraphrase|reword|edit|modify|shorten|summari[sz]e)",
+  'without\\s+(?:changing|altering|paraphrasing|rewording|editing)\\s+(?:a\\s+(?:single\\s+)?word|any(?:thing|\\s+words?)|(?:my|the)\\s+(?:words?|text|wording|script))',
+  'keep\\s+(?:every\\s+word|(?:my|the)\\s+(?:exact\\s+|original\\s+)?(?:wording|words|phrasing|text))',
+  'n[aã]o\\s+(?:mude|altere|modifique|reescreva|parafraseie|resuma)|sem\\s+(?:mudar|alterar|modificar|resumir)\\s+(?:nada|(?:nenhuma|uma)\\s+palavra|o\\s+texto|as\\s+palavras)',
+  'no\\s+(?:cambi(?:es?|ar)|modifi(?:ques?|car)|alter(?:es?|ar)|reescrib(?:as?|ir)|parafrase(?:es?|ar)|resum(?:as?|ir))|sin\\s+(?:cambiar|modificar|alterar|resumir)\\s+(?:nada|(?:ni\\s+)?una\\s+palabra|el\\s+texto|las\\s+palabras)',
+  "ne\\s+(?:change[sz]?|modifie[sz]?|reformule[sz]?|résume[sz]?)\\s+(?:pas|rien|aucun)|sans\\s+(?:changer|modifier|reformuler)\\s+(?:un\\s+mot|rien|le\\s+texte|les\\s+mots)|mot\\s+pour\\s+mot|mot\\s+à\\s+mot",
+  'nicht\\s+(?:ändern|verändern|umschreiben|umformulieren|kürzen)|wort\\s+für\\s+wort|wortwörtlich',
+  'non\\s+(?:cambiare|modificare|riscrivere|parafrasare)|parola\\s+per\\s+parola',
+  'не\\s+(?:меняй|меняйте|изменяй|изменяйте|переписывай|переписывайте|сокращай|сокращайте)|дословно|слово\\s+в\\s+слово',
+].join('|') + ')(?![\\p{L}])', 'iu')
 function formaPronta0101(ideia: string) {
   const t = ideia.replace(/\*\*|__/g, '')
-  if (/\b(?:don['’]t\s+(?:change|rewrite|alter)|keep\s+every\s+word|n[aã]o\s+(?:mude|altere|modifique))\b/iu.test(t)) return true
+  if (manterPalavras0101.test(t)) return true
   if (/(?:\[|^)\s*(?:verse|chorus|bridge|refrain|estrofe|refr[aã]o)(?:\s+\d+)?\s*(?:\]|[:：])/imu.test(t)) return true
   // Pedidos explícitos e cabeçalhos. Uma história pode acontecer em uma agência de publicidade.
   if (/(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:make|write|create|give|list|share|provide|crie|faça|escreva|d[eê]|liste)\s+(?:[\p{L}\d-]+\s+){0,5}(?:ad|advertisement|commercial|tips|an[uú]ncio|propaganda|dicas)\b/iu.test(t) ||
@@ -181,6 +193,17 @@ function formaPronta0101(ideia: string) {
   return !!itens && itens.length >= 2 && !/(?:^|[.\n])\s*(?:characters?|personagens?|location|setting|camera|music|sound|scenes?|cenas?)\s*[:：]/imu.test(t)
 }
 
+// "Someone lowers a camera" é história. "The camera follows her" é filmagem, e o narrador não lê.
+const filmagemNaFala0101 = new RegExp('(?<![\\p{L}])(?:' + [
+  '(?:the|our)\\s+camera\\s+(?:\\p{L}+ly\\s+|then\\s+|now\\s+)*(?:follows?|pans?|zooms?|moves?|push(?:es)?|pulls?|tracks?|tilts?|glides?|circles?|rises?|drops?|lingers?|reveals?|shows?|cuts?|holds?|sweeps?|drifts?|dollies|orbits?|closes)',
+  '(?:wide|tracking|drone|aerial|establishing|medium|low-angle|high-angle|overhead|close-?up)\\s+shots?|close-?ups?\\s+(?:of|on)|in\\s+slow[ -]motion|cuts?\\s+to\\s+(?:black|a\\s+(?:close|wide|shot))|fades?\\s+to\\s+black|zoom(?:s|ing)?\\s+(?:in|out)',
+  'la\\s+c[áa]mara\\s+(?:sigue|muestra|enfoca|se\\s+(?:acerca|aleja|mueve)|gira|recorre|revela)|(?:en|a)\\s+c[áa]mara\\s+lenta|primer\\s+plano|plano\\s+general',
+  'a\\s+c[âá]mera\\s+(?:segue|mostra|foca|se\\s+(?:aproxima|afasta|move)|gira|percorre|revela)|em\\s+c[âá]mera\\s+lenta|plano\\s+aberto',
+  "la\\s+caméra\\s+(?:suit|montre|zoome|s['’]approche|recule|révèle|tourne)|gros\\s+plan|plan\\s+large|au\\s+ralenti",
+  'die\\s+kamera\\s+(?:folgt|zeigt|schwenkt|fährt|zoomt|enthüllt)|nahaufnahme|in\\s+zeitlupe',
+  'la\\s+(?:tele)?camera\\s+(?:segue|mostra|inquadra|si\\s+(?:avvicina|allontana)|zooma)|al\\s+rallentatore',
+  'камера\\s+(?:следует|показывает|приближается|отъезжает|скользит|движется|поворачивается)|крупн(?:ый|ым)\\s+план(?:ом)?|в\\s+замедленной\\s+съ[её]мке',
+].join('|') + ')(?![\\p{L}])', 'iu')
 function rubricaLonga0101(t: string) {
   return rotuloDeProducao0512(t) || falaContemRubrica0512(t) ||
     /[<>\[\]]|(?:&lt;|&gt;)|(?:^|\s)(?:narrator|narrador[a]?|scene|cena|escena|shot|style|camera|voiceover|sfx|music|title|caption|legenda|estilo|c[âá]mera)(?:\s*#?\d+)?\s*[:：]|\b(?:9\s*[:：]\s*16|16\s*[:：]\s*9)\b/iu.test(t) ||
@@ -591,7 +614,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         relato.menor_saida ||= menorNaLonga.test(texto) || menorCerto([d.place, d.given, d.why, d.object].join(' '), 'en') || idadeEscrita.test(texto) || idadeDeOutraEscrita2512(texto)
         // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
         if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
-        if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101)) {
+        if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101) || linhas.some(t => filmagemNaFala0101.test(t))) {
           if (repetir('formato', formatoCorreto + ' Remove speaker and production labels, camera directions, aspect ratios and tags from narration, actions and place.')) continue
           return fim('formato')
         }
