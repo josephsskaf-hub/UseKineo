@@ -1,0 +1,22 @@
+execucao 53073124189 · tipos success · montagem success
+
+## RESUMO
+total 24 · verdes 20 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-desenho-fala-publico-2412.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-dupla-abre-3012.mjs
+test-fala-para-cliente-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
