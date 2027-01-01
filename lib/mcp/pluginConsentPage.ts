@@ -68,7 +68,7 @@ export function pluginConsentPage(account: string, host: string, path: string, h
 <p class="account">Signed in as ${account}</p>
 <ul><li>Read your credit balance and recent videos.</li>
 <li>Create videos and spend credits only after you confirm the length and credit cost of each video.</li></ul>
-<p class="details">You’ll return to <strong>${host}</strong>. Access renews hourly for up to 30 days. Remove the plugin in ChatGPT to revoke access at any time.</p>
+<p class="details">You’ll return to <strong>${host}</strong>. Access renews automatically until you remove the plugin in ChatGPT, and ends after 30 days without a renewal.</p>
 <section aria-labelledby="next"><header><h2 id="next">Next, in ChatGPT</h2>
 <button id="copy" type="button" hidden aria-live="polite">Copy</button></header>
 <p id="prompt">${PLUGIN_FIRST_PROMPT}</p>
