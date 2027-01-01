@@ -3534,8 +3534,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     const velocidadeBase2612 = velocidadeDoAudio0912 // KINEO-ORDEM-DO-FIM-2612 — os limites de 1,15 e 1,25 contam daqui: a velocidade que a pessoa escolheu, ou a normal
-    if (typeof corte0101 === 'undefined') {
-    if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
+    if (typeof corte0101 === 'undefined' && (multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const ajuste2912 = pronta2912 && emBlocos2612 && language === 'en' ? acelerarPronta2912(realAudioDuration, duration) : null
@@ -3613,7 +3612,6 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
           void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, alvo: duration, imagem_util: util0912, voz_antes: vozAntes1112, voz_alvo: lenta1112.vozAlvo, voz_prevista: lenta1112.vozPrevista, voz_depois: vozDepois1112, fator_pedido: lenta1112.fator, velocidade_antes: velocidadeAntes1112, velocidade_pedida: velocidadeAntes1112 * lenta1112.fator, persona: personaDaTts1112, persona_da_regua: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: ficou1112 ? lenta1112.velocidadeEfetivaDepois : lenta1112.velocidadeEfetivaAntes, motivo: ficou1112 ? 'lenta' : (semResintese1112 ?? 'descartada'), /* KINEO-VOZ-PISO-EFETIVO-1112 */ ficou: ficou1112, do_cache: doCache1112, sem_resintese: semResintese1112 } })
         }
       }
-    }
     }
 
     // Step 2b + Step 3 — Fix 3 (12/06): Whisper transcription and the
@@ -3747,8 +3745,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // VOZ-CONFERIDA-2212 — a voz embolada é regravada para TODAS as contas (a da casa segue no piloto acima). Nunca recusa o filme.
-    if (typeof corte0101 === 'undefined') {
-    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
       try {
         const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
           roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
@@ -3777,7 +3774,7 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
     }
 
     // KINEO-FIM-DA-VOZ-2612 — as três últimas palavras do roteiro têm de estar na voz. Faltou a última: grava uma vez de novo; faltou de novo, o filme segue com o áudio inteiro que há. Vale para todas as contas.
-    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
+    if (typeof corte0101 === 'undefined' && !avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
       try {
         const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
           curto: (t) => filmeFicariaCurto2612(cinematicBirthClaim?.response, { clipUrls, clipSeconds: signedClipPlan?.seconds ?? null, clipSpeech: signedClipPlan?.wordStarts ? { narrationWords: signedClipPlan.narrationWords, wordStarts: signedClipPlan.wordStarts } : null, voiceoverScript: scaledScript,
@@ -3798,7 +3795,6 @@ async function submitCompose(req: NextRequest, sendPreview?: import('@/lib/previ
       } catch (e) {
         console.warn('[compose] KINEO-FIM-DA-VOZ-2612: a conferência falhou, segue a voz que há:', e instanceof Error ? e.message : String(e))
       }
-    }
     }
 
     // FREE15-CAPTION-2610: compare raw ASR before spelling repair; cache hits too.
