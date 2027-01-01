@@ -313,6 +313,21 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       {example && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
       {formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
+      {story && <div data-kineo="arrival-fold" data-story-opening="">
+        <style dangerouslySetInnerHTML={{ __html: `
+          @media (max-width: 860px) {
+            body:has(.kineo-consent) [data-story-opening] .klp.edition-home .hz .hz-abre { padding-top: 292px }
+          }
+        ` }} />
+        <AberturaDoFilme campaign={campaign} signupHref={cta} example={example} scriptExample={scriptExample} scriptShortcut regionalOffer tela={{
+          tituloId: 'story-video-title', abre: 'carro',
+          topo: <>
+            <h1 id="story-video-title">{pageHeading}</h1>
+            <p className="cena-lead">Start with an idea or paste your script.</p>
+          </>,
+        }} />
+      </div>}
+
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: tint('#5A5F67'), fontSize: 13 }}>
           <Link href="/" style={{ color: tint('#0A5CFF'), fontWeight: 800, textDecoration: 'none' }}>Kineo</Link>
@@ -326,17 +341,32 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
             {offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing" style={{color:'inherit'}}>See plans</Link></> : <>{engineCost} credits per 60-second film</>}
           </div>
-          {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
+          {story ? (
+            <section className="cena-bloco" aria-labelledby="lumi-title" style={{ textAlign: 'left' }}>
+              <div className="cena-prova">
+                <div>
+                  <h2 id="lumi-title">What should your film be about?</h2>
+                  <p style={{ marginTop: 16, lineHeight: 1.5 }}>{answer}</p>
+                  <blockquote style={{ margin: '18px 0', lineHeight: 1.5 }}>{example}</blockquote>
+                  <p className="cena-nota">Kineo writes the narration. Opening the editor costs no credits.</p>
+                  <form action="/create/film" method="post" encType="multipart/form-data" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginTop: 16 }}>
+                    <input type="hidden" name="intent_campaign" value={campaign} />
+                    <input type="hidden" name="duration" value={TRIAL_FREE_FILM_SECONDS} />
+                    <button type="submit" name="prompt" value={example} style={{ minHeight: 44, padding: '10px 16px', borderRadius: 24, border: '1px solid var(--kpl-accent)', background: 'transparent', color: 'var(--kpl-accent)', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Open in the Film editor</button>
+                    <Link href={`/create/film?intent_campaign=${campaign}`} style={{ color: 'var(--kpl-text)', textUnderlineOffset: 4 }}>Start blank</Link>
+                  </form>
+                </div>
+                <video src="/previews/galeria/raposa-lanterna.mp4" poster="/posters/galeria/raposa-lanterna.webp"
+                  aria-label="Lumi and the lantern · sample animation" width={720} height={1280}
+                  controls muted playsInline preload="none" style={{ width: '100%', maxWidth: 246, height: 'auto', borderRadius: 16, justifySelf: 'center' }} />
+              </div>
+              <p><a href="#story-builder">Keep a character across scenes ↓</a> · <Link href="/ai-shorts-series#cartoon">See how a series works →</Link></p>
+            </section>
+          ) : formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
             <ArrivalFold
-              film={story ? { src: '/previews/galeria/raposa-lanterna.mp4', poster: '/posters/galeria/raposa-lanterna.webp', title: 'Lumi and the lantern · sample animation' } : undefined}
               heading={heading}
-              form={<>
-                {example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>
-                  {answer}
-                </p>}
-                <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />
-              </>}
-              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <><a href="#story-builder">Keep a character across scenes ↓</a><Link href="/ai-shorts-series#cartoon">See how a series works →</Link></>}</>}
+              form={<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />}
+              plans={<Link href="/pricing">See plans &amp; credits</Link>}
             />
           )}
           {!example && <PaginaClaraCards />}
