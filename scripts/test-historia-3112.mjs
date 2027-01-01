@@ -216,8 +216,28 @@ const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela cont
       const janela = escritorFiel0101(pedido.casa) ? Math.max(0, tetoDupla(pedido) - (Date.now() - inicio)) : 0
       const limite = pedido.longa ? Math.max(0, 16_000 - (Date.now() - (pedido.inicioDaRota ?? inicio))) : toleranciaMs + janela
 `
-assert.equal(atual.slice(atual.indexOf('export async function disputar3112')).replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs'),main.slice(main.indexOf('export async function disputar3112')))
-console.log('OK pedidos iniciais e roteiro byte a byte, disputa fora da janela fiel igual a 3ae6818dd')
+// Isole literalmente os trechos de veto exercitados em test-longa-com-crianca-0101.
+const comVeto = `  const recusa = pedido.longa && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
+  const normal = atual(antigo.signal).then(completion => {
+    if (recusa && recusaDeSeguranca(completion)) recusa.abort()
+    return { completion }
+  }, erro => ({ erro }))
+  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal, recusa: recusa?.signal }, relato)
+  const vetada = (completion: T) => ({ completion, script: null,
+    historia: { ...relato, ok: false, motivo: 'menor', trava_menor: 'recusa' as const, ms: Date.now() - inicio } })`
+const semVeto = `  const normal = atual(antigo.signal).then(completion => ({ completion }), erro => ({ erro }))
+  const historia = escreverHistoria3112({ ...pedido, signal: nova.signal }, relato)`
+const disputaCurta = atual.slice(atual.indexOf('export async function disputar3112'))
+  .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
+  .replace(comVeto,semVeto)
+  .replace("      if (recusa?.signal.aborted && relato.menor_ideia) return vetada(primeiro.completion)\n",'')
+  .replace(`    if (recusa?.signal.aborted && relato.menor_ideia) {
+      const reserva = await normal
+      if ('completion' in reserva) return vetada(reserva.completion)
+    }
+`,'')
+assert.equal(disputaCurta,main.slice(main.indexOf('export async function disputar3112')))
+console.log('OK pedidos e roteiro byte a byte, disputa fora da janela fiel e do veto da longa igual a 3ae6818dd')
 
 async function segundaVolta(h) {
   const tentar=async (primeira,segunda=texto,extra={},sinais=[okHistoria])=>{

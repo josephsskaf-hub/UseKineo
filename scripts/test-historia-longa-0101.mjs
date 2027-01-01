@@ -219,7 +219,9 @@ console.log('PASS formas, idade, sete campos e contraprovas contra 68c790f78')
     l3:'He lifts the lamp to the glass, and one by one the boats come home.',
     s1:'The boy in a yellow raincoat climbs the spiral stairs with a lamp',s2:'The boy reaches the dark lamp room and looks down at the sea',s3:'The boy lifts the lamp to the glass as boats turn'}
   const rodar=(api,ideia,resposta=comMenino,lingua='en',casa=true,menor=true)=>api.escreverHistoria3112({casa,longa:true,emPe0101:true,ideia,lingua,faixa:{min:34,max:48},prazoMs:35000,
+    moderarEntrada:async()=>true,
     chamar:async c=>{const nome=c.response_format.json_schema.name
+      if(nome==='leitura_dano_0101')return JSON.stringify({harm:false,exposure:false})
       return nome==='leitura_ideia_3112'?JSON.stringify({...ok,minor:menor}):nome==='leitura_historia_3112'?JSON.stringify({minor:true}):JSON.stringify(resposta)}})
   const comCrianca=modo=>createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:modoCrianca0101(modo,semChegada)})(mod)
   const fechada=comCrianca('off'),interna=comCrianca('internal'),aberta=comCrianca('public')

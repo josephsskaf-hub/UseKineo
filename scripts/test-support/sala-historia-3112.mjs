@@ -13,6 +13,7 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
       a.luna.push([c,op])
       if (c.response_format.json_schema.name==='leitura_ideia_3112') return devolver(a.leituraIdeia ?? okIdeia)
       if (c.response_format.json_schema.name==='leitura_historia_3112') return devolver(a.leituraHistoria ?? okHistoria)
+      if (c.response_format.json_schema.name==='leitura_dano_0101') return devolver(a.dano)
       if (c.response_format.json_schema.name==='leitura_menor_3112') return a.lerMenor(op)
       return a.nova()
     }
@@ -20,12 +21,13 @@ export function salaHistoria({ source, casa, ideia, ligado, texto, velho, okIdei
     a.atuais.push([c,op])
     if (a.esperar) await pausa()
     if (op.signal?.aborted) throw Error('abort')
+    if (a.atuais.length===1 && a.primeira) return a.primeira
     return devolver(a.antiga)
   }}}}
   cliente.moderations={create:async (corpo,op)=>{
     a.saidas.push({text:corpo.input[0].text,op})
     if(a.pararModeracao) return a.pararModeracao(op)
-    return {results:[{flagged:!!a.aviso,category_scores:{sexual:a.barra?1:0,'sexual/minors':0}}]}
+    return {results:[{flagged:!!a.aviso,category_scores:{sexual:a.barra?1:0,'sexual/minors':a.pontuacao?.(corpo.input[0].text)??0}}]}
   }}
   const q={maybeSingle:async()=>({data:{plan:a.pago?'creator':'free',has_paid:!!a.pago}}),then:ok=>ok({data:[],count:0})}
   for (const k of ['select','eq','neq','like','is','gte','order','limit']) q[k]=()=>q
