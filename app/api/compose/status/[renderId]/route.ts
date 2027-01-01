@@ -1773,7 +1773,10 @@ export async function GET(
       // e só na conta da casa. Os outros motores da casa seguem como estavam (decisão de 20/08, não reaberta). [KINEO-S25-ABRE-2026-10-06]
       try {
         const HOUSE_ENHANCE_EMAILS = new Set(['josephsskaf@gmail.com'])
+        // CASA-SEM-POLIMENTO-0101 — desligado: o filme da casa sai igual ao do cliente. O botão Enhance da Library continua.
+        const POLIR_A_CASA_0101: boolean = false
         if (
+          POLIR_A_CASA_0101 &&
           isCinematicQuality &&
           quality !== 'cinematic_s25' && // KINEO-S25-ABRE-2026-10-06 — sem Enhance automático no 2.5
           videoId &&
