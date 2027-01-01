@@ -18,12 +18,18 @@ const boxeador = {
 const pistas = c => c.acoes.map(t=>t+', '+(c.lugar??lugar))
 const script = c => pistas(c).map((t,i)=>['HOOK','MICRO REWARD 1','PAYOFF'][i]+': [Pexels: '+t+'] '+c.falas[i]).join('\n\n')
 const cliente = 'cliente@example.org'
-async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil}={}) {
-  const chamadas=[]
+async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil,oferta=false}={}) {
+  const chamadas=[], fotos=new Map()
   const r=await pedirFilme({email,perfil,script:script(c),idea:'A '+c.main.split(',')[0].replace(/^The /,'')+' with a secret', segundosDaVoz:14,
     corpo:{script_mode:'verbatim',voice_mode:'narrator',dialogue_or_ask:false,dialogue_idea:null,look:'photoreal',look_source:'create_film',...extra},source,
+    redeAntes:oferta ? async url=>{
+      if (!url.includes('/requests/') || url.includes('/status')) return null
+      if (!fotos.has(url)) fotos.set(url,'https://v3.fal.media/files/opening-'+(fotos.size+1)+'.jpg')
+      return Response.json({images:[{url:fotos.get(url),width:720,height:1280}]})
+    } : undefined,
     iaAntes:(t,p)=>{
       chamadas.push(p)
+      if(oferta && t.includes('fal.media/files/')) return JSON.stringify({verdict:'PASS',issues:[],reason:'clear',score:95})
       if(p.response_format?.json_schema?.name==='abertura_3112'){
         if (!resposta) throw Error('offline')
         const {main,kind,gender}=resposta
@@ -36,7 +42,7 @@ async function filmar(c, {resposta=c,extra={},source,email=cliente,perfil}={}) {
     }})
   const motor=r.pedidos.find(x=>/queue\.fal\.run\/google\/gemini/.test(x.url))
   const enviado=typeof motor?.corpo==='string'?JSON.parse(motor.corpo):motor?.corpo
-  return {r,chamadas,enviado}
+  return {r,chamadas,enviado,fotos}
 }
 const codigo=readFileSync(lib,'utf8').replaceAll('\r','')
 const carregar = fonte => createOfflineLoader({source:(f,t)=>f===lib?fonte:t})(lib)
@@ -147,6 +153,29 @@ const historias=[boxeador,
       'Then the '+n+' takes it to the door and waits for the bell.',
       'The bell rings and the '+n+' finally puts the rose on the step.']}))
 ]
+// A foto aprovada vem do gerador de texto. O cliente tenta enviar outra.
+for (const referencia of [false,true]) {
+  const forjada='https://v3.fal.media/files/forged.jpg'
+  const {r,chamadas,enviado,fotos}=await filmar(historias[referencia?1:3],{perfil:pago,oferta:true,extra:{abertura_3112:{de:'texto',url:forjada}}})
+  assert.equal(r.status,200)
+  const assinado=r.claim.find(e=>e.metadata?.response)?.metadata.response
+  assert.ok(assinado?.cena_do_roteirista?.leitura_ok)
+  assert.equal(chamadas.filter(descritor).length,0)
+  const entrada=assinado.scene_fal_inputs[0]
+  if (referencia) {
+    assert.ok(enviado.image_urls?.length)
+    assert.deepEqual(entrada.image_urls,enviado.image_urls)
+    assert.equal(assinado.abertura_3112,undefined)
+  } else {
+    const fotoTexto=enviado.image_url
+    assert.ok(fotoTexto && [...fotos.values()].includes(fotoTexto),JSON.stringify(Object.keys(enviado)))
+    assert.equal(entrada.image_url,fotoTexto)
+    assert.equal(assinado.still_critic.cenas[0].url_final,fotoTexto)
+    assert.deepEqual(assinado.abertura_3112,{de:'texto',url:fotoTexto})
+  }
+  assert.ok(!JSON.stringify(r.json).includes('abertura_3112'))
+  console.log('PASS abertura_3112',referencia?'sem prova para referências':'assinada para abertura de texto')
+}
 for(const c of historias){
   const {r,chamadas,enviado}=await filmar(c,{perfil:c===historias[1]?pago:undefined})
   const ficha=r.json.quality_snapshot?.characters
@@ -190,7 +219,7 @@ for(const [c,extra] of [[espanhol,{}],[editada,{prompt:editar}],[boxeador,{durat
   assert.equal(r.json.cena_do_roteirista,undefined)
   if (!extra.duration && !extra.voice_mode) assert.ok(chamadas.some(descritor))
 }
-const base=execFileSync('git',['show','019d0ee77:'+rota],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
+const base=execFileSync('git',['show','273050859:'+rota],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')
 const off=codigo.replace("| 'public' = 'public'","| 'public' = 'off'")
 assert.notEqual(off,codigo)
 const antes=await filmar(boxeador,{source:(f,t)=>f===rota?base:t})
@@ -200,5 +229,5 @@ assert.equal(depois.r.status,200)
 assert.ok(depois.chamadas.some(descritor) && !depois.chamadas.some(autor))
 assert.equal(JSON.stringify(depois.enviado),JSON.stringify(antes.enviado))
 assert.equal(JSON.stringify(depois.r.json.scene_prompts),JSON.stringify(antes.r.json.scene_prompts))
-console.log('PASS dry_run, exclusões e off contra 019d0ee77')
+console.log('PASS dry_run, exclusões e off contra 273050859')
 process.exit(0)
