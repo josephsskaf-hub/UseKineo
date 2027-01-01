@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { modos0101, desligado0101, mainDesligada0101 } from './test-support/modos-historia-0101.mjs'
+import { modos0101, desligado0101, mainDesligada0101, modoQuemChega0101 } from './test-support/modos-historia-0101.mjs'
 
 const mod = 'lib/historia3112.ts', rota = 'app/api/generate-script/route.ts'
 const atual = desligado0101(mod,readFileSync(mod, 'utf8').replaceAll('\r',''))
@@ -19,7 +19,8 @@ const shaSistema = '725d2a458a0606dc9a3911415a89721c713baaebacd5bd4369ce9cedb998
 const shaSchema = '9129d172c345a7e17d7435689fa73494154f17e1c8aa5b6b66e717c70965b61d'
 assert.equal(sha(atual.match(/^const schema = (.*)$/m)[1]),shaSchema)
 const globals = { AbortController, AbortSignal, setTimeout, clearTimeout }
-const dependencias = createOfflineLoader({globals})
+// A aparência própria de quem chega tem guardião próprio.
+const dependencias = createOfflineLoader({globals,source:modoQuemChega0101('off')})
 const mocks = Object.fromEntries([...fonte.matchAll(/from '(\.\/[^']+)'/g)].map(([,id])=>[id,dependencias('lib/'+id.slice(2))]))
 const carregar = (codigo = fonte, relogio = {}) => createOfflineLoader({ globals:{...globals,...relogio}, mocks, source: (f,t) => f === mod ? codigo : t })(mod)
 const main = execFileSync('git',['show','3ae6818dd:'+mod],{encoding:'utf8'}).replaceAll('\r','')
@@ -217,7 +218,7 @@ const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela cont
       const limite = pedido.longa ? Math.max(0, 16_000 - (Date.now() - (pedido.inicioDaRota ?? inicio))) : toleranciaMs + janela
 `
 // Isole literalmente os trechos de veto exercitados em test-longa-com-crianca-0101.
-const comVeto = `  const recusa = pedido.longa && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
+const comVeto = `  const recusa = (pedido.longa || pedido.lerVisual) && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
   const normal = atual(antigo.signal).then(completion => {
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
@@ -230,9 +231,9 @@ const semVeto = `  const normal = atual(antigo.signal).then(completion => ({ com
 const disputaCurta = atual.slice(atual.indexOf('export async function disputar3112'))
   .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
   .replace(comVeto,semVeto)
-  .replace("      if (recusa?.signal.aborted && relato.menor_ideia) return vetada(primeiro.completion)\n",'')
-  .replace(`      if (recusa && relato.menor_ideia) {
-        const ate = Math.min(fimDaLonga(pedido, inicio), Date.now() + toleranciaMs)
+  .replace("      if (recusa?.signal.aborted && relato.menor_ideia && (pedido.longa || 'visual' in relato)) return vetada(primeiro.completion)\n",'')
+  .replace(`      if (recusa && relato.menor_ideia && (pedido.longa || 'visual' in relato)) {
+        const ate = Math.min(fimDaLonga({ ...pedido, longa: true }, inicio), Date.now() + toleranciaMs)
         const reserva = await esperarAtual(normal, ate)
         if (reserva && 'completion' in reserva && recusa.signal.aborted) return vetada(reserva.completion)
       }

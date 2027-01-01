@@ -851,7 +851,7 @@ export default function KineoLanding({
       {/* KINEO-LOGIN-MODAL-1410 — o modal de entrar/criar conta (abre pelos links marcados com data-auth-modal e por /?auth=…). */}
       <HomeAuthModal signedIn={isSignedIn} />
     </main>
-    <Footer showStats={false} homeCompact />
+    <Footer showStats={false} homeCompact showShortFilmGuide />
     </>
   )
 }

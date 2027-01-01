@@ -158,7 +158,7 @@ export function fraseDaPessoa2712(pedido: unknown): (frase: string) => boolean {
 }
 
 type LeitorDeEventos = { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
-type Prova0101 = { nossas?: unknown; pose_0101?: unknown; chegada_0101?: unknown }
+type Prova0101 = { nossas?: unknown; pose_0101?: unknown; chegada_0101?: unknown; visual_0101?: unknown; lettering_0101?: unknown }
 /** As provas que o nosso escritor gravou deste texto, inteiro, para ESTA conta. Falhou, demorou ou não achou = nenhuma. Nunca lança. */
 async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number): Promise<Prova0101[]> {
   const sha256 = impressaoDoRoteiro2212(roteiro)
@@ -184,7 +184,11 @@ export async function direcaoDoRoteiro0101(admin: LeitorDeEventos, userId: strin
   const movimento = provas.length > 0 && provas.every(p => p.pose_0101 === 'moving')
   const tipo = provas[0]?.chegada_0101
   const chegada = (tipo === 'person' || tipo === 'animal' || tipo === 'robot') && provas.every(p => p.chegada_0101 === tipo) ? tipo : false
-  return { movimento, chegada } as const
+  const visual = provas.length > 0 && provas.every(p => p.visual_0101 === true)
+  const numeros = provas[0]?.lettering_0101
+  const lettering = Array.isArray(numeros) ? numeros.filter((n): n is string =>
+    typeof n === 'string' && provas.every(p => Array.isArray(p.lettering_0101) && p.lettering_0101.includes(n))) : []
+  return { movimento, chegada, ...(visual && { visual: true, lettering }) } as const
 }
 export async function aberturaEmMovimento0101(admin: LeitorDeEventos, userId: string, roteiro: unknown): Promise<boolean> {
   return (await direcaoDoRoteiro0101(admin, userId, roteiro)).movimento

@@ -675,6 +675,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         <p className="cena-nota">Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>{creditosDesde(lote1.answer.reviewedIso)}.</p>
       </div>}
       {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="left" />}
+      <p>For a narrated story or a trailer, try the <Link href="/ai-short-film-generator">AI short film generator</Link>.</p>
     </section>
 
     <section className="cena-bloco" aria-labelledby="cartoon-questions">

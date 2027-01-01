@@ -45,7 +45,7 @@ export function lote1LandingMetadata(key: string): Metadata {
   }
 }
 
-export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: string; relatedContent?: ReactNode }) {
+export default function Lote1Landing({ pageKey, relatedContent, children, opening }: { pageKey: string; relatedContent?: ReactNode; children?: ReactNode; opening?: ReactNode }) {
   const l = LOTE1_LANDINGS[pageKey]
   const batchPage = pageKey === 'generador-de-videos-de-terror' ? 'terrorEs' as const : undefined
   const faqs = [...(batchPage ? buyerBatch2(batchPage).faqs : []), ...l.faq]
@@ -78,53 +78,59 @@ export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: str
       }
     : null
 
+  const actions = <>
+    {seedanceLive ? (
+      <BuyCreatorCta
+        page={l.buyPage}
+        lang={l.lang}
+        align="left"
+        secondary={
+          <OrganicCtaLink href={`#${formId}`} source={l.campaign} placement="hero" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 800, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
+            {l.freeCta}
+          </OrganicCtaLink>
+        }
+      />
+    ) : (
+      <div style={{ marginTop: 22 }}>
+        <OrganicCtaLink href={`#${formId}`} source={l.campaign} placement="hero" style={{ display: 'inline-block', background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
+          {l.freeCta}
+        </OrganicCtaLink>
+      </div>
+    )}
+
+    {pageKey === 'ai-short-film-generator' && <LiveStatsBadge filmsOnly style={{ color: '#cbd5e1', marginTop: 10 }} />}
+    <div id={formId}>
+      <TopicGeneratorForm
+        campaign={l.campaign}
+        source={l.campaign}
+        formId={`${formId}-input`}
+        creationIntent={creationIntent}
+        language={l.lang === 'es' ? 'es' : undefined}
+        examples={l.examples}
+        copy={l.form}
+      />
+    </div>
+  </>
+
   return (
-    <main lang={l.lang} style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main lang={l.lang} className={opening ? 'kpl' : undefined} style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       {videoJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />}
+      {opening}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '56px 18px 88px' }}>
-        <Link href="/" style={{ color: '#2997ff', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>Kineo</Link>
-        <div style={{ marginTop: 24 }}>
-          <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
-            {l.badge}
-          </span>
-        </div>
-        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.7rem)', fontWeight: 900, lineHeight: 1.12, margin: '18px 0 0' }}>{l.h1}</h1>
+        {opening ? <h2 style={{ ...h2, marginTop: 0 }}>{l.h1}</h2> : <>
+          <Link href="/" style={{ color: '#2997ff', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>Kineo</Link>
+          <div style={{ marginTop: 24 }}>
+            <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
+              {l.badge}
+            </span>
+          </div>
+          <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.7rem)', fontWeight: 900, lineHeight: 1.12, margin: '18px 0 0' }}>{l.h1}</h1>
+        </>}
         {batchPage && <BuyerBatch2Lead page={batchPage} />}
         <p style={{ fontSize: '1.06rem', color: '#CBD5E1', lineHeight: 1.65, margin: '16px 0 0' }}>{l.lead}</p>
 
-        {/* Primeira dobra: compra direta do Creator + o grátis ao lado (Seedance pausado = só o grátis, como nas vencedoras). */}
-        {seedanceLive ? (
-          <BuyCreatorCta
-            page={l.buyPage}
-            lang={l.lang}
-            align="left"
-            secondary={
-              <OrganicCtaLink href={`#${formId}`} source={l.campaign} placement="hero" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 800, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-                {l.freeCta}
-              </OrganicCtaLink>
-            }
-          />
-        ) : (
-          <div style={{ marginTop: 22 }}>
-            <OrganicCtaLink href={`#${formId}`} source={l.campaign} placement="hero" style={{ display: 'inline-block', background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
-              {l.freeCta}
-            </OrganicCtaLink>
-          </div>
-        )}
-
-        {pageKey === 'ai-short-film-generator' && <LiveStatsBadge filmsOnly style={{ color: '#cbd5e1', marginTop: 10 }} />}
-        <div id={formId}>
-          <TopicGeneratorForm
-            campaign={l.campaign}
-            source={l.campaign}
-            formId={`${formId}-input`}
-            creationIntent={creationIntent}
-            language={l.lang === 'es' ? 'es' : undefined}
-            examples={l.examples}
-            copy={l.form}
-          />
-        </div>
+        {!opening && actions}
 
         {film && (
           <section id="real-output" data-kineo="lote1-real-film" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 24, alignItems: 'start', marginTop: 38, padding: 20, background: '#101012', border: '1px solid #2a2a2d', borderRadius: 18 }}>
@@ -159,6 +165,8 @@ export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: str
           ))}
         </div>
 
+        {children}
+        {opening && actions}
         {l.sections.map((s) => (
           <section key={s.h2}>
             <h2 style={h2}>{s.h2}</h2>
@@ -195,7 +203,7 @@ export default function Lote1Landing({ pageKey, relatedContent }: { pageKey: str
         </nav>
         {relatedContent}
       </div>
-      <Footer />
+      <Footer showStats={opening ? false : undefined} />
     </main>
   )
 }

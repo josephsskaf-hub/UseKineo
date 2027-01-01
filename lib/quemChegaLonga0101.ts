@@ -15,11 +15,11 @@ const aniversario = [
   '(?:premier|second|deuxieme|troisieme|quatrieme|cinquieme|sixieme|septieme|huitieme|neuvieme|dixieme|onzieme|douzieme|treizieme|quatorzieme|quinzieme|seizieme|dix[ -]septieme) anniversaire',
   '(?:ers|zwei|drit|vier|funf|sechs|sieb(?:en)?|ach|neun|zehn|elf|zwolf|dreizehn|vierzehn|funfzehn|sechzehn|siebzehn)te[nrm]? geburtstag',
   '(?:primo|secondo|terzo|quarto|quinto|sesto|settimo|ottavo|nono|decimo|undicesimo|dodicesimo|tredicesimo|quattordicesimo|quindicesimo|sedicesimo|diciassettesimo) compleanno',
-  '(?:turns?|turned|aged) ' + en, en + '[ -]years?[ -]old',
+  '(?:turns?|turned|turning|aged|(?:at )?(?:the )?age(?: of)?) ' + en, en + '[ -]years?[ -]old',
   '(?:fez|faz|completa|completou|tem|tinha|de|aos) ' + pt + ' anos?', pt + ' anos? de idade',
-  '(?:cumplio|cumple) ' + es, '(?:tiene|tenia|de) ' + es + ' anos?', es + ' anos? de edad',
-  '(?:a|avait|aura|agee? de|fete ses|a fete ses|de) ' + fr + ' ans?',
-  '(?:wird|wurde) ' + de, de + ' jahre? alt',
+  '(?:cumplio|cumple) ' + es, '(?:tiene|tenia|de|con|a los|desde los) ' + es + ' anos?', es + ' anos? de edad',
+  '(?:(?<!il y )a|avait|aura|agee? de|fete ses|a fete ses|de) ' + fr + ' ans?',
+  '(?:wird|wurde) ' + de, de + ' jahre? alt', 'mit ' + de + ' jahren',
   '(?:compie|ha compiuto) ' + it, '(?:ha|aveva|di) ' + it + ' ann[oi]',
 ]
 // Não leia o fim de um número composto como idade, por exemplo "twenty-ninth".

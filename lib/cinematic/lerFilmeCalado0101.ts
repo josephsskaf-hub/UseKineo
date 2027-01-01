@@ -9,7 +9,10 @@ captions none means explicitly no captions, subtitles, or editorial text overlay
 captions wanted means the user explicitly asks to keep, add or show captions or subtitles.
 Keeping a narrator but excluding dialogue keeps the narration. A quiet mood or silence in a narrated story does not remove the narrator.
 "No narrator, keep captions" = narration none, captions wanted. "No narrator" alone = narration none. "Keep narration, no subtitles" = captions none.
-Keep both for story details, quotations, silent characters, people unable to speak, a particular speech or a quiet shot.
+Keep the defaults for story details, quotations, silent characters, people unable to speak, a particular speech or a quiet shot.
+In any language, music none means an explicit direction to omit music, background music, added music or the score, or to use only the sounds of the scene.
+"No added music" or "sin música" alone does not remove narration. "Only natural sounds", "nur Naturgeräusche" and "apenas o som do mar" request both narration none and music none unless a narrator is explicitly requested.
+Music keep in all other cases, including requests for music, no narrator alone, or music as part of the story (a musician loses a score, the orchestra stops playing).
 Across languages, "no text", "no on-screen text", "text-free" and "no text, no watermark" mean captions none, even in a list of image negatives. Preserve the narrator if requested.
 No watermark or no logos alone, and writing restricted to objects, signs or clothes, leave captions unchanged. "No text on the shirt" = keep both.
 A silent watchmaker painting a sign = keep both. Birds landing, without dialogue = narration none. Birds landing, no subtitles = captions none.`
@@ -23,12 +26,12 @@ function ler(valor: unknown) {
 }
 
 export async function lerFilmeCalado0101(ideia: string, opts: OpcoesSemanticas = {}) {
-  if (!peneira0101(ideia)) return { narration: 'keep', captions: 'keep' } as const
+  if (!peneira0101(ideia)) return { narration: 'keep', captions: 'keep', music: 'keep' } as const
   const timeoutMs = Math.min(4_000, opts.timeoutMs ?? 4_000)
   const r = await perguntaSemantica({
     system, user: JSON.stringify({ idea: ideia }), nome: 'filme_calado', maxTokens: 64,
-    schema: { type: 'object', additionalProperties: false, required: ['narration', 'captions'],
-      properties: { narration: escolha, captions: legenda } }, ler,
+    schema: { type: 'object', additionalProperties: false, required: ['narration', 'captions', 'music'],
+      properties: { narration: escolha, captions: legenda, music: escolha } }, ler,
   }, { ...opcoesDoModelo2512('substituto'), ...opts, timeoutMs, prazoTotalMs: timeoutMs, tentativasExtras: 0 })
   return r.ok ? r.valor : null
 }

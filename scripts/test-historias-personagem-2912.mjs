@@ -32,6 +32,14 @@ const load = offlineModules({ mocks })
 const previous = offlineModules({ mocks, replacements: Object.fromEntries([page, story, 'components/seo/ArrivalIdeaForm.tsx', 'app/sitemap.ts'].map(f => [f, prior(f)])) })
 const render = (modules, name) => renderToStaticMarkup(React.createElement(modules(page).default, { params: { slug: name } }))
 const before = render(previous, slug), after = render(load, slug)
+// Compare the original markup after accounting for exactly one new guide link.
+function withoutGuide(html, name) {
+  const link = '<a href="/ai-short-film-generator">AI short film generator</a>'
+  const line = name === slug ? '<p>Turn your story into a vertical film with the ' + link + '.</p>'
+    : '<p>Writing a movie trailer? ' + link + '</p>'
+  assert.equal(html.split(line).length, 2, 'short film guide on ' + name)
+  return html.replace(line, '')
+}
 const norm = text => text.replace(/\s+/g, ' ').trim()
 function oldContent(html) {
   const doc = parse(html)
@@ -90,7 +98,7 @@ const native = parse(after).querySelector('form[action="/create/film"]')
 assert.equal(native.getAttribute('method'), 'post')
 assert.deepEqual(native.querySelectorAll('input[type=hidden]').map(el => [el.getAttribute('name'), el.getAttribute('value')]),
   [['intent_campaign', campaign], ['duration', String(load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS)]])
-assert.deepEqual(oldContent(after), oldContent(before))
+assert.deepEqual(oldContent(withoutGuide(after, slug)), oldContent(before))
 assert.ok(after.indexOf('id="story-builder"') > after.indexOf('id="arrival-film-idea"') && after.indexOf('id="story-builder"') < after.indexOf('id="cards"'))
 // Compare neighboring pages with the same shared transport on each side.
 // Keep both historical and current ArrivalIdeaForm under test.
@@ -99,15 +107,17 @@ const oldForm = offlineModules({ mocks, replacements: { 'components/seo/ArrivalI
 // The video date gained a time and a zone. The day itself must be the same.
 const dayOnly = html => html.replace(/(\\?"uploadDate\\?":\\?"\d{4}-\d\d-\d\d)T00:00:00\+00:00/g, '$1')
 for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels']) {
-  assert.equal(dayOnly(render(oldForm, other)), dayOnly(render(previous, other)), other)
-  assert.equal(dayOnly(render(load, other)), dayOnly(render(oldPage, other)), other)
+  const current = modules => other === 'text-to-video' ? withoutGuide(render(modules, other), other) : render(modules, other)
+  assert.equal(dayOnly(current(oldForm)), dayOnly(render(previous, other)), other)
+  assert.equal(dayOnly(current(load)), dayOnly(render(oldPage, other)), other)
 }
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
+const pluginDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01T05:00:00.000Z' : '2027-01-01T00:00:00.000Z'
 const reviewed = new Set(['/ai-kids-cartoon-videos','/kineo-in-claude','/ai-video-with-talking-characters'].map(p => 'https://www.usekineo.com' + p))
 assert.deepEqual(newMap.filter(([url]) => url !== storyURL), oldMap.filter(([url]) => url !== storyURL).map(([url, date]) =>
-  [url, url.endsWith('/ai-video-with-talking-characters') && date < '2026-12-31' ? '2026-12-31T00:00:00.000Z' : reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
+  [url, url === 'https://www.usekineo.com/chatgpt' ? pluginDate : url.endsWith('/ai-video-with-talking-characters') && date < '2026-12-31' ? '2026-12-31T00:00:00.000Z' : reviewed.has(url) && date < '2026-12-30' ? '2026-12-30T00:00:00.000Z' : date]))
 const expectedDate = load('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE === 'segundo' ? '2027-01-01' : '2026-12-30'
 assert.deepEqual(newMap.filter(([url]) => url === storyURL).map(([,date]) => date.slice(0,10)), [expectedDate])
 assert.equal(load(story).STORY_VIDEO_UPDATED, '2026-12-30')
@@ -122,14 +132,15 @@ if (original || updated || existsSync(captured('depois'))) {
   const originalBytes = readFileSync(original || captured('antes'))
   const bytes = readFileSync(updated || captured('depois'))
   const html = checkBytes(bytes)
-  assert.deepEqual(oldContent(html), oldContent(originalBytes.toString('utf8')))
+  assert.deepEqual(oldContent(withoutGuide(html, slug)), oldContent(originalBytes.toString('utf8')))
   console.log('PASS full Next HTML, bytes', originalBytes.length, '→', bytes.length, 'of 250000')
 } else console.log('SKIP Next response weight. Supply before and after HTML files to measure Flight too.')
 
 function reject(fn) { assert.throws(fn, assert.AssertionError) }
 reject(() => checkBytes(Buffer.alloc(250001)))
 reject(() => checkBytes(Buffer.from(after)))
-reject(() => assert.deepEqual(oldContent(after.replaceAll('A fox carries','A fox lost')), oldContent(before)))
+reject(() => withoutGuide(after.replace('AI short film generator', 'Broken'), slug))
+reject(() => assert.deepEqual(oldContent(withoutGuide(after, slug).replaceAll('A fox carries','A fox lost')), oldContent(before)))
 reject(() => checkSection(after.replaceAll('faces and small details can still vary', 'faces are identical')))
 reject(() => checkSection(after.replace('oleiro-16.webp', 'oleiro-2.webp')))
 reject(() => checkSection(after.replace('Open my story in Film', 'Copy prompts')))

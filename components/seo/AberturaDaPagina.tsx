@@ -33,6 +33,7 @@ export type AberturaDeBusca = {
   tituloId: string
   tipo?: ShowcaseKind
   abre?: string
+  lista?: readonly CenaZero[]
   serie?: NomeDaSerie
   /** A stable, editable starting idea instead of an auto-advancing placeholder. */
   starter?: { label: string; submit: string; niches?: { label: string; idea: string }[] }
@@ -65,7 +66,7 @@ export type CaixaDaPagina = {
 
 /** A primeira tela da home numa página de busca. O desenho é o mesmo palco (components/homeZero/Palco.tsx); o texto, o destino e a
  *  medição são os da caixa que a página já tinha, que entra em `caixa`. */
-export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, serie, starter, caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
+export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, lista, serie, starter, caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
   const t = useTextoZero()
   const actor = useAccountActor()
   const conta = typeof actor === 'string'
@@ -79,7 +80,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, 
     setVista(item)
     previa.current?.showModal()
   }
-  const { cena, frase, indice, episodio, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo, abre, fixed: !!starter, episodios: serie && SERIES_DA_ABERTURA[serie] })
+  const { cena, frase, indice, episodio, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo, abre, lista, fixed: !!starter, episodios: serie && SERIES_DA_ABERTURA[serie] })
   // A cleared starter stays empty. Never send a hidden example in its place.
   const minha = caixa({ cena, frase, indice, pronto: pronto && !starter, episodio })
   const [selection, setSelection] = useState<HTMLElement | null>(null)

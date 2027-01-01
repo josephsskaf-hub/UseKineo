@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import AberturaDaPagina, { type AberturaDeBusca } from './AberturaDaPagina'
@@ -42,6 +42,19 @@ export function AberturaDeTemaOuRoteiro({ tela, ...form }: { tela: AberturaDeBus
 }
 
 /** Direto ao editor de filme: /ai-video-generator/for/text-to-video. */
-export function AberturaDoFilme({ tela, ...form }: { tela: AberturaDeBusca } & Omit<ComponentProps<typeof ArrivalIdeaForm>, 'desenha'>) {
-  return <ArrivalIdeaForm {...form} desenha={(caixa, modo) => <AberturaDaPagina {...tela} caixa={naTela => ({ ...caixa(naTela), controles: <ScriptToggle active={modo.roteiro} toggle={modo.troca} /> })} />} />
+export function AberturaDoFilme({ tela, regionalOffer, ...form }: { tela: AberturaDeBusca; regionalOffer?: boolean } & Omit<ComponentProps<typeof ArrivalIdeaForm>, 'desenha'>) {
+  const [eligible, setEligible] = useState<boolean>()
+  useEffect(() => {
+    if (!regionalOffer) return
+    const controller = new AbortController()
+    void fetch('/api/geo', { cache: 'no-store', signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(geo => { if (!controller.signal.aborted) setEligible(geo?.first_film_country_eligible === true) })
+      .catch(() => { if (!controller.signal.aborted) setEligible(false) })
+    return () => controller.abort()
+  }, [regionalOffer])
+  return <ArrivalIdeaForm {...form} desenha={(caixa, modo) => <AberturaDaPagina {...tela} caixa={naTela => ({
+    ...caixa(naTela), gratis: regionalOffer ? eligible : undefined,
+    controles: <ScriptToggle active={modo.roteiro} toggle={modo.troca} />,
+  })} />} />
 }
