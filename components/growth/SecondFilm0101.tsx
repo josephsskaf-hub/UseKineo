@@ -138,8 +138,11 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
         const result = await post({ idea: request, language })
         if (signal.aborted) return
         if (!result.ok) {
+          const daily = result.status === 429 && (await result.json().catch(() => null))?.reason === 'daily_previews'
+          if (signal.aborted) return
           clear()
-          fail(result.status === 429 ? 'Your daily preview limit has been reached.' :
+          fail(daily ? 'All scene previews for today are taken. Please try again tomorrow.' :
+            result.status === 429 ? 'Your daily preview limit has been reached.' :
             result.status === 409 ? 'Your balance changed. Open Studio to make this film.' :
             'We couldn’t prepare the scenes. Edit your idea or try again.')
           return
@@ -172,7 +175,7 @@ function Composer({ actor, suggestion, video, children, language, immediate, dev
       <button type="button" className="sf-different" disabled={!!request} onClick={differentFilm}>or make a different film</button>
     )}</div>}
     <div className="sf-box" ref={root} data-delivery={video ? '' : undefined}>
-      {device && <p>{deviceCopy(device)}</p>}
+      {device && !error && <p>{deviceCopy(device)}</p>}
       <form onSubmit={e => { e.preventDefault(); submit(text) }}>
         <label>What&apos;s your next film?
           <textarea ref={input} dir="auto" rows={3} value={text} maxLength={2000} disabled={!!request}

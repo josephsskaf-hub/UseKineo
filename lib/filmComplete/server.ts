@@ -19,7 +19,7 @@ import { kling4PaidFalExtrasMilliUsd } from '@/lib/kling4PaidPricing' // KINEO-V
 import { filmQualityFromBirth, filmQualityWriterDirection, readFilmQualitySnapshot, type FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-RESERVA-FILME-COMPLETO-1111
 import { carimboDaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { cabecalhoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
+import { cabecalhoDaCasa2912, pedidoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 type Meta = Record<string, unknown>
@@ -83,6 +83,13 @@ export async function loadFilmCompleteQuality(db: SupabaseClient, userId: string
   const intent = await loadFilmCompleteIntent(db, userId, id)
   if (!intent || intent.generationId !== generationId || !text(intent.metadata.paid_session_id)) return null
   return sourceQualityForIntent(db, intent)
+}
+
+export async function verifiedPaidLaunch(db: SupabaseClient, userId: string, generationId: string, signature: string | null) {
+  if (!generationId.startsWith('filmcomplete-') || !pedidoDaCasa2912(signature, userId, generationId)) return false
+  const order = await loadFilmCompleteIntent(db, userId, generationId.slice('filmcomplete-'.length))
+  return order?.generationId === generationId && order.metadata.state === 'starting' &&
+    !!text(order.metadata.launch_owner) && !!text(order.metadata.paid_session_id)
 }
 
 export async function loadFilmCompleteIntent(db: SupabaseClient, userId: string, id: string): Promise<FilmCompleteIntent | null> {
@@ -327,6 +334,7 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
   if (!text(intent.metadata.paid_session_id)) return filmCompleteStatus(db, intent)
   const status = await filmCompleteStatus(db, intent)
   if (status.state === 'completed' || status.state === 'processing' || status.state === 'failed') return status
+  if (Date.parse(text(intent.metadata.retry_after_at)) > io.now()) return { ...status, state: 'starting' }
   const { data: profile, error: pe } = await db.from('profiles').select('email, has_paid, plan').eq('id', intent.userId).maybeSingle()
   if (pe) throw new Error('film_complete_entitlement_unavailable')
   // KINEO-VERSAO-COMPLETA-STARTER-1111 — o Starter (40 cr) paga o filme completo (21 cr): entra na lista que libera o início.
@@ -335,6 +343,7 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
   if (leaseAt && io.now() - Date.parse(leaseAt) < 5 * 60_000) return { ...status, state: 'starting' }
   const owner = randomUUID()
   const next: Meta = { ...intent.metadata, state: 'starting', launch_owner: owner, launch_at: new Date(io.now()).toISOString() }
+  delete next.retry_after_at
   let lease = db.from('events').update({ metadata: next }).eq('id', intent.id).eq('user_id', intent.userId).eq('name', FILM_COMPLETE_INTENT_EVENT)
     .eq('metadata->>paid_session_id', text(intent.metadata.paid_session_id))
   lease = leaseAt ? lease.eq('metadata->>launch_at', leaseAt) : lease.is('metadata->>launch_at', null)
@@ -424,6 +433,11 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
     // tentativa reescreve o roteiro e sai em Seedance (o roteiro do Kling 4.0 tem outra régua de voz).
     if (useKling4 && response.status === 409 && result.charged === false) {
       await update({ state: 'starting', launch_at: null, dispatch_prompt: '', dispatch_engine: FILM_COMPLETE_ENGINE, dispatch_seconds: FILM_COMPLETE_TARGET_SECONDS, kling4_promo_refused: text(result.reason) || 'promo_unavailable' })
+      return { ...status, state: 'starting' }
+    }
+    if (response.status === 429 || response.status === 503) {
+      const wait = Math.min(15 * 60_000, Math.max(60_000, Number(result.retry_after_ms) || 60_000))
+      await update({ state: 'starting', http_status: response.status, launch_at: null, retry_after_at: new Date(io.now() + wait).toISOString() })
       return { ...status, state: 'starting' }
     }
     const state = response.ok ? 'processing' : response.status === 402 ? 'waiting_entitlement' : response.status >= 400 && response.status < 500 && result.pending !== true ? 'failed' : 'starting'
@@ -541,6 +555,7 @@ export async function retryPaidFilmCompleteIntents(
       .eq('metadata', JSON.stringify(intent.metadata)).select('id').maybeSingle()
     if (re) throw new Error('film_complete_retry_reconcile_unavailable')
     if (!reconciled || retire) continue
+    if (Date.parse(text(intent.metadata.retry_after_at)) > now) continue
     const currentIntent = { ...intent, metadata }
     const task = async () => { await launch(db, currentIntent, origin) }
     if (!depoisDaResposta('film-complete-retry', task)) await task()

@@ -47,6 +47,7 @@ export async function POST(req: NextRequest) {
     const language = resolveNarrationLanguage(narrationLanguage(body.language) ?? 'en', idea).language
     const order = await prepareSecond(db, user.id, idea, language, device, ioDaContinuacao(user.id, Date.now()))
     if (order === 'writing') return reply({ writing: true }, 202)
+    if (order === 'daily') return reply({ reason: 'daily_previews' }, 429)
     if (order === 'limit') return reply({}, 429)
     if (!order) return reply({}, 422)
     if (!canCheckoutFilm(order, user.id)) return reply({ paid: order.id })

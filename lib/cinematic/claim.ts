@@ -691,6 +691,7 @@ export async function acquireCinematicClaim(args: {
   engine: string
   /** Required only for the zero-credit promotion. Never derive this proof from request metadata. */
   promoSeconds?: number
+  resumePaidPreflight?: boolean
 }): Promise<CinematicClaimAcquire> {
   if (
     !args.secret || !validCinematicGenerationId(args.generationId) || !isHash(args.fingerprint) ||
@@ -762,10 +763,22 @@ export async function acquireCinematicClaim(args: {
   if (!sameIntent(existing.claim, args)) {
     return { kind: 'conflict', error: 'generation id belongs to a different cinematic request' }
   }
+  if (existing.claim.status === 'pending' && existing.claim.resolutionReason === 'paid_preflight_wait' && args.resumePaidPreflight) {
+    const resumed = await updateClaim({ db: args.db, secret: args.secret, previous: existing.claim, next: claim, resumeAt: now })
+    if (resumed.ok) return { kind: 'acquired', claim: resumed.claim }
+    if (!resumed.conflict) return { kind: 'error', error: resumed.error }
+  }
   if (existing.claim.status === 'pending') return { kind: 'pending', claim: existing.claim }
   if (existing.claim.status === 'released') return { kind: 'released', claim: existing.claim }
   if (!existing.claim.response) return { kind: 'error', error: 'replay response is unavailable' }
   return { kind: 'replay', claim: existing.claim, response: existing.claim.response }
+}
+
+// Only before submission. A signed marker distinguishes a paused check from a live worker.
+export async function pausePaidPreflight(db: SupabaseClient, secret: string, previous: CinematicClaim) {
+  if (previous.status !== 'pending' || previous.response || previous.falRequestIds.length) return false
+  const next = withSignature(secret, { ...previous, resolutionReason: 'paid_preflight_wait', resolutionReference: crypto.randomUUID() })
+  return (await updateClaim({ db, secret, previous, next })).ok
 }
 
 function normalizeResponse(value: Record<string, unknown>): Record<string, unknown> | null {
@@ -784,10 +797,12 @@ async function updateClaim(args: {
   secret: string
   previous: CinematicClaim
   next: CinematicClaim
+  /** The hold audit uses the row timestamp to identify a live attempt. */
+  resumeAt?: string
 }): Promise<CinematicClaimMutation> {
   const { data, error } = await args.db
     .from('events')
-    .update({ metadata: metadataForClaim(args.next) })
+    .update({ metadata: metadataForClaim(args.next), ...(args.resumeAt ? { created_at: args.resumeAt } : {}) })
     .eq('id', args.previous.id)
     .eq('user_id', args.previous.userId)
     .eq('name', CINEMATIC_CLAIM_EVENT)

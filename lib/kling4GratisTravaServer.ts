@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { kling4TrialEligible } from '@/lib/kling4TrialPolicy'
 import {
   KLING4_GRATIS_DESVIO_EVENT,
   KLING4_GRATIS_DIGITAL_JANELA_DIAS,
@@ -28,6 +29,15 @@ export async function deviceFilmSignal(db: SupabaseClient, userId: string, email
       .eq('outcome', 'activated').neq('user_id', userId).lt('created_at', own.data.created_at)
       .gte('created_at', new Date(Date.now() - KLING4_GRATIS_DIGITAL_JANELA_DIAS * 86400000).toISOString()).limit(1).maybeSingle()
     if (prior.error || !prior.data?.user_id) return
+    // Match the first-film gate. A balance top-up alone does not change the film history.
+    const [films, debits] = await Promise.all([
+      db.from('videos').select('id').eq('user_id', userId).neq('status', 'failed').limit(1),
+      db.from('credit_debits').select('render_id').eq('user_id', userId)
+        .like('render_id', 'cinematic-%').is('refunded_at', null).limit(1),
+    ])
+    if (!kling4TrialEligible({ paid: false, admitted: true, shortFilm: true,
+      priorFilms: films.error ? null : films.data?.length ?? null,
+      priorDebits: debits.error ? null : debits.data?.length ?? null })) return
     try {
       const { hasMatureFreeDelivery } = await import('@/lib/freeWeeklyFilmGrant')
       return await hasMatureFreeDelivery(db, prior.data.user_id, new Date().toISOString()) ? 'made' : 'claimed'

@@ -183,7 +183,7 @@ function tela() {
   assert.match(ev, /'film15_continuation_written'/)
   assert.match(rota, /continuacaoVisivel\(CONTINUACAO_RELEASE_2412, casa\)/); assert.match(rota, /casa && body\?\.sample/)
   assert.ok(!/debitVideoCredits|generate-video/.test(rota + read(SRV)), 'the preview never charges and never films')
-  assert.match(c, /historia \? <>\{botao\}\{primeiroMes\}\{corpo\}<\/> : <>\{corpo\}\{primeiroMes\}\{botao\}<\/>/)
+  assert.match(c, /historia \? <>\{botao\}\{differentFilm\}\{primeiroMes\}\{corpo\}<\/> : <>\{corpo\}\{primeiroMes\}\{botao\}\{differentFilm\}<\/>/)
   assert.match(c, /MONEY_BACK_GUARANTEE/); assert.match(c, /film15-full-version-billing/)
   const { continuacaoCopy } = world().load('lib/growth/continuacaoCopy2412.ts')
   for (const l of ['en', 'pt', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ru', 'uk', 'ar', 'ur', 'hi', 'id', 'vi']) {

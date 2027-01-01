@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, posix } from 'node:path'
@@ -38,6 +39,7 @@ export function world(overrides = {}) {
       not(key, operator, value) { if (operator !== 'is' || value !== null) throw new Error('unexpected predicate'); predicates.push(row => field(row, key) != null); return q },
       gte(key, value) { predicates.push(row => String(field(row, key) ?? '') >= value); return q },
       neq(key, value) { predicates.push(row => field(row, key) !== value); return q },
+      like(key, pattern) { assert.equal(pattern, 'cinematic-%'); predicates.push(row => field(row, key)?.startsWith('cinematic-')); return q },
       lt(key, value) { predicates.push(row => field(row, key) < value); return q },
       order(key, opts) { ordering.push([key, opts?.ascending !== false, opts?.nullsFirst === true]); return q },
       limit(value) { max = value; return q },

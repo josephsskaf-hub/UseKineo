@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import React from 'react'
 import { abrir } from './test-support/tela-viva-2312.mjs'
-import { world, read, USER, OTHER, CAMPAIGN } from './test-support/upsell-filme15-harness-2610.mjs'
+import { world, read, USER, OTHER, VIDEO, CAMPAIGN } from './test-support/upsell-filme15-harness-2610.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const flags = 'lib/growth/segundoFilme0101.ts'
@@ -16,6 +16,7 @@ const device = 'lib/kling4GratisTravaServer.ts'
 const door = 'components/growth/PortaDoFilme2912.tsx'
 const styles = 'components/growth/portaDoFilme2912.css'
 const reveal = 'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx'
+const cinematic = 'app/api/generate-video-cinematic/route.ts'
 const upsell = 'components/FilmReadyFullVersionUpsell.tsx'
 const idea = 'A sailor finds a lantern on the rocks'
 const load = createOfflineLoader()
@@ -23,7 +24,7 @@ const load = createOfflineLoader()
 function contracts(path, original, replacement) {
   const get = f => f === path ? read(f).replace(original, replacement) : read(f)
   if (path) assert.notEqual(read(path), get(path))
-  const { secondEligible, secondEnabled, FOTO_SEGUNDO_FILME_0101, deviceCopy } =
+  const { secondEligible, secondEnabled, FOTO_SEGUNDO_FILME_0101, deviceCopy, deviceForFilm } =
     createOfflineLoader({ source: (f, text) => f === flags ? get(flags) : text })(flags)
   assert.equal(secondEnabled(false), true)
   assert.equal(secondEnabled(true, 'off'), false)
@@ -31,11 +32,21 @@ function contracts(path, original, replacement) {
   assert.equal(secondEnabled(true, FOTO_SEGUNDO_FILME_0101), true)
   assert.ok(deviceCopy('made').startsWith('You already made your free film on this device.'))
   assert.ok(!deviceCopy('claimed').includes('already made'))
+  assert.equal(deviceForFilm('made', 'seedance', 15), 'made')
+  assert.equal(deviceForFilm('made', 'seedance', 35), undefined)
+  assert.equal(deviceForFilm('made', 'veo', 15), undefined)
+  assert.match(get('components/studio/StudioSimples.tsx'), /deviceForFilm\(deviceSignal, motor, duracao\)/)
+  assert.match(get(cinematic), /if \(!await paidDispatch\(\)\) return NextResponse.json/)
+  assert.match(get(service), /headers: \{ \.\.\.cabecalhoDaCasa2912\(intent.userId, intent.generationId\)/)
+  assert.match(get(cinematic), /resumePaidPreflight: pedido2412\?\.resolutionReason === 'paid_preflight_wait' && await paidDispatch\(\)/)
+  assert.match(get(route), /order === 'daily'\) return reply\(\{ reason: 'daily_previews' \}, 429\)/)
+  assert.match(get(box), /daily \? 'All scene previews for today are taken\. Please try again tomorrow\.'/)
   for (const rule of ['segundo', 'filme']) {
     const cost = load('lib/credits/filmeNaCompra2612').menorFilme(rule)
     for (const [plan, paid, credits, delivered, used, expected] of [
       ['free', false, 0, true, false, true], ['free', false, cost, true, false, false],
       ['free', false, cost, false, true, true], ['free', false, 0, false, false, false],
+      ['free', false, cost, true, true, false], ['free', false, null, false, true, false],
       ['starter', true, 0, true, false, false], ['basic', true, cost, true, false, false],
       ['pro', false, 0, true, false, false], ['free', true, 0, true, false, false],
       [null, null, 0, false, false, false], ['free', null, 0, true, false, false],
@@ -47,7 +58,8 @@ function contracts(path, original, replacement) {
   assert.doesNotMatch(get(box), /['"](?:ended|timeupdate)['"]|onEnded|onTimeUpdate/)
   assert.match(get(styles), /\.sf-offer \.sf-different,[^{]*\{[^}]*min-height:44px/)
   assert.match(get(styles), /\.kc-delivery > \.sf-box\[data-delivery\] \{ margin-bottom:var\(--sf-keyboard,0px\)!important/)
-  assert.match(get(reveal), /: film\.second \? \([\s\S]*oferta === 'full_version' \? link =>/)
+  assert.match(get(reveal), /setNative\(nativeFilmApp\(\)\)[\s\S]*!film\?\.second \|\| native !== null[\s\S]*const second = film\.second && native === false/)
+  assert.match(get(reveal), /: second \? \([\s\S]*oferta === 'full_version' \? link =>[\s\S]*: oferta === 'next_film' \? \(\s*<FilmDeliveryPlanOffer/)
   for (const file of [editor, reveal]) assert.match(get(file), /<SecondFilm actor=[^>]+>[\s\S]*?differentFilm=\{link\} \/> : undefined/)
   assert.match(get(upsell), /<PortaDoFilme [^>]+differentFilm=\{differentFilm\}/)
   assert.match(get(door), /onClick=\{open\}>[^<]*<\/button>\s*\{!compact && differentFilm\}/)
@@ -75,7 +87,14 @@ contracts()
 const changes = [
   [styles, 'min-height:44px', 'min-height:20px'],
   [styles, 'margin-bottom:var(--sf-keyboard,0px)!important', 'margin-bottom:0'],
-  [reveal, ': film.second ? (', ": film.second && oferta !== 'none' ? ("],
+  [reveal, ': second ? (', ": second && oferta !== 'none' ? ("],
+  [reveal, 'film.second && native === false', 'film.second'],
+  [reveal, '<FilmDeliveryPlanOffer ', '<SecondFilm '],
+  [flags, 'seconds === 15', 'true'], [flags, "engine === 'seedance'", 'true'],
+  [cinematic, 'if (!await paidDispatch())', 'if (!body.paid)'],
+  [service, '...cabecalhoDaCasa2912(intent.userId, intent.generationId)', '...{}'],
+  [cinematic, "=== 'paid_preflight_wait' && await paidDispatch()", "=== 'paid_preflight_wait'"],
+  [box, 'All scene previews', 'Your previews'], [route, "'daily_previews'", "'other'"],
   [editor, 'differentFilm={link}', ''], [upsell, 'differentFilm={differentFilm}', ''],
   [door, '{!compact && differentFilm}', ''],
   [box, "delivery.addEventListener('click'", "delivery.addEventListener('timeupdate'"],
@@ -109,6 +128,64 @@ console.log('Audience, editor, device, photo, return, privacy:', changes.length,
   location.pathname = '/create/film'
   assert.equal(restoreSecondEditor(USER), null)
 }
+
+async function nativeOffer() {
+  const t = abrir({ comoNoNavegador: true, fontes: {
+    'components/Maestro2912.tsx': 'export const useMensagem=()=>true',
+    'components/InterfaceLanguage.tsx': "export const useInterfaceLanguage=()=> 'en'",
+    'lib/credits/regraNaTela2701.ts': "export const useRegraDaCompra=()=> 'filme'; export const useCreditosDosPlanos=()=>({})",
+    'lib/growth/useMrrVisible.ts': 'export const useMrrVisible=()=>({})',
+    'components/pricing/usePrimeiroMes.ts': 'export const useMetadeDeJaneiro=()=>false',
+    'components/premiere/Premiere.tsx': 'export const PremiereResult=({children})=>children',
+    'components/billing/QualityRefundNotice2712.tsx': 'export default ()=> null',
+    'components/library/FilmDirections.tsx': 'export default ()=> null',
+    'components/growth/ProximosEpisodios2512.tsx': 'export default ()=> null',
+    'components/growth/SameFilmDownloadOffer.tsx': 'export const SameFilmDownloadOffer=()=>null',
+    [upsell]: 'export default ()=> <button data-full />',
+    [box]: 'export default ()=> <button data-second />',
+  } })
+  const Reveal = t.m(reveal).default
+  for (const [native, oferta, expected] of [[true, 'next_film', 'plans'], [true, 'full_version', 'full'], [false, 'next_film', 'second']]) {
+    window.Capacitor = { isNativePlatform: () => native, getPlatform: () => native ? 'ios' : 'web' }
+    await t.montar(React.createElement(Reveal, { actor: USER, film: { id: VIDEO, second: true, seconds: 15 }, oferta }))
+    const plans = p => p.href?.startsWith('/pricing?') && p.href.endsWith('#plans')
+    assert.equal(t.achar(expected === 'plans' ? plans : p => p['data-' + expected]).length, 1)
+    assert.equal(t.achar((p, tag) => tag === 'button' || plans(p)).length, 1)
+    await t.desmontar()
+  }
+  console.log('Native iOS next_film plans and full_version preserved, web keeps the composer')
+}
+await nativeOffer()
+
+async function deviceRoute() {
+  const { pedirFilme } = await import('./test-support/rota-do-filme-2412.mjs')
+  const trial = { fingerprint_hash: 'same-device', outcome: 'activated' }
+  const run = (credits, prior) => pedirFilme({
+    email: 'viewer@example.test', perfil: { video_credits: credits, credit_rule: 'segundo', trial_credits_granted: 15 },
+    idea, script: 'A sailor finds a lantern on the rocks. A shadow crosses the water. When she raises the light, a tiny boat appears out of the fog.',
+    corpo: { voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, aspect: '9:16' },
+    tabelas: {
+      trial_signup_fingerprints: [
+        { ...trial, user_id: USER, created_at: new Date().toISOString() },
+        { ...trial, user_id: OTHER, created_at: new Date(Date.now() - 60000).toISOString() },
+      ],
+      credit_debits: prior ? [{ user_id: USER, render_id: 'cinematic-prior', refunded_at: null }] : [],
+    },
+  })
+  for (const credits of [15, 55]) {
+    const refused = await run(credits, false)
+    assert.equal(refused.status, 422, JSON.stringify(refused.json).slice(0, 240))
+    assert.equal(refused.json.deviceFilm, 'claimed')
+    assert.deepEqual(refused.credito, [])
+    assert.equal(refused.evento('cinematic_submission_claim')[0].resolution_reason, 'film_engine_unavailable')
+  }
+  const repeated = await run(55, true)
+  assert.equal(repeated.status, 200, JSON.stringify(repeated.json).slice(0, 240))
+  assert.equal(repeated.json.deviceFilm, undefined)
+  assert.equal(repeated.credito.length, 1)
+  console.log('Device: initial balance and top-up refused for first film, usable repeat credit accepted')
+}
+await deviceRoute()
 
 async function audience(raw) {
   const w = world()
@@ -165,6 +242,19 @@ async function audience(raw) {
   assert.equal(await hint(), undefined)
   prior.outcome = 'activated'
   assert.equal(await hint(), 'made')
+  profile.video_credits = 15
+  assert.equal(await hint(), 'made')
+  profile.video_credits += 40
+  assert.equal(await hint(), 'made', 'a top-up alone does not bypass first-film admission')
+  w.tables.credit_debits = [{ user_id: USER, render_id: 'cinematic-prior', refunded_at: null }]
+  assert.equal(await hint(), undefined)
+  assert.equal((await call()).status, 409)
+  w.tables.credit_debits[0].refunded_at = new Date().toISOString()
+  w.tables.videos = [{ user_id: USER, status: 'processing' }]
+  assert.equal(await hint(), undefined)
+  assert.equal((await call()).status, 409)
+  w.tables.videos[0].status = 'failed'
+  assert.equal(await hint(), 'made')
   const preview = await (await call()).json()
   assert.equal(preview.order?.device, 'made')
   assert.equal(preview.photo, false)
@@ -172,6 +262,18 @@ async function audience(raw) {
   const photo = { photo: preview.order.id }
   assert.equal((await call(photo)).status, 403)
   assert.equal(shots, 0)
+  const { utcDay, uuidFrom } = w.load('lib/freeRedo/core.ts')
+  const day = utcDay(Date.now())
+  const ids = new Set(w.tables.events.map(e => e.id))
+  for (let n = 0; n < 300; n++) {
+    const id = uuidFrom('second:daily:' + day + ':' + n)
+    if (!ids.has(id)) w.tables.events.push({ id, user_id: OTHER, name: 'second_film_daily_slot', metadata: { day } })
+  }
+  const full = await call({ idea: 'A new story at sea' })
+  assert.equal(full.status, 429)
+  assert.equal((await full.json()).reason, 'daily_previews')
+  assert.equal((await (await call()).json()).order.id, preview.order.id)
+  assert.equal(writes, 1)
   w.user.email = local('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS.at(-1)
   assert.equal(await local(device).deviceFilmSignal(w.db, USER, w.user.email), undefined)
   const getPhoto = async () => (await (await call(photo)).json()).url
@@ -184,6 +286,156 @@ async function audience(raw) {
   console.log('POST: owner, visitor, paying, balance, country, device, internal photo and concurrent reservation passed')
 }
 
+async function quota(raw, overrides = {}) {
+  const w = world(overrides)
+  const { utcDay, uuidFrom } = w.load('lib/freeRedo/core.ts')
+  const day = utcDay(w.now)
+  const { prepareSecond } = w.load(writer)
+  let writes = 0
+  const io = { now: () => w.now, allowed: async () => true, write: async () => { writes++; return raw } }
+  for (let n = 0; n < 299; n++) w.tables.events.push({ id: uuidFrom('second:daily:' + day + ':' + n),
+    user_id: VIDEO, name: 'second_film_daily_slot', metadata: { day } })
+  const send = user => prepareSecond(w.db, user, idea, 'en', undefined, io)
+  const race = await Promise.all([send(USER), send(OTHER)])
+  assert.equal(writes, 1)
+  assert.equal(race.filter(x => x === 'daily').length, 1)
+  assert.equal(w.tables.events.filter(x => x.name === 'second_film_daily_slot').length, 300)
+  assert.equal(w.tables.events.filter(x => x.name === 'second_film_script_slot').length, 1)
+  const winner = race.find(x => x?.id)
+  assert.equal((await send(winner.userId)).id, winner.id)
+  assert.equal(writes, 1)
+  w.now += 86400000
+  assert.ok((await send(winner.userId === USER ? OTHER : USER)).id)
+  assert.equal(writes, 2)
+}
+
+async function retryPayment(w, order, pay, status) {
+  const origin = 'https://local.invalid'
+  const launch = (db, intent) => w.service.startFilmComplete(db, intent, origin, w.io)
+  const cron = () => w.service.retryPaidFilmCompleteIntents(w.db, origin, w.now, launch)
+  const saved = () => w.tables.events.find(e => e.id === order.id)
+  const receipts = [], releases = [], alerts = []
+  w.io.reserve = async (_, { userId, billingReference, cost }) => {
+    if (!receipts.some(r => r.render_id === billingReference)) receipts.push({
+      user_id: userId, render_id: billingReference, amount: cost, cost, kind: 'video',
+      refunded_at: null, created_at: new Date().toISOString(),
+    })
+    return 'reserved'
+  }
+  w.io.release = async ref => releases.push(ref)
+  w.io.alert = async a => alerts.push(a)
+  w.responseStatus = status
+  await pay()
+  assert.equal(saved().metadata.state, 'starting')
+  assert.equal(saved().metadata.http_status, status)
+  const due = Date.parse(saved().metadata.retry_after_at)
+  assert.ok(due > w.now && due <= w.now + 15 * 60_000)
+  const requests = () => w.requests.filter(r => r.url.endsWith('/generate-video-cinematic'))
+  const first = requests()[0].body
+  await pay()
+  w.now = due - 1
+  assert.equal((await cron()).scheduled, 0)
+  assert.equal(requests().length, 1)
+  w.now = due
+  let started = 0, attempt
+  w.io.fetch = async (url, init) => {
+    const body = JSON.parse(init.body)
+    w.requests.push({ url, body })
+    if (order.metadata.surface === 'second_film') {
+      const { pedirFilme, ENV_FALSO } = await import('./test-support/rota-do-filme-2412.mjs')
+      const signed = createOfflineLoader({ env: ENV_FALSO })('lib/safety/pedidoDaCasa2912').cabecalhoDaCasa2912(USER, body.generationId)
+      async function history(reason) {
+        const past = world()
+        const claims = past.load('lib/cinematic/claim.ts')
+        for (const generationId of [OTHER, VIDEO]) {
+          const input = { db: past.db, secret: ENV_FALSO.SUPABASE_SERVICE_ROLE_KEY, userId: USER, generationId,
+            fingerprint: 'b'.repeat(64), quality: 'cinematic_ai', engine: 'seedance', creditCost: receipts[0].cost }
+          assert.equal((await claims.acquireCinematicClaim(input)).kind, 'acquired')
+          assert.ok((await claims.releaseCinematicClaim({ ...input, reason })).ok)
+        }
+        return past.tables.events.filter(r => r.name === claims.CINEMATIC_CLAIM_EVENT).map(row => ({ ...row, created_at: new Date().toISOString() }))
+      }
+      const render = (cabecalhos, paid, prior, source) => pedirFilme({
+        source,
+        email: 'owner@example.test', perfil: { plan: 'starter', has_paid: true, trial_status: null, credit_rule: 'segundo' },
+        cabecalhos, tabelas: { events: [paid, ...structuredClone(prior)],
+          credit_debits: structuredClone(receipts) },
+        script: order.script, idea, corpo: { ...body, paid: true, paid_session_id: 'fake', voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined },
+        iaAntes: t => t.includes('descriptions') ? JSON.stringify({ descriptions: order.metadata.preview_scenes }) : null,
+      })
+      if (!attempt) {
+        const failures = await history('provider_rejected_refunded')
+        const unsigned = await render({}, saved(), failures)
+        const unpaid = await render(signed, { ...saved(), metadata: { ...saved().metadata, paid_session_id: null } }, failures)
+        const deviceOnly = await render({}, saved(), await history('film_engine_unavailable'))
+        const paused = await render(signed, saved(), failures, (file, src) => file === cinematic
+          ? src.replace('await checkAiRenderDailyCap(cinematicAdmin)', '{ allowed: false }') : src)
+        attempt = { unsigned, unpaid, deviceOnly, paused }
+        w.tables.events.push(...paused.tabelas.events.filter(e => e.name === 'cinematic_submission_claim'))
+        return Response.json(paused.json, { status: paused.status })
+      }
+      const prior = w.tables.events.filter(e => e.name === 'cinematic_submission_claim')
+      const accepted = await render(signed, saved(), prior)
+      attempt.accepted = accepted
+      if (accepted.status !== 200) return Response.json(accepted.json, { status: accepted.status })
+      const claim = accepted.tabelas.events.find(e => e.session_id === body.generationId && e.name === 'cinematic_submission_claim')
+      Object.assign(w.tables.events.find(e => e.id === claim.id), claim)
+    } else {
+      w.tables.events.push({ id: w.load('lib/cinematic/claim.ts').cinematicClaimId(USER, body.generationId),
+        name: 'cinematic_submission_claim', user_id: USER, metadata: { status: 'settled' } })
+    }
+    started++
+    return Response.json({ ok: true })
+  }
+  await Promise.all([cron(), cron()])
+  if (order.metadata.surface === 'second_film') {
+    assert.ok(attempt, 'cron dispatched to the cinematic route')
+    assert.equal(attempt.unsigned.status, 429)
+    assert.equal(attempt.unpaid.status, 429)
+    assert.equal(attempt.deviceOnly.status, 200, JSON.stringify(attempt.deviceOnly.json).slice(0, 230))
+    assert.equal(attempt.paused.status, 503)
+    assert.equal(attempt.paused.evento('cinematic_submission_claim').at(-1).resolution_reason, 'paid_preflight_wait')
+    assert.deepEqual(attempt.paused.credito, [])
+    assert.equal(saved().metadata.state, 'starting')
+    assert.equal(saved().metadata.http_status, 503)
+    assert.equal(started, 0)
+    w.now = Date.parse(saved().metadata.retry_after_at)
+    await Promise.all([cron(), cron()])
+    const actual = attempt.accepted
+    assert.ok(actual, 'the paused claim must be resumed by the next cron pass')
+    assert.equal(actual.status, 200, JSON.stringify(actual.json).slice(0, 230))
+    assert.deepEqual(actual.credito, [])
+    assert.equal(actual.tabelas.events.find(e => e.session_id === order.generationId && e.name === 'cinematic_submission_claim').metadata.credit_cost, receipts[0].cost)
+    assert.ok(order.metadata.preview_scenes.every(line => actual.json.voiceover_script.includes(line)))
+  }
+  w.now += 20 * 60_000
+  await pay()
+  await cron()
+  assert.equal(started, 1)
+  assert.equal(requests().length, attempt ? 3 : 2)
+  for (const retry of requests().slice(1)) assert.deepEqual(retry.body, first)
+  assert.equal(receipts.length, 1)
+  assert.equal(receipts[0].render_id, w.service.filmCompleteBillingReference(USER, order.generationId))
+  assert.equal(receipts[0].cost, w.service.filmCompleteReserveCredits(order))
+  assert.deepEqual([releases, alerts], [[], []])
+  assert.equal(saved().metadata.state, 'processing')
+  console.log(order.metadata.surface ?? 'full', 'payment →', status, attempt ? '→ cron → 503' : '', '→ concurrent cron → one start and one debit')
+}
+
+async function fullRetry(status, overrides = {}) {
+  const w = world(overrides)
+  const order = await w.service.createFilmCompleteIntent(w.db, USER, VIDEO, 'film_ready')
+  w.pay()
+  return retryPayment(w, order, () => w.service.settleFilmComplete(w.db, {
+    id: 'cs_live_fixture', payment_status: 'paid', mode: 'subscription', amount_total: 1,
+    metadata: { ...w.service.filmCompleteCheckoutMetadata(order), supabase_user_id: USER, tier: 'basic', billing: 'monthly', intent_campaign: CAMPAIGN },
+  }, 'https://local.invalid', w.now, w.io), status)
+}
+for (const status of [429, 503]) {
+  await fullRetry(status)
+  await assert.rejects(fullRetry(status, { [service]: read(service).replace('response.status === ' + status, 'false') }), { code: 'ERR_ASSERTION' })
+}
+
 async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   const w = world(overrides)
   const { prepareSecond, secondSummary, parseSecond } = w.load(writer)
@@ -194,7 +446,12 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   let raw
   for (let n = min - 4; n <= max + 5; n++) if (parseSecond(answer(n), idea, 'en')) { raw = answer(n); break }
   assert.ok(raw, 'fixture fits the actual writer range')
-  if (!Object.keys(overrides).length && rail === 'stripe') await audience(raw)
+  if (!Object.keys(overrides).length && rail === 'stripe') {
+    await audience(raw)
+    await quota(raw)
+    await assert.rejects(quota(raw, { [writer]: read(writer).replace('SCRIPTS_PER_DAY = 300', 'SCRIPTS_PER_DAY = 301') }), { code: 'ERR_ASSERTION' })
+    console.log('One global daily slot, two accounts, saved script and UTC rollover passed')
+  }
   assert.equal(parseSecond('{"next":[]}', idea, 'en'), null)
   let calls = 0
   const io = { now: () => w.now, allowed: async () => true, write: async () => { calls++; return raw } }
@@ -222,30 +479,16 @@ async function flow(overrides = {}, tier = 'starter', rail = 'stripe') {
   await pay('pro', 'monthly')
   await pay('basic', 'annual')
   assert.equal(w.requests.length, 0)
-  await pay(tier, 'monthly')
-  await pay(tier, 'monthly')
-  assert.equal(w.requests.length, 1)
+  if (!Object.keys(overrides).length && rail === 'stripe') {
+    await retryPayment(w, order, () => pay(tier, 'monthly'), 429)
+  } else {
+    await pay(tier, 'monthly')
+    await pay(tier, 'monthly')
+    assert.equal(w.requests.length, 1)
+  }
   assert.equal(w.requests[0].body.prompt, order.metadata.dispatch_prompt)
   assert.equal(w.requests[0].body.film_complete_id, undefined)
   assert.equal(w.tables.events.filter(e => e.name === 'second_film_started').length, 1)
-  if (!Object.keys(overrides).length && rail === 'stripe') {
-    const { pedirFilme } = await import('./test-support/rota-do-filme-2412.mjs')
-    const paid = await w.service.loadFilmCompleteIntent(w.db, USER, order.id)
-    const reserved = w.service.filmCompleteReserveCredits(paid)
-    const receipt = { user_id: USER, render_id: w.service.filmCompleteBillingReference(USER, paid.generationId),
-      amount: reserved, cost: reserved, kind: 'video', refunded_at: null, created_at: new Date().toISOString() }
-    const attempt = await pedirFilme({
-      email: 'owner@example.test', perfil: { plan: 'starter', has_paid: true, trial_status: null, credit_rule: 'segundo' },
-      tabelas: { events: w.tables.events.filter(e => e.id === order.id), credit_debits: [receipt] },
-      script: order.script, idea, corpo: { ...w.requests[0].body, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined },
-      iaAntes: t => t.includes('descriptions') ? JSON.stringify({ descriptions: summary.scenes }) : null,
-    })
-    assert.equal(attempt.status, 200, JSON.stringify(attempt.json).slice(0, 230))
-    assert.deepEqual(attempt.credito, [])
-    assert.equal(attempt.tabelas.events.find(e => e.name === 'cinematic_submission_claim').metadata.credit_cost, reserved)
-    assert.ok(summary.scenes.every(line => attempt.json.voiceover_script.includes(line)))
-    console.log('Cinematic route accepted the saved narration and kept the reserved cost')
-  }
 }
 await flow()
 await flow({}, 'basic', 'paypal')

@@ -21,18 +21,21 @@ function limite(f, M, mundo = {}) {
     saveStudioDraftNow: () => { fez.push(['rascunho']); return Boolean(s.prompt.trim()) }, rotaDeMudarIdeia: (q, i) => `/create/film?prompt=${encodeURIComponent(i)}&duration=${q.get('duration')}`, EPISODE_CREDIT_ENABLED: false, siteNovoActive: false, selectedEpisodeOffer: () => null, episodeActor: DONO, initialUserId: DONO, selectedInThisEditor: { current: null }, originalEpisodeText: { current: null }, filmeDeOrigemDoLink: () => null, activationAccountStatus: 'free', firstFilmFreeAvailable: false, recentVideos: [], regraDaCompra: 'filme', setEpisodeWall() {}, setShowUpgradeModal: (v) => fez.push(['janela', v]), MRR_CONVERSION_ENABLED: true, conversionMetadata: () => ({}), episodeModalVariant: () => 'x', limitPurchaseFit: null, limitPurchaseFitTelemetry: () => ({}),
     History: Historico, window: { history: Object.assign(historia, { state: { a: 1 } }), location: { assign: (u) => fez.push(['foi', u]) } }, vaiAosPlanos2512: M.vaiAosPlanos2512, SEGUNDO_FILME_EVENTO: M.SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF: M.SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref: M.segundoFilmeNaEsperaHref, ...mundo.escopo }
   Object.assign(s, { secondLive: !!mundo.enabled, commercialPlan: 'free', regraDaConta: 'segundo',
-    deviceHint: mundo.device, secondEligible,
+    deviceHint: mundo.device, secondEligible, deviceForFilm,
     askSecond: ({idea}) => fez.push(['segundo', idea]) })
   new Function(...Object.keys(s), js(t.slice(a, b)) + '\nopenOutOfCreditsModal(' + (mundo.motivo ? JSON.stringify(mundo.motivo) : '') + ')')(...Object.values(s))
   return fez
 }
 const rascunho = (x = {}) => JSON.stringify({ prompt: 'A lighthouse keeper finds a letter he sent forty years ago.', ownerId: DONO, quality: 'cinematic_ai', duration: 15, mode: 'cinematic_ai', engine: 'seedance', at: AGORA - 60_000, ...x })
 
-const { secondEligible } = createOfflineLoader()('lib/growth/segundoFilme0101.ts')
+const { secondEligible, deviceForFilm } = createOfflineLoader()('lib/growth/segundoFilme0101.ts')
 function suite(troca = {}) {
   const f = (x) => troca[x] ?? lf(x), M = createOfflineLoader({ source: (r, texto) => (r === LIB ? f(LIB) : texto.replace(/\r\n/g, '\n')) })(LIB)
   assert.deepEqual(limite(f, M, { enabled: true }), [['segundo', 'A lighthouse keeper finds a letter he sent forty years ago.']])
   assert.deepEqual(limite(f, M, { enabled: true, device: 'made', escopo: { filmsDelivered: 0 } }), limite(f, M, { enabled: true }))
+  for (const change of [{ duration: 35 }, { aiEngine: 'veo' }, { isStarter: true }]) {
+    assert.ok(!limite(f, M, { enabled: true, device: 'made', escopo: { filmsDelivered: 0, ...change } }).some(([action]) => action === 'segundo'))
+  }
   for (const escopo of [{ filmsDelivered: 0 }, { hasPaid: true }, { isStarter: true }, { credits: 100 }]) {
     assert.ok(!limite(f, M, { enabled: true, escopo }).some(([action]) => action === 'segundo'))
   }

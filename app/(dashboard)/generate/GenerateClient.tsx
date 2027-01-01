@@ -75,7 +75,7 @@ import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotic
 import { avisoDeConteudo, fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
 import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import SecondFilm from '@/components/growth/SecondFilm0101'
-import { restoreSecondEditor, secondEligible, type DeviceFilm } from '@/lib/growth/segundoFilme0101'
+import { deviceForFilm, restoreSecondEditor, secondEligible, type DeviceFilm } from '@/lib/growth/segundoFilme0101'
 import { nativeFilmApp } from '@/lib/growth/filmReturn0101'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
@@ -13570,7 +13570,8 @@ export default function GenerateClient({
     }
     if (!episodeOffer && secondLive && !ideiaNovaNaEsperaRef.current && reason === 'credits' && notPaidProven &&
         !searchParams?.get('resume') && !searchParams?.get('session_id') && prompt.trim() && prompt.length <= 2000 &&
-        secondEligible(commercialPlan, paidAccount, credits, (filmsDelivered ?? 0) > 0, filmsDelivered === 0 && !!deviceHint, regraDaConta)) {
+        secondEligible(commercialPlan, paidAccount, credits, (filmsDelivered ?? 0) > 0,
+          filmsDelivered === 0 && mode === 'cinematic_ai' && !!deviceForFilm(deviceHint, aiEngine, duration), regraDaConta)) {
       askSecond({ idea: prompt, device: filmsDelivered === 0 ? deviceHint : undefined })
       return
     }

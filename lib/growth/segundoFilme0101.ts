@@ -7,6 +7,9 @@ export function secondEnabled(internal: boolean, mode: Release = SEGUNDO_FILME_0
   return mode === 'public' || (mode === 'internal' && internal)
 }
 export type DeviceFilm = 'made' | 'claimed'
+export function deviceForFilm(signal: DeviceFilm | undefined, engine: string, seconds: number) {
+  return engine === 'seedance' && seconds === 15 ? signal : undefined
+}
 export const editorRequestKey = (actor: string) => 'kineo:second:0101:' + actor + ':editor'
 export function restoreSecondEditor(actor: string): { idea: string; device?: DeviceFilm } | null {
   try {
@@ -24,5 +27,6 @@ export const deviceCopy = (signal: DeviceFilm) => signal === 'made'
 
 export type SecondOrder = { id: string; idea: string; title: string; scenes: string[]; device?: DeviceFilm; photo?: string }
 export function secondEligible(plan: unknown, paid: unknown, balance: unknown, delivered: boolean, device: boolean, rule: RegraDoCredito) {
-  return plan === 'free' && paid === false && (device || (delivered && typeof balance === 'number' && balance >= 0 && balance < menorFilme(rule)))
+  return plan === 'free' && paid === false && typeof balance === 'number' && balance >= 0 &&
+    (delivered ? balance < menorFilme(rule) : device)
 }
