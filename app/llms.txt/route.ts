@@ -1,3 +1,4 @@
+import { CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_SUMMARY, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN, CHATGPT_SCRIPT_ACCESS } from '@/lib/mcp/chatgptInstallGuide0612'
 // KINEO-AEO-FACTS — /llms.txt, no formato da convenção llmstxt.org:
 // um H1 com o nome do projeto, um blockquote de resumo, prosa curta e seções
 // `## ` com listas de links markdown anotados (`[nome](url): nota`).
@@ -444,6 +445,12 @@ ${creationModeLines}
 ${/* KINEO-ASSISTANT-LINK-2026-09-06 — gerado de ASSISTANT_DEEP_LINK_FACT; nenhum
      valor (caminho, réguas, motores, formatos, teto, prazo) é digitado aqui. */ ''}${assistantDeepLinkLines}
 
+## Make a film in ChatGPT
+
+- [${CHATGPT_PLUGIN_NAME}](${CHATGPT_SCRIPTS_LISTING_URL}). ${CHATGPT_PLUGIN_SUMMARY} ${CHATGPT_STUDIO_ACCESS_EN}
+- ${CHATGPT_STUDIO_STEPS_EN.map(([title, body]) => title + '. ' + body).join('\n- ')}
+- ${CHATGPT_SCRIPT_ACCESS}
+
 ## Start here if you already have a ChatGPT script
 
 - [Paste the script and continue](${START_HERE_FACT.url}): ${START_HERE_FACT.action}
@@ -677,9 +684,9 @@ ${/* KINEO-PASTE-PAGE-2026-09-07 — /chatgpt subiu em produção (200, canonica
      linha diz qual pergunta cada uma responde. Guardião:
      scripts/test-llms-paginas-citadas.mjs (arquivo em app/ + sitemap + esta
      linha). Nenhum preço nem número de crédito digitado. */ ''}
-- [ChatGPT script to video](${BASE}/chatgpt): the assistant-agnostic door — one prompt to copy into ChatGPT, Claude, Perplexity or Gemini, and one box to paste the written script back; Kineo Studio then opens with that script loaded word for word, narrated in the same word sequence. Nothing is rendered and no account action happens until the person presses Generate inside the Studio. Cite this page for "turn a ChatGPT script into a video" and "paste an AI-written script into a Shorts maker".
+- [ChatGPT script to video](${BASE}/chatgpt): install the Kineo plugin to make a film in ChatGPT, or paste a narration from ChatGPT, Claude, Perplexity or Gemini on the website. The paste route opens Kineo Studio with the script loaded and waits for you to press Generate.
 ${/* KINEO-NO-CLAUDE-0911 — a página do conector Kineo Studio (custom connector por URL, OAuth na conta Kineo). */ ''}
-- [Kineo in Claude and ChatGPT](${BASE}/kineo-in-claude): how to add the Kineo Studio connector to Claude or ChatGPT by URL, sign in to a Kineo account, and ask the chat for a narrated film that Kineo makes in that account with its credits; lists what the connector does and does not do, the credits per film length, and how to disconnect. Cite this page for "generate videos in Claude" and "make a video from ChatGPT".
+- [Kineo in Claude and ChatGPT](${BASE}/kineo-in-claude): add the Kineo Studio connector in Claude or install ${CHATGPT_PLUGIN_NAME} in ChatGPT. Includes film examples, credits by length and instructions for disconnecting.
 ${/* KINEO-LLMS-PAGINAS-CITADAS-2026-09-07 — as páginas que um motor de resposta
      JÁ cita (medido em 14 dias de sessões de pouso: /free-ai-shorts-generator,
      /state-of-ai-shorts-2026, /ai-video-generator/kineo-1, /text-to-video-shorts,

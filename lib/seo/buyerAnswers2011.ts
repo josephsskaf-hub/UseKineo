@@ -64,7 +64,7 @@ export const BUYER_2011 = {
     note: 'This is a subscription credit allocation, not a standalone film checkout price. Extra attempts and other creations use the same credits. A raw clip does not necessarily include narration, captions, music or assembly. USD is the reference currency; Brazil pays in BRL. Confirm the displayed engine and credit cost before generating.',
   },
   script: {
-    path: '/chatgpt', reviewed: '2026-11-21',
+    path: '/chatgpt', reviewed: '2027-01-01',
     q: 'turn ChatGPT script into YouTube Short?',
     answer: 'Yes. Paste the narration you wrote with ChatGPT into the script box on this page, then open Kineo Studio with the wording and duration prepared. Review the script, engine and credit cost and press Generate to make a faceless Short with scenes, voice, captions and music. Opening the handoff link prepares Studio; it does not itself generate a film.',
     heading: 'Choose what to send from ChatGPT',
@@ -74,7 +74,7 @@ export const BUYER_2011 = {
       ['Only a topic', 'Use the prompt below to prepare a narration first, or start an idea in Studio.', 'An idea asks AI to write; it is different from supplying your own narration.'],
       ['A production brief with camera notes', 'Keep spoken words separate from visual directions.', 'Check the narration field before Generate so instructions are not treated as speech.'],
     ],
-    note: 'You can also connect Kineo Studio to ChatGPT using the existing steps above. Connecting requires sign-in. The copy/paste path prepares Studio and generation still requires your action there. Review the finished film before uploading it; no audience or monetization result is guaranteed.',
+    note: 'With the Kineo plugin in ChatGPT, you can review and confirm the film in the conversation. The copy/paste path prepares Studio and generation still requires your action there. Review the finished film before uploading it; no audience or monetization result is guaranteed.',
   },
   text: {
     path: '/text-to-video-shorts', reviewed: '2026-11-21',

@@ -127,12 +127,13 @@ console.log('PASS 6 pages, referral and direct attribution, ' + mutants.length +
 // Catch date drift even when the checkout does not include the historical HTML files.
 function dates(map, story) {
   assert.ok(map.includes("r.path === '/how-much-do-youtube-shorts-pay' ? new Date('2026-12-09T23:32:04.000Z')"), 'pay historical date')
-  assert.ok(map.includes("r.path === '/kineo-in-claude' ? new Date('2026-12-30')"), 'Claude review')
-  assert.doesNotMatch(map, /\[\s*'\/how-much-do-youtube-shorts-pay',[^\]]*\]\.includes\(r.path\) \? new Date\('2026-12-30/, 'no group stamp')
+  assert.match(map, /\[[^\]]*'\/kineo-in-claude'[^\]]*\]\.includes\(r\.path\)\s*\? new Date\('2027-01-01'\)/, 'Claude review')
+  assert.doesNotMatch(map, /\[[^\]]*'\/how-much-do-youtube-shorts-pay'[^\]]*\]\.includes\(r\.path\)\s*\? new Date\(/, 'no group stamp')
   assert.ok(story.includes("Story guide reviewed <time dateTime={STORY_VIDEO_UPDATED}>{STORY_VIDEO_UPDATED}</time>{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}"), 'story credit notice')
 }
 const map = source('app/sitemap.ts'), story = source('app/ai-video-generator/for/[slug]/page.tsx')
 dates(map, story)
+assert.throws(() => dates(map.replace("new Date('2027-01-01')", "new Date('2026-12-30')"), story), /Claude review/)
 assert.throws(() => dates(map.replace('2026-12-09T23:32:04.000Z','2026-12-30'),story), /pay historical date/)
 assert.throws(() => dates(map+"['/how-much-do-youtube-shorts-pay','/kineo-in-claude'].includes(r.path) ? new Date('2026-12-30')",story), /no group stamp/)
 assert.throws(() => dates(map, story.replace("{creditosDesde(STORY_VIDEO_UPDATED, 'iso')}",'')), /story credit notice/)
@@ -170,4 +171,4 @@ const ui = source('app/kineo-in-claude/GenerateInClaude.tsx')
 assistant(ui)
 assert.throws(() => assistant(ui.replace('ArrowRight','Missing')), /keyboard tabs/)
 assert.throws(() => assistant(ui.replace("end === atEnd && status === 'copied'", "status === 'copied'")), /single status/)
-console.log('PASS dates, credit notice, whale, keyboard, announcements and 6 rejected mutants')
+console.log('PASS dates, credit notice, whale, keyboard, announcements and 7 rejected mutants')

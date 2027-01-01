@@ -321,6 +321,7 @@ parte('mapa', (troca) => {
   ['a data mais nova é atropelada', 'lib/seo/viradaDoCredito2612.ts', '&& !(e.lastModified && new Date(e.lastModified) >= virada) ?', '?'],
   ['todo o mapa é datado de novo', 'lib/seo/viradaDoCredito2612.ts', "SOLTAS.has(caminho || '/') ||", 'true ||'],
   ['o mapa esquece a virada', 'app/sitemap.ts', 'return carimbaVirada2612(mapaDatado())', 'return mapaDatado()'],
+  ['a revisão empurra a data do ChatGPT para o meio-dia', 'lib/seo/paginasCitadas0511.ts', 'buyerDate && Date.parse(buyerDate) > atual ?', 'buyerDate ?'],
 ])
 // a linha do preço de janeiro só passa onde ela mora, uma vez, e não esconde outra mudança da página
 parte('linha', async () => {

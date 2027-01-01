@@ -76,7 +76,7 @@ import { creditosDaContaNova, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from 
 import { carimboDaRegra, regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { CARD_ENTRY_ONLY, CARD_ENTRY_REQUIRED_EVENT, CARD_ENTRY_TRIAL_STATUS } from './entryPolicy'
-import { filmeGratisPermitido, REGION_PAID_ONLY_TRIAL_STATUS, TRIAL_REGION_EXCLUDED_EVENT, REGION_FREE_CLIP_PUBLIC, REGION_FREE_CLIP_CREDITS, REGION_FREE_CLIP_GRANTED_EVENT } from './freeFilmPolicy'
+import { filmeGratisParaContaNova, REGION_PAID_ONLY_TRIAL_STATUS, TRIAL_REGION_EXCLUDED_EVENT, REGION_FREE_CLIP_PUBLIC, REGION_FREE_CLIP_CREDITS, REGION_FREE_CLIP_GRANTED_EVENT } from './freeFilmPolicy'
 import { isInternalEmail } from './internalAccounts' // KINEO-TRIAL-A-PEDIDO-0411
 import { ladoDoTeste, testeAberto, TRIAL_PEDIDO_ATRIBUIDO_EVENT, TRIAL_PEDIDO_LIBERADO_EVENT, TRIAL_PEDIDO_STATUS, TRIAL_PEDIDO_TESTE } from './trialPedido' // KINEO-TRIAL-A-PEDIDO-0411
 import { REGION_FREE_FILM_LIVE, REGION_FREE_FILM_GRANTED_EVENT, REGION_FREE_FILM_QUALITY, REGION_FREE_FILM_SECONDS, regionFreeFilmGrantCredits } from './freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07
@@ -928,7 +928,7 @@ export async function maybeActivateReverseTrial(args: {
     // `.is('trial_status', null)` dos ramos acima: idempotente, nunca sobrescreve trial real, e a varredura de órfão
     // — que só lê trial_status NULL — não recredita) e um evento só na transição. Fica ANTES da digital de propósito:
     // a recusa por país é mais barata que a query da digital e não deve consumir cota de ativação do aparelho.
-    if (!filmeGratisPermitido(args.country ?? null)) {
+    if (!filmeGratisParaContaNova(args.country ?? null)) { // KINEO-PAISES-FECHO-0101
       // KINEO-SAIDA-REGIAO-2026-10-07 (a) — com o filme grátis de região ligado, a conta de fora da lista passa pela MESMA
       // digital do aparelho que o teste do resto do mundo (guarda 7, abaixo): estourou o limite → 'blocked', sem filme e
       // sem clipe, evento trial_blocked_fingerprint, visível no /admin/trial-abuse. Desligado: nada disto roda (hoje).

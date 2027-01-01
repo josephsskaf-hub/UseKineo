@@ -1,11 +1,5 @@
 'use client'
 
-// KINEO-NO-CLAUDE-0911 [fundador 09/11: "também quero isso: generate in Claude, with Kineo AI" + regra "copiar 90%"] —
-// a página inteira do lado do navegador: as abas Claude · ChatGPT trocam o nome no herói, o botão principal, os passos e o
-// botão "Open in …" de cada cartão. O botão principal é o mesmo gesto da /claude-connector (copiar a URL ANTES de abrir a
-// aba, dentro do clique; no celular só copia) e mede com os mesmos eventos (CLAUDE_CONNECT_EVENTS), marcando
-// connector:'studio' e page:'generate_in_claude' para não misturar com o conector do diretório.
-// Cores só de ../claude-connector/palette (fonte única das páginas de conector). Sem logo de terceiros: nomes em texto.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CONNECTOR_MODEL_LABEL } from '@/lib/ui/homeRemodela2010'
@@ -25,11 +19,13 @@ import {
 } from '@/lib/generateInClaude'
 import { MCP_PALETTE as C, MONO } from '../claude-connector/palette'
 import LinhaDeJaneiro from '@/components/growth/LinhaDeJaneiro'
-import { CHATGPT_CUSTOM_MCP_HELP_URL, CHATGPT_INSTALL_GUIDE_ENABLED, CHATGPT_PLUGINS_URL, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
+import { CHATGPT_FILM_SECONDS, CHATGPT_PLUGIN_NAME, CHATGPT_PLUGIN_CTA, CHATGPT_PLUGIN_REVIEW, CHATGPT_SCRIPT_ACCESS, CHATGPT_PLUGIN_SUMMARY, CHATGPT_SCRIPTS_LISTING_URL, CHATGPT_STUDIO_ACCESS_EN, CHATGPT_STUDIO_STEPS_EN as CHATGPT_STEPS } from '@/lib/mcp/chatgptInstallGuide0612'
 
 export type CreditRow = { seconds: number; from: number }
 type Card = AskCard & { from: number | null }
 type ToolRow = { name: string; title: string; readOnly: boolean }
+const SKILLS_COMMAND = 'npx skills add josephsskaf-hub/kineo-skills'
+
 type CopyStatus = 'idle' | 'copied' | 'copy_failed'
 
 const PAGE = 'generate_in_claude'
@@ -120,7 +116,12 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
 
   const name = tab === 'chatgpt' ? 'ChatGPT' : 'Claude'
   const askForFilm = <>Ask {name} for a narrated film</>
-  const updatedChatgptGuide = tab === 'chatgpt' && CHATGPT_INSTALL_GUIDE_ENABLED
+  const chatgpt = tab === 'chatgpt'
+  const filmCredits = chatgpt ? credits.filter(row => CHATGPT_FILM_SECONDS.includes(row.seconds)) : credits
+  const examples = chatgpt ? cards.map(c => ({
+    ...c,
+    prompt: c.prompt.replace(/^Using Kineo Studio, make/, 'Make') + ' ' + CHATGPT_PLUGIN_REVIEW,
+  })) : cards
   const chooseTab = (t: AssistantTab) => {
     setTab(t)
     setStatus('idle')
@@ -137,7 +138,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   // window.open, no mesmo tique do clique. No celular, a cópia leva aos passos manuais.
   const addConnector = async () => {
     rememberSignupCampaign(CAMPAIGN)
-    const open = (tab === 'claude' || updatedChatgptGuide) && !mobile
+    const open = !mobile
     let copying: Promise<void> | null = null
     try {
       copying = navigator.clipboard?.writeText(serverUrl) ?? null
@@ -146,8 +147,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
     }
     if (open) {
       try {
-        if (updatedChatgptGuide) window.open(CHATGPT_PLUGINS_URL, '_blank', 'noopener,noreferrer')
-        else window.open(CLAUDE_ADD_CONNECTOR_URL, '_blank', 'noopener')
+        window.open(CLAUDE_ADD_CONNECTOR_URL, '_blank', 'noopener')
       } catch {
         /* pop-up bloqueado: os passos abaixo continuam valendo */
       }
@@ -176,17 +176,28 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   const card: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, boxShadow: C.shadow, minWidth: 0 }
   const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, padding: '13px 24px', fontWeight: 800, fontSize: '1rem', textDecoration: 'none', minHeight: 48, cursor: 'pointer', border: 0 }
   const guideStyle: CSSProperties = { color: C.body, fontSize: 14, textUnderlineOffset: 4, padding: '12px 4px' }
-  const first = cards[0]
+  const first = examples[0]
   const connect = (end: boolean) => <>
     <p style={{ ...p, margin: 'clamp(6px, calc(20vw - 58px), 16px) auto 10px', maxWidth: 580 }}>
-      {tab === 'claude' && !mobile
+      {chatgpt ? CHATGPT_PLUGIN_NAME : !mobile
         ? 'Open Claude and copy the connector URL in one click. Paste it there and sign in to Kineo.'
         : 'Copy the connector URL, then follow the setup steps.'}
     </p>
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, alignItems: 'center' }}>
-      <button type="button" onClickCapture={() => { setStatus('idle'); setAtEnd(end) }} onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
-        Add Kineo in {name}
-      </button>
+      {chatgpt ? (
+        <a href={CHATGPT_SCRIPTS_LISTING_URL} target="_blank" rel="noopener noreferrer"
+          onClick={() => {
+            rememberSignupCampaign(CAMPAIGN)
+            track(CLAUDE_CONNECT_EVENTS.copyOpen, { assistant: tab, copied: false, mobile, opened: true, destination: CHATGPT_SCRIPTS_LISTING_URL })
+          }}
+          style={{ ...pill, background: C.accent, color: C.onAccent }}>
+          {CHATGPT_PLUGIN_CTA}
+        </a>
+      ) : (
+        <button type="button" onClickCapture={() => { setStatus('idle'); setAtEnd(end) }} onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
+          Add Kineo in {name}
+        </button>
+      )}
       {tab === 'chatgpt' && (
         <a href={`/create/film?intent_campaign=${CAMPAIGN}`}
           onClick={() => track('organic_cta_clicked', { source: CAMPAIGN, placement: end ? 'end' : 'hero', assistant: tab, destination: '/create/film' })}
@@ -199,14 +210,14 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
       </a>
     </div>
     <div className="janeiro-no-claude" style={{ color: C.muted }}><LinhaDeJaneiro lugar={end ? 'answer_end' : 'answer_top'} /></div>
-    {end === atEnd && status === 'copied' && (
+    {!chatgpt && end === atEnd && status === 'copied' && (
       <p role="status" style={{ ...p, margin: '14px auto 0', color: C.ok, fontWeight: 700, maxWidth: 640 }}>
         {tab === 'claude' && !mobile
           ? '✓ Connector URL copied. In the Claude window: name it Kineo Studio, paste the URL (Ctrl+V / ⌘V) and add it.'
           : `✓ Connector URL copied. Follow the steps below to add it in ${name}.`}
       </p>
     )}
-    {end === atEnd && status === 'copy_failed' && (
+    {!chatgpt && end === atEnd && status === 'copy_failed' && (
       <p role="status" style={{ ...p, margin: '14px auto 0', color: C.warn, fontWeight: 700, maxWidth: 640 }}>
         Copy did not work in this browser. Use the Copy button next to the Kineo Studio connector URL.
       </p>
@@ -218,7 +229,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
       {/* Reuse the poster already loaded for the first example. */}
       <img src={first.clip.poster} width={76} height={122} alt="" style={{ borderRadius: 10, objectFit: 'cover' }} />
       <div>
-        <strong style={{ color: C.accent, fontSize: 14 }}>After connecting</strong>
+        <strong style={{ color: C.accent, fontSize: 14 }}>{chatgpt ? 'After installing' : 'After connecting'}</strong>
         <p style={{ ...p, margin: '5px 0', lineHeight: 1.4 }}>{first.prompt}</p>
         <a href={openHref(first.prompt)} target="_blank" rel="noopener noreferrer" style={guideStyle}
           onClick={() => track(CLAUDE_CONNECT_EVENTS.openPrompt, { preset: first.id, assistant: tab, action: 'open', placement: end ? 'end' : 'hero' })}>
@@ -282,21 +293,19 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               {heroTitle(tab)}
             </h1>
             <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '12px auto 0', maxWidth: 700 }}>
-              {tab === 'claude' ? <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> : askForFilm} through the Kineo Studio connector and get the video link in the chat.
-              Kineo makes the film in your account using your Kineo credits.
-              {tab === 'chatgpt' && ' You can also open Film here without connecting ChatGPT.'}
+              {chatgpt ? CHATGPT_PLUGIN_SUMMARY : <>
+                <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> through the Kineo Studio connector and get the video link in the chat.
+                Kineo makes the film in your account using your Kineo credits.
+              </>}
             </p>
             {connect(false)}
-            {updatedChatgptGuide && <p style={{ ...p, margin: '14px auto 0', maxWidth: 640 }}>
-              For narration scripts, <a href={CHATGPT_SCRIPTS_LISTING_URL} style={{ color: C.accent, fontWeight: 700 }}>install Kineo AI</a>. You can prepare and save scripts without connecting a Kineo account.
-            </p>}
-            <div style={{ maxWidth: 520, margin: '24px auto 0', textAlign: 'left' }}>
+            {!chatgpt && <div style={{ maxWidth: 520, margin: '24px auto 0', textAlign: 'left' }}>
               <p style={{ margin: '0 0 6px', fontSize: '0.78rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted }}>Kineo Studio connector URL</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <code style={{ flex: 1, minWidth: 0, fontFamily: MONO, fontSize: '0.86rem', color: C.text, background: C.code, border: `1px solid ${C.line}`, borderRadius: 10, padding: '10px 12px', overflowWrap: 'anywhere' }}>{serverUrl}</code>
                 <CopyButton value={serverUrl} label="Copy the Kineo Studio connector URL" onCopied={() => rememberSignupCampaign(CAMPAIGN)} />
               </div>
-            </div>
+            </div>}
           </section>
         </div>
       </div>
@@ -306,13 +315,13 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
         <section id="what-you-can-ask" aria-label={`What you can ask ${name} to make`} style={{ scrollMarginTop: 24 }}>
           <h2 style={h2}>What you can ask {name} to make</h2>
           <p style={lead}>
-            Copy a sentence and paste it in {name} with Kineo Studio connected. Kineo asks {name} to confirm the length and the
+            Copy a sentence and paste it in {name} with {chatgpt ? CHATGPT_PLUGIN_NAME : 'Kineo Studio'} connected. Kineo asks {name} to confirm the length and the
             credits with you before the film starts. The clips below are samples made with Kineo.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: 16 }}>
-            {cards.map((c) => (
+            {examples.map((c) => (
               <article key={c.id} data-ask={c.id} data-format={c.format} style={{ ...card, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <Preview clip={c.clip} aspect={c.aspect} title={c.title} first={c === cards[0]} />
+                <Preview clip={c.clip} aspect={c.aspect} title={c.title} first={c === first} />
                 <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
                   <p style={{ margin: 0, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <span style={chip}>{c.kind}</span>
@@ -348,20 +357,32 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
         {/* Passos numerados — o "How to connect?" rola até aqui. */}
         <section id={GENERATE_IN_CLAUDE_STEPS_ANCHOR} style={{ scrollMarginTop: 24, marginTop: 84 }}>
           <h2 style={h2}>How to connect Kineo to {name}</h2>
-          {updatedChatgptGuide
-            ? <p style={lead}>{CHATGPT_STUDIO_ACCESS_EN} <a href={CHATGPT_CUSTOM_MCP_HELP_URL} style={{ color: C.accent }}>OpenAI setup guide</a>.</p>
-            : <p style={lead}>You need a Kineo account. {tab === 'chatgpt' ? 'In ChatGPT this uses Developer mode, which needs a paid ChatGPT plan (Plus or higher).' : 'Add it from Claude on the web or desktop.'}</p>}
+          <p style={lead}>{chatgpt ? CHATGPT_STUDIO_ACCESS_EN : 'You need a Kineo account. Add it from Claude on the web or desktop.'}</p>
           <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 14 }}>
-            {(updatedChatgptGuide ? CHATGPT_STUDIO_STEPS_EN : tab === 'chatgpt' ? CHATGPT_STEPS : CLAUDE_STEPS).map(([title, body], i) => (
+            {(chatgpt ? CHATGPT_STEPS : CLAUDE_STEPS).map(([title, body], i) => (
               <Step key={title} n={i + 1} title={title}>{body}</Step>
             ))}
           </ol>
+          {!chatgpt && <aside style={{ ...card, maxWidth: 620, padding: '16px 18px', margin: '16px auto 0' }}>
+            <strong>Using Claude Code or another agent?</strong>
+            <p style={{ ...p, margin: '5px 0 10px' }}>
+              <a href="https://github.com/josephsskaf-hub/kineo-skills" style={{ color: C.accent }}>Kineo skills</a> teach your agent to write a filmable script and ask Kineo to make the film.
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <code style={{ fontFamily: MONO, fontSize: '0.86rem', overflowWrap: 'anywhere', flex: 1 }}>{SKILLS_COMMAND}</code>
+              <CopyButton value={SKILLS_COMMAND} label="Copy the Kineo skills command" />
+            </div>
+          </aside>}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16, marginTop: 30 }}>
             <div style={{ ...card, padding: '18px 20px' }}>
-              <p style={{ margin: '0 0 10px', fontWeight: 800, fontSize: '1.05rem' }}>What the connector does</p>
+              <p style={{ margin: '0 0 10px', fontWeight: 800, fontSize: '1.05rem' }}>{chatgpt ? 'What the plugin does' : 'What the connector does'}</p>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
-                {tools.map((t) => (
+                {chatgpt ? <>
+                  <li style={p}>Check narration options and save a script you approve.</li>
+                  <li style={p}>Make a film after you confirm the review.</li>
+                  <li style={p}>Check progress and browse recent films.</li>
+                </> : tools.map((t) => (
                   <li key={t.name} style={p}>
                     {t.title} <span style={{ fontFamily: MONO, fontSize: '0.8rem', color: C.muted }}>({t.name}{t.readOnly ? ', read only' : ''})</span>
                   </li>
@@ -386,7 +407,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               a render actually starts, and a film that fails gives its credits back.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {credits.map((r) => (
+              {filmCredits.map((r) => (
                 <span key={r.seconds} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 12px', fontSize: '0.9rem', background: C.surface }}>
                   <strong>{r.seconds} s</strong> <span style={{ color: C.muted }}>· from {r.from} credits</span>
                 </span>
@@ -401,7 +422,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
             <p style={{ margin: '0 0 6px', fontWeight: 800, fontSize: '1.05rem' }}>How to disconnect</p>
             <p style={p}>
               {tab === 'chatgpt'
-                ? (updatedChatgptGuide ? 'In ChatGPT Plugins, open Kineo Studio and remove it. Your films stay in your Kineo library.' : 'In ChatGPT: Settings → Apps & Connectors, open Kineo Studio and remove it. Your films stay in your Kineo library.')
+                ? `Remove ${CHATGPT_PLUGIN_NAME} from ChatGPT Plugins. Your films stay in your Kineo Library.`
                 : 'In Claude: Customize → Connectors, open Kineo Studio and remove it. Your films stay in your Kineo library.'}
             </p>
           </div>
@@ -409,9 +430,9 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
 
         <section aria-label="FAQ" style={{ marginTop: 84, maxWidth: 820, marginLeft: 'auto', marginRight: 'auto' }}>
           <h2 style={h2}>FAQ</h2>
-          <small>Connector guide reviewed <time dateTime="2026-12-30">December 30, 2026</time>{creditosDesde('2026-12-30')}</small>
+          <small>Connector guide reviewed <time dateTime="2027-01-01">January 1, 2027</time>{creditosDesde('2027-01-01')}</small>
           <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
-            {faq(name, scriptsOnlyHref, credits.map((r) => r.seconds)).map(([q, a]) => (
+            {faq(name, scriptsOnlyHref, filmCredits.map((r) => r.seconds)).map(([q, a]) => (
               <details key={q} style={{ ...card, padding: '14px 18px' }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 750, fontSize: '1rem' }}>{q}</summary>
                 <div style={{ ...p, marginTop: 10 }}>{a}</div>
@@ -448,23 +469,16 @@ const CLAUDE_STEPS: readonly (readonly [string, string])[] = [
   ['Ask for a film', 'Turn Kineo Studio on in the chat if it is off, then ask for a film. Kineo asks Claude to confirm the length and credits with you first; then Claude starts it and gives you the link when it is ready.'],
 ]
 
-const CHATGPT_STEPS: readonly (readonly [string, string])[] = [
-  ['Turn on Developer mode', 'In ChatGPT: Settings → Apps & Connectors (called Plugins in some versions) → Advanced settings → turn on Developer mode.'],
-  ['Add a custom MCP server', 'Click Create (or “Add custom MCP server”). Name it “Kineo Studio”, paste the URL above, choose Authentication: OAuth and tick “I trust this application”.'],
-  ['Sign in and allow', 'ChatGPT opens the Kineo login you already use. Click Allow on the Kineo screen and you are back in ChatGPT.'],
-  ['Turn it on in a chat', 'In a new chat, enable Kineo Studio from the “+” / Developer mode menu, then ask for a film.'],
-]
-
 function faq(name: string, scriptsOnlyHref: string, durations: readonly number[]): readonly (readonly [string, ReactNode])[] {
   return [
-    ['Can I turn my script into a film in Claude or ChatGPT?', 'Yes, with Kineo Studio connected. ChatGPT needs permission to run write actions in your workspace. The scripts-only connector can prepare a script but cannot make the video.'],
+    ['Can I turn my script into a film in Claude or ChatGPT?', `Yes. Use the Kineo Studio connector in Claude or ${CHATGPT_PLUGIN_NAME} in ChatGPT. Review your script and confirm the credit cost before the film starts.`],
     ['How do I download the finished film?', 'Ask the assistant to check the film’s status. When it is ready, open the library link and download the film from Kineo.'],
-    ['Do I need a Kineo account?', 'Yes. The connector signs in to your own Kineo account and every film is made there, with that account’s credits. If you do not have one yet, create it at usekineo.com first, then connect.'],
+    ['Do I need a Kineo account?', name === 'ChatGPT' ? CHATGPT_STUDIO_ACCESS_EN : 'Yes. The connector signs in to your own Kineo account and every film is made there, with that account’s credits. If you do not have one yet, create it at usekineo.com first, then connect.'],
     ['What can it make today?', <>Narrated films of {durations.join(', ')} seconds (the cost list above shows each length), vertical, widescreen, square or 4:5, narrated in many languages, from an idea or from your own script word for word. {STUDIO_ONLY_FORMATS_LINE}</>],
     ['How much does it cost?', 'The same credits as making the film in Kineo Studio. Kineo asks the assistant to confirm the cost with you before it starts, nothing is charged if your balance does not cover it, and a failed film gives its credits back.'],
-    ['Where do my films go?', `To your Kineo library, like any film you make on the website. ${name} gives you the link when the film is ready, and can list your recent films.`],
-    ['Is Kineo part of Claude or ChatGPT?', `No. Kineo is an independent product. Kineo Studio is a custom connector you add yourself, by URL, in ${name}.`],
+    ['Where do my films go?', name === 'ChatGPT' ? 'Play the film in supported conversations or open it in your Kineo Library. You can also ask for your recent films.' : `To your Kineo library, like any film you make on the website. ${name} gives you the link when the film is ready, and can list your recent films.`],
+    ['Is Kineo part of Claude or ChatGPT?', name === 'ChatGPT' ? `No. Kineo is an independent product. Add ${CHATGPT_PLUGIN_NAME} from ChatGPT Plugins.` : `No. Kineo is an independent product. Kineo Studio is a custom connector you add yourself, by URL, in ${name}.`],
     ['Which Claude model does it work with?', 'Any Claude model. You talk to Claude as usual, and Claude calls the Kineo Studio tools when you ask for a film.'],
-    ['I only want help writing the script, without an account.', <>Use the scripts-only Kineo connector: it writes the script and hands it to Kineo Studio as a link, and never renders or charges. <Link href={scriptsOnlyHref} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>See how it works →</Link></>],
+    ['I only want help writing the script, without an account.', name === 'ChatGPT' ? CHATGPT_SCRIPT_ACCESS : <>Use the scripts-only Kineo connector: it writes the script and hands it to Kineo Studio as a link, and never renders or charges. <Link href={scriptsOnlyHref} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>See how it works →</Link></>],
   ]
 }
