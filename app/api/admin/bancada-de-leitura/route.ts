@@ -47,15 +47,19 @@ export async function POST(req: Request) {
 
   if (b.guardar !== undefined && !(typeof b.guardar === 'string' && /^[a-z0-9_-]{3,60}$/.test(b.guardar))) return nao('guardar', 400)
 
-  // O teto lê a soma das últimas 24 h e fecha quando não consegue ler.
+  // O pior custo deste pedido é anotado antes de ler a soma das últimas 24 h: dois pedidos juntos não passam do teto, e quem não consegue anotar ou ler fecha.
   const db = serviceClient()
   if (!db) return nao('sem_banco', 503)
+  const teto = (itens as string[]).reduce((s, x) => s + ((b.system as string).length + x.length + (b.schema ? JSON.stringify(b.schema).length : 0)) / 3 * m.entrada + maxTokens * m.saida, 0) / 1e6
+  const anotar = (custo_usd: number, ms = 0) => ({ modelo: b.modelo, itens: itens.length, ms, custo_usd })
+  const reserva = await Promise.resolve(db.from('events').insert({ user_id: user.id, name: EVENTO, path: '/api/admin/bancada-de-leitura', metadata: anotar(teto) }).select('id').single()).then((r) => (r.error ? null : (r.data as { id?: unknown } | null)?.id ?? null), () => null)
+  if (reserva === null) return nao('gasto_ilegivel', 503)
+  const fechar = (custo_usd: number, ms?: number) => Promise.resolve(db.from('events').update({ metadata: anotar(custo_usd, ms) }).eq('id', reserva)).catch(() => undefined)
   const lido = await Promise.resolve(db.from('events').select('metadata').eq('name', EVENTO).gte('created_at', new Date(Date.now() - 86_400_000).toISOString()).limit(1000))
     .then((r) => (r.error || !Array.isArray(r.data) || r.data.length >= 1000 ? null : (r.data as { metadata?: { custo_usd?: unknown } | null }[])), () => null)
-  if (!lido) return nao('gasto_ilegivel', 503)
+  if (!lido) { await fechar(0); return nao('gasto_ilegivel', 503) }
   const gasto = lido.reduce((s, x) => s + (typeof x.metadata?.custo_usd === 'number' ? x.metadata.custo_usd : TETO_24H_USD), 0)
-  const teto = (itens as string[]).reduce((s, x) => s + ((b.system as string).length + x.length) / 3 * m.entrada + maxTokens * m.saida, 0) / 1e6
-  if (gasto + teto > TETO_24H_USD) return nao('teto_do_dia', 429, { teto_usd: TETO_24H_USD, gasto_24h_usd: gasto, este_pedido_usd: teto })
+  if (gasto > TETO_24H_USD) { await fechar(0); return nao('teto_do_dia', 429, { teto_usd: TETO_24H_USD, gasto_24h_usd: gasto - teto, este_pedido_usd: teto }) }
 
   const inicio = Date.now(), respostas: object[] = new Array(itens.length)
   let proximo = 0, entrada = 0, saida = 0
@@ -82,8 +86,8 @@ export async function POST(req: Request) {
   }
   await Promise.all(Array.from({ length: Math.min(LADO_A_LADO, itens.length) }, trabalhar))
   const custo = Math.round((entrada * m.entrada + saida * m.saida) / 1e6 * 1e6) / 1e6
-  await Promise.resolve(db.from('events').insert({ user_id: user.id, name: EVENTO, path: '/api/admin/bancada-de-leitura', metadata: { modelo: b.modelo, itens: itens.length, ms: Date.now() - inicio, custo_usd: custo } })).catch(() => undefined)
-  const resumo = { modelo: m.modelo, ms: Date.now() - inicio, custo_usd: custo, gasto_24h_usd: gasto + custo }
+  await fechar(custo, Date.now() - inicio)
+  const resumo = { modelo: m.modelo, ms: Date.now() - inicio, custo_usd: custo, gasto_24h_usd: gasto - teto + custo }
   if (b.guardar) {
     const pasta = db.storage.from('renders'), caminho = `${user.id}/bancada/${randomUUID()}-${b.guardar}.json`
     const guardado = await pasta.upload(caminho, JSON.stringify({ ...resumo, itens: respostas }), { contentType: 'application/json', cacheControl: '0' }).then((r) => !r.error, () => false)
