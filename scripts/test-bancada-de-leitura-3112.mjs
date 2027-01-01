@@ -5,8 +5,8 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const R = 'app/api/admin/bancada-de-leitura/route.ts'
 const mundo = (troca = (s) => s) => {
-  const w = { user: { id: 'u1', email: 'admin' }, linhas: [], gravadas: [], pedidos: [], leitura: null, lado: 0, pico: 0, resposta: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"a":1}' } }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }) }
-  const db = { from: (t) => { assert.equal(t, 'events'); const q = { select: () => q, eq: (k, v) => { assert.deepEqual([k, v], ['name', 'bancada_de_leitura_3112']); return q }, gte: (k) => { assert.equal(k, 'created_at'); return q },
+  const w = { user: { id: 'u1', email: 'admin' }, linhas: [], gravadas: [], arquivos: [], semArquivo: false, pedidos: [], leitura: null, lado: 0, pico: 0, resposta: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"a":1}' } }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }) }
+  const db = { storage: { from: (b) => { assert.equal(b, 'renders'); return { upload: async (p, c, o) => { if (w.semArquivo) return { error: {} }; w.arquivos.push([p, c, o]); return { error: null } }, getPublicUrl: (p) => ({ data: { publicUrl: 'https://s.test/' + p } }) } } }, from: (t) => { assert.equal(t, 'events'); const q = { select: () => q, eq: (k, v) => { assert.deepEqual([k, v], ['name', 'bancada_de_leitura_3112']); return q }, gte: (k) => { assert.equal(k, 'created_at'); return q },
     limit: async () => w.leitura ?? { data: w.linhas, error: null }, insert: async (l) => { w.gravadas.push(l); return { error: null } } }; return q } }
   const load = createOfflineLoader({ source: (p, t) => (p === R ? troca(t) : t), globals: { setTimeout, clearTimeout }, mocks: {
     'next/server': { NextResponse: { json: (body, o) => ({ body, status: o?.status ?? 200 }) } },
@@ -46,7 +46,7 @@ async function provar(troca) {
   for (const ruim of [{ modelo: 'gpt-4o' }, { modelo: '__proto__' }, { system: '' }, { itens: [] }, { itens: Array(25).fill('x') }, { itens: [''] }, { schema: 'x' }, { max_tokens: 9000 }]) assert.equal((await post({ ...pedido, ...ruim })).status, 400, JSON.stringify(ruim))
   assert.equal(w.pedidos.length, 0)
   // O teto do dia fecha antes de gastar, e também quando não dá para ler o gasto.
-  w.linhas = [{ metadata: { custo_usd: 1.9999 } }]
+  w.linhas = [{ metadata: { custo_usd: 2.9999 } }]
   assert.equal((await post({ ...pedido, modelo: 'sol', max_tokens: 3000 })).status, 429)
   w.linhas = [{ metadata: {} }]
   assert.equal((await post(pedido)).status, 429)
@@ -60,15 +60,31 @@ async function provar(troca) {
   assert.equal(w.pico, 8)
   assert.deepEqual([...r.body.itens].map((x) => x.texto ?? x.erro), Array.from({ length: 24 }, (_, i) => (i === 5 ? 'http_429' : 'r' + i)))
   assert.equal(w.pedidos[0].corpo.response_format.json_schema.strict, true)
+  assert.equal(w.arquivos.length, 0)
+  // Guardado: o texto fica no arquivo e a resposta traz só o resumo. Sem o arquivo, a resposta vem inteira.
+  ;({ w, post } = mundo(troca))
+  r = await post({ ...pedido, guardar: 'juiz-antes-2' })
+  const [[caminho, conteudo, opcoes]] = w.arquivos
+  assert.match(caminho, /^u1\/bancada\/[0-9a-f-]{36}-juiz-antes-2\.json$/)
+  assert.equal(opcoes.contentType, 'application/json')
+  assert.equal(JSON.parse(conteudo).itens[0].texto, '{"a":1}')
+  assert.deepEqual([r.status, r.body.arquivo, r.body.itens[0].texto, r.body.itens[0].motivo], [200, 'https://s.test/' + caminho, undefined, 'stop'])
+  w.semArquivo = true
+  r = await post({ ...pedido, guardar: 'outro' })
+  assert.deepEqual([r.body.arquivo, r.body.itens[0].texto], [undefined, '{"a":1}'])
+  ;({ w, post } = mundo(troca))
+  for (const guardar of ['', 'ab', '../fora', 'com espaco', 7, null]) assert.equal((await post({ ...pedido, guardar })).status, 400)
+  assert.deepEqual([w.pedidos.length, w.arquivos.length], [0, 0])
 }
 await provar()
 for (const [de, para] of [
   ["if (!isAdminEmail(user.email)) return nao('forbidden', 403)", ''], ["if (error || !user) return nao('unauthorized', 401)", "if (error || !user) return nao('unauthorized', 200)"],
   ['if (gasto + teto > TETO_24H_USD)', 'if (false)'], ["if (!lido) return nao('gasto_ilegivel', 503)", 'if (!lido) return nao("x", 200)'], [': TETO_24H_USD), 0)', ': 0), 0)'],
   ['LADO_A_LADO = 8', 'LADO_A_LADO = 24'], ['Object.prototype.hasOwnProperty.call(MODELOS, b.modelo)', 'b.modelo in MODELOS'], ['itens: itens.length, ms:', 'itens, ms:'],
+  ['/^[a-z0-9_-]{3,60}$/', '/^.+$/'], ['.then((r) => !r.error,', '.then(() => true,'], ['texto: undefined', 'x: 1'],
 ]) {
   assert.ok(readFileSync(R, 'utf8').replace(/\r/g, '').includes(de), de)
   await assert.rejects(provar((t) => t.replace(/\r/g, '').replace(de, () => para)), undefined, de)
 }
 assert.match(readFileSync(R, 'utf8'), /export const fetchCache = 'force-no-store'/)
-console.log('BANCADA-DE-LEITURA-3112 ok, 8 mutantes')
+console.log('BANCADA-DE-LEITURA-3112 ok, 11 mutantes')

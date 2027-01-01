@@ -1,6 +1,8 @@
 // BANCADA-DE-LEITURA-3112 — um texto novo (leitor de idade, clima da música, escritor) é medido no modelo de verdade ANTES de ir ao ar.
 // Só administrador, com histórias inventadas. O texto não é gravado: o evento guarda modelo, quantidade, tempo e custo.
-//   POST { modelo, system, itens: string[], schema?: {…}, max_tokens? } → { itens: [{ ms, texto, motivo, erro }], custo_usd, gasto_24h_usd }
+//   POST { modelo, system, itens: string[], schema?: {…}, max_tokens?, guardar? } → { itens: [{ ms, texto, motivo, erro }], custo_usd, gasto_24h_usd }
+//   guardar: 'nome' → as respostas vão para um arquivo de nome sorteado, e a resposta traz o endereço e o resumo.
+import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { openaiDireto2512 } from '@/lib/openaiDireto2512'
@@ -11,7 +13,7 @@ export const fetchCache = 'force-no-store'
 export const maxDuration = 60
 
 const EVENTO = 'bancada_de_leitura_3112'
-const TETO_24H_USD = 2
+const TETO_24H_USD = 3
 const ITENS_MAX = 24, LADO_A_LADO = 8, PRAZO_ITEM_MS = 20_000, PRAZO_TOTAL_MS = 50_000
 // US$ por milhão de tokens (entrada, saída). Serve ao teto: na dúvida, para cima.
 const MODELOS: Record<string, { modelo: string; esforco?: 'none' | 'low'; entrada: number; saida: number }> = {
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
   if (error || !user) return nao('unauthorized', 401)
   if (!isAdminEmail(user.email)) return nao('forbidden', 403)
 
-  const b = (await req.json().catch(() => null)) as { modelo?: unknown; system?: unknown; itens?: unknown; schema?: unknown; max_tokens?: unknown } | null
+  const b = (await req.json().catch(() => null)) as { modelo?: unknown; system?: unknown; itens?: unknown; schema?: unknown; max_tokens?: unknown; guardar?: unknown } | null
   const m = typeof b?.modelo === 'string' && Object.prototype.hasOwnProperty.call(MODELOS, b.modelo) ? MODELOS[b.modelo] : null
   if (!b || !m) return nao('modelo', 400, { modelos: Object.keys(MODELOS) })
   const itens = b.itens
@@ -42,6 +44,8 @@ export async function POST(req: Request) {
   if (b.schema !== undefined && (typeof b.schema !== 'object' || !b.schema || Array.isArray(b.schema))) return nao('schema', 400)
   const maxTokens = b.max_tokens === undefined ? 600 : b.max_tokens
   if (typeof maxTokens !== 'number' || !Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 3000) return nao('max_tokens', 400)
+
+  if (b.guardar !== undefined && !(typeof b.guardar === 'string' && /^[a-z0-9_-]{3,60}$/.test(b.guardar))) return nao('guardar', 400)
 
   // O teto lê a soma das últimas 24 h e fecha quando não consegue ler.
   const db = serviceClient()
@@ -79,5 +83,11 @@ export async function POST(req: Request) {
   await Promise.all(Array.from({ length: Math.min(LADO_A_LADO, itens.length) }, trabalhar))
   const custo = Math.round((entrada * m.entrada + saida * m.saida) / 1e6 * 1e6) / 1e6
   await Promise.resolve(db.from('events').insert({ user_id: user.id, name: EVENTO, path: '/api/admin/bancada-de-leitura', metadata: { modelo: b.modelo, itens: itens.length, ms: Date.now() - inicio, custo_usd: custo } })).catch(() => undefined)
-  return NextResponse.json({ modelo: m.modelo, itens: respostas, ms: Date.now() - inicio, custo_usd: custo, gasto_24h_usd: gasto + custo }, { headers })
+  const resumo = { modelo: m.modelo, ms: Date.now() - inicio, custo_usd: custo, gasto_24h_usd: gasto + custo }
+  if (b.guardar) {
+    const pasta = db.storage.from('renders'), caminho = `${user.id}/bancada/${randomUUID()}-${b.guardar}.json`
+    const guardado = await pasta.upload(caminho, JSON.stringify({ ...resumo, itens: respostas }), { contentType: 'application/json', cacheControl: '0' }).then((r) => !r.error, () => false)
+    if (guardado) return NextResponse.json({ ...resumo, itens: respostas.map((x) => ({ ...x, texto: undefined })), arquivo: pasta.getPublicUrl(caminho).data.publicUrl }, { headers })
+  }
+  return NextResponse.json({ ...resumo, itens: respostas }, { headers })
 }
