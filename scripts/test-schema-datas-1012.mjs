@@ -1,7 +1,7 @@
 // Guardião offline KINEO-SCHEMA-DATAS-1012 (VOLTA reconciliada sobre origin/main com ONDA2):
 // Prova que as 5 páginas de alto volume no Google/ChatGPT emitem Article JSON-LD com
 // datePublished/dateModified verdadeiros do histórico git, reconciliando em /chatgpt-to-youtube-shorts
-// a tríade (dateModified = 2026-12-10, lastmod do sitemap ONDA2 = 2026-12-10, data visível = December 10, 2026)
+// a tríade (dateModified, lastmod do sitemap e data visível da revisão de 2027-01-01)
 // preservando o texto ONDA2, e impedindo carimbo de 2026-12-10 em páginas alheias.
 import assert from 'node:assert/strict'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
@@ -37,9 +37,9 @@ const PAGE_SPECS = [
     file: 'app/chatgpt-to-youtube-shorts/page.tsx',
     path: '/chatgpt-to-youtube-shorts',
     datePublished: '2026-08-13',
-    dateModified: '2026-12-10',
-    visibleDate: 'December 10, 2026',
-    sitemapMustBe1012: true,
+    dateModified: '2027-01-01',
+    visibleDate: 'January 1, 2027',
+    sitemapExpectedIso: '2027-01-01T00:00:00.000Z',
   },
   {
     file: 'app/make-money-clipping-with-ai/page.tsx',
@@ -143,10 +143,10 @@ function verify(edits = {}) {
     const smIso = smEntry.lastModified instanceof Date ? smEntry.lastModified.toISOString() : String(smEntry.lastModified)
 
     if (spec.sitemapExpectedIso) {
-      assert.equal(smIso, spec.sitemapExpectedIso, `R5 ${spec.path} sitemap lastmod matches the Brasília review instant`)
+      assert.equal(smIso, spec.sitemapExpectedIso, `R5 ${spec.path} sitemap lastmod matches the review instant`)
     }
-    if (spec.sitemapMustBe1012) {
-      assert.ok(smIso.startsWith('2026-12-10'), `R5 ${spec.path} sitemap lastmod reconciled with 2026-12-10 (${smIso})`)
+    if (spec.path === '/chatgpt-to-youtube-shorts') {
+      assert.equal(smIso.slice(0, 10), art.dateModified, 'Shorts sitemap and Article agree')
       assert.equal(visibleHtml.includes('updated August 2026'), false, `R4 ${spec.path} no stale August 2026`)
     }
     if (spec.sitemapMustNotBe1012) {
@@ -162,7 +162,7 @@ function verify(edits = {}) {
 }
 
 verify()
-console.log('PASS verify: 5/5 pages Article JSON-LD + chatgpt 3-way reconciliation (dateModified/lastmod/visible 2026-12-10) + unrelated pages protected')
+console.log('PASS verify: 5/5 pages Article JSON-LD + chatgpt 3-way reconciliation (dateModified/lastmod/visible 2027-01-01) + unrelated pages protected')
 
 const sub = (file, from, to) => {
   const s = source(file).replace(/\r\n/g, '\n')
@@ -182,14 +182,19 @@ const mutants = [
     'R2 /best-ai-shorts-generators dateModified matches verified edit date',
   ],
   [
-    'M3 chatgpt-to-youtube-shorts fixa 2026-12-06 em desacordo com ONDA2',
-    () => sub('app/chatgpt-to-youtube-shorts/page.tsx', "const DATE_MODIFIED = '2026-12-10'", "const DATE_MODIFIED = '2026-12-06'"),
+    'M3 chatgpt-to-youtube-shorts volta à data anterior',
+    () => sub('app/chatgpt-to-youtube-shorts/page.tsx', "const DATE_MODIFIED = '2027-01-01'", "const DATE_MODIFIED = '2026-12-10'"),
     'R2 /chatgpt-to-youtube-shorts dateModified matches verified edit date',
   ],
   [
     'M4 chatgpt-to-youtube-shorts mantém data visível August 2026',
-    () => sub('app/chatgpt-to-youtube-shorts/page.tsx', "const UPDATED = 'December 10, 2026'", "const UPDATED = 'August 2026'"),
-    'R4 /chatgpt-to-youtube-shorts visible date "December 10, 2026" present',
+    () => sub('app/chatgpt-to-youtube-shorts/page.tsx', "const UPDATED = 'January 1, 2027'", "const UPDATED = 'August 2026'"),
+    'R4 /chatgpt-to-youtube-shorts visible date "January 1, 2027" present',
+  ],
+  [
+    'M9 Shorts sem nova data no sitemap',
+    () => sub('app/sitemap.ts', "new Date('2027-01-01')", "new Date('2026-12-10')"),
+    'R5 /chatgpt-to-youtube-shorts sitemap lastmod matches the review instant',
   ],
   [
     'M5 make-money-clipping-with-ai carimba 2026-12-10 indevidamente',
@@ -227,4 +232,4 @@ for (const [name, mutate, expectedPrefix] of mutants) {
   console.log(`PASS mutant ${name} -> ${expectedPrefix}`)
 }
 
-console.log('PASS test-schema-datas-1012: 5/5 pages + 8/8 mutants killed')
+console.log(`PASS test-schema-datas-1012: 5/5 pages + ${mutants.length} mutants killed`)

@@ -364,6 +364,13 @@ export default function ChatGptToYouTubeShortsPage() {
   const p: CSSProperties = { fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.7, margin: '0 0 14px' }
   const small: CSSProperties = { fontSize: '0.9rem', color: MUTED, lineHeight: 1.6, margin: '0 0 14px' }
   const link: CSSProperties = { color: ACCENT, textDecoration: 'none' }
+  const citationLead = <>
+    You asked ChatGPT for a Short and it gave you words. A faceless Short is narration plus timed captions
+    plus footage that matches what is being said, exported as a vertical MP4. With{' '}
+    <a style={link} href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a>, you can make it in ChatGPT
+    after you review the script, duration and credits and confirm. This page gives you a prompt that produces
+    a script a video generator can actually use, and covers the handoff that turns it into a posted video.
+  </>
   const th: CSSProperties = {
     textAlign: 'left',
     padding: '13px 15px',
@@ -424,8 +431,7 @@ export default function ChatGptToYouTubeShortsPage() {
           </p>
         ) : (
           <p style={{ fontSize: '1.08rem', color: '#d2d2d7', lineHeight: 1.65, margin: '16px 0 0', maxWidth: 780 }}>
-            Ask <a style={link} href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a> for a vertical film in ChatGPT.
-            Review the script, duration and credits before you confirm. You can also paste a script here and make the Short in Kineo Studio.
+            {citationLead}
           </p>
         )}
 
@@ -502,8 +508,7 @@ export default function ChatGptToYouTubeShortsPage() {
         </section>
         {heroV2 && (
           <p style={{ fontSize: '1rem', color: '#d2d2d7', lineHeight: 1.65, margin: '24px 0 0', maxWidth: 780 }}>
-            Ask <a style={link} href={CHATGPT_SCRIPTS_LISTING_URL}>{CHATGPT_PLUGIN_NAME}</a> for a vertical film in ChatGPT.
-            Review the script, duration and credits before you confirm. You can also paste a script here and make the Short in Kineo Studio.
+            {citationLead}
           </p>
         )}
 
