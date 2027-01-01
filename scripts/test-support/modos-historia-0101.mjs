@@ -10,15 +10,17 @@ function definir(codigo, chave, modo) {
   return codigo.replace(regra, "$1'" + modo + "'")
 }
 
-export function modoChegada0101(modo, fonte) {
+const modoNaHistoria = chave => (modo, fonte) => {
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t
-    if (f !== 'lib/historia3112.ts' || (modo === 'off' && !codigo.includes('CHEGADA_VISIVEL_0101'))) return codigo
-    return definir(codigo, 'CHEGADA_VISIVEL_0101', modo)
+    if (f !== 'lib/historia3112.ts' || (modo === 'off' && !codigo.includes(chave))) return codigo
+    return definir(codigo, chave, modo)
   }
   ler.gitFiles = fonte?.gitFiles
   return ler
 }
+export const modoChegada0101 = modoNaHistoria('CHEGADA_VISIVEL_0101')
+export const modoCrianca0101 = modoNaHistoria('LONGA_COM_CRIANCA_0101')
 
 export function modos0101(escritor, movimento = escritor, som = escritor, fonte, chegada = 'off') {
   const ler = (f,t) => {
@@ -30,7 +32,7 @@ export function modos0101(escritor, movimento = escritor, som = escritor, fonte,
     return codigo
   }
   ler.gitFiles = fonte?.gitFiles
-  return modoChegada0101(chegada, ler)
+  return modoCrianca0101('off', modoChegada0101(chegada, ler))
 }
 
 export const desligado0101 = modos0101('off')

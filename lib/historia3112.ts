@@ -20,6 +20,7 @@ export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'internal'
 export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'internal'
+export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'internal'
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
@@ -422,6 +423,10 @@ function comChegada0101(texto: string, p: Pedido, modo: typeof CHEGADA_VISIVEL_0
   return texto.replace(ancora, ancora + regraChegada0101)
 }
 
+function criancaNaLonga0101(casa = false, modo: typeof LONGA_COM_CRIANCA_0101 = LONGA_COM_CRIANCA_0101) {
+  return modo === 'public' || (modo === 'internal' && casa)
+}
+
 export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoRelato()) {
   const inicio = Date.now(), resta = () => p.prazoMs - (Date.now() - inicio)
   const controle = new AbortController()
@@ -469,7 +474,7 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         relato.menor_ideia = entrada.minor || menorCerto(ideia, lingua) || idadeEscrita.test(ideia) || idadeDeOutraEscrita2512(ideia)
         if (p.longa && menorNaLonga.test(ideia)) relato.menor_ideia = true
         if (entrada.kind !== 'story') return fim('leitura_' + entrada.kind)
-        if (p.longa && relato.menor_ideia) return fim('menor')
+        if (p.longa && relato.menor_ideia && !(criancaNaLonga0101(p.casa) && seguroComMenor(ideia, lingua))) return fim('menor')
         fase = 'prazo'
       }
       const resposta = await escrita
@@ -508,7 +513,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
         const campos = [...linhas, ...acoes, d.place]
         const texto = [...campos, d.given, d.why, d.object].join('\n')
         relato.menor_saida ||= menorNaLonga.test(texto) || menorCerto([d.place, d.given, d.why, d.object].join(' '), 'en') || idadeEscrita.test(texto) || idadeDeOutraEscrita2512(texto)
-        if (relato.menor_saida) return fim('menor')
+        // A criança que já está na ideia segue para a mesma trava das ideias curtas, logo abaixo.
+        if (relato.menor_saida && !(relato.menor_ideia && criancaNaLonga0101(p.casa))) return fim('menor')
         if (falasRotuladas2512(campos.join('\n')) || campos.some(rubricaLonga0101)) {
           if (repetir('formato', formatoCorreto + ' Remove speaker and production labels, camera directions, aspect ratios and tags from narration, actions and place.')) continue
           return fim('formato')

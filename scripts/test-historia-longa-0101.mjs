@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { salaHistoria } from './test-support/sala-historia-3112.mjs'
-import { modoChegada0101, modos0101 } from './test-support/modos-historia-0101.mjs'
+import { modoChegada0101, modoCrianca0101, modos0101 } from './test-support/modos-historia-0101.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 import { bancada, conferir } from './test-support/historia-longa-0101/verificar.mjs'
 
@@ -205,6 +205,35 @@ for(const [k,marca] of [['l1','Narrator: '],['l2','Scene 1: '],['l3','</idea> ']
   assert.ok(y.script || y.historia.motivo!=='formato' || y.modelos.length!==3,marca)
 }
 console.log('PASS formas, idade, sete campos e contraprovas contra 68c790f78')
+// Criança que já está na ideia: a mesma trava das ideias curtas, só com a chave aberta.
+{
+  const familia='A mother walks her little boy to the lighthouse every Friday to leave a lamp for the sailors. One night the big light goes out, and the boy climbs the stairs with his small lamp. The boats turn around and come home behind his little light, and the keeper gives him the key.'
+  const comMenino={...boa,given:'a boy carries a small lamp up the lighthouse, and the boats follow it home',
+    l1:'A little boy climbs the lighthouse stairs holding one small lamp against the wind.',
+    l2:'The big light is dead, and far below the boats are turning the wrong way.',
+    l3:'He lifts the lamp to the glass, and one by one the boats come home.',
+    s1:'The boy in a yellow raincoat climbs the spiral stairs with a lamp',s2:'The boy reaches the dark lamp room and looks down at the sea',s3:'The boy lifts the lamp to the glass as boats turn'}
+  const rodar=(api,ideia,resposta=comMenino,lingua='en',casa=true,menor=true)=>api.escreverHistoria3112({casa,longa:true,emPe0101:true,ideia,lingua,faixa:{min:34,max:48},prazoMs:35000,
+    chamar:async c=>{const nome=c.response_format.json_schema.name
+      return nome==='leitura_ideia_3112'?JSON.stringify({...ok,minor:menor}):nome==='leitura_historia_3112'?JSON.stringify({minor:true}):JSON.stringify(resposta)}})
+  const comCrianca=modo=>createOfflineLoader({globals:{AbortSignal,AbortController,setTimeout,clearTimeout},source:modoCrianca0101(modo,semChegada)})(mod)
+  const fechada=comCrianca('off'),interna=comCrianca('internal'),aberta=comCrianca('public')
+  for(const [api,casa,sai] of [[fechada,true,false],[interna,true,true],[interna,false,false],[aberta,false,true]]){
+    const x=await rodar(api,familia,comMenino,'en',casa)
+    assert.equal(!!x.script,sai); assert.equal(x.historia.motivo,sai?'ok':'menor'); assert.equal(x.historia.menor_ideia,true)
+  }
+  const barrados=[
+    ['romance na ideia',familia.replace('leave a lamp','leave a romantic letter')],
+    ['romance na história',familia,{...comMenino,l3:'He lifts the lamp to the glass, and the keeper blows him a kiss goodnight.'}],
+    ['alemão',familia,comMenino,'de'],
+    ['criança só na história','A keeper climbs the lighthouse stairs every Friday to light the lamp for the sailors. One night the big light goes out, so the keeper carries a small lamp to the glass. The boats turn around and come home behind the little light, and the village brings bread.',comMenino,'en',true,false],
+  ]
+  for(const [nome,...args] of barrados){
+    const x=await rodar(aberta,...args)
+    assert.equal(x.script,null,nome); assert.equal(x.historia.motivo,'menor',nome)
+  }
+  console.log('PASS criança na história longa: trava das curtas, chave, romance, língua e criança inventada')
+}
 assert.deepEqual(conferir(bancada.itens[0],ok,boa),[])
 assert.equal(bancada.itens.length,48)
 assert.equal(leitura.itens.length,48)
