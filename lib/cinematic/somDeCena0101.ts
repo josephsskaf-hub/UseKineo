@@ -4,7 +4,7 @@ import { loudnorm2612, type GuardarAudio2612 } from './volumeDaFala2612'
 import { ehModeloGeminiDoGratis } from './trialOmni0212'
 
 type Modo = 'off' | 'internal' | 'public'
-export const SOM_DE_CENA_0101: Modo = 'internal'
+export const SOM_DE_CENA_0101: Modo = 'public'
 export const somLigado0101 = (casa: boolean, modo: Modo = SOM_DE_CENA_0101) =>
   modo === 'public' || (modo === 'internal' && casa === true)
 
@@ -15,7 +15,8 @@ const ESPERA_MS = 2_000
 // Dez abaixo da voz foi o volume ouvido e escolhido na prova de 01/01.
 const ABAIXO_DB = 10
 // Cena quieta continua quieta: nunca subir o som original mais do que isto.
-const SUBIDA_MAX_DB = 6
+// Seis sumia debaixo da música; onze disputava com a voz (escuta de 01/01).
+const SUBIDA_MAX_DB = 9
 
 // Calibrado na bancada em 01/01 com clipes nossos: voz de verdade ficou acima de
 // -0,46 e frase inventada pelo leitor em cima de barulho, abaixo de -0,71.

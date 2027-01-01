@@ -12,11 +12,11 @@ const antigos = new Map([geracao, montagem, 'lib/compose.ts', ...['cenaDoRoteiri
   'geminiNaEsteiraAsync2511','claim','volumeDaFala2612','volumeDaFalaGuardar2612'].map(f => 'lib/cinematic/'+f+'.ts')]
   .map(f => [f,execFileSync('git',['show',base+':'+f],{encoding:'utf8',maxBuffer:5e6}).replaceAll('\r','')]))
 const main = (f,t) => antigos.get(f) ?? t
-const modo = m => (f,t) => f === som ? t.replace("Modo = 'internal'", "Modo = '"+m+"'") : t
+const modo = m => (f,t) => f === som ? t.replace("Modo = 'public'", "Modo = '"+m+"'") : t
 const local = createOfflineLoader()
 const casa = local('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0], cliente = 'cliente@example.org'
 const P = local(pedido)
-assert.equal(local(som).SOM_DE_CENA_0101, 'internal')
+assert.equal(local(som).SOM_DE_CENA_0101, 'public')
 const clipe = 'https://fal.media/clipe0.mp4', origem = 'https://fal.media/nivel.wav'
 const medicao = { input_integrated: -32, input_true_peak: -10, output_integrated: -15, output_true_peak: -2 }
 const wav = local('lib/audioPcm2212.ts').gravarWav2512({amostras:new Float32Array(24000*15),taxa:24000})
@@ -90,7 +90,7 @@ for(const email of [casa,cliente]) {
   const anterior=await filme({source:main,email})
   const desligado=await filme({source:modo('off'),email})
   assert.equal(JSON.stringify(desligado.omni),JSON.stringify(anterior.omni),'off x main')
-  const ativo=email===casa?atual:await filme({email})
+  const ativo=email===casa?atual:await filme({email,source:modo('internal')})
   const marca=ativo.assinado.kling4_trial
   if(email===cliente) {
     assert.equal(JSON.stringify(ativo.omni),JSON.stringify(anterior.omni),'cliente x main')
@@ -115,7 +115,11 @@ for(const email of [casa,cliente]) {
     assert.deepEqual(linha(ativo),linha(anterior),'ordem, duração, volumes, fades e capa x main')
   }
 }
-console.log('OK main, off, cliente, casa, Kling e Vidu')
+const aberto=await filme({email:cliente})
+assert.ok(aberto.omni.prompt.includes(P.PEDIDO_SOM_0101))
+assert.equal(aberto.assinado.kling4_trial.som_de_cena_0101,true)
+assert.equal((await montar(aberto)).faixas.length,1)
+console.log('OK main, off, cliente fechado e aberto, casa, Kling e Vidu')
 const cortes=(f,t)=>f.endsWith('/cenaDoRoteirista3112.ts') ? t.replace("UMA_TOMADA_3112: 'off' | 'public' = 'public'", "UMA_TOMADA_3112: 'off' | 'public' = 'off'") : t
 // Duas palavras com certeza, uma em cada trecho: o som da cena fica de fora.
 const tres=await filme({source:cortes,ouvido:{text:'outra pessoa',words:[{word:'outra',start:0,end:1},{word:'pessoa',start:1,end:2}],
@@ -190,9 +194,14 @@ const modelo=local(adaptador).GEMINI_OMNI_REF_MODEL
 const marca={engine_used:'kling4',som_de_cena_0101:true,motor_do_clipe:'gemini_omni_flash',motor_2912:{vencedor:'omni'}}
 const ativo={duration:15,quality:'cinematic_ai',casa_2612:true,kling4_trial:marca}
 const origemDoFilme={response:ativo,falModels:[modelo],authorizedCompletedUrls:[clipe]}
-const admite=(c={},m={},o={},urls=[clipe])=>local(som).clipeComSom0101({...origemDoFilme,...o,response:{...ativo,...c,kling4_trial:{...marca,...m}}},urls)
+const fechado=createOfflineLoader({source:modo('internal')})
+const admite=(c={},m={},o={},urls=[clipe],L=local)=>L(som).clipeComSom0101({...origemDoFilme,...o,response:{...ativo,...c,kling4_trial:{...marca,...m}}},urls)
 assert.equal(admite(),clipe)
-for(const c of [{casa_2612:false},{como_cliente:true},{requested_duration:30},{duration:30},{duration:60},{kids_cartoon:{}},{omni_multibloco_0612:{}},{fala_exigida_2412:true},{quality:'cinematic_omni'}])
+for(const c of [{casa_2612:false},{como_cliente:true}]) {
+  assert.equal(admite(c),clipe)
+  assert.equal(admite(c,{},{},[clipe],fechado),null)
+}
+for(const c of [{requested_duration:30},{duration:30},{duration:60},{kids_cartoon:{}},{omni_multibloco_0612:{}},{fala_exigida_2412:true},{quality:'cinematic_omni'}])
   assert.equal(admite(c),null)
 for(const m of [{som_de_cena_0101:false},{fala_2511:{}},{fallback_started:true},{clip_duration:20},{gemini_queda:{}},{motor_do_clipe:'kling4'},{motor_do_clipe:'vidu_q4'},{motor_2912:{vencedor:'vidu_q4'}},{motor_2912:{vencedor:'kling4'}}])
   assert.equal(admite({},m),null)
@@ -246,10 +255,12 @@ async function ensaio({n=0,tempo=600,outras=1000,medida=medicao,segundos=15,erro
 }
 const limpo=await ensaio()
 assert.deepEqual({...limpo.r},{entrou:true,motivo:'limpo',lufs:-32,palavras:0,ms:600,espera_ms:0})
-assert.deepEqual({...limpo.faixa},{type:'audio',track:16,time:0,duration:15,source:'https://b.test/g-som-de-cena.wav',volume:'28.1%',loop:false,audio_fade_in:0.2,audio_fade_out:0.6})
+assert.deepEqual({...limpo.faixa},{type:'audio',track:16,time:0,duration:15,source:'https://b.test/g-som-de-cena.wav',volume:'31.6%',loop:false,audio_fade_in:0.2,audio_fade_out:0.6})
 const alto={...medicao,input_integrated:-20}
 assert.equal((await ensaio({medida:alto})).faixa.volume,'31.6%','dez abaixo da voz')
-assert.equal((await ensaio({medida:{...medicao,input_integrated:-50}})).faixa.volume,'3.5%','cena quieta continua quieta')
+assert.equal((await ensaio({medida:{...medicao,input_integrated:-50}})).faixa.volume,'5%','cena quieta continua quieta')
+const quieta={...medicao,input_integrated:-40}
+assert.equal((await ensaio({medida:quieta})).faixa.volume,'15.8%','sobe no máximo nove')
 for(const [tempo,outras,espera,entrou] of [[600,1000,0,true],[1500,1000,500,true],[3000,1000,2000,false],[18000,1000,2000,false],[14000,13000,0,false],[13000,11500,500,false]]) {
   const {r}=await ensaio({tempo,outras,n:1})
   assert.equal(r.entrou,entrou)
@@ -310,7 +321,7 @@ const mutantes=[
   ['audio_fade_in: 0.2','audio_fade_in: 0',{},r=>r.faixa.audio_fade_in===0.2],
   ['audio_fade_out: 0.6','audio_fade_out: 0',{},r=>r.faixa.audio_fade_out===0.6],
   ['ABAIXO_DB = 10','ABAIXO_DB = 4',{medida:alto},r=>r.faixa.volume==='31.6%'],
-  ['SUBIDA_MAX_DB = 6','SUBIDA_MAX_DB = 26',{},r=>r.faixa.volume==='28.1%'],
+  ['SUBIDA_MAX_DB = 9','SUBIDA_MAX_DB = 26',{medida:quieta},r=>r.faixa.volume==='15.8%'],
   ['TETO_DBTP_2412 - som.teto','100',{medida:{...alto,output_true_peak:0}},r=>parseFloat(r.faixa.volume)<26],
   ['url: arquivo.url','url: som.origem',{},r=>r.faixa.source.includes('b.test')],
   ['ESPERA_MS = 2_000','ESPERA_MS = 200',{tempo:1500},r=>r.r.entrou],
