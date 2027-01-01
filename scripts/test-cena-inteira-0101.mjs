@@ -12,7 +12,7 @@ const base = new Map([arquivo, autor, 'app/api/generate-video-cinematic/route.ts
   [f, execFileSync('git', ['show', '2c1378ec8:' + f], { encoding: 'utf8', maxBuffer:5e6 })]))
 const anterior = createOfflineLoader({ source: (f,t) => base.get(f) ?? t })
 const { promptDaSecao, PLANO_DA_FALA_TETO } = load(arquivo)
-const { pistasDoRoteirista3112, cenasInteiras0101, umaTomada3112 } = load(autor)
+const { pistasDoRoteirista3112, cenasInteiras0101, umaTomada3112, LETREIRO_0101 } = load(autor)
 const { textSafetySuffix } = load('lib/cinematic/sceneStyle.ts')
 const { fraseUnicaDeSuperficie } = load('lib/cinematic/superficieSemTexto.ts')
 const { buildKling4TrialInput } = load('lib/kling4Trial.ts')
@@ -95,6 +95,9 @@ for (const [n,[nome,papel,local,...gestos]] of historias.entries()) {
     assert.match(prompt,/travels with the character/)
     assert.doesNotMatch(prompt,/hard cut|This shot shows only|any writing on it|Every bottle|Every page/)
     assert.ok(prompt.includes(ficha ? lugar : 'The provided image is the first frame'))
+    // A proteção contra letreiros vai uma vez, no cabeçalho, e só onde há superfície com escrita.
+    assert.equal(prompt.split(LETREIRO_0101).length-1,Number(escrita),nome)
+    assert.ok(!escrita || prompt.split('\n')[0].includes(LETREIRO_0101))
     const vidu = traduzirVidu3112({...entrada,prompt})
     assert.ok(vidu.ok && confere(vidu.pedido.input.prompt),nome)
   }
@@ -121,6 +124,18 @@ decidir(semLugar.replace('3 shots','2 shots'),'formato')
 decidir(semLugar.replace('5-10','6-10'),'intervalo')
 decidir(semLugar.replace('10-15','10-14'),'duracao')
 decidir(semLugar.replace(acao+'.',lugar),'acao_vazia')
+
+{
+  // Pista que perdeu o nome de terceiro: aquele plano fica como estava, os outros vão inteiros.
+  const tres = semLugar.replaceAll(acao+'.','Photoreal film. This shot shows only this moment: She smiles. Keep the face and outfit of the person in the first reference image. Keep the face and outfit of the person in the second reference image.')
+  const saida = cenasInteiras0101(tres,{ ...cena, pistas:[pista,null,pista] },t=>t).split('\n')
+  assert.ok(saida[1].includes(pista) && saida[3].includes(pista))
+  assert.equal(saida[2],tres.split('\n')[2])
+  // As duas referências continuam presas aos seus donos.
+  for (const n of [1,3]) assert.equal(saida[n].match(/Keep the face and outfit of/g).length,2)
+  assert.ok(!saida.join(' ').includes(LETREIRO_0101))
+  console.log('OK plano sem pista, duas referências e cabeçalho sem letreiro')
+}
 
 const voz = 'She wants to surprise a friend.'
 const plano = (n,descricao=pista) => promptDaSecao('Photoreal film. Identity: The woman wearing ' +
