@@ -22,14 +22,30 @@ export function escreverVisual0101(min: number, max: number) {
     'kind: "visual" for the visual request. For an ad, facts, tutorial, news, prayer, advice, quotation, lyrics, ready script or dialogue use "other" and a dash in the other text fields.',
     'given: list the supplied visible facts in order, one per line, in English, translating them when the idea is in another language. Start each line with the beats where it appears, then a colon and the exact short phrase you will repeat in those shots. For example "1,2,3: yellow raincoat" or "2: lifts a brass key". Name the thing itself, never "it" or "them". Include all looks, colours, objects, actions and numbers. Do not list invented details.',
     'why: the feeling behind the moment. object: the key prop. No invented twist or new ending.',
-    'lettering: an array of strings. Include only numbers of one to four digits the idea explicitly asks to SHOW as visible digits in a scene, for example steam forming a glowing numeral. Copy the exact digits. Use [] for other, or if numbers only convey facts such as an age, date, quantity, shot number or duration. Never include words, names, brands or slogans.',
+    'lettering: an array of strings. Include only numbers of one to four digits the idea explicitly asks to SHOW as visible digits in a scene, for example steam forming a glowing numeral. Copy the exact digits. Use [] for other, or if numbers only convey facts such as an age, date, quantity, shot number or duration. Never include words, names, brands or slogans. If the idea asks for words on screen, keep only an unreadable glow or blank sign in given and in that shot.',
     's1, s2, s3: English visual cues in the requested order. Fit as many actions as possible, retaining the ending. Start each shot with the visible subject. Repeat every supplied appearance in EVERY beat showing that character, with the same English words as in given. Keep all names, garments, colours, species, objects and numbers unchanged. Fill only missing details. Double-quote only the numbers in lettering, in given and in the shot where each should be seen. Never request readable words. No production labels, brackets or line breaks in shots.',
-    'place: the exact setting and light, in English, at least five words. If unstated choose a specific location fitting this action. Keep visual style such as slow motion, handheld, golden hour or black and white in place or the action. Omit resolution, lens, aspect ratio and duration. Each shot PLUS comma, space and place must fit 240 characters.',
-    'l1, l2, l3: one natural narrator in LANGUAGE, 8 to 19 words per line, ' + min + ' to ' + max + ' words total, at most 250 characters together. For minimal narration use exactly ' + min + ' words total. Complement the images with meaning without describing them. Never narrate clothing, hair, camera, lighting, effects or production notes. No character dialogue.',
+    'place: the exact setting and light, in English, at least five words. If unstated choose a specific location fitting this action. Keep visual style such as slow motion, handheld, golden hour or black and white in place or the action. Omit resolution, lens, aspect ratio and duration. Never repeat the place or its light inside a shot: a comma and place are added after every shot, and each shot plus place must fit 240 characters.',
+    'l1, l2, l3: one natural narrator in LANGUAGE, ' + Math.ceil(min / 3) + ' to ' + Math.floor(max / 3) + ' short everyday words per line, ' + min + ' to ' + max + ' words total, at most 250 characters together. For minimal narration use exactly ' + min + ' words total. Complement the images with meaning without describing them. Never narrate clothing, hair, camera, lighting, effects or production notes. No character dialogue.',
   ].join('\n')
 }
 
-const palavras = (s: string) => s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+// O lugar e a luz entram uma vez só: o escritor às vezes os repete no fim da cena.
+export function semLugarRepetido0101(acao: string, lugar: string) {
+  const igual = (t: string) => t.trim().toLowerCase()
+  const doLugar = new Set(lugar.split(', ').map(igual))
+  const partes = acao.split(/,\s*/)
+  while (partes.length > 1 && (!partes[partes.length - 1].trim() || doLugar.has(igual(partes[partes.length - 1])))) partes.pop()
+  return partes.join(', ')
+}
+
+// Artigo, preposição e termo de câmera não são fatos; "curls" e "curling" valem pela mesma palavra.
+const vazias = new Set('a an the in on at of with and or to from by into onto for as its his her their him them it is are while then camera view shot footage beyond'.split(' '))
+function raiz(palavra: string) {
+  const r = palavra.length > 3 ? palavra.replace(/(?:ing|ed|es|s|e)$/, '').replace(/(.)\1$/, '$1') : palavra
+  return r.length < 3 ? palavra : r
+}
+const palavras = (s: string) => (s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+  .filter(w => !vazias.has(w) && !/^\p{L}$/u.test(w)).map(raiz)
 
 // O prefixo indica em quais pistas o fato deve aparecer, inclusive nas reaparições.
 export function fatosPresentes0101(given: string, pistas: string[]) {
@@ -37,9 +53,9 @@ export function fatosPresentes0101(given: string, pistas: string[]) {
   return given.trim().split(/\r?\n/).every(linha => {
     const m = /^\s*([123](?:\s*,\s*[123])*)\s*:\s*(.+)$/.exec(linha)
     if (!m) return false
-    const termos = palavras(m[2])
+    const termos = palavras(m[2]) // só termo de câmera: nada a conferir
     const escritos = m[2].match(/"[^"]+"/gu) ?? []
-    return termos.length > 0 && m[1].split(',').every(i => {
+    return m[1].split(',').every(i => {
       const n = Number(i) - 1
       return termos.every(t => conjuntos[n]?.has(t)) && escritos.every(t => pistas[n].includes(t))
     })
