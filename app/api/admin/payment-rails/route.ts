@@ -150,16 +150,29 @@ export async function POST(req: Request) {
   const { data: { user } } = await createClient().auth.getUser()
   if (!user || !isAdminEmail(user.email) || req.headers.get('origin') !== new URL(req.url).origin)
     return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  const id = String((await req.formData()).get('review'))
+  const form = await req.formData()
+  const id = String(form.get('review'))
+  const reason = form.get('reason'), version = form.get('version')
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'invalid' }, { status: 400 })
   const db = serviceClient()
   if (!db) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
   const { pending } = await import('@/lib/payments/paypalConflict0101')
   const { data, error } = await pending(db).eq('id', id).maybeSingle()
   if (error || !data) return NextResponse.json({ error: 'not pending' }, { status: 409 })
-  const saved = await db.from('events').update({ metadata: { ...data.metadata, state: 'resolved',
+  const changed = async () => {
+    const latest = await pending(db).eq('id', id).maybeSingle()
+    const current = String(latest.data?.metadata.reason ?? 'unavailable')
+    return new NextResponse('Review changed. Current reason: ' + current + '. Return to /admin/paying and review it again.',
+      { status: 409, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
+  }
+  if (typeof reason !== 'string' || typeof version !== 'string' || reason !== data.metadata.reason ||
+      version !== (data.metadata.changed_at ?? data.created_at)) return changed()
+  const update = db.from('events').update({ metadata: { ...data.metadata, state: 'resolved',
     resolved_by: user.id, resolved_at: new Date().toISOString() } })
-    .eq('id', id).eq('name', 'paypal_review').eq('metadata->>state', 'pending').select('id').maybeSingle()
-  if (saved.error || !saved.data) return NextResponse.json({ error: 'not saved' }, { status: 409 })
+    .eq('id', id).eq('name', 'paypal_review').eq('metadata->>reason', reason).eq('metadata->>state', 'pending')
+  const saved = await (data.metadata.changed_at ? update.eq('metadata->>changed_at', version)
+    : update.eq('created_at', version).is('metadata->>changed_at', null)).select('id').maybeSingle()
+  if (saved.error) return NextResponse.json({ error: 'not saved' }, { status: 503 })
+  if (!saved.data) return changed()
   return NextResponse.redirect(new URL('/admin/paying', req.url), 303)
 }

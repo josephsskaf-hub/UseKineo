@@ -102,7 +102,7 @@ const { handleMcpMessage } = await import('../lib/mcp/kineoMcp.ts')
 const { createConnectorHandoff } = await import('../lib/mcp/connectorHandoff.ts')
 const { chatgptRateIdentity } = await import('../lib/mcp/chatgptIdentity.ts')
 const { hashIp, insertHandoff, findHandoff } = await import('../lib/gptHandoffStore.ts')
-const { PAUSED_ENGINE_KEYS } = await import('../lib/engineLaunch.ts')
+const { PAUSED_ENGINE_KEYS, UNAVAILABLE_ENGINE_KEYS } = await import('../lib/engineLaunch.ts')
 const { STUDIO_PATH } = await import('../lib/gptHandoff.ts')
 const { default: GoPage } = await import('../app/go/[token]/page.tsx')
 let checks = 0
@@ -110,7 +110,7 @@ async function check(name, fn) { await fn(); checks++; console.log('PASS ' + nam
 const ctx = { ip: '192.0.2.1', origin: 'https://www.usekineo.com', userAgent: 'offline-test', channel: 'chatgpt_plugin', rateLimitKey: 'chatgpt:subject:user-a', checkContent: async () => null }
 const script = 'A quiet garden wakes as sunlight reaches the leaves. A small bird lands beside a flower and listens. Every morning brings another chance to notice the world around us. Look closely and enjoy this peaceful moment.'
 const input = { script, durationSec: 15, engineHint: 'seedance', language: 'en', aspect: '9:16' }
-const deps = { profile: 'chatgpt', pausedEngines: PAUSED_ENGINE_KEYS, facts: () => { throw Error('Commercial facts must not be read') }, createHandoff: args => createConnectorHandoff(args, ctx) }
+const deps = { profile: 'chatgpt', pausedEngines: UNAVAILABLE_ENGINE_KEYS, facts: () => { throw Error('Commercial facts must not be read') }, createHandoff: args => createConnectorHandoff(args, ctx) }
 const rpc = async (method, params = {}, custom = deps) => (await handleMcpMessage({ jsonrpc: '2.0', id: 1, method, params }, custom)).response
 const tools = (await rpc('tools/list')).result.tools
 const ajv = new Ajv({ allErrors: true })
@@ -310,14 +310,23 @@ await check('Domain challenge fails closed until configured; shared pages exclud
   for (const route of ['/go/token', '/support', '/contact', '/privacy', '/terms']) assert(isNonCommercialSurface(route))
   for (const route of ['/studio/create', '/pricing', '/government']) assert(!isNonCommercialSurface(route))
 })
-await check('Rendered ChatGPT landing has no offers; Claude still does', async () => {
+await check('Saved narrations reach the editor with the original channel and no offers', async () => {
   const chat = state.rows.find(r => r.channel === 'chatgpt_plugin' && r.payload_hash)
   const html = renderToStaticMarkup(await GoPage({ params: { token: chat.token } }))
-  assert.match(html, /Script from ChatGPT/); assert.match(html, /Open in Kineo Studio/)
+  function checkEditor(markup, row) {
+    assert.match(markup, /Your script is ready/)
+    assert.match(markup, /Open the editor/)
+    assert.ok(markup.includes('action="/create/film"'))
+    assert.ok(markup.includes('name="script" value="' + row.script + '"'))
+    assert.ok(markup.includes('name="script_mode" value="verbatim"'))
+    assert.ok(markup.includes('name="utm_source" value="' + row.channel + '"'))
+    assert.doesNotMatch(markup, /See plans|Sign up free|Creator trial/)
+  }
+  checkEditor(html, chat)
   assert.doesNotMatch(html, /See plans|Sign up free|Creator trial|Script from Claude/)
   const claude = state.rows.find(r => r.channel === 'claude_connector')
   const legacy = renderToStaticMarkup(await GoPage({ params: { token: claude.token } }))
-  assert.match(legacy, /See plans/); assert.match(legacy, /Script from Claude/)
+  checkEditor(legacy, claude)
   if (process.env.KINEO_PREVIEW_DIR) {
     const output = path.resolve(process.env.KINEO_PREVIEW_DIR)
     fs.mkdirSync(output, { recursive: true })
