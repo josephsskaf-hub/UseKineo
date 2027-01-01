@@ -1,6 +1,7 @@
 // KINEO-CORTESIA-2026-10-03 — as escritas da cortesia (conceder, somar créditos, vencer), num lugar só, recebendo o
 // cliente service-role de quem chama. A regra mora em lib/courtesy.ts (pura); aqui só a ordem das escritas:
-//   conceder = 1) linha em courtesy_grants (índice único "uma ativa por pessoa" segura o clique duplo)
+//   conceder = 0) registrar intenção e verificar se há estorno em curso
+//              1) linha em courtesy_grants (índice único "uma ativa por pessoa" segura o clique duplo)
 //              2) perfil com CAS (plano e saldo ainda são os que lemos) → plano = nível, saldo += créditos
 //              3) evento admin_courtesy_granted (quem/quanto/por quê/até quando)
 //   Se o passo 2 perder a corrida, a linha do passo 1 vira 'revoked' e nada foi dado.
@@ -33,6 +34,24 @@ void _mesmoStatusCortesia
 
 const GRANT_COLUMNS = 'id, user_id, level, previous_plan, credits_granted, credits_before, had_paid_before, ends_at, status'
 
+export const CREDIT_INTENT_RETRY = 'Não foi possível confirmar o ajuste. Nenhum crédito foi alterado. Tente de novo.'
+
+// Publish before checking the refund in progress. The refund worker does the
+// reverse, so an overlapping adjustment cannot pass both checks.
+export async function recordCreditIntent(admin: SupabaseClient, userId: string, reason: string,
+  amount: number, grantedBy: string, source: 'grant' | 'courtesy' | 'top_up'): Promise<boolean> {
+  try {
+    const intent = await admin.from('events').insert({
+      name: 'admin_credit_adjustment_intent', user_id: userId,
+      metadata: { reason, amount, granted_by: grantedBy, source },
+    })
+    if (intent.error) return false
+    const refund = await admin.from('events').select('id').eq('user_id', userId)
+      .eq('name', 'film15_full_intent').eq('metadata->>reserve_refunding', 'active').limit(1)
+    return !refund.error && refund.data?.length === 0
+  } catch { return false }
+}
+
 export type GrantCourtesyResult =
   | { ok: true; grantId: string; userId: string; level: string; endsAt: string; before: number; after: number }
   | { ok: false; status: number; error: string }
@@ -61,6 +80,9 @@ export async function grantCourtesy(
   const prof = profile as CourtesyProfile & { has_paid?: boolean | null; trial_status?: string | null }
   const before = typeof prof.video_credits === 'number' ? prof.video_credits : 0
   const endsAt = courtesyEndsAt(nowMs, v.value.days)
+  if (!await recordCreditIntent(admin, prof.id, v.value.reason, v.value.credits, input.grantedBy, 'courtesy')) {
+    return { ok: false, status: 503, error: CREDIT_INTENT_RETRY }
+  }
 
   const { data: grant, error: gErr } = await admin
     .from('courtesy_grants')
@@ -143,6 +165,9 @@ export async function addCourtesyCredits(
   if (!prof) return { ok: false, status: 404, error: 'Conta não encontrada.' }
   const before = typeof prof.video_credits === 'number' ? prof.video_credits : 0
   const after = before + input.credits
+  if (!await recordCreditIntent(admin, prof.id, input.reason, input.credits, input.grantedBy, 'top_up')) {
+    return { ok: false, status: 503, error: CREDIT_INTENT_RETRY }
+  }
   let upd = admin.from('profiles').update({ video_credits: after }).eq('id', prof.id)
   upd = prof.video_credits == null ? upd.is('video_credits', null) : upd.eq('video_credits', prof.video_credits)
   const { data: changed, error: uErr } = await upd.select('id').maybeSingle()

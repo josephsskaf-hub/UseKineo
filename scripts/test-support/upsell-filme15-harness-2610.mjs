@@ -20,7 +20,7 @@ const clone = value => structuredClone(value)
 // No credentials, .env reads, live SDK clients, or provider requests are available.
 export function world(overrides = {}) {
   const ctx = {
-    now: Date.parse('2026-10-26T12:00:00Z'), user: { id: USER }, authError: null,
+    now: Date.parse('2027-01-05T12:00:00Z'), user: { id: USER }, authError: null,
     requests: [], minted: [], disposed: 0, responseStatus: 200, mintOk: true, persistedAtDispatch: [],
     tables: {
       profiles: [{ id: USER, email: 'external@example.test', plan: 'free', has_paid: false }],
@@ -68,6 +68,11 @@ export function world(overrides = {}) {
     return q
   } }
   ctx.db = db
+  // The saved order and its eligibility check must use the same clock as payment and retry.
+  class OrderDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [ctx.now])) }
+    static now() { return ctx.now }
+  }
   const moduleCache = new Map()
   const mint = async (userId, email) => {
     ctx.minted.push({ userId, email })
@@ -110,7 +115,8 @@ export function world(overrides = {}) {
       }
       throw new Error('unexpected external import: ' + id)
     }
-    new Function('require', 'module', 'exports', 'process', 'fetch', output)(localRequire, module, module.exports, { env: {} }, localFetch)
+    new Function('require', 'module', 'exports', 'process', 'fetch', 'Date', output)(
+      localRequire, module, module.exports, { env: {} }, localFetch, rel === 'lib/filmComplete/server.ts' ? OrderDate : Date)
     if (pure) pureCache.set(rel, module.exports)
     return module.exports
   }

@@ -783,8 +783,11 @@ const preflightReleases = new Set([
 ])
 
 export function isPaidPreflightRelease(m: Record<string, unknown>, cost: number) {
+  // A timeout sealed from a paused check retains the pause's signed UUID.
+  const pausedTimeout = m.resolution_reason === 'paid_start_timeout' &&
+    /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(stringValue(m.resolution_reference))
   return m.status === 'released' && m.credit_cost === cost && preflightReleases.has(stringValue(m.resolution_reason)) &&
-    !m.resolution_reference && !m.response && !m.completed_at &&
+    (!m.resolution_reference || pausedTimeout) && !m.response && !m.completed_at &&
     Array.isArray(m.fal_request_ids) && !m.fal_request_ids.length &&
     Array.isArray(m.authorized_completed_urls) && !m.authorized_completed_urls.length
 }
@@ -811,8 +814,9 @@ export async function sealPaidPreflight(db: SupabaseClient, secret: string, user
   if (!prior.ok || !prior.claim) throw new Error('film_timeout_claim_invalid')
   const previous = prior.claim
   if (previous.status === 'released') return isPaidPreflightRelease(metadataForClaim(previous), creditCost)
-  if (previous.status !== 'pending' || previous.resolutionReason !== 'paid_preflight_wait') return false
+  if (previous.status !== 'pending' || previous.resolutionReason !== 'paid_preflight_wait' || previous.creditCost !== creditCost) return false
   const next = withSignature(secret, { ...previous, ...terminal })
+  if (!isPaidPreflightRelease(metadataForClaim(next), creditCost)) return false
   return (await updateClaim({ db, secret, previous, next })).ok
 }
 

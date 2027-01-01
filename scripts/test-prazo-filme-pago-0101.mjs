@@ -197,8 +197,76 @@ for (const second of [false, true]) {
   assert.equal(interrupted.refunds.length, 1)
   assert.equal(interrupted.mails.length, 1)
 }
-{
-  const t = await setup()
+const adjustment = 'admin_credit_adjustment_intent'
+async function adjust(t, kind, failure, change = s => s) {
+  const p = t.w.tables.profiles[0]
+  p.video_credits = 10
+  if (kind !== 'grant') Object.assign(p, { plan: 'free', has_paid: false })
+  const before = structuredClone(p)
+  const grants = t.w.tables.courtesy_grants = kind === 'top_up'
+    ? [{ id: 'existing', status: 'active', user_id: USER, credits_granted: 7 }] : []
+  let recordedBeforeCredit = false
+  t.w.beforeUpdate = table => {
+    recordedBeforeCredit = table === 'profiles' && t.w.tables.events.some(e =>
+      e.name === adjustment && e.user_id === USER && e.metadata.reason === reason && e.metadata.amount === 7)
+  }
+  const db = { from(table) {
+    const q = t.db.from(table)
+    const insert = q.insert.bind(q)
+    q.insert = row => {
+      if (table === 'courtesy_grants') return insert({ id: 'new', ...row })
+      if (row.name === adjustment) {
+        if (failure === 'throw') throw Error('offline')
+        if (failure === 'error') return { error: { code: 'unavailable' } }
+      } else if (failure === 'lost_receipt') return Promise.resolve({ error: { code: 'unavailable' } })
+      return insert({ ...row, created_at: new Date(t.w.now).toISOString() })
+    }
+    return q
+  } }
+  const reason = 'manual adjustment'
+  const load = createOfflineLoader({ source: (file, s) => file === 'lib/courtesyStore.ts' ? change(s) : s,
+    mocks: {
+      'next/server': { NextResponse: Response }, './supabase/readAll': {},
+      '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { email: 'admin@test' } } }) } }) },
+      '../_shared/db': { serviceClient: () => db, isAdminEmail: () => true },
+    } })
+  let result
+  if (kind === 'top_up') {
+    const r = await load('lib/courtesyStore').addCourtesyCredits(db, { grantId: 'existing', credits: 7, reason, grantedBy: 'admin@test' })
+    result = { status: r.ok ? 200 : r.status, data: r }
+  } else {
+    const route = kind === 'grant' ? 'grant-credits' : 'courtesy'
+    const r = await load('app/api/admin/' + route + '/route').POST({
+      json: async () => ({ email: p.email, amount: 7, credits: 7, level: 'creator_trial', days: 7, reason }),
+    })
+    result = { status: r.status, data: await r.json() }
+  }
+  if (failure === 'error' || failure === 'throw' || failure === 'busy') {
+    assert.equal(result.status, 503)
+    assert.match(result.data.error, /tente de novo/i)
+    assert.deepEqual(p, before)
+    assert.equal(grants.length, kind === 'top_up' ? 1 : 0)
+    if (kind === 'top_up') assert.equal(grants[0].credits_granted, 7)
+  } else {
+    assert.equal(result.status, 200)
+    assert.ok(recordedBeforeCredit)
+    assert.deepEqual([result.data.before, result.data.after, p.video_credits], [10, 17, 17])
+    const e = t.w.tables.events.find(e => e.name === adjustment)
+    assert.deepEqual([e?.user_id, e?.metadata.reason, e?.metadata.amount, e?.metadata.source], [USER, reason, 7, kind])
+  }
+  return result
+}
+for (const kind of ['grant', 'courtesy', 'top_up']) {
+  for (const failure of ['error', 'throw', null]) {
+    const w = world()
+    await adjust({ w, db: w.db }, kind, failure)
+  }
+}
+const bypass = s => s.replace('if (intent.error) return false', 'if (intent.error) return true')
+await assert.rejects(adjust(await setup(), 'grant', 'error', bypass), { code: 'ERR_ASSERTION' })
+
+async function paused(overrides = {}, manual = false) {
+  const t = await setup({ failures: 2, overrides })
   const order = await t.load()
   const input = { db: t.db, secret, userId: USER, generationId: order.generationId,
     creditCost: t.ledger[0].amount, quality: 'cinematic_ai', engine: 'seedance', fingerprint: 'c'.repeat(64) }
@@ -210,6 +278,77 @@ for (const second of [false, true]) {
   await t.cron()
   assert.equal(t.refunds.length, 1)
   assert.equal((await t.claims.acquireCinematicClaim({ ...input, resumePaidPreflight: true })).kind, 'released')
+  const closed = t.w.tables.events.find(e => e.id === live.claim.id).metadata
+  assert.equal(closed.resolution_reason, 'paid_start_timeout')
+  assert.equal(closed.resolution_reference.length, 36)
+  const eligible = metadata => t.claims.isPaidPreflightRelease(metadata, input.creditCost)
+  assert.ok(eligible(closed) && eligible({ ...closed, resolution_reference: '' }))
+  for (const change of [{ resolution_reason: 'other' }, { resolution_reason: 'narration_too_short_no_charge' },
+    { resolution_reference: 'other' }, { fal_request_ids: ['sent'] }, { response: {} }, { credit_cost: input.creditCost + 1 }]) {
+    assert.equal(eligible({ ...closed, ...change }), false)
+  }
+  t.w.now += minute
+  await Promise.all([t.cron(), t.tab()])
+  assert.equal(t.refunds.length, 2)
+  assert.deepEqual([t.mails.length, t.alerts.length, t.ledger[0].refunded_at], [0, 0, null])
+  if (manual) {
+    const result = await adjust(t, 'grant', 'lost_receipt')
+    assert.equal(result.status, 200)
+    assert.equal(t.w.tables.profiles[0].video_credits, 17)
+    assert.equal(t.w.tables.events.filter(e => e.name === 'admin_credits_granted').length, 0)
+  }
+  t.w.now += 2 * minute
+  await Promise.all([t.cron(), t.tab(), t.cron()])
+  t.w.now += 61 * minute
+  await t.cron()
+  assert.equal(t.refunds.length, manual ? 2 : 3)
+  assert.equal(!!t.ledger[0].refunded_at, !manual)
+  assert.equal(t.mails.length, manual ? 0 : 1)
+  assert.equal(t.alerts.length, 1)
+  assert.equal(t.starts.length, 0)
+  assert.ok(!t.row().metadata.reserve_refunding)
+}
+await paused()
+await paused({}, true)
+async function cutoff(overrides = {}) {
+  for (const state of ['starting', 'failed', 'closing', 'notifying']) {
+    const t = await setup({ overrides })
+    Object.assign(t.row().metadata, { state, paid_at: '2027-01-01T12:59:59.999Z' })
+    const before = structuredClone(t.w.tables)
+    t.w.now += 31 * minute
+    assert.equal((await t.cron()).scanned, 0)
+    await t.tab()
+    await t.pay()
+    assert.deepEqual(t.w.tables, before)
+    assert.deepEqual([t.refunds.length, t.mails.length, t.alerts.length], [0, 0, 0])
+  }
+  const t = await setup({ overrides })
+  t.row().metadata.paid_at = '2027-01-01T13:00:00.000Z'
+  t.w.now += 31 * minute
+  await t.cron()
+  assert.equal(t.refunds.length, 1)
+}
+await cutoff()
+for (const [file, before, after, test] of [
+  ['lib/cinematic/claim.ts', '!m.resolution_reference || pausedTimeout', '!m.resolution_reference', paused],
+  [service, "'admin_credit_adjustment_intent'", "'other'", overrides => paused(overrides, true)],
+  [service, '2027-01-01T13:00:00.000Z', '2026-01-01T13:00:00.000Z', cutoff],
+]) {
+  assert.ok(read(file).includes(before))
+  await assert.rejects(test({ [file]: read(file).replace(before, after) }), { code: 'ERR_ASSERTION' }, before)
+}
+{
+  const t = await setup()
+  const refund = t.io.release
+  let result
+  t.io.release = async ref => {
+    result = await adjust(t, 'grant', 'busy')
+    return refund(ref)
+  }
+  t.w.now += 31 * minute
+  await t.cron()
+  assert.equal(result?.status, 503)
+  assert.equal(t.refunds.length, 1)
 }
 {
   const t = await setup()
@@ -331,4 +470,4 @@ for (const [before, after] of [
   assert.ok(read(service).includes(before))
   await assert.rejects(timeout({ overrides: { [service]: read(service).replace(before, after) } }), { code: 'ERR_ASSERTION' }, before)
 }
-console.log('Paid film timeout, concurrent tabs, signed 422, retry, stale checks, manual adjustments, delivery, email and restart passed with counterexamples')
+console.log('Paid timeout, concurrent tabs, paused 503, signed 422, payment cutoff, manual credit intents, delivery, email and restart passed with counterexamples')
