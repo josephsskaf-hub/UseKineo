@@ -52,7 +52,19 @@ function oldContent(html) {
   for (const el of body.querySelectorAll('style,script,template,noscript,#story-builder,a[href="#story-builder"]')) el.remove()
   // Compare both versions without the mode switch, which moved below the submit button.
   for (const el of body.querySelectorAll('.kpl-arrival [aria-label="Start with"],.kpl-arrival .cena-roteiro')) el.remove()
+  // Compare the title, answer and sample independently of the new order of the controls.
+  const stage = body.querySelector('[data-story-opening]')
+  const lumi = stage ? body.querySelector('section[aria-labelledby="lumi-title"]') : body.querySelector('.kpl-arrival')
+  const sample = (lumi.querySelector('blockquote') ?? lumi.querySelector('textarea')).text
+  const title = body.querySelector('h1').text
+  const answer = lumi.querySelector('p').text.replace('Give your character a goal, a setback and a final action. Repeat the same name and outfit in each scene.', 'Try Lumi’s story or paste a script from ChatGPT.')
+  const controls = ['What should your film be about?', 'Start blank', 'Kineo writes the narration. Opening the editor costs no credits.', 'Open in the Film editor']
+  for (const label of controls) assert.ok(lumi.text.includes(label), label)
+  const series = lumi.querySelector('a[href="/ai-shorts-series#cartoon"]').text
+  stage?.remove()
+  lumi.remove()
   return {
+    titleText: title, answer, sample, series,
     text: norm(body.text).replace('Give your character a goal, a setback and a final action. Repeat the same name and outfit in each scene.', 'Try Lumi’s story or paste a script from ChatGPT.'),
     links: body.querySelectorAll('a[href]').map(a => [a.getAttribute('href'), norm(a.text)]),
     inputs: body.querySelectorAll('input,textarea').filter(el => el.getAttribute('type') !== 'hidden').map(el => [el.getAttribute('placeholder'), el.getAttribute('value'), el.text]),
@@ -94,7 +106,11 @@ function checkBytes(bytes) {
   return html
 }
 checkSection(after)
-const native = parse(after).querySelector('form[action="/create/film"]')
+const stageForm = parse(after).querySelector('[data-story-opening] form[action="/create/film"]')
+assert.equal(stageForm.getAttribute('method'), 'post')
+assert.ok(stageForm.querySelector('textarea[name=prompt]'))
+const native = parse(after).querySelector('section[aria-labelledby="lumi-title"] form[action="/create/film"]')
+assert.equal(native.querySelector('button[name=prompt]').getAttribute('value'), parse(before).querySelector('#arrival-film-idea').text)
 assert.equal(native.getAttribute('method'), 'post')
 assert.deepEqual(native.querySelectorAll('input[type=hidden]').map(el => [el.getAttribute('name'), el.getAttribute('value')]),
   [['intent_campaign', campaign], ['duration', String(load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS)]])

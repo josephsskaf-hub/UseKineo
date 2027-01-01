@@ -73,7 +73,9 @@ assert.throws(() => assertNeutralSubmit(render(frMutant, localized, { lang: 'fr'
 for (const language of ['ur', 'hi', 'it', 'nl', 'pl']) {
   assert.ok(!render(load, localized, { lang: language }).includes('data-citation-film-facts='))
 }
-assert.match(storyHtml.slice(0,storyHtml.indexOf('data-shared-cards')), /<form[^>]*>[\s\S]*?What should your film be about\?[\s\S]*?<textarea[^>]*id="arrival-film-idea"[^>]*>A fox carries a lantern[\s\S]*?<button type="submit"[^>]*>Open in the Film editor<\/button>[\s\S]*?>Use my script<\/button>/)
+const storyOpening = storyHtml.slice(0, storyHtml.indexOf('data-shared-cards'))
+assert.match(storyOpening, /<form[^>]*action="\/create\/film"[^>]*>[^]*?What should your film be about\?[^]*?<textarea[^>]*id="arrival-film-idea"[^>]*><\/textarea>[^]*?>Generate video<[^]*?>Use my script<\/button>/)
+assert.match(storyOpening, /id="lumi-title">What should your film be about\?[^]*?<blockquote[^>]*>A fox carries a lantern[^]*?<button type="submit" name="prompt" value="A fox carries a lantern[^>]*>Open in the Film editor<\/button>/)
 for (const [html, cta] of [[storyHtml, 'Open in the Film editor'], [horrorHtml, 'data-first-film="push63_niche_horror"']]) {
   assert.ok(html.indexOf(cta) >= 0 && html.indexOf(cta) < html.indexOf('data-shared-cards'))
 }
