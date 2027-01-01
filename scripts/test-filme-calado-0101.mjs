@@ -10,10 +10,11 @@ const p = load('lib/cinematic/filmeCalado0101.ts')
 const { lerFilmeCalado0101 } = load('lib/cinematic/lerFilmeCalado0101.ts')
 const casa = load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const cliente = 'copper@example.org'
-const manter = { narration: 'keep', captions: 'keep' }
+const manter = { narration: 'keep', captions: 'keep', music: 'keep' }
 const voz = { ...manter, narration: 'none' }
 const legenda = { ...manter, captions: 'none' }
-const ambos = { narration: 'none', captions: 'none' }
+const ambos = { ...voz, captions: 'none' }
+const ambiente = { ...voz, music: 'none' }
 const pedidos = [
   ['River at dusk, no captions', legenda], ['Sailing without dialogue', voz],
   ['One kite, no voiceover or subtitles', ambos], ['Salt flats, no narration', voz],
@@ -29,18 +30,48 @@ const controles = [
 ]
 assert.equal(p.FILME_CALADO_0101, 'internal')
 const textos=JSON.parse(readFileSync(new URL('./test-support/texto-calado-0101.json',import.meta.url),'utf8'))
-assert.deepEqual(Object.values(textos).map(g=>g.length),[12,12,4])
+assert.deepEqual(Object.values(textos).map(g=>g.length),[12,12,4,6,6])
+const leiturasMusica=new Map()
 for(const [grupo,ideias] of Object.entries(textos)) for(const ideia of ideias){
-  const esperado=grupo==='controle'?manter:legenda
-  if(esperado===legenda) assert.ok(p.peneira0101(ideia),ideia)
+  const esperado={controle:manter,semLegenda:legenda,comNarrador:legenda,semMusica:ambiente,controleMusica:voz}[grupo]
+  if(esperado!==manter) assert.ok(p.peneira0101(ideia),ideia)
+  let chamadas=0
   const r=await lerFilmeCalado0101(ideia,{apiKey:'mock',fetchImpl:async(_,init)=>{
-    const system=JSON.parse(init.body).messages[0].content
+    chamadas++
+    const req=JSON.parse(init.body)
+    const system=req.messages[0].content
+    const {schema}=req.response_format.json_schema
+    assert.deepEqual(schema.required,['narration','captions','music'])
+    assert.deepEqual(schema.properties.music,{type:'string',enum:['keep','none']})
+    assert.match(system,/music none means/)
     assert.match(system,/"no text, no watermark" mean captions none/)
     const sim=/add captions|keep the subtitles/i.test(ideia)?{...manter,captions:'wanted'}:esperado
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(sim)}}]})
   }})
+  assert.equal(chamadas,Number(p.peneira0101(ideia)),ideia)
   assert.deepEqual({...r},esperado,ideia)
+  if(grupo==='semMusica'||grupo==='controleMusica'){
+    leiturasMusica.set(ideia,r)
+    assert.equal(p.decidir0101(r,15).semMusica,grupo==='semMusica'?true:undefined)
+    assert.equal(p.decidir0101(r,30).semMusica,undefined)
+  }
 }
+console.log('OK 40 casos simulados, música na mesma leitura')
+for (const ideia of [
+  'Only natural sounds', 'Apenas o som do mar', 'Solo sonidos del campo', 'Uniquement le son des vagues',
+  'Nur Naturgeräusche', 'Solo suoni naturali', 'Alleen natuurgeluiden', 'Tylko odgłosy natury',
+  'Только звуки моря', 'Лише звуки природи', 'Sadece doğa sesleri', 'רק קולות הטבע',
+  'أصوات الطبيعة فقط', 'صرف سمندر کی آواز', 'केवल समुद्र की आवाज़', 'Hanya suara alam', 'Chỉ âm thanh tự nhiên',
+]) {
+  let chamadas=0
+  const r=await lerFilmeCalado0101(ideia,{apiKey:'mock',fetchImpl:async()=>{
+    chamadas++
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(ambiente)}}]})
+  }})
+  assert.equal(chamadas,1,ideia)
+  assert.equal(p.decidir0101(r,15)?.semMusica,true,ideia)
+}
+console.log('OK só sons da cena nas 17 línguas da tela, uma leitura simulada')
 for (const [ideia, sim] of [...pedidos, ...controles.map(s => [s, manter])]) {
   let chamadas = 0
   assert.ok(p.peneira0101(ideia), ideia)
@@ -69,7 +100,7 @@ for(const {grupo,ideia,narration,captions} of bancada){
   }})
   assert.equal(chamadas,grupo==='inocente'?Number(p.peneira0101(ideia)):1,ideia)
   assert.equal(!!p.decidir0101(resposta,15),grupo==='pedido',ideia)
-  assert.deepEqual(JSON.parse(JSON.stringify(resposta)),{narration,captions},ideia)
+  assert.deepEqual(JSON.parse(JSON.stringify(resposta)),{narration,captions,music:'keep'},ideia)
 }
 console.log('OK bancada simulada, seis conflitos, doze controles e seis pedidos')
 let tentativas = 0
@@ -95,10 +126,15 @@ for(const motivo of ['desfeito','falha_leitura']) assert.equal(p.decidir0101(mot
 for(const b of [{como_cliente:true},{voice_mode:'characters'},{own_voiceover:true},{kids_cartoon:true}])
   assert.equal(p.pedidoCalado0101(true,{engine:'seedance',filme_calado_0101:ambos,...b}),null)
 console.log('OK 10 + 10, uma leitura simulada, falha, duração e conflitos')
-for(const frase of ['Sem música','no music','Only the natural sounds of the scene']){
-  assert.equal(p.decidir0101(ambos,15,frase).semMusica,true)
-  assert.equal(p.decidir0101(legenda,15,frase).semMusica,undefined)
+for(const music of [undefined,null,'invalid','keep']){
+  const r=await lerFilmeCalado0101('No narrator, no music',{apiKey:'mock',fetchImpl:async()=>
+    Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({...voz,music})}}]})})
+  assert.deepEqual({...r},voz)
+  assert.equal(p.decidir0101(r,15).semMusica,undefined)
 }
+assert.equal(p.decidir0101({...manter,music:'none'},15),null)
+assert.equal(p.decidir0101({...legenda,music:'none'},15).semMusica,undefined)
+assert.equal(p.decidir0101('falha_leitura',15).semMusica,undefined)
 const urlCena='https://example.org/surf.mp4'
 async function cena({n=1,logprob=-0.5376,no_speech=0.358,antes=-26.4,depois=-18,pico=-1,trechos,falas=[]}={}){
   const chamadas=[]
@@ -167,7 +203,8 @@ function montarLeitor(chave, id='conta-comum', esperar) {
     const req = JSON.parse(init.body)
     assert.equal(req.response_format.json_schema.name,'filme_calado')
     assert.equal(req.max_completion_tokens ?? req.max_tokens,64)
-    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(ambos)}}]})
+    const resposta=leiturasMusica.get(JSON.parse(req.messages.at(-1).content).idea) ?? ambos
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(resposta)}}]})
   }}})
   assert.equal(local('lib/cinematic/filmeCalado0101.ts').ligado0101(false), chave==='public')
   const {POST}=local('app/api/filme-calado/route.ts')
@@ -199,9 +236,9 @@ const tela = createOfflineLoader({source:modo('public'),mocks:{
   return pedir(q.generationId,q.ideia,q.fechar,init.signal)
 }}})('components/FilmeCalado0101.tsx')
 const render=()=>{ indice=0; return tela.useFilmeCalado0101('en') }
-async function revisar(filmeId,undo=false) {
+async function revisar(filmeId,undo=false,ideia='Sails at sunset, no voiceover or captions') {
   assert.equal(render().ocupado(),false)
-  const tarefa=render().revisar('Sails at sunset, no voiceover or captions',15,()=>true,filmeId)
+  const tarefa=render().revisar(ideia,15,()=>true,filmeId)
   // A saída automática do estúdio parado conta segundos: ela espera a leitura e a escolha.
   assert.equal(render().ocupado(),true)
   await new Promise(resolve=>setImmediate(resolve))
@@ -322,6 +359,11 @@ const total=custo
 assert.equal(await (await atrasada(id,undefined,true)).json(),null)
 assert.equal(await (await atrasada(id)).json(),null)
 assert.equal(custo,total)
+pedir=montarLeitor('public','musica')
+const lidaNaTela=await revisar('musica-01',false,textos.semMusica[0])
+assert.deepEqual(lidaNaTela,ambiente)
+assert.deepEqual(await (await pedir('musica-01',textos.semMusica[0])).json(),ambiente)
+assert.equal(custo,total+1)
 console.log('OK envio antes e depois da gravação, sem divergência ou segunda leitura')
 
 const clipe = 'https://fal.media/harbor.mp4', faixa = 'https://fal.media/harbor.wav'
@@ -590,20 +632,20 @@ assert.equal(padrão.marca.motivo,'falha_leitura')
 assert.ok(!semTexto(padrão) && som(padrão,4))
 assert.equal(padrão.recibo,curto.recibo)
 console.log('OK falha preserva o filme narrado e o recibo')
-const narrado=await filme(casa,legenda)
+const narrado=await filme(casa,{...legenda,music:'none'})
 assert.ok(semTexto(narrado) && som(narrado,4))
 assert.ok(narrado.tts>0)
 assert.equal(narrado.recibo,curto.recibo)
 assert.equal(som(curto,8).volume,'25.1%')
 assert.equal(som(curto,16).volume,'100%')
 assert.ok(parseFloat(som(curto,16).volume)>parseFloat(som(narrado,16).volume))
-const natural=await filme(casa,ambos,undefined,false,15,true,false,'A falling cup. No narrator, no music.')
+const natural=await filme(casa,lidaNaTela,undefined,false,15,true,false,textos.semMusica[0])
 assert.ok(som(natural,16) && !som(natural,8) && natural.marca.semMusica)
 assert.equal(natural.eventos[0].musica,false)
 assert.equal(natural.medidas.length,1)
 const chamadaCurta={text:'Come back here',words:['Come','back','here'].map((word,i)=>({word,start:i,end:i+0.8})),
   segments:[{text:'Come back here',start:0,end:3,avg_logprob:-0.4,no_speech_prob:0.15}]}
-const ondas=await filme(casa,voz,undefined,false,15,true,false,'No voices, only waves.',chamadaCurta)
+const ondas=await filme(casa,leiturasMusica.get(textos.controleMusica[0]),undefined,false,15,true,false,textos.controleMusica[0],chamadaCurta)
 assert.equal(ondas.cena.motivo,'voz')
 assert.ok(!som(ondas,16) && som(ondas,8))
 let duracao=15
@@ -622,7 +664,7 @@ if(process.argv.includes('--ffmpeg')){
 const receber=recorte("if (data.phase === 'done') {","// Push #060 / #061")
 const telaPronta=ts.transpileModule('async function entregar(){'+receber+'}}',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
 for(const queda of [false,true]){
-  const f=await filme(casa,ambos,undefined,queda,15,true,false,'No narrator, no music, only waves.',chamadaCurta)
+  const f=await filme(casa,leiturasMusica.get(textos.semMusica[1]),undefined,queda,15,true,false,textos.semMusica[1],chamadaCurta)
   if(!queda) assert.equal(f.cena.motivo,'voz')
   assert.equal(f.eventos.length,1)
   assert.equal(f.eventos[0].som,'nenhum')
@@ -658,7 +700,7 @@ assert.equal(JSON.stringify(depois.fonte),JSON.stringify(antes.fonte))
 assert.ok(!semTexto(depois) && som(depois,4))
 assert.equal(reserva.recibo,curto.recibo)
 console.log('OK cliente x chave desligada, motor, montagem, crédito e recibo')
-const base=fonteGit('e45385c40')
+const base=fonteGit('59ed40aaa')
 assert.ok(base)
 const bytes=f=>JSON.stringify([f.motor,f.fonte,f.medidas,f.recibo,f.tts,f.marca])
 for(const [email,valor,atual] of [[cliente,ambos,depois],[casa,legenda,narrado],[casa,'falha_leitura',padrão]]){
@@ -669,7 +711,7 @@ const desligado=await filme(casa,ambos,modo('off'))
 assert.equal(bytes(desligado),bytes(await filme(casa,null,base.fonte)))
 const alterado=await filme(casa,legenda,(f,t)=>f==='lib/cinematic/somDeCena0101.ts'?t.replace('ABAIXO_DB = 10','ABAIXO_DB = 5'):t)
 assert.notEqual(bytes(alterado),bytes(narrado))
-console.log('OK narrado e cliente x e45385c40, contraprova de ganho')
+console.log('OK narrado e cliente x 59ed40aaa, contraprova de ganho')
 const aberto=await filme(cliente,leituraPublica,modo('public'),false,15,true)
 assert.notEqual(aberto.casa,true)
 assert.equal(aberto.marca.publico,true)

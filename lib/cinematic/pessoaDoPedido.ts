@@ -62,9 +62,9 @@ function comecoQueDescreve(cabeca: string, artigo: string, trecho: string): stri
 }
 
 /** A pessoa sem nome que o pedido original descreve, verbatim ("a young blonde woman, approximately 25 years old, with …"). null = não há. */
-export function pessoaDoPedido(ideiaOriginal: unknown): string | null {
+export function pessoaDoPedido(ideiaOriginal: unknown, semArtigo = false): string | null {
   const pedido = textoDoPedidoOriginal(ideiaOriginal)
-  if (!pedido) return null
+  if (!pedido && !semArtigo) return null
   for (const m of pedido.matchAll(PESSOA_RE)) {
     const artigo = m[1].toLowerCase()
     const cabeca = `${m[2]}${m[3]}`.trim()
@@ -102,7 +102,16 @@ export function pessoaDoPedido(ideiaOriginal: unknown): string | null {
     if (frase.split(/\s+/).length > PESSOA_DO_PEDIDO_MAX_PALAVRAS) continue
     return frase
   }
-  return null
+  if (!semArtigo || typeof ideiaOriginal !== 'string') return null
+  const primeira = ideiaOriginal.trim().split(/[.!?;\r\n]/u, 1)[0]
+  const rotulo = /^(?:([\p{L}\d-]+(?: +[\p{L}\d-]+){0,3})\s*[:\[]\s*|\[\s*)/u.exec(primeira)
+  const trecho = primeira.slice(rotulo?.[0].length ?? 0).split(']', 1)[0].trim()
+  const frase = 'a ' + trecho
+  const m = new RegExp('^' + PESSOA_RE.source, 'iu').exec(frase)
+  if (!m || /^(?:a|an|the)\s/i.test(m[2]) || !ELO_DE_APARENCIA_RE.test(frase.slice(m[0].length).trimStart())) return null
+  if (/\b(?:negative[\s-]+prompt|avoid|no|without|not|poster|billboard|sign|photo|portrait)\b/iu.test((rotulo?.[1] ?? '') + ' ' + m[2])) return null
+  const lida = pessoaDoPedido(frase)
+  return lida?.includes(',') ? lida : null
 }
 
 /** O papel (o substantivo de pessoa) da descrição: "woman" em "a beautiful … woman, with …". */

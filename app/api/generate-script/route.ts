@@ -1,5 +1,6 @@
 import { emPe0101 } from '@/lib/emPe0101'
-import { disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
+import { admiteVisual0101, disputar3112, entraHistoria3112, faixaHistoria3112, marcarCenas3112 } from '@/lib/historia3112'
+import { pedidoVisual0101 } from '@/lib/pedidoVisual0101'
 import { lerMenor3112 } from '@/lib/safety/resgate3112'
 import { recusaAtiva3112, origem3112, WRITER_MESSAGE_3112 } from '@/lib/safety/recusa3112'
 import { podeResgatar3112, prazoDoSol3112, recusou3112, resgatar3112, semLeitura3112 } from '@/lib/safety/resgate3112'
@@ -600,6 +601,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
     // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
     // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
     let pose0101: string | undefined
+    let visual0101 = false
+    let lettering0101: string[] = []
     let chegada0101: import('@/lib/quemChega0101').Chegada0101 | undefined
     let pedidoAdaptado: string | undefined
     const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
@@ -609,6 +612,7 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         const prova = provaDoRoteiro2212({ roteiro, pedido: pedidoAdaptado ?? topic, coladoInteiro, pedidoNosso }) ??
           (pedidoAdaptado && pose0101 ? { sha256: impressaoDoRoteiro2212(roteiro), nossas: [] } : null)
         if (prova && pose0101) Object.assign(prova, { pose_0101: pose0101 })
+        if (prova && visual0101) Object.assign(prova, { visual_0101: true, lettering_0101: lettering0101 })
         if (prova && chegada0101) Object.assign(prova, { chegada_0101: chegada0101 })
         if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
       } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
@@ -875,14 +879,17 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
       // hard 503 plus a false "OpenAI is down" page to the founder.
       { timeout: teto(OPENAI_SCRIPT_TIMEOUT_MS), maxRetries: 0, ...(signal ? { signal } : {}) },
     )
-    const disputar = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
-      !temaModerado.flagged && !temaModerado.wouldBlock?.length &&
-      entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
+    const permitido = !medir2512 && !avisoModeracao3112 && !temaModerado.unavailable && temaModerado.mode !== 'off' &&
+      !temaModerado.flagged && !temaModerado.wouldBlock?.length
+    const historia = permitido && entraHistoria3112(body, topicOriginal, alvoSegundos, casa2912, colado.pasted)
+    const lerVisual = permitido && pedidoVisual0101(body, alvoSegundos, casa2912) &&
+      body.revisao_3012 !== 'colado' && String(body.script_mode).toLowerCase() !== 'verbatim' && admiteVisual0101(topicOriginal)
+    const disputar = historia || lerVisual
     const faixaHistoria = disputar && faixaHistoria3112(language, faixaK4Pago)
     const longa = disputar && Array.from(topicOriginal).length > 160
     const disputa = faixaHistoria ? await disputar3112({
         ideia: longa ? topicOriginal : topic, longa, inicioDaRota, lingua: language, prazoMs: Math.min(restante(), OPENAI_SCRIPT_TIMEOUT_MS, 57_000 - (Date.now() - inicioDaRota)),
-        faixa: faixaHistoria,
+        faixa: faixaHistoria, lerVisual, somenteVisual: !historia,
         casa: casa2912,
         emPe0101: typeof emPe0101 === 'function' && emPe0101(casa2912) && !body.sem_movimento_0101 && !body.characterId && !body.estrela && !body.kids_cartoon && !body.kids_order && !body.cartoon_pair_frame,
         chamar: async (corpo, timeout, signal) => {
@@ -1459,6 +1466,8 @@ async function gerarRoteiro(req: NextRequest, inicioDaRota: number, armar: (praz
         colado.pasted = false
       }
       if (disputa && 'pose' in disputa.historia) pose0101 = disputa.historia.pose
+      visual0101 = !!disputa && 'visual' in disputa.historia && disputa.historia.visual === true
+      if (disputa && 'lettering' in disputa.historia) lettering0101 = disputa.historia.lettering ?? []
       if (disputa && 'chegada' in disputa.historia) chegada0101 = disputa.historia.chegada
       const fits = falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto
       Object.assign(tamanhoFinal, { minWords: pisoFilmeCurto, maxWords: tetoFilmeCurto, fits, short_film_in_band: fits })

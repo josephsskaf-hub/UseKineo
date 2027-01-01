@@ -218,7 +218,7 @@ const janelaFiel = `      // A reserva pode chegar antes da dupla. A janela cont
       const limite = pedido.longa ? Math.max(0, 16_000 - (Date.now() - (pedido.inicioDaRota ?? inicio))) : toleranciaMs + janela
 `
 // Isole literalmente os trechos de veto exercitados em test-longa-com-crianca-0101.
-const comVeto = `  const recusa = pedido.longa && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
+const comVeto = `  const recusa = (pedido.longa || pedido.lerVisual) && criancaNaLonga0101(pedido.casa) ? new AbortController() : null
   const normal = atual(antigo.signal).then(completion => {
     if (recusa && recusaDeSeguranca(completion)) recusa.abort()
     return { completion }
@@ -231,9 +231,9 @@ const semVeto = `  const normal = atual(antigo.signal).then(completion => ({ com
 const disputaCurta = atual.slice(atual.indexOf('export async function disputar3112'))
   .replace(janelaFiel,'').replace('resolve(null), limite','resolve(null), toleranciaMs')
   .replace(comVeto,semVeto)
-  .replace("      if (recusa?.signal.aborted && relato.menor_ideia) return vetada(primeiro.completion)\n",'')
-  .replace(`      if (recusa && relato.menor_ideia) {
-        const ate = Math.min(fimDaLonga(pedido, inicio), Date.now() + toleranciaMs)
+  .replace("      if (recusa?.signal.aborted && relato.menor_ideia && (pedido.longa || 'visual' in relato)) return vetada(primeiro.completion)\n",'')
+  .replace(`      if (recusa && relato.menor_ideia && (pedido.longa || 'visual' in relato)) {
+        const ate = Math.min(fimDaLonga({ ...pedido, longa: true }, inicio), Date.now() + toleranciaMs)
         const reserva = await esperarAtual(normal, ate)
         if (reserva && 'completion' in reserva && recusa.signal.aborted) return vetada(reserva.completion)
       }

@@ -151,14 +151,14 @@ export interface TemaDoEscritor {
  * colchetes atrás de "Condense this whole story…" — o escritor CONDENSA (começo, fatos-chave e fim), em vez de manter as
  * frases da pessoa (regra do roteiro colado, que dispara a partir de 45 palavras) e o fecho cortar frases depois.
  */
-export function temaParaOEscritor(args: { ideia: string; seconds: number; engine?: string | null; language?: string | null }): TemaDoEscritor {
+export function temaParaOEscritor(args: { ideia: string; seconds: number; engine?: string | null; language?: string | null; semEmbrulho?: boolean }): TemaDoEscritor {
   const aj = ajustarDuracaoDaIdeia(args.ideia, args.seconds)
   const palavrasDaIdeia = contarPalavras(aj.texto)
   const curto = isShortFilmTarget(args.seconds)
   const teto = curto ? maxWordsCurtoDoMotor(args.engine ?? MOTOR_PADRAO_DO_CINEMATIC, args.seconds, args.language ?? undefined) : null
   // A partir de PASTED_SCRIPT_MIN_WORDS (45) o escritor trata o texto como roteiro colado ("mantenha as frases da pessoa",
   // lib/pastedScript.ts) — num filme curto isso é exatamente o que faz a fala passar do filme e o fecho cortar frases.
-  if (teto !== null && palavrasDaIdeia >= Math.min(teto, PASTED_SCRIPT_MIN_WORDS)) {
+  if (!args.semEmbrulho && teto !== null && palavrasDaIdeia >= Math.min(teto, PASTED_SCRIPT_MIN_WORDS)) {
     const semColchetes = aj.texto.replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim()
     const tema = `Condense this whole story into a ${args.seconds}-second film of at most ${teto} spoken words — keep its beginning, its key facts and its ending; never cut it off midway:\n[${semColchetes}]`
     return { tema, segundosNoTexto: aj.segundosNoTexto, duracaoAjustada: aj.ajustado, condensada: true, palavrasDaIdeia, tetoDoFilmeCurto: teto }
@@ -348,14 +348,14 @@ export interface IdeiaNoEscritor {
  * Ideia solta → escritor marcado → roteiro verbatim. Nunca lança e nunca bloqueia: qualquer tropeço (escritor fora, recusa,
  * roteiro curto, longo, sem marcadores) devolve `usar: false` e a rota segue o caminho de antes, com o motivo no rastro.
  */
-export async function escreverIdeiaNoServidor(args: { prompt: string; scriptMode?: unknown; engine?: string | null; seconds: number; language: string; escritor: Escritor; registrar?: Registrar; falado?: boolean /* KINEO-FALA-DOS-PERSONAGENS-2511 */ }): Promise<IdeiaNoEscritor> {
+export async function escreverIdeiaNoServidor(args: { prompt: string; ideiaInteira0101?: string; scriptMode?: unknown; engine?: string | null; seconds: number; language: string; escritor: Escritor; registrar?: Registrar; falado?: boolean /* KINEO-FALA-DOS-PERSONAGENS-2511 */ }): Promise<IdeiaNoEscritor> {
   const prompt = String(args.prompt ?? '')
   const nada: IdeiaNoEscritor = { usar: false, prompt, outcome: 'not_idea', motivo: null, roteiro: null, metaRemovidas: [], tema: null }
   if (!ehIdeiaSolta({ prompt, scriptMode: args.scriptMode })) return nada
   const engine = args.engine && args.engine.trim() ? args.engine.trim() : MOTOR_PADRAO_DO_CINEMATIC
   const registrar: Registrar = args.registrar ?? (async () => undefined)
   const rastro = async (name: string, metadata: Record<string, unknown>) => { try { await registrar(name, { ...metadata, version: META95_IDEIA_VERSAO }) } catch { /* rastro nunca derruba o filme */ } }
-  const tema = temaParaOEscritor({ ideia: prompt, seconds: args.seconds, engine, language: args.language })
+  const tema = temaParaOEscritor({ ideia: args.ideiaInteira0101 ?? prompt, seconds: args.seconds, engine, language: args.language, semEmbrulho: !!args.ideiaInteira0101 })
   if (tema.duracaoAjustada || tema.condensada) {
     await rastro(IDEIA_TAMANHO_AVISO_EVENTO, { film_seconds: args.seconds, seconds_in_text: tema.segundosNoTexto, length_adjusted: tema.duracaoAjustada, condensed: tema.condensada, idea_words: tema.palavrasDaIdeia, short_film_ceiling: tema.tetoDoFilmeCurto, engine })
   }

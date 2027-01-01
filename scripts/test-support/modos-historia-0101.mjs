@@ -19,6 +19,10 @@ const modoNaHistoria = chave => (modo, fonte) => {
   ler.gitFiles = fonte?.gitFiles
   return ler
 }
+export const semVisual0101 = fonte => (f,t) => {
+  const codigo = fonte?.(f,t) ?? t
+  return f === 'lib/pedidoVisual0101.ts' ? definir(codigo,'PEDIDO_VISUAL_0101','off') : codigo
+}
 export const modoChegada0101 = modoNaHistoria('CHEGADA_VISIVEL_0101')
 export const modoCrianca0101 = modoNaHistoria('LONGA_COM_CRIANCA_0101')
 export const modoLonga0101 = modoNaHistoria('HISTORIA_LONGA_0101')
@@ -33,6 +37,7 @@ export const modoQuemChega0101 = (modo, fonte) => (f,t) => {
 export function modos0101(escritor, movimento = escritor, som = escritor, fonte, chegada = 'off') {
   const ler = (f,t) => {
     const codigo = fonte?.(f,t) ?? t
+    if (f === 'lib/pedidoVisual0101.ts') return definir(codigo, 'PEDIDO_VISUAL_0101', 'off')
     if (f === 'lib/historia3112.ts') return definir(codigo, 'ESCRITOR_FIEL_0101', escritor)
     if (f === 'lib/emPe0101.ts') return definir(codigo, 'EM_PE_0101', movimento)
     if (f === 'lib/cinematic/somDeCena0101.ts') return definir(codigo, 'SOM_DE_CENA_0101', som)
