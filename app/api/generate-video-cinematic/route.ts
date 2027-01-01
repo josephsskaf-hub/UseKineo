@@ -1831,6 +1831,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
   } | null = null
   let providerSubmissionMayExist = false
   const antecipada3112: {
+    motor?: ReturnType<typeof motorDoFilmeGratis2511>
     reserva?: Awaited<ReturnType<Parameters<typeof orchestrateKling4Trial>[0]['reserve']>>
     teto?: 'outros' | 'geral'
   } = {}
@@ -10152,7 +10153,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     let refotografar2912: ((i: number) => Promise<void>) | undefined
     const fotoComFolha2912 = new Map<number, () => Promise<string | null>>()
     // KINEO-FILME-15S-SEM-H3-0212 — a reserva da porta: nenhuma linha no razão do grátis. A chave sem deploy 'reserva' (chaves_de_motor) também vale aqui: o H3 de hoje.
-    const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
     let primeira3112: string | null = null
     let abriu3112 = false
     if (anchorActive && typeof pai3112 !== 'undefined' && pai3112 && scenes.length) {
@@ -10170,13 +10170,16 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
               return false
             }
           }
-          const dados = { jobId: generationId, userId: user.id, country: pais, clipSeconds: 15 }
-          const reserva = antecipada3112.reserva = porta0212 || retomadaSemH3_1012 ? await reservaDaPorta0212()
-            : novaTentativa1412 ? await reservarNovaTentativaDoGratis1412(cinematicAdmin, { ...dados, refDoDebito: refDoDebito1412 })
-            : await reserveKling4Trial(cinematicAdmin, dados)
-          if (!reserva.allowed) {
-            if (gratis && reserva.reason === 'cap') antecipada3112.teto = 'geral'
-            return false
+          if (porta0212 || retomadaSemH3_1012) {
+            if (await motorDaPorta3112() === 'reserva') return false
+          } else {
+            const dados = { jobId: generationId, userId: user.id, country: pais, clipSeconds: 15 }
+            const reservar = novaTentativa1412 ? reservarNovaTentativaDoGratis1412 : reserveKling4Trial
+            const reserva = antecipada3112.reserva = await reservar(cinematicAdmin, { ...dados, refDoDebito: refDoDebito1412 })
+            if (!reserva.allowed) {
+              if (gratis && reserva.reason === 'cap') antecipada3112.teto = 'geral'
+              return false
+            }
           }
           let aceita = false
           try {
@@ -10223,7 +10226,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           path: '/api/generate-video-cinematic', metadata: abertura.evento }).catch(() => false)
       }
     }
-    if (anchorActive && !abriu3112) {
+    if (anchorActive && !(typeof abriu3112 !== 'undefined' && abriu3112)) {
       // FLUX stills are paid Fal work: once we start them, an unexpected throw
       // must keep the deterministic claim PENDING (never release + let a new
       // generationId repeat provider spend) — same discipline as Hollywood 3.0.
@@ -10549,7 +10552,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       elencoDaFolha1311[0] = { ...elencoDaFolha1311[0], protagonista: true }
     }
     const desenhoFicha0312 = decidirDesenhoFicha0312({ modo: typeof modoDaFolhaFalada2412 !== 'function' || typeof bichoDoFilme2412 === 'undefined' || typeof falantes2412 === 'undefined' ? DESENHO_FICHA_ROTA_0312 : modoDaFolhaFalada2412(DESENHO_FICHA_ROTA_0312, { falantes: falantes2412, dupla: typeof dupla2812 !== 'undefined' && dupla2812, bicho: bichoDoFilme2412, infantil: desenhoInfantil.ativo }) /* KINEO-DESENHO-FALA-PUBLICO-2412 — aberta ao cliente só no filme falado */, casaExata: casaExata0212, estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, elenco: elencoDaFolha1311 }) // KINEO-DESENHO-FICHA-ROTA-0312
-    if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0 && !(typeof abriu3112 !== 'undefined' && abriu3112)) { // KINEO-META95-PERSONAGEM-2010 · KINEO-FILME15-ELENCO-2610 (era personagemElenco.elenco) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+    if (!(typeof abriu3112 !== 'undefined' && abriu3112)) {
+    if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0) { // KINEO-META95-PERSONAGEM-2010 · KINEO-FILME15-ELENCO-2610 (era personagemElenco.elenco) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = (pedido) => folhasAdiantadas3011.tomar(chaveDaFolha(pedido)) ?? gerarStillDaCasa3011(pedido) // KINEO-VELOCIDADE-3011 — neste bloco: o pedido idêntico ao adiantado usa a promessa em voo; qualquer outro (folha nova do juiz, sem folha) gera como sempre
       const t0Personagem = Date.now() // KINEO-META95-PERSONAGEM-2010
       providerSubmissionMayExist = true // folha e stills com folha são trabalho pago da fal: o claim fica protegido, como no FLUX // KINEO-META95-PERSONAGEM-2010
@@ -10796,6 +10800,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       console.log(`[personagem] gen=${generationId} engine=${personagemMotor} elenco=${elencoP.length} folhas=${folhaDe.size}/${elencoP.length} cenas_com_personagem=${cenasP.length}/${scenes.length} stills_ok=${personagemRelatoFinal.stills_ok} fallback=${personagemRelatoFinal.fallback} critico=${relatosP.map((r) => `${r.cena}:${r.veredito}${r.regerou ? '→' + r.escolhida : ''}`).join(' ')} extra_usd=${personagemRelatoFinal.extra_usd.toFixed(3)} ${personagemRelatoFinal.ms} ms`) // KINEO-META95-PERSONAGEM-2010
       void writeServerEvent({ name: PERSONAGEM_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...personagemRelatoFinal } }) // KINEO-META95-PERSONAGEM-2010
     } // KINEO-META95-PERSONAGEM-2010
+    }
     // <<< KINEO-META95-PERSONAGEM-2010 bloco
 
     // ═══ CENA-REESCRITA-2712 — o veredito do juiz do pedido, no último ponto antes de o texto dos motores ser montado: daqui para baixo, tudo lê o plano trocado ═══
@@ -11302,7 +11307,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes
       const eh16x9Fatia0612 = typeof fatia16s0612 !== 'undefined' && fatia16s0612?.aspecto === '16:9' // KINEO-FATIA-16S-SEM-H3-0612
       const reservaK416x9_0612 = eh16x9Fatia0612 && typeof kling4Reserva16x9Ligada0612 === 'function' && typeof KLING4_16X9_RESERVA_0612 !== 'undefined' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) // KINEO-KLING4-16X9-SEM-H3-0612
-      const motor2511 = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null
+      const lerMotor = async () => {
+        const motor2511 = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null
+        return motor2511
+      }
+      const motor2511 = await (typeof antecipada3112 !== 'undefined' && antecipada3112.motor || lerMotor())
       if (eh16x9Fatia0612 && !reservaK416x9_0612 && (motor2511 === 'kling4' || motor2511 === 'reserva' || (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)))) throw new Kling4TrialRefusedError(0) // KINEO-FATIA-16S-SEM-H3-0612: 16:9 nunca cai em Kling 4 9:16
       if (reservaK416x9_0612 && motor2511 === 'reserva') throw new Kling4TrialRefusedError(0) // KINEO-KLING4-16X9-SEM-H3-0612: só 'reserva' força H3; 'kling4' cai em Kling 4 16:9
       if (motor2511 === 'kling4' || motor2511 === 'reserva') return null
@@ -11523,6 +11532,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     const teto0212 = { estourou: false } // KINEO-FILME-15S-SEM-H3-0212
     const envio0212: { fase: 'gemini' | 'kling4' | null; postsAntes: number; vagaOnda3112?: boolean } = { fase: null, postsAntes: 0 } // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a fase do envio e os POSTs antes dele: o envio ambíguo entra no selo (gemini_cobrado/kling4_cobrado 'possivel')
+    const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDaPorta3112()) === 'reserva' ? { allowed: false, reason: 'chave_reserva' } : { allowed: true, release: async () => true }
+    function motorDaPorta3112() {
+      const ler = () => motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)
+      if (typeof antecipada3112 === 'undefined') return ler()
+      return antecipada3112.motor ??= ler()
+    }
     if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) { // KINEO-K4-NARRACAO-CABE-0111: + fala medida ≤ 15,5 s
       // Ambas as reservas do grátis (inclusive a nova tentativa de 14/12) passam por aqui.
       const gratis3012 = !porta0212 && !retomadaSemH3_1012 && !casaExata0212 && !isPaidUser
@@ -11565,7 +11580,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }) },
         ...(retomadaSemH3_1012 ? { reserve: reservaDaPorta0212 } : {}), // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do grátis reserva SEM o razão do grátis (regra (a) do teto: o robô nunca reserva kling4_trial_films); a chave 'reserva' recusa e a recusa não vira H3
         ...(typeof novaTentativa1412 !== 'undefined' && novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds, refDoDebito: refDoDebito1412 }) } : {}), // KINEO-NOVA-TENTATIVA-GRATIS-1412 — a nova tentativa reserva NO razão do grátis (teto de US$ 60 por dia) sem a regra das 24 h do banco, com as provas depois da própria reserva (teto da janela e nenhum outro débito em voo); recusa = sem envio e estorno único (nunca H3)
-        ...(reservada ? { reserve: async () => {
+        ...(typeof reservada !== 'undefined' && reservada ? { reserve: async () => {
           delete antecipada3112.reserva
           return reservada
         } } : {}),

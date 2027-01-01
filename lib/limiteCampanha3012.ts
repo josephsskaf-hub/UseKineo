@@ -52,7 +52,8 @@ export async function cabemPerdas3112(db: SupabaseClient, pais: string | null, d
       f.released_at ? 0 : f.settled_milliusd ?? (f.race_reserved ? 3584 : f.reserved_milliusd)) }))
     const livre = 60_000 - filmes.reduce((s, f) => s + f.settled_milliusd, 0)
     const fora = grupoDoFilme(pais) === 'outros'
-    if (livre < margemMilliusd || fora && !cabeNoGrupo(filmes, margemMilliusd)) return false
+    if (livre < margemMilliusd) return false
+    if (fora && !(margemMilliusd ? cabeNoGrupo(filmes, margemMilliusd) : cabeNoGrupo(filmes, 0))) return false
     if (!corrida) return true
     const i = q.data.findIndex(f => f.job_id === corrida.jobId && !f.released_at && f.race_reserved)
     if (i < 0) return false

@@ -557,6 +557,29 @@ async function checkCast(options,mutate){
 }
 // Exercise the real preflight with the free-film ledger, the cohort checks and the paid boundary isolated.
 const source=read(route)
+async function motorDoPedido(src){
+  const porta=src.match(/const reservaDaPorta0212 = async [^]*?\n    \}/)[0]
+  const envio=src.match(/const lerMotor = async [^]*?const motor2511 = await [^\n]+/)[0]
+  for(const valor of [null,'gemini','kling4','reserva']){
+    let leituras=0
+    const ler=async()=>{leituras++;return valor}
+    const usar=new Function('motorDoFilmeGratis2511','cinematicAdmin','antecipada3112',fastTs(`
+      return (async()=>{
+        ${porta}
+        await motorDaPorta3112()
+        const vaga=await reservaDaPorta0212()
+        if(!vaga.allowed)return vaga.reason
+        ${envio}
+        return motor2511
+      })()`))
+    assert.equal(await usar(ler,{},{}),valor==='reserva'?'chave_reserva':valor)
+    assert.equal(leituras,1)
+  }
+}
+await motorDoPedido(source)
+for(const [de,para] of [['antecipada3112.motor || lerMotor()','lerMotor()'],['antecipada3112.motor ??= ler()','ler()']]){
+  await assert.rejects(motorDoPedido(source.replace(de,para)),assert.AssertionError)
+}
 const start=source.indexOf('if (voz?.cabe && activeBirthClaim?.debitConfirmed')
 const end=source.indexOf('        custoAbertura3112 += abertura.extracao',start)
 assert.ok(start>0&&end>start)
@@ -567,17 +590,19 @@ async function budget(mutation){
   const src=mutation&&!local?source.replace(...mutation):source
   const slice=local?original.replace(...mutation):original
   const release=src.match(/const soltarAntecipada3112 = async \(\) => \{[^]*?\n  \}/)[0]
-  const transfer=src.match(/\.\.\.\(reservada \? \{ reserve: async [^]*?\} : \{\}\),/)[0]
+  const transfer=src.match(/\.\.\.\(typeof reservada !== 'undefined' && reservada \? \{ reserve: async [^]*?\} : \{\}\),/)[0]
+  const motor=src.match(/function motorDaPorta3112\(\) \{[^]*?\n    \}/)[0]
   const cleanup=src.slice(src.lastIndexOf('return publishCinematicResponse(')).split('\n').filter(l=>l.includes('await soltarAntecipada3112()'))
   assert.equal(cleanup.length,2)
   const code=`
     ${release}
+    ${motor}
     let anchorActive=true,providerSubmissionMayExist,editEnviado3112,custoAbertura3112
     try {
       ${slice}
       }
       if (scenario==='throwAfter') throw Error('interrupted')
-      if (scenario==='ready') {
+      if (scenario==='ready' || scenario==='retry') {
         const reservada=antecipada3112.reserva
         const taken=await ({${transfer}}).reserve()
         assert.ok(taken && taken===reservada)
@@ -591,8 +616,8 @@ async function budget(mutation){
     } finally {
       ${cleanup[1]}
     }`
-  for(const scenario of ['nullBefore','nullAfter','throwQuota','throwAfter','earlyReturn','ready','group','cap','after','duplicate','margin','credit','voice','repeat','quota']){
-    let paid=0,reserves=0,released=0
+  for(const scenario of ['nullBefore','nullAfter','throwQuota','throwAfter','earlyReturn','ready','retry','group','cap','after','duplicate','margin','credit','voice','repeat','quota']){
+    let paid=0,reserves=0,released=0,retries=0
     const admin=bancoFalso({events:[],kling4_trial_films:scenario==='margin'?[{
       request_day:new Date().toISOString().slice(0,10),reserved_milliusd:60000,country:'US'}]:[]},{},{})
     const env={scenario,assert,voz:{cabe:scenario!=='voice'},activeBirthClaim:{debitConfirmed:scenario!=='credit'},
@@ -602,13 +627,21 @@ async function budget(mutation){
       contaDaCasaNoEnsaio2412:false,contaDaCasaExata2511:()=>false,user:{id:USER},body:{},cinematicAdmin:admin,
       grupoCheio:async(_a,_b,_c,after)=>scenario===(after?'nullAfter':'nullBefore')?null:scenario==='group'||scenario==='repeat'||(scenario==='after'&&after),
       cabemPerdas3112:load('@/lib/limiteCampanha3012.ts').cabemPerdas3112,
-      antecipada3112:{},generationId:gen,novaTentativa1412:false,
-      reservaDaPorta0212:async()=>({allowed:true}),reserveKling4Trial:async()=>{reserves++;return ['cap','duplicate'].includes(scenario)
+      antecipada3112:{},generationId:gen,novaTentativa1412:scenario==='retry',
+      refDoDebito1412:id=>'debit-'+id,motorDoFilmeGratis2511:async()=>null,
+      reservarNovaTentativaDoGratis1412:async(db,p)=>{
+        retries++
+        assert.equal(db,admin)
+        assert.equal(p.refDoDebito?.(p.jobId),'debit-'+gen)
+        return {allowed:true,release:async()=>released++}
+      },
+      reserveKling4Trial:async()=>{reserves++;return ['cap','duplicate'].includes(scenario)
         ?{allowed:false,reason:scenario}:{allowed:true,release:async()=>released++}},
       reservarAbertura3112:async()=>{if(scenario==='throwQuota')throw Error('interrupted');return scenario!=='quota'},pararNoTeto:t=>t,ctxDespacho:()=>({}),
       pedidoAbertura3112:()=>({}),pai3112:pai,abrirEpisodio3112:async(_,post,allow)=>{if(await allow()){paid++;post()}return {}}}
     const verdict=await new Function(...Object.keys(env),'return (async()=>{'+code+'})()')(...Object.values(env))
-    assert.equal(paid,Number(['ready','throwAfter','earlyReturn'].includes(scenario)),scenario)
+    assert.equal(paid,Number(['ready','retry','throwAfter','earlyReturn'].includes(scenario)),scenario)
+    assert.equal(retries,Number(scenario==='retry'))
     if(['group','after','cap','nullBefore','nullAfter'].includes(scenario))assert.equal(verdict,scenario==='cap'?'geral':'outros')
     assert.equal(released,Number(['after','nullAfter','margin','quota','throwAfter','throwQuota','earlyReturn'].includes(scenario)),scenario)
     if(!['duplicate','cap'].includes(scenario))assert.equal(env.antecipada3112.reserva,undefined,scenario)
@@ -618,6 +651,8 @@ async function budget(mutation){
 }
 await budget()
 const budgetMutants=[
+  ['{ ...dados, refDoDebito: refDoDebito1412 }','dados'],
+  ['novaTentativa1412 ? reservarNovaTentativaDoGratis1412 : reserveKling4Trial','reserveKling4Trial'],
   ['if (cheio !== false)','if (cheio)'],['if (excedido !== false)','if (excedido)'],
   ['if (!aceita) await soltarAntecipada3112()', 'if (false) await soltarAntecipada3112()'],
   ['delete antecipada3112.reserva','void 0'],
