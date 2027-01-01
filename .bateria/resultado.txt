@@ -1,0 +1,47 @@
+execucao 53143200561 · tipos success · montagem success
+
+## RESUMO
+total 56 · verdes 49 · novos 1 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-filme-rascunho-0101.mjs
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-gemini-ref-natural-3011.mjs
+test-k4-personagem-fixo-1811.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-reserva-do-lugar-0412.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-filme-rascunho-0101.mjs
+OK regravação única, decisão, custo, recibo e duas ampliações
+OK erros das leituras, duas moderações, envio sem recibo, motor, corte e ampliação
+OK 100 segundos extras, 12 minutos, segunda sem ampliação e aba fechada
+OK 30 vagas, off byte a byte
+OK mutantes de exclusividade, correção, escolha, custo, recibo, prazo e vagas
+OK interrupção em cada etapa e prévia durante a leitura
+
+<anonymous_script>:5
+    const usarTomada3112 = (texto) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 && !semPistas0101 &&
+                                                                                                    ^
+
+ReferenceError: semPistas0101 is not defined
+    at usarTomada3112 (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:290:18), <anonymous>:5:101)
+    at tomada3112 (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:290:18), <anonymous>:11:22)
+    at eval (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:290:18), <anonymous>:34:20)
+    at eval (eval at go (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:290:18), <anonymous>:36:3)
+    at go (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:290:53)
+    at porta (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:291:23)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-rascunho-0101.mjs:475:7)
+
+Node.js v24.24.0
