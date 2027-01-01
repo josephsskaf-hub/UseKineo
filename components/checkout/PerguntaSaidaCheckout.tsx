@@ -87,7 +87,7 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     const aoClicar = (e: MouseEvent) => {
       const alvo = e.target as Element | null
       const a = typeof alvo?.closest === 'function' ? alvo.closest('a[href]') : null
-      if (a) marcaCheckoutAberto(a.getAttribute('href'))
+      if (a && !a.getAttribute('href')?.includes('film_complete=')) marcaCheckoutAberto(a.getAttribute('href'))
     }
     window.addEventListener('pageshow', aoMostrar)
     document.addEventListener('click', aoClicar, true)
@@ -108,6 +108,11 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     // Pagou (/checkout/success, /checkout/guest do visitante) ou foi mandado ao cadastro antes da Stripe (/signup, /login):
     // a marca local some — nenhuma pergunta depois de uma compra, nem a quem não chegou a ver o pagamento (revisor 01/12).
     if (telaApagaAMarca(pathname)) apagaMarca()
+    if (pathname === '/film-complete' || (pathname === '/pricing' && typeof window !== 'undefined' && new URLSearchParams(window.location?.search).has('film_complete'))) {
+      apagaMarca()
+      setSessao(null)
+      return
+    }
     if (!telaDeRetorno(pathname)) { setSessao(null); return }
     // O checkout nem abriu (nosso servidor falhou e voltou com ?checkout_error=): a culpa é nossa, não se pergunta "o que faltou?".
     if (typeof window !== 'undefined' && typeof window.location?.search === 'string' && new URLSearchParams(window.location.search).has('checkout_error')) {
@@ -132,8 +137,8 @@ export default function PerguntaSaidaCheckout({ origem, tier = null, billing = n
     const inicio = Date.now()
     void withCheckoutSession(controle.signal, () => fetch(`/api/stripe/checkout/resume?surface=${SUPERFICIE_DA_PERGUNTA}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controle.signal }))
       .then((r) => (r?.ok ? r.json() : null))
-      .then((o: { available?: boolean; tier?: string; billing?: string; reason?: string } | null) => {
-        if (controle.signal.aborted) return
+      .then((o: { available?: boolean; tier?: string; billing?: string; reason?: string; filmComplete?: unknown } | null) => {
+        if (controle.signal.aborted || o?.filmComplete) return
         if (!o || o.available !== true) {
           // Só respostas firmes viram atalho; falha passageira (perfil ou cobrança indisponível) consulta de novo na próxima tela.
           if (o && (o.reason === 'none' || o.reason === 'stale' || o.reason === 'already_subscribed')) gravarSessao(CHAVE_SEM_CHECKOUT, String(inicio))
