@@ -1,4 +1,5 @@
 import { emPe0101 } from '@/lib/emPe0101'
+import { quemChega0101 } from '@/lib/quemChega0101'
 import { aberturaEmMovimento0101 } from '@/lib/cinematic/falaLongaGratis2212'
 import { abrirPlano0101 } from '@/lib/cinematic/cenaDoRoteirista3112'
 import { complementoVidu3112 } from '@/lib/cinematic/acompanharVidu3112'
@@ -11425,7 +11426,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
       const tomada3112 = (texto: string) => typeof pistasAutor3112 !== 'undefined' && pistasAutor3112 &&
         typeof cenaAutor3112 !== 'undefined' && cenaAutor3112 && typeof umaTomada3112 === 'function'
-        ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101) : texto
+        ? umaTomada3112(texto, cenaAutor3112, typeof elencoDoAjuste !== 'undefined' ? elencoDoAjuste[0]?.nucleo : null, typeof andando0101 !== 'undefined' && andando0101,
+          typeof quemChega0101 === 'function' && typeof casaExata0212 !== 'undefined' && quemChega0101(casaExata0212 && body.como_cliente !== true)) : texto
       let originalVidu0101: EntradaDoGemini | EntradaGeminiSimples | undefined
       const paraOmni0101 = <T extends { duration: number; prompt: string }>(entrada: T): T => {
         if (typeof pedidoSom0101 !== 'function') return entrada

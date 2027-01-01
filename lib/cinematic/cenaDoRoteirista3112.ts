@@ -127,7 +127,7 @@ export function abrirPlano0101(texto: string) {
 }
 
 /** Só reorganiza o texto já conferido para o motor. As pistas cruas não voltam ao pedido. */
-export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false): string {
+export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null, emPe = false, quemChega = false): string {
   if (UMA_TOMADA_3112 !== 'public') return prompt
   const [cabeca, ...linhas] = prompt.split('\n')
   const formato = /^15-second (vertical 9:16|widescreen 16:9) film, 3 shots with hard cuts\./.exec(cabeca)
@@ -171,10 +171,12 @@ export function umaTomada3112(prompt: string, cena: Cena, nucleo?: string | null
       .replace(/,?\s+\./g, '.').trim()
     if (emPe && i === 2) acao = acao.replace(FRASE_DO_FINAL, 'Complete the last action on screen.')
     for (const eixo of eixos3112) acao = acao.replace(eixo + '. ', '')
+    if (quemChega) acao = acao.replace(/\.{2}(?=\s|$)/g, '.') // o ponto dobrado escondia a ficha repetida
     if (ref) acao = acao.replace(new RegExp('Identity: (' + FRASE_3112 + '+)\\. ', 'g'), (marca, quem) => linhas[0].includes(quem) ? '' : marca)
     if (!acao) return prompt
     partes.push(m[1] + '-' + fim + ' s: ' + (i ? 'still the same shot, ' : '') + acao)
   }
-  const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame; everyone stays in frame until the end.'
+  const chegada = quemChega ? ', with the hair, build and clothes written for them' + (ref ? ' and never those of <IMAGE_REF_0>' : '') : ''
+  const nova = partes.join('\n') + ' If someone arrives, have them walk in from the edge of the frame' + chegada + '; everyone stays in frame until the end.'
   return fim === 15 && nova.length < prompt.length ? nova : prompt
 }

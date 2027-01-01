@@ -10,6 +10,7 @@ import { detectPastedScript } from './pastedScript'
 import { narracaoPronta2812 } from './narracaoPronta2812'
 import { mentionsMinor } from './safety/moderationPolicy'
 import { seguroComMenor } from './safety/resgate3112'
+import { quemChega0101 } from './quemChega0101'
 import { figuraNoDialogo2511, travaDeUmPersonagem2412 } from './cinematic/escritorDeDialogo2511'
 import { idadeDeOutraEscrita2512 } from './cinematic/idadePresa2512'
 import { decideSexualContentRefusal } from './contentPolicy/sexualContent'
@@ -79,6 +80,13 @@ function sistemaFiel(texto: string) {
     .replace('empty except pose, which is "other".', 'empty. For kind "other", pose is always "other".')
     .replace('then leave every other field empty', 'then write a single dash in every other field. For a story, every field is filled')
     .replace('why: the secret of the story', enredo0101 + '\n$&')
+}
+
+// A câmera só reconhece quem voltou se as palavras forem as mesmas.
+function comAparencia0101(texto: string) {
+  return texto
+    .replace('8 to 14 words each: who (same looks every time), doing what.', '10 to 18 words each: who, doing what. Call each person, animal or robot by their role plus one look: hair, age or build, and one garment in its own colour ("the bald waiter in a red apron"). Repeat exactly those words every time the same one is seen, above all for somebody who is there at the start and again at the end. No two of them share a garment or a colour.')
+    .replace(' Whoever arrives comes in from the side of the picture and looks different from the first one: say their hair or build and one piece of clothing in another colour.', ' Whoever arrives comes in from the side of the picture.')
 }
 
 function schemaFiel(base: typeof schema | typeof schema0101) {
@@ -320,7 +328,8 @@ export async function escreverHistoria3112(p: Pedido, relato: Relato = inicioDoR
     const leitura = lerSinal(p, 'ideia', ideia, resta, controle.signal, relato)
     const fiel = escritorFiel0101(p.casa)
     const texto = p.emPe0101 ? sistema0101 : sistema
-    const pedido = fiel ? sistemaFiel(texto) : texto
+    const escrito = fiel ? sistemaFiel(texto) : texto
+    const pedido = quemChega0101(p.casa) ? comAparencia0101(escrito) : escrito
     const base = p.emPe0101 ? schema0101 : schema
     const formato = fiel ? schemaFiel(base) : base
     const mensagens = [{ role: 'system', content: faixa.min < 40 ? pedido : pedido.replace(tamanhoCurto, tamanhoCheio) }, { role: 'user', content: 'LANGUAGE: ' + LANGUAGE_NAMES[lingua] + '\nIDEA: ' + (fiel ? '<idea>' + ideia.replace(/<\/?idea>/gi, ' ') + '</idea>' : ideia) }]
