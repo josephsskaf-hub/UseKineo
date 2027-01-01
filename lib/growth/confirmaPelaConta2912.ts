@@ -8,6 +8,8 @@ export function confirmaPelaConta(input: {
   actor: string
   fetch: typeof fetch
   onSwitch?: () => void
+  onLogin?: () => void
+  onMissing?: () => void
   onReceipt: (receipt: CheckoutReceipt) => void
 }): () => void {
   const semNumero = input.q.get('rail') === 'dodo' || input.q.get('via') === 'paypal' || input.q.get('provider') === 'paypal'
@@ -18,16 +20,23 @@ export function confirmaPelaConta(input: {
   const timers = [0, 2_000, 5_000, 10_000, 20_000, 30_000, 45_000].map(delay => setTimeout(async () => {
     if (done) return
     try {
+      let paypalMonthly: CheckoutReceipt['paypalMonthly']
       if (['via', 'provider'].some(key => input.q.get(key) === 'paypal')) {
         const ref = input.q.get('pp')
-        if (!ref) { done = true; input.onSwitch?.(); return }
+        if (!ref) { done = true; input.onMissing?.(); return }
         const proof = await input.fetch('/api/paypal/receipt?ref=' + encodeURIComponent(ref),
           { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5_000) })
         if (done) return
+        if (proof.status === 401) { done = true; input.onLogin?.(); return }
+        if (proof.status === 404) { done = true; input.onMissing?.(); return }
         if (proof.status === 403) { done = true; input.onSwitch?.(); return }
-        if (!proof.ok || (await proof.json()).paid !== true) return
+        if (!proof.ok) return
+        const receipt = await proof.json()
+        if (receipt.paid !== true) return
+        paypalMonthly = receipt.paypalMonthly
       }
       const response = await input.fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5_000) })
+      if (response.status === 401) { done = true; input.onLogin?.(); return }
       if (!response.ok) return
       const data = await response.json() as { credits?: unknown; entitlementsResolved?: unknown; hasPaid?: unknown; plan?: unknown }
       if (done || typeof data.credits !== 'number' || !Number.isFinite(data.credits)) return
@@ -37,6 +46,7 @@ export function confirmaPelaConta(input: {
       if (!ready) return
       done = true
       input.onReceipt({
+        ...(paypalMonthly ? { paypalMonthly } : {}),
         sessionId: '', actor: input.actor, mode: pack ? 'payment' : 'subscription', credits: data.credits,
         plan: typeof data.plan === 'string' ? data.plan : null, hasPaid: true, entitlementsResolved: true,
         editor: '', episode: '', parent: '', sample: '',

@@ -1,4 +1,4 @@
-import { paypalFetch, readPaypalCustomId, type PayPalTier, type PayPalBilling } from '../paypal'
+import { paypalFetch, type PayPalTier, type PayPalBilling } from '../paypal'
 import { calculateAffiliateCommission, commitAffiliateCommission } from '../affiliateLedger'
 import { effectiveAffiliateCommissionRate } from '../affiliateCommission'
 import { readEvent, insertEvent, paymentError, paymentWasReversed, reversePayment, type PaymentDb } from './alternative'
@@ -105,31 +105,17 @@ export async function reviewSale(db: PaymentDb, id: string, eventId: string, rea
     credits_granted: success?.metadata.credits_granted ?? (grant ? null : 0), balance: profile ? profile.data?.video_credits ?? null : null,
     grant_state: grant?.metadata.state ?? 'none', outcome: sale.outcome }
   if (reason === 'refund') await insertEvent(db, 'paypal', 'refund:' + id, 'paypal_refund', user, details)
-  await review(db, reason + ':' + id, reason, user, details)
+  await review(db, id, reason, user, details)
 }
 
 export async function reverseSale(db: PaymentDb, id: string, eventId: string) {
-  const { fetchPaypalResource, endPlan } = await import('./paypal')
+  const { fetchPaypalResource } = await import('./paypal')
   const sale = await fetchPaypalResource('/v1/payments/sale/' + encodeURIComponent(id.slice(5)))
   if (sale.id !== id.slice(5)) throw paymentError('paypal_refund_sale_mismatch')
   if (sale.state === 'partially_refunded') return reviewSale(db, id, eventId, 'partial', sale)
   if (!['refunded', 'reversed'].includes(sale.state)) throw paymentError('paypal_refund_pending')
   await reversePayment(db, 'paypal', id, eventId)
   await reviewSale(db, id, eventId, 'refund', sale)
-  const subId = sale.billing_agreement_id
-  if (!subId) return
-  const path = '/v1/billing/subscriptions/' + encodeURIComponent(subId)
-  const sub = await fetchPaypalResource(path)
-  if (sub.id !== subId) throw paymentError('paypal_refund_subscription_mismatch')
-  const success = await readEvent(db, 'paypal', 'success:' + id)
-  const terms = await readEvent(db, 'paypal', 'terms:' + subId)
-  const owner = success?.user_id ?? terms?.user_id
-  if (!owner || readPaypalCustomId(sub.custom_id).userId !== owner ||
-      (terms && terms.metadata.customId !== sub.custom_id) ||
-      (success && success.metadata.paypal_subscription_id !== subId)) return
-  await endPlan(db, subId, owner)
-  if (['ACTIVE', 'SUSPENDED'].includes(sub.status))
-    await paypalFetch(path + '/cancel', { method: 'POST', body: JSON.stringify({ reason: 'Full refund' }) })
 }
 
 export async function failedPayment(db: PaymentDb, sub: string, eventId: string) {

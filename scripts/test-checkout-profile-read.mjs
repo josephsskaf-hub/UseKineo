@@ -118,6 +118,8 @@ try {
     'email', 'stripe_customer_id', 'is_pro', 'plan', 'stripe_subscription_id',
     'paypal_subscription_id', 'affiliate_id',
     'video_credits', 'trial_credits_granted', 'trial_credits_used', 'has_paid',
+    // O fim do período já pago em outro meio decide se o mesmo plano pode ser comprado de novo.
+    'plan_expires_at',
   ]
   check(
     route.includes(`.select('${CAMPOS_PERFIL.join(', ')}')`),

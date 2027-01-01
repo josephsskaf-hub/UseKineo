@@ -169,7 +169,7 @@ export default function CheckoutResumeBanner() {
       })
       .then((result) => {
         if (controller.signal.aborted) return
-        if (!result || result.available !== true || (result.reviewFilm && pathname === '/studio/film-ready')) {
+        if (!result || result.available !== true || result.filmComplete || (result.reviewFilm && pathname === '/studio/film-ready')) {
           setOffer(null)
           return
         }

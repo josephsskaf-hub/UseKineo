@@ -21,15 +21,16 @@ async function accountBilling(user: string, id: string, customer?: string | null
   const { paypalFetch, readPaypalCustomId } = await import('@/lib/paypal')
   const sub = await paypalFetch('/v1/billing/subscriptions/' + encodeURIComponent(id)).catch(() => null)
   const paypal = sub?.id === id && sub.status === 'ACTIVE' && readPaypalCustomId(sub.custom_id).userId === user
-  if (!customer) return { paypal, card: false }
+  const paypalOff = sub?.id === id && sub.status === 'CANCELLED' && readPaypalCustomId(sub.custom_id).userId === user
+  if (!customer) return { paypal, paypalOff, card: false }
   try {
     const { stripe } = await import('@/lib/stripe')
     const { stripeSubscriptionKeepsAccess } = await import('@/lib/billing/subscriptionAccess')
     const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
     const card = subscriptions.has_more || subscriptions.data.some(s =>
       stripeSubscriptionKeepsAccess(s.status) && (!s.metadata?.supabase_user_id || s.metadata.supabase_user_id === user))
-    return { paypal, card }
-  } catch { return { paypal, card: true } }
+    return { paypal, paypalOff, card }
+  } catch { return { paypal, paypalOff, card: true } }
 }
 
 export default async function AccountPage({ searchParams }: { searchParams?: { tab?: string | string[] } }) {
@@ -98,6 +99,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: { t
       isPro={profile?.is_pro ?? false}
       generationsUsed={videosCount ?? 0}
       paypalSubscription={billing?.paypal}
+      paypalOff={billing?.paypalOff}
       stripeSubscription={billing?.card}
       hasStripeCustomer={!!profile?.stripe_customer_id}
       hasPaid={profile?.has_paid === true}

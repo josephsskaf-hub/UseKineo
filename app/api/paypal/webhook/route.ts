@@ -34,12 +34,14 @@ export async function POST(req: NextRequest) {
         await fulfillPaypalSale(db, String(resource.id ?? ''), eventId)
         break
       case 'PAYMENT.CAPTURE.REFUNDED':
-        await reversePayment(db, 'paypal', `capture:${paypalReversalTarget(resource, 'capture')}`, eventId)
+      case 'PAYMENT.CAPTURE.REVERSED': {
+        const capture = event.event_type === 'PAYMENT.CAPTURE.REFUNDED' ? paypalReversalTarget(resource, 'capture') : resource.id
+        if (!capture) throw paymentError('paypal_capture_id_missing')
+        const payment = 'capture:' + capture
+        await reversePayment(db, 'paypal', payment, eventId)
+        await (await import('../../../../lib/payments/paypalSubscription0101')).reviewSale(db, payment, eventId, 'refund', resource)
         break
-      case 'PAYMENT.CAPTURE.REVERSED':
-        if (!resource.id) throw paymentError('paypal_capture_id_missing')
-        await reversePayment(db, 'paypal', `capture:${resource.id}`, eventId)
-        break
+      }
       case 'PAYMENT.SALE.REFUNDED':
         await (await import('../../../../lib/payments/paypalSubscription0101')).reverseSale(db, `sale:${paypalReversalTarget(resource, 'sale')}`, eventId)
         break
@@ -65,9 +67,10 @@ export async function POST(req: NextRequest) {
         const id = String(resource.id ?? '')
         const terms = await readEvent(db, 'paypal', 'terms:' + id)
         if (!terms?.user_id || terms.metadata.customId !== resource.custom_id) break
-        const link = await db.from('profiles').select('paypal_subscription_id,stripe_subscription_id').eq('id', terms.user_id).single()
+        const link = await db.from('profiles').select('paypal_subscription_id,stripe_subscription_id,dodo_subscription_id').eq('id', terms.user_id).single()
         if (link.error) throw paymentError('paypal_link_lookup')
-        const other = link.data?.stripe_subscription_id || link.data?.paypal_subscription_id
+        const stripe = link.data?.stripe_subscription_id
+        const other = (stripe !== terms.metadata.stripeAtCheckout && stripe) || link.data?.dodo_subscription_id || link.data?.paypal_subscription_id
         if (!other || other === id) break
         const range = new URLSearchParams({ start_time: resource.create_time, end_time: new Date(Date.now() + 1000).toISOString() })
         const history = await fetchPaypalResource('/v1/billing/subscriptions/' + encodeURIComponent(id) + '/transactions?' + range)

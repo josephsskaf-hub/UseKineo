@@ -96,6 +96,7 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
 import { portaPlanCheckout, portaPlanNotice } from '@/lib/growth/portaCheckout2912'
+import { filmPlanCopy } from '@/lib/growth/filmPlanCopy0101'
 import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA-2026-10-09
 // KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — o cartão que mostra o que o plano compra (imagens, clipes por motor, filmes).
@@ -431,11 +432,13 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
+export default function PricingClient({ paidPayPal, donoInicial, envio, initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme, sourceFilmId }: {
+  paidPayPal?: import('@/lib/billing/paypalPaidPeriod0101').PaidPayPalPlan
   donoInicial?: string
   envio?: { campanha: string | null; promo: string | null; tentativa: string }
   purchaseEntry?: 'starter' | 'basic'
   pedidoDoFilme?: string
+  sourceFilmId?: string
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
@@ -459,6 +462,19 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   const textoZero = useTextoZero()
   const interfaceLanguage = useInterfaceLanguage()
   const menuLanguage = useInterfaceLanguage('avisos')
+  const seenFilm = useRef<string | null>(null)
+  useEffect(() => {
+    if (!sourceFilmId || seenFilm.current === sourceFilmId) return
+    seenFilm.current = sourceFilmId
+    const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (nav?.type === 'reload' || nav?.type === 'back_forward') return
+    let from = ''
+    try {
+      const previous = new URL(document.referrer)
+      if (previous.origin === location.origin) from = previous.pathname
+    } catch { /* Referrer withheld. */ }
+    void trackEvent('film15_plans_viewed', { door: true, source_video_id: sourceFilmId, video_id: sourceFilmId, photo_count: 0, source_screen: from })
+  }, [sourceFilmId])
   const naLingua = useNaLingua()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
@@ -617,6 +633,12 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   // KINEO-INDIA-B-0912 — o preço em ₹ do teste da Índia: só quando o /api/geo devolve a oferta (o servidor decide: IP, cadastro,
   // interruptor, data e produtos). Rótulo e créditos vêm prontos do servidor; nada digitado aqui. O botão de compra global fica.
   const [indiaOffer, setIndiaOffer] = useState<IndiaOffer0912 | null>(null)
+  // With direct purchase a card can open checkout without first becoming selected.
+  const filmNotice = (tier: string) => pedidoDoFilme && !planSwitch.subscribed
+    ? <small dir="auto" style={{ display: 'block', textAlign: 'center', marginTop: 6 }}>
+        {portaPlanNotice(menuLanguage, !!portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage))}
+      </small> : null
+  const upiNotice = pedidoDoFilme && <small dir="auto" style={{ display: 'block' }}>{portaPlanNotice(menuLanguage, false)}</small>
   const indiaPlanNote0912 = (tier: string): React.ReactNode => {
     const plan = indiaOffer && billing === 'monthly' && !planSwitch.subscribed ? indiaOffer.plans.find((p) => p.tier === tier) : undefined
     if (!plan) return undefined
@@ -630,6 +652,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           style={{ display: 'block', marginTop: 4, textDecoration: 'underline', color: 'var(--pv-accent, var(--accent))' }}
         >
           Pay {plan.priceLabel}/month with UPI{januaryOffer && monthlyOfferShown ? ' at the regular price' : ''} →
+          {upiNotice}
         </a>
       </span>
     )
@@ -1587,6 +1610,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           const cartoes = valuePlans.map((p) => {
                     const tier = p.tier as PaidTier
                     const annual = billing === 'annual'
+                    const paidNotice = paidPayPal?.tier === tier && (pessoaNaAba === undefined || pessoaNaAba === paidPayPal.owner) ? paidPayPal.message : undefined
                     const switchLabel = planSwitchLabel(planSwitch, p.tier as SwitchableTier, p.name)
                     const ctaLabel = switching === p.tier ? 'Switching…' : (switchLabel ?? `Get ${p.name}`)
                     const buyLabel = purchasing === p.tier
@@ -1606,6 +1630,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')), monthlyOfferPercent)
                     return (
                       <Cartao
+                        paidNotice={paidNotice}
                         directBuy={Boolean(purchaseEntry)}
                         key={p.tier}
                         compact={watchPricing}
@@ -1624,7 +1649,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                         was={(annual || welcome !== null || monthly3h !== null) && displayCurrency ? (annual && ofertaNoPlano(tier) ? formatCheckoutMoney(resolvedCurrency, getAnnualPrice(tier, resolvedCurrency, resolvedRegion) / 12) : p.price) : undefined}
                         per={annual ? `/month, ${displayCurrency ? annualPrices[tier].total : '—'} billed yearly` : welcome !== null || monthly3h !== null ? `first month, then ${p.price}/month` : '/month'}
                         note={settlementCurrency === 'brl'
-                          ? !annual && monthly3h !== null
+                          ? (paypal?.usdFirst && !annual ? 'Card: ' : '') + (!annual && monthly3h !== null
                             // KINEO-MENSAL-3H-0911 — em reais, o mesmo cupom sobre o mensal da tabela, depois o mensal cheio.
                             ? `Charged in BRL: ${formatSettlementMoney('brl', monthly3hBrl)} first month, then ${formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))}/mo`
                             : welcome !== null
@@ -1634,18 +1659,19 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                             planSettlementAmountMinor(tier, billing === 'annual' ? 'annual' : 'monthly', 'brl', billing === 'annual' ? getAnnualPrice(tier, 'usd') : getTierPrice(tier, 'usd'), ofertaNoPlano(tier) ? 'welcome' : 'regular'),
                             'brl',
                             billing === 'annual' ? 'yr' : 'mo',
-                          )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
+                          )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`)
                           : indiaPlanNote0912(tier)}
                         renewal={!annual && (welcome !== null || monthly3h !== null) ? p.price : undefined}
                         filmCost={pedidoDoFilme && portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? filmCompleteStarterNumbers(regra).cost : undefined}
                         envioNativo={watchPricing || planSwitch.subscribed ? undefined : acaoNativa(tier)}
                         ctaLabel={buyLabel}
+                        filmNotice={filmNotice(tier)}
                         ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && purchasing !== null)))}
                         ocupado={purchasing === p.tier || switching === p.tier}
                         atual={planSwitch.subscribed && planSwitch.tier === p.tier}
                         destaque={destaque === p.tier}
                         onBuy={() => handleBuy(tier)}
-                        paypal={paypal && displayCurrency && settlementCurrency !== 'brl' && !arrivedWithPromo && !planSwitch.subscribed ?
+                        paypal={paypal && displayCurrency && (settlementCurrency !== 'brl' || paypal.usdFirst) && !arrivedWithPromo && !planSwitch.subscribed ?
                           <PayPalButton audience={paypal} tier={tier} billing={billing} rule={regra} disabled={!!purchasing || !!switching}
                             film={portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) ? pedidoDoFilme : undefined}
                             first={annual ? annualMinorFor(tier) : welcome ?? monthly3h ?? getTierPrice(tier, resolvedCurrency, resolvedRegion)}
@@ -1668,6 +1694,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                           >
                             {/* O UPI cobra o preço cheio (outro caixa, sem o cupom): em janeiro, ao lado da metade, o botão diz isso. */}
                             {januaryOffer && monthly3h !== null ? 'Pay monthly with UPI / RuPay at the regular price →' : 'Pay monthly with UPI / RuPay →'}
+                            {upiNotice}
                           </a>
                         ) : undefined}
                         alternatives={alternativasDoPlano(TIER_CREDITS[tier], regra)}
@@ -1937,6 +1964,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                   {purchasing === p.tier ? 'Opening secure checkout…' : signedIn === false && !guestCheckoutCoversPlanClick({ live: GUEST_CHECKOUT_LIVE, promoRequested: arrivedWithPromo, introDiscount: billing === 'monthly' && (p.tier === 'starter' || p.tier === 'basic') && hasIntroOffer(p.tier, resolvedCurrency, resolvedRegion) }) ? 'Sign up & continue →' : `${ctaLabel} →`}
                 </button>
                 {isPaid && <PlanFilmExample tier={p.tier as PlanValueTier} />}
+                {filmNotice(p.tier)}
                 {/* KINEO-UPI-PLANOS-2026-09-11 — assinatura mensal pela Índia via Dodo
                     (UPI / RuPay). Mesmo plano, mesmo preço em USD, mesmos créditos;
                     só o trilho muda. O servidor (/api/dodo/checkout) re-resolve país,
@@ -1953,6 +1981,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
                     className="mt-2 block w-full rounded-xl border border-[var(--border2)] bg-[var(--accent-soft)] px-4 py-2.5 text-center text-[13px] font-bold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                   >
                     Pay monthly with UPI / RuPay →
+                    {upiNotice}
                   </a>
                 )}
                 {CARD_TRIAL_LINK_ENABLED && billing === 'monthly' && p.tier === 'basic' && (
@@ -2252,7 +2281,10 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
       }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
   </>
   const compraGuardada = pedidoDoFilme
-    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{paypal ? 'Monthly Starter and Creator plans automatically finish this film.' : portaPlanNotice(menuLanguage)}</p>
+    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>
+        {sourceFilmId && <a href={`/studio/film-ready?v=${encodeURIComponent(sourceFilmId)}`}
+          style={{ display: 'block', padding: '12px', fontWeight: 750, textDecoration: 'underline' }}>{filmPlanCopy(menuLanguage).back}</a>}
+      </p>
     : !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
     ? <PricingSavedCheckout film={deliveredFilm} /> : null
   const provaDaJornada = signedIn === true && (watchPricing || audience === 'individual')
@@ -2371,7 +2403,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
               choosePlan(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
             }} />}
-          <PayPalNotice />
+          {paypal && <PayPalNotice />}
           {gradeDePlanos}
           {avisosDoCheckout}
           <div data-pricing-after-plans className="pricing-after-plans"><PricingIncludes0511 condensed /></div>
@@ -2467,7 +2499,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           {fimDoBoasVindas}
           {ofertasPessoais}
         </div>
-        <PayPalNotice />
+        {paypal && <PayPalNotice />}
         {gradeDePlanos}
         <EmTodoPlano />
         {avisosDoCheckout}
@@ -2482,7 +2514,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           <div className="pc-miudo">
             <p>{textoZero('Standard films, using the credits of each month. Cancel anytime.')}</p>
             {renovacao}
-            <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
+            <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{paypal?.usdFirst && billing === 'monthly' && 'Card: '}{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />
             {signedIn !== true && <Kling4TrialNotice surface="pricing" />}
             {contagem}
