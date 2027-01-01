@@ -17,7 +17,7 @@ const relogio={Date:class extends Date {static now(){return 1800000000000}},perf
 const globals={AbortSignal,AbortController,setTimeout,clearTimeout,...relogio}
 const load=createOfflineLoader({globals})
 const h=load(mod)
-assert.equal(h.LONGA_COM_CRIANCA_0101,'internal')
+assert.equal(h.LONGA_COM_CRIANCA_0101,'public')
 const casa=load('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
 const fora={id:'u-guardiao',email:'outside@example.org'}
 const ideia='A boy takes a silver bell to the harbor every morning to wake the fishermen. On a foggy day a fishing boat loses its way, so the boy rings the bell and guides it back to the dock.'
@@ -122,6 +122,19 @@ for(const [b,extra] of [[curta,curtaCasa],[curta,{user:fora}],[adulto,semMenor],
 }
 console.log('PASS POST de curtas e longas sem criança byte a byte contra e45385c40')
 
+// A chave aberta: cliente e como_cliente recebem a história com criança, sempre com as duas leituras de proteção.
+for(const [b,extra] of [[{},{user:fora}],[{como_cliente:true},{}]]){
+  const x=await post(b,{...op,...extra})
+  assert.equal(x.meta?.escritor,'historia_3112',JSON.stringify(x.meta?.historia))
+  assert.equal(x.luna.filter(([c])=>c.response_format.json_schema.name==='leitura_dano_0101').length,2)
+  for(const [topic,veto,motivo] of [[treinador,'{"harm":true,"exposure":false}','dano'],[escola,'{"harm":false,"exposure":true}','exposicao']]){
+    const y=await post({topic,...b},{...op,...extra,dano:veto})
+    assert.equal(y.meta?.historia?.trava_menor,motivo)
+    assert.notEqual(y.meta?.escritor,'historia_3112')
+  }
+}
+console.log('PASS chave aberta: cliente e como_cliente com as duas leituras, dano e exposição vetados')
+
 const carregar=source=>createOfflineLoader({source,globals})(mod)
 const fechado=carregar(modoCrianca0101('off')), antigoFechado=carregar(modoCrianca0101('off',antes))
 const publico=carregar(modoCrianca0101('public'))
@@ -136,7 +149,7 @@ async function comparar(api,casa){
   return JSON.stringify([r,chamadas])
 }
 assert.equal(await comparar(fechado,true),await comparar(antigoFechado,true))
-assert.equal(await comparar(carregar(antesDeAbrir0101()),false),await comparar(carregar(antes),false))
+assert.equal(await comparar(carregar(modoCrianca0101('internal',antesDeAbrir0101())),false),await comparar(carregar(antes),false))
 assert.equal((await publico.escreverHistoria3112({...pedido,casa:false})).historia.ok,true)
 const nunca=()=>new Promise(()=>{})
 const lancar=()=>{throw Error('indisponível')}

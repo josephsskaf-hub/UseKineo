@@ -426,7 +426,7 @@ console.log('PASS cliente, como_cliente e casa sem ensaio contra 2e88aee7b')
     const x=await aberta({},comFala(l1))
     assert.equal(x.meta.escritor,'historia_3112',l1)
   }
-  // Criança na ideia longa continua com o escritor de hoje até a proteção própria abrir.
+  // Sem as leituras de proteção aprovadas, a ideia com criança fica com o escritor de hoje.
   for(const [b,op] of contas.slice(0,2)){
     const x=await aberta({topic:'A little boy waits on the pier. '+ideia,...b},{...op,leituraIdeia:'{"kind":"story","minor":true}'})
     assert.equal(x.meta.historia.motivo,'menor')

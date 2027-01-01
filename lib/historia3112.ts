@@ -20,7 +20,7 @@ export const HISTORIA_3112: 'off' | 'internal' | 'public' = 'public'
 export const ESCRITOR_FIEL_0101: 'off' | 'internal' | 'public' = 'public'
 export const HISTORIA_LONGA_0101: 'off' | 'internal' | 'public' = 'public'
 export const CHEGADA_VISIVEL_0101: 'off' | 'internal' | 'public' = 'public'
-export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'internal'
+export const LONGA_COM_CRIANCA_0101: 'off' | 'internal' | 'public' = 'public'
 
 function escritorFiel0101(casa = false, modo: typeof ESCRITOR_FIEL_0101 = ESCRITOR_FIEL_0101) {
   return modo === 'public' || (modo === 'internal' && casa)
