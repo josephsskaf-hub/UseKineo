@@ -34,6 +34,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'nota_do_dono_0101', 'lista_de_notas_0101',
   'cliente_fantasma', 'cliente_fantasma_rodada', 'cliente_fantasma_inicio', 'cliente_fantasma_trava',
   'paid_views_agreement', 'paid_views_count', 'paid_views_paid',
   'arrival_seen', // CHEGADA-3012 — only the document request in middleware.
@@ -531,6 +532,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'juiz_plano_verdict', // KINEO-JUIZ-PLANO-0111 — o veredito do juiz do plano (lib/juizDoPlano JUIZ_PLANO_EVENT); só o servidor cunha [revisão independente 14/11, M9: estava fora da lista]
   'clip_effect_ready',
   'fim_da_voz_2612', // KINEO-FIM-DA-VOZ-2612 — a voz chegou à última palavra? só contagens; só o servidor cunha
+  'custo_fotos_3112',
   'cancelamento_reserva_3112', 'reserva_vidu_3112', 'longo_nao_cai_3112', 'kling4_longo_reserva_3112', 'kling4_longo_negado_3112',
   'bloco_perdido_2612', // KINEO-BLOCO-PERDIDO-2612 — filme em blocos com bloco perdido: créditos devolvidos; só o servidor cunha
   'juiz_plano_v3', // KINEO-JUIZ-PLANO-V3-2612 — a versão 3 do juiz do plano, só observando; só o servidor cunha
@@ -582,6 +584,9 @@ export async function POST(req: NextRequest) {
     // server routes. Letting the generic browser sink mint them would corrupt
     // billing recovery and funnel truth.
     if (SERVER_ONLY_EVENTS.has(name)) {
+      return NextResponse.json({ ok: true, ignored: true, stored: false })
+    }
+    if (name.startsWith('prg_')) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
